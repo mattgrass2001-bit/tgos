@@ -23,7 +23,7 @@ Not held back:
 
 The switch also stops a driver that is loaded while the PC is locked from looking for devices. Some people take the driver of their Wi-Fi card out before each sleep and load it again after it. So the program sees when a driver is new, and asks for the devices that were there before.
 
-The kernel says that a device is there a moment before it lets a driver have it (`pci_bus_add_device`). So the program looks again after 1, 2, 4, 8 and 16 seconds, and asks for a device that came back for 30 seconds.
+The kernel says that a device is there a moment before it lets a driver have it (`pci_bus_add_device`). So the program looks again after 1, 2, 4, 8 and 16 seconds, and for 30 seconds it asks for a device that came back, or that came just before the PC was locked. When a driver takes longer than a second to fail, it is not asked again before the unlocking.
 
 Some drivers do not stay loaded when they find no device. As far as we know NVIDIA's is one. A device that waited and still has no driver after the unlocking is therefore announced to `udev` once more, which loads the driver again. Not tried with such a card.
 
@@ -42,6 +42,7 @@ To switch it off, together with the rule for USB devices: `sudo systemctl mask -
 - A bridge or USB controller by a stranger reaches the two drivers above.
 - An external graphics card (eGPU) that is plugged in for the first time while the PC is locked stays dark until the unlocking.
 - On some older PCs the Thunderbolt controller itself is there only while something is plugged in. When nothing was plugged in since the start of the PC, it is a new device too, and waits with the dock's PCI Express devices. The kernel's source says so; nobody has tried it.
+- **A slow driver holds the program up.** While the driver of a graphics card at a returning dock starts, which can take seconds, a keyboard at the same dock waits, and so does an unlocking. USB controllers and bridges come first, so the keyboard's own controller is ready by then.
 - A device whose numbers change while the PC is locked waits, for example after an update of its firmware. So do virtual functions (SR-IOV) that somebody switches on then.
 
 ## Seen
@@ -51,7 +52,7 @@ To switch it off, together with the rule for USB devices: `sudo systemctl mask -
 | With the base's own kernel (7.3.9-ogc1.1) and the slots' own hot plug: an SSD and a network card wait; a USB controller with a keyboard works, and a card reader there waits; a network card that was there comes back; its driver is taken out and loaded again; a card that is plugged in during a sleep waits; the program is killed and goes on from there; what got a driver before the program ran loses it; everything works after the unlocking, and after the program is stopped | VIRTUAL (a small VM with the kernel, Python and the program; the screen is a stand-in): 16 of 16 checks | [`small-vm/guest.py`](small-vm/guest.py), started by [E-552's `run.py`](../usb-while-locked/small-vm/run.py) with the word `pci`; [output](small-vm/output.txt) |
 | With the same kernel, docks of eight devices each: a known one comes back whole, and a USB disk that is new at it waits and never had a driver; of a new one only the USB controller works; every slot of the VM is taken out and found again at once, and what worked works; everything works after the unlocking | VIRTUAL (the same small VM): 9 of 9 checks. The first version fails 5 of them | the same with the word `dock`; [output](small-vm/docks.txt), [the first version's](small-vm/docks-first-version.txt) |
 | The rule for USB devices, with the changed program | VIRTUAL (E-552's small VM): 28 of 28 checks | [E-552's `guest.py`](../usb-while-locked/small-vm/guest.py) |
-| The program's decisions | UNIT, with a stand-in for the kernel | `tests/test_devices_while_locked.py` |
+| The program's decisions. By chance, on 60 stand-ins for a PC in each run of the tests and on 2,000 once, devices come, leave and may have a driver only later, between any two things that the program writes, and the program ends in the middle | UNIT, with a stand-in for the kernel. The version before the second review fails about 4 in 10 of these | `tests/test_devices_while_locked.py` |
 | @@SEEN553@@ | | |
 
 No Thunderbolt was there: QEMU has none. Its slots are plain slots of PCI Express, and the devices in them are QEMU's. That a Thunderbolt dock behaves like them is read in the kernel's source and **[UNTESTED]**, and so is a connection between two PCs.
@@ -67,6 +68,13 @@ An independent reviewer read the change and the kernel's source, ran the small V
 - A device whose driver the administrator had taken away got it back when any driver was loaded while the PC was locked. Now only the new driver is asked.
 - USB controllers of older kinds, and two models of Renesas's, waited, and a keyboard at them with them.
 
-Each has a test that fails on the first version. After the repairs we took away each statement of the new part in turn, and changed 18 more: the tests notice all but five, which change nothing that anybody could see.
+Each has a test that fails on the first version.
 
-@@REVIEW553B@@
+A second reader, who had not written the change either, looked at these repairs, tried them in the small VM, and found that they hold. In no run did a new device other than a bridge or a USB controller get a driver after the PC was locked. They found four more things, all repaired:
+
+- **A device that came in the moment of the locking could stay without a driver, also after the unlocking.** The kernel gives the devices of a dock their drivers one after the other. One that had none yet looked like one that the administrator had switched off. It happened in 1 of 5 rounds in the small VM, with a quicker stand-in for the screen.
+- **A driver that fails slowly was asked again and again**, and an unlocking had to wait for it.
+- After an end of the program in the 30 seconds in which a dock comes back, the rest of the dock waited for the unlocking.
+- Four changes to the program that the tests did not notice.
+
+The test with devices that come and go by chance was written after that. We also took away each statement of the new part in turn, and changed 29 more: the tests notice all but four, which change nothing that anybody could see.

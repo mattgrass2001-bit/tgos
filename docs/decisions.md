@@ -7096,7 +7096,7 @@ does (2026-12-22)**
   1. To tell `boltd` to ask (`AuthMode`), or to answer for it. It knows only Thunderbolt, not OCuLink. It decides about whole docks, with the keyboard behind them. And a dock that somebody has used before would have to be let in by hand after each sleep.
   2. To hold back only what the kernel calls `removable`. The firmware says which sockets lead outside, and not every firmware does.
   3. To switch PCI Express over Thunderbolt off for good. Docks and external graphics cards need it.
-- **Consequences:** a dock's network card, or an external graphics card, that is plugged in for the first time at the lock screen works a moment after the unlocking. A driver that is loaded while the PC is locked gets its devices about a tenth of a second later than before.
+- **Consequences:** a dock's network card, or an external graphics card, that is plugged in for the first time at the lock screen works a moment after the unlocking. A driver that is loaded while the PC is locked gets its devices about a tenth of a second later than before. A slow driver of a device that comes back holds up the program, and with it a keyboard at the same dock, for the seconds that it takes.
 - **Evidence:** E-553, [record](../evidence/fixes/pci-while-locked/README.md), `tests/test_devices_while_locked.py`, the VM case `a-pci-device-waits-until-the-pc-is-unlocked`.
 
 ### D-225
