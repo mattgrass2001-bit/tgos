@@ -10,6 +10,8 @@ CollectMode=inactive-or-failed
 
 [Service]
 Type=simple
+# A line that begins with a game's name is text: "<0>" in front of it does not make it an emergency.
+SyslogLevelPrefix=no
 ExecStart=/usr/bin/tgos why --check %i
 RuntimeMaxSec=35min
 NoNewPrivileges=yes

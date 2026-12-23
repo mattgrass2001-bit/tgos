@@ -290,7 +290,7 @@ def test_dashboard_puts_your_games_first_with_the_same_advice(tmp_path):
     apex = next(g for g in gv.items if g.id == "apex-legends")
     assert (apex.advice_kind, apex.advice_headline) == ("windows", "Needs Windows") and "Play it on Windows" in apex.advice
     faceit = next(g for g in gv.items if g.id == "counter-strike-2-faceit")
-    assert faceit.played_through == "Counter-Strike 2" and not apex.played_through
+    assert faceit.played_through == '"Counter-Strike 2"' and not apex.played_through
     lib = gv.library
     assert lib.read and lib.steam_found and lib.installed == ["counter-strike-2", "apex-legends", "counter-strike-2-faceit"]
     # FACEIT is a way of playing Counter-Strike 2, not a third installed game (tester finding 4)
@@ -629,6 +629,13 @@ def test_the_windows_precheck_names_the_games_to_keep_on_windows(tmp_path):
     assert "2 other installed game(s) are not on TGOS's list" in text and "choose Windows in the boot menu" in text
     assert counts == {"read": True, "verified": 1, "open": 1, "pending": 1, "windows": 3, "unknown": 0, "not_listed": 2}   # finding 1
     assert not any(isinstance(v, str) for v in counts.values())                # the --json file gets no names
+
+
+def test_the_windows_precheck_marks_a_launchers_name_as_a_name(tmp_path):
+    places, pc = windows_pc(tmp_path), precheck()
+    manifest(Path(places["steam"]), 730, "System Update Required")                # FACEIT's entry shows what Steam calls Counter-Strike 2
+    lines, _counts = pc.assess_games(G.match(pc.read_games(places, tmp_path), real_entries(), None))
+    assert [x for x in lines if x.endswith(', played through "System Update Required")')] and "System Update Required" not in "".join(lines).replace('"System Update Required"', "")
 
 
 def test_the_windows_precheck_without_launchers_and_without_pyyaml(tmp_path, monkeypatch, capsys):

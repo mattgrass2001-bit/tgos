@@ -731,13 +731,15 @@ def identify(s: Session, home: Path, entries: list[dict]) -> tuple[str, list[dic
     if s.launcher != "steam":
         own = epic_entries(s, entries)
         return (clean(str(own[0]["title"]), 120) if own else "A game from Epic's launcher that TGOS does not know" if re.fullmatch(r"[0-9a-f]{16,}", s.app) else
-                clean(s.app, 80)), own, gamelogs.Installed()
+                f'"{s.app}"'), own, gamelogs.Installed()
     there, number = gamelogs.installed(home, s.app), games.number(s.app)
     mine = games.steam_index(entries)[0].get(number, []) if number is not None else []
     # Another way of playing the same app (FACEIT for Counter-Strike 2) says nothing about the app itself, unless the app has no entry of its own.
     own = [e for e in mine if games.number(e.get("steam_appid")) == number] or mine
-    if re.search(r"[.!?] ", there.name):                         # a name that could be read as sentences of TGOS's: a file that any program of the player can write
-        there.name = f'"{gamelogs.quoted(there.name, 80)}"'
+    if there.name:                                               # from a file that any program of the player can write: in quotation marks, unless this app's title in TGOS's list begins so
+        plain = re.sub("[\u2122\u00ae]", "", there.name).strip()      # Steam's "Call of Duty" is "Call of Duty: Warzone" in the list
+        listed = plain and any(str(e["title"]).casefold().startswith(plain.casefold()) for e in own)
+        there.name = plain if listed else f'"{gamelogs.quoted(there.name, 80)}"'
     return (there.name or (clean(str(own[0]["title"]), 120) if own else "A game that you added to Steam" if len(s.app) > 9 else f"Steam's game {s.app}")), own, there
 
 
@@ -919,7 +921,7 @@ def look_into(s: Session, home: Path, entries: list[dict], run=gamelogs.run_boun
 def _started_before(s: Session, uptime: Path = Path("/proc/uptime")) -> bool:
     """Was the game started before this start of the PC?"""
     try:
-        return (s.end or s.start) < time.time() - float(uptime.read_text().split()[0]) - 60       # by its end: the clock can have been corrected since the start
+        return (s.end or s.start) < time.time() - float(uptime.read_text().split()[0])       # by its end: the clock can have been corrected since the start
     except (OSError, ValueError, IndexError):
         return False
 
@@ -1129,10 +1131,14 @@ def check_card(m: re.Match, home: Path, entries: list[dict] | None, tell=None, r
     return 0
 
 
+def _body(p: Problem) -> str:
+    return f"{p.summary} {'A click shows more.' if p.text_file else 'The report could not be saved: the disk may be full.'}"
+
+
 def _tell_card(p: Problem, on_sent, urgent: bool = True, still=lambda: True) -> None:
     """The notice about the card. The desktop may just be drawing itself anew, or not be ready after a login, so it is tried for a while, as long as it is `still` news."""
     from .dashboard import notice
-    what = notice.LoginNotice(p.title, f"{p.summary} A click shows more.", page="problems", on_screen=ON_SCREEN, urgent=urgent)
+    what = notice.LoginNotice(p.title, _body(p), page="problems", on_screen=ON_SCREEN, urgent=urgent)
     for attempt in range(notice.TRIES):
         if (attempt and not still()) or notice.show(what, on_open=open_page, on_sent=on_sent):
             return
@@ -1142,7 +1148,7 @@ def _tell_card(p: Problem, on_sent, urgent: bool = True, still=lambda: True) -> 
 
 def _tell(p: Problem) -> None:
     from .dashboard import notice
-    notice.show(notice.LoginNotice(p.title, f"{p.summary} A click shows more.", page="problems", on_screen=ON_SCREEN), on_open=open_page)
+    notice.show(notice.LoginNotice(p.title, _body(p), page="problems", on_screen=ON_SCREEN), on_open=open_page)
 
 
 def open_page(run=subprocess.run) -> None:
@@ -1249,13 +1255,13 @@ def _cli_main(args) -> int:
     began = problems.utc(still.start) if still else None
     if s is None:
         if args.json:
-            print(json.dumps({"name": identify(still, home, entries)[0], "started": began, "ended": None, "cause": "open", "source": "unknown", "report": None}, indent=2, ensure_ascii=False))
+            print(json.dumps({"name": identify(still, home, entries)[0].strip('"'), "started": began, "ended": None, "cause": "open", "source": "unknown", "report": None}, indent=2, ensure_ascii=False))
             return 0
         print(NO_END.format(identify(still, home, entries)[0], problems.local_time(began)))
         return 0
     f, w, p = look_into(s, home, entries, ended=ended)
     if args.json:
-        print(json.dumps({"name": f.name, "started": problems.utc(s.start), "ended": problems.utc(f.shut or s.end or s.start), "cause": w.cause, "source": w.source,
+        print(json.dumps({"name": f.name.strip('"'), "started": problems.utc(s.start), "ended": problems.utc(f.shut or s.end or s.start), "cause": w.cause, "source": w.source,
                           "report": p.to_json() if w.title else None, "later_start_without_an_end": began}, indent=2, ensure_ascii=False))
         return 0
     if still:

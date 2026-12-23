@@ -11,6 +11,8 @@ After=graphical-session.target
 
 [Service]
 Type=simple
+# A line that begins with a game's name is text: "<0>" in front of it does not make it an emergency.
+SyslogLevelPrefix=no
 ExecStart=/usr/bin/tgos why --watch
 Restart=on-failure
 RestartSec=30
