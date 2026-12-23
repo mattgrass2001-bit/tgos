@@ -1,11 +1,13 @@
 #!/usr/bin/python3
-"""Stop the build if a file of the base takes back a kernel setting of TGOS (D-221, D-222, D-244).
+"""Stop the build if a file of the base takes back a kernel setting of TGOS (D-221, D-222, D-244, D-270).
 
 systemd-sysctl(8) reads the *.conf files of the folders in DIRS in the order of their names. A file hides those of the same name in the folders behind
 it, and the last line for a setting wins. TGOS's files are usr/lib/sysctl.d/60-tgos-*.conf, so a new file of the base with a later name could set the
-other value and nobody would notice. Patterns (`net.ipv4.conf.*.rp_filter`) are not looked at: systemd takes a whole name before a pattern.
+other value and nobody would notice. systemd takes a whole name before a pattern (`net.ipv4.conf.*.accept_redirects`), whatever the names of the files are,
+so a line for one name that a pattern of TGOS covers stops the build too, unless it sets the same value.
 """
 import argparse
+import fnmatch
 import sys
 from pathlib import Path
 
@@ -42,6 +44,9 @@ def problems(root: Path) -> list[str]:
             now, where = last.get(name, (None, None))
             if now != value or where != path:
                 bad.append(f"/{path.relative_to(root)} sets {name} = {value}, and " + (f"/{where.relative_to(root)} sets {now} after it" if where else "another file hides it"))
+            if "*" in name:
+                bad += [f"/{path.relative_to(root)} sets {name} = {value}, and /{file.relative_to(root)} sets {other} = {this or 'nothing'}"
+                        for other, (this, file) in last.items() if other != name and this != value and fnmatch.fnmatchcase(other, name)]
     return bad
 
 

@@ -1,4 +1,4 @@
-"""image/build/sysctl-check.py: a file of the base must not take back a kernel setting of TGOS (D-221, D-222, D-244)."""
+"""image/build/sysctl-check.py: a file of the base must not take back a kernel setting of TGOS (D-221, D-222, D-244, D-270)."""
 import shutil
 import subprocess
 import sys
@@ -34,7 +34,11 @@ def root(tmp_path):
     ("etc/sysctl.d/60-tgos-attach.conf", "", "sets kernel.yama.ptrace_scope = 1, and /usr/lib/sysctl.d/10-default-yama-scope.conf sets 0 after it"),
     ("run/sysctl.d/60-tgos-io-uring.conf", "", "sets kernel.io_uring_disabled = 1, and another file hides it"),
     (ATTACH, "# nothing\n", f"/{ATTACH} sets nothing"),
-], ids=["TGOS's files", "comments and other names", "an earlier name", "a later name", "by its path", "from /etc", "from /usr/local", "hidden by an empty file, and the base's holds", "hidden by an empty file", "without a line"])
+    ("usr/lib/sysctl.d/10-x.conf", "net.ipv4.conf.eth0.accept_redirects = 1\n", "sets net.ipv4.conf.*.accept_redirects = 0, and /usr/lib/sysctl.d/10-x.conf sets net.ipv4.conf.eth0.accept_redirects = 1"),
+    ("usr/lib/sysctl.d/99-x.conf", "net/ipv6/conf/wl*/accept_redirects = 1\n", "sets net.ipv6.conf.wl*.accept_redirects = 1"),
+    ("usr/lib/sysctl.d/99-x.conf", "-net.ipv4.conf.eth0.accept_redirects\n", "sets net.ipv4.conf.eth0.accept_redirects = nothing"),
+    ("usr/lib/sysctl.d/99-x.conf", "net.ipv4.conf.eth0.accept_redirects = 0\nnet.ipv4.conf.*.rp_filter = 2\n", None),
+], ids=["TGOS's files", "comments and other names", "an earlier name", "a later name", "by its path", "from /etc", "from /usr/local", "hidden by an empty file, and the base's holds", "hidden by an empty file", "without a line", "one card, in an earlier file", "some cards, by their path", "one card left out", "one card with the same value, and another setting"])
 def test_a_later_file_stops_the_build(root, name, text, says):
     if name:
         (root / name).parent.mkdir(parents=True, exist_ok=True)

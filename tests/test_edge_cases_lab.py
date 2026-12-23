@@ -370,7 +370,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
     v = Dry(tmp_path)
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
-    v.disks = {"an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "disks-that-a-person-or-a-program-brings": Disks, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
+    v.disks = {"an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
                "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: None)()
     ec.CASES[name][0](v)
@@ -1658,6 +1658,53 @@ def test_the_case_of_virtual_machines_tries_what_the_help_page_says():
         assert f"`{command}`" in page and f"#   {command}" in rule
     assert f"`{ec.LEAVE_KVM}`" in page and "`sudo touch /etc/modprobe.d/tgos-closed-vm-sockets.conf`" in page
     assert ec.NOT_IN_THIS_VM == {"hv_sock", "ryzen_smu", "vsock_loopback", "vmw_vsock_vmci_transport"}
+
+
+class Settings:
+    """The two settings of the kernel (KI-317): who obeys a redirect, and what a filter costs."""
+
+    def __init__(self, **change):
+        self.obeys, self.harden, self.arrives, self.costs, self.old_card, self.reaches, self.way_back, self.files, self.filter = False, "1", True, 4.0, False, 4, True, False, True
+        self.__dict__.update(change)
+
+    def restarted(self):
+        if self.files and self.way_back:
+            self.obeys, self.harden = True, "0"
+
+    def ssh(self, command):
+        if command.startswith("cd /proc/sys/net && grep"):
+            cards = [f"ipv{n}/conf/{card}/accept_redirects:{int(self.obeys)}" for n in (4, 6) for card in ("all", "default", "lo", "enp1s0")]
+            return 0, "\n".join(cards[:-1] + [cards[-1][:-1] + str(int(self.obeys or self.old_card))])
+        if "lab-redirects.py" in command:
+            to = "3" if self.arrives and (self.obeys or "obey" in command) else "1"
+            return 0, json.dumps({f"IPv{n}": {"before": net + "1", "after": net + to, "answers of 4": self.reaches} for n, net in ((4, "10.77.1."), (6, "fe80::"))})
+        if "lab-filter-cost.py" in command:
+            rows = [f"{title} | 9 steps | user {user} | bpf_jit_harden {value} | 70.1 | {100 + value * self.costs * (user > 0)}" for title in ("no filter", "rules like Flatpak's", "300 comparisons") for user in (1000, 0) for value in (0, 1)]
+            return 0, "\n".join(["model name : lab", *rows, self.harden])
+        if command.endswith("cat /proc/sys/net/core/bpf_jit_harden"):
+            return 0, self.harden
+        if "tee /etc/sysctl.d/60-tgos-redirects.conf" in command:
+            self.files = True
+        if "SystemCallFilter=~uname" in command:
+            return 1, "uname: Operation not permitted" if self.filter else "Linux"
+        if "SystemCallFilter=@system-service" in command:
+            return 0, "inside"
+        if "podman run" in command:
+            return 0, "!... Hello Podman World ...!"
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"old_card": True}, "ipv6/conf/enp1s0/accept_redirects"), ({"arrives": False}, "so it does arrive"), ({"reaches": 0}, "the PC keeps its way"), ({"harden": "0"}, "net.core.bpf_jit_harden = 0"),
+    ({"costs": 200.0}, "a filter costs a program little more: +0.0, +200.0"), ({"filter": False}, "what its filter refuses is refused"), ({"way_back": False}, "bring both defaults of the kernel back"),
+], ids=["healthy", "a card that was there before the setting", "the redirect does not arrive", "the address does not answer", "the numbers are not hidden", "a filter became slow", "a filter that filters nothing", "no way back"])
+def test_the_case_of_the_kernels_settings_sees_what_is_wrong(change, says, tmp_path):
+    v = Dry(tmp_path)
+    v.disks = Settings(**change)
+    ec.settings_of_the_kernel_that_the_base_leaves_open(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else failed and says in failed[0], failed
 
 
 class Secret:
