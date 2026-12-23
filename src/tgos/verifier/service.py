@@ -39,14 +39,20 @@ from ..evidence import _no_constant as evidence_no_constant
 from ..policy import baseline
 from ..policy import measured as mbmod
 from ..policy.checks import FAIL, UNKNOWN, Check, EvalContext, RuntimeState, eac_v2_verdict, evaluate, gap_excused
+from ..policy.tpmfirmware import tpm_firmware_check
 from ..policy.wellknown import WellKnownKeys
-from ..tpm import credential, ekcert, quote
+from ..tpm import credential, ekcert, keyproof, quote
 from ..tpm import structures as s
 
 DISCLAIMER = ("Result of the TGOS DEVELOPMENT verifier. It checks published platform requirements independently; "
               "it is NOT an attestation accepted by Epic Games / Easy Anti-Cheat, BattlEye, Activision RICOCHET or any "
               "other anti-cheat vendor, whose services make their own decisions.")
-SESSION_TTL = 120
+SESSION_TTL = 120                    # seconds a session is kept at most (its answer may wait for an appraisal slot)
+# Seconds from the challenges to the last byte of the answer (KI-405, D-366). CVE-2026-6727 lets a PC's administrator
+# open an RSA challenge by timing decryptions of its TPM, about one for each bit; the TCG (VRT0011) asks a verifier for a
+# strict limit and for several challenges at once. A session has the credential and keyproof.KEYS keys, each to be opened on
+# its own; the keys alone take 3 x 2048 decryptions. In 30 s that needs a TPM that does one in 5 ms.
+ANSWER_LIMIT = 30
 # Request bodies are limited PER ENDPOINT, and the endpoint is known before a byte of the body is read (review PROTO-1:
 # json.loads used to run on up to 32 MiB of any POST before routing, ~45x memory amplification). Sizes derived from the
 # real agent's requests (evidence/fixes/round4/protocol/genuine-request-stats.txt): the largest genuine evidence is
@@ -110,8 +116,8 @@ AUDIT_KEEP = 3
 AUDIT_TEXT = 300
 AUDIT_ITEMS = 10
 ATTESTER_REPORTED = "attester-reported"
-PLATFORM_NOTE = ("tpm_* and ek_chain come from the EK certificate chain and are filled in only after credential "
-                 "activation and the quote proved that this TPM holds the AK (basis 'tpm'). virtualization, kernel and os "
+PLATFORM_NOTE = ("tpm_* and ek_chain come from the EK certificate chain and are filled in only after TPM-1's proofs that this "
+                 "TPM holds the AK (basis 'tpm'; attestation_key says which there were). virtualization, kernel and os "
                  "are ATTESTER-REPORTED by the agent's software: not TPM-bound. They never help a verdict; a virtual machine that "
                  "says so loses met (D-355).")
 
@@ -367,6 +373,7 @@ class Session:
     binding: bytes = b""            # or what ties the result to a player's connection, under a label of its own (D-350)
     ek_pseudonym: str = ""          # Verifier.ek_pseudonym(ek), computed once when the session is created
     client: str | None = None       # client_key() of the address that created it (per-client session limit)
+    key_challenges: tuple[keyproof.Challenge, ...] = ()     # the keys with which the TPM must certify the AK (D-365)
 
 
 def canonical(obj) -> bytes:
@@ -583,6 +590,32 @@ def tpm_detail(ek: ekcert.EKCertResult) -> str:
     return text
 
 
+@dataclass
+class KeyProof:
+    """What this session's key proof showed (D-365)."""
+    state: str                      # certified | missing (no answer to the challenges: an agent before 0.9) | failed
+    accepted: bool                  # whether the AK counts as a key inside the TPM
+    problems: list[str] = field(default_factory=list)
+
+    @property
+    def text(self) -> str:
+        """For TPM-1's detail."""
+        if self.state == "certified":
+            return "The TPM certified the AK with keys made for this session (key proof, D-365)."
+        if self.state == "failed":
+            return "The TPM's own statement about the AK does not hold (key proof, D-365): " + "; ".join(self.problems) + "."
+        return ("The TPM did not certify the AK (no key proof, D-365): on a TPM with the flaw CVE-2026-6726 the credential "
+                "alone does not show that the AK is inside it" + (", which this verifier was told to accept." if self.accepted else "."))
+
+
+def key_proof(sess: Session, ev: Evidence, enforce: bool) -> KeyProof:
+    """Judge the evidence's key proof. One that is there and does not hold is never accepted, whatever `enforce` says."""
+    if ev.key_proof is None:
+        return KeyProof("missing", not enforce)
+    problems = keyproof.problems(sess.key_challenges, sess.ek, sess.ak, ev.key_proof)
+    return KeyProof("failed" if problems else "certified", not problems, problems)
+
+
 def _audit_value(value, depth: int = 0):
     """One audit field, cut (review RD-1 of E-217): a string to AUDIT_TEXT characters, a list to AUDIT_ITEMS items, so
     that one line stays a few KiB whatever a client sent (an EK problem can quote a certificate's issuer, and a session
@@ -605,14 +638,22 @@ class Verifier:
                  qualified_signer: str = "report", max_connections: int = MAX_CONNECTIONS,
                  max_appraisals: int = MAX_APPRAISALS, max_open_sessions: int = MAX_OPEN_SESSIONS,
                  max_sessions_per_client: int = MAX_SESSIONS_PER_CLIENT,
-                 max_connections_per_client: int = MAX_CONNECTIONS_PER_CLIENT, store_limit: int | None = None):
+                 max_connections_per_client: int = MAX_CONNECTIONS_PER_CLIENT, store_limit: int | None = None,
+                 key_proof: str = "report", answer_limit: float = ANSWER_LIMIT):
         """qualified_signer: 'enforce' fails a quote whose TPMS_ATTEST.qualifiedSigner is not the AK's Qualified Name
         under the presented EK; 'report' only records the comparison in the result. `tgos verifier` enforces; the
         library default stays 'report' because simulation harnesses build quotes with placeholder signers.
+        key_proof: 'enforce' fails TPM-1 when the TPM did not certify the AK (tpm/keyproof.py, D-365); 'report' accepts
+        evidence without a key proof, from an agent before 0.9, and says so. A key proof that does not hold always fails.
+        `tgos verifier` enforces. answer_limit: seconds from the challenges to the last byte of the answer (D-366).
         The per-client limits (P-SESS) apply to requests from the HTTP front end; a value at or above the global limit
         switches that per-client limit off. store_limit: bytes kept in <state>/results/ (default STORE_LIMIT, D-108)."""
         if qualified_signer not in ("enforce", "report"):
             raise ValueError("qualified_signer must be 'enforce' or 'report'")
+        if key_proof not in ("enforce", "report"):
+            raise ValueError("key_proof must be 'enforce' or 'report'")
+        if not 0 < answer_limit <= SESSION_TTL - APPRAISAL_WAIT:     # an answer in time may still wait for its appraisal
+            raise ValueError(f"answer_limit must be more than 0 and at most {SESSION_TTL - APPRAISAL_WAIT} seconds")
         if min(max_connections, max_appraisals, max_open_sessions, max_sessions_per_client,
                max_connections_per_client) < 1:
             raise ValueError("max_connections, max_appraisals, max_open_sessions, max_sessions_per_client and "
@@ -620,6 +661,7 @@ class Verifier:
         self.trust, self.wk, self.state = trust, wellknown, Path(state_dir)
         self.require_physical, self.allow_missing_ek_cert = require_physical, allow_missing_ek_cert
         self.qualified_signer = qualified_signer
+        self.key_proof, self.answer_limit = key_proof, answer_limit
         self.max_connections = max_connections
         self.http_slots = threading.BoundedSemaphore(max_connections)   # shared by every handler of this verifier
         # PROTO-1: evidence parsing + appraisal, the memory-heavy part, runs at most max_appraisals times at once
@@ -807,6 +849,7 @@ class Verifier:
         secret = secrets.token_bytes(32)
         try:
             id_obj, enc_secret = credential.make_credential(ek, secret, ak.name)
+            key_challenges = [keyproof.make_challenge(ek) for _ in range(keyproof.KEYS)]
         except ValueError as exc:
             raise VerifierError("the endorsement key cannot take the credential (not a usable RSA public key)") from exc
         if cert:
@@ -825,7 +868,8 @@ class Verifier:
             self._expire()
             self._refuse_if_full(client)        # PROTO-1 / P-SESS: session memory is bounded, globally and per client
             self.sessions[sid] = Session(sid, ek, ak, ak_raw, ek_res, secret, challenge=challenge, binding=binding,
-                                         ek_pseudonym=pseudonym, client=client)
+                                         ek_pseudonym=pseudonym, client=client,
+                                         key_challenges=tuple(c for c, _ in key_challenges))
         try:
             self._audit("session_created", session=sid, ek_pseudonym=pseudonym, ak_name=ak.name.hex(),
                         ek_ok=ek_res.ok, ek_trust=ek_res.trust, ek_problems=ek_res.problems)
@@ -833,9 +877,10 @@ class Verifier:
             with self.lock:                     # nobody will hear of this session: it must not take up a place
                 self.sessions.pop(sid, None)
             raise
-        return {"session_id": sid, "expires_in": SESSION_TTL,
+        return {"session_id": sid, "expires_in": self.answer_limit,
                 "challenge": req.get("challenge"),
                 "credential": base64.b64encode(credential.tpm2_tools_credential_file(id_obj, enc_secret)).decode(),
+                "key_challenges": [{k: base64.b64encode(v).decode() for k, v in files.items()} for _, files in key_challenges],
                 "ek_certificate": {"ok": ek_res.ok, "trust": ek_res.trust, "manufacturer": ek_res.manufacturer,
                                    "model": ek_res.model, "problems": ek_res.problems, "warnings": ek_res.warnings}}
 
@@ -844,11 +889,16 @@ class Verifier:
         for sid in [k for k, v in self.sessions.items() if now - v.created > SESSION_TTL or v.used]:
             self.sessions.pop(sid, None)
 
-    def _open_session(self, sid: str) -> Session:
+    def _open_session(self, sid: str, received: float | None = None) -> Session:
+        """The open session `sid`, for an answer that was complete at `received` (by _uptime(); None: now)."""
+        now = _uptime()
         with self.lock:
             sess = self.sessions.get(sid)
-            if sess is None or sess.used or _uptime() - sess.created > SESSION_TTL:
+            if sess is None or sess.used or now - sess.created > SESSION_TTL:
                 raise VerifierError("unknown, expired or already used session")
+            if (now if received is None else received) - sess.created > self.answer_limit:
+                raise VerifierError("unknown, expired or already used session: its answer had to be here within "
+                                    f"{self.answer_limit:g} s")
             return sess
 
     def _consume(self, sid: str, sess: Session) -> None:
@@ -889,8 +939,11 @@ class Verifier:
         return ev
 
     # --- step 3 ------------------------------------------------------------------------------------------------
-    def appraise(self, sid: str, body: dict) -> dict:
-        sess = self._open_session(sid)
+    def appraise(self, sid: str, body: dict, received: float | None = None) -> dict:
+        """`received`: when the answer was complete, by _uptime(). The HTTP front end passes it, because the answer may then
+        wait for an appraisal slot, which is not the PC's fault. None, for in-process callers: now."""
+        received = _uptime() if received is None else received
+        sess = self._open_session(sid, received)
         ev = self._admit(sid, sess, body)
         # Content-addressed copy of the evidence (verifier-11), serialised before the session is used up, so that a body
         # that is not standard JSON (an in-process caller's float('inf'), audit VER-5) is refused with the session left
@@ -959,12 +1012,15 @@ class Verifier:
         rt = RuntimeState(**{k: v for k, v in ev.runtime.items() if k in RuntimeState.__dataclass_fields__})
         # Trust labels only once this session proved the AK is in the certified TPM (review verifier-3), and - when the
         # qualified-signer check is enforced - that the quote names that AK under that EK.
+        # The credential alone does not show that the AK is in the TPM (CVE-2026-6726, KI-405): the TPM must certify it.
+        proof = key_proof(sess, ev, self.key_proof == "enforce")
         tpm_verified = bool(sess.ek_result.ok and qv.nonce_matches and qv.signature_valid
-                            and qv.qualified_signer_matches is not False)
+                            and qv.qualified_signer_matches is not False and proof.accepted)
         trust = sess.ek_result.trust if tpm_verified else "untrusted"
         pcr11, pcr11_detail = quoted_pcr11(qv, claimed)
         ctx = EvalContext(mode="remote", tpm_trust=trust, ek_ok=sess.ek_result.ok,
-                          ak_bound=qv.nonce_matches and qv.signature_valid, quote_ok=qv.ok,
+                          ak_bound=qv.nonce_matches and qv.signature_valid and proof.accepted, quote_ok=qv.ok,
+                          key_proof=proof.state,
                           log_bound=bool(qv.ok and qv.pcr_digest_matches and log is not None and not log_gap),
                           log_gap=log_gap,
                           log_detail=(("Quote verified; event log replay of PCR " + ",".join(map(str, REQUIRED_BOUND_PCRS)) +
@@ -974,7 +1030,7 @@ class Verifier:
                                        ",".join(map(str, log_gap)) + ", which the log does not replay (replay mismatch "
                                        f"in PCR {list(log_gap)}).") + (f" {ima_note}" if ima_note else ""))
                           if qv.ok and log is not None else "; ".join(qv.problems + notes),
-                          tpm_detail=tpm_detail(sess.ek_result),
+                          tpm_detail=f"{tpm_detail(sess.ek_result).rstrip('.')}. {proof.text}",
                           mok_binding=mok_binding, mok_variables=ev.uefi_variables,
                           boot_seal=seal.state, boot_seal_detail=seal.detail,
                           ima_entries=seal.entries if seal.state == imamod.SEAL_OK and seal.entries else None,
@@ -986,6 +1042,8 @@ class Verifier:
                     c.status, c.detail = "fail", c.detail + " Policy requires a physical TPM."
         # Runtime command line vs the measured one; a mismatch means kexec or tampering after boot. Never absent.
         checks.append(runtime_cmdline_check(mb, rt, bool(ctx.log_bound or gap_excused(mb, ctx))))
+        checks.append(tpm_firmware_check(trust, sess.ek_result.manufacturer_id if tpm_verified else "",
+                                         qv.attest.firmware_version if tpm_verified else None, proof.state == "certified"))
         issued_at = int(time.time())
         result = {
             "format": "tgos-attestation-result/1",
@@ -993,12 +1051,18 @@ class Verifier:
             "disclaimer": DISCLAIMER,
             "issued_at": issued_at, "expires_at": issued_at + RESULT_TTL, "session_id": sid,
             # Audit A4-3: the presented EK area is tied to the TPM only through the EK's Name in the AK's Qualified Name, so
-            # the pseudonym names one TPM only when the quote's qualifiedSigner matches (always, where it is enforced).
+            # the pseudonym names one TPM only when the quote's qualifiedSigner matches (always, where it is enforced), and
+            # only when the key that signed the quote is shown to be the TPM's (the key proof, D-365), also where the
+            # operator accepts a missing proof.
             "subject": {"ek_pseudonym": sess.ek_pseudonym, "ak_name": sess.ak.name.hex(),
-                        "ek_pseudonym_bound": qn_matches,
+                        "ek_pseudonym_bound": qn_matches and proof.state == "certified",
                         "note": "ek_pseudonym is per-verifier (HMAC of the EK's public key), not the globally unique EK; "
                                 "it identifies one TPM only when ek_pseudonym_bound is true (the quote's qualifiedSigner "
-                                "names the AK under this EK, D-123)"},
+                                "names the AK under this EK, D-123, and the TPM certified the AK, D-365)"},
+            "attestation_key": {"proof": proof.state, "problems": proof.problems, "enforced": self.key_proof == "enforce",
+                                "note": "certified: the TPM itself certified the attestation key with keys that only this "
+                                        "session's verifier and this TPM know, which also holds on a TPM with the flaw "
+                                        "CVE-2026-6726 (D-365)"},
             "relying_party_challenge": base64.b64encode(sess.challenge).decode() if sess.challenge else None,
             "session_binding": base64.b64encode(sess.binding).decode() if sess.binding else None,
             "platform": {"tpm_trust": trust,
@@ -1045,7 +1109,8 @@ class Verifier:
         self._audit("appraised", session=sid, ek_pseudonym=result["subject"]["ek_pseudonym"],
                     ak_name=result["subject"]["ak_name"], evidence_sha256=evidence_sha, evidence_stored=evidence_stored,
                     result_stored=result_stored, boot_seal=seal.to_dict(),     # E-382: the digests stay with the operator
-                    quote_clock=qv.attest.clock_info.__dict__ if qv.attest else None,
+                    quote_clock=qv.attest.clock_info.__dict__ if qv.attest else None, key_proof=proof.state,
+                    key_proof_problems=proof.problems, answer_seconds=round(received - sess.created, 2),
                     verdict=result["verdicts"]["eac_linux_v2_platform_requirements"]["state"], trust=trust)
         return signed
 
@@ -1261,6 +1326,7 @@ def make_handler(verifier: Verifier):
                 self._send(200, {"name": "tgos-dev-verifier", "version": __version__, "disclaimer": DISCLAIMER,
                                  "public_key": verifier.public_key_b64, "require_physical_tpm": verifier.require_physical,
                                  "qualified_signer_check": verifier.qualified_signer,
+                                 "key_proof_check": verifier.key_proof, "answer_limit": verifier.answer_limit,
                                  "max_connections": verifier.max_connections,
                                  "max_appraisals": verifier.max_appraisals,
                                  "max_open_sessions": verifier.max_open_sessions,
@@ -1322,19 +1388,21 @@ def make_handler(verifier: Verifier):
             if len(raw) != length:            # client closed the connection early
                 self.close_connection = True
                 return None
+            received = _uptime()              # the answer limit ends here, not after the wait for an appraisal slot
             slot = None
             try:
                 if endpoint == "evidence":    # bounded parsing + appraisal memory: max_appraisals at a time
                     if not verifier.appraisal_slots.acquire(timeout=APPRAISAL_WAIT):
                         verifier.note_busy(self.client_address[0], "appraisals")
-                        return self._refuse(503, "verifier busy appraising other evidence; retry later (the session "
-                                                 "stays open until it expires)", audit=False,
+                        # The wait is longer than any answer limit: the session is over, but nothing here may close it (verifier-10).
+                        return self._refuse(503, "verifier busy appraising other evidence; attest again with a new session (the "
+                                                 "time for an answer in this one is over)", audit=False,
                                             headers={"Retry-After": "5"})
                     slot = verifier.appraisal_slots
                 body = parse_request_json(raw, limits)
                 raw = None
                 answer = (verifier.create_session(body, client=client) if endpoint == "sessions"
-                          else verifier.appraise(sid, body))
+                          else verifier.appraise(sid, body, received))
                 body = None
                 if slot is not None:          # free the appraisal slot before writing to a possibly slow client
                     slot.release()

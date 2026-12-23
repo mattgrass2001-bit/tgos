@@ -104,7 +104,7 @@ def describe_last_attestation(att: dict, pinned_key: str | None, boot_id: str | 
 def cmd_status(args) -> int:
     from .policy.checks import eac_v2_verdict, evaluate
     from .policy.wellknown import WellKnownKeys
-    from .status import boardinfo, collectors, sbcerts, tpminfo
+    from .status import boardinfo, collectors, sbcerts, tpminfo, tpmrefcode
 
     if hasattr(os, "geteuid") and os.geteuid() != 0:
         # Without root the event log and EFI variables are unreadable; reporting that as platform failures would be
@@ -118,6 +118,7 @@ def cmd_status(args) -> int:
     verdict = eac_v2_verdict(checks)
     tpm = tpminfo.read_linux(rt.virtualization)   # shown only: never part of a check, the verdict or the exit code (D-047)
     board = boardinfo.read_linux(rt.virtualization)   # the same (D-048)
+    tpm = tpminfo.with_reference_code(tpm, board.bios_date, tpmrefcode.me_version(), tpminfo.read_cpu())       # the same (D-367)
     certs = sbcerts.read_linux(rt.virtualization)     # the same (D-080)
     attestation, att_problem = _load_last_attestation()
     att_check = None
@@ -239,6 +240,14 @@ def _at_least_one(text: str) -> int:
     return n
 
 
+def _answer_limit(text: str) -> int:
+    """An argparse type: --answer-limit, 1 to 60 whole seconds."""
+    n = _at_least_one(text)
+    if n > 60:
+        raise argparse.ArgumentTypeError(f"must be at most 60, not {n}")
+    return n
+
+
 def cmd_verifier(args) -> int:
     from .policy.wellknown import WellKnownKeys
     from .tpm.ekcert import TrustStore
@@ -275,7 +284,8 @@ def cmd_verifier(args) -> int:
             print(f"[verifier]   trust anchor NOT used: {item[:300]}", flush=True)
     v = Verifier(store, WellKnownKeys.load(Path(args.wellknown)) if args.wellknown else WellKnownKeys.load(),
                  Path(args.state), require_physical=args.require_physical,
-                 qualified_signer=args.qualified_signer_check, max_connections=args.max_connections,
+                 qualified_signer=args.qualified_signer_check, key_proof=args.key_proof_check, answer_limit=args.answer_limit,
+                 max_connections=args.max_connections,
                  max_appraisals=args.max_appraisals, max_open_sessions=args.max_open_sessions,
                  # Per client address (P-SESS). The defaults follow the global limits: a fixed default at or above a
                  # lowered --max-connections or --max-open-sessions would switch the per-address limit off.
@@ -387,6 +397,18 @@ def _baseline_version(text) -> int | None:
     return int(text)
 
 
+def _key_proof_gap(result: dict) -> str:
+    """Why the signed result does not show that the key behind it is in the TPM (D-365); empty when the TPM certified the key.
+    An operator can accept a PC without that proof (--key-proof-check report), and a verifier before 0.9 asks for none:
+    whoever relies on the result has to see it."""
+    field = result.get("attestation_key")
+    proof = field.get("proof") if isinstance(field, dict) else None
+    if proof == "certified":
+        return ""
+    return (("the result has no attestation_key.proof (its verifier is older than 0.9)" if proof is None else
+             f"attestation_key.proof is {_short(proof)}") + ", so it does not show that the key behind it is in the TPM")
+
+
 def _requirement_problems(result: dict, require_met: bool, require_pass: list[str], min_release: str | None = None,
                           require_baseline: int | None = None, require_fixes: int | None = None) -> list[str]:
     """What the signed result lacks for --require-met, each --require-pass CHECK, --require-min-release,
@@ -400,6 +422,9 @@ def _requirement_problems(result: dict, require_met: bool, require_pass: list[st
         if state != "met" or trust != "physical":
             problems.append(f"--require-met asks for the verdict 'met' on a 'physical' TPM, and the result says "
                             f"{_short(state)} on {_short(trust)}")
+    gap = _key_proof_gap(result)
+    if gap and (require_met or require_baseline is not None):       # both ask for a physical TPM: for its key, not for any key
+        problems.append(f"{'--require-met' if require_met else '--require-baseline'} needs a key that the TPM certified, and {gap}")
     checks = result.get("checks") if isinstance(result.get("checks"), list) else []
     for cid in require_pass:
         found = [c for c in checks if isinstance(c, dict) and c.get("id") == cid]
@@ -505,13 +530,15 @@ def cmd_verify_result(args) -> int:
                 "for the TPM (add --require-met)") if (asked and not args.require_met
                                                        and verdicts.get("hardware_trust") != "physical") else ""
     # Review RA4-5 (fourth audit, D-123): a verifier in 'report' mode marks a pseudonym that the quote's qualifiedSigner
-    # did not tie to the AK. The key behind it is still in the attesting TPM (it activated the credential), so a match
-    # still names that key; but the same TPM can have another pseudonym, so a ban list by pseudonym is not complete.
-    unbound = ("; note: subject.ek_pseudonym_bound is false (a verifier in 'report' mode could not tie this pseudonym "
-               "to the AK; the same TPM can have another pseudonym)") if subject.get("ek_pseudonym_bound") is False else ""
+    # did not tie to the AK: the same TPM can have another pseudonym, so a ban list by pseudonym is not complete. False
+    # also when the TPM did not certify the AK (D-365): then nothing shows that the AK is in the TPM with this pseudonym.
+    unbound = ("; note: subject.ek_pseudonym_bound is false (the verifier could not tie this pseudonym to the AK; the same "
+               "TPM can have another pseudonym, or the AK is not shown to be in it)") if subject.get("ek_pseudonym_bound") is False else ""
+    gap = _key_proof_gap(r)
+    gap = f"; note: {gap}" if gap else ""
     print("signature valid (pinned verifier key)" + (f"; {', '.join(checked)} as expected" if checked else "")
           + (f"; required: {', '.join(required)}" if required else "")
-          + f"; {lifetime_text}{unbound}{tpm_note}; {_signed_verdict(r)}")
+          + f"; {lifetime_text}{unbound}{gap}{tpm_note}; {_signed_verdict(r)}")
     return 0
 
 
@@ -587,6 +614,12 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--require-physical", action="store_true")
     s.add_argument("--qualified-signer-check", choices=("enforce", "report"), default="enforce",
                    help="enforce (default): a quote whose qualifiedSigner is not the AK's qualified name under the EK fails")
+    s.add_argument("--key-proof-check", choices=("enforce", "report"), default="enforce",
+                   help="enforce (default): the TPM itself must certify the attestation key, which also holds on a TPM with the flaw "
+                        "CVE-2026-6726; report: accept evidence without this proof, from TGOS before 0.9, and say so in the result")
+    s.add_argument("--answer-limit", type=_answer_limit, default=30, metavar="SECONDS",
+                   help="seconds from the challenge to the complete answer (default 30, at most 60). A longer limit gives an attack on a "
+                        "TPM with the flaw CVE-2026-6727 more time")
     s.add_argument("--max-connections", type=int, default=16,
                    help="concurrent connections served; more are answered 503 at once (default 16)")
     s.add_argument("--max-appraisals", type=int, default=2,
@@ -615,7 +648,8 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--expect-ak-name", help="the AK Name (hex, as in result.subject.ak_name) the result must name")
     s.add_argument("--expect-ek-pseudonym", help="the EK pseudonym (hex, result.subject.ek_pseudonym) the result must name")
     s.add_argument("--require-met", action="store_true",
-                   help="the signed verdict must be 'met' with hardware_trust 'physical'")
+                   help="the signed verdict must be 'met' with hardware_trust 'physical', and the TPM must have certified the "
+                        "key behind the result (a verifier since 0.9; attestation_key.proof 'certified')")
     s.add_argument("--require-pass", action="append", metavar="CHECK",
                    help="this check (for example K-10) must be in the result once, with the status 'pass' on a basis the "
                         "TPM binds (not 'attester-reported'); repeat for more. It does not ask for the TPM: an unchanged "

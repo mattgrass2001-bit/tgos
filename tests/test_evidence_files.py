@@ -118,7 +118,7 @@ def test_the_pcr_file_has_tpm2_tools_layout():
     (lambda b: b["quote"]["pcrs"]["sha256"].__setitem__("3", "00" * 31), "exactly the sha256 values"),
     (lambda b: b["uefi_variables"].__setitem__("../../etc/passwd", "AA=="), "names the agent never sends"),
     (lambda b: b["uefi_variables"].__setitem__("db", "AA=="), "names the agent never sends"),
-    (lambda b: b["quote"].__setitem__("message", b64(b"\xff\x54\x43\x47\x80\x17" + bytes(40))), "not a TPM quote"),
+    (lambda b: b["quote"].__setitem__("message", b64(b"\xff\x54\x43\x47\x80\x17" + bytes(33))), "not a TPM quote"),
     (lambda b: b["quote"].__setitem__("message", b64(b"\x01\x02")), "not a TPMS_ATTEST"),
     (lambda b: b.__setitem__("ak_public", b64(b"\x00\x09short")), "ak_public is not a TPM2B_PUBLIC"),
     (lambda b: b.__setitem__("format", "tgos-evidence/2"), "unsupported evidence format"),

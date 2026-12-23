@@ -274,14 +274,14 @@ flowchart TB
 
 | Component | Path | Status |
 |---|---|---|
-| **Policy engine** — the 27 check IDs of 0.1.9 (23 in 0.1.8; K-10, K-11, K-12 and K-13 are new; K-15 comes with the version after 0.1.10); local and remote paths share all but MB-3, which is remote only | [policy/checks.py](../src/tgos/policy/checks.py), `cmdline.py`, `measured.py`, `wellknown.py`; since 0.1.9 also `bootfiles.py`, `deployment.py`, `authenticode.py`, `kernelmodules.py` | **[VERIFIED]** unit suite: 1,717 passed, 1 skipped ([0.1.7](../evidence/M4/0.1.7/unit-tests.txt)) |
+| **Policy engine** — the 27 check IDs of 0.1.9 (23 in 0.1.8; K-10, K-11, K-12 and K-13 are new; K-15 comes with the version after 0.1.10); local and remote paths share all but MB-3, which is remote only. For 0.9 also TPM-2, remote only ([policy/tpmfirmware.py](../src/tgos/policy/tpmfirmware.py), [D-367](decisions.md#d-367)) | [policy/checks.py](../src/tgos/policy/checks.py), `cmdline.py`, `measured.py`, `wellknown.py`; since 0.1.9 also `bootfiles.py`, `deployment.py`, `authenticode.py`, `kernelmodules.py` | **[VERIFIED]** unit suite: 1,717 passed, 1 skipped ([0.1.7](../evidence/M4/0.1.7/unit-tests.txt)) |
 | **Collectors** — runtime security state from kernel interfaces, plus the state of TGOS's enforcement units | [status/collectors.py](../src/tgos/status/collectors.py) | **[VERIFIED, virtual]** on the TGOS image (E-028, E-052, E-054) |
-| **TPM type** — the TPM's maker and firmware (one TPM2_GetCapability) and firmware on a list of faulty versions; faulTPM by processor; ROCA in an Infineon TPM's EK certificate (NV_ReadPublic, NV_Read only without lockout counting); shown by `tgos status`, the dashboard and the Windows pre-check, never part of the verdict | [status/tpminfo.py](../src/tgos/status/tpminfo.py), [status/ekroca.py](../src/tgos/status/ekroca.py) | UNIT only (E-102, E-103, [D-047](decisions.md#d-047), [D-048](decisions.md#d-048)) |
+| **TPM type** — the TPM's maker and firmware (one TPM2_GetCapability) and firmware on a list of faulty versions; faulTPM by processor; for 0.9 the two flaws of August 2026 by the makers' lists ([status/tpmrefcode.py](../src/tgos/status/tpmrefcode.py), [D-367](decisions.md#d-367)); ROCA in an Infineon TPM's EK certificate (NV_ReadPublic, NV_Read only without lockout counting); shown by `tgos status`, the dashboard and the Windows pre-check, never part of the verdict | [status/tpminfo.py](../src/tgos/status/tpminfo.py), [status/ekroca.py](../src/tgos/status/ekroca.py) | UNIT only (E-102, E-103, [D-047](decisions.md#d-047), [D-048](decisions.md#d-048)) |
 | **Board and BIOS** — the board's maker and model, the BIOS's version and date, the chipset, the Kernel DMA Protection flag, and the pre-boot DMA flaw (CERT VU#382314) by the makers' chipset lists; shown the same way, never part of the verdict | [status/boardinfo.py](../src/tgos/status/boardinfo.py) | UNIT only (E-103, [D-048](decisions.md#d-048)) |
 | **Secure Boot certificates** — which of Microsoft's 2011 and 2023 certificates are in the firmware's KEK and db, counted by their exact bytes, and what a missing 2023 certificate means; and whether dbx holds the revocations of Microsoft's signed updates, by Microsoft's list (optional ones apart), and which Microsoft certificates it revokes; shown the same way, never part of the verdict. Microsoft's list itself counts in K-1: a PCR 2 or PCR 4 measurement on it fails the boot path ([D-078](decisions.md#d-078)) | [status/sbcerts.py](../src/tgos/status/sbcerts.py), [status/dbxlist.py](../src/tgos/status/dbxlist.py) | UNIT only (E-105, E-106, E-155, [D-080](decisions.md#d-080), [D-081](decisions.md#d-081)) |
 | **Attestation agent** — gathers TPM-signed evidence (tpm2-tools) | [agent/agent.py](../src/tgos/agent/agent.py) | **[VERIFIED, virtual]** E-011/E-014, E-052, E-054 |
 | **Development verifier** — independent, pure-Python appraiser | [verifier/service.py](../src/tgos/verifier/service.py) | **[VERIFIED, virtual]** E-011/E-014, E-052, E-054 |
-| **TPM core** — quote, MakeCredential, EK-cert, structures | [tpm/*.py](../src/tgos/tpm/) | **[VERIFIED]** E-008/E-009 |
+| **TPM core** — quote, MakeCredential, EK-cert, structures; for 0.9 the key proof ([tpm/keyproof.py](../src/tgos/tpm/keyproof.py), [D-365](decisions.md#d-365), UNIT) | [tpm/*.py](../src/tgos/tpm/) | **[VERIFIED]** E-008/E-009 |
 | **Event-log core** — TCG crypto-agile parse, replay, data↔digest binding; IMA list and seal; since 0.1.9 systemd's PCR 11 records (`systemd_log.py`, UNIT) | [eventlog/*.py](../src/tgos/eventlog/) | **[VERIFIED]** E-006/E-008, E-023 |
 | **CLI** — `tgos status`, `attest`, `verifier`, `verify-result`, `mode`, `bootentries` | [cli.py](../src/tgos/cli.py) | **[VERIFIED, virtual]** (E-028, E-052, E-054) |
 | **`session`** (for the version after 0.1.10) — a proof that is tied to one player's connection: `tgos session` answers the questions of a game's anti-cheat on the PC, `PlayerSessions` is the judge's part for a game server ([D-350](decisions.md#d-350), [one-pc-one-player.md](one-pc-one-player.md)) | [session.py](../src/tgos/session.py), [examples/player-session](../examples/player-session/README.md) | UNIT (E-680), VIRTUAL (E-681) |
@@ -341,9 +341,10 @@ sequenceDiagram
   A->>A: tpm2_createek / createak (restricted signing AK)
   A->>V: POST /v1/sessions {ek_public, ek_certificate?, ak_public}
   V->>V: validate EK cert chain (physical|virtual), check AK attributes
-  V->>V: MakeCredential(EK, secret, Name(AK))
-  V-->>A: {session_id, credential}
+  V->>V: MakeCredential(EK, secret, Name(AK)), for 0.9 also three one-time HMAC keys for this EK
+  V-->>A: {session_id, credential, key_challenges}
   A->>A: secret = tpm2_activatecredential(...)  (only this TPM, this AK)
+  A->>A: for 0.9: tpm2_import + tpm2_certify(AK) with each HMAC key (the TPM's own word that the AK is in it)
   A->>A: nonce = SHA-256("tgos-attest-v1" || session_id || secret)
   A->>A: tpm2_quote(PCR 0-15, nonce); gather event log, IMA list, MOK vars, runtime (since 0.1.9: PCR 11 records)
   A->>V: POST /v1/sessions/<id>/evidence {Evidence}
@@ -352,7 +353,8 @@ sequenceDiagram
 ```
 
 Deriving the nonce from the activated secret makes a **single** quote prove *both* freshness *and* AK residency
-in the certified TPM. The agent treats a result as authenticated only if its signature verifies with a pinned verifier
+in the certified TPM. On a TPM with CVE-2026-6726 the second half does not hold, so for 0.9 the TPM also certifies the AK
+itself ([D-365](decisions.md#d-365), [KI-405](known-issues.md)), and the whole answer has 30 s ([D-366](decisions.md#d-366)). The agent treats a result as authenticated only if its signature verifies with a pinned verifier
 key (`--verifier-key`, or `VERIFIER_PUBLIC_KEY` in `/etc/tgos/attestation.conf`); otherwise `tgos attest` exits with 5,
 whatever the verdict. It refuses plain `http://` to another machine unless `--allow-insecure-http` is given (lab networks
 only). Full message formats, bindings and failure semantics are in
@@ -675,8 +677,8 @@ well. It does not change the verdict or the exit codes.
 All other checks (MB-3, SB-4, K-7, K-8, K-9, IO-2, CPU-1, PM-1, VIRT-1, and since 0.1.9 K-11, the deployment in PCR 11,
 [D-121](decisions.md#d-121), K-12, the kernel modules in IMA's list, [D-133](decisions.md#d-133), K-13, the security
 state the initrd measured, [D-180](decisions.md#d-180), SB-5, the published fixes the boot path's GRUB build lacks,
-[D-183](decisions.md#d-183), and for the version after 0.1.10 K-15, the published repairs the kernel lacks,
-[D-340](decisions.md#d-340)) are informational. For the version after 0.1.10 the states behind K-13 also decide K-2 to K-5, IO-1
+[D-183](decisions.md#d-183), and for 0.9 TPM-2, the flaws of the TPM's firmware, [D-367](decisions.md#d-367), and K-15, the published repairs
+the kernel lacks, [D-340](decisions.md#d-340)) are informational. For the version after 0.1.10 the states behind K-13 also decide K-2 to K-5, IO-1
 and IO-2 ([D-219](decisions.md#d-219), E-476).
 
 | EAC req | TGOS checks | Basis | Status on the protected boot |
