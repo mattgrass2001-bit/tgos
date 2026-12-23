@@ -1,0 +1,14 @@
+systemd-analyze verify, over the units of Bazzite 45.20261221 with TGOS's units and the links of image/build/build.sh. 2026-12-23. No line below a name: it said nothing about TGOS's two units, and named no circle.
+systemd 262 (262.2-1.fc45)
+== tgos-ostree-setting.service
+== tgos-verity-migrate.service
+== uupd.service
+== uupd-manual.service
+== rpm-ostreed.service
+== bootc-fetch-apply-updates.service
+== default.target
+== graphical.target
+
+The same with a circle built in on purpose (Before=sysinit.target in tgos-ostree-setting.service):
+sysinit.target: Found ordering cycle: tgos-ostree-setting.service/start after basic.target/start after sockets.target/start after systemd-machined.socket/start after sysinit.target/start - after tgos-ostree-setting.service
+sysinit.target: Job tgos-ostree-setting.service/start deleted to break ordering cycle starting with sysinit.target/start

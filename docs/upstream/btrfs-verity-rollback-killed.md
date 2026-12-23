@@ -39,6 +39,8 @@ BTRFS error (device vda3 state E): failed to rollback verity items: -EINTR
 fs-verity (vda3, inode 608510): btrfs_end_enable_verity() failed with err -4
 ```
 
+UPSTREAMSEEN
+
 The next mount cleans up: `btrfs_orphan_cleanup()` removes the half-done file's items.
 
 ## Reproducer
@@ -57,4 +59,4 @@ The kernel has [these options](patches/btrfs-verity-2026-12-23/kernel-config-fra
 With it, the same kernel in the same VM stayed writable in all 13 rounds (20 minutes together), through 608 kills. 207 of them ended the ioctl halfway ("Error -4 building Merkle tree"), against 185 of 603 without the patch.
 **Not shown:** the patch on a real PC, on a full kernel, with quotas, or with btrfs' own tests (`fstests`). Whether the makers would rather make the wait itself unkillable for a rollback is theirs to say.
 
-**In TGOS:** `tgos-verity-migrate` ends only between two files since 0.1.10 (KI-284). ostree itself can still be killed there (KI-285).
+**In TGOS:** `tgos-verity-migrate` ends only between two files since 0.1.10 (KI-284). In 0.9 ostree does not switch fs-verity on any more, so only this program does (KI-285, [D-320](../decisions.md#d-320)).
