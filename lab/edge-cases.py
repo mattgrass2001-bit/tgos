@@ -904,12 +904,17 @@ def an_old_version_takes_the_newest(v: Edge):
 @case("2.6 1.1", 20, p0=True, before=True)
 def an_old_version_loads_one_that_hangs(v: Edge):
     """Up to 0.1.8 nothing counts starts that stop before greenboot's check (KI-10): the update starts again and again, until a person chooses the older version in the
-    boot menu. That one has to stay, and to take the next version."""
+    boot menu. Since 0.1.9 the PC goes back by itself after four such starts. The older version has to stay, and to take the next version."""
+    version = v.out("sed -n 's/^OSTREE_VERSION=.*tgos\\.//p' /usr/lib/os-release").strip("'\"\n ")
+    counts = tuple(int(n) for n in version.split(".")) >= (0, 1, 9)
     v.update("hang")
     v.ssh("sudo systemctl reboot --no-block", 30)
     starts = v.until_login(choose_at=5)
-    v.r.check(starts == ["stopped"] * 5 + ["second entry chosen", "login"], f"the update starts five times in a row, then the older version is chosen ({starts})")
-    v.runs("before", "after the choice in the boot menu")
+    if counts:
+        v.r.check(starts == ["stopped"] * 4 + ["login"], f"{version}: the update stops at each of its four starts, then the older version starts by itself ({starts})")
+    else:
+        v.r.check(starts == ["stopped"] * 5 + ["second entry chosen", "login"], f"{version}: the update starts five times in a row, then the older version is chosen ({starts})")
+    v.runs("before", "back in the older version")
     v.restart()
     v.runs("before", "and it stays")
     v.update("older")

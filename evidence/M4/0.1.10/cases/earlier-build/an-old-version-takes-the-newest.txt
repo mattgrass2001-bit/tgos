@@ -1,0 +1,44 @@
+an-old-version-takes-the-newest: cases 2.6, 11.1. VIRTUAL. 2026-12-23 00:08:43Z, seed 1797983306, 2c76e08d3a7659418256f39741e50dc1a9e98070
++++ ok: the clock chip says 2001-01-01, the system Thu Nov  5 00:00:28 UTC 2026; {
+  "name": "TGOS",
+  "tgos_version": "0.1.9",
+  "image_version": "45.20261207-tgos.0.1.9",
+  "build_id": "release",
+  "base_image": "ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f",
+  "base_name": "Bazzite",
+  "base_version": "45.20261207",
+  "base_variant": "Kinoite",
+  "fedora_version": "45",
+  "variant": "desktop",
+  "update_source": "ghcr.io/mattgrass2001-bit/tgos:stable"
+}
+uupd.service: exit 0
++++ ok: the update "older" is loaded (+older | *before | 0.1.9)
++++ ok: straight to the newest, with the clock in 2001: no service is started again and again
+straight to the newest, with the clock in 2001: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: straight to the newest, with the clock in 2001 (boot menu: *older | before; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:9f84f1312215c969de799e092b3b6f0f1155586e74bf39e26b858675a0d02a79 greenboot_next_deployment_id=sha256:9f84f1312215c969de799e092b3b6f0f1155586e74bf39e26b858675a0d02a79 boot_counter=4)
++++ ok: the right time again: no service is started again and again
+the right time again: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the right time again (boot menu: *older | before; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:9f84f1312215c969de799e092b3b6f0f1155586e74bf39e26b858675a0d02a79 greenboot_next_deployment_id=sha256:9f84f1312215c969de799e092b3b6f0f1155586e74bf39e26b858675a0d02a79 boot_counter=4)
++++ ok: tgos status: exit 3
+total 4
+drwxr-xr-x. 1 root root  52 Nov  5 00:00 .
+drwxr-xr-x. 1 root root 822 Dec 22 23:44 ..
+drwxr-xr-x. 1 root root   0 Dec 22 23:44 attestation
+-rw-r--r--. 1 root root 154 Nov  5 00:00 last-start.json
+* default c63207f4b7603fb37f250520060942e3357c5dffb13eea26fa8bf8e0ac06ce46.0
+    origin: <unknown origin type>
+  default 68fdc3b2c90bbe9e916b08407f80fa953a85f72377e2382b2897650c95701128.0 (rollback)
+    origin: <unknown origin type>
+uupd.service: exit 0
++++ ok: the update "hang" is loaded (+hang | *older | before)
++++ ok: the next update stopped at each of its four starts (['stopped', 'stopped', 'stopped', 'stopped', 'login'])
++++ ok: after an update that never starts: no service is started again and again
+after an update that never starts: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: after an update that never starts (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_counted=sha256:08c7dde05ff51e520155f69808f14a647dc3ccb60a78e0fe5cfb220ffc065db5 tgos_left=sha256:08c7dde05ff51e520155f69808f14a647dc3ccb60a78e0fe5cfb220ffc065db5)
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | hang)
++++ ok: and the one after it: no service is started again and again
+and the one after it: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: and the one after it (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:7c1293cb1dff40dd3dee4713089c11b87d96e582b022ccc3ecd86b81280a3dc8 tgos_left=sha256:08c7dde05ff51e520155f69808f14a647dc3ccb60a78e0fe5cfb220ffc065db5 greenboot_next_deployment_id=sha256:7c1293cb1dff40dd3dee4713089c11b87d96e582b022ccc3ecd86b81280a3dc8 boot_counter=4)
+RESULT: PASS (14 checks passed, 0 failed)
