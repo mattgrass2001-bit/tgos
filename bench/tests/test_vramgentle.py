@@ -812,6 +812,37 @@ def test_a_tearing_turn_stops_the_balloon_at_the_first_sign_and_records_everythi
     assert "Every tearing:A turn that counts (1) had commits refused with \"Invalid argument\"." in text and "ALARM" not in text
 
 
+def test_the_balloon_is_told_to_stop_soon_after_kwin_s_line_in_the_fastest_of_five_turns(pc, root, monkeypatch, tmp_path):
+    """How soon the balloon is told to stop after KWin's line is real time, and real time is what a busy machine takes away. The test above therefore asks for the order
+    of the driver's steps and counts its pauses. That leaves out a driver that loses time in another way: a wait that is no sleep, a program that it waits for, a
+    follower that hands a line on late. So five turns are measured here, each from the time in the journal's line to the signal, and the shortest counts: one
+    standstill makes one turn slow, and a slow driver makes all five slow. Of the pauses between two looks the middle one counts."""
+    sent, looks = [], []
+    send, look, turn = subprocess.Popen.send_signal, vramgentle.Watch.look, vramgentle.turn
+
+    def noted_signal(self, sig):
+        if sig == signal.SIGUSR1:
+            sent.append(time.time())
+        send(self, sig)
+
+    def noted_look(self, now):
+        if self.balloon is not None:
+            looks[-1].append(now)
+        look(self, now)
+    monkeypatch.setattr(subprocess.Popen, "send_signal", noted_signal)
+    monkeypatch.setattr(vramgentle.Watch, "look", noted_look)
+    monkeypatch.setattr(vramgentle, "turn", lambda *a: (looks.append([]), turn(*a))[1])
+    install(monkeypatch, World(pc, root, at=claim(root)))
+    for name in ("SIGN_STILL", "ALARM_STILL"):                                # only the journal's line is the sign here
+        monkeypatch.setattr(vramgentle, name, 60)
+    assert vramgentle.run(pc, tmp_path / "out", options(plan=",".join(["tearing:A"] * 5), hold=0.1, at_first_sign="true")) == 0
+    written = [int(json.loads(x)["__REALTIME_TIMESTAMP"]) / 1e6 for x in (root / "journal").read_text().splitlines()]          # by the balloon, when it wrote the line
+    took = [b - a for a, b in zip(written, sent)]
+    pauses = sorted(b - a for one in looks for a, b in zip(one, one[1:]))
+    assert len(written) == len(sent) == 5 and min(took) < 0.2, took           # the bound of this test before: 150 MiB of a balloon that grew by 768 MiB per second
+    assert pauses[len(pauses) // 2] < 0.2, pauses
+
+
 def test_a_standstill_between_the_two_clocks_does_not_shift_the_turn_s_utc_times(pc, root, monkeypatch, tmp_path):
     """A turn compares the monotonic clock with UTC at its begin, and the difference dates everything after it: the result's times in UTC, and which of KWin's lines came
     during the squeeze. Here the driver stands still for 0.3 s right before its first reading of UTC in a turn. It reads the pair three times, so two readings are left,
