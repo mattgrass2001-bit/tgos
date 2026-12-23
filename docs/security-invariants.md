@@ -36,6 +36,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 | [INV-19](#inv-19) | The TPM's identity leaves the PC only on request | PHYSICAL, UNIT; partly not built |
 | [INV-20](#inv-20) | The verifier bounds what a client can make it hold | UNIT |
 | [INV-21](#inv-21) | Malformed input fails closed | UNIT |
+| [INV-22](#inv-22) | In Protected Gaming Mode no right and no setting opens another program's memory, and the start's record says when that does not hold | VIRTUAL, UNIT |
 
 ## INV-01
 
@@ -210,7 +211,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `::test_k12_through_the_real_verifier_needs_an_intact_seal`, `::test_the_local_collector_passes_the_bound_entries`).
   A module that a release withdrew (`withdrawn_modules`) fails K-12 by the rule of an unknown module, and a withdrawal in any
   list wins ([D-134](decisions.md#d-134); `tests/test_module_withdrawal.py`).
-- **K-13** (since 0.1.9, not counted in the verdict; its states decide six other checks, last sentence) judges the initrd's posture word only where K-11's words prove something
+- **K-13** (since 0.1.9, not counted in the verdict; its states decide six other checks, and since [D-345](decisions.md#d-345) PM-2, last sentence) judges the initrd's posture word only where K-11's words prove something
   (`pcr11_reading()` in `checks.py`: K-10 matched an initrd that writes the record, `records_state` ([D-331](decisions.md#d-331)), K-6 passes, systemd's own reading holds
   `tgos.mode=protected`, PCR 11 is TPM-bound and its log replays), only in the place right after `enter-initrd`, and
   proves the IOMMU groups' types only with a deployment word measured after D-129's check (`posture.AFTER_LOCK`). The
@@ -1062,3 +1063,17 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   [parser-fuzz](../evidence/fixes/parser-fuzz/README.md), [parser-fuzz-2](../evidence/fixes/parser-fuzz-2/README.md);
   fixed-seed tests in `tests/test_fuzz_regression.py`).
 - **If broken:** a crafted input skips a check or stops the verifier.
+
+## INV-22
+
+**In Protected Gaming Mode no right and no setting opens another program's memory, and the start's record says when that does not hold.** (For the version after 0.1.10.)
+
+- **Rule:** the initramfs of a protected start puts the guard into the kernel before the installed system runs, tries it, and measures `guard=on` only after the trial: a process of root was refused the memory of a process that it had not started. Anything else is `guard=off`: no program, no answer, a
+  kernel that refuses it. `met` alone does not say that it is in: starts of 0.1.9 and 0.1.10 have no guard and give `met`; K-13's fact `memory_guard` says it. The guard holds for root, whatever Yama's setting says later, and nobody can take it out or put a program beside it that answers for it. On the judge's side `guard=off` in a word that K-13 trusts fails PM-2, which counts, and `guard=on` never makes a pass of anything.
+- **What it does not say:** that nobody can look into a game. Programs of root in the kernel, swap memory, crash reports, the program that starts the game and the name of Easy Anti-Cheat's service stay open ([D-346](decisions.md#d-346)). No text may say more.
+- **Why:** [D-345](decisions.md#d-345), [KI-385](known-issues.md), [R4](threat-model.md#r4--userspace-root-before-the-anti-cheat-loads--partial).
+- **Enforced in:** `image/build/memory-guard.py` (the rule), `image/build/memory-guard.c` (puts it in and tries it), `image/build/build-initramfs.sh` (builds both for the image's kernel, or stops), `image/files/usr/lib/dracut/modules.d/99tgos-pin/tgos-memory-guard.service` and `tgos-measure-deployment.sh`;
+  `src/tgos/policy/posture.py` `parse`, `judge`; `src/tgos/policy/checks.py` `count_measured_state`; `src/tgos/policy/initramfs.py` (a published initramfs must hold the program and its unit).
+- **Tests:** `tests/test_memory_guard.py` runs the instructions in a small model of the kernel; each of 25 changes to the rule was noticed. `tests/test_pin_initrd_scripts.py`, `tests/test_posture.py`, `tests/test_measured_state.py`, `tests/test_initramfs_contents.py`.
+- **Level:** VIRTUAL: 275 answers of the base's own kernel 7.3.9 in a small VM, root's attempts to get the guard out among them (`lab/memory-guard-vm.py`, E-670, [record](../evidence/fixes/memory-guard/README.md)). The same on a whole system in the lab.
+- **If broken:** a program reads the game while the verdict says `met`, and nothing records that it could.

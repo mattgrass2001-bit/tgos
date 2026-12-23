@@ -11,7 +11,13 @@ out=/usr/lib/modules/$KVER/initramfs.img
 OS_RELEASE=/usr/lib/os-release
 saved=$(mktemp)
 cp "$OS_RELEASE" "$saved"
-trap 'cp "$saved" "$OS_RELEASE"; rm -f "$saved"' EXIT
+work=$(mktemp -d)
+trap 'cp "$saved" "$OS_RELEASE"; rm -rf "$saved" "$work"' EXIT
+# The memory guard, for this kernel and no other (KI-385, D-345): its instructions, and the program that the initramfs runs.
+here=$(dirname "$(readlink -f "$0")")
+python3 -I -B "$here/memory-guard.py" "/usr/lib/modules/$KVER/vmlinuz" /usr/libexec/tgos/tgos-kernel-guards > "$work/memory-guard.h"
+gcc -O2 -fuse-ld=bfd -Wall -Wextra -Werror -I "$work" -o /usr/libexec/tgos/tgos-memory-guard "$here/memory-guard.c"
+chmod 0755 /usr/libexec/tgos/tgos-memory-guard
 sed -Ei -e '/^((OSTREE_)?(IMAGE_)?VERSION|PRETTY_NAME|BUILD_ID|BOOTLOADER_NAME|IMAGE_ID)=/d' "$OS_RELEASE"
 DRACUT_NO_XATTR=1 /usr/bin/dracut --no-hostonly --kver "$KVER" --reproducible -v --add "fido2 tgos-pin" -f "$out" >&2
 chmod 0600 "$out"
