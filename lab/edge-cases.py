@@ -435,9 +435,9 @@ class Edge(Vm):
     def empty(self, folder: str) -> None:
         self.out(f"{WRITABLE.format(folder)}; sudo rm -f {folder}/tgos-lab-full*; sync; {AS_BEFORE.format(folder)}")
 
-    def sleep(self, seconds: int, whatever_objects: bool = False) -> bool:
+    def sleep(self, seconds: int, whatever_objects: bool = False, meanwhile=lambda: None) -> bool:
         """To sleep as the menu's "Sleep" does it (logind and systemd; suspend-to-idle, for the VM's firmware has no other), and back by a key. Whether the
-        kernel says that it slept. WHATEVER_OBJECTS: also against a program's lock, as an administrator can. The clock chip does not wake this VM (seen once), so somebody has to press a key whatever happens."""
+        kernel says that it slept. WHATEVER_OBJECTS: also against a program's lock, as an administrator can. MEANWHILE is done while it sleeps. The clock chip does not wake this VM (seen once), so somebody has to press a key whatever happens."""
         count = "cat /sys/power/suspend_stats/success"
         before, after = self.out(count), ""
         # A unit of its own, and two seconds for the answer to get here: `systemctl suspend` may answer only after the sleep.
@@ -453,6 +453,7 @@ class Edge(Vm):
                 return False
             time.sleep(1)
         time.sleep(seconds)
+        meanwhile()
         while time.time() < end:
             self.qmp("send-key", keys=[{"type": "qcode", "data": "shift"}])
             after = self.ssh(count, 10)[1]
@@ -2161,7 +2162,7 @@ def kernel_parts_that_no_game_needs(v: Edge):
     v.verdict()
 
 
-GUEST = {name: base64.b64encode((REPO / "lab/guest" / name).read_bytes()).decode() for name in ("redirects.py", "filter-cost.py", "filter-cost.c")}
+GUEST = {name: base64.b64encode((REPO / "lab/guest" / name).read_bytes()).decode() for name in ("redirects.py", "filter-cost.py", "filter-cost.c", "usb-reader.py")}
 
 
 @case("KI-317", 20)
@@ -2320,7 +2321,7 @@ def a_usb_device_waits_until_the_pc_is_unlocked(v: Edge):
             f.truncate(16 << 20)
     v.start("-device qemu-xhci,id=xhci,p2=8,p3=8 -audiodev none,id=mute " + " ".join(f"-blockdev driver=raw,node-name=usb{n},file.driver=file,file.filename={disk}" for n, disk in enumerate(disks, 1)))
     kinds = {"disk 1": ("usb-storage", 1, "LAB1", {"drive": "usb1", "serial": "LAB1"}), "disk 2": ("usb-storage", 2, "LAB2", {"drive": "usb2", "serial": "LAB2"}),
-             "sound card": ("usb-audio", 3, "QEMU USB Audio", {"audiodev": "mute"}), "keyboard": ("usb-kbd", 4, "QEMU USB Keyboard", {})}      # QEMU's name, the port, the device's own name
+             "changed disk 2": ("usb-storage", 2, "LAB3", {"drive": "usb2", "serial": "LAB3"}), "card reader": ("usb-ccid", 6, "QEMU USB CCID", {}), "sound card": ("usb-audio", 3, "QEMU USB Audio", {"audiodev": "mute"}), "keyboard": ("usb-kbd", 4, "QEMU USB Keyboard", {})}      # QEMU's name, the port, the device's own name
 
     def plug(name: str) -> None:
         kind, port, _, more = kinds[name]
@@ -2368,6 +2369,29 @@ def a_usb_device_waits_until_the_pc_is_unlocked(v: Edge):
     screen(v, "unlock-sessions", "Class=user LockedHint=no")
     check({"disk 2": "usb-storage", "sound card": "snd-usb-audio", "keyboard": "usbhid", "disk 1": "usb-storage"}, "once the screen is unlocked everything works")
     v.r.check((n := v.out(seen).strip()) != "0", f"and the second disk is there: {n}")
+
+    # Sleep, with the lock screen that Plasma puts up for it. Whatever has lost its power meanwhile comes back as if it had just been plugged in, or the kernel takes it for the same one and goes on.
+    plug("card reader")                                                           # a device without a driver of the kernel, which a program talks to itself, as with a reader for fingerprints
+    v.out(f"echo {GUEST['usb-reader.py']} | base64 -d >/var/tmp/lab-usb-reader.py")
+    reader = "sudo python3 -I /var/tmp/lab-usb-reader.py 'QEMU USB CCID' 2>&1"
+    v.r.check((said := v.out(reader).strip()) == "a program can have it", f"with the screen open a program can use the card reader: {said}")
+    v.qmp("device_del", id="keyboard")                                            # QEMU would send the key that wakes the PC to it
+
+    def without_power() -> None:
+        for name in ("disk 1", "disk 2", "card reader"):
+            v.qmp("device_del", id=name.replace(" ", ""))
+        time.sleep(2)
+        for name in ("disk 1", "changed disk 2", "card reader"):
+            plug(name)
+    v.r.check(v.sleep(10, meanwhile=without_power), "the PC slept")
+    v.r.check(shown(v) == "Class=user LockedHint=yes", f"and its screen is locked: {shown(v)}")
+    plug("keyboard")
+    wait(10)
+    check({"keyboard": "usbhid", "disk 1": "usb-storage", "changed disk 2": ""}, "a keyboard works, a disk that lost its power is back, and a disk that was changed for another waits")
+    v.r.check((said := v.out(reader).strip()) == "a program can have it", f"a program can use the card reader, which lost its power too: {said}")
+    v.r.say(v.out("journalctl -b -u tgos-usb-while-locked.service --no-pager -o cat | tail -12"))
+    screen(v, "unlock-sessions", "Class=user LockedHint=no")
+    check({"changed disk 2": "usb-storage"}, "once the screen is unlocked the other disk works")
 
     screen(v, "lock-sessions", "Class=user LockedHint=yes")
     v.qmp("device_del", id="soundcard")

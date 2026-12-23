@@ -11,7 +11,7 @@ Documentation/usb/authorization.rst in the kernel). When somebody unlocks the PC
 Not held back:
 - keyboards, mice and whatever else says that it is a HID device, because a person needs them to unlock. They get the kernel's driver for these (usbhid) and no other;
 - hubs, or a keyboard behind one would be dead;
-- a device that was at the same port, with the same description of itself, when the screen was locked: many devices leave and come back when the PC wakes up, and the Bluetooth adapter of a keyboard is one of them.
+- a device that was at the same port, with the same description of itself, while the PC was unlocked: many devices leave and come back when the PC wakes up, and the Bluetooth adapter of a keyboard is one of them.
 """
 import hashlib
 import os
@@ -62,6 +62,7 @@ def description(device: Path) -> tuple[str, str, str]:
     """What a device says about itself, and the port at which it is."""
     try:
         said = (device / "descriptors").read_bytes()
+        said = said[:12] + said[14:]                                            # without its version: some Bluetooth adapters come back with another one until they have got their program again
     except OSError:
         said = os.urandom(16)                                                   # it has just gone: like no other
     return device.name, hashlib.sha256(said).hexdigest(), read(device / "serial")
@@ -84,13 +85,13 @@ class Door:
         self.closed, self.known, self.passed, self.held = False, set(), set(), {}
 
     def close(self) -> None:
-        """Hold back what comes from now on. What is there stays, also what the PC's administrator switched off by hand."""
-        self.known = {description(d) for d in devices()}
-        self.passed = {which(i) for i in interfaces()}
+        """Hold back what comes from now on. What was there while the PC was unlocked stays as it is, also what its administrator switched off by hand. A PC that is locked and goes to sleep in the same moment
+        gets here only when it wakes up again, so whatever is there now and was not there before is new."""
         by_default("0")
         self.closed = True
+        self.passed = {which(i) for i in interfaces() if description(USB / "devices" / i.name.partition(":")[0]) in self.known}
         print("New USB devices wait until the PC is unlocked", flush=True)
-        self.look()                                                             # what came in between
+        self.look()
 
     def open(self) -> None:
         self.closed = False
@@ -99,6 +100,13 @@ class Door:
         release([name for name, number in self.held if which(USB / "devices" / name) == (name, number)])
         self.held = {}
         self.write_down()
+        self.remember()
+
+    def remember(self) -> None:
+        """What is here while the PC is unlocked."""
+        if len(self.known) > 1000:
+            self.known = set()
+        self.known |= {description(d) for d in devices()}
 
     def look(self) -> None:
         """Something came or went while the PC is locked."""
@@ -185,20 +193,27 @@ def main() -> int:
     logind = subprocess.Popen(["gdbus", "monitor", "--system", "--dest", "org.freedesktop.login1"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE)
     os.set_blocking(logind.stdout.fileno(), False)
     door, begin, seen_open = Door(), time.monotonic(), False
+
+    def nothing_waits() -> bool:
+        nonlocal seen_open
+        seen_open = (unlocked := is_open()) or seen_open
+        return unlocked or not seen_open and time.monotonic() <= begin + START
+    door.remember()
     tell_systemd("READY=1")
     while True:
-        unlocked = is_open()
-        seen_open = seen_open or unlocked
-        if unlocked and door.closed:
-            door.open()
-        elif not unlocked and not door.closed and (seen_open or time.monotonic() > begin + START):
-            door.close()
+        if nothing_waits() == door.closed:
+            door.open() if door.closed else door.close()
         tell_systemd("WATCHDOG=1")
         until = time.monotonic() + LOOK
         while (left := until - time.monotonic()) > 0:
             ready, _, _ = select.select([news, logind.stdout], [], [], left)
-            if news in ready and usb(news) and door.closed:
-                door.look()
+            if news in ready and usb(news):
+                if door.closed:
+                    door.look()
+                elif nothing_waits():
+                    door.remember()
+                else:
+                    break
             if logind.stdout in ready:
                 if not logind.stdout.read():                                    # gdbus has ended
                     print("no news from logind any more", file=sys.stderr)

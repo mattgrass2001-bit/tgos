@@ -2,7 +2,8 @@
 
     python3 -I evidence/fixes/usb-while-locked/small-vm/run.py UNPACKED-BASE        (unpacked by tools/unpack-base.py)
 
-guest.py is the first program in the VM. A line "HOST: command {arguments}" of it is given to QEMU (QMP). The screen is a stand-in there: a file says whether it is open."""
+guest.py is the first program in the VM. A line "HOST: command {arguments}" of it is given to QEMU (QMP), and "ASLEEP: [[command, {arguments}], ...]" is done two seconds later, while the VM sleeps.
+The screen is a stand-in there: a file says whether it is open."""
 import importlib.util
 import json
 import re
@@ -35,7 +36,8 @@ def initrd(target: Path) -> None:
     vm = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(vm)
     vm.INIT = (HERE / "guest.py").read_text()
-    vm.EXTRA = {L + "tgos-usb-while-locked": REPO / "image/files" / L / "tgos-usb-while-locked", L + "tgos-screen-open": SCREEN, "usr/bin/gdbus": LOGIND}
+    modules = next((BASE / "usr/lib/modules").glob("*/kernel/drivers/net"))
+    vm.EXTRA = {f"{n}.ko": modules / f"{n}.ko" for n in ("mii", "usb/usbnet", "usb/cdc_ether")} | {L + "tgos-usb-while-locked": REPO / "image/files" / L / "tgos-usb-while-locked", L + "tgos-screen-open": SCREEN, "usr/bin/gdbus": LOGIND}
     text = source[source.index("def initrd("):source.index("def start(")]
     for old, new in (('    files["usr/lib64/ld-linux-x86-64.so.2"] = loader\n', '    files["usr/lib64/ld-linux-x86-64.so.2"] = loader\n    files |= EXTRA\n'),
                      ('next(library.glob("lib-dynload/_ctypes.*.so"))', '*(next(library.glob(f"lib-dynload/{m}.*.so")) for m in ("_ctypes", "_hashlib", "_socket", "select", "_posixsubprocess", "_json"))')):
@@ -50,7 +52,7 @@ def main() -> int:
     initrd(work / "initrd")
     (work / "disk").write_bytes(bytes(1 << 20))
     disks = [w for n in ("d1", "d2") for w in ("-blockdev", f"driver=raw,node-name={n},read-only=on,file.driver=file,file.filename={work}/disk")]
-    vm = subprocess.Popen(["qemu-system-x86_64", "-M", "q35", "-accel", "kvm", "-accel", "tcg,thread=multi", "-cpu", "max", "-smp", "2", "-m", "1500", "-nographic", "-no-reboot", "-net", "none", "-monitor", "none",
+    vm = subprocess.Popen(["qemu-system-x86_64", "-M", "q35", "-accel", "kvm", "-accel", "tcg,thread=multi", "-cpu", "max", "-smp", "2", "-m", "1500", "-nographic", "-no-reboot", "-net", "none", "-netdev", "user,id=n,restrict=on", "-monitor", "none",
                            "-kernel", str(next((BASE / "usr/lib/modules").glob("*/vmlinuz"))), "-initrd", str(work / "initrd"), "-append", "console=ttyS0 quiet loglevel=4 panic=-1", "-serial", "stdio",
                            "-qmp", f"unix:{work}/qmp,server,nowait", "-device", "qemu-xhci,id=x,p2=12,p3=12", *disks], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     end = time.monotonic() + 300
@@ -63,15 +65,19 @@ def main() -> int:
         return answer
     for line in vm.stdout:
         print(line := line.decode(errors="replace").rstrip("\r\n"), flush=True)
-        if m := re.search(r"HOST: (\w+) (\{.*\})", line):
+        orders = [(m[1], json.loads(m[2]))] if (m := re.search(r"HOST: (\w+) (\{.*\})", line)) else json.loads(m[1]) if (m := re.search(r"ASLEEP: (\[.*\])", line)) else []
+        if orders:
             if talk is None:
                 s = socket.socket(socket.AF_UNIX)
                 s.connect(f"{work}/qmp")
                 talk = s.makefile("rw")
                 talk.readline()
                 ask("qmp_capabilities", {})
-            if "error" in (answer := ask(m[1], json.loads(m[2]))):
-                print("QEMU:", answer["error"]["desc"], flush=True)
+            time.sleep(2 * ("ASLEEP" in line))
+            for command, arguments in orders:
+                if "error" in (answer := ask(command, arguments)):
+                    print("QEMU:", answer["error"]["desc"], flush=True)
+                time.sleep(0.1)
         if m := re.search(r"checks failed: (\d+)", line):
             failed = int(m[1])
         if time.monotonic() > end:

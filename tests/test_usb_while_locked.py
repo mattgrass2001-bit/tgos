@@ -105,6 +105,13 @@ def pc(tmp_path, monkeypatch):
     monkeypatch.setattr(uw, "HELD", tmp_path / "run/held")
     monkeypatch.setattr(uw, "write", k.write)
     k.door = uw.Door()
+    close = k.door.close
+
+    def close_with_a_look():
+        """As the program does it while the screen is open: it looks at every news of USB."""
+        k.door.remember()
+        close()
+    k.close_at_once, k.door.close = close, close_with_a_look
     return k
 
 
@@ -202,6 +209,33 @@ def test_a_device_that_was_there_may_leave_and_come_back(pc):
     assert pc.drivers()["1-1:1.0"] == ""
 
 
+def test_what_was_there_before_may_come_back_too(pc):
+    """Not only what is there in the moment of locking. And some Bluetooth adapters come back with another version number until they have got their program."""
+    pc.plug("1-1", DISK, says=b"a disk with this VERSION number and its parts"[:12] + b"01" + b"parts")
+    pc.door.remember()
+    pc.pull("1-1")
+    pc.door.close()
+    pc.plug("1-1", DISK, says=b"a disk with this VERSION number and its parts"[:12] + b"02" + b"parts")
+    pc.door.look()
+    assert pc.drivers() == {"1-1:1.0": "usb-storage"} and held(pc) == []
+
+
+def test_what_comes_in_a_sleep_that_began_with_the_locking_waits(pc):
+    pc.plug("1-1", DISK, says=b"disk of the house")
+    pc.door.remember()
+    pc.plug("1-2", DISK, says=b"disk of a stranger")
+    pc.plug("1-3", KEYS)
+    pc.close_at_once()
+    assert pc.drivers() == {"1-1:1.0": "usb-storage", "1-2:1.0": "", "1-3:1.0": "usbhid"} and held(pc) == ["1-2:1.0"]
+
+
+def test_the_list_of_what_was_there_has_an_end(pc):
+    pc.door.known = {("1-9", str(n), "") for n in range(1001)}
+    pc.plug("1-1", DISK)
+    pc.door.remember()
+    assert {name for name, *_ in pc.door.known} == {"usb1", "1-1"}
+
+
 def test_what_somebody_switched_off_by_hand_stays_off(pc):
     pc.plug("1-1", SOUND)
     pc.write(pc.root / "devices/1-1:1.0/authorized", "0")
@@ -259,7 +293,7 @@ def test_when_it_closes_and_opens(pc, monkeypatch):
     monkeypatch.setattr(uw.os, "set_blocking", lambda *a: None)
     monkeypatch.setattr(uw.sys, "argv", ["x"])
 
-    def run(steps):
+    def run(steps, ready=lambda r: [pipe]):
         clock[0], door = 1000.0, []
         monkeypatch.setattr(uw.Door, "close", lambda self: (door.append(("closed", clock[0] - 1000)), setattr(self, "closed", True)))
         monkeypatch.setattr(uw.Door, "open", lambda self: (door.append(("open", clock[0] - 1000)), setattr(self, "closed", False)))
@@ -269,14 +303,22 @@ def test_when_it_closes_and_opens(pc, monkeypatch):
             clock[0], answer = 1000 + (step := next(steps))[0], step[1]
             return answer
         monkeypatch.setattr(uw, "is_open", is_open)
-        monkeypatch.setattr(uw.select, "select", lambda r, w, x, left: ([pipe], [], []))
+        monkeypatch.setattr(uw.select, "select", lambda r, w, x, left: (ready(r), [], []))
         with pytest.raises(StopIteration):
             uw.main()
         return door
     assert run([(0, False), (30, False), (59, False), (61, False), (90, False), (100, True), (101, True), (110, False)]) == [("closed", 61), ("open", 100), ("closed", 110)]
     assert run([(0, True), (5, False), (9, True)]) == [("closed", 5), ("open", 9)]
+    did = []
+    monkeypatch.setattr(uw.Door, "remember", lambda self: did.append(("remembers", clock[0] - 1000)))
+    monkeypatch.setattr(uw.Door, "look", lambda self: did.append(("looks", clock[0] - 1000)) or (len(did) > 5 and next(iter(()))))
+    monkeypatch.setattr(uw, "usb", lambda news: True)
+    # News of USB: remembered while the screen is open. With the screen locked it closes first, and what came is new.
+    assert run([(0, True), (3, True), (5, False), (6, False)], ready=lambda r: [r[0]]) == [("closed", 6)]
+    assert did == [("remembers", 0), ("remembers", 3), ("looks", 6), ("looks", 6), ("looks", 6), ("looks", 6)]
     assert said[0] == (0, 1) and said[1][:2] == ["gdbus", "monitor"]
     monkeypatch.setattr(pipe.__class__, "read", lambda s: b"")
+    monkeypatch.setattr(uw.select, "select", lambda *a: ([pipe], [], []))
     monkeypatch.setattr(uw, "is_open", lambda: True)
     assert uw.main() == 1                                                         # logind's news have ended: systemd starts the service again
 

@@ -2142,11 +2142,11 @@ def test_the_case_of_the_card_sees_what_is_wrong(change, says, tmp_path, monkeyp
 
 class Usb:
     """A PC with USB sockets, and the drivers that its devices get (KI-320)."""
-    DRIVERS = {"usb-storage": "usb-storage", "usb-audio": "snd-usb-audio", "usb-kbd": "usbhid"}
+    DRIVERS = {"usb-storage": "usb-storage", "usb-audio": "snd-usb-audio", "usb-kbd": "usbhid", "usb-ccid": "nobody"}
 
     def __init__(self, v, **change):
         self.v, self.login, self.locked, self.there, self.known, self.masked = v, False, False, {}, set(), False
-        self.at_login = self.while_locked = self.keyboard_waits = self.forgets = self.never = self.no_way_back = self.read = self.falls = self.open_too = False
+        self.at_login = self.while_locked = self.keyboard_waits = self.forgets = self.never = self.no_way_back = self.read = self.falls = self.open_too = self.no_lock = self.swapped = self.no_reader = False
         self.__dict__.update(change)
         v.qmp = self.qmp
 
@@ -2157,10 +2157,13 @@ class Usb:
         pass
 
     def qmp(self, command, **a):
+        if command == "send-key":
+            return None
         if command == "device_del":
             return self.there.pop(a["id"], None)
+        self.stranger = a.get("serial") == "LAB3"
         assert a["id"] not in self.there and a["port"] not in [p for p, *_ in self.there.values()], "the port is taken"
-        known = (a["driver"], a["port"]) in self.known and not self.forgets
+        known = (a["driver"], a["port"]) in self.known and not self.forgets and (not self.stranger or self.swapped) and not (a["driver"] == "usb-ccid" and self.no_reader)
         waits = self.open_too or self.closed() and not known and (a["driver"] != "usb-kbd" or self.keyboard_waits) and not (self.while_locked if self.login else self.at_login)
         self.there[a["id"]] = [a["port"], a["driver"], "" if waits else self.DRIVERS[a["driver"]]]
 
@@ -2173,9 +2176,13 @@ class Usb:
             self.login = True
         if "loginctl lock-sessions" in command:
             self.locked, self.known = True, {(kind, port) for port, kind, _ in self.there.values()}
+        if "exec systemctl suspend" in command and not self.no_lock:             # Plasma locks the screen first
+            self.ssh("loginctl lock-sessions")
         if "loginctl unlock-sessions" in command:
             self.locked = False
             self.lets_in() if not self.never else None
+        if "lab-usb-reader.py 'QEMU" in command:
+            return 0, "a program can have it" if self.there["cardreader"][2] else "no program can have it: No such device"
         if "loginctl show-session" in command:
             return 0, f"LockedHint={'yes' if self.locked else 'no'}\nClass={'user' if self.login else 'greeter'}"
         if "mask --now" in command and "unmask" not in command:
@@ -2184,7 +2191,7 @@ class Usb:
         if "/dev/disk/by-id" in command:
             return 0, "1" if self.read or self.there["disk2"][2] else "0"
         if "/sys/bus/usb/devices/*/serial" in command:
-            what = {"LAB1": "disk1", "LAB2": "disk2", "QEMU USB Audio": "soundcard", "QEMU USB Keyboard": "keyboard"}[re.search("grep -lxsF '([^']+)'", command)[1]]
+            what = {"LAB1": "disk1", "LAB2": "disk2", "LAB3": "changeddisk2", "QEMU USB Audio": "soundcard", "QEMU USB Keyboard": "keyboard"}[re.search("grep -lxsF '([^']+)'", command)[1]]
             return 0, self.there.get(what, ["", "", ""])[2]
         if "-p NRestarts" in command:
             return 0, f"NRestarts={int(self.falls)}\nActiveState=active"
@@ -2196,7 +2203,10 @@ class Usb:
     ({"while_locked": True}, "what was there goes on: keyboard usbhid, disk 2 usb-storage, sound card snd-usb-audio"), ({"keyboard_waits": True}, "nobody has logged in: a keyboard works, and a disk waits: keyboard -"),
     ({"forgets": True}, "it comes back at its port while the screen is locked, and works: disk 1 -"), ({"never": True}, "once the screen is unlocked everything works: disk 2 -"),
     ({"no_way_back": True}, "the help's way back lets it in at once: sound card -"), ({"read": True}, "the kernel has read nothing from the second disk: 1"), ({"falls": True}, "did not have to be started again"),
-], ids=["healthy", "works at the login screen", "waits always", "works while locked", "no keyboard", "a known disk waits", "never let in", "no way back", "read all the same", "the service falls over"])
+    ({"no_lock": True}, "and its screen is locked: Class=user LockedHint=no"), ({"swapped": True}, "a disk that was changed for another waits: keyboard usbhid, disk 1 usb-storage, changed disk 2 usb-storage"),
+    ({"no_reader": True}, "a program can use the card reader, which lost its power too: no program"),
+], ids=["healthy", "works at the login screen", "waits always", "works while locked", "no keyboard", "a known disk waits", "never let in", "no way back", "read all the same", "the service falls over",
+        "no lock screen for the sleep", "a changed disk works", "the reader waits"])
 def test_the_case_of_the_usb_devices_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     v = Dry(tmp_path)

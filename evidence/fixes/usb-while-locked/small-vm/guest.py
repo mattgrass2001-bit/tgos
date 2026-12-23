@@ -1,6 +1,7 @@
 #!/usr/bin/python3 -I
 """The first program in the small VM: it plugs devices in, locks and unlocks the stand-in for the screen, and looks which driver of the kernel has each part of each device."""
 import ctypes
+import fcntl
 import json
 import os
 import subprocess
@@ -18,7 +19,7 @@ FAILED = []
 
 def host(what: str, **arguments) -> None:
     print("HOST:", what, json.dumps(arguments), flush=True)
-    time.sleep(2.5)
+    time.sleep(1.8)
 
 
 def add(driver: str, id: str, port: str, **more) -> None:
@@ -32,6 +33,38 @@ def gone(id: str) -> None:
 def screen(is_open: bool) -> None:
     (Path("/tmp/open").touch if is_open else Path("/tmp/open").unlink)()
     time.sleep(1.5)
+
+
+def sleep(title: str, *while_asleep) -> None:
+    """To sleep, and on again after QEMU has done this meanwhile. The kernel's own test of sleeping: programs and devices really sleep, and the processor waits for six seconds."""
+    before = Path("/sys/power/suspend_stats/success").read_text()
+    print(f"-- {title}\nASLEEP:", json.dumps(while_asleep), flush=True)
+    Path("/sys/power/state").write_text("freeze")                                 # returns once everything is awake again
+    time.sleep(4)
+    if int(Path("/sys/power/suspend_stats/success").read_text()) != int(before) + 1:
+        FAILED.append("no sleep")
+        print("FAILED the VM did not sleep", flush=True)
+
+
+def reader() -> str:
+    """What a program gets that wants the card reader. The kernel has no driver for it: programs like those for fingerprint readers talk to such a device themselves."""
+    for d in (USB / "devices").glob("*-*"):
+        if ":" not in d.name and (d / "product").read_text().strip() == "QEMU USB CCID":
+            fd = os.open("/dev/bus/usb/%03d/%03d" % tuple(int((d / n).read_text()) for n in ("busnum", "devnum")), os.O_RDWR)
+            try:
+                fcntl.ioctl(fd, 0x8004550F, bytes(4))                             # USBDEVFS_CLAIMINTERFACE, the first one
+                return "it is theirs"
+            except OSError as e:
+                return os.strerror(e.errno)
+            finally:
+                os.close(fd)
+    return "no reader"
+
+
+def programs(says: str, wanted: str) -> None:
+    if (got := reader()) != wanted:
+        FAILED.append(says)
+    print("PASS" if got == wanted else "FAILED", says, "|", got, flush=True)
 
 
 def drivers() -> dict:
@@ -51,46 +84,72 @@ def check(says: str, **wanted) -> None:
     print("PASS" if good else "FAILED", says, "|", ", ".join(f"port {p}: {n}" for p, n in got.items()), flush=True)
 
 
+DISK = {"driver": "usb-storage", "bus": "x.0"}
+ALL = {"p1": "usbhid", "p2": "usb-storage", "p4": "cdc_ether cdc_ether", "p5": "-"}                 # what is there when the screen is locked: port 5 is the card reader
 try:
     print("kernel", os.uname().release, flush=True)
-    time.sleep(1)
+    Path("/sys/power/pm_test").write_text("devices")
+    Path("/sys/module/suspend/parameters/pm_test_delay").write_text("6")
+    for module in ("/mii.ko", "/usb/usbnet.ko", "/usb/cdc_ether.ko"):
+        assert libc.syscall(313, fd := os.open(module, os.O_RDONLY), b"", 0) == 0, module        # finit_module; udev is not here to load it
+        os.close(fd)
     screen(True)
     add("usb-mouse", "mouse", "1")
     program = subprocess.Popen([PROGRAM])
     time.sleep(2)
     add("usb-storage", "one", "2", drive="d1", serial="ONE")
-    check("screen open: a mouse and a disk work", p1="usbhid", p2="usb-storage")
+    add("usb-net", "net", "4", netdev="n")
+    add("usb-ccid", "reader", "5")
+    check("screen open: a mouse, a disk, a network adapter and a card reader work", **ALL)
+    programs("and a program can have the reader", "it is theirs")
     screen(False)
-    check("locked: what is there goes on", p1="usbhid", p2="usb-storage")
+    check("locked: what is there goes on", **ALL)
     add("usb-storage", "two", "3", drive="d2", serial="TWO")
-    check("locked: a second disk waits", p1="usbhid", p2="usb-storage", p3="-")
-    add("usb-kbd", "keys", "4")
-    check("locked: a keyboard works", p1="usbhid", p2="usb-storage", p3="-", p4="usbhid")
+    check("locked: a second disk waits", **ALL, p3="-")
+    add("usb-kbd", "keys", "6")
+    check("locked: a keyboard works", **ALL, p3="-", p6="usbhid")
     (USB / "drivers/usb-storage/new_id").write_text("0627 0001")                  # QEMU's own mouse has these numbers
-    add("usb-mouse", "liar", "5")
-    check("locked: a mouse with numbers that the disks' driver takes goes to the keyboards' driver", p1="usbhid", p2="usb-storage", p3="-", p4="usbhid", p5="usbhid")
-    add("usb-hub", "hub", "6")
-    add("usb-kbd", "far", "6.1")
-    check("locked: a hub works, and a keyboard behind it", p1="usbhid", p2="usb-storage", p3="-", p4="usbhid", p5="usbhid", p6="hub", p6_1="usbhid")
+    add("usb-mouse", "liar", "7")
+    check("locked: a mouse with numbers that the disks' driver takes goes to the keyboards' driver", **ALL, p3="-", p6="usbhid", p7="usbhid")
+    add("usb-hub", "hub", "8")
+    add("usb-kbd", "far", "8.1")
+    ALL |= {"p6": "usbhid", "p7": "usbhid", "p8": "hub", "p8_1": "usbhid"}
+    check("locked: a hub works, and a keyboard behind it", **ALL, p3="-")
     gone("one")
-    check("locked: the first disk is pulled out", p1="usbhid", p3="-", p4="usbhid", p5="usbhid", p6="hub", p6_1="usbhid")
     add("usb-storage", "one", "2", drive="d1", serial="ONE")
-    check("locked: it comes back at its port and works", p1="usbhid", p2="usb-storage", p3="-", p4="usbhid", p5="usbhid", p6="hub", p6_1="usbhid")
+    check("locked: the first disk is pulled out and comes back at its port, and works", **ALL, p3="-")
     gone("one")
     add("usb-storage", "one", "2", drive="d1", serial="OTHER")
-    check("locked: a disk with another serial number at that port waits", p1="usbhid", p2="-", p3="-", p4="usbhid", p5="usbhid", p6="hub", p6_1="usbhid")
+    check("locked: a disk with another serial number at that port waits", **(ALL | {"p2": "-"}), p3="-")
+    gone("reader")
+    add("usb-ccid", "reader", "9")
+    programs("locked: a card reader at another port waits too, for programs", "No such device")
     print("waiting:", Path("/run/tgos-usb/held").read_text().split(), flush=True)
     screen(True)
-    check("unlocked: everything works", p1="usbhid", p2="usb-storage", p3="usb-storage", p4="usbhid", p5="usbhid", p6="hub", p6_1="usbhid")
+    del ALL["p5"]
+    ALL["p9"] = "-"
+    check("unlocked: everything works", **ALL, p3="usb-storage")
+    programs("the reader too", "it is theirs")
+
     screen(False)
-    gone("two")
-    add("usb-storage", "two", "7", drive="d2", serial="TWO")
-    check("locked again: the second disk at another port waits", p1="usbhid", p2="usb-storage", p4="usbhid", p5="usbhid", p6="hub", p6_1="usbhid", p7="-")
+    sleep("locked, to sleep and back")
+    check("everything that was there works", **ALL, p3="usb-storage")
+    programs("the reader too", "it is theirs")
+    comes = [["device_del", {"id": n}] for n in ("one", "net", "reader", "hub", "far")] + [
+        ["device_add", {**DISK, "id": "one", "drive": "d1", "serial": "OTHER", "port": "2"}], ["device_add", {"driver": "usb-net", "bus": "x.0", "id": "net", "netdev": "n", "port": "4"}],
+        ["device_add", {"driver": "usb-ccid", "bus": "x.0", "id": "reader", "port": "9"}], ["device_add", {"driver": "usb-hub", "bus": "x.0", "id": "hub", "port": "8"}],
+        ["device_add", {"driver": "usb-kbd", "bus": "x.0", "id": "far", "port": "8.1"}]]
+    sleep("locked, and during the sleep the disk, the network adapter, the reader and the hub with its keyboard lose their power", *comes)
+    check("they are back and work", **ALL, p3="usb-storage")
+    programs("the reader too", "it is theirs")
+    sleep("locked, and during the sleep somebody changes the second disk for another", ["device_del", {"id": "two"}], ["device_add", {**DISK, "id": "two", "drive": "d2", "serial": "NEW", "port": "3"}])
+    check("the new one waits", **ALL, p3="-")
+
     program.kill()
     program.wait()
     subprocess.run([PROGRAM, "release"], check=True)
     time.sleep(1)
-    check("the program was killed, and its way back lets everything in", p1="usbhid", p2="usb-storage", p4="usbhid", p5="usbhid", p6="hub", p6_1="usbhid", p7="usb-storage")
+    check("the program was killed, and its way back lets everything in", **ALL, p3="usb-storage")
     print("checks failed:", len(FAILED), flush=True)
 finally:
     libc.sync()
