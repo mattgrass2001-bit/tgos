@@ -135,6 +135,8 @@ python3 -I "$L/release_judge.py" deployments --to "$VER" --need tgos=2 --need tg
   "$M5/deployments-update.json" "$M5/iso/deployments.json" "$M5/deployments-nvidia.json" | tee "$M5/deployments.txt"
 
 log "=== TGOS $VER: 5. Proton and dashboard on the installed system"
+# What is counted at the end of this step must come from this run, also in a continuation.
+rm -rf "$REPO/evidence/M7/proton-tgos-$VER" "$REPO/evidence/dashboard/screens/tgos-$VER-protected" "$REPO/evidence/dashboard/screens/tgos-$VER-general"
 gssh() { "$L/vm-ssh.sh" "$VM" "$@"; }
 shots() {
   local out="$LAB_ROOT/build/logs/dashboard-shots-$1.log"
@@ -152,6 +154,7 @@ for _ in $(seq 1 90); do
   [[ -n "$NEW" && "$NEW" != "$OLD" ]] && break
 done
 [[ -n "$NEW" && "$NEW" != "$OLD" ]] || die "the VM did not restart into General mode"
+gssh 'grep -qw tgos.mode=general /proc/cmdline' || die "the VM restarted, but not into General mode"
 gssh 'timeout 300 systemctl is-system-running --wait' || true
 "$L/proton-test.sh" "$VM" "$REPO/evidence/M7/proton-tgos-$VER" | tail -1
 shots general

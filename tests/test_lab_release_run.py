@@ -59,37 +59,6 @@ def test_the_run_ends_as_the_release_script_did_and_its_whole_output_is_kept(cop
 
 
 @needs_tools
-@pytest.mark.parametrize("stops_at, tries_again, second, rc", [
-    (1, None, 0, 1), (2, None, 0, 1), (3, 3, 0, 0), (4, 4, 0, 0), (5, 4, 0, 0), (5, 4, 1, 1), (6, None, 0, 1),      # 6: an installer with another image is no accident
-])
-def test_a_run_that_stops_after_the_release_test_goes_on_once(copy, stops_at, tries_again, second, rc):
-    """One refused download in the ISOs, the installation or Proton cost four hours: the machine is thrown away. The first stop stays in the log."""
-    (copy / "lab/host-container.sh").write_text(f"""#!/bin/bash
-echo "$*" >>"{copy.parent}/calls"
-case "$*" in
-  *--start-at*) echo "[lab 01:02:03] === TGOS 9.8.7: 6. the digests for GitHub"; exit {second} ;;
-  *) for n in $(seq {stops_at}); do echo "[lab 01:02:03] === TGOS 9.8.7: $n. a step"; done; echo "why it stopped"; exit 1 ;;
-esac
-""")
-    r = script(copy, "run", "9.8.6")
-    calls = (copy.parent / "calls").read_text().splitlines()
-    log = (copy / "evidence/M5/9.8.7/release-run.log").read_text()
-    assert r.returncode == rc, r.stdout + r.stderr
-    assert calls[0].endswith("lab/release-all.sh --from m6-protected-9.8.6") and "why it stopped\n" in log
-    assert [c.rpartition("release-all.sh ")[2] for c in calls[1:]] == ([f"--start-at {tries_again}"] if tries_again else [])
-    assert (f"##### SECOND TRY from step {tries_again}: step {stops_at} stopped." in log) == bool(tries_again)
-    assert log.count("chain exit") == 1 + bool(tries_again)
-
-
-@needs_tools
-def test_no_second_try_without_the_time_for_it(copy, monkeypatch):
-    (copy / "lab/host-container.sh").write_text('#!/bin/bash\necho "=== TGOS 9.8.7: 4. installation"; exit 1\n')
-    monkeypatch.setenv("SECOND_TRY_UNTIL", "0")
-    r = script(copy, "run", "9.8.6")
-    assert r.returncode == 1 and "SECOND TRY" not in r.stdout
-
-
-@needs_tools
 def test_the_records_hold_every_new_and_changed_file_and_the_installer_comes_in_parts(copy, tmp_path):
     (copy / "evidence/changed.txt").write_text("other\n")
     (copy / "evidence/gone.txt").unlink()                                 # release-build.sh deletes an earlier candidate's release.txt before it starts

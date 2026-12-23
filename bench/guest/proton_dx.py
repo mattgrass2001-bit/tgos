@@ -20,6 +20,9 @@ import time
 from pathlib import Path
 
 TESTS = ("d3d9_tri", "d3d10_tri", "d3d11_tri", "d3d12_tri", "xproc_mem")
+PROTONS = (".local/share/Steam/compatibilitytools.d/*/version", ".local/share/umu/compatibilitytools/*/version")
+RUNTIMES = (".local/share/umu/*/VERSIONS.txt",)
+DOWNLOADS = 3
 
 
 def text(p) -> str:
@@ -27,6 +30,10 @@ def text(p) -> str:
         return Path(p).read_text(errors="replace")
     except OSError:
         return ""
+
+
+def installed(patterns) -> list[str]:
+    return sorted(p for x in patterns for p in glob.glob(str(Path.home() / x)))
 
 
 def main() -> int:
@@ -53,12 +60,20 @@ def main() -> int:
         env["VKD3D_LOG_FILE"] = str(logs / f"{t}_vkd3d.log")
         result = logs / f"{t}_result.txt"                         # Proton does not pass a program's stdout on; Z: is the Linux root
         env["TGOS_DX_OUT"] = "Z:" + str(result).replace("/", "\\")
-        t0 = time.monotonic()
-        try:
-            r = subprocess.run(["umu-run", str(exe)], env=env, capture_output=True, text=True, errors="replace", timeout=1500)
-            rc, out, err = r.returncode, r.stdout, r.stderr
-        except subprocess.TimeoutExpired as e:
-            rc, out, err = "timeout", (e.stdout or b"").decode(errors="replace"), (e.stderr or b"").decode(errors="replace")
+        for attempt in range(1, DOWNLOADS + 1):
+            t0 = time.monotonic()
+            try:
+                r = subprocess.run(["umu-run", str(exe)], env=env, capture_output=True, text=True, errors="replace", timeout=1500)
+                rc, out, err = r.returncode, r.stdout, r.stderr
+            except subprocess.TimeoutExpired as e:
+                rc, out, err = "timeout", (e.stdout or b"").decode(errors="replace"), (e.stderr or b"").decode(errors="replace")
+            ran = "TGOS-DX " in text(result) + out or bool(installed(PROTONS) and installed(RUNTIMES))      # a program that ran is never tried again, whatever it said
+            if ran or attempt == DOWNLOADS:
+                break
+            (logs / f"download-{attempt}.stderr.txt").write_text(err)
+            doc["downloads_tried_again"] = attempt
+            print("Proton or its runtime is not there after try", attempt, "of", DOWNLOADS, "of the download:", err[-300:], flush=True)
+            time.sleep(60 * attempt)
         (logs / f"{t}.stderr.txt").write_text(err)
         line = next((ln for ln in text(result).splitlines() + out.splitlines() if ln.startswith("TGOS-DX ")), None)
         dxvk = " ".join(text(p) for p in glob.glob(str(logs / f"{t}_d3d*.log")) + glob.glob(str(logs / f"{t}_dxgi.log")))
@@ -68,9 +83,8 @@ def main() -> int:
         doc["tests"][t] = {"rc": rc, "seconds": round(time.monotonic() - t0, 1), "result": json.loads(line[8:]) if line else None,
                            "dxvk": m and m[1], "vkd3d_proton": v and v[0][:160], "stdout_tail": out[-400:] if not line else ""}
         print(t, rc, line or "(no result line)", "DXVK", m and m[1], flush=True)
-    proton = sorted(glob.glob(str(Path.home() / ".local/share/Steam/compatibilitytools.d/*/version")) + glob.glob(str(Path.home() / ".local/share/umu/compatibilitytools/*/version")))
-    doc["proton_installed"] = {Path(p).parent.name: text(p).strip() for p in proton}
-    doc["runtime"] = {p: text(p).strip().splitlines()[-1:] for p in glob.glob(str(Path.home() / ".local/share/umu/*/VERSIONS.txt"))}
+    doc["proton_installed"] = {Path(p).parent.name: text(p).strip() for p in installed(PROTONS)}
+    doc["runtime"] = {p: text(p).strip().splitlines()[-1:] for p in installed(RUNTIMES)}
     doc["ok"] = all((x["result"] or {}).get("result") == "pass" for x in doc["tests"].values())
     a.out.write_text(json.dumps(doc, indent=1))
     print("all passed" if doc["ok"] else "NOT all passed", "->", a.out)

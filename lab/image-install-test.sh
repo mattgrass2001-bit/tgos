@@ -54,9 +54,13 @@ python3 "$REPO/lab/mokmanager-enroll.py" "$VM" --timeout 600 --transcript "$EV/t
 
 step "installed system: wait for SSH (Bazzite's first boot may reboot once for hardware kargs)"
 wait_ssh 900 || { tail -c 4000 "$(vm_dir "$VM")/logs/serial.log" | sed 's/\x1b\[[0-9;?]*[A-Za-z]//g' | tr -d '\r' | tail -25; exit 1; }
-# the services of the first start are part of what is read below, and that restart may come after ssh is up
-gssh 'timeout 600 systemctl is-system-running --wait' || true
-wait_ssh 900 || exit 1
+# The services of the first start are part of what is read below, and that restart may come after ssh is up: until the end of the start, again when the connection breaks off.
+for _ in 1 2 3; do
+  state=$(timeout 700 "$REPO/lab/vm-ssh.sh" "$VM" 'timeout 600 systemctl is-system-running --wait' </dev/null 2>/dev/null) || true
+  [[ -z "$state" ]] || break
+  wait_ssh 900 || exit 1
+done
+echo "the start is over: ${state:-no answer}"
 
 step "what the installer produced"
 gssh 'set +e
