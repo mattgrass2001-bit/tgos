@@ -2151,7 +2151,7 @@ for name in map(named, files):
         os.rename(at(name) + ".lab", at(name))
 if mark == "marked":
     os.chmod(image, os.stat(image).st_mode | 0o1000)
-print("; ".join(f"{path} is {named(path)[:8]}, {'has fs-verity' if has(named(path)) else 'has none'}" for path in ("/usr/lib64/libgcc_s.so.1", "/usr/lib/systemd/system-generators/zram-generator", "/usr/lib64/libblkid.so.1", "/usr/lib/systemd/system/emergency.service", "/usr/lib/udev/rules.d/99-systemd.rules")))
+print("; ".join(f"{path} is {named(path)[:8]}, {'has fs-verity' if has(named(path)) else 'has none'}" for path in ("/usr/lib64/libgcc_s.so.1", "/usr/lib/systemd/system-generators/zram-generator", "/usr/lib64/libblkid.so.1", "/usr/lib/systemd/system/emergency.service", "/usr/lib/udev/rules.d/99-systemd.rules", "/usr/lib/systemd/systemd-pcrextend")))
 without = [n for n, _ in objects if not has(n)]
 print(f"without fs-verity: {len(without)} of {len(objects)} files, the first {min(without, default='-')[:8]}; the newest image: {walk.verity_state(image)}, {'marked' if os.stat(image).st_mode & 0o1000 else 'not marked'}; the walk: {the_walk()}; not possible: {sorted(said)}")
 if not looks:
@@ -2159,14 +2159,16 @@ if not looks:
 """
 # A start gets as far as the unit for /dev/zram0 with the first two of those files: PID 1 needs libgcc_s, and zram-generator makes the unit. Then udev has to tell systemd of the device. systemd-udevd
 # is not even started without libblkid, because systemd needs libmount for its mount namespace, and libmount needs libblkid. Without libblkid nothing is mounted either, and the start ends in emergency
-# mode before anybody waits for long, unless emergency.service cannot be read too. And udev's own rules say which devices systemd is told of.
-FOR_UDEVD, FOR_EMERGENCY, FOR_SYSTEMD = "/usr/lib64/libblkid.so.1", "/usr/lib/systemd/system/emergency.service", "/usr/lib/udev/rules.d/99-systemd.rules"
+# mode before anybody waits for long, unless emergency.service cannot be read too. Udev's own rules say which devices systemd is told of. And without systemd-pcrextend no phase of the start can be
+# measured into the TPM, and systemd's units for that restart the PC when they fail (FailureAction=reboot-force): after four such starts the version before is started.
+FOR_UDEVD, FOR_EMERGENCY, FOR_SYSTEMD, FOR_THE_TPM = "/usr/lib64/libblkid.so.1", "/usr/lib/systemd/system/emergency.service", "/usr/lib/udev/rules.d/99-systemd.rules", "/usr/lib/systemd/systemd-pcrextend"
 # How the update's start goes on when it requires fs-verity, in the build of E-413 (`how_it_ended`), and whether it waits for /dev/zram0; what the walk had reached; and the files that are given or
-# taken fs-verity. The names of the five files are b524..., a8cf..., ed24..., ec42... and c5f1... there. A walk that stopped at b8 leaves a start that ends earlier.
+# taken fs-verity. The names of the six files are b524..., a8cf..., ed24..., ec42..., c5f1... and f265... there. At b8 each start takes as long as at c0, but the console names no wait.
 UPDATE_RUNS, OLDER_RUNS, NO_END = "the update runs", "the version before runs", "neither login nor emergency shell"
-STOPPED_WALKS = ((NO_END, True, "g", "without", FOR_UDEVD, FOR_EMERGENCY), (NO_END, True, "c0", "with"), (OLDER_RUNS, False, "f0", "with"), (NO_END, False, "b8", "with"), (EMERGENCY, True, "g", "without", FOR_SYSTEMD),
-                 (EMERGENCY, False, "g", "without", FOR_UDEVD), (UPDATE_RUNS, False, "g", "with"), (NO_END, True, "e0", "with"), ("Kernel panic", False, "b0", "with"), (NO_END, True, "d0", "with"),
-                 (NO_END, True, "c0", "with", FOR_SYSTEMD), (OLDER_RUNS, False, "80", "with"), (UPDATE_RUNS, False, "fe", "with"))
+STOPPED_WALKS = ((OLDER_RUNS, True, "c0", "with"), (OLDER_RUNS, False, "b8", "with"), (OLDER_RUNS, False, "f0", "with"), (OLDER_RUNS, True, "e0", "with"), (OLDER_RUNS, True, "d0", "with"),
+                 ("Kernel panic", False, "b0", "with"), (OLDER_RUNS, True, "c0", "with", FOR_SYSTEMD), (OLDER_RUNS, False, "80", "with"), (UPDATE_RUNS, False, "fe", "with"))
+SINGLE_FILES = ((NO_END, True, "g", "without", FOR_UDEVD, FOR_EMERGENCY), (EMERGENCY, True, "g", "without", FOR_SYSTEMD), (EMERGENCY, False, "g", "without", FOR_UDEVD),
+                (OLDER_RUNS, False, "g", "without", FOR_THE_TPM), (UPDATE_RUNS, False, "g", "with"))
 PAUSED_WALKS = 0.75, 0.4, 0.72, 0.9, 0.76, 0.6
 
 
@@ -2194,10 +2196,10 @@ def the_walk_is_held(said: str) -> bool:
 
 
 def lacks(files: str) -> list[bool]:
-    """From what in_the_pc says of the five files: which of them have no fs-verity."""
+    """From what in_the_pc says of the six files: which of them have no fs-verity."""
     found = re.findall(r" is [0-9a-f]{8}, (has fs-verity|has none)", files)
-    if len(found) != 5:
-        raise Failed(f"no answer about the five files: {files[-600:]}")
+    if len(found) != 6:
+        raise Failed(f"no answer about the six files: {files[-600:]}")
     return [x == "has none" for x in found]
 
 
@@ -2218,7 +2220,7 @@ def loaded(v: Edge) -> None:
 
 
 def stopped_walk(v: Edge, upto: str, how: str, mark: str, files: list[str], seconds: float = 330) -> tuple[str, str, list[bool]]:
-    """The first update is loaded with its files in the state of AS_A_STOPPED_WALK_LEFT_IT, and started: the state's name, what the console said of the start, and which of the five files had none."""
+    """The first update is loaded with its files in the state of AS_A_STOPPED_WALK_LEFT_IT, and started: the state's name, what the console said of the start, and which of the six files had none."""
     before_any_walk(v)
     # one by one: asked for several units, systemd 262's systemctl stops none when it does not know one, and the older builds have no path unit
     said = v.out("for u in timer path service; do sudo systemctl stop tgos-verity-migrate.$u; done 2>&1; systemctl is-active tgos-verity-migrate.timer tgos-verity-migrate.service; "
@@ -2245,14 +2247,24 @@ def what_the_pc_says_of_it(v: Edge) -> None:
         v.r.say("--- " + v.out("journalctl -b -o short-monotonic --no-hostname --no-pager | grep -iE 'zram|fs-verity|rules file|Input/output' | cut -c1-300 | head -40"))
 
 
-@case("KI-232", 150)
-def a_start_whose_files_have_no_fs_verity_yet(v: Edge):
-    """The cause of KI-232: what a protected start does when the walk of tgos-verity-migrate has stopped at a place, and the update requires fs-verity all the same, as before D-214.
-    Since 0.1.9 no start of a person's PC is like that: the mark is set by hand here. --rounds: how many of STOPPED_WALKS."""
-    for ends, long, upto, how, *files in STOPPED_WALKS[:v.rounds]:
+def they_go_on_like_that(v: Edge, states: tuple) -> None:
+    for ends, long, upto, how, *files in states[:v.rounds]:
         what, said, _ = stopped_walk(v, upto, how, "marked", files, 720)
         v.r.check((now := how_it_ended(v, said)) == ends and waits(said) == long, f"{what}: {said}; {now}")
         what_the_pc_says_of_it(v)
+
+
+@case("KI-232", 120)
+def a_start_whose_files_have_no_fs_verity_yet(v: Edge):
+    """The cause of KI-232: what a protected start does when the walk of tgos-verity-migrate has stopped at a place, and the update requires fs-verity all the same, as before D-214.
+    Since 0.1.9 no start of a person's PC is like that: the mark is set by hand here. --rounds: how many of STOPPED_WALKS."""
+    they_go_on_like_that(v, STOPPED_WALKS)
+
+
+@case("KI-232", 60)
+def a_start_with_single_files_without_fs_verity(v: Edge):
+    """Which files decide it: the same with fs-verity on every file but one or two. --rounds: how many of SINGLE_FILES."""
+    they_go_on_like_that(v, SINGLE_FILES)
 
 
 @case("KI-232", 25)
