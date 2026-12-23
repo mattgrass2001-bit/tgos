@@ -103,6 +103,8 @@ def small(base, release):
                 return 0, json.dumps({"deployments": [{"version": "45-tgos.0.1.11", "container-image-reference-digest": DIGEST, "booted": True}]})
             if "/etc/os-release" in command:
                 return 0, subprocess.run(["bash", "-c", command.replace("/etc/os-release", str(release))], capture_output=True, text=True, check=True).stdout.strip()
+            if command == "sudo cat /etc/containers/policy.json":
+                return 0, kc.rules("AB", {"transports": {"docker": {}}})[kc.RULE_FILES[0]].decode()
             return (3 if "tgos status" in command else 0), "AB" if "tgos-updates.pub" in command else "tgos:100000:65536\n" * 2 if "/etc/subuid" in command else ""
     return Pc
 

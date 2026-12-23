@@ -1553,8 +1553,7 @@ def test_the_cases_of_the_keys_hold_together(name, tmp_path, monkeypatch):
             if "cat tgos-updates.pub" in command:
                 return 0, "".join(f"key {k}\n" for k in kc.VERSIONS[self.now][0]).strip()
             if kc.OLDER in command:                                  # what the journal says of each; test_key_refusals.py asks the real programs
-                return 0, {"unsigned": kc.NO_SIGNATURE, "mixed-up": "Signature for digest sha256:0 does not match", "two": kc.OTHER_KEY}.get(
-                    self.stable, kc.OTHER_KEY if self.now in ("one", "three") else kc.OLDER)
+                return 0, {"unsigned": kc.NO_SIGNATURE, "mixed-up": "Signature for digest sha256:0 does not match"}.get(self.stable, kc.OLDER if self.now == "six" else kc.OTHER_KEY)
             return (3 if "tgos status" in command else 0), ""
 
         def restart(self):
