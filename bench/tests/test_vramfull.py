@@ -340,7 +340,7 @@ def one_stopped_run(root, out, low, signals, in_the_pause, tree=False):
     if tree:                                                                  # whoever stops a shell stops everything below it
         for stat in Path("/proc").glob("[0-9]*/stat"):
             try:
-                pid, rest = int(stat.parent.name), stat.read_text().rpartition(")")[2].split()
+                pid, rest = int(stat.parent.name), stat.read_text(errors="replace").rpartition(")")[2].split()          # every process of the machine: a name need not be text
             except OSError:
                 continue
             if int(rest[1]) in family or int(rest[2]) == os.getpgid(p.pid) != os.getpgid(0):

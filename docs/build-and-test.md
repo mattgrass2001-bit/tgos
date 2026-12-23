@@ -319,8 +319,8 @@ runs under stalls again: in PR 276 a correction of the driver made a test of PR 
 And a stopped process is not in every way a process that gets no time. When a test kills a program that leads a process group of its
 own while the tool holds a member of that group stopped, the kernel hangs up on the group (SIGHUP, then SIGCONT; on Linux 6.18 the
 stopped member got both and the others only SIGCONT), and a program that does not handle SIGHUP ends there. On a busy machine nobody
-is stopped, so this failure is the tool's and not the test's. One test failed this way in PR 276 (1 of 12 whole-file runs); its
-stand-in program now lives through a hang-up.
+is stopped, so this failure is the tool's and not the test's. One test failed this way in PR 276 (1 of 12 whole-file runs), and a
+second one could; the stand-in balloons of both test files now live through a hang-up.
 
 **Fuzzing.** `tests/test_fuzz_regression.py` runs a fixed number of mutated inputs through every parser, the policy and
 the verifier's HTTP front end in each unit run (E-218). For a longer run of the same targets, from the repository's root:

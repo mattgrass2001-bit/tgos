@@ -92,6 +92,7 @@ with open(out, "w", buffering=1) as f:
 # {"journal": entry} writes a line, {"touch": path} (with "text") and {"rm": path} make and remove a file, {"exit": code} ends the balloon by itself, {"hang": 1} stops its log,
 # {"split": MiB} charges so much to the slice and not to the scope. "charge": seconds after which the scope gets its dmem files although nobody of ours switched them on.
 # "last_code": its exit code after the release. "patience": how long it waits for them, if not --wait-charge. "fill": seconds it stays in the phase fill, at 1000 MiB.
+# "gate": a file; the balloon writes no line with numbers before it is there (the real one writes none while it waits for its cgroup's dmem.current).
 BALLOON = """
 import argparse, json, os, signal, sys, time
 ap = argparse.ArgumentParser()
@@ -127,6 +128,8 @@ while True:                                             # what the kernel does: 
     if "release" in got or os.getppid() != parent:
         sys.exit(0)
     time.sleep(0.02)
+while w.get("gate") and not os.path.exists(w["gate"]) and "release" not in got and os.getppid() == parent:
+    time.sleep(0.005)
 arm = "A" if value("session.slice/dmem.low") == 0 else "B"
 session, kwin = value("session.slice/dmem.current"), value("session.slice/plasma-kwin_wayland.service/dmem.current")
 asked, phase, refused, todo, begin = 0.0, "fill", 0, list(w.get("at", [])), time.monotonic()
@@ -811,7 +814,8 @@ def test_a_tearing_turn_stops_the_balloon_at_the_first_sign_and_records_everythi
 
 def test_a_standstill_between_the_two_clocks_does_not_shift_the_turn_s_utc_times(pc, root, monkeypatch, tmp_path):
     """A turn compares the monotonic clock with UTC at its begin, and the difference dates everything after it: the result's times in UTC, and which of KWin's lines came
-    during the squeeze. Here the driver stands still for 0.3 s right before each of its first two readings of UTC in a turn. It reads the pair three times."""
+    during the squeeze. Here the driver stands still for 0.3 s right before its first reading of UTC in a turn. It reads the pair three times, so two readings are left,
+    and one more standstill on a busy machine cannot spoil both. That it takes the best of three is asked with made-up clocks in the test below."""
     install(monkeypatch, World(pc, root))
     turn, left = vramgentle.turn, []
 
@@ -820,12 +824,26 @@ def test_a_standstill_between_the_two_clocks_does_not_shift_the_turn_s_utc_times
             time.sleep(left.pop())
         return time.time()
     monkeypatch.setattr(vramgentle, "time", SimpleNamespace(monotonic=time.monotonic, time=wall_clock, sleep=time.sleep))
-    monkeypatch.setattr(vramgentle, "turn", lambda *a: (left.extend([0.3, 0.3]), turn(*a))[1])
+    monkeypatch.setattr(vramgentle, "turn", lambda *a: (left.append(0.3), turn(*a))[1])
     assert vramgentle.run(pc, tmp_path / "out", options(plan="vsync:A", hold=0.1)) == 0 and not left
     ahead = min((c - a, b - a) for a, b, c in [(time.monotonic(), time.time(), time.monotonic()) for _ in range(5)])[1]
     for x in result(tmp_path / "out", "00-vsync-A")["times"].values():
         for edge in ("begin", "end"):
             assert vramgentle.dt.datetime.fromisoformat(x[f"{edge}_utc"]).timestamp() - x[f"{edge}_monotonic"] == pytest.approx(ahead, abs=0.05)
+
+
+@pytest.mark.parametrize("took", [(0.3, 0.3, 0.0), (0.0, 0.3, 0.3), (0.3, 0.0, 0.3), (0.3, 0.2, 0.25)])
+def test_of_three_readings_of_the_two_clocks_the_one_that_took_the_least_time_counts(monkeypatch, took):
+    """both_clocks() with made-up clocks, which no real standstill can come between. In each pair, UTC is read `took` seconds after the monotonic clock."""
+    clock, left = [100.0], list(took)
+
+    def utc():
+        clock[0] += left.pop(0)                                               # the program stood still between its two questions
+        return clock[0] + 5000
+    monkeypatch.setattr(vramgentle, "time", SimpleNamespace(monotonic=lambda: clock[0], time=utc))
+    t, wall = vramgentle.both_clocks()
+    best = took.index(min(took))
+    assert not left and t == pytest.approx(100.0 + sum(took[:best])) and wall - t == pytest.approx(5000 + took[best])          # three pairs were read, and this one counts
 
 
 def test_no_sign_is_not_an_error_and_the_run_goes_on_with_the_same_cap(pc, root, monkeypatch, tmp_path, capsys):
@@ -900,8 +918,10 @@ def test_no_sign_is_not_an_error_and_the_run_goes_on_with_the_same_cap(pc, root,
 
 
 def test_a_sign_is_not_lost_when_the_driver_stands_still_before_it_knows_the_balloon_s_first_line(pc, root, monkeypatch, tmp_path):
-    """The driver reads the balloon's log before the journal. Here it finds no line with numbers yet and then stands still until the sign's line has reached it."""
-    world = install(monkeypatch, World(pc, root, at=claim(root)))
+    """The driver reads the balloon's log before the journal. Here it finds no line with numbers yet and then stands still until the sign's line has reached it.
+    The balloon writes its first such line only after that reading, so the driver finds none there however long it stood still before."""
+    gate = root / "the driver has read the balloon's log"
+    world = install(monkeypatch, World(pc, root, at=claim(root), gate=str(gate)))
     for name in ("SIGN_STILL", "ALARM_STILL", "BALLOON_SILENT", "BALLOON_GONE"):
         monkeypatch.setattr(vramgentle, name, 60)
     read_log, begun = vramgentle.Watch.read_log, []
@@ -910,9 +930,8 @@ def test_a_sign_is_not_lost_when_the_driver_stands_still_before_it_knows_the_bal
         read_log(self, now)
         if self.started is not None and not begun:
             begun.append(self.row)
-            give_up = time.monotonic() + 30
-            while self.follower.queue.empty() and time.monotonic() < give_up:
-                time.sleep(0.005)
+            gate.touch()
+            wait_until(lambda: not self.follower.queue.empty(), "the sign's line in the driver's queue")
     monkeypatch.setattr(vramgentle.Watch, "read_log", slow)
     assert vramgentle.run(pc, tmp_path / "out", options()) == 0
     r = result(tmp_path / "out")
@@ -1852,11 +1871,21 @@ def test_a_slow_pass_is_not_added_to_the_hold_a_second_time(pc, root, monkeypatc
 
 
 def test_the_first_eviction_s_level_and_time_are_those_of_the_moment_it_was_seen(pc, root, monkeypatch, tmp_path):
-    """The driver stands still between its look and the sample that shows that session.slice lost memory, and the balloon logs more lines in that time."""
+    """The driver stands still between the sample that shows that session.slice lost memory and the moment it writes that down, and the balloon logs more lines in that
+    time. The standstill sits in that very sample: the driver's own reading decides where, and not a second reading by the test, which a moment later can say otherwise."""
     world = install(monkeypatch, World(pc, root, speed=2))                    # no event: the balloon grows to its cap, and nothing is a sign
-    monkeypatch.setattr(vramgentle, "SAMPLE", 0)                              # a sample in every pass, so also in the one that stands still
-    lost = lambda watch: watch.row is not None and vramfull.region_value(pc.session / "dmem.current", REGION) <= SESSION - (8 << 20)          # noqa: E731
-    noted = stand_still_after_a_look(monkeypatch, lost, until=lambda noted: rows_of(tmp_path / "out")[-1]["asked_mib"] > noted["asked_mib"])
+    monkeypatch.setattr(vramgentle, "SAMPLE", 0)                              # a sample in every pass
+    look, sample, read, noted = vramgentle.Watch.look, pc.sample, [], {}
+    monkeypatch.setattr(vramgentle.Watch, "look", lambda self, now: (look(self, now), read.append(self.row))[0])          # what each pass's look knew of the balloon's log
+
+    def slow(scope=None):
+        s = sample(scope)
+        if not noted and read and read[-1] is not None and s["session"] <= SESSION - vramgentle.EVICTED:          # at this sample the driver writes the first eviction down
+            noted["asked_mib"] = read[-1]["asked_mib"]
+            wait_until(lambda: rows_of(tmp_path / "out")[-1]["asked_mib"] > noted["asked_mib"], "a line of the balloon after the one that the look read")
+            noted["until"] = time.monotonic()
+        return s
+    monkeypatch.setattr(pc, "sample", slow)
     assert vramgentle.run(pc, tmp_path / "out", options(cap_mib=FREE + 200)) == 0
     r = result(tmp_path / "out")
     evicted = r["first_eviction"]
