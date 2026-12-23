@@ -9,40 +9,44 @@ t_game=$(echo "$t_game" | tr , ' '); t_desk=$(echo "$t_desk" | tr , ' '); t_hog=
 insmod /zstd.ko; insmod /lz4hc_compress.ko; insmod /zram.ko
 echo zstd >/sys/block/zram0/comp_algorithm; echo "${t_zram}M" >/sys/block/zram0/disksize; mkswap /dev/zram0 >/dev/null; swapon /dev/zram0
 echo "$t_swappiness" >/proc/sys/vm/swappiness; echo "$t_cluster" >/proc/sys/vm/page-cluster; echo "$t_ttl" >/sys/kernel/mm/lru_gen/min_ttl_ms
-C=/sys/fs/cgroup; A=$C/user/app; S=$C/user/session
+C=/sys/fs/cgroup; A=$C/user/app.slice; S=$C/user/session
 echo "+memory +cpu" >$C/cgroup.subtree_control
-for g in user user/app user/session machine; do mkdir -p $C/$g; echo "+memory +cpu" >$C/$g/cgroup.subtree_control; done
-mkdir $A/game $A/hog $A/idle $S/desk $C/machine/vm
-echo 500 >$C/user/cpu.weight; echo 500 >$S/cpu.weight; echo 10000 >$A/game/cpu.weight     # as uresourced and the foreground booster set them
-echo "$t_min_user"M >$C/user/memory.min; echo "$t_min_session"M >$S/memory.min; echo "$t_min_app"M >$A/memory.min; echo "$t_min_game"M >$A/game/memory.min
-echo 0 >$C/machine/vm/memory.swap.max; [ "$t_game_swap" = max ] || echo "$t_game_swap"M >$A/game/memory.swap.max
-room() { [ "$2" = 0 ] || echo "$2M" >"$A/hog/$1"; }                       # a limit of the other program's own group, as a drop-in for all apps but games could set it
+for g in user user/app.slice user/session machine; do mkdir -p $C/$g; echo "+memory +cpu" >$C/$g/cgroup.subtree_control; done
+G=$A/app-steam-app1-1.scope; H=$A/app-hog-1.scope; I=$A/app-idle-1.scope      # names as on a PC: tgos-game-room goes by them
+mkdir $G $H $I $S/desk $C/machine/vm
+echo 500 >$C/user/cpu.weight; echo 500 >$S/cpu.weight; echo 10000 >$G/cpu.weight     # as uresourced and the foreground booster set them
+echo "$t_min_user"M >$C/user/memory.min; echo "$t_min_session"M >$S/memory.min; echo "$t_min_app"M >$A/memory.min; echo "$t_min_game"M >$G/memory.min
+echo 0 >$C/machine/vm/memory.swap.max; [ "$t_game_swap" = max ] || echo "$t_game_swap"M >$G/memory.swap.max
+room() { [ "$2" = 0 ] || echo "$2M" >"$H/$1"; }                       # a limit of the other program's own group, as a drop-in for all apps but games could set it
 room memory.high "$t_hog_high"; room memory.max "$t_hog_max"; room memory.swap.max "$t_hog_swap"
 low() { [ "$2" = 0 ] || echo "$2M" >"$1/memory.low"; }
-low $C/user "$t_low_user"; low $S "$t_low_session"; low $A "$t_low_app"; low $A/game "$t_low_game"; low $A/idle "$t_low_other"; low $A/hog "$t_low_other"
+low $C/user "$t_low_user"; low $S "$t_low_session"; low $A "$t_low_app"; low $G "$t_low_game"; low $I "$t_low_other"; low $H "$t_low_other"
 in_() { g=$1; shift; sh -c 'echo $$ >"$0/cgroup.procs"; exec "$@"' "$g" "$@"; }
 in_ $C/machine/vm frames vm 1 900 0 0 "$t_vm" - >/run/vm 2>&1 &
-in_ $A/idle frames idle 1 900 0 0 "$t_idle" - >/run/idle 2>&1 &
+in_ $I frames idle 1 900 0 0 "$t_idle" - >/run/idle 2>&1 &
 in_ $S/desk frames desk 60 900 $t_desk /dev/vdb >/run/desk 2>&1 &
-in_ $A/game frames game 60 900 $t_game /dev/vda >/run/game 2>&1 &
+in_ $G frames game 60 900 $t_game /dev/vda >/run/game 2>&1 &
 until grep -q ready /run/game && grep -q ready /run/desk && grep -q ready /run/vm && grep -q ready /run/idle; do sleep 0.2; done; sleep 5
 mb() { echo $(($(cat "$1") >> 20)); }
-sample() { echo "$(cut -d' ' -f1 /proc/uptime) $(awk '/^(MemAvailable|SwapFree|Cached):/ {printf "%s%d ", $1, $2/1024}' /proc/meminfo)$(for g in $A/game $S/desk $A/idle $A/hog; do printf '%s:%s+%s ' "${g##*/}" "$(mb $g/memory.current)" "$(mb $g/memory.swap.current)"; done)full:$(sed -n 's/^full avg10=\([^ ]*\).*/\1/p' /proc/pressure/memory)"; }
+sample() { echo "$(cut -d' ' -f1 /proc/uptime) $(awk '/^(MemAvailable|SwapFree|Cached):/ {printf "%s%d ", $1, $2/1024}' /proc/meminfo)$(for n in game:$G desk:$S/desk idle:$I hog:$H; do g=${n#*:}; printf '%s:%s+%s ' "${n%%:*}" "$(mb $g/memory.current)" "$(mb $g/memory.swap.current)"; done)full:$(sed -n 's/^full avg10=\([^ ]*\).*/\1/p' /proc/pressure/memory)"; }
+if [ "$t_room" = 1 ]; then      # the program itself, with the image's Python, in a group as systemd would give it
+  mkdir -p $A/tgos-game-room.service /run/room; RUNTIME_DIRECTORY=/run/room in_ $A/tgos-game-room.service python3 -I -u /tgos-game-room on >/run/room.txt 2>&1 & sleep 3
+fi
 sample
 echo "hog starts $(cut -d' ' -f1 /proc/uptime)"
-in_ $A/hog hog $t_hog >/run/hog 2>&1 & H=$!
+in_ $H hog $t_hog >/run/hog 2>&1 & P=$!
 end=$(($(date +%s) + t_seconds))
 stalled=0      # systemd-oomd's rule for a slice or an app: all of it stands still for 80 % of the time, 20 s long
-while kill -0 $H 2>/dev/null && [ "$(date +%s)" -lt $end ]; do
-  sleep 1; sample; p=$(sed -n 's/^full avg10=\([0-9]*\).*/\1/p' $A/hog/memory.pressure)
+while kill -0 $P 2>/dev/null && [ "$(date +%s)" -lt $end ]; do
+  sleep 1; sample; p=$(sed -n 's/^full avg10=\([0-9]*\).*/\1/p' $H/memory.pressure)
   if [ "${p:-0}" -ge 80 ]; then stalled=$((stalled + 1)); else stalled=0; fi
-  if [ "$t_oomd" = 1 ] && [ $stalled -ge 20 ]; then echo "oomd's rule ends the hog $(cut -d' ' -f1 /proc/uptime)"; echo 1 >$A/hog/cgroup.kill; sleep 1; fi
+  if [ "$t_oomd" = 1 ] && [ $stalled -ge 20 ]; then echo "oomd's rule ends the hog $(cut -d' ' -f1 /proc/uptime)"; echo 1 >$H/cgroup.kill; sleep 1; fi
 done
-if kill -0 $H 2>/dev/null; then echo "hog stays $(cut -d' ' -f1 /proc/uptime)"; else echo "hog gone $(cut -d' ' -f1 /proc/uptime)"; fi
-tail -n 1 /run/hog; sleep 5; sample
+if kill -0 $P 2>/dev/null; then echo "hog stays $(cut -d' ' -f1 /proc/uptime)"; else echo "hog gone $(cut -d' ' -f1 /proc/uptime)"; fi
+tail -n 1 /run/hog; sleep 5; sample; [ "$t_room" = 0 ] || sed 's/^/room: /' /run/room.txt
 killall frames; for i in $(seq 100); do pidof frames >/dev/null || break; sleep 0.2; done      # one that was swapped out needs a while to end
 grep -h '^{' /run/game /run/desk
 grep -h '^late ' /run/game | awk '{printf "%s+%s ", $2, $3} END {print ""}' | cut -c1-3000 | sed 's/^/late frames of the game: /'
-for g in $A/game $S/desk; do echo "events ${g##*/}: $(tr '\n' ' ' <$g/memory.events)"; grep -E '^(workingset_refault|pswpin|pswpout|pgmajfault)' $g/memory.stat | tr '\n' ' '; echo; done
+for g in $G $S/desk $H; do echo "events ${g##*/}: $(tr '\n' ' ' <$g/memory.events)"; grep -E '^(workingset_refault|pswpin|pswpout|pgmajfault)' $g/memory.stat | tr '\n' ' '; echo; done
 dmesg | grep -E 'Killed process|oom-kill:' | cut -c1-330
 echo "END"; poweroff -f

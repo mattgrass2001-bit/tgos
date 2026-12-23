@@ -2248,26 +2248,34 @@ def shortage(v: Edge, what: str) -> dict:
     v.out(f"pkill -TERM -x frames; sudo systemctl kill -s TERM lab-probe; for i in $(seq 60); do pgrep -x frames >/dev/null || systemctl is-active -q lab-probe || break; sleep 1; done; sleep 2")
     texts = v.out(f"tail -n +1 {SHORT}/*.txt | cut -c1-300 | tail -400")
     r = {d.pop("name"): d for d in (json.loads(line) for line in texts.splitlines() if line.startswith("{"))}
+    v.out("systemctl --user kill -s KILL app-org.example.Hog-1.scope || true")
     r |= {"alive": dict(zip(("game", "browser", "hog"), alive)), "same_desktop": v.out(desktop) == before, "last": said.splitlines()[-1] if said else ""}
     r["ended_by"] = v.out("sudo journalctl -b -k --no-pager -o cat | grep -oE 'Killed process [0-9]+ \\([^)]*\\)'; sudo journalctl -b --no-pager -o cat -u systemd-oomd | grep -i killed | cut -c1-300")
     v.r.say(f"{what}: {json.dumps(r)}\n{said}\n{texts}")
     return r
 
 
+def the_limits_go(v: Edge, what: str) -> None:
+    """After the last game: nothing of tgos-game-room is left in the groups of the person's apps."""
+    left = v.out(f"for i in $(seq 25); do systemctl --user is-active -q tgos-game-room.service || break; sleep 1; done; systemctl --user show -P ActiveState -P Result tgos-game-room.service | xargs; "
+                 f"grep -L max {APPS}/*/memory.high {APPS}/*/memory.swap.max 2>/dev/null; journalctl --user -b -o cat -u tgos-game-room.service | tail -12")
+    v.r.say(f"{what}: {left}")
+    v.r.check(left.startswith("inactive success\n") and "/memory." not in left, f"{what}: some seconds after the last game no app has a limit any more")
+
+
 def a_big_app_was_there_first(v: Edge) -> None:
-    """An app that has more than its limit when the game starts: it has to give the rest up, and the person's service manager, which writes the limit, waits for that."""
-    big = "app-org.example.Big-1.scope"
-    v.out(f"rm -f {SHORT}/*.txt; " + IN_A_SCOPE.format(big, f"{SHORT}/frames big 10 900 100 100 $(awk '/^MemTotal/ {{print int($2 / 1024 * 0.65)}}' /proc/meminfo) -", "big")
-          + f"; for i in $(seq 200); do grep -q ready {SHORT}/big.txt && break; sleep 1; done; free -m | xargs", 400)
-    v.out("(setsid bash -c 'while :; do a=$(date +%s%N); systemctl --user show -P Version >/dev/null; b=$(date +%s%N); echo $(((b - a) / 1000000)); sleep 0.1; done' >" + SHORT + "/manager.txt 2>&1 </dev/null & echo $! >" + SHORT + "/manager.pid); sleep 3")
-    v.out(IN_A_SCOPE.format(GAME_UNIT, f"{SHORT}/frames game 60 900 300 300 300 -", "game") + "; sleep 60")
-    longest = int(v.out(f"kill -- -$(cat {SHORT}/manager.pid); sort -n {SHORT}/manager.txt | tail -1") or 0)
-    now = v.out(f"for f in current high swap.current swap.max; do echo $f $(cat {APPS}/{big}/memory.$f); done | xargs; free -m | xargs")
+    """An app has most of the memory before the game starts, and does nothing with it. The game needs more than what is left: the app has to give up memory, not the game."""
+    big, share = "app-org.example.Big-1.scope", "$(awk '/^MemTotal/ {{print int($2 / 1024 * {0})}}' /proc/meminfo)"
+    v.out(f"rm -f {SHORT}/*.txt; " + IN_A_SCOPE.format(big, f"{SHORT}/frames big 10 900 100 100 {share.format(0.6)} -", "big")
+          + f"; for i in $(seq 200); do grep -q ready {SHORT}/big.txt && break; sleep 1; done", 400)
+    v.r.say(v.out("free -m | xargs"))
+    v.out(IN_A_SCOPE.format(GAME_UNIT, f"{SHORT}/frames game 60 900 {share.format(0.08)} {share.format(0.12)} {share.format(0.1)} -", "game") + "; sleep 90", 400)
+    now = v.out(f"for u in {GAME_UNIT} {big}; do for f in current high swap.current; do echo $f $(cat {APPS}/$u/memory.$f); done; done | xargs; free -m | xargs")
     alive = v.out(f"sleep 1; for u in {GAME_UNIT} {big}; do systemctl --user is-active $u; done").split()
     v.out("pkill -TERM -x frames; for i in $(seq 60); do pgrep -x frames >/dev/null || break; sleep 1; done")
-    v.r.say(now + "; " + v.out(f"grep -h '^{{' {SHORT}/*.txt; systemctl --user show -P ActiveState tgos-game-room.service"))
-    v.r.check(alive[:2] == ["active", "active"], "an app that had two thirds of the memory before the game started goes on")
-    v.r.check(longest < 5000, f"the service manager of the person who plays answered within {longest} ms while it took that memory back")
+    v.r.say(now + "\n" + v.out(f"grep -h '^[{{l]' {SHORT}/*.txt | tail -40"))
+    v.r.check(alive[:2] == ["active", "active"], "an app that had most of the memory before the game started goes on, and so does the game")
+    the_limits_go(v, "after that game")
 
 
 @case("KI-325", 60)
@@ -2292,6 +2300,7 @@ def a_program_takes_all_the_memory(v: Edge):
                     continue
                 v.r.check(r["alive"].get("game") == r["alive"].get("browser") == "active", f"round {n}, {name}: the game and the browser did not end ({r['alive']})")
                 v.r.check(r["same_desktop"], f"round {n}, {name}: the desktop is the same as before")
+                the_limits_go(v, f"round {n}, {name}")
         v.restart()
         a_big_app_was_there_first(v)
         v.out(f"rm -r {SHORT}")

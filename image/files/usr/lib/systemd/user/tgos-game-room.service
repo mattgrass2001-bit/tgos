@@ -2,16 +2,25 @@
 Description=TGOS: room for the running game (no other app can take the memory that it needs)
 Documentation=file:///usr/share/doc/tgos/image-README.md
 # D-280, KI-325. Each game that Steam starts wants this unit (app-steam-.scope.d/50-tgos-memory.conf). It ends by itself some seconds after the last of them.
-# While it is active, each other app of the person who plays may have half of the memory (all but 16 GiB on a large PC). One that wants more is slowed down instead of the game.
-# To switch it off for one user: systemctl --user stop tgos-game-room.service, then systemctl --user mask tgos-game-room.service (not "mask --now": it would leave the limits).
-# StopWhenUnneeded=yes would do without the program's loop, but a game that ends within systemd's own reload stays "active" without a process, and with it this unit (systemd 262).
+# StopWhenUnneeded=yes would do without the program's own look, but a game that ends while systemd reads its files again stays "active" without a process, and with it this unit (systemd 262).
+# To switch it off for one user: systemctl --user stop tgos-game-room.service, then systemctl --user mask tgos-game-room.service
 
 [Service]
 Type=exec
+RuntimeDirectory=tgos-game-room
 ExecStart=/usr/libexec/tgos/tgos-game-room on
 ExecStopPost=/usr/libexec/tgos/tgos-game-room off
 TimeoutStopSec=15
 NoNewPrivileges=yes
 RestrictAddressFamilies=AF_UNIX
+LockPersonality=yes
+RestrictRealtime=yes
+SystemCallArchitectures=native
+RestrictNamespaces=yes
+MemoryDenyWriteExecute=yes
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+RestrictSUIDSGID=yes
 UMask=0077
-MemoryMax=64M
+TasksMax=8
+MemoryMax=96M

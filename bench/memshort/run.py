@@ -35,7 +35,7 @@ SCENARIOS = {
     "tight":    ((0.150, 0.250, 0.100, 0.050), (0.008, 0.004, 0.010, 0.010), 0.00, 0.35, (250, 0.30, 0)),
 }
 BASE = dict(swappiness=10, cluster=3, ttl=0, low_user=0, low_session=0, low_app=0, low_game=0, low_other=0,
-            min_user=250, min_session=250, min_app=0, min_game=0, game_swap="max", hog_high=0, hog_max=0, hog_swap=0, oomd=0)                         # what E-560 read on the PC; low_*, min_*: shares of the memory, MiB from 1 on
+            min_user=250, min_session=250, min_app=0, min_game=0, game_swap="max", hog_high=0, hog_max=0, hog_swap=0, oomd=0, room=0)                         # what E-560 read on the PC; low_*, min_*: shares of the memory, MiB from 1 on
 LOW = dict(low_user=0.55, low_session=0.05, low_app=0.50, low_game=0.50)
 SETTINGS = {
     "as-it-is": {},
@@ -58,8 +58,24 @@ SETTINGS = {
     "high50-swap12": dict(hog_high=0.50, hog_swap=0.125, oomd=1),
     "high40-swap10": dict(hog_high=0.40, hog_swap=0.10, oomd=1),
     "max50": dict(hog_max=0.50, hog_swap=0.05),
+    "room": dict(room=1),                                                                # image/files/usr/libexec/tgos/tgos-game-room, as it is
     "low-each": dict(low_user=0.55, low_session=0.05, low_app=0.50, low_game=0.25, low_other=0.25),
 }
+
+
+def python3(image: Path, root: Path) -> None:
+    """The image's own Python with what tgos-game-room needs of it."""
+    binary = (image / "usr/bin/python3").resolve()
+    lib = next(p for p in (image / "usr/lib64").glob("python3.*") if p.name == binary.name)
+    shutil.copy(binary, root / "bin/python3")
+    for folder in ("encodings", "re", "pathlib", "collections", "importlib", "urllib"):
+        if (lib / folder).is_dir():
+            shutil.copytree(lib / folder, root / "usr/lib64" / lib.name / folder, ignore=shutil.ignore_patterns("__pycache__"))
+    for file in lib.glob("*.py"):
+        shutil.copy(file, root / "usr/lib64" / lib.name)
+    (root / "lib64").symlink_to("usr/lib64")
+    for name in (f"lib{binary.name}.so.1.0", "libc.so.6", "libm.so.6", "libgcc_s.so.1", "ld-linux-x86-64.so.2"):
+        shutil.copy(image / "usr/lib64" / name, root / "usr/lib64")
 
 
 def initramfs(kernel: Path, work: Path) -> Path:
@@ -71,6 +87,8 @@ def initramfs(kernel: Path, work: Path) -> Path:
         subprocess.run(["gcc", "-O2", "-static", "-Wall", "-Wextra", "-o", root / "bin" / name, HERE / f"{name}.c"], check=True)
     for module in ("kernel/crypto/zstd.ko", "kernel/lib/lz4/lz4hc_compress.ko", "kernel/drivers/block/zram/zram.ko"):
         shutil.copy(kernel / module, root)
+    python3(kernel.parents[3], root)
+    shutil.copy(HERE.parents[1] / "image/files/usr/libexec/tgos/tgos-game-room", root / "tgos-game-room")
     shutil.copy(HERE / "init", root / "init")
     (root / "init").chmod(0o755)
     names = "\n".join(str(p.relative_to(root)) for p in sorted(root.rglob("*")))
@@ -122,7 +140,8 @@ def judge(text: str) -> dict:
     free = [(float(m[1]), int(m[2])) for m in re.finditer(r"^([\d.]+) MemAvailable:\d+ \S+ SwapFree:(\d+)", text, re.M)]
     kills = [(m[2], float(m[1])) for m in re.finditer(r"^\[ *([\d.]+)\] .*Killed process \d+ \((\w+)\)", text, re.M)]
     r["swap_free_mib"] = [max([(t, f) for t, f in free if t <= at] or free[:1])[1] for _, at in kills] if free else []     # at each kill: an end with much of the swap free came too early
-    r["complete"] = text.rstrip().splitlines()[-1:] != [] and "\nEND" in text
+    r["held"] = re.findall(r"^room: (.* has \d+ MiB) and may", text, re.M)
+    r["complete"] = ("room: " not in text or "room: a game runs" in text) and text.rstrip().splitlines()[-1:] != [] and "\nEND" in text
     return r
 
 
