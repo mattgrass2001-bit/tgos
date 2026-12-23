@@ -1129,7 +1129,9 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
     ("a-driver-that-hands-out-the-processor", MODULES), ("a-driver-that-hands-out-the-processor", "tgos mode status"), ("programs-that-read-each-other", "tgos mode status"), ("memory-of-games", "tgos-memory-guard.service"), ("memory-of-games", "tgos-memory-guard check"), ("memory-of-games", "-p $!"), ("memory-of-games", "tgos mode status"), ("what-programs-get-of-virtual-machines", MODULES),
     ("sockets-of-root-that-any-program-reaches", "ListHomes"), ("general-mode-chosen-and-taken-back", "grub2-editenv - list | sort"), ("a-new-grub-with-the-update", "sha256sum /boot/efi"),
     ("an-old-boot-menu-and-new-kernel-arguments", "test -s /boot/grub2/grub.cfg"), ("a-crash-is-kept-and-told", "[t]gos-dashboard --crash-notice'"), ("a-crash-is-kept-and-told", "system-crash-*.raw"), ("a-crash-on-a-full-disk", "cat /sys/firmware/efi/efivars/dump"),
-    ("another-person-at-the-screen", "pgrep -u lab-second -x plasmashell"), ("another-person-at-the-screen", "systemctl --user --failed"), ("another-person-at-the-screen", "grep -c 'frames in'"), ("the-sound-devices-go", "pactl list short sources"), ("the-sound-devices-go", "systemctl --user --failed")])
+    ("another-person-at-the-screen", "pgrep -u lab-second -x plasmashell"), ("another-person-at-the-screen", "systemctl --user --failed"), ("another-person-at-the-screen", "grep -c 'frames in'"), ("the-sound-devices-go", "pactl list short sources"), ("the-sound-devices-go", "systemctl --user --failed"),
+    ("an-old-version-loads-one-that-hangs", "20-tgos-count-starts.conf"), ("a-report-that-hides-an-iommu-that-is-off", "def count_measured_state"),
+    ("a-report-that-hides-an-iommu-that-is-off", "def prove_key")])
 def test_a_lost_connection_is_not_the_answer_nothing(name, part, tmp_path, monkeypatch):
     """KI-411: "no module is loaded" and "nobody answered" were the same to these checks. Each answer to the question is lost once, and the case must not pass then."""
     def passes(lost: int) -> tuple[bool, int]:

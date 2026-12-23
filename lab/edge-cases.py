@@ -205,6 +205,13 @@ class Vm:
             raise Failed(f"no answer (exit {code}): {command[:200]}")
         return said
 
+    def yes(self, command: str, timeout: float = 900) -> bool:
+        """What the command's exit code says. A lost connection says nothing, so it is no "no" (KI-411)."""
+        code = self.ssh(command, timeout)[0]
+        if code in (124, 255):
+            raise Failed(f"no answer (exit {code}): {command[:200]}")
+        return code == 0
+
     def up(self, limit: float = 600) -> str:
         """Until this start has ended: ssh answers, systemd is done, and greenboot's check and what follows it have run."""
         end = time.time() + limit * SLOWER
@@ -1224,7 +1231,7 @@ def an_old_version_loads_one_that_hangs(v: Edge):
     boot menu. Since 0.1.9 the PC goes back by itself after four such starts. The older version has to stay, and to take the next version."""
     version = v.out("grep ^OSTREE_VERSION= /usr/lib/os-release").strip()
     # not by the number: a developer build of the days before 0.1.9 calls itself 0.1.8 and counts
-    counts = v.ssh("test -e /usr/lib/systemd/system/greenboot-set-rollback-trigger.service.d/20-tgos-count-starts.conf")[0] == 0
+    counts = v.yes("test -e /usr/lib/systemd/system/greenboot-set-rollback-trigger.service.d/20-tgos-count-starts.conf")
     v.update("hang")
     v.ssh("sudo systemctl reboot --no-block", 30)
     starts = v.until_login(choose_at=None if counts else 5)
@@ -4149,7 +4156,7 @@ sys.exit(main())"""
 
 
 def proves_its_key(v: Edge) -> bool:
-    return v.ssh("grep -q '^def prove_key(' /usr/lib/tgos/src/tgos/agent/agent.py")[0] == 0
+    return v.yes("grep -q '^def prove_key(' /usr/lib/tgos/src/tgos/agent/agent.py")
 
 
 def own_verifier(v: Edge, measures: bool = False, whole: bool = False, of_the_version: bool = False, deployment: bool = False):
@@ -4459,7 +4466,7 @@ def an_older_grub(v: Edge) -> None:
 
 def images_grub(v: Edge) -> bool:
     # root's shell looks for the file: since 2.12-84 only root may read the folder (0700)
-    return v.ssh("sudo sh -c 'cmp -s /boot/efi/EFI/fedora/grubx64.efi /usr/lib/efi/grub2/*/EFI/fedora/grubx64.efi'")[0] == 0
+    return v.yes("sudo sh -c 'cmp -s /boot/efi/EFI/fedora/grubx64.efi /usr/lib/efi/grub2/*/EFI/fedora/grubx64.efi'")
 
 
 def boot_loader(v: Edge, when: str) -> None:
@@ -4650,7 +4657,7 @@ def settings_in_the_start_proof_after_an_update(v: Edge):
 def settings_in_the_start_proof(v: Edge):
     """What root changes in the system's settings between two starts, in the proof of the next one (K-14, D-335): nothing on an untouched PC and after what the PC writes there by itself;
     services, a drop-in and a start link that root added; the same in a /var of its own; and a layer over /usr (`ostree admin unlock --hotfix`), for which K-11 must fail."""
-    knows = v.ssh("test -e /usr/lib/dracut/modules.d/99tgos-pin/tgos-read-settings.sh")[0] == 0
+    knows = v.yes("test -e /usr/lib/dracut/modules.d/99tgos-pin/tgos-read-settings.sh")
     v.r.say(f"the version that runs {'has' if knows else 'does not have'} D-335")
     # Without fs-verity on its files no start is pinned, whatever lies over /usr.
     v.r.say("tgos-verity-migrate: " + v.out("sudo systemctl start --wait tgos-verity-migrate.service; systemctl show -P Result tgos-verity-migrate.service", 1800))
@@ -4735,7 +4742,7 @@ def a_report_that_hides_an_iommu_that_is_off(v: Edge):
     """A protected start without an IOMMU, and an agent that reports six translated groups. Root can always do that: the report is not in the quote. The verifier of a version
     without D-219 believes it (IO-1 passes); this checkout's takes the state that the initrd measured and fails IO-1, and so does a version's that has D-219. With an IOMMU the
     honest agent passes on both."""
-    knows = v.ssh("grep -q '^def count_measured_state' /usr/lib/tgos/src/tgos/policy/checks.py")[0] == 0
+    knows = v.yes("grep -q '^def count_measured_state' /usr/lib/tgos/src/tgos/policy/checks.py")
     v.r.say(f"the version that runs {'has' if knows else 'does not have'} D-219")
     passes = ("pass", "measured" if knows else "measured+attester-reported")
     liar = f"python3 -I -c {shlex.quote(LIAR)}"
