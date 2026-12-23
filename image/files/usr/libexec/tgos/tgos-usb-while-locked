@@ -155,9 +155,7 @@ class Door:
 
     def close(self) -> None:
         """Hold back what comes from now on. What was there while the PC was unlocked stays as it is, also what its administrator switched off by hand. A PC that is locked and goes to sleep in the same moment
-        gets here only when it wakes up again, so whatever is there now and was not there before is new."""
-        late = self.late()
-        self.passed = {which(i) for i in interfaces() if i not in late and description(device_of(i)) in self.known}
+        gets here only when it wakes up again, so whatever is there now and was not there at the last remember() is new."""
         self.off = {which(d) for d in devices() if not driver(d)}
         self.closed = True
         self.save()
@@ -237,7 +235,6 @@ class Door:
             # Once only, because some rules of udev's make all parts anew when they hear of it. A device that a program has or may want hears of it at the unlocking.
             new = {d for d in came if which(d) not in self.told and not {"", "usbfs"} & drivers_of(d)}
             self.told |= {which(d) for d in new}
-            self.save()
             tell(new)
         for i in still(here - self.passed - self.held):
             tell_systemd("WATCHDOG=1")                                          # a device may take many seconds for each answer

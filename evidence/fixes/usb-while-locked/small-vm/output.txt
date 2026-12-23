@@ -95,4 +95,4 @@ The PC is unlocked: new USB devices work at once
 PASS it is stopped, and lets everything in, and the keyboards have their own driver | port 10: usbhid cherry, port 11: -, port 1: usbhid cherry, port 4: cdc_ether cdc_ether, port 6: usbhid cherry, port 7: usbhid cherry, port 8.1: usbhid cherry, port 8: hub, port 9: -, port 2: usb-storage, port 3: usb-storage
 the switches: 0 1 1 1
 checks failed: 0
-[  129.210089] reboot: Power down
+[  129.005578] reboot: Power down
