@@ -1,0 +1,22 @@
+#!/usr/bin/bash
+# A Wi-Fi network that anybody can join gets the firewall's zone "public" (KI-310, D-262). The usual zone lets every other computer of the network in from port 1025 up: right at home, wrong in a
+# hotel or a café. NetworkManager runs this as root once the network has an address, and waits for it before it calls the network ready.
+# Left alone: a network with a password, one that has a zone of its own (System Settings, Wi-Fi, "Firewall zone"), this PC as the hotspot, and a firewall whose usual zone the owner has changed.
+set -euo pipefail
+export LC_ALL=C
+[[ ${2:-} == pre-up && -n ${CONNECTION_UUID:-} ]] || exit 0
+
+of_it() { nmcli -g "$1" connection show uuid "$CONNECTION_UUID"; }
+firewall() { busctl --system --auto-start=no --timeout=10 call org.fedoraproject.FirewallD1 /org/fedoraproject/FirewallD1 "$@"; }
+
+type=$(of_it connection.type)
+[[ $type == 802-11-wireless ]] || exit 0
+mode=$(of_it 802-11-wireless.mode)
+zone=$(of_it connection.zone)
+key=$(of_it 802-11-wireless-security.key-mgmt)       # nothing: no password. owe: encrypted, and still no password
+[[ $mode != ap && -z $zone && ( -z $key || $key == owe ) ]] || exit 0
+[[ $(firewall org.fedoraproject.FirewallD1 getDefaultZone) == 's "FedoraWorkstation"' ]] || exit 0
+firewall org.fedoraproject.FirewallD1.zone changeZoneOfInterface ss public "$1" >/dev/null
+# NetworkManager gives the zone out again whenever firewalld loads its settings again. It has to know this one, for this connection; the saved network stays as it is.
+nmcli --wait 10 device modify "$1" connection.zone public >/dev/null
+echo "$1: this Wi-Fi network has no password. The firewall's zone is \"public\": other computers there reach no game or program of this PC."

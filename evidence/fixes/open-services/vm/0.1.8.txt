@@ -1,0 +1,30 @@
+services-of-root-that-ask-nobody: cases KI-267. VIRTUAL. 2026-12-22 21:06:43Z, seed 1797973565, f4b9bf49393403578a82260a7e715339dce9e4f0
++++ FAILED: a program does not get Waydroid's service started on a PC without Waydroid: ise e
+  File "/usr/lib/waydroid/tools/helpers/logging.py", line 95, in wrapper
+    return func(*args, **kwargs)
+  File "/usr/lib/waydroid/tools/actions/container_manager.py", line 60, in GetSession
+    raise RuntimeError("Waydroid is not initialized")
+RuntimeError: Waydroid is not initialized
+active
++++ FAILED: an account that is not in wheel does not reach ratbagd: i 2
++++ ok: the administrator's programs reach it, for Piper: i 2
++++ ok: an account that is not in wheel sees the graphics cards: ID  NAME            PCI           RENDER      CARD   DEFAULT DISCRETE  BLOCKED
+--  --------------  ------------  ----------  -----  -------  -------  -------
+0   Virtio 1.0 GPU  0000:00:04.0  renderD128  card1  (*)      ( )      false  
+ended 0
++++ ok: and cardwired's settings: b true
++++ FAILED: but it does not change them: ended 0
++++ ok: the administrator's programs do: ended 0
++++ FAILED: Waydroid's menu entry says how to set it up: Exec=waydroid
+Exec=waydroid session stop
+Exec=waydroid init --client
+ls: cannot access '/usr/libexec/tgos/tgos-waydroid': No such file or directory
++++ ok: once root has made Waydroid's settings, its service starts and answers: ise e
+  File "/usr/lib/waydroid/tools/helpers/logging.py", line 95, in wrapper
+    return func(*args, **kwargs)
+  File "/usr/lib/waydroid/tools/actions/container_manager.py", line 60, in GetSession
+    raise RuntimeError("Waydroid is not initialized")
+RuntimeError: Waydroid is not initialized
+active
++++ ok: tgos status: exit 3
+RESULT: FAIL (6 checks passed, 4 failed)

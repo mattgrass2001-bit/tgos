@@ -1250,7 +1250,7 @@ def test_the_unit_runs_arm_next_at_every_shutdown_before_the_finalization_and_ne
     assert order == ["After=local-fs.target systemd-journal-flush.service", "After=ostree-finalize-staged.service bootc-finalize-staged.service",
                      "Before=basic.target final.target"]
     build = (REPO / "image/build/build.sh").read_text()
-    assert " tgos-count-next-starts.service " in next(ln for ln in build.splitlines() if ln.startswith("for u in tgos-bootentries.service"))
+    assert " tgos-count-next-starts.service " in next(ln for ln in build.splitlines() if ln.startswith("for u in tgos-"))
     finalize = (REPO / "evidence/fixes/count-next-starts/sources/ostree-finalize-staged.service").read_text().splitlines()
     assert "DefaultDependencies=no" in finalize and "Before=basic.target final.target" in finalize
     # The build stops when a drop-in changes the unit (an empty ExecStop= would drop the count without a word) or when a finalizing unit

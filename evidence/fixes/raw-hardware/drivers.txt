@@ -1,0 +1,35 @@
+# The functions of the kernel through which an added driver could write to the hardware by itself, and security_locked_down, with which it would ask the lockdown first.
+# Base 45.20261221, kernel 7.3.9-ogc1.1.fc45.x86_64, /usr/lib/modules/*/extra: nm -u DRIVER.ko
+ayaneo-platform.ko           ec_write 
+evdi.ko                      
+gcadapter_oc.ko              
+hid-hori.ko                  
+hid-logitech-dd.ko           
+hid-logitech-new.ko          
+hid-t150.ko                  
+hid-tmff-new.ko              
+hid-tminit-new.ko            
+kvmfr.ko                     
+nct6687.ko                   
+razeraccessory.ko            
+razerkbd.ko                  
+razerkraken.ko               
+razermouse.ko                
+ryzen_smu.ko                 ioremap_cache pci_write_config_dword 
+sc0710.ko                    ioremap 
+system76-io.ko               
+system76-thelio-io.ko        
+system76.ko                  acpi_evaluate_object ec_transaction ec_write pci_write_config_dword wmi_evaluate_method 
+usb-tminit-new.ko            
+v4l2loopback.ko              
+vhba.ko                      
+wl.ko                        ioremap pci_write_config_dword 
+xone_dongle.ko               
+xone_gip.ko                  
+xone_gip_chatpad.ko          
+xone_gip_gamepad.ko          
+xone_gip_headset.ko          
+xone_gip_madcatz_glam.ko     
+xone_gip_madcatz_strat.ko    
+xone_gip_pdp_jaguar.ko       
+zenergy.ko                   

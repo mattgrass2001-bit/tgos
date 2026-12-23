@@ -1,13 +1,15 @@
 #!/usr/bin/python3
-"""Stop the build if a udev rule of the base gives input devices away, or runs a program as root for a device that any program can make up.
+"""Stop the build if a udev rule of the base gives input devices, a maker of disks or a helper for virtual machines away, or runs a program as root for a device that any program can make up.
 
 A program that may open /dev/uhid or /dev/uinput can type, aim and click as if a keyboard or a mouse did it, under any name. One that may read other devices can log what is typed.
+One that may open an I2C bus can write into the mainboard's devices and memory modules (KI-265). One that may open a loop device or one of the makers of DISKS below shows the kernel a disk with contents of its own choice (KI-263).
+One that may open /dev/vhost-net or /dev/vhost-vsock has the kernel load drivers that only virtual machines need (MACHINES, KI-214); systemd's own rule does that, and TGOS's takes it back (TAKEN_BACK).
 The base of 0.1.8 brought a rule that gave /dev/uhid to every user, for one racing wheel (TGOS replaces that file, 71-logi-ffb-uhid.rules). So a person has to read
 
   * a rule (or a line in tmpfiles.d) that lets everybody read or write a device that makes input or hands it out, gives it to a user or a group other than root, or runs a
     program as root or starts a unit for it: such a program can do the same (chown, install ...), and this check cannot read it;
   * a rule that gives such a device to the person at the screen ("uaccess") or to any session that asks for it ("xaccess-..."), and so to every program there, if it makes whole HID
-    devices (PRIVATE), or if the rule is about every device of a kind on which typing can be read (TYPING), not only certain products. A property that an earlier rule or the
+    devices or disks (PRIVATE), or if the rule is about every device of a kind on which typing can be read (TYPING), every loop device or every I2C bus, not only certain products. A property that an earlier rule or the
     hardware database gives to every device of a kind names no products. /dev/uinput may belong to the person at the screen: Steam Input needs it, as in every Bazzite;
   * a rule that runs a program as root, or starts a unit, for an input device that a program can make with /dev/uinput. Such a program chooses the device's name and numbers.
     (Rules about HID devices, such as the one that changes a Logitech wheel's driver, are not looked at: no program can make those up as long as /dev/uhid belongs to root.)
@@ -79,7 +81,14 @@ def numbered(name):
     return [f"{name}{n}" for n in NUMBERS]
 
 
-PRIVATE = ("/dev/uhid", "/dev/vhci")                          # they make whole HID devices, or the Bluetooth adapter to which such a device would be connected
+# They make whole HID devices, the Bluetooth adapter to which such a device would be connected, or whole disks
+# (/dev/ublk-control makes disks that belong to who asked; /dev/nbd* and /dev/mapper/control ask for CAP_SYS_ADMIN, whoever may open them. Read in Linux 7.3.9)
+DISKS = ("/dev/vhba_ctl", "/dev/loop-control", "/dev/ublk-control", "/dev/zloop-control", "/dev/nvme-fabrics", "/dev/vduse/control")
+# The kernel's helpers for virtual machines. Opening one loads its driver and the sockets between a PC and its virtual machines (KI-214)
+MACHINES = ("/dev/vhost-net", "/dev/vhost-vsock")
+PRIVATE = ("/dev/uhid", "/dev/vhci", *DISKS, *MACHINES)
+LOOP = "/dev/loop*"                                             # who may write to one puts a file of their own behind it; a program that root runs for one reads the disk
+I2C = "/dev/i2c-*"                                             # the mainboard's buses among them, which 72-tgos-mainboard-bus.rules keeps for root
 TYPING = ("/dev/hidraw*", "/dev/usb/hiddev*", "/dev/usbmon*", "/dev/input/event*")
 # The attributes that name a product or its maker, and the properties that every keyboard has. A rule that asks for nothing but other attributes and these properties is about every
 # device of a kind.
@@ -92,6 +101,10 @@ BUSES, HID_MAKERS = ("0003", "0005", "0006", "0018", "001F"), ("1A2B:3C4D.0001",
 COMMON = ("ACTION", "DEV*", "DRIVER", "SUBSYSTEM", "MAJOR", "MINOR", "TAGS", "*SEAT", "ID_BUS", "ID_TYPE", "ID_PATH*", "ID_INPUT", "ID_INPUT_KEY*", "ID_INTEGRATION",
           "ID_USB_DRIVER", "ID_USB_INTERFACE*", "ID_USB_TYPE")
 NODES = [Device("/dev/uhid", ["uhid"], "misc", "", []), Device("/dev/vhci", ["vhci"], "misc", "", []), Device("/dev/uinput", ["uinput"], "misc", "", []),
+         *(Device(f"/dev/{n}", [n], "misc", "", []) for n in ("vhba_ctl", "loop-control", "ublk-control", "zloop-control", "nvme-fabrics", "vhost-net", "vhost-vsock")),
+         Device("/dev/vduse/control", ["control"], "vduse", "vduse/", []),
+         Device(LOOP, numbered("loop"), "block", "", [], ("size", "ro", "removable", "partition", "diskseq", "loop/backing_file", "loop/autoclear", "loop/partscan"), ["DISKSEQ"]),
+         Device(I2C, numbered("i2c-"), "i2c-dev", "", attrs=("name",)),
          Device("/dev/hidraw*", numbered("hidraw"), "hidraw", ""), Device("/dev/usb/hiddev*", numbered("hiddev"), "usbmisc", "usb/"),
          Device("/dev/usbmon*", numbered("usbmon"), "usbmon", ""), Device("/dev/input/event*", numbered("event"), "input", "input/"),
          Device("/dev/input/js*", numbered("js"), "input", "input/"), Device("/dev/input/mouse*", [*numbered("mouse"), "mice"], "input", "input/")]
@@ -210,8 +223,8 @@ def asks(token, dev: Device, env: set[str]) -> int:
         return answer(dev.names, op, nocase, value)
     if key == "SUBSYSTEM":
         return answer([dev.subsystem], op, nocase, value)
-    if key == "ENV" and attr == "DEVTYPE" and attr not in env:                                                # none of these kinds of devices has one
-        return answer([""], op, nocase, value)
+    if key == "ENV" and attr == "DEVTYPE" and attr not in env:                                                # of these kinds of devices only disks have one
+        return answer(["disk", "partition"] if dev.subsystem == "block" else [""], op, nocase, value)
     if key == "ENV" and attr in ("DEVNAME", "SUBSYSTEM") and not any(fnmatch(e, attr) for e in env):
         # the kernel's, for real hardware too (a rule cannot rename a node), as long as no import can have given the property another value (second prover, F3)
         return answer((dev.nodes or [""]) if attr == "DEVNAME" else [dev.subsystem], op, nocase, value)
@@ -334,7 +347,9 @@ def for_device(all_rules, dev: Device, hwdb: set[str], wide: set[str] = frozense
         static = any(static_node(v) in dev.nodes for v in static_nodes(tokens))
         if not applies and not static:                                           # (a static node gets its rights at every start, whatever is asked and whoever gets here)
             continue
-        picked = [picks(t, broad) for t, a in asked if a == MAYBE]
+        # the name of an I2C bus, "SMBus I801 adapter at 0400", says what kind of bus it is and names no product; the name of an input device does, and no such bus is below one
+        bus_name = dev.what == I2C and not any(key == "SUBSYSTEMS" and op == "==" and value == "input" for key, _, op, _, value in tokens)
+        picked = [0 if bus_name and t[1] == "name" else picks(t, broad) for t, a in asked if a == MAYBE]
         every = bool(here) and 1 not in picked
         yield f, n, text, tokens, every
         for key, attr, op, _, value in tokens if applies else []:
@@ -363,7 +378,7 @@ def for_device(all_rules, dev: Device, hwdb: set[str], wide: set[str] = frozense
 def gives_away(dev: Device, tokens, every: bool) -> bool:
     """Does the rule give such a device to anybody but root, or may it? A program that root runs for the device may (chown, chgrp, install ...), so every such program counts,
     and so does every owner and group but root. (Before, only chmod and setfacl in a program counted, and owner and group not at all. Prover of 0.1.8, F1.)"""
-    if runs_as_root(tokens):
+    if runs_as_root(tokens) and dev.what != LOOP:
         return True
     late = any(key == "TAG" and op == "==" and "uaccess" in value for key, _, op, _, value in tokens)          # systemd's own last step for the devices that have the tag
     for key, attr, op, _, value in tokens:
@@ -376,7 +391,7 @@ def gives_away(dev: Device, tokens, every: bool) -> bool:
         if key == "MODE" and (not re.fullmatch(r"[0-7]+", value) or int(value, 8) & 0o006):
             return True
         handed_out = re.fullmatch(r"uaccess|xaccess-.*", value) and (key == "TAG" or key in ("RUN", "IMPORT") and attr == "builtin" and not late)
-        if handed_out and (dev.what in PRIVATE or every and dev.what in TYPING):
+        if handed_out and (dev.what in PRIVATE or every and dev.what in (*TYPING, LOOP, I2C)):
             return True
     return False
 
@@ -419,7 +434,7 @@ def without_removal(tokens, fixed: bool):
 
 # A program that root runs for some other device can still open an input node by its path: "chmod 0666 /dev/hidraw*" in a rule for a USB device. Which device a rule is for
 # does not matter then, so the programs of every rule are searched for the input nodes and for uaccess (second prover, F5). What a script does inside is not read (KI-49).
-NAMES_INPUT = re.compile(r"/dev/(?:uhid|uinput|vhci|hidraw|usb/hiddev|usbmon|input)|hidraw|hiddev|usbmon|uaccess|xaccess")
+NAMES_INPUT = re.compile(r"/dev/(?:uhid|uinput|vhci|vhost-|hidraw|usb/hiddev|usbmon|input)|hidraw|hiddev|usbmon|uaccess|xaccess")
 
 
 def names_input(tokens) -> bool:
@@ -602,6 +617,13 @@ SETTINGS = " ".join("/sys/class/hidraw/%k/device/" + name for name in (
 KNOWN = {
     ("50-udev-default.rules", 'SUBSYSTEM=="input", KERNEL=="js[0-9]*", MODE="0664"'): "systemd's own: everybody may read the old joystick nodes; keyboards and mice have none",
     ("99-fanatec-wheel-perms.rules", 'SUBSYSTEMS=="usb", ATTRS{idVendor}=="0eb7", MODE="0666"'): WHEEL,
+    ("50-udev-default.rules", 'KERNEL=="loop-control", GROUP="disk", OPTIONS+="static_node=loop-control"'):
+        "systemd's own: the group disk may use every disk anyway, and TGOS's installer puts its user into wheel only",
+    ("50-udev-default.rules", 'SUBSYSTEM=="block", GROUP="disk"'): "systemd's own: every disk belongs to the group disk, and TGOS's installer puts its user into wheel only",
+    ("60-openrgb.rules", 'KERNEL=="i2c-[0-99]*", TAG+="uaccess"'): "72-tgos-mainboard-bus.rules takes the tag away again, except for graphics cards, docks and USB (D-237)",
+    ("60-ddcutil-i2c.rules", 'SUBSYSTEM=="i2c-dev", KERNEL=="i2c-[0-9]*", ATTRS{class}=="0x03*", TAG+="uaccess"'): "the buses of graphics cards: KDE sets the brightness of monitors",
+    ("69-vhba.rules", 'KERNEL=="vhba_ctl", SUBSYSTEM=="misc", TAG+="uaccess"'): "the driver vhba is closed (D-235, tgos-closed-virtual-drives.conf; modules-check.py keeps it "
+        "so), and without it there is no such node. Whoever opens it for CDEmu needs this rule",
     **{("99-hori-wheel.rules", f'SUBSYSTEM=="{s}", ATTRS{{idVendor}}=="0f0d", ATTRS{{idProduct}}=="{p}", MODE="0666", '
         'ENV{ID_INPUT_JOYSTICK}="1", ENV{ID_CLASS}="joystick", TAG+="uaccess"'): WHEEL for s in ("hidraw", "input") for p in ("0186", "017a")},
     **{(f, f'{start}KERNEL=="input*", ATTRS{{name}}=="Lic Pro Controller", RUN{{program}}+="/bin/sh -c \'udevadm test-builtin uaccess /sys/%p/../../hidraw/hidraw*\'"'):
@@ -609,6 +631,10 @@ KNOWN = {
        for f, start in (("60-steam-input.rules", ""), ("71-powera-gdu.rules", 'ACTION!="remove", '))},
     ("71-seat.rules", 'SUBSYSTEM=="input", ATTR{name}=="Wiebetech LLC Wiebetech", RUN+="/usr/bin/loginctl lock-sessions"'):
         "systemd's own: locks the screen, which a program may do anyway",
+    **{("50-udev-default.rules", f'KERNEL=="{n}", GROUP="kvm", MODE="0666", OPTIONS+="static_node={n}"'): "systemd's own, as Fedora sets it: 72-tgos-vm-devices.rules, read later, "
+       "gives the device to root and the group kvm only (D-260)" for n in ("vhost-net", "vhost-vsock")},
+    **{("72-tgos-vm-devices.rules", f'KERNEL=="{n}", GROUP="kvm", MODE="0660", OPTIONS+="static_node={n}"'): "TGOS's own (KI-214, D-260): nobody is in the group kvm until the "
+       "owner says so" for n in ("vhost-net", "vhost-vsock")},
     ("80-iio-sensor-proxy.rules", 'TAG+="systemd", ENV{SYSTEMD_WANTS}+="iio-sensor-proxy.service"'):
         "starts the service that reads the sensors for turning the screen; it gets no more than numbers",
     ("80-libinput-device-groups.rules", 'ATTRS{phys}=="?*", IMPORT{program}="/usr/lib/udev/libinput-device-group %S%p"'):
@@ -713,12 +739,33 @@ KNOWN_HWDB = {("60-input-id.hwdb", f"{m}: {s}"): why for m, s, why in (
 
 # Lines of tmpfiles.d that were read: (file, the line with single spaces): why it is all right. The four of CUPS were found by the first build on GitHub (2026-12-15).
 LP = "the parallel port's printers: character major 6 is theirs in Linux's list of fixed device numbers (devices.txt), and no input device has it; group lp"
-KNOWN_LINES = {("cups-lp.conf", f"c /dev/lp{n} 0660 root lp - 6:{n}"): LP for n in range(4)}
+# All right only while this file of TGOS's, read later, has this line
+TAKEN_BACK = {("60-openrgb.rules", 'KERNEL=="i2c-[0-99]*", TAG+="uaccess"'): ("72-tgos-mainboard-bus.rules", 'TAG-="uaccess"'),
+              **{("50-udev-default.rules", f'KERNEL=="{n}", GROUP="kvm", MODE="0666", OPTIONS+="static_node={n}"'):
+                 ("72-tgos-vm-devices.rules", f'KERNEL=="{n}", GROUP="kvm", MODE="0660", OPTIONS+="static_node={n}"') for n in ("vhost-net", "vhost-vsock")},
+              **{("static-nodes-permissions.conf", f"z /dev/{n} 0666 - kvm -"): ("zz-tgos-vm-devices.conf", f"z /dev/{n} 0660 - kvm -") for n in ("vhost-net", "vhost-vsock")}}
+
+
+def still_taken_back(root: Path, file: Path, text: str) -> bool:
+    """Is TGOS's file there, not masked or hidden by another of its name, and does it still have the line?"""
+    if (file.name, text) not in TAKEN_BACK:
+        return True
+    name, line = TAKEN_BACK[file.name, text]
+    folders = RULES if name.endswith(".rules") else TMPFILES
+    other = {f.name: f for f in files(root, folders, Path(name).suffix)}.get(name)
+    return other == root / folders[-1] / name and line in [" ".join(x.split()) for x in other.read_text().splitlines()]
+
+
+KNOWN_LINES = {**{("cups-lp.conf", f"c /dev/lp{n} 0660 root lp - 6:{n}"): LP for n in range(4)},
+               ("static-nodes-permissions.conf", "z /dev/loop-control 0660 - disk -"): "systemd's own: the group disk may use every disk anyway",
+               **{("static-nodes-permissions.conf", f"z /dev/{n} 0666 - kvm -"): "systemd's own, as Fedora sets it: zz-tgos-vm-devices.conf, read last, takes it back (D-260)"
+                  for n in ("vhost-net", "vhost-vsock")},
+               **{("zz-tgos-vm-devices.conf", f"z /dev/{n} 0660 - kvm -"): "TGOS's own (KI-214, D-260)" for n in ("vhost-net", "vhost-vsock")}}
 
 
 def check(root: Path) -> list[str]:
     return [f"{f.relative_to(root)}:{n} {what}: {text}" for f, n, text, what in found(root)
-            if (f.name, text) not in KNOWN and (f.name, text) not in KNOWN_LINES and (f.name, text) not in KNOWN_HWDB
+            if (not ((f.name, text) in KNOWN or (f.name, text) in KNOWN_LINES or (f.name, text) in KNOWN_HWDB) or not still_taken_back(root, f, text))
             and not ((f.name, text) in KNOWN_GDU and what.startswith(f"changes a property that {TAKER} reads"))]
 
 
@@ -730,7 +777,7 @@ def main() -> int:
     for line in bad:
         print("udev-check:", line, file=sys.stderr)
     if not bad:
-        print(f"udev-check: no rule gives input away or runs a program for a made-up device, except the {len(KNOWN) + len(KNOWN_LINES) + len(KNOWN_HWDB) + len(KNOWN_GDU)} that were read")
+        print(f"udev-check: no rule gives input, a maker of disks or a helper for virtual machines away, or runs a program for a made-up device, except the {len(KNOWN) + len(KNOWN_LINES) + len(KNOWN_HWDB) + len(KNOWN_GDU)} that were read")
     return 1 if bad else 0
 
 

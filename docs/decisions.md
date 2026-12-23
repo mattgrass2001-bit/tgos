@@ -204,6 +204,22 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-220](#d-220) | TGOS's image keeps programs from making the kernel load `tls` (CVE-2026-145930, "Dirty Wrap") and the protocols SCTP, RDS, RxRPC and PF_KEY: `blacklist` lines, a check in the build, and `tls.ko` of 7.3.6 withdrawn; a network bond stops working | accepted; VIRTUAL | 2026-12-22 |
 | [D-221](#d-221) | No program without root brings one of 89 rarely used modules into the kernel, and TLS and bonding stay closed with the fixed kernel too | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
 | [D-222](#d-222) | Only root may use io_uring, and memory addresses are drawn from the largest range | accepted, for the version after 0.1.9; VIRTUAL on the base with kernel 7.3.9, Steam's start and a Proton among it | 2026-12-22 |
+| [D-223](#d-223) | No program without root brings ESP, AH or IPComp (IPsec) into the kernel | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-22 |
+| [D-224](#d-224) | No program without root brings the firewall's rarely used parts into the kernel | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-22 |
+| [D-235](#d-235) | The driver of CDEmu's virtual drives, with which any program could make up a disk, and 12 rare file systems stay out of the kernel | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-22 |
+| [D-236](#d-236) | Only root asks systemd's image mounter | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-22 |
+| [D-237](#d-237) | The mainboard's I2C and SMBus buses belong to root, until the owner opens them or has OpenRGB | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-22 |
+| [D-239](#d-239) | An administrator's password before root opens USB devices, changes the firewall, or stops the daily update for a program | accepted, for the version after 0.1.10; VIRTUAL for the whole PC, UNIT for the rules | 2026-12-22 |
+| [D-240](#d-240) | Waydroid's service of root waits until the owner has set Waydroid up, only root and `wheel` call `ratbagd` or change something at `cardwired`, and the build stops at a service on the bus that nobody has read | accepted, for the version after 0.1.10; VIRTUAL (10 of 10 checks in a VM; with 0.1.8 four of them fail) | 2026-12-22 |
+| [D-241](#d-241) | A small guard in the kernel leaves Android's driver `binder` to root and Waydroid | accepted for the version after 0.1.10 |
+| [D-242](#d-242) | No program shares files with the other computers of a network by itself: Passim is off and fwupd does not ask for it | accepted for the version after 0.1.10 |
+| [D-243](#d-243) | Protected Gaming Mode refuses `ryzen_smu`, a signed driver that hands root the processor's registers, by a measured word; nothing loads it by itself any more | accepted for the version after 0.1.10 |
+| [D-244](#d-244) | `ptrace_scope=1` in General Mode too: a program attaches only to programs that it started | accepted for the version after 0.1.10 |
+| [D-260](#d-260) | Only root and the group `kvm` open the kernel's helpers for virtual machines, and no program makes the kernel load their sockets | accepted for the version after 0.1.10; VIRTUAL | 2026-12-22 |
+| [D-262](#d-262) | On a Wi-Fi network without a password the firewall lets nobody in to games and programs | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-22 |
+| [D-263](#d-263) | Only root asks systemd's services for containers, virtual machines, images and disks, and every open socket among the base's units is on a list that was read | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-22 |
+| [D-264](#d-264) | Performance counters, the kernel's encryption service, multipath TCP, and network tools in user namespaces are closed to programs without root, by small guards in the kernel | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
+| [D-266](#d-266) | systemd's home areas and the helper for Kerberos networks start only on a PC that uses them | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -6470,7 +6486,7 @@ does (2026-12-22)**
   3. `dev.tty.ldisc_autoload=0`: a program without root has no line discipline of a serial port loaded either.
   4. A module goes on the list when no game, no service of the image and no ordinary use of a gaming PC is known to ask for it. The number of its flaws decides nothing alone:
      `qrtr` stays open because Wi-Fi 7 cards need it, `ib_core` because many names bring it and an RDMA card's parts would no longer load.
-  5. `image/build/modules-check.py` holds the same 89 names and stops a build in which an alias, a need of another module or a line in modules-load.d still brings one.
+  5. `image/build/modules-check.py` holds the same names (with [D-223](#d-223), [D-224](#d-224) and [D-235](#d-235) 155) and stops a build in which an alias, a need of another module or a line in modules-load.d still brings one.
 - **Rejected alternatives and why:**
   1. A list of what may be loaded instead of what may not. Every controller, card and file system that Bazzite supports would have to be on it, and one forgotten name breaks a PC.
   2. `install NAME /bin/false`. It also stops drivers that need the module (as in D-220), and root's own `modprobe`.
@@ -6507,6 +6523,324 @@ does (2026-12-22)**
   - Test builds with the address sanitizer of an old compiler may not start.
   - A verifier does not see either setting.
 - **Evidence:** E-481, [record](../evidence/fixes/kernel-surface/README.md), `tests/test_closed_modules.py`, the VM case `what-a-program-can-make-the-kernel-load`.
+
+### D-223
+
+**No program without root brings ESP, AH or IPComp (IPsec) into the kernel (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-482). VIRTUAL; **[UNTESTED]** on a PC.
+- **Context:** [D-221](#d-221) left the modules of IPsec open for VPNs. Then the public programs of 2026 were compared with the list: two of them ("Dirty Frag", "Fragnesia") become root through `esp4` or `esp6`. The
+  advice against them was to close these two and `rxrpc`, which [D-220](#d-220) had closed. The image has no program that uses IPsec ([record](../evidence/fixes/closed-modules/ipsec/README.md)).
+- **Decision:** `tgos-closed-ipsec.conf` names 11 modules: ESP, AH and IPComp for IPv4 and IPv6, and the network devices that lead into IPsec. With the 89 of D-221 there are 100. A file of its own, so that
+  whoever adds a VPN program for IPsec opens these and nothing else.
+- **Rejected alternatives and why:**
+  1. Only `esp4` and `esp6`. AH and IPComp have the same way in, and nobody uses them alone.
+  2. Leave them open, because 7.3.9 has both fixes. The next flaw in the same place would find the door open again, and it costs the image nothing.
+  3. Turn off `net/xfrm` itself. It is built in, and the kernel has no switch for it. So its rules and ESP inside TCP stay within reach of every program ([list](../evidence/fixes/closed-modules/ipsec/README.md#what-stays-open)).
+- **Consequences:** a VPN program for IPsec that the player adds (strongSwan, libreswan, Check Point's) and Docker's encrypted networks need one empty file in `/etc/modprobe.d` ([how](when-something-goes-wrong.md#a-vpn-a-network-bond-an-old-disk-or-a-special-program-stopped-working)). WireGuard, OpenVPN,
+  OpenConnect and Tailscale do not use these modules. The list proves nothing to a verifier.
+- **Evidence:** E-482, [record](../evidence/fixes/closed-modules/ipsec/README.md), `tests/test_closed_modules.py`, the VM case `what-a-program-can-make-the-kernel-load`.
+
+### D-224
+
+**No program without root brings the firewall's rarely used parts into the kernel (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-483). VIRTUAL; **[UNTESTED]** on a PC.
+- **Context:** [D-221](#d-221) left the firewall open as a whole. Each kind of rule is a module of its own, any program can ask for it in a network namespace of its own, and many kinds are made for servers and networks of providers.
+- **Decision:** `tgos-closed-firewall.conf` names 42 modules, with which 142 are closed. What firewalld, Podman, Docker, virtual machines, Waydroid, VPN programs and common firewall scripts normally use stays open, and the
+  [record](../evidence/fixes/closed-modules/firewall/README.md) names the exceptions and the parts that looked rare and are not. Five of the 42 the kernel asks for by their own names. They get a line `alias NAME NAME` as well, because a
+  `blacklist` line stops only aliases, and the build's check insists on it. `lab/ask-for-modules.py` now asks for the firewall's parts too.
+- **Rejected alternatives and why:**
+  1. Close only the ones with records of flaws. The next flaw is as likely in a part without one, and closing a part that nobody uses costs nothing.
+  2. Close the parts for bridges as well. `ebtables` and the filters of virtual networks need `nft_meta_bridge` for every rule that names a network card.
+  3. Take the right to change networks from ordinary programs with SELinux. Podman's domain, among others, needs the right and every program may enter it, and Bubblewrap needs it for each Flatpak without network
+     ([what was read](../evidence/fixes/closed-modules/firewall/README.md#another-way-that-was-looked-at-and-rejected)).
+- **Consequences:** a rule with one of these parts fails, also when root sets it, and the rules that are applied together with it fail too, until the module is loaded by its name or its line is taken away
+  ([how](when-something-goes-wrong.md#a-vpn-a-network-bond-an-old-disk-or-a-special-program-stopped-working)). `nf_tables` and `nf_conntrack`, the two parts of the firewall with the most records of flaws, stay within reach of every program.
+- **Evidence:** E-483, [record](../evidence/fixes/closed-modules/firewall/README.md), `tests/test_closed_modules.py`, the VM case `what-a-program-can-make-the-kernel-load`.
+
+### D-235
+
+**The driver of CDEmu's virtual drives and 12 rare file systems stay out of the kernel (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-484). VIRTUAL; **[UNTESTED]** on a PC.
+- **Context:** Bazzite loads the driver `vhba` at every start and lets every program of the person at the screen use it. It is made for CDEmu's virtual CD drives, which the image does not have, and a program can answer through it as any
+  disk ([KI-263](known-issues.md)). The desktop's disk service mounts such a drive without a password. The build's check of udev rules had passed the rule. The kernel also loads a file system for every program that asks, and the one that
+  a stick wants.
+- **Decision:** `tgos-closed-virtual-drives.conf` closes `vhba`. `tgos-closed-file-systems.conf` closes `ntfs` (the kernel's second driver for Windows disks; the image opens none with it), `ocfs2`, `ocfs2_dlmfs`, `gfs2`, `dlm`, `nilfs2`, `hfs`,
+  `minix`, `ufs`, `affs`, `befs` and `romfs`. With them 155 modules are closed. `image/build/udev-check.py` now looks for makers of disks as well,
+  and `modules-check.py` for units and udev rules that load a closed module by its name.
+- **Rejected alternatives and why:**
+  1. Take the driver's file out of the image. The way back would be a new package instead of one empty file.
+  2. Take only the udev rule away. The driver would still be loaded at every start for nobody.
+  3. Close `hfsplus` and `jfs` too. People have disks that a Mac wrote, and JFS was common enough on Linux that an old data disk with it may stand in somebody's `/etc/fstab`.
+  4. Stop SD cards from being mounted by themselves. That is how games on a card work in the Steam Deck's way of using the PC.
+- **Consequences:** CDEmu needs one empty file and a restart ([how](when-something-goes-wrong.md#a-vpn-a-network-bond-an-old-disk-or-a-special-program-stopped-working)); a disk with a closed file system says "unknown filesystem type" until root loads the module.
+  A line for such a disk in `/etc/fstab` without `nofail` keeps the PC from starting, and the PC goes back to the old version by itself after its failed starts ([D-112](#d-112)); the guide says what to do before the update. A crafted disk still
+  reaches the kernel through a stick or a card in somebody's hand, and through the file systems that stay open.
+- **Evidence:** E-484, [record](../evidence/fixes/closed-modules/disks/README.md), `tests/test_closed_modules.py`, `tests/test_base_checks.py`, the VM case `disks-that-a-person-or-a-program-brings`.
+
+### D-236
+
+**Only root asks systemd's image mounter (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-485). VIRTUAL; **[UNTESTED]** on a PC.
+- **Context:** `systemd-mountfsd` mounts disk images for programs without root. It makes a disk of the program's file and lets the kernel read its partition table before it asks for the administrator's password.
+  On TGOS SELinux refuses the service that disk, in 0.1.8 too, so this was seen only with SELinux switched off ([KI-264](known-issues.md), [what was read](../evidence/fixes/closed-modules/disks/README.md#systemds-image-mounter-ki-264)). Nothing that a player uses needs it. A later policy of Fedora's that lets the service
+  do its work would open the way without a word.
+- **Decision:** a drop-in gives its socket the mode 0600. An empty file of the same name in `/etc/systemd/system/systemd-mountfsd.socket.d` takes that back.
+- **Rejected alternatives and why:**
+  1. Switch the socket off. It stands in systemd's list of units that a preset switches on, so `systemctl preset-all` would bring it back without a word. The mode holds in both cases.
+  2. A polkit rule that asks for the password at the first question. It would have to name each action, and a later version can bring a new one. The socket is the one door.
+  3. Leave it to SELinux. It holds today, but by a gap in the policy and not by a decision about this service, and the second lock costs nothing.
+  4. Close `systemd-nsresourced` too, which hands out ranges of user numbers. It reads no disk, and what it does for a program without root was not studied yet.
+     *Later (E-540, the same day):* closed too, with seven others ([D-263](#d-263)).
+- **Consequences:** `systemd-nspawn`, `systemd-vmspawn`, `importctl` and `systemd-dissect --mount` no longer work without root. With `sudo` they work as before.
+- **Evidence:** E-485, [record](../evidence/fixes/closed-modules/disks/README.md), `tests/test_closed_modules.py`, the VM case `disks-that-a-person-or-a-program-brings`.
+
+### D-237
+
+**The mainboard's I2C and SMBus buses belong to root, until the owner opens them or has OpenRGB (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-486). VIRTUAL; **[UNTESTED]** on a PC.
+- **Context:** `openrgb-udev-rules` gives every I2C bus to every program of the person at the screen, and the kernel asks for nothing more. The memory modules' descriptions, voltage regulators and fan chips are on such buses, and a wrong write
+  there can break a PC for good ([KI-265](known-issues.md), [record](../evidence/fixes/mainboard-bus/README.md)). OpenRGB is not in the image.
+- **Decision:** `72-tgos-mainboard-bus.rules` takes the tag `uaccess` from these nodes, except on graphics cards, DisplayLink docks and USB devices (but not Intel's USB bridges inside laptops). The owner's file `/etc/tgos/programs-may-use-the-mainboard-bus` gives it back, and
+  `ujust tgos-mainboard-bus on|off` writes and removes it. At the first start with this rule a service writes it by itself where it finds OpenRGB.
+- **Rejected alternatives and why:**
+  1. Leave it, because OpenRGB is popular. Most PCs do not have it, and the access goes to every program, a game's or a browser extension's helper too.
+  2. Close it for everybody and only say so in the notes. The update would take the lights of people who use OpenRGB, and they would not know why.
+  3. Give the buses to OpenRGB alone. The rights of a node know persons, not programs. A small root service that speaks for OpenRGB would do it, but OpenRGB does not work that way today.
+  4. Take the access only for the bus with the memory modules. Which bus that is differs from board to board, and regulators and lighting chips are on the others.
+  5. Remove the package `openrgb-udev-rules`. Its USB and hidraw rules serve hundreds of devices ([D-075](#d-075)).
+- **Consequences:** whoever installs OpenRGB after that first start has to open the buses for memory modules and some mainboards. Whoever has it keeps the old state, for every program. A copy of OpenRGB in an uncommon place that was never
+  started is not found.
+- **Evidence:** E-486, [record](../evidence/fixes/mainboard-bus/README.md), `tests/test_mainboard_bus.py`, `tests/test_base_checks.py`, the VM case `the-mainboards-bus`.
+
+### D-239
+
+**An administrator's password before root opens USB devices, changes the firewall, or stops the daily update for a program (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-488). VIRTUAL for the whole PC, UNIT for the rules; **[UNTESTED]** on a PC.
+- **Context:** the base's polkit files let programs without root have six things from root without a password that a program should not have: raw access to any USB device (0.1.8 does not have that helper), every change of the firewall, firmware without its maker's signature,
+  everything that systemd can do to the daily update's units, an entry in systemd's list of machines, and the next start's entry in a boot menu that offers it ([KI-266](known-issues.md), [record](../evidence/fixes/ask-first/README.md)).
+- **Decision:** `49-tgos-ask-first.rules` asks for an administrator's password first. Starting an update and waiting for its end stay free. The build stops at any yes in the base's polkit files that does not stand in `polkit-asks-nobody.txt` or in the
+  check's list of rules files, by their text.
+- **Rejected alternatives and why:**
+  1. Remove the base's files. The one for `uupd` also lets the updater app start an update, and a file that is gone in one version comes back in the next without a word.
+  2. Say no instead of asking. The owner may want each of these.
+  3. Take the setuid bit from the USB helper instead. A program that needs it would fail without saying why. ([D-231](#d-231), decided the same day beside this one, takes the bit as well: no program of the image needs the helper. The question stays as a second
+     lock, for a base that brings the bit back.)
+  4. Take over openSUSE's whole list. It would also ask for Wi-Fi hotspots, programs from Flathub and their updates, which a gaming PC's owner does every day.
+  5. Ask for Thunderbolt devices too. A dock would need the password at its first use. Somebody has to plug the device in, and the IOMMU limits what it can reach (IO-1).
+- **Consequences:** programs that talk to firewalld themselves ask for the password, as `firewall-config` and `firewall-cmd --add-port` did before; while they do, firewalld answers nobody else, up to a minute. A program can still move a
+  connection to a more open zone of the firewall through NetworkManager, which needs no password for Wi-Fi's sake. A new base with a new yes stops the build until somebody has read it. A file in `/etc/polkit-1/rules.d` with a name that sorts before `49` takes
+  any of it back.
+- **Evidence:** E-488, [record](../evidence/fixes/ask-first/README.md), `tests/test_polkit_check.py`, the VM case `what-root-does-without-a-password`.
+
+### D-240
+
+**Waydroid's service of root waits until the owner has set Waydroid up, and only root and `wheel` call `ratbagd` or change something at `cardwired` (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-489). VIRTUAL (10 of 10 checks in a VM; with 0.1.8 four of them fail); **[UNTESTED]** on a PC.
+- **Context:** three services of root on the base's system bus answer every program of every account and ask nobody for a password. Waydroid's loads Android's images and builds a container from what the caller tells it, also on a PC on which
+  nobody uses Android apps. `ratbagd` writes into a mouse what its buttons type. `cardwired` hides graphics cards from programs, for the whole PC ([KI-267](known-issues.md), [record](../evidence/fixes/open-services/README.md)).
+- **Decision:** a drop-in lets Waydroid's service start only when `/var/lib/waydroid/waydroid.cfg` is there, which `ujust configure-waydroid` makes as root; Waydroid's menu entry says so where it is missing. TGOS replaces the bus files of
+  `ratbagd` and `cardwired` as it does for `input-remapper` ([D-076](#d-076)); reading `cardwired`'s state stays open to all, because Bazzite's start of Steam does it. `dbus-check.py` stops a build in which programs may ask a name on the bus
+  for more than reading and the name does not stand in `bus-answers.txt`.
+- **Rejected alternatives and why:**
+  1. Remove Waydroid. Its users are among those who want one PC for everything.
+  2. Mask its service. `ujust configure-waydroid` would then fail, and its users would have to know the word "mask".
+  3. Only root and `wheel` may call Waydroid's service. Every program of the person at the screen would still be let in, which is the case that matters here, and a second account could not use Android apps.
+  4. A question from polkit. None of the services can ask one, and patches to them would be lost with every update of the base.
+  5. Let the menu entry set Waydroid up itself. A click that loads a gigabyte and asks for the password says less than the command, and Bazzite's guide names the command.
+- **Consequences:** Waydroid is set up in a terminal only. A second account needs `wheel` for Piper and for switching graphics cards. A new base with a new open service, or with another Waydroid, stops the build until somebody has read it.
+  The NVIDIA edition has one name more, `nvidia.powerd.server`, which shares a laptop's power between processor and graphics card. NVIDIA's graphics driver calls it from inside each game, so it stays open; its code is not public, and only its strings and its manual were read.
+- **Evidence:** E-489, [record](../evidence/fixes/open-services/README.md), `tests/test_open_services.py`, the VM case `services-of-root-that-ask-nobody`.
+
+### D-241
+
+**A small guard in the kernel leaves Android's driver `binder` to root and Waydroid (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-383). VIRTUAL; **[UNTESTED]** on a PC. *Later (E-542):* the unit and the program are called `tgos-kernel-guards` now and guard four more parts of the kernel ([D-264](#d-264)).
+- **Context:** Fedora's kernel has the driver built in, and every program can reach it by mounting `binderfs` in a user namespace of its own. 26 CVE records name the driver since 2021. On a gaming PC only Waydroid needs it. It is no module, so
+  the way of [D-220](#d-220) does not reach it ([KI-268](known-issues.md), [record](../evidence/fixes/android-driver/README.md)).
+- **Decision:** `tgos-android-driver.service` puts a BPF LSM program of 11 instructions into the kernel at each start, before `systemd-logind`. It refuses `binderfs` in a user namespace other than the PC's own and nothing else. The program that does it
+  is Python without further libraries, and reads the places it needs from the running kernel. When it fails, the unit is failed, the reason is in the journal and the PC starts as usual. A kernel that has the driver and lacks BPF LSM stops the
+  build.
+- **Rejected alternatives and why:**
+  1. `initcall_blacklist=binder_init`. It ends Waydroid, and the policy reports the parameter in every mode, on verifiers that are already in use too.
+  2. A rule in SELinux's policy. TGOS leaves the base's policy alone ([D-015](#d-015)), and a person's programs run unconfined.
+  3. systemd's `RestrictFileSystems=`. It holds for a unit's own group of processes, not for the units inside a person's session.
+  4. No user namespaces for programs. Flatpak, Steam's runtime and browsers need them.
+  5. `libbpf` or `bpftool` with a compiled object. That needs a compiler in the build or a binary in the repository, for 11 instructions.
+- **Consequences:** one more thing that runs as root at each start, for a moment. The guard is not measured and no check of a verifier looks at it, so nothing claims it to others. More file systems could be refused in the same place, each with a
+  reason of its own.
+- **Evidence:** E-383, [record](../evidence/fixes/android-driver/README.md), `tests/test_android_driver.py`, the VM case `androids-driver-and-programs`.
+
+### D-242
+
+**No program shares files with the other computers of a network by itself: Passim is off, and fwupd does not ask for it (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-384). VIRTUAL: with an open desktop and after fwupd's look for new lists nothing of the base waits for other computers but the two services that find names, and KDE Connect; **[UNTESTED]** on a PC.
+- **Context:** the firewall's default zone lets everything in from port 1025 up. Passim answers there on port 27500 of every network. fwupd starts it by default to share its lists of firmware, and any program can start it by a call on the
+  system bus ([KI-269](known-issues.md), [record](../evidence/fixes/open-ports/README.md)).
+- **Decision:** the build sets `P2pPolicy=nothing` in `/etc/fwupd/fwupd.conf` and masks `passim.service`. A base that sets something for either of them itself stops the build.
+- **Rejected alternatives and why:**
+  1. `P2pPolicy=nothing` alone. Any program could still start the service.
+  2. The mask alone. fwupd would try to reach the service at each look for new lists.
+  3. Remove the package. fwupd is linked against its library, and the mask does the same without a change to the base's packages.
+  4. A firewall that lets nothing in. Games that are played over the home network, Steam's Remote Play and KDE Connect would stop, each without saying why.
+  5. Closing Avahi and KDE Connect too. People use both, and KDE Connect asks its owner before it trusts a device.
+- **Consequences:** several PCs in one network each load fwupd's lists themselves.
+- **Evidence:** E-384, [record](../evidence/fixes/open-ports/README.md), `tests/test_open_ports.py`, the VM case `what-another-computer-reaches`.
+
+### D-243
+
+**Protected Gaming Mode refuses `ryzen_smu`, a signed driver that hands root the processor's registers, by a measured word; nothing loads it by itself any more (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-385). VIRTUAL: refused in Protected Gaming Mode, for root too, and not loaded by itself in General Mode; **[UNTESTED]** on a PC with an AMD processor.
+- **Context:** Bazzite loads its driver `ryzen_smu` at every start. Through it root reads and writes the registers of an AMD processor's internal network, which the lockdown refuses on the other ways that are known here. It has a
+  signature that the kernel trusts, Universal Blue's, so neither `lockdown=integrity` nor `module.sig_enforce=1` keeps it out, and it does not ask the lockdown ([KI-212](known-issues.md), [record](../evidence/fixes/raw-hardware/README.md)).
+- **Decision:**
+  1. `data/protected-kargs.conf` gains `module_blacklist=ryzen_smu`. The kernel compares the name inside the signed file. The word is measured, and an update adds it to PCs that are installed already.
+  2. `tgos-closed-hardware-access.conf` in `/usr/lib/modprobe.d` takes it from the start of General Mode too, as [D-235](#d-235) does with `vhba`.
+  3. The kernel keeps only the last `module_blacklist=` of its line. So the image uses the word once, and other names would go into it with a comma. Bazzite's fix for the keyboard of Framework laptops with an Intel processor
+     (`module_blacklist=hid_sensor_hub`) becomes `modprobe.blacklist=hid_sensor_hub` in the build; laptops that have the old word get the new one from Bazzite's own setup, with one more restart. K-6 notes a later word that takes a name away, and does
+     not count it.
+  4. K-12 withdraws the driver ([D-134](#d-134)) 30 days after the version with this change is out, and not before: versions up to 0.1.10 load it at every start.
+- **Rejected alternatives and why:**
+  1. Remove the file from the image. The kernel's modules are the base's, and a build that takes one out would have to make the lists of modules again. A person who needs it in General Mode would have no way back.
+  2. The line in modprobe.d alone. It holds back everybody but root, and root is the one who matters in Protected Gaming Mode.
+  3. Refuse the whole folder of Bazzite's own drivers in Protected Gaming Mode. Wheels, controllers and wireless cards need them there.
+  4. Both names in one word on every PC. `hid_sensor_hub` drives the sensors that turn the screen of handhelds and convertibles.
+  5. Count it in the verdict now. The word is missing on every PC with 0.1.8 to 0.1.10.
+- **Consequences:** `ryzenadj` works in General Mode only, after `sudo modprobe ryzen_smu`. The next signed driver of this kind goes on the same word. Whoever adds a `module_blacklist=` of their own behind it lets the driver in again, on their
+  own PC, and K-6 says so. A Framework laptop with an Intel processor restarts once more after the update.
+- **Evidence:** E-385, [record](../evidence/fixes/raw-hardware/README.md), `tests/test_closed_modules.py`, `tests/test_update_kargs.py`, `tests/test_framework_keyboard.py`, the VM case `a-driver-that-hands-out-the-processor`.
+
+### D-244
+
+**`ptrace_scope=1` in General Mode too: a program attaches only to programs that it started (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-386). VIRTUAL: 14 of 14 checks; **[UNTESTED]** on a PC in General Mode.
+- **Context:** [D-006](#d-006) set 1 for Protected Gaming Mode. In General Mode the 0 of Fedora's package `yama-ptrace-enable` stayed, which is made for debuggers. There every program of a person can read and change the memory of the person's other programs ([KI-213](known-issues.md),
+  [record](../evidence/fixes/reading-other-programs/README.md)). 1 is the kernel's own default, and Fedora's since Fedora 45. Nothing in the base but debuggers and tools of that kind attaches to a program that it did not start.
+- **Decision:**
+  1. `/usr/lib/sysctl.d/60-tgos-attach.conf` sets `kernel.yama.ptrace_scope = 1` in every mode. A file of the same name in `/etc/sysctl.d` with 0 gives Bazzite's value back in General Mode.
+  2. In Protected Gaming Mode the measured value stays, also after TuneD has applied the owner's files again: `tgos-protected-sysctl` writes each value once with systemd's `-` and once without, for TuneD.
+  3. `image/build/sysctl-check.py` stops a build in which a later file sets one of TGOS's kernel settings again.
+- **Rejected alternatives and why:**
+  1. 2 (only root attaches). It breaks Wine ([D-006](#d-006)).
+  2. Leave General Mode as Bazzite has it. That is where unknown programs are tried out.
+  3. Take the package `yama-ptrace-enable` out of the image. The value would be the same, but the next package that recommends it would bring it back without a word, and the owner would have no file that says how to change it.
+  4. SELinux's switch `deny_ptrace`. It also refuses a debugger the program that it started, and breaks more.
+- **Consequences:** `gdb -p` and "attach" in an editor need `sudo` in both modes. Programs that read a running game (LibreSplit, tosu, Dolphin Memory Engine, Mumble's positional audio) need the owner's file in General Mode. A verifier does not see the setting in General Mode, where the verdict is `not_met` anyway.
+- **Evidence:** E-386, [record](../evidence/fixes/reading-other-programs/README.md), `tests/test_closed_modules.py`, `tests/test_sysctl_check.py`, `tests/test_image_runtime.py`, the VM case `programs-that-read-each-other`.
+
+### D-260
+
+**Only root and the group `kvm` open the kernel's helpers for virtual machines, and no program makes the kernel load their sockets (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-387). VIRTUAL (16 of 16 checks in a VM), UNIT for the build's checks; **[UNTESTED]** with real virtual machines on a PC.
+- **Context:** Every program can open a socket of the family `AF_VSOCK`, and `/dev/vhost-net` and `/dev/vhost-vsock`, and so make the kernel load their drivers, on a PC without any virtual machine ([KI-214](known-issues.md), [record](../evidence/fixes/virtual-machine-devices/README.md)). Three flaws in the
+  sockets let an ordinary account become root in the last years. All three are repaired in every kernel that TGOS has released since 0.1.8. Two others, whose use to a program is not known here, are open in the kernel 7.3.9 of 0.1.10.
+- **Decision:**
+  1. `tgos-closed-vm-sockets.conf` closes `vsock_loopback`, `vmw_vsock_vmci_transport`, `hv_sock` and `vsock_diag`, in the way of [D-221](#d-221). An empty file of that name in `/etc/modprobe.d` opens them.
+  2. `/dev/vhost-net` and `/dev/vhost-vsock` get mode 0660 and the group `kvm`, by a rule of udev and a line for systemd-tmpfiles in a file whose name comes last. The owner opens them to an account by adding it to the group, with the commands of [the help page](when-something-goes-wrong.md). `image/build/udev-check.py` stops a build in
+     which a file of the base gives them to anybody else, and `build.sh` tries the lines with the base's systemd-tmpfiles.
+  3. `/dev/kvm` stays open to every program.
+- **Rejected alternatives and why:**
+  1. Close `/dev/kvm` too. GNOME Boxes, quickemu and Android's emulator use it without root, and people would see their virtual machines stop or crawl. The other two are for a few of them: one makes a network over a bridge faster, the other gives a machine a socket to the PC.
+  2. Close `vhost_net` and `vhost_vsock` as modules. An owner's libvirt or QEMU may need them, and the group is the easier way back.
+  3. Give the devices to the person at the screen (`uaccess`). Any program of that person could open them, and that is who this is about.
+  4. Refuse the sockets with a guard in the kernel, as for Android's driver ([D-241](#d-241)). It would also hold while a virtual machine runs. It is one more program in the kernel, for the few PCs that run one.
+- **Consequences:** Without the group, a virtual machine on a network bridge has a slower network, one that asks for `vhost` or for a socket by name does not start, and Windows in a rootless container (WinBoat) has a slower network. An OpenConnect VPN started by the desktop goes on without `vhost-net` and may be slower at high rates.
+  After a virtual machine with a socket ran, the sockets are open to every program until the PC restarts. VMware's and Hyper-V's sockets are missing.
+- **Evidence:** E-387, [record](../evidence/fixes/virtual-machine-devices/README.md), `tests/test_vm_devices.py`, `tests/test_closed_modules.py`, the VM case `what-programs-get-of-virtual-machines`.
+
+### D-262
+
+**On a Wi-Fi network without a password the firewall lets nobody in to games and programs (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-389). VIRTUAL (developer build); **[UNTESTED]** on a PC.
+- **Context:** the firewall's usual zone, Fedora's `FedoraWorkstation`, lets every other computer in from port 1025 up, on every network. At home that is wanted: people host games, stream from one PC to another and pair their phone. In a hotel or a café the same ports are open to
+  strangers ([KI-310](known-issues.md), [record](../evidence/fixes/open-wifi/README.md)). [D-242](#d-242) closed the one program of the base that answered them; what the owner starts still does.
+- **Decision:** a script of NetworkManager (`pre-up.d/90-tgos-open-wifi`) puts a Wi-Fi network that needs no password into firewalld's own zone `public`, before NetworkManager calls the network ready. "No password" means no key at all, or the newer encryption without one (OWE, "Enhanced
+  Open"). It leaves alone: a network with a password, one that has a zone of its own in its settings, the PC as a hotspot, and a firewall whose usual zone the owner has changed. The change is not written into the network's settings; NetworkManager keeps it for as long as the PC is connected, also when firewalld loads its settings again. The build stops when the base has another usual zone.
+- **Rejected alternatives and why:**
+  1. `public` as the usual zone everywhere, as Fedora Server and other distributions have it. Games hosted at home, Remote Play and KDE Connect would stop without saying why ([D-242](#d-242), point 4).
+  2. Ask at each new network, as Windows does ("public or private"). People do not know what the question means, and a notice at the wrong moment is one more annoyance. A network without a password is the case where the answer is clear.
+  3. Write the zone into the network's settings. Then the PC could not tell TGOS's choice from the owner's, and the zone would stay if TGOS changed its mind.
+  4. Go by the Wi-Fi's name, or by a sign-in page (captive portal). Hotels with a password have such pages too, but the PC finds out only after it is connected, and the page's operator decides what the PC sees.
+- **Consequences:** at a home whose Wi-Fi has no password, other devices do not find games and programs of the PC until the owner sets the network's zone ([how](when-something-goes-wrong.md)). Connections that the PC makes itself, and so online games, are not touched. If the script fails, the
+  network works with the usual zone, and the journal says why. A Wi-Fi with one password for all guests keeps the usual zone.
+- **Evidence:** E-389, [record](../evidence/fixes/open-wifi/README.md), `tests/test_open_wifi.py`, the VM case `a-wifi-network-without-a-password`.
+
+### D-263
+
+**Only root asks systemd's services for containers, virtual machines, images and disks, and every open socket among the base's units is on a list that was read (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-540). VIRTUAL (developer build); **[UNTESTED]** on a PC.
+- **Context:** since version 257 systemd opens more and more of its services of root to programs over sockets (Varlink), besides the system bus. In the base of 0.1.10 programs can connect to 48 socket units (some are not started), and 9 of them lead to services for containers, virtual machines, images and disks. Most ask for
+  an administrator's password before they do something. But they read the program's question first, and `systemd-machined` and `systemd-nsresourced` let a program at the screen do some things without one. Three flaws of `systemd-machined` in 2026 came in that way ([KI-311](known-issues.md), [record](../evidence/fixes/container-services/README.md)).
+  [D-236](#d-236) had closed the first of the nine, `systemd-mountfsd`. On the system bus four of these services answer every program: `systemd-machined`, `-importd`, `-portabled` and `-sysupdated`; the last one looks for updates and installs them for a program at the screen without a password.
+  One more open socket stands in no file of the base: `systemd-ssh-generator` writes `sshd-unix-local.socket` at each start, for `ssh .host`, and behind it `sshd` runs as root for any program, also while `sshd.service` is off.
+- **Decision:**
+  1. The same drop-in, `50-tgos-root-only.conf` with `SocketMode=0600`, for `systemd-machined`, `systemd-nsresourced`, `systemd-importd`, `systemd-sysinstall`, `systemd-storage-block`, `systemd-storage-fs`, `systemd-sysext` and `systemd-sysupdate`, and for `sshd-unix-local.socket`. An empty file of the same name in `/etc` takes it back, for each of them.
+  2. TGOS replaces the files of `systemd-machined`, `-importd`, `-portabled` and `-sysupdated` for the system bus. Only root may call them, not the group `wheel` either: the owner belongs to it, and so do the owner's programs.
+  3. `image/build/sockets-check.py` stops a build in which one of the ten is open again or listens elsewhere, or in which another socket unit of the image is open to programs and does not stand in `open-sockets.txt`, which says for each what answers there. The VM case compares the list with what is open on a running PC.
+- **Rejected alternatives and why:**
+  1. Switch the services off. Root's tools (`machinectl`, `systemd-nspawn`, libvirt) use some of them, and systemd's presets would bring the units back.
+  2. A polkit rule that asks for the password. The service would still read what the program sends, as root, before it asks.
+  3. Close all sockets that games do not need. Most of the others are the desktop's own: sessions, names of accounts, the journal, the PC's name.
+  4. Switch `systemd-ssh-generator` off, by a word on the kernel's command line or a link to `/dev/null`. Root's `ssh .host` would stop, and a new version of systemd could move the word; the drop-in works like the others and is taken back like them.
+  5. Leave `systemd-nsresourced` open, for containers without root. Podman, Distrobox and Flatpak do not use it; `systemd-nspawn` without root does, and since [D-236](#d-236) that did not work any more anyway.
+- **Consequences:** `machinectl`, `importctl`, `portablectl`, `updatectl` and `storagectl` need `sudo`, and so do `ssh .host` and `ssh machine/NAME`. `systemd-nspawn`, `systemd-vmspawn` and services with `PrivateUsers=managed` do not run without root. A new base with a new open socket stops the build until somebody has read it. A refused call on the bus still starts the service: the bus wakes it before it looks at its rules, and the service never sees the call (seen in a VM, `systemd-machined`). While `systemd-machined` runs, it opens two more sockets itself, for looking up the accounts and addresses of machines, and those two answer every program.
+- **Evidence:** E-540, [record](../evidence/fixes/container-services/README.md), `tests/test_sockets_check.py`, `tests/test_open_services.py`, the VM case `systemds-services-for-containers`.
+
+### D-264
+
+**Performance counters, the kernel's encryption service, multipath TCP, and network tools in user namespaces are closed to programs without root, by small guards in the kernel (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-542). VIRTUAL: 18 of 18 checks on a whole PC with a developer build, in both modes, and 8 of 8 for Android's driver; **[UNTESTED]** on a PC, and no game was run with the guards.
+- **Context:** these parts are built into Fedora's kernel. The lists of closed modules ([D-220](#d-220), [D-221](#d-221)) do not reach them, and the kernel has no setting that leaves them to root. Every program reaches them, some of them because it is its own administrator in a user namespace. The kernel project's records of 2026 name them often:
+  54 flaws in the performance counters, 50 in multipath TCP, 119 in traffic control, 200 in the firewall's code, 37 in the sockets for packets by hand, about 12 in the encryption service. 7.3.9, the kernel of 0.1.10, still has 24 of all these by the records ([KI-313](known-issues.md), [record](../evidence/fixes/kernel-guards/README.md)). No game that was looked at needs one of them.
+- **Decision:**
+  1. `tgos-kernel-guards` replaces `tgos-android-driver` ([D-241](#d-241)) and works the same way: BPF LSM programs, written and loaded by a Python program without further libraries, before `systemd-logind`. They refuse a program without root: the opening of a performance counter without the right to them (`CAP_PERFMON`); a socket of the encryption service (`AF_ALG`); a socket of multipath TCP, for everybody, with the
+     answer "no such protocol"; and, in a user namespace of its own, sockets for packets by hand (`AF_PACKET`, `AF_XDP`) and changes of traffic control.
+  2. In Protected Gaming Mode also the firewall's rules (nftables) in a user namespace. In General Mode they stay open, because containers without root with a network of their own use them.
+  3. Each part has its own way back: an empty file, `/etc/tgos/programs-may-use-NAME`, and a restart of the service. So whoever needs one opens one.
+  4. When a guard cannot be put in, the others are, the unit stands as failed with the reason, and the PC starts as usual. The same when the kernel was started without BPF by the option `lsm=`: the kernel would take the guards then and never ask them. The build stops at a kernel that lacks what the guards need.
+- **Rejected alternatives and why:**
+  1. `kernel.perf_event_paranoid=3` or higher. Bazzite's kernel does not know the value (4 changed nothing in the small VM): it is a patch of Debian's and Android's.
+  2. `net.mptcp.enabled=0`. It holds for one network, and a program that makes a network of its own has it on again (seen in the small VM).
+  3. `crypto.af_alg_restrict=2`, a setting of this kernel for the encryption service. It refuses the service to root too, and so to Bluetooth (seen in the small VM: root got no socket). Its default, 1, leaves a list of methods open to every program.
+  4. No user namespaces, or none with a network. Flatpak, Steam's runtime and browsers need them.
+  5. Seccomp for the person's session. A filter cannot look at the parts of a message, and one on the session's manager would reach every game, with a cost at each system call.
+  6. A kernel of TGOS's own without these parts. The project builds none.
+  7. The firewall's rules closed in both modes. Podman's own networks would stop without root, in the mode that promises an open PC.
+  8. The questions about traffic control closed too. Programs without root ask such things to show the network, and the changes are where the flaws are.
+- **Consequences:** profilers (`perf`, `rr`, Tracy's samples) need `sudo` or the file, and inside a container without root only the file helps; Go programs that listen take plain TCP, and `curl --mptcp` fails; DHCP clients, `tcpdump` and `tc` do not work inside containers that have a user namespace of their own, also those that root starts that way (`systemd-nspawn -U`, Incus), and in Protected Gaming Mode podman's own networks (`podman network create`, and so most projects of podman-compose) and Docker without root do not either (podman's seen in a VM). Containers with podman's usual network, Flatpak, Steam and Bluetooth go on. The guards are not measured, and no check of a verifier looks at them. Root can
+  take them out.
+- **Evidence:** E-542, [record](../evidence/fixes/kernel-guards/README.md), `tests/test_kernel_guards.py`, `lab/small-kernel-vm.py`, the VM cases `kernel-parts-that-no-game-needs` and `androids-driver-and-programs`.
+
+### D-266
+
+**systemd's home areas and the helper for Kerberos networks start only on a PC that uses them (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-544). VIRTUAL: 9 of 9 checks on a whole PC with a developer build; **[UNTESTED]** on a PC and in a real Kerberos network.
+- **Context:** the VM case for [D-263](#d-263)'s sockets was extended to list every local socket of root that a program without root can connect to on a running PC. There were 32, and each was read. Most are the desktop's own. Four belong to two services that run as root from the start on every PC and that a gaming PC does not need: `systemd-homed`, which keeps accounts in home areas that move from PC to PC (`homectl`), and
+  `gssproxy`, which holds the keys of company networks with Kerberos ([KI-312](known-issues.md), [record](../evidence/fixes/services-when-used/README.md)).
+- **Decision:** a drop-in for each, `50-tgos-when-used.conf`, with conditions of which one must hold. `systemd-homed` and its two helpers start when its folder of accounts and keys holds something (`/var/lib/systemd/home` or `/etc/systemd/home`) or the file `/etc/tgos/home-areas` is there; `gssproxy` starts when `/etc/krb5.keytab` is there or `/var/lib/gssproxy/clients` holds something. The VM case fails when an open socket of root is not among those that were read.
+- **Rejected alternatives and why:**
+  1. Mask both. A PC with a home area would lose its accounts at the update, and one with Kerberos its network drives. The conditions leave such PCs as they are.
+  2. Close their sockets with a mode, as in [D-263](#d-263). `systemd-homed`'s sockets are its own and not a unit's, and the services would go on running.
+  3. Remove the packages. `systemd-homed` is in a package of the base with others, and `gssproxy` belongs to the NFS client.
+  4. Look for home areas in `/home` itself. The first form did. systemd looks at such a place itself, and waits there when it is a network drive that does not answer; everything that asks systemd then waits too (seen with a stand-in for such a drive).
+- **Consequences:** the first home area needs one more command before it ([the page for players](when-something-goes-wrong.md)), and so does an area that comes from another PC without its key. `gssproxy` with settings of one's own and a key in another place than `/etc/krb5.keytab` stays off until an empty drop-in of the same name in `/etc` switches it on. When something asks for `systemd-homed` on the bus (the session of an account's services and `run0` do, over
+  `pam_systemd_home`), systemd passes the start over and the answer is no; the VM case measures how long that takes and fails over 3 s.
+- **Evidence:** E-544, [record](../evidence/fixes/services-when-used/README.md), `tests/test_when_used.py`, the VM case `sockets-of-root-that-any-program-reaches`.
 
 ### D-225
 

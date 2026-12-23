@@ -1,0 +1,38 @@
+kernel-parts-that-no-game-needs: cases KI-313. VIRTUAL. 2026-12-23 02:36:54Z, seed 1797992894, da1c18e12caf8a7bc6adc21e4cd3807a0533b11a
++++ ok: Protected Gaming Mode
++++ ok: Protected Gaming Mode: the guards are in: active
+Starting tgos-kernel-guards.service - TGOS: keep programs away from parts of the kernel that no game needs...
+tgos-kernel-guards: binderfs: closed for programs without root: android-driver
+tgos-kernel-guards: perf: closed for programs without root: perf
+tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, firewall, mptcp, network-tools
+tgos-kernel-guards: traffic: closed for programs without root: network-tools
+Finished tgos-kernel-guards.service - TGOS: keep programs away from parts of the kernel that no game needs.
++++ ok: Protected Gaming Mode, with the guards: 112 answers as they should be
++++ ok: Protected Gaming Mode: the sandbox of Flatpak and Steam, with a network of its own goes on
++++ ok: Protected Gaming Mode: a container without root and its network goes on
++++ ok: Protected Gaming Mode: the firewall of the PC goes on
++++ ok: Protected Gaming Mode: a capture of packets by root goes on
+Protected Gaming Mode: a container on a network that podman made: lab-net Error: netavark: nftables error: "nft" did not return successfully while getting the current ruleset: src/mnl.c:66: Unable to initialize Netlink socket: Operation not permitted lab-net
++++ ok: General Mode
++++ ok: General Mode: the guards are in: active
+Starting tgos-kernel-guards.service - TGOS: keep programs away from parts of the kernel that no game needs...
+tgos-kernel-guards: binderfs: closed for programs without root: android-driver
+tgos-kernel-guards: perf: closed for programs without root: perf
+tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, mptcp, network-tools
+tgos-kernel-guards: traffic: closed for programs without root: network-tools
+Finished tgos-kernel-guards.service - TGOS: keep programs away from parts of the kernel that no game needs.
++++ ok: General Mode, with the guards: 112 answers as they should be
++++ ok: General Mode: the sandbox of Flatpak and Steam, with a network of its own goes on
++++ ok: General Mode: a container without root and its network goes on
++++ ok: General Mode: the firewall of the PC goes on
++++ ok: General Mode: a capture of packets by root goes on
+General Mode: a container on a network that podman made: lab-net !... Hello Podman World ...! .--"--. / - - \ lab-net
+active
++++ ok: with the owner's five empty files: 55 answers as they should be
+active
+tgos-guard-binderfs tgos-guard-perf tgos-guard-sockets tgos-guard-traffic
++++ ok: without them: 55 answers as they should be
+audit records of this start: 675 in auditd's log, 745 in the journal
++++ ok: SELinux refused nothing of it
++++ ok: tgos status: exit 3
+RESULT: PASS (18 checks passed, 0 failed)

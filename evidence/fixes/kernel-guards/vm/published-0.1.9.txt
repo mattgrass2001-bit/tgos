@@ -1,0 +1,130 @@
+kernel-parts-that-no-game-needs: cases KI-313. VIRTUAL. 2026-12-23 01:51:41Z, seed 1797990653, 4ebf9d7b0ce748ff0447e41f3390e8bfd37bb5b2
++++ ok: Protected Gaming Mode
++++ FAILED: Protected Gaming Mode: the guards are in: inactive
++++ FAILED: Protected Gaming Mode, with the guards: 110 answers as they should be
+  after program: performance counters: yes and not EACCES
+  after namespace: performance counters: yes and not EACCES
+  after root's namespace: performance counters: yes and not EACCES
+  after namespace: packets by hand: yes and not EPERM
+  after root's namespace: packets by hand: yes and not EPERM
+  after namespace: packets by hand, the old way: yes and not EPERM
+  after root's namespace: packets by hand, the old way: yes and not EPERM
+  after namespace: packets by hand, XDP: yes and not EPERM
+  after root's namespace: packets by hand, XDP: yes and not EPERM
+  after program: the kernel's encryption: yes and not EAFNOSUPPORT
+  after namespace: the kernel's encryption: yes and not EAFNOSUPPORT
+  after root's namespace: the kernel's encryption: yes and not EAFNOSUPPORT
+  after program: multipath TCP: yes and not EPROTONOSUPPORT
+  after namespace: multipath TCP: yes and not EPROTONOSUPPORT
+  after root: multipath TCP: yes and not EPROTONOSUPPORT
+  after root's namespace: multipath TCP: yes and not EPROTONOSUPPORT
+  after program: multipath TCP, IPv6: yes and not EPROTONOSUPPORT
+  after namespace: multipath TCP, IPv6: yes and not EPROTONOSUPPORT
+  after root: multipath TCP, IPv6: yes and not EPROTONOSUPPORT
+  after root's namespace: multipath TCP, IPv6: yes and not EPROTONOSUPPORT
+  after namespace: the firewall: yes and not EPERM
+  after root's namespace: the firewall: yes and not EPERM
+  after namespace: traffic control: a queue: done and not EPERM
+  after root's namespace: traffic control: a queue: done and not EPERM
+  after namespace: traffic control: a queue behind three questions: told and not EPERM
+  after root's namespace: traffic control: a queue behind three questions: told and not EPERM
+  after namespace: traffic control: a queue behind an odd length: told and not EPERM
+  after root's namespace: traffic control: a queue behind an odd length: told and not EPERM
+  after namespace: traffic control: a queue behind 200 messages: told and not EPERM
+  after root's namespace: traffic control: a queue behind 200 messages: told and not EPERM
+  after namespace: traffic control: a filter: the kernel says EINVAL and not EPERM
+  after root's namespace: traffic control: a filter: the kernel says EINVAL and not EPERM
+  after namespace: traffic control: a chain: the kernel says EINVAL and not EPERM
+  after root's namespace: traffic control: a chain: the kernel says EINVAL and not EPERM
+  after namespace: Android's driver: yes and not EPERM
+  after root's namespace: Android's driver: yes and not EPERM
+  after program: a child's network: a queue: done and not EPERM
++++ ok: Protected Gaming Mode: the sandbox of Flatpak and Steam, with a network of its own goes on
++++ ok: Protected Gaming Mode: a container without root and its network goes on
++++ ok: Protected Gaming Mode: the firewall of the PC goes on
++++ ok: Protected Gaming Mode: a capture of packets by root goes on
+Protected Gaming Mode: a container on a network that podman made: lab-net !... Hello Podman World ...! .--"--. / - - \ lab-net
++++ ok: General Mode
++++ FAILED: General Mode: the guards are in: inactive
++++ FAILED: General Mode, with the guards: 110 answers as they should be
+  after program: performance counters: yes and not EACCES
+  after namespace: performance counters: yes and not EACCES
+  after root's namespace: performance counters: yes and not EACCES
+  after namespace: packets by hand: yes and not EPERM
+  after root's namespace: packets by hand: yes and not EPERM
+  after namespace: packets by hand, the old way: yes and not EPERM
+  after root's namespace: packets by hand, the old way: yes and not EPERM
+  after namespace: packets by hand, XDP: yes and not EPERM
+  after root's namespace: packets by hand, XDP: yes and not EPERM
+  after program: the kernel's encryption: yes and not EAFNOSUPPORT
+  after namespace: the kernel's encryption: yes and not EAFNOSUPPORT
+  after root's namespace: the kernel's encryption: yes and not EAFNOSUPPORT
+  after program: multipath TCP: yes and not EPROTONOSUPPORT
+  after namespace: multipath TCP: yes and not EPROTONOSUPPORT
+  after root: multipath TCP: yes and not EPROTONOSUPPORT
+  after root's namespace: multipath TCP: yes and not EPROTONOSUPPORT
+  after program: multipath TCP, IPv6: yes and not EPROTONOSUPPORT
+  after namespace: multipath TCP, IPv6: yes and not EPROTONOSUPPORT
+  after root: multipath TCP, IPv6: yes and not EPROTONOSUPPORT
+  after root's namespace: multipath TCP, IPv6: yes and not EPROTONOSUPPORT
+  after namespace: traffic control: a queue: done and not EPERM
+  after root's namespace: traffic control: a queue: done and not EPERM
+  after namespace: traffic control: a queue behind three questions: told and not EPERM
+  after root's namespace: traffic control: a queue behind three questions: told and not EPERM
+  after namespace: traffic control: a queue behind an odd length: told and not EPERM
+  after root's namespace: traffic control: a queue behind an odd length: told and not EPERM
+  after namespace: traffic control: a queue behind 200 messages: told and not EPERM
+  after root's namespace: traffic control: a queue behind 200 messages: told and not EPERM
+  after namespace: traffic control: a filter: the kernel says EINVAL and not EPERM
+  after root's namespace: traffic control: a filter: the kernel says EINVAL and not EPERM
+  after namespace: traffic control: a chain: the kernel says EINVAL and not EPERM
+  after root's namespace: traffic control: a chain: the kernel says EINVAL and not EPERM
+  after namespace: Android's driver: yes and not EPERM
+  after root's namespace: Android's driver: yes and not EPERM
+  after program: a child's network: a queue: done and not EPERM
++++ ok: General Mode: the sandbox of Flatpak and Steam, with a network of its own goes on
++++ ok: General Mode: a container without root and its network goes on
++++ ok: General Mode: the firewall of the PC goes on
++++ ok: General Mode: a capture of packets by root goes on
+General Mode: a container on a network that podman made: lab-net !... Hello Podman World ...! .--"--. / - - \ lab-net
+Failed to restart tgos-kernel-guards.service: Unit tgos-kernel-guards.service not found.
+inactive
++++ ok: with the owner's five empty files: 54 answers as they should be
+Failed to restart tgos-kernel-guards.service: Unit tgos-kernel-guards.service not found.
+inactive
++++ FAILED: without them: 54 answers as they should be
+  again program: performance counters: yes and not EACCES
+  again namespace: performance counters: yes and not EACCES
+  again namespace: packets by hand: yes and not EPERM
+  again namespace: packets by hand, the old way: yes and not EPERM
+  again namespace: packets by hand, XDP: yes and not EPERM
+  again program: the kernel's encryption: yes and not EAFNOSUPPORT
+  again namespace: the kernel's encryption: yes and not EAFNOSUPPORT
+  again program: multipath TCP: yes and not EPROTONOSUPPORT
+  again namespace: multipath TCP: yes and not EPROTONOSUPPORT
+  again program: multipath TCP, IPv6: yes and not EPROTONOSUPPORT
+  again namespace: multipath TCP, IPv6: yes and not EPROTONOSUPPORT
+  again namespace: traffic control: a queue: done and not EPERM
+  again namespace: traffic control: a queue behind three questions: told and not EPERM
+  again namespace: traffic control: a queue behind an odd length: told and not EPERM
+  again namespace: traffic control: a queue behind 200 messages: told and not EPERM
+  again namespace: traffic control: a filter: the kernel says EINVAL and not EPERM
+  again namespace: traffic control: a chain: the kernel says EINVAL and not EPERM
+  again namespace: Android's driver: yes and not EPERM
+  again program: a child's network: a queue: done and not EPERM
+audit records of this start: 684 in auditd's log, 746 in the journal
++++ ok: SELinux refused nothing of it
++++ FAILED: tgos status: exit 1
+pic's published EAC Linux v2 platform requirements (TPM-1, MB-1, MB-2, SB-1..SB-3, K-1..K-5, IO-1), plus the measured kernel command-line integrity (K-6: no integrity-weakening or boot-control parameter) and, on TGOS Protected Gaming Mode boots, its runtime enforcement (PM-2; attester-reported in remote attestation, n/a elsewhere) and the published kernel and initrd of a TGOS release (K-10, n/a elsewhere). Not an Easy Anti-Cheat decision: Epic's service performs its own checks.
+
+This PC's TPM: a virtual TPM (inside a virtual machine: kvm), firmware 8217.4131.22.13878
+  [INFO] What a virtual TPM measures describes the virtual machine, not a PC. The local check TPM-1 warns about it.
+
+This PC's board: a board that the firmware does not name, BIOS 2024.02-2ubuntu0.10 from 2026-09-23 (inside a virtual machine: kvm; this is the virtual machine's board)
+  Kernel DMA Protection: the firmware does not offer it (ACPI DMAR flag not set)
+
+Secure Boot certificates: the firmware holds Microsoft's 2023 certificates; its dbx lacks 291 of Microsoft's 291 revocations (inside a virtual machine: kvm; these are the virtual machine's lists)
+  KEK: Microsoft Corporation KEK CA 2011, Microsoft Corporation KEK 2K CA 2023, and 1 other entry
+  db: Microsoft Windows Production PCA 2011, Windows UEFI CA 2023, Microsoft Corporation UEFI CA 2011, Microsoft UEFI CA 2023, Microsoft Option ROM UEFI CA 2023
+  dbx: none of Microsoft's 291 revocations for 64-bit x86 PCs (its list as of 2026-12-01); 1 other entry
+RESULT: FAIL (12 checks passed, 6 failed)

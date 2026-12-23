@@ -1,0 +1,10 @@
+androids-driver-and-programs: cases KI-268. VIRTUAL. 2026-12-22 21:14:27Z, seed 1797974029, 004ece3a5024bb0e721b9928383b337f6b644db4
++++ FAILED: the guard is in: inactive
+a program without root mounts, in a user namespace of its own: binder binfmt_misc devpts mqueue proc ramfs sysfs tmpfs
++++ ok: what containers and Flatpak need is among them
++++ FAILED: a program without root does not get Android's driver
++++ FAILED: nor by the older way to mount: answer 0 0
++++ ok: root still mounts it, as Waydroid does: binder binder-control features hwbinder vndbinder
++++ ok: the sandbox of Flatpak and Steam starts: inside
++++ ok: tgos status: exit 3
+RESULT: FAIL (4 checks passed, 3 failed)

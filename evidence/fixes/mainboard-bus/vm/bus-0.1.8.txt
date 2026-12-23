@@ -1,0 +1,20 @@
+the-mainboards-bus: cases KI-265. VIRTUAL. 2026-12-22 19:33:43Z, seed 1797967986, 51cb5aca4da8a02c69d13c3af927abc93f18e4c2
++++ ok: the desktop is open
++++ FAILED: a program may not open the memory modules' bus: opened
+user::rw- user:tgos:rw- group::--- mask::rw- other::---
+error: justfile does not contain recipe `tgos-mainboard-bus`
+ls: cannot access '/var/lib/tgos/mainboard-bus-asked': No such file or directory
+ConditionResult=no
+Result=success
++++ ok: once the owner has opened it, a program may, without a restart: opened
+user::rw- user:tgos:rw- group::--- mask::rw- other::---
++++ FAILED: after `off` it may not, without a restart: opened
+user::rw- user:tgos:rw- group::--- mask::rw- other::---
++++ ok: the desktop is open
++++ FAILED: nor after a restart: opened
+user::rw- user:tgos:rw- group::--- mask::rw- other::---
++++ ok: the desktop is open
++++ ok: on a PC with OpenRGB the first start with this rule leaves it open: opened
+user::rw- user:tgos:rw- group::--- mask::rw- other::---
++++ ok: tgos status: exit 3
+RESULT: FAIL (6 checks passed, 3 failed)

@@ -68,6 +68,7 @@ python3 -m compileall -q -j0 --invalidation-mode checked-hash /usr/lib/tgos/src
   case "$f" in
     ./usr/bin/*|./usr/libexec/*) mode=0755 ;;
     ./usr/lib/greenboot/green.d/*) mode=0755 ;;
+    ./usr/lib/NetworkManager/dispatcher.d/*) mode=0755 ;;       # NetworkManager passes over a script that is not executable
     ./usr/lib/tuned/profiles/*/script.sh) mode=0755 ;;          # TuneD starts it as a program
     *) mode=0644 ;;
   esac
@@ -84,7 +85,7 @@ python3 "$CTX/image/build/gen-kargs.py" --conf /usr/lib/tgos/data/protected-karg
 # disable` cannot switch the protected-mode hardening off (only an explicit mask can). `systemctl is-enabled`
 # reports these units as "static".
 install -d -m 0755 /usr/lib/systemd/system/multi-user.target.wants /usr/lib/systemd/system/sysinit.target.wants
-for u in tgos-bootentries.service tgos-bootentries-finalize.service tgos-count-next-starts.service tgos-keep-version.service tgos-mok-check.service tgos-update-rule.service; do
+for u in tgos-bootentries.service tgos-bootentries-finalize.service tgos-count-next-starts.service tgos-keep-version.service tgos-kernel-guards.service tgos-mainboard-bus.service tgos-mok-check.service tgos-update-rule.service; do
   ln -sfn "../$u" "/usr/lib/systemd/system/multi-user.target.wants/$u"; done
 # The fs-verity migration starts two minutes into the start, after greenboot's check (E-263), by its timer, and again when an
 # update is loaded, by its path unit, so that the update's first start is pinned already (D-214).
@@ -141,6 +142,33 @@ python3 "$CTX/image/build/update-source.py" --source /usr/lib/tgos/data/update-s
 # --- 6c. sound: Bazzite's TuneD profiles for "Balanced" and "Performance" also keep the sound chip awake on mains power (D-145) -----
 python3 "$CTX/image/build/sound-profiles.py"
 
+# --- 6d. Waydroid: its service of root waits until the owner has set it up; the menu entry says how (KI-267, D-240) --------------------------
+python3 "$CTX/image/build/waydroid-menu.py"
+
+# --- 6e. Passim: no program shares files with the other computers of a network by itself (KI-269, D-242). fwupd would hand it its lists, and it answers on port 27500 of every network -----
+if [[ -e /usr/lib/systemd/system/passim.service ]]; then
+  [[ "$(grep -vE '^(#|$)' /etc/fwupd/fwupd.conf)" == "[fwupd]" && ! -e /etc/systemd/system/passim.service ]] || { echo "the base sets something for fwupd or Passim itself: read it for D-242" >&2; exit 1; }
+  echo "P2pPolicy=nothing" >>/etc/fwupd/fwupd.conf
+  ln -s /dev/null /etc/systemd/system/passim.service
+fi
+
+# --- 6f. Bazzite's fix for the keyboard of Framework laptops with an Intel processor refuses a driver by `module_blacklist=`. The kernel keeps only the last word of that name, and TGOS's
+# is one too (D-243). `modprobe.blacklist=` does the same for this driver, which nothing asks for by its name, and all words of that name count. A laptop that has the old word goes through
+# Bazzite's setup once more, which puts the new one in its place and restarts the PC, as it does after a new installation.
+setup=/usr/libexec/bazzite-hardware-setup
+if grep -q module_blacklist "$setup"; then
+  sed -i -e 's|"--append-if-missing=module_blacklist=hid_sensor_hub"|"--append-if-missing=modprobe.blacklist=hid_sensor_hub" "--delete-if-present=module_blacklist=hid_sensor_hub"|' \
+    -e 's|! $KARGS =~ "hid_sensor_hub"|! $KARGS =~ "modprobe.blacklist=hid_sensor_hub"|' \
+    -e '/^HWS_VER_RAN=/a if grep -q GenuineIntel /proc/cpuinfo && [[ "$(cat /sys/devices/virtual/dmi/id/chassis_vendor)" == Framework && " $(cat /proc/cmdline) " == *" module_blacklist=hid_sensor_hub "* ]]; then HWS_VER_RAN=; fi' "$setup"
+  [[ "$(grep -c '"--append-if-missing=modprobe.blacklist=hid_sensor_hub" "--delete-if-present=module_blacklist=hid_sensor_hub"' "$setup") $(grep -cF '! $KARGS =~ "modprobe.blacklist=hid_sensor_hub"' "$setup") $(grep -c '^if grep -q GenuineIntel' "$setup") $(grep -c module_blacklist "$setup")" == "1 1 1 2" ]] && bash -n "$setup" ||
+    { echo "$setup uses module_blacklist= in another way than the one that was read for D-243" >&2; exit 1; }
+fi
+
+# --- 6g. a Wi-Fi network without a password gets the firewall's zone "public" (KI-310, D-262): pre-up.d/90-tgos-open-wifi needs this usual zone, this other zone, and NetworkManager's dispatcher ---
+grep -qx "DefaultZone=FedoraWorkstation" /etc/firewalld/firewalld.conf && [[ -e /usr/lib/firewalld/zones/public.xml && -e /etc/systemd/system/dbus-org.freedesktop.nm-dispatcher.service ]] ||
+  { echo "the base's firewall or NetworkManager's dispatcher has changed: read them for D-262" >&2; exit 1; }
+[[ -x /usr/lib/NetworkManager/dispatcher.d/pre-up.d/90-tgos-open-wifi ]] || { echo "90-tgos-open-wifi is not executable, so NetworkManager would pass over it" >&2; exit 1; }
+
 # --- 7. packaging hooks: every packaging/*/install.sh (e.g. the security dashboard) ---------------------------
 shopt -s nullglob
 for inst in "$CTX"/packaging/*/install.sh; do
@@ -169,14 +197,38 @@ python3 "$CTX/image/build/udev-check.py"
 # yet (a new device, every device at boot), so the rule would do nothing there (KI-83, D-075, E-154).
 udev_version=$(udevadm --version || true)
 [ "${udev_version%%[!0-9]*}" -ge 261 ] 2>/dev/null || { echo "udev '$udev_version' is older than 261: 72-tgos-input-access.rules would not work (D-075)" >&2; exit 1; }
-# Only root and the group wheel may call or own input-remapper's service, which runs as root (KI-84, D-076).
+# Only root and the group wheel may call or own the services of input-remapper, ratbagd and (but for reading) cardwired, which run as root and ask nobody (KI-84, D-076; KI-267,
+# D-240), and no other name on the bus may be open to programs that nobody has read.
 python3 "$CTX/image/build/dbus-check.py"
 # No polkit rule may decide on rpm-ostree's actions before TGOS's, which asks for an administrator's password before rpm-ostree changes what the next
-# start runs (KI-96, D-071: the base's own rule answers yes for rollback, cleanup, cancel and install without one).
+# start runs (KI-96, D-071: the base's own rule answers yes for rollback, cleanup, cancel and install without one), nor on the firewall, USB devices and the daily update's
+# units; and the base may answer yes to nothing that nobody has read (KI-266, D-239).
 python3 "$CTX/image/build/polkit-check.py"
+# Only root may ask systemd's services for containers, virtual machines, images and disks (KI-264, D-236; KI-311, D-263) and sshd's local door, and no other socket unit of the image may be open to programs that nobody has read.
+python3 "$CTX/image/build/sockets-check.py"
 # No program may make the kernel load the modules that TGOS closes: `tls`, whose flaw in kernel 7.3.6 makes any program root (CVE-2026-145930), and four protocols that no game
 # uses (KI-261, D-220).
 python3 "$CTX/image/build/modules-check.py"
+# No file of the base comes after TGOS's kernel settings with another value (D-221, D-222, D-244).
+python3 "$CTX/image/build/sysctl-check.py"
+# --- the devices of virtual machines (KI-214, D-260). udev-check.py has read the rules and lines about them. For two `z` lines with one path systemd-tmpfiles does not do what
+# tmpfiles.d(5) says, so ask the program itself, below a folder with files of these names.
+t=$(mktemp -d)
+mkdir -p "$t/dev" "$t/etc" "$t/usr/lib"
+touch "$t/dev/vhost-net" "$t/dev/vhost-vsock"
+cp -r /usr/lib/tmpfiles.d "$t/usr/lib/"
+grep -h '^kvm:' /etc/group /usr/lib/group | head -1 > "$t/etc/group"
+g=$(cut -d: -f3 "$t/etc/group")
+systemd-tmpfiles --root="$t" --create --prefix=/dev/vhost-net --prefix=/dev/vhost-vsock || echo "systemd-tmpfiles ended with $?"
+r=$(stat -c '%n %a %g' "$t/dev/vhost-net" "$t/dev/vhost-vsock" | sed 's|.*/||' | paste -sd,)
+rm -rf "$t"
+[ "$r" = "vhost-net 660 $g,vhost-vsock 660 $g" ] && [ "$g" -gt 0 ] || { echo "systemd-tmpfiles gives the devices of virtual machines other rights than TGOS wants (660 for the group kvm, $g): $r (D-260)" >&2; exit 1; }
+# --- end of the devices
+# tgos-kernel-guards keeps programs away from parts of the kernel that are no modules (KI-268, D-241; KI-313, D-264). It needs these three of the kernel.
+for c in /usr/lib/modules/*/config; do
+  grep -qx 'CONFIG_BPF_LSM=y' "$c" && grep -qx 'CONFIG_DEBUG_INFO_BTF=y' "$c" && grep -qE '^CONFIG_LSM="([a-z]+,)*bpf[,"]' "$c" ||
+    { echo "$c: tgos-kernel-guards cannot work with this kernel (KI-313): CONFIG_BPF_LSM, CONFIG_DEBUG_INFO_BTF, bpf in CONFIG_LSM" >&2; exit 1; }
+done
 # Two programs of the base lose the right to run as root for everybody, and the build stops at any other one that nobody has read (D-231).
 python3 "$CTX/image/build/root-programs.py"
 
@@ -250,6 +302,8 @@ grep -q -- '--skip-ms-2023-cert-check' <<< "$(/usr/bin/bootupctl update --help)"
 # KDE's compositors get tgos-desktop-cache before they start (KI-229). A drop-in for a unit that KDE renamed would do nothing, in silence.
 bash -n /usr/libexec/tgos/tgos-desktop-cache; type chattr lsattr >/dev/null
 for u in plasma-kwin_wayland plasma-login-kwin_wayland; do [[ -f /usr/lib/systemd/user/$u.service ]] || { echo "KDE has no user unit $u.service any more: find the compositor's new name (KI-229)" >&2; exit 1; }; done
+# Waydroid's menu entry runs this where Waydroid is not set up (D-240).
+bash -n /usr/libexec/tgos/tgos-waydroid; type kdialog >/dev/null
 # With a full disk the journal stays in memory (KI-235). A drop-in for another unit, or for one that does more than the move to the disk, would be wrong in silence.
 bash -n /usr/libexec/tgos/tgos-journal-room; type df stat tail >/dev/null
 u=/usr/lib/systemd/system/systemd-journal-flush.service
@@ -258,7 +312,7 @@ u=/usr/lib/systemd/system/systemd-journal-flush.service
 # path that link would do nothing, in silence, and without /run/motd.d greenboot could not write at all.
 grep -qaF '/etc/motd.d/boot-status' /usr/libexec/greenboot/greenboot || { echo "greenboot writes its line for the login somewhere else: adapt tgos-greenboot-motd.conf (KI-252)" >&2; exit 1; }
 grep -rqsE '^d!?[[:space:]]+/run/motd\.d([[:space:]]|$)' /usr/lib/tmpfiles.d || { echo "nothing makes /run/motd.d any more: tgos-greenboot-motd.conf needs it (KI-252)" >&2; exit 1; }
-for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/libexec/tgos/tgos-protected-sysctl /usr/libexec/tgos/tgos-update-rule /usr/libexec/tgos/tgos-verity-migrate \
+for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/libexec/tgos/tgos-protected-sysctl /usr/libexec/tgos/tgos-update-rule /usr/libexec/tgos/tgos-verity-migrate /usr/libexec/tgos/tgos-kernel-guards \
          /usr/libexec/tgos/tgos-update-kargs /usr/libexec/tgos/tgos-failed-updates /usr/bin/tgos; do
   python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f"; done
 # The helpers of the everyday fixes (`ujust tgos-tweaks`, `ujust check-game-drives`, the user units controller-activity and desktop-vram)

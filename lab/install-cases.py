@@ -152,6 +152,9 @@ class Pc(edge.Vm):
         rc, text = self.ssh("sudo tgos status")
         self.r.check(rc == edge.MET_IN_A_VM, f"{what}: tgos status: exit {rc}" + ("" if rc == edge.MET_IN_A_VM else "\n" + text[-1500:]))
 
+        ranges = self.out("grep -hs ^$USER: /etc/subuid /etc/subgid").splitlines()                 # what a container without root (Podman, Distrobox) needs
+        self.r.check(len(ranges) == 2 and all(re.fullmatch(r"\S+:\d+:65536", line) for line in ranges), f"{what}: the account from the installer has user and group numbers for containers: {ranges}")
+
     def settled(self, what: str, extra: str = "", **env) -> None:
         """The first start and the one after it: Bazzite's hardware setup may restart the PC in the first one."""
         self.start(extra, **env)

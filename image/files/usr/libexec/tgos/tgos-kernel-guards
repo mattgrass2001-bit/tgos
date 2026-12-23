@@ -1,0 +1,276 @@
+#!/usr/bin/python3 -I
+"""Parts of the kernel that no game needs, and in which many flaws are found, are for root only (KI-268, D-241; KI-313, D-264).
+
+They are built into Fedora's kernel, so they cannot be closed like the modules of D-220, and they have no setting that would do it. This puts small guards into the kernel, programs of the
+kind "BPF LSM" that the kernel asks before it does something. Each of them only says no to what stands here; everything else goes on as before:
+
+    android-driver   Android's driver binder, which only Waydroid uses: a binderfs that belongs to a user namespace
+    perf             the performance counters, which profilers read: for programs with the right to them only (CAP_PERFMON), which Plasma's display of the graphics card has
+    crypto-sockets   the kernel's encryption as a service (AF_ALG): for root only, as Bluetooth's service uses it
+    mptcp            TCP over several networks at once: for nobody; most programs that ask for it take TCP then (`curl --mptcp` does not)
+    network-tools    in a user namespace of its own, where every program is its own administrator: network packets by hand (AF_PACKET, AF_XDP) and changes of traffic control, and in Protected
+                     Gaming Mode the firewall's rules (nftables) too
+
+Whoever needs one says so with an empty file, for example for perf, and starts the service again (or the PC):
+
+    sudo touch /etc/tgos/programs-may-use-perf
+    sudo systemctl restart tgos-kernel-guards.service
+
+The guards stay until the PC goes off; root can take one out by removing its file /sys/fs/bpf/tgos-guard-*. They hold only programs without root back.
+"""
+import ctypes
+import errno
+import fcntl
+import os
+import platform
+import struct
+import sys
+from pathlib import Path
+
+BTF, PINS, MAY, CMDLINE, ACTIVE = Path("/sys/kernel/btf/vmlinux"), Path("/sys/fs/bpf"), Path("/etc/tgos"), Path("/proc/cmdline"), Path("/sys/kernel/security/lsm")
+LICENSE = b"Dual MIT/GPL\0"                                                    # of the instructions below, besides the project's own: the kernel takes no other LSM program
+# bpf(2) on x86-64: number, commands, kinds
+SYS_BPF, PROG_LOAD, OBJ_PIN, LINK_CREATE, PROG_TYPE_LSM, LSM_MAC = 321, 5, 6, 28, 29, 27
+# include/uapi/linux: magic.h, capability.h, perf_event.h's PERF_SECURITY_OPEN (linux/perf_event.h), socket.h, in.h, netlink.h, rtnetlink.h
+BINDERFS, NET_ADMIN, SYS_ADMIN, PERFMON, PERF_OPEN = 0x6C6F6F70, 12, 21, 38, 0
+INET, INET6, NETLINK, PACKET, ALG, XDP, MPTCP, ROUTE, NETFILTER = 2, 10, 16, 17, 38, 44, 262, 0, 12
+TRAFFIC, CHAINS, ASKS = (36, 51), (100, 103), 2                                # RTM_NEWQDISC to RTM_GETACTION, RTM_NEWCHAIN to RTM_GETCHAIN; the third of each four only asks
+
+
+class Btf:
+    """The kernel's own description of its types (Documentation/bpf/btf.rst): just enough of it to find a function, how many arguments it has, and the place of a member in a structure."""
+    INT, ARRAY, STRUCT, UNION, ENUM, FUNC, FUNC_PROTO, VAR, DATASEC, DECL_TAG, ENUM64 = 1, 3, 4, 5, 6, 12, 13, 14, 15, 17, 19
+    LAST = ENUM64                                                              # a later kernel may have more kinds: what comes behind an entry of one is not known here
+    WANTED = {"super_block", "user_namespace", "task_struct", "cred", "sock", "sock_common", "net", "sk_buff"}
+
+    def __init__(self, raw: bytes):
+        magic, _, _, head, types, types_len, names, names_len = struct.unpack_from("<HBBIIIII", raw)
+        if magic != 0xEB9F:
+            raise ValueError("the kernel's type information is not of the kind that this program reads")
+        names_at = head + names
+        name = lambda at: raw[names_at + at:raw.index(b"\0", names_at + at)].decode()
+        self.functions, self.structs, prototypes = {}, {}, {}
+        at, end, number = head + types, head + types + types_len, 0
+        while at < end:
+            number += 1
+            name_at, info, size = struct.unpack_from("<III", raw, at)
+            kind, count, big = info >> 24 & 0x7F, info & 0xFFFFFF, info >> 31
+            if not 0 < kind <= self.LAST:
+                raise ValueError(f"entry {number} of the kernel's type information is of the kind {kind}, which this program does not know")
+            at += 12
+            if kind == self.FUNC:
+                self.functions[name(name_at)] = (number, size)
+            elif kind == self.FUNC_PROTO:
+                prototypes[number] = count
+            elif kind in (self.STRUCT, self.UNION):
+                if kind == self.STRUCT and name(name_at) in self.WANTED:
+                    members = (struct.unpack_from("<III", raw, at + 12 * i) for i in range(count))
+                    self.structs[name(name_at)] = {name(n): (offset & 0xFFFFFF if big else offset) // 8 for n, _, offset in members}
+                at += 12 * count
+            at += {self.INT: 4, self.ARRAY: 12, self.ENUM: 8 * count, self.FUNC_PROTO: 8 * count, self.VAR: 4, self.DATASEC: 12 * count, self.DECL_TAG: 4, self.ENUM64: 12 * count}.get(kind, 0)
+        self.functions = {f: (at, prototypes.get(kind)) for f, (at, kind) in self.functions.items()}
+
+    def hook(self, name: str, arguments: int) -> int:
+        number, has = self.functions[f"bpf_lsm_{name}"]
+        if has != arguments:
+            raise ValueError(f"this kernel asks {name} with {has} arguments and not with {arguments}")
+        return number
+
+
+# The kernel's instructions (Documentation/bpf/standardization/instruction-set.rst). A guard is a list of them: (code, target, source, offset or the label to go to, number), and labels.
+LOAD64, LOAD32, LOAD16, SET, COPY, ADD, ADD_REG, SUB_REG, AND, SHIFT, CALL, EXIT = 0x79, 0x61, 0x69, 0xB7, 0xBF, 0x07, 0x0F, 0x1F, 0x57, 0x77, 0x85, 0x95
+GO, IF, IF_NOT, IF_BIT, IF_LESS, IF_MORE_REG, IF_NOT_LESS_REG, IF_32, IF_NOT_32 = 0x05, 0x15, 0x55, 0x45, 0xA5, 0x2D, 0x3D, 0x16, 0x56
+CURRENT_TASK, READ_KERNEL = 158, 113                                           # bpf_get_current_task_btf(), bpf_probe_read_kernel()
+
+
+def assemble(lines: list) -> bytes:
+    """The kernel takes no guard with an instruction that nothing leads to, such as the "no" of a guard that never says it: they are left out."""
+    places, code = {}, []
+    for line in lines:
+        if isinstance(line, str):
+            places[line] = len(code)
+        else:
+            code.append(line)
+    goes = lambda at: places[code[at][3]] if isinstance(code[at][3], str) else None
+    reached, ways = set(), [0]
+    while ways:
+        at = ways.pop()
+        if at not in reached:
+            reached.add(at)
+            op = code[at][0]
+            ways += [way for way in (goes(at), None if op in (GO, EXIT) else at + 1) if way is not None]
+    kept = sorted(reached)
+    out = b""
+    for at in kept:
+        op, target, source, offset, number = code[at]
+        offset = kept.index(goes(at)) - kept.index(at) - 1 if isinstance(offset, str) else offset
+        out += struct.pack("<BBhi", op, source << 4 | target, offset, number - (1 << 32) if number >> 31 == 1 else number)
+    return out
+
+
+def first(arguments: int) -> list:
+    """What the guard before this one answered comes after the arguments, and it stands, if it was a no."""
+    return [(LOAD64, 0, 1, 8 * arguments, 0), (IF_NOT, 0, 0, "end", 0)]
+
+
+def last(no: int) -> list:
+    return ["yes", (SET, 0, 0, 0, 0), (GO, 0, 0, "end", 0), "no", (SET, 0, 0, 0, -no), "end", (EXIT, 0, 0, 0, 0)]
+
+
+def who(btf: Btf) -> list:
+    """Register 8: the rights of the program that asks. Register 9: how deep in user namespaces it is; 0 is the PC's own."""
+    return [(CALL, 0, 0, 0, CURRENT_TASK), (LOAD64, 8, 0, btf.structs["task_struct"]["cred"], 0), (IF, 8, 0, "no", 0),
+            (LOAD64, 9, 8, btf.structs["cred"]["user_ns"], 0), (LOAD32, 9, 9, btf.structs["user_namespace"]["level"], 0)]
+
+
+def android_driver(btf: Btf, closed: set) -> list:
+    block = btf.structs["super_block"]
+    return first(4) + [
+        (LOAD64, 6, 1, 0, 0),                                                  # the superblock
+        (LOAD64, 2, 6, block["s_magic"], 0), (IF_NOT_32, 2, 0, "yes", BINDERFS),
+        (LOAD64, 3, 6, block["s_user_ns"], 0), (LOAD32, 4, 3, btf.structs["user_namespace"]["level"], 0),
+        (IF_NOT, 4, 0, "no", 0),                                               # the PC's own user namespace, so root: go on
+    ] + last(errno.EPERM)
+
+
+def perf(btf: Btf, closed: set) -> list:
+    return first(1) + [
+        (LOAD64, 2, 1, 0, 0), (IF_NOT_32, 2, 0, "yes", PERF_OPEN),             # the kernel asks again for single rights, after it has asked for the counters as such
+        *who(btf), (IF_NOT, 9, 0, "no", 0),
+        (LOAD64, 1, 8, btf.structs["cred"]["cap_effective"], 0), (IF_BIT, 1, 0, "yes", 1 << SYS_ADMIN),
+        (SHIFT, 1, 0, 0, PERFMON), (IF_BIT, 1, 0, "yes", 1), (GO, 0, 0, "no", 0),
+    ] + last(errno.EACCES)                                                     # what the kernel says itself where kernel.perf_event_paranoid closes the counters
+
+
+def sockets(btf: Btf, closed: set) -> list:
+    lines = first(4) + [(LOAD64, 6, 1, 0, 0), (LOAD64, 7, 1, 16, 0)]           # family, protocol
+    if "mptcp" in closed:                                                      # also a socket of the kernel's own: it opens one for a program that sets up multipath TCP in its own network
+        lines += [(IF_NOT_32, 7, 0, "not mptcp", MPTCP), (IF_32, 6, 0, "no mptcp", INET), (IF_32, 6, 0, "no mptcp", INET6), "not mptcp"]
+    lines += [(LOAD64, 2, 1, 24, 0), (IF_NOT_32, 2, 0, "yes", 0)]              # every other socket of the kernel's own
+    if "crypto-sockets" in closed:
+        lines += [(IF_32, 6, 0, "alg", ALG)]
+    if "network-tools" in closed:
+        lines += [(IF_32, 6, 0, "in a namespace", PACKET), (IF_32, 6, 0, "in a namespace", XDP)]
+    if "firewall" in closed:
+        lines += [(IF_NOT_32, 6, 0, "yes", NETLINK), (IF_32, 7, 0, "in a namespace", NETFILTER)]
+    lines += [(GO, 0, 0, "yes", 0)]
+    if closed & {"network-tools", "firewall"}:
+        lines += ["in a namespace", *who(btf), (IF, 9, 0, "yes", 0), (GO, 0, 0, "no", 0)]
+    if "crypto-sockets" in closed:
+        lines += ["alg", *[(op, t, s, "no alg" if o == "no" else o, n) for op, t, s, o, n in who(btf)], (IF_NOT, 9, 0, "no alg", 0),
+                  (LOAD32, 1, 8, btf.structs["cred"]["euid"], 0), (IF, 1, 0, "yes", 0),
+                  "no alg", (SET, 0, 0, 0, -errno.EAFNOSUPPORT), (GO, 0, 0, "end", 0)]
+    if "mptcp" in closed:
+        lines += ["no mptcp", (SET, 0, 0, 0, -errno.EPROTONOSUPPORT), (GO, 0, 0, "end", 0)]
+    return lines + last(errno.EPERM)
+
+
+def traffic(btf: Btf, closed: set) -> list:
+    """Changes of traffic control in a network that belongs to a user namespace. The socket's network counts, and not only who sends: a program's child can hand it a socket out of its namespace."""
+    sock, skb, messages = btf.structs["sock"], btf.structs["sk_buff"], 128
+    lines = first(2) + [
+        (LOAD64, 6, 1, 0, 0), (LOAD64, 7, 1, 8, 0),                            # the socket, what is sent
+        (LOAD16, 2, 6, sock["sk_protocol"], 0), (IF_NOT, 2, 0, "yes", ROUTE),
+        (LOAD64, 2, 6, sock["__sk_common"] + btf.structs["sock_common"]["skc_net"], 0), (LOAD64, 2, 2, btf.structs["net"]["user_ns"], 0),
+        (LOAD32, 2, 2, btf.structs["user_namespace"]["level"], 0), (IF, 2, 0, "yes", 0),      # the PC's own network, in which the kernel asks for root itself
+        *who(btf), (IF_NOT, 9, 0, "look", 0), (LOAD64, 1, 8, btf.structs["cred"]["cap_effective"], 0), (IF_BIT, 1, 0, "yes", 1 << NET_ADMIN),      # root, at work on a container's network
+        "look", (LOAD32, 8, 7, skb["len"], 0), (LOAD64, 7, 7, skb["data"], 0), (SET, 9, 0, 0, messages),
+        "message", (IF_LESS, 8, 0, "yes", 16),                                 # struct nlmsghdr: length (4), kind (2), ...; netlink_rcv_skb() ends in the same places
+        (COPY, 1, 10, 0, 0), (ADD, 1, 0, 0, -8), (SET, 2, 0, 0, 8), (COPY, 3, 7, 0, 0), (CALL, 0, 0, 0, READ_KERNEL), (IF_NOT, 0, 0, "no", 0),
+        (LOAD32, 1, 10, -8, 0), (IF_LESS, 1, 0, "yes", 16), (IF_MORE_REG, 1, 8, "yes", 0),
+        (LOAD16, 2, 10, -4, 0), (COPY, 3, 2, 0, 0), (AND, 3, 0, 0, 3), (IF, 3, 0, "next", ASKS)]
+    for low, high in (TRAFFIC, CHAINS):
+        lines += [(IF_LESS, 2, 0, "next", low), (IF_LESS, 2, 0, "no", high + 1)]
+    return lines + [
+        "next", (ADD, 1, 0, 0, 3), (AND, 1, 0, 0, -4), (IF_NOT_LESS_REG, 1, 8, "yes", 0), (ADD_REG, 7, 1, 0, 0), (SUB_REG, 8, 1, 0, 0), (ADD, 9, 0, 0, -1), (IF_NOT, 9, 0, "message", 0),
+        (GO, 0, 0, "no", 0),                                                   # more messages at once than anybody sends
+    ] + last(errno.EPERM)
+
+
+# name of the guard: hook of the kernel (include/linux/lsm_hook_defs.h), its arguments, the instructions, what it closes
+GUARDS = {
+    "binderfs": ("sb_set_mnt_opts", 4, android_driver, {"android-driver"}),    # vfs_get_tree() asks it for every new mount, by mount(2) and by fsopen(2)
+    "perf": ("perf_event_open", 1, perf, {"perf"}),
+    "sockets": ("socket_create", 4, sockets, {"crypto-sockets", "mptcp", "network-tools", "firewall"}),
+    "traffic": ("netlink_send", 2, traffic, {"network-tools"}),
+}
+
+
+libc = ctypes.CDLL(None, use_errno=True)
+
+
+def bpf(command: int, attr: bytes) -> int:
+    attr = ctypes.create_string_buffer(attr.ljust(160, b"\0"), 160)
+    done = libc.syscall(SYS_BPF, command, attr, 160)
+    if done < 0:
+        raise OSError(ctypes.get_errno(), os.strerror(ctypes.get_errno()))
+    return done
+
+
+def load(name: str, code: bytes, hook: int) -> int:
+    """Give a guard to the kernel, which checks it, and put it in. The answer keeps it there as long as it is open or pinned."""
+    code_at, license_at, log = ctypes.create_string_buffer(code, len(code)), ctypes.create_string_buffer(LICENSE), ctypes.create_string_buffer(1 << 20)
+
+    def attr(level: int, size: int, place: int) -> bytes:
+        """struct bpf_attr for BPF_PROG_LOAD: kind, instructions, their place, licence, log's level, size and place, kernel version, flags, name, network card, attach type, its own types (6), the hook."""
+        return struct.pack("<IIQQIIQII16sIIIIQIIQII", PROG_TYPE_LSM, len(code) // 8, ctypes.addressof(code_at), ctypes.addressof(license_at), level, size, place, 0, 0,
+                           f"tgos_{name}".encode(), 0, LSM_MAC, 0, 0, 0, 0, 0, 0, 0, hook)
+    try:
+        program = bpf(PROG_LOAD, attr(0, 0, 0))
+    except OSError as e:
+        try:                                                                   # once more, only to say why
+            os.close(bpf(PROG_LOAD, attr(1, len(log), ctypes.addressof(log))))
+        except OSError:
+            pass
+        raise OSError(e.errno, f"{e.strerror}; the kernel says: {log.value.decode(errors='replace')[-1500:]}")
+    try:
+        return bpf(LINK_CREATE, struct.pack("<IIII", program, 0, LSM_MAC, 0))
+    finally:
+        os.close(program)
+
+
+def put_in(name: str, btf: Btf, closed: set) -> None:
+    """A guard that is in already is replaced: the new one takes its name in one step, so there is always one, and the old one stays when anything goes wrong."""
+    pin = PINS / f"tgos-guard-{name}"
+    hook, arguments, lines, _ = GUARDS[name]
+    link = load(name, assemble(lines(btf, closed)), btf.hook(hook, arguments)) if closed else None
+    new = PINS / f"{pin.name}-new"                                             # (the kernel takes no name with a dot here)
+    new.unlink(missing_ok=True)                                                # of a run that was ended halfway
+    if link is None:
+        return pin.unlink(missing_ok=True)
+    path = ctypes.create_string_buffer(os.fsencode(new))
+    bpf(OBJ_PIN, struct.pack("<QII", ctypes.addressof(path), link, 0))
+    new.rename(pin)
+
+
+def main() -> int:
+    everything = set().union(*(closes for _, _, _, closes in GUARDS.values()))
+    opened = {name for name in everything if (MAY / f"programs-may-use-{name}").exists()}
+    if "network-tools" in opened or "tgos.mode=protected" not in CMDLINE.read_text().split():
+        opened.add("firewall")
+    failed = 0
+    try:
+        if platform.machine() != "x86_64":
+            raise ValueError("the numbers in this program are for x86-64")
+        if "bpf" not in (active := ACTIVE.read_text().strip()).split(","):     # the kernel takes the guards all the same, and never asks them
+            raise ValueError(f"the kernel was started without its part bpf, by the option lsm= (active: {active})")
+        one_at_a_time = os.open(PINS, os.O_RDONLY)
+        fcntl.flock(one_at_a_time, fcntl.LOCK_EX)
+        btf = Btf(BTF.read_bytes())
+    except (OSError, ValueError, struct.error) as e:
+        print(f"tgos-kernel-guards: no guard is in, and every program reaches what they would close: {type(e).__name__}: {e}", file=sys.stderr)
+        return 1
+    for name, (_, _, _, closes) in GUARDS.items():
+        try:
+            put_in(name, btf, closes - opened)
+            print(f"tgos-kernel-guards: {name}: " + (f"closed for programs without root: {', '.join(sorted(closes - opened))}" if closes - opened else "left open, as /etc/tgos says"))
+        except (OSError, ValueError, KeyError, struct.error) as e:
+            failed = 1
+            now = "the guard from before stays as it was" if (PINS / f"tgos-guard-{name}").exists() else f"every program still reaches {', '.join(sorted(closes - opened))}"
+            print(f"tgos-kernel-guards: {name}: {now}: {type(e).__name__}: {e}", file=sys.stderr)
+    os.close(one_at_a_time)
+    return failed
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
