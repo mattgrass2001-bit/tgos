@@ -270,6 +270,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-355](#d-355) | A PC counts as a virtual machine by its own signs too, not only by systemd's word, and a real security chip in a virtual machine no longer gives `met` |
 | [D-356](#d-356) | No virtual machine is disguised in the lab; to test a machine that systemd does not report, the test changes systemd's answer |
 | [D-360](#d-360) | No key for tested versions stays on GitHub or on a PC: they are signed by hand from a USB stick, and the developer builds have a key of their own | accepted for the version after 0.1.10, changes [D-012](#d-012); UNIT, VIRTUAL with test keys; the real keys are unchanged so far | 2026-12-23 |
+| [D-370](#d-370) | An attack of the security suite counts only when it was refused for its own reason; anything else is "not tested" and holds a release. The judge names the build by its image and digest | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
 | [D-290](#d-290) | The left Ctrl, the left Alt and Delete, held for five seconds, restart a PC whose screen is dead: the kernel's own key combination, switched on by TGOS | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-23 |
 | [D-291](#d-291) | TGOS tells the player that the graphics card stopped answering: during the game, as the reason when the game closes, and at the next login; by the kernel's log alone | accepted, for the version after 0.1.10; UNIT, VIRTUAL with written lines | 2026-12-23 |
 | [D-292](#d-292) | TGOS restarts nothing by itself after a hang of the graphics card, ends no program for it, and changes no setting of the drivers | accepted, for the version after 0.1.10 | 2026-12-23 |
@@ -7911,6 +7912,31 @@ does (2026-12-22)**
   - What it does not solve is listed in the [guide](update-keys.md#what-this-does-not-solve).
 - **Evidence:** E-700 (the plan, the program and the base's own `skopeo` and `bootc`), E-701 (GitHub's scripts), E-702 (a whole TGOS in a VM); [record](../evidence/update-keys/README.md); `tests/test_update_keys.py`, `tests/test_update_source.py`.
 
+
+### D-370
+
+**An attack counts only when it was refused for its own reason, on the build under test (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-721, E-722). UNIT; no lab run with it yet **[UNTESTED]**.
+- **Context:** the suite counted any refusal: HTTP 400 for whatever reason, `not_met` with the right check, a command that failed. A verifier that was restarted, a lost connection or a claim that never arrived looked like a protection that held. The release judge
+  counted 35 results without their names, and knew a build by its version number, of which 0.1.9 and 0.1.10 had four builds each ([KI-410](known-issues.md)).
+- **Decision:**
+  1. Each attack names the words of the reason with which it has to be refused, how many submissions it makes and how often the TPM must refuse. The judge of the tests on a real PC did this already; both use it now (`judge_tamper` in
+     `tests/system/securitysuite/cases.py`). P-04 wants the verifier's words about the time limit (D-366): a verifier that was started again knows no session, and refuses each in other words.
+  2. An attack that was not made, or that something else stopped, is an ERROR ("not tested: ..."), not a FAIL: it says nothing about the protection. A release needs a suite without errors, so it stops there too. The cases that only ask for a
+     verdict (N-01 to N-05, N-07 and N-12) are a FAIL when none comes, as before.
+  3. N-08b passes only when the general boot allows the four actions that only Protected Gaming Mode refuses: writing `/dev/mem`, writing an MSR, `iopl(3)` and `kexec_file_load`. Attaching to another program is not among them, because
+     [D-244](#d-244) refuses it in every mode.
+  4. A passed case that left a part of its attack out stays allowed in a run by hand and is refused in a release.
+  5. After the update and on the NVIDIA image, the judge compares the name and the digest of the image that started with step 1's `release.txt`. A run counts when it began after the build, and a stage after `update` only on the VM whose `update` ran last,
+     because the snapshot's name holds the version alone.
+- **Rejected alternatives and why:**
+  1. Repeat a case that is an ERROR. A fault that comes now and then would go unseen, and the stage can be run again by hand (`--start-at 2 --stages suite`).
+  2. Digests in the lines of `summary.txt`. The rule about the VM closes the same gap without a new format, and older records can still be judged.
+  3. Compare the digest in the stages `fallback` and `leave` too. In `fallback` the new version never stays up, and `leave` starts from the snapshot of `update`, whose image was compared.
+- **Consequences:** when the verifier or the policy words one of these reasons anew, the suite's words have to follow, or the next release run stops with "refused for another reason". `tests/test_suite_attacks.py` finds that before a release run for ten
+  of the attacks, P-03 and P-04: it makes them against the real verifier. A broken connection in the suite stops a release that would have passed before.
+- **Evidence:** E-721, E-722, `tests/test_suite_refusals.py`, `tests/test_suite_attacks.py`, `tests/test_release_judge.py`, `tests/test_release_of_one_build.py`.
 
 ### D-290
 
