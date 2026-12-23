@@ -258,6 +258,8 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-257](#d-257) | The explanation says how it knows: written down, known about the game, likely, or not known; TGOS's checks are never shown as the game's, and a likely reason gets a notice only in the first two minutes | accepted, for the version after 0.1.10; UNIT | 2026-12-22 |
 | [D-258](#d-258) | The dashboard shows checks that do not count, and a PC without a verifier, in plain words: grey only where no PC can pass the check yet, a note for a real gap; the results themselves do not change | accepted, for the version after 0.1.10; UNIT, the pages drawn with GTK 4.14 | 2026-12-22 |
 | [D-325](#d-325) | The dashboard opens in a simple view in everyday words; the switch "Advanced" shows every check and its proof, and is remembered. The simple view is never milder than the result, and it cuts no advice | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
+| [D-376](#d-376) | Going back, and making the running version the next start, do what the person approved: the very entry, the loaded copy that goes, and no place in the boot menu from before the password | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
+| [D-377](#d-377) | A version that was only offered stands apart in the list of skipped versions, because released programs skip everything under `entries` | accepted, for the version after 0.1.10; UNIT, with the released programs | 2026-12-23 |
 | [D-290](#d-290) | The left Ctrl, the left Alt and Delete, held for five seconds, restart a PC whose screen is dead: the kernel's own key combination, switched on by TGOS | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-23 |
 | [D-291](#d-291) | TGOS tells the player that the graphics card stopped answering: during the game, as the reason when the game closes, and at the next login; by the kernel's log alone | accepted, for the version after 0.1.10; UNIT, VIRTUAL with written lines | 2026-12-23 |
 | [D-292](#d-292) | TGOS restarts nothing by itself after a hang of the graphics card, ends no program for it, and changes no setting of the drivers | accepted, for the version after 0.1.10 | 2026-12-23 |
@@ -2713,7 +2715,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   `stable` back to a version on the list (D-028), this PC does not take it (as in D-036). Developer builds of one version cannot use
   `back`; `hold` stays for them. Going back to an existing version means its own `/etc`: system settings changed since the update (a
   password, a Wi-Fi network for all users) are as they were, and the question says so. An update that starts between the last look
-  and the `ostree` call can still move the index; the result is checked and reported (with what starts next), not undone. `back` looks
+  and the `ostree` call can still move the index; the result is checked and reported (with what starts next), not undone. *Later: that gap is as long as another program holds ostree's lock, up to 120 s ([D-376](#d-376)).* `back` looks
   at two versions only; going back further takes the boot menu and `hold`. Until this lands in a
   release, 0.1.8 and older keep the old way, and the documents say so. UNIT only: no VM or PC has run it. *Later, 2026-12-15:* one
   VIRTUAL run of `lab/updates-back-test.sh` (E-170, [record](../evidence/fixes/updates-back/README.md#the-lab-run-virtual-2026-12-15)): 81 of 84 checks
@@ -4971,7 +4973,7 @@ Open decisions that only the maintainer can take are not recorded here until the
     `plan()`. The page works nothing out by itself. The text of `status` is made from the same facts.
   - The button asks a question with both versions, whose safe answer is the default. Then it runs
     `/usr/bin/pkexec /usr/libexec/tgos/tgos-failed-updates back-now DIGEST CHECKSUM`, as the terminal does. The program plans
-    again as root and refuses if the versions are not those of the question.
+    again as root and refuses if the versions are not those of the question. *Later: [D-376](#d-376) adds the loaded copy that goes.*
   - The polkit action `org.tgos.updates.back` gives that password window a text in words. It matches only that program with
     `back-now` as its first argument (`exec.argv1`), and needs an administrator's password every time, as before.
   - A restart is offered after its own question, and runs `systemctl reboot` as the user, so logind's locks hold. It is not
@@ -5372,7 +5374,7 @@ patched packages (2026-12-22).**
     its own old code settles nothing (KI-207 stays there), and a choice of 0.1.8 in the menu becomes the default (D-135). (e) After
     `rpm-ostree kargs` with a parameter that keeps the PC from starting, greenboot sees one image and does not turn the menu round: each restart
     tries the new entry four times and then starts the old one, until the old entry is made the first one again (`ujust tgos-updates
-    back` names the command, `sudo ostree admin set-default`). (f) When `arm` cannot write GRUB's environment at a shutdown at all, the update has no
+    back` names the command; *later: `sudo /usr/libexec/tgos/tgos-failed-updates put-first`, [D-376](#d-376); [KI-417](known-issues.md)*). (f) When `arm` cannot write GRUB's environment at a shutdown at all, the update has no
     count. On a PC at rest it is then started at every start, also when it never works, until the other version is chosen in the boot menu.
   - The first start after an installation is not counted, because there is nothing to go back to. D-135 said that it was.
 - **Evidence:** E-352, E-356, E-357, E-273's VM case again ([records](../evidence/fixes/count-next-starts/vm-d176/README.md)), `tests/softboot.py`, `tests/test_edge_recovery.py`, `tests/test_unfinalized_trigger.py`.
@@ -7706,6 +7708,40 @@ does (2026-12-22)**
 - **Rejected:** a second program for beginners (two programs can disagree). Asking at the first start which view a person wants (somebody who does not know the terms cannot answer that). Keeping the Advanced view for people who used the
   dashboard before (one click brings it back, and stays). Hiding the notes that do not count (SB-5 is a real gap). A click on each line for its details (the page would be the Advanced view again).
 - **Evidence:** E-630, [record](../evidence/simple-dashboard/README.md), `tests/test_dashboard_simple.py`, `tests/test_dashboard_window.py`.
+
+### D-376
+
+**Going back, and making the running version the next start, do what the person approved (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-729, [KI-416](known-issues.md)). UNIT: with a stand-in for ostree and rpm-ostree; **[UNTESTED]** with the real ones and on a PC. It adds to [D-085](#d-085), [D-155](#d-155) and [D-158](#d-158).
+- **Context:** between the question and `ostree admin set-default` lies the password, and more. The boot menu can change in that time, and the program looked at too little of it. Of two entries of one commit (one with a kernel parameter more, and one that was pinned)
+  it took the first, not the one that runs, and said "Done". A package that was loaded after the question was dropped without a word. The count of the next starts ([D-176](#d-176)) stood between the last look and the call. `ujust tgos-updates` and `hold` used a place in the list from before the password.
+- **Decision:**
+  1. `back-now` moves the entry of its own plan, and judges the result by commit and serial, which is ostree's name for an entry.
+  2. `back-now DIGEST CHECKSUM [CHECKSUM]`: the last word is the commit of the loaded copy that the question said would go. If another one is loaded, or one where the question named none, nothing changes and the person is asked again.
+  3. The starts are counted before the last look at the list, and again when that look stops the work.
+  4. `ujust tgos-updates` and `hold` run `tgos-failed-updates put-first`, which is the step of D-158: it reads the list as root right before the call, leaves everything as it is while an update runs or is loaded, and looks once more after the call. The hint for a terminal names the same word, so no
+     number is typed that can be old. The word has no polkit action of its own: the password window shows the command, as before.
+  5. When another program changed the list all the same, the words say that a loaded update may have gone and comes again with the next daily update.
+  6. The question, and the login notice after greenboot went back, say that the PC is without the newer version's repairs until the next one comes.
+- **What it costs:** who loads a package or gets an update between the question and the password has to run the command again. A `back-now` that somebody typed or scripted with two words refuses when a copy of the newer version is loaded.
+- **Rejected:** (1) The word `drop` instead of the commit: a second package that was added meanwhile would go unnamed. (2) To read the place in the recipe with a root shell: a second copy of D-158's step, and a password window that shows a script. (3) To look whether another program holds ostree's lock: the gap between that look and the call would stay.
+  (4) To put the running entry first by itself when a kernel parameter kept the PC from starting: it changes what a person set, and starts that a person cut off look the same. Its own case stays open ([KI-417](known-issues.md)).
+- **Consequences:** one gap stays. `sudo bootc upgrade` typed by hand runs in no unit that is asked, and holds ostree's lock. `ostree` waits up to 120 s for the lock and then uses the place it was given. `put-first` sets the order again then; `back` changes no list, says so and can be run again. The update that was loaded is gone in both cases.
+- **Evidence:** E-729, `tests/test_way_back_approved.py`, [record](../evidence/fixes/way-back/README.md).
+
+### D-377
+
+**A version that was only offered stands apart in the list of skipped versions (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-730). UNIT, with the programs of the tags v0.1.8, v0.1.9 and v0.1.10.
+- **Context:** every version on a PC reads the same `/var/lib/tgos/failed-updates.json`. [D-304](#d-304) notes an older version there that an update offered. The released programs do not know the word `"by": "older"`: they skip everything under `entries` as a version that failed on this PC. A person who goes back to one of them, past
+  a version that was only offered, would never get that good version, and would read that it had failed. D-304 is in no release yet, so the file can still be written in another way.
+- **Decision:** offers stand under the key `offered` of the same file, and `entries` holds only versions that failed or were left on this PC. The program reads both. The name of the format stays, because the released programs read the file by it.
+- **What it costs:** a released program that writes the list leaves the offers out. The next daily update notes an offer again, and the person can be told of it a second time.
+- **Rejected:** (1) A new number of the format: the released programs would then skip nothing, and load a version again that failed here. (2) A file of its own: one more file to write, to read and to protect.
+- **Consequences:** a later version may add keys to a file that older versions read too; what is under the old ones keeps its meaning.
+- **Evidence:** E-730, `tests/test_older_update.py`, [the released programs with the new file](../evidence/fixes/way-back/README.md).
 
 ### D-290
 

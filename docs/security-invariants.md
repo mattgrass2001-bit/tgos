@@ -834,9 +834,9 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `--job-mode=flush` (KI-95, [D-073](decisions.md#d-073)). Everything else that needs root asks for an administrator's
   password through pkexec: `tgos` itself (`auth_admin`, not kept; the dialog shows the whole command line, KI-99), the
   mode helper `/usr/libexec/tgos/tgos-mode` (`auth_admin_keep`), which accepts only `status`, `protected` or `general`
-  with `--reboot` and `--json`, and, since E-310, `/usr/libexec/tgos/tgos-failed-updates back-now DIGEST CHECKSUM` (`auth_admin`,
+  with `--reboot` and `--json`, and, since E-310, `/usr/libexec/tgos/tgos-failed-updates back-now DIGEST CHECKSUM [CHECKSUM]` (`auth_admin`,
   not kept, polkit action `org.tgos.updates.back` for that first word only; the program goes back only if its own plan names these
-  two versions, [D-155](decisions.md#d-155)). Its page reads what `tgos-failed-updates status --json` says as the user, and restarts
+  two versions and the same loaded copy to drop, if there is one, [D-155](decisions.md#d-155), [D-376](decisions.md#d-376)). Its page reads what `tgos-failed-updates status --json` says as the user, and restarts
   with the user's own `systemctl reboot`.
 - **Details:** this rule holds since 0.1.9. Up to 0.1.8 a TGOS polkit rule answered `manage-units` for the two units
   (KI-95), forged test files were not marked untrusted (KI-98, KI-106) and the window found its programs through `PATH`
