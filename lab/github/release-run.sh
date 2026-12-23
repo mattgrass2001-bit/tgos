@@ -16,10 +16,11 @@ REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 DIR=${TGOS_LAB_DIR:-/var/tgos-lab}
 VER=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$REPO/src/tgos/__init__.py")
 MEM=$(awk '/^MemTotal:/ {print int($2 / 1024)}' /proc/meminfo)
-# The machine has nothing else to do, so the lab gets all but 1.5 GB of its memory (lab/host-container.sh takes 70 % on a PC that people use), and VMs that less 5 GB for the builds.
+# The machine has nothing else to do, so the lab gets all but 1.5 GB of its memory (lab/host-container.sh takes 7 GB on a PC that people use), and VMs that less 5 GB for the builds.
+# Nobody else needs memory here: a VM does not wait until some is free, and is the last that the kernel ends (lab/lib.sh, LAB_PC).
 export LAB_MEMORY=$((MEM - 1500))m LAB_MEM_RESERVE_MB=6500 LAB_MIN_FREE_GB=60
 step() { echo; echo "=== [$(date -u +%T)] $*"; }
-lab() { "$REPO/lab/host-container.sh" run "$@"; }
+lab() { "$REPO/lab/host-container.sh" run env LAB_CONTAINER_MARK=/none "$@"; }
 
 machine() {
   step "the machine"
@@ -113,7 +114,7 @@ run() {
   {
     echo "##### TIME start: release-all.sh --from m6-protected-$old, $(date -Is), on GitHub's machine (commit $(git -C "$REPO" -c safe.directory="$REPO" rev-parse HEAD))"
     echo "##### m6-protected-$old is the published image, installed anew on this machine for the run: $(grep -o 'the published .*), installed' "$DIR/installed.log" 2>/dev/null || echo "see installed.log")"
-    lab env BIB_CPUS="0-$(($(nproc) - 1))" lab/release-all.sh --from "m6-protected-$old" 2>&1 || rc=$?
+    lab BIB_CPUS="0-$(($(nproc) - 1))" lab/release-all.sh --from "m6-protected-$old" 2>&1 || rc=$?
     echo "##### $(date -u +%T) chain exit $rc"
   } | tee "$log"
   kill "$watch"; step "room on the disk and memory, every five minutes"; cat "$DIR/room.log"

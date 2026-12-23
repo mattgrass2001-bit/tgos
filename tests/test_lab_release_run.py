@@ -55,7 +55,7 @@ def test_the_run_ends_as_the_release_script_did_and_its_whole_output_is_kept(cop
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=copy, capture_output=True, text=True).stdout.strip()
     assert r.returncode == rc, r.stdout + r.stderr
     assert re.search(r"^##### TIME start: release-all.sh --from m6-protected-9\.8\.6, .*commit " + head, log), log
-    assert re.search(r"in the lab: run env BIB_CPUS=0-\d+ lab/release-all.sh --from m6-protected-9\.8\.6\nan error\n##### [\d:]+ chain exit " + str(rc) + r"\n\Z", log), log
+    assert re.search(r"in the lab: run env LAB_CONTAINER_MARK=/none BIB_CPUS=0-\d+ lab/release-all.sh --from m6-protected-9\.8\.6\nan error\n##### [\d:]+ chain exit " + str(rc) + r"\n\Z", log), log
 
 
 @needs_tools

@@ -1,7 +1,7 @@
 # TGOS 0.1.9 on GitHub: what the workflow .github/workflows/image.yml built, compared and signed for the tag v0.1.9 (2026-12-22)
 # Lines taken from the job logs of the run (gh api .../actions/jobs/ID/logs), with their times (UTC). Nothing was typed in by hand.
 # The owner had said on 2026-12-22 that 0.1.9 may be released once it passes all relevant tests; the tag was pushed at 21:13 UTC, after
-# the release run (E-286). The job that moves stable did not run (it runs only by hand).
+# the release run (E-286). The job that moves stable ran by hand afterwards (second run below).
 
 ## Run 51171372169: tag v0.1.9 at commit 453e3d8a (https://github.com/mattgrass2001-bit/tgos/actions/runs/51171372169), conclusion: success
 
@@ -34,3 +34,12 @@ job 'sign and publish':
 2026-12-22T21:32:20.800Z  ghcr.io/mattgrass2001-bit/tgos-nvidia:0.1.9 is refused with another key
 
 job 'give ${{ inputs.version }} to all PCs': skipped (it runs only when the workflow is started by hand with a version)
+
+## Run 51180893573: started by hand on the tag v0.1.9 with version=0.1.9 (https://github.com/mattgrass2001-bit/tgos/actions/runs/51180893573), conclusion: success
+# after D-140 step 2 and D-226 on the development PC (E-492)
+
+job 'give 0.1.9 to all PCs':
+2026-12-22T22:02:50.591Z  a foreign key is refused: Error: Source image rejected: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature
+2026-12-22T22:02:50.609Z  this machine loads only images that Universal Blue has signed
+2026-12-22T22:05:25.913Z  ghcr.io/mattgrass2001-bit/tgos:stable is now 0.1.9
+2026-12-22T22:05:30.604Z  ghcr.io/mattgrass2001-bit/tgos-nvidia:stable is now 0.1.9

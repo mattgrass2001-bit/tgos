@@ -1,0 +1,78 @@
+# lab/github-nvidia-test.sh tgos-dev, on the same PC afterwards: the NVIDIA edition, and back
+# On one of GitHub's machines (VIRTUAL), https://github.com/mattgrass2001-bit/tgos/actions/runs/51188255187, 2026-12-22, case published-0.1.8 of lab/github/run.sh;
+# the job's log without its time stamps. GitHub's real registry, signed images and keys; no login.
+=================== [23:11:08Z] the published NVIDIA image, read without a login as a PC does
+ghcr.io/mattgrass2001-bit/tgos-nvidia:stable sha256:90dea79ce647222cec51689e31008bd5eb5676207f88a5756dde6601075758bb, tested sha256:90dea79ce647222cec51689e31008bd5eb5676207f88a5756dde6601075758bb
++++ ok: ghcr.io/mattgrass2001-bit/tgos-nvidia:stable is the NVIDIA image that passed the release test
+
+=================== [23:11:09Z] the PC before: the desktop image of 0.1.9, following ghcr.io/mattgrass2001-bit/tgos:stable
+[lab 23:11:53] ssh is up after ~18s
+--- running: 45.20261207-tgos.0.1.9 sha256:739541a962cb | origin: ghcr.io/mattgrass2001-bit/tgos:stable containerPolicy | staged: None
+--- update rule: in force
+--- variant: VARIANT_ID="bazzite"
+--- tgos status: exit 3 (3 = met on a virtual TPM)
++++ ok: the desktop image of 0.1.9 runs and follows ghcr.io/mattgrass2001-bit/tgos:stable
+
+=================== [23:11:55Z] ujust tgos-updates nvidia, answered yes
+Updates come from ghcr.io/mattgrass2001-bit/tgos-nvidia:stable and must be signed with TGOS's key.
+layers already present: 173; layers needed: 85 (2.5 GB)
+Deploying...done (52 seconds)
+Pruned images: 0 (layers: 0, objsize: 5.9 kB)
+Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-nvidia:stable
+  Version: 45.20261207-tgos.0.1.9
+  Digest: sha256:90dea79ce647222cec51689e31008bd5eb5676207f88a5756dde6601075758bb
+Restart the computer now.
+helper=0
+--- running: 45.20261207-tgos.0.1.9 sha256:739541a962cb | origin: ghcr.io/mattgrass2001-bit/tgos-nvidia:stable containerPolicy | staged: 45.20261207-tgos.0.1.9 ghcr.io/mattgrass2001-bit/tgos-nvidia:stable
+--- update rule: in force
+--- variant: VARIANT_ID="bazzite"
+--- tgos status: exit 3 (3 = met on a virtual TPM)
++++ ok: the helper succeeds
++++ ok: the NVIDIA image of 0.1.9 from ghcr.io/mattgrass2001-bit/tgos-nvidia:stable waits for the next start
+
+=================== [23:19:54Z] restart into the NVIDIA image
+degraded
+--- running: 45.20261207-tgos.0.1.9 sha256:90dea79ce647 | origin: ghcr.io/mattgrass2001-bit/tgos-nvidia:stable containerPolicy | staged: None
+--- update rule: in force
+--- variant: VARIANT_ID="bazzite-nvidia-open"
+--- tgos status: exit 3 (3 = met on a virtual TPM)
++++ ok: the NVIDIA image of 0.1.9 runs, with the tested digest
++++ ok: it follows ghcr.io/mattgrass2001-bit/tgos-nvidia:stable, and its updates must be signed
++++ ok: the rule for TGOS's namespace is in force
++++ ok: the NVIDIA-open variant
++++ ok: the verdict: met on a virtual TPM
+module nvidia signer: ublue kernel
+module nvidia_modeset signer: ublue kernel
+module nvidia_drm signer: ublue kernel
+module nvidia_uvm signer: ublue kernel
+module nvidia_peermem signer: ublue kernel
+--- loading nvidia in Protected Gaming Mode (no NVIDIA card in this VM)
+modprobe: ERROR: could not insert 'nvidia': No such device
+--- end
++++ ok: the nvidia module is signed by Universal Blue's key
++++ ok: the kernel accepts the driver's signature in Protected Gaming Mode (without a card the driver itself stops: No such device)
++++ ok: no signature refusal in the kernel log
+--- attestation: met_on_virtual_tpm | trust: virtual | authenticated: authenticated | measured mode: protected | seal: ok
++++ ok: remote attestation: met on a virtual TPM
+
+=================== [23:21:50Z] ujust tgos-updates desktop, answered yes, and a restart back
+Updates come from ghcr.io/mattgrass2001-bit/tgos:stable and must be signed with TGOS's key.
+No changes in ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable => sha256:739541a962cbec927c2d5f45e79c84da82e792b11db83acda05d406ea607ea9c
+Deploying...done (56 seconds)
+Pruned images: 1 (layers: 1, objsize: 3.1 MB)
+Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+  Version: 45.20261207-tgos.0.1.9
+  Digest: sha256:739541a962cbec927c2d5f45e79c84da82e792b11db83acda05d406ea607ea9c
+Restart the computer now.
+helper=0
++++ ok: the helper succeeds
+running
+--- running: 45.20261207-tgos.0.1.9 sha256:739541a962cb | origin: ghcr.io/mattgrass2001-bit/tgos:stable containerPolicy | staged: None
+--- update rule: in force
+--- variant: VARIANT_ID="bazzite"
+--- tgos status: exit 3 (3 = met on a virtual TPM)
++++ ok: back on the desktop image of 0.1.9, following ghcr.io/mattgrass2001-bit/tgos:stable
++++ ok: the desktop variant again
++++ ok: the verdict: met on a virtual TPM
+[lab 23:25:40] tgos-dev stopped
+RESULT: PASS (17 checks)
