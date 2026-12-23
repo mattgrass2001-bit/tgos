@@ -53,17 +53,19 @@ partition table. The same holds for a disc in a DVD drive.
 
 The question has a switch, `events_dfl_poll_msecs` of the kernel's `block` part, and each disk can have an interval of its own, `events_poll_msecs`. `udev` sets the first to two seconds at the start of the PC. When the PC is locked, `tgos-devices-while-locked.service` does this:
 
-- A reader that has a card in it gets an interval of its own, half a second. A DVD drive with a disc in it keeps its two seconds. So a program that uses the card or disc hears at once when it is gone, and its folder is taken away as always.
+- A reader that has a card in it gets an interval of its own, half a second. A DVD drive with a disc in it keeps its two seconds. So the kernel notices when the card or disc is taken out, and `udisks` takes its folder away, as always.
 - Then the switch goes to 0. Empty readers and drives are not asked.
-- When the kernel counts another card or disc in one of the first (`diskseq`), its interval ends. The next card waits.
+- When the kernel knows that a reader is empty, its interval ends. The next card waits.
 
 At the unlocking everything goes back, and the kernel asks each reader at once.
 
 What to know about it:
 
 - **A card that is taken out and put back** while the PC is locked is there again after the unlocking.
-- **A quick hand.** Who swaps a card in less than half a second, or a disc in less than two, gets the new one read. For a card in use the kernel then sees another card at once, as without this change.
+- **A quick hand.** Who swaps a card within about a second, or a disc within about three, gets the new one read. For a card in use the kernel then sees another card at once, as without this change.
+- **A folder that `udisks` did not make**, such as one from `/etc/fstab`, stays when the card is taken out, and may write onto the next card. That is so without this change, too.
 - **A program that opens the disk of an empty reader** while the PC is locked makes the kernel look at the card. We know of none in the image that does so for a card reader.
+- **A card that is put in just before the locking** is still read. From then on its reader is asked, like any other with a card in it.
 - **A lock and a sleep in the same moment.** The service may get to its work only after the PC wakes up. The kernel can ask before that, and reads a card that was put in during the sleep.
 - **USB sticks** say of themselves that they are readers with a card in them, so they are asked twice a second, too. The question is one short command without data.
 - **A DVD drive at SATA** can say by itself that a disc is new, and `udev` then looks at it (`60-block.rules`). The kernel has this off by default (`libata.atapi_an`), and the image leaves it so.
@@ -71,8 +73,9 @@ What to know about it:
 
 | What | Level | How |
 |---|---|---|
-| With the base's own kernel (7.3.9-ogc1.1) and a card reader at USB: a card that was there goes on when the PC is locked; it is taken out, and the kernel knows it; another one is put in, and the kernel reads nothing; so it stays when the program is killed and starts again; at the unlocking the kernel sees the other card. The PC is locked with an empty reader, and the kernel reads nothing of a new card. The control: without the program the kernel reads a new card at the lock screen | VIRTUAL (the small VM): 11 of 11 checks | [`small-vm/guest.py`](small-vm/guest.py), [output](small-vm/output.txt) |
-| No write to the switches twice (each makes the kernel ask once), an end of the program between any two of them, a DVD drive, values that somebody else has set | UNIT, with a stand-in for the kernel; 25 planted faults are all noticed | `tests/test_devices_while_locked.py` |
+| With the base's own kernel (7.3.9-ogc1.1) and a card reader at USB: a card that was there goes on when the PC is locked; the reader says that something has changed, with the same card in it, and is still asked; the card is taken out, and the kernel knows it; another one is put in, and the kernel reads nothing; so it stays when the program is killed and starts again; at the unlocking the kernel sees the other card. The PC is locked with an empty reader, and the kernel reads nothing of a new card. The control: without the program the kernel reads a new card at the lock screen | VIRTUAL (the small VM): 12 of 12 checks | [`small-vm/guest.py`](small-vm/guest.py), [output](small-vm/output.txt) |
+| An end of the program between any two writes, a `udev` that opens a disk late, a reader that comes back, a DVD drive, values that somebody else has set | UNIT, with a stand-in for the kernel; 26 planted faults and both older versions are noticed | `tests/test_devices_while_locked.py` |
+| 1,500 PCs on which cards come and go by chance, the PC is locked and unlocked, and the program is killed | UNIT; of the second version 9 of 60 such PCs fail | the same file, `test_cards_that_come_and_go_by_chance` with `TGOS_READER_PCS=1500` |
 | @@SEEN555@@ | | |
 
 ## Review
@@ -85,11 +88,13 @@ the program reads.
 
 One point stays: a known card that is failing can hold the program up for the seconds that the kernel tries to read it, and with it a keyboard that comes back in the same moment ([E-553](../pci-while-locked/README.md) has the same limit for a slow driver).
 
-Of E-555: another independent reviewer read the first version, which asked no reader at all, and wrote a test of their own for the small VM: a card with a FAT file system is mounted, the screen is locked, the card is swapped, the screen is unlocked, and a program writes to the old folder. The write gave no error, and the text was on the
-other card, whose own files were damaged. With ext4 the other card was damaged within seconds of the unlocking, before any program wrote. Our first record had said that this cannot happen. The kernel does refuse to read and write once a card has changed, but only until it is asked the next time, and the unlocking does that. So a card in use
-is now asked for until it is gone.
+Of E-555: a second independent reviewer read the first version, which asked no reader at all, and wrote a test of their own for the small VM: a card with a FAT file system is mounted, the screen is locked, the card is swapped, the screen is unlocked, and a program writes to the old folder. The write gave no error, and the text was on the
+other card, whose own files were damaged. With ext4 the other card was damaged within seconds of the unlocking, before any program wrote. Our first record had said that this cannot happen. The kernel does refuse to read and write once a card has changed, but only until it is asked the next time, and the unlocking does that. They also
+found that the switch went back late in the unlocking, where a slow driver could hold it up. It now goes back first.
 
-They also found sentences here that were wrong (which button of a DVD drive waits, and that a drive at SATA speaks by itself), and that the switch went back late in the unlocking, where a slow driver could hold it up. It now goes back first. One point is older than this change and stays: a `systemctl stop` in the fraction of a second in which the
-service starts can leave everything held back until it is started again (read, not tried).
+A third reader read the second version, which asked for a card in use until the kernel counted a change. They let QEMU's reader say "changed" with the same card in it, swapped the card after that, and saw the same damage. They also found that a card which is put in just before the locking was not asked for, and that a reader which hangs could hold
+up the rule for new USB devices. All three are repaired in the version described here: what counts is whether the kernel knows the reader to be empty, the program looks again soon after the locking, and the readers come last.
+
+One point is older than this change and stays: a `systemctl stop` in the fraction of a second in which the service starts can leave everything held back until it is started again (read, not tried).
 
 @@REVIEW555B@@

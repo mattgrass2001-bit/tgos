@@ -7129,17 +7129,18 @@ does (2026-12-22)**
 - **Context:** many card readers, also built-in ones, are USB disks to the kernel. The reader itself was there before the PC was locked, so [D-273](#d-273) lets it go on, and [D-275](#d-275) only knows cards in a slot of their own. The kernel asks such a reader every two seconds whether its card has changed. When it has, `udev` opens the
   disk, and the kernel reads the new card's partition table ([KI-323](known-issues.md)). Of a disc in a DVD drive the kernel reads no partition table, but `udev` looks at what is on it, as root.
 - **Decision:** `tgos-devices-while-locked.service` does three things when the PC is locked.
-  1. A reader or drive that is not empty gets an interval of its own (`events_poll_msecs`): twice a second for a card reader, every two seconds for a DVD drive. So the kernel, and with it every program that uses the card, still hears at once when somebody takes it out.
+  1. A reader or drive that is not empty gets an interval of its own (`events_poll_msecs`): twice a second for a card reader, every two seconds for a DVD drive. So the kernel still notices when somebody takes the card out, and `udisks` takes its folder away.
   2. For all others the kernel's `block.events_dfl_poll_msecs` becomes 0. An empty reader is not asked.
-  3. When the kernel says that what was in a reader is gone, its own interval ends, too. The next card waits.
+  3. When a reader is empty, its own interval ends, too. The next card waits. A reader counts as empty when the kernel says so (its size is 0), and a DVD drive when `udev` has found no disc in it.
 
-  At the unlocking everything is as before, and the kernel asks at once. If somebody sets another value while the PC is locked, as `udev` does at the start of the PC, that one is kept for the unlocking.
+  At the unlocking everything is as before, and the kernel asks at once. If somebody sets another value than 0 while the PC is locked, as `udev` does at the start of the PC, that one is kept for the unlocking.
 - **Rejected alternatives and why:**
   1. To ask no reader at all. That was the first version. An independent review showed what it breaks: when a card in use is swapped, the kernel sees at the unlocking only that there is a card, as before. The folder of the first card stays, and what a program writes there lands on the other card and damages it.
-  2. To take the disk's driver away, as for a USB device that waits. The card that is in the reader would be lost to programs that use it.
-  3. To ask only for cards whose folder is open. A card can be in use in other ways (encryption, a virtual machine, a disk image), and one that is missed is damaged.
-  4. A rule for `udev` that leaves a new card alone while the PC is locked. It would have to stand before the base's own rules and follow each change in them.
-- **Consequences:** a card that was in the reader, was taken out and is put back is there again only after the unlocking. Who swaps the card in a reader in less than half a second still gets the new one read, and in a DVD drive in less than two.
+  2. To stop asking when the kernel counts a change (`diskseq`). That was the second version. A reader may say "changed" with the same card in it, for example after a sleep. Then nobody asked it any more, and the damage was the same as with the first version.
+  3. To take the disk's driver away, as for a USB device that waits. The card that is in the reader would be lost to programs that use it.
+  4. To ask only for cards whose folder is open. A card can be in use in other ways (encryption, a virtual machine), and one that is missed is damaged.
+  5. A rule for `udev` that leaves a new card alone while the PC is locked. It would have to stand before the base's own rules and follow each change in them.
+- **Consequences:** a card that is taken out and put back while the PC is locked is there again only after the unlocking. Who swaps the card in a reader within about a second still gets the new one read, and in a DVD drive within about three.
 - **Evidence:** E-555, [record](../evidence/fixes/cards-while-locked/README.md#card-readers-at-usb-and-dvd-drives-e-555), `tests/test_devices_while_locked.py`, the VM case `a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked`.
 
 ### D-225

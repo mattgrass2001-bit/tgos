@@ -1,24 +1,15 @@
 kernel 7.3.9-ogc1.1.fc45.x86_64
-HOST: blockdev-insert-medium {"id": "card", "node-name": "c1"}
 PASS screen open: a card works | mmcblk 64 MB 
 PASS the kernel has what the program reads of a card | {'cid': 'aa585951454d552101deadbeef006200', 'csd': '002600325f59e03fffffdfff92600000', 'type': 'SD'}
 New devices wait until the PC is unlocked
 PASS locked: it goes on | mmcblk 64 MB 
-HOST: blockdev-remove-medium {"id": "card"}
 PASS locked: it is taken out | nothing 
-HOST: blockdev-insert-medium {"id": "card", "node-name": "c2"}
 PASS locked: another one waits | - 
-HOST: blockdev-remove-medium {"id": "card"}
-HOST: blockdev-insert-medium {"id": "card", "node-name": "c1"}
 PASS locked: the first one comes back, and works | mmcblk 64 MB 
-HOST: blockdev-remove-medium {"id": "card"}
-HOST: blockdev-insert-medium {"id": "card", "node-name": "c2"}
 get their drivers now: mmc0:4567
 The PC is unlocked: new devices work at once
 PASS unlocked: the other one works | mmcblk 128 MB 
-HOST: blockdev-remove-medium {"id": "card"}
 New devices wait until the PC is unlocked
-HOST: blockdev-insert-medium {"id": "card", "node-name": "c1"}
 PASS the program was killed: nothing gets a driver meanwhile | - 
 PASS started again it goes on from there: a card that was here before works | mmcblk 64 MB 
 -- locked, and nobody touches the card
@@ -26,38 +17,23 @@ ASLEEP: []
 PASS after the sleep it works | mmcblk 64 MB 
 The PC is unlocked: new devices work at once
 PASS the program is stopped: everything as before | mmcblk 64 MB 
-HOST: blockdev-remove-medium {"id": "card"}
-HOST: blockdev-open-tray {"id": "reader", "force": true}
-HOST: blockdev-remove-medium {"id": "reader"}
-HOST: blockdev-insert-medium {"id": "reader", "node-name": "c3"}
-HOST: blockdev-close-tray {"id": "reader"}
 PASS screen open: the kernel sees a card in a USB reader | 64 MB, 1 reads so far, asks every 2000/-1 ms
 New devices wait until the PC is unlocked
+sda: asked until it is empty
 PASS locked: only this reader is asked, because a card is in it | 64 MB, 1 reads so far, asks every 0/499 ms
 PASS the program was killed and started again: the same | 64 MB, 1 reads so far, asks every 0/499 ms
-HOST: blockdev-open-tray {"id": "reader", "force": true}
-sda: what was in it is gone. The next card or disc waits until the PC is unlocked
-HOST: blockdev-remove-medium {"id": "reader"}
-PASS locked: the card is taken out, and the kernel knows it. The reader is not asked any more | 0 MB, 1 reads so far, asks every 0/-1 ms
-HOST: blockdev-insert-medium {"id": "reader", "node-name": "c4"}
-HOST: blockdev-close-tray {"id": "reader"}
-PASS locked: another card is put in, and the kernel reads nothing | 0 MB, 1 reads so far, asks every 0/-1 ms
-PASS the program was killed and started again: the same | 0 MB, 1 reads so far, asks every 0/-1 ms
+PASS locked: the reader says that something has changed, with the same card in it. It is still asked | 65 MB, 2 reads so far, asks every 0/499 ms
+sda: empty. A new card or disc waits until the PC is unlocked
+PASS locked: the card is taken out, and the kernel knows it. The reader is not asked any more | 0 MB, 2 reads so far, asks every 0/-1 ms
+PASS locked: another card is put in, and the kernel reads nothing | 0 MB, 2 reads so far, asks every 0/-1 ms
+PASS the program was killed and started again: the same | 0 MB, 2 reads so far, asks every 0/-1 ms
 The PC is unlocked: new devices work at once
-PASS unlocked: the kernel sees the other card | 128 MB, 2 reads so far, asks every 2000/-1 ms
-HOST: blockdev-open-tray {"id": "reader", "force": true}
-HOST: blockdev-remove-medium {"id": "reader"}
+PASS unlocked: the kernel sees the other card | 128 MB, 3 reads so far, asks every 2000/-1 ms
 New devices wait until the PC is unlocked
-PASS locked with an empty reader: it is not asked | 0 MB, 2 reads so far, asks every 0/-1 ms
-HOST: blockdev-insert-medium {"id": "reader", "node-name": "c3"}
-HOST: blockdev-close-tray {"id": "reader"}
-PASS locked: a card is put in, and the kernel reads nothing | 0 MB, 2 reads so far, asks every 0/-1 ms
+PASS locked with an empty reader: it is not asked | 0 MB, 3 reads so far, asks every 0/-1 ms
+PASS locked: a card is put in, and the kernel reads nothing | 0 MB, 3 reads so far, asks every 0/-1 ms
 The PC is unlocked: new devices work at once
-PASS the program is stopped: as before | 64 MB, 3 reads so far, asks every 2000/-1 ms
-HOST: blockdev-open-tray {"id": "reader", "force": true}
-HOST: blockdev-remove-medium {"id": "reader"}
-HOST: blockdev-insert-medium {"id": "reader", "node-name": "c4"}
-HOST: blockdev-close-tray {"id": "reader"}
-PASS without the program the kernel reads a new card at once | 128 MB, 4 reads so far, asks every 2000/-1 ms
-checks failed: 0
-[  184.097442] reboot: Power down
+FAILED the program is stopped: as before | 65 MB, 4 reads so far, asks every 2000/-1 ms
+PASS without the program the kernel reads a new card at once | 128 MB, 5 reads so far, asks every 2000/-1 ms
+checks failed: 1
+[  187.578344] reboot: Power down
