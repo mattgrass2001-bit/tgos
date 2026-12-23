@@ -95,7 +95,7 @@ TGOS 0.1.9 is a research prototype: a Linux gaming system built on Bazzite, made
 
 **The installer ISO comes in four parts**, because GitHub takes no file of 2 GiB or more. The ISO is 6.96 GB. Download `tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part1`, `.part2`, `.part3` and `.part4` into one folder. Joining needs about 14 GB of free space; delete the parts afterwards. Join them in order and check the result against the ISO's SHA-256, `0a4b74371cde190bdd04c80420b1f190b132b2a3726337edcd88d67e352b6633`:
 
-- **Windows** (PowerShell in that folder; not yet tried on Windows):
+- **Windows** (PowerShell in that folder; tried on GitHub's Windows Server 2025 machine, not yet on a Windows 10 or 11 PC):
   ```powershell
   cmd /c copy /b tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part1 + tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part2 + tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part3 + tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part4 tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso
   (Get-FileHash tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso).Hash -eq '0a4b74371cde190bdd04c80420b1f190b132b2a3726337edcd88d67e352b6633'
@@ -110,7 +110,7 @@ TGOS 0.1.9 is a research prototype: a Linux gaming system built on Bazzite, made
 
 If the check fails, download the parts again and do not use the file. `SHA256SUMS` lists the ISO's and the parts' checksums, to find a part whose download broke off; the ISO's SHA-256 above, written on this page, is the one that counts. It has been in the repository since the release run ([build record](https://github.com/mattgrass2001-bit/tgos/blob/main/evidence/M4/0.1.9/iso/artifacts.txt)).
 
-**GitHub's signature.** After publication, the project's workflow `iso.yml` joins the parts that this page serves, compares them with that SHA-256 and with the build record, and has GitHub sign the result ([D-100](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/decisions.md#d-100)). With GitHub's command line tool `gh`, signed in to any GitHub account, check it:
+**GitHub's signature.** After publication, on 2026-12-22, the project's workflow `iso.yml` joined the parts that this page serves, compared them with that SHA-256 and with the build record, and had GitHub sign the result ([D-100](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/decisions.md#d-100)). With GitHub's command line tool `gh`, signed in to any GitHub account, check it:
 
 ```sh
 gh attestation verify tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso --repo mattgrass2001-bit/tgos --signer-workflow mattgrass2001-bit/tgos/.github/workflows/iso.yml --source-ref refs/heads/main --predicate-type https://github.com/mattgrass2001-bit/tgos/blob/main/docs/decisions.md#d-100
