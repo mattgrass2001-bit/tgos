@@ -225,7 +225,15 @@ def test_a_build_that_had_to_list_its_own_boot_files_is_no_release(tmp_path, log
     _finished_image(tmp_path)
     (tmp_path / "image-diff-vs-bazzite.txt").write_text(DIFF)
     (tmp_path / "image-build.txt").write_text(log)
-    assert failed(rj.judge_build(tmp_path, repro=False)) == [LISTED]
+    assert failed(rj.judge_build(tmp_path, repro=False, release=True)) == [LISTED]
+    assert failed(rj.judge_build(tmp_path, repro=False)) == []           # a developer build: its initramfs may be newer than the last release's
+    (tmp_path / "image-build.txt").write_text(BUILD_LOG)
+    assert failed(rj.judge_build(tmp_path, repro=False, release=True)) == []
+
+
+def test_the_release_build_asks_for_the_list():
+    lines = [ln for ln in (REPO / "lab/release-build.sh").read_text().splitlines() if 'release_judge.py" build' in ln]
+    assert len(lines) == 2 and all(" --release " in ln for ln in lines)
 
 
 def test_build_evidence(tmp_path):

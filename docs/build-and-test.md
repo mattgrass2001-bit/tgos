@@ -696,7 +696,8 @@ The initramfs holds the version number (`TGOS_VERSION` in its `usr/lib/initrd-re
 raised has another one. The first list of 0.1.10 came from such a build, and its release run failed at K-10 (E-505). A developer
 build on GitHub of a commit that has the number serves as well as a lab build (`--registry ghcr.io/OWNER/tgos-dev@sha256:...`).
 `lab/release_judge.py` `judge_build` accepts the changed initramfs only when the image's file has the digest that the build
-recorded, and since E-505 it refuses an image that had to add an entry of its own. First done for 0.1.9: the published images hold the listed files ("listed already", E-491).
+recorded. Since E-505 the release run (`--release`) also refuses an image that had to add an entry of its own; a developer
+build may, because its initramfs can be newer than the last release's. First done for 0.1.9: the published images hold the listed files ("listed already", E-491).
 
 The same lab builds give the version's kernel modules for check K-12 ([D-133](decisions.md#d-133), E-374), which
 `data/reference/kernel-modules.json` lists per kernel: run `python3 -I tools/kernelmodules.py add --image tgos --release
