@@ -2108,9 +2108,8 @@ Open decisions that only the maintainer can take are not recorded here until the
 
 - **Status:** accepted. UNIT.
 - **Decided:** 2026-12-15 (E-154, KI-84).
-- **Context:** input-remapper's bus policy file allows every user to own `inputremapper.Control` and call it; the service runs as root (enabled by
-  Bazzite) and does not check the caller, so any account could make it grab devices and type into the session of the person at the screen
-  ([KI-84](known-issues.md)). Its users: the GUI and the autoload at login, which run as the person at the screen and call over the system bus; the
+- **Context:** input-remapper's bus policy file lets more accounts call its service than need to; the service runs as root (enabled by
+  Bazzite) and relies on that file ([KI-84](known-issues.md)). Its users: the GUI and the autoload at login, which run as the person at the screen and call over the system bus; the
   udev rule and the service, which run as root. TGOS's installer puts the person into `wheel`. dbus-broker reads `at_console` only for users compiled
   into it.
 - **Decision:** TGOS replaces `/usr/share/dbus-1/system.d/inputremapper.Control.conf`: default `deny own` and `deny send_destination`; root
@@ -2124,10 +2123,8 @@ Open decisions that only the maintainer can take are not recorded here until the
   silently; it is left to upstream (draft in the record).
 - **Consequences:** other users and service accounts get `AccessDenied` and cannot own the name. A member of `wheel`, and so every program of the
   person at the screen, can still call every method; the session is not protected from its own programs (as with `/dev/uinput`). A second account
-  that should use input-remapper must be in `wheel`. `rpm -V input-remapper` reports the file as changed. The bus is not the only way in: the
-  GUI's reader-service runs as root for up to 15 minutes after the GUI starts it and reads any device named on a pipe under `/tmp`. Every program
-  of the person's account can use those pipes, and another account can make them first ([KI-110](known-issues.md), medium; the independent
-  review's RI-6). This decision does not change that.
+  that should use input-remapper must be in `wheel`. `rpm -V input-remapper` reports the file as changed. The bus is not the only way to
+  a program of input-remapper that runs as root: see [KI-110](known-issues.md) (medium; the independent review's RI-6). This decision does not change that.
 - **Evidence:** E-154; [record](../evidence/input-devices-2026-12-15/README.md); `tests/test_input_access.py`;
   [dbus runs](../evidence/input-devices-2026-12-15/dbus/summary.txt).
 
