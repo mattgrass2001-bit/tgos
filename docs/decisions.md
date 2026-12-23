@@ -1167,8 +1167,9 @@ Open decisions that only the project's owner can take are not recorded here unti
   program noted the version from greenboot's words, and the next daily update's reload was removed. Its one failed check is
   [KI-116](known-issues.md)'s. The update's stop before ostree's finalization was seen at case 7's shutdown. Not shown on a PC.
   *Later (E-503):* the removal was tried once, and rpm-ostree gives up at once while another program holds ostree's lock, as greenboot's `bootc` does at every
-  shutdown ([KI-283](known-issues.md)). It is now tried again for up to 180 s, each time on a list read anew; a version that could not be removed is noted in
-  `/run/tgos`, so that the next update of the same start tries again and does not take it for one that was loaded by hand (UNIT).
+  shutdown ([KI-283](known-issues.md)). It is now tried again for up to 180 s, each time on a list read anew. While that lasts,
+  and after it if the removal fails, a note in `/run/tgos` says that an update loaded this version: neither the other updater nor the next update of the same start
+  takes it for one that was loaded by hand, and both try again. The note ends once the version is gone, so a person who loads it after that is obeyed (UNIT).
 - **Evidence:** E-087, [record](../evidence/fixes/failed-updates/README.md); `tests/test_failed_updates.py`; [D-029](#d-029);
   [fallback log of 0.1.7](../evidence/M5/0.1.7/fallback.txt) (greenboot's lines of a way back).
 
@@ -2743,9 +2744,9 @@ Open decisions that only the project's owner can take are not recorded here unti
   start ran the older version. greenboot then ran `bootc rollback`, which made the kept-out version the next start (KI-116, high).
   *Amended by [D-089](#d-089) (E-178):* before greenboot's check, TGOS clears greenboot's trigger when the running deployment is the
   default one; the lock itself stays. Never seen on a PC.
-  *Later (E-503, UNIT):* a deployment with added packages, which bootc shows without an image, is covered too. bootc names its commit, that commit's parent is the
-  image's own, and it carries the image's digest (`ostree.manifest-digest`), which `ostree show` prints: alternative 5, only where bootc cannot say it. All waits
-  together end within 350 s then. Two gaps stay on the rpm-ostree path: `ostree admin set-default` waits up to 120 s for ostree's lock and uses the index it was given,
+  *Later (E-503, UNIT):* a deployment with added packages, which bootc shows without an image, is covered too. bootc names its commit. That commit carries the image's
+  digest (`ostree.manifest-digest`) when the image has all that was asked for; otherwise its parent does, which is the image's own commit. `ostree show` prints it:
+  alternative 5, only where bootc cannot say it. All waits together end within 410 s then. Two gaps stay on the rpm-ostree path: `ostree admin set-default` waits up to 120 s for ostree's lock and uses the index it was given,
   and `ostree admin pin` in `tgos-keep-version` waits 20 s.
 - **Evidence:** `tests/test_failed_updates.py`, [record](../evidence/fixes/bootc-shutdown/README.md),
   [lab run](../evidence/fixes/updates-back/README.md#the-lab-run-virtual-2026-12-15).

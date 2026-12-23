@@ -652,6 +652,21 @@ def test_no_further_try_begins_while_the_pc_shuts_down(uk, tmp_path):
     assert len(kargs_calls(pc)) == 1 and [m for p, m in uk.logged if "Before the restart, run: sudo rpm-ostree kargs" in m]
 
 
+def test_a_status_that_fails_before_a_further_try_ends_with_the_parameters_and_the_command(uk, tmp_path):
+    """What is loaded is not known then, so nothing is changed; the journal still names what is missing and how to add it."""
+    pc = pc_with(uk, tmp_path)
+    pc.busy, pc.why = 1, HELD
+    real = uk.run
+
+    def run(cmd, timeout=30):
+        if cmd[:2] == ["rpm-ostree", "status"] and uk.slept and len(kargs_calls(pc)) == 1:
+            return subprocess.CompletedProcess(cmd, 1, "", "error: Timeout was reached")
+        return real(cmd, timeout)
+    uk.run = run
+    assert daily(uk, pc, "0.1.9", kd(PROTECTED + ["init_on_free=1"])) == 1 and len(kargs_calls(pc)) == 1
+    assert [m for p, m in uk.logged if p == 4 and "Before the restart, run: sudo rpm-ostree kargs --append-if-missing=init_on_free=1" in m]
+
+
 def test_errors_never_stop_an_update(uk):
     def broken(cmd, timeout=30):
         raise subprocess.TimeoutExpired(cmd, timeout)

@@ -384,9 +384,12 @@ class Dry(ec.Edge):
             return 0, base64.b64encode(b"\0" * 10240).decode()                      # an empty folder
         if "--unit=lab-asks" in command:
             self.asks = True
-        if "grep -cE 'It was removed again|It does not start: the PC shuts down'" in command:
+        if "seq 90" in command and command.endswith("systemctl is-active rpm-ostreed.service"):
+            self.service = self.stays
+            return 0, "active" if self.service else "inactive"
+        if "grep -c 'It was removed again'" in command or "grep -c 'It does not start: the PC shuts down'" in command:
             assert re.search(r"_BOOT_ID=[0-9a-f]+ -S @[0-9]+ ", command), command
-            return 0, str(int(self.removed))
+            return 0, str(int(self.removed and self.had_service == ("removed again" in command)))
         if "/tmp/lab-tries" in command:
             return 0, "3\n1" if self.asks and self.lock_is_met else "1\n1"
         if command.endswith("|Stopped target basic.target'"):
@@ -416,6 +419,7 @@ class Dry(ec.Edge):
     clock, again, awake, efi_full = 0.0, "", True, False
     hung, at_the_shutdown, removes_it, shutdown_lines, keeps = False, False, True, "2", True
     asks, removed, lock_is_met = False, False, True
+    service, had_service, stays = True, True, False
 
     def start(self, extra="", wait=True, sb="on", **env):
         super().start(extra, wait, sb, **env)
@@ -461,7 +465,7 @@ class Dry(ec.Edge):
         self.restart()                                                            # an ordinary shutdown writes a loaded update into the menu
 
     def until_login(self, *a, choose_at=None, **kw):
-        self.removed = self.at_the_shutdown and self.removes_it
+        self.removed, self.had_service, self.service = self.at_the_shutdown and self.removes_it, self.service, True
         if self.removed:
             self.next = self.now
         stops = 4 if self.next == "hang" else 0
@@ -549,6 +553,14 @@ def test_a_run_in_which_nobody_held_ostrees_lock_shows_nothing(tmp_path, monkeyp
     v.lock_is_met = False
     ec.CASES[COMES_AGAIN][0](v)
     assert v.r.bad == 1 and "FAILED: rpm-ostree was refused ostree's lock at least once in these rounds (0 times)" in (tmp_path / "case.txt").read_text()
+
+
+def test_a_run_in_which_rpm_ostrees_service_never_ended_does_not_show_the_other_way(tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.rounds, v.stays = 3, True
+    ec.CASES[COMES_AGAIN][0](v)
+    assert v.r.bad == 1 and "FAILED: in 0 round(s) rpm-ostree's service was gone" in (tmp_path / "case.txt").read_text()
 
 
 def test_the_lab_looks_for_words_that_the_program_says():

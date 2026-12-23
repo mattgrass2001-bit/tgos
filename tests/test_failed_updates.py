@@ -143,7 +143,11 @@ class PC:
                 raise subprocess.CalledProcessError(1, cmd, "", f"error: Commit {cmd[2][:-1]} has no parent")
             return "ba5e" + d["container-image-reference-digest"][11:] + "\n"
         if cmd[:3] == ["ostree", "show", "--print-metadata-key=ostree.manifest-digest"]:
-            d = next(d for d in self.deps if "ba5e" + d["container-image-reference-digest"][11:] == cmd[3])
+            d = next((d for d in self.deps if "ba5e" + d["container-image-reference-digest"][11:] == cmd[3]), None)
+            own = next((d for d in self.deps if d["checksum"] == cmd[3]), None)
+            if own is not None and own.get("requested-packages") and not own.get("in-the-image"):     # rpm-ostree's own commit has other metadata
+                raise subprocess.CalledProcessError(1, cmd, "", "error: No such metadata key 'ostree.manifest-digest'\n")
+            d = own or d
             return self.commits.get(d["checksum"], f"'{d['container-image-reference-digest']}'") + "\n"
         if cmd[:3] == ["ostree", "admin", "lock-finalization"]:
             # ot-admin-builtin-lock-finalization.c: the loaded deployment's data gets "locked" (or loses it with --unlock), and ostree's
@@ -1418,6 +1422,100 @@ def test_the_next_update_tries_again_to_remove_what_the_last_one_could_not(fu):
     assert pc.next_start() == BAD
 
 
+def while_it_waits(fu, pc, what, first=1):
+    """WHAT happens while `after` waits because rpm-ostree is busy, and then rpm-ostree is free."""
+    pc.held, sleep = first, fu.time.sleep
+
+    def meanwhile(s):
+        fu.time.sleep = sleep
+        what()
+        sleep(s)
+    fu.time.sleep = meanwhile
+
+
+@pytest.mark.parametrize("kind", ["failed", "user"])
+def test_the_other_updater_does_not_take_a_version_that_is_being_removed_for_one_loaded_by_hand(fu, kind):
+    """`after` of the daily update waits up to three minutes, and the person opens the updater app in the meantime."""
+    pc = of_a_listed_version(fu)
+    fu.save([e | {"by": "user"} for e in fu.load()] if kind == "user" else fu.load())
+    while_it_waits(fu, pc, lambda: fu.main(["x", "before", "uupd-manual"]))
+    assert fu.main(["x", "after", "uupd"]) == 0 and pc.next_start() == GOOD
+    pc.update(BAD, "0.1.9")
+    assert fu.main(["x", "after", "uupd-manual"]) == 0 and pc.next_start() == GOOD and not (fu.BEFORE / fu.STILL).exists()
+
+
+def test_the_other_updater_that_noted_the_version_just_before_the_removal_began_removes_it_too(fu):
+    pc = of_a_listed_version(fu)
+    assert fu.main(["x", "before", "uupd-manual"]) == 0     # the update has loaded it, and `after` has not begun
+    pc.held = 10 ** 6
+    assert fu.main(["x", "after", "uupd"]) == 1
+    pc.held = 0
+    assert fu.main(["x", "after", "uupd-manual"]) == 0 and pc.next_start() == GOOD
+
+
+@pytest.mark.parametrize("by", ["greenboot", "user"])
+def test_an_update_that_could_not_be_checked_leaves_no_version_loaded_by_hand(fu, by):
+    """rpm-ostree's status fails once right after the update. The next one knows that nobody loaded the listed version by hand."""
+    pc = of_a_listed_version(fu)
+    fu.save([e | {"by": by} for e in fu.load()] if by == "user" else fu.load())
+    real = pc.run
+
+    def run(cmd, timeout=30):
+        raise subprocess.TimeoutExpired(cmd, timeout)
+    fu.run = run
+    assert fu.main(["x", "after", "uupd"]) == 1 and pc.next_start() == BAD and fu.unchecked_file().exists()
+    fu.run = real
+    daily_update(fu, pc, BAD, "0.1.9")
+    assert pc.next_start() == GOOD and not fu.unchecked_file().exists() and not (fu.BEFORE / fu.STILL).exists()
+
+
+def test_a_version_loaded_by_hand_before_an_update_that_could_not_be_checked_stays(fu):
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    fu.main(["x", "record"])
+    pc.update(BAD, "0.1.9")                                 # sudo bootc upgrade
+    fu.main(["x", "before", "uupd"])
+    real = pc.run
+
+    def run(cmd, timeout=30):
+        raise subprocess.TimeoutExpired(cmd, timeout)
+    fu.run = run
+    assert fu.main(["x", "after", "uupd"]) == 1
+    fu.run = real
+    daily_update(fu, pc, BAD, "0.1.9")
+    assert pc.next_start() == BAD
+
+
+@pytest.mark.parametrize("by", ["greenboot", "user"])
+def test_a_person_who_loads_the_version_after_a_refused_removal_is_obeyed(fu, by):
+    """The version that could not be removed went in another way. Who loads it from then on wants it, and the start after that ends a person's skip."""
+    pc = of_a_listed_version(fu)
+    fu.save([e | {"by": by} for e in fu.load()] if by == "user" else fu.load())
+    pc.held = 10 ** 6
+    assert fu.main(["x", "after", "uupd"]) == 1 and fu.unchecked_file().exists()
+    pc.held, pc.deps = 0, pc.deps[1:]                       # sudo rpm-ostree cleanup --pending
+    assert fu.main(["x", "before", "uupd"]) == 0 and fu.main(["x", "after", "uupd"]) == 0 and not fu.unchecked_file().exists()
+    pc.update(BAD, "0.1.9")                                 # sudo bootc upgrade
+    daily_update(fu, pc, BAD, "0.1.9")
+    assert pc.next_start() == BAD
+    on(fu, PC([dep("0.1.9", BAD, booted=True), dep("0.1.8", GOOD)]))
+    fu.main(["x", "record"])
+    assert listed(fu) == []
+
+
+def test_what_the_update_replaced_is_named_also_when_the_first_removal_failed(fu):
+    """KI-92: a change made by hand went with the update. The note of it lasts until the version is removed."""
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    fu.main(["x", "record"])
+    pc.deps.insert(0, dep("0.1.8", GOOD, staged=True, checksum="c" * 64) | {"requested-packages": ["cowsay"]})
+    fu.main(["x", "before", "uupd"])
+    pc.update(BAD, "0.1.9")
+    pc.held = 10 ** 6
+    assert fu.main(["x", "after", "uupd"]) == 1 and not [m for _, m in fu.logged if "is not loaded any more either" in m]
+    pc.held = 0
+    daily_update(fu, pc, BAD, "0.1.9")
+    assert pc.next_start() == GOOD and [m for _, m in fu.logged if "0.1.8" in m and "package cowsay" in m and "is not loaded any more either" in m]
+
+
 @pytest.mark.parametrize("when", ["before", "during"])
 def test_a_package_that_was_added_while_the_update_ran_is_named(fu, when):
     """`rpm-ostree install` puts the package on the version that is loaded, so it goes with it."""
@@ -1526,6 +1624,7 @@ def test_a_version_that_somebody_loads_during_the_wait_is_not_removed(fu):
     fu.run = run
     assert fu.main(["x", "after", "uupd"]) == 0
     assert pc.next_start() == NEXT and [c for c in pc.calls if c[:2] == ["rpm-ostree", "cleanup"]] == [["rpm-ostree", "cleanup", "--pending"]]
+    assert not [m for _, m in fu.logged if "It was removed again" in m] and [m for _, m in fu.logged if "nothing was removed here" in m]
 
 
 def test_without_the_list_the_bad_version_starts_next_again(fu):
@@ -1831,6 +1930,14 @@ def test_at_a_shutdown_ostree_names_the_image_of_a_version_with_an_added_package
     assert [m for p, m in fu.logged if p == 4 and "the update loaded version 0.1.9 (ghcr.io/mattgrass2001-bit/tgos:stable, " in m and "It does not start" in m], fu.logged
 
 
+def test_at_a_shutdown_ostree_names_the_image_that_has_the_added_package_itself(fu):
+    """The person asked for a package that the new image has: rpm-ostree makes no commit of its own then, and bootc says "incompatible" all the same."""
+    pc = with_a_package(fu)
+    pc.deps[0]["in-the-image"] = True
+    assert fu.main(["x", "after", "uupd"]) == 0 and pc.next_start() == GOOD
+    assert not [c for c in pc.calls if c[:2] == ["ostree", "rev-parse"]] and ["ostree", "admin", "lock-finalization"] in pc.calls
+
+
 def test_at_a_shutdown_another_version_with_an_added_package_is_left_alone(fu):
     pc = with_a_package(fu, other=True)
     assert fu.main(["x", "after", "uupd"]) == 0 and pc.next_start() == NEXT
@@ -1884,7 +1991,7 @@ def test_at_a_shutdown_on_the_bootc_path_the_waits_end_within_the_stop_timeout(f
     run, ask = pc.run, pc.ask
     fu.run = lambda cmd, timeout=30: spent.append(timeout) or run(cmd, timeout)
     fu.ask = lambda cmd, timeout=10: spent.append(timeout) or ask(cmd, timeout)
-    assert fu.main(["x", "after", "uupd"]) == 1 and len(spent) == (11 if package else 7) and sum(spent) == (350 if package else 230)
+    assert fu.main(["x", "after", "uupd"]) == 1 and len(spent) == (13 if package else 7) and sum(spent) == (410 if package else 230)
     for unit in ("uupd", "uupd-manual"):
         last = sorted((FILES / f"usr/lib/systemd/system/{unit}.service.d").glob("*.conf"))
         stop = [int(m) for f in last for m in re.findall(r"^TimeoutStopSec=(\d+)$", f.read_text(), re.M)][-1]

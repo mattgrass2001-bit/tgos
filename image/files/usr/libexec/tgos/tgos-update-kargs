@@ -204,7 +204,11 @@ def kargs(added: list[str], removed: list[str], new: dict) -> subprocess.Complet
         time.sleep(10)
         if stopping():
             return p
-        if image(next((d for d in deployments() if d.get("staged") is True), None)) != image(new):
+        try:
+            now = image(next((d for d in deployments() if d.get("staged") is True), None))
+        except (RuntimeError, OSError, ValueError, KeyError, subprocess.SubprocessError):
+            return p                                   # what is loaded is not known now: the caller names the parameters and the command
+        if now != image(new):
             return None
     raise AssertionError("not reached")
 
