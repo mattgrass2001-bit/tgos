@@ -711,7 +711,7 @@ R7 covers how Wine implements these.
   - Mainline is 7.4 (2026-12-20). VM planes and the new per-page no-read, no-write and no-execute attributes for guests are in neither 7.4 nor `kvm.git`'s `next`. KVM's maintainer showed a plan for both in November 2026 ("Planes core in
     progress", "Memory attributes mostly ready"), without a release. The same slides: the DMA of a passed-through device is not covered, "Upstream work not planned for now".
   - Correction: sealing, module and kexec validation belong to v1 of the VBS series (2026-08-05) and the authors' branches of June and July 2026 only. v2 says that it does "not yet include memory protection between planes". And in the July branch
-    the secure plane answers every request to seal with a no-op, so the code is asked for and not there (read, not run: E-570). The newest branch for Linux guests (2026-10-27) has no sealing code at all.
+    the secure plane answers every request to seal with a no-op, so nothing is sealed (read, not run: E-570). The newest branch for Linux guests (2026-10-27) has no sealing code at all.
   - Missed: a second series, "Hyper-V VSM on VM planes" (David Woodhouse, Amazon; October and November 2026), boots Windows Server guests with Credential Guard. The active work serves Windows guests.
   - Bare metal: pKVM for x86 (Intel and Google, out of tree, active) puts a small hypervisor under the running Linux and keeps its devices. It is for Intel only, off by default, and leaves the host kernel's code writable. BlueRock's patches on the
     NOVA microhypervisor do lock Linux's code, for Linux 6.12.52 and without kprobes. Bitdefender's HVMI and Napoca are archived. Microsoft's own hypervisor may be used only with an Azure agreement.

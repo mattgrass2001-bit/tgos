@@ -6712,7 +6712,7 @@ does (2026-12-22)**
      KVM's maintainer, November 2026).
   4. **Anti-cheats refuse virtual machines** (Riot in writing; EA names them as a way to cheat), and those that ask for VBS mean Microsoft's. TGOS never hides that it runs on a hypervisor, so such a PC would read as a VM. TGOS's own local verdict
      would be `met_on_virtual_tpm` at best.
-- **What it would cost (the owner's question):** the layer itself, small next to the rest. RESULTS_COST The rest is the work: a hypervisor of its own that starts before Linux and is measured, the check of every change of kernel code, sleep, and
+- **What it would cost (the owner's question):** the layer itself, small next to the rest. For the one that only locks memory no loss of speed was seen in a VM (E-573; up to about 3 % would have stayed hidden). The rest is the work: a hypervisor of its own that starts before Linux and is measured, the check of every change of kernel code, sleep, and
   graphics drivers. That is years of work for a team, a guess from the size of the public projects (BlueRock's patch for one kernel version has 42,635 lines), not a measurement.
 - **Rejected alternatives and why:**
   1. *Write a hypervisor.* See above; and a fault in it would be worse than its absence, because it stands above everything.

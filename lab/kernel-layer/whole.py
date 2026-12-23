@@ -31,20 +31,24 @@ def load(name: str, path: Path):
 
 
 edge, small = load("edge_cases", HERE.parent / "edge-cases.py"), load("kernel_layer", HERE / "run.py")
-THINGS = {                                                                    # what an ordinary PC does; each is one command in the PC
+THINGS = {                                                                    # what an ordinary PC does; each is one command in the PC, and "done" is only said when it succeeded
     "nothing for a minute": "sleep 60",
-    "tgos status": "sudo tgos status >/dev/null; true",
+    "nothing for a minute, the time service off": "sudo systemctl stop chronyd && sleep 60",
+    "tgos status": "sudo tgos status --json | grep -c verdict",
     "a second login": "sudo systemd-run --quiet --wait --pipe --uid=tgos --property=PAMName=login true",
-    "a program in a container": "podman run --rm --network none --rootfs / true; true",
     "a sandboxed program (bwrap)": "bwrap --ro-bind / / --unshare-all true",
     "a unit with its own network rules": "sudo systemd-run --quiet --wait --property=IPAddressDeny=any true",
-    "the network again": "sudo systemd-run --quiet --wait nmcli device reapply $(ip -o route show default | sed 's/.* dev \\([^ ]*\\).*/\\1/;q')",
+    "the network again": "sudo nmcli device reapply $(ip -o route show default | sed 's/.* dev \\([^ ]*\\).*/\\1/;q')",
     "the firewall again": "sudo firewall-cmd --reload",
     "a USB stick is put in and taken out": None,
-    "a driver is loaded (loop, dummy)": "sudo modprobe loop; sudo modprobe dummy; true",
-    "a file system is mounted": "truncate -s 200M /var/tmp/lab.img && mkfs.ext4 -q /var/tmp/lab.img && sudo mount -o loop /var/tmp/lab.img /mnt && sudo umount /mnt; rm -f /var/tmp/lab.img",
-    "a CPU goes and comes back, as in every sleep": "echo 0 | sudo tee /sys/devices/system/cpu/cpu1/online; echo 1 | sudo tee /sys/devices/system/cpu/cpu1/online",
-    "a recording with perf": "sudo perf record -o /dev/null -a -- sleep 2; true",
+    "drivers are loaded (loop, dummy)": "sudo modprobe loop && sudo modprobe dummy && grep -c -E '^(loop|dummy) ' /proc/modules",
+    "a file system is mounted": "truncate -s 200M /var/tmp/lab.img && mkfs.ext4 -q /var/tmp/lab.img && sudo mount -o loop /var/tmp/lab.img /mnt && sudo umount /mnt && rm /var/tmp/lab.img",
+    "another profile of TuneD, and back": "was=$(tuned-adm active | sed 's/.*: //'); sudo tuned-adm profile throughput-performance && sudo tuned-adm profile \"$was\"",
+    "a CPU goes and comes back, as in every sleep": "echo 0 | sudo tee /sys/devices/system/cpu/cpu1/online && ! grep -q '^processor.*: 1$' /proc/cpuinfo && echo 1 | sudo tee /sys/devices/system/cpu/cpu1/online && grep '^processor.*: 1$' /proc/cpuinfo",
+    "a scheduler of sched_ext (scx_bpfland) for ten seconds": "sudo timeout -s INT 10 scx_bpfland >/var/tmp/scx 2>&1 & sleep 6; cat /sys/kernel/sched_ext/state; grep -q enabled /sys/kernel/sched_ext/state; rc=$?; wait; tail -3 /var/tmp/scx; exit $rc",
+    "the desktop starts": "sudo systemctl unmask plasmalogin.service; printf '[Autologin]\\nUser=tgos\\nSession=plasma.desktop\\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf; sudo systemctl start plasmalogin; "
+                          "for i in $(seq 150); do pgrep -u tgos -f '^/usr/bin/plasmashell' && break; sleep 1; done; sleep 20; pgrep -u tgos -f '^/usr/bin/kwin_wayland' && pgrep -u tgos -f '^/usr/bin/plasmashell'",
+    "the time service again": "sudo systemctl start chronyd && sleep 20 && systemctl is-active chronyd",
     "sleep and back": None,
 }
 
@@ -88,7 +92,7 @@ for _ in $(seq 100); do [[ ! -s $pid ]] || exit 0; sleep 0.1; done; cat {work}/q
             self.qmp("human-monitor-command", **{"command-line": "device_del stick"}); time.sleep(3)
         else:
             p = subprocess.Popen([edge.REPO / "lab/vm-ssh.sh", self.name, command], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-            end = time.time() + 180
+            end = time.time() + 300
             while p.poll() is None and self.state() == "running" and time.time() < end:
                 time.sleep(1)
             rc = p.poll()
@@ -96,7 +100,7 @@ for _ in $(seq 100); do [[ ! -s $pid ]] || exit 0; sleep 0.1; done; cat {work}/q
                 p.kill()
             done = rc == 0
             if rc:
-                self.r.say(f"  it said: {p.stdout.read()[-400:].strip()}")
+                self.r.say(f"  it said: {p.stdout.read()[-600:].strip()}")
         time.sleep(1)
         return "done" if done and self.state() == "running" else s if (s := self.state()) != "running" else f"failed ({rc})"
 

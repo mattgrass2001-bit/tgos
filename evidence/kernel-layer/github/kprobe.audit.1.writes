@@ -1,0 +1,17 @@
+code __SCT__tp_func_sched_wakeup+0x1 3
+code ttwu_do_activate+0x11f 8
+code try_to_wake_up+0x424 4
+code ttwu_do_activate+0x9c 2
+code try_to_wake_up+0x33d 1
+code ttwu_do_activate+0x9d 2
+code try_to_wake_up+0x33e 2
+code ttwu_do_activate+0x9c 2
+code try_to_wake_up+0x33d 1
+code __SCT__tp_func_sched_wakeup_new+0x2 2
+code wake_up_new_task+0x1d5 6
+code __SCT__tp_func_sched_switch+0x1 3
+code __schedule+0x424 3
+code __schedule+0x1db 3
+code ftrace_call+0x1 8
+code vfs_unlink+0x4 5
+code ftrace_call+0x1 6
