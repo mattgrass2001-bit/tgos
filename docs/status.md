@@ -392,7 +392,7 @@ settings folder (D-050, E-110). UNIT; the base's own WirePlumber read its two fi
 
 What 0.1.9 holds beyond 0.1.8. The changes in words for a reader, with the level of each, are in
 [release/notes-0.1.9.md](../release/notes-0.1.9.md); the capability table above has a row for most of them. Releasing raises no
-level. What `dev` holds beyond 0.1.9 is work for 0.1.10 and, after `9fc421af`, for the version after it ([roadmap, task 9](roadmap.md#9-a-newer-bazzite-base-for-0110)).
+level. What `dev` holds beyond 0.1.10 is work for the version after it.
 
 ### Everyday defaults after 0.1.8
 
