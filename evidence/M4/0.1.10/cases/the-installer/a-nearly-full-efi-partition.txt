@@ -1,4 +1,4 @@
-a-nearly-full-efi-partition: cases 3.2. VIRTUAL. 2026-12-23 09:11:35Z, tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso (sha256 d80dbdb2ce5f44e6b2793adb16c1e2719a8bad4f562ff9017483268db69b8144), 29f94b09dc988744db78e70ef3f7bb7d33466ea9
+a-nearly-full-efi-partition: cases 3.2. VIRTUAL. 2026-12-23 18:50:58Z, tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso (sha256 89598fa01c931c01095f297bf7795f9203d9399763c99586aa0402e781a40c5c), 0be38d067cf982bb976ebf949206cd96852bfa1d
     TGOS: the boot partition (EFI) of this disk has only 3 MB free, and TGOS needs 30 MB there: its boot files, and the same again while an update replaces them.
     TGOS: no file on it was changed. Give TGOS a disk of its own (installation guide, section 1), or make room on that partition first.
 3 MB free: the installer stopped with an error after 111 s
@@ -42,7 +42,7 @@ tmpfs               2945     0      2945   0% /mnt/sysroot/dev/shm
 tmpfs               2945     0      2945   0% /mnt/sysroot/tmp
 TGOS: the boot partition (EFI) of this disk has only 3 MB free, and TGOS needs 30 MB there: its boot files, and the same again while an update replaces them.
 TGOS: no file on it was changed. Give TGOS a disk of its own (installation guide, section 1), or make room on that partition first.
-/tmp/anaconda.log:09:13:30,739 DBG ui.lib.storage: Validation has been completed: ValidationReport(error_messages=[], warning_messages=['Ihre /boot/efi-Partition ist kleiner als 500 MiB, dies ist weniger als die empfohlene Größe für eine normale TGOS-Installation.'])
+/tmp/anaconda.log:18:52:54,548 DBG ui.lib.storage: Validation has been completed: ValidationReport(error_messages=[], warning_messages=['Ihre /boot/efi-Partition ist kleiner als 500 MiB, dies ist weniger als die empfohlene Größe für eine normale TGOS-Installation.'])
 /tmp/anaconda.log:    return self._handle_method_error(error)
 /tmp/anaconda.log:  File "/usr/lib/python3.15/site-packages/dasbus/client/handler.py", line 509, in _handle_method_error
 /tmp/anaconda.log:dasbus.error.DBusError: Message recipient disconnected from message bus without replying
@@ -52,7 +52,7 @@ LAB-ONERROR-END
 +++ ok: 3 MB free: the installer says what is wrong
     TGOS: the boot partition (EFI) of this disk has only 12 MB free, and TGOS needs 30 MB there: its boot files, and the same again while an update replaces them.
     TGOS: no file on it was changed. Give TGOS a disk of its own (installation guide, section 1), or make room on that partition first.
-12 MB free: the installer stopped with an error after 108 s
+12 MB free: the installer stopped with an error after 111 s
 LAB-ONERROR
 NAME    SIZE FSTYPE   PARTLABEL            MOUNTPOINTS
 loop0   1.3G squashfs                      /run/rootfsbase
@@ -93,7 +93,7 @@ tmpfs               2945     0      2945   0% /mnt/sysroot/dev/shm
 tmpfs               2945     0      2945   0% /mnt/sysroot/tmp
 TGOS: the boot partition (EFI) of this disk has only 12 MB free, and TGOS needs 30 MB there: its boot files, and the same again while an update replaces them.
 TGOS: no file on it was changed. Give TGOS a disk of its own (installation guide, section 1), or make room on that partition first.
-/tmp/anaconda.log:09:15:22,578 DBG ui.lib.storage: Validation has been completed: ValidationReport(error_messages=[], warning_messages=['Ihre /boot/efi-Partition ist kleiner als 500 MiB, dies ist weniger als die empfohlene Größe für eine normale TGOS-Installation.'])
+/tmp/anaconda.log:18:54:46,421 DBG ui.lib.storage: Validation has been completed: ValidationReport(error_messages=[], warning_messages=['Ihre /boot/efi-Partition ist kleiner als 500 MiB, dies ist weniger als die empfohlene Größe für eine normale TGOS-Installation.'])
 /tmp/anaconda.log:    return self._handle_method_error(error)
 /tmp/anaconda.log:  File "/usr/lib/python3.15/site-packages/dasbus/client/handler.py", line 509, in _handle_method_error
 /tmp/anaconda.log:dasbus.error.DBusError: Message recipient disconnected from message bus without replying
@@ -102,14 +102,16 @@ LAB-ONERROR-END
 +++ ok: 12 MB free: the EFI partition is as before
 +++ ok: 12 MB free: the installer says what is wrong
     TGOS: ostree leaves the boot loader configuration to bootupd (sysroot.bootloader=none)
-40 MB free: the installer has finished after 690 s
+40 MB free: the installer has finished after 540 s
 +++ ok: 40 MB free: the installation goes through
 40 MB free: files of Windows that are gone or changed: EFI/Boot/bootx64.efi; new: efi/boot/bootia32.efi, efi/boot/fbia32.efi, efi/boot/fbx64.efi, efi/fedora/bootia32.csv, efi/fedora/bootuuid.cfg, efi/fedora/bootx64.csv, efi/fedora/grub.cfg, efi/fedora/grubia32.efi, efi/fedora/grubx64.efi, efi/fedora/mmia32.efi, efi/fedora/mmx64.efi, efi/fedora/shim.efi, efi/fedora/shimia32.efi, efi/fedora/shimx64.efi, tgos-kernel-key.cer
 +++ ok: 40 MB free: Windows' own files are as before
 +++ ok: 40 MB free, the first start: the start is healthy
 +++ ok: 40 MB free, the first start: tgos status: exit 3
++++ ok: 40 MB free, the first start: the account from the installer has user and group numbers for containers: ['tgos:524288:65536', 'tgos:524288:65536']
 +++ ok: 40 MB free, the next start: the start is healthy
 +++ ok: 40 MB free, the next start: tgos status: exit 3
++++ ok: 40 MB free, the next start: the account from the installer has user and group numbers for containers: ['tgos:524288:65536', 'tgos:524288:65536']
 TARGET    SOURCE    FSTYPE OPTIONS
 /boot/efi /dev/vda1 vfat   rw,relatime,fmask=0077,dmask=0077,codepage=437,iocharset=ascii,shortname=winnt,errors=remount-ro
 Dateisystem    1M-Blöcke Benutzt Verfügbar Verw% Eingehängt auf
@@ -121,4 +123,4 @@ No update available for any component.
 Already using a static GRUB config
 Finished bootloader-update.service - Update bootloader on boot.
 +++ ok: 40 MB free: /boot/efi is mounted, so tgos-boot-loader-room can look at it
-RESULT: PASS (11 checks passed, 0 failed)
+RESULT: PASS (13 checks passed, 0 failed)

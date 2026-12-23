@@ -1,7 +1,7 @@
 # The cases of the 1.0 list on the base of 0.1.10
 
 `lab/edge-cases.py` on GitHub's machines, with a virtual TPM (VIRTUAL). Each file is the output of one case; what a case does stands in its description
-(`python3 lab/edge-cases.py list`, and the text above each case). Which requirement it belongs to is in [the 1.0 list](../../../../docs/release-criteria-1.0.md).
+(`python3 lab/edge-cases.py list`, and the text above each case). Which requirement it belongs to is in [the 1.0 list](../../../../docs/release-criteria-0.9.md).
 
 ## On the developer build of 0.1.10
 
@@ -68,14 +68,14 @@ the number of starts is smaller.
 
 ### The installer of the release run itself
 
-[Run 51289633271](https://github.com/mattgrass2001-bit/tgos/actions/runs/51289633271), 2026-12-23: the ISO that the release run of candidate 3 made
-(SHA-256 `d80dbdb2...`, not published) went through two of the cases above. It gave the same answers. The ISO that is published comes from candidate 4's release run (E-509, SHA-256 `89598fa0...`, the one in
-[release/](../../../../release/tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.sha256)). The same two cases with it started on 2026-12-23 ([run](https://github.com/mattgrass2001-bit/tgos/actions/runs/51403511908)); their answers are not in this table yet.
+[Run 51403511908](https://github.com/mattgrass2001-bit/tgos/actions/runs/51403511908), 2026-12-23: the ISO for people that candidate 4's release run made (E-509, SHA-256 `89598fa0...`, the one in
+[release/](../../../../release/tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.sha256)) went through two of the cases above. The ISO of candidate 3 (`d80dbdb2...`, not published) had passed them too, with 10 and
+11 checks ([run](https://github.com/mattgrass2001-bit/tgos/actions/runs/51289633271)); the cases ask a little more since.
 
 | Case | Row of the list | Result |
 |---|---|---|
-| [`two-equal-disks`](the-installer/two-equal-disks.txt) | 3.1 | 10 of 10 |
-| [`a-nearly-full-efi-partition`](the-installer/a-nearly-full-efi-partition.txt) | 3.2, KI-230 | 11 of 11 |
+| [`two-equal-disks`](the-installer/two-equal-disks.txt) | 3.1 | 13 of 13 |
+| [`a-nearly-full-efi-partition`](the-installer/a-nearly-full-efi-partition.txt) | 3.2, KI-230 | 13 of 13 |
 
 ### The NVIDIA edition
 
