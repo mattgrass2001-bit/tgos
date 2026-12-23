@@ -7,6 +7,10 @@ that those tests keep judging what they were written for, the fixture below adds
 the list that the policy reads, as a test-only entry. It never touches the file, and an explicit `wk.bootfiles` is kept.
 The tests of K-10 itself (tests/test_boot_files.py) use the real list only: they carry the mark `real_boot_files`. Every
 test runs as if the machine were no ostree system, so a TGOS PC's installed lists never count.
+
+The vectors were all recorded in virtual machines, and their logs say so: the firmware names itself (VIRT-1, D-355). Most verdict
+tests use them in place of a real PC's log, so the second fixture turns that one sign off. The tests of the sign itself
+(tests/test_virtual_signs.py) carry the mark `real_firmware_signs`.
 """
 from __future__ import annotations
 
@@ -16,7 +20,7 @@ from pathlib import Path
 import pytest
 
 from tgos.eventlog import tcg
-from tgos.policy import bootfiles, measured
+from tgos.policy import bootfiles, measured, virtual
 
 VECTORS = Path(__file__).resolve().parent / "vectors"
 
@@ -49,6 +53,13 @@ def _umask_ends_with_the_test():
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "real_boot_files: K-10 reads only data/reference/boot-files.json")
+    config.addinivalue_line("markers", "real_firmware_signs: a log of virtual firmware counts as one, also a test vector's (D-355)")
+
+
+@pytest.fixture(autouse=True)
+def _vector_logs_stand_for_real_pcs(request, monkeypatch):
+    if not request.node.get_closest_marker("real_firmware_signs"):
+        monkeypatch.setattr(virtual, "firmware", lambda log: "")
 
 
 @pytest.fixture(autouse=True)

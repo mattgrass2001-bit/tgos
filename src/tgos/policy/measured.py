@@ -116,6 +116,7 @@ from ..eventlog import tcg, uefi
 from ..status import dbxlist, sbcerts
 from ..tpm.ekcert import load_certificate
 from . import cmdline as kcmd
+from . import virtual
 
 
 @dataclass
@@ -372,6 +373,7 @@ class MeasuredBoot:
     # separator, and shim's SbatLevel before the separator.
     pcr7_unexplained: list[str] = field(default_factory=list)
     firmware_version: str = ""
+    virtual_firmware: str = ""                # D-355: what in the log says that the firmware is made for virtual machines
     notes: list[str] = field(default_factory=list)
     # Round 4. PCR 4 boot-attempt markers (by digest) after the first application: (event index, marker text).
     pcr4_boot_attempts: list[tuple[int, str]] = field(default_factory=list)
@@ -576,6 +578,7 @@ def interpret(log: tcg.EventLog, bound_pcrs: set[int] | None = None, shims=None)
         mb.anomalies.append("PCR 7 has no EV_SEPARATOR: the end of the Secure Boot configuration is not marked "
                             "(relabelled event?)")
         mb.pcr7_unexplained.append("no PCR 7 separator")
+    mb.virtual_firmware = virtual.firmware(log)
     _check_event_types(log, mb)
     _dbx_revoked(log, mb)
     shims = shims if shims is not None else default_shim_allowlist()

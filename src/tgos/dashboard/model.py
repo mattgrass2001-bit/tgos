@@ -1087,7 +1087,9 @@ def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: f
         view.headline = "NOT MET" + (f" - failing {', '.join(view.failing)}" if view.failing else "")
     elif view.state == "met_on_virtual_tpm" or (view.state == "met" and view.tpm_virtual):
         view.status = "warn"
-        view.headline = "MET ON VIRTUAL TPM - validates the software path only"
+        view.headline = ("MET ON VIRTUAL TPM - validates the software path only" if trust != "physical" else      # D-355
+                         f"MET IN A VIRTUAL MACHINE ONLY - a physical TPM, but the attested platform reports "
+                         f"{view.virtualization_text or 'a virtual machine'}")
     elif view.state == "met" and trust == "physical" and view.platform_virtual is not True:
         view.status = "pass"
         view.headline = "MET - physical TPM"
@@ -1196,7 +1198,7 @@ def trust_on_this_pc(signals: list[str], by: dict[str, CheckRow], att: Attestati
     if stale:
         text += " The snapshot may be out of date (see the source above); Refresh measures again."
     if platform.is_virtual:
-        text += " This is a virtual machine: its TPM is virtual and proves nothing about a physical PC."
+        text += " This is a virtual machine: its TPM proves nothing about a physical PC."
     elif platform.is_virtual is None:
         text += " Whether this is a virtual machine is not known (VIRT-1)."
     status = min(statuses, key=lambda x: SEVERITY[x]) if statuses else "unknown"

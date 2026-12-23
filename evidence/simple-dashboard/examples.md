@@ -413,7 +413,7 @@ What was checked
   ✔ Secure Boot
       It is on, and only software signed with well-known keys started this PC.
   ! Security chip (TPM)
-      It is a virtual one, not a real chip.
+      It belongs to a virtual machine, so it says nothing about a real PC.
   ✔ The system's core (kernel)
       It is signed, and locked against changes while the PC runs.
   ✔ Memory protection

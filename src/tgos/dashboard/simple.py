@@ -255,8 +255,8 @@ CHECKS = {
 }
 # The warnings about the TPM, the board and its certificates, by the id of the note (tpminfo, ekroca, boardinfo, sbcerts).
 NOTES = {
-    "SOFTWARE-TPM": ("The security chip looks like a software one", "It names a maker (IBM) whose code imitated chips use. TGOS saw no virtual machine, so it counts it like a real chip. "
-                     "Only a remote check of its certificate can tell.", ""),
+    "SOFTWARE-TPM": ("The security chip looks like a software one", "It names a maker (IBM) whose code imitated chips use. A real PC has a real chip, so TGOS treats this as a virtual "
+                     "machine.", ""),
     "AMD-FTPM-ATTEST": ("The security chip's firmware has a known problem", "On Windows it can fail when a game checks it, and the game may then turn off features such as ranked play. Whether "
                         "it also fails on Linux is not known.", NEWEST_BIOS),
     "INTC-302-303": ("The security chip's firmware may be too old for a game", "Activision says that it may need an update for Call of Duty.", NEWEST_BIOS),
@@ -503,7 +503,7 @@ def parts(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> list
             out.append(Item("n/a", title, "This kind of PC does not need it."))
         elif any(i in c.warned for i in ids):
             virtual = "TPM-1" in ids and c.virtual
-            out.append(Item("warn", title, "It is a virtual one, not a real chip." if virtual else f"{good} There is a note about it on this page."))
+            out.append(Item("warn", title, "It belongs to a virtual machine, so it says nothing about a real PC." if virtual else f"{good} There is a note about it on this page."))
         else:
             out.append(Item("pass", title, good))
     return out
