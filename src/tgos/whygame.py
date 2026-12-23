@@ -758,7 +758,7 @@ def gather(s: Session, home: Path, entries: list[dict], checks: Checks, run=game
     f.checks, f.signal, f.crashed_before, f.shut = checks, crash.signal, crash.earlier, own_log.closed
     f.graphics, f.graphics_other, f.graphics_read = stopped_card(s, f.shut or s.end, bool(f.signal), run)
     f.graphics_told = f.graphics is not None and graphics.was_told(home, f.graphics)
-    f.graphics_before = max((at for at, where in graphics.told(home) if where == "game" and s.start <= at <= (f.shut or s.end or 0.0) - GRAPHICS), default=0.0)
+    f.graphics_before = max((at for at, _last, where in graphics.told(home) if where == "game" and s.start <= at <= (f.shut or s.end or 0.0) - GRAPHICS), default=0.0)
     if f.shut and crash.at > f.shut:                         # seen on a real PC: Fortnite had closed, and a process that was left over crashed 50 minutes later
         f.signal, f.crashed_after = 0, crash.at
     return f
@@ -1012,7 +1012,7 @@ def watch(home: Path, ended=start_check, sleep=time.sleep, turns: int | None = N
     if notice.first_time(mark):
         ended(graphics.UNIT[1].format(at=int(time.time())))
     elif mark is not None:
-        w.born = min(w.born, _written(mark) or w.born)                     # this program was started again: a game that began since the login still runs
+        w.born = min(w.born, _written(mark) or w.born)          # this program was started again: a game that began since the login still runs
     while turns is None or turns > 0:
         w.look()
         card.look(w.runs())

@@ -40,7 +40,6 @@ DAY = 24 * 3600           # how far a login looks back
 SOON = 10 * 60            # seconds between a stop and the end of the PC's start (or the next login) in which the two belong together
 SETTLE = 10               # seconds after a stop before the notice in the game: in public reports a restart of the whole card mostly took up to 7 (once 58), and a game that ends by itself is told as that
 KEEP = 20                 # times in the file about stops that were told
-SAME = GAP                # seconds: a time in that file within this is the same stop, and not more, or the next one is not told
 UNIT = "graphics-now-{at}-{game}", "graphics-login-{at}"
 INSTANCE = re.compile(r"graphics-(?:(now)-([0-9]{1,12})-((?:steam|epic)-[A-Za-z0-9_.]{1,80}-[0-9]{1,12})|(login)-([0-9]{1,12}))")
 KEYS = "hold the left Ctrl key, the left Alt key and the Delete key down together for five seconds"
@@ -117,6 +116,7 @@ class Stop:
     named: list[tuple[str, int]] = field(default_factory=list)      # the programs whose work was stopped, by the driver's own lines
     words: list[str] = field(default_factory=list)           # the first line and the last one that says how it ended
     seen: float = 0.0                                        # the last line of any kind
+    begun: float = 0.0                                       # the last line that says that the card stopped: it can stop again before it is back
 
     @property
     def fine(self) -> bool:
@@ -238,6 +238,7 @@ def stops_in(rows: list[Row]) -> list[Stop]:
         if (who := _names(x.text)) and who not in mine.named and len(mine.named) < 5:
             mine.named.append(who)
         if what & {"begin", "ok", "lost", "open"}:
+            mine.begun = x.at if "begin" in what else mine.begun
             mine.gone |= "gone" in what
             mine.state = "failed" if "lost" in what or mine.gone else "recovered" if "ok" in what else "open"
             if mine.state != "failed" and ("begin" in what or {"ok", "card"} <= what):
@@ -412,17 +413,18 @@ def told_path(home: Path) -> Path:
     return problems.user_dir(home).parent / "graphics-told"
 
 
-def told(home: Path) -> list[tuple[float, str]]:
-    """(when, where: "game" or "login") of the stops that a notice was about."""
+def told(home: Path) -> list[tuple[float, float, str]]:
+    """(when, its last line then, where: "game" or "login") of the stops that a notice was about."""
     try:
         rows = [x.split() for x in told_path(home).read_text("ascii", "replace")[-4096:].splitlines()]
     except OSError:
         return []
-    return [(float(r[0]), r[1]) for r in rows if len(r) == 2 and re.fullmatch(r"[0-9]{1,12}", r[0]) and r[1] in ("game", "login")]
+    return [(float(r[0]), float(r[1]), r[2]) for r in rows if len(r) == 3 and all(re.fullmatch(r"[0-9]{1,12}", x) for x in r[:2]) and r[2] in ("game", "login")]
 
 
 def was_told(home: Path, s: Stop, where: tuple[str, ...] = ("game", "login")) -> bool:
-    return any(w in where and s.at - SAME <= at <= s.last + SAME for at, w in told(home))
+    """Not if the card stopped once more after that, also when the two are so close that they count as one."""
+    return any(w in where and s.at - 1 <= at <= s.last + 1 and s.begun < last + 1 for at, last, w in told(home))
 
 
 def note(home: Path, s: Stop, where: str) -> None:
@@ -430,7 +432,7 @@ def note(home: Path, s: Stop, where: str) -> None:
     try:
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         new = path.with_name(".graphics-told.new")
-        new.write_text("".join(f"{int(at)} {w}\n" for at, w in [*told(home), (s.at, where)][-KEEP:]), "ascii")
+        new.write_text("".join(f"{int(at)} {int(last)} {w}\n" for at, last, w in [*told(home), (s.at, s.last, where)][-KEEP:]), "ascii")
         os.replace(new, path)
     except OSError as exc:
         print(f"tgos why: not noted, so it can be told twice ({exc})", file=sys.stderr)

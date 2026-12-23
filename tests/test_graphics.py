@@ -826,7 +826,7 @@ def test_a_stop_that_was_told_at_the_games_end_is_not_told_again(pc, readable):
     later = kernel(rows(PART, T0 + 55, OLD), last={OLD: T0 + 300})
     assert len(shown) == 1 and C.told(pc.home) == []           # the desktop has not taken it yet
     shown[0]()
-    assert C.told(pc.home) == [(float(T0 + 55), "game")] and login(pc, later) == []
+    assert [(x[0], x[2]) for x in C.told(pc.home)] == [(float(T0 + 55), "game")] and login(pc, later) == []
     given = {}
     with pytest.MonkeyPatch.context() as m:
         m.setattr(notice, "show", lambda n, **k: given.update(k) or True)
@@ -865,10 +865,12 @@ def test_the_next_login_does_not_go_back_to_an_older_stop(pc, readable):
     assert [login(b, run, now=T0 + 120 * i) for i in (0, 1)] == [[BEFORE_LOGIN], []]
 
 
-@pytest.mark.parametrize("later", [70, 100, 119, 300])
+@pytest.mark.parametrize("later", [20, 45, 70, 100, 119, 300])
 def test_a_second_stop_soon_after_one_that_was_told_is_told(pc, readable, later):
-    C.note(pc.home, C.stops_in(rows(PART))[0], "game")
-    assert login(pc, kernel(rows(PART), rows(DEAD, T0 + later)), now=T0 + later + 30) == [BEFORE_LOGIN]
+    for n, second in enumerate((DEAD, WHOLE)):
+        b = Pc(pc.home / str(n))
+        C.note(b.home, C.stops_in(rows(PART))[0], "game")
+        assert login(b, kernel(rows(PART), rows(second, T0 + later)), now=T0 + later + 30) == [BEFORE_LOGIN]
 
 
 def test_a_stop_that_was_told_does_not_hide_the_next_one(pc, readable):
@@ -883,13 +885,13 @@ def test_the_report_is_on_the_disk_and_a_login_tells_one_stop_and_notes_only_wha
     W.set_notices(pc.home, False)
     assert login(pc, run, now=T0 + 500) == [] and len(synced) == 2 and all(synced) and C.told(pc.home) == []                       # nothing was shown, so nothing was told
     W.set_notices(pc.home, True)
-    assert login(pc, run, now=T0 + 500) == [BEFORE_RESTART] and C.told(pc.home) == [(float(T0 + 200), "login")]              # the newest one, and no second
+    assert login(pc, run, now=T0 + 500) == [BEFORE_RESTART] and [(x[0], x[2]) for x in C.told(pc.home)] == [(float(T0 + 200), "login")]              # the newest one, and no second
 
 
 def test_the_file_of_told_stops_stays_small_and_survives_rubbish(pc):
     C.told_path(pc.home).parent.mkdir(parents=True)
-    C.told_path(pc.home).write_bytes(b"\xff\xff x\n1 game\nxx login\n5 elsewhere\n")
-    assert C.told(pc.home) == [(1.0, "game")]
+    C.told_path(pc.home).write_bytes(b"\xff\xff x\n1 2 game\nxx 1 login\n5 6 elsewhere\n7 login\n")
+    assert [(x[0], x[2]) for x in C.told(pc.home)] == [(1.0, "game")]
     for i in range(60):
         C.note(pc.home, C.Stop(T0 + 1000 * i, T0 + 1000 * i, "xe", "x"), "login")
     assert len(C.told(pc.home)) == C.KEEP
@@ -1002,7 +1004,7 @@ def test_the_end_of_a_game_is_tried_again_too(pc, monkeypatch, readable):
     monkeypatch.setattr(notice, "show", lambda n, **k: (shown.append(n), len(shown) == 3 and (k["on_sent"](), True)[1])[1])
     monkeypatch.setattr(W.time, "sleep", lambda s: None)
     assert W.check(f"steam-5-{T0}", pc.home, ENTRIES, run=kernel(rows(PART, T0 + 55))) == 0
-    assert len(shown) == 3 and not shown[0].urgent and C.told(pc.home) == [(float(T0 + 55), "game")]
+    assert len(shown) == 3 and not shown[0].urgent and [(x[0], x[2]) for x in C.told(pc.home)] == [(float(T0 + 55), "game")]
 
 
 @pytest.mark.parametrize("meanwhile", ["ended", "told", None])
