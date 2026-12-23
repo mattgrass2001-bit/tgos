@@ -61,7 +61,11 @@ def main() -> int:
             with (work / f"card{n}").open("wb") as f:
                 f.truncate(n * (64 << 20))
             disks += ["-blockdev", f"driver=raw,node-name=c{n},file.driver=file,file.filename={work}/card{n}"]
-        slots = ["-device", "sdhci-pci", "-drive", "if=none,id=slot", "-device", "sd-card,id=card,drive=slot"]
+        for n in (3, 4):
+            with (work / f"card{n}").open("wb") as f:
+                f.truncate((n - 2) * (64 << 20))
+            disks += ["-blockdev", f"driver=raw,node-name=c{n},file.driver=file,file.filename={work}/card{n}"]
+        slots = ["-device", "sdhci-pci", "-drive", "if=none,id=slot", "-device", "sd-card,id=card,drive=slot", "-device", "qemu-xhci", "-drive", "if=none,id=slot2", "-device", "usb-bot,id=bot", "-device", "scsi-hd,removable=on,bus=bot.0,id=reader,drive=slot2"]
     vm = subprocess.Popen(["qemu-system-x86_64", "-M", "q35", "-accel", "kvm", "-accel", "tcg,thread=multi", "-cpu", "max", "-smp", "2", "-m", "1500", "-nographic", "-no-reboot", "-net", "none", "-netdev", "user,id=n,restrict=on", "-monitor", "none",
                            "-kernel", str(next((BASE / "usr/lib/modules").glob("*/vmlinuz"))), "-initrd", str(work / "initrd"), "-append", "console=ttyS0 quiet loglevel=4 panic=-1 what=" + "".join(sys.argv[2:]), "-serial", "stdio",
                            "-qmp", f"unix:{work}/qmp,server,nowait", "-chardev", "null,id=nobody", *slots, *disks], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)

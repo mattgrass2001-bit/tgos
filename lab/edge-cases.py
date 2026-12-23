@@ -2524,6 +2524,65 @@ def a_new_sd_card_waits_until_the_pc_is_unlocked(v: Edge):
     v.start()
 
 
+@case("KI-323", 20)
+def a_card_in_a_usb_reader_waits_until_the_pc_is_unlocked(v: Edge):
+    """A card reader that is a USB disk to the PC, as many built-in ones are. While the screen is locked the kernel does not ask it for a new card, so it reads nothing of one (D-276). When somebody unlocks the PC the kernel sees the new
+    card, and it is mounted."""
+    v.off()
+    cards = {"card 1": v.dir / "edge-labone.raw", "card 2": v.dir / "edge-labtwo.raw"}
+    for n, (name, path) in enumerate(cards.items(), 1):
+        with path.open("wb") as f:
+            f.truncate(n * (64 << 20))
+        run("mkfs.ext4", "-q", "-F", "-L", path.stem.removeprefix("edge-"), path, check=True)
+    v.start("-device qemu-xhci,id=xhci -drive if=none,id=slot -device usb-bot,id=bot,bus=xhci.0 -device scsi-hd,removable=on,bus=bot.0,id=reader,drive=slot "
+            + " ".join(f"-blockdev driver=raw,node-name=c{n},file.driver=file,file.filename={path}" for n, path in enumerate(cards.values(), 1)))
+
+    def put_in(name: str) -> None:                                                # QEMU gives every disk that can be changed a tray
+        v.qmp("blockdev-open-tray", id="reader", force=True)
+        v.qmp("blockdev-insert-medium", id="reader", **{"node-name": f"c{name[-1]}"})
+        v.qmp("blockdev-close-tray", id="reader")
+
+    def take_out() -> None:
+        v.qmp("blockdev-open-tray", id="reader", force=True)
+        v.qmp("blockdev-remove-medium", id="reader")
+
+    def reader(wanted: str = "", seconds: int = 30) -> str:
+        """The size in MB of the card in the reader and how often the kernel has read it, as the kernel knows it."""
+        return v.out(f"for i in $(seq {seconds}); do for d in /sys/block/sd*; do case $(readlink -f $d) in */usb*) said=$(($(cat $d/size) / 2048)); reads=$(awk '{{print $1}}' $d/stat);; esac; done; "
+                     f"case $said in '{wanted}') break;; esac; sleep 1; done; echo $said MB, $reads reads").strip()
+
+    def check(wanted: str, says: str) -> None:
+        got = reader(wanted)
+        v.r.check(got.startswith(f"{wanted} MB"), f"{says}: {got}")
+    mounted = lambda label: v.out(f"for i in $(seq 40); do at=$(findmnt -nro TARGET,FSTYPE -S LABEL={label}) && break; sleep 1; done; echo \"$at\"").strip()
+    v.out("sudo systemctl unmask plasmalogin.service")
+    v.out("printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    v.restart()
+    v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0 and shown(v) == "Class=user LockedHint=no", f"somebody has logged in: {shown(v)}")
+    check("0", "nothing is in the reader")
+    put_in("card 1")
+    check("64", "with the screen open the kernel sees a card")
+    v.r.check((at := mounted("labone")).endswith("ext4"), f"and it is mounted: {at or 'no'}")
+    v.out("sudo umount /dev/disk/by-label/labone; true")
+    screen(v, "lock-sessions", "Class=user LockedHint=yes")
+    wait(5)
+    before = reader("64")
+    take_out()
+    wait(5)
+    put_in("card 2")
+    wait(15)                                                                      # the kernel asks every two seconds, if it asks
+    v.r.check((got := reader("64", 1)) == before, f"with the screen locked the kernel sees and reads nothing of another one: {got}, before {before}")
+    screen(v, "unlock-sessions", "Class=user LockedHint=no")
+    check("128", "once the screen is unlocked it does")
+    v.r.check((at := mounted("labtwo")).endswith("ext4"), f"and it is mounted: {at or 'no'}")
+    v.r.say(v.out("journalctl -b -u tgos-devices-while-locked.service --no-pager -o cat | tail -12"))
+    v.verdict()
+    v.off()
+    for path in cards.values():
+        path.unlink()
+    v.start()
+
+
 @case("KI-321", 20)
 def a_pci_device_waits_until_the_pc_is_unlocked(v: Edge):
     """New devices in slots of PCI Express, which is what a Thunderbolt or USB4 cable carries, plugged in while the screen is locked: the kernel gives them to no driver (D-274). A USB controller works, as a dock has one for its

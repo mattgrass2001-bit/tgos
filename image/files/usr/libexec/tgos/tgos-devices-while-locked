@@ -16,6 +16,7 @@ Not held back:
 - a device that was at the same port, with the same description of itself, while the PC was unlocked: many devices leave and come back when the PC wakes up, and the Bluetooth adapter of a keyboard is one of them.
 
 A Thunderbolt or USB4 socket, OCuLink and ExpressCard carry PCI Express, and there a device chooses its driver in the same way (class Bus below). Bridges and USB controllers work at once there, for the keyboard at a dock.
+A card reader or DVD drive that is a disk to the kernel is not asked for a new card or disc before the unlocking (KI-323, D-276).
 In a slot for SD cards a card may also be a device, such as a network card (SDIO). At FireWire the driver for disks lets the disk read and write the PC's memory (sbp2.c, fw_device_enable_phys_dma).
 """
 import hashlib
@@ -33,6 +34,7 @@ from pathlib import Path
 BUSES = Path("/sys/bus")
 USB, HID = BUSES / "usb", BUSES / "hid"
 PLAIN = Path("/sys/module/hid/parameters/ignore_special_drivers")               # 1: every HID device that comes gets hid-generic (drivers/hid/hid-core.c)
+MEDIA = Path("/sys/module/block/parameters/events_dfl_poll_msecs")              # how often the kernel asks card readers and DVD drives for a new card or disc. udev sets it to 2000 at the start (60-block.rules)
 STATE = Path("/run/tgos-devices/state")                                             # what was decided, written down before it is done: whoever comes after a crash goes on from here
 SCREEN_OPEN = "/usr/libexec/tgos/tgos-screen-open"
 ALONE = {"03": "usbhid", "09": "hub"}                                           # these kinds go to these drivers, whatever else would take such a device by its numbers
@@ -225,7 +227,7 @@ class Bus:
 
 class Door:
     """Sets of devices and of their parts, each with its number. To let one in can take seconds, in which another one leaves and comes back: numbers are read before that, never after it."""
-    WRITTEN = "closed", "known", "off", "passed", "back", "told", "held", "plain", "before"
+    WRITTEN = "closed", "known", "off", "passed", "back", "told", "held", "plain", "before", "media"
 
     def __init__(self):
         self.closed, self.late_until = False, 0.0
@@ -237,6 +239,7 @@ class Door:
         self.held = set()                                                       # parts that wait
         self.plain = set()                                                      # HID parts that came while the PC was locked
         self.before = None                                                      # the names of the HID devices that were there when the first of these came
+        self.media = "2000"                                                     # what MEDIA is while the PC is unlocked
         self.buses = [Bus(name) for name in Bus.SAYS]
 
     def save(self) -> None:
@@ -267,7 +270,7 @@ class Door:
         """Hold back what comes from now on. What was there while the PC was unlocked stays as it is, also what its administrator switched off by hand. A PC that is locked and goes to sleep in the same moment
         gets here only when it wakes up again, so whatever is there now and was not there at the last remember() is new."""
         self.off = {which(d) for d in devices() if not driver(d)}
-        self.closed = True
+        self.closed, self.media = True, read(MEDIA)
         self.save()
         print("New devices wait until the PC is unlocked", flush=True)
         self.look()
@@ -299,6 +302,8 @@ class Door:
         for bus in self.buses:                                                  # last, because one of their drivers may take seconds
             bus.open()
         by_default("1")
+        if read(MEDIA) == "0" != self.media:
+            write(MEDIA, self.media)                                            # the kernel asks at once
         self.closed, self.held, self.plain, self.back, self.told, self.before = False, set(), set(), set(), set(), None
         self.passed |= numbers
         self.late_until = time.monotonic() + LATE
@@ -335,6 +340,10 @@ class Door:
 
     def look(self) -> None:
         """Something came or went while the PC is locked."""
+        if (often := read(MEDIA)) not in ("0", ""):                             # each write makes the kernel ask once more, so only one. Also when udev sets it only now
+            self.media = often
+            self.save()
+            write(MEDIA, "0")
         for bus in self.buses:
             bus.look()
         by_default("0")                                                         # also for a new controller, such as the one in a Thunderbolt dock

@@ -4,8 +4,11 @@ a disk of them. Making one reads the card."""
 import ctypes
 import json
 import os
+import re
 import signal
+import socket
 import subprocess
+import threading
 import time
 import traceback
 from pathlib import Path
@@ -16,6 +19,7 @@ for kind, where in (("proc", "/proc"), ("sysfs", "/sys"), ("devtmpfs", "/dev"), 
     os.makedirs(where, exist_ok=True)
     libc.mount(b"none", where.encode(), kind.encode(), 0, None)
 CARDS, PROGRAM = Path("/sys/bus/mmc"), "/usr/libexec/tgos/tgos-devices-while-locked"
+MEDIA = Path("/sys/module/block/parameters/events_dfl_poll_msecs")
 FAILED = []
 
 
@@ -24,12 +28,17 @@ def host(what: str, wait: float, **arguments) -> None:
     time.sleep(wait)
 
 
-def put_in(card: int) -> None:
-    host("blockdev-insert-medium", 4, id="card", **{"node-name": f"c{card}"})
+def put_in(card: int, where: str = "card") -> None:
+    host("blockdev-insert-medium", 0.2, id=where, **{"node-name": f"c{card}"})
+    if where == "reader":
+        host("blockdev-close-tray", 0, id=where)
+    time.sleep(10 if where == "reader" else 4)                                  # QEMU tells the kernel of a new card in three steps, one each time that it is asked
 
 
-def take_out() -> None:
-    host("blockdev-remove-medium", 4, id="card")
+def take_out(where: str = "card") -> None:
+    if where == "reader":                                                       # QEMU gives every disk that can be changed a tray
+        host("blockdev-open-tray", 0.2, id=where, force=True)
+    host("blockdev-remove-medium", 4, id=where)
 
 
 def screen(is_open: bool) -> None:
@@ -57,6 +66,32 @@ def check(says: str, wanted: str, by_itself: str) -> None:
     if not good:
         FAILED.append(says)
     print("PASS" if good else "FAILED", says, "|", " ".join(got + disks) or "nothing", "" if switches == {by_itself} else f"| the switches are at {switches}", flush=True)
+
+
+def udev() -> None:
+    """What udev does for a disk that is new or whose card has changed: it opens it (its own blkid), and the kernel reads the partition table. The kernel tells of the next card only after that."""
+    news = socket.socket(socket.AF_NETLINK, socket.SOCK_DGRAM, 15)
+    news.bind((0, 1))
+    names = [d.name.encode() for d in Path("/sys/block").glob("sd*")]
+    while True:
+        for name in names:
+            try:
+                os.close(os.open(b"/dev/" + name, os.O_RDONLY | os.O_NONBLOCK))
+            except OSError:                                                     # no card
+                pass
+        said = news.recv(1 << 16)
+        names = re.findall(rb"\0DEVNAME=(sd[a-z]+)\0", said) if b"DISK_MEDIA_CHANGE=1" in said else []
+
+
+def reader(says: str, wanted: str, asks: str) -> None:
+    """The size of the card in the USB reader, as the kernel knows it, how often the kernel has read it, and how often it asks for a new one."""
+    disk = next(d for d in Path("/sys/block").glob("sd*") if "usb" in str(d.resolve()))
+    size, reads, often = int((disk / "size").read_text()) >> 11, int((disk / "stat").read_text().split()[0]), MEDIA.read_text().strip()
+    good = f"{size} MB" == wanted and often == asks and (asks != "0" or reads == reader.reads)
+    reader.reads = reads
+    if not good:
+        FAILED.append(says)
+    print("PASS" if good else "FAILED", says, "|", f"{size} MB, {reads} reads so far, asks every {often} ms", flush=True)
 
 
 def load(*names: str) -> None:
@@ -108,6 +143,35 @@ try:
     program.wait()
     time.sleep(2)
     check("the program is stopped: everything as before", "mmcblk 64 MB", "1")
+    take_out()
+    screen(True)
+    threading.Thread(target=udev, daemon=True).start()
+    MEDIA.write_text("2000")                                                    # as udev does it on a whole system (60-block.rules)
+    program = subprocess.Popen([PROGRAM])
+    time.sleep(3)
+    take_out("reader")
+    put_in(3, "reader")
+    reader("screen open: the kernel sees a card in a USB reader", "64 MB", "2000")
+    screen(False)
+    take_out("reader")
+    put_in(4, "reader")
+    time.sleep(4)
+    reader("locked: it does not ask for another one, and reads nothing", "64 MB", "0")
+    program.kill()
+    program.wait()
+    program = subprocess.Popen([PROGRAM])
+    time.sleep(6)
+    reader("the program was killed and started again: the same", "64 MB", "0")
+    screen(True)
+    reader("unlocked: the kernel sees the other card", "128 MB", "2000")
+    screen(False)
+    program.terminate()
+    program.wait()
+    time.sleep(3)
+    reader("the program is stopped: as before", "128 MB", "2000")
+    take_out("reader")
+    put_in(3, "reader")
+    reader("without the program the kernel reads a new card at once", "64 MB", "2000")
     print("checks failed:", len(FAILED), flush=True)
 except Exception:
     traceback.print_exc()

@@ -214,6 +214,13 @@ class Kernel:
         return {i.name: (i / "driver").readlink().name if (i / "driver").is_symlink() else "" for i in sorted((self.root / "devices").iterdir()) if ":" in i.name and "-0:" not in i.name}
 
 
+@pytest.fixture(autouse=True)
+def media(tmp_path, monkeypatch):
+    """How often the kernel asks card readers for a new card: never the real switch of the computer that runs the tests. Without the file it is a kernel that has no such switch."""
+    monkeypatch.setattr(uw, "MEDIA", path := tmp_path / "events_dfl_poll_msecs")
+    return path
+
+
 @pytest.fixture
 def pc(tmp_path, monkeypatch):
     k = Kernel(tmp_path / "usb")
@@ -1725,3 +1732,83 @@ def test_the_list_of_known_pci_devices_has_an_end(slots):
     slots.bus.known = {(str(n),) for n in range(1000)}
     slots.bus.remember()
     assert {name for name, *_ in slots.bus.known} == {"0000:01:00.0", "0000:02:00.0"}
+
+
+@pytest.fixture
+def asks(pc, media, monkeypatch):
+    """What was written to the switch, one after the other: each of them makes the kernel ask every reader once."""
+    said = []
+    media.write_text("2000\n")
+
+    def write(path, value):
+        if path != media:
+            return pc.write(path, value)
+        said.append((value, json.loads(uw.STATE.read_text())["media"]))
+        return bool(media.exists() and media.write_text(value + "\n"))
+    monkeypatch.setattr(uw, "write", write)
+    return said
+
+
+@pytest.mark.parametrize("often", ["2000", "5000"])
+def test_while_the_pc_is_locked_no_card_reader_is_asked_for_a_new_card(pc, media, asks, often):
+    media.write_text(often + "\n")
+    pc.door.close()
+    pc.plug("1-1", DISK)
+    pc.door.look()
+    pc.door.look()
+    assert asks == [("0", often)] and uw.read(media) == "0"                      # once, and what it was is in the note before that
+    pc.door.open()
+    assert uw.read(media) == often and len(asks) == 2
+    pc.door.close()
+    assert uw.read(media) == "0"
+    pc.door.open()
+    assert uw.read(media) == often
+
+
+@pytest.mark.parametrize("there", [True, False])
+def test_card_readers_that_are_never_asked_stay_so(pc, media, asks, there):
+    """The PC's administrator may have switched it off, and a kernel may not have the switch."""
+    media.write_text("0\n") if there else media.unlink()
+    for _ in range(2):
+        pc.door.close()
+        pc.door.look()
+        pc.door.open()
+    assert not asks and media.exists() == there
+
+
+@pytest.mark.parametrize("ends", [True, False])
+def test_udev_switches_the_question_on_while_the_pc_is_locked(pc, media, asks, ends):
+    """At the start of the PC the login screen may be there before udev has done this."""
+    media.write_text("0\n")
+    pc.door.close()
+    assert not asks
+    media.write_text("2000\n")
+    pc.door.look()
+    assert uw.read(media) == "0" and asks == [("0", "2000")]                      # the note first
+    if ends:
+        pc.door = uw.Door()
+        assert pc.door.load()
+    pc.door.open()
+    assert uw.read(media) == "2000"
+
+
+@pytest.mark.parametrize("note", [True, False])
+def test_after_a_crash_the_card_readers_are_asked_again_at_the_unlocking(pc, media, asks, note):
+    media.write_text("5000\n")
+    pc.door.close()
+    if not note:
+        uw.STATE.write_text("{")
+    door = uw.Door()
+    assert door.load() and door.closed
+    door.look()
+    assert uw.read(media) == "0" and len(asks) == 1
+    door.open()
+    assert uw.read(media) == ("5000" if note else "2000")                        # without a note, what udev sets
+
+
+def test_release_asks_the_card_readers_again(pc, media, asks, monkeypatch):
+    pc.door.close()
+    assert uw.read(media) == "0"
+    monkeypatch.setattr(uw.sys, "argv", ["x", "release"])
+    assert uw.main() == 0
+    assert uw.read(media) == "2000"
