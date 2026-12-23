@@ -252,6 +252,8 @@ python3 "$CTX/image/build/dbus-check.py"
 python3 "$CTX/image/build/polkit-check.py"
 # Only root may ask systemd's services for containers, virtual machines, images and disks (KI-264, D-236; KI-311, D-263) and sshd's local door, and no other socket unit of the image may be open to programs that nobody has read.
 python3 "$CTX/image/build/sockets-check.py"
+# The limits of wpa_supplicant and avahi-daemon (KI-352, D-306): the build stops when the base starts them in another way, or with a setting that would keep them in systemd's own SELinux domain.
+python3 "$CTX/image/build/network-services.py"
 # No program may make the kernel load the modules that TGOS closes: `tls`, whose flaw in kernel 7.3.6 makes any program root (CVE-2026-145930), and four protocols that no game
 # uses (KI-261, D-220).
 python3 "$CTX/image/build/modules-check.py"

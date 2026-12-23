@@ -240,6 +240,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-303](#d-303) | A keyboard that was plugged in while the PC was locked is named in a message after the unlocking | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-304](#d-304) | An older version does not come by itself as an update; a bad version is taken back by a new one with a higher number | accepted for the version after 0.1.10, changes [D-028](#d-028); shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-305](#d-305) | TGOS asks what the address names before an update, and downloads nothing that it would remove again | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
+| [D-306](#d-306) | `wpa_supplicant` and `avahi-daemon`, which read what strangers send, keep only the rights they use | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -7309,6 +7310,26 @@ does (2026-12-22)**
 - **Rejected:** (1) To switch off `uupd`'s system part for one run, by a configuration file or by its command line: the question would come before `uupd` has looked at the network and the battery, and the command of the unit would have to be repeated in TGOS's drop-in. (2) To replace `/usr/bin/bootc`: a person's own command would be changed too. (3) `bootc upgrade --check` or `rpm-ostree upgrade --check`: two answers in two forms, written for people to read, and `bootc` updates no PC with added packages. (4) To ask only when the list is not empty: an older version would still be loaded once. (5) To check the signature of the answer: it decides only that nothing is installed.
 - **Consequences:** each daily update sends one request more, of some kilobytes. When a newer version is loaded and the address then goes back past the running version, the loaded one stays and starts; before, it was replaced and removed by accident. A version is taken back by a higher number ([D-304](#d-304)). With an error in the two programs `uupd` could not update the system at all; they do nothing but ask and hand on, and the build tries both.
 - **Evidence:** E-606, [record](../evidence/fixes/ask-before-the-update/README.md), `tests/test_ask_first.py`, the VM case `an-older-version-does-not-come-by-itself`.
+
+### D-306
+
+**wpa_supplicant and avahi-daemon keep only the rights they use (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-607). Shown in a small VM and in a VM with the whole image, where SELinux runs too (31 of 31 checks, VIRTUAL); **[UNTESTED]** with a real Wi-Fi card.
+- **Context:** both run at every start and read what strangers send: `wpa_supplicant` the frames of every radio nearby, before any password was checked, and `avahi-daemon` the questions and answers of every computer of the network. The base starts both as root without any
+  limit but SELinux's ([KI-352](known-issues.md)). `NetworkManager` and `bluetoothd` have limits from their makers. The NixOS distribution limits these two in the same way ([wpa_supplicant](https://github.com/NixOS/nixpkgs/blob/master/nixos/modules/services/networking/wpa_supplicant.nix),
+  [avahi-daemon](https://github.com/NixOS/nixpkgs/blob/master/nixos/modules/services/networking/avahi-daemon.nix)), so there is experience with it.
+- **Decision:**
+  1. A file beside each unit, `20-tgos-sandbox.conf`, leaves `wpa_supplicant` 4 of root's 41 rights and `avahi-daemon` 6. The files of the system are read-only for both, and so is `/run` but for the folder of each. Neither can load modules or BPF programs, make namespaces, open disks and
+     keyboards, or change kernel settings, except that `wpa_supplicant` may change those of network cards. Of the system calls they get those that services usually need.
+  2. `NoNewPrivileges=`, which NixOS sets, is left out. Fedora's SELinux policy lets systemd change to the domains `NetworkManager_t` and `avahi_t` only without it. With it the program would start and work, but in `init_t`, systemd's own domain, which may do nearly everything.
+  3. The build stops when the base starts one of the two in another way, sets one of these words itself, or when systemd does not take the limits as they stand (`image/build/network-services.py`).
+- **Rejected:** (1) An account of its own and an empty folder as root for `wpa_supplicant`, as in NixOS: certificates in home folders would no longer be found. (2) `iwd` in the place of `wpa_supplicant`: it does not do all kinds of company networks, and Bazzite left it again (its `bazzite-iwd-migration`). (3) The same for `NetworkManager`: it
+  starts VPN programs and scripts, whose needs nobody here has read.
+- **Consequences:** what was tried works as before, with `wpa_cli` too (E-607). A key for a company's network in the PC's TPM is not reached any more, since the TPM is not among the devices; a smart card is asked over the socket of `pcscd` and should work **[UNTESTED]**. A log file of `wpa_supplicant` in `/var/log`, or a global control socket (`-g`) in `/run`, needs a line `ReadWritePaths=`; without it no log is written, and nothing says so.
+  The way back, for each of the two: `sudo mkdir -p /etc/systemd/system/wpa_supplicant.service.d && sudo touch /etc/systemd/system/wpa_supplicant.service.d/20-tgos-sandbox.conf`, and a restart of the PC.
+- **Limits:** `wpa_supplicant` still is root's program: it may change the network and read every file that SELinux lets it read. That neither of the two asks systemd over the bus to start a program with all rights is up to SELinux alone. The kernel's own Wi-Fi code and `NetworkManager`, which reads the network's answers for the PC's address, are as before.
+- **Evidence:** E-607, [record](../evidence/fixes/network-services-sandbox/README.md), `tests/test_network_services.py`, the VM case `the-networks-services-keep-only-what-they-use`.
 
 ### D-225
 
