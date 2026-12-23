@@ -193,8 +193,8 @@ s=$(listed); echo "$s"; says "$s" "$C/greenboot" "the failing version is on the 
 step "3 (control): the daily update loads the failing version again and TGOS removes it at once, without a shutdown"
 o=$(uupd_now); echo "$o"
 expect_state "*$A | $C" "nothing is loaded for the next start"
-o=$(gssh 'sudo journalctl -b -u uupd.service -o cat --no-pager | grep -E "tgos-failed-updates|It was removed again|failed on this PC" | cut -c1-400 | tail -4' 2>&1 || true); echo "$o"
-says "$o" "It was removed again" "TGOS removed it, as KI-55's fix does on this path"
+o=$(gssh 'sudo journalctl -b -u uupd.service -o cat --no-pager | grep -E "tgos-failed-updates|It was (removed again|not loaded)|failed on this PC" | cut -c1-400 | tail -4' 2>&1 || true); echo "$o"
+has "$o" "It was (removed again|not loaded)" "TGOS removed it, or did not load it (D-305), as KI-55's fix does on this path"
 
 step "4: the daily update loads it again, and the PC shuts down while the updater still runs (rpm-ostree's service still runs too)"
 # The lab holds the updater after its own command (a drop-in in /run, gone at the restart), so that TGOS's "after" (ExecStopPost) runs
@@ -214,7 +214,7 @@ for try in $(seq 1 $TRIES); do
   o=$(gssh 'sudo bash -s' <<EOF 2>&1 || true
 mkdir -p ${HOLD%/*}
 after=\$(systemctl cat uupd.service | grep '^ExecStopPost=')
-printf '[Service]\nExecStart=\nExecStart=/bin/sh -c "/usr/bin/uupd --log-level=debug --json; exec /usr/bin/sleep 900"\n' >$HOLD
+printf '[Service]\nExecStart=\nExecStart=/bin/sh -c "/usr/bin/uupd --log-level=debug --json; exec /usr/bin/sleep 900"\nUnsetEnvironment=UUPD_BOOTC_BINARY UUPD_RPMOSTREE_BINARY\n' >$HOLD
 if [ -n "$late" ]; then
   echo 'grep -qm1 "Setting rollback trigger" < <(exec timeout 60 journalctl -b -u greenboot-set-rollback-trigger.service -o cat -n all -f 2>/dev/null)' >$LATE
   printf 'ExecStopPost=\nExecStopPost=-/usr/bin/bash %s\n%s\n' "$late" "\$after" >>$HOLD

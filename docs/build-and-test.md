@@ -841,7 +841,10 @@ and `main`: a verifier acts on it once its own list has it, and a PC's `tgos sta
 8. Bring `main` to the released commit. For 0.1.7, `main` was merged into the developer line and then moved forward to it
    ([branches](#branches)).
 
-An installed PC looks at `stable` once a day. A run by hand with an older version takes every PC back, except two kinds of
+An installed PC looks at `stable` once a day. **To take a bad version back, publish the older content as a new version with a
+higher number.** From the version after 0.1.10 on, a PC does not take a version with a lower number by itself
+([D-304](decisions.md#d-304)). A run by hand with an older version still helps at once: it keeps the bad version from the PCs that do
+not have it yet. It also takes PCs with 0.1.10 or an earlier version back, except two kinds of
 PC that the workflow's header and [install-and-recovery.md §6](install-and-recovery.md#6-updates) name. On GitHub this has
 never been done **[UNTESTED]**; it was shown with the real programs against a test registry (E-055,
 [record](../evidence/fixes/updates/taken-back/README.md)).
@@ -861,10 +864,10 @@ older base would otherwise be refused in the same way. Empty, the build is uncha
 change (E-176). That a PC with local changes takes such an image was seen in a VM on 2026-12-15 (E-200, VIRTUAL, [record](../evidence/M5/0.1.8/layered-update-0.1.7-floor/README.md)): the VM took it by
 its daily update without `--allow-downgrade` and kept its package, after the lab had cleared uupd's failed state from the refused runs
 (`systemctl reset-failed`). Not shown: the NVIDIA image, a release through GitHub, a PC. The lab's tools for it: `lab/takeback-image.sh v0.1.7 2026-12-07T04:44:02Z` builds 0.1.7's code on its own base with that floor and pushes it to the lab
-registry as `tgos:0.1.7-floor`, and `lab/layered-update-test.sh 0.1.8 cowsay 0.1.7-floor` then moves `stable` to it after the refused step.
+registry as `tgos:0.1.7-floor`, and `lab/layered-update-test.sh 0.1.8 cowsay 0.1.7-floor` then moves `stable` to it after the refused step. That works for versions up to 0.1.10: such a rebuild keeps the old number, and a later version removes it (D-304). A real take-back has a number of its own.
 The run that moves `stable` prints both images' dates and, when the new version is dated
-before the one `stable` holds, shows a warning for each image that names KI-09 and the floor; it moves `stable` all the same, because the
-other PCs do go back (`.github/scripts/stable-in-container.sh`; E-149, UNIT, and the dates of 0.1.7 and 0.1.8 read from ghcr.io).
+before the one `stable` holds, shows a warning for each image that names KI-09 and the floor. It also warns when the new version has a lower
+number than one that came after 0.1.10, because the PCs that run that one keep it (D-304). It moves `stable` all the same, because that keeps the bad version from the other PCs (`.github/scripts/stable-in-container.sh`; E-149, UNIT, and the dates of 0.1.7 and 0.1.8 read from ghcr.io).
 
 ### Changing the base
 
