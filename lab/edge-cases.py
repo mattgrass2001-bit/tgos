@@ -55,6 +55,7 @@ ADDRESS = f"{REGISTRY}/tgos:edge-cases"
 PROGRAM = "/usr/libexec/tgos/tgos-failed-updates"
 SLOWER = float(os.environ.get("LAB_SLOWER", "1"))
 EMERGENCY, LOGIN = "You are in emergency mode", "login: "
+ENDS = LOGIN.strip(), EMERGENCY, "Kernel panic", "Freezing execution"      # `console` keeps no blanks at the end of a line
 BOOT_ID = "cat /proc/sys/kernel/random/boot_id"
 # systemd's own example of the rule that lets root ignore a program's lock. UPower gave that right to all of root until 1.91.5; since 1.91.6 (the base of
 # 0.1.10) only to itself, and polkit then asks for a password that nobody can type here.
@@ -256,6 +257,30 @@ class Vm:
             raise Failed(f"no new start within {limit * SLOWER:.0f} s")
         self.up()
 
+    def starts(self, most: int, repeats: bool = False) -> list[str]:
+        """The console since the last `restart` or `restart_and_watch`, one text for each start, MOST lines of each at most."""
+        said = self.console(100000, repeats)
+        return ["\n".join(x.splitlines()[-most:]) for x in said.split("BdsDxe: starting" if "BdsDxe: starting" in said else "Booting `")[1:]]
+
+    def restart_and_watch(self, seconds: float) -> str:
+        """A restart that may not come to its end, watched on the console: how long until a login prompt or the end of the watch, at which start (a PC that fails may restart by itself), and how
+        long systemd waited for which device at most."""
+        self.console_from = self.console_length()
+        self.ssh("sudo systemctl reboot", 60)
+        begun, since, came, waited, starts = None, time.time(), "", {}, []
+        while time.time() - since < (seconds + 120) * SLOWER and not came:
+            time.sleep(1)
+            if not (starts := self.starts(100000, repeats=True)):
+                continue
+            begun = begun or time.time()
+            for start in starts:
+                came, now = what_a_start_says(start)
+                waited |= {device: max(s, waited.get(device, 0)) for device, s in now.items()}
+            if time.time() - begun > seconds * SLOWER:
+                break
+        return (f"{came or 'neither login nor emergency shell'} after {time.time() - (begun or since):.0f} s" + ("" if begun else ", and no new start")
+                + (f", at start {len(starts)}" if len(starts) > 1 else "") + "; waited for: " + (", ".join(f"{d} {s} s" for d, s in waited.items()) or "no device"))
+
     def until_login(self, most: int = 9, limit: float = 600, choose_at: int | None = None, up: bool = True) -> list[str]:
         """From now on: each start that stops in the emergency shell is reset, as a person presses the reset button. Ends at the first start
         that reaches the login, and with UP once that start is done. CHOOSE_AT: at the menu after so many stopped starts the second entry is chosen."""
@@ -325,8 +350,8 @@ class Vm:
         log = self.dir / "logs/serial.log"
         return log.stat().st_size if log.exists() else 0
 
-    def console(self, most: int = 150) -> str:
-        """What came on the serial console since the last `restart`, without colours, and without the lines that systemd repeats while it waits."""
+    def console(self, most: int = 150, repeats: bool = False) -> str:
+        """What came on the serial console since the last `restart`, without colours, and without the lines that systemd repeats while it waits (unless REPEATS)."""
         if not self.console_length():
             return ""
         with (self.dir / "logs/serial.log").open("rb") as f:
@@ -335,7 +360,7 @@ class Vm:
         lines, last = [], ""
         for x in (x.strip() for x in re.split(r"[\r\n]+", text)):
             alike = re.sub(r"\d+|^[\[\] *]+", "", x)
-            if len(x) > 3 and alike != last:
+            if len(x) > 3 and (repeats or alike != last):
                 lines.append(x[:300])
                 last = alike
         return "\n".join(lines[-most:])
@@ -346,6 +371,14 @@ class Vm:
             self.r.say(f"{what}: failed units: {failed}\n" + self.out(
                 f"for u in {failed}; do journalctl -b -o short-monotonic --no-hostname --no-pager -u $u | tail -12; done; "
                 "journalctl -b -o short-monotonic --no-hostname --no-pager | grep -iE 'zram|udev|modprobe|timed out|Dependency failed' | head -40"))
+
+
+def what_a_start_says(console: str) -> tuple[str, dict[str, int]]:
+    """How the start of whose console this is ended ("" while it has not), and for each device the seconds that systemd says it has waited. A short wait is part of a start that is well."""
+    waited: dict[str, int] = {}
+    for device, minutes, seconds in re.findall(r"Job (\S+\.device)/start running \((?:(\d+)min ?)?(?:(\d+)s ?)?/ ", console):
+        waited[device] = max(waited.get(device, 0), 60 * int(minutes or 0) + int(seconds or 0))
+    return next((w.strip(":") for w in ENDS if w in console), ""), waited
 
 
 class Edge(Vm):
@@ -2035,15 +2068,23 @@ def networks_that_people_use(v: Edge):
     v.verdict()
 
 
-@case("KI-232", 0)
-def starts_until_one_waits(v: Edge):
-    """About one start in a few hundred waits for a device that is there (/dev/zram0 in E-413): starts for --hours, and a black box in the first that waits."""
+def black_box(v: Edge, watches: bool = True) -> None:
+    """At each start from the next one on, and a PC's limit for a device. Without WATCHES only the limit: the box sends the event of a device that has not come again, and so ends a wait."""
     unit = ("[Unit]\nDefaultDependencies=no\nBefore=shutdown.target\nConflicts=shutdown.target\n[Service]\nExecStart=/usr/bin/bash /etc/lab-black-box.sh\n"
             "[Install]\nWantedBy=sysinit.target\n")
-    for name, text in (("/etc/lab-black-box.sh", BLACK_BOX), ("/etc/systemd/system/lab-black-box.service", unit),
-                       ("/etc/systemd/system.conf.d/99-lab-device.conf", "[Manager]\nDefaultDeviceTimeoutSec=90s\n")):      # as on a PC; the lab's 15 minutes hide what follows
+    for name, text in (*((("/etc/lab-black-box.sh", BLACK_BOX), ("/etc/systemd/system/lab-black-box.service", unit)) if watches else ()),
+                       ("/etc/systemd/system.conf.d/99-lab-device.conf", f"[Manager]\nDefaultDeviceTimeoutSec={90 * SLOWER:.0f}s\n")):      # as on a PC; the lab's 15 minutes hide what follows
         v.out(f"sudo mkdir -p {name.rsplit('/', 1)[0]}; echo {base64.b64encode(text.encode()).decode()} | base64 -d | sudo tee {name} >/dev/null")
-    v.out("sudo restorecon -R /etc/lab-black-box.sh /etc/systemd; sudo systemctl daemon-reload; sudo systemctl enable lab-black-box.service")
+    v.out("sudo restorecon -R /etc/systemd; sudo systemctl daemon-reload")
+    if watches:
+        v.out("sudo restorecon /etc/lab-black-box.sh; sudo systemctl enable lab-black-box.service")
+
+
+@case("KI-232", 0)
+def starts_until_one_waits(v: Edge):
+    """Starts of one version for --hours, and a black box in the first that waits for a device. It was made for KI-232, whose wait needs the first start of an update (E-590), so it cannot show that
+    one; it stays for devices that are missed in another way."""
+    black_box(v)
     end, times, box = time.time() + v.hours * 3600, [], ""
     for _ in range(int(v.hours * 120)):                    # a start takes more than half a minute
         if time.time() > end or box:
@@ -2060,6 +2101,207 @@ def starts_until_one_waits(v: Edge):
     if box:
         v.r.say(box + "\n--- the journal of this start\n" + v.out("sudo cat /var/lib/lab-black-box.journal"))
     v.r.check(not box, "no start waited for a device")
+
+
+# Gives the update that is loaded the state that a stopped walk of tgos-verity-migrate leaves: its image requires fs-verity, and of the repository's files only those have it whose names are
+# below UPTO (the walk of that time went by name, and names are hashes). A FILE is then given fs-verity too ("with"), or it is the only thing that is changed: it loses its own ("without").
+# "marked": the mark (D-214) is set by hand, because without it a start requires nothing. fs-verity cannot be taken from a file, so "without" puts a copy in its place.
+# "pause" SHARE MARK SECONDS changes nothing: within SECONDS it stops the walk itself where that SHARE of the files has fs-verity, as if the PC restarted there. "as-it-is" only says how things are.
+# What it says of the image and of the walk is looked up, not repeated from the words that it was given. T is the kernel's letter for a process that was stopped, and - is no process.
+AS_A_STOPPED_WALK_LEFT_IT = r"""
+import bisect, importlib.machinery, importlib.util, os, subprocess, sys, time
+upto, how, mark, *files = sys.argv[1:]
+loader = importlib.machinery.SourceFileLoader("walk", "/usr/libexec/tgos/tgos-verity-migrate")
+walk = importlib.util.module_from_spec(importlib.util.spec_from_loader("walk", loader))
+loader.exec_module(walk)
+if why_not := walk.writable_sysroot(walk.run):
+    raise SystemExit(why_not)
+top, deployments = "/sysroot/ostree/repo/objects", "/sysroot/ostree/deploy/default/deploy"
+images = [f"{deployments}/{d}/.ostree.cfs" for d in os.listdir(deployments) if os.path.exists(f"{deployments}/{d}/.ostree.cfs")]
+image = max(images, key=lambda p: os.stat(p).st_ctime)
+objects = sorted((d + e.name, e.inode()) for d in os.listdir(top) for e in os.scandir(f"{top}/{d}") if e.name.endswith(".file") and e.is_file(follow_symlinks=False))
+def at(name):
+    return f"{top}/{name[:2]}/{name[2:]}"
+def give(name):
+    fd = os.open(f"{top}/{name[:2]}", os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        return walk.enable_verity(fd, name[2:])
+    finally:
+        os.close(fd)
+def has(name):
+    return walk.verity_state(at(name)) == "enabled"
+def named(path):
+    inode = os.stat(image.removesuffix(".ostree.cfs") + path).st_ino
+    return next(n for n, i in objects if i == inode)
+def the_walk():
+    pid = subprocess.run(["systemctl", "show", "-P", "MainPID", "tgos-verity-migrate.service"], check=True, capture_output=True, text=True).stdout.strip()
+    try:
+        with open(f"/proc/{pid}/stat") as f:
+            return f.read().rpartition(")")[2].split()[0]
+    except FileNotFoundError:
+        return "-"
+looks = upto in ("pause", "as-it-is")
+if upto == "pause":                          # it looks at 400 files at most, because the walk goes on meanwhile
+    some, end = [n for n, _ in objects[::len(objects) // 400 + 1]], time.monotonic() + float(files.pop())
+    while sum(map(has, some)) < float(how) * len(some):
+        if time.monotonic() > end:
+            raise SystemExit(f"the walk does not come to {how} of the files")
+        time.sleep(0.1)
+    subprocess.run(["systemctl", "kill", "--signal=SIGSTOP", "tgos-verity-migrate.service"], check=True)
+    while the_walk() not in "T-" and time.monotonic() < end:
+        time.sleep(0.1)
+said = {give(name) for name, _ in objects if name < upto} - {"enabled", "had"} if not looks else set()
+for name in map(named, files):
+    if how == "with":
+        said |= {give(name)} - {"enabled", "had"}
+    else:
+        subprocess.run(["cp", "--preserve=all", at(name), at(name) + ".lab"], check=True)
+        os.rename(at(name) + ".lab", at(name))
+if mark == "marked":
+    os.chmod(image, os.stat(image).st_mode | 0o1000)
+print("; ".join(f"{path} is {named(path)[:8]}, {'has fs-verity' if has(named(path)) else 'has none'}" for path in ("/usr/lib64/libgcc_s.so.1", "/usr/lib/systemd/system-generators/zram-generator", "/usr/lib64/libblkid.so.1", "/usr/lib/systemd/system/emergency.service", "/usr/lib/udev/rules.d/99-systemd.rules", "/usr/lib/systemd/systemd-pcrextend")))
+without = [n for n, _ in objects if not has(n)]
+print(f"without fs-verity: {len(without)} of {len(objects)} files, the first {min(without, default='-')[:8]}; the newest image: {walk.verity_state(image)}, {'marked' if os.stat(image).st_mode & 0o1000 else 'not marked'}; the walk: {the_walk()}; not possible: {sorted(said)}")
+if not looks:
+    subprocess.run(["sync"])
+"""
+# A start gets as far as the unit for /dev/zram0 with the first two of those files: PID 1 needs libgcc_s, and zram-generator makes the unit. Then udev has to tell systemd of the device. systemd-udevd
+# is not even started without libblkid, because systemd needs libmount for its mount namespace, and libmount needs libblkid. Without libblkid nothing is mounted either, and the start ends in emergency
+# mode before anybody waits for long, unless emergency.service cannot be read too. Udev's own rules say which devices systemd is told of. And without systemd-pcrextend no phase of the start can be
+# measured into the TPM, and systemd's units for that restart the PC when they fail (FailureAction=reboot-force): after four such starts the version before is started.
+FOR_UDEVD, FOR_EMERGENCY, FOR_SYSTEMD, FOR_THE_TPM = "/usr/lib64/libblkid.so.1", "/usr/lib/systemd/system/emergency.service", "/usr/lib/udev/rules.d/99-systemd.rules", "/usr/lib/systemd/systemd-pcrextend"
+# How the update's start goes on when it requires fs-verity, in the build of E-413 (`how_it_ended`), and whether it waits for /dev/zram0; what the walk had reached; and the files that are given or
+# taken fs-verity. The names of the six files are b524..., a8cf..., ed24..., ec42..., c5f1... and f265... there. At b8 each start takes as long as at c0, but the console names no wait.
+# At fe, with the last 1,319 files left, a start does not go the same way each time: a login without a working rpm-ostree, or none at all. So it is not in the list.
+UPDATE_RUNS, OLDER_RUNS, NO_END = "the update runs", "the version before runs", "neither login nor emergency shell"
+STOPPED_WALKS = ((OLDER_RUNS, True, "c0", "with"), (OLDER_RUNS, False, "b8", "with"), (OLDER_RUNS, False, "f0", "with"), (OLDER_RUNS, True, "e0", "with"), (OLDER_RUNS, True, "d0", "with"),
+                 ("Kernel panic", False, "b0", "with"), (OLDER_RUNS, True, "c0", "with", FOR_SYSTEMD), (OLDER_RUNS, False, "80", "with"))
+SINGLE_FILES = ((NO_END, True, "g", "without", FOR_UDEVD, FOR_EMERGENCY), (EMERGENCY, True, "g", "without", FOR_SYSTEMD), (EMERGENCY, False, "g", "without", FOR_UDEVD),
+                (OLDER_RUNS, False, "g", "without", FOR_THE_TPM), (UPDATE_RUNS, False, "g", "with"))
+PAUSED_WALKS = 0.75, 0.4, 0.72, 0.9, 0.76, 0.6
+
+
+def in_the_pc(v: Edge, *words: str) -> str:
+    return v.out(f"base64 -d <<<{base64.b64encode(AS_A_STOPPED_WALK_LEFT_IT.encode()).decode()} | sudo python3 -I - {' '.join(words)}", 1800)
+
+
+def waits(said: str) -> bool:
+    """For the compressed memory, and long: systemd gives a device 90 s, and names one on the console after a few."""
+    return any("zram0" in device and int(seconds) >= 60 * SLOWER for device, seconds in re.findall(r"(\S+) (\d+) s(?:,|$)", said.partition("waited for: ")[2]))
+
+
+def how_it_ended(v: Edge, said: str) -> str:
+    """A PC whose update cannot start goes back to the version before after a few starts, and that comes to a login too: so it is asked which one runs."""
+    if not said.startswith("login"):
+        return said.partition(" after ")[0]
+    v.up()
+    now = v.names().split(" | ")[0]
+    return UPDATE_RUNS if now == "*good" and ", at start" not in said else OLDER_RUNS if now.startswith("*") and now != "*good" and ", at start" in said else f"a login{', not at the first start,' if ', at start' in said else ','} but {now}"
+
+
+def the_walk_is_held(said: str) -> bool:
+    """From what in_the_pc says: the walk stands still, and it has left files without fs-verity."""
+    return re.search(r"without fs-verity: [1-9]\d* of \d+ files.*; the walk: T;", said) is not None
+
+
+def lacks(files: str) -> list[bool]:
+    """From what in_the_pc says of the six files: which of them have no fs-verity."""
+    found = re.findall(r" is [0-9a-f]{8}, (has fs-verity|has none)", files)
+    if len(found) != 6:
+        raise Failed(f"no answer about the six files: {files[-600:]}")
+    return [x == "has none" for x in found]
+
+
+def before_any_walk(v: Edge) -> None:
+    """The PC right after its installation, as in E-413: only there have the files no fs-verity. `edge-base` is no such state when the walk was quick or the first update slow."""
+    v.revert("installed")
+    v.start()
+    v.lab("image-update-test.sh", "guest-trust", VM=v.name)
+    v.serve("good")
+    v.out("sudo systemctl disable --now uupd.timer")
+    black_box(v, watches=False)
+
+
+def loaded(v: Edge) -> None:
+    v.r.say(v.out(f"sudo bootc switch --enforce-container-sigpolicy {ADDRESS} 2>&1 | tail -1", 1800))
+    if not v.r.check(any(e["staged"] and e["digest"] == v.images["good"] for e in v.menu()), f"the first update is loaded ({v.names()})"):
+        raise Failed("without the update there is nothing to start")
+
+
+def stopped_walk(v: Edge, upto: str, how: str, mark: str, files: list[str], seconds: float = 330) -> tuple[str, str, list[bool]]:
+    """The first update is loaded with its files in the state of AS_A_STOPPED_WALK_LEFT_IT, and started: the state's name, what the console said of the start, and which of the six files had none."""
+    before_any_walk(v)
+    # one by one: asked for several units, systemd 262's systemctl stops none when it does not know one, and the older builds have no path unit
+    said = v.out("for u in timer path service; do sudo systemctl stop tgos-verity-migrate.$u; done 2>&1; systemctl is-active tgos-verity-migrate.timer tgos-verity-migrate.service; "
+                 "sudo ostree config --repo=/sysroot/ostree/repo set ex-integrity.fsverity maybe")
+    v.r.check([x in ("inactive", "failed") for x in said.split()[-2:]] == [True, True], f"no walk goes on beside the case: {' '.join(said.split())[:300]}")
+    loaded(v)
+    what = f"the walk stopped at {upto}" + (f", {how} {' '.join(files)}" if files else "")
+    state = in_the_pc(v, upto, how, mark, *files)
+    v.r.say(f"=== {what}\n{state}")
+    said = v.restart_and_watch(seconds)
+    what_the_console_says_of_it(v, 60)
+    return what, said, lacks(state)
+
+
+def what_the_console_says_of_it(v: Edge, most: int) -> None:
+    for n, start in enumerate(v.starts(most), 1):
+        v.r.say(f"--- the console, the end of start {n}:\n{start}")
+
+
+def what_the_pc_says_of_it(v: Edge) -> None:
+    if v.ssh("true", 15)[0] == 0:
+        v.r.say(f"--- the version that runs: {v.names()}")
+        v.r.say("--- " + v.out("cat /proc/swaps; systemctl show -P ActiveState dev-zram0.device"))
+        v.r.say("--- " + v.out("journalctl -b -o short-monotonic --no-hostname --no-pager | grep -iE 'zram|fs-verity|rules file|Input/output' | cut -c1-300 | head -40"))
+
+
+def they_go_on_like_that(v: Edge, states: tuple) -> None:
+    for ends, long, upto, how, *files in states[:v.rounds]:
+        what, said, _ = stopped_walk(v, upto, how, "marked", files, 720)
+        v.r.check((now := how_it_ended(v, said)) == ends and waits(said) == long, f"{what}: {said}; {now}")
+        what_the_pc_says_of_it(v)
+
+
+@case("KI-232", 120)
+def a_start_whose_files_have_no_fs_verity_yet(v: Edge):
+    """The cause of KI-232: what a protected start does when the walk of tgos-verity-migrate has stopped at a place, and the update requires fs-verity all the same, as before D-214.
+    Since 0.1.9 no start of a person's PC is like that: the mark is set by hand here. --rounds: how many of STOPPED_WALKS."""
+    they_go_on_like_that(v, STOPPED_WALKS)
+
+
+@case("KI-232", 60)
+def a_start_with_single_files_without_fs_verity(v: Edge):
+    """Which files decide it: the same with fs-verity on every file but one or two. --rounds: how many of SINGLE_FILES."""
+    they_go_on_like_that(v, SINGLE_FILES)
+
+
+@case("KI-232", 25)
+def a_start_after_a_walk_that_stopped(v: Edge):
+    """Three of the same places without the mark, as a PC has them since D-214: the start requires no fs-verity, waits for no device and has its compressed memory."""
+    for lacking, upto, how, *files in ((4, "c0", "with"), (4, "g", "without", FOR_SYSTEMD), (2, "g", "without", FOR_UDEVD, FOR_EMERGENCY)):
+        what, said, without = stopped_walk(v, upto, how, "not-marked", files)
+        v.r.check(without[lacking] and (now := how_it_ended(v, said)) == UPDATE_RUNS and not waits(said), f"{what}, and nothing requires fs-verity: {said}; {now if without[lacking] else 'the file has it'}")
+        v.r.check("/dev/zram0" in v.out("cat /proc/swaps"), "the start has its compressed memory")
+
+
+@case("KI-232", 90)
+def an_update_during_the_first_walk(v: Edge):
+    """As it came about in E-413, with nothing made by hand but the moment: two minutes after the first start tgos-verity-migrate begins its walk, an update is loaded, and the PC
+    restarts before the walk has ended. The walk is held where a slower disk would have it by then (PAUSED_WALKS), --rounds times. With D-214 every round ends at the update's login; before it, few do."""
+    for n in range(1, v.rounds + 1):
+        before_any_walk(v)
+        share = PAUSED_WALKS[(n - 1) % len(PAUSED_WALKS)]
+        before = in_the_pc(v, "pause", str(share), "not-marked", f"{1500 * SLOWER:.0f}")
+        v.r.say(f"=== round {n}: the walk is held where {share:.0%} of the files have fs-verity\n" + before)
+        loaded(v)
+        after = in_the_pc(v, "as-it-is", "with", "not-marked")
+        v.r.say("when the update is loaded:\n" + after)
+        v.r.check(the_walk_is_held(before) and the_walk_is_held(after), "the walk is held, and files are left without fs-verity")
+        said = v.restart_and_watch(330)
+        if not v.r.check((now := how_it_ended(v, said)) == UPDATE_RUNS and not waits(said), f"round {n}: {said}; {now}"):
+            what_the_console_says_of_it(v, 60)
+            what_the_pc_says_of_it(v)
 
 
 @case("KI-267", 10)
@@ -3732,6 +3974,7 @@ def own_verifier(v: Edge, measures: bool = False, whole: bool = False, of_the_ve
             if c["id"] in show:
                 v.r.say(f"{c['id']} {c['status']} ({c['basis']}): {c['detail']}")
         return result if whole else result.get("subject", {})
+    attest.key = key
     return attest
 
 
@@ -3769,6 +4012,136 @@ def two_identical_computers(v: Edge):
     finally:
         twin.cut()
         shutil.rmtree(twin.dir)
+        end_verifier(v)
+
+
+GAME, GAME_ASKS_EVERY, GAME_WAITS = REPO / "examples/player-session", 20, 240                 # seconds
+
+
+class Game:
+    """The example's game server (examples/player-session) on the lab's own machine, and what it says. `--lab`: it takes a virtual TPM, as nothing else here can answer."""
+
+    def __init__(self, v: Edge, key: str):
+        self.folder, self.log = v.dir / "game", v.dir / "game/server.txt"
+        shutil.rmtree(self.folder, ignore_errors=True)          # of a run that was broken off
+        self.folder.mkdir()
+        made = run("openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256", "-nodes", "-days", "30", "-subj", "/CN=game", "-addext", "subjectAltName=IP:10.0.2.2",
+                   "-keyout", self.folder / "key.pem", "-out", self.folder / "cert.pem")
+        if made.returncode:
+            raise Failed(f"no certificate for the game server: {made.stdout[-600:]}")
+        self.server = subprocess.Popen([sys.executable, "-B", str(GAME / "server.py"), "--port", "7777", "--certificate", str(self.folder / "cert.pem"), "--key", str(self.folder / "key.pem"),
+                                        "--verifier-key", key, "--ask-every", str(GAME_ASKS_EVERY * SLOWER), "--answer-within", str(GAME_WAITS * SLOWER), "--lab"],
+                                       stdout=self.log.open("w"), stderr=subprocess.STDOUT, env={**os.environ, "PYTHONPATH": str(REPO / "src")})
+        if not self.says("listening on port", 30):
+            said = self.said()
+            self.end()
+            raise Failed(f"the game server did not start: {said[-600:]}")
+
+    def files(self) -> bytes:
+        """What a player needs, as a tar archive."""
+        out = io.BytesIO()
+        with tarfile.open(fileobj=out, mode="w:gz") as t:
+            for path in (GAME / "player.py", GAME / "tls.py", self.folder / "cert.pem"):
+                t.add(path, path.name)
+        return out.getvalue()
+
+    def said(self) -> str:
+        return self.log.read_text()
+
+    def says(self, words: str, limit: float, times: int = 1) -> bool:
+        """It says WORDS for the TIMES-th time within LIMIT seconds."""
+        end = time.monotonic() + limit * SLOWER
+        while self.said().count(words) < times:
+            if time.monotonic() > end:
+                return False
+            time.sleep(1)
+        return True
+
+    def end(self) -> None:
+        self.server.terminate()
+        self.server.wait(30)
+        shutil.rmtree(self.folder)
+
+
+# What the owner of a clean PC would run to answer for somebody else: each question goes to that PC until it answers. With SWAP, the clean PC answers for a connection of its own.
+ASK_THE_CLEAN_PC = """while read -r question; do
+  [ -z "$SWAP" ] || question=$(sed -E "s|(\\"exported\\": \\")[^\\"]*|\\1$SWAP|" <<<"$question")
+  until answer=$(ssh -i ~/.ssh/lab-helper -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=5 -p "$PORT" 10.0.2.2 "$ASK" <<<"$question") && [ -n "$answer" ]; do sleep 2; done
+  echo "$answer"
+done
+"""
+
+
+@case("KI-390 D-350", 30)
+def a_clean_pc_answers_for_another(v: Edge):
+    """Two PCs: this one is clean, the other has Secure Boot off and cannot prove itself. First the gap: the game's own challenge, answered by the clean PC for the other, passes the judge.
+    Then the example of docs/one-pc-one-player.md, whose proof belongs to one connection and one account: who still gets in, who does not, and that a clean PC which helps all along still can."""
+    attest = own_verifier(v, whole=True)
+    ask = f"sudo tgos session --verifier http://10.0.2.2:8089 --verifier-key {attest.key} --allow-insecure-http"
+    port = re.search(r"^SSH_PORT=(\d+)$", (v.dir / "vm.conf").read_text(), re.M)[1]
+    game = other = None
+
+    def command(account: str, answers: str, moves: int) -> str:
+        return (f"cd lab-game && ASK={shlex.quote(ask)} PORT={port} PYTHONPATH=/usr/lib/tgos/src timeout 900 python3 -B player.py --server 10.0.2.2:7777 --trust cert.pem --account {account} "
+                f"--moves {moves} --answer-with {shlex.quote(answers)}")
+
+    def plays(pc: Edge, account: str, answers: str) -> tuple[int, str]:
+        rc, text = pc.ssh(command(account, answers, 5), 1000)
+        v.r.say(f"--- {account} on {pc.name}, answers by `{answers}`: exit {rc}\n{text[-1500:]}")
+        return rc, text
+
+    def ends(account: str, why: str, limit: float, what: str) -> None:
+        v.r.check(game.says(f" {account}: ended: {why}", limit), what)
+
+    try:
+        game = Game(v, attest.key)
+        v.out("mkdir -p lab-game ~/.ssh && ssh-keygen -q -t ed25519 -N '' -C lab-helper -f ~/.ssh/lab-helper && cat ~/.ssh/lab-helper.pub >> ~/.ssh/authorized_keys; "
+              f"base64 -d <<<{base64.b64encode(game.files()).decode()} | tar -C lab-game -xz; base64 -d <<<{base64.b64encode(ASK_THE_CLEAN_PC.encode()).decode()} > lab-game/ask.sh")
+        v.off()
+        other = v.second("tgos-other-pc")                                                   # with a copy of the disk, so it has the files and the key too
+        v.start(wait=False)
+        other.start(sb="off")
+        v.up()
+        failing = attest(other, want=1).get("verdicts", {}).get("eac_linux_v2_platform_requirements", {}).get("failing", [])
+        v.r.check(bool(failing), f"the other PC cannot prove itself: {', '.join(failing)}")
+        challenge = os.urandom(32).hex()
+        proof = v.dir / "proof.json"
+        text = v.out(f"sudo tgos attest --verifier http://10.0.2.2:8089 --verifier-key {attest.key} --allow-insecure-http --json --challenge {challenge}")
+        proof.write_text(text[max(0, text.find("{")):])
+        judged = run(sys.executable, "-B", "-m", "tgos", "verify-result", proof, "--public-key", attest.key, "--challenge", challenge, "--require-pass", "PM-1", env={**os.environ, "PYTHONPATH": str(REPO / "src")})
+        v.r.say(judged.stdout[-1500:])
+        v.r.check(judged.returncode == 0, "THE GAP: the clean PC's answer to the challenge that the game gave the other PC passes `tgos verify-result`, and nothing in it says who asked")
+
+        rc, text = plays(v, "honest", ask)
+        v.r.check(rc == 0 and "played 5 moves" in text, "the clean PC plays with its own proof")
+        rc, text = plays(other, "alone", ask)
+        v.r.check(rc == 1 and "after 0 moves: the platform requirements are not_met" in text, "the other PC does not play with its own")
+        rc, text = plays(other, "borrowed", f"env SWAP={base64.b64encode(bytes(32)).decode()} bash ask.sh")
+        v.r.check(rc == 1 and "after 0 moves: the proof was made for another connection, account or question" in text, "nor with one that the clean PC made for a connection of its own")
+
+        def helped() -> None:
+            before = game.said().count(" helped: the PC has proved itself")
+            other.out("cd; nohup setsid bash -c " + shlex.quote(command("helped", "bash ask.sh", 0)) + " >lab-game/helped.txt 2>&1 </dev/null &")
+            v.r.check(game.says(" helped: the PC has proved itself", 180, before + 1), "WHAT STAYS POSSIBLE: the other PC plays while the clean one answers each question for this very connection")
+
+        helped()
+        v.r.check(game.says(" helped: the PC has proved itself", 3 * GAME_ASKS_EVERY + 60, 2), "also when it is asked again during play")
+        rc, text = plays(v, "helper", ask)
+        v.r.check(rc == 0, "the clean PC plays under its own account")
+        ends("helped", "the same PC has proved itself for another account", 60, "and with that the other PC's game has ended: one PC, one account")
+        helped()
+        v.restart()
+        ends("helped", "the PC that answers was restarted or slept while the player stayed connected", GAME_WAITS + 60, "the clean PC was restarted, and the other PC's game has ended")
+        helped()
+        v.out("sed -i /lab-helper/d ~/.ssh/authorized_keys")
+        ends("helped", "no answer within", 2 * GAME_ASKS_EVERY + GAME_WAITS + 60, "the clean PC answers no more, and the other PC's game has ended")
+    finally:
+        if game:
+            v.r.say("--- the game server said:\n" + game.said())
+            game.end()
+        if other:
+            other.cut()
+            shutil.rmtree(other.dir)
         end_verifier(v)
 
 
@@ -5079,6 +5452,9 @@ def at_the_blue_screen(v: Edge):
 @case("11.7", 0)
 def hours_at_the_screen_for_the_key(v: Edge):
     """The firmware has forgotten the kernel's key in the restart into an update. Somebody opens the blue screen that enrolls it, and comes back after --hours. The key is taken, and the update is still what starts."""
+    v.r.say(v.out(EFI_MOUNTED))
+    v.restart()
+    v.r.check(v.ssh("sudo cmp /etc/pki/akmods/certs/akmods-ublue.der /boot/efi/TGOS-KERNEL-KEY.cer")[0] == 0, "the key's file is on the EFI partition, as after an installation from the ISO")
     v.update("good")
     old = v.out(BOOT_ID)
     v.off()
