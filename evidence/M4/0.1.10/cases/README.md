@@ -66,6 +66,17 @@ the number of starts is smaller.
 | [`a-german-keyboard-and-an-encrypted-disk`](release-build/a-german-keyboard-and-an-encrypted-disk.txt) | 5.3 | 4 of 4 |
 | [`installed-again-over-itself`](release-build/installed-again-over-itself.txt) | 11.10 | 18 of 18. The files at home and the disk with games stayed, nothing of the first system's settings did |
 
+### The installer of the release run itself
+
+[Run 51289633271](https://github.com/mattgrass2001-bit/tgos/actions/runs/51289633271), 2026-12-23: the ISO that the release run of candidate 3 made
+(SHA-256 `d80dbdb2...`, not published) went through two of the cases above. It gave the same answers. The ISO that is published comes from candidate 4's release run (E-509, SHA-256 `89598fa0...`, the one in
+[release/](../../../../release/tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.sha256)). The same two cases with it started on 2026-12-23 ([run](https://github.com/mattgrass2001-bit/tgos/actions/runs/51403511908)); their answers are not in this table yet.
+
+| Case | Row of the list | Result |
+|---|---|---|
+| [`two-equal-disks`](the-installer/two-equal-disks.txt) | 3.1 | 10 of 10 |
+| [`a-nearly-full-efi-partition`](the-installer/a-nearly-full-efi-partition.txt) | 3.2, KI-230 | 11 of 11 |
+
 ### The NVIDIA edition
 
 [Run 51285707149](https://github.com/mattgrass2001-bit/tgos/actions/runs/51285707149), 2026-12-23: a VM installed with the developer build of the NVIDIA edition of the same
@@ -75,12 +86,75 @@ commit (`g9fc421a`, image id `1836c76d...`). It has no NVIDIA card, so `nvidia-c
 |---|---|---|
 | [`to-the-other-edition-with-an-update-pending`](release-build/to-the-other-edition-with-an-update-pending.txt) | 2.10 | 7 of 7. With an update of the NVIDIA edition loaded, the desktop edition was asked for. It ran, the NVIDIA version was the way back, and the desktop edition's next update arrived |
 
+### A PC without a version to go back to
+
+[Run 51307149813](https://github.com/mattgrass2001-bit/tgos/actions/runs/51307149813), 2026-12-23, on the same developer build, right after its installation.
+
+| Case | Row of the list | Result |
+|---|---|---|
+| [`a-single-version-that-fails-its-check`](release-build/a-single-version-that-fails-its-check.txt) | 1.3 | 4 of 4. The only version failed its check, and it still started each of the three times it was started by hand afterwards |
+
+### Hardware that changes or fails
+
+[Run 51293511482](https://github.com/mattgrass2001-bit/tgos/actions/runs/51293511482), 2026-12-23, on the developer build of the desktop edition. Every check passed, as on the older base. Three answers differ, and none of the differences is known to come from the new base:
+systemd gave the NFS folder up after 45 seconds, its own limit, where the lab had set a longer one before; in one start the system itself came from the copied disk, which had not been seen before (E-410,
+KI-231); and both of the identical PCs passed K-10, because the list of boot files names this build.
+
+| Case | Row of the list | Result |
+|---|---|---|
+| [`the-cloned-disk-is-connected-too`](release-build/the-cloned-disk-is-connected-too.txt) | 3.6 | 7 of 7. Six starts and an update with both disks, and one start without the copy. In two of the six starts `/boot` came from the copy, and in one the system did ([KI-231](../../../../docs/known-issues.md), known) |
+| [`another-tpm`](release-build/another-tpm.txt) | 3.7, 6.3 | 3 of 3 |
+| [`the-memory-changes`](release-build/the-memory-changes.txt) | 3.8, 3.11 | 9 of 9. An update loaded with 6 GB started with 3 GB, and the next one loaded there without swap |
+| [`a-disk-with-read-errors`](release-build/a-disk-with-read-errors.txt) | 3.9 | 5 of 5. The kernel saw the errors, the PC went on, and the next start without them was healthy |
+| [`a-usb-hub-goes`](release-build/a-usb-hub-goes.txt) | 3.10 | 6 of 6 |
+| [`twelve-more-disks`](release-build/twelve-more-disks.txt) | 3.12 | 3 of 3 |
+| [`another-language`](release-build/another-language.txt), German and Turkish | 5.4 | 8 of 8 |
+| [`two-controllers-with-the-same-ids`](release-build/two-controllers-with-the-same-ids.txt) | 5.11 | 5 of 5 |
+| [`a-network-folder-that-is-not-there`](release-build/a-network-folder-that-is-not-there.txt) | 5.15 | 4 of 4. The desktop's target was reached after 15 seconds; systemd gave the NFS folder up 45 seconds after it had begun |
+| [`two-identical-computers`](release-build/two-identical-computers.txt) | 11.3 | 19 of 19 |
+| [`a-firmware-update-that-loses-the-settings`](release-build/a-firmware-update-that-loses-the-settings.txt) | 11.8 | 6 of 6. With Secure Boot off `tgos status` said `not_met` and named it, and with Secure Boot on again it passed as before |
+
+### Old boot menus and old certificates
+
+[Run 51294392117](https://github.com/mattgrass2001-bit/tgos/actions/runs/51294392117), 2026-12-23, on the developer build of the desktop edition. The PC of three of these cases has a boot menu that ostree
+still writes, as Fedora's image-based systems had until 2024. Two of them end as failed, on the same checks as on the older base (E-420, E-423): bootupd 0.3.2 cannot follow that menu's link (KI-233), and it cannot read the note that 0.4.1 has written (KI-234). The base of 0.1.10 has the same bootupd.
+
+| Case | Belongs to | Result |
+|---|---|---|
+| [`an-old-boot-menu-and-the-2011-certificates`](release-build/an-old-boot-menu-and-the-2011-certificates.txt) | [KI-233](../../../../docs/known-issues.md) | 17 of 20. Starts, an update, an update that never starts and the way back worked, and K-10 passed each time. The three others are KI-233: bootupd stopped at the link, so GRUB stayed old (SB-5 warned) and the menu was not moved |
+| [`an-old-boot-menu-and-a-newer-bootupd`](release-build/an-old-boot-menu-and-a-newer-bootupd.txt) | KI-233, KI-234 | 10 of 11. bootupd 0.4.1, put over the image's for one session, brought GRUB 2.12-84 and moved the menu. At the next start 0.3.2 could not read its note: this is KI-234 |
+| [`an-old-boot-menu-and-new-kernel-arguments`](release-build/an-old-boot-menu-and-new-kernel-arguments.txt) | KI-233 | 13 of 13 |
+| [`a-firmware-without-the-2023-certificate`](release-build/a-firmware-without-the-2023-certificate.txt) | KI-260 | 11 of 11. GRUB 2.12-81 became 2.12-84 at the first start, and SB-5 and K-10 passed at the next |
+
+### The network, a release at the wrong moment, and the walk through the files
+
+[Run 51298797575](https://github.com/mattgrass2001-bit/tgos/actions/runs/51298797575), 2026-12-23, on the developer build of the desktop edition.
+
+| Case | Belongs to | Result |
+|---|---|---|
+| [`a-month-without-the-internet`](release-build/a-month-without-the-internet.txt) | 2.8, 5.12 | 10 of 10 |
+| [`another-network-card-in-the-middle`](release-build/another-network-card-in-the-middle.txt) | 2.9 | 2 of 2. The first card went after 376 MB of the update, and it arrived over the second one |
+| [`a-release-during-a-download`](release-build/a-release-during-a-download.txt) | 2.13 | 3 of 3 |
+| [`others-while-the-files-get-fs-verity`](release-build/others-while-the-files-get-fs-verity.txt), on a disk that writes 15 MB per second | [KI-270](../../../../docs/known-issues.md) | 3 of 3. The walk took 7 minutes. A login took 1.76 seconds at worst meanwhile, and another program's write 0.99 |
+
+### Update keys that change
+
+[Run 51299797124](https://github.com/mattgrass2001-bit/tgos/actions/runs/51299797124), 2026-12-23, `lab/key-cases.py`: ten small versions on the same developer build, with four keys that were made for this run (three of them sign, the fourth is only shipped as a spare).
+
+| Case | Row of the list | Result |
+|---|---|---|
+| [`the-main-key-is-lost`](release-build/the-main-key-is-lost.txt) | 9.4, 9.5 | 9 of 9 |
+| [`a-key-is-revoked-while-its-update-is-loaded`](release-build/a-key-is-revoked-while-its-update-is-loaded.txt) | 9.6 | 12 of 12. After the next version, an update signed with the revoked key was refused |
+| [`an-old-key-signs-along`](release-build/an-old-key-signs-along.txt) | 9.7 | 9 of 9 |
+| [`off-during-two-changes-of-keys`](release-build/off-during-two-changes-of-keys.txt) | 9.7 | 9 of 9. The newest version was refused until the version between was installed by its number, as the guide says |
+| [`the-registry-answers-with-old-or-wrong-data`](release-build/the-registry-answers-with-old-or-wrong-data.txt) | 9.8, 9.1 | 16 of 16. A version without a signature and one with another version's signature were refused. An older version with a good signature is accepted ([KI-11](../../../../docs/known-issues.md), known) |
+
 ### Why three cases ran again
 
 Three more cases of run 51228708127 did not pass there. Two failed for reasons in the lab: `the-worst-possible-tuesday` (explained below; that run printed polkit's refusal), and
 `steam-and-a-windows-program-start`, where the VM ended Steam ten seconds after the command that had started it, because nothing kept the person's services running after the login
 ended. The lab keeps them now, and both passed in the second run above. The third, `a-failed-version-comes-again-at-the-shutdown`, stopped before its first step: the
-VM did not run the version that the case begins with, although that version had been loaded and the VM restarted. This is [KI-284](../lost-update/README.md). The case says nothing about KI-283 yet.
+VM did not run the version that the case begins with, although that version had been loaded and the VM restarted. This is [KI-284](../lost-update/README.md). It ran later on its own ([E-507](../../../fixes/failed-updates/README.md)): on 0.1.10 a version that failed can start again there, which is repaired for the version after it.
 
 ## On the developer build of `6294a11e`
 

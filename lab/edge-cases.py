@@ -760,8 +760,10 @@ def an_update_while_the_files_get_fs_verity(v: Edge):
     first start is pinned (D-214)."""
     fs_verity(v)
     v.out("sudo systemctl start --no-block tgos-verity-migrate.service; for i in $(seq 600); do sudo ostree config --repo=/sysroot/ostree/repo get ex-integrity.fsverity 2>/dev/null "
-          "| grep -q maybe && break; sleep 0.1; done; sleep 2; sudo systemctl kill --signal=SIGKILL tgos-verity-migrate.service")
+          "| grep -q maybe && break; sleep 0.1; done; sleep 2; sudo systemctl stop tgos-verity-migrate.service")       # as a restart does; SIGKILL could end the btrfs too (KI-284)
     v.r.check("maybe" in fs_verity(v), "it has begun")
+    said = v.out("sudo journalctl -b -o cat --no-pager -u tgos-verity-migrate.service")
+    v.r.check("the next start does the rest" in said, f"it ended between two files, before all were done:\n{said}")
     v.restart()
     v.out("sudo systemctl stop tgos-verity-migrate.timer tgos-verity-migrate.path 2>&1")
     v.update("good")
@@ -815,11 +817,15 @@ def an_ordinary_restart_right_after_the_first_update(v: Edge):
             now = v.names()
             ended = v.out(f"sudo journalctl _BOOT_ID={old.replace('-', '')} -o cat --no-hostname --no-pager | grep -oE 'Stopped ostree-finalize-staged.service|Stopped target basic.target' | sort -u | wc -l")
             kept = v.out("cat ~/tgos-lab-kept")
+            broken = [x for x in v.console(100000).splitlines() if re.search(r"rollback_verity|forced readonly|BTRFS (error|critical)", x)]
+            wrong = "; ".join(filter(None, [wrong, *broken[:3]]))
+            v.r.say("the walk in the start that ended: " + v.out(f"sudo journalctl _BOOT_ID={old.replace('-', '')} -o short-monotonic --no-hostname --no-pager -u tgos-verity-migrate.service "
+                    "| grep -v 'synced its filesystem' | tail -3 | cut -c1-230"))
             if not v.r.check(now.startswith("*older") and kept == "kept" and ended == ("1" if again else "2") and not wrong,
                              f"{what} took {took:.0f} s{', ' + wrong if wrong else ''}; the update runs ({now}), the file from before is there ({kept or 'gone'}), the shutdown's journal is "
                              f"whole ({ended} of {1 if again else 2})"):
                 v.r.say("--- the end of the journal of the start before:\n" + v.out(LAST_LINES))
-                v.r.say("--- the console since the restart:\n" + v.console(1500))
+                v.r.say("--- the console since the restart:\n" + v.console(20000))
                 v.r.say("--- the watchdog, as this start found it, and what ostree says of the shutdown before:\n" + v.out(
                     "sudo journalctl -b -o short-monotonic --no-hostname --no-pager | grep -E 'Timeleft|failed on previous boot|trigger|BTRFS' | head -40"))
                 v.r.say("--- QEMU:\n" + (v.dir / "logs/qemu.log").read_text()[-3000:] if (v.dir / "logs/qemu.log").exists() else "--- QEMU said nothing")

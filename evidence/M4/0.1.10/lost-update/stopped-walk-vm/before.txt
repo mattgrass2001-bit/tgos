@@ -1,0 +1,89 @@
+# The console of the small VM, before the repair: its own lines, and the first messages of the kernel about fs-verity
+[    0.000000] Linux version 7.3.9-ogc1.1.fc45.x86_64 (root@f3a6d915ff02) (gcc (GCC) 16.2.1 20261029 (Red Hat 16.2.1-3), GNU ld version 2.47.20260726) #1 SMP PREEMPT_DYNAMIC Thu Dec 17 00:30:55 UTC 2026
+kernel 7.3.9-ogc1.1.fc45.x86_64 the program dies at a signal
+full: No space left on device after 28 files
+free 589 MiB
+[   31.039372] BTRFS: error (device vda) in rollback_verity:467: errno=-4 unknown (failed to drop verity items in rollback 544)
+[   31.039638] BTRFS info (device vda state E): forced readonly
+[   31.039708] BTRFS error (device vda state E): failed to rollback verity items: -EINTR
+[   31.046475] fs-verity (vda, inode 544): btrfs_end_enable_verity() failed with err -4
+round 1: THE FILE SYSTEM IS READ-ONLY
+[   40.436379] BTRFS: error (device vda) in rollback_verity:467: errno=-4 unknown (failed to drop verity items in rollback 722)
+[   40.436427] BTRFS info (device vda state E): forced readonly
+[   40.436442] BTRFS error (device vda state E): failed to rollback verity items: -EINTR
+round 3: THE FILE SYSTEM IS READ-ONLY
+[   55.577647] BTRFS: error (device vda) in rollback_verity:467: errno=-4 unknown (failed to drop verity items in rollback 3542)
+round 5: THE FILE SYSTEM IS READ-ONLY
+round 5 at 56 s: 5 walks stopped, read-only after 3, longest wait for a walk 0.0 s
+round 9: THE FILE SYSTEM IS READ-ONLY
+round 10 at 77 s: 10 walks stopped, read-only after 4, longest wait for a walk 0.0 s
+round 11: THE FILE SYSTEM IS READ-ONLY
+round 13: THE FILE SYSTEM IS READ-ONLY
+round 15: THE FILE SYSTEM IS READ-ONLY
+round 15 at 100 s: 15 walks stopped, read-only after 7, longest wait for a walk 0.0 s
+round 20 at 123 s: 19 walks stopped, read-only after 7, longest wait for a walk 0.3 s
+round 25: THE FILE SYSTEM IS READ-ONLY
+round 25 at 151 s: 23 walks stopped, read-only after 8, longest wait for a walk 0.3 s
+round 27: THE FILE SYSTEM IS READ-ONLY
+round 28: THE FILE SYSTEM IS READ-ONLY
+round 30: THE FILE SYSTEM IS READ-ONLY
+round 30 at 175 s: 28 walks stopped, read-only after 11, longest wait for a walk 0.3 s
+round 34: THE FILE SYSTEM IS READ-ONLY
+round 35 at 197 s: 33 walks stopped, read-only after 12, longest wait for a walk 0.3 s
+round 40 at 224 s: 35 walks stopped, read-only after 12, longest wait for a walk 0.3 s
+round 42: THE FILE SYSTEM IS READ-ONLY
+round 45 at 252 s: 40 walks stopped, read-only after 13, longest wait for a walk 0.3 s
+round 46: THE FILE SYSTEM IS READ-ONLY
+round 50 at 276 s: 45 walks stopped, read-only after 14, longest wait for a walk 0.3 s
+round 55 at 301 s: 47 walks stopped, read-only after 14, longest wait for a walk 0.3 s
+round 58: THE FILE SYSTEM IS READ-ONLY
+round 60 at 322 s: 51 walks stopped, read-only after 15, longest wait for a walk 0.3 s
+round 63: THE FILE SYSTEM IS READ-ONLY
+round 65 at 351 s: 56 walks stopped, read-only after 16, longest wait for a walk 0.3 s
+round 66: THE FILE SYSTEM IS READ-ONLY
+round 68: THE FILE SYSTEM IS READ-ONLY
+round 70 at 372 s: 61 walks stopped, read-only after 18, longest wait for a walk 0.3 s
+round 73: THE FILE SYSTEM IS READ-ONLY
+round 75: THE FILE SYSTEM IS READ-ONLY
+round 75 at 395 s: 65 walks stopped, read-only after 20, longest wait for a walk 0.3 s
+round 76: THE FILE SYSTEM IS READ-ONLY
+round 80 at 416 s: 68 walks stopped, read-only after 21, longest wait for a walk 0.3 s
+round 82: THE FILE SYSTEM IS READ-ONLY
+round 85 at 440 s: 73 walks stopped, read-only after 22, longest wait for a walk 0.3 s
+round 90: THE FILE SYSTEM IS READ-ONLY
+round 90 at 459 s: 76 walks stopped, read-only after 23, longest wait for a walk 0.3 s
+round 93: THE FILE SYSTEM IS READ-ONLY
+round 95: THE FILE SYSTEM IS READ-ONLY
+round 95 at 476 s: 81 walks stopped, read-only after 25, longest wait for a walk 0.3 s
+round 100 at 506 s: 83 walks stopped, read-only after 25, longest wait for a walk 0.3 s
+round 102: THE FILE SYSTEM IS READ-ONLY
+round 105: THE FILE SYSTEM IS READ-ONLY
+round 105 at 537 s: 88 walks stopped, read-only after 27, longest wait for a walk 0.3 s
+round 110: THE FILE SYSTEM IS READ-ONLY
+round 110 at 556 s: 93 walks stopped, read-only after 28, longest wait for a walk 0.3 s
+round 115 at 574 s: 98 walks stopped, read-only after 28, longest wait for a walk 0.3 s
+round 117: THE FILE SYSTEM IS READ-ONLY
+round 118: THE FILE SYSTEM IS READ-ONLY
+round 120 at 596 s: 103 walks stopped, read-only after 30, longest wait for a walk 0.3 s
+round 121: THE FILE SYSTEM IS READ-ONLY
+round 124: THE FILE SYSTEM IS READ-ONLY
+round 125 at 622 s: 108 walks stopped, read-only after 32, longest wait for a walk 0.3 s
+round 130 at 645 s: 110 walks stopped, read-only after 32, longest wait for a walk 0.3 s
+round 134: THE FILE SYSTEM IS READ-ONLY
+round 135 at 672 s: 113 walks stopped, read-only after 33, longest wait for a walk 0.3 s
+round 140 at 694 s: 116 walks stopped, read-only after 33, longest wait for a walk 0.3 s
+round 145 at 725 s: 119 walks stopped, read-only after 33, longest wait for a walk 0.3 s
+round 150 at 751 s: 121 walks stopped, read-only after 33, longest wait for a walk 0.3 s
+round 154: THE FILE SYSTEM IS READ-ONLY
+round 155 at 775 s: 124 walks stopped, read-only after 34, longest wait for a walk 0.3 s
+round 158: THE FILE SYSTEM IS READ-ONLY
+round 160 at 795 s: 129 walks stopped, read-only after 35, longest wait for a walk 0.3 s
+round 165 at 821 s: 132 walks stopped, read-only after 35, longest wait for a walk 0.3 s
+round 169: THE FILE SYSTEM IS READ-ONLY
+round 170 at 846 s: 134 walks stopped, read-only after 36, longest wait for a walk 0.3 s
+round 173: THE FILE SYSTEM IS READ-ONLY
+round 175 at 863 s: 139 walks stopped, read-only after 37, longest wait for a walk 0.3 s
+round 178: THE FILE SYSTEM IS READ-ONLY
+round 180 at 882 s: 144 walks stopped, read-only after 38, longest wait for a walk 0.3 s
+round 185 at 911 s: 147 walks stopped, read-only after 38, longest wait for a walk 0.3 s
+THE END 185 rounds, 147 walks stopped before their end; the file system was read-only after 38; the longest wait for a walk 0.3 s

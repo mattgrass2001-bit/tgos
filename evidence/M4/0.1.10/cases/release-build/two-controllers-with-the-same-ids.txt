@@ -1,0 +1,7 @@
+two-controllers-with-the-same-ids: cases 5.11. VIRTUAL. 2026-12-23 09:59:25Z, seed 1798017529, 5015d54527e1dbcf34c0f2f0ac2cc3b3b6656d0c
++++ ok: two controllers: event5 event6
++++ ok: event5 is a controller that the person at the screen may read
++++ ok: event6 is a controller that the person at the screen may read
++++ ok: only one of the two reports the button (24 and 0 bytes)
++++ ok: tgos status: exit 3
+RESULT: PASS (5 checks passed, 0 failed)
