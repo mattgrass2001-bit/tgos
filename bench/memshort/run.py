@@ -55,6 +55,10 @@ SCENARIOS = {
     # nothing runs away, but the swap is full of what idle programs left there, and the rest of the memory of what the game has read once. A program starts and takes a sixteenth of the memory, then
     # the browser opens pages. All of it fits: nobody may be ended.
     "pages":    ((0.100, 0.100, 0.100, 0.050), (0.008, 0.006, 0.010, 0.016), 0.19, 0.50, (250, 0.06, 0), dict(web=(0.030, 0.030, 0.040), pushed=0.92, read=0.15, pages=(120, 0.03, 0))),
+    # the same while the game reads new files all the time, and the browser opens as much again half a minute later
+    "reads":    ((0.100, 0.100, 0.100, 0.050), (0.008, 0.006, 0.010, 0.016), 0.19, 0.50, (250, 0.06, 0), dict(web=(0.030, 0.030, 0.040), pushed=0.92, read=0.15, stream=150, pages=(120, 0.03, 0), again=30)),
+    # a small leak that comes to the end of a full swap: 1 MiB per second
+    "crawl":    ((0.030, 0.030, 0.040, 0.050), (0.008, 0.006, 0.010, 0.016), 0.65, 0.50, (1, 9, 0), dict(pushed=0.92)),
     # a program that has filled the memory slowly, and a browser that opens pages faster than that when nearly nothing is left. Only the first may be ended.
     "leak":     ((0.030, 0.030, 0.040, 0.050), (0.008, 0.006, 0.010, 0.016), 0.19, 0.06, (80, 9, 0), dict(web=(0.030, 0.030, 0.040), pages=(200, 0.10, 10))),
     # the program that takes all the memory, on a PC without a swap
@@ -152,8 +156,8 @@ def words(scenario: str, setting: str, mem: int, seconds: int) -> str:
     values = {k: mib(v) if k.startswith(("low_", "min_", "hog_")) and v < 1 else v for k, v in s.items()}
     values |= {"vm": mib(vm), "idle": mib(idle), "seconds": seconds}
     several = {"game": " ".join(str(mib(x)) for x in game[:3]), "desk": " ".join(str(mib(x)) for x in desk[:3]), "hog": f"{rate} {mib(limit)} {again}"}
-    x = {"game_more": (0, 0), "web": (0, 0, 0), "web_more": (0, 0), "driver": 0, "busy": 5, "old": 0, "read": 0, "pushed": 0, "zram": 0.5, "pages": (0, 0, 0)} | (extra[0] if extra else {})
-    values |= {"driver": mib(x["driver"]), "busy": x["busy"], "idle_after": 300 if x["busy"] else 20, "old": mib(x["old"]), "read": mib(x["read"]), "zram": mib(x["zram"]), "pushed": int(x["pushed"] * mib(x["zram"]))}
+    x = {"game_more": (0, 0), "web": (0, 0, 0), "web_more": (0, 0), "driver": 0, "busy": 5, "old": 0, "read": 0, "stream": 0, "again": 0, "pushed": 0, "zram": 0.5, "pages": (0, 0, 0)} | (extra[0] if extra else {})
+    values |= {"driver": mib(x["driver"]), "busy": x["busy"], "idle_after": 300 if x["busy"] else 20, "old": mib(x["old"]), "read": mib(x["read"]), "zram": mib(x["zram"]), "pushed": int(x["pushed"] * mib(x["zram"])), "stream": x["stream"], "again": x["again"]}
     several |= {"game_more": f"{mib(x['game_more'][0])} {x['game_more'][1]}", "web": " ".join(str(mib(v)) for v in x["web"]), "web_more": f"{mib(x['web_more'][0])} {x['web_more'][1]}",
                 "pages": f"{x['pages'][0]} {mib(x['pages'][1])} {x['pages'][2]}"}
     return "memshort=" + "/".join([f"t_{k}={v}" for k, v in values.items()] + [f't_{k}={v.replace(" ", ",")}' for k, v in several.items()])      # one word: the kernel takes 32 at most
@@ -170,7 +174,7 @@ def in_a_vm(scenario: str, setting: str, a, work: Path, image: Path) -> str:
             with open("/dev/urandom", "rb") as noise:
                 f.write(noise.read(int(share * a.mem) << 20))
     with (work / "old.img").open("wb") as f:
-        f.truncate(max(int(a.mem / 4), 1) << 20)
+        f.truncate(a.mem << 22)                                                           # four times the memory, without a place on the disk
     cmd = ["qemu-system-x86_64", "-machine", f"q35,accel={a.accel}", "-cpu", "max", "-smp", str(a.cpus), "-m", str(a.mem), "-kernel", a.kernel / "vmlinuz", "-initrd", image,
            "-append", "console=ttyS0 quiet panic=-1 lsm= " + words(scenario, setting, a.mem, a.seconds), "-display", "none", "-serial", "stdio", "-monitor", "none", "-no-reboot"]
     for name in ("game", "desk", "old"):

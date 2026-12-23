@@ -734,20 +734,14 @@ def read(path: Path) -> dict:
 
 
 def test_each_steam_game_brings_the_unit_and_the_unit_cleans_up():
-    assert read(UNITS / "app-steam-.scope.d/50-tgos-memory.conf") == {"Unit": {"Wants": "tgos-game-memory.service"}}
+    assert read(UNITS / "app-steam-.scope.d/50-tgos-memory.conf") == {"Unit": {"Wants": "tgos-game-memory.service"}, "Scope": {"OOMPolicy": "continue"}}
+    assert read(UNITS / "app-steam@.service.d/50-tgos-memory.conf") == {"Service": {"OOMPolicy": "continue"}}                                    # no score: see the next test
     s = read(UNITS / "tgos-game-memory.service")["Service"]
     assert s["ExecStart"] == "/usr/libexec/tgos/tgos-game-memory on"
     assert s["ExecStopPost"] == "/usr/libexec/tgos/tgos-game-memory off"                                                          # also after a kill or a failed start, where ExecStop= does not run
     assert s["Restart"] == "on-failure"                                                                                          # or a game would go on without it
     assert PROGRAM.stat().st_mode & 0o111 and PROGRAM.read_text().startswith("#!/usr/bin/python3 -I\n")
     assert subprocess.run(["git", "check-ignore", "-q", PROGRAM], cwd=ROOT).returncode == 1
-
-
-def test_an_app_goes_on_when_the_kernel_ends_one_of_its_processes():
-    """For all of a person's units, so that it does not depend on their names (KI-327). No unit of the image says otherwise, and no other file changes the setting."""
-    assert read(UNITS.parent / "user.conf.d/50-tgos-memory.conf") == {"Manager": {"DefaultOOMPolicy": "continue"}}
-    said = {f.relative_to(ROOT / "image/files").as_posix() for f in (ROOT / "image/files").rglob("*") if f.is_file() and f.suffix in (".conf", ".service", ".scope") and "OOMPolicy=" in f.read_text()}
-    assert said == {"usr/lib/systemd/user.conf.d/50-tgos-memory.conf"}
 
 
 def test_the_desktop_is_never_the_kernels_choice_before_a_game_or_steam():
@@ -759,7 +753,7 @@ def test_the_desktop_is_never_the_kernels_choice_before_a_game_or_steam():
 
 
 def test_no_other_file_of_the_image_changes_these_units():
-    ours = {UNITS / "app-steam-.scope.d/50-tgos-memory.conf"}
+    ours = {UNITS / "app-steam-.scope.d/50-tgos-memory.conf", UNITS / "app-steam@.service.d/50-tgos-memory.conf"}
     folders = {"service.d", "scope.d", "app-.scope.d", "app-.service.d", "app-steam-.scope.d", "app-steam@.service.d", "tgos-game-memory.service.d", "tgos-game-.service.d", "tgos-.service.d"}
     for root in (UNITS, ROOT / "image/files/etc/systemd/user", ROOT / "image/files/usr/local/lib/systemd/user"):
         assert {f for d in folders for f in (root / d).glob("*") if f.is_file()} <= ours
@@ -783,19 +777,31 @@ def test_nothing_in_the_unit_can_silently_switch_it_off():
 BUILD = (ROOT / "image/build/build.sh").read_text()
 
 
-def test_the_build_reads_the_program():
-    assert any(x.startswith("for f in ") and x.endswith("/usr/libexec/tgos/tgos-game-memory; do") for x in BUILD.splitlines())
+def test_the_build_brings_the_settings_for_big_picture():
+    lines = BUILD.splitlines()
+    assert ("install -D -m 0644 /usr/lib/systemd/user/app-steam@.service.d/50-tgos-memory.conf "
+            r"'/usr/lib/systemd/user/app-bazzite\x2dsteam\x2dbpm@.service.d/50-tgos-memory.conf'") in lines
+    assert any(x.startswith("for f in ") and x.endswith("/usr/libexec/tgos/tgos-game-memory; do") for x in lines)
 
 
-@pytest.mark.parametrize("change, stops, said", [(None, False, ""), ("kwin_wayland", True, "no user unit plasma-kwin_wayland"), ("plasmashell", True, "no user unit plasma-plasmashell"), ("chmod", True, "")])
+@pytest.mark.parametrize("change, stops, said", [
+    (None, False, ""), ("rm steam", True, "steam.desktop is gone"), ("rm bpm", False, "bpm.desktop is gone"), ("rm kwin_wayland", True, "no user unit plasma-kwin_wayland"),
+    ("rm plasmashell", True, "no user unit plasma-plasmashell"), ("chmod", True, ""), ("Exec=/usr/bin/bazzite-steam %U", False, "starts Steam too"), ("Exec=env FOO=1 /usr/bin/bazzite-steam", False, "starts Steam too"),
+    ("Exec=gamescope -e -- steam", False, "starts Steam too"), ('Exec=sh -c "exec steam"', False, "starts Steam too"), ("Exec=steam steam://rungameid/570", False, "starts Steam too"),
+    ("Exec=heroic %u", False, ""), ("Exec=steam-rom-manager", False, ""), ("Exec=protontricks --steam", False, ""), ("Exec=/usr/bin/steamtinkerlaunch %u", False, "")])
 def test_the_checks_of_the_build(tmp_path, change, stops, said):
-    """A base without KDE's names stops the build: the settings would do nothing, in silence. So does a hook for the sleep that cannot be started."""
-    units, sleep = tmp_path / "usr/lib/systemd/user", tmp_path / "usr/lib/systemd/system-sleep"
-    units.mkdir(parents=True); sleep.mkdir()
-    for name in ("kwin_wayland", "plasmashell"):
-        if name != change:
-            (units / f"plasma-{name}.service").write_text("[Service]\n")
+    """A base without Steam's or KDE's names stops the build: the settings would do nothing, in silence. What only loses a part of them is a line in the build's report."""
+    apps, units, sleep = tmp_path / "usr/share/applications", tmp_path / "usr/lib/systemd/user", tmp_path / "usr/lib/systemd/system-sleep"
+    for d in (apps / "kde", units, sleep):
+        d.mkdir(parents=True)
+    files = {"steam": apps / "steam.desktop", "bpm": apps / "bazzite-steam-bpm.desktop", "kwin_wayland": units / "plasma-kwin_wayland.service", "plasmashell": units / "plasma-plasmashell.service"}
+    for name, f in files.items():
+        f.write_text(f"[Desktop Entry]\nExec=/usr/bin/bazzite-{name} %U\n")
     (sleep / SLEEP.name).write_text(SLEEP.read_text()); (sleep / SLEEP.name).chmod(0o644 if change == "chmod" else 0o755)
-    part = BUILD[BUILD.index("# Settings for KDE's own units"):BUILD.index("# tgos-update-kargs must be able to read this image's own kargs.d")]
+    if change and change.startswith("rm "):
+        files[change[3:]].unlink()
+    elif change and change != "chmod":
+        (apps / "kde/other.desktop").write_text(f"[Desktop Entry]\n{change}\n")
+    part = BUILD[BUILD.index("[[ -f /usr/share/applications/steam.desktop ]]"):BUILD.index("# tgos-update-kargs must be able to read this image's own kargs.d")]
     r = subprocess.run(["bash", "-euo", "pipefail", "-c", re.sub(r"(?<![\w.])/usr/(share|lib)/", rf"{tmp_path}/usr/\1/", part)], capture_output=True, text=True)
     assert r.returncode == int(stops) and (said in r.stdout + r.stderr if said else r.stdout + r.stderr == ""), r
