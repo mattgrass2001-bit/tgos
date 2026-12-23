@@ -10,5 +10,5 @@
 # "kernel-layer [ROUNDS]" and "kernel-layer-whole [audit] [seal]" for a kernel whose code is sealed from outside the VM (lab/kernel-layer/).
 # A push that changes this file starts them; an empty list starts nothing.
 # (again on 2026-12-23: the program looks for the lock screen too, and the case starts logind again)
-card on-this-build a-card-waits-until-the-pc-is-unlocked
+whole on-this-build a-card-waits-until-the-pc-is-unlocked settings-of-the-kernel-that-the-base-leaves-open an-encrypted-disk-and-the-security-chip
 oldcard on-0.1.9 a-card-waits-until-the-pc-is-unlocked
