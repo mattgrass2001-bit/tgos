@@ -108,6 +108,7 @@ MODE_FIX = "Restart the PC: the normal start is Protected Gaming Mode. Then star
 NOT_OURS = ("These are TGOS's own checks of this PC. The game makes its own checks and did not tell TGOS their results, so TGOS cannot say that one of these "
             "stopped the game.")
 OURS = "These are TGOS's own checks of this PC, not the game's. The game did not tell TGOS the results of its own."
+VIRTUAL = "This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines."
 IF_YOU = " If you closed the game yourself, it did not fail."
 MORE_THAN_A_RESTART = re.compile(r"(?i)firmware|\bremove\b")      # in the advice for a check that General mode fails anyway: a switch in the firmware, or an option that was added
 
@@ -265,7 +266,7 @@ def checks_section(c: Checks, note: str) -> Section:
     if not c.known:
         return Section("Security checks of this PC", [f"{NO_RESULT[c.restarted]} For the checks of now, open the TGOS Security Dashboard, or run: ujust tgos-status"])
     unproven = c.unproven
-    lines = ["This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines."] if c.virtual else []
+    lines = [VIRTUAL] if c.virtual else []
     todo = {i: f". What to do: {fix}" for i, fix in c.fixes.items()}
     lines += [f"\u2718 Failed: {PLAIN[i][1]} ({i}){todo.get(i, '.')}" for i in c.failed if i not in unproven]
     lines += [f"? Not proven, because {why}: \"{PLAIN[i][0]}\" ({i})" for i, why in unproven.items()]

@@ -513,6 +513,7 @@ class ActionState:
 class Notice:
     level: str                    # info | warning | error
     text: str
+    kind: str = ""                # no_status | stale: the simple view says these two in its own words (tgos.dashboard.simple)
 
 
 @dataclass
@@ -1511,7 +1512,8 @@ def build_model(inp: Inputs) -> DashboardModel:
         notices.append(Notice("error", inp.status_refused))
     if status is None:
         notices.append(Notice("warning", inp.status_error or "No platform status yet. Use Refresh to measure this machine "
-                                                            "(the policy engine runs as root via tgos-status.service or pkexec)."))
+                                                            "(the policy engine runs as root via tgos-status.service or pkexec).",
+                              "" if inp.status_error else "no_status"))
     elif inp.status_error:
         notices.append(Notice("warning", inp.status_error))
     notices.extend(Notice("warning", n) for n in inp.source_notes)
@@ -1535,7 +1537,7 @@ def build_model(inp: Inputs) -> DashboardModel:
     source = build_source(inp, meta, now)
     verdict = build_verdict(status, by, platform, gating, untrusted_source=inp.status_source == "testing", stale=source.stale)
     if source.stale:
-        notices.append(Notice("warning", f"Status snapshot may be out of date: {source.stale_reason} Use Refresh."))
+        notices.append(Notice("warning", f"Status snapshot may be out of date: {source.stale_reason} Use Refresh.", "stale"))
     att = build_attestation(inp.attestation, inp, mode.current, meta, now)
     att_tile = Tile("attestation", "Remote attestation", att.status, "NOT SET UP" if att.not_set_up else STATUS_LABEL[att.status], att.headline,
                     att.freshness_text, [], [Badge("tpm", "TPM", BASIS["tpm"][2])] if att.usable else [], "verifier",

@@ -1,5 +1,6 @@
 """GTK4 + libadwaita front end of the TGOS security dashboard. Runs UNPRIVILEGED.
 
+Two views of the same results (D-325): the simple one, which everybody sees first (its words are in simple.py), and the Advanced one with every check and its proof.
 It renders tgos.dashboard.model.DashboardModel, and the pages Updates (tgos.dashboard.updates) and Problems (tgos.problems): no status is computed here. Privileged work
 (re-measuring, attestation, boot-mode switch) is delegated to systemd units / pkexec (see actions.py).
 """
@@ -7,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -23,7 +25,7 @@ from .. import __version__  # noqa: E402
 from .. import games as _games  # noqa: E402
 from .. import problems, whygame  # noqa: E402
 from . import actions as act  # noqa: E402
-from . import plain  # noqa: E402
+from . import plain, simple  # noqa: E402
 from . import updates as upd  # noqa: E402
 from .model import (BASIS, GATING_TEXT, PROVENANCE, STATUS_LABEL, CheckRow, DashboardModel, build_model,  # noqa: E402
                     lifetime_now, look_again, outdated, source_text)
@@ -64,6 +66,7 @@ CSS = """
 .tgos-verdict-label { font-size: 1.6em; font-weight: 900; }
 .tgos-mono { font-family: monospace; font-size: 0.9em; }
 .tgos-section-note { font-size: 0.92em; }
+.tgos-hero-title { font-size: 1.45em; font-weight: 800; }
 .tgos-dark .tgos-basis-measured { color: #99c1f1; }
 .tgos-dark .tgos-basis-runtime { color: #f8e45c; }
 .tgos-dark .tgos-basis-tpm { color: #dc8add; }
@@ -170,6 +173,11 @@ def info_card(title: str, status: str, text: str, lines: list[str], notes: list[
     return card(*parts, spacing=8, css="tgos-tile")
 
 
+def marked(text: str) -> str:
+    """Markup for one of simple.py's texts: `a command` in the letters of a terminal, everything else as plain text."""
+    return re.sub(r"`([^`\n]+)`", r"<tt>\1</tt>", GLib.markup_escape_text(text))
+
+
 def action_row(title: str, subtitle: str = "", status: str | None = None) -> Adw.ActionRow:
     row = Adw.ActionRow()
     row.set_use_markup(False)          # check texts contain '<', '&' etc.
@@ -245,6 +253,10 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.updates_reading = self.updates_again = False
         self.updates_timer = 0
         self.page_content: dict[str, Gtk.Widget] = {}
+        self.source_label: Gtk.Label | None = None      # the line with the age of the result, and the row with the countdown: both go on in watch()
+        self.lifetime_row: Adw.ActionRow | None = None
+        view = getattr(args, "view", None)
+        self.advanced = view == "advanced" if view else simple.advanced_on(Path.home())
         w, _, h = (args.size or "1280x900").partition("x")
         self.set_default_size(int(w or 1280), int(h or 900))
 
@@ -254,6 +266,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.set_content(self.toasts)
 
         header = Adw.HeaderBar()
+        self.header = header
         self.stack = Adw.ViewStack()
         # Lay out the page on the screen only. By default the stack takes every page's size, and the Games page, far longer than all
         # others together, then froze the window at each refresh, button and return to it (E-312).
@@ -264,34 +277,36 @@ class DashboardWindow(Adw.ApplicationWindow):
         switcher.set_policy(Adw.ViewSwitcherPolicy.WIDE)
         header.set_title_widget(switcher)
         self.refresh_btn = Gtk.Button.new_from_icon_name("view-refresh-symbolic")
-        self.refresh_btn.set_tooltip_text("Re-measure this machine (runs the policy engine as root)")
         self.refresh_btn.connect("clicked", lambda *_: self.on_refresh())
         header.pack_start(self.refresh_btn)
         self.spinner = Gtk.Spinner()
         header.pack_start(self.spinner)
-        menu = Gio.Menu()
-        menu.append("Run attestation", "win.attest")
-        menu.append("Restart into Protected Gaming Mode", "win.mode-protected")
-        menu.append("Restart into General (developer) mode", "win.mode-general")
-        menu.append("About", "win.about")
-        mbtn = Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu)
-        mbtn.set_tooltip_text("Actions")
-        header.pack_end(mbtn)
+        self.menu_btn = Gtk.MenuButton(icon_name="open-menu-symbolic")
+        self.menu_btn.set_tooltip_text("Actions")
+        header.pack_end(self.menu_btn)
+        self.view_switch = Gtk.Switch()
+        self.view_switch.set_valign(Gtk.Align.CENTER)
+        self.view_switch.set_active(self.advanced)
+        self.view_switch.set_tooltip_text("Show every check with its technical details")
+        word = Gtk.Label.new_with_mnemonic("_Advanced")
+        word.set_mnemonic_widget(self.view_switch)                   # its name for a screen reader, and Alt+A
+        header.pack_end(hbox(8, word, self.view_switch))
+        self.view_switch.connect("notify::active", lambda *_: self.on_view(self.view_switch.get_active()))
         self.toolbar.add_top_bar(header)
 
         self.virtual_banner = Adw.Banner()
         self.stale_banner = Adw.Banner()
-        self.stale_banner.set_button_label("Refresh")
         self.stale_banner.connect("button-clicked", lambda *_: self.on_refresh())
         self.toolbar.add_top_bar(self.virtual_banner)
         self.toolbar.add_top_bar(self.stale_banner)
 
         self.pages: dict[str, Gtk.ScrolledWindow] = {}
+        self.stack_pages: dict[str, Adw.ViewStackPage] = {}
         for name, title, icon in PAGES:
             sw = Gtk.ScrolledWindow()
             sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
             self.pages[name] = sw
-            self.stack.add_titled_with_icon(sw, name, title, icon)
+            self.stack_pages[name] = self.stack.add_titled_with_icon(sw, name, title, icon)
         self.toolbar.set_content(self.stack)
         bottom = Adw.ViewSwitcherBar()
         bottom.set_stack(self.stack)
@@ -308,11 +323,50 @@ class DashboardWindow(Adw.ApplicationWindow):
             sm.set_color_scheme(Adw.ColorScheme.FORCE_DARK)
         sm.connect("notify::dark", lambda *_: self._apply_dark())
         self._apply_dark()
+        self.apply_view()
         self.reload()
         self.connect("notify::is-active", lambda *_: self.on_return())
         GLib.timeout_add_seconds(WATCH_SECONDS, self.watch)
         self.stack.connect("notify::visible-child-name", lambda *_: self.page_changed())
         self.show_page(getattr(args, "page", None))
+
+    # ---- the two views ------------------------------------------------------------------------------------------
+    def shown(self) -> tuple[str, ...]:
+        """The names of the pages of this view."""
+        return tuple(name for name, _title, _icon in PAGES) if self.advanced else simple.PAGES
+
+    def apply_view(self):
+        """The window's own words and pages for the chosen view. What stands on the pages follows with render()."""
+        for name, page in self.stack_pages.items():
+            page.set_visible(name in self.shown())
+        if self.stack.get_visible_child_name() not in self.shown():
+            self.stack.set_visible_child_name("overview")
+        self.refresh_btn.set_tooltip_text("Re-measure this machine (runs the policy engine as root)" if self.advanced else "Check this PC again")
+        self.stale_banner.set_button_label("Refresh" if self.advanced else simple.AGAIN)
+        menu = Gio.Menu()
+        if self.advanced:
+            menu.append("Run attestation", "win.attest")
+        menu.append("Restart into Protected Gaming Mode", "win.mode-protected")
+        menu.append("Restart into General (developer) mode" if self.advanced else "Restart into General mode", "win.mode-general")
+        menu.append("About", "win.about")
+        self.menu_btn.set_menu_model(menu)
+
+    def on_view(self, advanced: bool, keep: bool = True):
+        """The switch in the header bar. The choice is kept for this person's next starts, except where a page was asked for that only the Advanced view has."""
+        if advanced == self.advanced:
+            return
+        self.advanced = advanced
+        if self.view_switch.get_active() != advanced:
+            self.view_switch.set_active(advanced)
+        if keep and not self.args.screenshot:
+            try:
+                simple.set_advanced(Path.home(), advanced)
+            except OSError as exc:
+                self.toast(f"The choice could not be saved for the next start: {exc.strerror or exc}")
+        self.apply_view()
+        if self.model:
+            self.render()
+        self.view_switch.grab_focus()
 
     # ---- data ---------------------------------------------------------------------------------------------------
     def _apply_dark(self):
@@ -370,7 +424,8 @@ class DashboardWindow(Adw.ApplicationWindow):
                 self.asked_for = self.files
                 self.on_refresh(interactive=False)
         else:
-            self.source_label.set_text(source_text(m.source, now))
+            if self.source_label is not None:
+                self.source_label.set_text(source_text(m.source, now) if self.advanced else simple.checked_text(m.source, now))
             if self.lifetime_row is not None:
                 self.lifetime_row.set_subtitle(lifetime_now(m.attestation, now))
         return True
@@ -386,6 +441,8 @@ class DashboardWindow(Adw.ApplicationWindow):
     def show_page(self, name: str | None):
         if name not in self.pages:
             return
+        if name not in self.shown():               # asked for by name (--page): only the Advanced view has it. The saved choice stays
+            self.on_view(True, keep=False)
         if self.stack.get_visible_child_name() == name:
             self.read_updates()                    # a click on a notice, with the page on the screen already
             self.read_problems()
@@ -445,18 +502,27 @@ class DashboardWindow(Adw.ApplicationWindow):
     # ---- rendering --------------------------------------------------------------------------------------------
     def render(self):
         m = self.model
-        self.virtual_banner.set_title(GLib.markup_escape_text(m.platform.banner))
-        self.virtual_banner.set_revealed(bool(m.platform.is_virtual))
+        self.simple = simple.build(m)
         stale = m.source.stale or m.source.kind == "none"
-        self.stale_banner.set_title(GLib.markup_escape_text(
-            m.source.stale_reason if m.source.stale else "No platform status yet: measure this machine with Refresh."))
+        if self.advanced:
+            virtual, old = m.platform.banner, m.source.stale_reason if m.source.stale else "No platform status yet: measure this machine with Refresh."
+        else:
+            virtual, old = self.simple.virtual, self.simple.old
+        self.virtual_banner.set_title(GLib.markup_escape_text(virtual))
+        self.virtual_banner.set_revealed(bool(m.platform.is_virtual) or (not self.advanced and bool(virtual)))
+        self.stale_banner.set_title(GLib.markup_escape_text(old))
         self.stale_banner.set_revealed(stale and m.source.kind != "file")
         for aid, name in (("attest", "attest"), ("mode_protected", "mode-protected"), ("mode_general", "mode-general")):
             st = self.action_state(aid)
             self.lookup_action(name).set_enabled(bool(st and st.enabled) and not self.busy)
         self.refresh_btn.set_sensitive(not self.busy)
+        self.source_label = self.lifetime_row = None
         for name in self.pages:
-            self.render_page(name)
+            if name in self.shown():
+                self.render_page(name)
+            else:                                  # nobody can open it: do not build it, and keep nothing on it that is getting old
+                self.pages[name].set_child(None)
+                self.page_content.pop(name, None)
         self.refresh_btn.grab_focus()
 
     def render_page(self, name: str):
@@ -467,6 +533,8 @@ class DashboardWindow(Adw.ApplicationWindow):
         content.set_margin_end(12)
         build = {"overview": self.build_overview, "checks": self.build_checks, "games": self.build_games,
                  "updates": self.build_updates, "problems": self.build_problems, "attestation": self.build_attestation}[name]
+        if not self.advanced:
+            build = {"overview": self.build_simple_overview, "games": self.build_simple_games}.get(name, build)
         try:
             build(content)
         except Exception as exc:  # noqa: BLE001 - any program of the player can write into the folder this page reads: the security pages open all the same
@@ -475,12 +543,123 @@ class DashboardWindow(Adw.ApplicationWindow):
             print(f"tgos-dashboard: the page Problems could not be shown: {type(exc).__name__}: {exc}", file=sys.stderr)
             content = vbox(18, card(hbox(10, status_icon("unknown", 22), label("The saved reports could not be shown. The other pages are not affected.")), css="tgos-tile"))
         clamp = Adw.Clamp()
-        clamp.set_maximum_size(1160)
-        clamp.set_tightening_threshold(900)
+        clamp.set_maximum_size(1160 if self.advanced else 860)
+        clamp.set_tightening_threshold(900 if self.advanced else 700)
         clamp.set_child(content)
         self.pages[name].set_child(clamp)
         self.page_content[name] = clamp
 
+    # the simple view: what simple.py says, drawn
+    def code_label(self, x: simple.Item) -> Gtk.Label | None:
+        if not x.code:
+            return None
+        code = label(x.code, "dim-label", "tgos-section-note", wrap=False)
+        code.set_tooltip_text("The name of this check in the Advanced view and in the help pages")
+        return code
+
+    def item_row(self, x: simple.Item) -> Adw.ActionRow:
+        row = action_row("", "", x.look or None)
+        row.set_use_markup(True)
+        row.set_title(GLib.markup_escape_text(x.title))
+        if x.said:
+            row.set_subtitle(marked(x.said))
+        if x.code:
+            row.add_suffix(self.code_label(x))
+        return row
+
+    def finding_row(self, x: simple.Item) -> Adw.PreferencesRow:
+        """Something that is wrong: what to do about it is as easy to read as the rest of the page, and can be selected to copy a command."""
+        words = vbox(4, label(x.title, "heading"))
+        words.set_hexpand(True)
+        for text in (x.text, x.do):
+            if text:
+                lb = label("", selectable=True)
+                lb.set_markup(marked(text))
+                words.append(lb)
+        icon = status_icon(x.look, 20)
+        icon.set_valign(Gtk.Align.START)
+        body = hbox(12, icon, words, self.code_label(x))
+        for side in ("top", "bottom", "start", "end"):
+            getattr(body, f"set_margin_{side}")(12)
+        row = Adw.PreferencesRow()
+        row.set_use_markup(False)
+        row.set_title(x.title)
+        row.set_activatable(False)
+        row.set_child(body)
+        return row
+
+    def build_simple_overview(self, box: Gtk.Box):
+        s = self.simple
+        title = label(s.title, "tgos-hero-title", STATUS_CSS.get(s.look, "") if s.look in ("pass", "fail") else "")
+        parts = [hbox(14, status_icon(s.look, 40), title), label(s.text)]
+        b = None
+        if s.button == "protected" and (st := self.action_state("mode_protected")) and st.enabled:
+            b = Gtk.Button(label=simple.TO_PROTECTED)
+            b.connect("clicked", lambda *_: self.on_mode("protected"))
+        elif s.button:
+            b = Gtk.Button(label=simple.AGAIN)
+            b.connect("clicked", lambda *_: self.on_refresh())
+        if b is not None:
+            b.add_css_class("suggested-action")
+            b.set_halign(Gtk.Align.START)
+            b.set_sensitive(not self.busy)
+            parts.append(b)
+        self.source_label = label(simple.checked_text(self.model.source, self.built_at), "dim-label", "tgos-section-note")
+        parts.append(self.source_label)
+        box.append(card(*parts, spacing=12, css="tgos-verdict"))
+        if s.attention:
+            g = group("What needs your attention")
+            for x in s.attention:
+                g.add(self.finding_row(x))
+            box.append(g)
+        if s.help:
+            g = group("How to do it")
+            for what, how in s.help:
+                g.add(action_row(what, how))
+            box.append(g)
+        if s.parts:
+            g = group("What was checked")
+            for x in s.parts:
+                g.add(self.item_row(x))
+            box.append(g)
+        if s.notes:
+            g = group(plain.NOTES_TITLE, "This does not change the result at the top of this page. The details are in the Advanced view.")
+            for x in s.notes:
+                g.add(self.item_row(x))
+            box.append(g)
+        box.append(label("Every check and its technical details are in the Advanced view: use the switch at the top right.", "dim-label", "tgos-section-note"))
+
+    def build_simple_games(self, box: Gtk.Box):
+        gv = self.model.games
+        box.append(card(label(simple.GAMES_INTRO), css="tgos-tile"))
+        if not gv.available:
+            box.append(card(hbox(10, status_icon("unknown", 20), label(gv.message)), css="tgos-tile"))
+            return
+        lib = gv.library
+        if lib.read:
+            yours = group("Your games on this PC", lib.message)
+            for gm in (x for x in gv.items if x.on_this_pc):
+                how = "".join(f" ({x})" for x in (f"played through {gm.played_through}" if gm.played_through else "", gm.installed_as, "" if gm.whole else _games.NOT_WHOLE) if x)
+                yours.add(action_row(f"{gm.title}{how}: {gm.advice_headline}", simple.game_text(gm), simple.KIND_LOOK.get(gm.advice_kind, "unknown")))
+            if lib.unsure:
+                yours.add(action_row(_games.UNSURE, "; ".join(lib.unsure), "unknown"))
+            if lib.not_listed:
+                yours.add(action_row("Not on TGOS's list", "TGOS knows nothing about these: " + "; ".join(lib.not_listed)))
+            for p in lib.problems:
+                yours.add(action_row("Could not read", p, "unknown"))
+            box.append(yours)
+        g = group("All games on TGOS's list", "Click a line to see the games.")
+        for head, games in simple.all_games(gv.items):
+            row = details_row(head.title, head.text, head.look)
+            for x in games:
+                row.add_row(action_row(x.title, x.text))
+            g.add(row)
+        box.append(g)
+        for p in gv.problems:
+            box.append(label(f"Game list problem: {p}", "warning"))
+        box.append(label("What each publisher said, the sources and the dates are in the Advanced view.", "dim-label", "tgos-section-note"))
+
+    # the Advanced view
     def build_overview(self, box: Gtk.Box):
         m = self.model
         for n in m.notices:
@@ -798,7 +977,6 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.render_page("problems")
 
     def build_attestation(self, box: Gtk.Box):
-        self.lifetime_row: Adw.ActionRow | None = None  # its countdown goes on in watch()
         m = self.model
         a = m.attestation
         head = hbox(10, status_icon(a.status, 32),
@@ -956,9 +1134,9 @@ class DashboardWindow(Adw.ApplicationWindow):
             print(f"[dashboard] refresh: {'ok' if out.ok else 'failed'}: {out.message}", file=sys.stderr, flush=True)
             if out.ok:
                 self.reload(out.status)
-                self.toast(out.message)
+                self.toast(out.message if self.advanced else "This PC was checked again.")
             elif interactive:
-                self.alert("Refresh failed", out.message)
+                self.alert("Refresh failed" if self.advanced else "This PC could not be checked", out.message)
             if then:
                 GLib.timeout_add(800, then)
         self.run_command(argv, done)
@@ -990,7 +1168,10 @@ class DashboardWindow(Adw.ApplicationWindow):
             return
         name = "Protected Gaming Mode" if target == "protected" else "General (developer) mode"
         body = "The computer restarts immediately. Save your work first.\n\n"
-        if target == "general":
+        if not self.advanced:
+            name = simple.MODE_NAMES[target]
+            body += simple.MODE_WORDS[target]
+        elif target == "general":
             body += ("The next boot uses the General (developer) entry ONCE: no protected kernel parameters, so games "
                      "that require the protected platform will not run. Later boots return to Protected Gaming Mode.")
         else:
@@ -1099,6 +1280,8 @@ class DashboardWindow(Adw.ApplicationWindow):
         text = (f"TGOS Security Dashboard {__version__}\n\nShows the platform-integrity state measured by the TGOS "
                 "policy engine (run as root) and the last remote attestation. Local verification and the TGOS "
                 "development verifier are not anti-cheat vendor decisions.")
+        if not self.advanced:
+            text = f"TGOS Security Dashboard {__version__}\n\n{simple.ABOUT}"
         self.alert("About", text)
 
     # ---- screenshots (headless evidence) ----------------------------------------------------------------------

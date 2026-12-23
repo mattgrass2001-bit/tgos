@@ -756,17 +756,21 @@ def test_a_failed_switch_does_not_make_false_statements_about_the_rest():
     assert "4 failed" not in W.checks_in_short(c) and "1 failed (the TPM security chip) and 9 are not proven because of that" in W.checks_in_short(c)
 
 
-def measured_by_tgos(eventlog=None, context=None, **state) -> W.Checks:
+def status_by_tgos(eventlog=None, context=None, **state) -> dict:
     """What `tgos status` says of a PC in this state, by TGOS's real policy; without a TPM, unless `eventlog` is one that was read."""
     from tgos.policy import checks as C
     from tgos.policy.wellknown import WellKnownKeys
     good = dict(kernel_release="7.2", os_id="bazzite", lockdown="integrity", lsm=["lockdown", "bpf"], sig_enforce=True, kexec_load_disabled=1, tainted=0, iommu_groups=20,
                 dmar_or_ivrs_present=True, secure_boot_efivar=1, setup_mode_efivar=0, tpm_present=True, tpm_version=2, eventlog_present=False, virtualization="none")
     rows = C.evaluate(eventlog, C.RuntimeState(**{**good, **state}), WellKnownKeys.load(), context or C.EvalContext(log_bound=None))
-    return W.read_checks({"meta": {"boot_id": "b", "generated_at": T0 - 900}, "checks": [r.to_dict() for r in rows], "verdict": C.eac_v2_verdict(rows)}, "b")
+    return {"meta": {"boot_id": "b", "generated_at": T0 - 900}, "checks": [r.to_dict() for r in rows], "verdict": C.eac_v2_verdict(rows)}
 
 
-def a_pc(log="tgos-0.1.8-protected", secure_boot=True, **state) -> W.Checks:
+def measured_by_tgos(eventlog=None, context=None, **state) -> W.Checks:
+    return W.read_checks(status_by_tgos(eventlog, context, **state), "b")
+
+
+def a_pc(log="tgos-0.1.8-protected", secure_boot=True, read=measured_by_tgos, **state):
     """The same for a PC with a TPM, from the event log of a TGOS 0.1.8 in the lab (tests/vectors), as the real policy judges it."""
     import test_ima_critical_data as IC
     import test_ima_seal as S
@@ -784,7 +788,7 @@ def a_pc(log="tgos-0.1.8-protected", secure_boot=True, **state) -> W.Checks:
     mb = measured.interpret(tcg.parse(raw), bound_pcrs=set(REQUIRED_BOUND_PCRS), shims=WellKnownKeys.load().shims)
     mok = {n: (VEC / log / "mok" / n).read_bytes() for n in S.MOK_NAMES}
     general = dict(lockdown="none", kexec_load_disabled=0) if "general" in log else {}
-    return measured_by_tgos(mb, C.EvalContext(mode="local", log_bound=True, mok_binding=measured.bind_mok_variables(mb, mok), mok_variables=mok, boot_seal="ok"),
+    return read(mb, C.EvalContext(mode="local", log_bound=True, mok_binding=measured.bind_mok_variables(mb, mok), mok_variables=mok, boot_seal="ok"),
                             **{"eventlog_present": True, "secure_boot_efivar": int(secure_boot), **enforcement_ok(mb.kernel_cmdline.raw), **general, **state})
 
 

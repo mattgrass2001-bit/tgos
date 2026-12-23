@@ -104,6 +104,9 @@ ANTI_CHEAT_NAMES = {   # the same names as the dashboard (tgos.dashboard.model.A
 STEAMOS_ONLY = "SteamOS only"            # the headline of a pending title with the list's field `steamos_only` (D-150)
 NOT_A_PROMISE = "This is no promise that a game lets you play: its publisher and its anti-cheat decide that on their servers."
 NO_MATCH_YET = "TGOS has not recorded a whole match of any game yet."
+# The two commands in an advice. The dashboard's simple view names its page and button instead (tgos.dashboard.simple).
+SEE_STATUS_HERE = "`ujust tgos-status` shows whether this PC meets what it checks"
+SWITCH_HERE = "`ujust tgos-mode protected`"
 # The game list's trust_signals (bench/gen_game_matrix.py TRUST_KINDS and TRUST_SIGNALS; a test compares the labels).
 TRUST_KINDS = {
     "said_missing_on_linux": "Says Linux lacks it",
@@ -903,12 +906,12 @@ def advice(entry: dict, mode: str | None = None) -> Advice:
     if kind == "verified":
         text = "A whole match in Protected Gaming Mode was recorded on one TGOS PC."
         if eac_v2:
-            text += (" Easy Anti-Cheat Linux v2 checks this PC's security: play it in Protected Gaming Mode; `ujust tgos-status` shows "
-                     "whether this PC meets what it checks.")
+            text += (" Easy Anti-Cheat Linux v2 checks this PC's security: play it in Protected Gaming Mode; "
+                     f"{SEE_STATUS_HERE}.")
     elif kind == "open":
         if eac_v2:
             text = ("The publisher turned on Easy Anti-Cheat Linux v2 for this game, and it checks this PC's security. Play it in Protected "
-                    "Gaming Mode; `ujust tgos-status` shows whether this PC meets what it checks.")
+                    f"Gaming Mode; {SEE_STATUS_HERE}.")
         elif profile == "native-linux":
             text = "The game has a Linux version, and its anti-cheat runs there."
         else:
@@ -927,7 +930,7 @@ def advice(entry: dict, mode: str | None = None) -> Advice:
         text = "TGOS's sources about this game are missing or disagree, so TGOS makes no claim."
     if eac_v2 and kind in ("verified", "open") and mode in ("general", "unmarked"):
         text += (" This start is " + ("General mode" if mode == "general" else "not Protected Gaming Mode") + ", where the game may refuse "
-                 "to start: restart into Protected Gaming Mode first (`ujust tgos-mode protected`).")
+                 f"to start: restart into Protected Gaming Mode first ({SWITCH_HERE}).")
     return Advice(kind, HEADLINE[kind], text)
 
 

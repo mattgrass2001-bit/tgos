@@ -100,6 +100,28 @@ class Stack(Thing):
             self.handlers["notify::visible-child-name"]()
 
 
+    def add_titled_with_icon(self, child, name, title, icon):
+        page = Thing()
+        self.__dict__.setdefault("pages", {})[name] = page
+        return page
+
+    def visible(self):
+        """The pages that the switcher offers."""
+        return [n for n, p in self.pages.items() if [a for call, a in p.calls if call == "set_visible"][-1:] != [(False,)]]
+
+
+class Switch(Thing):
+    active = False
+
+    def get_active(self):
+        return self.active
+
+    def set_active(self, on):
+        changed, self.active = self.active != on, on
+        if changed and "notify::active" in self.handlers:
+            self.handlers["notify::active"]()
+
+
 class Dialog(Thing):
     """Adw.AlertDialog.new(heading, body)."""
     def present(self, window):
@@ -123,7 +145,7 @@ class Dialog(Thing):
 @pytest.fixture(scope="module")
 def app():
     made = {"ApplicationWindow": Meta("ApplicationWindow", (Window,), {}), "ViewStack": Meta("ViewStack", (Stack,), {}),
-            "AlertDialog": Meta("AlertDialog", (Dialog,), {})}
+            "AlertDialog": Meta("AlertDialog", (Dialog,), {}), "Switch": Meta("Switch", (Switch,), {})}
     names = ("Adw", "Gdk", "Gio", "GLib", "Graphene", "Gtk", "Pango")
 
     def namespace(name):
@@ -192,7 +214,10 @@ class Screen:
 
 
 @pytest.fixture
-def screen(app, monkeypatch):
+def screen(app, monkeypatch, tmp_path, request):
+    if "home" not in request.fixturenames:
+        monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "settings"))          # never the choices of the person who runs the tests
+
     def make(*argv, **doc):
         s = Screen(app, monkeypatch, *argv, doc=DOC | doc)
         if s.running:
@@ -368,9 +393,11 @@ def test_a_status_file_is_not_this_machine(screen, tmp_path):
 
 
 def test_the_release_run_gets_the_number_of_pictures_it_counts():
-    """lab/release-all.sh stops at another number: two pictures of each page, in the light and in the dark colours."""
+    """lab/release-all.sh stops at another number: two pictures of each page that lab/dashboard-shots.sh asks for, in the light and in the dark colours, in both views."""
+    runs = [dash_main.parse_args(x.replace("~", "").split()) for x in re.findall(r"-- tgos-dashboard (.*?) 2>&1", (REPO / "lab/dashboard-shots.sh").read_text())]
+    assert sorted((a.view, a.dark) for a in runs) == [("advanced", False), ("advanced", True), ("simple", False), ("simple", True)] and len({a.screenshot for a in runs}) == 4
     counted = re.findall(r"\(\( n == (\d+) \)\) \|\| die \"dashboard pictures", (REPO / "lab/release-all.sh").read_text())
-    assert counted == [str(4 * len(dash_main.parse_args([]).pages.split(",")))]
+    assert counted == [str(sum(2 * len(a.pages.split(",")) for a in runs))]
 
 
 @pytest.mark.parametrize("missing", ["the answer", "the layout"])
@@ -530,10 +557,165 @@ def test_a_page_problems_that_fails_leaves_the_other_pages_open(screen, home, mo
     s.win.show_page("problems")
     assert "The saved reports could not be shown. The other pages are not affected." in problems_text(s) and "surprise" in capsys.readouterr().err
     monkeypatch.setattr(s.win, "build_overview", broken)
-    with pytest.raises(RuntimeError):                              # any other page says so aloud: a security page that is missing must not look calm
-        s.win.render_page("overview")
+    monkeypatch.setattr(s.win, "build_simple_overview", broken)
+    for advanced in (False, True):
+        s.win.advanced = advanced
+        with pytest.raises(RuntimeError):                          # any other page says so aloud: a security page that is missing must not look calm
+            s.win.render_page("overview")
 
 
 def test_the_page_problems_reads_nothing_beside_test_data(screen, home, tmp_path):
     s = screen("--page", "problems", "--status-file", str(tmp_path / "status.json"))
     assert "Showing a status file, not this machine" in problems_text(s) and s.win.page_content["problems"].buttons() == []
+
+
+# --- the simple view and the switch "Advanced" (D-325) ------------------------------------------------------------------------------------------
+
+SIMPLE, ALL = ["overview", "games", "updates", "problems"], ["overview", "checks", "games", "updates", "problems", "attestation"]
+
+
+@pytest.fixture
+def measured(app, monkeypatch):
+    """The window shows this PC in the state `measured.now`, one of the states of test_dashboard_simple.py."""
+    import test_dashboard_simple as T
+    from tgos.dashboard.sources import load_games
+    games = load_games(str(REPO / "data/games/games.yaml"))[0]
+    state = types.SimpleNamespace(now="met", age=20)
+    monkeypatch.setattr(app, "build_model", lambda inp: T.model(T.MADE[state.now] if state.now else None, "helper" if state.now else "none", age=state.age, games=games, games_path="games.yaml"))
+    return state
+
+
+def page(s, name="overview"):
+    return " | ".join(s.win.page_content[name].text())
+
+
+def test_the_window_opens_in_the_simple_view(screen, measured):
+    s = screen("--page", "overview")
+    assert s.win.stack.visible() == SIMPLE and not s.win.view_switch.get_active() and sorted(s.win.page_content) == sorted(SIMPLE)
+    assert "This PC meets the security requirements" in page(s) and "PCR" not in page(s) and "How to read the badges" not in page(s)
+    menus = [a[0] for n, a in s.win.menu_btn.calls if n == "set_menu_model"]
+    assert [a[0] for n, a in menus[-1].calls if n == "append"] == ["Restart into Protected Gaming Mode", "Restart into General mode", "About"]
+
+
+def test_the_switch_shows_everything_and_is_remembered(app, screen, measured):
+    s = screen("--page", "overview")
+    s.win.view_switch.set_active(True)                               # a click on it
+    assert s.win.stack.visible() == ALL and sorted(s.win.page_content) == sorted(ALL) and "MET" in page(s) and "How to read the badges" in page(s) and "PCR" in page(s, "checks")
+    again = screen("--page", "overview")
+    assert again.win.view_switch.get_active() and again.win.stack.visible() == ALL                      # the next start
+    again.win.show_page("checks")
+    again.win.view_switch.set_active(False)
+    assert again.win.stack.get_visible_child_name() == "overview" and again.win.stack.visible() == SIMPLE and sorted(again.win.page_content) == sorted(SIMPLE)
+    assert screen("--page", "overview").win.stack.visible() == SIMPLE
+
+
+def test_a_choice_that_cannot_be_saved_still_counts_for_this_window(app, screen, measured, monkeypatch):
+    def full(*a, **k):
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(app.simple, "set_advanced", full)
+    s = screen("--page", "overview")
+    s.win.view_switch.set_active(True)
+    assert s.win.stack.visible() == ALL and s.toasts == ["The choice could not be saved for the next start: No space left on device"]
+
+
+@pytest.mark.parametrize("name", ["checks", "attestation"])
+def test_a_page_that_only_the_advanced_view_has_opens_it_for_this_window(screen, measured, name):
+    s = screen("--page", name)
+    assert s.win.stack.get_visible_child_name() == name and s.win.view_switch.get_active() and s.win.stack.visible() == ALL
+    s = screen("--page", "games")
+    assert s.win.stack.visible() == SIMPLE                           # the choice was not saved
+    s.win.show_page(name)                                            # a second start hands its page over
+    assert s.win.stack.get_visible_child_name() == name and s.win.stack.visible() == ALL
+    assert screen("--page", "games").win.stack.visible() == SIMPLE
+
+
+def test_the_view_can_be_named_at_the_start(app, screen, measured, monkeypatch):
+    assert screen("--view", "advanced", "--page", "overview").win.stack.visible() == ALL
+    s = screen("--page", "overview")
+    assert s.win.stack.visible() == SIMPLE
+    s.win.view_switch.set_active(True)
+    s = screen("--view", "simple", "--page", "overview")
+    assert s.win.stack.visible() == SIMPLE and screen("--page", "overview").win.stack.visible() == ALL
+    assert dash_main.parse_args(["--screenshot", "x"]).view == "advanced" and dash_main.parse_args([]).view is None                 # the pictures of a release stay comparable
+    assert dash_main.parse_args(["--screenshot", "x", "--view", "simple", "--pages", "overview,games"]).view == "simple" and dash_main.SIMPLE_PAGES == app.simple.PAGES
+    for wrong in (["--view", "simple", "--page", "checks"], ["--view", "simple", "--screenshot", "x"], ["--view", "other"]):
+        with pytest.raises(SystemExit):
+            dash_main.parse_args(wrong)
+
+
+def test_what_is_wrong_and_what_to_do_stand_on_the_simple_page(screen, measured):
+    measured.now = "Secure Boot and the IOMMU are off"
+    s = screen("--page", "overview")
+    text = page(s)
+    assert "This PC does not meet the security requirements" in text and "Secure Boot is off or not set up" in text and "Good to know" in text
+    said = " ".join(a[0] for w in labels(s.win.page_content["overview"]) for n, a in w.calls if n == "set_markup")
+    assert "<tt>ujust enroll-secure-boot-key</tt>" in said and "BitLocker recovery key" in said and "`" not in said
+    again, = s.win.page_content["overview"].buttons()
+    assert again.props["label"] == "Check again"
+    again.handlers["clicked"](again)
+    assert len(s.ran) == 1 and s.win.busy and not s.win.page_content["overview"].buttons()[0].sensitive
+    s.finish(1, err="broken")
+    assert s.dialog.said()[0] == "This PC could not be checked" and "broken" in s.dialog.said()[1]
+
+
+def labels(w):
+    return [w] + [x for c in w.children if isinstance(c, Thing) for x in labels(c)]
+
+
+def test_general_mode_offers_the_way_back(app, screen, measured):
+    measured.now = "General mode"
+    s = screen("--page", "overview")
+    b, = s.win.page_content["overview"].buttons()
+    assert b.props["label"] == "Restart into Protected Gaming Mode..." and "This PC is in General mode" in page(s)
+    b.handlers["clicked"](b)
+    heading, body = s.dialog.said()
+    assert heading == "Restart into Protected Gaming Mode?" and "restarts immediately" in body and "one-shot" not in body and s.ran == []
+    s.dialog.answer("cancel")
+    assert s.ran == []
+    b.handlers["clicked"](b)
+    s.dialog.answer("restart")
+    assert len(s.ran) == 1 and "protected" in s.ran[0]
+    measured.now = "met"
+    s = screen("--page", "overview")
+    s.win.on_mode("general")
+    assert s.dialog.said()[0] == "Restart into General mode?" and "It lasts for one start" in s.dialog.said()[1]
+
+
+def test_the_age_goes_on_in_both_views(app, screen, measured, monkeypatch):
+    """Pages that this view does not have are not there: the watch must not look for them (KI-205)."""
+    monkeypatch.setattr(app, "outdated", lambda *a: False)
+    s = screen("--page", "overview")
+    s.win.get_mapped = lambda: True
+    (_seconds, watch), = s.watches
+    for advanced, start in ((False, "Last checked "), (True, "Source: "), (False, "Last checked ")):
+        s.win.view_switch.set_active(advanced)
+        assert watch() is True and [a[0] for n, a in s.win.source_label.calls if n == "set_text"][-1].startswith(start)
+        assert (s.win.lifetime_row is None) or advanced
+
+
+def test_the_lines_above_the_page_in_a_virtual_machine_and_with_an_old_result(screen, measured):
+    def shown(banner):
+        last = {n: a[0] for n, a in banner.calls if n in ("set_title", "set_revealed")}
+        return last["set_title"] if last["set_revealed"] else ""
+    measured.now, measured.age = "a virtual machine", 4000
+    s = screen("--page", "overview")
+    assert shown(s.win.virtual_banner).startswith("This is a virtual machine.") and shown(s.win.stale_banner).startswith("The result on this page is old")
+    s.win.view_switch.set_active(True)
+    assert shown(s.win.virtual_banner).startswith("VIRTUAL MACHINE") and shown(s.win.stale_banner).startswith("The snapshot is")
+    measured.now = None
+    s = screen("--page", "overview")
+    assert shown(s.win.stale_banner) == "No platform status yet: measure this machine with Refresh."             # the choice of before: advanced
+    s.win.view_switch.set_active(False)
+    assert "This PC has not been checked yet" in page(s) and shown(s.win.stale_banner).startswith("This PC has not been checked yet") and shown(s.win.virtual_banner) == ""
+
+
+def test_the_simple_page_games_lists_every_game_once(screen, measured):
+    s = screen("--page", "games")
+    text = page(s, "games")
+    assert "All games on TGOS's list" in text and "Fortnite" in text and "ujust" not in text and "Requirement profile" not in text
+
+
+def test_a_command_in_a_text_is_marked_and_the_rest_is_plain_text(app, monkeypatch):
+    import html
+    monkeypatch.setattr(app.GLib, "markup_escape_text", lambda t, *a: html.escape(t), raising=False)
+    assert app.marked("run `a --b=<c>` & `x`, not `\n`") == "run <tt>a --b=&lt;c&gt;</tt> &amp; <tt>x</tt>, not `\n`"
