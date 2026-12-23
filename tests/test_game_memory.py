@@ -483,6 +483,14 @@ def test_the_files_of_two_games_and_of_kde_add_up(pc):
     assert pc.m.Last().use(pc.apps, [pc.apps / GAME, pc.apps / OTHER], 1) == 550 * MIB
 
 
+def test_what_the_kernel_has_taken_from_kde_counts_at_the_next_looks_too(pc):
+    swap, game = pc.m.Last(), [pc.apps / GAME]; pc.group(GAME, pids=(1,)); pc.maps(1, 300 * MIB, 1 * GIB); desk = pc.apps.parent / "session.slice"; desk.mkdir()
+    (desk / "memory.stat").write_text(f"file_mapped {400 * MIB}\n"); swap.use(pc.apps, game, 1)
+    (desk / "memory.stat").write_text(f"file_mapped {100 * MIB}\n"); pc.takes(300 * MIB)
+    for n in range(4):
+        assert swap.use(pc.apps, game, 1.25 + n / 4) == 400 * MIB and missed(swap) / MIB == pytest.approx(300, abs=3)
+
+
 @pytest.mark.parametrize("change, taken, lost", [
     (dict(), 1024, 1024), (dict(anon=1 * GIB), 1024, 1024), (dict(shmem=1 * GIB), 1024, 1024), (dict(addresses=5 * GIB), 1024, 0), (dict(addresses=5.5 * GIB), 1024, 512), (dict(addresses=9 * GIB), 4000, 1024),
     (dict(), 300, 300), (dict(addresses=5 * GIB, anon=2 * GIB, reserved=3 * GIB), 0, 0), (dict(addresses=6 * GIB), 0, 0), (dict(anon=4 * GIB, reserved=1 * GIB), 1024, 1024)],
