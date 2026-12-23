@@ -1,6 +1,7 @@
 """tgos-devices-while-locked.service with a real systemd, the real program and a made-up /sys, in namespaces of their own: what happens when the program fails again and again while the PC is locked (D-371).
 usage: with_systemd.py REPO REVISION [shutdown | slow | pause]    REVISION: a commit, or "" for the files as they are. "shutdown": only a shutdown of the locked PC. "slow": only a new start at the locked PC whose first look
 takes longer than systemd waits for a start (5 seconds here, 90 as a rule). "pause": only a stop by an administrator while systemd waits before the next start.
+LAB_BASE=FOLDER in the environment: with systemd, Python and all other programs of a base unpacked by tools/unpack-base.py, instead of this PC's (E-608).
 It needs root, unshare, nsenter and a cgroup2 mount. Nothing outside the namespaces is changed."""
 import os
 import shutil
@@ -12,6 +13,8 @@ import time
 from pathlib import Path
 
 repo, revision, only = Path(sys.argv[1]), sys.argv[2], sys.argv[3:]
+usr = os.path.join(os.environ.get("LAB_BASE", "/"), "usr")
+PATH = "PATH=/run/lab/stands:/usr/bin:/usr/sbin"                                    # the stand-ins first
 FILES = {"program": "usr/libexec/tgos/tgos-devices-while-locked", "screen": "usr/libexec/tgos/tgos-screen-open", "unit": "usr/lib/systemd/system/tgos-devices-while-locked.service", "release": "usr/lib/systemd/system/tgos-devices-release.service"}
 
 
@@ -24,14 +27,13 @@ def of(name: str) -> str:
 BOOT = r"""set -eu
 mount --make-rprivate /
 mkdir -p "$1/new"; mount -t tmpfs new "$1/new"; mkdir "$1/new/up" "$1/new/wk"
-mount -t overlay o -o "lowerdir=/usr,upperdir=$1/new/up,workdir=$1/new/wk" /usr
+mount -t overlay o -o "lowerdir=$2,upperdir=$1/new/up,workdir=$1/new/wk" /usr
 mkdir -p /usr/libexec/tgos; cp "$1"/program /usr/libexec/tgos/tgos-devices-while-locked; cp "$1"/screen /usr/libexec/tgos/tgos-screen-open; chmod 755 /usr/libexec/tgos/tgos-devices-while-locked /usr/libexec/tgos/tgos-screen-open
-cp -p "$1"/stands/* /usr/local/bin/
 umount -l /sys/fs/cgroup 2>/dev/null || true; mount -t cgroup2 cgroup2 /sys/fs/cgroup
 for d in bus module block; do mkdir -p "$1/sys/$d"; mount --bind "$1/sys/$d" /sys/$d; done
 mkdir -p "$1/keep"; mount --bind "$1" "$1/keep"
 mount -t tmpfs run /run; mkdir -p /run/systemd/system /run/lock /run/units /run/lab /run/none; mount --bind "$1/keep" /run/lab; cp -a /run/lab/units/. /run/units/
-export container=lab SYSTEMD_UNIT_PATH=/run/units SYSTEMD_GENERATOR_PATH=/run/none SYSTEMD_ENVIRONMENT_GENERATOR_PATH=/run/none PATH=/usr/local/bin:/usr/bin:/usr/sbin
+export container=lab SYSTEMD_UNIT_PATH=/run/units SYSTEMD_GENERATOR_PATH=/run/none SYSTEMD_ENVIRONMENT_GENERATOR_PATH=/run/none PATH=/run/lab/stands:/usr/bin:/usr/sbin
 exec /usr/lib/systemd/systemd --system --unit=default.target --log-target=console --show-status=no
 """
 base = Path(tempfile.mkdtemp(prefix="devices-"))
@@ -47,9 +49,9 @@ for one in (base / "stands").iterdir():
     one.chmod(0o755)
 (base / "units").mkdir()
 for name in ("sysinit.target", "basic.target", "shutdown.target", "local-fs.target", "sockets.target", "timers.target", "paths.target", "slices.target", "poweroff.target", "systemd-poweroff.service", "umount.target", "final.target"):
-    (base / "units" / name).write_text(Path("/usr/lib/systemd/system", name).read_text())
+    (base / "units" / name).write_text(Path(usr, "lib/systemd/system", name).read_text())
 (base / "units/default.target").write_text("[Unit]\nRequires=basic.target\nAfter=basic.target\nWants=tgos-devices-while-locked.service\n")
-(base / "units/tgos-devices-while-locked.service").write_text(of("unit") + "\nTimeoutStartSec=5\n" * (only == ["slow"]))
+(base / "units/tgos-devices-while-locked.service").write_text(of("unit") + f"\n[Service]\nEnvironment={PATH}\n" + "\nTimeoutStartSec=5\n" * (only == ["slow"]))
 if of("release"):
     (base / "units/tgos-devices-release.service").write_text(of("release"))
 
@@ -86,13 +88,13 @@ mounts = [line.split() for line in Path("/proc/mounts").read_text().splitlines()
 cg = Path(next(m[1] for m in mounts if m[2] == "cgroup2" and "rw" in m[3].split(","))) / f"devices-{os.getpid()}"
 cg.mkdir()
 console = (base / "console").open("w")
-pc = subprocess.Popen(["unshare", "-m", "-p", "-u", "-i", "-C", "-n", "-f", "--mount-proc", "--kill-child", "bash", "-c", BOOT, "boot", base], stdout=console, stderr=console, stdin=subprocess.DEVNULL, start_new_session=True,
+pc = subprocess.Popen(["unshare", "-m", "-p", "-u", "-i", "-C", "-n", "-f", "--mount-proc", "--kill-child", "bash", "-c", BOOT, "boot", base, usr], stdout=console, stderr=console, stdin=subprocess.DEVNULL, start_new_session=True,
                       preexec_fn=lambda: (cg / "cgroup.procs").write_text(str(os.getpid())))
 
 
 def run(*argv) -> str:
     kids = Path(f"/proc/{pc.pid}/task/{pc.pid}/children").read_text().split()
-    return subprocess.run(["nsenter", "-t", kids[0], "-m", "-p", "-u", "-i", "-n", "-C", "--", *argv], capture_output=True, text=True, timeout=60).stdout.strip() if kids else ""
+    return subprocess.run(["nsenter", "-t", kids[0], "-m", "-p", "-u", "-i", "-n", "-C", "--", "/usr/bin/env", PATH, *argv], capture_output=True, text=True, timeout=60).stdout.strip() if kids else ""
 
 
 unit = "tgos-devices-while-locked.service"
@@ -190,6 +192,7 @@ try:
     until(lambda: state().get("ActiveState") == "active", 30, 0.3)
     time.sleep(2)                                                               # it has seen the open screen, so the first minute after the start is over
     says("the screen is open") if not only else None
+    print(run("systemctl", "--version").splitlines()[0], flush=True)
     screen(locked=True)
     says("the screen is locked") if not only else None
     if not only:

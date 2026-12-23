@@ -1,0 +1,37 @@
+UNIT. The same as in output.txt, with systemd, Python and all other programs of the base (Bazzite 45.20261221, unpacked by tools/unpack-base.py), on 2026-12-23 (E-608). 0: closed, 1: open.
+
+$ LAB_BASE=BASE python3 -I with_systemd.py REPO 3ee4245a      (before D-371)
+the screen is open | switches (USB, PCI, Thunderbolt): 111 | {'ActiveState': 'active', 'SubState': 'running', 'NRestarts': '0'}
+systemd 262 (262.2-1.fc45)
+the screen is locked | switches (USB, PCI, Thunderbolt): 000 | {'ActiveState': 'active', 'SubState': 'running', 'NRestarts': '0'}
+80 seconds in which every start fails: new starts at the seconds [0.0, 0.1, 0.4, 0.6, 0.9, 1.1]; the switches were ['00', '000', '111'] | switches (USB, PCI, Thunderbolt): 111 | {'ActiveState': 'failed', 'SubState': 'failed', 'NRestarts': '5'}
+
+$ LAB_BASE=BASE python3 -I with_systemd.py REPO ""            (the version of 2026-12-23, b578cfae)
+the screen is open | switches (USB, PCI, Thunderbolt): 111 | {'ActiveState': 'active', 'SubState': 'running', 'NRestarts': '0'}
+systemd 262 (262.2-1.fc45)
+the screen is locked | switches (USB, PCI, Thunderbolt): 000 | {'ActiveState': 'active', 'SubState': 'running', 'NRestarts': '0'}
+80 seconds in which every start fails: new starts at the seconds [0.0, 0.2, 0.6, 1.2, 2.3, 4.2, 7.9, 15.4, 30.3, 60.4]; the switches were ['000'] | switches (USB, PCI, Thunderbolt): 000 | {'ActiveState': 'activating', 'SubState': 'auto-restart', 'NRestarts': '9'}
+the reason is gone: it works again after 10.7 s; keyboard let in: 1, disk: 0 | switches (USB, PCI, Thunderbolt): 000 | {'ActiveState': 'active', 'SubState': 'running', 'NRestarts': '10'}
+every start fails again | switches (USB, PCI, Thunderbolt): 000 | {'ActiveState': 'activating', 'SubState': 'auto-restart', 'NRestarts': '10'}
+the screen is unlocked: everything is let in after 29.3 s; disk: 1 | switches (USB, PCI, Thunderbolt): 111 | {'ActiveState': 'activating', 'SubState': 'auto-restart', 'NRestarts': '11'}
+it works, and the screen is locked again | switches (USB, PCI, Thunderbolt): 000 | {'ActiveState': 'active', 'SubState': 'running', 'NRestarts': '12'}
+an administrator stops it, which takes 0.1 s | switches (USB, PCI, Thunderbolt): 111 | {'ActiveState': 'inactive', 'SubState': 'dead', 'NRestarts': '12'}
+it is started again, and the screen is opened and locked | switches (USB, PCI, Thunderbolt): 000 | {'ActiveState': 'active', 'SubState': 'running', 'NRestarts': '0'}
+the PC is shut down while it is locked | switches (USB, PCI, Thunderbolt): 000 | down after 0.3 s
+
+$ LAB_BASE=BASE python3 -I with_systemd.py REPO "" slow
+systemd 262 (262.2-1.fc45)
+a new start whose first look takes longer than systemd waits for a start: the switches were ['000'] | switches (USB, PCI, Thunderbolt): 000 | {'ActiveState': 'active', 'SubState': 'running', 'NRestarts': '1'}
+
+$ LAB_BASE=BASE python3 -I with_systemd.py REPO "" pause
+systemd 262 (262.2-1.fc45)
+an administrator stops it in the pause between two starts; disk: 0 | switches (USB, PCI, Thunderbolt): 000 | {'ActiveState': 'inactive', 'SubState': 'dead', 'NRestarts': '7'}
+40 seconds after the unlocking; disk: 0 | switches (USB, PCI, Thunderbolt): 000 | {'ActiveState': 'inactive', 'SubState': 'dead', 'NRestarts': '7'}
+`release` by hand, with the screen open; disk: 1 | switches (USB, PCI, Thunderbolt): 111 | {'ActiveState': 'inactive', 'SubState': 'dead', 'NRestarts': '7'}
+
+$ for i in $(seq 20); do LAB_BASE=BASE python3 -I with_systemd.py REPO 3ee4245a shutdown | tail -1; done | sed "s/| down.*//" | sort | uniq -c      (before; three busy loops beside it, on four processors)
+     18 the PC is shut down while it is locked | switches (USB, PCI, Thunderbolt): 000 
+      2 the PC is shut down while it is locked | switches (USB, PCI, Thunderbolt): 111 
+
+$ the same with REPO ""
+     20 the PC is shut down while it is locked | switches (USB, PCI, Thunderbolt): 000 

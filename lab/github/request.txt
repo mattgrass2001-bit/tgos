@@ -9,3 +9,7 @@
 # "memory SCENARIO.SETTING..." for a small VM that runs out of memory while a game's stand-in plays (bench/memshort/run.py), without a PC.
 # "kernel-layer [ROUNDS]" and "kernel-layer-whole [audit] [seal] [check]" for a kernel whose code is sealed from outside the VM (lab/kernel-layer/).
 # A push that changes this file starts them; an empty list starts nothing.
+usb a-usb-device-waits-until-the-pc-is-unlocked
+pci a-pci-device-waits-until-the-pc-is-unlocked a-new-sd-card-waits-until-the-pc-is-unlocked
+reader a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked a-keyboard-at-a-locked-pc-is-named-after-the-unlocking
+card a-card-waits-until-the-pc-is-unlocked
