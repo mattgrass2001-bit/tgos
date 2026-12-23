@@ -1,0 +1,200 @@
+# podman's helper pasta, started without root, on a PC with one router, with two routers, and with one router and two ways to a home network (E-661, VIRTUAL). The base's kernel 7.3.9 and its programs `ip` and `pasta` in a small VM
+# without a disk; the PC's routes are made up. pasta copies them into the container's network. podman itself is in the VM case kernel-parts-that-no-game-needs.
+
+=== The first form of E-661's guard, Protected Gaming Mode: it refuses every route with several ways
+kernel 7.3.9-ogc1.1.fc45.x86_64 console=ttyS0 quiet loglevel=4 panic=-1 tgos.mode=protected lockdown=integrity
+link set lo up exit 0:
+link add wlan0 type dummy exit 0:
+link set wlan0 up exit 0:
+addr add 10.0.0.5/24 dev wlan0 exit 0:
+route add default via 10.0.0.1 exit 0:
+-6 addr add 2001:db8::5/64 dev wlan0 nodad exit 0:
+  the PC's routes: exit 0: default via fe80::1 dev wlan0 metric 600 pref medium
+## before the guards: one router: pasta as a user: exit 0:
+2001:db8::/64 dev wlan0 proto kernel metric 256 pref medium
+fe80::/64 dev wlan0 proto kernel metric 256 pref medium
+default via fe80::1 dev wlan0 proto ra metric 600 pref medium
+  the PC's routes: exit 0: default metric 600 pref medium | 	nexthop via fe80::1 dev wlan0 weight 1  | 	nexthop via fe80::2 dev wlan0 weight 1
+## before the guards: two routers: pasta as a user: exit 0:
+2001:db8::/64 dev wlan0 proto kernel metric 256 pref medium
+fe80::/64 dev wlan0 proto kernel metric 256 pref medium
+default proto ra metric 600 pref medium
+	nexthop via fe80::1 dev wlan0 weight 1
+	nexthop via fe80::2 dev wlan0 weight 1
+  the PC's routes: exit 0: fd11:22:33::/64 metric 600 pref medium | 	nexthop via fe80::a dev wlan0 weight 1  | 	nexthop via fe80::b dev wlan0 weight 1  | default via fe80::1 dev wlan0 metric 600 pref medium
+## before the guards: one router, and two border routers for a Thread network: pasta as a user: exit 0:
+2001:db8::/64 dev wlan0 proto kernel metric 256 pref medium
+fd11:22:33::/64 proto ra metric 600 pref medium
+	nexthop via fe80::a dev wlan0 weight 1
+	nexthop via fe80::b dev wlan0 weight 1
+fe80::/64 dev wlan0 proto kernel metric 256 pref medium
+default via fe80::1 dev wlan0 proto ra metric 600 pref medium
+exit 0: tgos-kernel-guards: binderfs: closed for programs without root: android-driver
+tgos-kernel-guards: perf: closed for programs without root: perf
+tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, firewall, mptcp, network-tools
+tgos-kernel-guards: traffic: closed for programs without root: network-tools
+tgos-kernel-guards: modules: closed for programs without root: network-tools
+  the PC's routes: exit 0: default via fe80::1 dev wlan0 metric 600 pref medium
+## with the guards: one router: pasta as a user: exit 0:
+2001:db8::/64 dev wlan0 proto kernel metric 256 pref medium
+fe80::/64 dev wlan0 proto kernel metric 256 pref medium
+default via fe80::1 dev wlan0 proto ra metric 600 pref medium
+  the PC's routes: exit 0: default metric 600 pref medium | 	nexthop via fe80::1 dev wlan0 weight 1  | 	nexthop via fe80::2 dev wlan0 weight 1
+## with the guards: two routers: pasta as a user: exit 1:
+netlink: Failed to send(): Operation not permitted
+  the PC's routes: exit 0: fd11:22:33::/64 metric 600 pref medium | 	nexthop via fe80::a dev wlan0 weight 1  | 	nexthop via fe80::b dev wlan0 weight 1  | default via fe80::1 dev wlan0 metric 600 pref medium
+## with the guards: one router, and two border routers for a Thread network: pasta as a user: exit 1:
+netlink: Failed to send(): Operation not permitted
+
+=== The same guard, General Mode
+kernel 7.3.9-ogc1.1.fc45.x86_64 console=ttyS0 quiet loglevel=4 panic=-1 lockdown=none
+link set lo up exit 0:
+link add wlan0 type dummy exit 0:
+link set wlan0 up exit 0:
+addr add 10.0.0.5/24 dev wlan0 exit 0:
+route add default via 10.0.0.1 exit 0:
+-6 addr add 2001:db8::5/64 dev wlan0 nodad exit 0:
+  the PC's routes: exit 0: default via fe80::1 dev wlan0 metric 600 pref medium
+## before the guards: one router: pasta as a user: exit 0:
+2001:db8::/64 dev wlan0 proto kernel metric 256 pref medium
+fe80::/64 dev wlan0 proto kernel metric 256 pref medium
+default via fe80::1 dev wlan0 proto ra metric 600 pref medium
+  the PC's routes: exit 0: default metric 600 pref medium | 	nexthop via fe80::1 dev wlan0 weight 1  | 	nexthop via fe80::2 dev wlan0 weight 1
+## before the guards: two routers: pasta as a user: exit 0:
+2001:db8::/64 dev wlan0 proto kernel metric 256 pref medium
+fe80::/64 dev wlan0 proto kernel metric 256 pref medium
+default proto ra metric 600 pref medium
+	nexthop via fe80::1 dev wlan0 weight 1
+	nexthop via fe80::2 dev wlan0 weight 1
+  the PC's routes: exit 0: fd11:22:33::/64 metric 600 pref medium | 	nexthop via fe80::a dev wlan0 weight 1  | 	nexthop via fe80::b dev wlan0 weight 1  | default via fe80::1 dev wlan0 metric 600 pref medium
+## before the guards: one router, and two border routers for a Thread network: pasta as a user: exit 0:
+2001:db8::/64 dev wlan0 proto kernel metric 256 pref medium
+fd11:22:33::/64 proto ra metric 600 pref medium
+	nexthop via fe80::a dev wlan0 weight 1
+	nexthop via fe80::b dev wlan0 weight 1
+fe80::/64 dev wlan0 proto kernel metric 256 pref medium
+default via fe80::1 dev wlan0 proto ra metric 600 pref medium
+exit 0: tgos-kernel-guards: binderfs: closed for programs without root: android-driver
+tgos-kernel-guards: perf: closed for programs without root: perf
+tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, mptcp, network-tools
+tgos-kernel-guards: traffic: closed for programs without root: network-tools
+tgos-kernel-guards: modules: closed for programs without root: network-tools
+  the PC's routes: exit 0: default via fe80::1 dev wlan0 metric 600 pref medium
+## with the guards: one router: pasta as a user: exit 0:
+2001:db8::/64 dev wlan0 proto kernel metric 256 pref medium
+fe80::/64 dev wlan0 proto kernel metric 256 pref medium
+default via fe80::1 dev wlan0 proto ra metric 600 pref medium
+  the PC's routes: exit 0: default metric 600 pref medium | 	nexthop via fe80::1 dev wlan0 weight 1  | 	nexthop via fe80::2 dev wlan0 weight 1
+## with the guards: two routers: pasta as a user: exit 1:
+netlink: Failed to send(): Operation not permitted
+  the PC's routes: exit 0: fd11:22:33::/64 metric 600 pref medium | 	nexthop via fe80::a dev wlan0 weight 1  | 	nexthop via fe80::b dev wlan0 weight 1  | default via fe80::1 dev wlan0 metric 600 pref medium
+## with the guards: one router, and two border routers for a Thread network: pasta as a user: exit 1:
+netlink: Failed to send(): Operation not permitted
+
+=== The guard that reads the ways, Protected Gaming Mode
+kernel 7.3.9-ogc1.1.fc45.x86_64 console=ttyS0 quiet loglevel=4 panic=-1 tgos.mode=protected lockdown=none
+link set lo up exit 0:
+link add wlan0 type dummy exit 0:
+link set wlan0 up exit 0:
+addr add 10.0.0.5/24 dev wlan0 exit 0:
+route add default via 10.0.0.1 exit 0:
+-6 addr add 2001:db8::5/64 dev wlan0 nodad exit 0:
+  the PC's routes: exit 0: default via fe80::1 dev wlan0 metric 600 pref medium
+## before the guards: one router: pasta as a user: exit 0:
+2001:db8::/64 dev wlan0 proto kernel metric 256 pref medium
+fe80::/64 dev wlan0 proto kernel metric 256 pref medium
+default via fe80::1 dev wlan0 proto ra metric 600 pref medium
+  the PC's routes: exit 0: default metric 600 pref medium | 	nexthop via fe80::1 dev wlan0 weight 1  | 	nexthop via fe80::2 dev wlan0 weight 1
+## before the guards: two routers: pasta as a user: exit 0:
+2001:db8::/64 dev wlan0 proto kernel metric 256 pref medium
+fe80::/64 dev wlan0 proto kernel metric 256 pref medium
+default proto ra metric 600 pref medium
+	nexthop via fe80::1 dev wlan0 weight 1
+	nexthop via fe80::2 dev wlan0 weight 1
+  the PC's routes: exit 0: fd11:22:33::/64 metric 600 pref medium | 	nexthop via fe80::a dev wlan0 weight 1  | 	nexthop via fe80::b dev wlan0 weight 1  | default via fe80::1 dev wlan0 metric 600 pref medium
+## before the guards: one router, and two border routers for a Thread network: pasta as a user: exit 0:
+2001:db8::/64 dev wlan0 proto kernel metric 256 pref medium
+fd11:22:33::/64 proto ra metric 600 pref medium
+	nexthop via fe80::a dev wlan0 weight 1
+	nexthop via fe80::b dev wlan0 weight 1
+fe80::/64 dev wlan0 proto kernel metric 256 pref medium
+default via fe80::1 dev wlan0 proto ra metric 600 pref medium
+exit 0: tgos-kernel-guards: binderfs: closed for programs without root: android-driver
+tgos-kernel-guards: perf: closed for programs without root: perf
+tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, firewall, mptcp, network-tools
+tgos-kernel-guards: traffic: closed for programs without root: network-tools
+tgos-kernel-guards: modules: closed for programs without root: network-tools
+  the PC's routes: exit 0: default via fe80::1 dev wlan0 metric 600 pref medium
+## with the guards: one router: pasta as a user: exit 0:
+2001:db8::/64 dev wlan0 proto kernel metric 256 pref medium
+fe80::/64 dev wlan0 proto kernel metric 256 pref medium
+default via fe80::1 dev wlan0 proto ra metric 600 pref medium
+  the PC's routes: exit 0: default metric 600 pref medium | 	nexthop via fe80::1 dev wlan0 weight 1  | 	nexthop via fe80::2 dev wlan0 weight 1
+## with the guards: two routers: pasta as a user: exit 0:
+2001:db8::/64 dev wlan0 proto kernel metric 256 pref medium
+fe80::/64 dev wlan0 proto kernel metric 256 pref medium
+default proto ra metric 600 pref medium
+	nexthop via fe80::1 dev wlan0 weight 1
+	nexthop via fe80::2 dev wlan0 weight 1
+  the PC's routes: exit 0: fd11:22:33::/64 metric 600 pref medium | 	nexthop via fe80::a dev wlan0 weight 1  | 	nexthop via fe80::b dev wlan0 weight 1  | default via fe80::1 dev wlan0 metric 600 pref medium
+## with the guards: one router, and two border routers for a Thread network: pasta as a user: exit 0:
+2001:db8::/64 dev wlan0 proto kernel metric 256 pref medium
+fd11:22:33::/64 proto ra metric 600 pref medium
+	nexthop via fe80::a dev wlan0 weight 1
+	nexthop via fe80::b dev wlan0 weight 1
+fe80::/64 dev wlan0 proto kernel metric 256 pref medium
+default via fe80::1 dev wlan0 proto ra metric 600 pref medium
+
+=== The guard that reads the ways, General Mode
+kernel 7.3.9-ogc1.1.fc45.x86_64 console=ttyS0 quiet loglevel=4 panic=-1 lockdown=none
+link set lo up exit 0:
+link add wlan0 type dummy exit 0:
+link set wlan0 up exit 0:
+addr add 10.0.0.5/24 dev wlan0 exit 0:
+route add default via 10.0.0.1 exit 0:
+-6 addr add 2001:db8::5/64 dev wlan0 nodad exit 0:
+  the PC's routes: exit 0: default via fe80::1 dev wlan0 metric 600 pref medium
+## before the guards: one router: pasta as a user: exit 0:
+2001:db8::/64 dev wlan0 proto kernel metric 256 pref medium
+fe80::/64 dev wlan0 proto kernel metric 256 pref medium
+default via fe80::1 dev wlan0 proto ra metric 600 pref medium
+  the PC's routes: exit 0: default metric 600 pref medium | 	nexthop via fe80::1 dev wlan0 weight 1  | 	nexthop via fe80::2 dev wlan0 weight 1
+## before the guards: two routers: pasta as a user: exit 0:
+2001:db8::/64 dev wlan0 proto kernel metric 256 pref medium
+fe80::/64 dev wlan0 proto kernel metric 256 pref medium
+default proto ra metric 600 pref medium
+	nexthop via fe80::1 dev wlan0 weight 1
+	nexthop via fe80::2 dev wlan0 weight 1
+  the PC's routes: exit 0: fd11:22:33::/64 metric 600 pref medium | 	nexthop via fe80::a dev wlan0 weight 1  | 	nexthop via fe80::b dev wlan0 weight 1  | default via fe80::1 dev wlan0 metric 600 pref medium
+## before the guards: one router, and two border routers for a Thread network: pasta as a user: exit 0:
+2001:db8::/64 dev wlan0 proto kernel metric 256 pref medium
+fd11:22:33::/64 proto ra metric 600 pref medium
+	nexthop via fe80::a dev wlan0 weight 1
+	nexthop via fe80::b dev wlan0 weight 1
+fe80::/64 dev wlan0 proto kernel metric 256 pref medium
+default via fe80::1 dev wlan0 proto ra metric 600 pref medium
+exit 0: tgos-kernel-guards: binderfs: closed for programs without root: android-driver
+tgos-kernel-guards: perf: closed for programs without root: perf
+tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, mptcp, network-tools
+tgos-kernel-guards: traffic: closed for programs without root: network-tools
+tgos-kernel-guards: modules: closed for programs without root: network-tools
+  the PC's routes: exit 0: default via fe80::1 dev wlan0 metric 600 pref medium
+## with the guards: one router: pasta as a user: exit 0:
+2001:db8::/64 dev wlan0 proto kernel metric 256 pref medium
+fe80::/64 dev wlan0 proto kernel metric 256 pref medium
+default via fe80::1 dev wlan0 proto ra metric 600 pref medium
+  the PC's routes: exit 0: default metric 600 pref medium | 	nexthop via fe80::1 dev wlan0 weight 1  | 	nexthop via fe80::2 dev wlan0 weight 1
+## with the guards: two routers: pasta as a user: exit 0:
+2001:db8::/64 dev wlan0 proto kernel metric 256 pref medium
+fe80::/64 dev wlan0 proto kernel metric 256 pref medium
+default proto ra metric 600 pref medium
+	nexthop via fe80::1 dev wlan0 weight 1
+	nexthop via fe80::2 dev wlan0 weight 1
+  the PC's routes: exit 0: fd11:22:33::/64 metric 600 pref medium | 	nexthop via fe80::a dev wlan0 weight 1  | 	nexthop via fe80::b dev wlan0 weight 1  | default via fe80::1 dev wlan0 metric 600 pref medium
+## with the guards: one router, and two border routers for a Thread network: pasta as a user: exit 0:
+2001:db8::/64 dev wlan0 proto kernel metric 256 pref medium
+fd11:22:33::/64 proto ra metric 600 pref medium
+	nexthop via fe80::a dev wlan0 weight 1
+	nexthop via fe80::b dev wlan0 weight 1
+fe80::/64 dev wlan0 proto kernel metric 256 pref medium
+default via fe80::1 dev wlan0 proto ra metric 600 pref medium
