@@ -89,16 +89,36 @@ def test_the_records_hold_every_new_and_changed_file_and_the_installer_comes_in_
     assert b"".join(p.read_bytes() for p in sorted(kept.glob("*.part*"))) == iso.read_bytes()
 
 
-def test_the_workflow_reads_only_and_takes_a_version_and_nothing_else():
+def test_the_workflow_reads_only_and_takes_a_version_or_names_of_tests_and_nothing_else():
     assert re.search(r"^permissions:\n  contents: read\n\njobs:", WORKFLOW, re.M) and "secrets." not in WORKFLOW and "persist-credentials: false" in WORKFLOW
     assert all(re.fullmatch(r"actions/[a-z-]+@[0-9a-f]{40}", x) for x in re.findall(r"uses: (\S+)", WORKFLOW))
     assert 'branches: ["wip/**", "release/**"]' in WORKFLOW and "${{" not in "".join(re.findall(r"^ +run: (?!\|)(.*)$", WORKFLOW, re.M))      # names go in through the environment
-    assert "    needs: plan\n    if: needs.plan.outputs.old != ''\n" in WORKFLOW                    # with comments only the run is shown as skipped, and not as passed
+    assert "    needs: plan\n    if: needs.plan.outputs.parts != ''\n" in WORKFLOW                    # with comments only the run is shown as skipped, and not as passed
+    for wire in ("      parts: ${{ steps.old.outputs.parts }}\n", "      tests: ${{ steps.old.outputs.tests }}\n", "        include: ${{ fromJSON(needs.plan.outputs.parts) }}\n",
+                 "          TESTS: ${{ needs.plan.outputs.tests }}\n", "        run: sudo bash lab/github/release-run.sh after $TESTS\n"):
+        assert wire in WORKFLOW                                            # what the plan says reaches the machines
     body = re.search(r"name: The version before\n.*?run: \|\n(.*?)\n  release-run:", WORKFLOW, re.S)[1]
-    for text, rc, out in (("# a comment\n", 0, "old=\n"), ("# a comment\n0.1.9\n", 0, "old=0.1.9\n"), ("0.1.9; id\n", 1, ""), ("0.1.8\n0.1.9\n", 1, "")):
+    both = '[{"part":"run","name":"release run"},{"part":"after","name":"the tests after it"}]'
+    after = '[{"part":"after","name":"the tests after it"}]'
+    for text, rc, out in (("# a comment\n", 0, "old=\nparts=\ntests=\n"), ("# a comment\n0.1.9\n", 0, f"old=0.1.9\nparts={both}\ntests=\n"),
+                          ("after rpmostree-shutdown-test\n", 0, f"old=\nparts={after}\ntests=rpmostree-shutdown-test\n"),
+                          ("after count-starts-test updates-back-test\n", 0, f"old=\nparts={after}\ntests=count-starts-test updates-back-test\n"),
+                          ("0.1.9; id\n", 1, ""), ("0.1.8\n0.1.9\n", 1, ""), ("after\n", 1, ""), ("after id\n", 1, ""), ("after count-starts-test;id\n", 1, ""),
+                          ("0.1.9\nafter count-starts-test\n", 1, ""), ("after count-starts-test\nid\n", 1, "")):
         with_file = f"d=$(mktemp -d); cd $d; mkdir -p lab/github; printf %s {json.dumps(text)} | sed 's/\\\\n/\\n/g' >lab/github/release.txt; export GITHUB_OUTPUT=$d/out; touch out\n"
         r = subprocess.run(["bash", "-e", "-o", "pipefail", "-c", with_file + re.sub(r"^          ", "", body, flags=re.M) + "\ncat out"], capture_output=True, text=True)
         assert r.returncode == rc and (rc or r.stdout == out), (text, r.stdout, r.stderr)
+
+
+@needs_tools
+def test_the_tests_after_a_run_are_all_three_or_those_that_are_named(copy):
+    """All that are asked for run, also after one that fails, and the job fails then."""
+    (copy / "lab/host-container.sh").write_text('#!/bin/bash\necho "in the lab: ${*:4}"; [[ $* != *count-starts* ]]\n')
+    of = lambda *names: "".join(f"in the lab: bash lab/{n}.sh --from m6-protected-9.8.7 localhost/tgos:9.8.7\n" for n in names)
+    for words, names, rc in (((), ("count-starts-test", "updates-back-test", "rpmostree-shutdown-test"), 1), (("rpmostree-shutdown-test",), ("rpmostree-shutdown-test",), 0)):
+        r = script(copy, "after", *words)
+        assert "".join(x + "\n" for x in r.stdout.split("\n") if x.startswith("in the lab")) == of(*names) and r.returncode == rc, r.stdout + r.stderr
+        assert ("FAILED: count-starts-test\n" in r.stdout) == (rc == 1)
 
 
 @needs_tools

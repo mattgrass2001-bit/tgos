@@ -106,6 +106,10 @@ build() {  # build TAG LOGFILE [extra podman args]
     -t "$tag" "$CTX" >"$logf" 2>&1
 }
 
+# The lines of the image's own checks (image/build/*-check.py and three more), wherever they stand in the build log. Its end alone lost those about the initramfs in 0.1.10.
+CHECKS='^([a-z]+-check|root-programs|bootupd-record|TGOS initramfs)[:,] '
+CHECKS_ARE="## every line of the image's checks"
+
 # --- 2. build -----------------------------------------------------------------------------------------------------
 if (( EVIDENCE_ONLY )); then
   LOG=$(ls -t "$LOGS"/image-build-*.log | head -1); secs="(not rebuilt: --evidence-only; see $LOG)"
@@ -118,8 +122,8 @@ else
   secs=$(( $(date +%s) - start ))
   if [[ $rc -ne 0 ]]; then
     # Every line of the image's own checks, then the end of the log: a long list of findings would push the first ones out of the tail (the first build on GitHub, 2026-12-15).
-    { if grep -qE '^((udev|rollback)-check|root-programs|bootupd-record): ' "$LOG"; then
-        echo "## every line of the image's checks (udev-check.py, rollback-check.py, root-programs.py, bootupd-record.py)"; grep -E '^((udev|rollback)-check|root-programs|bootupd-record): ' "$LOG"; echo "## the end of the build log"
+    { if grep -qE "$CHECKS" "$LOG"; then
+        echo "$CHECKS_ARE"; grep -E "$CHECKS" "$LOG"; echo "## the end of the build log"
       fi
       tail -60 "$LOG"; } | tee "$EVID/image-build-FAILED.txt"
     die "podman build failed (rc=$rc) after ${secs}s; see $LOG"
@@ -150,6 +154,7 @@ SIZE=$(podman image inspect "$TAG" --format '{{.Size}}')
   podman history --format '{{.ID}} {{.Size}} {{.CreatedBy}}' "$TAG" | head -6 | cut -c1-160
   echo; echo "## labels"
   podman image inspect "$TAG" --format '{{range $k, $v := .Labels}}{{$k}}={{$v}}{{"\n"}}{{end}}' | sort
+  echo; echo "$CHECKS_ARE"; grep -E "$CHECKS" "$LOG" | cut -c1-400
   echo; echo "## build log (tail, without the per-file install trace)"
   grep -vE '^\+ (install|ln) ' "$LOG" | tail -45 | cut -c1-400
 } >"$EVID/image-build.txt"

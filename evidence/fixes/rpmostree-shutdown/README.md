@@ -94,3 +94,10 @@ only once the PC runs a version that has it: if that version is the one that fai
 - How often greenboot's unit wins the race on real hardware. In the lab it won 5 of 7 tries (with E-203's two).
 - A version that a person left with `back` (only on `dev`) on this path. The fix does not depend on which list named the version.
 - The NVIDIA image.
+
+## 0.1.10 (2026-12-23, VIRTUAL, E-505 and E-506)
+
+On 0.1.10's base TGOS's cleanup was faster than greenboot in eight tries of eight, four with [candidate 2](../../M4/0.1.10/second-trial/rpmostree-shutdown.txt) and four with
+[candidate 3](0.1.10/first-run-no-answer.txt). The failed version was removed each time, but the case was not answered. A later run of candidate 3, the image that is
+released, had the other order in its second try and passed with 29 checks ([vm.txt](0.1.10/vm.txt)): greenboot named the loaded version, TGOS removed it and cleared
+greenboot's trigger at the next start, and the older version kept running over two more starts.

@@ -44,7 +44,7 @@ It should follow 0.1.9 soon, so nothing goes into it that does not need to be th
    editions was first read from the developer builds of `6294a11e`, which still called themselves 0.1.9. The initramfs holds that number, so the list was wrong and the release run failed
    (E-505, [the difference](evidence/M4/0.1.10/second-trial/initramfs.txt)). The digests now come from the builds of `9fc421af`, and the images of the release run have the same ones. Bazzite's own
    initramfs, which stood there for the base change, is no longer listed for 0.1.10, because 0.1.10 never ships it.
-7. **The release run**, from the snapshot of 0.1.9, on GitHub's machines: a line `0.1.9` in `lab/github/release.txt` on the candidate's branch
+7. **Done:** the release run of candidate 3 (`release/0.1.10-candidate-3`, `3b7be172`) passed every step on 2026-12-23 (E-506), and so did the three tests after it. How it was started: from the snapshot of 0.1.9, on GitHub's machines: a line `0.1.9` in `lab/github/release.txt` on the candidate's branch
    ([how](docs/build-and-test.md#the-release-run-on-githubs-machines)). It makes the run and, on a second machine, the three tests below, so it needs no hours on
    the development PC. If that does not work, in the lab: `bash lab/release-all.sh --from m6-protected-0.1.9`. Plan about four hours: 0.1.9's took 3 h 15 min of work. 0.1.9 goes through all its files
    two minutes after each start until it is done (KI-270), so if a login or an attestation is slow in the update or the fallback stage, look first at `tgos-verity-migrate` in the VM's journal.
@@ -57,7 +57,7 @@ It should follow 0.1.9 soon, so nothing goes into it that does not need to be th
    bash lab/updates-back-test.sh --from m6-protected-0.1.10 localhost/tgos:0.1.10
    bash lab/rpmostree-shutdown-test.sh --from m6-protected-0.1.10 localhost/tgos:0.1.10
    ```
-8. **Checks that the run does not make:**
+8. **Checks that the run does not make.** Items 1, 2, 3 and 5 are done with the developer build of `9fc421af`, whose content is the release's but for the build's name and the corrected list ([what was seen](evidence/M4/0.1.10/cases/README.md)); items 4 and 6 are open:
    1. A VM that comes from the published 0.1.9, and one that comes from 0.1.8 without 0.1.9 between: after the first start
       `sudo bootupctl status` names GRUB 2.12-84, and at the next protected start SB-5 and K-10 pass.
    2. The case `what-a-program-can-make-the-kernel-load` on the release build.
