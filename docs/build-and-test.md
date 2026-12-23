@@ -26,7 +26,7 @@ in Protected Gaming Mode (E-066, [record](../evidence/fixes/real-pc/lab/README.m
   the same range inside broke its network (E-066).
 
 The container may use KVM, tun, fuse and loop devices only, a private network behind podman's NAT, a read-only `/sys`, and
-memory up to `LAB_MEMORY` (default 70 % of the PC's). This guards against mistakes in test scripts, not against hostile
+memory up to `LAB_MEMORY` without swap (default 7 GiB, or 70 % of the PC's when that is less). This guards against mistakes in test scripts, not against hostile
 software: root in the container is root on the PC (header of [lab/host-container.sh](../lab/host-container.sh)).
 
 Until 0.1.7 the lab ran in WSL on Windows, and every release up to 0.1.7 was made there (DEVELOPMENT.md section 2). Some
@@ -39,14 +39,33 @@ scripts run as written here.
 - A folder for all lab data, on ext4, xfs or btrfs. `start` refuses a folder with less than 100 GB free
   (`LAB_MIN_FREE_GB`, default 100); `LAB_MIN_FREE_GB=20` is enough for the [quick start](../README.md#quick-start-lab). The
   script's header asks for 200 GB or more.
-- Memory. `lab/host-container.sh` passes `LAB_MEM_RESERVE_MB` (the PC's memory less 70 %, plus 4,500 MB), and
-  `lab/vm-start.sh` takes it off the PC's memory: with the default limit the VMs get the container's limit less 4.5 GB, which
-  stay for builds. A different `LAB_MEMORY` needs a matching `LAB_MEM_RESERVE_MB`. On a PC with 16 GB that is about 6.3 GB
-  for VMs, enough for one VM of the default 6,144 MiB; this is arithmetic, no lab on such a PC is on record. A VM that does
-  not fit starts with what is left if that is at least `LAB_VM_MIN_MB` (default 2048); otherwise it waits up to
-  `LAB_VM_WAIT` seconds (default 2400) for another VM to stop.
+- Memory. The lab gets `LAB_MEMORY` MiB, 7,168 unless told otherwise ([D-281](decisions.md#d-281)), and its VMs together that much less
+  `LAB_BUILD_MB` (default 1,024), which stay for the registry, the verifier and builds; `lab/host-container.sh memory` prints the numbers. That
+  is enough for one VM of the default 6,144 MiB. A VM that does not fit starts with what is left if that is at least `LAB_VM_MIN_MB` (default
+  2048), and `logs/boots.log` of the VM says how much it got; otherwise it waits up to `LAB_VM_WAIT` seconds (default 2400) for another VM to
+  stop. A lab that exists keeps the limit it was started with.
+- The person at the PC comes first (KI-326). `build`, `start`, `again` and `run` refuse while a game runs (`LAB_DURING_GAME=1` to do it all the
+  same; `run bash`, `run lab/vm-stop.sh` and `run lab/vm-ssh.sh` always work). A VM waits until a quarter of the PC's memory stays free beside it
+  (`LAB_KEEP_FREE_MB`); it does not shrink for that. When the PC has no memory left, the kernel ends the lab's programs before the person's.
 - Internet for the downloads: Fedora's cloud images, the Bazzite base, bootc-image-builder and Fedora's repositories for the
   ISOs. The image build itself runs without network (`--network=none`).
+
+### Commands on the PC itself
+
+Every command that a session runs on the PC and that could hold more than about 200 MB goes through `tools/capped.sh`, which has no exception for
+"it only reads":
+
+```
+tools/capped.sh python3 -I my-analysis.py       # 1024 MiB, no swap; the kernel ends it at the limit, and nothing else
+tools/capped.sh 4096 COMMAND...                 # the most it gives; refused while a game or the lab runs
+sudo tools/capped.sh COMMAND...                 # for a command that needs root
+```
+
+All of the project's work on the owner's PC together stays within 8 GB: the limits of these commands and the lab's never add up to
+more than 8,192 MiB, and those of the commands to 1,024 MiB while a game runs; one that does not fit any more is refused. A command that runs
+already when a game starts keeps its limit, so stop it. `sudo`, `podman` and `flatpak` start their program outside of the limit: `capped.sh`
+refuses them as its first word, but cannot see them inside a script. The journal is never read whole into a program: a week of it was over two million entries and took 27 GB as Python objects
+(E-560). Give `journalctl` the filter (`-u`, `-t`, `--since`, `-n`) and read its output line by line.
 
 ### Start and stop
 
@@ -74,7 +93,7 @@ The container survives a restart of the PC, stopped: it is not run with `--rm`. 
 `slow-disk.sh`, put them together again first (`up`, below). Then start the same container again:
 
 ```
-sudo podman start tgos-lab
+sudo lab/host-container.sh again
 ```
 
 **[UNVERIFIED]**: this repository has no record of it. `stop` and then `start` would make a new container instead and lose
@@ -206,7 +225,7 @@ their logs hold the player's name and ids and are never published as they are), 
 | `lab/release_judge.py` | `update\|negative\|fallback\|leave\|nvidia\|suite\|build\|deployments ...` | decides each stage from the facts the scripts recorded |
 | `lab/record-deployments.sh` | `VM FILE` | runs a copy of `tools/deployments.py read` in a running VM and keeps its JSON in FILE (E-284); `lab/release-test.sh` and `lab/image-install-test.sh` call it |
 | `lab/github-scripts-test.sh` | `[--scripts DIR] [--out FILE]` | runs the scripts that sign and publish on GitHub against a throw-away registry; `evidence/M4/VERSION/github-scripts.txt` |
-| `lab/github-update-test.sh` | `OLD-UNATTENDED-ISO [--by-itself]` | deletes `tgos-iso`, installs the previous version in it and lets it update from GitHub's registry; `evidence/M5/VERSION/github-update.txt` |
+| `lab/github-update-test.sh` | `OLD-UNATTENDED-ISO [--by-itself]`, or `--installed VM [--by-itself]` | deletes `tgos-iso`, installs the previous version in it and lets it update from GitHub's registry; with `--installed`, VM has the previous version already; `evidence/M5/VERSION/github-update.txt` |
 | `lab/github-nvidia-test.sh` | `[VM]` (`tgos-iso`) | `ujust tgos-updates nvidia` from GitHub, and back; `evidence/M5/VERSION/github-nvidia.txt` |
 | `lab/bazzite-switch-test.sh` | `[STOCK-UNATTENDED-ISO]` | deletes `tgos-iso`, installs a stock Bazzite in it (builds that ISO if none is given) and runs `tools/switch-from-bazzite.py` as guide §2.1 says, with a refused switch under other keys, and back with `bootc rollback`; `evidence/fixes/first-boot/bazzite-switch.txt`; its first run passed (E-147, VIRTUAL) |
 | `lab/cloud/` ([README](../lab/cloud/README.md)) | see there | the same kinds of cases on a machine without KVM, for example a cloud container: PCs that run the image's real programs in namespaces and can lose their power at any moment (`soft-edge.py`, UNIT), and a whole PC in QEMU's emulation (VIRTUAL, slow); `evidence/update-recovery-edges/`; ran on 2026-12-22 (E-450, E-451) |
@@ -364,7 +383,9 @@ keys keys all
 | `on-VERSION` | a PC with that published version |
 | `on-dev-gCOMMIT` | a PC with the developer build of that commit (`g` and seven digits); `updates` may follow |
 | `on-this-checkout` | a PC with the newest developer build and this branch's own files over it (`lab/github/this-checkout.sh`), for a change that has no build yet; `updates` may follow. What the branch takes away from the image stays in it, so it does not replace a run on the real build |
+| `published-VERSION` (alone, no cases after it) | a PC with that published version, which then uses GitHub's real registry: `lab/github-update-test.sh` and `lab/github-nvidia-test.sh`, step 7 of [Publishing a version](#publishing-a-version). The branch must have the version that `stable` gives |
 | `on-this-build` | a PC with the whole image, built on that machine from this branch on the desktop base of `lab/bases.sh`, which comes in with Universal Blue's signature only: for a new base, before it is on `dev`. The digest differs from GitHub's build |
+| `memory` | no PC: a small VM with the Bazzite base's kernel that runs out of memory while stand-ins for a game and the desktop draw frames, for each `SCENARIO.SETTING` that follows ([bench/memshort/run.py](../bench/memshort/run.py)) |
 | `to-this-build` | a PC with the newest developer build, and a registry with the image built from this branch, for the cases marked `--before`: the update across a change of the base |
 | `to-this-build-from-VERSION` | the same, but the PC has that published version: the update of a PC that skipped the versions between |
 | `compare-bases VERSION` | no PC: the two Bazzite bases of that version against those of this branch (`lab/compare-bases/`); the output is in the log, packed |
@@ -699,6 +720,11 @@ and `main`: a verifier acts on it once its own list has it, and a PC's `tgos sta
    bash lab/github-nvidia-test.sh
    ```
 
+   Or on one of GitHub's machines, which needs nobody's PC and no ISO: "Lab cases" (`lab.yml`), "Run workflow" on a branch that has
+   the released version, with `cases` set to `published-0.1.8` (the previous version; [The lab on GitHub's
+   machines](#the-lab-on-githubs-machines)). For 0.1.9 both passed there, 33 and 17 checks in 48 minutes (E-495). Copy the output
+   from the job's log into `evidence/M5/VERSION/`.
+
    OLD-UNATTENDED-ISO is the previous version's `…-LAB-unattended.iso`; `--by-itself` is for a previous version that already
    follows the published address (0.1.6 and later). For 0.1.7 both passed, 33 and 17 checks, from 17:23 UTC on (E-059 c and d).
 8. Bring `main` to the released commit. For 0.1.7, `main` was merged into the developer line and then moved forward to it
@@ -781,6 +807,17 @@ build. Four of its findings need a person, because the build passes with them (E
 - A new program under "programs that run with more rights than the person who starts them": the build stops until somebody has read it and put it on the list in `image/build/root-programs.py` ([D-231](decisions.md#d-231)).
 - The change logs of the kernel between the two versions, for faults that came as well as for those that went ([KI-276](known-issues.md)). Bazzite's kernel is not the kernel project's:
   a change that is missing in the change log may be in Bazzite's kernel all the same ([KI-191](known-issues.md)).
+- `flaws.txt`, the published flaws of both kernels by the kernel project's CVE records: how many the new kernel repairs, which it still has, which came with it, and in which part of the kernel each one sits
+  (E-541). Begin with the group "programs", and with parts that a program without root can make the kernel load. A module that few people need can be closed ([D-221](decisions.md#d-221)).
+
+The same for any unpacked base, and for a question between two releases, such as how much a waiting kernel update would repair, without a comparison:
+
+```
+git clone --depth 1 https://git.kernel.org/pub/scm/linux/security/vulns.git RECORDS
+python3 -I tools/kernel-flaws.py --records RECORDS --base ROOT --closed image/files/usr/lib/modprobe.d --other 7.3.10
+```
+
+It finds the parts by the kernel's own build files, which Bazzite's image holds in `/usr/src/kernels`. It goes by the version's number, so a fix that Fedora or Bazzite took in early still counts as open, and a flaw without a CVE is not there at all.
 
 When the driver for Fanatec wheels comes back, `udev-check.py` will stop at two lines of `71-fanatec.rules`: read them, then add them to its list.
 

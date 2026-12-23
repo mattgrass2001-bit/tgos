@@ -1,0 +1,141 @@
+# How the PC was made, before github-update.txt
+# On one of GitHub's machines (VIRTUAL), https://github.com/mattgrass2001-bit/tgos/actions/runs/51188255187, 2026-12-22, case published-0.1.8 of lab/github/run.sh;
+# the job's log without its time stamps. GitHub's real registry, signed images and keys; no login.
+=== [22:37:58] the machine
+7.0.0-1020-azure
+4
+AMD EPYC 7763 64-Core Processor
+Mem:           15983         968       13967          42        1389       15015
+crw-rw---- 1 root kvm 10, 232 Dec 22 22:30 /dev/kvm
+4
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root       145G   60G   85G  42% /
+/dev/root       145G   60G   85G  42% /
+
+Running kernel seems to be up-to-date.
+
+Restarting services...
+ /etc/needrestart/restart.d/systemd-manager
+ systemctl restart multipathd.service packagekit.service php8.3-fpm.service polkit.service rsyslog.service systemd-journald.service systemd-networkd.service systemd-resolved.service systemd-udevd.service udisks2.service
+
+Service restarts being deferred:
+ systemctl restart ModemManager.service
+ /etc/needrestart/restart.d/dbus.service
+ systemctl restart docker.service
+ systemctl restart hosted-compute-agent.service
+ systemctl restart networkd-dispatcher.service
+ systemctl restart systemd-logind.service
+ systemctl restart walinuxagent.service
+
+No containers need to be restarted.
+
+User sessions running outdated binaries:
+ runner @ user manager service: systemd[1231]
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv
+/dev/root       145G   61G   85G  42% /
+##[group]Run sudo bash lab/github/run.sh ready "$TAG" $CASES
+[36;1msudo bash lab/github/run.sh ready "$TAG" $CASES[0m
+shell: /usr/bin/bash -e {0}
+env:
+  TAG: latest
+  CASES: published-0.1.8
+##[endgroup]
+
+=== [22:38:21] the image tgos:0.1.8
+pc sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73
+OSTREE_VERSION="45.20261207-tgos.0.1.8"
+BUILD_ID="TGOS 0.1.8 release on Bazzite Stable (F45.20261207)"
+
+=== [22:41:08] keys that exist on this machine only
+
+=== [22:41:09] a firmware with Secure Boot and Microsoft's keys, and the kernel's key enrolled
+INFO: reading raw edk2 varstore from /usr/share/OVMF/OVMF_VARS_4M.ms.fd
+INFO: var store range: 0x64 -> 0x40000
+INFO: create variable MokList
+INFO: add MokList cert file /var/lib/containers/storage/overlay/44fb070392a5b027c89445cdaf0bf5c1ed57a7b28f52c7c62ec8764bf43b1369/merged/etc/pki/akmods/certs/akmods-ublue.der
+INFO: writing raw edk2 varstore to /var/tgos/ovmf/OVMF_VARS_4M.secboot.fd
+
+=== [22:41:10] the installation
+mount: /var/tgos/store/install.SaYE/o.a5uP/m/sys/fs/cgroup: c already mounted or mount point busy.
+       dmesg(1) may have more information after failed mount system call.
+notice: Target has SELinux enabled, overriding to disable
+Installing image: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+Initializing ostree layout
+layers already present: 0; layers needed: 258 (5.0 GB)
+Deploying container image...done (2 minutes)
+Bootloader: none
+Installation complete!
+mount: /var/tgos/store/install.SaYE/o.fYjY/m/sys/fs/cgroup: c already mounted or mount point busy.
+       dmesg(1) may have more information after failed mount system call.
+Could not get geometry of device (Inappropriate ioctl for device)mount: /var/tgos/store/install.SaYE/o.9Kst/m/sys/fs/cgroup: c already mounted or mount point busy.
+       dmesg(1) may have more information after failed mount system call.
+installed: pc (sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73) on /var/tgos/pc.raw
+[lab 22:50:15] vTPM provisioned (EK certificate issuer: lab CA in /var/tgos/lab/swtpm-ca)
+[lab 22:50:15] created VM tgos-dev at /var/tgos/lab/vms/tgos-dev (ssh port 2222)
+
+=== [22:50:15] its first starts
+[lab 22:50:15] started tgos-dev (pid 7570; 6144 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2222)
+Connection to 127.0.0.1 closed by remote host.
+  [PASS] K-1    Kernel signed with a well-known key  (measured)
+           Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #29, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #27, before shim's SbatLevel #32); boot path shim (PCR 4 #29) -> Fedora 45 grub2-efi-x64 2.12-83.fc45 (#35) -> kernel (#89), loaded by GRUB (kernel Authenticode b063c38eeef0b281...); every boot-path verifying authority is well-known.
+  [PASS] K-2    Kernel module signatures enforced  (measured)
+           Measured command line: effective lockdown=integrity, module.sig_enforce enabled (values ['1']; enable-only, kstrtobool); measured SecureBoot=1; runtime sig_enforce=True; unsigned-module taint=clear.
+  [PASS] K-3    Kernel lockdown (integrity) explicitly enabled at boot  (measured)
+           Measured command line: effective lockdown=integrity (values ['integrity']; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lockdown=[integrity].
+  [PASS] K-4    kexec explicitly disabled at boot  (measured)
+           Measured sysctl kernel.kexec_load_disabled values ['1'] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=1.
+  [PASS] K-5    BPF LSM loaded and active  (measured+runtime)
+           Measured (TPM-bound): lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe requests bpf. Active LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (reported by the running kernel) - the running kernel confirms the BPF LSM is active. A measured lsm= proves the request only: the kernel enables bpf only if it was built with CONFIG_BPF_LSM=y (lsm_order_parse() silently skips names that are not built in), and kernel build options are not measured (threat-model R14).
+  [PASS] IO-1   IOMMU enabled with passthrough disabled  (measured+runtime)
+           Measured (TPM-bound): the kernel command line requests DMA remapping with translation (intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1) and the firmware logged no 'DMA Protection Disabled' event in PCR 7. IOMMU state reported by this machine's running kernel: 6 IOMMU groups, domain types ['DMA'], DMAR/IVRS table present.
+  [PASS] IO-2   Strict IOTLB invalidation  (measured)
+           iommu.strict values ['1']: strict invalidation (lazy invalidation leaves a short window for stale DMA mappings).
+  [PASS] K-6    No integrity-weakening or boot-control kernel parameters  (measured)
+           None of the known weakening or boot-control parameters that count in the verdict are present.
+  [PASS] K-7    SELinux enforcing  (runtime)
+           SELinux mode: enforcing.
+  [PASS] K-8    Kernel and user address space randomisation  (measured+runtime)
+           nokaslr on measured command line: False; randomize_va_space=2 (runtime).
+  [PASS] K-9    Process memory access restricted  (runtime)
+           Running values (runtime): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=1, dev.tty.ldisc_autoload=0. Measured boot parameters: sysctl.kernel.kexec_load_disabled=1, sysctl.kernel.yama.ptrace_scope=1, sysctl.kernel.kptr_restrict=1, sysctl.kernel.dmesg_restrict=1, sysctl.kernel.unprivileged_bpf_disabled=1, sysctl.kernel.perf_event_paranoid=2 (boot-time values; root can change them later). ptrace_scope 1 is sufficient: a non-root process can attach only to its own descendants or to a process that allowed it with PR_SET_PTRACER. Scope 2 (CAP_SYS_PTRACE for every attach) is not required because it also ignores PR_SET_PTRACER, which Wine's wineserver needs (D-006); protecting the game's memory beyond that is the anti-cheat's BPF LSM policy (EAC-8).
+  [PASS] CPU-1  CPU memory protections (SMEP/SMAP/UMIP)  (runtime)
+           SMEP, SMAP, UMIP active; CET shadow stack/IBT not reported
+  [PASS] PM-1   Protected Gaming Mode boot entry  (measured)
+           Measured boot entry marker tgos.mode=protected.
+  [PASS] PM-2   Protected Gaming Mode runtime enforcement  (runtime)
+           Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since boot (as measured; see K-9 for TGOS's baseline). Processes that held CAP_SYS_RAWIO when the capability was dropped have exited since: 467:plymouthd, 657:(systemd-resol).
+  [WARN] VIRT-1 Virtualization disclosed  (runtime)
+           Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.
+
+EAC Linux v2 platform requirements: MET_ON_VIRTUAL_TPM
+  Local/development verification of Epic's published EAC Linux v2 platform requirements (TPM-1, MB-1, MB-2, SB-1..SB-3, K-1..K-5, IO-1), plus the measured kernel command-line integrity (K-6: no integrity-weakening or boot-control parameter) and, on TGOS Protected Gaming Mode boots, its runtime enforcement (PM-2; attester-reported in remote attestation, n/a elsewhere). Not an Easy Anti-Cheat decision: Epic's service performs its own checks.
+
+This PC's TPM: a virtual TPM (inside a virtual machine: kvm), firmware 8217.4131.22.13878
+  [INFO] What a virtual TPM measures describes the virtual machine, not a PC. The local check TPM-1 warns about it.
+
+This PC's board: a board that the firmware does not name, BIOS 2024.02-2ubuntu0.10 from 2026-09-23 (inside a virtual machine: kvm; this is the virtual machine's board)
+  Kernel DMA Protection: the firmware does not offer it (ACPI DMAR flag not set)
+exit 3
+[lab 22:51:49] tgos-dev stopped
+[lab 22:51:49] snapshot installed created
+##[group]Run sudo bash lab/github/run.sh cases $CASES
+[36;1msudo bash lab/github/run.sh cases $CASES[0m
+shell: /usr/bin/bash -e {0}
+env:
+  CASES: published-0.1.8
+##[endgroup]
+
+=== [22:51:50] the PC forgets the lab's registry: from now on ghcr.io is GitHub's
+[lab 22:51:50] started tgos-dev (pid 7760; 6144 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2222)
+[lab 22:52:30] ssh is up after ~15s
+172.182.252.136 STREAM ghcr.io
+172.182.252.136 DGRAM  
+172.182.252.136 RAW    
+0
+[lab 22:52:35] tgos-dev stopped
+Running as unit: tgos-verifier.service; invocation ID: 0320ab89857449d9927f6b753190795d
+{"name": "tgos-dev-verifier", "version": "0.1.9", "disclaimer": "Result of the TGOS DEVELOPMENT verifier. It checks published platform requirements independently; it is NOT an attestation accepted by Epic Games / Easy Anti-Cheat, BattlEye, Activision RICOCHET or any other anti-cheat vendor, whose services make their own decisions.", "public_key": "HIN4bRoFNYenzRTOj4lzCWIY7GfKu3IlYNt+/mhfToA=", "require_physical_tpm": false, "qualified_signer_check": "enforce", "max_connections": 16, "max_appraisals": 2, "max_open_sessions": 1024, "max_sessions_per_client": 64, "max_connections_per_client": 8, "max_body": {"session_request": 1048576, "evidence": 33554432}, "store_limit": 1073741824, "audit_log": {"limit": 67108864, "rotated_files_kept": 3}}
+
+=== [22:52:36] the update from GitHub

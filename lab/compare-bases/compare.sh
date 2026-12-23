@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Compare the Bazzite bases of an older version with those of this checkout's lab/bases.sh, desktop and NVIDIA, for everything TGOS depends on.
 #   OLD_BASES=FILE LOGS=FOLDER W=FOLDER lab/compare-bases/compare.sh [SECTION ...]     as root. FILE: `git show v0.1.8:lab/bases.sh`; the four images must be in podman's storage.
-#                                     SECTION = bootchain keys kernel kargs userspace bazzite buildtools (default: all). Each writes LOGS/SECTION.txt (some also extra files there).
+#                                     SECTION = bootchain keys kernel kargs userspace bazzite buildtools flaws (default: all). Each writes LOGS/SECTION.txt (some also extra files there).
 # lab/github/run.sh "compare-bases VERSION" runs it on one of GitHub's machines. First written for 0.1.8 (evidence/M4/0.1.8/base). Read-only for the images; nothing is started from
 # them except programs that print something, without a network.
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 for c in podman python3 sha256sum objdump zstd modinfo sbverify openssl diff cmp file strings jq; do
   command -v "$c" >/dev/null || { echo "missing $c" >&2; exit 1; }
 done
-SECTIONS=("$@"); ((${#SECTIONS[@]})) || SECTIONS=(bootchain keys kernel kargs userspace bazzite buildtools)
+SECTIONS=("$@"); ((${#SECTIONS[@]})) || SECTIONS=(bootchain keys kernel kargs userspace bazzite buildtools flaws)
 WK="$REPO/data/wellknown-keys"
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -474,6 +474,21 @@ s_buildtools() {
   for n in old-desktop new-desktop; do
     echo "--- <$n> compression settings:"; grep -rnE '^\s*#?\s*compression_(format|level)' "${MNT[$n]}/usr/share/containers" "${MNT[$n]}/etc/containers" 2>/dev/null | sed "s#${MNT[$n]}/##; s/^/  /" || true
   done
+}
+
+s_flaws() {  # the only section that needs the network: the kernel project's CVE records, about 700 MB on the disk
+  local old new from=https://git.kernel.org/pub/scm/linux/security/vulns.git tool=("$REPO/tools/kernel-flaws.py" --records "$W/vulns" --closed "$REPO/image/files/usr/lib/modprobe.d")
+  section "8. published flaws of the kernels, by the kernel project's CVE records (tools/kernel-flaws.py; a fix that Fedora or Bazzite took in early is not seen)"
+  rm -rf "$W/vulns"
+  show git clone -q --depth 1 "$from" "$W/vulns"
+  git clone -q --depth 1 "$from" "$W/vulns" || { echo "NOT COMPARED: the records could not be fetched"; return; }
+  echo "the newest record's date: $(git -C "$W/vulns" log -1 --format=%cI)"
+  old=$(kver old-desktop) new=$(kver new-desktop)
+  echo "--- what the new base repairs: <old-desktop>'s kernel $old, and how many of its flaws $new does not have"
+  py "${tool[@]}" --base "${MNT[old-desktop]}" --other "$new" | sed -n 1,2p || echo "NOT COMPARED"
+  echo "--- what the new base still has, and what came with it (\"not in\" the old version): <new-desktop>'s kernel $new"
+  py "${tool[@]}" --base "${MNT[new-desktop]}" --other "$old" || echo "NOT COMPARED"
+  [[ $(kver new-nvidia) == "$new" ]] || echo "THE NVIDIA BASE HAS ANOTHER KERNEL: $(kver new-nvidia)"
 }
 
 # ---------------------------------------------------------------------------------------------------------------------

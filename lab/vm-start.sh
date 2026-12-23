@@ -51,15 +51,21 @@ min_mb="${LAB_VM_MIN_MB:-2048}"; max_wait="${LAB_VM_WAIT:-2400}"
 vm_list() { { pgrep -af '^qemu-system-x86_64 -name tgos-' || true; } | sed -nE 's/^[0-9]+ .* -name (tgos-)?([^ ,]+).* -m ([0-9]+).*/\2 \3/p'; }
 vm_mem_used() { vm_list | awk '{s += $2} END {print s + 0}'; }
 exec 9>"$LAB_ROOT/vm-start.lock"; flock 9
-waited=0
+# On a PC that people use a VM also waits until enough of the PC's memory stays free beside it for them (LAB_KEEP_FREE_MB, a quarter of the PC's unless told otherwise). It does not
+# shrink for that: a test's VM would else have another size each time.
+keep=$(( LAB_PC ? ${LAB_KEEP_FREE_MB:-$(awk '/^MemTotal:/ {print int($2 / 4096)}' /proc/meminfo)} : 0 ))
+waited=0; said=""
 while :; do
-  left=$(( budget - $(vm_mem_used) ))
-  (( MEM <= left )) && break
-  if (( left >= min_mb )); then log "lab memory limit: $NAME starts with $left MiB instead of $MEM"; MEM=$left; break; fi
-  (( waited > 0 )) || log "lab memory limit ($budget MiB for VMs): $NAME needs $MEM MiB, waiting up to ${max_wait}s for a VM to stop; running: $(vm_list | tr '\n' ';')"
-  (( waited < max_wait )) || die "no memory for $NAME after ${max_wait}s; running: $(vm_list | tr '\n' ';')"
-  sleep 10; waited=$((waited + 10))
+  left=$(( budget - $(vm_mem_used) )); size=$(( MEM <= left ? MEM : left )); why=""
+  if (( size < MEM && size < min_mb )); then why="another VM to stop (the lab's VMs may use $budget MiB together)"
+  elif (( keep && $(awk '/^MemAvailable:/ {print int($2 / 1024)}' /proc/meminfo) - size < keep )); then why="this PC's people to need less ($keep MiB stay free for them, LAB_KEEP_FREE_MB)"; fi
+  [[ -n "$why" ]] || break
+  [[ "$why" == "$said" ]] || log "$NAME needs $MEM MiB: waiting up to ${max_wait}s for $why; running: $(vm_list | tr '\n' ';')"
+  (( waited < max_wait )) || die "no memory for $NAME after ${max_wait}s of waiting for $why; running: $(vm_list | tr '\n' ';')"
+  said=$why; sleep 10; waited=$((waited + 10))
 done
+(( size == MEM )) || log "lab memory limit: $NAME starts with $size MiB instead of $MEM"
+MEM=$size
 rm -f "$RUN_DIR"/*.sock
 
 VARS="$VM_DIR/vars-sb.$VARS_EXT"; [[ "$SB" == off ]] && VARS="$VM_DIR/vars-nosb.$VARS_EXT"
@@ -128,7 +134,7 @@ args+=(-qmp "unix:$RUN_DIR/qmp.sock,server=on,wait=off" -pidfile "$RUN_DIR/qemu.
 # shellcheck disable=SC2206
 [[ -n "$EXTRA" ]] && args+=($EXTRA)
 
-printf '%s\n' "$(date -Is) start sb=$SB tpm=$TPM iommu=$IOMMU cdrom=${CDROM:-none}" >>"$LOG_DIR/boots.log"
+printf '%s\n' "$(date -Is) start sb=$SB tpm=$TPM iommu=$IOMMU cdrom=${CDROM:-none} mem=$MEM" >>"$LOG_DIR/boots.log"
 echo "SB=$SB TPM=$TPM IOMMU=$IOMMU" >"$RUN_DIR/mode"
 : >"$LOG_DIR/qemu.log"
 if ! qemu-system-x86_64 "${args[@]}" 9>&-; then
@@ -138,8 +144,7 @@ if ! qemu-system-x86_64 "${args[@]}" 9>&-; then
   die "qemu failed to start $NAME"
 fi
 exec 9>&-                                       # memory is accounted for now: let the next start proceed
-# If the lab runs out of memory all the same, the kernel shall end something else first, not a VM in the middle of a test (it did so in the first try of the 0.1.5 installation).
-echo -900 >"/proc/$(cat "$RUN_DIR/qemu.pid")/oom_score_adj" 2>/dev/null || true
+vm_oom "$NAME"
 log "started $NAME (pid $(cat "$RUN_DIR/qemu.pid"); $MEM MiB; sb=$SB tpm=$TPM iommu=$IOMMU; ssh 127.0.0.1:$SSH_PORT)"
 
 if [[ "$WAIT_SSH" -gt 0 ]]; then
