@@ -2465,13 +2465,13 @@ def memory_of_games(v: Edge):
     guard = "/usr/libexec/tgos/tgos-memory-guard"
     for protected in (True, False):
         mode = "Protected Gaming Mode" if protected else "General Mode"
-        v.r.check(("Current boot: protected" in v.out("tgos mode status")) == protected, mode)
+        v.r.check(("Current boot: protected" in v.answer("tgos mode status")) == protected, mode)
         v.out(f"echo {tool} | base64 -d >/var/tmp/lab-memory.py; sudo loginctl enable-linger $USER")
-        said = v.out("sudo grep -ao 'tgos-posture:[^\"]*' /run/log/systemd/tpm2-measure.log; journalctl -b -o short-monotonic -u tgos-memory-guard.service --no-pager")
+        said = v.answer("sudo grep -ao 'tgos-posture:[^\"]*' /run/log/systemd/tpm2-measure.log; journalctl -b -o short-monotonic -u tgos-memory-guard.service --no-pager")
         v.r.say(said)
         v.r.check((";guard=on" in said and "no program reaches the memory" in said) == protected, f"{mode}: the guard is {'in, and PCR 11 says so' if protected else 'not in'}")
         rc, text = v.ssh(f"sudo {guard} check 2>&1")
-        v.r.check((rc == 0) == protected, f"{mode}: tried again on the running system: exit {rc}: {text.strip()[-300:]}")
+        v.r.check(rc == (0 if protected else 1), f"{mode}: tried again on the running system: exit {rc}: {text.strip()[-300:]}")
         for name, command in games.items():
             v.out(f"systemctl --user reset-failed lab-game 2>/dev/null; systemd-run --user --unit=lab-game {command}")
             wait(3)
@@ -2492,7 +2492,7 @@ def memory_of_games(v: Edge):
         said = v.out("systemctl is-active sys-kernel-debug.mount")
         v.r.check(said == ("inactive" if protected else "active"), f"{mode}: systemd mounts them only where that is allowed: {said}")
         said = v.out("sleep 60 & sudo env -u DEBUGINFOD_URLS gdb -nx -batch -p $! -ex 'info registers rip' </dev/null 2>&1 | tail -3; kill $!", 120)
-        v.r.check(("rip " in said) != protected, f"{mode}: root's debugger with a program that runs already: {' '.join(said.split())[-200:]}")
+        v.r.check(("ptrace: Operation not permitted" if protected else "rip ") in said, f"{mode}: root's debugger with a program that runs already: {' '.join(said.split())[-200:]}")
         refused = [x for x in refused_by_selinux(v).splitlines() if "tgos-memory-guard" in x or "bpf" in x and not A_FILTER_OF_ITS_OWN.search(x)]
         v.r.check(not refused, f"{mode}: SELinux refused nothing of it" + (": " + refused[0][:600] if refused else ""))
         if protected:
