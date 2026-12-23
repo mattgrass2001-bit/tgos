@@ -14,7 +14,6 @@ Type=notify
 ExecStart=/usr/libexec/tgos/tgos-usb-while-locked
 Restart=on-failure
 RestartMode=direct
-RestartSec=1
 WatchdogSec=3min
 TimeoutStopSec=30
 NoNewPrivileges=yes

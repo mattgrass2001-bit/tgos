@@ -2142,7 +2142,7 @@ def test_the_case_of_the_card_sees_what_is_wrong(change, says, tmp_path, monkeyp
 
 class Usb:
     """A PC with USB sockets, and the drivers that its devices get (KI-320)."""
-    DRIVERS = {"usb-storage": "usb-storage", "usb-audio": "snd-usb-audio", "usb-kbd": "usbhid", "usb-ccid": "nobody"}
+    DRIVERS = {"usb-storage": "usb-storage", "usb-audio": "snd-usb-audio", "usb-kbd": "usbhid", "usb-ccid": "nobody"}                    # but a phone, which is "usb-ccid" too, has "usbfs" once its program has it
 
     def __init__(self, v, **change):
         self.v, self.login, self.locked, self.there, self.known, self.masked = v, False, False, {}, set(), False
@@ -2167,10 +2167,15 @@ class Usb:
         known = (a["driver"], a["port"]) in self.known and not self.forgets and (not self.stranger or self.swapped) and not (a["driver"] == "usb-ccid" and self.no_reader)
         waits = self.open_too or self.closed() and not known and (a["driver"] != "usb-kbd" or self.keyboard_waits) and not (self.while_locked if self.login else self.at_login)
         self.there[a["id"]] = [a["port"], a["driver"], "" if waits else self.DRIVERS[a["driver"]]]
+        if a["id"] == "phone":
+            self.phones += 1
+            self.there["phone"][2] = "usbfs" if not self.closed() or self.phone_at_once else ""
+
+    phones, phone_at_once, phone_lost = 0, False, 0
 
     def lets_in(self):
-        for d in self.there.values():
-            d[2] = self.DRIVERS[d[1]]
+        for name, d in self.there.items():
+            d[2] = self.DRIVERS[d[1]] if name != "phone" else "usbfs" if self.phones != self.phone_lost else ""
 
     def ssh(self, command):
         if "90-lab.conf" in command:
@@ -2203,7 +2208,7 @@ class Usb:
         if "/dev/disk/by-id" in command:
             return 0, "1" if self.read or self.there["disk2"][2] else "0"
         if "/sys/bus/usb/devices/*/serial" in command:
-            what = {"LAB1": "disk1", "LAB2": "disk2", "LAB3": "changeddisk2", "QEMU USB Audio": "soundcard", "QEMU USB Keyboard": "keyboard"}[re.search("grep -lxsF '([^']+)'", command)[1]]
+            what = {"LAB1": "disk1", "LAB2": "disk2", "LAB3": "changeddisk2", "QEMU USB Audio": "soundcard", "QEMU USB Keyboard": "keyboard", "QEMU USB CCID": "phone"}[re.search("grep -lxsF '([^']+)'", command)[1]]
             return 0, self.there.get(what, ["", "", ""])[2]
         if "-p NRestarts" in command:
             return 0, f"NRestarts={int(self.falls) + self.dead}\nActiveState=active"
@@ -2218,9 +2223,10 @@ class Usb:
     ({"crash_opens": True}, "and the sound card still waits: sound card snd-usb-audio"), ({"silent": True}, "and udev heard of it once more"), ({"read": True}, "the kernel has read nothing from the second disk: 1"), ({"falls": True}, "the service did not have to be started again until now"),
     ({"no_lock": True}, "and its screen is locked: Class=user LockedHint=no"), ({"swapped": True}, "a disk that was changed for another waits: keyboard usbhid, disk 1 usb-storage, sound card snd-usb-audio, changed disk 2 usb-storage"),
     ({"own_at_once": True}, "the keyboard has the plain driver, not the one for its model: cherry"), ({"plain_for_ever": True}, "and the keyboard has the driver for its model: hid-generic"),
-    ({"no_reader": True}, "a program can use the card reader, which lost its power too: no program"),
+    ({"no_reader": True}, "a program can use the card reader, which lost its power too: no program"), ({"phone_at_once": True}, "its program cannot take it: phone usbfs"),
+    ({"phone_lost": 2}, "once the screen is unlocked it has it: phone -"), ({"phone_lost": 3}, "once the screen is unlocked it has it: phone -"),
 ], ids=["healthy", "works at the login screen", "waits always", "works while locked", "no keyboard", "a known disk waits", "never let in", "no way back", "nobody lets in after the last failure", "a crash lets in", "udev hears nothing", "read all the same", "the service falls over",
-        "no lock screen for the sleep", "a changed disk works", "the keyboard's own driver at once", "the plain driver for ever", "the reader waits"])
+        "no lock screen for the sleep", "a changed disk works", "the keyboard's own driver at once", "the plain driver for ever", "the reader waits", "a phone that works while locked", "a phone that came back stays dead", "a new phone stays dead"])
 def test_the_case_of_the_usb_devices_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     v = Dry(tmp_path)

@@ -1,4 +1,4 @@
-"""The base's own kernel in QEMU, with USB devices that are plugged in and pulled out while `tgos-usb-while-locked` runs. About a minute, without KVM too.
+"""The base's own kernel in QEMU, with USB devices that are plugged in and pulled out while `tgos-usb-while-locked` runs. About two minutes, without KVM too.
 
     python3 -I evidence/fixes/usb-while-locked/small-vm/run.py UNPACKED-BASE        (unpacked by tools/unpack-base.py)
 

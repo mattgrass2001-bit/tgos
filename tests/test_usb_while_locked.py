@@ -16,7 +16,7 @@ UNIT = (REPO / "image/files/usr/lib/systemd/system/tgos-usb-while-locked.service
 loader = importlib.machinery.SourceFileLoader("usb_while_locked", str(PROGRAM))
 uw = importlib.util.module_from_spec(importlib.util.spec_from_loader("usb_while_locked", loader))
 loader.exec_module(uw)
-DISK, KEYS, SOUND, HUB, RADIO = ("08",), ("03",), ("01", "01", "01"), ("09",), ("e0", "e0")
+DISK, KEYS, SOUND, HUB, RADIO, PHONE = ("08",), ("03",), ("01", "01", "01"), ("09",), ("e0", "e0"), ("ff",)
 BY_KIND = {"08": "usb-storage", "03": "usbhid", "01": "snd-usb-audio", "09": "hub", "e0": "btusb"}
 
 
@@ -25,11 +25,12 @@ class Kernel:
 
     def __init__(self, root: Path):
         self.root, self.number, self.log, self.by_numbers, self.refuses, self.special, self.had = root, 1, [], {}, set(), {}, set()
+        self.phones, self.heard = {}, set()
         self.hid, self.plain = root.parent / "hid", root.parent / "ignore_special_drivers"
         self.plain.write_text("0\n")
         for d in (root / "devices", root / "drivers", self.hid / "devices", self.hid / "drivers/hid-generic", self.hid / "drivers/special"):
             d.mkdir(parents=True)
-        for name in (*BY_KIND.values(), "usb", "evil"):
+        for name in (*BY_KIND.values(), "usb", "usbfs", "evil"):
             (root / "drivers" / name).mkdir()
             (root / "drivers" / name / "bind").touch()
         (root / "drivers_autoprobe").write_text("1\n")
@@ -38,6 +39,29 @@ class Kernel:
 
     def controller(self, name: str):
         self.plug(name, HUB, product="xHCI Host Controller", interface=f"{name[3:]}-0:1.0", default="1")
+
+    def phone(self, name: str):
+        """An iPhone. Bazzite's rule for it (39-usbmuxd.rules) sets it to no configuration whenever udev says that it came, and usbmuxd, which hears of it through libusb, then chooses one and takes it."""
+        self.phones[name] = PHONE
+        self.plug(name, (), ids=("05ac", "12a8"))
+        self.says(name, "add")
+
+    def says(self, name: str, word: str):
+        """udev passes on what is written to a device's "uevent"."""
+        if (kinds := self.phones.get(name)) is None:
+            return
+        me = name, self.get(f"devices/{name}/devnum")
+        if word == "remove":
+            self.heard.discard(me)
+            return
+        for i in (self.root / "devices").glob(name + ":*"):
+            self.empty(i)
+        if me not in self.heard:                                                  # libusb passes over a device that it knows
+            self.heard.add(me)
+            self.parts(name, kinds)
+            i = self.root / "devices" / f"{name}:1.0"
+            if self.get(f"devices/{i.name}/authorized") == "1":
+                (i / "driver").symlink_to(self.root / "drivers/usbfs")
 
     def plug(self, name: str, kinds, says=b"", product="Thing", interface=None, default=None, ids=("1234", "0001"), serial="S"):
         d = self.root / "devices" / name
@@ -49,10 +73,16 @@ class Kernel:
         (d / "uevent").touch()
         if default:
             (d / "interface_authorized_default").write_text(default + "\n")
-        bus = next(p for p in (self.root / "devices").glob("usb*") if p.name[3:] == (name[3:] if name.startswith("usb") else name.partition("-")[0]))
         if self.get("drivers_autoprobe") != "1":
+            self.unset = {**self.unset, name: (kinds, interface)}
             return                                                                # the device itself gets no driver, so nobody sets it up
         (d / "driver").symlink_to(self.root / "drivers/usb")
+        self.parts(name, kinds, interface)
+
+    unset = {}
+
+    def parts(self, name: str, kinds, interface=None):
+        bus = next(p for p in (self.root / "devices").glob("usb*") if p.name[3:] == (name[3:] if name.startswith("usb") else name.partition("-")[0]))
         for n, kind in enumerate(kinds):
             i = self.root / "devices" / (interface or f"{name}:1.{n}")
             i.mkdir()
@@ -65,19 +95,27 @@ class Kernel:
     def pull(self, name: str):
         for d in (self.root / "devices").iterdir():
             if d.name == name or d.name.startswith((name + ":", name + ".")):
-                self.no_hid(d)
-                for f in d.iterdir():
-                    f.unlink()
-                d.rmdir()
+                self.empty(d)
+
+    def empty(self, d: Path):
+        self.no_hid(d)
+        for f in d.iterdir():
+            f.unlink()
+        d.rmdir()
 
     def get(self, path: str) -> str:
         return (self.root / path).read_text().strip()
 
     def probe(self, i: Path, only: str = ""):
+        if i.name in self.unset and i.exists() and not (i / "driver").is_symlink():
+            (i / "driver").symlink_to(self.root / "drivers/usb")
+            self.parts(i.name, *self.unset[i.name])
         if ":" not in i.name or (i / "driver").is_symlink() or self.get(f"devices/{i.name}/authorized") != "1":
             return
         kind, device = self.get(f"devices/{i.name}/bInterfaceClass"), i.name.partition(":")[0]
         numbers = self.get(f"devices/{device}/idVendor") if (self.root / "devices" / device).exists() else ""
+        if kind not in BY_KIND:                                                   # no driver of the kernel is for it
+            return
         name = self.by_numbers.get(numbers, BY_KIND[kind]) if not only else only
         if name == "btusb":                                                       # wants both parts, asks for the second one itself, and gives up without it (usb_driver_claim_interface)
             other = i.with_name(i.name[:-1] + "1")
@@ -116,7 +154,10 @@ class Kernel:
     def write(self, path: Path, value: str) -> bool:
         where = str(path.relative_to(self.root if path.is_relative_to(self.root) else self.root.parent))
         self.log.append((where, value))
-        assert not where.endswith("/uevent") or value == "add"
+        if where.endswith("/uevent"):
+            assert value == "add" or value == "remove" and ":" not in where, where
+            self.says(where.split("/")[1], value)
+            return True
         if where == "ignore_special_drivers":
             path.write_text(value)
             return True
@@ -141,9 +182,9 @@ class Kernel:
         elif not path.exists():
             return False
         else:
-            path.write_text(value + "\n") if path.name != "uevent" else None
+            path.write_text(value + "\n")
             if where == "drivers_autoprobe" and value == "1" and self.loading:
-                for i in sorted((self.root / "devices").iterdir()):
+                for i in sorted((self.root / "devices").glob("*:*")):
                     self.probe(i)
             if where.endswith("/authorized") and value == "0":
                 self.no_hid(path.parent)
@@ -226,13 +267,13 @@ def test_a_new_keyboard_has_the_plain_driver_until_the_pc_is_unlocked(pc):
     pc.door.look()
     assert pc.hids() == {"1-1:1.0": "special", "1-2:1.0": "hid-generic", "1-3:1.0": "hid-generic"} and pc.plain.read_text().strip() == "1"
     pc.pull("1-1")
-    pc.plug("1-1", KEYS, says=b"keyboard of the house")                           # was there before: with its own driver, and the next stranger without
+    pc.plug("1-1", KEYS, says=b"keyboard of the house")                           # was there before. The kernel's switch is for all, so it has to do without its own driver until then too
     pc.door.look()
     pc.plug("1-4", KEYS, ids=("7777", "0001"))
     pc.door.look()
     radio = pc.new_hid(pc.root / "devices/usb1", "5555")                          # a keyboard over Bluetooth: the kernel's switch is for all of them
-    assert pc.hids() == {"1-1:1.0": "special", "1-2:1.0": "hid-generic", "1-3:1.0": "hid-generic", "1-4:1.0": "hid-generic", "usb1": "hid-generic"}
-    assert [name for name, _ in json.loads(uw.STATE.read_text())["plain"]] == ["1-2:1.0", "1-3:1.0", "1-4:1.0"]
+    assert pc.hids() == {"1-1:1.0": "hid-generic", "1-2:1.0": "hid-generic", "1-3:1.0": "hid-generic", "1-4:1.0": "hid-generic", "usb1": "hid-generic"}
+    assert [name for name, _ in json.loads(uw.STATE.read_text())["plain"]] == ["1-1:1.0", "1-2:1.0", "1-3:1.0", "1-4:1.0"] and [v for w, v in pc.log if w == "ignore_special_drivers"] == ["1"]
     pc.door.open()
     assert pc.hids() == {"1-1:1.0": "special", "1-2:1.0": "special", "1-3:1.0": "hid-generic", "1-4:1.0": "special", "usb1": "special"} and (pc.hid / "devices" / radio.name).exists()
     assert pc.plain.read_text().strip() == "0" and json.loads(uw.STATE.read_text())["before"] is None and held(pc) == []
@@ -241,6 +282,8 @@ def test_a_new_keyboard_has_the_plain_driver_until_the_pc_is_unlocked(pc):
     pc.plug("1-2", KEYS, ids=("5555", "0001"))
     pc.door.look()
     assert pc.hids()["1-2:1.0"] == "special" and pc.plain.read_text().strip() == "0"
+    pc.door.open()
+    assert [w for w in pc.log if w[0] == "drivers/usbhid/unbind"][3:] == [("drivers/usbhid/unbind", "1-4:1.0")]      # at this unlocking no keyboard started again
 
 
 def test_a_keyboard_that_came_in_the_sleep_starts_again_with_the_plain_driver(pc):
@@ -356,6 +399,16 @@ def test_a_device_that_leaves_and_comes_is_looked_at_again(pc):
     pc.pull("1-1")
     pc.door.look()
     assert pc.door.passed == pc.door.plain == set()
+    pc.door.open()
+    pc.plug("1-1", DISK)
+    pc.door.close()
+    pc.pull("1-1")
+    pc.plug("1-1", DISK)
+    pc.door.look()
+    assert len(pc.door.back) == len(pc.door.told) == 1
+    pc.pull("1-1")
+    pc.door.look()
+    assert pc.door.back == pc.door.told == set()                                  # the note does not grow with every device that comes and goes
 
 
 def test_what_waited_once_is_known_after_the_unlocking(pc):
@@ -618,7 +671,7 @@ def test_a_new_run_after_a_crash_gives_no_new_minute(pc, monkeypatch):
     monkeypatch.setattr(uw, "is_open", lambda: False)
     with pytest.raises(StopIteration):
         uw.watch(uw.Door())
-    assert pc.drivers() == {"1-1:1.0": "usb-storage", "1-2:1.0": "", "1-3:1.0": ""} and held(pc) == ["1-2:1.0", "1-3:1.0"]
+    assert pc.drivers() == {"1-1:1.0": "usb-storage", "1-2:1.0": "", "1-3:1.0": "", "1-4:1.0": ""} and held(pc) == ["1-2:1.0", "1-3:1.0", "1-4:1.0"]
     assert ("drivers_probe", "1-4") in pc.log and ("drivers_probe", "1-1") not in pc.log and pc.get("drivers_autoprobe") == "1"
 
 
@@ -629,16 +682,101 @@ def test_it_is_written_down_that_it_closed_before_anything_else(pc, monkeypatch)
     assert json.loads(uw.STATE.read_text())["closed"] is True
 
 
-def test_a_device_that_the_kernel_is_setting_up_in_the_moment_of_the_unlocking(pc, monkeypatch):
-    pc.door.close()
+def switched_off(pc, name: str):
+    """As the kernel makes a part while the bus is closed."""
+    (pc.root / "devices" / name / "driver").unlink()
+    (pc.root / "devices" / name / "authorized").write_text("0\n")
 
-    def sleep(seconds):
-        pc.plug("1-1", DISK)
-        (pc.root / "devices/1-1:1.0/driver").unlink()
-        (pc.root / "devices/1-1:1.0/authorized").write_text("0\n")                 # its parts were made before the bus was opened, and appear only now
-    monkeypatch.setattr(uw.time, "sleep", sleep)
+
+def test_a_device_that_the_kernel_is_setting_up_in_the_moment_of_the_unlocking(pc, monkeypatch):
+    clock = [1000.0]
+    monkeypatch.setattr(uw.time, "monotonic", lambda: clock[0])
+    pc.plug("1-3", SOUND)
+    pc.write(pc.root / "devices/1-3:1.2/authorized", "0")                         # by hand
+    pc.door.close()
     pc.door.open()
-    assert pc.drivers() == {"1-1:1.0": "usb-storage"}
+    pc.plug("1-1", DISK)
+    switched_off(pc, "1-1:1.0")                                                   # its part was made before the bus was opened, and appears only now
+    clock[0] += 29
+    pc.door.remember()
+    assert pc.drivers() == {"1-1:1.0": "usb-storage", "1-3:1.0": "snd-usb-audio", "1-3:1.1": "snd-usb-audio", "1-3:1.2": ""} and pc.log[-1] == ("devices/1-1:1.0/uevent", "add")
+    clock[0] += 2
+    pc.write(pc.root / "devices/1-1:1.0/authorized", "0")                         # what is switched off later is somebody's wish
+    pc.door.remember()
+    assert pc.drivers()["1-1:1.0"] == ""
+
+
+def test_parts_that_are_made_anew_while_the_pc_is_locked(pc):
+    """A program chooses another configuration of a device: the same name, the same number, and a new part that is off."""
+    pc.plug("1-1", DISK)
+    pc.plug("1-2", SOUND)
+    pc.write(pc.root / "devices/1-2:1.0/authorized", "0")
+    pc.door.close()
+    switched_off(pc, "1-1:1.0")
+    pc.door.look()
+    assert pc.drivers() == {"1-1:1.0": "usb-storage", "1-2:1.0": "", "1-2:1.1": "snd-usb-audio", "1-2:1.2": "snd-usb-audio"} and held(pc) == []
+    switched_off(pc, "1-1:1.0")                                                   # and with nobody looking before the PC is unlocked
+    pc.door.open()
+    assert pc.drivers() == {"1-1:1.0": "usb-storage", "1-2:1.0": "", "1-2:1.1": "snd-usb-audio", "1-2:1.2": "snd-usb-audio"}
+
+
+@pytest.mark.parametrize("known", [False, True])
+def test_a_phone_that_only_a_program_can_use(pc, known):
+    """It is not enough to let an iPhone in: usbmuxd has tried to take it, and does not try again before it hears that it went and came."""
+    if known:
+        pc.phone("1-1")
+        assert pc.drivers() == {"1-1:1.0": "usbfs"}
+    pc.door.close()
+    if known:
+        pc.pull("1-1")
+    pc.phone("1-1")
+    assert pc.drivers() == {"1-1:1.0": ""}
+    for _ in range(4):
+        pc.door.look()
+    assert pc.drivers() == {"1-1:1.0": ""} and len([w for w in pc.log if w == ("devices/1-1/uevent", "remove")]) == known      # said once, although all parts are new after each time
+    pc.log.clear()
+    uw.time.sleep = lambda seconds: pc.log.append(("waits", seconds))
+    pc.door.open()
+    assert pc.drivers() == {"1-1:1.0": "usbfs"} and [w for w in pc.log if w[0] in ("devices/1-1/uevent", "waits")] == [("devices/1-1/uevent", "remove"), ("waits", 1), ("devices/1-1/uevent", "add")]
+    pc.door.remember()
+    assert pc.drivers() == {"1-1:1.0": "usbfs"}
+
+
+def test_a_device_with_drivers_only_does_not_go_for_udev(pc):
+    pc.plug("1-1", DISK)
+    pc.door.close()
+    pc.pull("1-1")
+    pc.plug("1-1", DISK)
+    pc.plug("1-2", DISK)
+    pc.door.look()
+    pc.door.open()
+    assert "remove" not in [value for _, value in pc.log] and pc.log.count(("devices/1-1/uevent", "add")) == pc.log.count(("devices/1-2/uevent", "add")) == 1
+
+
+def test_a_device_without_a_driver_gets_one_in_the_end(pc):
+    """The kernel had put it on the bus and asked for its driver only after "drivers_autoprobe" was 0."""
+    pc.door.close()
+    pc.plug("1-1", KEYS)
+    pc.write(pc.root / "drivers_autoprobe", "0")
+    pc.plug("1-2", KEYS)
+    pc.write(pc.root / "drivers_autoprobe", "1")
+    assert "1-2:1.0" not in pc.drivers()
+    pc.door.look()                                                                # for the keyboard, and asks for everything afterwards
+    assert "1-2:1.0" in pc.drivers()
+    pc.write(pc.root / "drivers_autoprobe", "0")
+    pc.plug("1-3", DISK)
+    pc.door.open()
+    assert pc.drivers() == {"1-1:1.0": "usbhid", "1-2:1.0": "usbhid", "1-3:1.0": "usb-storage"}
+
+
+def test_what_the_administrator_switches_off_with_the_pc_unlocked_stays_off_at_a_stop(pc, monkeypatch):
+    pc.door.close()
+    pc.door.open()
+    pc.plug("1-1", DISK)
+    pc.write(pc.root / "devices/1-1:1.0/authorized", "0")
+    pc.log.clear()
+    monkeypatch.setattr(uw.sys, "argv", ["x", "release"])
+    assert uw.main() == 0 and pc.log == [] and not uw.STATE.exists()
 
 
 def test_a_device_that_has_just_gone_is_like_no_other(pc):

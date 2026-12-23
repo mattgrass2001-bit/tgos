@@ -43,32 +43,58 @@ The PC is unlocked: new USB devices work at once
 PASS unlocked: everything works, and the keyboards have their own driver | port 1: usbhid cherry, port 4: cdc_ether cdc_ether, port 6: usbhid cherry, port 7: usbhid cherry, port 8.1: usbhid cherry, port 8: hub, port 9: -, port 2: usb-storage, port 3: usb-storage
 PASS the reader too | it is theirs
 New USB devices wait until the PC is unlocked
+HOST: device_add {"driver": "usb-ccid", "id": "phone", "bus": "x.0", "port": "12"}
+the phone's program: No such device
+1-12:1.0 (kind 0b, 08e6:4433) waits until the PC is unlocked
+PASS locked: a phone waits, and its program could not take it | port 12: -, port 1: usbhid cherry, port 4: cdc_ether cdc_ether, port 6: usbhid cherry, port 7: usbhid cherry, port 8.1: usbhid cherry, port 8: hub, port 9: -, port 2: usb-storage, port 3: usb-storage
+The PC is unlocked: new USB devices work at once
+PASS unlocked: its program has it | port 12: usbfs, port 1: usbhid cherry, port 4: cdc_ether cdc_ether, port 6: usbhid cherry, port 7: usbhid cherry, port 8.1: usbhid cherry, port 8: hub, port 9: -, port 2: usb-storage, port 3: usb-storage
+New USB devices wait until the PC is unlocked
+PASS locked: it keeps it | port 12: usbfs, port 1: usbhid cherry, port 4: cdc_ether cdc_ether, port 6: usbhid cherry, port 7: usbhid cherry, port 8.1: usbhid cherry, port 8: hub, port 9: -, port 2: usb-storage, port 3: usb-storage
+HOST: device_del {"id": "phone"}
+HOST: device_add {"driver": "usb-ccid", "id": "phone", "bus": "x.0", "port": "12"}
+the phone's program: No such device
+here before, and works: 1-12:1.0
+the phone's program: No such device
+here before, and works: 1-12:1.0
+PASS locked: the phone is pulled out and comes back, and its program could not take it | port 12: -, port 1: usbhid cherry, port 4: cdc_ether cdc_ether, port 6: usbhid cherry, port 7: usbhid cherry, port 8.1: usbhid cherry, port 8: hub, port 9: -, port 2: usb-storage, port 3: usb-storage
+The PC is unlocked: new USB devices work at once
+PASS unlocked: its program has it | port 12: usbfs, port 1: usbhid cherry, port 4: cdc_ether cdc_ether, port 6: usbhid cherry, port 7: usbhid cherry, port 8.1: usbhid cherry, port 8: hub, port 9: -, port 2: usb-storage, port 3: usb-storage
+HOST: device_del {"id": "phone"}
+New USB devices wait until the PC is unlocked
+here before, and works: 1-9:1.0
+PASS locked: the reader's configuration is chosen again, which makes its part anew, and a program can have it | it is theirs
 -- locked, to sleep and back
-ASLEEP: ...
+ASLEEP: []
 PASS everything that was there works | port 1: usbhid cherry, port 4: cdc_ether cdc_ether, port 6: usbhid cherry, port 7: usbhid cherry, port 8.1: usbhid cherry, port 8: hub, port 9: -, port 2: usb-storage, port 3: usb-storage
 PASS the reader too | it is theirs
 -- locked, and during the sleep the disk, the network adapter, the reader and the hub with its keyboard lose their power
-ASLEEP: ...
+ASLEEP: [["device_del", {"id": "one"}], ["device_del", {"id": "net"}], ["device_del", {"id": "reader"}], ["device_del", {"id": "hub"}], ["device_del", {"id": "far"}], ["device_add", {"driver": "usb-storage", "bus": "x.0", "id": "one", "drive": "d1", "serial": "OTHER", "port": "2"}], ["device_add", {"driver": "usb-net", "bus": "x.0", "id": "net", "netdev": "n", "port": "4"}], ["device_add", {"driver": "usb-ccid", "bus": "x.0", "id": "reader", "port": "9"}], ["device_add", {"driver": "usb-hub", "bus": "x.0", "id": "hub", "port": "8"}], ["device_add", {"driver": "usb-kbd", "bus": "x.0", "id": "far", "port": "8.1"}]]
 QEMU: Device 'far' not found
 PASS they are back and work | port 1: usbhid cherry, port 4: cdc_ether cdc_ether, port 6: usbhid cherry, port 7: usbhid cherry, port 8.1: usbhid cherry, port 8: hub, port 9: -, port 2: usb-storage, port 3: usb-storage
 PASS the reader too | it is theirs
 -- locked, and during the sleep somebody changes the second disk for another
-ASLEEP: ...
+ASLEEP: [["device_del", {"id": "two"}], ["device_add", {"driver": "usb-storage", "bus": "x.0", "id": "two", "drive": "d2", "serial": "NEW", "port": "3"}]]
 2-3:1.0 (kind 08, 46f4:0001) waits until the PC is unlocked
 PASS the new one waits | port 1: usbhid cherry, port 4: cdc_ether cdc_ether, port 6: usbhid cherry, port 7: usbhid cherry, port 8.1: usbhid cherry, port 8: hub, port 9: -, port 2: usb-storage, port 3: -
 HOST: device_add {"driver": "usb-kbd", "id": "last", "bus": "x.0", "port": "10"}
 PASS a new keyboard has the plain driver | port 10: usbhid hid-generic, port 1: usbhid cherry, port 4: cdc_ether cdc_ether, port 6: usbhid cherry, port 7: usbhid cherry, port 8.1: usbhid cherry, port 8: hub, port 9: -, port 2: usb-storage, port 3: -
+HOST: device_del {"id": "far"}
+HOST: device_add {"driver": "usb-kbd", "id": "far", "bus": "x.0", "port": "8.1"}
+here before, and works: 1-8.1:1.0
+PASS a keyboard that was there comes back, and has the plain driver now too | port 10: usbhid hid-generic, port 1: usbhid cherry, port 4: cdc_ether cdc_ether, port 6: usbhid cherry, port 7: usbhid cherry, port 8.1: usbhid hid-generic, port 8: hub, port 9: -, port 2: usb-storage, port 3: -
 HOST: device_del {"id": "net"}
 HOST: device_add {"driver": "usb-net", "id": "net", "bus": "x.0", "port": "4", "netdev": "n"}
 usbnet: failed control transaction: request 0x8006 value 0x600 index 0x0 length 0xa
 usbnet: failed control transaction: request 0x8006 value 0x600 index 0x0 length 0xa
 usbnet: failed control transaction: request 0x8006 value 0x600 index 0x0 length 0xa
 HOST: device_add {"driver": "usb-serial", "id": "stranger", "bus": "x.0", "port": "11", "chardev": "nobody", "always-plugged": true}
-PASS the program was killed: what comes meanwhile has no driver | port 10: usbhid hid-generic, port 11: -, port 1: usbhid cherry, port 4: - -, port 6: usbhid cherry, port 7: usbhid cherry, port 8.1: usbhid cherry, port 8: hub, port 9: -, port 2: usb-storage, port 3: -
-here before, and works: 1-4:1.0 1-4:1.1
+PASS the program was killed: what comes meanwhile has no driver | port 10: usbhid hid-generic, port 11: -, port 1: usbhid cherry, port 4: - -, port 6: usbhid cherry, port 7: usbhid cherry, port 8.1: usbhid hid-generic, port 8: hub, port 9: -, port 2: usb-storage, port 3: -
+here before, and works: 1-4:1.0 1-4:1.1 1-9:1.0
 1-11:1.0 (kind ff, 0403:6001) waits until the PC is unlocked
-PASS started again it goes on from there: what is known works, the rest waits | port 10: usbhid hid-generic, port 11: -, port 1: usbhid cherry, port 4: cdc_ether cdc_ether, port 6: usbhid cherry, port 7: usbhid cherry, port 8.1: usbhid cherry, port 8: hub, port 9: -, port 2: usb-storage, port 3: -
+PASS started again it goes on from there: what is known works, the rest waits | port 10: usbhid hid-generic, port 11: -, port 1: usbhid cherry, port 4: cdc_ether cdc_ether, port 6: usbhid cherry, port 7: usbhid cherry, port 8.1: usbhid hid-generic, port 8: hub, port 9: -, port 2: usb-storage, port 3: -
 The PC is unlocked: new USB devices work at once
-PASS it is stopped, and lets everything in, and the keyboard has its own driver | port 10: usbhid cherry, port 11: -, port 1: usbhid cherry, port 4: cdc_ether cdc_ether, port 6: usbhid cherry, port 7: usbhid cherry, port 8.1: usbhid cherry, port 8: hub, port 9: -, port 2: usb-storage, port 3: usb-storage
+PASS it is stopped, and lets everything in, and the keyboards have their own driver | port 10: usbhid cherry, port 11: -, port 1: usbhid cherry, port 4: cdc_ether cdc_ether, port 6: usbhid cherry, port 7: usbhid cherry, port 8.1: usbhid cherry, port 8: hub, port 9: -, port 2: usb-storage, port 3: usb-storage
 the switches: 0 1 1 1
 checks failed: 0
+[  124.659750] reboot: Power down

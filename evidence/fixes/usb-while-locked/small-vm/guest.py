@@ -4,8 +4,10 @@ import ctypes
 import fcntl
 import json
 import os
+import socket
 import subprocess
 import time
+import traceback
 from pathlib import Path
 
 libc = ctypes.CDLL(None, use_errno=True)
@@ -46,18 +48,50 @@ def sleep(title: str, *while_asleep) -> None:
         print("FAILED the VM did not sleep", flush=True)
 
 
+def take(d: Path) -> int:
+    """What a program does that wants the first part of a device for itself."""
+    fd = os.open("/dev/bus/usb/%03d/%03d" % tuple(int((d / n).read_text()) for n in ("busnum", "devnum")), os.O_RDWR)
+    try:
+        fcntl.ioctl(fd, 0x8004550F, bytes(4))                                     # USBDEVFS_CLAIMINTERFACE
+    except OSError:
+        os.close(fd)
+        raise
+    return fd
+
+
+def phones() -> None:
+    """Whatever is at port 12 is an iPhone here. This does with it what 39-usbmuxd.rules, libusb and usbmuxd do: at each "add" it is set to no configuration; a program that knows it already (by its number) does no more.
+    One that does not chooses a configuration and takes it, once. "remove" makes the program forget it."""
+    d, known, mine = USB / "devices/1-12", "", None
+    with socket.socket(socket.AF_NETLINK, socket.SOCK_DGRAM, 15) as news:
+        news.bind((0, 1))
+        while True:
+            said = news.recv(1 << 16).split(b"\0")
+            if not said[0].endswith(b"/1-12"):
+                continue
+            if said[0].startswith(b"remove@"):
+                if mine is not None:
+                    os.close(mine)
+                known, mine = "", None
+            elif said[0].startswith(b"add@"):
+                (d / "bConfigurationValue").write_text("0")
+                if known != (known := (d / "devnum").read_text()):
+                    (d / "bConfigurationValue").write_text("1")
+                    try:
+                        mine = take(d)
+                    except OSError as e:
+                        print("the phone's program:", os.strerror(e.errno), flush=True)
+
+
 def reader() -> str:
     """What a program gets that wants the card reader. The kernel has no driver for it: programs like those for fingerprint readers talk to such a device themselves."""
     for d in (USB / "devices").glob("*-*"):
         if ":" not in d.name and (d / "product").read_text().strip() == "QEMU USB CCID":
-            fd = os.open("/dev/bus/usb/%03d/%03d" % tuple(int((d / n).read_text()) for n in ("busnum", "devnum")), os.O_RDWR)
             try:
-                fcntl.ioctl(fd, 0x8004550F, bytes(4))                             # USBDEVFS_CLAIMINTERFACE, the first one
+                os.close(take(d))
                 return "it is theirs"
             except OSError as e:
                 return os.strerror(e.errno)
-            finally:
-                os.close(fd)
     return "no reader"
 
 
@@ -136,6 +170,30 @@ try:
     programs("the reader too", "it is theirs")
 
     screen(False)
+    if not (phone := os.fork()):
+        try:
+            phones()
+        finally:
+            os._exit(1)
+    add("usb-ccid", "phone", "12")
+    check("locked: a phone waits, and its program could not take it", **ALL, p3="usb-storage", p12="-")
+    screen(True)
+    check("unlocked: its program has it", **ALL, p3="usb-storage", p12="usbfs")
+    screen(False)
+    check("locked: it keeps it", **ALL, p3="usb-storage", p12="usbfs")
+    gone("phone")
+    add("usb-ccid", "phone", "12")
+    time.sleep(2)
+    check("locked: the phone is pulled out and comes back, and its program could not take it", **ALL, p3="usb-storage", p12="-")
+    screen(True)
+    check("unlocked: its program has it", **ALL, p3="usb-storage", p12="usbfs")
+    gone("phone")
+    os.kill(phone, 9)
+    screen(False)
+    (USB / "devices/1-9/bConfigurationValue").write_text("1")
+    time.sleep(1)
+    programs("locked: the reader's configuration is chosen again, which makes its part anew, and a program can have it", "it is theirs")
+
     sleep("locked, to sleep and back")
     check("everything that was there works", **ALL, p3="usb-storage")
     programs("the reader too", "it is theirs")
@@ -151,6 +209,10 @@ try:
 
     add("usb-kbd", "last", "10")
     check("a new keyboard has the plain driver", **ALL, p3="-", p10="usbhid hid-generic")
+    gone("far")
+    add("usb-kbd", "far", "8.1")
+    ALL["p8_1"] = "usbhid hid-generic"
+    check("a keyboard that was there comes back, and has the plain driver now too", **ALL, p3="-", p10="usbhid hid-generic")
     program.kill()
     program.wait()
     gone("net")
@@ -163,10 +225,14 @@ try:
     program.terminate()
     program.wait()
     time.sleep(2)
-    check("it is stopped, and lets everything in, and the keyboard has its own driver", **ALL, p3="usb-storage", p10="usbhid cherry", p11="-")
+    ALL["p8_1"] = "usbhid cherry"
+    check("it is stopped, and lets everything in, and the keyboards have their own driver", **ALL, p3="usb-storage", p10="usbhid cherry", p11="-")
     print("the switches:", Path("/sys/module/hid/parameters/ignore_special_drivers").read_text().strip(), *((b / "interface_authorized_default").read_text().strip() for b in (USB / "devices").glob("usb*")),
           (USB / "devices/1-11:1.0/authorized").read_text().strip(), flush=True)
     print("checks failed:", len(FAILED), flush=True)
+except Exception:
+    traceback.print_exc()
+    time.sleep(1)                                                               # until the serial port has said it
 finally:
     libc.sync()
     libc.reboot(0x4321FEDC)

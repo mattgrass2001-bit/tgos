@@ -2162,7 +2162,7 @@ def kernel_parts_that_no_game_needs(v: Edge):
     v.verdict()
 
 
-GUEST = {name: base64.b64encode((REPO / "lab/guest" / name).read_bytes()).decode() for name in ("redirects.py", "filter-cost.py", "filter-cost.c", "usb-reader.py")}
+GUEST = {name: base64.b64encode((REPO / "lab/guest" / name).read_bytes()).decode() for name in ("redirects.py", "filter-cost.py", "filter-cost.c", "usb-reader.py", "usb-phone.py")}
 
 
 @case("KI-317", 20)
@@ -2322,7 +2322,7 @@ def a_usb_device_waits_until_the_pc_is_unlocked(v: Edge):
     v.start("-device qemu-xhci,id=xhci,p2=8,p3=8 -audiodev none,id=mute " + " ".join(f"-blockdev driver=raw,node-name=usb{n},file.driver=file,file.filename={disk}" for n, disk in enumerate(disks, 1)))
     service = "tgos-usb-while-locked.service"
     kinds = {"disk 1": ("usb-storage", 1, "LAB1", {"drive": "usb1", "serial": "LAB1"}), "disk 2": ("usb-storage", 2, "LAB2", {"drive": "usb2", "serial": "LAB2"}),
-             "changed disk 2": ("usb-storage", 2, "LAB3", {"drive": "usb2", "serial": "LAB3"}), "card reader": ("usb-ccid", 6, "QEMU USB CCID", {}), "sound card": ("usb-audio", 3, "QEMU USB Audio", {"audiodev": "mute"}), "keyboard": ("usb-kbd", 4, "QEMU USB Keyboard", {})}      # QEMU's name, the port, the device's own name
+             "changed disk 2": ("usb-storage", 2, "LAB3", {"drive": "usb2", "serial": "LAB3"}), "card reader": ("usb-ccid", 6, "QEMU USB CCID", {}), "phone": ("usb-ccid", 8, "QEMU USB CCID", {}), "sound card": ("usb-audio", 3, "QEMU USB Audio", {"audiodev": "mute"}), "keyboard": ("usb-kbd", 4, "QEMU USB Keyboard", {})}      # QEMU's name, the port, the device's own name
 
     def plug(name: str) -> None:
         kind, port, _, more = kinds[name]
@@ -2380,6 +2380,30 @@ sudo udevadm control --reload""")
     said = v.out("cat /run/lab-added; sudo rm /run/udev/rules.d/99-lab.rules; sudo udevadm control --reload").split()
     v.r.check(said[-1:] == ["1"], f"and udev heard of it once more, for programs that set a device up when it comes: {said}")
     v.r.check((n := own()) == "cherry", f"and the keyboard has the driver for its model: {n}")
+
+    # An iPhone, imitated with a card reader: Bazzite's rule for iPhones in 39-usbmuxd.rules, with the reader's numbers, and a program that takes it as usbmuxd does.
+    v.out(f"echo {GUEST['usb-phone.py']} | base64 -d >/var/tmp/lab-usb-phone.py")
+    v.out("""sudo tee /run/udev/rules.d/98-lab.rules <<'E'
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ENV{PRODUCT}=="8e6/4433/*", ACTION=="add", ATTR{bConfigurationValue}="0"
+E
+sudo udevadm control --reload; sudo systemd-run -q --unit=lab-phone /usr/bin/python3 -I /var/tmp/lab-usb-phone.py""")
+    plug("phone")
+    check({"phone": "usbfs"}, "with the screen open the phone's program has it")
+    for says in "pulled out and plugged in", "plugged in at another port":
+        screen(v, "lock-sessions", "Class=user LockedHint=yes")
+        wait(3)
+        v.qmp("device_del", id="phone")
+        wait(4)
+        if "another" in says:
+            kinds["phone"] = ("usb-ccid", 6, *kinds["phone"][2:])
+        plug("phone")
+        wait(8)
+        check({"phone": ""}, f"with the screen locked a phone is {says}: its program cannot take it")
+        screen(v, "unlock-sessions", "Class=user LockedHint=no")
+        check({"phone": "usbfs"}, "once the screen is unlocked it has it")
+    v.r.say(v.out("sudo systemctl stop lab-phone; sudo rm /run/udev/rules.d/98-lab.rules; sudo udevadm control --reload; journalctl -b -u lab-phone --no-pager -o cat").strip())
+    v.qmp("device_del", id="phone")
+    wait(4)
 
     # Sleep, with the lock screen that Plasma puts up for it. Whatever has lost its power meanwhile comes back as if it had just been plugged in, or the kernel takes it for the same one and goes on.
     plug("card reader")                                                           # a device without a driver of the kernel, which a program talks to itself, as with a reader for fingerprints
