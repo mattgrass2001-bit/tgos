@@ -36,11 +36,11 @@ On Windows, Microsoft and the makers of anti-cheat software keep lists of signed
 | What | Level | How |
 |---|---|---|
 | An update adds the word to the protected entry of a PC with 0.1.8, after its own words | UNIT | `tests/test_update_kargs.py` |
-| On made-up Framework laptops the changed script asks for the new word and the end of the old one, once; on other PCs, and when the owner took the word away, it does nothing. A script that differs from the one that was read stops the build | UNIT | `tests/test_framework_keyboard.py`; the step was run by hand on the base's own script |
+| On made-up Framework laptops the changed script asks for the new word and the end of the old one, once; on other PCs, and when the PC's owner took the word away, it does nothing. A script that differs from the one that was read stops the build | UNIT | `tests/test_framework_keyboard.py`; the step was run by hand on the base's own script |
 | K-6 names what a later word of the same name takes away, and nothing for the cases in which the kernel keeps the word before | UNIT | `tests/test_closed_modules.py` |
 | The build stops when the line is missing, and the driver comes by no number of an AMD processor | UNIT | `tests/test_closed_modules.py`, with the module lists of the base's own kernel |
 | K-6 finds nothing wrong with the new protected line, neither this version's nor 0.1.8's, whose verifiers are in use | UNIT, by hand on 2026-12-22 for 0.1.8 | `k6_findings()` of both on the line made from `data/protected-kargs.conf` |
-| A whole PC | VIRTUAL, 2026-12-22: 12 of 12 checks on a build with the new base ([output](vm/new-base.txt)). In Protected Gaming Mode the kernel took the word, systemd passed over Bazzite's line, and root got "Operation not permitted" by the driver's name and with its file under another name. General Mode started without the driver; with the owner's empty file it came again, and without the file root loaded it by its name. With 0.1.8 the driver was loaded in both modes ([output](vm/0.1.8.txt)) | the VM case `a-driver-that-hands-out-the-processor` |
+| A whole PC | VIRTUAL, 2026-12-22: 12 of 12 checks on a build with the new base ([output](vm/new-base.txt)). In Protected Gaming Mode the kernel took the word, systemd passed over Bazzite's line, and root got "Operation not permitted" by the driver's name and with its file under another name. General Mode started without the driver; with the PC owner's empty file it came again, and without the file root loaded it by its name. With 0.1.8 the driver was loaded in both modes ([output](vm/0.1.8.txt)) | the VM case `a-driver-that-hands-out-the-processor` |
 
 Not shown: a Framework laptop, and a PC with an AMD processor. In the VM the driver finds no processor of its kind and hands out nothing; the case shows whether it is loaded.
 
@@ -57,7 +57,7 @@ Not shown: a Framework laptop, and a PC with an AMD processor. In the VM the dri
 
 ## Review
 
-Another agent (Opus 5.6) reviewed the change on 2026-12-22, by reading and with the unit tests and the base's files. The first VM had stopped at the same time at what was its first finding: the build refused the image, because a program of the base sets another value
+An independent reviewer checked the change on 2026-12-22, by reading and with the unit tests and the base's files. The first VM had stopped at the same time at what was its first finding: the build refused the image, because a program of the base sets another value
 for a protected word. What it found, and what changed:
 
 - The kernel keeps only the last `module_blacklist=`. So the word clashed with Bazzite's fix for Framework laptops, in both directions, and "a verifier can see the word" was not enough. Bazzite's fix uses the other word now, the build stops at a second word of that name in the

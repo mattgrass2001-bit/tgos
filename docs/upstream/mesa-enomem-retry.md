@@ -1,6 +1,6 @@
 # Mesa: one refused submission for lack of memory kills Xwayland or the desktop (KI-82)
 
-**Status: a tested code change and notes for the owner. Nothing has been filed.** Mesa does not accept text written by
+**Status: a tested code change and notes. Nothing has been filed.** Mesa does not accept text written by
 an AI in code comments, commit messages or GitLab comments ([the rules](README.md#what-each-project-says-about-ai)). So
 the sections below are notes to understand the fault, **not text to paste**.
 
@@ -74,7 +74,7 @@ Not shown:
 - While it waits, the program that draws can stand still for up to one second, and for each of its contexts in turn.
 - The pinning of the screen's picture is the kernel's part, and this change does nothing about it.
 
-## If the owner wants to send it
+## Before sending it
 
 1. Build Mesa with the change and run it on the development PC first. Mesa expects the sender to have tested the change
    and to understand it.

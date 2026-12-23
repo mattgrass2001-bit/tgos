@@ -214,7 +214,7 @@ def test_a_run_alternates_restores_and_reports(pc, stand_ins, tmp_path, capsys):
 
 
 def test_a_picture_that_stands_still_ends_the_turn_and_the_load(pc, stand_ins, tmp_path, monkeypatch):
-    assert 10 <= vramfull.STILL_LIMIT <= 15                                  # what the owner is told
+    assert 10 <= vramfull.STILL_LIMIT <= 15                                  # what the person at the PC is told
     monkeypatch.setattr(vramfull, "STILL_LIMIT", 0.4)
     t = time.monotonic()
     r = vramfull.turn(pc, 0, "A", tmp_path / "t", 20, 512)

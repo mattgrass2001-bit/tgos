@@ -69,7 +69,7 @@ output; use that for the desktop size, the guard window and the unobstructed wor
 (`review/kw/mix-alt.log`), testX11Window 196 passed and the same 2 failures as unpatched, testXinerama 3 passed.
 Add a two-output row to the new test; the present test has one output and cannot see this.
 
-**K2. The patch as written for master was never fully compiled.** The build is v6.8.4. I could check only
+**K2. The patch as written for master was never fully compiled.** The build is v6.8.4. We could check only
 `workspace.cpp` of master (`-fsyntax-only` with 6.8.4's generated headers: no errors). Master's `x11window.cpp` does not
 compile here, with errors in `decoratedwindow.h` (probably a KDecoration that is too old). Say so wherever the patch
 is described.
@@ -97,7 +97,7 @@ is described.
 - Struts: this KWin takes struts only from layer-shell windows, not from X11 docks. Read, not run.
 - New test run again: 10 passed. The logs show it failing on the old code, and failing on the fullscreen part alone.
 - The failures in testOutputChanges (5), testRandrEmulation (2) and testXwaylandServerRestart (1) are in the unpatched
-  logs too. testXwaylandServerRestart therefore proves nothing here; my kill test covers that case.
+  logs too. testXwaylandServerRestart therefore proves nothing here; our kill test covers that case.
 
 ## 3. Kernel: 0001-Bluetooth-HIDP-...patch
 
@@ -128,7 +128,7 @@ reason. Suggestion: say the line is from the QEMU test, and correct the comment.
 - It is the only `hid_input_report()` call in `net/bluetooth/hidp`. The boot-protocol path (`hidp_input_report()`) is
   separate and unchanged.
 - Kit run again: unpatched 60/0/0 events, patched 60/60/60 (`review/hidp/`).
-- Stale bytes, with my own variant (`review/stale/`): all buttons down, then a report of 5 bytes, or of the id alone:
+- Stale bytes, with our own variant (`review/stale/`): all buttons down, then a report of 5 bytes, or of the id alone:
   all 16 buttons go up, so old bytes are not reused. An empty payload, an unknown id and a 600-byte report did no harm.
   The kernel was built without KASAN, so a silent overrun would not have been reported.
 - Fixes tag: the commit exists, with that title; the uhid fix uses the same tag.

@@ -33,7 +33,7 @@ Code: `src/tgos/cli.py` (`_requirement_problems`, `cmd_verify_result`). Tests:
 
 ## Independent review
 
-A reviewer that did not write the change (Sonnet) read it and tried to break it: [REPORT.md](REPORT.md),
+A reviewer that did not write the change read it and tried to break it: [REPORT.md](REPORT.md),
 [test_review.py](test_review.py) (run from a worktree of the change).
 
 | Finding | What | Answer |

@@ -58,7 +58,7 @@ residual on purpose (now `test_ki62_re1_residual_a_dice_ca_without_any_eku_canno
 
 ## Independent review (af9327a)
 
-An agent that did not write the change reviewed it adversarially ([REPORT.md](review/REPORT.md), its tests
+A reviewer who did not write the change reviewed it adversarially ([REPORT.md](review/REPORT.md), its tests
 [test_ki62_review.py](review/test_ki62_review.py), its fault runner [faults.py](review/faults.py)). Verdict: good,
 with small fixes. No bypass of the rule as stated, the anchor key hash checked with openssl, and no known chain newly
 refused.

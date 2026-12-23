@@ -41,7 +41,7 @@ Sources: `man systemd-report`, `man systemd-report-sign-tpm2`
 | The quote's nonce binds the session, the secret only the certified TPM recovers, and the relying party's challenge ([INV-07](../docs/security-invariants.md#inv-07)) | No nonce in 262. The report digest is fresh only if the report is, and 262 has no option to put a challenge in it. A report can be replayed. |
 | PCRs 0 to 9 and 14 are bound by replaying the firmware log; PCR 10 through the IMA list (`REQUIRED_BOUND_PCRS`, INV-07) | PCRs 6, 8 and 10 are not quoted. PCR 8 holds GRUB's command lines (K-6), and PCR 10 holds the IMA seal. |
 | The attestation key is bound to the EK by credential activation, then the EK certificate is checked (TPM-1) | The key's tie to the EK is an unverified voucher. |
-| Never create persistent TPM handles on the development PC ([CLAUDE.md](../CLAUDE.md), rule 5) | The first signature may make the EK persistent. |
+| Never create persistent TPM handles on the development PC ([CONTRIBUTING.md](../CONTRIBUTING.md), rule 5) | The first signature may make the EK persistent. |
 
 So a 262 report cannot give `met` under TGOS's rules. It is not a smaller version of TGOS's evidence. It lacks the
 freshness and the key binding on which every other check rests.

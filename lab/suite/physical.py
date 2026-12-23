@@ -64,7 +64,7 @@ def sh(*cmd, timeout: int = 900, env: dict | None = None, check: bool = False, g
 
 
 def clean(x):
-    """The summary is made for publishing: no path that names the owner, in any text of a list or a dict either."""
+    """The summary is made for publishing: no path that names the user, in any text of a list or a dict either."""
     if isinstance(x, (list, tuple)):
         return [clean(i) for i in x]
     if isinstance(x, dict):
@@ -225,7 +225,7 @@ def judge(pc: Pc, res: dict, refused=(), not_met=None, tpm: int = 0) -> tuple[li
 def n08a(pc: Pc) -> None:
     import enforce_probe as ep
     from tests.system.securitysuite.cases import REFUSAL_ERRNOS, protected_refusal_problems
-    ours = [m for m in ("dummy", "eummy", "tgos_suite_unsigned", "tgos_suite_rogue") if not Path(f"/sys/module/{m}").exists()]     # one that is loaded already is the owner's
+    ours = [m for m in ("dummy", "eummy", "tgos_suite_unsigned", "tgos_suite_rogue") if not Path(f"/sys/module/{m}").exists()]     # one that is loaded already belongs to the PC
     with tempfile.TemporaryDirectory(prefix="tgos-physical-") as tmp:
         t = Path(tmp); mod = t / "mod"
         sh("openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=TGOS suite rogue key", "-keyout", t / "k.pem", "-out", t / "c.pem", check=True)

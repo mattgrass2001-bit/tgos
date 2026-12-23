@@ -1,7 +1,7 @@
 # Two unit-test faults that had nothing to do with the code under test (2026-12-15, UNIT)
 
 `DEVELOPMENT.md` E-131. This is a change to the tests only. It was made and run in a cloud container on `dev` at `3b825ae`, then
-moved onto `11e64de`. The tests it changes and the dashboard helper are the same in both. An independent review (a second agent)
+moved onto `11e64de`. The tests it changes and the dashboard helper are the same in both. An independent review (a second reviewer)
 found it sound. Its three notes are taken in: the timing that is left, a folder that can be entered but not read, and the commit
 the logs name.
 

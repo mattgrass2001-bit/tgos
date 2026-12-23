@@ -1,4 +1,4 @@
-# Independent prover report: known firmware flaws in `tgos status`, the dashboard and the Windows pre-check
+# Report of the independent test: known firmware flaws in `tgos status`, the dashboard and the Windows pre-check
 
 Change under test: `git diff origin/dev...HEAD` on branch `claude/project-thread-glasp7`, commit 013cf89 (boardinfo.py, ekroca.py,
 tpminfo.py, cli.py, dashboard model/app, tools/check-windows-pc.py, tests). Checked on 2026-12-15 without a real TPM, board or
@@ -114,7 +114,7 @@ sentences that say more than their sources; and test gaps that let a wrong TPMA_
   (not tried here). Otherwise word the hint "if this is a desktop board".
 
 ### 9. minor (test gaps): mutations that survive the four test files
-Run with the prover's mutation script ([mutate.py](mutate.py); output in [mutations-before.txt](../mutations-before.txt)): 66 mutations, 41 killed, 25 survived.
+Run with the tester's mutation script ([mutate.py](mutate.py); output in [mutations-before.txt](../mutations-before.txt)): 66 mutations, 41 killed, 25 survived.
 The ones that matter:
 - **TPMA_NV bit constants are not pinned to the specification.** Changing `TPMA_NV_AUTHREAD` to bit 19, `TPMA_NV_NO_DA` to bit 26,
   `READLOCKED` to bit 27 or `WRITTEN` to bit 30 still passes all 252 tests. The cause: the fake TPM builds its attributes from the same

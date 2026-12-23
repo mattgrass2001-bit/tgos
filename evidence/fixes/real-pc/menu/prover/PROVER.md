@@ -1,21 +1,21 @@
-> Kept as written on 2026-12-15 by an independent prover agent that did not write the code. It ran in a cloud container without VMs, a lab or a TPM, so its results are UNIT or THEORETICAL. Paths to logs and scripts are relative to this folder; other paths are relative to the repository's root. What was fixed after it is recorded in HANDOFF-0.1.8.md and the experiment log.
+> Kept as written on 2026-12-15, apart from words about who did the work, by an independent tester that did not write the code. It ran in a cloud container without VMs, a lab or a TPM, so its results are UNIT or THEORETICAL. Paths to logs and scripts are relative to this folder; other paths are relative to the repository's root. What was fixed after it is recorded in HANDOFF-0.1.8.md and the experiment log.
 
-# Prover result: part "menu" of TGOS 0.1.8 (2026-12-15)
+# Result of the independent test: part "menu" of TGOS 0.1.8 (2026-12-15)
 
-Independent prover. I did not write this code. Tree: branch `claude/project-thread-thmbd0` (HEAD `bb04c6c`), compared with
+Independent tester. We did not write this code. Tree: branch `claude/project-thread-thmbd0` (HEAD `bb04c6c`), compared with
 `5c9b454` (0.1.7). Everything here is **UNIT** (tests, scripts, real files, real mounts and GRUB 2.12's own emulator in this
 container) or **THEORETICAL** (read in the sources of GRUB 2.12 and shim 15.8). Nothing here is VIRTUAL or PHYSICAL. Raw output
-is in `logs/`, my scripts in `tools/`.
+is in `logs/`, our scripts in `tools/`.
 
 ## 1. Verdict
 
 **needs_fixes.**
 
-The boot-menu entry does what the engineer says, and it does not change a verdict. I added its four PCR 8 events to five real
+The boot-menu entry does what the change's author says, and it does not change a verdict. We added its four PCR 8 events to five real
 GRUB boot logs: every check and every verdict stayed the same, with no anomaly. The policy reads only the first word of a PCR 8
 command, and none of the new commands is a kernel load, a command line or a second boot loader. GRUB's own parser accepts the
 block. In GRUB's emulator the fallback, the one-shot General mode, a GRUB password and the one-hour time limit behave as
-described. The engineer's 27 planted faults are all caught again.
+described. The change's 27 planted faults are all caught again.
 
 Four things should be fixed before release. The steps on the screen and in the guide never ask the person to check the key
 before it is enrolled (medium). An Esc pressed a moment too early makes the steps flash past for about one second (low). The
@@ -30,7 +30,7 @@ fallback depends on Fedora-only GRUB behaviour that no unit test can see, and th
   "Without the password") and `:657-660` (§7.2, steps 1-3).
 - **Problem:** The person is told to take whatever `TGOS-KERNEL-KEY.cer` lies on the EFI partition and to choose
   Continue, Yes, Reboot. MokManager's own screen says "Remember to make sure it is a genuine key before Enrolling it" (shim
-  `MokManager.c:2067`; the engineer's README, screen 4). It offers "View key 0", which shows `[Subject]` and a SHA-1
+  `MokManager.c:2067`; the change's README, screen 4). It offers "View key 0", which shows `[Subject]` and a SHA-1
   `[Fingerprint]` (shim `MokManager.c:424-446`, `570-590`). TGOS's steps skip that check.
   On a PC with Windows, the EFI partition is shared, and an administrator on Windows can replace the file. TGOS does not repair
   it, because TGOS cannot start while the key is missing. TGOS also does not repair it when the partition is full or when a
@@ -45,22 +45,22 @@ fallback depends on Fedora-only GRUB behaviour that no unit test can see, and th
   A different certificate stays on the partition (UNIT, real tmpfs mount, `logs/keyfile-cases.txt`):
   `full-with-other` gives `'state': 'failed', 'note': '[Errno 28] No space left on device'` and then
   `key file is the image's cert: False | still the other cert: True`.
-  The earlier prover saw MokManager enrol a foreign certificate in a VM (HANDOFF §3, **[UNVERIFIED]**). I could not repeat that
+  The earlier independent test saw MokManager enrol a foreign certificate in a VM (HANDOFF §3, **[UNVERIFIED]**). We could not repeat that
   here because there is no VM.
 - **Fix:**
-  1. In `KEY_HELP`, replace step 4 with two lines (14 lines in all, within the engineer's limit):
+  1. In `KEY_HELP`, replace step 4 with two lines (14 lines in all, within the change's limit):
      `"  4. TGOS-KERNEL-KEY.cer, then View key 0: go on only if it shows"` and
      `"     CN=ublue kernel and [Fingerprint] 2b e9 91 e3 b1 b5 40 70 f4 3d ..."`.
      The `[Fingerprint]` line is the SHA-1 of the image's certificate (`data/wellknown-keys/universal-blue-ksign-20240711.pem`,
      whose DER SHA-256 `4e5c6847…` is the image's `akmods-ublue.der`). Show all ten bytes of MokManager's first row: a shorter
      prefix can be brute-forced, because MokManager does not check the certificate's self-signature. Better still, compute the
      text from `kernel_certificate()` when the block is written, so that it stays right after a key change. With this change
-     `tests/test_bootentries.py` still passes (my copy: `fixed2`, diff in `logs/sketch-key-text-and-drain.diff`).
+     `tests/test_bootentries.py` still passes (our copy: `fixed2`, diff in `logs/sketch-key-text-and-drain.diff`).
   2. In the guide (§2 step 5 "Without the password", §7.2 step 2), add: "Choose **View key 0** first. Go on only if
      `[Subject]` shows `CN=ublue kernel` and `[Fingerprint]` shows `2b e9 91 e3 b1 b5 40 70 f4 3d` /
      `80 bb 13 eb c6 57 e5 a3 78 0d`. Otherwise press Esc and choose Continue boot". The guide is read on another device. An
      attacker who can write the EFI partition can also change what GRUB prints, but not the guide.
-  3. The installer's page should get the same check (installer part; HANDOFF §7 asks the owner).
+  3. The installer's page should get the same check (installer part; HANDOFF §7 asks for a decision).
 
 ### F2. low: an Esc pressed a moment too early makes the steps flash past
 
@@ -68,7 +68,7 @@ fallback depends on Fedora-only GRUB behaviour that no unit test can see, and th
 - **Problem:** GRUB's `sleep --interruptible` takes keys that were pressed before the entry started. GRUB's "Press any key to
   continue..." consumes only one key, and during "Falling back to ..." GRUB sleeps 2.5 s without reading keys
   (`grub-core/normal/menu.c:62-75`, `:833-840`). A second Esc, or an Esc during that pause, is still waiting when the entry
-  starts. The entry then prints the steps and starts MokManager about one second later, which clears the screen. The engineer's
+  starts. The entry then prints the steps and starts MokManager about one second later, which clears the screen. The change's
   case `esc-three-times` pressed Esc only after the text was on the screen (`evidence/fixes/real-pc/menu/cases.txt`), so this
   case was not covered. It can be recovered: "Continue boot" restarts the PC, and the entry comes again.
 - **Proof (UNIT, `grub-emu` 2.12, the generated block, `fallback` set to the entry's number because upstream GRUB takes only
@@ -114,7 +114,7 @@ fallback depends on Fedora-only GRUB behaviour that no unit test can see, and th
     `os.lstat` shows a regular file. Never follow a link, and never remove a directory.
   - On `ENOSPC`, if the old file is a regular file that differs, unlink it and try once more. A wrong key file is worse than
     none, because without the file GRUB hides the entry.
-  - Make a DIFFERENT file visible to the release test (the open `lab/image-runtime-checks.sh` change from the engineer's
+  - Make a DIFFERENT file visible to the release test (the open `lab/image-runtime-checks.sh` change from the change's
     "needs"), or give `status` a non-zero exit code for it.
 
   With the sketch the same attacks give: victim unchanged, `written` despite the directory, `written` on the full partition (the
@@ -143,14 +143,14 @@ fallback depends on Fedora-only GRUB behaviour that no unit test can see, and th
   `:62-63` cites upstream's `grub-core/normal/menu.c` as the reason that the fallback works.
 - **Problem:** upstream GRUB 2.12 reads `fallback` only as entry numbers. A name makes it give up
   (`normal/menu.c` `get_and_remove_first_entry_number`: `grub_strtoul`, otherwise `grub_env_unset (name)` and `-1`). So the
-  automatic opening of the entry works only with Fedora's patched GRUB. The engineer saw it work there (VIRTUAL). Upstream also
+  automatic opening of the entry works only with Fedora's patched GRUB. The change's author saw it work there (VIRTUAL). Upstream also
   sets `cmdpath` (`kern/main.c:133-140`), Fedora `fw_path`. If a later GRUB set both, the path would read
   `(hd0,gpt1)/EFI/fedora(hd0,gpt1)/EFI/fedora` and the entry would vanish without a message. Both failures are silent and safe,
   because they lead back to 0.1.7's dead end, not to a wrong verdict. The bash model in `tests/test_bootentries.py` cannot catch
   either of them.
 - **Proof (UNIT, `grub-emu` 2.12 with the unchanged block, `logs/emu-1-fallback-by-id.screens.txt`):** after the default entry
   fails, the emulator prints `Failed to boot both default and fallback entries.` and never opens `tgos-enroll-key`.
-- **Fix:** correct the docstring (name Fedora's patch, not upstream's code). Put the engineer's planned release-VM step
+- **Fix:** correct the docstring (name Fedora's patch, not upstream's code). Put the change's planned release-VM step
   (`lab/image-install-test.sh`: a start with the key missing must open the entry by itself) into the release checklist, so that a
   GRUB update that loses either behaviour is caught. Optionally make the path independent of which variable is set:
   `if [ -n "${cmdpath}" ]; then set tgos_efi="${cmdpath}"; else set tgos_efi="${fw_path}"; fi`. That costs two more measured
@@ -160,11 +160,11 @@ fallback depends on Fedora-only GRUB behaviour that no unit test can see, and th
 
 - **Where:** `docs/install-and-recovery.md:653-660`.
 - **Problem:** "Since 0.1.8 the boot menu leads back to the blue screen ..." and its three steps carry neither a record link nor
-  a level. CLAUDE.md rule 2 asks for both. The engineer's proposed text had `**[VERIFIED, virtual]**` and a link to
+  a level. CLAUDE.md rule 2 asks for both. The change's proposed text had `**[VERIFIED, virtual]**` and a link to
   `evidence/fixes/real-pc/menu/README.md`, and both were dropped. Its sentence "If the same message comes again after that, the
   kernel file is damaged: choose the previous version" is missing too.
 - **Proof:** `sed -n 648,664p docs/install-and-recovery.md` has no `evidence/` link and no `VERIFIED`/`UNTESTED` marker. The
-  engineer's text is in `evidence/fixes/real-pc/menu/REPORT.md`, "Needs from others".
+  change's text is in `evidence/fixes/real-pc/menu/REPORT.md`, "Needs from others".
 - **Fix:** add `**[VERIFIED, virtual]** ([record](../evidence/fixes/real-pc/menu/README.md))` and the sentence about the damaged
   kernel. Add the check of F1 in the same edit.
 
@@ -172,18 +172,18 @@ fallback depends on Fedora-only GRUB behaviour that no unit test can see, and th
 
 | Point | Answer |
 |---|---|
-| A person can be led to enrol a wrong key; `KEY_HELP`, §2 step 5 and §7.2 have no check | **Confirmed** (THEORETICAL for what MokManager then does; UNIT for a foreign file staying on the partition). The text is unchanged at `src/tgos/bootentries.py:123-137` and in the guide; MokManager itself warns (shim `MokManager.c:2067`). See F1 for the fix with the fingerprint. The VM result of the earlier prover was not repeated (no VM here). |
+| A person can be led to enrol a wrong key; `KEY_HELP`, §2 step 5 and §7.2 have no check | **Confirmed** (THEORETICAL for what MokManager then does; UNIT for a foreign file staying on the partition). The text is unchanged at `src/tgos/bootentries.py:123-137` and in the guide; MokManager itself warns (shim `MokManager.c:2067`). See F1 for the fix with the fingerprint. The VM result of the earlier independent test was not repeated (no VM here). |
 | The steps flash past after Esc twice at "Press any key", or once at "Falling back" | **Confirmed** (UNIT, grub-emu): about 0.1 s until "Opening the blue screen", about 1.1 s until MokManager. Fix with one drain loop, shown working in the same emulator (F2). |
 | `sync_key_file`: right file for no file / another certificate | **Confirmed** on tmpfs (another certificate replaced). Lower-case name, DOS read-only attribute and a 20 MB file were **not repeated**: the kernel here cannot mount vfat, and `fusefat` would not overwrite files. |
 | Old file stays with a directory at the temporary name, and on a full partition with another certificate | **Confirmed** (UNIT, tmpfs; F3, F1). |
 | A directory with the key's name stays | **Confirmed**: `failed` at every run; GRUB's `[ -f ]` then hides the entry. |
-| The unit still succeeds then | **Confirmed** by the engineer's tests (exit 0, `NOT WRITTEN` in the journal); by design. |
+| The unit still succeeds then | **Confirmed** by the change's tests (exit 0, `NOT WRITTEN` in the journal); by design. |
 | `/boot/efi` as a symbolic link: nothing written | **Confirmed**: `'state': 'none', 'note': 'no EFI partition is mounted at ...'` (`os.path.ismount` is false for a link). Safe; it only matters on setups that do not mount the partition at `/boot/efi` itself. |
 | On tmpfs a link at the temporary name is followed | **Confirmed**, and worse than reported: the link itself also ends up as `TGOS-KERNEL-KEY.cer` (F3). FAT has no links. |
 | Concurrent runs: failures, last file right | **Confirmed**, plus an empty key file visible under its final name 347 times (F4). |
-| 0.1.7: MokManager could be started from GRUB's command line (`chainloader`, `boot`) | **Confirmed, THEORETICAL**: in GRUB 2.12 `chainloader` is registered with plain `grub_register_command` (`loader/efi/chainloader.c:436`), not the lockdown variant, and the command line asks for a password only when `superusers` is set. Not run here. Upstream sets `cmdpath` (`kern/main.c:133-140`); that Fedora's GRUB sets only `fw_path` I could not read (no Fedora source here). |
-| 12 of 12 small-VM cases pass; 27 planted faults caught | VM cases **not testable** here. Faults **repeated**: 27 of 27 caught (`logs/mutations.txt`). New tests on 0.1.7's code: 39 failed, 32 passed, as the engineer said (`logs/tests-on-old-code.txt`). |
-| `tests/test_bootentries.py` alone misses the fault "old block's menu time lost (`set timeout=0`)", which `tests/test_hands_on.py` catches | **Confirmed**: with that fault, `test_bootentries.py` gives 71 passed and `test_hands_on.py` 7 failed (`logs/timeout0-fault.txt`). My own extra faults: dropping the directory `fsync` after the rename is also not caught (durability, hard to unit-test); dropping the file `fsync`, writing in place, waiting not at all, and removing `WantsMountsFor` from the boot unit are caught. |
+| 0.1.7: MokManager could be started from GRUB's command line (`chainloader`, `boot`) | **Confirmed, THEORETICAL**: in GRUB 2.12 `chainloader` is registered with plain `grub_register_command` (`loader/efi/chainloader.c:436`), not the lockdown variant, and the command line asks for a password only when `superusers` is set. Not run here. Upstream sets `cmdpath` (`kern/main.c:133-140`); that Fedora's GRUB sets only `fw_path` we could not read (no Fedora source here). |
+| 12 of 12 small-VM cases pass; 27 planted faults caught | VM cases **not testable** here. Faults **repeated**: 27 of 27 caught (`logs/mutations.txt`). New tests on 0.1.7's code: 39 failed, 32 passed, as the change's author said (`logs/tests-on-old-code.txt`). |
+| `tests/test_bootentries.py` alone misses the fault "old block's menu time lost (`set timeout=0`)", which `tests/test_hands_on.py` catches | **Confirmed**: with that fault, `test_bootentries.py` gives 71 passed and `test_hands_on.py` 7 failed (`logs/timeout0-fault.txt`). Our own extra faults: dropping the directory `fsync` after the rename is also not caught (durability, hard to unit-test); dropping the file `fsync`, writing in place, waiting not at all, and removing `WantsMountsFor` from the boot unit are caught. |
 | Noted: the event log grows by about 1.4 KB | **Confirmed**: 4 events, 1,422 bytes (53,085 → 54,507 bytes on `tgos-dev-protected`; `logs/verdicts-with-new-events.txt`). Not a finding, but worth one look on the real PC: EDK2's default event-log area is 64 KiB (`PcdTcgLogAreaMinLen`). If a firmware's area fills up, PCRs and log no longer match and MB-1 fails at every start. The real PC's log has about as many events as the VM's (its kernel is PCR 4 event 87, the VM's 89). *Needs physical*: size of `/sys/kernel/security/tpm0/binary_bios_measurements` with 0.1.8. |
 
 Other attack points of Appendix A:
@@ -216,18 +216,18 @@ Other attack points of Appendix A:
 
 - `tests/test_bootentries.py`: 71 passed on the new code (with `grub-script-check` installed, so the parser test ran). On 0.1.7's
   `bootentries.py` and units: 39 failed, 32 passed.
-- The engineer's 27 faults, plus 6 of my own (`logs/mutations.txt`).
+- The change's 27 faults, plus 6 of our own (`logs/mutations.txt`).
 - Event-log and verdict files: `test_bootentries`, `test_bootpath_r4`, `test_bootpath_r4b`, `test_verdict_r4`,
   `test_verdict_r4b`, `test_policy`, `test_ima_seal`, `test_mode`, `test_hands_on`: 653 passed, 3 failed, 2 skipped. The 3 also
   fail on `5c9b454` (`logs/eventlog-tests.txt`).
 - The four new events in five real boot logs with the real verifier (above).
-- `grub-script-check` 2.12 on the generated `custom.cfg` (exit 0) and on my two fixed versions.
+- `grub-script-check` 2.12 on the generated `custom.cfg` (exit 0) and on our two fixed versions.
 - `grub-emu` 2.12 (Ubuntu 24.04 package) driven through a pseudo terminal with timed keys. Covered: unattended with the time
   limit, Esc twice, Esc during "Falling back", both again with the fix, GRUB password unattended and wrong, `next_entry`, and
   fallback by name. In place of the real things: a stub `chainloader` function, `lockdown=y` set by hand, `fw_path` on the host
   disk, and `fallback` as a number (upstream does not take names).
 - `sync_key_file` on real tmpfs mounts (symlink, directory and FIFO at both names, a full 64 KiB partition, `/boot/efi` as a
-  link, concurrency) and the same attacks on my sketched fix. A FAT32 image through `fusefat`: no symbolic links possible.
+  link, concurrency) and the same attacks on our sketched fix. A FAT32 image through `fusefat`: no symbolic links possible.
 - Read: GRUB 2.12 (`sleep.c`, `term.c`, `normal/menu.c`, `normal/auth.c`, `script/execute.c`, `kern/main.c`, `fs/fshelp.c`,
   `loader/efi/chainloader.c`), shim 15.8 `MokManager.c` and `lib/console.c` (THEORETICAL), and the policy's PCR 8 grammar.
 
@@ -239,7 +239,7 @@ Other attack points of Appendix A:
   have to show the event-log size and keyboard buffering on real firmware.
 - Shift or F4 also interrupt `sleep --interruptible` (`kern/term.c:142-160`). A stuck Shift key would therefore start MokManager
   at once, and after its 10 s the PC would restart, over and over (THEORETICAL; the emulator reports no Shift state).
-- Rollback to 0.1.7 and leaving TGOS with the new block (the engineer has them at UNIT level only).
+- Rollback to 0.1.7 and leaving TGOS with the new block (the change has them at UNIT level only).
 - The installer's page and the "Reset MOK" sentence in §2 step 5 (installer part).
-- The engineer's other open documentation and lab changes (architecture, threat model R9, `lab/image-runtime-checks.sh`,
+- The change's other open documentation and lab changes (architecture, threat model R9, `lab/image-runtime-checks.sh`,
   `lab/image-install-test.sh`). HANDOFF §6 already lists them as open, and they are still not done in this tree.

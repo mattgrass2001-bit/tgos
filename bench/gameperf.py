@@ -203,7 +203,7 @@ def main(argv=None) -> int:
     r.add_argument("--variant", action="append", default=[], help="LABEL or LABEL:KEY=VALUE,KEY=VALUE; repeat to alternate")
     r.add_argument("--env", action="append", default=[], help="KEY=VALUE for every run")
     r.add_argument("--setting", action="append", default=[], help="KEY=VALUE you set by hand and want recorded (vsync=off)")
-    r.add_argument("--memory-max", default="8G", help="memory cap for the whole command ('none' = no cap; not on the owner's PC)")
+    r.add_argument("--memory-max", default="8G", help="memory cap for the whole command ('none' = no cap; not on the development PC)")
     r.add_argument("--fps-limit", type=int)
     r.add_argument("--trim-start", type=float, default=0.0)
     r.add_argument("--no-wrapper", action="store_true", help="do not use the mangohud wrapper (Vulkan layer only)")

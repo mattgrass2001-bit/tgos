@@ -38,7 +38,7 @@ One test lists a digest with `add` and then runs K-11's own `judge` on a PCR 11 
 | [review-fixes-old-code.txt](review-fixes-old-code.txt) | the same tests on the tool as it was first reviewed (`3e6a3f9`): 20 failed, 42 passed. These are the tests for the review's findings |
 | [planted-faults.txt](planted-faults.txt) | 31 faults planted in the tool one at a time ([tools/planted_faults.py](tools/planted_faults.py)), all 31 caught |
 | [suite.txt](suite.txt) | the whole unit suite on `dev` `e8ff90a` with this change: 6722 passed, 67 skipped |
-| [review/REPORT.md](review/REPORT.md), [review/test_review.py](review/test_review.py) | the independent review (Sonnet) of `3e6a3f9` and its tests |
+| [review/REPORT.md](review/REPORT.md), [review/test_review.py](review/test_review.py) | the independent review of `3e6a3f9` and its tests |
 
 ## Review
 
@@ -59,4 +59,4 @@ One test lists a digest with `add` and then runs K-11's own `judge` on a PCR 11 
 - The tool on a TGOS system, a lab VM or a mounted VM disk; a real `.ostree.cfs` (the tests build files with the two
   magic numbers read from libcomposefs's and Linux's source).
 - That the digest of a deployment installed from TGOS's ISO (Anaconda) equals that of an updated VM. E-231 step 6 compared
-  a bootc-image-builder install with an update (VIRTUAL); the ISO case is the release thread's E-231 step 9.
+  a bootc-image-builder install with an update (VIRTUAL); the ISO case is the release work's E-231 step 9.

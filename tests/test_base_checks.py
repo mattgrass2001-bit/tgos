@@ -131,7 +131,7 @@ ASKS_NOBODY = "sha256:" + "0" * 64                                            # 
 
 
 # What skopeo says when it refuses differs from version to version (1.13, the version line of GitHub's machines, says "Signature for identity ghcr.io/ublue-os/aurora is not
-# accepted", later ones 'identity "ghcr.io/ublue-os/aurora" is not accepted'; prover of 0.1.8, F4). So only the refusal is checked: exit status 1, lab/bases.sh's own word that
+# accepted", later ones 'identity "ghcr.io/ublue-os/aurora" is not accepted'; tester of 0.1.8, F4). So only the refusal is checked: exit status 1, lab/bases.sh's own word that
 # skopeo refused, and nothing in the storage. A says only for the words of lab/bases.sh itself.
 @skopeo
 @pytest.mark.parametrize("image, ref, key_file, says", [
@@ -295,7 +295,7 @@ def udev_root(root: Path, **rules) -> Path:
     ('SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_KEYBOARD}=="1", TAG+="uaccess"', "/dev/input/event*"),                # all keyboards
     ('SUBSYSTEM=="hidraw", ATTRS{idVendor}!="054c", TAG+="uaccess"', "/dev/hidraw*"),                                          # all makers but one
     ('ENV{ID_INPUT_JOYSTICK}=="1", GOTO="end"\nKERNEL=="event*", TAG+="uaccess"\nLABEL="end"', "/dev/input/event*"),          # all but game controllers
-    # to a group or a user: udev makes the mode 0660 when a group is given (prover of 0.1.8, F1). Who is in input or users on a PC was not shown
+    # to a group or a user: udev makes the mode 0660 when a group is given (tester of 0.1.8, F1). Who is in input or users on a PC was not shown
     ('KERNEL=="uhid", GROUP="input", MODE="0660"', "/dev/uhid"),
     ('KERNEL=="vhba_ctl", MODE="0666"', "/dev/vhba_ctl"),                                                                    # a maker of whole disks (KI-263)
     ('KERNEL=="loop-control", TAG+="uaccess"', "/dev/loop-control"),
@@ -427,7 +427,7 @@ RM = 'SUBSYSTEM=="input", ATTRS{idVendor}=="3434", ATTRS{idProduct}=="0a51", KER
 def test_a_program_that_only_removes_the_node_gives_nothing_away(tmp_path, rules, stops):
     """Removing a device's own node takes access away. The first build of 0.1.8 on GitHub stopped at hundreds of such rules of the base."""
     root = udev_root(tmp_path, **{"51_these_are_not_joysticks_rm": rules + "\n"})
-    (root / "usr/lib/udev/hwdb.d").mkdir(parents=True, exist_ok=True)                            # PROVER: a base has a hardware database; without one every property counts
+    (root / "usr/lib/udev/hwdb.d").mkdir(parents=True, exist_ok=True)                            # TESTER: a base has a hardware database; without one every property counts
     (root / "usr/lib/udev/hwdb.d/60-x.hwdb").write_text("evdev:name:x:*\n KEYBOARD_KEY_1=x\n")
     found = [f for f in uc.check(root) if " changes a property that 72-tgos-input-access.rules reads" not in f]      # (an import of ID_* may bring ID_INPUT_*: RI-4)
     assert bool(found) == stops and all("51-these-are-not-joysticks-rm.rules" in f for f in found), found
@@ -461,7 +461,7 @@ CAMERA = {"60-x.hwdb": "evdev:name:x:*\n KEYBOARD_KEY_1=x\n"}                   
 
 @linux
 @pytest.mark.parametrize("rules, hwdb", [
-    # attribute names that udev reads through to the parent, or fills in first (second prover of 0.1.8, F1 and E4)
+    # attribute names that udev reads through to the parent, or fills in first (second tester of 0.1.8, F1 and E4)
     ({"70-new": 'SUBSYSTEM=="input", KERNEL=="event*", ATTR{/device/id/bustype}=="0003", MODE="0666"'}, {}),
     ({"70-new": 'SUBSYSTEM=="input", KERNEL=="event*", ATTR{.//device/id/bustype}=="0003", MODE="0666"'}, {}),
     ({"70-new": 'KERNEL=="hidraw*", ATTR{//device/country}=="?*", MODE="0666"'}, {}),
@@ -485,7 +485,7 @@ CAMERA = {"60-x.hwdb": "evdev:name:x:*\n KEYBOARD_KEY_1=x\n"}                   
     ({"10-a": 'SUBSYSTEM=="input", ENV{WHICH}="DEVNAME"\nSUBSYSTEM=="input", IMPORT{parent}="$env{WHICH}"', "51-these-are-not-joysticks-rm": RM_JS}, CAMERA),
 ])
 def test_what_the_second_prover_found_stops_the_build(tmp_path, rules, hwdb):
-    """The second prover of 0.1.8 (2026-12-15) built these against the relaxations made after the first builds on GitHub; the real udev 255 acted on its forms (UNIT)."""
+    """The second tester of 0.1.8 (2026-12-15) built these against the relaxations made after the first builds on GitHub; the real udev 255 acted on its forms (UNIT)."""
     root = udev_root(tmp_path, **{k: v.rstrip("\n") + "\n" for k, v in rules.items()})
     for name, text in hwdb.items():
         (root / "usr/lib/udev/hwdb.d").mkdir(parents=True, exist_ok=True)
@@ -546,7 +546,7 @@ def test_etc_and_tmpfiles_count_as_on_a_pc(tmp_path):
     assert [f.partition(": ")[0] for f in uc.check(root)] == ["usr/lib/tmpfiles.d/a.conf:2 gives away /dev/uhid", "usr/lib/tmpfiles.d/a.conf:3 gives away /dev/input/event*"]
 
 
-# The lines with which the prover of 0.1.8 tried udev-check.py, as "id|kind|line" (kind: udev, udevd, tmpfiles). The prover ran each with the real udevadm, systemd-udevd or
+# The lines with which the tester of 0.1.8 tried udev-check.py, as "id|kind|line" (kind: udev, udevd, tmpfiles). The tester ran each with the real udevadm, systemd-udevd or
 # systemd-tmpfiles of systemd 255 too (evidence/fixes/real-pc/base/prover/logs/cases-summary.txt): 30 of them opened /dev/uhid, /dev/uinput or input nodes that the check passed.
 PROVER_CASES = {line.split("|")[0]: line.split("|", 2)[1:] for f in ("cases.txt", "more.txt", "more2.txt")
                 for line in (REPO / "evidence/fixes/real-pc/base/prover/cases" / f).read_text().splitlines() if line and not line.startswith("#")}
@@ -556,7 +556,7 @@ PROVER_CASES = {line.split("|")[0]: line.split("|", 2)[1:] for f in ("cases.txt"
 @pytest.mark.parametrize("case", sorted(PROVER_CASES))
 def test_every_line_of_the_prover_stops_the_build(tmp_path, case):
     """Classes ([[:digit:]]), owner and group, every program, static nodes with "./" or "..", and tmpfiles paths with "//", "/./", braces, a folder above the node, a user or a
-    group. (T7, /dev/input/../uhid, systemd-tmpfiles 255 refused, and C7 and A6 changed nothing in the prover's run: they count anyway.)"""
+    group. (T7, /dev/input/../uhid, systemd-tmpfiles 255 refused, and C7 and A6 changed nothing in the tester's run: they count anyway.)"""
     kind, line = PROVER_CASES[case]
     if kind == "tmpfiles":
         root = udev_root(tmp_path)
@@ -722,7 +722,7 @@ def test_the_file_of_the_base_is_replaced_and_keeps_its_other_rule():
     text = (FILES / OURS).read_text()
     assert [line for line in text.splitlines() if line and line[0] != "#"] == ['KERNEL=="hidraw*", SUBSYSTEM=="hidraw", KERNELS=="0003:046D:C2DD.*", TAG+="uaccess", MODE="0660"']
     build = (REPO / "image/build/build.sh").read_text()
-    # both checks see the whole image: after TGOS's files and after the packaging hooks, which install a tmpfiles.d file and units (prover of 0.1.8, F3)
+    # both checks see the whole image: after TGOS's files and after the packaging hooks, which install a tmpfiles.d file and units (tester of 0.1.8, F3)
     assert build.index('install -m "$mode" "$CTX/image/files/$f"') < build.index('for inst in "$CTX"/packaging/*/install.sh; do') < build.index("\ndone\n", build.index(
         'for inst in "$CTX"/packaging/*/install.sh; do')) < build.index('python3 "$CTX/image/build/rollback-check.py"\n') < build.index(
         'python3 "$CTX/image/build/udev-check.py"\n') < build.index("# --- 8. self-checks")
@@ -782,7 +782,7 @@ def test_a_base_that_takes_protected_parameters_away_stops_the_build(tmp_path, f
     assert len(found) == 1 and says in found[0] and "KNOWN_WORDS" in found[0], found
 
 
-# The forms that the prover of 0.1.8 found rollback-check.py missing (evidence/fixes/real-pc/base/prover/ptests/test_prover_rollback.py, F2), and two more of the kind
+# The forms that the tester of 0.1.8 found rollback-check.py missing (evidence/fixes/real-pc/base/prover/ptests/test_prover_rollback.py, F2), and two more of the kind
 UNSET = "rpm-ostree kargs --delete=lockdown=integrity\n"
 
 

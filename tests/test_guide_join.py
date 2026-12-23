@@ -497,3 +497,34 @@ def test_main_writes_the_summary_when_it_cannot_run(tmp_path, monkeypatch):
     assert gj.main(["run", "linux", str(tmp_path / "w")], root=root) == 2
     assert "- could not run: " in summary.read_text() and "GitHub's digest" in summary.read_text()
     assert list((tmp_path / "w").iterdir()) == []  # the part downloaded before the stop is removed
+
+
+def test_a_download_that_breaks_off_is_tried_again(tmp_path, monkeypatch, capsys):
+    f, waits, n = tmp_path / "x.part1", [], []
+    f.write_bytes(b"whole file")
+    asset = {"name": f.name, "size": 10, "browser_download_url": f.as_uri()}
+    real = gj.urllib.request.urlopen
+    monkeypatch.setattr(gj.time, "sleep", waits.append)
+
+    class Short:                                                  # a connection that ends early, without an error
+        def __init__(self): self.left = [b"who", b""]
+        def __enter__(self): return self
+        def __exit__(self, *a): pass
+        def read(self, _n): return self.left.pop(0)
+
+    def flaky(req, timeout):
+        n.append(timeout)
+        if len(n) == 1:
+            raise TimeoutError("The read operation timed out")
+        return Short() if len(n) == 2 else real(req, timeout=timeout)
+
+    monkeypatch.setattr(gj.urllib.request, "urlopen", flaky)
+    assert gj.download(asset, tmp_path / "got") == hashlib.sha256(b"whole file").hexdigest()
+    assert (tmp_path / "got").read_bytes() == b"whole file" and len(n) == 3 and waits == [gj.PAUSE] * 2
+    out = capsys.readouterr().out
+    assert "timed out; tried again" in out and "3 bytes downloaded, the release says 10; tried again" in out
+
+    monkeypatch.setattr(gj.urllib.request, "urlopen", lambda req, timeout: Short())      # it never gets better: the run stops
+    with pytest.raises(gj.Unusable, match="3 bytes downloaded, the release says 10"):
+        gj.download(asset, tmp_path / "got")
+    assert len(waits) == 2 + gj.TRIES - 1

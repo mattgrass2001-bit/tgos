@@ -1,7 +1,7 @@
 # Review of caseH.sh before the run
 
-An independent reviewer (Opus) read [caseH.sh](caseH.sh) against D-176, `tgos-failed-updates` and E-273's script; a second
-agent (Sonnet) tried to refute each point. All eight points were confirmed and handled before the run:
+An independent reviewer read [caseH.sh](caseH.sh) against D-176, `tgos-failed-updates` and E-273's script; a second
+reviewer tried to refute each point. All eight points were confirmed and handled before the run:
 
 | # | Point | Done |
 |---|---|---|

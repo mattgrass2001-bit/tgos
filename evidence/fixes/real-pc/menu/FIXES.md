@@ -1,9 +1,9 @@
-# Fixes of the prover's findings: part "menu" (TGOS 0.1.8, 2026-12-15)
+# Fixes of the independent test's findings: part "menu" (TGOS 0.1.8, 2026-12-15)
 
-The engineer who fixed the findings of the [prover's result](prover/PROVER.md). I wrote neither the first 0.1.8 code nor the
-prover's result. Branch `local/fix-menu`, on top of `edd09dc`. Everything here is **UNIT** (tests, real tmpfs mounts and GRUB
+We fixed the findings of the [independent test's result](prover/PROVER.md). We wrote neither the first 0.1.8 code nor the
+test's result. Branch `local/fix-menu`, on top of `edd09dc`. Everything here is **UNIT** (tests, real tmpfs mounts and GRUB
 2.12's own emulator in an Ubuntu 24.04 container, as root) or **THEORETICAL** (read in the sources of shim 15.8 and 16.1). Nothing
-ran in a VM or on a real PC. Raw output is in [fixes/](fixes/), my scripts in [fixes/tools/](fixes/tools/).
+ran in a VM or on a real PC. Raw output is in [fixes/](fixes/), our scripts in [fixes/tools/](fixes/tools/).
 
 | Finding | Severity | Result | Commits |
 |---|---|---|---|
@@ -44,10 +44,10 @@ belongs to the base part.
   image's `akmods-ublue.der` (`data/wellknown-keys/index.json`).
 - A name longer than 23 characters, not printable ASCII or not readable is left out; the fingerprint is always shown.
 - **Without a usable certificate in the image the block has no key entry and no `fallback`** (`render_block`, line 669; a note
-  says why). My decision, fail closed: without the certificate the text cannot say which key is right, and the key file was not
+  says why). Our decision, fail closed: without the certificate the text cannot say which key is right, and the key file was not
   written by this image. The General entries stay. This cannot happen with a Bazzite base, which ships the certificate.
 
-**The way out, and a trap found on the way (THEORETICAL).** The prover proposed "press Esc and choose Continue boot". In shim
+**The way out, and a trap found on the way (THEORETICAL).** The tester proposed "press Esc and choose Continue boot". In shim
 15.8 and 16.1 that would enrol the key: Esc in the `[Enroll MOK]` list leaves the list like "Continue" (`list_keys`, `rc < 0`),
 and Esc at "Enroll the key(s)?" returns -1 from `console_select`, while `mok_enrollment_prompt` stops only on 0 ("No")
 (MokManager.c 16.1 line 985, 15.8 line 988). So the text and the guide say "Continue, then No, then Continue boot". Not seen on a
@@ -70,16 +70,16 @@ test fixtures now use the real Universal Blue and Fedora certificates instead of
 
 **Repeated experiment (UNIT, grub-emu 2.12).** The 80 x 25 screen while the text waits, every row:
 [new](fixes/emu/emu-new-once.80x25.txt), [old](fixes/emu/emu-old-once.80x25.txt). All 14 lines fit below GRUB's messages. The
-emulator's second error takes three rows, Fedora's real one two ([engineer's picture](pictures/80x25-text.png)), so on a real
+emulator's second error takes three rows, Fedora's real one two ([the part's picture](pictures/80x25-text.png)), so on a real
 80 x 25 screen one more row of GRUB's errors stays visible. `grub-script-check` accepts the block ([log](fixes/grub-script-check.txt)).
 
-**Not shown.** MokManager's "View key 0" screen itself (no VM here; the engineer's pictures stop at the `[Enroll MOK]` list), so
+**Not shown.** MokManager's "View key 0" screen itself (no VM here; the part's pictures stop at the `[Enroll MOK]` list), so
 the exact look of `[Subject]` and `[Fingerprint]` and the Esc behaviour are read in the source only. Fedora's GRUB and its real
 error lines. The installer's page (installer part; text proposed below).
 
 ## F2 (low): an early Esc makes the steps flash past
 
-**Change.** `src/tgos/bootentries.py` line 615: `until sleep --interruptible 1; do true; done` before the wait (the prover's line),
+**Change.** `src/tgos/bootentries.py` line 615: `until sleep --interruptible 1; do true; done` before the wait (the tester's line),
 and the reason in `_key_entry`'s docstring. GRUB's `sleep --interruptible` reads keys while it waits, so the loop uses up every
 Esc that was pressed before the text was on the screen and ends after one quiet second.
 
@@ -87,8 +87,8 @@ Esc that was pressed before the text was on the screen and ends after one quiet 
 `1 1 0 0` (two early Escs: the text stays, the menu comes back after the time limit, no `chainloader`) and `1 0 1 0` (an early
 Esc, then a real one). All 7 cases fail on the old code.
 
-**Repeated experiment (UNIT, grub-emu 2.12, the generated block with `fallback` as a number, as the prover did; transcripts in
-[fixes/emu/](fixes/emu/), made with the prover's `drive.py`).**
+**Repeated experiment (UNIT, grub-emu 2.12, the generated block with `fallback` as a number, as the tester did; transcripts in
+[fixes/emu/](fixes/emu/), made with the tester's `drive.py`).**
 
 | Keys | Old block | Fixed block |
 |---|---|---|
@@ -101,7 +101,7 @@ Esc, then a real one). All 7 cases fail on the old code.
 The last row shows that the drain does not delay a deliberate Esc. An Esc within the first second after the text appears is used
 up, too; the next one works.
 
-**Not shown.** Real firmware's keyboard buffer (the prover: *needs physical*), Fedora's GRUB in a VM.
+**Not shown.** Real firmware's keyboard buffer (the tester: *needs physical*), Fedora's GRUB in a VM.
 
 ## F3 (low): the key-file write trusts whatever lies at its fixed names
 
@@ -120,7 +120,7 @@ up, too; the next one works.
   GRUB hides the entry. A wrong key file is worse than none.
 - `tgos bootentries status` exits **1** when the key file is missing, different or unusable (`KEY_FILE_WRONG`, line 1142; exit
   code at line 1193), and says what to do ("'sudo tgos bootentries regenerate' writes it"). A PC without an EFI partition and a
-  user who cannot read it stay at 0. `up_to_date` (what `tgos mode` reads) is unchanged. My decision: the prover asked for a
+  user who cannot read it stay at 0. `up_to_date` (what `tgos mode` reads) is unchanged. Our decision: the tester asked for a
   non-zero exit or a release-test check; the exit code does both, because the release test's check d already requires exit 0
   after every restart (`lab/image-runtime-checks.sh` `bootentries_check`, lines 113-119). The units run `regenerate`, which still returns 0 whatever
   happens to the key file; `test_status_exit_code_follows_the_key_file` also checks that both units run `regenerate --quiet`
@@ -134,7 +134,7 @@ thread is released afterwards), `test_status_exit_code_follows_the_key_file`, an
 `test_key_file_in_the_journal_status_and_dry_run` (DIFFERENT gives exit 1). The two "damaged" cases now break `os.open` as well,
 because the new code no longer calls `Path.read_bytes`.
 
-**Repeated experiment (UNIT, real tmpfs at `<boot>/efi`, the prover's `keyfile.py` with only the scratch folder changed,
+**Repeated experiment (UNIT, real tmpfs at `<boot>/efi`, the tester's `keyfile.py` with only the scratch folder changed,
 plus the case "folder at the key's name" that its log had and its tool not).** [Old code](fixes/keyfile-old.txt),
 [fixed code](fixes/keyfile-new.txt):
 
@@ -148,8 +148,8 @@ plus the case "folder at the key's name" that its log had and its tool not).** [
 | folder at the key's name | `failed` twice | `failed` twice ("not a regular file; left as it is") |
 
 **Not shown.** The kernel here cannot mount vfat, so nothing ran on FAT: not `flock` on a FAT directory, not `mkstemp`'s name
-there, not the rename over an existing file (the engineer saw the old code's rename on real FAT in a VM, VIRTUAL). FAT has no
-links and no FIFOs (prover, `fusefat`). No unit runs under systemd here.
+there, not the rename over an existing file (the part's own run saw the old code's rename on real FAT in a VM, VIRTUAL). FAT has no
+links and no FIFOs (tester, `fusefat`). No unit runs under systemd here.
 
 ## F4 (low): two runs at the same time can leave an empty key file
 
@@ -162,7 +162,7 @@ the first run's file.
 code it saw an empty key file 271 times in 1.5 s and failed ([run](fixes/tests-on-the-old-code.txt)); without the lock alone it failed 5
 of 5 times with 458 to 647 failed runs ([faults](fixes/mutations.txt)).
 
-**Repeated experiment (UNIT, the prover's 20 s case on real tmpfs).** Old code: `{'absent': 776484, 'CERT': 4154, 'OTHER len=0':
+**Repeated experiment (UNIT, the tester's 20 s case on real tmpfs).** Old code: `{'absent': 776484, 'CERT': 4154, 'OTHER len=0':
 448}`, 2537 runs failed. Fixed code: `{'absent': 848785, 'CERT': 10383}`, 0 runs failed, no temporary file left
 ([old](fixes/keyfile-old.txt), [new](fixes/keyfile-new.txt)).
 
@@ -174,10 +174,10 @@ the one `atomic_write` already uses for `custom.cfg`.
 **Change.** The module docstring (`src/tgos/bootentries.py` lines 62-68) no longer cites upstream's `normal/menu.c` as the reason
 that `set fallback=tgos-enroll-key` works. It says that upstream GRUB 2.12 reads `fallback` as numbers only and gives up on an id
 without a message, that Fedora's patched GRUB took the id in the lab VMs ([README](README.md), case `missed-request`), and that
-the release run checks it. The upstream behaviour is the prover's ([log](prover/logs/emu-1-fallback-by-id.screens.txt)); my
+the release run checks it. The upstream behaviour is the tester's ([log](prover/logs/emu-1-fallback-by-id.screens.txt)); our
 emulator runs use a number for the same reason.
 
-Not changed: the path `${fw_path}${cmdpath}`. The prover's optional fix (`if [ -n "${cmdpath}" ] ...`) adds two measured commands
+Not changed: the path `${fw_path}${cmdpath}`. The tester's optional fix (`if [ -n "${cmdpath}" ] ...`) adds two measured commands
 and changes the PCR 8 lines that the verdict tests pin; a GRUB that sets both variables would hide the entry without a message,
 which is the same safe dead end as a GRUB that ignores the id. Both are for the release-run check below to catch.
 
@@ -194,7 +194,7 @@ known issue (below).
 ## F6 (low): §7.2 has no evidence link and no level
 
 **Change.** `docs/install-and-recovery.md` §7.2 (line 660): the mark **[VERIFIED, virtual]** with a link to this
-folder's [record](README.md), after the paragraph about the entry; the engineer's sentence "If the same message comes again after that, the kernel file is
+folder's [record](README.md), after the paragraph about the entry; the part's sentence "If the same message comes again after that, the kernel file is
 damaged: choose the previous version (`ostree:1`) in the boot menu, if there is one" (lines 680-681); the new step 3 (F1) carries
 **[UNTESTED]** and a link here, and so does the new sentence in §2 step 5.
 
@@ -225,7 +225,7 @@ pass with the new body, which is measured as part of the one `menuentry` event.
 
 ## Proposed texts
 
-For files that I must not edit. The lead decides. Texts in code blocks are written for their target file, so their links
+For files that this part must not edit. Still to be decided. Texts in code blocks are written for their target file, so their links
 are relative to that file.
 
 ### docs/known-issues.md
@@ -266,14 +266,14 @@ read it, does not count."
 
 Line 20: "d  `tgos bootentries status` after every reboot: exit 0 (the General entries match the deployments, and the key file
 is the image's certificate)". Line 117, the verdict text: "tgos bootentries status: up to date, key file included (exit 0)". The
-menu engineer's need ("a line '/boot/efi/TGOS-KERNEL-KEY.cer: up to date'") is then covered by the exit code; the check for the
+menu part's need ("a line '/boot/efi/TGOS-KERNEL-KEY.cer: up to date'") is then covered by the exit code; the check for the
 line beginning with `  tgos-enroll-key: ` is still worth adding.
 
 ### evidence/fixes/real-pc/menu/README.md
 
-Under "What the screens say", after screen 6: "Since the prover's F1 the text asks for "View key 0" first: it should show
+Under "What the screens say", after screen 6: "Since the test's F1 the text asks for "View key 0" first: it should show
 `[Subject]` `CN=ublue kernel, O=Universal Blue` and `[Fingerprint]` `2b e9 91 e3 b1 b5 40 70 f4 3d` / `80 bb 13 eb c6 57 e5 a3 78 0d`
-(read in shim's source, not seen: [FIXES.md](FIXES.md))." Under "The key file": "Since the prover's F3 and F4: one run at a
+(read in shim's source, not seen: [FIXES.md](FIXES.md))." Under "The key file": "Since the test's F3 and F4: one run at a
 time, a random temporary name, only a regular file is read, and a different file on a full partition is removed
 ([FIXES.md](FIXES.md))."
 
@@ -286,7 +286,7 @@ Continue boot." Better computed from `/etc/pki/akmods/certs/akmods-ublue.der` as
 ### DEVELOPMENT.md section 4
 
 ```text
-| E-076 | 2026-12-15 | **The prover's findings on the way back to the key screen, fixed (UNIT).** The boot menu's text and the guide now ask for "View key 0" and name `CN=ublue kernel` and MokManager's SHA-1 fingerprint rows, computed from the certificate that is also written as the key file; the way out is "Continue, then No", because MokManager takes Esc at "Enroll the key(s)?" as yes (read in shim 15.8 and 16.1, not seen). An early Esc no longer makes the text flash past (one drain line). The key file is read without following links or waiting on FIFOs, written through a random temporary name with one run at a time, and a different file on a full partition is removed; `tgos bootentries status` exits 1 for a wrong key file ([record](evidence/fixes/real-pc/menu/FIXES.md)) | **Fixed at UNIT level.** 92 tests pass; the final test file on the old code: 28 failed. GRUB 2.12's emulator: two early Escs, text still there after 17 s (old: MokManager after 1.1 s). Real tmpfs: link, folder, FIFO, full partition and 20 s of concurrent runs all as intended (old: 448 empty files seen, 2537 runs failed). 16 of 16 planted faults caught. Not shown: any VM or real PC, the "View key 0" screen, Fedora's GRUB, real FAT. The fallback by id still depends on Fedora's GRUB (KI-46, release-run check) |
+| E-076 | 2026-12-15 | **The independent test's findings on the way back to the key screen, fixed (UNIT).** The boot menu's text and the guide now ask for "View key 0" and name `CN=ublue kernel` and MokManager's SHA-1 fingerprint rows, computed from the certificate that is also written as the key file; the way out is "Continue, then No", because MokManager takes Esc at "Enroll the key(s)?" as yes (read in shim 15.8 and 16.1, not seen). An early Esc no longer makes the text flash past (one drain line). The key file is read without following links or waiting on FIFOs, written through a random temporary name with one run at a time, and a different file on a full partition is removed; `tgos bootentries status` exits 1 for a wrong key file ([record](evidence/fixes/real-pc/menu/FIXES.md)) | **Fixed at UNIT level.** 92 tests pass; the final test file on the old code: 28 failed. GRUB 2.12's emulator: two early Escs, text still there after 17 s (old: MokManager after 1.1 s). Real tmpfs: link, folder, FIFO, full partition and 20 s of concurrent runs all as intended (old: 448 empty files seen, 2537 runs failed). 16 of 16 planted faults caught. Not shown: any VM or real PC, the "View key 0" screen, Fedora's GRUB, real FAT. The fallback by id still depends on Fedora's GRUB (KI-46, release-run check) |
 ```
 
 ## Needs applied, 2026-12-15
@@ -295,7 +295,7 @@ Applied in the documentation step of 0.1.8 (HANDOFF-0.1.8.md §6 step 4), in a c
 numbers are those after that step. Each changed lab script passed `bash -n`; no lab has run one, so each is **[UNTESTED]**.
 Rows that name DEVELOPMENT.md, HANDOFF-0.1.8.md or docs/status.md were applied in the commits right after this one.
 
-From the engineer's [report](REPORT.md#needs-from-others-documents-lab-scripts-release-test):
+From the part's [report](REPORT.md#needs-from-others-documents-lab-scripts-release-test):
 
 | Need | State |
 |---|---|
@@ -322,7 +322,7 @@ From "Proposed texts" above:
 | `lab/image-runtime-checks.sh` | Done as in the row above; the header names the key file too |
 | `evidence/fixes/real-pc/menu/README.md` | Done, [README.md](README.md) lines 41-43 and 85-86, each marked "Added on 2026-12-15" |
 | The installer's page, the key check | Not done: code under `image/installer/`, see above |
-| DEVELOPMENT.md section 4 | Done as E-076; the engineer's row is E-072 |
+| DEVELOPMENT.md section 4 | Done as E-076; the part's row is E-072 |
 
 ## After the final review (2026-12-15)
 

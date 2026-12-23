@@ -603,7 +603,7 @@ def _key_entry(cert: bytes) -> list[str]:
     its body are not obvious: `sleep --interruptible` ends early with Esc (also with F4, F8 and Shift) and then returns 1,
     GRUB's nearest thing to "wait for a key"; the first `until sleep ...` empties the keyboard buffer, because an Esc
     pressed at "Press any key to continue" or during "Falling back" is still waiting when the entry starts and would make
-    the text flash past (prover's F2); the second waits until no key came for a second, because a second Esc would close
+    the text flash past (tester's F2); the second waits until no key came for a second, because a second Esc would close
     MokManager at once; MokManager comes back only if nothing was changed in it, hence `reboot` after `boot`."""
     here = "${fw_path}${cmdpath}"
     return [
@@ -845,7 +845,7 @@ def kernel_certificate(roots: list[Path]) -> bytes:
 
 def _read_regular(path: Path, limit: int) -> bytes | None:
     """At most limit + 1 bytes of `path`; None when there is nothing at that name. Never follows a symbolic link (O_NOFOLLOW)
-    and never waits on a FIFO (O_NONBLOCK): anything but a regular file is an error (prover's F3)."""
+    and never waits on a FIFO (O_NONBLOCK): anything but a regular file is an error (tester's F3)."""
     try:
         fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
     except FileNotFoundError:
@@ -898,7 +898,7 @@ def sync_key_file(boot: Path, roots: list[Path], dry_run: bool = False) -> dict:
     state = current | written | missing | different (the last two: dry_run, it would be written) | failed | unknown (not
     readable by this user) | none (no EFI partition). Never raises: a PC must not fail to start or to shut down cleanly for it.
 
-    Hardened after the prover's F3 and F4 (evidence/fixes/real-pc/menu/FIXES.md): one run at a time (flock on the EFI
+    Hardened after the tester's F3 and F4 (evidence/fixes/real-pc/menu/FIXES.md): one run at a time (flock on the EFI
     directory: the units, `tgos mode general` and a run by hand can overlap); the key file is read without following a link
     or waiting on a FIFO and must be a regular file; the new content goes to a temporary file with a random name, then fsync,
     rename and fsync of the directory; when the partition is full, a different old file is removed and the write tried once
@@ -1143,7 +1143,7 @@ def add_arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--quiet", action="store_true", help="print nothing unless something changed or failed")
 
 
-KEY_FILE_WRONG = ("missing", "different", "failed")     # `tgos bootentries status` exits 1 for these (prover's F3)
+KEY_FILE_WRONG = ("missing", "different", "failed")     # `tgos bootentries status` exits 1 for these (tester's F3)
 
 
 def _key_file_text(k: dict, status: bool = False) -> str:

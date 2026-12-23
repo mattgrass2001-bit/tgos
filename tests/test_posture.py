@@ -153,7 +153,7 @@ def test_review_rp77_3_a_missing_directory_is_unread_not_empty(tmp_path):
 @pytest.mark.parametrize("fault", ["posture_word() {\n    return 1\n}\n_unused() {", "posture_word() {\n    exit 3\n}\n_unused() {",
                                    "posture_word() {\n    echo half\n    return 1\n}\n_unused() {"])
 def test_a_posture_function_that_stops_early_is_measured_as_unreadable_and_the_start_goes_on(tmp_path, fault):
-    """The release thread's note: an empty word would make pcrextend refuse it, and every protected start restart."""
+    """The release review's note: an empty word would make pcrextend refuse it, and every protected start restart."""
     rc, calls = run(tmp_path, "tgos-measure-deployment.sh", PROTECTED_LINE, tpm2=True, sysroot=fake_sysroot(tmp_path),
                     keep_posture=True, change=("posture_word() {", fault))
     assert rc == 0 and calls[0] == "tgos-posture:unreadable" and calls[1].startswith("tgos-deployment:composefs-verity:")

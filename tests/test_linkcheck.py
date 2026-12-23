@@ -73,9 +73,9 @@ def test_without_a_root_or_a_file_it_says_how_to_use_it(docs, args):
 
 
 def test_the_main_documents_have_no_broken_link():
-    """The documents every session reads first, and the homes that CLAUDE.md's table names. A pull request that breaks a link or a heading anchor
+    """The documents to read first, and the homes that CONTRIBUTING.md's table names. A pull request that breaks a link or a heading anchor
     in them fails here."""
-    files = ["README.md", "CLAUDE.md", "DEVELOPMENT.md", "SECURITY.md", "evidence/README.md", "image/README.md", "docs/upstream/README.md",
+    files = ["README.md", "CONTRIBUTING.md", "CLAUDE.md", "DEVELOPMENT.md", "SECURITY.md", "evidence/README.md", "image/README.md", "docs/upstream/README.md",
              *(p.name for p in REPO.glob("HANDOFF-*.md")), *(f"docs/{p.name}" for p in sorted((REPO / "docs").glob("*.md")))]
     r = check(REPO, *files)
     assert r.returncode == 0, r.stdout

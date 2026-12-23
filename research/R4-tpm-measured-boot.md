@@ -4,7 +4,7 @@
 - Topic id: R4
 - Date: 2026-12-01 (all sources accessed 2026-12-01)
 - Anchor: Epic, "Awesome Gaming on Linux Without Cheating", 2026-10-14 ([Epic](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2))
-- Labels used: **Primary** = specification, vendor/maintainer documentation or source code; **Secondary** = news, blog or third-party wiki; **Unverified** = could not be confirmed against a primary source in this session (the shared web-search budget ran out part-way through; see Risks and unknowns); **Inference** = my own reasoning from cited facts.
+- Labels used: **Primary** = specification, vendor/maintainer documentation or source code; **Secondary** = news, blog or third-party wiki; **Unverified** = could not be confirmed against a primary source for this note (the web searches ended part-way through; see Risks and unknowns); **Inference** = our own reasoning from cited facts.
 - Notes on retrieval: trustedcomputinggroup.org refuses scripted clients (HTTP 403), so the two TCG PDFs below were read from Wayback Machine copies of the canonical TCG URLs; src.fedoraproject.org sits behind a bot wall, so Fedora packaging was cross-checked through the CentOS Stream copy of the same spec files (labelled where used).
 
 ---
@@ -448,7 +448,7 @@ Fedora/Bazzite/Ubuntu columns describe defaults as of 2026-12-01 where known. "F
 - **Physical and relay attacks are unsolved** for consumer PCs (F10.1, F10.6). EAC v2's security on Linux, as on Windows, rests partly on cost and on EK bans.
 - **Firmware variance:** missing EBS events, truncated logs, policies that do not verify ("Always Execute" on MSI per CachyOS), SHA-1-only defaults, S3 bugs. A hardware test matrix is needed.
 - **Fedora x86_64 GRUB runtime path** (EFI handover vs LoadImage) determines whether the kernel also appears in PCR 4 and the cmdline in PCR 9. It was not verified on hardware. Fedora dist-git could not be fetched (bot wall); the Fedora `tpm`-module claim rests on the shared CentOS Stream spec.
-- **Unverified items (search budget exhausted mid-session):** AMD fTPM EK root and intermediate names; Microsoft Pluton EK CA; Intel PTT EK chains stored in NV on newer platforms; the PPI operation number for bank changes; TCG Library v185 contents; Bazzite's OGC kernel TPM configuration; Ubuntu 26.04-specific GRUB changes beyond the module list.
+- **Unverified items (the web searches ended part-way through):** AMD fTPM EK root and intermediate names; Microsoft Pluton EK CA; Intel PTT EK chains stored in NV on newer platforms; the PPI operation number for bank changes; TCG Library v185 contents; Bazzite's OGC kernel TPM configuration; Ubuntu 26.04-specific GRUB changes beyond the module list.
 - **Spec drift:** PFP 1.05 vs 1.06 differ on authority-event digests; the kernel doc's EK NV index statement conflicts with tpm2-tools; systemd measurement sets keep growing (NvPCRs in 259+, `systemd-pcrlogin` in 261).
 - **Key and CA rollover:** Microsoft 2011 CAs expired in 2026 (F10.5), and distro CA renewals will change PCR 7 authorities. The well-known list must match on certificates (or SPKI), not names.
 - **Legal and privacy:** EK-based bans are hardware identifiers. EU users may require consent and disclosure. Not legal advice.

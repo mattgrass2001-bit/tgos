@@ -13,8 +13,8 @@ against the kernel sources in [research/R6](../research/R6-kernel-security.md).
 > the best possible result on a virtual TPM, from its local check and from remote attestation (DEVELOPMENT.md E-057, also
 > for a system installed from the unattended lab ISO, [judgement](../evidence/M5/0.1.7/iso/judged-install.txt)). A 0.1.5 system installed by hand from the delivered ISO gets it from
 > its local check (E-052). So does a 0.1.6 system installed by hand from the delivered ISO (E-055,
-> [record](../evidence/M5/0.1.6/by-hand/README.md)). Both times the operator was the project's AI assistant, not a human
-> tester. On the physical PC (Intel PTT) the project lead, a human, installed 0.1.7 by hand next to Windows. There the local check after the login
+> [record](../evidence/M5/0.1.6/by-hand/README.md)). Both times this was automated input ([what that means](overview.md#method)), no
+> human tester. On the physical PC (Intel PTT) a person installed 0.1.7 by hand next to Windows. There the local check after the login
 > gives `met`, and so does an attestation signed by the real TPM, with the verifier on the same PC (E-064, [record](../evidence/physical/first-start-2026-12-10.md)).
 > All other tests in this document, General mode and going back included, ran on virtual hardware only, unless the text names the physical PC.
 > The check is TGOS's own; Epic decides for itself.
@@ -46,7 +46,7 @@ own `CONFIG_LSM` list, with `lockdown` and `bpf` added if they are missing.
 | `sysctl.kernel.unprivileged_bpf_disabled=1` | TGOS **K-9** | Disables unprivileged `bpf()` irrevocably (hardening; no effect on root). | PCR 8 |
 | `sysctl.kernel.perf_event_paranoid=2` | TGOS **K-9** | Restricts unprivileged users to user-space measurements of their own tasks. | PCR 8 |
 | `systemd.import_credentials=no` | TGOS **K-6** (since 0.1.9) | systemd imports no system credentials: not from the SMBIOS type 11 OEM strings that firmware sets, not from qemu's fw_cfg, the initrd or the command line. Such credentials (`systemd.extra-unit.*`, `systemd.unit-dropin.*`) add units and drop-ins that the measured command line does not show ([KI-146](known-issues.md), [D-122](decisions.md#d-122)). K-6 counts a word that switches the import back on; the General entry imports as before. **[UNTESTED]** in a booted VM or on a real PC. | PCR 8 |
-| `ima_policy=critical_data` | TGOS **K-12** (since 0.1.9; shown, not counted) | IMA also records critical data: the kernel's version as entry 1 of its list and the digest of every module loaded from memory (`init_module`), so K-12 covers those modules and can say `pass` ([D-133](decisions.md#d-133)). The Secure Boot rules that record module files and kexec kernels stay. It also records SELinux's state and each device-mapper mapping's name and UUID (an encrypted volume's LUKS UUID, LVM names the owner chose, disks unlocked later), which go to a verifier with the IMA list ([threat model §4.7](threat-model.md#47-privacy-a6)). Nothing is appraised or refused. **[UNTESTED]**: no start with the word has run | PCR 8; its records go to PCR 10 |
+| `ima_policy=critical_data` | TGOS **K-12** (since 0.1.9; shown, not counted) | IMA also records critical data: the kernel's version as entry 1 of its list and the digest of every module loaded from memory (`init_module`), so K-12 covers those modules and can say `pass` ([D-133](decisions.md#d-133)). The Secure Boot rules that record module files and kexec kernels stay. It also records SELinux's state and each device-mapper mapping's name and UUID (an encrypted volume's LUKS UUID, LVM names that somebody chose, disks unlocked later), which go to a verifier with the IMA list ([threat model §4.7](threat-model.md#47-privacy-a6)). Nothing is appraised or refused. **[UNTESTED]**: no start with the word has run | PCR 8; its records go to PCR 10 |
 | `module_blacklist=ryzen_smu` | EAC-6 (hardening; the version after 0.1.10) | The kernel refuses this driver, for root too. It has a signature that the kernel trusts, and lets root write an AMD processor's registers, which the lockdown does not cover. The kernel keeps only the last `module_blacklist=` of its line, so a second one of your own would let this driver in again: use `modprobe.blacklist=` for others ([D-243](decisions.md#d-243)). | PCR 8 |
 | `tgos.mode=protected` | TGOS **PM-1** | Marks the boot entry so verifiers and the dashboard can identify a protected boot. It also starts the enforcement services of §2. | PCR 8 |
 
@@ -347,7 +347,7 @@ enrolled as MOKs and are not in the boot chain. A fresh 0.1.7 installation has t
    Afterwards `hold` and its end were tried by hand again in the desktop of the 0.1.6 VM above, now with the public packages.
    Each time the desktop's password window named the `bootc switch` command. After the password, `hold` queued
    `ghcr.io/mattgrass2001-bit/tgos:0.1.6` for the next start; `ujust tgos-updates` ended the hold and queued `stable` again
-   (E-056, [record](../evidence/M5/0.1.6/by-hand-public/README.md); the operator was again the project's AI assistant, not a
+   (E-056, [record](../evidence/M5/0.1.6/by-hand-public/README.md); again automated input, no
    human tester). That VM had only 0.1.6, so this was not the case of this step either. Since 11:23 CST on 2026-12-10
    `stable` is 0.1.7. Then, in a VM, a 0.1.6 installed from its lab ISO found 0.1.7 on GitHub by itself: only its daily
    update service ran, with no `bootc switch` and no helper, and loaded 0.1.7 under the signature rule. After a restart 0.1.7

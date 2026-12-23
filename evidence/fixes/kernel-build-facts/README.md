@@ -53,7 +53,7 @@ checked none of them.
 
 ## Independent review
 
-[review/REPORT.md](review/REPORT.md) is the report of a separate agent. It was given the code, not this note. It checked
+[review/REPORT.md](review/REPORT.md) is the report of a separate reviewer. It was given the code, not this note. It checked
 each entry against the Linux 7.3 source and found no wrong entry and no gap. It also judged the other candidates (for
 example `STRICT_DEVMEM`, `MODULE_SIG_FORCE`, `KEXEC_*`, `IRQ_REMAP`, the `IOMMU_DEFAULT_*` options,
 `LOCK_DOWN_KERNEL_FORCE_*` and `IMA_ARCH_POLICY`): none can make a check pass wrongly. Its points:
@@ -61,7 +61,7 @@ example `STRICT_DEVMEM`, `MODULE_SIG_FORCE`, `KEXEC_*`, `IRQ_REMAP`, the `IOMMU_
 | # | Severity | Point | Done |
 |---|---|---|---|
 | RF-1 | low | Gating `CONFIG_IMA_DEFAULT_HASH="sha256"` is not needed. The seal reads the algorithm from the log and takes SHA-256, -384 or -512, so another default fails closed. Gating it would refuse a sha384 kernel for no reason | Moved to `KERNEL_CONFIG_NOT_GATED` with that reason |
-| RF-2 | low | `image/build/gen-kargs.py` still handles a kernel without `LSM_EARLY` and checks two options again | Left as it is: `image/` belongs to the release thread, and the duplicate check does no harm. The branch for a kernel without `LSM_EARLY` can no longer run |
+| RF-2 | low | `image/build/gen-kargs.py` still handles a kernel without `LSM_EARLY` and checks two options again | Left as it is: `image/` belongs to the release work, and the duplicate check does no harm. The branch for a kernel without `LSM_EARLY` can no longer run |
 | RF-3 | low | The scan covered only `src/tgos/`, and the build's `gen-kargs.py` names options too | The scan now also covers `image/build/*.py`; its three extra options have reasons. An assumption written without its `CONFIG_` name still escapes, and the code says so |
 | RF-4 | low | K-8 is not counted | Its entry says "shown, not counted" |
 | RF-5 | low | No records yet | D-126, E-255 and this file |

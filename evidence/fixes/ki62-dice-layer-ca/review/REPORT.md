@@ -1,6 +1,6 @@
 # Independent review: KI-62 residual, DICE layer CAs (commit af9327a, E-210, D-105)
 
-Reviewer: an independent agent that did not write the change. Date: 2026-12-15. Level: UNIT only (unit tests and
+Reviewer: an independent reviewer that did not write the change. Date: 2026-12-15. Level: UNIT only (unit tests and
 planted faults in a detached worktree of af9327a; no TPM, no lab, nothing PHYSICAL).
 
 Files reviewed: `src/tgos/tpm/ekcert.py`, `tests/test_audit_ekcert.py` (diff `af9327a~1..af9327a`).

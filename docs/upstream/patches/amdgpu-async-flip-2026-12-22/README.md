@@ -2,7 +2,7 @@
 
 **Status: prepared, not sent, and not ready to send. Level: UNIT** (KUnit in a user-mode kernel in a cloud container, 2026-12-22). The patched driver is **[UNTESTED]** on hardware. On the
 **unpatched** driver the refusal was seen once on a card (E-446, PHYSICAL, [record](../../../../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/README.md)), with each refused picture off the card. That is one event, and the condition inside the
-driver was not traced ([what a card showed](../../amdgpu-async-flip-full-card.md#what-a-card-showed-e-446)). The fault, who meets it and what the owner would have to do: [amdgpu-async-flip-full-card.md](../../amdgpu-async-flip-full-card.md). An LLM found the bug by reading and wrote
+driver was not traced ([what a card showed](../../amdgpu-async-flip-full-card.md#what-a-card-showed-e-446)). The fault, who meets it and what has to be done before sending: [amdgpu-async-flip-full-card.md](../../amdgpu-async-flip-full-card.md). An LLM found the bug by reading and wrote
 the change, the tests and the changelog.
 
 The patch and the two `kunitconfig` files are kernel code under the kernel's licence, GPL-2.0-only, not under this repository's Apache-2.0 ([D-098](../../../decisions.md#d-098)).
@@ -51,7 +51,7 @@ copy `git apply --check` accepted the first on `c912c0c963` and the second on `v
 
 ## What was not shown
 
-- **No run of the patched driver on a card.** It cannot be loaded on the owner's PC, because the kernel there accepts only signed modules. It needs a kernel that somebody builds and signs, or another PC.
+- **No run of the patched driver on a card.** It cannot be loaded on the development PC, because the kernel there accepts only signed modules. It needs a kernel that somebody builds and signs, or another PC.
 - The cases call one function with made-up buffers. They do not run `amdgpu_dm_atomic_check()`, the pin or a real push-out.
 - The refusal has two causes: this comparison, and a flip that needs a full update. The debug line is the same for both, so it does not prove this fault. In E-446 the refused pictures lay off the card, but which of the two conditions refused was not traced.
 - That every tearing flip to a picture off the card is refused. In E-446 three of three were, all of one event, and no exception was found (a reading of the raw traces made on the PC, [readings](../../../../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/raw-trace-readings.md); the traces are not published).
@@ -98,5 +98,5 @@ The changelog does not mention that the game of the second case had allowed tear
 
 ## The independent review
 
-A second agent read both kernels, ran the suite again and tried to break the patch. It confirmed the fault in the code and the design of the change. It found three blockers, three faults and 13 smaller points, none in the driver code. Two
+An independent reviewer read both kernels, ran the suite again and tried to break the patch. It confirmed the fault in the code and the design of the change. It found three blockers, three faults and 13 smaller points, none in the driver code. Two
 blockers were in the changelog (a wrong history, and claims beyond the evidence) and are corrected, as are the faults. The third was that nothing is shown on a card. Since E-446, which ran after the review, the refusal was seen once there; the patch was not tried, so the third stays open.

@@ -17,7 +17,7 @@ Other corrections:
 - requirements-matrix.md, TGOS-HH-1: the handheld exemption is local only; remote attestation never grants it from the reported chassis type.
 - requirements-matrix.md, TGOS-ATT-1: the verifier records the TPM clock counters but does not compare quotes. The dashboard compares the reset counter.
 - requirements-matrix.md, TGOS-PRIV-1: now says it is not met yet. The agent fetches a missing EK certificate online by default (ONLINE_EK_CERT=no stops it), sends the whole event log and uses one AK for all verifiers.
-- requirements-matrix.md, TGOS-IMA-1: the research conflict is settled for two kernels. The stored IMA lists of fc45-generic, tgos-dev-protected and tgos-dev-general contain module files loaded under Secure Boot (my own reading of the vectors). The verifier does not judge these entries.
+- requirements-matrix.md, TGOS-IMA-1: the research conflict is settled for two kernels. The stored IMA lists of fc45-generic, tgos-dev-protected and tgos-dev-general contain module files loaded under Secure Boot (our own reading of the vectors). The verifier does not judge these entries.
 - requirements-matrix.md, EAC-SVC, EAC-OPTIN, TGOS-PM-1, TGOS-REF-1, TGOS-REV-1, TGOS-MOK-1 and TGOS-UPD-1: outdated status replaced with lab results E-014 to E-046 and what is still missing.
 - architecture.md: PCR 10 was described as excluded from the quote. It is quoted and replayed, and boot_aggregate seals PCR 0-9. The sequence diagram now says PCR 0-15.
 - architecture.md: the mode-switch diagram set a one-shot entry for Protected mode. The one-shot entry is General; `tgos mode protected` only clears a pending selection.
@@ -26,18 +26,18 @@ Other corrections:
 - architecture.md: removed the unused [IN PROGRESS] label and notes about 'this agent'. Collectors and CLI went from [IMPLEMENTED] to [VERIFIED, virtual], based on E-028 and E-045. Please check that you agree.
 - physical-validation.md: the security suite drives lab VMs only, so negative tests on a PC are done by hand. The installer queues the MOK itself. 'Infineon / Nuvoton SLB' corrected, because SLB is Infineon's name.
 
-Open points for the lead:
+Open points:
 
-- The row count is now 89. '88' is still in README.md line 45, DEVELOPMENT.md (M1), docs/final-report.md line 52 and docs/research-report.md line 8 (line numbers as I saw them during the pass).
-- The code changed during this pass although it is frozen: src/tgos/verifier/service.py and src/tgos/dashboard/app.py (both 2026-12-08 03:17) differ from /srv/tgos-lab/snap/release-0.1.2. The diff only changes how a result's expiry time is displayed and does not affect my documents, but the repository no longer equals the released images. I did not make this change. Files under tests/, lab/, data/games and release/ also have new timestamps; I did not look at those.
-- '~1.5 kLoC' for the verifier is also in DEVELOPMENT.md D-004 and was in docs/attestation-protocol.md line 340 when I looked. It is no longer true.
+- The row count is now 89. '88' is still in README.md line 45, DEVELOPMENT.md (M1), docs/final-report.md line 52 and docs/research-report.md line 8 (line numbers as we saw them during the pass).
+- The code changed during this pass although it is frozen: src/tgos/verifier/service.py and src/tgos/dashboard/app.py (both 2026-12-08 03:17) differ from /srv/tgos-lab/snap/release-0.1.2. The diff only changes how a result's expiry time is displayed and does not affect our documents, but the repository no longer equals the released images. We did not make this change. Files under tests/, lab/, data/games and release/ also have new timestamps; we did not look at those.
+- '~1.5 kLoC' for the verifier is also in DEVELOPMENT.md D-004 and was in docs/attestation-protocol.md line 340 when we looked. It is no longer true.
 - DEVELOPMENT.md D-009 lists four K-6 findings that are reported but not counted. The code has more: an invalid lockdown= value, a module.sig_enforce= value that does not enable it, and kexec sysctl values or look-alikes, which K-2, K-3 and K-4 judge.
 - image/README.md (frozen): the section 'Validation still to do (milestone M5)' and the sentence that validation of the IOMMU lock on the TGOS image is part of M5 are outdated. Both were done in E-028 and E-045.
 - src/tgos/policy/cmdline.py (frozen): a comment refers to K6_NOT_COUNTED; the table is called K6_REVIEWED. The unit file tgos-mok-check.service says 'No capabilities at all' but grants CAP_SYS_ADMIN. Comments only.
 - tests/fixtures/kernel/userspace-keys-tgos-0.1.1.tsv was read from the 0.1.1 image, so the user-space completeness check of K-6 was not repeated on 0.1.2. The Bazzite base version is the same (45.20261125).
-- The measured General-mode result I cite for remote K-2 and K-5 is from image 0.1.0. The current code gives the same for these checks by reading, but I did not run it.
-- Checks I made: all relative links and repository paths in the three files exist, every matrix row has 10 columns, and options were compared with cli.py and the --help output. I did not run the verifier or an attestation, and I did not check external URLs or anchors inside other documents.
-- I did not re-verify the rows in sections B and C of the matrix (other vendors, Windows mechanisms). VAN-4 and WIN-17 still say the default IMA policy is disputed in the research and refer to TGOS-IMA-1, which now has the lab answer.
+- The measured General-mode result we cite for remote K-2 and K-5 is from image 0.1.0. The current code gives the same for these checks by reading, but we did not run it.
+- Checks we made: all relative links and repository paths in the three files exist, every matrix row has 10 columns, and options were compared with cli.py and the --help output. We did not run the verifier or an attestation, and we did not check external URLs or anchors inside other documents.
+- We did not re-verify the rows in sections B and C of the matrix (other vendors, Windows mechanisms). VAN-4 and WIN-17 still say the default IMA policy is disputed in the research and refer to TGOS-IMA-1, which now has the lab answer.
 
 ## Writer security
 
@@ -59,17 +59,17 @@ Other corrections:
 - Threat-model section 7 listed the E-023 live re-proof as open. It is done and removed.
 - Threat model: the claim that the verifier never returns HTTP 500 is removed, because the handler has a 500 path. SB-4 is named as informational. An outdated line-number reference to service.py is gone. [PLANNED] is now defined in the status tags.
 
-Open points for the lead:
+Open points:
 
 - DEVELOPMENT.md D-004 still says vendors can audit '~1.5 kLoC'. The appraisal modules now have about 7,600 lines with comments.
-- tests/system/securitysuite: the 'Expected' text of N-09a (part C), N-09d and N-09e says the evidence is appraised as not_met. For N-09a the 0.1.2 report shows HTTP 400 'session left open', which the suite accepts, so only the wording is outdated. I did not read the observed text of N-09d and N-09e.
-- src/tgos/verifier/service.py: the 413 message points to 'docs/threat-model.md (row D)'. There are several D rows; the one meant is 'very large IMA lists' in section 4.5, which I kept.
-- Code behaviour to know: a verifier that runs on a TGOS (ostree) machine with the installed data directory also accepts GRUB builds from that machine's deployments and /etc/tgos/grub-allowlist.d, for remote appraisals too. I documented it in threat-model 4.4. A --wellknown directory outside the installed tree avoids it.
+- tests/system/securitysuite: the 'Expected' text of N-09a (part C), N-09d and N-09e says the evidence is appraised as not_met. For N-09a the 0.1.2 report shows HTTP 400 'session left open', which the suite accepts, so only the wording is outdated. We did not read the observed text of N-09d and N-09e.
+- src/tgos/verifier/service.py: the 413 message points to 'docs/threat-model.md (row D)'. There are several D rows; the one meant is 'very large IMA lists' in section 4.5, which we kept.
+- Code behaviour to know: a verifier that runs on a TGOS (ostree) machine with the installed data directory also accepts GRUB builds from that machine's deployments and /etc/tgos/grub-allowlist.d, for remote appraisals too. We documented it in threat-model 4.4. A --wellknown directory outside the installed tree avoids it.
 - service.py calls measured.interpret() without shims=wk.shims, so a verifier started with its own --wellknown directory still uses the installed shim list to decide whether MokPolicy is accepted. This is not documented and has no effect with the default data.
-- src/tgos contains __pycache__ directories (policy dated 2026-12-08 02:03, before my work). Please check that they are not part of a release artifact.
+- src/tgos contains __pycache__ directories (policy dated 2026-12-08 02:03, before our work). Please check that they are not part of a release artifact.
 - docs/research-report.md (vendor writer): line 297 still asks to fix threat-model R1, which is done, and round 4b proposed a correction of the AMD iGPU sentence near line 95.
 - Other documents that quote the old titles of R10 ('Userspace and /etc are not measured') or R14 ('Kernel build options that measurements cannot show') should follow the new ones. The numbers are unchanged.
-- I checked relative links, anchors, table columns, file paths, test names and command options with a script and the --help output. I ran no VM, verifier or test suite, apart from collecting the test list.
+- We checked relative links, anchors, table columns, file paths, test names and command options with a script and the --help output. We ran no VM, verifier or test suite, apart from collecting the test list.
 
 ## Writer user
 
@@ -94,18 +94,18 @@ Other corrections:
 - 'Normal gaming works in protected mode' replaced by what was tested: Direct3D test programs on virtual hardware, no game and no real GPU.
 - The requirement count (88) was removed from README.md, because the matrix writer may add PM-2.
 
-Open points for the lead:
+Open points:
 
 - DEVELOPMENT.md D-002 says stock Bazzite with Secure Boot on accepts unsigned modules, and D-003 recommends General mode for them. The 0.1.2 evidence contradicts this for the TGOS General boot with the same kernel (evidence/M6/tgos-dev-0.1.2/N-08b/enforcement-probe.json: sig_enforce Y, unsigned and unknown-key modules EKEYREJECTED). research/R6 gives the likely reason: IMA's architecture policy under Secure Boot. Other documents may repeat the claim.
 - docs/final-report.md section 1 says General mode fails exactly lockdown, kexec and IOMMU, and docs/architecture.md around line 137 says exactly K-3, K-4 and IO-1. Remote attestation of 0.1.2 also fails K-2 (suite N-05).
 - Code, frozen: the printed command 'sudo rpm-ostree kargs --delete=<parameter>' is not shell-quoted (checks.py _kargs_delete). For a word such as memmap=64K$0x1000 the shell expands the $, so pasting it would not delete the parameter. Found by reading, not run. The user document tells readers to quote it.
 - image/README.md is outdated in places: the update source is localhost/tgos:dev, the section 'Validation still to do (milestone M5)' is done, and tgos-mok-check is described as having no capabilities although the unit has CAP_SYS_ADMIN. The comment in tgos-mok-check.service contradicts itself on the same point.
 - docs/physical-validation.md step 4 (matrix writer) runs tgos attest over plain http to another machine without --verifier-key and --allow-insecure-http. The current code refuses that with exit 2; with http allowed but no key it would exit 5. Step 2 tells the tester to enroll the key with ujust, but the ISO already queues it.
-- The public Bazzite addresses in install-and-recovery.md 7.1 were not used in any test; the document says so. The desktop address was already in the document. The NVIDIA one takes its name from the base in lab/release-build.sh, and its ':stable' tag is my assumption.
+- The public Bazzite addresses in install-and-recovery.md 7.1 were not used in any test; the document says so. The desktop address was already in the document. The NVIDIA one takes its name from the base in lab/release-build.sh, and its ':stable' tag is our assumption.
 - Not tested anywhere and marked so: restoring a deleted protected parameter with --append-if-missing, re-enrolling the key with Secure Boot off, returning from Bazzite to TGOS with bootc rollback, a reinstall that keeps /home, and the interactive installer's screens.
-- I could not confirm for 0.1.2 that the firmware boot entry is still labelled 'Bazzite' (E-030 saw it on 0.1.0). The document says 'may be called'.
+- We could not confirm for 0.1.2 that the firmware boot entry is still labelled 'Bazzite' (E-030 saw it on 0.1.0). The document says 'may be called'.
 - ujust check-anticheat was last captured on 0.1.0 (E-028). In the 0.1.2 leave test it could not run without a terminal, so what it says about each key was not re-checked.
-- lab/image-iso.sh.next looks like a leftover file in lab/. I did not open or touch it.
+- lab/image-iso.sh.next looks like a leftover file in lab/. We did not open or touch it.
 
 ## Writer vendor
 
@@ -126,20 +126,20 @@ Other corrections:
 - research-report: removed the claimed inconsistency about perf_event_paranoid. Code and parameters both use 2.
 - research-report: Epic's player guide is now named as the source of the per-distribution kernel parameters.
 
-Open points for the lead:
+Open points:
 
 - DEVELOPMENT.md D-002 says stock Bazzite with Secure Boot accepts unsigned modules. The N-08b probe of the same kernel in General mode (no protected parameters, 0.1.1 and 0.1.2) shows 'Loading of unsigned module is rejected'. D-002 needs a correction. Stock Bazzite itself was not probed for this. research-report section 8 still quotes D-002's old statement in the 'resolved' item.
 - The repository has no LICENSE file. Decide on a licence before the submission is sent or anything is called open source.
 - DEVELOPMENT.md section 6 says the vendor submission is 'ready for the project lead to send'. The document itself says it is a draft to review, and the brief says draft.
 - docs/install-and-recovery.md (writer 'user') cites 'docs/vendor-submission.md §5' for unsigned images. The signing status is now in section 2. That document also says the build is unsigned and names localhost/tgos:dev; the 0.1.2 images are signed with a lab key, and an installed system's update source is localhost/tgos:0.1.2.
 - The brief and DEVELOPMENT.md E-045 say the 5 tests that cannot run 'need physical hardware'. X-05 (live relay) is recorded in the report as a known limit of TPM attestation.
-- docs/game-compatibility-matrix.md is generated from frozen data, so I left it alone. It cites evidence/E-005 (the Fedora prototype) and 'twelve EAC v2 checks'. That is true, but it mentions neither the 0.1.2 evidence nor that TGOS's verdict also counts K-6 and PM-2. After the freeze, change data/games/games.yaml, data/games/anticheat-test-environments.yaml and bench/gen_game_matrix.py, then regenerate.
+- docs/game-compatibility-matrix.md is generated from frozen data, so we left it alone. It cites evidence/E-005 (the Fedora prototype) and 'twelve EAC v2 checks'. That is true, but it mentions neither the 0.1.2 evidence nor that TGOS's verdict also counts K-6 and PM-2. After the freeze, change data/games/games.yaml, data/games/anticheat-test-environments.yaml and bench/gen_game_matrix.py, then regenerate.
 - docs/final-report.md still says 'three review rounds', names decisions only up to D-008 and has pending markers. Its pointer to the findings in the vendor submission stays valid.
 - The vendor submission links to evidence files in the repository. If it is sent outside, the vendor needs access to the repository or a bundle of those files.
 
 ## Auditor matrix
 
-235 claims checked. After these corrections a reader can rely on the three documents for what TGOS 0.1.2 checks, how the verdict is formed and what the lab showed, all of it on virtual hardware. The most serious error was that unsigned modules load on stock Bazzite or in General mode with Secure Boot on; the lab evidence shows they are refused. The weakest parts are physical-validation.md, whose procedure nobody has run on a PC, and the vendor and Windows rows of the matrix, which I compared only with the project's own research notes.
+235 claims checked. After these corrections a reader can rely on the three documents for what TGOS 0.1.2 checks, how the verdict is formed and what the lab showed, all of it on virtual hardware. The most serious error was that unsigned modules load on stock Bazzite or in General mode with Secure Boot on; the lab evidence shows they are refused. The weakest parts are physical-validation.md, whose procedure nobody has run on a PC, and the vendor and Windows rows of the matrix, which we compared only with the project's own research notes.
 
 Corrected:
 
@@ -169,17 +169,17 @@ Missing, and what was done about it:
 - PM-2 is n/a when an attester reports nothing (D-009): missing from architecture.md §9, added.
 - A module signed with an enrolled own key loads in protected mode (N-07): missing from the EAC-MOK row, added.
 - The user-space key list behind K-6 comes from image 0.1.1: the writer reported it as open but did not put it in the matrix. Added.
-- I searched the round 4, 4b and 4c review summaries for proposals that name these three documents and found none that was dropped. I read the matching lines, partly truncated, and not the complete proposal files. The same search in the round 3 file found no match.
+- We searched the round 4, 4b and 4c review summaries for proposals that name these three documents and found none that was dropped. We read the matching lines, partly truncated, and not the complete proposal files. The same search in the round 3 file found no match.
 
-Open points for the lead:
+Open points:
 
-- The working tree no longer equals the released 0.1.2 snapshot (/srv/tgos-lab/snap/release-0.1.2). Different files: src/tgos/policy/checks.py, cmdline.py and measured.py, verifier/service.py, dashboard/app.py, tgos-mok-check.service, image/README.md and data/games/games.yaml. I did not change them. The src differences I read quote the removal command, show expiry times as dates and correct a comment; I saw no change to a verdict. I did not read the games.yaml difference. The lead must decide whether 0.1.2 is rebuilt.
+- The working tree no longer equals the released 0.1.2 snapshot (/srv/tgos-lab/snap/release-0.1.2). Different files: src/tgos/policy/checks.py, cmdline.py and measured.py, verifier/service.py, dashboard/app.py, tgos-mok-check.service, image/README.md and data/games/games.yaml. We did not change them. The src differences we read quote the removal command, show expiry times as dates and correct a comment; we saw no change to a verdict. We did not read the games.yaml difference. It is to be decided whether 0.1.2 is rebuilt.
 - DEVELOPMENT.md D-002 (line 67) still says stock Bazzite with Secure Boot on accepts unsigned modules, and D-003 (line 74) says users who need unsigned modules pick General mode. N-08b on 0.1.2 contradicts both. docs/research-report.md line 349 quotes the D-002 statement.
-- The matrix has 89 rows. "88" is still in DEVELOPMENT.md line 213, docs/final-report.md line 52 and docs/research-report.md line 8. My search did not find it in README.md.
+- The matrix has 89 rows. "88" is still in DEVELOPMENT.md line 213, docs/final-report.md line 52 and docs/research-report.md line 8. Our search did not find it in README.md.
 - "~1.5 kLoC" for the verifier is still in DEVELOPMENT.md D-004 (line 79). The verifier with policy, TPM, event-log and evidence modules is 7,638 lines.
-- TGOS-IO-3 is now mapped to PM-2. The round 4 proposal asked for the lead's agreement. The code supports the mapping for the lock, but the lock is not measured.
-- Sections B and C of the matrix (other vendors, Windows): I read the rows (long cells were cut off) and searched the research notes for about 55 dates, IDs and version numbers; each one occurs there. For about a dozen I also read the surrounding text. I did not open external sources.
-- The physical procedure has never been run. I checked its commands against the code by reading and did not execute them.
+- TGOS-IO-3 is now mapped to PM-2. The round 4 proposal asked for agreement. The code supports the mapping for the lock, but the lock is not measured.
+- Sections B and C of the matrix (other vendors, Windows): We read the rows (long cells were cut off) and searched the research notes for about 55 dates, IDs and version numbers; each one occurs there. For about a dozen we also read the surrounding text. We did not open external sources.
+- The physical procedure has never been run. We checked its commands against the code by reading and did not execute them.
 
 ## Auditor security
 
@@ -220,17 +220,17 @@ Missing, and what was done about it:
 - The protocol document did not say that an unlisted GRUB build fails K-1 and MB-2 until the verifier's operator lists it (FF3-1). Added to K-1.
 - The measured effect of two attacking addresses (1 of 15 honest attestations served) was missing from the threat model. Added to 4.5.
 - Two facts about the parameter sweep were missing: 44 words keep the kernel from starting, and only protections of the lab's CPU and devices can be observed. Added to R14.
-- I found no proposed change of rounds 3 to 4c for these two documents that is still valid and was left out. I went through the proposals as listed in the review summaries and did not compare every round 3 proposal word by word.
+- We found no proposed change of rounds 3 to 4c for these two documents that is still valid and was left out. We went through the proposals as listed in the review summaries and did not compare every round 3 proposal word by word.
 
-Open points for the lead:
+Open points:
 
-- DEVELOPMENT.md E-036 says the live forged GRUB chain 'is rejected naming the anchor'. The log also shows quote ok: False, so that run does not isolate the anchor. The lead may want to add this.
+- DEVELOPMENT.md E-036 says the live forged GRUB chain 'is rejected naming the anchor'. The log also shows quote ok: False, so that run does not isolate the anchor. It may be worth adding.
 - DEVELOPMENT.md D-004 still says '~1.5 kLoC'. The verifier, evidence, eventlog, tpm and policy modules now have about 7,600 lines with comments.
 - Code, frozen for 0.1.2: result_lifetime() accepts a signed result whose issued_at is in the future. This is documented now. Only a verifier with a wrong clock or a dishonest one could produce such a result.
-- Code, frozen for 0.1.2: service.py calls measured.interpret() without the verifier's own shim list, as the writer reported. I confirmed the call. It has no effect with the default data and is not documented.
+- Code, frozen for 0.1.2: service.py calls measured.interpret() without the verifier's own shim list, as the writer reported. We confirmed the call. It has no effect with the default data and is not documented.
 - tests/system/securitysuite: the 'Expected' texts of N-09a part C, N-09d and N-09e still say the evidence is appraised as not_met. The 0.1.2 report shows HTTP 400 for them, so only the wording is outdated.
 - service.py: the 413 message points to 'docs/threat-model.md (row D)'. Several rows there start with 'D:'; the one meant is 'very large IMA lists' in section 4.5.
-- Not verified: citations of outside sources (TCG PFP tables, Microsoft OEM rules, kernel and shim sources, CVEs) beyond what the code comments, evidence and research files say. I ran no VM, verifier service or full test suite. My own checks were offline appraisals with the real Verifier class, about 60 command-line words against the policy code, and 924 malformed runtime values, none of which raised an error.
+- Not verified: citations of outside sources (TCG PFP tables, Microsoft OEM rules, kernel and shim sources, CVEs) beyond what the code comments, evidence and research files say. We ran no VM, verifier service or full test suite. Our own checks were offline appraisals with the real Verifier class, about 60 command-line words against the policy code, and 924 malformed runtime values, none of which raised an error.
 
 ## Auditor user
 
@@ -240,15 +240,15 @@ Corrected:
 
 - `docs/install-and-recovery.md`: §7.1: "Since 0.1.2 nothing of TGOS stays behind in the Bazzite system ... There is nothing to clean up by hand." **->** Says only what was tested: the protected parameters, the TGOS programs and services and the General entries are gone. A new point under "What stays" says that /var/lib/tgos remains, what it holds and that you can delete it. (src/tgos/agent/agent.py:26 and 131-168 keep ak.pub, ak.priv and the last result in /var/lib/tgos. packaging/dashboard/tgos-dashboard.tmpfiles:3-4 creates the folder on every TGOS boot. /var is shared by all deployments. lab/image-leave-test.sh looks at /etc/tgos, units, kargs and custom.cfg, never at /var.)
 - `docs/install-and-recovery.md`: §7, MB-2/K-1 row: after a rollback an older TGOS does not know the newer GRUB (presented as the normal result of a rollback). **->** Since 0.1.2 tgos status also accepts GRUB builds listed by any other installed TGOS version, so this happens only if no installed version knows the build. A remote verifier uses only its own list. (src/tgos/policy/measured.py:857-928 (local_grub_allowlist_sources, grub_allowlist_for) and the remediation text at 1459-1467.)
-- `docs/install-and-recovery.md`: §3 said only that MET is not Epic's decision and that the local check does not prove a genuine TPM. **->** Added: neither check proves that the installed system is an unchanged TGOS. An older validly signed kernel passes, and the initrd and system files are not compared with a reference (threat model R10). (Known limit in the lead brief. K-1 in src/tgos/policy/checks.py judges authorities and path; there are no kernel or initrd reference values in data/reference. The limit was missing from all three documents.)
+- `docs/install-and-recovery.md`: §3 said only that MET is not Epic's decision and that the local check does not prove a genuine TPM. **->** Added: neither check proves that the installed system is an unchanged TGOS. An older validly signed kernel passes, and the initrd and system files are not compared with a reference (threat model R10). (Known limit in the brief. K-1 in src/tgos/policy/checks.py judges authorities and path; there are no kernel or initrd reference values in data/reference. The limit was missing from all three documents.)
 - `docs/install-and-recovery.md`: §4: "on Fedora-family systems Epic supports the AppImage". **->** The AppImage is the format Epic offers for Fedora; Epic's list of supported systems does not name TGOS. (evidence/sources/epic-eac-linux-v2-beta-2026-12-03.md section 3: supported are Ubuntu 22.04+, Debian 12+ and Fedora 43+; other distributions "may work but are not tested or supported".)
-- `docs/install-and-recovery.md`: Steps that nobody ran had no [UNTESTED] mark, although the header promises one: the two Epic ujust recipes, ujust tgos-mode, the dashboard restart buttons, choosing an entry by hand in the boot menu, and mokutil --delete. **->** Marked [UNTESTED] in §4, §5 and §7. The tested commands (tgos mode, bootc rollback) are named as tested. (The recipes appear in the evidence only as names in a list (evidence/M5/0.1.2/update-0.1.1-to-0.1.2.txt). E-031 ran Epic's command directly. The lab switched with `tgos mode` and `bootc rollback`. N-07 set the MOK list with virt-fw-vars. I found no log of a MOK deletion or of a manual menu choice on the TGOS image.)
+- `docs/install-and-recovery.md`: Steps that nobody ran had no [UNTESTED] mark, although the header promises one: the two Epic ujust recipes, ujust tgos-mode, the dashboard restart buttons, choosing an entry by hand in the boot menu, and mokutil --delete. **->** Marked [UNTESTED] in §4, §5 and §7. The tested commands (tgos mode, bootc rollback) are named as tested. (The recipes appear in the evidence only as names in a list (evidence/M5/0.1.2/update-0.1.1-to-0.1.2.txt). E-031 ran Epic's command directly. The lab switched with `tgos mode` and `bootc rollback`. N-07 set the MOK list with virt-fw-vars. We found no log of a MOK deletion or of a manual menu choice on the TGOS image.)
 - `docs/install-and-recovery.md`: §2: the unattended ISO was made "with the same installer steps". §6: bootc upgrade and uupd.timer "find nothing". §3 did not say what the verifier stores. **->** "with the same steps for the kernel parameters and the key"; "have nothing to fetch"; and one sentence that the verifier keeps all evidence on its disk. (image/installer/unattended-lab.ks.in adds its own disk, user and SSH steps and shares only protected-kargs.ks and interactive.ks. The origin is localhost/tgos:0.1.2 (evidence/M5/0.1.2/iso/tgos-iso-install.txt). The stored evidence is a known limit in the brief and in E-043.)
 - `docs/protected-gaming-mode.md`: §2 listed /proc/kcore among the paths that "stay open to root", and said that most of perf needs confidentiality to be blocked. **->** /proc/kcore passes integrity, but opening it needs CAP_SYS_RAWIO, which the TGOS lock removes (from the kernel source, not tested). Most of perf is not blocked at either lockdown level. (research/R6 §F1.3 item 1 (opening kcore needs CAP_SYS_RAWIO under integrity) and the F1.2 table (only PERF_SAMPLE_REGS_INTR is gated). image/files/usr/libexec/tgos/tgos-protected-hardening drops the capability.)
 - `docs/protected-gaming-mode.md`: §2: lockdown blocks "kexec_load of unsigned images" and /dev/kmem. **->** Lockdown blocks all of kexec_load, and kexec_file_load of unsigned images. /dev/kmem removed from the list. (research/R6 §F1.2: the KEXEC reason covers all of kexec_load; the DEV_MEM call sites are /dev/mem and /dev/port.)
 - `docs/protected-gaming-mode.md`: §2: "In protected mode your own file in /etc/sysctl.d does not win over a measured value." **->** Limited to boot and to a restart of systemd-sysctl. Root can still change most of the values later, and PM-2 then fails and names the value. (The docstring of image/files/usr/libexec/tgos/tgos-protected-sysctl, point 2: an administrator's file that sorts later, or /etc/sysctl.conf under `sysctl --system`, still wins.)
 - `docs/protected-gaming-mode.md`: §3.2: Steam, Proton, Vulkan and controllers "need nothing that §2 blocks"; the Direct3D result had no version and no rendering method. §3.1 did not say on which system the Wine test ran. **->** "should need nothing"; the result is labelled TGOS 0.1.1 with software rendering, and no Steam session was tested. The Wine scope test is labelled as the Fedora 45 prototype. (evidence/M7/run-20261203-tgos011/report.md (llvmpipe, no Steam run); evidence/M7/compat/ptrace-scope-wine-xproc-ab.txt (VM bench-fc45, kernel 7.2.11-300.fc45).)
-- `docs/protected-gaming-mode.md`: §3.3: the limits of K-6 did not mention the parameters that select the installed system, and the sweep was described as one boot per parameter. **->** Added that ostree= and similar are not judged (R10), and that each parameter was booted once on an emulated Intel and once on an emulated AMD IOMMU. (Lead brief (known limits), E-044, src/tgos/policy/cmdline.py. I ran all K-6/IO-1 examples of the section offline through k6_findings, _k6_seal_findings and the IOMMU rules: all 40+ words behave as the document says.)
+- `docs/protected-gaming-mode.md`: §3.3: the limits of K-6 did not mention the parameters that select the installed system, and the sweep was described as one boot per parameter. **->** Added that ostree= and similar are not judged (R10), and that each parameter was booted once on an emulated Intel and once on an emulated AMD IOMMU. (Brief (known limits), E-044, src/tgos/policy/cmdline.py. We ran all K-6/IO-1 examples of the section offline through k6_findings, _k6_seal_findings and the IOMMU rules: all 40+ words behave as the document says.)
 - `docs/protected-gaming-mode.md`: §4 and §6 presented the ujust recipe, the dashboard buttons and a manual choice in the boot menu (General entry, ostree:1) like tested paths. §6 said "Tested" for both rollback ways. **->** These paths are marked [UNTESTED]. Only `tgos mode` and `bootc rollback` are called tested. (evidence/M5/0.1.2/update-0.1.1-to-0.1.2.txt and the suite use `bootc rollback` and `tgos mode general --reboot`.)
 - `docs/protected-gaming-mode.md`: §7: release-build.sh and release-test.sh "cover the points that can be tested in the lab"; remotely General mode fails K-2 as well. **->** The scripts cover the first three points and the shim/GRUB listing. The Wine test, the parameter review and the revocation level are separate work. Remotely K-5 is also unknown. (lab/release-test.sh has the stages update, runtime, suite, leave and nvidia, and no bench. evidence/M6/tgos-dev-0.1.2/N-05/remote-attestation.json: failing K-2, K-3, K-4, IO-1; unverified K-5.)
 - `docs/protected-gaming-mode.md`: §7 exit codes: `tgos mode` and `tgos bootentries` return 2 when not run as root. **->** Also 2 for a wrong command line. The two status actions run without root, but may then be unable to read the boot files (bootentries status returns 1). (src/tgos/mode.py cli_main; src/tgos/bootentries.py status (up_to_date None when /boot/grub2 is root-only) and cli_main.)
@@ -260,25 +260,25 @@ Missing, and what was done about it:
 
 - The limit that the deployment is not pinned (old signed kernel, initrd, ostree= and similar) was in none of the three documents. Added to install-and-recovery.md §3 and protected-gaming-mode.md §3.3.
 - The limits of the development verifier were missing. Added in short form: install-and-recovery.md §3 says that it keeps all evidence, and README.md says that it is not fit for a public service. The CPU and connection limits stay in the threat model, because players do not need them.
-- Round 4 fact FF3-1 (local status accepts GRUB builds of every installed TGOS deployment) had not been used; the old behaviour was described. Corrected. I left out the /etc/tgos/grub-allowlist.d drop-in, because it is a maintainer tool.
-- The other proposed changes for these three files are present or were rightly left out. I agree with rejecting the 'remove a leftover block by hand' note: the tested way of leaving removes the block.
+- Round 4 fact FF3-1 (local status accepts GRUB builds of every installed TGOS deployment) had not been used; the old behaviour was described. Corrected. We left out the /etc/tgos/grub-allowlist.d drop-in, because it is a maintainer tool.
+- The other proposed changes for these three files are present or were rightly left out. We agree with rejecting the 'remove a leftover block by hand' note: the tested way of leaving removes the block.
 
-Open points for the lead:
+Open points:
 
-- DEVELOPMENT.md E-045 and the lead brief say that leaving TGOS leaves nothing behind. /var/lib/tgos stays, and lab/image-leave-test.sh does not look at /var.
-- DEVELOPMENT.md E-045, M6 and the lead brief, and the wording in evidence/M5/0.1.2/judged-suite.txt, say that the 5 tests that were not run need physical hardware. X-05 is a protocol limit (E-035 says it correctly).
+- DEVELOPMENT.md E-045 and the brief say that leaving TGOS leaves nothing behind. /var/lib/tgos stays, and lab/image-leave-test.sh does not look at /var.
+- DEVELOPMENT.md E-045, M6 and the brief, and the wording in evidence/M5/0.1.2/judged-suite.txt, say that the 5 tests that were not run need physical hardware. X-05 is a protocol limit (E-035 says it correctly).
 - docs/architecture.md line 69 still says that stock Bazzite with Secure Boot on accepts unsigned modules, and line 131 recommends General mode for unsigned modules and DKMS. DEVELOPMENT.md D-002 and D-003 say the same. The 0.1.2 probe contradicts this (evidence/M6/tgos-dev-0.1.2/N-08b/enforcement-probe.json: sig_enforce Y, EKEYREJECTED); docs/research-report.md already says so.
 - docs/requirements-matrix.md (EAC-6, TGOS-BPF-1) and docs/research-report.md line 91 mention /proc/kcore as open under integrity. This holds for lockdown alone. On a protected TGOS boot the CAP_SYS_RAWIO drop should close it. A simple check in a VM (root opens /proc/kcore) would settle it.
 - docs/final-report.md section 1 says that General mode fails exactly lockdown, kexec and IOMMU. Remotely K-2 fails too and K-5 is unknown.
-- Frozen code: the printed `rpm-ostree kargs --delete=` command is not shell-quoted (checks.py _kargs_delete), so a memmap= word with a $ must be quoted by hand. The user document says so. I confirmed this by reading, not by running it.
+- Frozen code: the printed `rpm-ostree kargs --delete=` command is not shell-quoted (checks.py _kargs_delete), so a memmap= word with a $ must be quoted by hand. The user document says so. We confirmed this by reading, not by running it.
 - Frozen files with outdated text: image/README.md (update source localhost/tgos:dev, the section 'Validation still to do', tgos-mok-check described as having no capabilities) and the comment in tgos-mok-check.service.
 - The public image address ghcr.io/ublue-os/bazzite-nvidia-open:stable was not checked: the repository name is in lab/release-build.sh, the tag is an assumption. The document says that the address was not used in a test.
 - 'An update does not put back a protected parameter you removed' (protected-gaming-mode.md §3.3) rests on how bootc treats kargs.d, as image/README.md and protected-kargs.ks describe it. No test shows it.
-- I did not run the README quick start, because it needs a VM. I checked its script names, options and image file name against lab/ and the attest help text.
+- We did not run the README quick start, because it needs a VM. We checked its script names, options and image file name against lab/ and the attest help text.
 
 ## Auditor vendor
 
-185 claims checked. After these corrections a reader can rely on the four documents for what was tested, on which version, and that everything except the Intel EK chain is virtual. The weakest part is game compatibility: DXVK was never exercised on the TGOS image, Proton was never run, and the generated game matrix still overstates this in one sentence that only its generator can fix. Source and data files were also changed after the 0.1.2 release snapshot while I was auditing, so statements about 'the 0.1.2 code' apply to the snapshot and images, not to the current repository.
+185 claims checked. After these corrections a reader can rely on the four documents for what was tested, on which version, and that everything except the Intel EK chain is virtual. The weakest part is game compatibility: DXVK was never exercised on the TGOS image, Proton was never run, and the generated game matrix still overstates this in one sentence that only its generator can fix. Source and data files were also changed after the 0.1.2 release snapshot while we were auditing, so statements about 'the 0.1.2 code' apply to the snapshot and images, not to the current repository.
 
 Corrected:
 
@@ -290,18 +290,18 @@ Corrected:
 - `docs/vendor-submission.md`: §2: 'In the lab, an unsigned image and an image signed with another key were refused as updates.' **->** Adds that the test had first installed a signature rule for the lab registry, and that the image ships neither a TGOS key nor such a rule yet. (evidence/M5/0.1.2/update-0.1.1-to-0.1.2.txt: trust configuration written by the test; 'docker catch-all: insecureAcceptAnything'. lab/image-update-test.sh lines 138-143. No policy file under image/.)
 - `docs/vendor-submission.md`: §3: 'A missing or unknown result in any counted check means not_met', directly after PM-2 **->** An attester that reports nothing about PM-2 gets n/a, which does not fail. Any other missing or unknown result means not_met. (src/tgos/policy/checks.py protected_enforcement_check(), remote branch with rec None returns NA. The 0.1.1 attestations in the update log show PM-2 n/a and met_on_virtual_tpm.)
 - `docs/vendor-submission.md`: §3: met_on_virtual_tpm 'locally and remotely, also after the signed update', rollback and roll-forward **->** Local and remote results are claimed for the protected entry and the unattended ISO installation. Only remote attestation is claimed for update, rollback and roll-forward. (evidence/M5/0.1.2/update-0.1.1-to-0.1.2.txt and judged-update.txt contain attestations but no tgos status. The installation log has both and used the unattended lab ISO (E-046).)
-- `docs/vendor-submission.md`: Finding 9: EntrySign on Zen 1 to Zen 5, CVE-2024-56161 only **->** EntrySign: CVE-2024-56161 and CVE-2024-36347 (Ubuntu's EntrySign page gives the two CVEs together for Zen 1 to 5 (ubuntu.com/security/vulnerabilities/entrysign). I read this in a search result; AMD's own bulletin was not read.)
+- `docs/vendor-submission.md`: Finding 9: EntrySign on Zen 1 to Zen 5, CVE-2024-56161 only **->** EntrySign: CVE-2024-56161 and CVE-2024-36347 (Ubuntu's EntrySign page gives the two CVEs together for Zen 1 to 5 (ubuntu.com/security/vulnerabilities/entrysign). We read this in a search result; AMD's own bulletin was not read.)
 - `docs/vendor-submission.md`: Finding 9 gave 101 changed, 73 rejected and 28 accepted words, with no word about boots that failed **->** '44 more kept the kernel from starting, so the sweep says nothing about them.' (Header of tests/fixtures/kernel/param-effects-7.3.5-ogc3.1.fc45.x86_64.tsv.)
 - `docs/vendor-submission.md`: Finding 10: from Linux 7.4 on the AMD driver 'always' identity-maps an APU's integrated GPU **->** From 7.4 on it does so whatever amd_iommu=force_isolation says; active memory encryption prevents both cases. (src/tgos/policy/checks.py amd_apu_igpu_identity_groups(): 'memory encryption still rules it out'.)
 - `docs/vendor-submission.md`: Finding 13: a crafted line cost '112 s of CPU time' **->** 'kept one appraisal busy for 112 s' (evidence/fixes/round4b/review/diff4b-system/appraise_cost.py measures with time.monotonic(), so it is elapsed time (112.82 s).)
 - `docs/vendor-submission.md`: §7.3: the EAC service 'installs on TGOS ... and starts', as if true for the current release **->** It installed on TGOS 0.1.0 and was started by hand; the test was not repeated on 0.1.2. (evidence/M7/eac/README.md: 'ISO-installed TGOS 0.1.0', 'Service started by hand'.)
 - `docs/vendor-submission.md`: §9: 'Every boot and attestation result above comes from OVMF + swtpm' **->** Every boot result comes from QEMU/KVM and every attestation from OVMF + swtpm. The sweep and the single-word boots of finding 9 ran without EFI and without a TPM. (evidence/fixes/round4c/lead/param_sweep.py docstring: 'SeaBIOS (no EFI, no Secure Boot, no TPM)'. Its QEMU command boots with -kernel.)
-- `docs/vendor-submission.md`: §5: the verifier is 'a development tool, not a production service', without its known limits **->** Names the limits: it keeps every appraised evidence body on disk, has no CPU limit per client address, and two addresses together can occupy all connections. (Lead brief, known limits; src/tgos/verifier/service.py lines 624-628 and MAX_CONNECTIONS 16 / MAX_CONNECTIONS_PER_CLIENT 8.)
-- `docs/vendor-submission.md`: §9 'Honest boots can fail' did not mention shim's fallback path **->** One boot can also fail after the firmware lost its boot entries and shim's fallback recreates them (from the source, not tested). (Lead brief, known limits; docs/threat-model.md R13 'Lost boot entries'.)
+- `docs/vendor-submission.md`: §5: the verifier is 'a development tool, not a production service', without its known limits **->** Names the limits: it keeps every appraised evidence body on disk, has no CPU limit per client address, and two addresses together can occupy all connections. (Brief, known limits; src/tgos/verifier/service.py lines 624-628 and MAX_CONNECTIONS 16 / MAX_CONNECTIONS_PER_CLIENT 8.)
+- `docs/vendor-submission.md`: §9 'Honest boots can fail' did not mention shim's fallback path **->** One boot can also fail after the firmware lost its boot entries and shim's fallback recreates them (from the source, not tested). (Brief, known limits; docs/threat-model.md R13 'Lost boot entries'.)
 - `docs/research-report.md`: B5, 'What TGOS already has': a Fedora-kernel hedge flavour that also carries Fedora's signature **->** 'Nothing built. The proposed hedge is a Fedora-kernel flavour ... (§5)' (image/Containerfile knows only the variants desktop and nvidia-open, both on the Bazzite OGC kernel. A search of image/, lab/ and docs/architecture.md finds no such flavour.)
 - `docs/research-report.md`: B6, 'What TGOS already has': 'User-space path works (Proton runtime)' **->** Native Steam is in the image. The translation layers pass under the distribution's Wine [virtual]; Proton and the BattlEye runtime were not run. (docs/performance.md §5: 'Proton and the Steam Linux Runtime were not run'. /usr/bin/steam is present in an unpacked TGOS image tree in the lab's ISO build store.)
 - `docs/research-report.md`: §2.8: the AMD driver identity-maps the APU iGPU 'since Linux 7.4 always' **->** 'since Linux 7.4 whatever that option says; not with active memory encryption' (src/tgos/policy/checks.py amd_apu_igpu_identity_groups().)
-- `docs/game-compatibility-matrix.md`: Profile eac-linux-v2 with 12 checks; Fortnite and the basis paragraph cited 'all twelve EAC v2 checks' and evidence/E-005 **->** Regenerated with bench/gen_game_matrix.py: 14 checks including K-6 and PM-2, basis E-045. --check passes. (The writer reported --check as up to date, but it failed (rc=1) when I ran it: data/games/games.yaml was changed at 03:17 and bench/gen_game_matrix.py at 03:20 on 2026-12-08, after the writer's report. I ran the generator only and edited neither input.)
+- `docs/game-compatibility-matrix.md`: Profile eac-linux-v2 with 12 checks; Fortnite and the basis paragraph cited 'all twelve EAC v2 checks' and evidence/E-005 **->** Regenerated with bench/gen_game_matrix.py: 14 checks including K-6 and PM-2, basis E-045. --check passes. (The writer reported --check as up to date, but it failed (rc=1) when we ran it: data/games/games.yaml was changed at 03:17 and bench/gen_game_matrix.py at 03:20 on 2026-12-08, after the writer's report. We ran the generator only and edited neither input.)
 
 Missing, and what was done about it:
 
@@ -311,16 +311,16 @@ Missing, and what was done about it:
 - The 44 sweep words that kept the kernel from starting: missing in vendor-submission finding 9, added.
 - The other required facts are stated where a reader of these documents needs them: D-009, K-6 as a reject list, the sweep limits, the deployment not being pinned, BYOVK, virtual-only results, the draft status and the game categories.
 
-Open points for the lead:
+Open points:
 
-- Frozen files changed during this pass, not by me: data/games/games.yaml, src/tgos/dashboard/app.py and src/tgos/verifier/service.py (all 03:17), and bench/gen_game_matrix.py (03:20). There is also a new test, tests/test_games_profile.py. They differ from /srv/tgos-lab/snap/release-0.1.2, so the repository no longer equals the code in the 0.1.2 images and ISO. The lead must decide between a new build and a documented difference. '1,372 tests' and 'the code is frozen' hold only for the snapshot.
-- Consequence for users of the 0.1.2 image: its games.yaml lists only Epic's 12 checks. According to the new test file, the dashboard's Games page can say 'Platform requirements satisfied' while the verdict is NOT MET because of K-6 or PM-2. No document I audited says this.
-- docs/game-compatibility-matrix.md still says that Direct3D 9-12 through DXVK / VKD3D-Proton is checked 'on every bench round'. That is false for the TGOS image round (D3D9-11 ran on WineD3D). The text is in bench/gen_game_matrix.py, which I may not edit.
+- Frozen files changed during this pass, not by us: data/games/games.yaml, src/tgos/dashboard/app.py and src/tgos/verifier/service.py (all 03:17), and bench/gen_game_matrix.py (03:20). There is also a new test, tests/test_games_profile.py. They differ from /srv/tgos-lab/snap/release-0.1.2, so the repository no longer equals the code in the 0.1.2 images and ISO. A decision is needed between a new build and a documented difference. '1,372 tests' and 'the code is frozen' hold only for the snapshot.
+- Consequence for users of the 0.1.2 image: its games.yaml lists only Epic's 12 checks. According to the new test file, the dashboard's Games page can say 'Platform requirements satisfied' while the verdict is NOT MET because of K-6 or PM-2. No document we audited says this.
+- docs/game-compatibility-matrix.md still says that Direct3D 9-12 through DXVK / VKD3D-Proton is checked 'on every bench round'. That is false for the TGOS image round (D3D9-11 ran on WineD3D). The text is in bench/gen_game_matrix.py, which we may not edit.
 - The same matrix still cites evidence/E-005 (the Fedora prototype) in its opening note, and 'MET locally' in the EAC v2 environment entry. The sources are bench/gen_game_matrix.py and data/games/anticheat-test-environments.yaml.
 - bench/guest/latency.py labels the D3D11 loop 'Wine + DXVK' without checking which library ran. The label is wrong for the TGOS image round and for the 2026-12-04 re-check. A DXVK run on the TGOS image is still missing.
 - DEVELOPMENT.md D-002 says stock Bazzite with Secure Boot accepts unsigned modules. N-08b on 0.1.2 and the bench probe show EKEYREJECTED with the same kernel in General mode. Stock Bazzite itself was not probed. research-report §8 quotes D-002's old sentence as the resolved discrepancy.
-- DEVELOPMENT.md E-045 and the lead brief say all 5 non-executable suite tests need physical hardware. X-05 (live relay) is a protocol limit. DEVELOPMENT.md §6 also calls the vendor submission 'ready to send', while the document calls itself a draft to review.
-- docs/threat-model.md §4.1 and the docstring in src/tgos/policy/cmdline.py name only CVE-2024-56161 for EntrySign on Zen 1 to Zen 5. The second number is CVE-2024-36347. Check AMD's bulletins before the submission is sent; I had only secondary sources.
+- DEVELOPMENT.md E-045 and the brief say all 5 non-executable suite tests need physical hardware. X-05 (live relay) is a protocol limit. DEVELOPMENT.md §6 also calls the vendor submission 'ready to send', while the document calls itself a draft to review.
+- docs/threat-model.md §4.1 and the docstring in src/tgos/policy/cmdline.py name only CVE-2024-56161 for EntrySign on Zen 1 to Zen 5. The second number is CVE-2024-36347. Check AMD's bulletins before the submission is sent; we had only secondary sources.
 - The vendor submission links to evidence files in the repository, and the writer reports that there is no licence file. Both need a decision before anything is sent.
 
 ## Cross-check
@@ -348,19 +348,19 @@ Corrected:
 
 Missing, and what was done about it:
 
-- E-047 (real Proton, /proc/kcore, dashboard on 0.1.2) was recorded after the writers and auditors had finished. Only the generated game matrix used it. I added it to performance, vendor-submission, protected-gaming-mode, requirements-matrix, research-report, architecture and README.
+- E-047 (real Proton, /proc/kcore, dashboard on 0.1.2) was recorded after the writers and auditors had finished. Only the generated game matrix used it. We added it to performance, vendor-submission, protected-gaming-mode, requirements-matrix, research-report, architecture and README.
 - The wrong verdict on the 0.1.2 dashboard's Games page was in no user document. Added to protected-gaming-mode.md §1.2.
-- The facts of the brief are present and agree across the documents: D-009, K-6 as a reject list, PM-2 remotely, the known limits, virtual-only results, the unsent draft. I did not compare the round 3 to 4c proposals again word by word.
+- The facts of the brief are present and agree across the documents: D-009, K-6 as a reject list, PM-2 remotely, the known limits, virtual-only results, the unsent draft. We did not compare the round 3 to 4c proposals again word by word.
 
-Open points for the lead:
+Open points:
 
-- docs/final-report.md (lead): still has PENDING markers, '88 rows', 'Three review rounds', decisions only up to D-008, '600+ unit tests', the date 2026-12-04 and the 0.1.0 ISO. It says General mode fails exactly lockdown, kexec and IOMMU; remotely K-2 fails too and K-5 is unknown. The requirement table in §3 does not mention K-6 and PM-2.
-- DEVELOPMENT.md (lead): M5 still says 'leaving TGOS for stock Bazzite without leftovers', while E-045 now says that /var/lib/tgos stays. The earlier open points on D-002, D-003, D-004, D-009, E-036, the 88 rows, the five tests that cannot run and 'ready to send' are already corrected there.
-- docs/game-compatibility-matrix.md says 'Epic's 12 published requirements'. Epic published eight requirements; TGOS has 12 checks for them. The text is in bench/gen_game_matrix.py and, as a comment, in data/games/games.yaml. I left both alone, because the 0.1.3 release is running. The generated file is up to date with its sources (--check passes, 43 games).
+- docs/final-report.md: still has PENDING markers, '88 rows', 'Three review rounds', decisions only up to D-008, '600+ unit tests', the date 2026-12-04 and the 0.1.0 ISO. It says General mode fails exactly lockdown, kexec and IOMMU; remotely K-2 fails too and K-5 is unknown. The requirement table in §3 does not mention K-6 and PM-2.
+- DEVELOPMENT.md: M5 still says 'leaving TGOS for stock Bazzite without leftovers', while E-045 now says that /var/lib/tgos stays. The earlier open points on D-002, D-003, D-004, D-009, E-036, the 88 rows, the five tests that cannot run and 'ready to send' are already corrected there.
+- docs/game-compatibility-matrix.md says 'Epic's 12 published requirements'. Epic published eight requirements; TGOS has 12 checks for them. The text is in bench/gen_game_matrix.py and, as a comment, in data/games/games.yaml. We left both alone, because the 0.1.3 release is running. The generated file is up to date with its sources (--check passes, 43 games).
 - The documents describe 0.1.2, while the tree is already 0.1.3. When 0.1.3 has passed, change the version, the ISO name in install-and-recovery.md §2, the update source localhost/tgos:0.1.2, the unit test count and the evidence links. The notes on the Games page and on quoting a word with $ describe 0.1.2 behaviour and should stay marked that way.
 - Code difference: the 0.1.3 verifier passes its own shim list to measured.interpret() and prints quoted removal commands. 0.1.2 does neither. No document contradicts this. physical-validation.md covers both cases ('add the quotes if tgos status printed none').
 - src/tgos/agent/agent.py: EK_CERT_NV_ECC is defined but never used, so a TPM that stores only an ECC EK certificate gets the online lookup.
 - service.py's 413 message still points to 'docs/threat-model.md (row D)'. The row meant is 'very large IMA lists' in section 4.5.
 - Stock Bazzite itself was never probed for unsigned modules; the statement rests on the General entry with the same kernel. The changed lab/image-leave-test.sh now tests it, so the 0.1.3 run can settle it.
 - Before the vendor submission is sent: choose a licence, decide how the vendor gets the evidence files, and check the two EntrySign CVE numbers against AMD's bulletins.
-- Not checked by me: external URLs, sections B and C of the matrix beyond a few rows, and anything that needs a VM. The physical procedure has never been run.
+- Not checked by us: external URLs, sections B and C of the matrix beyond a few rows, and anything that needs a VM. The physical procedure has never been run.

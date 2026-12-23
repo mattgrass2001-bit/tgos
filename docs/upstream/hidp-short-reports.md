@@ -45,11 +45,11 @@ An independent reviewer read the change, ran the test again, and tried to make o
 a short one; they did not. Not shown: a real gamepad, a real Bluetooth adapter, and whether somebody has already sent the
 same patch (the mailing list's archive refused the reviewer; patchwork showed none on 2026-12-21).
 
-## If the owner wants to send it
+## Before sending it
 
 - To: Marcel Holtmann and Luiz Augusto von Dentz, `linux-bluetooth@vger.kernel.org` (from `scripts/get_maintainer.pl`).
 - `scripts/checkpatch.pl` has one error, the missing `Signed-off-by`, and warnings about commit ids that its shallow copy
   of the history does not have; the ids were checked in a full list of commits.
 - By the kernel's `threat-model.rst` this is an ordinary bug: input is lost, nothing is exposed.
 - It is kernel code under GPL-2.0-only. When to send kernel patches at all is decided: only once TGOS is in its final
-  release state (owner, 2026-12-15).
+  release state (decided on 2026-12-15).

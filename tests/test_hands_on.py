@@ -183,7 +183,7 @@ def test_a_dead_linux_on_the_boot_partition_does_not_stop_the_installation_and_a
     (3 * 1024, "", 0, False), (30 * 1024 - 1, "", 0, False), (30 * 1024, "", 0, True), (62 * 1024, "", 0, True),
     (17 * 1024, "grubx64.efi", 14 * 1024, True), (17 * 1024, "fwupdx64.efi", 14 * 1024, False)])
 def test_a_boot_partition_without_room_stops_the_installation_before_it_is_touched(free_kb, there, there_kb, goes_on, tmp_path):
-    """The owner's edge case 3.2: bootupd copies TGOS's boot files at the very end and does not look whether they fit. Files of an earlier TGOS are written over, so their room counts; others stay."""
+    """Edge case 3.2 of the list for 1.0: bootupd copies TGOS's boot files at the very end and does not look whether they fit. Files of an earlier TGOS are written over, so their room counts; others stay."""
     ks = (REPO / "image/installer/shared-efi.ks").read_text(encoding="utf-8")
     script = ks[ks.index("\nset -eu\n"):ks.index("\n%end")].replace("/mnt/sysimage", str(tmp_path / "sys"))
     efi, b = tmp_path / "sys/boot/efi/EFI", tmp_path / "bin"

@@ -181,7 +181,7 @@ metrics are `avg_fps`, `fps_1pct_low`, `hitch_events_per_min` and `time_lost_pct
 
 ### 3.4 The 8 GB rule
 
-The project owner's standing rule is that work run on his PC stays within 8 GB of memory. For the harness that means two things.
+The standing rule is that work run on the development PC stays within 8 GB of memory. For the harness that means two things.
 Its own footprint is small and measured: every run records `peak_rss_mib` (the harness's peak, and the largest child's peak so
 far) in `run.json`. And the command it starts is capped: by default `--memory-max 8G` (a unit is required: `8` alone is refused,
 and G is GiB) wraps it in `systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=0`. Before the first run the harness
@@ -190,7 +190,7 @@ already limits the harness's own cgroup to 8 GiB or less (the lab's container), 
 page cache of the files the game reads too (the kernel gives that back first, so a cap this small may slow the game's reads),
 and swap is off for the scope. **If the cap cannot be applied, the harness refuses to run**; `--memory-max none` is the person's explicit
 choice and is written into the group. A game that needs more than 8 GB is killed by the cap (the run says "killed (signal 9)");
-raising the cap is the owner's decision, and a group measured with another cap is not comparable.
+raising the cap is the maintainer's decision, and a group measured with another cap is not comparable.
 The cap through `systemd-run --user` was applied and read back on the development PC under TGOS 0.1.7 (E-128); that it stops a
 game which needs more was not tried.
 
@@ -210,7 +210,7 @@ A difference between two groups is worth something only when nothing else change
 - the same power profile and CPU governor; mains power for a laptop; the machine at its usual temperature (run one scene before
   the first measured run);
 - nothing else running that is not always running. The harness records the load average before each run; a group in which it
-  differs a lot from run to run is a warning to repeat. Closing the owner's programs is his to do; ask him or choose a moment.
+  differs a lot from run to run is a warning to repeat. Do not close programs that you did not start; ask, or choose a moment.
 - the screen. With no monitor connected (off, asleep or switched to another input), vkcube with FIFO presentation (vsync)
   drew about 20 fps on the development PC (E-128; what paced it was not looked into). Write down whether a monitor was on, and
   do not compare a run with a screen against one without.
@@ -234,7 +234,7 @@ A measurement is evidence only if someone can read it without us. Put each exper
 - `compare-*.md` and its `.json` (`--write`).
 
 Before the commit: run `tools/redact.py` on the folder ([build-and-test.md](build-and-test.md#recording-results)) and scan
-the diff ([CLAUDE.md](../CLAUDE.md), rule 4). The harness already leaves out the host name, user name, machine id, home
+the diff ([CONTRIBUTING.md](../CONTRIBUTING.md), rule 4). The harness already leaves out the host name, user name, machine id, home
 paths, disk ids and UUIDs, and writes only a filtered kernel command line (a fixed list of parameters that change how games
 run; the rest is in the hash). What the person types (`--scene`, `--note`, `--setting`, `--env` and variant values) goes through
 the same scrub as a game's output: home folders (also `/run/media/NAME`, `/Users/NAME`), UUIDs, MAC addresses and the user's

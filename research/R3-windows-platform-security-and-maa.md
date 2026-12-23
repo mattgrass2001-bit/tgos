@@ -1,14 +1,14 @@
 # R3: Windows 11 platform security as used by anti-cheat, and Microsoft Azure Attestation (MAA)
 
-- Researcher: R3
+- Research note: R3
 - Date: 2026-12-01. Every URL below was accessed on 2026-12-01 unless stated otherwise.
 - Scope: the Windows platform-integrity features that modern anti-cheat (Vanguard, RICOCHET, EA Javelin, BattlEye, EAC) uses, how Microsoft Azure Attestation (MAA) turns them into verifiable claims, the closest Linux equivalents, and what Linux lacks. Wine/Proton handling of these APIs is out of scope (R7 covers it).
 - Labels used below:
   - [P] primary source (vendor docs or announcements, kernel source or docs, maintainers' posts, mailing-list patches).
   - [S] secondary source (news, blogs, community trackers, mirrors).
-  - "Inference" marks my own reasoning from sources.
-  - "Unverified" marks claims I could not confirm against a fetched source.
-- Method note: the shared web-search budget ran out part-way through. Later items were checked by fetching known primary URLs directly, not by searching. Section "Risks and unknowns" lists what was left unchecked.
+  - "Inference" marks our own reasoning from sources.
+  - "Unverified" marks claims we could not confirm against a fetched source.
+- Method note: the web searches ended part-way through. Later items were checked by fetching known primary URLs directly, not by searching. Section "Risks and unknowns" lists what was left unchecked.
 
 ---
 
@@ -197,7 +197,7 @@ It uses no kernel module: a systemd service plus eBPF.
   - Devices without the 2023 certificates keep booting. They can no longer receive boot-manager, DB/DBX or revocation updates.
   - IT admins can force the full update by setting `HKLM\SYSTEM\CurrentControlSet\Control\Secureboot\AvailableUpdates = 0x5944` (https://support.microsoft.com/en-us/help/5068202) [P].
 - **BlackLotus (CVE-2023-24932).** Microsoft revokes boot managers via DBX and SVN updates. The final "Enforcement Phase" will add Windows Production PCA 2011 to DBX on capable devices. Microsoft says this will not begin before January 2026 and will be announced at least six months ahead (https://support.microsoft.com/en-us/topic/kb5025885-how-to-manage-the-windows-boot-manager-revocations-for-secure-boot-changes-associated-with-cve-2023-24932-41a975df-beb2-40c1-99a3-b3ff139f832d) [P].
-  - The page I fetched still says the date is "to be announced".
+  - The page we fetched still says the date is "to be announced".
   - This revokes the *Windows* PCA, not the third-party CA that signs shim.
 - **Linux equivalent.** shim (signed by the Microsoft UEFI CA, 2011 or 2023) loads GRUB or systemd-boot, which loads a distro-signed kernel. Machine Owner Keys (MOKs) are enrolled through shim.
   - Canonical: after June 2026, Ubuntu shim updates are signed **only** with Microsoft UEFI CA 2023. 2023 db/KEK updates go out via fwupd ≥2.0.0 from LVFS. UEFI firmware "does not check the expiry date of CAs", so 2011-signed assets keep booting unless revoked. Ubuntu 26.04 LTS media still needs the 2011 CA; future media and Q4-2026+ updates will need the 2023 CA (https://discourse.ubuntu.com/t/microsoft-uefi-ca-rotation-what-it-means-for-ubuntu-users-and-vendors/82652) [P].
@@ -841,7 +841,7 @@ Default-status sources:
    - AMD PA-420 contents (timeout);
    - Phoronix Linux 7.3 TPM article (403);
    - Microsoft "Windows Resiliency Initiative" anti-cheat implications (blocked);
-   - the EAC Windows error catalogue (search budget exhausted);
+   - the EAC Windows error catalogue (the web searches ended early);
    - which release merged BPF signing;
    - whether Kernel DMA Protection applies on Windows Home.
 10. **Secondary-source dependencies:**

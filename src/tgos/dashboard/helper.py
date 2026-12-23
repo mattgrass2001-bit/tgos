@@ -183,7 +183,7 @@ def still_counted(holders) -> set[tuple[int, int]]:
     """Those of `holders` that PM-2's own scan counts at this moment. That includes a process that has ended but that its
     parent has not collected yet (the status of a zombie still lists its capabilities), and leaves out one that has given
     the capability up itself. The scan is not capped: PM-2's list holds 64 at most, and a recorded process after them would
-    never be waited for (status prover F3)."""
+    never be waited for (status tester F3)."""
     from ..status import collectors
     counted, _total, _error = collectors.rawio_holders(uncapped=True)
     return {(h["pid"], h["starttime"]) for h in counted or []} & set(holders)

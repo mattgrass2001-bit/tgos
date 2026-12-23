@@ -1,6 +1,6 @@
 # E-265's lab case on dev's head cb3eb86 (VIRTUAL, 2026-12-22)
 
-[The lab case](../README.md#the-lab-case-asked-of-the-release-thread-to-run-on-a-dev-build-with-this-change) for E-265 (#180: kernel.panic=30
+[The lab case](../README.md#the-lab-case-asked-of-the-release-work-to-run-on-a-dev-build-with-this-change) for E-265 (#180: kernel.panic=30
 from the initramfs until greenboot's check passes), on `dev`'s head **cb3eb86**, the lab VM `tgos-dev` from the snapshot `cb3-ready`
 (switched from 0.1.8 to this build, migrated, pinned; the lab probe records kernel.panic and the note before and after greenboot's
 check). The build, the base and the probe: [../../initrd-rawio-lock/vm-e264/](../../initrd-rawio-lock/vm-e264/). Scripts:

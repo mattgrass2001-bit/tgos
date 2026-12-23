@@ -174,7 +174,7 @@ scratch change is a test of the tests, not a proposal. No recorded vector contai
   `normal_exit` would make RA4-1 VIRTUAL.
 - That no other way into rescue mode, or no other unmeasured command path, exists. Only `normal_exit` raises the exit
   level in the files read; the search was not exhaustive.
-- Whether the owner's physical PC measures any GRUB command with the word `gfxterm` (a false refusal there). No physical
+- Whether the development PC measures any GRUB command with the word `gfxterm` (a false refusal there). No physical
   PCR 8 log is in the repository; only VIRTUAL vectors were checked.
 - Whether a real TPM ever sends a chain certificate with a key the allow-list drops. None in the repository does.
 - RA4-3 and RK-3 need GRUB to fail an allocation after it measured the initrd. Not tried.

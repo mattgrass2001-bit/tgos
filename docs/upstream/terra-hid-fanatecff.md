@@ -1,6 +1,6 @@
 # Terra: `hid-fanatecff` cannot be installed since the driver renamed its udev rules
 
-**Status: notes, not filed; no text to paste.** For [terrapkg/packages](https://github.com/terrapkg/packages), the repository from which Universal Blue and Bazzite take the driver for Fanatec wheels. The owner decides whether and from
+**Status: notes, not filed; no text to paste.** For [terrapkg/packages](https://github.com/terrapkg/packages), the repository from which Universal Blue and Bazzite take the driver for Fanatec wheels. The maintainer decides whether and from
 which account. [Terra's policy](https://docs.terrapkg.com/contributing/policies/) (read on 2026-12-22) lets nobody use an AI to write the text of an issue, a pull request or a comment: "All interactions must be your own words."
 A change to a spec file may be found with an AI's help if the pull request says so (its template has a box) and the sender understands it. So below are facts for a person to use, not a text.
 

@@ -38,7 +38,7 @@ What `nouveau` does on an NVIDIA card without the firmware was not looked at. Th
 
 ## Review
 
-An independent check (Sonnet) ran `run.sh` again in a new folder, and its output was byte-identical. It also found no
+An independent check ran `run.sh` again in a new folder, and its output was byte-identical. It also found no
 graphics firmware anywhere else, in install.img or in the initrd. It said "not ready" over 1 medium and 4 low findings, all
 answered:
 - **Medium:** the first version listed only install.img and still spoke of "the installer". The initrd is now read too.

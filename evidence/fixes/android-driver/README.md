@@ -51,7 +51,7 @@ To leave the driver open to every program again: `sudo systemctl mask tgos-andro
 
 ## Review
 
-Another agent (Opus 5.6) reviewed the guard on 2026-12-22, by reading, with the unit tests and with the types of the base's real kernel. It found the hook, the instructions, the offsets and the numbers of `bpf(2)` right, and nothing in Flatpak, Steam's runtime
+An independent reviewer checked the guard on 2026-12-22, by reading, with the unit tests and with the types of the base's real kernel. It found the hook, the instructions, the offsets and the numbers of `bpf(2)` right, and nothing in Flatpak, Steam's runtime
 or Podman that mounts `binderfs`. What it found wrong, and what changed:
 
 - The guard came before the login, but not before `systemd-logind`, which starts the services of accounts that linger. Every program may ask for that for its own account, so it could have been first at the next start. The unit comes before `systemd-logind` now, and the

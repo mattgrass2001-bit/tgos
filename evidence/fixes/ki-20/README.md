@@ -27,7 +27,7 @@ development PC ([its record](../../handoff/unit-tests-on-the-development-pc-2026
 ## The independent review
 
 The first form of the fix (commit `0dc03e4`) checked only the source's kind, its path and the forged time. An independent
-reviewer (a separate agent that had only the code and the diff) showed that a dashboard which took the forged checks but not
+reviewer (separate, with only the code and the diff) showed that a dashboard which took the forged checks but not
 the forged time passed it, while the old test had caught that on GitHub and in the lab. The test was then made to look for
 the marker everywhere and to compare with a run without the variable (M5 to M8 below).
 

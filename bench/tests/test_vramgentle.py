@@ -691,7 +691,7 @@ def test_a_tearing_turn_stops_the_balloon_at_the_first_sign_and_records_everythi
     assert r["same_pids"] == {"kwin_wayland": True, "Xwayland": True} and r["window_activated"] is True
     assert r["at_first_sign"]["exit_code"] == 0 and r["at_first_sign"]["still_running"] is False and r["at_first_sign"]["error"] is None
     assert (tmp_path / "out/00-tearing-A/at-first-sign.log").read_text() == "hook True two words\n"          # once, in a session of its own, split as a shell splits
-    assert "command" not in r["at_first_sign"]                                # a command line may hold a path of the owner
+    assert "command" not in r["at_first_sign"]                                # a command line may hold a private path
     # what was started, and how
     (window,), (balloon,) = world.args("tgosbench.wlframes"), world.args("tgosbench.vramballoon")
     assert window[1:] == ("--seconds", window[2], "--fullscreen", "--tearing", "--pace", "0.05")
@@ -1266,7 +1266,7 @@ def in_app(root, mib):
 
 
 @pytest.mark.parametrize("sample", [0.1, 1000])                               # 1000: no sample falls due again, and the one at the balloon's end has to notice it
-def test_a_program_of_the_owner_that_is_pushed_off_the_card_ends_the_run(pc, root, monkeypatch, tmp_path, sample):
+def test_another_program_that_is_pushed_off_the_card_ends_the_run(pc, root, monkeypatch, tmp_path, sample):
     world = install(monkeypatch, World(pc, root, at=[[FREE + 50, in_app(root, 935 - 70), None]]))
     monkeypatch.setattr(vramgentle, "SAMPLE", sample)
     assert vramgentle.run(pc, tmp_path / "out", options(plan="vsync:A,vsync:B", hold=0.5 if sample > 1 else 30)) == 3
@@ -1328,13 +1328,13 @@ def test_a_slice_that_stays_is_said_and_no_further_turn_starts(pc, root, monkeyp
     assert "Turn 2 could not run: the empty tgosvramtest.slice of an earlier run could not be stopped" in text and not (tmp_path / "out/01-vsync-A").exists() and pc.low(pc.session) == 0
 
 
-def test_without_protection_for_the_balloon_or_for_the_owner_s_programs_nothing_is_squeezed(pc, root, monkeypatch, tmp_path):
+def test_without_protection_for_the_balloon_or_for_the_other_programs_nothing_is_squeezed(pc, root, monkeypatch, tmp_path):
     write(pc.user / "dmem.low", f"{REGION} {FULL - 4096}\n")
     assert f"dmem.low of user@1000.service is {FULL - 4096} and not the whole card ({FULL}): neither the balloon's protection nor that of app.slice could be relied on." in refused(pc, root, monkeypatch, tmp_path)
     write(pc.user / "dmem.low", f"{REGION} max\n")
     write(pc.app / "dmem.low", f"{REGION} 0\n")
     world = install(monkeypatch, World(pc, root))
-    with pytest.raises(vramfull.CannotRun, match="dmem.low of app.slice is 0 and not the whole card: the balloon could push the owner's programs off the card"):
+    with pytest.raises(vramfull.CannotRun, match="dmem.low of app.slice is 0 and not the whole card: the balloon could push the PC's other programs off the card"):
         vramgentle.run(pc, tmp_path / "out", options())
     assert not world.args("tgosbench.vramballoon") and not world.slice.exists()
     write(pc.app / "dmem.low", f"{REGION} {FULL}\n")
