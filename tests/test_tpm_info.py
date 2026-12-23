@@ -266,7 +266,7 @@ def test_tgos_status_shows_the_tpm_and_keeps_its_exit_code(monkeypatch, capsys):
     monkeypatch.setattr(T, "read_linux", lambda virt: bad)
     assert cli.main(["status", "--json"]) == rc_without                            # the TPM's type never changes the exit code
     doc = json.loads(capsys.readouterr().out)
-    assert [n["id"] for n in doc["tpm"]["notes"]] == ["AMD-FTPM-ATTEST", "AMD-FTPM-STUTTER"]
+    assert [n["id"] for n in doc["tpm"]["notes"]] == ["AMD-FTPM-ATTEST", "AMD-FTPM-STUTTER", "TPM-REF-CODE"]
     assert all(c["id"] != "TPM-TYPE" for c in doc["checks"])                     # and is no check
     assert cli.main(["status"]) == rc_without
     out = capsys.readouterr().out
