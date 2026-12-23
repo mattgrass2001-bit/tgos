@@ -40,7 +40,7 @@ Who uses the services without root: `machinectl`, `importctl`, `storagectl`, `sy
 | What | Level | How |
 |---|---|---|
 | Both checks on the unpacked base with TGOS's files pass; on made-up bases each kind of open socket stops the build | UNIT | `tests/test_sockets_check.py`, `tests/test_open_services.py` |
-| A whole PC | @@SEEN540@@ | the VM case `systemds-services-for-containers` |
+| A whole PC | VIRTUAL: 13 of 13 checks with a developer build ([output](vm/this-build.txt)); the published 0.1.9 fails 8 of them ([output](vm/published-0.1.9.txt)) | the VM case `systemds-services-for-containers` |
 
 Not shown: libvirt and virt-manager with these files; the Nvidia edition's sockets, which its first build will show.
 
