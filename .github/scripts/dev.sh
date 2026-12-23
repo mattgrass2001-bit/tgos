@@ -2,11 +2,17 @@
 # Publish the build of the developer branch: both images, signed, as NAME-dev:latest and NAME-dev:gCOMMIT. No release test has run on them, and release/tested-images.json is
 # not asked. Only PCs whose owners chose the developer builds follow these addresses. A signature names its repository, so no PC accepts such an image under tgos or
 # tgos-nvidia, and this script writes to no name without "-dev".
-# Environment: OWNER, RUN, SHA, TOKEN, SIGNING_KEY (first line: passphrase; the rest: private key).
+#
+# The developer builds have a key of their own, the secret TGOS_DEV_SIGNING_KEY, as soon as data/update-source.json names its public half: no PC accepts that key for a tested version
+# (D-360). Until then, and besides it as long as the secret is there, TGOS_SIGNING_KEY signs them: PCs whose developer build is older than the new key know only that one.
+# Environment: OWNER, RUN, SHA, TOKEN, DEV_SIGNING_KEY, SIGNING_KEY (each: first line the passphrase, the rest the private key; one of them may be empty).
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
-[[ -n "${SIGNING_KEY:-}" ]] || { echo "the secret TGOS_SIGNING_KEY is missing in the settings of this repository" >&2; exit 1; }
+OWN=$(python3 -I -c 'import json, sys; print(len(json.load(open(sys.argv[1]))["dev"].get("keys", [])))' "$REPO/data/update-source.json")
+[[ "$OWN" == 0 || -n "${DEV_SIGNING_KEY:-}" ]] || { echo "this source ships a key for the developer builds, and the secret TGOS_DEV_SIGNING_KEY is missing in the settings of this repository (docs/update-keys.md)" >&2; exit 1; }
+[[ "$OWN" != 0 || -n "${SIGNING_KEY:-}" ]] || { echo "the secret TGOS_SIGNING_KEY is missing in the settings of this repository" >&2; exit 1; }
+[[ "$OWN" != 0 ]] || unset DEV_SIGNING_KEY                  # no PC knows it yet
 [[ "${SHA:-}" =~ ^[0-9a-f]{40}$ ]] || { echo "no commit: '${SHA:-}'" >&2; exit 1; }
-box -e TOKEN -e OWNER -e SIGNING_KEY -e RUN -e COMMIT="g${SHA:0:7}" -e REGISTRY="$REGISTRY" -e KEYS_NOW="$(list shipped)" \
+box -e TOKEN -e OWNER -e DEV_SIGNING_KEY -e SIGNING_KEY -e RUN -e COMMIT="g${SHA:0:7}" -e REGISTRY="$REGISTRY" -e KEYS_NOW="$(list shipped-dev)" \
   -v "$REPO/.github/scripts/registry.sh:/registry.sh:ro" -v "$REPO/.github/scripts/dev-in-container.sh:/run.sh:ro" --tmpfs /keys:mode=0700 --entrypoint bash "$TOOLS" /run.sh
 { echo "### Developer build published: NO release test has run on it"; echo "- \`$REGISTRY/$OWNER/tgos-dev:latest\` (also \`:g${SHA:0:7}\`)"; echo "- \`$REGISTRY/$OWNER/tgos-nvidia-dev:latest\`"
   echo; echo "A PC follows it after \`ujust tgos-updates dev\`, and goes back to the tested versions with \`ujust tgos-updates\`."; } >>"$GITHUB_STEP_SUMMARY"

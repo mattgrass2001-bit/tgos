@@ -744,16 +744,19 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `uupd-manual`, `rpm-ostreed` and `bootc-fetch-apply-updates` read `/etc/containers/policy.json`, not a file in root's
   home. On GitHub only the two signing steps get the private key: tested versions are signed only from a tag and only
   with the digest in `release/tested-images.json`, developer builds only under names that end in `-dev`, and `stable`
-  moves only after each image was checked as a PC would check it. No private key is in the repository.
-- **Why:** [D-012](decisions.md#d-012); [threat model §4.6](threat-model.md#46-signing-anchors--supply-chain-a5),
+  moves only after each image was checked as a PC would check it. No private key is in the repository. From the version after
+  0.1.10, once it ships new keys ([D-360](decisions.md#d-360)): the developer builds have a third key, which the rule names for `tgos-dev` and
+  `tgos-nvidia-dev` only; **no key that a PC with that version accepts for a tested version is on GitHub**, and the job `sign` publishes the signatures
+  that the maintainer made ([guide](update-keys.md)); a new public key enters the source only with a proof by its private half.
+- **Why:** [D-012](decisions.md#d-012), [D-360](decisions.md#d-360); [threat model §4.6](threat-model.md#46-signing-anchors--supply-chain-a5),
   [R8](threat-model.md#r8--compromised-signing-key--open-by-nature); requirements TGOS-UPD-1, TGOS-KEY-1; the signing keys
   are the maintainer's ([CONTRIBUTING.md](../CONTRIBUTING.md)).
 - **Enforced in:** `image/build/update-source.py`; `image/files/usr/libexec/tgos/tgos-update-rule` and
   `tgos-update-rule.service`; the drop-ins `10-tgos-policy.conf` in `image/files/usr/lib/systemd/system/`;
   `image/files/usr/share/polkit-1/rules.d/49-tgos-rpm-ostree.rules` and `image/build/polkit-check.py` (since 0.1.9);
   `.github/workflows/image.yml`; `.github/scripts/sign.sh`, `sign-in-container.sh`, `dev-in-container.sh`,
-  `stable-in-container.sh`, `registry.sh`.
-- **Tests:** `tests/test_update_source.py::test_every_image_of_the_namespace_needs_the_projects_signature_and_nothing_else_changes`,
+  `stable-in-container.sh`, `attach.py`, `registry.sh`; `tools/update-keys.py`, `tools/new-update-keys.py`.
+- **Tests:** `tests/test_update_keys.py` (the keys of the version after 0.1.10); `tests/test_update_source.py::test_every_image_of_the_namespace_needs_the_projects_signature_and_nothing_else_changes`,
   `tests/test_update_source.py::test_a_base_with_other_rules_stops_the_build`,
   `tests/test_update_source.py::test_both_public_keys_are_there_and_no_private_one`,
   `tests/test_update_source.py::test_a_changed_file_gets_the_rule_of_this_version_back`,

@@ -14,4 +14,4 @@ list() { python3 -I "$REPO/tools/tested-images.py" "$@"; }
 tested() { list show "$VER" "$1"; }      # tested NAME: the digest that passed the release test, or nothing
 # box PODMAN-OPTIONS "$TOOLS" COMMAND: run a command in the tool container, with the machine's own podman (docker refuses images with more than 127 layers, Bazzite has 256).
 # sudo drops the environment, so the variables that "-e NAME" passes on are named here; that way no secret is on a command line.
-box() { sudo --preserve-env=NAME,VARIANT,OWNER,RUN,TOKEN,SIGNING_KEY podman --root "$WORK/host" run --rm --quiet -v "$WORK/oci:/oci" "$@"; }
+box() { sudo --preserve-env=NAME,VARIANT,OWNER,RUN,TOKEN,SIGNING_KEY,DEV_SIGNING_KEY podman --root "$WORK/host" run --rm --quiet -v "$WORK/oci:/oci" "$@"; }
