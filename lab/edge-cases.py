@@ -780,11 +780,13 @@ def an_ordinary_restart_right_after_the_first_update(v: Edge):
             now = v.names()
             ended = v.out(f"sudo journalctl _BOOT_ID={old.replace('-', '')} -o cat --no-hostname --no-pager | grep -oE 'Stopped ostree-finalize-staged.service|Stopped target basic.target' | sort -u | wc -l")
             kept = v.out("cat ~/tgos-lab-kept")
+            v.r.say("the walk in the start that ended: " + v.out(f"sudo journalctl _BOOT_ID={old.replace('-', '')} -o short-monotonic --no-hostname --no-pager -u tgos-verity-migrate.service "
+                    "| grep -v 'synced its filesystem' | tail -3 | cut -c1-230"))
             if not v.r.check(now.startswith("*older") and kept == "kept" and ended == ("1" if again else "2") and not wrong,
                              f"{what} took {took:.0f} s{', ' + wrong if wrong else ''}; the update runs ({now}), the file from before is there ({kept or 'gone'}), the shutdown's journal is "
                              f"whole ({ended} of {1 if again else 2})"):
                 v.r.say("--- the end of the journal of the start before:\n" + v.out(LAST_LINES))
-                v.r.say("--- the console since the restart:\n" + v.console(1500))
+                v.r.say("--- the console since the restart:\n" + v.console(20000))
                 v.r.say("--- the watchdog, as this start found it, and what ostree says of the shutdown before:\n" + v.out(
                     "sudo journalctl -b -o short-monotonic --no-hostname --no-pager | grep -E 'Timeleft|failed on previous boot|trigger|BTRFS' | head -40"))
                 v.r.say("--- QEMU:\n" + (v.dir / "logs/qemu.log").read_text()[-3000:] if (v.dir / "logs/qemu.log").exists() else "--- QEMU said nothing")
