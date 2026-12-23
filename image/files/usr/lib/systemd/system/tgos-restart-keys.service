@@ -1,0 +1,31 @@
+[Unit]
+Description=TGOS: the left Ctrl, the left Alt and the Delete key, held for five seconds, restart the PC also when the screen is dead
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# E-581, D-290. A graphics card that does not come back leaves a PC that works but shows nothing: the power button opens the desktop's own question, which nobody
+# sees, and holding it cuts the power. The kernel has a key combination of its own (sysrq.reset_seq) that needs neither the desktop nor the screen: it shuts the PC
+# down in order and restarts it. Pressed once more while that hangs, it restarts at once. A short press stays what it is on this desktop: the question about leaving.
+# 29, 56 and 111 are the left Ctrl, the left Alt and Delete. The time first: with none, the first press would restart the PC. Written only once in each start of the
+# kernel, also after a `systemctl soft-reboot`: the kernel adds the keys of a second write to those of the first, and then waits for six (Linux 7.3.9, sysrq.c).
+# Static unit, linked into sysinit.target.wants by the image build, so that a start that hangs behind a dark screen can be ended like this too. To switch it off:
+#   sudo systemctl mask tgos-restart-keys.service        and restart the PC
+DefaultDependencies=no
+Before=sysinit.target
+ConditionPathExists=/sys/module/sysrq/parameters/reset_seq
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/bash -c 'cd /sys/module/sysrq/parameters || exit; [[ -n $(<reset_seq) ]] || { echo 5000 >sysrq_downtime_ms && echo 29,56,111 >reset_seq; }'
+TimeoutStartSec=10
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/sys/module/sysrq/parameters
+ProtectHome=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=none
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service

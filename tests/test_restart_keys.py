@@ -1,0 +1,58 @@
+"""The keys that restart a PC with a dead screen: tgos-restart-keys.service (E-581, D-290). That the kernel does it is shown by lab/cloud/crash-lab.sh keys and lab/edge-cases.py (VIRTUAL)."""
+from __future__ import annotations
+
+import re
+import shlex
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from tgos import graphics
+
+REPO = Path(__file__).resolve().parents[1]
+UNIT = REPO / "image/files/usr/lib/systemd/system/tgos-restart-keys.service"
+PARAMETERS = "/sys/module/sysrq/parameters"
+
+
+def run_unit(folder: Path) -> int:
+    """The unit's own command, on a folder in place of the kernel's."""
+    line = re.search(r"^ExecStart=(.*)$", UNIT.read_text(), re.M)[1]
+    assert line.count(PARAMETERS) == 1
+    argv = shlex.split(line.replace(PARAMETERS, str(folder)))
+    assert argv[0] == "/usr/bin/bash" and "%" not in line and "$$" not in line and not re.search(r"\$\{?[A-Za-z]", line)          # nothing that systemd would replace
+    return subprocess.run(argv, timeout=20).returncode
+
+
+@pytest.mark.parametrize("before,want", [("", ("29,56,111\n", "5000\n")), ("29,56,111\n", ("29,56,111\n", "0\n")), ("1,2\n", ("1,2\n", "0\n"))])
+def test_the_keys_are_written_once(tmp_path, before, want):
+    """A second write would leave the kernel waiting for six keys, so keys that are there, TGOS's or somebody's own, stay."""
+    (tmp_path / "reset_seq").write_text(before)
+    (tmp_path / "sysrq_downtime_ms").write_text("0\n")
+    assert run_unit(tmp_path) == 0
+    assert ((tmp_path / "reset_seq").read_text(), (tmp_path / "sysrq_downtime_ms").read_text()) == want
+
+
+def test_without_the_time_no_keys_are_set(tmp_path):
+    """With keys and no time to hold them, one short press would restart the PC."""
+    (tmp_path / "reset_seq").write_text("")
+    (tmp_path / "sysrq_downtime_ms").mkdir()
+    assert run_unit(tmp_path) != 0 and (tmp_path / "reset_seq").read_text() == ""
+
+
+def test_the_unit_and_the_build():
+    text = UNIT.read_text()
+    lines = set(text.splitlines())
+    assert {"DefaultDependencies=no", "Before=sysinit.target", "Type=oneshot", "RemainAfterExit=yes", f"ConditionPathExists={PARAMETERS}/reset_seq", f"ReadWritePaths={PARAMETERS}"} <= lines
+    build = (REPO / "image/build/build.sh").read_text()
+    assert "ln -sfn ../tgos-restart-keys.service /usr/lib/systemd/system/sysinit.target.wants/tgos-restart-keys.service" in build and "CONFIG_MAGIC_SYSRQ=y" in build
+    others = [p for p in (REPO / "image").rglob("*") if p.is_file() and p != UNIT and b"module/sysrq" in p.read_bytes()]
+    assert not others                                            # one writer
+
+
+def test_the_same_keys_are_named_everywhere():
+    """What a person is told is what the unit sets: left Ctrl (29), left Alt (56) and Delete (111) in include/uapi/linux/input-event-codes.h, for five seconds."""
+    assert "5000" in UNIT.read_text() and "five seconds" in graphics.KEYS and all(k in graphics.KEYS for k in ("left Ctrl", "left Alt", "Delete"))
+    for doc in ("docs/when-something-goes-wrong.md", "docs/install-and-recovery.md"):
+        text = " ".join((REPO / doc).read_text(encoding="utf-8").split())
+        assert re.search(r"left \*{0,2}Ctrl\*{0,2}[^.]{0,60}left \*{0,2}Alt\*{0,2}[^.]{0,60}Del[^.]{0,80}five seconds", text), doc

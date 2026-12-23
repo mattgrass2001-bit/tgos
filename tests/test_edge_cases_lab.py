@@ -19,6 +19,8 @@ from pathlib import Path
 
 import pytest
 
+from tgos import graphics
+
 REPO = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("edge_cases", REPO / "lab/edge-cases.py")
 ec = importlib.util.module_from_spec(spec)
@@ -234,6 +236,45 @@ class Crashes:
             self.next_runtime = "--delete" in command if "efi=noruntime" in command else self.next_runtime
             return None
         return 0, ""
+
+
+class DeadScreen:
+    """D-290 and D-291 on a PC as it should be. `set`, `told` and `ordered` are False for a PC without the keys, without the messages, and for one that just falls over."""
+    BOOT = "cat /proc/sys/kernel/random/boot_id"
+
+    def __init__(self, v):
+        self.v, self.set, self.told, self.ordered, self.starts, self.lock, self.stops = v, True, True, True, 1, False, []
+        (v.dir / "logs/serial.log").touch()
+
+    def restarted(self):
+        self.starts += 1
+        if self.lock:
+            with (self.v.dir / "logs/serial.log").open("a") as f:
+                f.write("reboot: Failed to start orderly reboot: forcing the issue\n")
+
+    def ssh(self, command):
+        if command == self.BOOT:
+            return 0, str(self.starts)
+        if ec.RESTART_KEYS in command:
+            return 0, "active\n29,56,111\n5000\n16" if self.set else "inactive\n\n0\n16"
+        if "/dev/kmsg" in command:
+            lines = base64.b64decode(re.search(r"base64 -d <<<(\S+)", command)[1]).decode().split("\n")
+            assert all(x.startswith("<3>") for x in lines)
+            self.stops += graphics.stops_in([graphics.Row(float(n), x[3:], "1" * 32) for n, x in enumerate(lines)])
+        elif "is-active --quiet 'tgos-game-check@graphics-" in command:
+            return (0 if self.told else 1), ""
+        elif "-u 'tgos-game-check@graphics-" in command:
+            return 0, "The graphics card stopped answering" + (" before the PC was restarted" if "login" in command else "") if self.told else ""
+        elif command == "tgos why":
+            return 0, "The graphics card stopped answering just before that" if self.told else "The game closed"
+        elif "journalctl -b -1" in command:
+            return 0, "Reached target reboot.target - System Reboot." if self.ordered else ""
+        elif "is-system-running" in command:
+            return 0, "running"
+        elif "show -P MainPID lab-game" in command:
+            return 0, "4242"
+        self.lock = self.lock or "--unit=lab-lock" in command
+        return None
 
 
 class Dry(ec.Edge):
@@ -570,7 +611,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
         v.now = v.next = v.last = "before"
     v.disks = {"disks-that-a-person-or-a-program-brings": Disks, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
-               "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: None)()
+               "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: None)()
     ec.CASES[name][0](v)
     assert v.r.good and not v.r.bad, "a check that a healthy PC does not pass"
     for kind, *rest in v.asked:
@@ -580,6 +621,18 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
         if kind == "vm-start.sh" and "--extra" in rest:
             assert "'" not in rest[-1] and '"' not in rest[-1]                    # vm-start.sh splits it at spaces
     assert "MEM=6144" in (tmp_path / "vm.conf").read_text()                       # what a case changes in the VM's settings goes back
+
+
+@pytest.mark.parametrize("without, bad", [("set", 1), ("told", 7), ("ordered", 1)])
+def test_a_pc_without_the_keys_or_the_messages_does_not_pass(without, bad, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = DeadScreen(v)
+    setattr(v.disks, without, False)
+    ec.CASES["a-dead-screen-and-three-keys"][0](v)
+    assert v.r.bad == bad
+    came_back, gone = v.disks.stops                                               # the lines that the case writes are lines that TGOS reads
+    assert (came_back.state, came_back.named, gone.state, gone.card) == ("recovered", [("game.exe", 4242)], "failed", True)
 
 
 COMES_AGAIN = "a-failed-version-comes-again-at-the-shutdown"
