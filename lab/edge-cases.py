@@ -845,7 +845,7 @@ def until_every_version_has_its_mark(v: Edge) -> None:
     v.out("for i in $(seq 120); do sudo find /sysroot/ostree/deploy/default/deploy -maxdepth 2 -name .ostree.cfs ! -perm -1000 | grep -q . || break; sleep 5; done")
 
 
-@case("KI-285", 75)
+@case("12.5 KI-285", 75, p0=True)
 def an_update_is_stopped_while_it_is_loaded(v: Edge):
     """A restart, the end of uupd.service or rpm-ostreed.service, or Ctrl+C in `bootc upgrade`, at the worst moment of the loading: when the kernel would switch fs-verity on for the update's
     biggest file. A program that is killed there can make the whole btrfs read-only, when its metadata has little room (lab/stop-an-update.py). The disk was full once, small files took most of
