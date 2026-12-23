@@ -38,10 +38,10 @@ def build() -> None:
     run(f"ip -n {WIRE} link add wire type bridge")
     run(f"ip -n {WIRE} link set wire up")
     for end, space in ((WIRE, None), ("first", FIRST), ("second", SECOND)):
-        run(f"ip link add {end} type veth peer name port netns {WIRE}")
+        run(f"ip link add {end} {f'netns {space} ' if space else ''}type veth peer name port netns {WIRE}")
         run(f"ip -n {WIRE} link set port name {end} master wire up")
-        if space:
-            run(f"ip link set {end} netns {space}")
+        if not space and Path("/run/udev/control").exists():         # udev gives the PC's new card another hardware address and the PC's settings a moment later: wait for both, or answers get lost
+            run("udevadm settle --timeout=30")
         inside = f"ip -n {space}" if space else "ip"
         number = {None: 2, FIRST: 1, SECOND: 3}[space]
         if 6 in FAR:
@@ -63,8 +63,6 @@ def way(version: int) -> str:
 def main(obey: bool) -> None:
     try:
         build()
-        if Path("/run/udev/control").exists():                                           # udev gives a new card the PC's settings a moment later
-            run("udevadm settle --timeout=30")
         kept = {version: open(f"/proc/sys/net/ipv{version}/conf/{WIRE}/accept_redirects").read().strip() for version in FAR}
         if obey:
             for version in FAR:
@@ -72,9 +70,9 @@ def main(obey: bool) -> None:
         said = {}
         for version, far in FAR.items():
             before = way(version)
-            answers = re.search(r"(\d+) received", run(f"ping -{version} -c 4 -i 0.3 -W 2 {far}", check=False))
+            answers = re.findall(r"^\d+ bytes from .*icmp_seq=(\d+) ", run(f"ping -{version} -c 4 -i 0.3 -W 2 {far}", check=False), re.M)
             time.sleep(0.5)
-            said[f"IPv{version}"] = {"setting of a new network card": kept[version], "before": before, "after": way(version), "answers of 4": int(answers[1]) if answers else 0}
+            said[f"IPv{version}"] = {"setting of a new network card": kept[version], "before": before, "after": way(version), "answers of 4": len(answers)} | ({"answered": " ".join(answers)} if len(answers) != 4 else {})
         print(json.dumps(said))
     finally:
         run(f"ip link delete {WIRE}", check=False)
