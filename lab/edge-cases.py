@@ -2091,6 +2091,54 @@ def what_another_computer_reaches(v: Edge):
     v.verdict()
 
 
+# Every unix socket that a program of root holds, as "TYPE NAME<tab>who holds it"; run as root. An abstract name begins with @.
+HELD = r"""import os, re
+who = {}
+for pid in filter(str.isdigit, os.listdir('/proc')):
+    try:
+        about = dict(l.split(':', 1) for l in open(f'/proc/{pid}/status').read().splitlines())
+        if about['Uid'].split()[1] != '0': continue
+        unit = open(f'/proc/{pid}/cgroup').read().strip().rsplit('/', 1)[-1]
+        for fd in os.listdir(f'/proc/{pid}/fd'):
+            m = re.match(r'socket:\[(\d+)', os.readlink(f'/proc/{pid}/fd/{fd}'))
+            if m: who.setdefault(m[1], set()).add(about['Name'].strip() + (f' ({unit})' if pid != '1' else ''))
+    except OSError: pass
+for l in open('/proc/net/unix').read().splitlines()[1:]:
+    _, _, _, flags, kind, _, inode, *name = l.split(None, 7)
+    if name and inode in who and (int(flags, 16) & 0x10000 or kind == '0002'):
+        holders = who[inode] - {'systemd'} or who[inode]
+        print({'0001': 'stream', '0002': 'dgram', '0005': 'seqpacket'}[kind], name[0] + '\t' + ', '.join(sorted(holders)))"""
+# ... and which of them this program may connect to; run without root, with HELD's lines as its input. It says nothing to whoever answers.
+REACH = r"""import socket, sys
+for l in sys.stdin:
+    kind, name = l.rstrip('\n').split('\t')[0].split(' ', 1)
+    s = socket.socket(socket.AF_UNIX, {'stream': 1, 'dgram': 2, 'seqpacket': 5}[kind]); s.settimeout(3)
+    try: s.connect('\0' + name[1:] if name[0] == '@' else name)
+    except OSError as e: print('no', type(e).__name__, l, end='')
+    else: print('yes', '-', l, end='')
+    s.close()"""
+
+
+@case("KI-312", 10)
+def sockets_of_root_that_any_program_reaches(v: Edge):
+    """Every unix socket that a program of root holds while the desktop is open, and which of them a program without root can connect to. The build's list (image/build/open-sockets.txt) holds only
+    those that systemd opens; services make others themselves while they run. Nothing is sent to them."""
+    v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    v.restart()
+    v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0, "the desktop is open")
+    encoded = lambda text: f"echo {base64.b64encode(text.encode()).decode()} | base64 -d"
+    time.sleep(30)
+    lines = v.out(f"{encoded(HELD)} >/tmp/held.py; {encoded(REACH)} >/tmp/reach.py; sudo python3 -I /tmp/held.py | sort -u | python3 -I /tmp/reach.py").splitlines()
+    open_, shut = ([re.sub(r"\s+", " ", line.split(" ", 2)[2]) for line in lines if line.startswith(word)] for word in ("yes ", "no "))
+    for line in open_:
+        v.r.say(f"any program reaches: {line}")
+    for line in shut:
+        v.r.say(f"root's alone: {line}")
+    v.r.check(any("/run/dbus/system_bus_socket" in line for line in open_), f"the look itself works: {len(open_)} open, {len(shut)} not, the system bus among the open ones")
+    v.r.say(v.out("systemctl --type=service --state=running --no-legend --plain | cut -d' ' -f1 | xargs"))
+    v.verdict()
+
+
 # A Wi-Fi network's access point in a network namespace of its own, so that the PC meets it only over the (simulated) radio.
 WIFI = {"a password": ('key_mgmt=WPA-PSK proto=RSN pairwise=CCMP psk="lab-password"', "wifi-sec.key-mgmt wpa-psk wifi-sec.psk lab-password"), "no password": ("key_mgmt=NONE", ""),
         "encryption without a password": ("key_mgmt=OWE proto=RSN pairwise=CCMP ieee80211w=2", "wifi-sec.key-mgmt owe")}
