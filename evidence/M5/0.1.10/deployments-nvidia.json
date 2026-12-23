@@ -1,0 +1,24 @@
+[
+  {
+    "deployment": "4d1df3cd837a72830f62918c06a2780a9640bcd900a475f758489f236dd5ff3a.0",
+    "stateroot": "default",
+    "booted": true,
+    "image": "tgos-nvidia",
+    "tgos_version": "0.1.10",
+    "image_version": "45.20261221-tgos.0.1.10",
+    "build_id": "release",
+    "cfs_sha256": "0775d76a9b01325ee7fa8d256bb91ad75072fc3d49aca0d051e71cf639cfea61",
+    "problem": ""
+  },
+  {
+    "deployment": "d348634b8adb9e41544632227a275cdeafaf06d29c7ea701799ef448216376fb.0",
+    "stateroot": "default",
+    "booted": false,
+    "image": "tgos",
+    "tgos_version": "0.1.10",
+    "image_version": "45.20261221-tgos.0.1.10",
+    "build_id": "release",
+    "cfs_sha256": "88def4c4fdb260c0f1edb81138b86b75d171d7a03d9696847f441181d9c28285",
+    "problem": ""
+  }
+]

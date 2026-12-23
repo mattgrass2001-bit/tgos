@@ -1,0 +1,3 @@
+PASS  0.1.10/deployments-update.json: booted tgos 0.1.10, build id release, digest read: d348634b8adb9e415446: image 'tgos', version '0.1.10', build id 'release', cfs_sha256 '88def4c4fdb260c0f1edb81138b86b75d171d7a03d9696847f441181d9c28285'
+PASS  tgos: one .ostree.cfs digest in 1 or more reads: cfs_sha256 88def4c4fdb260c0f1edb81138b86b75d171d7a03d9696847f441181d9c28285 (0.1.10/deployments-update.json)
+RESULT: PASS (2/2 facts)
