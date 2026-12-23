@@ -1,0 +1,19 @@
+# Parts of the kernel that no game needs, for root only: Android's driver binder, the performance counters, the kernel's encryption, multipath TCP, and network tools in user namespaces
+# (KI-268, D-241; KI-313, D-264). /usr/libexec/tgos/tgos-kernel-guards says how to open one of them again. To open all of them:
+#   sudo systemctl mask tgos-kernel-guards.service        and restart the PC
+[Unit]
+Description=TGOS: keep programs away from parts of the kernel that no game needs
+Documentation=file:///usr/share/doc/tgos/image-README.md
+RequiresMountsFor=/sys/fs/bpf
+# logind starts the services of accounts that linger, before anybody logs in; every program may ask for that for its own account.
+Before=systemd-logind.service systemd-user-sessions.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/tgos/tgos-kernel-guards
+TimeoutStartSec=30
+CapabilityBoundingSet=CAP_BPF CAP_PERFMON CAP_SYS_ADMIN
+ProtectHome=yes
+PrivateNetwork=yes
+PrivateTmp=yes

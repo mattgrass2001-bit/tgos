@@ -1,0 +1,168 @@
+#!/usr/bin/python3
+"""Start the base's own kernel in a small VM, with this checkout's tgos-kernel-guards, and see what programs get from it before and after (KI-268, KI-313, D-264). It takes about a minute, and it
+needs neither KVM nor root nor an installed system: only QEMU (`qemu-system-x86_64`), 1.5 GB of memory and a base unpacked by tools/unpack-base.py.
+
+    python3 -I lab/small-kernel-vm.py BASE [OUTPUT]     exit 0: every answer is the expected one. OUTPUT keeps what the two VMs said
+
+One VM runs with the command line of Protected Gaming Mode and one with that of General Mode. The VM's only program is Python out of BASE, so this shows what the kernel does, and nothing about the
+system around it: that is the VM case `kernel-parts-that-no-game-needs` in lab/edge-cases.py.
+"""
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+GUARDS, ASKS = REPO / "image/files/usr/libexec/tgos/tgos-kernel-guards", REPO / "lab/guest/kernel-doors.py"
+
+INIT = r'''#!/usr/bin/python3 -I
+import ctypes, os, subprocess, sys
+libc = ctypes.CDLL(None, use_errno=True)
+for kind, where in (("proc", "/proc"), ("sysfs", "/sys"), ("devtmpfs", "/dev"), ("tmpfs", "/tmp"), ("tmpfs", "/etc"), ("bpf", "/sys/fs/bpf"), ("securityfs", "/sys/kernel/security")):
+    os.makedirs(where, exist_ok=True)
+    if libc.mount(b"none", where.encode(), kind.encode(), 0, None):
+        print("cannot mount", kind, os.strerror(ctypes.get_errno()))
+os.chmod("/tmp", 0o1777)
+read = lambda f: open(f).read().strip()
+print("kernel", os.uname().release, "security modules", read("/sys/kernel/security/lsm"), "lockdown", read("/sys/kernel/security/lockdown"), flush=True)
+
+def ask(name, *more, user=1000):
+    subprocess.run(["/usr/bin/python3", "-I", "/kernel-doors.py", name, *more], user=user, group=user, extra_groups=[], timeout=300)
+
+def guards(title):
+    print("---", title, flush=True)
+    done = subprocess.run(["/usr/bin/python3", "-I", "/tgos-kernel-guards"], timeout=300)
+    print("exit", done.returncode, "files", " ".join(sorted(os.listdir("/sys/fs/bpf"))), flush=True)
+
+def everybody(when):
+    ask(when + " program"); ask(when + " namespace", "own"); ask(when + " root", user=0); ask(when + " root's namespace", "own", user=0)
+
+try:
+    everybody("before")
+    guards("the guards")
+    everybody("after")
+    os.mkdir("/etc/tgos")
+    for part in ("android-driver", "perf", "crypto-sockets", "mptcp", "network-tools"):
+        open("/etc/tgos/programs-may-use-" + part, "w").close()
+    guards("everything opened again")
+    ask("opened program"); ask("opened namespace", "own")
+    for part in ("android-driver", "perf", "crypto-sockets", "mptcp"):
+        os.remove("/etc/tgos/programs-may-use-" + part)
+    guards("only the network tools stay open")
+    ask("half program"); ask("half namespace", "own")
+    os.remove("/etc/tgos/programs-may-use-network-tools")
+    guards("closed again"); guards("and once more")
+    ask("again program"); ask("again namespace", "own")
+    print("THE END", flush=True)
+finally:
+    libc.sync()
+    libc.reboot(0x4321FEDC)
+'''
+
+# what is asked: (a program, a program in a namespace of its own, root, root in a namespace of its own), each "without the guards -> with them", or one answer that they do not change
+EPERM, NO_ALG, NO_MPTCP = "EPERM", "yes -> EAFNOSUPPORT", "yes -> EPROTONOSUPPORT"
+SAME = lambda answer: (answer,) * 4
+CHANGE = lambda alone, own: (f"the kernel says {alone}" if alone else "-", f"{own} -> EPERM", own, f"{own} -> EPERM")
+EXPECTED = {
+    "performance counters": ("yes -> EACCES", "yes -> EACCES", "yes", "yes -> EACCES"),
+    "packets by hand": (EPERM, "yes -> EPERM", "yes", "yes -> EPERM"),
+    "packets by hand, the old way": (EPERM, "yes -> EPERM", "yes", "yes -> EPERM"),
+    "packets by hand, XDP": (EPERM, "yes -> EPERM", "yes", "yes -> EPERM"),
+    "the kernel's encryption": (NO_ALG, NO_ALG, "yes", NO_ALG),
+    "multipath TCP": SAME(NO_MPTCP), "multipath TCP, IPv6": SAME(NO_MPTCP),
+    "the firewall": ("yes", "yes -> EPERM", "yes", "yes -> EPERM"),            # only in Protected Gaming Mode
+    **{what: SAME("yes") for what in ("TCP", "TCP, IPv6", "UDP", "a local socket", "the network's administration", "the list of sockets", "news of devices")},
+    "a question about the network": SAME("told"), "100 messages at once": SAME("told"), "a question about traffic control": SAME("told"),
+    "the network's own loop switched on": ("the kernel says EPERM", "done", "done", "done"),
+    "traffic control: a queue": CHANGE("EPERM", "done"),
+    "traffic control: a queue behind three questions": ("told", "told -> EPERM", "told", "told -> EPERM"),
+    "traffic control: a queue behind an odd length": ("told", "told -> EPERM", "told", "told -> EPERM"),
+    "traffic control: a queue behind 200 messages": ("told", "told -> EPERM", "told", "told -> EPERM"),
+    "traffic control: a filter": CHANGE("EPERM", "the kernel says EINVAL"),
+    "traffic control: a chain": CHANGE("EPERM", "the kernel says EINVAL"),
+    "a file system in memory": (None, "yes", "yes", "yes"), "Android's driver": (None, "yes -> EPERM", "yes", "yes -> EPERM"),
+    "a child's network: a question": ("told", None, "told", None), "a child's network: a queue": ("done -> EPERM", None, "done", None),
+}
+WHO = ("program", "namespace", "root", "root's namespace")
+NETWORK = ("packets by hand", "the firewall", "traffic control:", "a child's network")
+
+
+def initrd(base: Path, to: Path) -> None:
+    """Python out of the base and nothing else, as an archive that the kernel unpacks (Documentation/driver-api/early-userspace/buffer-format.rst)."""
+    python = next(p for p in (base / "usr/bin").glob("python3.*") if re.fullmatch(r"python3\.\d+", p.name))
+    library = base / "usr/lib64" / python.name
+    files = {f"usr/bin/{python.name}": python, "usr/bin/python3": python, "init": INIT.encode(), "kernel-doors.py": ASKS, "tgos-kernel-guards": GUARDS}
+    skip = re.compile(r"/(__pycache__|site-packages|test|idlelib|tkinter|ensurepip|pydoc_data|lib2to3)(/|$)")
+    files |= {f"usr/lib64/{f.relative_to(base / 'usr/lib64')}": f for f in library.rglob("*") if f.is_file() and not skip.search(str(f.relative_to(base)))}
+    loader = base / "usr/lib64/ld-linux-x86-64.so.2"
+    for program in (python, next(library.glob("lib-dynload/_ctypes.*.so"))):
+        said = subprocess.run([loader, "--library-path", base / "usr/lib64", "--list", program], capture_output=True, text=True, check=True).stdout
+        files |= {f"usr/lib64/{Path(p).name}": Path(p) for p in re.findall(r"=> (/\S+)", said)}
+    files["usr/lib64/ld-linux-x86-64.so.2"] = loader
+    folders = {str(p) for f in files for p in Path(f).parents if str(p) != "."}
+    with to.open("wb") as out:
+        def entry(name, mode, data):
+            head = b"070701" + b"".join(b"%08X" % n for n in (0, mode, 0, 0, 1, 0, len(data), 0, 0, 0, 0, len(name) + 1, 0)) + name.encode() + b"\0"
+            out.write(head + bytes(-len(head) % 4) + data + bytes(-len(data) % 4))
+        for folder in sorted(folders):
+            entry(folder, 0o40755, b"")
+        entry("lib64", 0o120777, b"usr/lib64")
+        for name, source in files.items():
+            entry(name, 0o100755, source if isinstance(source, bytes) else source.read_bytes())
+        entry("TRAILER!!!", 0, b"")
+
+
+def start(kernel: Path, archive: Path, words: str) -> str:
+    p = subprocess.run(["qemu-system-x86_64", "-M", "q35", "-accel", "kvm", "-accel", "tcg,thread=multi", "-cpu", "max", "-smp", "2", "-m", "1500", "-nographic", "-no-reboot", "-net", "none", "-kernel", kernel, "-initrd", archive,
+                        "-append", f"console=ttyS0 quiet loglevel=4 panic=-1 {words}"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=600)
+    return p.stdout.decode(errors="replace").replace("\r", "")
+
+
+def answers(said: str) -> dict:
+    return {(m[1], m[2]): m[3] for m in re.finditer(r"^((?:before|after|opened|half|again) [a-z' ]+): (.+): ([^:\n]+)$", said, re.M)}
+
+
+def judge(said: str, protected: bool) -> list:
+    """Every answer that is not the expected one, in words."""
+    got, wrong = answers(said), [] if "\nTHE END\n" in said else ["the VM did not come to its end"]
+    for what, row in EXPECTED.items():
+        for who, answer in zip(WHO, row):
+            if answer is None:
+                continue
+            without, _, closed = answer.partition(" -> ")
+            closed = closed if closed and (protected or what != "the firewall") else without
+            half = without if what.startswith(NETWORK) else closed
+            for when, right in (("before", without), ("after", closed), ("opened", without), ("half", half), ("again", closed)):
+                if when in ("before", "after") or "root" not in who:
+                    if got.get((f"{when} {who}", what)) != right:
+                        wrong.append(f"{when} {who}: {what}: {got.get((f'{when} {who}', what))} and not {right}")
+    if said.count("\nexit 0 files ") != 5:
+        wrong.append("tgos-kernel-guards ended with an error")
+    return wrong
+
+
+def main() -> int:
+    if len(sys.argv) not in (2, 3) or not shutil.which("qemu-system-x86_64"):
+        raise SystemExit(__doc__)
+    base, failed, text = Path(sys.argv[1]), 0, ""
+    kernel, = (base / "usr/lib/modules").glob("*/vmlinuz")
+    with tempfile.TemporaryDirectory() as folder:
+        initrd(base, Path(folder, "initrd"))
+        modes = {"Protected Gaming Mode": "tgos.mode=protected lockdown=integrity", "General Mode": "lockdown=none"}
+        with ThreadPoolExecutor() as both:
+            for (mode, words), said in zip(modes.items(), both.map(lambda words: start(kernel, Path(folder, "initrd"), words), modes.values())):
+                wrong = judge(said, "protected" in words)
+                verdict = f"{mode}: " + (f"{len(wrong)} WRONG\n  " + "\n  ".join(wrong) if wrong else f"all {len(answers(said))} answers are the expected ones")
+                print(verdict)
+                text += f"=== {verdict}\n{said[max(said.find(chr(10) + 'kernel '), 0):].strip()}\n\n"
+                failed += bool(wrong)
+    if len(sys.argv) == 3:
+        Path(sys.argv[2]).write_text(text)
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

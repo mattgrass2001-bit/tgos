@@ -85,7 +85,7 @@ python3 "$CTX/image/build/gen-kargs.py" --conf /usr/lib/tgos/data/protected-karg
 # disable` cannot switch the protected-mode hardening off (only an explicit mask can). `systemctl is-enabled`
 # reports these units as "static".
 install -d -m 0755 /usr/lib/systemd/system/multi-user.target.wants /usr/lib/systemd/system/sysinit.target.wants
-for u in tgos-android-driver.service tgos-bootentries.service tgos-bootentries-finalize.service tgos-count-next-starts.service tgos-keep-version.service tgos-mainboard-bus.service tgos-mok-check.service tgos-update-rule.service; do
+for u in tgos-bootentries.service tgos-bootentries-finalize.service tgos-count-next-starts.service tgos-keep-version.service tgos-kernel-guards.service tgos-mainboard-bus.service tgos-mok-check.service tgos-update-rule.service; do
   ln -sfn "../$u" "/usr/lib/systemd/system/multi-user.target.wants/$u"; done
 # The fs-verity migration starts two minutes into the start, after greenboot's check (E-263), by its timer, and again when an
 # update is loaded, by its path unit, so that the update's first start is pinned already (D-214).
@@ -215,12 +215,10 @@ r=$(stat -c '%n %a %g' "$t/dev/vhost-net" "$t/dev/vhost-vsock" | sed 's|.*/||' |
 rm -rf "$t"
 [ "$r" = "vhost-net 660 $g,vhost-vsock 660 $g" ] && [ "$g" -gt 0 ] || { echo "systemd-tmpfiles gives the devices of virtual machines other rights than TGOS wants (660 for the group kvm, $g): $r (D-260)" >&2; exit 1; }
 # --- end of the devices
-# Android's driver binder is no module but a part of the kernel, and tgos-android-driver keeps programs away from it (KI-268, D-241). It needs these three of the kernel.
+# tgos-kernel-guards keeps programs away from parts of the kernel that are no modules (KI-268, D-241; KI-313, D-264). It needs these three of the kernel.
 for c in /usr/lib/modules/*/config; do
-  if grep -qE '^CONFIG_ANDROID_BINDER(FS|_IPC_RUST)=y$' "$c"; then
-    grep -qx 'CONFIG_BPF_LSM=y' "$c" && grep -qx 'CONFIG_DEBUG_INFO_BTF=y' "$c" && grep -qE '^CONFIG_LSM="([a-z]+,)*bpf[,"]' "$c" ||
-      { echo "$c: tgos-android-driver cannot work with this kernel (KI-268): CONFIG_BPF_LSM, CONFIG_DEBUG_INFO_BTF, bpf in CONFIG_LSM" >&2; exit 1; }
-  fi
+  grep -qx 'CONFIG_BPF_LSM=y' "$c" && grep -qx 'CONFIG_DEBUG_INFO_BTF=y' "$c" && grep -qE '^CONFIG_LSM="([a-z]+,)*bpf[,"]' "$c" ||
+    { echo "$c: tgos-kernel-guards cannot work with this kernel (KI-313): CONFIG_BPF_LSM, CONFIG_DEBUG_INFO_BTF, bpf in CONFIG_LSM" >&2; exit 1; }
 done
 # Two programs of the base lose the right to run as root for everybody, and the build stops at any other one that nobody has read (D-231).
 python3 "$CTX/image/build/root-programs.py"
@@ -291,7 +289,7 @@ bash -n /usr/libexec/tgos/tgos-waydroid; type kdialog >/dev/null
 # path that link would do nothing, in silence, and without /run/motd.d greenboot could not write at all.
 grep -qaF '/etc/motd.d/boot-status' /usr/libexec/greenboot/greenboot || { echo "greenboot writes its line for the login somewhere else: adapt tgos-greenboot-motd.conf (KI-252)" >&2; exit 1; }
 grep -rqsE '^d!?[[:space:]]+/run/motd\.d([[:space:]]|$)' /usr/lib/tmpfiles.d || { echo "nothing makes /run/motd.d any more: tgos-greenboot-motd.conf needs it (KI-252)" >&2; exit 1; }
-for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/libexec/tgos/tgos-protected-sysctl /usr/libexec/tgos/tgos-update-rule /usr/libexec/tgos/tgos-verity-migrate /usr/libexec/tgos/tgos-android-driver \
+for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/libexec/tgos/tgos-protected-sysctl /usr/libexec/tgos/tgos-update-rule /usr/libexec/tgos/tgos-verity-migrate /usr/libexec/tgos/tgos-kernel-guards \
          /usr/libexec/tgos/tgos-update-kargs /usr/libexec/tgos/tgos-failed-updates /usr/bin/tgos; do
   python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f"; done
 # The helpers of the everyday fixes (`ujust tgos-tweaks`, `ujust check-game-drives`, the user units controller-activity and desktop-vram)
