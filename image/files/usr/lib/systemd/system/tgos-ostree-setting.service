@@ -15,7 +15,7 @@ StartLimitIntervalSec=0
 Type=oneshot
 # "-": tgos-verity-migrate.service does the same two minutes later, and says it as a failed unit when it cannot (a full disk).
 ExecStart=-/usr/libexec/tgos/tgos-verity-migrate setting
-# Updates wait for this unit. The program takes well under a second; if it ever hangs, it is killed after 22 s (32 s when it waits for the disk), and
+# Updates wait for this unit. The program takes a second or two; if it ever hangs, these limits end it after 22 s (32 s when it waits for the disk), and
 # they go on. A kill leaves the setting as it was: ostree writes a new file and renames it.
 TimeoutStartSec=20
 TimeoutStopSec=2

@@ -6191,7 +6191,7 @@ names it (2026-12-22).**
 - **Why this weakens nothing:** the mark is not evidence and is not measured. `tgos-measure-deployment` still reads what was mounted. A mark that root sets by hand can only stop a start; one
   that root takes away gives a start that is measured as not pinned, as removing ostree's setting always did.
 - *Later (E-508):* the program ends only between two files, and systemd waits for it up to 15 minutes ([KI-284](known-issues.md)): a kill in the middle of a file can make the whole btrfs read-only. Two other ways were
-  rejected. Without `maybe`, only this program would switch fs-verity on, and no killed `bootc` could do the same harm ([KI-285](known-issues.md), open); but then the files of an update have none until the walk is done, and more first starts are not pinned.
+  rejected. Without `maybe`, only this program would switch fs-verity on, and no killed `bootc` could do the same harm ([KI-285](known-issues.md)); but then the files of an update have none until the walk is done, and more first starts are not pinned.
   Without `post-copy`, the program would do the images of the deployments itself and ostree's lock would not be held; that is a larger change than a release candidate should take.
 - *Later ([D-320](#d-320)):* for 0.9 both of these ways were taken. The point about `post-copy` under Consequences is gone with it, and the one about a damaged file holds on every disk, not only on a full one.
 - **Rejected alternatives:**
@@ -7346,8 +7346,8 @@ does (2026-12-22)**
   ([KI-285](known-issues.md), [KI-284](known-issues.md)). Every PC loads an update for some minutes on many days. How many PCs have so little room was not measured; a disk that was full once is not enough for it.
 - **Decision:**
   1. The setting is `no`. A small unit, `tgos-ostree-setting.service`, writes it at every start, before `uupd`, `rpm-ostreed` or `bootc`'s own unit can load an update: it stays on the disk through an update and a way
-     back, and 0.1.9 and 0.1.10 write `maybe`. Each of these units starts it again before itself (a link in its `.wants/`), for a start that could not write it, as on a full disk. If it hangs, it is killed after 22
-     seconds, or 32 when it waits for the disk, and the updater goes on. `tgos-verity-migrate` looks at the setting once more at the beginning of each run.
+     back, and 0.1.9 and 0.1.10 write `maybe`. Each of these units starts it again before itself (a link in its `.wants/`), for a start that could not write it, as on a full disk. If it hangs, systemd kills it after 22
+     seconds, or 32 when it waits for the disk (worked out from the unit's limits, not measured), and the updater goes on. `tgos-verity-migrate` looks at the setting once more at the beginning of each run.
   2. The program does all of the work itself, after the update is loaded: the repository's files, then the composefs image of each deployment that was there before the walk, then the mark of D-214. It ends only
      between two files (KI-284). `ostree admin post-copy` is not run any more, so ostree's lock is never held for this.
   3. A file that is still open for writing gets another walk five seconds later, five walks at most. A file that the kernel refuses for another reason ends the run with an error; the unit runs again at the next start and
@@ -7355,8 +7355,8 @@ does (2026-12-22)**
   4. systemd waits up to five minutes for the program at a shutdown (in 0.1.10: 15, because of `post-copy`).
 - **Why:** the programs that die at once at a signal never make the dangerous call, whatever ends them: a restart, Ctrl+C, a closed terminal. The one program that makes it finishes its file first.
 - **What it costs:** an update's files have no fs-verity until the walk is through, so a restart soon after the update is loaded gives one start that is not pinned (K-11 shows it; it counts for no verdict). In the VMs
-  that took 4 to 9 s with updates of few new files, as long as before this decision (5 to 9 s). An update with a new base has many more: 23,051 new files took 32 s there, and all 172,000 files of a system 354 s on a
-  disk held at 15 MB/s (E-487). A shutdown can wait for the file that the program is at: 1.2 s for a file of 1 GB in a VM.
+  that took 7 to 9 s with updates of few new files, about as long as before this decision (5 to 9 s). An update with a new base has many more: 23,051 new files took 32 s there, and all 172,000 files of a system 354 s on a
+  disk held at 15 MB/s (E-487). A shutdown can wait for the file that the program is at: 0.7 to 1.0 s for a file of 1 GB in a VM.
 - **Rejected alternatives:**
   1. A unit that stops the updaters with SIGSTOP at the shutdown, before systemd ends them. In a small VM that did no harm (0 of 28, E-508), but it helps only at a shutdown, not after Ctrl+C or a kill, and it must also end
      and wake what it stopped, or the shutdown waits. An `ExecStop=` in `uupd.service` would not do it: the unit is a oneshot that is still starting, and systemd does not run `ExecStop=` then (v262 `src/core/service.c`, `service_stop`).
