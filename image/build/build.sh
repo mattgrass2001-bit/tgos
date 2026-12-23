@@ -201,10 +201,12 @@ if [[ -f $horis_rule ]]; then sed -i -e "s|, RUN+=\"/bin/sh -c 'cd /sys%p && chm
 python3 "$CTX/image/build/card-wait.py"
 # input-remapper's helper of root opened whatever lay in a folder that any program of the person can fill. It opens only pipes that belong to the person now, and writes no file (KI-110, D-277).
 python3 "$CTX/image/build/remapper-pipes.py"
-# Shells ran `brew` out of the first account's folder for everybody who logs in, also for root, and sudo looked there too. Now only for the folder's owner (KI-324, D-278).
+# Shells ran `brew` out of the first account's folder for everybody who logs in, also for root, and sudo looked there too. Now only for the folder's owner (KI-324, D-278). The daily update,
+# which is root, leaves Homebrew to a service that is not (D-279); uupd itself is asked whether it understood that.
 python3 "$CTX/image/build/homebrew-owner.py"
 visudo -cf /etc/sudoers
-sh -n /usr/libexec/tgos/tgos-own-homebrew
+sh -n /usr/libexec/tgos/tgos-own-homebrew; bash -n /usr/libexec/tgos/tgos-homebrew-update
+[[ $(uupd config-dump | jq .modules.brew.disable) == true ]] || { echo "uupd still updates Homebrew as root: read how it is told what to update now (KI-324)" >&2; exit 1; }
 bash -n /usr/libexec/tgos/tgos-screen-open; bash -n /usr/libexec/tgos/tgos-wait-for-unlock; bash -n /usr/libexec/hwsupport/block-device-event.sh; type loginctl pgrep gdbus >/dev/null
 # No udev rule may give input devices to everybody, or run a program as root for a device that any program can make up (Bazzite 45.20261207 opened /dev/uhid).
 python3 "$CTX/image/build/udev-check.py"

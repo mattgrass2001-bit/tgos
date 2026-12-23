@@ -1,0 +1,11 @@
+#!/usr/bin/bash
+# Update the programs that Homebrew installed, as the account that Homebrew's folder belongs to (KI-324, D-279). tgos-homebrew-update.service runs it after each update of the system.
+export LC_ALL=C
+export HOMEBREW_NO_SUDO=1 HOMEBREW_NO_ENV_HINTS=1
+# uupd did this itself, as root. Root has to find out for that whose folder it is, which the folder's owner decides. This never has any right but the owner's, so there is nothing to find out.
+brew=/home/linuxbrew/.linuxbrew/bin/brew
+if ! /usr/libexec/tgos/tgos-own-homebrew || [[ ! -x $brew ]]; then
+  echo "Homebrew is not there, or belongs to another account than number $UID: nothing to do"
+  exit 0
+fi
+"$brew" update && "$brew" upgrade -y

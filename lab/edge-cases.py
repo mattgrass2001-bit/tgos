@@ -2573,7 +2573,8 @@ def input_remappers_window_and_its_helper_of_root(v: Edge):
 
 @case("KI-324", 15)
 def homebrews_folder_is_run_only_for_its_owner(v: Edge):
-    """Homebrew's folder belongs to the first account. A shell runs `brew` out of it for that account alone (D-278): not for root, not for a second account, not at the login screen and not when the second one's desktop starts."""
+    """Homebrew's folder belongs to the first account. A shell runs `brew` out of it for that account alone (D-278): not for root, not for a second account, not at the login screen and not when the second one's desktop starts. The daily update, which is root, leaves it to a service that works as the
+    owner (D-279)."""
     folder = "/home/linuxbrew/.linuxbrew"
     v.r.say(v.out(f"for i in $(seq 60); do [ -e /etc/.linuxbrew ] && break; sleep 2; done; stat -c '%u %n' /home/linuxbrew {folder} {folder}/bin/brew; id -u"))
     v.r.check((said := v.out(f"[ -O {folder} ] && bash -lic 'command -v brew && brew --version' 2>&1 | tail -3").strip()).startswith(folder) and "Homebrew" in said, f"its owner has Homebrew in a new terminal: {said[:200]}")
@@ -2593,6 +2594,11 @@ def homebrews_folder_is_run_only_for_its_owner(v: Edge):
     v.r.check("not found" in said and not re.search(r"^0 ", said, re.M), f"and `sudo` does not look for programs there: {said[:200]}")
     who = ran("(sudo -iu lab2 true; sudo -iu lab2 bash -lic true; sudo -iu lab2 bash -ic true; sudo -iu lab2 fish -ic true) >/dev/null 2>&1")
     v.r.check(second not in who, f"nor does one of another account: {who.get(second, 'nothing')}")
+    update = "for u in uupd uupd-manual; do systemctl show -p OnSuccess --value $u.service; done; uupd config-dump | jq .modules.brew.disable; sudo uupd --hw-check=false --disable-module-system --disable-module-flatpak 2>&1 | tail -3"
+    said = v.out(f"sudo truncate -s 0 /run/lab-who; {update}; cat /run/lab-who")
+    v.r.check(said.split()[:3] == ["tgos-homebrew-update.service", "tgos-homebrew-update.service", "true"] and "bin/brew" not in said, f"the update of the system runs nothing out of it, and has another service do that afterwards: {said[:400]}")
+    who = ran("sudo systemctl start tgos-homebrew-update.service")
+    v.r.check(set(who) == {me} and "tgos-homebrew-update" in who[me], f"which works as the owner: {who} {v.out('systemctl show -p Result tgos-homebrew-update.service').strip()}")
     v.out("sudo systemctl unmask plasmalogin.service")
     v.restart()
     v.r.check(v.ssh("for i in $(seq 120); do loginctl list-sessions --no-legend | grep -q greeter && exit 0; sleep 1; done; exit 1")[0] == 0, "the login screen is there")

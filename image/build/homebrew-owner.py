@@ -1,15 +1,17 @@
 #!/usr/bin/python3
-"""Shells run Homebrew's programs only for the account that Homebrew's folder belongs to (KI-324, D-278).
+"""Nothing out of Homebrew's folder runs for another account than the one that it belongs to (KI-324, D-278, D-279).
 
 usage: homebrew-owner.py [ROOT]
 
 The base puts Homebrew into /home/linuxbrew, and gives the folder to the first account. Three of its files have each shell run `brew` from there, also the shell that starts somebody else's
 desktop, and root's; and `sudo` looks there for a program that the system does not have. So whoever can change the first account's files could act as everybody who logs in, and as root.
-This has the three files ask /usr/libexec/tgos/tgos-own-homebrew first, and takes the folder out of sudo's list.
+This has the three files ask /usr/libexec/tgos/tgos-own-homebrew first, and takes the folder out of sudo's list. It also switches off the part of the daily update (uupd, which runs as
+root) that updates Homebrew's programs: tgos-homebrew-update.service does that afterwards, and is never root.
 The build stops when one of the three is no longer the one that was read (AS_READ), or when another file of the system names the folder. Whoever stops here reads the file, looks as whom it
 runs what lies there, and writes the new SHA-256 into AS_READ, or its name into KNOWN.
 """
 import hashlib
+import json
 import re
 import sys
 from pathlib import Path
@@ -27,6 +29,7 @@ CHANGES = {
     "usr/share/fish/vendor_conf.d/ublue-brew.fish": ("if status --is-interactive\n", f"if status --is-interactive; and {ASK}\n"),
 }
 SUDOERS = "etc/sudoers"
+UPDATE = "usr/lib/uupd/config.json"                                              # /etc/uupd/config.json goes before it, where somebody has made one
 IN_SUDO = re.compile(rf"^(Defaults\s+secure_path\s*=\s*\S+):{re.escape(FOLDER)}/bin$", re.M)
 KNOWN = {                                                                       # these name the folder, and are left as they are
     "usr/bin/bbrew-helper",                                                     # a menu entry for Homebrew, started by the person
@@ -64,6 +67,12 @@ def main(root: Path, as_read: dict = AS_READ) -> str | None:
     new[SUDOERS], places = IN_SUDO.subn(r"\1", sudoers)
     if places > 1 or "linuxbrew" in new[SUDOERS]:
         return f"/{SUDOERS} names {FOLDER} in a new way: root must run nothing out of it (KI-324)"
+    try:
+        settings = json.loads((root / UPDATE).read_text())
+        settings.setdefault("modules", {}).setdefault("brew", {})["disable"] = True
+    except (OSError, ValueError, AttributeError, TypeError) as e:
+        return f"/{UPDATE} is not there, or not as it was: read how uupd is told what to update now (KI-324): {e}"
+    new[UPDATE] = json.dumps(settings, indent=4) + "\n"
     others = [name for top in LOOKED_AT for f in sorted((root / top).rglob("*")) if (name := str(f.relative_to(root))) not in {*CHANGES, SUDOERS, *KNOWN} and not name.startswith(OWN) and names_the_folder(f)]
     if others:
         return f"something else names {FOLDER}: read as whom it runs what lies there (KI-324): {', '.join(others)}"
@@ -76,4 +85,4 @@ if __name__ == "__main__":
     why = main(Path(sys.argv[1] if len(sys.argv) > 1 else "/"))
     if why:
         sys.exit(why)
-    print("shells run Homebrew's programs only for the account that its folder belongs to")
+    print("Homebrew's programs run only for the account that its folder belongs to")

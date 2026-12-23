@@ -7,5 +7,5 @@ export LC_ALL=C
 me=$(/usr/bin/id -u) && [ "$me" != 0 ] || exit 1
 # shellcheck disable=SC2046 # two numbers
 set -- $(/usr/bin/stat -c %u /home/linuxbrew/ /home/linuxbrew/.linuxbrew/ 2>/dev/null)
-[ $# = 2 ] && [ "$2" = "$me" ] || exit 1
+[ "$2" = "$me" ] || exit 1
 [ "$1" = "$me" ] || [ "$1" = 0 ]

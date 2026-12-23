@@ -1,7 +1,10 @@
-"""Shells run Homebrew's programs only for the account that Homebrew's folder belongs to (KI-324, D-278): image/build/homebrew-owner.py and /usr/libexec/tgos/tgos-own-homebrew."""
+"""Nothing out of Homebrew's folder runs for another account than its owner (KI-324, D-278, D-279): image/build/homebrew-owner.py, /usr/libexec/tgos/tgos-own-homebrew and the update of its programs."""
+import configparser
 import hashlib
 import importlib.util
+import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -40,14 +43,18 @@ AS_READ = {name: hashlib.sha256(text.encode()).hexdigest() for name, text in FIL
 SUDOERS = "Defaults    env_reset\nDefaults    secure_path = /usr/local/sbin:/usr/bin:/home/linuxbrew/.linuxbrew/bin\nroot\tALL=(ALL) \tALL\n"
 
 
+UPDATE = '{"modules": {"distrobox": {"disable": true}}}'
+UNITS = REPO / "image/files/usr/lib/systemd/system"
+
+
 @pytest.fixture
 def base(tmp_path):
     root = tmp_path / "root"
-    for name, text in {**FILES, "etc/sudoers": SUDOERS, "usr/bin/bbrew-helper": "/home/linuxbrew/.linuxbrew/bin/brew", "usr/libexec/tgos/tgos-own-homebrew": "/home/linuxbrew"}.items():
+    for name, text in {**FILES, "etc/sudoers": SUDOERS, "usr/lib/uupd/config.json": UPDATE, "usr/bin/bbrew-helper": "/home/linuxbrew/.linuxbrew/bin/brew", "usr/libexec/tgos/tgos-own-homebrew": "/home/linuxbrew"}.items():
         (root / name).parent.mkdir(parents=True, exist_ok=True)
         (root / name).write_text(text)
     (root / "usr/bin/uupd").write_bytes(b"\x7fELF /home/linuxbrew/.linuxbrew")
-    (root / "etc/a-link").symlink_to("/home/linuxbrew/.linuxbrew")
+    (root / "etc/a-link").symlink_to(root / "usr/bin/bbrew-helper")                                          # a file that is known, under another name
     return root
 
 
@@ -59,7 +66,7 @@ def base(tmp_path):
 ], ids=["the first account", "an upper folder of root", "another owner", "root", "root's own", "root, upper folder of its own", "the second account", "the second account's in a folder of the first", "somebody else's inside",
         "root's folder", "somebody else, upper folder of root", "no Homebrew", "nothing at all", "a number that begins alike", "an upper folder with such a number", "no answer who it is"])
 def test_only_the_owner_gets_a_yes(me, upper, lower, own, tmp_path):
-    for name, lines in (("id", [f"echo {me}"] if me is not None else ["exit 1"]), ("stat", [f"echo {n}" for n in (upper, lower) if n is not None] + [f"exit {int(lower is None)}"])):
+    for name, lines in (("id", [f"echo {me}"] if me is not None else ["exit 1"]), ("stat", [f"echo {n}" for n in (upper, lower) if n is not None] + (["echo no such folder >&2; exit 1"] if lower is None else []))):
         (tmp_path / name).write_text("\n".join(["#!/bin/sh", *lines]) + "\n")
         (tmp_path / name).chmod(0o755)
     text = QUESTION.read_text()
@@ -107,6 +114,11 @@ def test_what_the_build_changes(base):
     assert (base / "etc/sudoers").read_text() == SUDOERS.replace(":/home/linuxbrew/.linuxbrew/bin", "")
 
 
+def test_the_daily_update_leaves_homebrew_alone(base):
+    assert ho.main(base, AS_READ) is None
+    assert json.loads((base / "usr/lib/uupd/config.json").read_text()) == {"modules": {"distrobox": {"disable": True}, "brew": {"disable": True}}}
+
+
 def test_a_base_whose_sudo_does_not_look_there_is_fine(base):
     (base / "etc/sudoers").write_text(calm := SUDOERS.replace(":/home/linuxbrew/.linuxbrew/bin", ""))
     assert ho.main(base, AS_READ) is None and (base / "etc/sudoers").read_text() == calm
@@ -128,7 +140,9 @@ def put(name, text):
     (put("etc/profile.d/another.sh", ". /home/linuxbrew/.linuxbrew/x"), "something else names /home/linuxbrew/.linuxbrew: read as whom it runs what lies there (KI-324): etc/profile.d/another.sh"),
     (put("usr/lib/systemd/system/another.service", "ExecStart=/home/linuxbrew/.linuxbrew/bin/x"), "usr/lib/systemd/system/another.service"), (put("etc/sudoers.d/brew", "Defaults secure_path=/home/linuxbrew/.linuxbrew/bin"), "etc/sudoers.d/brew"),
     (put("usr/share/zsh/site/brew.zsh", "/home/linuxbrew/.linuxbrew/bin/brew shellenv"), "usr/share/zsh/site/brew.zsh"),
-], ids=["new login file", "new completions", "new fish", "no login file", "sudo in the middle", "sudo twice", "a rule of sudo", "another file of the shells", "another service", "another file of sudo", "zsh"])
+    (lambda base: (base / "usr/lib/uupd/config.json").unlink(), "/usr/lib/uupd/config.json is not there"), (put("usr/lib/uupd/config.json", "[1]"), "not as it was"), (put("usr/lib/uupd/config.json", '{"modules": '), "not as it was"),
+    (put("usr/lib/uupd/config.json", '{"modules": {"brew": false}}'), "not as it was"),
+], ids=["new login file", "new completions", "new fish", "no login file", "sudo in the middle", "sudo twice", "a rule of sudo", "another file of the shells", "another service", "another file of sudo", "zsh", "no settings of the update", "a list", "half a file", "another kind of settings"])
 def test_the_build_stops_at_what_nobody_has_read(base, change, says):
     change(base)
     before = {f: f.read_bytes() for f in base.rglob("*") if f.is_file()}
@@ -147,5 +161,45 @@ def test_the_build_ends_when_the_step_does():
     lines = (REPO / "image/build/build.sh").read_text().splitlines()
     assert lines.count('python3 "$CTX/image/build/homebrew-owner.py"') == 1 and any(re.match(r"set -\w*e", line) for line in lines)
     assert any(line.startswith("visudo -cf /etc/sudoers") for line in lines[lines.index('python3 "$CTX/image/build/homebrew-owner.py"'):])
+    assert sum(line.startswith("[[ $(uupd config-dump | jq .modules.brew.disable) == true ]] || {") and line.endswith("exit 1; }") for line in lines) == 1
     done = subprocess.run([sys.executable, REPO / "image/build/homebrew-owner.py", REPO / "tests/vectors"], capture_output=True, text=True)
     assert done.returncode == 1 and "/etc/profile.d/brew.sh is not there" in done.stderr
+
+
+# --- the update of Homebrew's programs
+@pytest.mark.parametrize("own, there, fails, ran, code", [
+    (True, True, "", ["update", "upgrade -y"], 0), (False, True, "", [], 0), (True, False, "", [], 0), (True, True, "update", ["update"], 1), (True, True, "upgrade", ["update", "upgrade -y"], 1),
+], ids=["healthy", "another account's", "no Homebrew", "the list is not to be had", "a program cannot be updated"])
+def test_homebrews_programs_are_updated_by_their_owner(own, there, fails, ran, code, tmp_path):
+    ask, brew, heard = tmp_path / "ask", tmp_path / "brew", tmp_path / "heard"
+    ask.write_text(f"#!/bin/sh\nexit {int(not own)}\n")
+    brew.write_text(f'#!/bin/sh\necho "$HOMEBREW_NO_SUDO $*" >> {heard}\n[ "$1" != "{fails}" ]\n')
+    ask.chmod(0o755)
+    brew.chmod(0o755 if there else 0o644)
+    text = (REPO / "image/files/usr/libexec/tgos/tgos-homebrew-update").read_text()
+    assert text.count("/usr/libexec/tgos/tgos-own-homebrew") == 1 and text.count("/home/linuxbrew/.linuxbrew/bin/brew") == 1
+    done = subprocess.run(["bash", "-c", text.replace("/usr/libexec/tgos/tgos-own-homebrew", str(ask)).replace("/home/linuxbrew/.linuxbrew/bin/brew", str(brew))], capture_output=True, text=True)
+    assert (done.returncode, done.stderr) == (code, "") and (heard.read_text().splitlines() if heard.exists() else []) == [f"1 {words}" for words in ran]
+    assert ("nothing to do" in done.stdout) is (not ran)
+
+
+def unit(path) -> configparser.ConfigParser:
+    c = configparser.ConfigParser(strict=True, interpolation=None)
+    c.optionxform = str
+    c.read_string(path.read_text())
+    return c
+
+
+def test_the_update_of_homebrew_is_never_root_and_follows_each_update():
+    service = unit(UNITS / "tgos-homebrew-update.service")["Service"]
+    assert (service["User"], service["NoNewPrivileges"], service["ExecStart"]) == ("1000", "yes", "/usr/libexec/tgos/tgos-homebrew-update")
+    for name in ("uupd", "uupd-manual"):
+        assert dict(unit(UNITS / f"{name}.service.d/50-tgos-homebrew.conf")["Unit"]) == {"OnSuccess": "tgos-homebrew-update.service"}
+
+
+@pytest.mark.skipif(shutil.which("systemd-analyze") is None, reason="systemd-analyze is not installed")
+def test_systemd_understands_the_service(tmp_path):
+    text = (UNITS / "tgos-homebrew-update.service").read_text().replace("/usr/libexec/tgos/tgos-homebrew-update", "/bin/true")
+    (tmp_path / "tgos-homebrew-update.service").write_text(text)
+    done = subprocess.run(["systemd-analyze", "verify", "--man=no", "--recursive-errors=no", tmp_path / "tgos-homebrew-update.service"], capture_output=True, text=True)
+    assert done.returncode == 0 and "tgos-homebrew-update" not in done.stderr, done.stderr
