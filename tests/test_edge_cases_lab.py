@@ -2038,7 +2038,7 @@ class Secret:
         self.open = True                                                          # what is on now has started
         # what may be wrong
         self.keyboard = self.counts = self.pin_kept = self.bound = self.goes = True
-        self.builds = self.any_pin = self.bazzites = self.refuses = self.by_line = self.deaf = False
+        self.builds = self.any_pin = self.bazzites = self.refuses = self.by_line = self.deaf = self.busy = False
         self.__dict__.update(change)
         (v.dir / "run").mkdir(exist_ok=True)
         self.socket = socket.socket(socket.AF_UNIX)
@@ -2098,8 +2098,10 @@ class Secret:
             return 0, "0a1b2c3d-1111-2222-3333-444455556666"
         elif "kargs --append=rd.luks.uuid=luks-0a1b2c3d-1111-2222-3333-444455556666" in command:
             self.asks = True
-        elif word := re.match(r"sudo rpm-ostree kargs --(append|delete)=(\S+)", command):
-            self.words = word[2] if word[1] == "append" else ""
+        elif word := re.search(r"sudo rpm-ostree kargs --(append|delete)=(\S+)", command):
+            assert "ransaction in progress" in command, "waits while rpm-ostree has other work"
+            if not (self.busy and "lab.changed" in word[2]):
+                self.words = word[2] if word[1] == "append" else ""
         elif command == "cat /proc/cmdline":
             return 0, "quiet " + self.words
         elif command.startswith("lsblk -nro TYPE"):
@@ -2134,8 +2136,8 @@ class Secret:
     ({}, None), ({"keyboard": False}, None), ({"refuses": True}, "the chip gets a key for the disk: Nothing more was done"), ({"counts": False}, "the start asks for the PIN; a wrong one opens nothing"),
     ({"any_pin": True}, "the start asks for the PIN; a wrong one opens nothing"), ({"pin_kept": False}, "with the usual answers the key asks for a PIN: [false]"), ({"builds": True}, "no initramfs was built on the PC: true"),
     ({"bazzites": True}, "with the usual answers the key asks for a PIN: [false]"), ({"bazzites": True, "builds": True}, "tgos status: exit 1"), ({"by_line": True}, "then the disk opens by itself"), ({"bound": False}, "with Secure Boot off the PIN is not enough"), ({"goes": False}, "takes the key away, and the start asks for the passphrase"),
-    ({"deaf": True}, "the disk did not open"),
-], ids=["healthy", "asks at the serial console only", "refused", "the chip counts nothing", "any PIN opens", "no PIN", "an initramfs of its own", "Bazzite's program", "and one that builds", "bound to the line", "not bound to Secure Boot", "the key stays", "no way past a forgotten PIN"])
+    ({"deaf": True}, "the disk did not open"), ({"busy": True}, "but the line has not changed"),
+], ids=["healthy", "asks at the serial console only", "refused", "the chip counts nothing", "any PIN opens", "no PIN", "an initramfs of its own", "Bazzite's program", "and one that builds", "bound to the line", "not bound to Secure Boot", "the key stays", "no way past a forgotten PIN", "rpm-ostree stays busy"])
 def test_the_case_of_the_encrypted_disk_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     monkeypatch.setattr(ec, "run", lambda *a, **kw: subprocess.CompletedProcess(a, 0, ""))
