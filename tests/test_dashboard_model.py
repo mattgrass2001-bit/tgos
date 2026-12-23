@@ -252,7 +252,7 @@ def test_pinned_verifier_key():
 
 def test_no_attestation_and_attest_action():
     m = make(status("dash-fc45-default-noattest"), source="helper")
-    assert not m.attestation.present and m.attestation.status == "unknown"
+    assert not m.attestation.present and m.attestation.status == "n/a" and m.attestation.not_set_up      # no verifier: calm (D-258)
     assert not action(m, "attest").enabled and "VERIFIER_URL" in action(m, "attest").reason
     cfg = parse_attestation_conf(f"VERIFIER_URL=http://10.0.2.2:8080\nVERIFIER_PUBLIC_KEY={LAB_KEY}\nALLOW_INSECURE_HTTP=yes\n")
     m = make(status("dash-fc45-default-noattest"), source="helper", cfg=cfg)
