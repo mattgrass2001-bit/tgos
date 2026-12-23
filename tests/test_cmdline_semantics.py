@@ -123,6 +123,13 @@ def appraise(argv: list[str], mode: str = "remote", **runtime):
     return mb, {c.id: c for c in checks}, eac_v2_verdict(checks)
 
 
+def clean(argv: list[str], v: dict) -> bool:
+    """[control] Nothing on the line counts against it: met with TGOS's mark; without it only K-10 is open (D-330)."""
+    if "tgos.mode=protected" in argv:
+        return v["state"] == "met"
+    return (v["state"], v["failing"], v["not_evaluated"], v["unverified"]) == ("not_met", [], [], ["K-10"])
+
+
 # --- the genuine vectors still pass -------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("mode", ["remote", "local"])

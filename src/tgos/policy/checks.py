@@ -256,6 +256,10 @@ REMEDIATION = {
     # D-331: IO-1 and K-5 without a record of the start
     "no_record": "Update TGOS to the newest version, restart into Protected Gaming Mode and attest again: the start of version 0.1.9 and later "
                  "writes this state into the TPM's record.",
+    # D-332: K-1 on a start with a listed GRUB that the list refuses by now (grub_update_remedy)
+    "old_grub": "Make sure the EFI partition holds that GRUB: `sudo bootupctl status` shows the build there, and `sudo bootupctl update` "
+                "copies the running version's GRUB to it. On another distribution, install its GRUB update and update the EFI "
+                "partition's copy the same way.",
     "mok": "Remove Machine Owner Keys that are not on the well-known list (mokutil --export writes the enrolled keys as files; sudo mokutil --delete FILE, restart, confirm on the blue screen), or move personal keys to the firmware db.",
     "mok_unread": "The list of the enrolled Machine Owner Keys could not be read or checked, so nothing shows that all of them are well-known. Delete no key because of this. "
                   "Restart once in the normal way; if this comes back, report it to TGOS with the output of sudo tgos status --json.",
@@ -2116,10 +2120,8 @@ SB5_NO_UEFI_CA_2023 = (
 def grub_update_remedy(grub, mb) -> str:
     """What brings a GRUB with the fixes that this listed build lacks to the EFI partition (SB-5, and K-1 since D-332)."""
     fixed_names = ", ".join(sorted({f.fixed_in for f in grub.lacks_fixes})[:3])
-    return (f"Once an update of this system carries a GRUB with these fixes (the list names {fixed_names}), install it, then make sure "
-            "the EFI partition holds that GRUB: `sudo bootupctl status` shows the build there, and `sudo bootupctl update` copies the "
-            "running version's GRUB to it. On another distribution, install its GRUB update and update the EFI partition's copy the same "
-            "way." + (SB5_NO_UEFI_CA_2023 if mb.secure_boot and mb.db_uefi_ca_2023 is False else ""))
+    return (f"Once an update of this system carries a GRUB with these fixes (the list names {fixed_names}), install it. "
+            + REMEDIATION["old_grub"] + (SB5_NO_UEFI_CA_2023 if mb.secure_boot and mb.db_uefi_ca_2023 is False else ""))
 
 
 def grub_fixes_check(mb, boot_path, day: _dt.date) -> Check:

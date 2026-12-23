@@ -84,6 +84,31 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 - Engine: Enable the TPM 2.0 (Intel PTT / AMD fTPM / discrete TPM) in firmware setup.
 - Simple: If Windows is on this PC, first get its BitLocker recovery key (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Turn on the TPM 2.0 in the BIOS settings. It is also called Intel PTT or AMD fTPM.
 
+**no_mark_general**
+
+- Engine: Restart into Protected Gaming Mode, the default start of TGOS.
+- Simple: Restart into Protected Gaming Mode, the normal start of TGOS.
+
+**no_mark**
+
+- Engine: Restart into Protected Gaming Mode, the default start of TGOS. If this was the default start of TGOS, its boot entry has lost the protected parameters: run ujust tgos-restore-parameters, then restart. On another system this verifier has no list to compare with, so it cannot say that the start is known.
+- Simple: Restart the PC in the normal way. If this comes back, the normal start of TGOS has lost a protection setting: in Konsole, run `ujust tgos-restore-parameters`. Then restart.
+
+**no_record**
+
+- Engine: Update TGOS to the newest version, restart into Protected Gaming Mode and attest again: the start of version 0.1.9 and later writes this state into the TPM's record.
+- Simple: Install TGOS's updates and restart in the normal way. Then have the PC checked once more.
+
+**old_grub**
+
+- Engine: Make sure the EFI partition holds that GRUB: `sudo bootupctl status` shows the build there, and `sudo bootupctl update` copies the running version's GRUB to it. On another distribution, install its GRUB update and update the EFI partition's copy the same way.
+- Simple: In Konsole, `sudo bootupctl update` puts the newer boot program in the place that the PC starts from, and `sudo bootupctl status` shows which one is there. Then restart.
+
+**a sentence of one check**
+
+- Engine: This PC's firmware db (as the TPM measured it) lacks Microsoft UEFI CA 2023. While Secure Boot is on, bootupd 0.3.2 then refuses `bootupctl update`, because a new shim that only that certificate signed would not start here, and it writes no new GRUB either (KI-260). From the TGOS version that carries D-217 on, bootloader-update.service still updates GRUB at the next start when every other boot file stays the same [UNTESTED]; on older versions and on other systems nothing updates it here until db holds the certificate. Windows Update adds it on many PCs that also run Windows, a firmware update from the PC's maker may add it, and fwupd can install Microsoft's signed update of db (`fwupdmgr refresh`, then `fwupdmgr update`) where it offers one [UNTESTED].
+- Simple: If Windows is on this PC, first get its BitLocker recovery key (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If that changes nothing: this PC's firmware lacks a newer Secure Boot certificate, and the new boot program may need it. Windows Update brings it on many PCs that also run Windows. In TGOS, `fwupdmgr refresh` and then `fwupdmgr update` in Konsole can bring it, and so can a newer BIOS.
+
 **mok**
 
 - Engine: Remove Machine Owner Keys that are not on the well-known list (mokutil --export writes the enrolled keys as files; sudo mokutil --delete FILE, restart, confirm on the blue screen), or move personal keys to the firmware db.
@@ -258,6 +283,9 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 - Engine (a pattern): `This start carries no TGOS marker\. If it was the default start of TGOS, its boot entry has lost the protected parameters: run ujust tgos-restore-parameters, then restart\.`
 - Simple: Restart the PC in the normal way. If this comes back, the normal start of TGOS has lost a protection setting: in Konsole, run `ujust tgos-restore-parameters`. Then restart.
 
+- Engine (a pattern): `Once an update of this system carries a GRUB with these fixes \(the list names [^()\n]+\), install it\.`
+- Simple: Install TGOS's updates.
+
 - Engine (a pattern): `Remove [^\n:]+? from the default boot entry: (?P<cmd>sudo rpm-ostree kargs [^\n]+?), then reboot\.`
 - Simple: A start option was added to TGOS that weakens the protection. In Konsole, run `{cmd}`. Then restart.
 
@@ -374,6 +402,8 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 - A driver without a valid signature was loaded
 
 - The keys that were added to Secure Boot could not be read
+
+- The PC started with an old boot program that has known security holes
 
 - It shows whether this PC meets the security requirements, as TGOS measured it on this PC. That is not a decision of an anti-cheat's maker or of a game's publisher.
 

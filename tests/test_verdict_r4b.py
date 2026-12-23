@@ -103,9 +103,10 @@ KEXEC = "initcall_blacklist=kexec_core_sysctl_init"
 
 
 def test_dv_r02_control_without_the_marker_the_line_is_judged_like_any_distribution(harness, vector):
-    """[control]"""
+    """[control] Nothing fails; what TGOS's mark lets the judge compare (K-10) stays open (D-330)."""
     res = appraise_line(harness, remove=[MARK])
-    assert R.verdict(res)["state"] == "met_on_virtual_tpm" and S.by_id(res)["PM-2"]["status"] == NA
+    v = R.verdict(res)
+    assert (v["state"], v["failing"], v["unverified"]) == ("not_met", [], ["K-10"]) and S.by_id(res)["PM-2"]["status"] == NA
 
 
 @pytest.mark.parametrize("word", [KEXEC, "initcall-blacklist=kexec_core_sysctl_init",
@@ -151,7 +152,7 @@ def test_dv_r02_harmless_initcalls_still_pass(word):
     for argv in (GENERAL_ARGV, PROTECTED_ARGV):
         for mode in ("remote", "local"):
             _, c, v = cs.appraise(argv + [word], mode)
-            assert c["K-6"].status == PASS and c["K-4"].status == PASS and v["state"] == "met", (word, c["K-6"].detail)
+            assert c["K-6"].status == PASS and c["K-4"].status == PASS and cs.clean(argv, v), (word, c["K-6"].detail)
 
 
 @pytest.mark.parametrize("word, why", [("initcall_blacklist=pci_iommu_init", "skips pci_iommu_init"),
@@ -326,7 +327,7 @@ def test_dv_r04b_honest_values_do_not_count(word):
     for argv in (PROTECTED_ARGV, GENERAL_ARGV):
         for mode in ("remote", "local"):
             _, c, v = cs.appraise(argv + [word], mode)
-            assert c["K-6"].status == PASS and v["state"] == "met", (word, mode, c["K-6"].detail, v)
+            assert c["K-6"].status == PASS and cs.clean(argv, v), (word, mode, c["K-6"].detail, v)
 
 
 def test_dv_r04b_bazzites_own_kernel_parameters_stay_clean():

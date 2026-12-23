@@ -134,7 +134,7 @@ def commands(text: str) -> set[str]:
     return set(PROGRAMS.findall(text))
 
 
-ONLY_A_RESTART = {C.REMEDIATION[k] for k in ("lockdown", "kexec", "iommu_restart")}
+ONLY_A_RESTART = {C.REMEDIATION[k] for k in ("lockdown", "kexec", "iommu_restart", "no_mark_general")}
 
 
 def hides_nothing(m) -> S.SimpleView:
@@ -152,7 +152,8 @@ def hides_nothing(m) -> S.SimpleView:
     if verdict.available:
         # every failed or unclear check that counts has a line of its own, or is counted in one because another failure explains it, or is what General mode itself switches off
         silent = wrong - set(lines)
-        off = {i for i in silent if m.mode.current == "general" and i in failed and i in by and by[i].remediation in ONLY_A_RESTART}
+        off = {i for i in silent if m.mode.current == "general" and i in by and by[i].remediation in ONLY_A_RESTART}
+        off -= {"K-10"} if failed & {"TPM-1", "MB-1", "SB-1"} else set()                                               # then one of these explains it, and it is counted there
         assert len(silent - off) == counted, (silent, off, counted, [x.title for x in v.attention])
         assert not off or v.title.count("General mode") == 1 and (("1 protection is" if len(off) == 1 else f"{len(off)} protections are") in v.text or not verdict.state == "not_met"), (off, v.text)
         assert not [i for i in silent if i in by and C.REMEDIATION["unsigned_module"] in by[i].remediation]          # evidence of its own
@@ -285,7 +286,7 @@ def test_a_verdict_and_its_rows_that_disagree_are_never_met(cases):
     ("after a reset of the BIOS", "fail", "This PC does not meet the security requirements", "refresh", ["SB-1", "TPM-1", "IO-1", ""]),
     ("General mode", "fail", "This PC is in General mode", "protected", []),
     ("General mode, IOMMU off in the BIOS", "fail", "This PC is in General mode", "protected", ["IO-1"]),
-    ("no marker of TGOS", "fail", "This PC does not meet the security requirements", "refresh", ["PM-1", "IO-1", "K-3", "K-4"]),
+    ("no marker of TGOS", "fail", "This PC does not meet the security requirements", "refresh", ["PM-1", "IO-1", "K-3", "K-4", "K-10"]),
     ("a virtual machine", "warn", "This virtual machine passed the checks", "", []),
     ("General mode, with a tweak for games", "fail", "This PC is in General mode", "protected", ["K-6"]),
     ("General mode, with an unsigned driver", "fail", "This PC is in General mode", "protected", ["K-2"]),
