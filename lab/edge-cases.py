@@ -928,10 +928,10 @@ def an_extra_package_does_not_fit(v: Edge):
 
 @case("2.5", 90)
 def a_failed_version_comes_again_at_the_shutdown(v: Edge):
-    """A PC with an extra package takes its updates through rpm-ostree. A version that never finished a start is loaded again by the daily update, and the PC
-    is restarted while the updater still runs, --rounds times: TGOS removes it at the shutdown (D-036), and no start of it follows. In every second round
-    `bootc status` runs over and over during the shutdown: it holds ostree's lock while it reads, and rpm-ostree does not wait for that lock (KI-283). The whole
-    journal of a shutdown that did not remove the version is kept."""
+    """A PC with an extra package takes its updates through rpm-ostree. A version that never finished a start is loaded again by the daily update, and the PC is restarted while the updater
+    still runs, --rounds times: TGOS removes it at the shutdown (D-036), and no start of it follows. The rounds differ in turn. First `bootc status` runs over and over during the shutdown: it
+    holds ostree's lock while it reads, and rpm-ostree does not wait for that lock (KI-283); how often it was refused is counted in the journal of its service. Then the restart comes only when
+    that service has ended itself, so that ostree has to say what is loaded (KI-55). Then nothing special. What a shutdown that did not remove the version wrote into the journal is kept."""
     v.r.say(v.out("sudo rpm-ostree install cowsay 2>&1 | tail -3", 1800))
     v.restart()
     v.runs("older", "with the package")
@@ -941,28 +941,43 @@ def a_failed_version_comes_again_at_the_shutdown(v: Edge):
     v.runs("older", f"the version that hangs was tried {seen.count('stopped')} times")
     v.update("hang", arrives=False)
     # The updater stays "at work" after its own command, so that what TGOS does after it happens at the shutdown.
-    v.out("sudo mkdir -p /run/systemd/system/uupd.service.d; printf '[Service]\\nExecStart=\\nExecStart=/bin/sh -c \"/usr/bin/uupd --log-level=debug --json; exec /usr/bin/sleep 900\"\\n' "
+    v.out("printf '[Service]\\nExecStart=\\nExecStart=/bin/sh -c \"/usr/bin/uupd --hw-check=false --log-level=debug --json; exec /usr/bin/sleep 1500\"\\n' "
           "| sudo tee /etc/tgos-lab-uupd.conf; printf 'for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do bootc status --json >/dev/null; done\\n' | sudo tee /etc/tgos-lab-asks.sh")
+    refused = 0
     for n in range(1, v.rounds + 1):
         v.out("sudo mkdir -p /run/systemd/system/uupd.service.d; sudo cp /etc/tgos-lab-uupd.conf /run/systemd/system/uupd.service.d/90-lab.conf; sudo systemctl daemon-reload; "
               "sudo systemctl reset-failed uupd.service; sudo systemctl start --no-block uupd.service")
         until = time.time() + 900 * SLOWER
         while not any(e["staged"] for e in v.menu()) and time.time() < until:
             time.sleep(5)
-        old, at, there = v.out(BOOT_ID), v.out("date +%s"), v.names()
+        there = v.names()
         if not v.r.check(there.startswith("+hang"), f"round {n}: the update is loaded again, and the updater still runs ({there}, {v.out('systemctl is-active uupd.service')})"):
+            v.r.say(v.out("sudo journalctl -b -o cat --no-pager -u uupd.service | tail -30 | cut -c1-400"))
             break
-        if asks := n % 2 == 0:
-            v.out("sudo systemd-run --unit=lab-asks --property=Type=oneshot --property=RemainAfterExit=yes --property='ExecStop=/bin/bash /etc/tgos-lab-asks.sh' true")
+        if n % 3 == 1:
+            how = "bootc asked all the time (" + v.out("sudo systemd-run --quiet --unit=lab-asks --property=Type=oneshot --property=RemainAfterExit=yes "
+                                                       "--property='ExecStop=/bin/bash /etc/tgos-lab-asks.sh' true; systemctl is-active lab-asks.service") + ")"
+        elif n % 3 == 2:
+            how = "rpm-ostree's service had ended before (" + v.out(
+                "for i in $(seq 90); do [ \"$(systemctl is-active rpm-ostreed.service)\" = active ] || break; sleep 5; done; systemctl is-active rpm-ostreed.service") + ")"
+        else:
+            how = "an ordinary restart"
+        old, at = v.out(BOOT_ID), v.out("date +%s")
         v.ssh("sudo systemctl reboot --no-block", 60)
         seen = v.until_login()
         journal = f"sudo journalctl _BOOT_ID={old.replace('-', '')} -S @{at} -o short-monotonic --no-hostname --no-pager"
-        said = v.out(f"{journal} | grep -c 'It was removed again'")
+        said = v.out(f"{journal} | grep -cE 'It was removed again|It does not start: the PC shuts down'")
         named = v.out(f"{journal} | grep -c 'Setting rollback trigger for deployment'")
-        if not v.r.check(seen == ["login"] and said == "1", f"round {n}{', bootc asked all the time' if asks else ''}: TGOS removed it at the shutdown (greenboot had {'' if named != '0' else 'not '}named it as the next start), "
-                                                             f"and the next start was the version that works ({seen})"):
-            v.r.say("--- the journal of that shutdown:\n" + v.out(f"{journal} | cut -c1-400 | grep -v 'audit\\[' | head -700"))
+        # its service says "Loaded sysroot" right before it tries to get the lock, and "Locked sysroot" when it has it (rpmostreed-transaction.cxx)
+        tries = [int(x) if x.isdigit() else 0 for x in v.out(f"{journal} -t rpm-ostree >/tmp/lab-tries; grep -c 'Loaded sysroot' /tmp/lab-tries; grep -c 'Locked sysroot' /tmp/lab-tries").split()]
+        busy = tries[0] - tries[1] if len(tries) == 2 else 0
+        refused += busy
+        if not v.r.check(seen == ["login"] and said == "1", f"round {n}, {how}: TGOS kept it from starting (greenboot had {'' if named != '0' else 'not '}named it as the next start; rpm-ostree was "
+                                                             f"refused ostree's lock {busy} time(s)), and the next start was the version that works ({seen})"):
+            v.r.say("--- TGOS, rpm-ostree and greenboot at that shutdown:\n" + v.out(f"{journal} | grep -E 'tgos-failed-updates|rpm-ostree|greenboot|uupd|lab-asks|finalize' | cut -c1-500 | tail -150"))
+            v.r.say("--- the end of its journal:\n" + v.out(f"{journal} | cut -c1-300 | grep -v 'audit\\[' | tail -400"))
         v.runs("older", f"round {n}")
+    v.r.check(refused > 0, f"rpm-ostree was refused ostree's lock at least once in these rounds ({refused} times), so they tried what KI-283 is about")
 
 
 @case("2.6 11.1", 30, p0=True, before=True)
