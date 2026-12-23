@@ -220,8 +220,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-263](#d-263) | Only root asks systemd's services for containers, virtual machines, images and disks, and every open socket among the base's units is on a list that was read | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-22 |
 | [D-264](#d-264) | Performance counters, the kernel's encryption service, multipath TCP, and network tools in user namespaces are closed to programs without root, by small guards in the kernel | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
 | [D-266](#d-266) | systemd's home areas and the helper for Kerberos networks start only on a PC that uses them | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
-| [D-267](#d-267) | `systemd-resolved` does not ask every computer of a network for a name | accepted for the version after 0.1.10; @@LEVEL545S@@ | 2026-12-23 |
-| [D-268](#d-268) | Twelve programs more lose rights of root that no program of the image needs | accepted for the version after 0.1.10; @@LEVEL546S@@ | 2026-12-23 |
+| [D-267](#d-267) | `systemd-resolved` does not ask every computer of a network for a name | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
+| [D-268](#d-268) | Twelve programs more lose rights of root that no program of the image needs | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -6844,7 +6844,7 @@ does (2026-12-22)**
 
 **`systemd-resolved` does not ask every computer of a network for a name (2026-12-23)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-545). @@LEVEL545@@; **[UNTESTED]** on a PC.
+- **Status:** accepted, for the version after 0.1.10 (E-545). VIRTUAL: 7 of 7 checks with a developer build; the published 0.1.9 fails 2 of them; **[UNTESTED]** on a PC.
 - **Context:** `systemd-resolved` asks all computers of a network for a name without a dot (LLMNR), believes the first answer, and waits on port 5355 for others ([KI-315](known-issues.md), [record](../evidence/fixes/open-ports/README.md#e-545-names-that-every-computer-may-answer)). [D-242](#d-242) had
   left it on, so that a PC finds a Windows PC by its bare name. [Microsoft](https://techcommunity.microsoft.com/blog/networkingblog/aligning-on-mdns-ramping-down-netbios-name-resolution-and-llmnr/3290816) announced in 2022 that it wants to switch LLMNR off by default in favour of mDNS, the way behind names that end in `.local`. A [proposal](https://fedoraproject.org/wiki/Changes/Disable_LLMNR_name_resolution) to switch it off in Fedora was announced and not decided; its page was last changed in 2024.
 - **Decision:** `/usr/lib/systemd/resolved.conf.d/90-tgos-no-llmnr.conf` sets `LLMNR=no`. The setting holds for every network: systemd takes the stricter one of this value and the one of a connection.
@@ -6861,7 +6861,7 @@ does (2026-12-22)**
 
 **Twelve programs more lose rights of root that no program of the image needs (2026-12-23)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-546). @@LEVEL546@@; **[UNTESTED]** on a PC, and of the NVIDIA edition's program only the manual was read.
+- **Status:** accepted, for the version after 0.1.10 (E-546). VIRTUAL: 7 of 7 checks with a developer build of the desktop edition; the published 0.1.9 fails 2 of them; **[UNTESTED]** on a PC, and of the NVIDIA edition's program only the manual was read.
 - **Context:** a setuid program runs as root whoever starts it, so a flaw in one makes any program root. [D-231](#d-231) put all of them on a list and took the right from the two that the new base had brought. The others had stayed because they had always been there. Every program could start 19 of them,
   and 21 on the NVIDIA edition. One hands out more than it should without any flaw: `grub2-set-bootflag boot_success` tells GRUB that this start went well, and GRUB does not count the next one. [D-113](#d-113) keeps Fedora's service from saying so before greenboot's check, but any program could say
   it directly. One that did so at each start, on a PC where `/boot` is writable and the start gets as far as a login, kept the version before from coming back when an update does not work ([KI-117](known-issues.md)).

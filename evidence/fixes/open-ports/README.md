@@ -73,7 +73,7 @@ What is lost is the bare name of a computer that only LLMNR knew.
 | What | Level | How |
 |---|---|---|
 | systemd reads the file, it comes after a setting of the base, and an empty file of the same name in `/etc` takes it away | UNIT | `tests/test_bare_names.py` |
-| A whole PC | @@SEEN545R@@ | the VM case `what-another-computer-reaches`: a second computer writes down what it is asked for, while the PC looks for `lab-other-pc`. A question of the lab's own shows that it hears. Then an empty file in `/etc` takes the setting away, and the PC must ask |
+| A whole PC | VIRTUAL: 7 of 7 checks with a developer build ([output](vm/names-this-build.txt)); the published 0.1.9 fails 2 of them ([output](vm/names-published-0.1.9.txt)) | the VM case `what-another-computer-reaches`: a second computer writes down what it is asked for, while the PC looks for `lab-other-pc`. A question of the lab's own shows that it hears. Then an empty file in `/etc` takes the setting away, and the PC must ask |
 
 **Not shown:** a network drive, a printer and a Windows PC in a real network; IPv6; how many people use bare names without a router that knows them.
 

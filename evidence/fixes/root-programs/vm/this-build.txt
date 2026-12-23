@@ -1,0 +1,10 @@
+programs-that-run-as-root-for-anybody: cases D-268. VIRTUAL. 2026-12-23 03:09:02Z, seed 1797995178, 3e862b82a083fa117d16d144d544a12ff7e3dbcd
++++ ok: every program with more rights than its caller is as the list says: 25 programs, 0 are not
++++ ok: root can tell GRUB that a start went well: ['grub-set-bootflag not running as root, no action taken', 'without root: boot_success=0', 'as root: boot_success=1']
++++ ok: a program without root cannot (KI-117): ['grub-set-bootflag not running as root, no action taken', 'without root: boot_success=0', 'as root: boot_success=1']
+without sudo: chage: cannot open /etc/shadow
++++ ok: behind sudo they work: ['Last password change\t\t\t\t\t: Oct 04, 2024', 'Adding user tgos to group labgroup', 'Removing user tgos from group labgroup']
++++ ok: arping without sudo and behind it: ['arping: socket: Operation not permitted', 'Received 1 response(s)']
++++ ok: containers without root go on: 0
++++ ok: tgos status: exit 3
+RESULT: PASS (7 checks passed, 0 failed)
