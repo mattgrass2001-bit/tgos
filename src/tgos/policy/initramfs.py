@@ -417,6 +417,16 @@ def _program(entries: dict[str, Entry], path: str) -> bool:
     return real is not None and entries.get(real) is not None and entries[real].kind == "file"
 
 
+# What opens an encrypted disk with the TPM at the start (dracut's module tpm2-tss, which the base always adds). systemd loads the libraries by name when it needs them, so nothing else misses them.
+DISK_UNLOCK = ("usr/lib/systemd/systemd-cryptsetup", "usr/lib/systemd/system-generators/systemd-cryptsetup-generator", "usr/lib64/cryptsetup/libcryptsetup-token-systemd-tpm2.so",
+               "usr/lib64/libtss2-esys.so.0", "usr/lib64/libtss2-mu.so.0", "usr/lib64/libtss2-rc.so.0", "usr/lib64/libtss2-tcti-device.so.0")
+
+
+def disk_unlock_problems(entries: dict[str, Entry]) -> list[str]:
+    """What the initramfs lacks to open an encrypted disk with the TPM: `ujust setup-luks-tpm-unlock` counts on it and builds no initramfs of its own (D-269)."""
+    return [f"/{path} is missing: an encrypted disk would not open with the TPM (D-269)" for path in DISK_UNLOCK if not _program(entries, path)]
+
+
 def pin_problems(entries: dict[str, Entry], module: Path) -> list[str]:
     """Why the initramfs read into `entries` does not hold the dracut module tgos-pin whole, as the module's files at
     `module` (the image's MODULE directory) have it. Empty when it does."""
