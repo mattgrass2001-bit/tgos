@@ -40,7 +40,7 @@ DISKS, DISCS = Path("/sys/block"), Path("/run/udev/data")
 OURS = {"sd": "499", "sr": "1999"}                                              # how often a reader or drive that is not empty is asked while the PC is locked. Nobody else writes such numbers, so they are known again
 STATE = Path("/run/tgos-devices/state")                                             # what was decided, written down before it is done: whoever comes after a crash goes on from here
 KEYBOARDS = Path("/run/tgos-devices/keyboards")                                   # names of new keyboards, one in each line, for the notice after the unlocking
-LETTERS = sum(1 << key for row in (range(16, 26), range(30, 39), range(44, 51)) for key in row)                       # KEY_Q to KEY_P, KEY_A to KEY_L, KEY_Z to KEY_M (linux/input-event-codes.h)
+TEXT = sum(1 << key for row in (range(2, 14), range(16, 28), range(30, 42), range(43, 54), (55, 57, 86), range(71, 84)) for key in row)     # the keys for letters, digits and signs, also those of the number pad (linux/input-event-codes.h)
 SCREEN_OPEN = "/usr/libexec/tgos/tgos-screen-open"
 ALONE = {"03": "usbhid", "09": "hub"}                                           # these kinds go to these drivers, whatever else would take such a device by its numbers
 START = 60                                                                      # so many seconds after the start of the PC nothing is held back: slow devices of the PC itself still come
@@ -116,13 +116,19 @@ def description(device: Path) -> tuple[str, str, str]:
 
 
 def can_type(device: Path) -> bool:
-    """Whether the kernel has made an input device with letters of it. Many mice for games have one too, for their extra buttons, and can type as well."""
-    return any(int((read(keys) or "0").split()[-1], 16) & LETTERS for i in parts_of(device) for keys in i.glob("*/input/input*/capabilities/key"))
+    """Whether the kernel has made an input device with a key for text of it. Many mice for games have one too, for their extra buttons, and can type as well. A HID device that waits, because its driver did not take it or
+    because it has just come, may be one."""
+    parts = parts_of(device)
+    return any(int((read(keys) or "0").split()[-1], 16) & TEXT for i in parts for keys in i.glob("*/input/input*/capabilities/key")) or any(is_off(i) and read(i / "bInterfaceClass") == "03" for i in parts)
 
 
 def name(device: Path) -> str:
     """The device's own name for itself, which can be anything: only what can be printed, and not much of it."""
-    return "".join(c for c in read(device / "product") if c.isprintable())[:40].strip() or "without a name"
+    try:
+        said = (device / "product").read_bytes().decode(errors="replace")
+    except OSError:
+        said = ""
+    return "".join(c for c in said if c.isprintable())[:40].strip() or "without a name"
 
 
 def driver(device: Path) -> str:
@@ -292,7 +298,7 @@ class Door:
 
     def open(self) -> None:
         """Let everything in."""
-        keyboards = self.keyboards()
+        self.name_keyboards()
         by_default("1")
         if read(MEDIA) == "0" != self.media:
             write(MEDIA, self.media)                                            # the kernel asks at once
@@ -329,17 +335,19 @@ class Door:
         self.late_until = time.monotonic() + LATE
         self.remember()
         self.save()
-        if keyboards:
-            new = KEYBOARDS.with_name(KEYBOARDS.name + ".new")
-            new.write_text("".join(k + "\n" for k in keyboards))
-            new.rename(KEYBOARDS)
-            print("Plugged in while the PC was locked, and can type: " + ", ".join(keyboards), flush=True)
         print("The PC is unlocked: new devices work at once", flush=True)
 
-    def keyboards(self) -> list[str]:
-        """What can type and was not here while the PC was unlocked, at whichever port: a dock may come back with other ports."""
-        here_before = {k[1:] for k in self.known}
-        return [name(d) for d in devices() if description(d)[1:] not in here_before and can_type(d)]
+    def name_keyboards(self) -> None:
+        """What can type and was not here while the PC was unlocked, at whichever port: a dock may come back with other ports. Nothing that goes wrong here may keep the devices out."""
+        try:
+            here_before = {k[1:] for k in self.known}
+            if keyboards := [name(d) for d in devices() if description(d)[1:] not in here_before and can_type(d)]:
+                print("Plugged in while the PC was locked, and can type: " + ", ".join(keyboards), flush=True)
+                new = KEYBOARDS.with_name(KEYBOARDS.name + ".new")
+                new.write_text("".join(k + "\n" for k in keyboards))
+                new.rename(KEYBOARDS)
+        except Exception as e:
+            print(f"New keyboards could not be named: {e!r}", file=sys.stderr, flush=True)
 
     def waiting(self) -> list[Path]:
         """Not only what is in "held": also what came since the last look."""

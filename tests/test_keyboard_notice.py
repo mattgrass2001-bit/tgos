@@ -15,20 +15,20 @@ PROGRAM, UNITS = REPO / "image/files/usr/libexec/tgos/tgos-keyboard-notice", REP
 def run(tmp_path):
     file = tmp_path / "keyboards"
 
-    def program(text=None, user=os.getuid(), old=False):
+    def program(text=None, user=os.getuid(), old=False, fails=False):
         """Returns what the notice said: [title, body], or [] without one."""
         if text is not None:
             (tmp_path / "new").write_text(text)
             (tmp_path / "new").rename(file)
         if old:
             os.utime(file, (0, 0))
-        for name, does in {"loginctl": f'[[ $1 == show-seat ]] && echo c2 || {{ [[ $2 == c2 ]] && echo {user}; }}', "notify-send": f'printf "%s\\n" "${{@: -2}}" "$LC_ALL $*" >> {tmp_path}/said'}.items():
+        for name, does in {"loginctl": f'[[ $1 == show-seat ]] && echo c2 || {{ [[ $2 == c2 ]] && echo {user}; }}', "notify-send": f'printf "%s\\n" "${{@: -2}}" "$LC_ALL $*" >> {tmp_path}/said; exit {int(fails)}'}.items():
             (tmp_path / "bin").mkdir(exist_ok=True)
             (tmp_path / "bin" / name).write_text(f"#!/bin/bash\n{does}\n")
             (tmp_path / "bin" / name).chmod(0o755)
         (tmp_path / "said").unlink(missing_ok=True)
         ran = subprocess.run(["bash", PROGRAM, file], env={"PATH": f"{tmp_path}/bin:/usr/bin:/bin", "XDG_RUNTIME_DIR": str(tmp_path)}, capture_output=True, text=True)
-        assert (ran.returncode, ran.stderr) == (0, "")
+        assert (ran.returncode, ran.stderr) == (int(fails), "")
         return (tmp_path / "said").read_text().splitlines() if (tmp_path / "said").exists() else []
     return program
 
@@ -41,10 +41,21 @@ def test_it_says_the_name_once(run):
 
 
 @pytest.mark.parametrize("text, says", [
-    ("One\nTwo\n", 'It calls itself "One", and there is "Two". If'), ("One\nTwo\nThree\nFour\n", 'It calls itself "One", and there is "Two", and there is "Three". If'),
-    ('<a href="x">&amp;\n', 'It calls itself "&lt;a href="x"&gt;&amp;amp;". If'), ("Клавиатура %s\\n\n", 'It calls itself "Клавиатура %s\\n". If')])
+    ("One\nTwo\n", 'It calls itself "One", and there is "Two". If'), ("One\nTwo\nThree\nFour\n", 'It calls itself "One", and there is "Two", and there is "Three", and 1 more. If'),
+    ('<a href="x">&amp;\n', 'It calls itself "&lt;a href="x"&gt;&amp;amp;". If'), ("Клавиатура %s\\n\n", 'It calls itself "Клавиатура %s\\n". If'), ("\\377\n", 'It calls itself "\\377". If'),
+    ("\\74b\\76\\\\ \\\n", 'It calls itself "\\74b\\76\\\\ \\". If')])
 def test_names_are_only_names(run, text, says):
-    assert run(text)[1].startswith(says)
+    assert shown(run(text)[1]).startswith(says)
+
+
+def shown(body: str) -> str:
+    """What notify-send makes of its last word (g_strcompress): a backslash and what follows it are another sign."""
+    codes = {"b": "\b", "f": "\f", "n": "\n", "r": "\r", "t": "\t", "v": "\v"}
+    return re.sub(r"\\([0-7]{1,3}|.)", lambda m: chr(int(m[1], 8)) if m[1][0] in "01234567" else codes.get(m[1], m[1]), body)
+
+
+def test_a_message_that_did_not_arrive_is_sent_again(run):
+    assert run("Keys\n", fails=True) and run() and run() == []
 
 
 def test_it_is_silent_without_news_for_this_person(run, tmp_path):
@@ -58,5 +69,7 @@ def test_the_units():
     keyboards = re.search(r'^KEYBOARDS = Path\("(.*?)"\)', (REPO / "image/files/usr/libexec/tgos/tgos-devices-while-locked").read_text(), re.M)[1]
     assert f"\nPathChanged={keyboards}\n" in path and f"\nConditionPathExists={keyboards}\n" in service and f"file=${{1:-{keyboards}}}\n" in PROGRAM.read_text()
     assert "\nExecStart=/usr/libexec/tgos/tgos-keyboard-notice\n" in service
+    assert "\nAfter=" not in path                                                 # paths.target comes after each path unit, and the desktop after that: a circle
+    assert "/usr/lib/systemd/user/tgos-*.path >>" in build
     for unit in ("tgos-keyboard-notice.path", "tgos-keyboard-notice.service"):
         assert f"\nln -sfn ../{unit} /usr/lib/systemd/user/graphical-session.target.wants/{unit}\n" in build

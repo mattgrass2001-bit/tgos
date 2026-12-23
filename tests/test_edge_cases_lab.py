@@ -2550,7 +2550,7 @@ class NewKeyboard:
 
     def __init__(self, v, **change):
         self.v, self.locked, self.here, self.seen, self.said = v, False, {"HOUSE"}, {"HOUSE"}, 0
-        self.silent = self.at_once = self.always = self.twice = self.by_port = False
+        self.silent = self.at_once = self.always = self.twice = self.by_port = self.mouse = self.file = self.gone = False
         self.__dict__.update(change)
         v.qmp = self.qmp
 
@@ -2574,14 +2574,19 @@ class NewKeyboard:
         elif "loginctl show-session" in command:
             return 0, f"LockedHint={'yes' if self.locked else 'no'}\nClass=user"
         elif "It calls itself" in command:
-            return 0, "\n".join(['It calls itself "QEMU USB Keyboard"'] * self.said)
+            return 0, "\n".join(['It calls itself "QEMU USB Keyboard"' + ', and there is "QEMU USB Mouse"' * self.mouse + ". If that was you"] * self.said)
+        elif "/run/tgos-devices/keyboards" in command:
+            return 0, "QEMU USB Keyboard" if self.file else "cat: /run/tgos-devices/keyboards: No such file or directory"
+        elif "grep -lx HOUSE" in command:
+            return 0, "" if self.gone else "1-2"
         return None
 
 
 @pytest.mark.parametrize("change, says", [
     ({}, None), ({"silent": True}, "after the unlocking a message names the new keyboard, once"), ({"at_once": True}, "nothing is said while the screen is locked"),
     ({"always": True}, "nothing is said about the keyboard that is there from the start"), ({"twice": True}, "after the unlocking a message names the new keyboard, once"), ({"by_port": True}, "the keyboard of the PC comes back at another port"),
-], ids=["healthy", "it says nothing", "it says it too early", "it names every keyboard", "it says it twice", "it goes by the port"])
+    ({"mouse": True}, "after the unlocking a message names the new keyboard, once"), ({"file": True}, "nothing is said about the keyboard that is there from the start"), ({"gone": True}, "the keyboard of the PC comes back at another port ()"),
+], ids=["healthy", "it says nothing", "it says it too early", "it names every keyboard", "it says it twice", "it goes by the port", "it names the mouse too", "it named one at the login", "the keyboard does not come back"])
 def test_the_case_of_the_new_keyboard_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     v = Dry(tmp_path)

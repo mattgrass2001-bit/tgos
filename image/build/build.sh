@@ -128,7 +128,7 @@ systemd-analyze verify --man=no /usr/lib/systemd/system/tgos-*.service /usr/lib/
   || echo "systemd-analyze verify exit $? (see report)" >>"$REPORT_DIR/systemd-analyze-verify.txt"
 cat "$REPORT_DIR/systemd-analyze-verify.txt"
 # --user needs a runtime directory, which a build step does not have; without one it checks nothing ("Failed to initialize manager").
-XDG_RUNTIME_DIR=$(mktemp -d) systemd-analyze verify --user --man=no /usr/lib/systemd/user/tgos-*.service >>"$REPORT_DIR/systemd-analyze-verify.txt" 2>&1 \
+XDG_RUNTIME_DIR=$(mktemp -d) systemd-analyze verify --user --man=no /usr/lib/systemd/user/tgos-*.service /usr/lib/systemd/user/tgos-*.path >>"$REPORT_DIR/systemd-analyze-verify.txt" 2>&1 \
   || echo "systemd-analyze verify --user exit $? (see report)" >>"$REPORT_DIR/systemd-analyze-verify.txt"
 if grep -E 'Failed to initialize manager' "$REPORT_DIR/systemd-analyze-verify.txt"; then
   echo "systemd-analyze could not check the TGOS units" >&2; exit 1

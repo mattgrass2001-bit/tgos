@@ -10,8 +10,12 @@ told=${XDG_RUNTIME_DIR:?}/tgos-keyboards-told
 [[ -n $(find "$file" -mmin -5 2>/dev/null) ]] || exit 0                    # from an earlier unlocking: another person, who logs in later, has nothing to do with it
 now=$(stat -c '%i %Y' "$file") && [[ $(cat "$told" 2>/dev/null) != "$now" ]] || exit 0
 session=$(timeout 10 loginctl show-seat seat0 -p ActiveSession --value) && [[ $(timeout 10 loginctl show-session "$session" -p User --value) == "$UID" ]] || exit 0
-echo "$now" > "$told"
-mapfile -t names < <(head -n 3 "$file" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g')           # the notice takes simple HTML, and a device chooses its own name
+mapfile -t names < "$file"
 ((${#names[@]})) || exit 0
+said="\"${names[0]}\""
+for name in "${names[@]:1:2}"; do said+=", and there is \"$name\""; done
+((${#names[@]} > 3)) && said+=", and $((${#names[@]} - 3)) more"
+# A device chooses its own name. The message takes simple HTML, and notify-send reads a backslash and what follows it as another sign.
+said=$(sed 's/\\/\\\\/g; s/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g' <<<"$said")
 LC_ALL=C.UTF-8 notify-send --app-name=TGOS --icon=input-keyboard --urgency=critical "A keyboard was plugged in while the PC was locked" \
-  "It calls itself \"${names[0]}\"$(printf ', and there is "%s"' "${names[@]:1}" | sed 's/, and there is ""$//'). If that was you, there is nothing to do. If not, pull it out now: a small device can say that it is a keyboard and type commands in your name."
+  "It calls itself $said. If that was you, there is nothing to do. If not, pull it out now: a small device can say that it is a keyboard and type commands in your name." && echo "$now" > "$told"
