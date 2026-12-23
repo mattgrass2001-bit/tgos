@@ -2869,7 +2869,7 @@ def an_older_version_does_not_come_by_itself(v: Edge):
     v.update("older")                                      # the daily update leaves what a person loaded
     v.restart()
     v.runs("older", "the version that was loaded by hand")
-    left = v.out("sudo jq '.entries | length' /var/lib/tgos/failed-updates.json")
+    left = v.out("sudo jq '.entries + (.offered // []) | length' /var/lib/tgos/failed-updates.json")
     v.r.check(left == "0", f"it is on the list no more ({left} left)")
     v.verdict()
 

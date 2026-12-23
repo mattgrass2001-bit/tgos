@@ -270,9 +270,13 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-355](#d-355) | A PC counts as a virtual machine by its own signs too, not only by systemd's word, and a real security chip in a virtual machine no longer gives `met` |
 | [D-356](#d-356) | No virtual machine is disguised in the lab; to test a machine that systemd does not report, the test changes systemd's answer |
 | [D-360](#d-360) | No key for tested versions stays on GitHub or on a PC: they are signed by hand from a USB stick, and the developer builds have a key of their own | accepted for the version after 0.1.10, changes [D-012](#d-012); UNIT, VIRTUAL with test keys; the real keys are unchanged so far | 2026-12-23 |
+| [D-370](#d-370) | An attack of the security suite counts only when it was refused for its own reason; anything else is "not tested" and holds a release. The judge names the build by its image and digest | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
+| [D-376](#d-376) | Going back, and making the running version the next start, do what the person approved: the very entry, the loaded copy that goes, and no place in the boot menu from before the password | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
+| [D-377](#d-377) | A version that was only offered stands apart in the list of skipped versions, because released programs skip everything under `entries` | accepted, for the version after 0.1.10; UNIT, with the released programs | 2026-12-23 |
 | [D-290](#d-290) | The left Ctrl, the left Alt and Delete, held for five seconds, restart a PC whose screen is dead: the kernel's own key combination, switched on by TGOS | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-23 |
 | [D-291](#d-291) | TGOS tells the player that the graphics card stopped answering: during the game, as the reason when the game closes, and at the next login; by the kernel's log alone | accepted, for the version after 0.1.10; UNIT, VIRTUAL with written lines | 2026-12-23 |
 | [D-292](#d-292) | TGOS restarts nothing by itself after a hang of the graphics card, ends no program for it, and changes no setting of the drivers | accepted, for the version after 0.1.10 | 2026-12-23 |
+| [D-378](#d-378) | A name that TGOS did not write stands in quotation marks, unless TGOS's list has it as the title of that app; a message at the login names nobody's program; what is "my" crash is decided by the account | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
 
 ## Records
 
@@ -2727,7 +2731,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   `stable` back to a version on the list (D-028), this PC does not take it (as in D-036). Developer builds of one version cannot use
   `back`; `hold` stays for them. Going back to an existing version means its own `/etc`: system settings changed since the update (a
   password, a Wi-Fi network for all users) are as they were, and the question says so. An update that starts between the last look
-  and the `ostree` call can still move the index; the result is checked and reported (with what starts next), not undone. `back` looks
+  and the `ostree` call can still move the index; the result is checked and reported (with what starts next), not undone. *Later: that gap is as long as another program holds ostree's lock, up to 120 s ([D-376](#d-376)).* `back` looks
   at two versions only; going back further takes the boot menu and `hold`. Until this lands in a
   release, 0.1.8 and older keep the old way, and the documents say so. UNIT only: no VM or PC has run it. *Later, 2026-12-15:* one
   VIRTUAL run of `lab/updates-back-test.sh` (E-170, [record](../evidence/fixes/updates-back/README.md#the-lab-run-virtual-2026-12-15)): 81 of 84 checks
@@ -4985,7 +4989,7 @@ Open decisions that only the maintainer can take are not recorded here until the
     `plan()`. The page works nothing out by itself. The text of `status` is made from the same facts.
   - The button asks a question with both versions, whose safe answer is the default. Then it runs
     `/usr/bin/pkexec /usr/libexec/tgos/tgos-failed-updates back-now DIGEST CHECKSUM`, as the terminal does. The program plans
-    again as root and refuses if the versions are not those of the question.
+    again as root and refuses if the versions are not those of the question. *Later: [D-376](#d-376) adds the loaded copy that goes.*
   - The polkit action `org.tgos.updates.back` gives that password window a text in words. It matches only that program with
     `back-now` as its first argument (`exec.argv1`), and needs an administrator's password every time, as before.
   - A restart is offered after its own question, and runs `systemctl reboot` as the user, so logind's locks hold. It is not
@@ -5386,7 +5390,7 @@ patched packages (2026-12-22).**
     its own old code settles nothing (KI-207 stays there), and a choice of 0.1.8 in the menu becomes the default (D-135). (e) After
     `rpm-ostree kargs` with a parameter that keeps the PC from starting, greenboot sees one image and does not turn the menu round: each restart
     tries the new entry four times and then starts the old one, until the old entry is made the first one again (`ujust tgos-updates
-    back` names the command, `sudo ostree admin set-default`). (f) When `arm` cannot write GRUB's environment at a shutdown at all, the update has no
+    back` names the command; *later: `sudo /usr/libexec/tgos/tgos-failed-updates put-first`, [D-376](#d-376); [KI-417](known-issues.md)*). (f) When `arm` cannot write GRUB's environment at a shutdown at all, the update has no
     count. On a PC at rest it is then started at every start, also when it never works, until the other version is chosen in the boot menu.
   - The first start after an installation is not counted, because there is nothing to go back to. D-135 said that it was.
 - **Evidence:** E-352, E-356, E-357, E-273's VM case again ([records](../evidence/fixes/count-next-starts/vm-d176/README.md)), `tests/softboot.py`, `tests/test_edge_recovery.py`, `tests/test_unfinalized_trigger.py`.
@@ -7702,8 +7706,8 @@ does (2026-12-22)**
 - **Decision:** `tgos-game-watch.service` reads only the lines that Steam and the Epic Games Launcher add to their own logs. When one says that a game has ended, `tgos-game-check@.service` reads the anti-cheat's log, Fortnite's own log, the launchers' logs, systemd's
   list of crashes, TGOS's own result and the names of the files in the game's folder. Both run as the player, without root and without network. No process of a game, a launcher or an anti-cheat is opened: no `/proc/<pid>`, no signal, no trace, nothing
   preloaded, no window read. `test_it_never_touches_a_process` holds the code to it.
-  **What it reads is bounded**, because it runs beside a game and must never cost the player the game. Of a log the last 2 MiB are read. `journalctl` picks the records itself: one message id, the time of the game only and at most a day of it, the
-  newest 200, four fields. Its output is read as a stream, at most 1 MiB and 20 seconds, and then `journalctl` is ended. If something was left out and no crash was found, the report says that the crashes could not be read, not that there were none.
+  **What it reads is bounded**, because it runs beside a game and must never cost the player the game. Of a log the last 2 MiB are read. `journalctl` picks the records itself: one message id, the player's own account only, the time of the game only and at most a day of it, the
+  newest 200, five fields. Its output is read as a stream, at most 1 MiB and 20 seconds, and then `journalctl` is ended. If something was left out and no crash was found, the report says that the crashes could not be read, not that there were none.
   While a game runs, the watcher also listens to the kernel's own log, for a graphics card that stops answering ([D-291](#d-291)). That is no look into the game either.
   Both units have a `MemoryMax`, and `tgos why` sets itself a limit of 512 MiB, also in a terminal. `test_a_journal_of_any_size_takes_no_more_memory` runs it against stand-ins for `journalctl` that print without end.
 - **Rejected alternatives and why:**
@@ -7738,7 +7742,7 @@ does (2026-12-22)**
      where the last sentence but one applies, and for a later crash of a game with an anti-cheat; `tgos why` also explains what is not saved. A game that was stopped from outside (Steam's Stop button) gets neither. A crash of a game without an anti-cheat gets a report and no notice.
      The watcher waits six seconds after an end. If the same game runs again by then, nothing is told about the start before, and it does not count: whoever presses Play again and again is told after the last try. After three short starts of one game in ten minutes, or six of all games,
      the next one is told only when its game has stayed closed for a minute: a restart loop never does, and somebody who gives up is still told. Starts that are hardly ever told (stopped, or longer than five minutes) do not count.
-  7. A message, a crash record or a result is used only for the start that it belongs to. The order of the starts comes from the log, not from the clock, which can be changed while the PC runs; between two logs of Epic's launcher only the clock can tell, and a time in the future counts as
+  7. A message, a crash record or a result is used only for the start that it belongs to, and a message or a crash record only for the account that it belongs to ([D-378](#d-378)). The order of the starts comes from the log, not from the clock, which can be changed while the PC runs; between two logs of Epic's launcher only the clock can tell, and a time in the future counts as
      written before the clock was corrected. A crash counts by the time of the crash, not by that of its record, which comes later. If a process crashed well before the end of a short start, the report says both and that TGOS cannot tell whether the crash ended the game.
 - **Rejected alternatives and why:**
   1. Name the failed checks as the reason whenever one fails. For a game that runs on Windows only it would send the player into the firmware for nothing.
@@ -7912,6 +7916,65 @@ does (2026-12-22)**
 - **Evidence:** E-700 (the plan, the program and the base's own `skopeo` and `bootc`), E-701 (GitHub's scripts), E-702 (a whole TGOS in a VM); [record](../evidence/update-keys/README.md); `tests/test_update_keys.py`, `tests/test_update_source.py`.
 
 
+### D-370
+
+**An attack counts only when it was refused for its own reason, on the build under test (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-721, E-722). UNIT; no lab run with it yet **[UNTESTED]**.
+- **Context:** the suite counted any refusal: HTTP 400 for whatever reason, `not_met` with the right check, a command that failed. A verifier that was restarted, a lost connection or a claim that never arrived looked like a protection that held. The release judge
+  counted 35 results without their names, and knew a build by its version number, of which 0.1.9 and 0.1.10 had four builds each ([KI-410](known-issues.md)).
+- **Decision:**
+  1. Each attack names the words of the reason with which it has to be refused, how many submissions it makes and how often the TPM must refuse. The judge of the tests on a real PC did this already; both use it now (`judge_tamper` in
+     `tests/system/securitysuite/cases.py`). P-04 wants the verifier's words about the time limit (D-366): a verifier that was started again knows no session, and refuses each in other words.
+  2. An attack that was not made, or that something else stopped, is an ERROR ("not tested: ..."), not a FAIL: it says nothing about the protection. A release needs a suite without errors, so it stops there too. The cases that only ask for a
+     verdict (N-01 to N-05, N-07 and N-12) are a FAIL when none comes, as before.
+  3. N-08b passes only when the general boot allows the four actions that only Protected Gaming Mode refuses: writing `/dev/mem`, writing an MSR, `iopl(3)` and `kexec_file_load`. Attaching to another program is not among them, because
+     [D-244](#d-244) refuses it in every mode.
+  4. A passed case that left a part of its attack out stays allowed in a run by hand and is refused in a release.
+  5. After the update and on the NVIDIA image, the judge compares the name and the digest of the image that started with step 1's `release.txt`. A run counts when it began after the build, and a stage after `update` only on the VM whose `update` ran last,
+     because the snapshot's name holds the version alone.
+- **Rejected alternatives and why:**
+  1. Repeat a case that is an ERROR. A fault that comes now and then would go unseen, and the stage can be run again by hand (`--start-at 2 --stages suite`).
+  2. Digests in the lines of `summary.txt`. The rule about the VM closes the same gap without a new format, and older records can still be judged.
+  3. Compare the digest in the stages `fallback` and `leave` too. In `fallback` the new version never stays up, and `leave` starts from the snapshot of `update`, whose image was compared.
+- **Consequences:** when the verifier or the policy words one of these reasons anew, the suite's words have to follow, or the next release run stops with "refused for another reason". `tests/test_suite_attacks.py` finds that before a release run for ten
+  of the attacks, P-03 and P-04: it makes them against the real verifier. A broken connection in the suite stops a release that would have passed before.
+- **Evidence:** E-721, E-722, `tests/test_suite_refusals.py`, `tests/test_suite_attacks.py`, `tests/test_release_judge.py`, `tests/test_release_of_one_build.py`.
+
+### D-376
+
+**Going back, and making the running version the next start, do what the person approved (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-729, [KI-416](known-issues.md)). UNIT: with a stand-in for ostree and rpm-ostree; **[UNTESTED]** with the real ones and on a PC. It adds to [D-085](#d-085), [D-155](#d-155) and [D-158](#d-158).
+- **Context:** between the question and `ostree admin set-default` lies the password, and more. The boot menu can change in that time, and the program looked at too little of it. Of two entries of one commit (one with a kernel parameter more, and one that was pinned)
+  it took the first, not the one that runs, and said "Done". A package that was loaded after the question was dropped without a word. The count of the next starts ([D-176](#d-176)) stood between the last look and the call. `ujust tgos-updates` and `hold` used a place in the list from before the password.
+- **Decision:**
+  1. `back-now` moves the entry of its own plan, and judges the result by commit and serial, which is ostree's name for an entry.
+  2. `back-now DIGEST CHECKSUM [CHECKSUM]`: the last word is the commit of the loaded copy that the question said would go. If another one is loaded, or one where the question named none, nothing changes and the person is asked again.
+  3. The starts are counted before the last look at the list, and again when that look stops the work.
+  4. `ujust tgos-updates` and `hold` run `tgos-failed-updates put-first`, which is the step of D-158: it reads the list as root right before the call, leaves everything as it is while an update runs, while `rpm-ostree` works (a package that is added by hand) or when something is loaded, and looks once more after the call. The hint for a terminal names the same word, so no
+     number is typed that can be old. The word has no polkit action of its own: the password window shows the command, as before.
+  5. When another program changed the list all the same, the words say that what was loaded in that moment is gone: an update comes again with the next daily update, a package has to be added again.
+  6. The question, and the login notice after greenboot went back, say that the PC is without the newer version's repairs until the next one comes.
+- **What it costs:** who loads a package or gets an update between the question and the password has to run the command again. A `back-now` that somebody typed or scripted with two words refuses when a copy of the newer version is loaded.
+- **Rejected:** (1) The word `drop` instead of the commit: a second package that was added meanwhile would go unnamed. (2) To read the place in the recipe with a root shell: a second copy of D-158's step, and a password window that shows a script. (3) To look whether another program holds ostree's lock: the gap between that look and the call would stay.
+  (4) To put the running entry first by itself when a kernel parameter kept the PC from starting: it changes what a person set, and starts that a person cut off look the same. Its own case stays open ([KI-417](known-issues.md)).
+- **Consequences:** one gap stays. `sudo bootc upgrade` typed by hand runs in no unit that is asked, and holds ostree's lock. `ostree` waits up to 120 s for the lock and then uses the place it was given. `put-first` sets the order again then; `back` changes no list, says so and can be run again. The update that was loaded is gone in both cases.
+- **Evidence:** E-729, `tests/test_way_back_approved.py`, [record](../evidence/fixes/way-back/README.md).
+
+### D-377
+
+**A version that was only offered stands apart in the list of skipped versions (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-730). UNIT, with the programs of the tags v0.1.8, v0.1.9 and v0.1.10.
+- **Context:** every version on a PC reads the same `/var/lib/tgos/failed-updates.json`. [D-304](#d-304) notes an older version there that an update offered. The released programs do not know the word `"by": "older"`: they skip everything under `entries` as a version that failed on this PC. A person who goes back to one of them, past
+  a version that was only offered, would never get that good version, and would read that it had failed. D-304 is in no release yet, so the file can still be written in another way.
+- **Decision:** offers stand under the key `offered` of the same file, and `entries` holds only versions that failed or were left on this PC. The program reads both. The name of the format stays, because the released programs read the file by it.
+- **What it costs:** a released program that writes the list leaves the offers out. The next daily update notes an offer again, and the person can be told of it a second time.
+- **Rejected:** (1) A new number of the format: the released programs would then skip nothing, and load a version again that failed here. (2) A file of its own: one more file to write, to read and to protect.
+- **Consequences:** a later version may add keys to a file that older versions read too; what is under the old ones keeps its meaning.
+- **Evidence:** E-730, `tests/test_older_update.py`, [the released programs with the new file](../evidence/fixes/way-back/README.md).
+
 ### D-290
 
 **Three keys restart a PC whose screen is dead (2026-12-23)**
@@ -7955,7 +8018,7 @@ does (2026-12-22)**
   2. **After the game:** the stop is the reason that `tgos why` names if it came in the last three minutes of the game (in the last minute for a longer game that ended without an error), and if the kernel did not name only a program that is no game (a browser or a video program; the desktop's own programs count, because a game's picture goes through them). It goes before
      "crash" and before "stopped from outside", because a game that stands still is ended with Steam's Stop button. What an anti-cheat wrote down goes before it, and so does a program that could not be started at all. If something else keeps the game out all the same (it does not open on Linux, or a part of its anti-cheat is missing), the message says that too, with what to do about it.
      If the kernel ended the game because the memory was full, the card is not the reason.
-  3. **At the next login,** once: if the card had stopped in the last ten minutes before the PC was restarted or the desktop ended, and in the last day. Not for a stop that the driver repaired and that touched only a browser or a video, nor for an error in one program's work.
+  3. **At the next login,** once: if the card had stopped in the last ten minutes before the PC was restarted or the desktop ended, and in the last day. Not for a stop that the driver repaired and that touched only a browser or a video, nor for an error in one program's work. The program that the driver named is left out there ([D-378](#d-378)).
   4. **The words say what is known:** the driver restarted the card or a part of it, could not restart it, or wrote no line that says how it ended. What caused it is not known, and the message says so. The program that the kernel names is "the program whose work it stopped", with the sentence that this is no proof of a
      fault in it: a restart of the whole card names whoever waited. NVIDIA's driver writes only that it ended a program's work, so TGOS says no more than that.
   5. **Only the kernel's own records** count (`_TRANSPORT=kernel`), which no program of a player can write, and only a line that begins with a driver and a card's address. As in [D-256](#d-256) no process is opened. The program's name in the kernel's line is a program's own word: it is cut, cleaned and quoted.
@@ -7980,6 +8043,27 @@ does (2026-12-22)**
   5. **`RuntimeWatchdogSec`, `hardlockup_panic`, a shorter `RebootWatchdogSec`.** They are for a PC whose kernel stands still, not for this. Without a PC that freezes nobody can say whether they help or restart a healthy one. [KI-300](known-issues.md) stays open for that reason.
   6. **Bazzite's `80-gpu-reset.rules`.** It cannot match and does no harm. A repaired one would send `kill -9` to a process number that the kernel took from a thread.
 - **Reopened by:** a hang on a real card with its log; the "engine soft reset" that AMD's developers discuss since December 2026, which would spare the desktop; a watchdog in KWin that upstream switches on.
+
+### D-378
+
+**A name that TGOS did not write is marked as a name, and a message that nobody asked for names nobody's program (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-731). UNIT.
+- **Context:** the name of a game comes from a file that every program of the player can write: Steam's `appmanifest_*.acf`, the log of Epic's launcher, the lists of the other launchers. It stood in TGOS's own sentences, in a notice with TGOS's name and icon, and was quoted only if it held a full stop, "!" or "?" before
+  an ordinary space. "System Update Required" needs none of these. And an administrator's `journalctl` shows the records of every account, so TGOS told one person about the crash, and about the programs, of another ([D-257](#d-257), [D-291](#d-291)).
+- **Decision:**
+  1. **Such a name stands in double quotation marks that it cannot close:** in the notice, in `tgos why`, on the page Problems, in the messages about the graphics card, in `tgos games`, on the page Games and in `tools/check-windows-pc.py`. A double mark in the name, also one of another script, and two marks
+     in a row become one apostrophe, because `''` looks like a double mark. In the explanations the name is cut after 80 characters. The `--json` outputs have the name without the marks in a field of its own.
+  2. **One exception, in the explanations:** the title that TGOS's list has for the same Steam app number, or the beginning of it, letter for letter, in large or small letters, without ™ and ®. Steam's "Call of Duty" is "Call of Duty: Warzone" in the list. A name with anything else in it, a symbol or one more word, is quoted.
+  3. **"Mine" is decided by the account,** never by the name of a unit or by a path: a crash record by its `COREDUMP_UID`, Easy Anti-Cheat's log by the owner of the file.
+  4. **The message at the login does not name the program** whose work the graphics driver stopped, and the driver's quoted line has "..." in its place, in every report: the kernel's lines have no account, and somebody else may have used the PC. While a game runs, and in the report about its end, the name stays: the person who plays sits in front of the PC.
+- **Rejected alternatives and why:**
+  1. More characters that make a name suspicious (a colon, a dash, a semicolon, a no-break space). A warning of three words needs none of them.
+  2. The list's title in place of Steam's name for every listed game. Then a start of "Call of Duty" would be called one of "Call of Duty: Warzone", which is one part of that app.
+  3. "The game" in front of the name, without quotation marks. Then nobody sees where the name ends and TGOS's sentence goes on.
+  4. No name of a program while a game runs either. The name tells a browser from the game, and that is most of what such a report can say.
+- **Consequences:** most games without an anti-cheat are not in the list, so their names now have quotation marks in every message. Whoever uses the PC alone does not read the program's name after a login any more; the kernel's log has it (`journalctl -k`). Limits: [KI-419](known-issues.md).
+- **Evidence:** E-731, [record](../evidence/fixes/diagnosis/README.md), `tests/test_diagnosis.py`, `tests/test_launchers.py`.
 
 ### D-281
 
