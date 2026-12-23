@@ -2613,8 +2613,7 @@ def homebrews_folder_is_run_only_for_its_owner(v: Edge):
 
 @case("KI-347", 12)
 def a_virtual_display_is_not_on_the_network(v: Edge):
-    """The base gives a stream of Sunshine a display of its own with a program that also shows it to every computer in the network, with the same password on every PC. Now that program has a network that
-    leads nowhere (D-301), and the display is there as before. Sunshine itself is not in the image; the base's two scripts run as it would start them."""
+    """The base gives a stream of Sunshine a display of its own with a program that has a network of its own, which leads nowhere (D-301), and the display is there as before. Sunshine itself is not in the image; the base's two scripts run as it would start them."""
     v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
     v.restart()
     v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0 and shown(v) == "Class=user LockedHint=no", f"somebody has logged in: {shown(v)}")

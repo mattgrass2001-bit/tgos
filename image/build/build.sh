@@ -202,19 +202,19 @@ rescan_rule=/usr/lib/udev/rules.d/99-sdcard-rescan.rules
 if [[ -f $rescan_rule && -x /usr/libexec/hwsupport/sdcard-rescan.sh ]]; then sed -i 's|/usr/lib/hwsupport/sdcard-rescan|/usr/libexec/hwsupport/sdcard-rescan|' "$rescan_rule"; fi
 # The base has root mount an SD card, and a disk with the name "steamgames", as soon as it is plugged in. They wait until the PC is unlocked (KI-318, D-271).
 python3 "$CTX/image/build/card-wait.py"
-# input-remapper's helper of root opened whatever lay in a folder that any program of the person can fill. It opens only pipes that belong to the person now, and writes no file (KI-110, D-277).
+# input-remapper's helper of root opens only pipes that belong to the person, and writes no file (KI-110, D-277).
 python3 "$CTX/image/build/remapper-pipes.py"
-# Shells ran `brew` out of the first account's folder for everybody who logs in, also for root, and sudo looked there too. Now only for the folder's owner (KI-324, D-278). The daily update,
-# which is root, leaves Homebrew to a service that is not (D-279); uupd itself is asked whether it understood that.
+# What lies in Homebrew's folder runs by itself only for the folder's owner (KI-324, D-278). The daily update leaves Homebrew to a service that is never root (D-279); uupd itself is asked
+# whether it understood that.
 python3 "$CTX/image/build/homebrew-owner.py"
 visudo -cf /etc/sudoers
 sh -n /usr/libexec/tgos/tgos-own-homebrew; bash -n /usr/libexec/tgos/tgos-homebrew-update
 [[ $(uupd config-dump | jq .modules.brew.disable) == true ]] || { echo "uupd still updates Homebrew as root: read how it is told what to update now (KI-324)" >&2; exit 1; }
 bash -n /usr/libexec/tgos/tgos-screen-open; bash -n /usr/libexec/tgos/tgos-wait-for-unlock; bash -n /usr/libexec/hwsupport/block-device-event.sh; type loginctl pgrep gdbus >/dev/null
-# The base's virtual display for Sunshine was also offered to every computer in the network, with the same password on every PC. Nothing uses that (KI-347, D-301).
+# The base's virtual display for Sunshine stays off the network (KI-347, D-301).
 python3 "$CTX/image/build/virtual-monitor.py"
 bash -n /usr/libexec/sunshine-start-vmon; bash -n /usr/libexec/sunshine-stop-vmon; type unshare krfb-virtualmonitor >/dev/null
-# After the mount the same script of the base makes Steam's folders on the card. TGOS's program does that without trusting what lies on the card (KI-345, D-300).
+# After the mount the same script of the base makes Steam's folders on the card. TGOS's program does that in its place (KI-345, D-300).
 python3 "$CTX/image/build/card-folders.py"
 bash -n /usr/libexec/hwsupport/steamos-automount.sh; python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' /usr/libexec/tgos/tgos-card-folders
 # No udev rule may give input devices to everybody, or run a program as root for a device that any program can make up (Bazzite 45.20261207 opened /dev/uhid).

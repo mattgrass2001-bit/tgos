@@ -7153,17 +7153,15 @@ does (2026-12-22)**
 **input-remapper's helper of root opens only pipes that belong to the person, and writes no file**
 
 - **Status:** accepted, for the version after 0.1.10 (E-557). Shown in a VM with the whole image (11 of 11 checks) and with the base's own files; **[UNTESTED]** on a PC.
-- **Context:** input-remapper's window starts a helper as root, after the administrator's password, because only root may read keyboards and mice ([D-075](#d-075)). The helper trusted two folders that belong to the person ([KI-110](known-issues.md)):
-  1. The two talk through four pipes in `/tmp/input-remapper-<home folder>`, which the window makes. The helper opened whatever lay there. So a program of the person that put something else in their place had root write its lines over the start of any existing file, and another account that had made the folder first got what the helper reads.
-  2. Before the helper reads a mouse or a game controller, it asks the X program `xmodmap` for the names of the keys and saves them in the person's settings folder (`xmodmap.json`). It followed links there, too. The service does the same with its settings (`config.json`), in a race and only when the window had to start it. Two independent reviews found these.
+- **Context:** input-remapper's window starts a helper as root, after the administrator's password, because only root may read keyboards and mice ([D-075](#d-075)). The helper trusted folders that belong to the person ([KI-110](known-issues.md)). The makers of that part get the details first; they are added here afterwards.
 - **Decision:** the build changes four files of input-remapper (`image/build/remapper-pipes.py`), and TGOS's rule for polkit gets a part more (`49-tgos-ask-first.rules`):
   1. The pipes' folder is `/run/user/<number of the account>/input-remapper`. systemd makes `/run/user/<number>` for each person who logs in, and no other account can write there.
   2. The helper makes no pipe and no folder. It looks at what lies there without opening it (`O_PATH`), goes on only with a pipe that belongs to the person, and opens exactly what it looked at.
   3. What runs as root for a person, by `pkexec` or as the helper, saves neither names of keys nor settings. The service that systemd starts never did.
-  4. `pkexec` has root run two commands of `input-remapper-control`: the ones with which the window starts its helper and its service. Each asks for the password every time; before, a program that had got the password once could have every command run for five minutes, and some of them rename and write files in the person's settings folder. `sudo` still runs them all.
+  4. `pkexec` has root run two commands of `input-remapper-control`: the ones with which the window starts its helper and its service. Each asks for the password every time. `sudo` still runs them all.
   5. The build stops when one of the four files is not the one that was read. An update of the package that changes them is read before it is taken.
 - **Rejected:** (1) A line for systemd-tmpfiles that makes the folder as root: the window then cannot put its pipes there. (2) Taking input-remapper out of the image: people use it, and its service for key maps at the start is a different part. (3) Only the new folder: programs of the person still reach it. (4) Waiting for upstream: the change is
-  small, and is [prepared for them](upstream/input-remapper-pipes.md). [D-076](#d-076) had left the Python code alone because an update of the package undoes a change. In an image that cannot happen: the build makes the change again for each version, or stops.
+  small, and is prepared for them. [D-076](#d-076) had left the Python code alone because an update of the package undoes a change. In an image that cannot happen: the build makes the change again for each version, or stops.
 - **Consequences:** another program of the same person can still talk to the helper, through the window's pipes or, when the window is gone, through its own, and read any keyboard that way. Only input-remapper can close that, by asking who talks to it. The helper ends 15 minutes after it has found its pipes, or up to a minute later while it reads; until it finds them it waits. The advice stays: do not leave the
   window open while you type a password. When the window starts its helper again after the 15 minutes, it asks for the password again. Where `/run/user/<number>` is missing the window does not start; systemd makes it at each login.
 - **Evidence:** E-557, [record](../evidence/fixes/remapper-pipes/README.md), `tests/test_remapper_pipes.py`, `tests/test_polkit_check.py`, the VM case `input-remappers-window-and-its-helper-of-root`.
@@ -7173,11 +7171,10 @@ does (2026-12-22)**
 **Shells run Homebrew's programs only for the account that Homebrew's folder belongs to**
 
 - **Status:** accepted, for 0.1.10 (E-558). Shown in a VM with the whole image (10 of 10 checks) and with the base's own shells; **[UNTESTED]** on a PC.
-- **Context:** at the first start the base unpacks Homebrew into `/home/linuxbrew` and gives the folder to the account with the number 1000, the first one. Three of the base's files then have each shell run something out of it: `brew.sh` and `brew-bash-completion.sh` in `/etc/profile.d`, and a file for `fish`. The first is read when a desktop starts, too. So
-  every account that logs in runs files that the first account can change, and so does a shell of root (`sudo -i`, `su -`, the emergency shell). `sudo` also looks there for a program that the system does not have. A harmful program of the first account could so act as another person of the PC, or as root ([KI-324](known-issues.md)).
+- **Context:** at the first start the base unpacks Homebrew into `/home/linuxbrew` and gives the folder to the account with the number 1000, the first one. The base then trusted that folder for other accounts too ([KI-324](known-issues.md)). The makers of that part get the details first; they are added here afterwards.
 - **Decision:** the three files ask `/usr/libexec/tgos/tgos-own-homebrew` first. It says yes to the account that owns the folder, never to root. The upper folder, `/home/linuxbrew`, has to belong to the same account or to root, because its owner can put something else in the place of the folder at any moment. The build takes the folder out of `secure_path` in
   `/etc/sudoers`. `image/build/homebrew-owner.py` makes the changes, and stops the build when one of the three files is not the one that was read, or when a file for logins, services, the menu or `ujust` names the folder in a new way.
-- **Rejected:** (1) No Homebrew: people use it, and `ujust` installs programs with it. (2) A yes for every account but root: another person, perhaps an administrator, would still run the first account's files by logging in. Homebrew itself is made for one account. (3) A yes when nobody but the owner can write there, whoever asks: the owner is the one it is about.
+- **Rejected:** (1) No Homebrew: people use it, and `ujust` installs programs with it. (2) A yes for every account but root: Homebrew itself is made for one account. (3) A yes when nobody but the owner can write there, whoever asks: the owner is the one it is about.
   (4) Asking only for shells that are interactive: a desktop's start is not, and it is the one that everybody passes.
 - **Consequences:** a second account does not find programs that the first one installed with Homebrew. Whoever trusts them adds one line to their own `~/.bashrc`: `eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"`. `sudo NAME` does not find a program of Homebrew; `sudo "$(command -v NAME)"` does. `ujust setup-sunshine` has root look for the program that Homebrew installed, to give it the right to see the screen. That script (`/usr/libexec/sunshine-postinst`) now names Homebrew's folder itself, so this still works, and that file is the one thing of the first account that root still
   trusts when somebody asks for it. A click in the Bazzite Portal or in the shop, and `ujust`, start `brew` for whoever asks, also for a second account. Whoever changed `/etc/sudoers` or one of the two files in
@@ -7189,11 +7186,10 @@ does (2026-12-22)**
 **The daily update leaves Homebrew's programs to a service that is never root**
 
 - **Status:** accepted, for 0.1.10 (E-559). Shown in a VM with the whole image and the real Homebrew; **[UNTESTED]** on a PC.
-- **Context:** `uupd` updates the system, the programs from Flathub and those of Homebrew, once a day and whenever somebody asks for it. It runs as root, and its part for Homebrew trusts something that the first account controls ([KI-324](known-issues.md)). This was read in the source of `uupd`; its makers get the
-  details before anybody else.
+- **Context:** `uupd` updates the system, the programs from Flathub and those of Homebrew, once a day and whenever somebody asks for it. Its part for Homebrew has more rights than it needs ([KI-324](known-issues.md)). Its makers get the details first.
 - **Decision:** `/usr/lib/uupd/config.json` switches that part off (`modules.brew.disable`). `tgos-homebrew-update.service` does the same work, `brew update` and `brew upgrade`, after each successful update of the system. It starts as the account with the number 1000 (`User=`), to which the base gives Homebrew's folder, and cannot get more rights (`NoNewPrivileges=`). The build asks
   `uupd config-dump` whether the setting arrived, and stops when it did not.
-- **Rejected:** (1) To keep `uupd`'s part and guard it from outside: nothing that was thought of closes it for certain. (2) To repair `uupd` here: it is a compiled program of another project, and gets a report. (3) The base's own `brew-update.timer` and `brew-upgrade.timer`, which also work as account 1000: they run every six and eight hours, also in the middle of a
+- **Rejected:** (1) To keep `uupd`'s part and guard it from outside: nothing that was thought of is certain. (2) To repair `uupd` here: it is a compiled program of another project, and gets a report. (3) The base's own `brew-update.timer` and `brew-upgrade.timer`, which also work as account 1000: they run every six and eight hours, also in the middle of a
   game.
 - **Consequences:** Homebrew's programs are updated after the system and no longer when the system's update failed; the next successful one brings them. `ujust update` ends before they are done, and does not show their lines: `journalctl -u tgos-homebrew-update` does. The message that a program needs `sudo` for its update is in that journal too, no longer on the screen. Where Homebrew belongs to another
   account than number 1000, nothing updates it, and its owner runs `brew upgrade`. A file `/etc/uupd/config.json` replaces the whole setting: whoever makes one has to put `"brew": {"disable": true}` into it.
@@ -7204,14 +7200,13 @@ does (2026-12-22)**
 **Sunshine's virtual display gets a network that leads nowhere (2026-12-23)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-602). Shown in a VM with the whole image (8 of 8 checks); **[UNTESTED]** on a PC, and with Sunshine itself.
-- **Context:** Sunshine sends the picture of a PC to another device. `ujust setup-sunshine` can add an entry "Virtual Monitor", which gives such a stream a display of its own with the size of the other device's screen. The base makes that display with `krfb-virtualmonitor`. This program is made for something else: it shows the
-  new display to other computers over VNC, at every address of the PC. The base's script gave it the same password on every PC, and the firewall lets the port in on a network that asks for a password ([KI-347](known-issues.md)). Sunshine takes the picture from the desktop and needs nothing of that.
+- **Context:** Sunshine sends the picture of a PC to another device. `ujust setup-sunshine` can add an entry "Virtual Monitor", which gives such a stream a display of its own with the size of the other device's screen. The program with which the base makes that display (`krfb-virtualmonitor`) could be reached from the network ([KI-347](known-issues.md)). Sunshine takes the picture from the desktop and needs nothing of that. The makers of that part get the details first; they are added here afterwards.
 - **Decision:** the build changes two scripts of the base (`sunshine-start-vmon` and `sunshine-stop-vmon`).
   1. The program starts in a network of its own that has no way out. The desktop and the display work as before, because they talk to it through files and not through the network.
-  2. Where the PC does not allow such a network, the program starts all the same, and says so. A new password at each start then stands in the way of other computers. Other accounts of the same PC can read it.
-  3. The file with the program's number moves from `/tmp`, where another account can put one first, to the person's own folder in `/run`.
+  2. Where the PC does not allow such a network, the program starts all the same, and says so. A new password at each start then stands in the way of other computers.
+  3. The file with the program's number moves from `/tmp` to the person's own folder in `/run`.
   4. The build stops when one of the two scripts is not the one that was read, or when something else starts the program.
-- **Rejected:** (1) Only a new password: the port would stay open, and other accounts of the same PC can read a program's command line. (2) A rule for the firewall: it would have to know the port, and a person's own zone would not have it. (3) No virtual display: people use it for devices with another screen size.
+- **Rejected:** (1) Only a new password: the port would stay open. (2) A rule for the firewall: it would have to know the port, and a person's own zone would not have it. (3) No virtual display: people use it for devices with another screen size.
   (4) Another program that makes only the display: the base has none.
 - **Consequences:** nobody can look at the virtual display with a VNC program any more. Whoever wants that starts `krfb-virtualmonitor` with a password of their own.
 - **Evidence:** E-602, [record](../evidence/fixes/virtual-display/README.md), `tests/test_virtual_monitor.py`, the VM case `a-virtual-display-is-not-on-the-network`.
@@ -7221,8 +7216,7 @@ does (2026-12-22)**
 **A program of TGOS makes Steam's folders on an SD card, and follows no link there (2026-12-23)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-600). Shown in a VM with the whole image and an emulated card (12 of 12 checks); **[UNTESTED]** on a PC.
-- **Context:** Bazzite mounts an SD card, and a disk with the name `steamgames`, by itself. On a card with btrfs root then makes two folders for Steam, without copy-on-write, and gives them to the first account. An administrator can also have Proton's folder shown on cards with FAT, exFAT or NTFS. Root did all of this by the names of
-  the folders. But what lies on a card was written by somebody else, or by any program of the person ([KI-345](known-issues.md)).
+- **Context:** Bazzite mounts an SD card, and a disk with the name `steamgames`, by itself. Root then makes two folders for Steam on a card with btrfs, without copy-on-write, and gives them to the first account. An administrator can also have Proton's folder shown on cards with FAT, exFAT or NTFS. But what lies on a card was written by somebody else, or by any program of the person ([KI-345](known-issues.md)). The makers of that part get the details first; they are added here afterwards.
 - **Decision:** `tgos-card-folders` takes the place of those lines in the base's script.
   1. It opens each folder by its name in the open folder before it, and refuses `steamapps` when it is a link or when something else is mounted there. Owner, flag and mount are set on the open folder, and what it makes or deletes is named only inside an open folder of the card.
   2. The folder in the person's home is made and opened with the person's rights.
@@ -7231,7 +7225,7 @@ does (2026-12-22)**
 - **Rejected alternatives and why:**
   1. To do it all with the person's rights. A card from another PC, on which the folders belong to somebody else, would lose what works today.
   2. To leave the folders to Steam. It makes ordinary ones. The base's note says that this goes wrong with Steam's downloads on a compressed file system.
-  3. To check for links first and then go on by name. A program can put the link there in between.
+  3. To check first and then go on by name: what was checked can change in between.
   4. To drop the setting for Proton's folder, which is off by default. Somebody who has turned it on needs it for games on such a card.
 - **Consequences:** a card on which somebody made `steamapps` itself a link, to another folder on the same card, gets no new folders any more. As before, an ordinary `downloading` or `temp` is deleted with what lies in it and made anew, and a subvolume stays. A new base with other lines stops the build until somebody has read them.
 - **Evidence:** E-600, [record](../evidence/fixes/card-folders/README.md), `tests/test_card_folders.py`, the VM case `steams-folders-are-made-on-an-sd-card`.
