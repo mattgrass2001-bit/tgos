@@ -40,7 +40,8 @@ own `CONFIG_LSM` list, with `lockdown` and `bpf` added if they are missing.
 | `iommu.strict=1` | TGOS **IO-2** | Strict IOTLB invalidation; removes the lazy-flush window where a stale DMA mapping lingers. | PCR 8 |
 | `efi=disable_early_pci_dma` | EAC-5 (hardening) | Clears PCI-bridge bus-master bits in the EFI stub, closing the early-boot DMA window before the IOMMU is up. | PCR 8 |
 | `lsm=@LSM@` | EAC-8 / **K-5** | Makes the requested LSM set, including `bpf`, part of the measurement. | PCR 8 |
-| `sysctl.kernel.yama.ptrace_scope=1` | TGOS **K-9** | Restricts `ptrace`/`process_vm_*`/`/proc/pid/mem` attach to descendants, and to processes that named the tracer with `PR_SET_PTRACER`. Scope 2 was tested and breaks Wine (§3.1). | PCR 8 |
+| `sysctl.kernel.yama.ptrace_scope=1` | TGOS **K-9** | Restricts `ptrace`/`process_vm_*`/`/proc/pid/mem` attach to descendants, and to processes that named the tracer with `PR_SET_PTRACER`. Scope 2 was tested and breaks Wine (§3.1). It holds neither root nor, for a game in a container, the person's other programs ([KI-385](known-issues.md)); the guard in §2 does. | PCR 8 |
+| `proc_mem.force_override=ptrace` | hardening; the version after 0.1.10 | Only a debugger that is attached writes to read-only memory, such as code, through `/proc/pid/mem`. The kernel's own default since Linux 7.1; Bazzite's kernel is built with `always` ([D-347](decisions.md#d-347)). | PCR 8 |
 | `sysctl.kernel.kptr_restrict=1` | TGOS **K-9** | Hides kernel pointers in `/proc` (anti-KASLR-leak). | PCR 8 |
 | `sysctl.kernel.dmesg_restrict=1` | TGOS **K-9** | Restricts the kernel log to `CAP_SYSLOG`. | PCR 8 |
 | `sysctl.kernel.unprivileged_bpf_disabled=1` | TGOS **K-9** | Disables unprivileged `bpf()` irrevocably (hardening; no effect on root). | PCR 8 |
@@ -100,8 +101,13 @@ Checked against the lockdown-integrity reason list ([research/R6 §F1.2](../rese
 **Blocked by the sysctls:**
 - **`kexec_load_disabled=1`**: `kexec_load` *and* `kexec_file_load`, and the kdump crash kernel (so **no kdump**);
 - **`ptrace_scope=1`**: same-user `ptrace`/`process_vm_readv`/`/proc/pid/mem` attach to anything but a descendant
-  (or a process that allowed it with `PR_SET_PTRACER`);
+  (or a process that allowed it with `PR_SET_PTRACER`, or one in a container that the same person started, [KI-385](known-issues.md));
 - `perf_event_paranoid=2`, `dmesg_restrict=1`, `kptr_restrict=1`, `unprivileged_bpf_disabled=1`.
+
+**Blocked by the guard of the memory** (the version after 0.1.10, [D-345](decisions.md#d-345)): the same ways into another program's memory, for **every** program, also with `sudo`, and for games in Steam's container. Only a program that
+started the other one, or that the other one named (Wine's server), gets in. The initramfs puts the guard in before the installed system starts, and measures whether it holds; nobody can take it out before the PC is off. Crash reports, `ps`, `lsof` and task managers work as before. It also refuses every mount of debugfs, where AMD's graphics driver shows root the card's memory
+in files that the lockdown lets through ([D-348](decisions.md#d-348)). VIRTUAL (E-670, E-673). It is not a
+wall around the game: [what an administrator can still do](../evidence/fixes/memory-guard/README.md#what-an-administrator-can-still-do).
 
 `tgos-protected-hardening` also sets `dev.tty.ldisc_autoload=0` at boot, so normal users cannot make the kernel load TTY
 line-discipline modules. This value is not on the kernel command line and not measured. On `dev` it holds for every start, also in
@@ -170,7 +176,8 @@ General mode does not require fs-verity.
 | **kdump crash dumps / kexec fast-reboot** | **Unavailable** (kexec disabled). | General mode. After a kexec `tgos status` says `not_met`, and since 0.1.10 (Linux 7.3.9) it names the missing measurement log; a full restart ends that (KI-282). |
 | **Hibernate (suspend-to-disk)** | **Unavailable** (lockdown). Suspend-to-RAM is not blocked. | Suspend. **Do not hibernate in General mode either:** General is used for one start only, so the PC comes back in protected mode, which refuses the saved session, and unsaved work is lost. It needs a swap partition, which a normal installation does not have. |
 | **Read SMART data of a SATA disk, use `hdparm`** | **Not while the PC runs**: udisks logs "SGIO v3 ioctl failed: Operation not permitted" every 10 minutes, and smartd skips the disk (PHYSICAL, E-121). KDE's disk health warnings need the same access (not seen). Since 0.1.8, `tgos-disk-health` reads the health of every SATA disk that the kernel's ATA layer drives (not USB) once at each start, before the lock (since 0.1.9, D-129, in the initramfs, which takes the capability before udev), writes `/run/tgos-disk-health/disk-health.json` and shows a desktop warning for a disk that is failing or suspect (D-056; the read seen at nine starts of the development PC with 0.1.8, PHYSICAL, E-340; the warning on a real PC, and the initramfs's read of 0.1.9, are **[UNTESTED]**). `hdparm` not tested. | Look at the warning, or `cat /run/tgos-disk-health/disk-health.json` **[UNTESTED]**; for a full `smartctl` report, General mode **[UNTESTED]**. |
-| **Attach a debugger to a program that already runs** | Refused for a normal user (`ptrace_scope=1`). | Start the program from the debugger, or attach as root. |
+| **Attach a debugger to a program that already runs** (`gdb -p`, `strace -p`, `gcore`; also what `lsfd`, `lsns`, `nsenter`, `pldd`, `peekfd` and `criu` do with programs that they did not start) | Refused for a normal user (`ptrace_scope=1`), and in the version after 0.1.10 for root too ([D-345](decisions.md#d-345)). | Start the program from the debugger, or start General mode and attach with `sudo`. |
+| **Tools that read a running game** (automatic splits, overlays that read its values, cheat tables) | Refused in the version after 0.1.10, with `sudo` too. Before, they reached games in Steam's container. | General mode. Many online games forbid such tools. |
 | Run a tool installed with a forced `cap_sys_rawio` file capability (e.g. `cyclictest` from `realtime-tests`) | **Does not start**: "Operation not permitted", even as root (§2). | General mode; or, as root, run a copy without the capability (`cp /usr/bin/cyclictest /var/tmp/`, without `-a`, then run the copy). |
 | Let **cardwire** (Bazzite's GPU manager) block a GPU, e.g. keep a laptop's discrete GPU off | **[UNTESTED]**. The daemon runs, but lockdown denies its eBPF programs the `bpf_probe_write_user` helper: 10 kernel-log lines "use of bpf to write user RAM is restricted" per protected boot (DEVELOPMENT.md E-041; the same on a `dev` build in a VM with KI-228 fixed, E-358). Whether GPU blocking still works needs a hybrid-GPU machine. | If GPU blocking matters on your laptop, compare both modes and report the result. |
 | **Kernel debugging / flashing / `/dev/mem` tools** | **Blocked**. | General mode. |
@@ -186,7 +193,8 @@ both values in one Protected Gaming Mode boot of the Fedora 45 prototype
 - a non-descendant without the exception stayed blocked.
 
 TGOS therefore measures `ptrace_scope=1`. Scope 2 would also break launchers, overlays and anti-cheat bootstrappers
-that use those APIs. Tighter control of memory access during play is the job of the anti-cheat's eBPF LSM program
+that use those APIs. For the version after 0.1.10 a guard in the kernel applies scope 1's rule to root and to games in containers
+([D-345](decisions.md#d-345)). What goes beyond that during play is the job of the anti-cheat's eBPF LSM program
 ([threat-model.md R4/R5](threat-model.md)).
 
 ### 3.2 What does *not* change

@@ -707,7 +707,10 @@ or 0x01; its value is informational. Any further PCR 14 event fails MB-2 and K-1
   from 0.1.9 send. It is shown and not counted ([D-180](decisions.md#d-180), E-377). For the version after 0.1.10 the states of
   a version 2 word decide K-2 to K-5, IO-1 and IO-2 ([D-219](decisions.md#d-219), E-476): a state that contradicts the check
   fails it (IO-2 warns), whatever the attester reports, and one that meets it makes the basis of a remote pass
-  `measured`. No other status changes. Every state's result is in K-13's `evidence.requirements`.
+  `measured`. No other status changes. Every state's result is in K-13's `evidence.requirements`. Version 3 of the word, for the same
+  version, ends with `guard=on` or `guard=off`: whether the initrd's guard keeps programs, root's included, out of other programs' memory. `off`
+  fails PM-2 by the same rule; `on` changes no status ([D-345](decisions.md#d-345), E-671). A relying party that wants the guard
+  looks at `memory_guard` in K-13's facts, or accepts only releases that have it: a start of 0.1.9 or 0.1.10 has none and gives `met`. Verifiers of 0.1.9 and 0.1.10 read versions 1 and 2, and say `unknown` in K-13 for version 3.
 - **K-15** (for the version after 0.1.10) looks the kernel that PCR 4 holds up in `kernel-fixes.json` and names the published repairs
   it lacks: `warn` with the first one and its day, `pass` when none is missing and the list was read at most eight days before the
   verifier's day, `unknown` for a kernel of no TGOS version, without a list, with a list older than eight days that names no missing

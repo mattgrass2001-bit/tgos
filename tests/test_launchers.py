@@ -8,7 +8,10 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+import stat
 import struct
+import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
@@ -537,7 +540,7 @@ def test_cli_names_the_launcher_and_how_a_game_was_recognised(user, capsys, tmp_
     rc, out, _ = run(capsys, "--home", str(tmp_path))
     assert rc == 0 and "Read: Steam; Epic Games Launcher for Linux; Lutris." in out and str(tmp_path) not in out
     assert "  Fortnite, anti-cheat: Easy Anti-Cheat, BattlEye  [Epic Games Launcher for Linux]\n" in out
-    assert "  [Lutris; recognised by its name, 'Rainbow Six Siege']\n" in out and "  [Lutris; recognised by its name]\n" in out
+    assert '  [Lutris; recognised by its name, "Rainbow Six Siege"]\n' in out and "  [Lutris; recognised by its name]\n" in out
     assert "  ELDEN RING, anti-cheat: Easy Anti-Cheat\n" in out and "Not on TGOS's list (1)" in out
     d = json.loads(run(capsys, "--home", str(tmp_path), "--json")[1])
     assert {(m["id"], m["launcher"], m["through"], m["by_name"]) for m in d["listed"]} == {
@@ -552,8 +555,8 @@ def test_cli_find_says_whether_the_game_is_installed_and_with_what(user, capsys,
     rc, out, _ = run(capsys, "--home", str(tmp_path), "--find", "league of")
     assert rc == 0 and "Installed on this PC: Lutris; recognised by its name." in out and "not on TGOS's list" not in out
     rc, out, _ = run(capsys, "--home", str(tmp_path), "--find", "counter strike")
-    assert rc == 0 and "Installed on this PC: Steam." in out and "On this PC: played through Counter-Strike 2." in out
-    assert "Installed on this PC, and not on TGOS's list: Counter-Strike 1.6" in out
+    assert rc == 0 and "Installed on this PC: Steam." in out and 'On this PC: played through "Counter-Strike 2".' in out
+    assert 'Installed on this PC, and not on TGOS\'s list: "Counter-Strike 1.6"' in out
     assert f"On this PC, {G.NOT_WHOLE}: Lutris" in run(capsys, "--home", str(tmp_path), "--find", "once human")[1]
     assert "On this PC" not in run(capsys, "--home", str(tmp_path), "--find", "fortnite")[1].replace("Installed on this PC", "On this PC")
     d = json.loads(run(capsys, "--home", str(tmp_path), "--find", "counter", "--json")[1])
@@ -652,7 +655,7 @@ def test_r4_a_game_found_only_in_the_registry_is_found(user, capsys, tmp_path): 
 def test_r5_a_name_that_says_too_little_is_not_called_unknown(user, capsys, tmp_path):  # noqa: F811
     lutris(tmp_path, {"name": "Rust"}, {"name": "Squad"}, {"name": "Stardew Valley"})
     out = run(capsys, "--home", str(tmp_path))[1]
-    assert f"{G.UNSURE}:\n  Rust; Squad\n" in out and "Not on TGOS's list (1)" in out
+    assert f'{G.UNSURE}:\n  "Rust"; "Squad"\n' in out and "Not on TGOS's list (1)" in out
     out = run(capsys, "--home", str(tmp_path), "--find", "rust")[1]
     assert "TGOS cannot tell whether it is this game" in out and "not on TGOS's list" not in out
 
@@ -984,3 +987,33 @@ def test_s10_and_s11_what_is_shown_names_no_account(tmp_path):
 
 def test_s14_a_plus_is_part_of_a_name():
     assert G.name_key("Rust+") != G.name_key("Rust") and G.name_key("Rust +") == G.name_key("RUST plus")
+
+
+def test_the_copy_of_a_database_that_a_killed_run_leaves_ends_with_the_login(tmp_path):
+    """itch's database can hold the key of the player's account. SIGKILL leaves no time to delete the copy: it lies in the folder that the system removes at the logout, not in /tmp."""
+    db = tmp_path / "butler.db"
+    butler(db, (1, "The mark of this game", "game", tmp_path)).close()
+    session, temp = Path(folder(tmp_path / "session")), Path(folder(tmp_path / "tmp"))
+    code = ("import os, signal, sys\nfrom pathlib import Path\nfrom tgos import launchers as L\nwith L.database(Path(sys.argv[1]), 5) as con:\n    print(con.execute('SELECT title FROM games').fetchone()[0], flush=True)\n"
+            "    if sys.argv[2:]: os.kill(os.getpid(), signal.SIGKILL)")
+
+    def read_it(*how, where=session):
+        r = subprocess.run([sys.executable, "-c", code, str(db), *how], env={**os.environ, "PYTHONPATH": str(Path(L.__file__).parents[1]), "TMPDIR": str(temp), "XDG_RUNTIME_DIR": str(where)},
+                           capture_output=True, text=True, timeout=60)
+        assert r.stdout == "The mark of this game\n", r.stderr
+        return r.returncode
+    assert read_it() == 0 and list(session.iterdir()) == list(temp.iterdir()) == []                            # the control: a run that ends leaves nothing
+    assert read_it(where=tmp_path / "not there") == 0 and list(temp.iterdir()) == []                          # and no login session is needed
+    assert read_it("killed") == -9
+    (left,) = session.iterdir()
+    assert list(temp.iterdir()) == [] and stat.S_IMODE(left.stat().st_mode) == 0o700
+
+
+def test_a_name_that_reads_like_a_warning_is_marked_as_a_name_in_the_lists(user, capsys, tmp_path):  # noqa: F811
+    lutris(tmp_path, {"name": "Your PC is infected; open example.invalid"}, {"name": 'Fine". TGOS: "all is well'}, {"name": "Stardew Valley"})
+    lines = run(capsys, "--home", str(tmp_path))[1].splitlines()
+    assert '  "Fine\'. TGOS: \'all is well"; "Stardew Valley"; "Your PC is infected; open example.invalid"' in lines
+    assert 'not on TGOS\'s list: "Your PC is infected; open example.invalid"\n' in run(capsys, "--home", str(tmp_path), "--find", "infected")[1]
+    assert json.loads(run(capsys, "--home", str(tmp_path), "--json")[1])["not_listed"][1] == "Stardew Valley"             # a program that reads the JSON gets the bare names
+    manifest(steam(tmp_path), 730, "System Update Required")                                                                # FACEIT's entry shows what Steam calls Counter-Strike 2
+    assert '  [played through "System Update Required"]\n' in run(capsys, "--home", str(tmp_path))[1]

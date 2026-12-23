@@ -952,6 +952,10 @@ STATE_NOT_IN_EFFECT = ("The measured command line asks for this state, and the k
                        "looked. No setting of yours does that: restart, and report it to TGOS if it stays.")
 
 
+GUARD_MISSING = ("TGOS's initrd could not put its guard of the memory of games into the kernel. No setting of yours does that: "
+                 "restart, and report it to TGOS if it stays.")
+
+
 def posture_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: WellKnownKeys, ctx: EvalContext,
                   earlier: list[Check]) -> Check:
     """K-13 (TGOS-MB-4, D-180, E-377): on a measured TGOS Protected Gaming Mode boot, the security state that the
@@ -993,7 +997,7 @@ def posture_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: W
     evidence["word"] = finding.posture
     p = parse(finding.posture)
     if p is None:
-        evidence["problems"] = ["the posture word in PCR 11 is not one this verifier reads (tgos-posture:v1 or v2)"]
+        evidence["problems"] = ["the posture word in PCR 11 is not one this verifier reads (tgos-posture:v1 to v3)"]
         return Check("K-13", title, UNKNOWN, "measured", evidence["problems"][0] + ". Shown, not counted (D-180).", "", req, evidence)
     f = judge(p, rawio_locked=reason is None or reason in AFTER_LOCK, force_isolation=kcmd.amd_force_isolation(cmd),
               mem_encrypt_requested=kcmd.mem_encrypt_requested(cmd))
@@ -1002,6 +1006,8 @@ def posture_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: W
     if p.version >= 2:                                 # version 1 names no device: no exemption of an AMD APU's GPU (D-216)
         evidence["requirements"] = {c: [FAIL, f.short[c]] if f.short.get(c) else [PASS, []] if f.shows(c)
                                     else [UNKNOWN, f.open.get(c, [])] for c in ps.STATE_CHECKS}
+        if f.short.get("PM-2"):                        # D-345: only a missing guard says something about PM-2, which asks for more than it
+            evidence["requirements"]["PM-2"] = [FAIL, f.short["PM-2"]]
         closing = "K-13 itself is shown, not counted (D-180); what it says of a state counts in K-2 to K-5, IO-1 and IO-2 (D-219)."
     groups = ", ".join(f"{n} {k}" for k, n in sorted((p.groups or {}).items())) or "none"
     ungrouped = ("?" if p.no_group is None else ", ".join(
@@ -1016,6 +1022,8 @@ def posture_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: W
                     "; ".join("+".join(d.text() for d in g) for g in p.identity) or "none")
         seen += (f"; kernel {p.kernel or '?'}, memory encryption flags {p.mem_encrypt}, identity groups' devices "
                  f"(vendor.class.bridge.iommu.removable.driver.drm): {identity}")
+    if p.memory_guard is not None:
+        seen += f"; the guard of the memory of programs {'in' if p.memory_guard else 'missing'}"
     if f.exempt:
         seen += ("; exempted as an AMD APU's GPU, which the AMD IOMMU driver puts into an identity domain itself (" +
                  ("Linux 7.4 and later, whatever amd_iommu=force_isolation says" if kcmd.amd_force_isolation(cmd) else
@@ -1028,7 +1036,8 @@ def posture_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: W
         return Check("K-13", title, UNKNOWN, "measured", f"{seen}; the initrd could not read " + ", ".join(f.unread) +
                      ". " + closing, "", req, evidence)
     return Check("K-13", title, PASS, "measured", f"{seen}. These states hold for the rest of the start: lockdown only "
-                 "rises, the security modules are fixed at boot, signatures stay enforced, kexec stays disabled, and "
+                 "rises, the security modules are fixed at boot, signatures stay enforced, kexec stays disabled, "
+                 + ("the guard of the memory stays in, " if p.memory_guard else "") + "and "
                  "D-129's lock keeps every process from changing a group's type. A device that appears later is not "
                  "covered: its group gets the type the kernel and the IOMMU driver choose then. " + closing, "", req, evidence)
 
@@ -1077,9 +1086,9 @@ def count_measured_state(checks: list[Check], ctx: EvalContext) -> None:
                 if c.status == PASS:
                     c.status, c.detail = NA, "Handheld exemption applied (Epic exempts handhelds from the IOMMU rule): " + c.detail
                 continue
-            if c.status in (PASS, UNKNOWN):
+            if c.status in (PASS, UNKNOWN) or name == "PM-2" and c.status == NA:       # n/a: the attester reported nothing of it
                 c.status = WARN if name == "IO-2" else FAIL
-                c.remediation = (REMEDIATION["bpf"] if name == "K-5" else
+                c.remediation = (REMEDIATION["bpf"] if name == "K-5" else GUARD_MISSING if name == "PM-2" else
                                  REMEDIATION["iommu_fw"] if NO_IOMMU in why else STATE_NOT_IN_EFFECT)
             c.basis = "measured"
     matched = k10.evidence.get("matched") or {}
@@ -2037,10 +2046,10 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
         if booted:
             detail += " Measured boot parameters: " + ", ".join(booted) + " (boot-time values; root can change them later)."
         if values["ptrace_scope"][0] in (1, 2, 3):
-            detail += (" ptrace_scope 1 is sufficient: a non-root process can attach only to its own descendants or to a "
-                       "process that allowed it with PR_SET_PTRACER. Scope 2 (CAP_SYS_PTRACE for every attach) is not "
-                       "required because it also ignores PR_SET_PTRACER, which Wine's wineserver needs (D-006); "
-                       "protecting the game's memory beyond that is the anti-cheat's BPF LSM policy (EAC-8).")
+            detail += (" ptrace_scope 1 is enough: a non-root process attaches only to its own descendants or to one that named it "
+                       "(PR_SET_PTRACER), which scope 2 ignores and Wine's server needs (D-006). Root, and for a game in Steam's "
+                       "container any program of the account, are held back by TGOS's memory guard alone (KI-385); K-13 says "
+                       "whether it was in.")
         k9_bad = bool(mem_reasons or drift)
         add(Check("K-9", "Process memory access restricted", WARN if k9_bad else PASS, "runtime", detail,
                   ("Protected Gaming Mode sets these as measured sysctl.* boot parameters (see data/protected-kargs.conf)."

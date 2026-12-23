@@ -1,0 +1,51 @@
+a-protected-start-judged-by-two-verifiers: cases KI-210. VIRTUAL. 2026-12-23 19:13:54Z, seed 1798053020, dc76ce3d5b8b7ee159a3a4f4f4c46e13a4de136e
++++ ok: the version's own list names its initrd (image build this-checkout)
++++ ok: a start with an IOMMU: protected
+TGOS's words in the log of PCR 11: tgos-posture:v3;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none;guard=on | tgos-deployment:composefs:cfs-sha256:70660e6b13088fb0f12fd280b3613b52fd001093d2d7db2a7febfa690918cc88
++++ ok: a start with an IOMMU: the initrd measured one posture word, of version 3, with this kernel (7.3.9-ogc1.1.fc45.x86_64) and with the guard of the memory
++++ ok: tgos-dev: tgos attest: exit 3
+K-3 pass (measured): Measured command line: effective lockdown=integrity (values ['integrity']; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lockdown=[integrity]. The published initrd measured this state into PCR 11 (K-13): the pass does not rest on the attester's report.
+K-4 pass (measured): Measured sysctl kernel.kexec_load_disabled values ['1'] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=1. The published initrd measured this state into PCR 11 (K-13): the pass does not rest on the attester's report.
+K-5 pass (measured): Measured (TPM-bound): lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe requests bpf. Active LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (attester-reported, not TPM-bound). The published initrd measured this state into PCR 11 (K-13): the pass does not rest on the attester's report.
+IO-1 pass (measured): Measured (TPM-bound): the kernel command line requests DMA remapping with translation (intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1) and the firmware logged no 'DMA Protection Disabled' event in PCR 7. IOMMU hardware state, attester-reported and not TPM-bound (it can only add failures): 6 IOMMU groups, domain types ['DMA'], DMAR/IVRS table present. The published initrd measured this state into PCR 11 (K-13): the pass does not rest on the attester's report. It holds for the devices that were there when the initrd looked: one that appears later (behind Thunderbolt or USB4, or an Intel VMD whose driver loads later) is only in the attester's report.
+K-10 pass (measured): The kernel (PCR 4 Authenticode b640931871783590...) and its initrd (PCR 9, directly after the kernel file #88, nothing after them) are those of tgos 7.3.9-ogc1.1.fc45.x86_64 (image build this-checkout), as published in boot-files.json (9 entries, SHA-256 3ab9e0be200ef16c...).
+K-11 fail (measured): the deployment is mounted as composefs without fs-verity, so its files are not checked when they are read. Shown, not counted (D-121).
+K-12 pass (measured): Of the 84 IMA entries after boot_aggregate that the TPM binds, 80 are module files and 0 modules loaded from memory that TGOS published for 7.3.9-ogc1.1.fc45.x86_64, and no entry is of another module. The start measured critical data (entry 1 is the kernel's version), so modules loaded from memory left entries too, under the kernel's own IMA rules. An entry means a module was read for loading; a module loaded before IMA started is not recorded, and nor is one loaded after a signed IMA policy replaced those rules without recording itself (D-133). Shown, not counted (D-133).
+K-13 pass (measured): In PCR 11, before leave-initrd, the published initrd measured lockdown integrity, security modules lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm, sig_enforce Y, kexec_load_disabled 1, 1 IOMMU(s) with groups 6 DMA, and PCI devices without a group: none; kernel 7.3.9-ogc1.1.fc45.x86_64, memory encryption flags 0, identity groups' devices (vendor.class.bridge.iommu.removable.driver.drm): none; the guard of the memory of programs in. These states hold for the rest of the start: lockdown only rises, the security modules are fixed at boot, signatures stay enforced, kexec stays disabled, the guard of the memory stays in, and D-129's lock keeps every process from changing a group's type. A device that appears later is not covered: its group gets the type the kernel and the IOMMU driver choose then. K-13 itself is shown, not counted (D-180); what it says of a state counts in K-2 to K-5, IO-1 and IO-2 (D-219).
++++ ok: a start with an IOMMU: K-13 says pass
++++ ok: the verifier kept the evidence (1 files)
++++ ok: tools/evidence-files.py wrote it as files: exit 0
+wrote 15 files to /var/tgos/lab/vms/tgos-dev/edge-verifier/files; check them with tools/check-evidence-files.py /var/tgos/lab/vms/tgos-dev/edge-verifier/files --nonce HEX
+
+tpm2-tools-5.8-1.fc45.x86_64
+openssl-4.0.4-1.fc45.x86_64
+PASS SHA256SUMS: the 15 files it lists are there as written, and no other
+PASS attestation key: its public area claims a restricted signing key made in a TPM (fixedtpm|fixedparent|sensitivedataorigin|userwithauth|restricted|sign)
+PASS qualified signer: the quote names the attestation key as a child of the endorsement key in ek.pub
+PASS quote: signed by ak.pub over the sha256 PCRs 0-15, whose values quote.pcrs holds, and its own extraData
+NOTE freshness: not checked (--nonce-unknown): this quote may be old, or made for somebody else
+PASS firmware log: its replay gives the quoted PCRs 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14
+PASS firmware event data: the data of 66 events in PCRs 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14 (separators, actions, Secure Boot variables and keys, GRUB's commands) is what their digests cover; withheld data and loaded images are not covered by them
+PASS IMA list: its first 85 of 85 entries replay to the quoted PCR 10
+PASS boot_aggregate: IMA's first entry is the SHA-256 of the quoted PCRs 0-9
+PASS PCR 11 records: 6 records (6 with their word) replay to the quoted PCR 11
+PASS EK certificate's key: it is the key in ek.pub
+PASS EK certificate's chain: ek.pem: OK
+NOTE limits: these lines show that the files agree with each other; they cannot show that a TPM made the quote, which a software key under a real EK's name would pass too. Only a credential activation in your own session (protocol §4) ties the attestation key to the EK's TPM, and only --ek-roots ties the EK to a TPM maker. Not checked: the data of events whose digest covers something else (images, withheld data, D-181), PCRs 12, 13 and 15, which boot files and kernels your policy accepts, and attester.json, which the TPM does not bind
++++ ok: tools/check-evidence-files.py in the PC: exit 3, nothing failed
++++ ok: and it checked the data of the firmware's events
++++ ok: a start without an IOMMU: protected
+TGOS's words in the log of PCR 11: tgos-posture:v3;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=0;groups=none;no_group=?;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none;guard=on | tgos-deployment:composefs:cfs-sha256:70660e6b13088fb0f12fd280b3613b52fd001093d2d7db2a7febfa690918cc88
++++ ok: a start without an IOMMU: the initrd measured one posture word, of version 3, with this kernel (7.3.9-ogc1.1.fc45.x86_64) and with the guard of the memory
++++ ok: tgos-dev: tgos attest: exit 1
+K-3 pass (measured): Measured command line: effective lockdown=integrity (values ['integrity']; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lockdown=[integrity]. The published initrd measured this state into PCR 11 (K-13): the pass does not rest on the attester's report.
+K-4 pass (measured): Measured sysctl kernel.kexec_load_disabled values ['1'] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=1. The published initrd measured this state into PCR 11 (K-13): the pass does not rest on the attester's report.
+K-5 pass (measured): Measured (TPM-bound): lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe requests bpf. Active LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (attester-reported, not TPM-bound). The published initrd measured this state into PCR 11 (K-13): the pass does not rest on the attester's report.
+IO-1 fail (measured): [attester-reported, not TPM-bound] no IOMMU groups: DMA remapping inactive; [attester-reported, not TPM-bound] firmware exposes no DMAR/IVRS table (IOMMU disabled in BIOS?). [measured by the initrd, K-13] no IOMMU was running.
+K-10 pass (measured): The kernel (PCR 4 Authenticode b640931871783590...) and its initrd (PCR 9, directly after the kernel file #88, nothing after them) are those of tgos 7.3.9-ogc1.1.fc45.x86_64 (image build this-checkout), as published in boot-files.json (9 entries, SHA-256 3ab9e0be200ef16c...).
+K-11 fail (measured): the deployment is mounted as composefs without fs-verity, so its files are not checked when they are read. Shown, not counted (D-121).
+K-12 pass (measured): Of the 86 IMA entries after boot_aggregate that the TPM binds, 82 are module files and 0 modules loaded from memory that TGOS published for 7.3.9-ogc1.1.fc45.x86_64, and no entry is of another module. The start measured critical data (entry 1 is the kernel's version), so modules loaded from memory left entries too, under the kernel's own IMA rules. An entry means a module was read for loading; a module loaded before IMA started is not recorded, and nor is one loaded after a signed IMA policy replaced those rules without recording itself (D-133). Shown, not counted (D-133).
+K-13 fail (measured): In PCR 11, before leave-initrd, the published initrd measured lockdown integrity, security modules lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm, sig_enforce Y, kexec_load_disabled 1, 0 IOMMU(s) with groups none, and PCI devices without a group: ?; kernel 7.3.9-ogc1.1.fc45.x86_64, memory encryption flags 0, identity groups' devices (vendor.class.bridge.iommu.removable.driver.drm): none; the guard of the memory of programs in; no IOMMU was running. K-13 itself is shown, not counted (D-180); what it says of a state counts in K-2 to K-5, IO-1 and IO-2 (D-219).
++++ ok: a start without an IOMMU: K-13 says fail
++++ ok: and it says why
+RESULT: PASS (14 checks passed, 0 failed)
