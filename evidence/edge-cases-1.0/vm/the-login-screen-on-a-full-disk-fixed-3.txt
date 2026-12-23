@@ -1,0 +1,283 @@
+the-login-screen-on-a-full-disk: cases 5.8, KI-229. VIRTUAL. 2026-12-22 22:39:03Z, seed 1797979105, 09f8b552278defd38e2a6ed55f792739ae9d3e05
++++ ok: round 1: with room the journal goes to the disk
++++ ok: round 1: with room the login screen opens
++++ ok: /var is full but for 1781760 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 37 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 1: with no free block the login screen opens
++++ ok: round 2: with room the journal goes to the disk
++++ ok: round 2: with room the login screen opens
++++ ok: /var is full but for 12288 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 37 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 2: with no free block the login screen opens
++++ ok: round 3: with room the journal goes to the disk
++++ ok: round 3: with room the login screen opens
++++ ok: /var is full but for 1470464 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 43 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 3: with no free block the login screen opens
++++ ok: round 4: with room the journal goes to the disk
++++ ok: round 4: with room the login screen opens
++++ ok: /var is full but for 344064 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 37 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 4: with no free block the login screen opens
++++ ok: round 5: with room the journal goes to the disk
++++ ok: round 5: with room the login screen opens
++++ ok: /var is full but for 1671168 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 5: with no free block the login screen opens
++++ ok: round 6: with room the journal goes to the disk
++++ ok: round 6: with room the login screen opens
++++ ok: /var is full but for 598016 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 6: with no free block the login screen opens
++++ ok: round 7: with room the journal goes to the disk
++++ ok: round 7: with room the login screen opens
++++ ok: /var is full but for 188416 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 48 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 7: with no free block the login screen opens
++++ ok: round 8: with room the journal goes to the disk
++++ ok: round 8: with room the login screen opens
++++ ok: /var is full but for 16384 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 39 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 8: with no free block the login screen opens
++++ ok: round 9: with room the journal goes to the disk
++++ ok: round 9: with room the login screen opens
++++ ok: /var is full but for 335872 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 9: with no free block the login screen opens
++++ ok: round 10: with room the journal goes to the disk
++++ ok: round 10: with room the login screen opens
++++ ok: /var is full but for 581632 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 10: with no free block the login screen opens
++++ ok: round 11: with room the journal goes to the disk
++++ ok: round 11: with room the login screen opens
++++ ok: /var is full but for 565248 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 11: with no free block the login screen opens
++++ ok: round 12: with room the journal goes to the disk
++++ ok: round 12: with room the login screen opens
++++ ok: /var is full but for 581632 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 52 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 12: with no free block the login screen opens
++++ ok: round 13: with room the journal goes to the disk
++++ ok: round 13: with room the login screen opens
++++ ok: /var is full but for 544768 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 52 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 13: with no free block the login screen opens
++++ ok: round 14: with room the journal goes to the disk
++++ ok: round 14: with room the login screen opens
++++ ok: /var is full but for 106496 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 52 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 14: with no free block the login screen opens
++++ ok: round 15: with room the journal goes to the disk
++++ ok: round 15: with room the login screen opens
++++ ok: /var is full but for 548864 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 52 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 15: with no free block the login screen opens
++++ ok: round 16: with room the journal goes to the disk
++++ ok: round 16: with room the login screen opens
++++ ok: /var is full but for 557056 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 16: with no free block the login screen opens
++++ ok: round 17: with room the journal goes to the disk
++++ ok: round 17: with room the login screen opens
++++ ok: /var is full but for 1626112 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 52 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 17: with no free block the login screen opens
++++ ok: round 18: with room the journal goes to the disk
++++ ok: round 18: with room the login screen opens
++++ ok: /var is full but for 131072 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 52 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 18: with no free block the login screen opens
++++ ok: round 19: with room the journal goes to the disk
++++ ok: round 19: with room the login screen opens
++++ ok: /var is full but for 491520 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 52 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 19: with no free block the login screen opens
++++ ok: round 20: with room the journal goes to the disk
++++ ok: round 20: with room the login screen opens
++++ ok: /var is full but for 1134592 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 52 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 20: with no free block the login screen opens
++++ ok: round 21: with room the journal goes to the disk
++++ ok: round 21: with room the login screen opens
++++ ok: /var is full but for 1773568 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 21: with no free block the login screen opens
++++ ok: round 22: with room the journal goes to the disk
++++ ok: round 22: with room the login screen opens
++++ ok: /var is full but for 499712 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 22: with no free block the login screen opens
++++ ok: round 23: with room the journal goes to the disk
++++ ok: round 23: with room the login screen opens
++++ ok: /var is full but for 483328 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 23: with no free block the login screen opens
++++ ok: round 24: with room the journal goes to the disk
++++ ok: round 24: with room the login screen opens
++++ ok: /var is full but for 1105920 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 24: with no free block the login screen opens
++++ ok: round 25: with room the journal goes to the disk
++++ ok: round 25: with room the login screen opens
++++ ok: /var is full but for 491520 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 52 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 25: with no free block the login screen opens
++++ ok: round 26: with room the journal goes to the disk
++++ ok: round 26: with room the login screen opens
++++ ok: /var is full but for 479232 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 49 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 26: with no free block the login screen opens
++++ ok: round 27: with room the journal goes to the disk
++++ ok: round 27: with room the login screen opens
++++ ok: /var is full but for 1699840 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 43 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 27: with no free block the login screen opens
++++ ok: round 28: with room the journal goes to the disk
++++ ok: round 28: with room the login screen opens
++++ ok: /var is full but for 638976 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 37 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 28: with no free block the login screen opens
++++ ok: round 29: with room the journal goes to the disk
++++ ok: round 29: with room the login screen opens
++++ ok: /var is full but for 364544 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 52 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 29: with no free block the login screen opens
++++ ok: round 30: with room the journal goes to the disk
++++ ok: round 30: with room the login screen opens
++++ ok: /var is full but for 1081344 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 30: with no free block the login screen opens
++++ ok: round 31: with room the journal goes to the disk
++++ ok: round 31: with room the login screen opens
++++ ok: /var is full but for 1077248 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 52 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 31: with no free block the login screen opens
++++ ok: round 32: with room the journal goes to the disk
++++ ok: round 32: with room the login screen opens
++++ ok: /var is full but for 479232 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 52 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 32: with no free block the login screen opens
++++ ok: round 33: with room the journal goes to the disk
++++ ok: round 33: with room the login screen opens
++++ ok: /var is full but for 1658880 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 33: with no free block the login screen opens
++++ ok: round 34: with room the journal goes to the disk
++++ ok: round 34: with room the login screen opens
++++ ok: /var is full but for 1081344 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 52 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 34: with no free block the login screen opens
++++ ok: round 35: with room the journal goes to the disk
++++ ok: round 35: with room the login screen opens
++++ ok: /var is full but for 438272 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 60 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 35: with no free block the login screen opens
++++ ok: round 36: with room the journal goes to the disk
++++ ok: round 36: with room the login screen opens
++++ ok: /var is full but for 458752 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 61 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 36: with no free block the login screen opens
++++ ok: round 37: with room the journal goes to the disk
++++ ok: round 37: with room the login screen opens
++++ ok: /var is full but for 1609728 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 60 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 37: with no free block the login screen opens
++++ ok: round 38: with room the journal goes to the disk
++++ ok: round 38: with room the login screen opens
++++ ok: /var is full but for 1019904 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 60 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 38: with no free block the login screen opens
++++ ok: round 39: with room the journal goes to the disk
++++ ok: round 39: with room the login screen opens
++++ ok: /var is full but for 1617920 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 60 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 39: with no free block the login screen opens
++++ ok: round 40: with room the journal goes to the disk
++++ ok: round 40: with room the login screen opens
++++ ok: /var is full but for 438272 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 52 s, the end of the first login screen 1 s, filling the disk and the start of the second 5 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 40: with no free block the login screen opens
++++ ok: with room again, the command that the journal names brings the log of this whole start to the disk
+RESULT: PASS (241 checks passed, 0 failed)

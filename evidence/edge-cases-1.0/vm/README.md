@@ -35,12 +35,16 @@ failed once was not looked for in the runs of E-362.
 | 5.7 | [sleep-while-a-flatpak-is-installed](sleep-while-a-flatpak-is-installed.txt) | dev-g0349400 | passed, 7 of 7 checks |
 | 5.8 | [the-desktop-on-a-full-disk-0.1.8](the-desktop-on-a-full-disk-0.1.8.txt) | 0.1.8 | **failed**, 9 of 11 checks |
 | 5.8 | [the-desktop-on-a-full-disk-2](the-desktop-on-a-full-disk-2.txt) | dev-ga990351 | **failed**, 12 of 13 checks |
+| 5.8 | [the-desktop-on-a-full-disk-fixed](the-desktop-on-a-full-disk-fixed.txt) | dev-g86bc6df+PR267 | passed, 15 of 15 checks |
 | 5.8 | [the-desktop-on-a-full-disk](the-desktop-on-a-full-disk.txt) | dev-g0c2a0a4 | passed, 11 of 11 checks |
 | 5.8, KI-229 | [the-login-screen-on-a-full-disk-1](the-login-screen-on-a-full-disk-1.txt) | dev-ga990351 | passed, 32 of 32 checks |
 | 5.8, KI-229 | [the-login-screen-on-a-full-disk-2](the-login-screen-on-a-full-disk-2.txt) | dev-ga990351 | passed, 32 of 32 checks |
 | 5.8, KI-229 | [the-login-screen-on-a-full-disk-3](the-login-screen-on-a-full-disk-3.txt) | dev-ga990351 | **failed**, 98 of 100 checks |
 | 5.8, KI-229 | [the-login-screen-on-a-full-disk-4](the-login-screen-on-a-full-disk-4.txt) | dev-ga990351 | **failed**, 98 of 100 checks |
 | 5.8, KI-229 | [the-login-screen-on-a-full-disk-5](the-login-screen-on-a-full-disk-5.txt) | dev-g36a02f4 | **failed**, 99 of 100 checks |
+| 5.8, KI-229 | [the-login-screen-on-a-full-disk-fixed-1](the-login-screen-on-a-full-disk-fixed-1.txt) | dev-g86bc6df+PR267 | passed, 241 of 241 checks |
+| 5.8, KI-229 | [the-login-screen-on-a-full-disk-fixed-2](the-login-screen-on-a-full-disk-fixed-2.txt) | dev-g86bc6df+PR267 | passed, 241 of 241 checks |
+| 5.8, KI-229 | [the-login-screen-on-a-full-disk-fixed-3](the-login-screen-on-a-full-disk-fixed-3.txt) | dev-g86bc6df+PR267 | passed, 241 of 241 checks |
 | 5.8, KI-229 | [the-login-screen-on-a-full-disk](the-login-screen-on-a-full-disk.txt) | dev-g36a02f4 | **failed**, 96 of 100 checks |
 | 5.11 | [two-controllers-with-the-same-ids](two-controllers-with-the-same-ids.txt) | dev-g0349400 | passed, 5 of 5 checks |
 | 5.13 | [days-without-a-restart-trial](days-without-a-restart-trial.txt) | dev-ga990351 | a trial of the method, no result |
@@ -79,6 +83,9 @@ failed once was not looked for in the runs of E-362.
 The login screen on a full disk (E-424, KI-235): `the-login-screen-on-a-full-disk.txt` is the machine with three slow starts, with what the black box saw in the first of
 them; of the other two the first two looks are left. Of the files 1 to 5, other machines without a black box (1 to 4) or without a slow start (5), only the checks and the times are
 kept. In two rounds the lab left 10 MB free by mistake; the login screen opened in both. `the-desktop-on-a-full-disk-2.txt` is one start more.
+
+The files with `fixed` in their name (E-426) are the same cases with the journal in memory (D-198). `dev-g86bc6df+PR267` is that developer build with the files of pull request 267
+over it.
 
 `days-without-a-restart-trial.txt` (E-425) is a trial of a run in parts, stopped before its end. Its "hours" were five minutes long.
 
