@@ -286,6 +286,15 @@ _ALL_READ = re.compile(r"root-programs: (\d+) programs run with more rights than
 _PAYLOAD = re.compile(r"^(?:[ACD] /(?:usr/lib/(?:modules|efi|bootupd|ostree-boot)|boot)/.*|[AD] /usr/lib/modules|[ACD] /(?:usr/lib/(?:efi|bootupd|ostree-boot)|boot))$", re.M)
 
 
+def listed_boot_files(log: str) -> bool:
+    """K-10: the repository's list already names this image's kernel and initramfs. The build adds an entry of its own when it does not, and with that entry a
+    PC vouches for itself while every other verifier says not_met: the release test of 0.1.10 found it only after two and a half hours (E-505). Read from the end
+    of the build log: the step that adds an entry, then the count of the finished list."""
+    step = log.rfind("\n+ TGOS_IMAGE_VERSION=")
+    return step >= 0 and "the image's own list gets" not in log[step:] and bool(
+        re.search(r"^\d+ entries in /usr/lib/tgos/data/reference/boot-files\.json; 0 problems$", log[step:], re.M))
+
+
 def judge_build(d: Path, repro: bool) -> Judge:
     j = Judge()
 
@@ -309,6 +318,8 @@ def judge_build(d: Path, repro: bool) -> Judge:
                                     if whole else "the difference is missing, or not whole"))
     j.check("shim and GRUB builds are in the reference lists", re.search(r"^missing: 0$", read("boot-path-refcheck.txt"), re.M),
             str(d / "boot-path-refcheck.txt"))
+    j.check("the list of published boot files names the image's kernel and initramfs (K-10)", listed_boot_files(read("image-build.txt")),
+            "read them from a build with this version number, which the initramfs holds (docs/build-and-test.md, Publishing a version)")
     # Without these two the records in the image could be as wrong as the base's (KI-275), or a program could run as root that nobody read, and the image would pass.
     j.check("bootupd's records name the image's shim and GRUB (D-230)", bool(versions), ", ".join(f"{k} {v}" for k, v in versions.items()) or str(d / "bootupd-record.txt"))
     programs = [ln for ln in read("root-programs.txt").splitlines() if "root-programs" in ln]
