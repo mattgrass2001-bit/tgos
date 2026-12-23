@@ -153,6 +153,12 @@ python3 "$CTX/image/build/sound-profiles.py"
 # --- 6d. Waydroid: its service of root waits until the owner has set it up; the menu entry says how (KI-267, D-240) --------------------------
 python3 "$CTX/image/build/waydroid-menu.py"
 
+# --- 6d2. "Boot Windows" in Steam: the right to choose the next start without a password, and no other right over the boot entries (KI-348, D-302) ---
+python3 "$CTX/image/build/boot-windows.py"
+bash -n /usr/libexec/tgos/tgos-boot-windows-rule; just --justfile /usr/share/ublue-os/just/86-bazzite-windows.just --show setup-boot-windows-steam >/dev/null
+sed -n "s/^NARROW='\\(.*\\)'$/\\1/p" /usr/libexec/tgos/tgos-boot-windows-rule | visudo -cqf -
+ln -sfn ../tgos-boot-windows-rule.service /usr/lib/systemd/system/multi-user.target.wants/tgos-boot-windows-rule.service
+
 # --- 6e. Passim: no program shares files with the other computers of a network by itself (KI-269, D-242). fwupd would hand it its lists, and it answers on port 27500 of every network -----
 if [[ -e /usr/lib/systemd/system/passim.service ]]; then
   [[ "$(grep -vE '^(#|$)' /etc/fwupd/fwupd.conf)" == "[fwupd]" && ! -e /etc/systemd/system/passim.service ]] || { echo "the base sets something for fwupd or Passim itself: read it for D-242" >&2; exit 1; }

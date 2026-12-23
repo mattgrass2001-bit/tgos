@@ -235,6 +235,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-278](#d-278) | Shells run Homebrew's programs only for the account that Homebrew's folder belongs to, and `sudo` does not look for programs there | accepted for 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-279](#d-279) | The daily update leaves Homebrew's programs to a service that is never root | accepted for 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-301](#d-301) | Sunshine's virtual display gets a network that leads nowhere | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
+| [D-302](#d-302) | "Boot Windows" in Steam may choose the next start without a password, and nothing else | accepted for the version after 0.1.10; @@LEVEL603S@@ | 2026-12-23 |
 | [D-304](#d-304) | An older version does not come by itself as an update; a bad version is taken back by a new one with a higher number | accepted for the version after 0.1.10, changes [D-028](#d-028); @@LEVEL605S@@ | 2026-12-23 |
 | [D-305](#d-305) | TGOS asks what the address names before an update, and downloads nothing that it would remove again | accepted for the version after 0.1.10; @@LEVEL606S@@ | 2026-12-23 |
 | [D-303](#d-303) | A keyboard that was plugged in while the PC was locked is named in a message after the unlocking | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
@@ -7218,6 +7219,21 @@ does (2026-12-22)**
   (4) Another program that makes only the display: the base has none.
 - **Consequences:** nobody can look at the virtual display with a VNC program any more. Whoever wants that starts `krfb-virtualmonitor` with a password of their own.
 - **Evidence:** E-602, [record](../evidence/fixes/virtual-display/README.md), `tests/test_virtual_monitor.py`, the VM case `a-virtual-display-is-not-on-the-network`.
+
+### D-302
+
+**"Boot Windows" in Steam may choose the next start without a password, and nothing else (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-603). @@LEVEL603@@; **[UNTESTED]** on a PC.
+- **Context:** the base's `ujust setup-boot-windows-steam` puts the program `boot-windows` into Steam. It sets the firmware's choice for the next start to Windows, and restarts. Only root may set that, and Steam cannot ask for a password in Game Mode, so the recipe writes a rule for `sudo`. The rule gave every administrator account the whole of
+  `efibootmgr` without a password, with any arguments. So every program of such an account could also delete the PC's boot entries, make others or change their order, and some arguments go beyond the boot entries ([KI-348](known-issues.md)).
+- **Decision:**
+  1. The recipe writes a rule for `efibootmgr -n` with four hexadecimal digits, and nothing before or after them. That is the one command that `boot-windows` runs as root.
+  2. Where the wide rule stands as an earlier version wrote it, `tgos-boot-windows-rule.service` puts the narrow one in its place at the next start. A rule that somebody has changed stays.
+  3. The build stops when the recipe writes another rule, or when `boot-windows` runs another command.
+- **Rejected:** (1) A program of root that looks for Windows by itself: one more program with root's rights, and what it would prevent, a start of another entry that is in the firmware anyway, is not worth it. (2) No rule at all: "Boot Windows" in Steam would do nothing. (3) A rule for the one number that Windows has today: firmware changes these numbers.
+- **Consequences:** whoever has used the rule for other commands of `efibootmgr` is asked for the password again. A program of the person can still choose which entry of the firmware starts next.
+- **Evidence:** E-603, [record](../evidence/fixes/boot-windows/README.md), `tests/test_boot_windows.py`, the VM case `boot-windows-in-steam-may-only-choose-the-next-start`.
 
 ### D-304
 

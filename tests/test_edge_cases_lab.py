@@ -645,7 +645,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
     v = Dry(tmp_path)
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
-    v.disks = {"steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "an-older-version-does-not-come-by-itself": lambda: OlderUpdate(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
+    v.disks = {"steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "an-older-version-does-not-come-by-itself": lambda: OlderUpdate(v), "boot-windows-in-steam-may-only-choose-the-next-start": BootWindows, "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
                "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: None)()
     ec.CASES[name][0](v)
@@ -2630,6 +2630,55 @@ def test_the_case_of_the_virtual_display_sees_what_is_wrong(change, says, tmp_pa
     v = Dry(tmp_path)
     v.disks = VirtualDisplay(**change)
     ec.a_virtual_display_is_not_on_the_network(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else failed and says in failed[0], failed
+
+
+class BootWindows:
+    """A PC with "Boot Windows" in Steam (KI-348). `wide`: every command of efibootmgr is free; `stays`: a wide rule outlives the start."""
+
+    def __init__(self, **change):
+        self.rule, self.next, self.entry = "", "", False
+        self.no_entry = self.free = self.bad_rule = self.wide = self.none = self.stays = False
+        self.__dict__.update(change)
+
+    def restarted(self):
+        self.entry = False                                  # the VM's firmware takes an entry away whose file is not there
+        if self.rule == "wide" and not self.stays:
+            self.rule = "" if self.none == "after the start" else "narrow"
+
+    def ssh(self, command):
+        if "Windows Boot Manager.*" in command:
+            self.entry = self.entry or " -C -d " in command and not self.no_entry
+            return 0, "0007" if self.entry else ""
+        if "setup-boot-windows-steam" in command:
+            self.rule = "wide" if self.wide else "" if self.none is True else "narrow"
+            return 0, "sudoers: syntax error" if self.bad_rule else "valid"
+        if "tee /etc/sudoers.d/efibootmgr-config" in command:
+            self.rule = "wide"
+        if "BootNext" in command:
+            return 0, self.next
+        if command.endswith("boot-windows 2>&1"):
+            self.next = "0007" if self.rule and self.entry else ""
+            return 0, "Cannot find Windows boot in EFI, exiting" if not self.entry else "would restart" if self.rule else "sudo: a password is required"
+        if "sudo -n efibootmgr" in command:
+            return 0, "BootCurrent: 0001" if self.rule == "wide" or self.free else "sudo: a password is required"
+        if "efibootmgr -q -N" in command:
+            self.next = ""
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"no_entry": True}, "the firmware has an entry named Windows"), ({"free": True}, "without the recipe the second administrator needs a password"), ({"bad_rule": True}, "the recipe runs"),
+    ({"none": True}, "then `boot-windows` chooses Windows"), ({"wide": True}, "and no other command of efibootmgr: ['-v', '-N', '-n 0007 -v']"), ({"stays": True}, "a PC that has the wide rule from an earlier version"),
+    ({"none": "after the start"}, "and `boot-windows` still works"),
+], ids=["healthy", "no entry", "free without the recipe", "a rule with a fault", "no right at all", "the wide rule", "the old rule stays", "the start takes the right"])
+def test_the_case_of_boot_windows_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.disks = BootWindows(**change)
+    ec.boot_windows_in_steam_may_only_choose_the_next_start(v)
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert not failed if says is None else failed and says in failed[0], failed

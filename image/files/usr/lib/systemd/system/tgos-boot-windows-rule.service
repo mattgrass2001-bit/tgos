@@ -1,0 +1,20 @@
+[Unit]
+Description=TGOS: "Boot Windows" in Steam may only choose the next start without a password (D-302)
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# Static unit, linked into multi-user.target.wants by the image build. The file exists only where `ujust setup-boot-windows-steam` has been run.
+ConditionPathExists=/etc/sudoers.d/efibootmgr-config
+After=local-fs.target
+Before=systemd-user-sessions.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/tgos/tgos-boot-windows-rule
+TimeoutStartSec=20
+ProtectSystem=strict
+ReadWritePaths=/etc/sudoers.d
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=

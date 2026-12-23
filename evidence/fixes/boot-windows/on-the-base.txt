@@ -1,0 +1,22 @@
+boot-windows: "Boot Windows" in Steam may choose the next start without a password, and nothing else
+Sudo version 1.9.17p2
+    echo '%wheel ALL=(root) NOPASSWD: /usr/sbin/efibootmgr ^-n [0-9A-F]{4}$' | sudo tee /etc/sudoers.d/efibootmgr-config
+stdin: parsed OK
+with the base's rule:
+  efibootmgr -n 0003: ran
+  efibootmgr : ran
+  efibootmgr -v: ran
+  efibootmgr -N: ran
+  efibootmgr -n 0003 -v: ran
+  efibootmgr -B -b 0003: ran
+  efibootmgr -o 0003: ran
+after tgos-boot-windows-rule:
+tgos-boot-windows-rule: "Boot Windows" in Steam may choose the next start without a password, and nothing else
+440 root /etc/sudoers.d/efibootmgr-config
+  efibootmgr -n 0003: ran
+  efibootmgr : sudo: a password is required
+  efibootmgr -v: sudo: a password is required
+  efibootmgr -N: sudo: a password is required
+  efibootmgr -n 0003 -v: sudo: a password is required
+  efibootmgr -B -b 0003: sudo: a password is required
+  efibootmgr -o 0003: sudo: a password is required
