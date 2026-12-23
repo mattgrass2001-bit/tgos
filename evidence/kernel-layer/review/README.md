@@ -17,4 +17,7 @@ ordinary changes in the kernel's `text_poke_memcpy`. The three attacks that "sti
 | Several wordings: page writes are a lower bound, a driver's own code is not sealed, what the 95 % range means, 4 % instead of 3 % that could stay hidden | The words |
 | 16 of 20 planted faults went unnoticed by the tests | More tests; [mutate.py](mutate.py) plants 17 faults, all noticed ([output](mutants.txt)) |
 
+**A later check** of the second round (the Intel machine, both runs of a whole TGOS) computed those numbers again too. The counts and the copies of the logs held. Repaired after it: the two runs of a whole TGOS count different things and stood in one column, and the text named causes for single stops that the runs
+do not show. Neither run recorded which page was refused. `whole.py` prints the register that holds the address (RDI) since; no run of a whole TGOS has used that yet.
+
 The reading of Microsoft's code (E-570) was checked in a second reading: three points were corrected, and none of them changes the conclusion.

@@ -47,11 +47,11 @@ Eight runs of each on two of GitHub's machines, four on an AMD EPYC 9V45 and fou
 So the layer does what it says, and an attacker goes around it. The first two lines show that a layer below the kernel holds although the kernel is lost. The last three show why Windows' layer also decides what may be *executed*.
 
 The same with the kernel's ordinary work (eight runs each on the same two machines, all alike). "Page writes" are the changes that a watching layer (`audit`) saw. It is a lower bound: several writes to one page within about 2 ms count as one, so a slower machine gives a higher number
-(the kprobe: 30 in the emulated one).
+(the kprobe: 30 and 28 in the emulated one).
 
 | Ordinary work | Without the layer | With the layer | Page writes |
 |---|---|---|---|
-| Nothing | goes on | goes on | 0 |
+| Nothing (ten seconds on the Intel machine, no wait on the AMD one) | goes on | goes on | 0 |
 | A driver is loaded (`loop`); its own code is not sealed | goes on | goes on | 0 |
 | The scheduler's statistics are switched on (`kernel.sched_schedstats`) | goes on | **the VM stops** | 90 |
 | A kprobe is set, as tracing tools do | goes on | **the VM stops** | 17 |
@@ -64,26 +64,29 @@ Linux switches many of its features by writing into its own code. A layer that f
 The same layer under a whole installed TGOS (`tgos-dev`, Secure Boot on, a TPM in software, Protected Gaming Mode), with a list of ordinary things done one after the other. Two runs: the first on an Intel machine with the developer build of 0.1.9 and a
 shorter list, whose checks could miss a failed command; the second on an AMD machine with the developer build of 0.1.10 and a list in which each thing must succeed ([whole.py](../../lab/kernel-layer/whole.py)). Both have the kernel `7.3.9-ogc1.1.fc45`.
 
-| Ordinary thing | Page writes seen, first and second run | With the layer |
-|---|---|---|
-| Nothing for a minute | 49 and 27: the switch for the arrival times of packets (`netstamp_needed_key`) | went on in both runs |
-| The same with the time service stopped | not tried; 27, the same switch | went on |
-| `tgos status` | 191, the same switch; 0 | **stopped** in the first run, went on in the second |
-| A second login, a sandboxed program, a unit with its own network rules, the network and the firewall set again, a USB stick in and out, two drivers loaded, a file system mounted, a CPU off and on; in the second run also another profile of TuneD | 0 each | went on |
-| A scheduler of `sched_ext` (`scx_bpfland`, which the base carries) for ten seconds | not tried; 476 in 114 functions | **stopped** |
-| The desktop starts | not tried; 293 in 26 functions: the switch for packets, and one for limits of processor time (`__cfs_bandwidth_used`) | **stopped** |
-| The time service started again | not tried; 0 | **stopped** |
-| Sleep and back | 1,249 in 38 functions; 150 in 28: the switch that lets the kernel freeze its threads (`freezer_active`), in the first run also the one for packets | **stopped** in both runs |
+| Ordinary thing | First run: changes of functions | Second run: page writes | With the layer |
+|---|---|---|---|
+| Nothing for a minute | 49: the switch for the arrival times of packets (`netstamp_needed_key`) | 27: the same switch | went on in both runs |
+| The same with the time service stopped | not tried | 27: the same switch | went on |
+| `tgos status` | 191: the same switch | 0 | **stopped** in the first run, went on in the second |
+| A second login, a sandboxed program, a unit with its own network rules, the network and the firewall set again, a USB stick in and out, two drivers loaded, a file system mounted, a CPU off and on | 0 each | 0 each | went on in both runs |
+| Another profile of TuneD, and back | not tried | 0 | went on |
+| A scheduler of `sched_ext` (`scx_bpfland`, which the base carries) for ten seconds | not tried | 476 in 114 functions | **stopped** |
+| The desktop starts | not tried | 293 in 26 functions: 247 of them the switch for packets, the others one for limits of processor time (`__cfs_bandwidth_used`) | **stopped** |
+| The time service started again | not tried | 0 | **stopped** |
+| Sleep and back | 1,249 in 38 functions: the switch that lets the kernel freeze its threads (`freezer_active`), and the one for packets | 150 in 28 functions: the first of the two | **stopped** in both runs |
 
-The switches' names are inferred from the functions that were changed. Two more things of the first run, a container and a recording with `perf`, are left out: whether their commands worked was not checked.
+The two columns count different things: the first run's tool counted each changed function, the second's each written page, and several functions can share a page. The switches' names are inferred from the functions that were changed. Two more things of the first run, a container and a recording with `perf`, are left
+out: whether their commands worked was not checked.
 
 **A sealed TGOS does not live long.** It stopped twice in the first run and four times in the second, and going to sleep stopped it both times. Each stop was KVM's refused write, at an address that fits the kernel's `text_poke_memcpy`, the function that changes code. Nothing here was an attack: Linux keeps many switches in
 its code ("static keys") and turns them while it runs.
 
-**What a stop does not say:** that the thing on its line caused it. The switch for packets turns by itself: it was seen with `tgos status` in one run and not in the other, and the time service, which was started again without a change of code, still stopped a sealed PC that had been started just before. Which program turns it
-we did not find; it turned with the time service stopped as well. For the scheduler, the desktop and sleep the changed functions name the cause.
+**What a stop does not say:** that the thing on its line caused it. Which page was refused was not recorded in these runs, so each cause is inferred. For the scheduler and for sleep the changes seen in the watched run fit the thing. For the desktop they leave it open, because most of them were the switch for packets, and that one
+turns by itself: it was seen with `tgos status` in one run and not in the other. Which program turns it we did not find; it turned with the time service stopped as well. At "the time service started again" the sealed PC had been started anew just before, so the service most likely ran already and nothing was started. Whether the
+desktop, switched on in the line before, came up with that start was not recorded.
 
-**What it means for a real layer:** it has to let such changes through and to know for each whether it is right. There are few of them, dozens to about a thousand page writes for a thing, so checking them need not cost time (THEORETICAL). The hard part is the knowledge: which switch, at which places, with which bytes.
+**What it means for a real layer:** it has to let such changes through and to know for each whether it is right. There are few of them, dozens to hundreds of page writes for a thing in the second run, so checking them need not cost time (THEORETICAL). The hard part is the knowledge: which switch, at which places, with which bytes.
 
 ## What it costs (E-573)
 
@@ -119,5 +122,5 @@ On the Intel machine, with the order changed in every second pair, twelve more p
 - `emulated/`: the first runs, in a machine without `/dev/kvm`: a computed PC with an AMD processor (QEMU's TCG) and KVM inside it ([nested.sh](../../lab/kernel-layer/nested.sh)). They show what happens, never how fast.
   Each row's `how` was added by hand. Left out: two runs of `bench` that had no end in time, and a kprobe on a function that this kernel does not have.
 - `github/`: the runs on GitHub's machines, with a real processor's virtualization. [machines.txt](github/machines.txt) names the machine, the run and the commit of the tools for each file. `small-vm.jsonl` and `small-vm-2.jsonl`: each run of E-571. `consoles-1.txt` and `consoles-2.txt`: what the guest and QEMU
-  said in the first round of each. `cost.jsonl` and `cost-2.jsonl`: E-573. `whole-1.txt`, `whole-2.txt` and `whole-2-audit.json`: E-572. The `.writes` files: what the audit saw, one page write for each line, from the first round. The later rounds' were the same in number, and the tracer's lists (16,201 lines each) stayed in GitHub's logs.
+  said in the first round of each (first and second round of `machines.txt`). `cost.jsonl` and `cost-2.jsonl`: E-573. `whole-1.txt`, `whole-2.txt` and `whole-2-audit.json`: E-572. The `.writes` files: what the audit saw, one page write for each line, from the first round. They are the AMD machine's; the later rounds' and the Intel machine's were the same in number, and the tracer's lists (16,201 or 16,202 lines each) stayed in GitHub's logs.
 - The tools: [lab/kernel-layer/](../../lab/kernel-layer/), the words `kernel-layer` and `kernel-layer-whole` in `lab/github/request.txt`, and `tests/test_kernel_layer.py`, which tries the seal on a process's own memory.

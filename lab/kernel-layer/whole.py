@@ -136,7 +136,7 @@ def main() -> int:
                 r.say(f"{thing}: {came}" + (f"; {len(lines)} page writes, {len(found)} functions: " + ", ".join(f"{n} {c}" for n, c in found.most_common(40)) if mode == "audit" else ""))
                 if v.state() != "running":
                     text = (work / "qemu.txt").read_text(errors="replace")
-                    r.say("  " + "; ".join(re.findall(r"^error: kvm run failed.*$|^RIP=\S+", text, re.M)[:3])); break
+                    r.say("  " + "; ".join(re.findall(r"^error: kvm run failed.*$|\bRDI=\S+|^RIP=\S+", text, re.M)[:3])); break
             if v.state() == "running":
                 r.say(f"at the end: {v.out('systemctl is-system-running; sudo dmesg --level=err,crit,alert,emerg | tail -5')}")
             v.cut()
