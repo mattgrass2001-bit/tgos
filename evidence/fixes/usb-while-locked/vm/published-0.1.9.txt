@@ -1,0 +1,30 @@
+a-usb-device-waits-until-the-pc-is-unlocked: cases KI-320. VIRTUAL. 2026-12-23 05:39:05Z, seed 1798004306, fb8dbf30ff99aa377678c7fb647ce183f8e7e135
++++ ok: the login screen is open: Class=greeter LockedHint=no
++++ FAILED: nobody has logged in: a keyboard works, and a disk waits: keyboard usbhid, disk 2 usb-storage
++++ ok: somebody has logged in: Class=user LockedHint=no
++++ ok: with the screen open a disk works as before: disk 1 usb-storage
++++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
++++ FAILED: with the screen locked a keyboard works, a second disk and a sound card wait, and what was there goes on: keyboard usbhid, disk 2 usb-storage, sound card snd-usb-audio, disk 1 usb-storage
++++ FAILED: the kernel has read nothing from the second disk: 1
++++ FAILED: the keyboard has the plain driver, not the one for its model: cherry
++++ ok: the first disk is pulled out
++++ ok: it comes back at its port while the screen is locked, and works: disk 1 usb-storage
+
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
++++ ok: once the screen is unlocked everything works: disk 2 usb-storage, sound card snd-usb-audio, keyboard usbhid, disk 1 usb-storage
++++ ok: and the second disk is there: 1
++++ ok: and the keyboard has the driver for its model: cherry
++++ ok: with the screen open a program can use the card reader: a program can have it
++++ ok: the PC slept
++++ ok: and its screen is locked: Class=user LockedHint=yes
++++ FAILED: a keyboard works, a disk that lost its power is back, and a disk that was changed for another waits: keyboard usbhid, disk 1 usb-storage, changed disk 2 usb-storage
++++ ok: a program can use the card reader, which lost its power too: a program can have it
+
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
++++ ok: once the screen is unlocked the other disk works: changed disk 2 usb-storage
++++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
++++ FAILED: locked again, the sound card at another port waits: sound card snd-usb-audio
++++ ok: the help's way back lets it in at once: sound card snd-usb-audio
++++ FAILED: the service runs and did not have to be started again
++++ ok: tgos status: exit 3
+RESULT: FAIL (19 checks passed, 7 failed)

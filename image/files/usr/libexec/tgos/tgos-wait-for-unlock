@@ -10,21 +10,9 @@ set -uo pipefail
 export LC_ALL=C
 name=${1:?the name of a disk, such as mmcblk0p1}
 
-# Is somebody logged in at the PC's own screen, and is it open? Whatever is not answered counts as no.
-open() {
-  local session about
-  session=$(timeout 10 loginctl show-seat seat0 -p ActiveSession --value 2>/dev/null) && [[ -n $session ]] || return 1
-  about=$(timeout 10 loginctl show-session "$session" -p Class -p State -p LockedHint -p User 2>/dev/null | sort | tr '\n' ' ')
-  # The login screen is a session too, of the class "greeter"; root's own at a text screen is "user-early". A session that is ending has the state "closing".
-  [[ $about =~ ^"Class=user"(-light|-early|-early-light)?" LockedHint=no State=active User="([0-9]+)" "$ ]] || return 1
-  # logind forgets the hint when it is started again, and Plasma sends it only when it locks. So its lock screen's own program counts too (15 letters: the kernel keeps no more).
-  timeout 10 pgrep -u "${BASH_REMATCH[2]}" -x kscreenlocker_g >/dev/null 2>&1
-  [[ $? == 1 ]]                                                       # 1: there is none. Everything else is no answer
-}
-
 said=
 while [[ -b /dev/$name ]]; do
-  open && exit 0
+  /usr/libexec/tgos/tgos-screen-open && exit 0
   if [[ -z $said ]]; then
     echo "/dev/$name is mounted when somebody has logged in or unlocked the screen"
     said=yes

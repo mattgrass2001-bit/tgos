@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 REPO = Path(__file__).resolve().parents[1]
-WAITS = REPO / "image/files/usr/libexec/tgos/tgos-wait-for-unlock"
+WAITS, OPEN = REPO / "image/files/usr/libexec/tgos/tgos-wait-for-unlock", REPO / "image/files/usr/libexec/tgos/tgos-screen-open"
 spec = importlib.util.spec_from_file_location("card_wait", REPO / "image/build/card-wait.py")
 cw = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(cw)
@@ -59,11 +59,13 @@ exit $(< {tmp_path}/locks)
 ''')
     for name in ("loginctl", "pgrep"):
         (tmp_path / "bin" / name).chmod(0o755)
-    text = WAITS.read_text()
-    for old, new, times in ((r"-b /dev/\$name", f"-e {tmp_path}/dev/$name", 1), (r"^  sleep 2$", "  sleep 0.05", 1), (r"\btimeout 10 ", "timeout 0.3 ", 3)):
-        text, n = re.subn(old, new, text, flags=re.M)
-        assert n == times, old
-    (tmp_path / "waits").write_text(text)
+    for program, changes in ((OPEN, ((r"\btimeout 10 ", "timeout 0.3 ", 3),)),
+                             (WAITS, ((r"-b /dev/\$name", f"-e {tmp_path}/dev/$name", 1), (r"^  sleep 2$", "  sleep 0.05", 1), ("/usr/libexec/tgos/tgos-screen-open", f"bash {tmp_path}/tgos-screen-open", 1)))):
+        text = program.read_text()
+        for old, new, times in changes:
+            text, n = re.subn(old, new, text, flags=re.M)
+            assert n == times, old
+        (tmp_path / program.name).write_text(text)
 
     def says(state: str, locks="1"):
         for name, what in (("locks", locks), ("state", state)):
@@ -72,7 +74,7 @@ exit $(< {tmp_path}/locks)
 
     def start(state: str, locks="1"):
         says(state, locks)
-        return subprocess.Popen(["bash", tmp_path / "waits", "mmcblk0p1"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env={**os.environ, "PATH": f"{tmp_path}/bin:{os.environ['PATH']}"})
+        return subprocess.Popen(["bash", tmp_path / WAITS.name, "mmcblk0p1"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env={**os.environ, "PATH": f"{tmp_path}/bin:{os.environ['PATH']}"})
     start.folder, start.says = tmp_path, says
     return start
 
@@ -186,7 +188,7 @@ def test_the_image_has_both():
     build = (REPO / "image/build/build.sh").read_text()
     assert build.count('python3 "$CTX/image/build/card-wait.py"\n') == 1
     assert build.index('install -m "$mode" "$CTX/image/files/$f"') < build.index("card-wait.py")
-    assert "; type loginctl pgrep >/dev/null\n" in build
+    assert "; type loginctl pgrep gdbus >/dev/null\n" in build and "bash -n /usr/libexec/tgos/tgos-screen-open" in build
 
 
 def test_no_file_of_tgos_names_the_scripts():
