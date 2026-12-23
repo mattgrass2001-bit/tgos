@@ -231,7 +231,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-274](#d-274) | PCI Express and Thunderbolt devices that are plugged in while the PC is locked wait too, except bridges and USB controllers | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-275](#d-275) | SD cards, devices in the card slot, memory sticks and FireWire devices that are plugged in while the PC is locked wait too | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-276](#d-276) | While the PC is locked the kernel asks no empty card reader or DVD drive for a new card or disc | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
-| [D-277](#d-277) | input-remapper's helper of root opens only pipes that belong to the person, and writes no file; `pkexec` runs only the two commands that the window needs | accepted for the version after 0.1.10; @@LEVEL557S@@ | 2026-12-23 |
+| [D-277](#d-277) | input-remapper's helper of root opens only pipes that belong to the person, and writes no file; `pkexec` runs only the two commands that the window needs | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-278](#d-278) | Shells run Homebrew's programs only for the account that Homebrew's folder belongs to, and `sudo` does not look for programs there | accepted for the version after 0.1.10; @@LEVEL558S@@ | 2026-12-23 |
 | [D-279](#d-279) | The daily update leaves Homebrew's programs to a service that is never root | accepted for the version after 0.1.10; @@LEVEL559S@@ | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
@@ -7150,7 +7150,7 @@ does (2026-12-22)**
 
 **input-remapper's helper of root opens only pipes that belong to the person, and writes no file**
 
-- **Status:** accepted, for the version after 0.1.10 (E-557). @@LEVEL557@@; **[UNTESTED]** on a PC.
+- **Status:** accepted, for the version after 0.1.10 (E-557). Shown in a VM with the whole image (11 of 11 checks) and with the base's own files; **[UNTESTED]** on a PC.
 - **Context:** input-remapper's window starts a helper as root, after the administrator's password, because only root may read keyboards and mice ([D-075](#d-075)). The helper trusted two folders that belong to the person ([KI-110](known-issues.md)):
   1. The two talk through four pipes in `/tmp/input-remapper-<home folder>`, which the window makes. The helper opened whatever lay there. So a program of the person that put something else in their place had root write its lines over the start of any existing file, and another account that had made the folder first got what the helper reads.
   2. Before the helper reads a mouse or a game controller, it asks the X program `xmodmap` for the names of the keys and saves them in the person's settings folder (`xmodmap.json`). It followed links there, too. The service does the same with its settings (`config.json`), in a race and only when the window had to start it. Two independent reviews found these.

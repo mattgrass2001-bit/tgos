@@ -44,7 +44,8 @@ person's settings folder. `sudo input-remapper-control` still does them. The rul
 |---|---|---|
 | The window and the helper hear each other; the helper makes nothing; it opens no file, folder, device, socket or link to nothing, and no pipe of another account; a link that is changed after the look; what counts as a service, and that a service saves no settings; the build stops at files that nobody has read | UNIT, with a small class that has the same lines as the base's; 63 tests. The rule for polkit has one more. All 30 planted faults are noticed | `tests/test_remapper_pipes.py`, `tests/test_polkit_check.py` |
 | The base's own helper, class `Pipe` and list of keys, with the base's Python, in a layer over the unpacked base 45.20261221, before and after the change. A stand-in takes the place of `xmodmap` | UNIT, in a cloud container | [output](on-the-base.txt), [program](on-the-base.py) |
-| @@SEEN557@@ | | |
+| A whole PC with this build, commit `d2f63afe`: the real window with its helper; a file of root and another account's pipe in the place of the window's pipes; a file of root in the place of `xmodmap.json`; another command through `pkexec`; the window again. 11 of 11 | VIRTUAL, on a machine of GitHub's with KVM | [output](vm/this-build.txt) |
+| The same with the published 0.1.9, as a control: 6 pass, 5 fail, as expected. The helper writes over the file in both ways, the other account's pipe gets the list, `pkexec` does not refuse the other command, and there is no rule of TGOS for it | VIRTUAL, the same | [output](vm/0.1.9.txt) |
 
 **[UNTESTED]** on a PC, with a real keyboard or mouse. Also with a second person on the same PC. Their window should work now, where the old folder belonged to whoever came first, but an account outside `wheel` cannot use input-remapper's service ([D-076](../../../docs/decisions.md#d-076)), and a helper that already runs for the first person may stop the second one's.
 
