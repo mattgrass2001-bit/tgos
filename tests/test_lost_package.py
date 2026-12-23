@@ -7,7 +7,7 @@ UNIT: greenboot's part is the boot menu and the journal lines that it leaves. Th
 """
 import pytest
 
-from test_failed_updates import BACK, BAD, GOOD, PC, dep, desk, fu, grub_says, on, told, v      # noqa: F401
+from test_failed_updates import BACK, BAD, GOOD, NEXT, PC, dep, desk, fu, grub_says, on, told, v      # noqa: F401
 from tgos.dashboard import notice
 
 GRUB, ENDED = grub_says(BAD), {"boot_counter": "-1", "tgos_counted": BAD}
@@ -52,6 +52,13 @@ def test_an_ordinary_start_beside_a_version_with_a_package_says_nothing(desk):
     pc = on(desk, PC([dep(v("0.1.9"), GOOD, booted=True), with_packages(dep(v("0.1.10"), BAD), "vlc")]))
     assert desk.main(["x", "record"]) == 0 and pc.deps[0]["booted"]
     assert "lost" not in told(desk) and not any("vlc" in m for _p, m in desk.logged)
+
+
+def test_a_third_version_chosen_in_the_boot_menu_is_not_called_this_one_without_the_package(desk):
+    """greenboot had gone back to 0.1.9, and the person then took 0.1.8, which never had to do with the package."""
+    on(desk, PC([dep(v("0.1.9"), GOOD), with_packages(dep(v("0.1.10"), BAD), "vlc"), dep(v("0.1.8"), NEXT, booted=True)], journal=BACK))
+    assert desk.main(["x", "record"]) == 0
+    assert "without that change" not in notice.update_notice_for(told(desk)).body and "lost" not in told(desk)
 
 
 def test_after_the_checks_of_a_version_that_had_run_the_package_is_named_too():

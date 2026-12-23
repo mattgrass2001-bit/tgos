@@ -274,6 +274,14 @@ def test_an_offer_that_was_made_to_another_version_is_a_new_one(desk):
     assert started(desk, pc.deps) == ("older_offered", "0.1.9", "0.1.10") and started(desk, pc.deps)[0] == "none"
 
 
+def test_a_version_that_failed_here_is_not_called_only_an_older_one(desk):
+    """It failed when 0.1.8 ran, and 0.1.10 runs now: that it did not start here is the more important word, and one that outlives the next newer version."""
+    pc = pc_with(desk)
+    desk.save([{"digest": BAD, "version": OLD, "image": REF, "came_back_to": v("0.1.8"), "failed_at": "2026-12-01T04:00:00Z"}])
+    daily_update(desk, pc, BAD, OLD)
+    assert pc.next_start() == GOOD and [(e["digest"], e.get("by"), e["came_back_to"]) for e in desk.load()] == [(BAD, None, v("0.1.8"))]
+
+
 def test_a_more_important_word_goes_first_and_the_offer_is_told_at_the_start_after_it(desk):
     pc = pc_with(desk)
     daily_update(desk, pc, BAD, OLD)

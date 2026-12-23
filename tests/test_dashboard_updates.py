@@ -3,6 +3,7 @@ it runs to go back, and what it says afterwards. The program's own side is in te
 from __future__ import annotations
 
 import ast
+import dataclasses
 import json
 import os
 import re
@@ -146,6 +147,12 @@ def test_a_way_back_without_two_whole_names_is_not_offered(spoil):
     assert v.back == "none" and v.back_text == "Which version this PC would go back to could not be read." and not (v.digest or v.checksum)
     with pytest.raises(ValueError):
         upd.back_command(v)
+
+
+@pytest.mark.parametrize("name", ["digest", "checksum", "drop_checksum"])
+def test_the_command_checks_each_name_once_more(name):
+    with pytest.raises(ValueError):
+        upd.back_command(dataclasses.replace(back(drop_checksum="c" * 64), **{name: "--help"}))
 
 
 @pytest.mark.parametrize("value", [None, [], "yes", {}, {"possible": "true"} | {k: x for k, x in BACK.items() if k != "possible"}, BACK | {"possible": 1}])

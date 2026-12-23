@@ -95,6 +95,8 @@ def test_an_update_loaded_while_the_starts_are_counted_is_not_lost(fu, monkeypat
     monkeypatch.setattr(fu, "OSTREE_BOOTED", tmp_path / "ostree-booted")
     monkeypatch.setattr(fu, "checked_now", lambda: True)
     monkeypatch.setattr(fu, "edit_env", lambda *args: None)
+    counts, count = [], fu.arm_next
+    monkeypatch.setattr(fu, "arm_next", lambda to=None: counts.append(to and to["checksum"]) or count(to))
     pc = on(fu, runs_110())
     _seen, args = question(fu, capsys, pc)
     new, asked = entry("0.1.11", NEXT, C, staged=True), []
@@ -106,7 +108,7 @@ def test_an_update_loaded_while_the_starts_are_counted_is_not_lost(fu, monkeypat
         return pc.run(cmd, timeout)
     fu.run = run
     rc, out = approve(fu, monkeypatch, capsys, args)
-    assert asked, "the count of the next starts was not reached"
+    assert asked and counts == [B, None], "the count is for 0.1.9, and then again for what really starts next, also when nothing was changed"
     if loads:
         assert rc == 1 and ids(pc)[0] == new["id"] and listed(fu) == [], out
     else:

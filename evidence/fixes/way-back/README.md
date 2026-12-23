@@ -21,6 +21,8 @@ Each case was seen first with the code of `dev` at 3ee4245a, by a test that fail
 
 The ordinary case stands beside them and passes with the old code too: nothing changes meanwhile, no package was added, the version really failed.
 26 faults were planted in the changed lines, one at a time. The tests noticed 24; for the other two (a package named at an ordinary start, and a damaged name of the loaded copy on the page) a case was added, and they are noticed now.
+A second review planted 52, some of them in its own repairs. 48 were noticed. A case was added for the other four: a third version chosen in the boot menu,
+a failed version that is also older, the count of the next starts after a refusal, and the page's last look at the name of the loaded copy.
 
 ## The released programs with the new file
 
@@ -47,5 +49,6 @@ The programs are those of the tags, unchanged (0.1.9 and 0.1.10 have the same on
 
 - The real `ostree admin set-default` with two entries of one commit, and with a loaded update. That one commit can have two entries was seen with the real ostree ([keep-version](../keep-version/README.md)).
 - A package that goes with an update that greenboot takes back, on a whole system.
+- A kernel parameter that goes with a failed update. It is not named: `rpm-ostree status` does not show kernel parameters.
 - The password window for `put-first`. It needs no action of its own: polkit's own question for `pkexec` shows the command, as it did for `ostree`.
 - `sudo bootc upgrade`, typed by hand in the same moment. ostree then waits for its lock and uses the place it was given (D-376, consequences).
