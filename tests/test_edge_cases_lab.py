@@ -140,6 +140,23 @@ class Walk:
         return None
 
 
+class Stops:
+    """A PC whose update is stopped while it is loaded (KI-285): what lab/stop-an-update.py says there."""
+
+    def __init__(self):
+        self.who, self.did, self.walk = {"tgos-verity-mig": 9}, {"switch": 0, "written": 4, "ended": 0, "too late": 0, "read-only": ""}, {"when": "switch", "took": 0.4, "read-only": ""}
+        self.kept, self.loses, self.unmarked = "", False, 0
+
+    def ssh(self, command):
+        for ask, said in (("lab-stop.py who", json.dumps(self.who)), ("lab-stop.py rounds", "round 1\n" + json.dumps(self.did)), ("cat /var/tmp/lab-walk.json", json.dumps(self.walk)),
+                          ("sudo python3 -I -", f"the image has fs-verity: True, the mark: {not self.unmarked}")):
+            if ask in command:
+                return 0, said
+        if found := re.search(r"echo (kept-\d+) >~/tgos-lab-kept", command):
+            self.kept = self.kept if self.loses else found[1]
+        return (0, self.kept) if command == "cat ~/tgos-lab-kept" else None
+
+
 class Crashes:
     """D-250 on a PC as it should be: what a start says, by how the one before it ended. `here` is False for a PC without D-250."""
     LOOK, WORDS = (base64.b64encode(program.encode()).decode() for program in (ec.AFTER_A_CRASH, ec.WHAT_THE_NOTICE_SAYS))
@@ -572,7 +589,9 @@ class Dry(ec.Edge):
     def another_start(self, old, limit=360):
         self.restart()
 
-    def restart_and_look(self, old):
+    def restart_and_look(self, old, how=""):
+        if how:
+            self.ssh(how)
         self.lines, self.switched = "2" if self.switched else "1", False         # ostree's own unit stops only when an update is loaded
         self.restart()
         return 9.0, self.wrong
@@ -645,7 +664,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
     v = Dry(tmp_path)
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
-    v.disks = {"input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
+    v.disks = {"an-update-is-stopped-while-it-is-loaded": Stops, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
                "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: None)()
     ec.CASES[name][0](v)
@@ -746,6 +765,25 @@ def test_the_lab_notices_a_restart_that_lost_something(what, tmp_path, monkeypat
     vars(v).update(what)
     ec.CASES["an-ordinary-restart-right-after-the-first-update"][0](v)
     assert v.r.bad >= 1 and "--- the console since the restart:" in (tmp_path / "case.txt").read_text()
+
+
+@pytest.mark.parametrize("change, says", [
+    (lambda s: s.who.update({"tokio-rt-worker": 40}), "only TGOS's own program"),
+    (lambda s: s.who.clear(), "only TGOS's own program"),
+    (lambda s: s.did.update({"read-only": "uupd.service"}), "no stop made the file system read-only"),
+    (lambda s: s.did.update({"written": 2, "ended": 2}), "the stops came at the moment that was meant"),
+    (lambda s: setattr(s, "loses", True), "restart 1 in the middle of the loading"),
+    (lambda s: s.walk.update({"when": "too late"}), "TGOS's own program was stopped"),
+    (lambda s: s.walk.update({"read-only": "Read-only file system"}), "TGOS's own program was stopped"),
+    (lambda s: setattr(s, "unmarked", 1), "every version has its mark")])
+def test_the_case_of_the_stopped_update_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Stops()
+    change(v.disks)
+    ec.CASES["an-update-is-stopped-while-it-is-loaded"][0](v)
+    failed = [x for x in (tmp_path / "case.txt").read_text().splitlines() if x.startswith("+++ FAILED")]
+    assert len(failed) == v.r.bad == 1 and says in failed[0], failed
 
 
 @pytest.mark.parametrize("order", ["0\n12000001\n80000000\n75000000", "42000000\n12000001\n60000000\n43000000"], ids=["TuneD gave up", "TuneD waited"])
