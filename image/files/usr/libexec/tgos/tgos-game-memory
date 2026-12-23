@@ -49,6 +49,7 @@ PLAYED = 0.2             # of one processor core
 IDLE = 300               # seconds with less than that: the game is only left open
 LAST = 10                # seconds back that an app's growth is looked at when the swap is nearly full
 MISSED = 120             # seconds until half of the files that the kernel has taken from the game are forgotten
+NEXT = 0.5               # seconds that the kernel takes files of the game although an app has a limit, until a second app gets one
 MINUTE = 60              # seconds that a limit lasts, longer when nothing is left
 CAPPED = "user.tgos.capped"                                                                                                 # the mark of a group with a limit from here
 GAME = re.compile(r"app-steam-app[^/]*\.scope")
@@ -204,6 +205,7 @@ class Last:
         self.looks: list[tuple[float, float, dict[Path, int]]] = []                                                         # every two seconds for ten seconds: when, what was left, and the size of each app
         self.files: dict[str, tuple[int, int, int]] = {}                                                                    # what mapped() said at the last look, and KDE's files
         self.missed, self.at, self.stolen = 0.0, 0.0, 0                                                                     # the files that the kernel has taken from the games and KDE lately, when that was counted, and all that it had taken by then
+        self.enough = 0.0                                                                                                   # when the limits were last enough, or nobody had one
         self.capped: dict[Path, tuple[float, int, list[int]]] = {}                                                          # the apps with a limit: since when, how much each had grown, and the limit
 
     def lift(self, app: Path, why: str) -> None:
@@ -264,6 +266,8 @@ class Last:
         if not due and not self.capped and taken < much // 4:                                                               # mostly this: nobody took much
             return
         exactly = rest - min(self.use(apps, played, now), m["MemAvailable"]) - self.missed
+        if not self.capped or exactly >= -2 * much:
+            self.enough = now
         left = max(int(exactly), much)                                                                                      # `much` when nothing is left
         into_swap = min(free, left - much)
         for app, (since, grown, _) in list(self.capped.items()):
@@ -276,10 +280,10 @@ class Last:
         sizes = {app: needs(app) for app in others(apps) if app not in self.capped}
         grew = {app: size - min(look[2].get(app, 0) for look in self.looks) for app, size in sizes.items()}
         # Who fills the memory: the app that grows now and has grown since half of the swap was used. As long as something is left it also has to be the one that takes most of it, and at the end a quarter.
-        # A second app gets a limit when the first one has its own and the kernel takes the files of the game all the same.
+        # A second app gets a limit when the first one has its own and the kernel goes on taking the files of the game: the first one may be ended at this moment, and then there is room.
         end = left <= 2 * much
         most = max((app for app in grew if not end or grew[app] > max(taken / 4, much / 16)), key=lambda app: grew[app] ** 2 * max(sizes[app] - self.half.get(app, 0), grew[app]), default=None)
-        if most and grew[most] > exactly and (end or grew[most] > taken / 2) and (not self.capped or exactly < -2 * much) and read(most / "memory.max") == read(most / "memory.swap.max") == "max":
+        if most and grew[most] > exactly and (end or grew[most] > taken / 2) and (not self.capped or now - self.enough >= NEXT) and read(most / "memory.max") == read(most / "memory.swap.max") == "max":
             if values := cap(most, left - into_swap, into_swap):
                 self.capped[most] = now, grew[most], values
                 print(f"{most.name} has grown by {grew[most] // MIB} MiB in {now - self.looks[0][0]:.0f} s, and {left // MIB} MiB are left: it may take that and no more", flush=True)

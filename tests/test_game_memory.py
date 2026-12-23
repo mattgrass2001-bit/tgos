@@ -607,6 +607,19 @@ def test_at_the_end_a_third_of_what_is_taken_is_enough(pc):
     assert 64 * MIB < s.left < 128 * MIB
 
 
+@pytest.mark.parametrize("ends", [True, False])
+def test_the_next_one_gets_no_limit_in_the_moment_in_which_the_first_one_is_ended(pc, ends):
+    """In a small VM a browser was ended eleven thousandths of a second after the leaking program: both had come to the end of what was left."""
+    s = Shortage(pc, total=8, swap_free=0.3, spare=0.1, hog=80); assert s.until_a_limit(HOG); s.grows[HOG], s.grows[BROWSER] = 0, 200 * MIB
+    while s.taken < 40 * MIB:                                                                                                       # more than two of the smallest limits
+        s.step(); assert not s.ended
+    assert s.limit(BROWSER) == "max"
+    if ends:
+        s.left += s.sizes.pop(HOG) / 4; pc.gone(HOG); s.steps(8); assert s.limit(BROWSER) == "max"
+    else:
+        s.step(); assert BROWSER in s.ended or s.limit(BROWSER) != "max"
+
+
 def test_what_a_closed_program_gave_back_counts_as_taken_when_it_is_gone_again(pc):
     s = Shortage(pc, swap_free=1.4, spare=0.1, hog=0); s.steps(8); s.outside = -2.5 * GIB; s.steps(4); s.outside = 0
     s.grows[HOG] = 1200 * MIB; s.steps(8)
