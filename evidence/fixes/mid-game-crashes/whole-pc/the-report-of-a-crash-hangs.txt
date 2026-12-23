@@ -1,0 +1,115 @@
+the-report-of-a-crash-hangs: cases D-250. VIRTUAL. 2026-12-23 02:15:22Z, seed 1797992074, ef449952dc213574457b932f00c9a25b4f27857d
++++ ok: the panic restarted the PC after 10 seconds
++++ ok: while the program hangs: a panic stops the PC, and nothing is written into the firmware (kernel.panic 0, store (null), answer: No such file or directory, 199264 bytes free in the firmware)
++++ ok: the dump waits in the firmware: ['dump-type0-1-1-1797992165-C-cfc8fc79-be2e-4ddc-97f0-9f98bfe298a0', 'dump-type0-2-1-1797992165-C-cfc8fc79-be2e-4ddc-97f0-9f98bfe298a0', 'dump-type0-3-1-1797992165-C-cfc8fc79-be2e-4ddc-97f0-9f98bfe298a0', 'dump-type0-4-1-1797992165-C-cfc8fc79-be2e-4ddc-97f0-9f98bfe298a0', 'dump-type0-5-1-1797992165-C-cfc8fc79-be2e-4ddc-97f0-9f98bfe298a0', 'dump-type0-6-1-1797992165-C-cfc8fc79-be2e-4ddc-97f0-9f98bfe298a0', 'dump-type0-7-1-1797992165-C-cfc8fc79-be2e-4ddc-97f0-9f98bfe298a0']
+Startup finished in 1.308s (kernel) + 3.805s (initrd) + 28.688s (userspace) = 33.802s 
+graphical.target reached after 28.386s in userspace.
+× tgos-crash-report.service - TGOS: keep a report of a crash of the system, and count the starts that ended without a shutdown
+     Loaded: loaded (/usr/lib/systemd/system/tgos-crash-report.service; static)
+    Drop-In: /usr/lib/systemd/system/service.d
+             └─10-timeout-abort.conf
+             /etc/systemd/system/tgos-crash-report.service.d
+             └─90-lab.conf
+     Active: failed (Result: timeout) since Wed 2026-12-23 02:16:59 UTC; 7s ago
+ Invocation: 1ceb2efd2f6f4ce2aa244f2f3d392554
+       Docs: file:///usr/share/doc/tgos/image-README.md
+   Main PID: 820 (code=killed, signal=TERM)
+   Mem peak: 6.4M
+        CPU: 80ms
++++ ok: the start in which it hangs: no service is started again and again
+the start in which it hangs: failed units: tgos-crash-report.service
+[    8.348519] systemd[1]: Starting tgos-crash-report.service - TGOS: keep a report of a crash of the system, and count the starts that ended without a shutdown...
+[   28.572645] systemd[1]: tgos-crash-report.service: start operation timed out. Terminating.
+[   28.576429] systemd[1]: tgos-crash-report.service: Main process exited, code=killed, status=15/TERM
+[   28.576573] systemd[1]: tgos-crash-report.service: Failed with result 'timeout'.
+[   28.577075] systemd[1]: Failed to start tgos-crash-report.service - TGOS: keep a report of a crash of the system, and count the starts that ended without a shutdown.
+[    2.654987] systemd[1]: Listening on systemd-udevd-kernel.socket - udev Kernel Socket.
+[    2.654994] systemd[1]: Listening on systemd-udevd-varlink.socket - udev Varlink Socket.
+[    3.383068] systemd[1]: Starting dracut-pre-udev.service - dracut pre-udev hook...
+[    3.463139] systemd[1]: Finished dracut-pre-udev.service - dracut pre-udev hook.
+[    3.464916] systemd[1]: Starting systemd-udevd.service - Rule-based Manager for Device Events and Files...
+[    3.490381] systemd-udevd[452]: Using default interface naming scheme 'v261'.
+[    3.492930] systemd-udevd[452]: /usr/lib/udev/rules.d/50-udev-default.rules:13 Failed to resolve group 'clock', ignoring: Unknown group
+[    3.493410] systemd-udevd[452]: /usr/lib/udev/rules.d/50-udev-default.rules:34 Failed to resolve group 'clock', ignoring: Unknown group
+[    3.493846] systemd-udevd[452]: /usr/lib/udev/rules.d/50-udev-default.rules:43 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.494280] systemd-udevd[452]: /usr/lib/udev/rules.d/50-udev-default.rules:44 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.494621] systemd-udevd[452]: /usr/lib/udev/rules.d/50-udev-default.rules:45 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.495079] systemd-udevd[452]: /usr/lib/udev/rules.d/50-udev-default.rules:46 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.495712] systemd-udevd[452]: /usr/lib/udev/rules.d/50-udev-default.rules:49 Failed to resolve group 'kmem', ignoring: Unknown group
+[    3.496147] systemd-udevd[452]: /usr/lib/udev/rules.d/50-udev-default.rules:51 Failed to resolve group 'input', ignoring: Unknown group
+[    3.496496] systemd-udevd[452]: /usr/lib/udev/rules.d/50-udev-default.rules:54 Failed to resolve group 'video', ignoring: Unknown group
+[    3.496869] systemd-udevd[452]: /usr/lib/udev/rules.d/50-udev-default.rules:55 Failed to resolve group 'video', ignoring: Unknown group
+[    3.497283] systemd-udevd[452]: /usr/lib/udev/rules.d/50-udev-default.rules:56 Failed to resolve group 'video', ignoring: Unknown group
+[    3.497643] systemd-udevd[452]: /usr/lib/udev/rules.d/50-udev-default.rules:57 Failed to resolve group 'video', ignoring: Unknown group
+[    3.498116] systemd-udevd[452]: /usr/lib/udev/rules.d/50-udev-default.rules:58 Failed to resolve group 'video', ignoring: Unknown group
+[    3.498474] systemd-udevd[452]: /usr/lib/udev/rules.d/50-udev-default.rules:59 Failed to resolve group 'video', ignoring: Unknown group
+[    3.498870] systemd-udevd[452]: /usr/lib/udev/rules.d/50-udev-default.rules:61 Failed to resolve group 'render', ignoring: Unknown group
+[    3.499260] systemd-udevd[452]: /usr/lib/udev/rules.d/50-udev-default.rules:62 Failed to resolve group 'render', ignoring: Unknown group
+[    3.499598] systemd-udevd[452]: /usr/lib/udev/rules.d/50-udev-default.rules:63 Failed to resolve group 'render', ignoring: Unknown group
+[    3.500075] systemd-udevd[452]: /usr/lib/udev/rules.d/50-udev-default.rules:65 Failed to resolve group 'sgx', ignoring: Unknown group
+[    3.500453] systemd-udevd[452]: /usr/lib/udev/rules.d/50-udev-default.rules:66 Failed to resolve group 'sgx', ignoring: Unknown group
+[    3.500847] systemd-udevd[452]: /usr/lib/udev/rules.d/50-udev-default.rules:71 Failed to resolve group 'audio', ignoring: Unknown group
+[    3.501292] systemd-udevd[452]: /usr/lib/udev/rules.d/50-udev-default.rules:82 Failed to resolve group 'audio', ignoring: Unknown group
+[    3.501634] systemd-udevd[452]: /usr/lib/udev/rules.d/50-udev-default.rules:83 Failed to resolve group 'audio', ignoring: Unknown group
+[    3.502073] systemd-udevd[452]: /usr/lib/udev/rules.d/50-udev-default.rules:84 Failed to resolve group 'video', ignoring: Unknown group
+[    3.502421] systemd-udevd[452]: /usr/lib/udev/rules.d/50-udev-default.rules:86 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.502752] systemd-udevd[452]: /usr/lib/udev/rules.d/50-udev-default.rules:87 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.503179] systemd-udevd[452]: /usr/lib/udev/rules.d/50-udev-default.rules:88 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.503536] systemd-udevd[452]: /usr/lib/udev/rules.d/50-udev-default.rules:89 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.503938] systemd-udevd[452]: /usr/lib/udev/rules.d/50-udev-default.rules:90 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.504314] systemd-udevd[452]: /usr/lib/udev/rules.d/50-udev-default.rules:91 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.504651] systemd-udevd[452]: /usr/lib/udev/rules.d/50-udev-default.rules:93 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.505677] systemd-udevd[452]: /usr/lib/udev/rules.d/50-udev-default.rules:101 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.506146] systemd-udevd[452]: /usr/lib/udev/rules.d/50-udev-default.rules:102 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.506488] systemd-udevd[452]: /usr/lib/udev/rules.d/50-udev-default.rules:103 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.506856] systemd-udevd[452]: /usr/lib/udev/rules.d/50-udev-default.rules:104 Failed to resolve group 'disk', ignoring: Unknown group
+the start in which it hangs: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the start in which it hangs (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: when it works again: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 195008 bytes free in the firmware)
++++ ok: 1 report(s): ['This PC crashed and had to restart']
+{
+ "format": "tgos-problem/1",
+ "kind": "system_crash",
+ "id": "system-crash-20261223T021605Z",
+ "time": "2026-12-23T02:16:05Z",
+ "boot_id": "",
+ "title": "This PC crashed and had to restart",
+ "summary": "The core of the system (the kernel) stopped with an error. Anything that was not saved is lost.",
+ "sections": [
+  {
+   "heading": "What is known",
+   "lines": [
+    "The crash was asked for with the kernel's SysRq function, as a test does it.",
+    "The PC had been running for less than two minutes, sleep not counted.",
+    "TGOS 0.1.10 was running with kernel 7.3.9-ogc1.1.fc45.x86_64."
+   ]
+  },
+  {
+   "heading": "What you can do",
+   "lines": [
+    "One crash needs nothing from you. If it happens again and began with an update, the page Updates says whether this PC can go back. If not, look at heat and overclocking first, including memory profiles (XMP or EXPO).",
+    "An update that was waiting for a restart may not have been installed. The daily update, if it is on, loads it again.",
+    "The technical log is for people who look for the cause. TGOS takes out names of programs and people, but read it before you post it."
+   ]
+  }
+ ],
+ "crash": {
+  "notice": true,
+  "panic": true,
+  "reason": "asked_for",
+  "version": "0.1.10",
+  "last_restart": false
+ }
+}
++++ ok: the newest: "This PC crashed and had to restart", with a notice
++++ ok: who may read them: {'system-crash-20261223T021605Z.json': '644 root root', 'system-crash-20261223T021605Z.raw': '600 root root', 'system-crash-20261223T021605Z.txt': '640 root wheel'}
++++ ok: the panic restarted the PC after 10 seconds
++++ ok: while the program hangs with the store open: a panic stops the PC, and nothing is written into the firmware (kernel.panic 0, store (null), answer: no: the crash of an earlier start could not be read, 185504 bytes free in the firmware)
++++ ok: systemd-pstore kept the dump: ['1797992276', '1797992277']; no: the crash of an earlier start could not be read
++++ ok: when it works again: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 181248 bytes free in the firmware)
++++ ok: the ordinary restart after it is not called a sudden end: ['This PC crashed and had to restart']
++++ ok: an ordinary start after it: no service is started again and again
+an ordinary start after it: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: an ordinary start after it (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
+RESULT: PASS (17 checks passed, 0 failed)

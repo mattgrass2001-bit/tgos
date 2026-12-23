@@ -111,7 +111,7 @@ def view(res: CommandResult) -> UpdatesView:
     loaded, nxt = doc.get("loaded"), doc.get("next")
     if isinstance(loaded, dict):
         what = "" if loaded.get("same") is True else _text(loaded.get("version")) or "A new version"
-        v.ready = f"{what or 'A change of this version'} is loaded. It is used from the next restart on."
+        v.ready = f"{what or 'A change of this version'} is loaded. It is used after the next normal restart or shutdown."
         v.restart = f"{what} starts then." if what else "This version starts again then, with the change that is loaded."
     elif isinstance(nxt, dict):
         what = "" if nxt.get("same") is True else _text(nxt.get("version")) or "another version"

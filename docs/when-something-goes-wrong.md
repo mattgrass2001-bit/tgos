@@ -57,6 +57,19 @@ that otherwise runs is not noticed, so do not wait for this.
 
 More, including a screen that stays dark after the monitor was off: [Recovery](install-and-recovery.md#7-recovery).
 
+## "The PC crashed: a screen with an error text, or it restarted while I played"
+
+This needs a version after 0.1.10. **[UNTESTED]** on a real PC. Before that version the PC stays on the crash screen: hold the power button.
+
+1. Wait ten seconds. The PC usually restarts by itself. If it does not, hold the power button until it is off, then switch it on.
+2. After you log in, a notice says that the PC crashed. Click it, or open the **TGOS Security Dashboard** and choose **Problems** at the top. The report
+   says when it was, which part of the system reported the error, as far as TGOS can tell, and what you can do.
+3. One crash needs nothing from you. If it happens again and began with an update, go back a version ([above](#a-game-or-something-else-stopped-working-after-an-update)).
+   If not, look at heat and overclocking first, including memory profiles (XMP or EXPO) in the firmware setup (BIOS).
+
+After three crashes, power cuts or held power buttons in a row the next crash stays on the screen, so that the PC does not restart for ever. A normal restart
+or shutdown sets that back. A PC that freezes without an error text does not restart by itself: hold the power button.
+
 ## "bad shim signature", or a blue screen about MOK
 
 This is not a crash. The PC is asking whether to trust the key that TGOS's system is signed with. Do not switch it off.
