@@ -25,7 +25,7 @@ GNOME can hold USB devices back while the screen is locked, with [USBGuard](http
 
 ## What was done
 
-`tgos-usb-while-locked.service` runs from the start. While nobody is logged in at the PC's own screen, or that screen is locked, it uses two switches of the kernel:
+`tgos-devices-while-locked.service` runs from the start. While nobody is logged in at the PC's own screen, or that screen is locked, it uses two switches of the kernel:
 
 1. *Interface authorization* ([documentation](https://www.kernel.org/doc/html/latest/usb/authorization.html)). The kernel sees a new device and reads its description, but no driver gets it. A program that wants a device for itself, through `/dev/bus/usb`, does not
    get it either. When somebody unlocks the PC, the device starts to work without a question, and `udev` hears of it once more, as if it had come only now: some programs set a device up at that moment (`usb_modeswitch`, the printers' service). For a
@@ -43,10 +43,10 @@ Nothing is held back in the first minute after the start: slow devices of the PC
 
 A part of a device that the administrator has switched off, by hand or with a rule of `udev`'s, stays off: the program lets each part in once.
 
-The program writes down what it decides before it does it. If it dies, systemd starts it again, and it goes on from there: what waited still waits. When it dies again and again (five new starts in two minutes), systemd gives up and `tgos-usb-release.service` lets everything in, because a person at an open PC has to be able to use
+The program writes down what it decides before it does it. If it dies, systemd starts it again, and it goes on from there: what waited still waits. When it dies again and again (five new starts in two minutes), systemd gives up and `tgos-devices-release.service` lets everything in, because a person at an open PC has to be able to use
 it. A shutdown lets nothing in.
 
-To switch it off for good: `sudo systemctl mask --now tgos-usb-while-locked.service`. That also lets in what waits.
+To switch it off for good: `sudo systemctl mask --now tgos-devices-while-locked.service`. That also lets in what waits.
 
 ## Sleep
 
@@ -84,7 +84,7 @@ A PC that is locked and falls asleep in the same moment may reach the program on
 - When a new keyboard was plugged in while the PC was locked, it is away for a moment right after the unlocking, because it starts again with the driver for its model. While the switch is on, a controller that connects over Bluetooth, or a mouse that connects through a wireless receiver, gets the plain driver as well. It starts again too. A few drivers choose their
   devices by what these can do, not by their numbers; such a device finds its own driver only when it connects again. **[UNTESTED]** with Bluetooth and with receivers.
 - **A device that starts again under another number in the middle of a firmware update**, while the screen locks itself, waits like any other new one. The update then fails or stands still until the unlocking **[UNTESTED]**.
-- **Thunderbolt and PCI Express.** A device there is no USB device, and this change does not touch it. A USB controller in a Thunderbolt dock is covered: what is plugged in there waits too (UNIT).
+- **Thunderbolt and PCI Express.** A device there is no USB device, and this change does not touch it. [E-553](../pci-while-locked/README.md) does, with the same program, which is called `tgos-devices-while-locked` since then. A USB controller in a Thunderbolt dock is covered: what is plugged in there waits too (UNIT).
 - **The first two seconds after an unlocking.** The program tells `udev` of the devices then. If the PC is locked again within that time, what is plugged in before the program has noticed still gets its driver.
 - When a device that waited, or came back, has a part that no driver of the kernel took, Plasma may say after the unlocking that it was disconnected and connected **[UNTESTED]**.
 - Whoever sets `interface_authorized_default` or `hid.ignore_special_drivers` themselves: the first is set back to 1 at each unlocking, the second is left alone.
@@ -94,8 +94,8 @@ A PC that is locked and falls asleep in the same moment may reach the program on
 | What | Level | How |
 |---|---|---|
 | With the base's own kernel (7.3.9-ogc1.1): a second disk and a card reader wait; a keyboard, a mouse, a hub and a keyboard behind it work; a disk and a network adapter that were there come back; a device whose parts are made anew works again; one that is treated like an iPhone waits, and its program gets it after the unlocking; sleep in three variants; everything works after the unlocking; the program is killed, and what waited still waits; it is stopped, and everything works | VIRTUAL (a small VM with the kernel, Python and the program; the screen is a stand-in): 28 of 28 checks | [`small-vm/`](small-vm/run.py), [output](small-vm/output.txt) |
-| The program's decisions, also for a new USB controller, lost news of the kernel, a device that leaves in the middle, a rule of `udev`'s that switches a part off, and an end of the program at each single thing that it writes to the kernel, while the PC is locked and in the middle of the unlocking. By chance, on 80 stand-ins for a PC in each run of the tests and on 1,000 once, devices leave, come back, are changed for others and are new between any two writes: no new one works while the PC is locked, and none is dead after the unlocking | UNIT, with a stand-in for the kernel. Each simple statement of the program was taken away once: the tests notice all of them but messages, and lines that change nothing that can be seen | `tests/test_usb_while_locked.py` |
-| The whole image in a VM, with Plasma's login and lock screen, `logind`, `udev` and a sleep: what waits, what works, what comes back, the keyboard's two drivers, the imitated iPhone, a program that dies once and for good, and the help's way to switch it off | VIRTUAL: 42 of 42 checks. The published 0.1.9 fails 7 of an earlier form of the case, as expected: there every device works at the lock screen | [this build](vm/this-build.txt), [0.1.9](vm/published-0.1.9.txt) |
+| The program's decisions, also for a new USB controller, lost news of the kernel, a device that leaves in the middle, a rule of `udev`'s that switches a part off, and an end of the program at each single thing that it writes to the kernel, while the PC is locked and in the middle of the unlocking. By chance, on 80 stand-ins for a PC in each run of the tests and on 1,000 once, devices leave, come back, are changed for others and are new between any two writes: no new one works while the PC is locked, and none is dead after the unlocking | UNIT, with a stand-in for the kernel. Each simple statement of the program was taken away once: the tests notice all of them but messages, and lines that change nothing that can be seen | `tests/test_devices_while_locked.py` |
+| The whole image in a VM, with Plasma's login and lock screen, `logind`, `udev` and a sleep: what waits, what works, what comes back, the keyboard's two drivers, the imitated iPhone, a program that dies once and for good, and the help's way to switch it off | VIRTUAL: 42 of 42 checks. The published 0.1.9 fails 7 of an earlier form of the case, as expected: there every device works at the lock screen | [this build](vm/this-build.txt), [0.1.9](vm/published-0.1.9.txt) | | |
 
 The small VM's sleep is the kernel's own test of it (`/sys/power/pm_test`): programs and devices sleep, and the processor waits for six seconds. The VM case is `a-usb-device-waits-until-the-pc-is-unlocked` in `lab/edge-cases.py`; its sleep is the real
 one (suspend-to-idle). Its devices are QEMU's. No real device was tried **[UNTESTED]**.

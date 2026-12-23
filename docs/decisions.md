@@ -228,6 +228,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-271](#d-271) | An SD card is mounted when the PC is unlocked, not before | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
 | [D-272](#d-272) | Only root and the group `render` use the AI processor | accepted for the version after 0.1.10; UNIT | 2026-12-23 |
 | [D-273](#d-273) | A USB device that is plugged in while the PC is locked waits until it is unlocked, except keyboards, mice and hubs | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
+| [D-274](#d-274) | PCI Express and Thunderbolt devices that are plugged in while the PC is locked wait too, except bridges and USB controllers | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -7080,7 +7081,26 @@ does (2026-12-22)**
   5. Switched off by default, as in GNOME. Nobody who needs it would know that it is there. With the screen open nothing changes.
 - **Consequences:** a headset, a stick, a printer or an Xbox controller that is plugged in at the lock screen works a moment later, after the unlocking. PCs at whose screen nobody logs in have to switch it off to use a new device. A small service runs on every PC; it sleeps until a device comes or `logind` says something,
   and looks at the screen every 30 seconds.
-- **Evidence:** E-552, [record](../evidence/fixes/usb-while-locked/README.md), `tests/test_usb_while_locked.py`, the VM case `a-usb-device-waits-until-the-pc-is-unlocked`.
+- **Evidence:** E-552, [record](../evidence/fixes/usb-while-locked/README.md), `tests/test_devices_while_locked.py`, the VM case `a-usb-device-waits-until-the-pc-is-unlocked`.
+
+### D-274
+
+**PCI Express and Thunderbolt devices that are plugged in while the PC is locked wait too, except bridges and USB controllers (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-553). Shown in a VM with the whole image (18 of 18 checks) and in a small VM with the base's own kernel (25 of 25); **[UNTESTED]** on a PC and with Thunderbolt.
+- **Context:** [D-273](#d-273) left PCI Express open. A Thunderbolt or USB4 socket carries it, and a new device there reaches 592 drivers ([KI-321](known-issues.md)). `boltd` lets a new device in without a question when the firmware protects the memory with the IOMMU.
+- **Decision:**
+  1. While nobody is logged in at the PC's own screen or that screen is locked, `drivers_autoprobe` of the buses `pci` and `thunderbolt` is 0. At the unlocking every device that waited gets its driver.
+  2. Bridges and USB controllers get the driver of their kind, by name, because the keyboard of a dock may be behind them.
+  3. A device that was in the same slot with the same numbers while the PC was unlocked gets its driver at once.
+  4. A driver that is loaded while the PC is locked gets the devices that were there before, and no new ones.
+  5. The service of D-273 does it, so there is one program, one set of rules and one line that switches it off. It is called `tgos-devices-while-locked.service` now.
+- **Rejected alternatives and why:**
+  1. To tell `boltd` to ask (`AuthMode`), or to answer for it. It knows only Thunderbolt, not OCuLink. It decides about whole docks, with the keyboard behind them. And a dock that somebody has used before would have to be let in by hand after each sleep.
+  2. To hold back only what the kernel calls `removable`. The firmware says which sockets lead outside, and not every firmware does.
+  3. To switch PCI Express over Thunderbolt off for good. Docks and external graphics cards need it.
+- **Consequences:** a dock's network card, or an external graphics card, that is plugged in for the first time at the lock screen works a moment after the unlocking. A driver that is loaded while the PC is locked gets its devices about a tenth of a second later than before. A slow driver of a device that comes back holds up the program, and with it a keyboard at the same dock, for the seconds that it takes.
+- **Evidence:** E-553, [record](../evidence/fixes/pci-while-locked/README.md), `tests/test_devices_while_locked.py`, the VM case `a-pci-device-waits-until-the-pc-is-unlocked`.
 
 ### D-225
 
