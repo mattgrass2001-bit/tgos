@@ -540,7 +540,7 @@ class Idle(Dry):
     ("a-single-version-that-fails-its-check", ["the starts that greenboot made: ['firmware page']", "start 1 by hand: firmware page"]),
     ("neither-version-passes", ["stopped at each of its four starts", "still restarts the PC"]),
     ("older-version-chosen-while-the-way-back-is-pending", ["chosen after two stopped starts"]),
-    ("an-old-version-loads-one-that-hangs", ["the update starts five times in a row"]), ("wrong-clocks", ["the clock chip says"]),
+    ("an-old-version-loads-one-that-hangs", ["the update stops at each of its four starts"]), ("wrong-clocks", ["the clock chip says"]),
     ("a-new-boot-loader-on-a-full-efi-partition", ["MB free on the EFI partition", "was put off", "the next start updates it"]),
     ("a-firmware-without-the-2023-certificate", ["at this start: the boot loader's update service", "at this start: the image's GRUB", "at the next start: the image's GRUB"]),
     ("an-old-boot-menu-and-a-newer-bootupd", ["with bootupd 0.4.1: the image's GRUB", "the menu is bootupd's own now"]),
@@ -637,6 +637,22 @@ def console(tmp_path, parts, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: real(min(s, 0.05)))
     threading.Thread(target=write).start()
     return v
+
+
+COUNTS = "greenboot-set-rollback-trigger.service.d/20-tgos-count-starts.conf"
+
+
+@pytest.mark.parametrize("counts, said", [(1, "the update starts five times in a row, then the older version is chosen"),
+                                          (0, "the update stops at each of its four starts, then the older version starts by itself")])
+def test_the_update_that_hangs_is_judged_by_what_the_older_version_can_do(counts, said, tmp_path, monkeypatch):
+    assert (REPO / "image/files/usr/lib/systemd/system" / COUNTS).exists()
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.now = v.next = v.last = "before"
+    v.programs = {**Dry.programs, "grep ^OSTREE_VERSION=": 'OSTREE_VERSION="45.20261207-tgos.0.1.8"\n', COUNTS: (counts, "")}
+    ec.CASES["an-old-version-loads-one-that-hangs"][0](v)
+    assert v.r.good and not v.r.bad
+    assert '+++ ok: OSTREE_VERSION="45.20261207-tgos.0.1.8": ' + said in (tmp_path / "case.txt").read_text()
 
 
 def test_starts_that_stop_are_reset_until_the_login_comes(tmp_path, monkeypatch):

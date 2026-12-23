@@ -59,7 +59,7 @@ of each case was looked at as a whole: which services ran, what SELinux refused,
 Pictures of the last run: [the notice after the first crash](pictures/crash-nobody-was-there.png), [the page Problems after a click on it](pictures/crash-the-page-problems.png) and
 [the notice after the third crash](pictures/crash-in-general-mode.png). The second notice in them, about Fcitx5, is Bazzite's.
 
-The runs, all three VIRTUAL:
+The runs, all VIRTUAL:
 
 | Run | Code | Result |
 |---|---|---|

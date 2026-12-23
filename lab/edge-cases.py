@@ -915,12 +915,18 @@ def an_old_version_takes_the_newest(v: Edge):
 @case("2.6 1.1", 20, p0=True, before=True)
 def an_old_version_loads_one_that_hangs(v: Edge):
     """Up to 0.1.8 nothing counts starts that stop before greenboot's check (KI-10): the update starts again and again, until a person chooses the older version in the
-    boot menu. That one has to stay, and to take the next version."""
+    boot menu. Since 0.1.9 the PC goes back by itself after four such starts. The older version has to stay, and to take the next version."""
+    version = v.out("grep ^OSTREE_VERSION= /usr/lib/os-release").strip()
+    # not by the number: a developer build of the days before 0.1.9 calls itself 0.1.8 and counts
+    counts = v.ssh("test -e /usr/lib/systemd/system/greenboot-set-rollback-trigger.service.d/20-tgos-count-starts.conf")[0] == 0
     v.update("hang")
     v.ssh("sudo systemctl reboot --no-block", 30)
-    starts = v.until_login(choose_at=5)
-    v.r.check(starts == ["stopped"] * 5 + ["second entry chosen", "login"], f"the update starts five times in a row, then the older version is chosen ({starts})")
-    v.runs("before", "after the choice in the boot menu")
+    starts = v.until_login(choose_at=None if counts else 5)
+    if counts:
+        v.r.check(starts == ["stopped"] * 4 + ["login"], f"{version}: the update stops at each of its four starts, then the older version starts by itself ({starts})")
+    else:
+        v.r.check(starts == ["stopped"] * 5 + ["second entry chosen", "login"], f"{version}: the update starts five times in a row, then the older version is chosen ({starts})")
+    v.runs("before", "back in the older version")
     v.restart()
     v.runs("before", "and it stays")
     v.update("older")
@@ -2693,7 +2699,7 @@ def main(argv: list[str]) -> int:
                 v.revert("edge-base")
                 v.start()
                 f(v)
-            except (Failed, subprocess.SubprocessError, OSError) as exc:
+            except (Failed, subprocess.SubprocessError, OSError, ValueError) as exc:              # ValueError: a number was asked for, and the PC gave none
                 r.check(False, f"the case ended early: {exc}\n{traceback.format_exc(limit=-3)}")
                 if v.running():
                     r.say("--- the console since the last restart:\n" + v.console())
