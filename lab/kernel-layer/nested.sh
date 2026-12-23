@@ -4,13 +4,14 @@
 #   lab/kernel-layer/nested.sh KERNEL_DIR PROGRAM [ARGUMENT...]
 #
 # KERNEL_DIR is a Bazzite base's usr/lib/modules/VERSION. QEMU computes a PC with an AMD processor (TCG), that kernel starts in it with kvm-amd, sees this machine's files (writable) and runs
-# PROGRAM. About ten to twenty times slower than a real processor, so it shows what happens, never how fast. NESTED_CPUS (default 4), NESTED_MEM (MiB, default 4096).
+# PROGRAM. A kernel of your own does as well: vmlinuz, modules.dep and modules.builtin of its build, with kvm-amd and 9p in it. About ten to twenty times slower than a real processor, so it shows what happens, never how fast. NESTED_CPUS (default 4), NESTED_MEM (MiB, default 4096).
 set -euo pipefail
 kernel=$(realpath "$1"); shift
 work=$(mktemp -d /var/tmp/nested.XXXXXX); trap 'rm -rf -- "$work"' EXIT
 mkdir -p "$work"/root/{bin,proc,sys,dev,host}; cp "$(command -v busybox)" "$work/root/bin/busybox"
 # the modules in the order in which they can be loaded: modules.dep names what each one needs, the first needed last
 for m in fs/9p/9p net/9p/9pnet_virtio arch/x86/kvm/kvm-amd; do
+  if grep -qx "kernel/$m\.ko" "$kernel/modules.builtin"; then continue; fi
   for f in $(sed -n "s,^kernel/$m\.ko: *,,p" "$kernel/modules.dep" | tr ' ' '\n' | tac) "kernel/$m.ko"; do
     [[ -e $work/root/$(basename "$f") ]] || { cp "$kernel/$f" "$work/root/"; basename "$f"; }
   done
@@ -33,6 +34,6 @@ INIT
 chmod 755 "$work/root/init"; mkdir -p /var/tmp/nested.tmp
 (cd "$work/root"; find . | cpio -o -H newc --quiet | gzip -1) >"$work/initramfs"
 qemu-system-x86_64 -machine q35 -accel tcg,thread=multi,tb-size=1024 -cpu max -smp "${NESTED_CPUS:-4}" -m "${NESTED_MEM:-4096}" -nodefaults -display none -serial stdio -no-reboot \
-  -kernel "$kernel/vmlinuz" -initrd "$work/initramfs" -append "console=ttyS0 quiet panic=-1 lsm= mitigations=off nested_work=$work nested_cd=$PWD" \
+  -kernel "$kernel/vmlinuz" -initrd "$work/initramfs" -append "console=ttyS0 quiet panic=-1 lsm= mitigations=off proc_mem.force_override=always nested_work=$work nested_cd=$PWD" \
   -virtfs local,path=/,mount_tag=host,security_model=none,multidevs=remap </dev/null
 exit "$(cat "$work/code" 2>/dev/null || echo 99)"

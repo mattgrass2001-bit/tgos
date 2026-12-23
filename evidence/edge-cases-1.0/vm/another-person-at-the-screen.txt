@@ -1,0 +1,22 @@
+another-person-at-the-screen: cases 5.6. VIRTUAL. 2026-12-23 17:24:16Z, seed 1798046092, 579ed35a0f726efaf7688b3fafdd2906ded37eb3
++++ ok: the login screen is there
++++ ok: the first person's desktop is open
++++ ok: the program draws (4 reports)
+picture: switch-1-the-program.png
++++ ok: the first person's desktop is locked: Class=user LockedHint=yes
++++ ok: the login screen is there for the second person
+picture: switch-2-the-login-screen.png
++++ ok: the second person's desktop is open
+picture: switch-3-the-second-desktop.png
++++ ok: the second one is at the screen, and the first one's program and desktop still run
++++ ok: tgos status: exit 3
++++ ok: the second person has logged out
+picture: switch-4-after-the-second-one-has-logged-out.png
+picture: switch-5-the-first-one-is-back.png
++++ ok: the first person is at the screen again, in the same desktop: Class=user LockedHint=no
++++ ok: and the program goes on drawing
++++ ok: nothing of the first person's has failed
++++ ok: after it: no service is started again and again
+after it: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: after it (boot menu: *older; check passed: True; grubenv: boot_success=1)
+RESULT: PASS (14 checks passed, 0 failed)
