@@ -214,6 +214,13 @@ class Kernel:
         return {i.name: (i / "driver").readlink().name if (i / "driver").is_symlink() else "" for i in sorted((self.root / "devices").iterdir()) if ":" in i.name and "-0:" not in i.name}
 
 
+@pytest.fixture(autouse=True)
+def no_readers(tmp_path, monkeypatch):
+    """Never the real switches of the computer that runs the tests. Without these files it is a kernel that has no such switches, and a PC without a card reader."""
+    for name, path in {"MEDIA": "events_dfl_poll_msecs", "DISKS": "block", "DISCS": "udev"}.items():
+        monkeypatch.setattr(uw, name, tmp_path / path)
+
+
 @pytest.fixture
 def pc(tmp_path, monkeypatch):
     k = Kernel(tmp_path / "usb")
@@ -676,6 +683,13 @@ def test_after_news_it_looks_again_for_a_while(pc, monkeypatch):
     with pytest.raises(StopIteration):
         uw.watch(uw.Door())
     assert looks == [0, 0, 3, 4, 6, 8.5, 9.5, 11.5, 15.5, 23.5, 30, 30, 60, 90], looks
+    # Also after the locking: a card that came just before it is known only when udev has opened its disk.
+    now, looks[:] = 1000.0, []
+    uw.STATE.unlink()
+    monkeypatch.setattr(uw.Door, "close", lambda self: (looks.append(("closed", now - 1000)), setattr(self, "closed", True)))
+    with pytest.raises(StopIteration):
+        uw.watch(uw.Door())
+    assert looks == [("closed", 90), 91, 93, 97], looks
 
 
 def test_without_news_from_logind_it_looks_every_two_seconds(pc, monkeypatch):
@@ -1112,8 +1126,9 @@ def test_each_part_of_a_device_has_the_watchdogs_whole_time(pc, monkeypatch):
     assert said == ["WATCHDOG=1"] * 9
 
 
-@pytest.mark.parametrize("news, about", [([b"add@/x\0SUBSYSTEM=usb\0"], True), ([b"add@/x\0SUBSYSTEM=pci\0"], True), ([b"add@/x\0SUBSYSTEM=thunderbolt\0"], True), ([b"add@/bus/pci/drivers/x\0SUBSYSTEM=drivers\0"], True), ([b"add@/x\0SUBSYSTEM=usbmisc\0", b"add@/x\0SUBSYSTEM=net\0"], False), ([b"add@/x\0SUBSYSTEM=usb\0X=1\0", b"a\0SUBSYSTEM=net\0"], True),
-                                       ([OSError(105, "No buffer space available")], True), ([], False)], ids=["usb", "pci", "thunderbolt", "a driver", "others", "usb first", "news were lost", "nothing"])
+@pytest.mark.parametrize("news, about", [([b"add@/x\0SUBSYSTEM=usb\0"], True), ([b"add@/x\0SUBSYSTEM=pci\0"], True), ([b"add@/x\0SUBSYSTEM=thunderbolt\0"], True), *(([b"add@/x\0SUBSYSTEM=%s\0" % name], True) for name in (b"mmc", b"sdio", b"memstick", b"firewire")), ([b"add@/bus/pci/drivers/x\0SUBSYSTEM=drivers\0"], True), ([b"add@/x\0SUBSYSTEM=usbmisc\0", b"add@/x\0SUBSYSTEM=net\0"], False), ([b"add@/x\0SUBSYSTEM=usb\0X=1\0", b"a\0SUBSYSTEM=net\0"], True),
+                                       ([b"change@/x\0SUBSYSTEM=block\0DISK_MEDIA_CHANGE=1\0"], True), ([b"change@/x\0SUBSYSTEM=block\0"], False),
+                                       ([OSError(105, "No buffer space available")], True), ([], False)], ids=["usb", "pci", "thunderbolt", "SD card", "device in the card slot", "memory stick", "FireWire", "a driver", "others", "usb first", "another card", "a disk", "news were lost", "nothing"])
 def test_news_from_the_kernel(news, about):
     class News:
         def recv(self, size):
@@ -1331,29 +1346,34 @@ def test_pci_usb_controllers_of_every_age_work(slots, monkeypatch):
 
 
 def test_which_buses_it_looks_at():
-    assert [b.path.name for b in uw.Door().buses] == ["pci", "thunderbolt"]
+    assert [b.path.name for b in uw.Door().buses] == ["pci", "thunderbolt", "mmc", "sdio", "memstick", "firewire"]
 
 
-@pytest.mark.parametrize("bus, what", [("pci", w) for w in ("vendor", "device", "subsystem_vendor", "subsystem_device", "revision", "class")] + [("thunderbolt", w) for w in ("unique_id", "../unique_id", "vendor", "device", "key", "prtcid")])
+@pytest.mark.parametrize("bus, what", [("pci", w) for w in ("vendor", "device", "subsystem_vendor", "subsystem_device", "revision", "class")] + [("thunderbolt", w) for w in ("unique_id", "../unique_id", "vendor", "device", "key", "prtcid")]
+                         + [("mmc", w) for w in ("cid", "csd", "type")] + [("sdio", w) for w in ("vendor", "device", "class", "../cid")] + [("memstick", w) for w in ("type", "category", "class")]
+                         + [("firewire", w) for w in ("guid", "../guid", "vendor", "model", "specifier_id", "version")])
 def test_a_device_that_differs_in_one_thing_is_another_one(tmp_path, monkeypatch, bus, what):
     monkeypatch.setattr(uw, "BUSES", tmp_path)
     d = tmp_path / bus / "devices/above/one"
     d.mkdir(parents=True)
-    (d.parent / "unique_id").write_text("0x1\n")
+    for f in ("unique_id", "cid", "guid"):
+        (d.parent / f).write_text("0x1\n")
     first = uw.Bus(bus).description(d)
     (d / what).write_text("0x2\n")
     assert uw.Bus(bus).description(d) != first
 
 
-def test_pci_at_the_unlocking_udev_hears_of_what_has_no_driver_yet(slots):
+def test_pci_at_the_unlocking_udev_hears_of_what_has_no_driver_yet(slots, monkeypatch):
     """NVIDIA's driver does not stay when it finds no device, so it was not there any more when the PC was unlocked."""
     slots.takes["amdgpu"] = lambda says: says["vendor"] == "0x1002"
     slots.bus.look()
     slots.plug("0000:03:00.0", **pci("0x030000", "0x10de 0x2684"))
     slots.plug("0000:05:00.0", **SSD)
     slots.bus.look()
+    said = []
+    monkeypatch.setattr(uw, "tell_systemd", said.append)
     slots.bus.open()
-    assert [where for where, value in slots.log if value == "add"] == ["devices/0000:03:00.0/uevent"]
+    assert [where for where, value in slots.log if value == "add"] == ["devices/0000:03:00.0/uevent"] and said == ["WATCHDOG=1"] * 2
     slots.load("nvidia", lambda says: says["vendor"] == "0x10de")
     assert slots.drivers()["0000:03:00.0"] == "nvidia"
 
@@ -1670,7 +1690,384 @@ def test_another_pc_at_a_thunderbolt_cable(tmp_path, monkeypatch):
     assert k.drivers()["0-3.0"] == "thunderbolt-net"
 
 
+def test_an_sd_card_that_comes_back_works_and_another_one_waits(tmp_path, monkeypatch):
+    """The card itself chooses the number in its name, and may choose another one each time (mmc_send_relative_addr)."""
+    k = Slots(tmp_path / "mmc", {"mmcblk": lambda says: says["type"] == "SD"})
+    monkeypatch.setattr(uw, "BUSES", tmp_path)
+    monkeypatch.setattr(uw, "write", k.write)
+    monkeypatch.setattr(uw, "which", lambda one: (one.name, int(uw.read(one / "number") or 0)))
+    bus, mine = uw.Bus("mmc"), {"type": "SD", "cid": "03534453", "csd": "400e0032"}
+    bus.remember()                                                              # nothing was ever in the slot
+    k.plug("mmc0:59b4", **mine)
+    bus.remember()
+    bus.look()
+    k.pull("mmc0:59b4")
+    bus.look()
+    k.plug("mmc0:aaaa", **mine)
+    bus.look()
+    assert k.drivers() == {"mmc0:aaaa": "mmcblk"}
+    k.pull("mmc0:aaaa")
+    k.plug("mmc0:aaaa", **mine | {"cid": "1b534d45"})
+    k.plug("mmc1:59b4", **mine)                                                 # in the PC's other slot
+    bus.look()
+    assert k.drivers() == {"mmc0:aaaa": "", "mmc1:59b4": ""}
+    bus.open()
+    assert k.drivers() == {"mmc0:aaaa": "mmcblk", "mmc1:59b4": "mmcblk"}
+
+
+def test_a_device_in_the_card_slot_and_one_at_firewire_wait(tmp_path, monkeypatch):
+    monkeypatch.setattr(uw, "BUSES", tmp_path)
+    monkeypatch.setattr(uw, "which", lambda one: (one.name, int(uw.read(one / "number") or 0)))
+    for name, driver, there, back, new, says in (("sdio", "brcmfmac", "mmc0:0001:1", "mmc0:0007:1", "mmc1:0001:1", {"vendor": "0x02d0", "device": "0x4345", "class": "0x00"}),
+                                                 ("firewire", "firewire_sbp2", "fw1.0", "fw3.0", "fw4.0", {"vendor": "0x001"})):
+        k = Slots(tmp_path / name, {driver: lambda says: True})
+        monkeypatch.setattr(uw, "write", k.write)
+        bus = uw.Bus(name)
+        k.plug(there, **says)
+        bus.remember()
+        bus.look()
+        k.pull(there)
+        bus.look()
+        k.plug(back, **says)
+        k.plug(new, **says | {"vendor": "0x666"})
+        bus.look()
+        assert k.drivers() == {back: driver, new: ""}, name
+        bus.open()
+        assert k.drivers() == {back: driver, new: driver}, name
+
+
 def test_the_list_of_known_pci_devices_has_an_end(slots):
     slots.bus.known = {(str(n),) for n in range(1000)}
     slots.bus.remember()
     assert {name for name, *_ in slots.bus.known} == {"0000:01:00.0", "0000:02:00.0"}
+
+
+class Readers:
+    """Card readers that are disks to the kernel, and DVD drives (block/disk-events.c, drivers/scsi/sd.c). "inside" is what is in them, and "known" what the kernel found when it asked last. The size and udev's note follow when udev has
+    opened the disk, which it may do late."""
+
+    def __init__(self, pc, media, disks, discs):
+        self.pc, self.media, self.disks, self.discs = pc, media, disks, discs
+        self.inside, self.known, self.log, self.news, self.udev_is_busy = {}, {}, [], set(), False
+        discs.mkdir()
+        (discs / "b8:4").write_text("E:ID_CDROM=1\nE:ID_CDROM_DVD=1\n")
+        media.write_text("2000\n")
+        for n, (name, what) in enumerate({"nvme0n1": "", "sda": "", "sdb": "media_change", "sdc": "media_change", "sr0": "media_change eject_request", "loop0": "media_change"}.items()):
+            (disks / name).mkdir(parents=True)
+            for file, text in {"events": what, "events_poll_msecs": "-1", "size": "0" if name[:3] in ("sdb", "sdc") else "2097151", "diskseq": str(n + 1), "dev": f"8:{n}"}.items():
+                (disks / name / file).write_text(text + "\n")
+
+    def own(self, name: str) -> str:
+        return uw.read(self.disks / name / "events_poll_msecs")
+
+    def size(self, name: str) -> str:
+        return uw.read(self.disks / name / "size")
+
+    def says_changed(self, name: str) -> None:
+        """What a reader may also say with the same card in it, as after a sleep. The kernel counts it."""
+        (self.disks / name / "diskseq").write_text(str(int(uw.read(self.disks / name / "diskseq")) + 10) + "\n")
+        self.news.add(name)
+
+    def ask(self, name: str) -> None:
+        if (now := self.inside.get(name)) != self.known.get(name):
+            self.known[name] = now
+            self.says_changed(name)
+        self.udev() if not self.udev_is_busy else None
+
+    def udev(self) -> None:
+        for name in self.news:
+            if name == "sr0":
+                (self.discs / "b8:4").write_text("E:ID_CDROM=1\nE:ID_CDROM_DVD=1\n" + "E:ID_CDROM_MEDIA=1\n" * bool(self.known.get(name)))
+            else:
+                (self.disks / name / "size").write_text(("8192" if self.known.get(name) else "0") + "\n")
+        self.news.clear()
+
+    def somebody_presses_eject(self) -> None:
+        """udev then writes its note without looking at the disc (60-cdrom_id.rules), and the drive may not open."""
+        (self.discs / "b8:4").write_text("E:ID_CDROM=1\n")
+        self.pc.door.look() if self.pc.door.closed else None
+
+    def two_seconds(self) -> None:
+        """The kernel asks whom it asks, and the program looks at the news of it and once more."""
+        for name in ("sdb", "sdc", "sr0"):
+            if (self.own(name) if self.own(name) != "-1" else uw.read(self.media)) not in ("0", ""):
+                self.ask(name)
+        self.pc.door.look() if self.pc.door.closed else None
+
+    def put(self, name: str, what: str | None) -> None:
+        self.inside[name] = what
+        self.two_seconds()
+
+    def write(self, path, value) -> bool:
+        if path == self.media or path.is_relative_to(self.disks):
+            self.log.append((path.parent.name if path != self.media else "all", value))
+            if not path.exists():
+                return False
+            path.write_text(value + "\n")
+            for name in ("sdb", "sdc", "sr0") if path == self.media else (path.parent.name,):
+                self.ask(name)                                                    # each write makes the kernel ask once
+            return True
+        return self.pc.write(path, value)
+
+
+@pytest.fixture
+def readers(pc, monkeypatch):
+    r = Readers(pc, uw.MEDIA, uw.DISKS, uw.DISCS)
+    monkeypatch.setattr(uw, "write", r.write)
+    return r
+
+
+def test_an_empty_card_reader_is_not_asked_while_the_pc_is_locked(readers):
+    door = readers.pc.door
+    door.close()
+    assert readers.log == [("all", "0")]
+    for name in ("sdb", "sdc", "sr0"):
+        readers.put(name, "new")
+        readers.pc.door.look()
+    assert readers.size("sdb") == readers.size("sdc") == "0" and not readers.known and readers.log == [("all", "0")]
+    door.open()
+    assert readers.known == {"sdb": "new", "sdc": "new", "sr0": "new"} and readers.log == [("all", "0"), ("all", "2000")]
+
+
+@pytest.mark.parametrize("name, often", [("sdb", "499"), ("sr0", "1999")])
+@pytest.mark.parametrize("ends", [False, True], ids=["it goes on", "it is killed"])
+def test_a_card_that_a_program_uses_is_asked_for_until_it_is_gone(readers, capsys, name, often, ends):
+    """Else the program would write what belongs on the first card onto the next one: the kernel would only see that there is a card, as before."""
+    def killed():
+        if ends:
+            readers.pc.door = uw.Door()
+            assert readers.pc.door.load() and readers.pc.door.closed
+            readers.pc.door.look()
+    readers.put(name, "in use")
+    readers.pc.door.close()
+    assert readers.log == [(name, often), ("all", "0")]                           # first the one, so that there is no moment in which it is not asked
+    killed()
+    readers.two_seconds()
+    assert readers.own(name) == often and len(readers.log) == 2
+    readers.put(name, None)
+    assert readers.known[name] is None and readers.own(name) == "-1" and f"{name}: empty. " in capsys.readouterr().out
+    killed()
+    readers.put(name, "new")
+    killed()
+    readers.two_seconds()
+    assert readers.known[name] is None and len(readers.log) == 3                  # another write would have found the new one
+    readers.pc.door.open()
+    assert readers.known[name] == "new" and readers.own(name) == "-1" and uw.read(readers.media) == "2000"
+    readers.pc.door.close()
+    assert readers.own(name) == often
+    readers.pc.door.open()
+    assert readers.own(name) == "-1"
+    readers.put(name, None)
+    del readers.log[:]
+    readers.pc.door.close()
+    assert readers.log == [("all", "0")]                                          # what was in it at the last locking counts no more
+
+
+@pytest.mark.parametrize("name, often", [("sdb", "499"), ("sr0", "1999")])
+def test_a_reader_that_says_changed_with_the_same_card_in_it_is_still_asked(readers, name, often):
+    """The first repair took this for "the card is gone", and asked no more. Then somebody could swap the card in use unseen."""
+    readers.put(name, "in use")
+    readers.pc.door.close()
+    readers.says_changed(name)
+    readers.pc.door.look()
+    readers.two_seconds()
+    assert readers.own(name) == often
+    readers.put(name, None)
+    assert readers.known[name] is None and readers.own(name) == "-1"
+
+
+@pytest.mark.parametrize("before", [True, False])
+def test_a_disc_that_does_not_come_out_is_still_asked_for(readers, before):
+    readers.put("sr0", "in use")
+    readers.somebody_presses_eject() if before else None
+    readers.pc.door.close()
+    readers.somebody_presses_eject() if not before else None
+    readers.two_seconds()
+    assert readers.own("sr0") == "1999"
+    readers.put("sr0", None)
+    assert readers.known["sr0"] is None and readers.own("sr0") == "-1"
+    readers.put("sr0", "new")
+    assert readers.known["sr0"] is None
+
+
+def test_a_card_that_comes_just_before_the_locking_is_asked_for_too(readers):
+    """The kernel finds it because the program switches the question off, and udev opens it after that."""
+    readers.inside["sdb"], readers.udev_is_busy = "just before", True
+    readers.pc.door.close()
+    assert readers.known["sdb"] and readers.size("sdb") == "0" and readers.own("sdb") == "-1"
+    readers.udev_is_busy = False
+    readers.udev()
+    readers.pc.door.look()
+    assert readers.own("sdb") == "499"
+    readers.put("sdb", None)
+    assert readers.known["sdb"] is None
+
+
+def test_a_reader_that_comes_back_with_its_card_is_asked_for_it(readers):
+    """As after a sleep in which it had no power. It is a new disk then, and udev has opened it."""
+    readers.pc.door.close()
+    readers.inside["sdc"] = readers.known["sdc"] = "in use"
+    (readers.disks / "sdc/size").write_text("8192\n")
+    readers.pc.door.look()
+    assert readers.own("sdc") == "499"
+
+
+def test_a_reader_that_hangs_holds_up_nothing_but_the_readers(readers, monkeypatch):
+    """The kernel lets each of these writes wait for a question that is under way."""
+    said = []
+    monkeypatch.setattr(uw, "tell_systemd", said.append)
+
+    def write(path, value):
+        if path.is_relative_to(readers.disks):
+            assert readers.pc.get("devices/usb1/interface_authorized_default") == "0" and readers.pc.drivers()["1-1:1.0"] == "", "a new device got its driver meanwhile"
+            assert said[-1] == "WATCHDOG=1"
+        said.append(path.name)
+        return readers.write(path, value)
+    readers.put("sdb", "in use")
+    readers.pc.door.remember()
+    readers.pc.plug("1-1", DISK)
+    monkeypatch.setattr(uw, "write", write)
+    readers.pc.close_at_once()
+    assert readers.log == [("sdb", "499"), ("all", "0")]
+
+
+@pytest.mark.parametrize("seed", range(int(os.environ.get("TGOS_READER_PCS", 60))))
+def test_cards_that_come_and_go_by_chance(readers, monkeypatch, seed):
+    """While the PC is locked nobody swaps a card in use unseen, and nothing is read of a card that comes into an empty reader. Afterwards everything is as before."""
+    r, program = random.Random(seed), readers.pc
+    names = ("sdb", "sdc", "sr0")
+    for step in range(60):
+        what, name = r.choice(("put", "out", "out", "changed", "eject", "lock", "unlock", "killed", "busy", "nothing")), r.choice(names)
+        if what == "put" and not readers.inside.get(name):
+            unknown = program.door.closed and not readers.known.get(name) and readers.own(name) == "-1" and uw.read(readers.media) == "0"
+            readers.put(name, card := f"card {step}")
+            assert readers.known.get(name) != card if unknown else readers.known.get(name) == card, (step, name)
+        elif what == "out" and readers.inside.get(name):
+            knew = readers.known.get(name)
+            readers.udev_is_busy = False
+            readers.udev()                                                        # a card that has been in for some seconds
+            readers.two_seconds()
+            readers.put(name, None)
+            assert not readers.known.get(name), (step, name, knew)
+        elif what == "changed":
+            readers.says_changed(name)
+        elif what == "eject" and readers.known.get("sr0") and not readers.news:   # the button of an empty drive says nothing to udev
+            readers.somebody_presses_eject()
+        elif what == "lock" and not program.door.closed:
+            program.door.close()
+        elif what == "unlock" and program.door.closed:
+            program.door.open()
+        elif what == "killed" and program.door.closed:
+            program.door = uw.Door()
+            assert program.door.load()
+            program.door.look()
+        elif what == "busy":
+            readers.udev_is_busy = not readers.udev_is_busy
+        if not readers.udev_is_busy:
+            readers.udev()
+            program.door.look() if program.door.closed else None                  # it looks again after 1, 2, 4 ... seconds
+        if not program.door.closed:
+            readers.two_seconds()
+            assert {n: readers.known.get(n) for n in names} == {n: readers.inside.get(n) for n in names}
+            assert [readers.own(n) for n in names] == ["-1"] * 3 and uw.read(readers.media) == "2000"
+
+
+@pytest.mark.parametrize("last", [("sdb", "499"), ("all", "0"), ("sdb", "-1"), ("all", "2000")])
+def test_the_program_ends_between_two_writes_to_the_card_readers(readers, monkeypatch, last):
+    class Killed(BaseException):
+        pass
+
+    def write(path, value):
+        done = readers.write(path, value)
+        if readers.log and readers.log[-1] == last and path in (readers.media, readers.disks / "sdb/events_poll_msecs"):
+            raise Killed
+        return done
+    readers.put("sdb", "in use")
+    monkeypatch.setattr(uw, "write", write)
+    with pytest.raises(Killed):
+        readers.pc.door.close()
+        readers.put("sdb", None)
+        readers.pc.door.open()
+    monkeypatch.setattr(uw, "write", readers.write)
+    if last == ("sdb", "-1"):
+        readers.inside["sdb"] = "new"                                             # a second write would find it
+    readers.pc.door = uw.Door()
+    assert readers.pc.door.load() and readers.pc.door.closed
+    readers.pc.door.look()
+    assert uw.read(readers.media) == "0"
+    if last != ("sdb", "-1"):
+        readers.put("sdb", None)
+    readers.put("sdb", "new")
+    assert readers.known["sdb"] is None
+    readers.pc.door.open()
+    assert readers.known["sdb"] == "new" and readers.own("sdb") == "-1" and uw.read(readers.media) == "2000"
+
+
+def test_a_card_reader_with_an_interval_of_its_own_keeps_it(readers):
+    (readers.disks / "sdb/events_poll_msecs").write_text("7000\n")
+    readers.put("sdb", "in use")
+    readers.pc.door.close()
+    readers.pc.door.open()
+    assert readers.own("sdb") == "7000" and [name for name, _ in readers.log] == ["all", "all"]
+
+
+@pytest.mark.parametrize("there", [True, False])
+def test_card_readers_that_are_never_asked_stay_so(readers, there):
+    """The PC's administrator may have switched it off, and a kernel may not have the switch."""
+    readers.put("sdb", "in use")
+    readers.media.write_text("0\n") if there else readers.media.unlink()
+    for _ in range(2):
+        readers.pc.door.close()
+        readers.pc.door.look()
+        readers.pc.door.open()
+    assert not readers.log and readers.media.exists() == there
+
+
+@pytest.mark.parametrize("ends", [True, False])
+def test_udev_switches_the_question_on_while_the_pc_is_locked(readers, ends):
+    """At the start of the PC the login screen may be there before udev has done this."""
+    readers.media.write_text("0\n")
+    readers.pc.door.close()
+    assert not readers.log
+    readers.media.write_text("2000\n")
+    readers.pc.door.look()
+    assert readers.log == [("all", "0")]
+    if ends:
+        readers.pc.door = uw.Door()
+        assert readers.pc.door.load()
+    readers.pc.door.open()
+    assert uw.read(readers.media) == "2000"
+
+
+def test_what_somebody_sets_just_before_the_unlocking_stays(readers):
+    readers.pc.door.close()
+    readers.media.write_text("3000\n")
+    readers.pc.door.open()
+    assert uw.read(readers.media) == "3000"
+
+
+@pytest.mark.parametrize("note", [True, False])
+def test_after_a_crash_the_card_readers_are_asked_again_at_the_unlocking(readers, note):
+    readers.media.write_text("5000\n")
+    readers.put("sdb", "in use")
+    readers.pc.door.close()
+    if not note:
+        uw.STATE.write_text("{")
+    door = readers.pc.door = uw.Door()
+    assert door.load() and door.closed
+    door.look()
+    assert uw.read(readers.media) == "0" and readers.own("sdb") == "499" and len(readers.log) == 2
+    readers.put("sdb", None)
+    readers.put("sdb", "new")
+    assert readers.known["sdb"] is None
+    door.open()
+    assert uw.read(readers.media) == ("5000" if note else "2000") and readers.own("sdb") == "-1"          # without a note, what udev sets
+
+
+def test_release_asks_the_card_readers_again(readers, monkeypatch):
+    readers.put("sdb", "in use")
+    readers.pc.door.close()
+    assert uw.read(readers.media) == "0" and readers.own("sdb") == "499"
+    monkeypatch.setattr(uw.sys, "argv", ["x", "release"])
+    assert uw.main() == 0
+    assert uw.read(readers.media) == "2000" and readers.own("sdb") == "-1"
