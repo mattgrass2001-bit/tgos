@@ -92,7 +92,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 **mok_unread**
 
 - Engine: The list of the enrolled Machine Owner Keys could not be read or checked, so nothing shows that all of them are well-known. Delete no key because of this. Restart once in the normal way; if this comes back, report it to TGOS with the output of sudo tgos status --json.
-- Simple: Restart the PC in the normal way. If this comes back, report it to TGOS. Do not delete a key because of this.
+- Simple: Restart the PC in the normal way. If this comes back, report it to TGOS. Add what `sudo tgos status --json` prints. Do not delete a key because of this.
 
 **bpf**
 
@@ -107,12 +107,12 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 **tamper**
 
 - Engine: Reboot cleanly into the intended entry; extra PCR extensions after boot are treated as tampering.
-- Simple: Restart the PC in the normal way. If this comes back, a program on this PC writes into the security chip's record after the start.
+- Simple: Restart the PC in the normal way. If this comes back, TGOS cannot rule out that a program changed the record after the start. Report it to TGOS. Add what `sudo tgos status --json` prints.
 
-**a sentence of one check**
+**tamper, no seal**
 
-- Engine: The kernel must run IMA with the TPM (its first measurement, boot_aggregate, seals PCRs 0-9).
-- Simple: A start option may also keep TGOS from sealing that record.
+- Engine: Reboot cleanly into the intended entry; extra PCR extensions after boot are treated as tampering. The kernel must run IMA with the TPM (its first measurement, boot_aggregate, seals PCRs 0-9).
+- Simple: Restart the PC in the normal way. If this comes back, TGOS cannot seal the record when the system starts. A start option that was added can be the reason: undo the one that was added last, then restart. If that does not help, report it to TGOS. Add what `sudo tgos status --json` prints.
 
 **STATE_NOT_IN_EFFECT**
 
@@ -137,7 +137,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 **_R_AFTER_KERNEL**
 
 - Engine: Reboot cleanly into a TGOS boot menu entry. PCR 4 measurements after the kernel's are post-boot extensions (treated as tampering) or a second boot attempt; if this repeats on a clean boot, find the software that extends PCR 4 after boot.
-- Simple: Restart the PC in the normal way. If this comes back, a program on this PC writes into the security chip's record after the start: find it and remove it.
+- Simple: Restart the PC in the normal way. If this comes back, TGOS cannot rule out that a program changed the record after the start. Report it to TGOS. Add what `sudo tgos status --json` prints.
 
 **_R_ANOMALY**
 
@@ -202,7 +202,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 **a sentence of one check**
 
 - Engine: Boot the distribution-signed kernel through the distribution's Microsoft-signed shim and TGOS's GRUB (the boot menu entries) with Secure Boot enabled and enforced by the firmware; a kernel or UKI started from a firmware boot entry is not accepted.
-- Simple: Start TGOS through its own boot menu, with Secure Boot on.
+- Simple: If Windows is on this PC, first get its BitLocker recovery key (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Start TGOS through its own boot menu, with Secure Boot on. If you do that already, the PC's firmware may not enforce Secure Boot: some boards, for example of MSI, show it as on and check nothing. In the BIOS settings, "Image Execution Policy: Deny Execute" or "Secure Boot Preset: Maximum Security" is reported to help. TGOS has not tried that.
 
 **a sentence of one check**
 
@@ -307,15 +307,15 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 **THIRD-PARTY-CA: This PC lets only Windows start with Secure Boot on** TGOS would not start then. In the BIOS settings, look for "Allow Microsoft 3rd Party UEFI CA" or a similar name, and turn it on.
 
-**UEFI-CA-2023: A newer Secure Boot certificate is missing** TGOS starts today. A future version may not start on this PC while Secure Boot is on. Windows Update brings it on most PCs that also run Windows. In TGOS, run `fwupdmgr refresh` and then `fwupdmgr update` in Konsole. A newer BIOS can bring it too.
+**UEFI-CA-2023: A newer Secure Boot certificate is missing** TGOS starts today. A future version may not start on this PC while Secure Boot is on. Windows Update brings it on most PCs that also run Windows. In TGOS, run `fwupdmgr refresh` and then `fwupdmgr update` in Konsole. If that offers nothing, there is no such update for this PC yet. A newer BIOS can bring it too.
 
-**KEK-2023: A newer key for Secure Boot updates is missing** Without it, this PC may no longer get security updates for Secure Boot. Windows Update brings it on most PCs that also run Windows. In TGOS, run `fwupdmgr refresh` and then `fwupdmgr update` in Konsole. A newer BIOS can bring it too.
+**KEK-2023: A newer key for Secure Boot updates is missing** Without it, this PC may no longer get security updates for Secure Boot. Windows Update brings it on many PCs that also run Windows. In TGOS, run `fwupdmgr refresh` and then `fwupdmgr update` in Konsole. If that offers nothing, there is no such update for this PC yet. A newer BIOS can bring it too.
 
 **DBX-UEFI-CA: This PC's firmware may refuse to start TGOS** Its list of blocked programs names a certificate that TGOS's start is signed with. With Secure Boot on, TGOS may not start. The Advanced view says what can be done, and what speaks against it.
 
 **DBX-PCA-2011: Windows may not start on this PC with Secure Boot on** The PC blocks the old signature of Windows' start program and does not know the new one. TGOS is not affected. The Advanced view says more.
 
-**DBX-OLD: The PC's list of blocked start programs is out of date** Old start programs with known flaws can still run here with Secure Boot on, and malware could use them. Windows Update brings it on most PCs that also run Windows. In TGOS, run `fwupdmgr refresh` and then `fwupdmgr update` in Konsole. A newer BIOS can bring it too.
+**DBX-OLD: The PC's list of blocked start programs is out of date** Old start programs with known flaws can still run here with Secure Boot on, and malware could use them. Windows Update brings it on most PCs that also run Windows. In TGOS, run `fwupdmgr refresh` and then `fwupdmgr update` in Konsole. If that offers nothing, there is no such update for this PC yet. A newer BIOS can bring it too.
 
 ## Titles, modes and games
 
@@ -345,7 +345,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 - open: The publisher has opened a way to play it on Linux. TGOS has no record of a whole match.
 
-- pending: The anti-cheat could run on Linux, but the publisher has not turned it on. Play these games on Windows.
+- pending: The anti-cheat could run on Linux, but the publisher has not turned it on, or only for Valve's SteamOS. Play these games on Windows.
 
 - windows: The anti-cheat runs on Windows only.
 
@@ -375,8 +375,6 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 - The keys that were added to Secure Boot could not be read
 
-- A key was added to Secure Boot that TGOS does not know
-
 - It shows whether this PC meets the security requirements, as TGOS measured it on this PC. That is not a decision of an anti-cheat's maker or of a game's publisher.
 
 - Whether a game with anti-cheat runs on Linux is decided by its publisher. This page says what TGOS knows about each game. It is no promise that a game lets you play. Proton, which some lines name, is the part of Steam that runs Windows games on Linux.
@@ -384,3 +382,29 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 - Restart into Protected Gaming Mode: it uses the strictest setting.
 
 - Restart the PC in the normal way. If this comes back, the normal start of TGOS has lost a protection setting: in Konsole, run `ujust tgos-restore-parameters`. Then restart.
+
+## How to do it, and when it did not work
+
+- The commands: Open the program Konsole (the dark icon with the sign > in the bar at the bottom), type the command and press Enter. If it asks for your password, nothing is shown while you type it.
+
+- The blue screen: It comes once, right after the restart, and it is not a crash. Take a photo of these lines before you restart. On each of its first three screens press the down arrow once, then Enter: that chooses Enroll MOK, Continue and Yes. Then type universalblue and press Enter, and press Enter once more for Reboot. Nothing is shown while you type, and the keys are those of a US keyboard: on a French one, press Q for the letter a. If no blue screen comes, the key is usually there already. If you left the blue screen without choosing Enroll MOK, run the command again first.
+
+- The blue screen: It comes once, right after the restart, and it is not a crash. The command asks for a password first: choose one and write it down. When the blue screen comes, press a key within 10 seconds, or the request is dropped. Choose "Change Secure Boot state" and type the letters of the password that it asks for. The keys are those of a US keyboard.
+
+- The BIOS settings: They are the PC's own settings (also called firmware setup). Restart the PC and press Del or F2 again and again right after it starts. Some PCs use another key: the manual names it.
+
+- Remove the keys that are named here, and only those:
+
+- Remove added keys that you do not need, but never those of Fedora and Universal Blue:
+
+- The check did not finish. Restart the PC and try again. If this comes back, report it to TGOS.
+
+- Changing the mode did not finish. Restart the PC in the normal way: TGOS then starts in Protected Gaming Mode.
+
+- Changing the mode did not finish. Restart the PC and try again. If this comes back, report it to TGOS.
+
+- The question for the password was cancelled, so nothing was done.
+
+- The system did not allow it. Only somebody who is signed in at this PC itself may do this.
+
+- The PC restarts now.

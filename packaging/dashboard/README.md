@@ -2,7 +2,7 @@
 
 GTK4 + libadwaita (PyGObject) dashboard that shows the platform-integrity state measured by the TGOS policy
 engine, the last remote attestation, the current boot mode and per-game platform readiness. Its pages are Overview, All checks,
-Games, Updates (on `dev`, D-155) and Attestation. The overview also has cards for this PC's TPM, its board and BIOS, and (on `dev`) its Secure Boot
+Games, Updates (on `dev`, D-155), Problems (on `dev`, D-255) and Attestation. The overview also has cards for this PC's TPM, its board and BIOS, and (on `dev`) its Secure Boot
 certificates; they are shown only and never part of the verdict.
 
 The window has two views of the same results (on `dev`, D-325). The **simple** one is what everybody sees first: the pages Overview, Games, Updates

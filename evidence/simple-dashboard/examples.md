@@ -52,7 +52,7 @@ What needs your attention
 
 How to do it
   The commands: Open the program Konsole (the dark icon with the sign > in the bar at the bottom), type the command and press Enter. If it asks for your password, nothing is shown while you type it.
-  The blue screen: It comes once, right after the restart, and it is not a crash. Take a photo of these lines before you restart. On each of its first three screens press the down arrow once, then Enter: that chooses Enroll MOK, Continue and Yes. Then type universalblue and press Enter (nothing is shown while you type), and press Enter once more for Reboot. If no blue screen comes, the key is there already.
+  The blue screen: It comes once, right after the restart, and it is not a crash. Take a photo of these lines before you restart. On each of its first three screens press the down arrow once, then Enter: that chooses Enroll MOK, Continue and Yes. Then type universalblue and press Enter, and press Enter once more for Reboot. Nothing is shown while you type, and the keys are those of a US keyboard: on a French one, press Q for the letter a. If no blue screen comes, the key is usually there already. If you left the blue screen without choosing Enroll MOK, run the command again first.
   The BIOS settings: They are the PC's own settings (also called firmware setup). Restart the PC and press Del or F2 again and again right after it starts. Some PCs use another key: the manual names it.
 
 What was checked
@@ -98,7 +98,7 @@ What needs your attention
 
 How to do it
   The commands: Open the program Konsole (the dark icon with the sign > in the bar at the bottom), type the command and press Enter. If it asks for your password, nothing is shown while you type it.
-  The blue screen: It comes once, right after the restart, and it is not a crash. Take a photo of these lines before you restart. On each of its first three screens press the down arrow once, then Enter: that chooses Enroll MOK, Continue and Yes. Then type universalblue and press Enter (nothing is shown while you type), and press Enter once more for Reboot. If no blue screen comes, the key is there already.
+  The blue screen: It comes once, right after the restart, and it is not a crash. Take a photo of these lines before you restart. On each of its first three screens press the down arrow once, then Enter: that chooses Enroll MOK, Continue and Yes. Then type universalblue and press Enter, and press Enter once more for Reboot. Nothing is shown while you type, and the keys are those of a US keyboard: on a French one, press Q for the letter a. If no blue screen comes, the key is usually there already. If you left the blue screen without choosing Enroll MOK, run the command again first.
   The BIOS settings: They are the PC's own settings (also called firmware setup). Restart the PC and press Del or F2 again and again right after it starts. Some PCs use another key: the manual names it.
 
 What was checked
@@ -146,7 +146,7 @@ What needs your attention
 
 How to do it
   The commands: Open the program Konsole (the dark icon with the sign > in the bar at the bottom), type the command and press Enter. If it asks for your password, nothing is shown while you type it.
-  The blue screen: It comes once, right after the restart, and it is not a crash. Take a photo of these lines before you restart. On each of its first three screens press the down arrow once, then Enter: that chooses Enroll MOK, Continue and Yes. Then type universalblue and press Enter (nothing is shown while you type), and press Enter once more for Reboot. If no blue screen comes, the key is there already.
+  The blue screen: It comes once, right after the restart, and it is not a crash. Take a photo of these lines before you restart. On each of its first three screens press the down arrow once, then Enter: that chooses Enroll MOK, Continue and Yes. Then type universalblue and press Enter, and press Enter once more for Reboot. Nothing is shown while you type, and the keys are those of a US keyboard: on a French one, press Q for the letter a. If no blue screen comes, the key is usually there already. If you left the blue screen without choosing Enroll MOK, run the command again first.
   The BIOS settings: They are the PC's own settings (also called firmware setup). Restart the PC and press Del or F2 again and again right after it starts. Some PCs use another key: the manual names it.
 
 What was checked
@@ -158,7 +158,7 @@ What was checked
       It could not be checked: see above.
   ✘ Memory protection
       It needs your attention: see above.
-  ! Protected Gaming Mode
+  ? Protected Gaming Mode
       TGOS cannot tell whether it is on.
 ```
 
@@ -560,7 +560,7 @@ Last checked 20 s ago.
 
 What needs your attention
   ✘ The keys that were added to Secure Boot could not be read (SB-3)
-      What to do: Restart the PC in the normal way. If this comes back, report it to TGOS. Do not delete a key because of this.
+      What to do: Restart the PC in the normal way. If this comes back, report it to TGOS. Add what `sudo tgos status --json` prints. Do not delete a key because of this.
 
 What was checked
   ✘ Secure Boot
@@ -700,7 +700,7 @@ What was checked
       It needs your attention: see above.
   ✔ Memory protection
       It is on: devices cannot read the PC's memory freely.
-  ! Protected Gaming Mode
+  ? Protected Gaming Mode
       TGOS cannot tell whether it is on.
 ```
 
@@ -776,16 +776,345 @@ Good to know
       What to do: Ask the maker of the PC or of the chip for a replacement.
   ! The security chip's firmware has a known flaw
       It can give away a secret key by how long it takes to answer (TPM-Fail).
-      What to do: Get the update of the TPM's firmware from the PC's maker.
+      What to do: If Windows is on this PC, first get its BitLocker recovery key (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Get the update of the TPM's firmware from the PC's maker.
   ! This BIOS is missing a security fix
       The maker names this kind of board: a device in the PC could read and change memory before the system starts. Riot's Vanguard may ask for the update before VALORANT starts.
       What to do: If Windows is on this PC, first get its BitLocker recovery key (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Install the newest BIOS from the support page of the PC's or board's maker. Then turn on the setting that the Advanced view names.
   ! The PC's list of blocked start programs is out of date
       Old start programs with known flaws can still run here with Secure Boot on, and malware could use them.
-      What to do: If Windows is on this PC, first get its BitLocker recovery key (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Windows Update brings it on most PCs that also run Windows. In TGOS, run `fwupdmgr refresh` and then `fwupdmgr update` in Konsole. A newer BIOS can bring it too.
+      What to do: If Windows is on this PC, first get its BitLocker recovery key (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Windows Update brings it on most PCs that also run Windows. In TGOS, run `fwupdmgr refresh` and then `fwupdmgr update` in Konsole. If that offers nothing, there is no such update for this PC yet. A newer BIOS can bring it too.
   ! A newer key for Secure Boot updates is missing
       Without it, this PC may no longer get security updates for Secure Boot.
-      What to do: If Windows is on this PC, first get its BitLocker recovery key (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Windows Update brings it on most PCs that also run Windows. In TGOS, run `fwupdmgr refresh` and then `fwupdmgr update` in Konsole. A newer BIOS can bring it too.
+      What to do: If Windows is on this PC, first get its BitLocker recovery key (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Windows Update brings it on many PCs that also run Windows. In TGOS, run `fwupdmgr refresh` and then `fwupdmgr update` in Konsole. If that offers nothing, there is no such update for this PC yet. A newer BIOS can bring it too.
+  ? Kernel modules (drivers) come from this TGOS version (K-12)
+      TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
+  ? Security settings recorded while the PC started (K-13)
+      TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
+```
+
+## The record does not match the security chip
+
+The Advanced view says: NOT MET.
+
+```
+✘ This PC does not meet the security requirements
+1 thing needs your attention: see below. Until then, games that check this may refuse to start.
+[Check now]
+Last checked 20 s ago.
+
+What needs your attention
+  ✘ The record of the PC's start is missing, or does not match the security chip (MB-1)
+      What to do: If Windows is on this PC, first get its BitLocker recovery key (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Restart once, without opening the BIOS settings or a boot menu. If this comes back after every restart, the PC's own firmware has a fault: install the newest BIOS. On an AMD PC that offers both, choose "AMD fTPM" and not "Pluton" in the BIOS settings.
+  ? 12 more checks have no proof yet
+      The reason: without the record of the start nothing can prove it. Solve that first, then check again. The Advanced view names them.
+
+How to do it
+  The BIOS settings: They are the PC's own settings (also called firmware setup). Restart the PC and press Del or F2 again and again right after it starts. Some PCs use another key: the manual names it.
+
+What was checked
+  ? Secure Boot
+      It could not be checked: see above.
+  ✘ Security chip (TPM)
+      It needs your attention: see above.
+  ? The system's core (kernel)
+      It could not be checked: see above.
+  ? Memory protection
+      It could not be checked: see above.
+  ? Protected Gaming Mode
+      TGOS cannot tell whether it is on.
+
+Good to know
+  ✘ Proof of which system files were started (K-11)
+      TGOS could not prove from the PC's security chip (TPM) which system files were started. The Advanced view's details say what was missing. It does not change this PC's result. You do not need to do anything.
+  ? Security fixes of the boot loader (SB-5)
+      TGOS could not read its whole list of boot loader fixes. It does not change this PC's result. You do not need to do anything.
+  ? Kernel modules (drivers) come from this TGOS version (K-12)
+      TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
+  ? Security settings recorded while the PC started (K-13)
+      TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
+  ? 3 other checks have no proof either
+      The reason is the same record of the start. The Advanced view names them.
+```
+
+## General mode, and the record does not match
+
+The Advanced view says: NOT MET.
+
+```
+✘ This PC is in General mode
+In this mode 3 protections are off, so it does not meet the security requirements, and games that check them may refuse to start. 1 thing needs your attention: see below. Then restart into Protected Gaming Mode to play them.
+[Restart into Protected Gaming Mode...]
+Last checked 20 s ago.
+
+What needs your attention
+  ✘ The record of the PC's start is missing, or does not match the security chip (MB-1)
+      What to do: If Windows is on this PC, first get its BitLocker recovery key (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Restart once, without opening the BIOS settings or a boot menu. If this comes back after every restart, the PC's own firmware has a fault: install the newest BIOS. On an AMD PC that offers both, choose "AMD fTPM" and not "Pluton" in the BIOS settings.
+  ? 9 more checks have no proof yet
+      The reason: without the record of the start nothing can prove it. Solve that first, then check again. The Advanced view names them.
+
+How to do it
+  The BIOS settings: They are the PC's own settings (also called firmware setup). Restart the PC and press Del or F2 again and again right after it starts. Some PCs use another key: the manual names it.
+
+What was checked
+  ? Secure Boot
+      It could not be checked: see above.
+  ✘ Security chip (TPM)
+      It needs your attention: see above.
+  ✘ The system's core (kernel)
+      It is not fully protected in General mode.
+  ✘ Memory protection
+      It is not fully protected in General mode.
+  ? Protected Gaming Mode
+      It could not be checked: see above.
+
+Good to know
+  ? Security fixes of the boot loader (SB-5)
+      TGOS could not read its whole list of boot loader fixes. It does not change this PC's result. You do not need to do anything.
+  ? Proof of which system files were started (K-11)
+      This PC cannot judge it alone: a TGOS version does not hold the record of its own system files. It does not change this PC's result. You do not need to do anything.
+  ? Kernel modules (drivers) come from this TGOS version (K-12)
+      TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
+  ? Security settings recorded while the PC started (K-13)
+      TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
+  ? 3 other checks have no proof either
+      The reason is the same record of the start. The Advanced view names them.
+```
+
+## The record was changed after the start
+
+The Advanced view says: NOT MET.
+
+```
+✘ This PC does not meet the security requirements
+1 thing needs your attention: see below. Until then, games that check this may refuse to start.
+[Check now]
+Last checked 20 s ago.
+
+What needs your attention
+  ✘ The record of the PC's start has gaps (MB-2)
+      What to do: Restart the PC in the normal way. If this comes back, TGOS cannot rule out that a program changed the record after the start. Report it to TGOS. Add what `sudo tgos status --json` prints.
+  ? 11 more checks have no proof yet
+      The reason: the record of the start has gaps, so it proves nothing. Solve that first, then check again. The Advanced view names them.
+
+What was checked
+  ? Secure Boot
+      It could not be checked: see above.
+  ✘ Security chip (TPM)
+      It needs your attention: see above.
+  ? The system's core (kernel)
+      It could not be checked: see above.
+  ? Memory protection
+      It could not be checked: see above.
+  ? Protected Gaming Mode
+      TGOS cannot tell whether it is on.
+
+Good to know
+  ✘ Proof of which system files were started (K-11)
+      TGOS could not prove from the PC's security chip (TPM) which system files were started. The Advanced view's details say what was missing. It does not change this PC's result. You do not need to do anything.
+  ? Security fixes of the boot loader (SB-5)
+      TGOS could not read its whole list of boot loader fixes. It does not change this PC's result. You do not need to do anything.
+  ? Kernel modules (drivers) come from this TGOS version (K-12)
+      TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
+  ? Security settings recorded while the PC started (K-13)
+      TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
+  ? 3 other checks have no proof either
+      The reason is the same record of the start. The Advanced view names them.
+```
+
+## General mode, and the record was changed
+
+The Advanced view says: NOT MET.
+
+```
+✘ This PC is in General mode
+In this mode 3 protections are off, so it does not meet the security requirements, and games that check them may refuse to start. 1 thing needs your attention: see below. Then restart into Protected Gaming Mode to play them.
+[Restart into Protected Gaming Mode...]
+Last checked 20 s ago.
+
+What needs your attention
+  ✘ The record of the PC's start has gaps (MB-2)
+      What to do: Restart the PC in the normal way. If this comes back, TGOS cannot rule out that a program changed the record after the start. Report it to TGOS. Add what `sudo tgos status --json` prints.
+  ? 8 more checks have no proof yet
+      The reason: the record of the start has gaps, so it proves nothing. Solve that first, then check again. The Advanced view names them.
+
+What was checked
+  ? Secure Boot
+      It could not be checked: see above.
+  ✘ Security chip (TPM)
+      It needs your attention: see above.
+  ✘ The system's core (kernel)
+      It is not fully protected in General mode.
+  ✘ Memory protection
+      It is not fully protected in General mode.
+  ? Protected Gaming Mode
+      It could not be checked: see above.
+
+Good to know
+  ? Security fixes of the boot loader (SB-5)
+      TGOS could not read its whole list of boot loader fixes. It does not change this PC's result. You do not need to do anything.
+  ? Proof of which system files were started (K-11)
+      This PC cannot judge it alone: a TGOS version does not hold the record of its own system files. It does not change this PC's result. You do not need to do anything.
+  ? Kernel modules (drivers) come from this TGOS version (K-12)
+      TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
+  ? Security settings recorded while the PC started (K-13)
+      TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
+  ? 3 other checks have no proof either
+      The reason is the same record of the start. The Advanced view names them.
+```
+
+## The record was not sealed
+
+The Advanced view says: NOT MET.
+
+```
+✘ This PC does not meet the security requirements
+1 thing needs your attention: see below. Until then, games that check this may refuse to start.
+[Check now]
+Last checked 20 s ago.
+
+What needs your attention
+  ✘ The record of the PC's start has gaps (MB-2)
+      What to do: Restart the PC in the normal way. If this comes back, TGOS cannot seal the record when the system starts. A start option that was added can be the reason: undo the one that was added last, then restart. If that does not help, report it to TGOS. Add what `sudo tgos status --json` prints.
+
+What was checked
+  ✔ Secure Boot
+      It is on, and only software signed with well-known keys started this PC.
+  ✘ Security chip (TPM)
+      It needs your attention: see above.
+  ✔ The system's core (kernel)
+      It is signed, and locked against changes while the PC runs.
+  ✔ Memory protection
+      It is on: devices cannot read the PC's memory freely.
+  ✔ Protected Gaming Mode
+      It is on.
+
+Good to know
+  ✘ Proof of which system files were started (K-11)
+      TGOS could not prove from the PC's security chip (TPM) which system files were started. The Advanced view's details say what was missing. It does not change this PC's result. You do not need to do anything.
+  ! Security fixes of the boot loader (SB-5)
+      The boot loader (GRUB) lacks published security fixes. This is a real gap: somebody who already controls this PC, or has its disk in their hands, could use it to start changed software without these checks noticing. It does not change this PC's result. What to do: install TGOS's updates when they come. If this note stays after an update, the Advanced view's details say how to look further.
+  ? Kernel modules (drivers) come from this TGOS version (K-12)
+      TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
+  ? Security settings recorded while the PC started (K-13)
+      TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
+```
+
+## The firmware shows Secure Boot as on and checks nothing
+
+The Advanced view says: NOT MET.
+
+```
+✘ This PC does not meet the security requirements
+1 thing needs your attention: see below. Until then, games that check this may refuse to start.
+[Check now]
+Last checked 20 s ago.
+
+What needs your attention
+  ✘ The system's kernel was not checked with a well-known key (K-1)
+      What to do: If Windows is on this PC, first get its BitLocker recovery key (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Start TGOS through its own boot menu, with Secure Boot on. If you do that already, the PC's firmware may not enforce Secure Boot: some boards, for example of MSI, show it as on and check nothing. In the BIOS settings, "Image Execution Policy: Deny Execute" or "Secure Boot Preset: Maximum Security" is reported to help. TGOS has not tried that.
+
+How to do it
+  The BIOS settings: They are the PC's own settings (also called firmware setup). Restart the PC and press Del or F2 again and again right after it starts. Some PCs use another key: the manual names it.
+
+What was checked
+  ✔ Secure Boot
+      It is on.
+  ✔ Security chip (TPM)
+      It is there, and it recorded how this PC started.
+  ✘ The system's core (kernel)
+      It needs your attention: see above.
+  ✔ Memory protection
+      It is on: devices cannot read the PC's memory freely.
+  ✔ Protected Gaming Mode
+      It is on.
+
+Good to know
+  ✘ Proof of which system files were started (K-11)
+      TGOS could not prove from the PC's security chip (TPM) which system files were started. The Advanced view's details say what was missing. It does not change this PC's result. You do not need to do anything.
+  ! Security fixes of the boot loader (SB-5)
+      The boot loader (GRUB) lacks published security fixes. This is a real gap: somebody who already controls this PC, or has its disk in their hands, could use it to start changed software without these checks noticing. It does not change this PC's result. What to do: install TGOS's updates when they come. If this note stays after an update, the Advanced view's details say how to look further.
+  ? Kernel modules (drivers) come from this TGOS version (K-12)
+      TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
+  ? Security settings recorded while the PC started (K-13)
+      TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
+```
+
+## Several keys were added to Secure Boot
+
+The Advanced view says: NOT MET.
+
+```
+✘ This PC does not meet the security requirements
+1 thing needs your attention: see below. Until then, games that check this may refuse to start.
+[Check now]
+Last checked 20 s ago.
+
+What needs your attention
+  ✘ Keys were added to Secure Boot that TGOS does not know (SB-3)
+      Their names: CN=My driver key; CN=Another key.
+      What to do: Remove the keys that are named here, and only those: without the keys of Fedora and Universal Blue, TGOS does not start with Secure Boot on. You, or a program such as a driver's installer, added them. In Konsole, `mokutil --export` saves all added keys as files, and `sudo mokutil --delete FILE` marks one for removal. The guide shows how to find the right files, and what to do on the blue screen: https://github.com/mattgrass2001-bit/tgos/blob/main/docs/install-and-recovery.md#73-removing-an-extra-secure-boot-key-sb-3
+
+How to do it
+  The commands: Open the program Konsole (the dark icon with the sign > in the bar at the bottom), type the command and press Enter. If it asks for your password, nothing is shown while you type it.
+
+What was checked
+  ✘ Secure Boot
+      It needs your attention: see above.
+  ✔ Security chip (TPM)
+      It is there, and it recorded how this PC started.
+  ✔ The system's core (kernel)
+      It is signed, and locked against changes while the PC runs.
+  ✔ Memory protection
+      It is on: devices cannot read the PC's memory freely.
+  ✔ Protected Gaming Mode
+      It is on.
+
+Good to know
+  ✘ Proof of which system files were started (K-11)
+      TGOS could not prove from the PC's security chip (TPM) which system files were started. The Advanced view's details say what was missing. It does not change this PC's result. You do not need to do anything.
+  ! Security fixes of the boot loader (SB-5)
+      The boot loader (GRUB) lacks published security fixes. This is a real gap: somebody who already controls this PC, or has its disk in their hands, could use it to start changed software without these checks noticing. It does not change this PC's result. What to do: install TGOS's updates when they come. If this note stays after an update, the Advanced view's details say how to look further.
+  ? Kernel modules (drivers) come from this TGOS version (K-12)
+      TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
+  ? Security settings recorded while the PC started (K-13)
+      TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
+```
+
+## More keys were added than TGOS reads
+
+The Advanced view says: NOT MET.
+
+```
+✘ This PC does not meet the security requirements
+1 thing needs your attention: see below. Until then, games that check this may refuse to start.
+[Check now]
+Last checked 20 s ago.
+
+What needs your attention
+  ✘ TGOS could not judge the keys that were added to Secure Boot (SB-3)
+      In technical words: 4097 entries in MokListRT (bound to PCR 14): more than the 4096 that TGOS reads. Its entries cannot be judged, so they are not shown to be well-known.
+      What to do: Remove added keys that you do not need, but never those of Fedora and Universal Blue: without the keys of Fedora and Universal Blue, TGOS does not start with Secure Boot on. You, or a program such as a driver's installer, added them. In Konsole, `mokutil --export` saves all added keys as files, and `sudo mokutil --delete FILE` marks one for removal. The guide shows how to find the right files, and what to do on the blue screen: https://github.com/mattgrass2001-bit/tgos/blob/main/docs/install-and-recovery.md#73-removing-an-extra-secure-boot-key-sb-3
+
+How to do it
+  The commands: Open the program Konsole (the dark icon with the sign > in the bar at the bottom), type the command and press Enter. If it asks for your password, nothing is shown while you type it.
+
+What was checked
+  ✘ Secure Boot
+      It needs your attention: see above.
+  ✔ Security chip (TPM)
+      It is there, and it recorded how this PC started.
+  ✔ The system's core (kernel)
+      It is signed, and locked against changes while the PC runs.
+  ✔ Memory protection
+      It is on: devices cannot read the PC's memory freely.
+  ✔ Protected Gaming Mode
+      It is on.
+
+Good to know
+  ✘ Proof of which system files were started (K-11)
+      TGOS could not prove from the PC's security chip (TPM) which system files were started. The Advanced view's details say what was missing. It does not change this PC's result. You do not need to do anything.
+  ! Security fixes of the boot loader (SB-5)
+      The boot loader (GRUB) lacks published security fixes. This is a real gap: somebody who already controls this PC, or has its disk in their hands, could use it to start changed software without these checks noticing. It does not change this PC's result. What to do: install TGOS's updates when they come. If this note stays after an update, the Advanced view's details say how to look further.
   ? Kernel modules (drivers) come from this TGOS version (K-12)
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
@@ -798,7 +1127,7 @@ The Advanced view says: MET (when last measured).
 
 ```
 ! This PC met the security requirements when it was last checked
-The result on this page is old: it was measured 66 min ago. Something may have changed since then. Check now to see how it is today.
+The last security check is old. Something may have changed since then. Check now to see how it is today.
 [Check now]
 Last checked 66 min ago.
 
@@ -866,10 +1195,10 @@ Good to know
       The boot loader (GRUB) lacks published security fixes. This is a real gap: somebody who already controls this PC, or has its disk in their hands, could use it to start changed software without these checks noticing. It does not change this PC's result. What to do: install TGOS's updates when they come. If this note stays after an update, the Advanced view's details say how to look further.
   ! The PC's list of blocked start programs is out of date
       Old start programs with known flaws can still run here with Secure Boot on, and malware could use them.
-      What to do: If Windows is on this PC, first get its BitLocker recovery key (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Windows Update brings it on most PCs that also run Windows. In TGOS, run `fwupdmgr refresh` and then `fwupdmgr update` in Konsole. A newer BIOS can bring it too.
+      What to do: If Windows is on this PC, first get its BitLocker recovery key (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Windows Update brings it on most PCs that also run Windows. In TGOS, run `fwupdmgr refresh` and then `fwupdmgr update` in Konsole. If that offers nothing, there is no such update for this PC yet. A newer BIOS can bring it too.
   ! A newer key for Secure Boot updates is missing
       Without it, this PC may no longer get security updates for Secure Boot.
-      What to do: If Windows is on this PC, first get its BitLocker recovery key (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Windows Update brings it on most PCs that also run Windows. In TGOS, run `fwupdmgr refresh` and then `fwupdmgr update` in Konsole. A newer BIOS can bring it too.
+      What to do: If Windows is on this PC, first get its BitLocker recovery key (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Windows Update brings it on many PCs that also run Windows. In TGOS, run `fwupdmgr refresh` and then `fwupdmgr update` in Konsole. If that offers nothing, there is no such update for this PC yet. A newer BIOS can bring it too.
   ? Kernel modules (drivers) come from this TGOS version (K-12)
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)

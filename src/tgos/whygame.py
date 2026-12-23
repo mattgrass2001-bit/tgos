@@ -89,6 +89,9 @@ OWN = ("K-6", "PM-2", "K-10")       # TGOS's own demands: they count in its verd
 NEEDS = (("TPM-1", "without the security chip (TPM) nothing can prove it", tuple(i for i in PLAIN if i not in ("TPM-1", "PM-2"))),
          ("MB-1", "without the record of the start nothing can prove it", tuple(i for i in PLAIN if i not in ("TPM-1", "MB-1", "PM-2"))),
          ("SB-1", "with Secure Boot off nothing can prove it", ("SB-2", "SB-3", "K-1", "K-10")))
+# The engine takes a result back when what it was read from is not proven, and names the check that says why (checks.evaluate, "UNVERIFIED: ... (see MB-2)").
+RESTS_ON = re.compile(r"UNVERIFIED: [^()]*\(see (MB-[12])\)")
+NOT_PROVEN = {"MB-1": NEEDS[1][1], "MB-2": "the record of the start has gaps, so it proves nothing"}
 OF_THE_MODE = ("K-2", "K-3", "K-4", "K-5", "IO-1", "K-6", "PM-2", "K-10")      # General mode switches these off itself; a restart does not change the others
 # The names in the log of Epic's launcher (evidence/M7/eac/launcher-check, E-068): in plain words, and TGOS's check for the same thing.
 EPIC_NAMES = {
@@ -126,6 +129,7 @@ class Checks:
     virtual: bool = False                                    # a virtual machine, or a virtual TPM: nothing here describes a real PC
     blind: list[str] = field(default_factory=list)           # those of `failed` that failed only because the measured start options are missing
     restarted: bool = False                                  # there is no result because the game ran before this start of the PC
+    rests: dict[str, str] = field(default_factory=dict)      # those of `open` that the engine took back because another check failed, each with that one
 
     @property
     def known(self) -> bool:
@@ -139,7 +143,7 @@ class Checks:
         for root, why, those in NEEDS:
             if root in self.failed and root not in out:
                 out |= {i: why for i in self.failed + self.open if i in those and i not in out and (i == "MB-1" or (root == "SB-1" and i in ("SB-2", "K-1")) or i in self.open + self.blind)}
-        return out
+        return out | {i: out.get(root, NOT_PROVEN[root]) for i, root in self.rests.items() if i in self.open and i not in out and (root in self.failed or root in out)}
 
 
 @dataclass
@@ -207,6 +211,8 @@ def read_checks(status: object, boot_id: str | None = None) -> Checks:
         {"pass": out.passed, "warn": out.passed, "fail": out.failed}.get(r.get("status"), out.open).append(cid)     # a warning counts as met in the verdict
         if r.get("status") == "warn":
             out.warned.append(cid)
+        if cid in out.open and isinstance(r.get("detail"), str) and (m := RESTS_ON.match(r["detail"])):
+            out.rests[cid] = m[1]
         fix = r.get("remediation")
         if (cid not in out.passed or cid in out.warned) and isinstance(fix, str) and fix.strip():
             out.fixes[cid] = clean(fix, 2000)                    # whole: a warning about BitLocker stands at its end

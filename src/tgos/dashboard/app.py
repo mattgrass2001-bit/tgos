@@ -379,9 +379,6 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.apply_view()
         if self.model:
             self.render()
-            a = self.args
-            if a.now is None and not a.status_file:
-                self.tell_ages(time.time())                          # render() writes them as they were when the result was read
             GLib.idle_add(self.go_back_to, {"overview": 0.0, "games": 0.0})             # they are other pages now: from their top
         self.view_switch.grab_focus()
 
@@ -544,6 +541,8 @@ class DashboardWindow(Adw.ApplicationWindow):
             else:                                  # nobody can open it: do not build it, and keep nothing on it that is getting old
                 self.pages[name].set_child(None)
                 self.page_content.pop(name, None)
+        if self.args.now is None and not self.args.status_file:
+            self.tell_ages(time.time())            # the pages are built again without reading again too: after a check that failed, for the other view
         self.refresh_btn.grab_focus()
 
     def show_old_banner(self):
@@ -958,7 +957,7 @@ class DashboardWindow(Adw.ApplicationWindow):
 
     def build_problems(self, box: Gtk.Box):
         """Saved reports about games that quit and crashes of the PC (tgos.problems; E-530, D-255): this person's own and root's, newest first.
-        Always about this machine, so not with test data on the other pages. Every text in a report is data and is shown as plain text."""
+        Always about this machine, so not with test data on the other pages. Every text in a report is data and is shown as it is, never read as markup."""
         a = self.args
         if a.status_file or getattr(a, "testing_env_run_dir", False):
             box.append(card(hbox(10, status_icon("unknown", 22), label("Showing a status file, not this machine: the reports about this PC are not read.")),
@@ -966,14 +965,22 @@ class DashboardWindow(Adw.ApplicationWindow):
             return
         home = Path.home()
         found, bad = problems.read_all(home)
-        said = str if self.advanced else simple.report_line          # a report quotes the policy engine
+
+        def shown(line: str) -> str:                                 # markup; in the simple view the advice of the policy engine, which a report quotes, is in its words
+            as_it_is, said = (line, "") if self.advanced else simple.report_line(line)
+            return GLib.markup_escape_text(as_it_is) + marked(said)
+
+        def text_of(line: str) -> Gtk.Label:
+            lb = label("", selectable=True)
+            lb.set_markup(shown(line))
+            return lb
         for i, p in enumerate(problems.to_show(found)):
             if i == 0:
                 parts = [label(p.title, "title-3"), label(problems.local_time(p.time), "dim-label"), label(p.summary, selectable=True)]
                 for s in p.sections:
                     head = label(s.heading, "tgos-tile-title")
                     head.set_margin_top(10)
-                    parts += [head, *(label(said(line), selectable=True) for line in s.lines)]
+                    parts += [head, *(text_of(line) for line in s.lines)]
                 parts.append(label(f"{problems.written_by(p)} {problems.where(p, home)}", "dim-label", "tgos-section-note", selectable=True))
                 box.append(card(*parts, spacing=8, css="tgos-verdict"))
                 continue
@@ -986,7 +993,11 @@ class DashboardWindow(Adw.ApplicationWindow):
             row.set_subtitle(problems.local_time(p.time))
             row.add_row(action_row("In short", p.summary))
             for s in p.sections:
-                row.add_row(action_row(s.heading, "\n".join(said(line) for line in s.lines)))
+                part = action_row("")
+                part.set_use_markup(True)
+                part.set_title(GLib.markup_escape_text(s.heading))
+                part.set_subtitle("\n".join(shown(line) for line in s.lines))
+                row.add_row(part)
             row.add_row(action_row(problems.written_by(p), problems.where(p, home)))
             earlier.add(row)
         if not found:
@@ -1172,7 +1183,7 @@ class DashboardWindow(Adw.ApplicationWindow):
                 self.reload(out.status)
                 self.toast(out.message if self.advanced else "This PC was checked again.")
             elif interactive:
-                self.alert("Refresh failed" if self.advanced else "This PC could not be checked", out.message)
+                self.alert(*(("Refresh failed", out.message) if self.advanced else ("This PC could not be checked", simple.did_not_work("check", res.returncode, out.message))))
             if then:
                 GLib.timeout_add(800, then)
         self.run_command(argv, done)
@@ -1307,9 +1318,9 @@ class DashboardWindow(Adw.ApplicationWindow):
             out = act.interpret_mode(target, res)
             self.set_busy(False)
             if out.ok:
-                self.toast(out.message)
+                self.toast(out.message if self.advanced else simple.RESTARTS)
             else:
-                self.alert("Boot mode not changed", out.message)
+                self.alert(*(("Boot mode not changed", out.message) if self.advanced else ("The mode was not changed", simple.did_not_work(target, res.returncode, out.message))))
         self.run_command(argv, done)
 
     def on_about(self):

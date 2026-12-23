@@ -1247,8 +1247,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
             problems.append(f"IMA boot_aggregate seal {ctx.boot_seal} - post-boot PCR extension or substituted log "
                             f"cannot be excluded: {ctx.boot_seal_detail or 'PCRs 0-9 at kernel start are unproven'}")
             queue.append(("unsealed", ""))
-        tamper = REMEDIATION["tamper"] + (" The kernel must run IMA with the TPM (its first measurement, boot_aggregate, "
-                                          "seals PCRs 0-9)." if ctx.boot_seal == "missing" else "")
+        tamper = REMEDIATION["tamper"] + (IMA_NEEDED if ctx.boot_seal == "missing" else "")
 
         def remedy_for(kind: str, raw: str) -> str | None:
             if kind in ("boot", "anomaly", "seal"):
@@ -2028,6 +2027,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
     return checks
 
 
+IMA_NEEDED = " The kernel must run IMA with the TPM (its first measurement, boot_aggregate, seals PCRs 0-9)."       # after REMEDIATION["tamper"], when the seal is missing
 SB5_CVES_LISTED = 20           # CVE ids SB-5's evidence lists per fix
 SB5_FLAWS_LISTED = 8           # fixes (advisories) SB-5's evidence lists (review RG81-5)
 

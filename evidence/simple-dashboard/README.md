@@ -15,11 +15,23 @@ pictures were drawn with real GTK 4.14.5 and libadwaita 1.5 in a container, with
 | General mode | [light](general-simple.png) | |
 | The page Games | [light](games-simple.png) | |
 
-In these pictures the result comes from a file with a made-up PC. Two lines under "Good to know" (K-12 and K-13) are there because that PC has no list of its kernel modules and no record of its settings.
-The container's GTK does not colour icons outside a theme folder, so they were moved into one for the pictures; on TGOS they are coloured without that ([0.1.10](../dashboard/screens/)).
+In these pictures the result comes from a file with a made-up PC. Three lines under "Good to know" (K-11, K-12 and K-13) are there because that PC's record of its start is TGOS 0.1.8's, which does not hold what these checks read.
+The container's GTK does not colour icons outside a theme folder, so they were moved into one for the pictures; on TGOS they are coloured without that ([pictures of 0.1.10](../dashboard/screens/tgos-0.1.10-protected/)).
 
-All texts for fourteen states of a PC, from "met" to "not checked yet", are in [examples.md](examples.md). A test compares that file with what the code writes.
+## The words
+
+- [examples.md](examples.md): all that the page says for more than twenty states of a PC, from "met" to "not checked yet".
+- [sentences.md](sentences.md): every advice and warning of the policy engine, and the plain words that stand for it.
+
+Tests compare both files with what the code writes.
 
 ## What was checked
 
 PLACEHOLDER
+
+## What this does not show
+
+- The window on a KDE desktop, with TGOS's own GTK, or with a screen reader that speaks **[UNTESTED]**.
+- Whether a person who has never used Linux understands every line. The texts were read by reviewers, not tried with players.
+- The steps themselves. Most were tried before, each with its own record: the blue screen and the removal of a key in [install-and-recovery.md](../../docs/install-and-recovery.md#7-recovery), for example. The command that names a
+  driver without a signature (`grep -l E /sys/module/*/taint`) was not run on a PC with such a driver **[UNTESTED]**.

@@ -107,6 +107,7 @@ NO_MATCH_YET = "TGOS has not recorded a whole match of any game yet."
 # The two commands in an advice. The dashboard's simple view names its page and button instead (tgos.dashboard.simple).
 SEE_STATUS_HERE = "`ujust tgos-status` shows whether this PC meets what it checks"
 SWITCH_HERE = "`ujust tgos-mode protected`"
+NOT_PROTECTED = f" This start is {{}}, where the game may refuse to start: restart into Protected Gaming Mode first ({SWITCH_HERE})."
 # The game list's trust_signals (bench/gen_game_matrix.py TRUST_KINDS and TRUST_SIGNALS; a test compares the labels).
 TRUST_KINDS = {
     "said_missing_on_linux": "Says Linux lacks it",
@@ -929,8 +930,7 @@ def advice(entry: dict, mode: str | None = None) -> Advice:
     else:
         text = "TGOS's sources about this game are missing or disagree, so TGOS makes no claim."
     if eac_v2 and kind in ("verified", "open") and mode in ("general", "unmarked"):
-        text += (" This start is " + ("General mode" if mode == "general" else "not Protected Gaming Mode") + ", where the game may refuse "
-                 f"to start: restart into Protected Gaming Mode first ({SWITCH_HERE}).")
+        text += NOT_PROTECTED.format("General mode" if mode == "general" else "not Protected Gaming Mode")
     return Advice(kind, HEADLINE[kind], text)
 
 

@@ -7612,15 +7612,17 @@ does (2026-12-22)**
   2. The switch **Advanced** in the header bar (Alt and A) shows all six pages as they were before. The choice is kept as an empty file in the person's own settings, `~/.config/tgos/dashboard-advanced`. A page that only the
      Advanced view has (`--page checks`, `--page attestation`) opens it for that window alone.
   3. **The simple view hides terms, never a problem.** The words come from the same model as the Advanced view, after the verdict was made. The page is never milder than the verdict, and it is green only when the verdict is met,
-     fresh, from this PC and not from a virtual machine. Every failed or unclear check that counts has a line. Two kinds are counted in one line instead: checks that only wait for another failed one (the Advanced view names
-     them), and what General mode itself switches off, as long as a restart is all that it needs. An added start option or a driver without a signature is named in General mode too, because the restart does not repair it.
+     fresh, from this PC and not from a virtual machine. Every failed or unclear check that counts has a line. Three kinds share one line instead: checks that only wait for another failed one, for example because the
+     record of the start is not proven (the page counts them, and the Advanced view names them); checks without any result; and what General mode itself switches off, as long as a restart is all that it needs. An added start option or a driver without a signature is named in General mode too, because the restart does not repair it.
   4. **No advice is cut.** The engine's advice is translated sentence by sentence, and a sentence that is not known word for word stands there as it is, under "What to do, in technical words". [sentences.md](../evidence/simple-dashboard/sentences.md) holds
      every pair of sentences, and a test compares it with the code, so a change on either side has to be read again. Commands stay complete. The advice about Windows' BitLocker recovery key stands before the steps, wherever they lead into the BIOS
      settings or change the firmware: nobody can read the page there.
-  5. A check, a note or a message that the simple view does not know is shown in its own technical words. It is not left out. The page Problems quotes the engine too, so its advice is translated in the same way.
+  5. A check, a warning or a message that the simple view does not know is shown in its own technical words. It is not left out. Notes that are only information stand in the Advanced view alone. The page Problems quotes the engine too, so its advice is translated in the same way.
   6. The short names of the checks (SB-1) stay beside the lines, small, because the help pages and the reports use them.
-- **What does not change:** the checks, the verdict, the exit codes, `tgos status`, `--dump-model`, what a verifier counts, and which files the window accepts ([INV-18](security-invariants.md#inv-18)). `--screenshot` draws the Advanced view unless
-  `--view simple` is given, so the pictures of releases stay comparable.
+- **What does not change:** which checks there are and what each one answers, the verdict, the exit codes, what a verifier counts, and which files the window accepts ([INV-18](security-invariants.md#inv-18)). `--screenshot` draws the Advanced view
+  unless `--view simple` is given, so the pictures of releases stay comparable.
+- **What changes outside the simple view:** two advices in `tgos status`: for SB-3, when the list of added keys could not be read, "delete no key" in place of "remove keys", and for K-2, an unsigned driver is named also when there is no record of the
+  start. `tgos why` and its notice count more exactly which checks failed on their own and which only wait for another one. `--dump-model` has two more keys, `.games.untrusted` and `.notices[].kind`.
 - **Rejected:** a second program for beginners (two programs can disagree). Asking at the first start which view a person wants (somebody who does not know the terms cannot answer that). Keeping the Advanced view for people who used the
   dashboard before (one click brings it back, and stays). Hiding the notes that do not count (SB-5 is a real gap). A click on each line for its details (the page would be the Advanced view again).
 - **Evidence:** E-630, [record](../evidence/simple-dashboard/README.md), `tests/test_dashboard_simple.py`, `tests/test_dashboard_window.py`.
