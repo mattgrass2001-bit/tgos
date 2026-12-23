@@ -74,18 +74,22 @@ def parts_of(device: Path) -> list[Path]:
     return [i for i in interfaces() if device_of(i) == device]
 
 
-def which(one: Path) -> tuple[str, str]:
-    """This one device, or a part of it. The kernel gives a device that is plugged in anew another number."""
-    return one.name, read(device_of(one) / "devnum")
+def which(one: Path) -> tuple[str, int]:
+    """This one device, or this one part of it: the kernel gives each folder in /sys a number of its own. A device that is plugged in anew has another one, and so has a part that is made anew under the same name,
+    when a program chooses another configuration of the device."""
+    try:
+        return one.name, one.stat().st_ino
+    except OSError:
+        return one.name, 0
 
 
 def is_off(interface: Path) -> bool:
     return read(interface / "authorized") == "0"
 
 
-def still(parts) -> list[Path]:
-    """Those of these interfaces that are still the same ones."""
-    return [i for name, number in sorted(parts) if which(i := USB / "devices" / name) == (name, number)]
+def still(those) -> list[Path]:
+    """Those of these that are still the same ones."""
+    return [one for name, number in sorted(those) if which(one := USB / "devices" / name) == (name, number)]
 
 
 def description(device: Path) -> tuple[str, str, str]:
@@ -118,15 +122,15 @@ def tell_systemd(word: str) -> None:
 
 
 class Door:
-    """Sets of devices and of their parts, each with the number of the device."""
+    """Sets of devices and of their parts, each with its number."""
     WRITTEN = "closed", "known", "off", "passed", "back", "told", "held", "plain", "before"
 
     def __init__(self):
         self.closed, self.late_until = False, 0.0
         self.known = set()                                                      # descriptions of the devices that were here while the PC was unlocked
-        self.off = set()                                                        # what had no driver when the PC was locked, because the administrator wants it so
-        self.passed = set()                                                     # parts that may work
-        self.back = set()                                                       # known devices that came back while the PC was locked
+        self.off = set()                                                        # whole devices that had no driver when the PC was locked, because the administrator wants it so
+        self.passed = set()                                                     # parts that may work. One that is off all the same was switched off by the administrator, or by a rule of udev's, and stays off
+        self.back = set()                                                       # devices that waited and are let in, or that were known and came back while the PC was locked
         self.told = set()                                                       # those of them of which udev has heard again
         self.held = set()                                                       # parts that wait
         self.plain = set()                                                      # HID parts that came while the PC was locked
@@ -152,9 +156,9 @@ class Door:
     def close(self) -> None:
         """Hold back what comes from now on. What was there while the PC was unlocked stays as it is, also what its administrator switched off by hand. A PC that is locked and goes to sleep in the same moment
         gets here only when it wakes up again, so whatever is there now and was not there before is new."""
-        here = [i for i in interfaces() if description(device_of(i)) in self.known]
-        self.passed = {which(i) for i in here}
-        self.off = {which(i) for i in here if is_off(i)} | {which(d) for d in devices() if not driver(d)}
+        late = self.late()
+        self.passed = {which(i) for i in interfaces() if i not in late and description(device_of(i)) in self.known}
+        self.off = {which(d) for d in devices() if not driver(d)}
         self.closed = True
         self.save()
         print("New USB devices wait until the PC is unlocked", flush=True)
@@ -178,18 +182,25 @@ class Door:
             write(HID / "drivers/hid-generic/unbind", h.name)
             write(HID / "drivers_probe", h.name)
         waiting = self.waiting()
-        came_back = still(self.back)
-        let_in(waiting + [i for d in came_back for i in parts_of(d) if which(i) not in self.off])
-        tell({device_of(i) for i in waiting} | {d for d in came_back if for_programs(d)})
+        self.back |= {which(device_of(i)) for i in waiting}
+        self.save()                                                             # an end in the middle of the rest leaves them to the next run
+        let_in(waiting)
+        ask_for_parts(came := set(still(self.back)))
+        tell({d for d in came if which(d) not in self.told or "" in drivers_of(d)}, again=True)
         self.closed, self.held, self.plain, self.back, self.told, self.before = False, set(), set(), set(), set(), None
+        self.passed |= {which(i) for i in waiting}
         self.late_until = time.monotonic() + LATE
         self.remember()
         self.save()
         print("The PC is unlocked: new USB devices work at once", flush=True)
 
     def waiting(self) -> list[Path]:
-        """Not only what is in "held": also what came since the last look, and parts that were made anew."""
-        return [i for i in interfaces() if is_off(i) and which(i) not in self.off]
+        """Not only what is in "held": also what came since the last look."""
+        return [i for i in interfaces() if is_off(i) and which(i) not in self.passed]
+
+    def late(self) -> list[Path]:
+        """Parts that appear only after the unlocking, and that the kernel had begun to make before it."""
+        return self.waiting() if time.monotonic() < self.late_until else []
 
     def ask_for_devices(self) -> None:
         """A whole device without a driver is one that came while drivers_autoprobe was 0. The kernel has not even set it up."""
@@ -199,9 +210,10 @@ class Door:
 
     def remember(self) -> None:
         """What is here while the PC is unlocked."""
-        if time.monotonic() < self.late_until and (late := self.waiting()):
+        if late := self.late():
             let_in(late)
-            tell({device_of(i) for i in late})
+            tell({device_of(i) for i in late}, again=True)
+        self.passed = {which(i) for i in interfaces()}                          # each one is let in once: whoever switches it off now wants it so
         if len(self.known) > 1000:
             self.known = set()
         self.known |= {description(d) for d in devices()}
@@ -210,21 +222,20 @@ class Door:
         """Something came or went while the PC is locked."""
         by_default("0")                                                         # also for a new controller, such as the one in a Thunderbolt dock
         here = {which(i) for i in interfaces()}
-        # A part can be made anew under the same name, when a program chooses another configuration of the device. It is off then.
-        self.passed = {me for me in self.passed & here if me in self.off or not is_off(USB / "devices" / me[0])}
-        self.held, self.plain = self.held & here, self.plain & here
+        self.passed, self.held, self.plain = self.passed & here, self.held & here, self.plain & here
         self.back, self.told = ({which(d) for d in still(those)} for those in (self.back, self.told))
         known = [i for i in still(here - self.passed - self.held) if description(device_of(i)) in self.known]
         if known:
             print("here before, and works: " + " ".join(i.name for i in known), flush=True)
             came = {device_of(i) for i in known}
-            self.passed |= {which(i) for i in known}
             self.back |= {which(d) for d in came}
             if self.before is not None:                                         # it gets the plain driver too: the kernel's switch is for all, and to turn it for a moment would let in others
                 self.plain |= {which(i) for i in known if read(i / "bInterfaceClass") == "03"}
             self.save()
-            let_in([i for d in sorted(came) for i in parts_of(d) if which(i) in self.passed - self.off])       # also those parts that came a moment ago and found no driver without these
-            new = {d for d in came if which(d) not in self.told}                # once only: some rules of udev's make all parts anew when they hear of it
+            let_in(known)
+            self.passed |= {which(i) for i in known}                            # only now: after an end in the middle the next run lets them in once more
+            # Once only, because some rules of udev's make all parts anew when they hear of it. A device that a program has or may want hears of it at the unlocking.
+            new = {d for d in came if which(d) not in self.told and not {"", "usbfs"} & drivers_of(d)}
             self.told |= {which(d) for d in new}
             self.save()
             tell(new)
@@ -264,27 +275,34 @@ class Door:
 
 
 def let_in(parts: list[Path]) -> None:
-    """First every part, then the drivers: many want two parts of a device at once, and give up when they get only one."""
+    """First every part, then the drivers: many want two parts of a device at once, and give up when they get only one. So those parts are asked for too that came a moment ago and found none."""
     for i in parts:
         write(i / "authorized", "1")
-    for i in parts:
-        write(USB / "drivers_probe", i.name)
+    ask_for_parts({device_of(i) for i in parts})
 
 
-def for_programs(device: Path) -> bool:
-    """A part has no driver of the kernel, so a program may want it."""
-    return any(not driver(i) for i in parts_of(device))
+def ask_for_parts(those: set[Path]) -> None:
+    """The kernel passes over what has a driver, and over what is not let in."""
+    for d in sorted(those):
+        for i in parts_of(d):
+            write(USB / "drivers_probe", i.name)
 
 
-def tell(those: set[Path]) -> None:
+def drivers_of(device: Path) -> set[str]:
+    """"" for a part that has none, so that a program may want it, and "usbfs" for one that a program has."""
+    return {driver(i) for i in parts_of(device)}
+
+
+def tell(those: set[Path], again: bool = False) -> None:
     """Have udev say that these devices come only now. Programs that set a device up when it comes, or that want it for themselves (usb_modeswitch, the printers' service, usbmuxd for an iPhone), have tried it
-    before and could not. libusb passes over a device that it knows, so for programs it has to go first."""
-    first = [d for d in sorted(those) if for_programs(d)]
+    before and could not. libusb passes over a device that it knows, so for programs it has to go first ("again")."""
+    those = [d for d in sorted(those) if "usbfs" not in drivers_of(d)]
+    first = [d for d in those if again and "" in drivers_of(d)]
     for d in first:
         write(d / "uevent", "remove")
     if first:
         time.sleep(1)                                                           # usbmuxd ends when its last device goes, and is started again for the next one
-    for d in sorted(those):
+    for d in those:
         for one in (d, *parts_of(d)):
             write(one / "uevent", "add")
 
@@ -338,7 +356,6 @@ def watch(door: Door) -> None:
         door.ask_for_devices()
         if door.before is not None:
             write(PLAIN, "1")
-        door.passed -= {which(i) for d in still(door.back) for i in parts_of(d) if not driver(i)} - door.off       # are let in once more
         door.look()
     else:
         door.remember()

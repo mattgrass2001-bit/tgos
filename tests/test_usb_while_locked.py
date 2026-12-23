@@ -16,6 +16,7 @@ UNIT = (REPO / "image/files/usr/lib/systemd/system/tgos-usb-while-locked.service
 loader = importlib.machinery.SourceFileLoader("usb_while_locked", str(PROGRAM))
 uw = importlib.util.module_from_spec(importlib.util.spec_from_loader("usb_while_locked", loader))
 loader.exec_module(uw)
+WHICH = uw.which
 DISK, KEYS, SOUND, HUB, RADIO, PHONE = ("08",), ("03",), ("01", "01", "01"), ("09",), ("e0", "e0"), ("ff",)
 BY_KIND = {"08": "usb-storage", "03": "usbhid", "01": "snd-usb-audio", "09": "hub", "e0": "btusb"}
 
@@ -67,6 +68,7 @@ class Kernel:
         d = self.root / "devices" / name
         d.mkdir()
         self.number += 1
+        self.numbered(d)
         for f, text in {"devnum": self.number, "product": product, "idVendor": ids[0], "idProduct": ids[1], "serial": serial, "authorized": 1}.items():
             (d / f).write_text(f"{text}\n")
         (d / "descriptors").write_bytes(says or repr((kinds, ids)).encode())
@@ -81,11 +83,17 @@ class Kernel:
 
     unset = {}
 
+    def numbered(self, folder: Path):
+        """The kernel never gives a folder's number in /sys to another one (kernfs), and a disk does."""
+        self.number += 1
+        (folder / "number").write_text(str(self.number))
+
     def parts(self, name: str, kinds, interface=None):
         bus = next(p for p in (self.root / "devices").glob("usb*") if p.name[3:] == (name[3:] if name.startswith("usb") else name.partition("-")[0]))
         for n, kind in enumerate(kinds):
             i = self.root / "devices" / (interface or f"{name}:1.{n}")
             i.mkdir()
+            self.numbered(i)
             (i / "bInterfaceClass").write_text(kind + "\n")
             (i / "uevent").touch()
             (i / "authorized").write_text(self.get(f"devices/{bus.name}/interface_authorized_default") + "\n")
@@ -207,6 +215,7 @@ def pc(tmp_path, monkeypatch):
     monkeypatch.setattr(uw, "PLAIN", tmp_path / "ignore_special_drivers")
     monkeypatch.setattr(uw, "STATE", tmp_path / "run/state")
     monkeypatch.setattr(uw, "write", k.write)
+    monkeypatch.setattr(uw, "which", lambda one: (one.name, int(uw.read(one / "number") or 0)))
     monkeypatch.setattr(uw.time, "sleep", lambda seconds: None)
     k.door = uw.Door()
     close = k.door.close
@@ -686,6 +695,13 @@ def switched_off(pc, name: str):
     """As the kernel makes a part while the bus is closed."""
     (pc.root / "devices" / name / "driver").unlink()
     (pc.root / "devices" / name / "authorized").write_text("0\n")
+    pc.numbered(pc.root / "devices" / name)
+
+
+def test_which_one_it_is(tmp_path):
+    (tmp_path / "1-1").mkdir()
+    (tmp_path / "1-2").mkdir()
+    assert WHICH(tmp_path / "1-1") == ("1-1", os.stat(tmp_path / "1-1").st_ino) and WHICH(tmp_path / "1-2")[1] != WHICH(tmp_path / "1-1")[1] and WHICH(tmp_path / "1-3") == ("1-3", 0)
 
 
 def test_a_device_that_the_kernel_is_setting_up_in_the_moment_of_the_unlocking(pc, monkeypatch):
@@ -733,13 +749,139 @@ def test_a_phone_that_only_a_program_can_use(pc, known):
     assert pc.drivers() == {"1-1:1.0": ""}
     for _ in range(4):
         pc.door.look()
-    assert pc.drivers() == {"1-1:1.0": ""} and len([w for w in pc.log if w == ("devices/1-1/uevent", "remove")]) == known      # said once, although all parts are new after each time
+    assert pc.drivers() == {"1-1:1.0": ""} and not [w for w in pc.log if w[0] == "devices/1-1/uevent"]      # its program could not take it now either
     pc.log.clear()
     uw.time.sleep = lambda seconds: pc.log.append(("waits", seconds))
     pc.door.open()
     assert pc.drivers() == {"1-1:1.0": "usbfs"} and [w for w in pc.log if w[0] in ("devices/1-1/uevent", "waits")] == [("devices/1-1/uevent", "remove"), ("waits", 1), ("devices/1-1/uevent", "add")]
     pc.door.remember()
     assert pc.drivers() == {"1-1:1.0": "usbfs"}
+
+
+def test_an_end_in_the_middle_of_the_unlocking(pc, monkeypatch):
+    """At each thing that it does then. The next run finds the PC unlocked and does the rest."""
+    class Killed(BaseException):
+        pass
+    pc.special = {"5555": True}
+    pc.phone("1-1")
+    pc.plug("1-6", RADIO)
+    pc.door.close()
+    for at in range(1, 200):
+        for name in ("1-1", "1-6"):
+            pc.pull(name)
+        pc.phone("1-1")
+        pc.phone("1-2")
+        pc.plug("1-3", DISK)
+        pc.plug("1-4", KEYS, ids=("5555", "0001"))
+        pc.plug("1-5", ("ff", "08"))
+        pc.plug("1-6", RADIO)
+        pc.door.look()
+        assert pc.drivers() == {"1-1:1.0": "", "1-2:1.0": "", "1-3:1.0": "", "1-4:1.0": "usbhid", "1-5:1.0": "", "1-5:1.1": "", "1-6:1.0": "btusb", "1-6:1.1": "btusb"}
+        count = 0
+
+        def does(*what):
+            nonlocal count
+            count += 1
+            if count == at:
+                raise Killed
+            return True if count > at or len(what) == 1 else pc.write(*what)
+        monkeypatch.setattr(uw, "write", does)
+        monkeypatch.setattr(uw.time, "sleep", does)
+        try:
+            pc.door.open()
+        except Killed:
+            pass
+        monkeypatch.setattr(uw, "write", pc.write)
+        monkeypatch.setattr(uw.time, "sleep", lambda seconds: None)
+        if count >= at:
+            pc.door = uw.Door()
+            assert pc.door.load() and pc.door.closed
+            pc.door.look()
+            pc.door.open()
+        assert pc.drivers() == {"1-1:1.0": "usbfs", "1-2:1.0": "usbfs", "1-3:1.0": "usb-storage", "1-4:1.0": "usbhid", "1-5:1.0": "", "1-5:1.1": "usb-storage", "1-6:1.0": "btusb", "1-6:1.1": "btusb"}, at
+        assert pc.hids() == {"1-4:1.0": "special"} and pc.get("drivers_autoprobe") == pc.get("devices/usb1/interface_authorized_default") == "1" and pc.plain.read_text().strip() == "0", at
+        if count < at:
+            break
+        for name in ("1-2", "1-3", "1-4", "1-5"):
+            pc.pull(name)
+        pc.door.known = {d for d in pc.door.known if d[0] in ("usb1", "1-1", "1-6")}
+        uw.Door.close(pc.door)
+    assert 30 < at < 199
+
+
+def rule(pc, monkeypatch, part: str) -> list:
+    """A rule of udev's by which the administrator keeps this part switched off, whenever it comes or gets a driver. What it did stands in the list."""
+    did = []
+
+    def write(path, value):
+        had = pc.drivers().get(part)
+        done = pc.write(path, value)
+        if pc.drivers().get(part) and not had or path.parent.name == part and path.name == "uevent":
+            pc.write(pc.root / "devices" / part / "authorized", "0")
+            did.append(part)
+        return done
+    monkeypatch.setattr(uw, "write", write)
+    return did
+
+
+def test_a_rule_that_switches_a_part_off_has_the_last_word(pc, monkeypatch):
+    """Each part is let in once. The program and the rule would never end otherwise."""
+    pc.plug("1-1", SOUND)
+    did = rule(pc, monkeypatch, "1-1:1.2")
+    pc.door.close()
+    pc.pull("1-1")
+    pc.plug("1-1", SOUND)
+    for _ in range(9):
+        pc.door.look()
+    assert pc.drivers() == {"1-1:1.0": "snd-usb-audio", "1-1:1.1": "snd-usb-audio", "1-1:1.2": ""} and 1 <= len(did) <= 2
+    pc.door.open()
+    pc.door.remember()
+    assert pc.drivers()["1-1:1.2"] == ""
+    pc.door.close()
+    did = rule(pc, monkeypatch, "1-2:1.2")
+    pc.plug("1-2", SOUND)
+    pc.door.look()
+    assert did == []
+    pc.door.open()
+    for _ in range(9):
+        pc.door.remember()
+    assert pc.drivers()["1-2:1.2"] == "" and pc.drivers()["1-2:1.1"] == "snd-usb-audio" and 1 <= len(did) <= 2
+
+
+def test_what_is_switched_off_right_after_the_unlocking_stays_off(pc):
+    pc.plug("1-1", DISK)
+    pc.door.close()
+    pc.door.open()
+    pc.write(pc.root / "devices/1-1:1.0/authorized", "0")
+    pc.door.remember()
+    assert pc.drivers() == {"1-1:1.0": ""}
+
+
+def test_a_late_part_and_the_next_locking(pc):
+    pc.door.close()
+    pc.plug("1-1", ())                                                            # the device is there, its part not yet
+    pc.door.look()
+    pc.door.open()
+    pc.parts("1-1", DISK)
+    switched_off(pc, "1-1:1.0")
+    pc.close_at_once()                                                            # before the program has heard of the part
+    assert pc.drivers() == {"1-1:1.0": "usb-storage"}
+
+
+def test_what_the_administrator_switched_off_stays_off_after_a_new_start_of_the_program(pc):
+    pc.plug("1-1", DISK)
+    pc.plug("1-2", KEYS)
+    pc.write(pc.root / "devices/1-1:1.0/authorized", "0")
+    (pc.root / "devices/1-2/driver").unlink()                                     # the whole device
+    pc.door.close()
+    pc.door = uw.Door()
+    assert pc.door.load()
+    pc.log.clear()
+    pc.plug("1-3", KEYS)
+    pc.door.look()
+    assert pc.drivers()["1-1:1.0"] == "" and ("drivers_probe", "1-2") not in pc.log
+    pc.door.open()
+    assert pc.drivers()["1-1:1.0"] == "" and ("drivers_probe", "1-2") not in pc.log
 
 
 def test_a_device_with_drivers_only_does_not_go_for_udev(pc):

@@ -2355,7 +2355,7 @@ def a_usb_device_waits_until_the_pc_is_unlocked(v: Edge):
     check({"disk 1": "usb-storage"}, "with the screen open a disk works as before")
     v.out("sudo modprobe hid-cherry; echo '3 0627 0001' | sudo tee /sys/bus/hid/drivers/cherry/new_id")      # a driver for one maker's keyboards takes QEMU's from now on
     own = lambda: v.out("for h in /sys/bus/hid/devices/0003:0627:0001.*/driver; do basename $(readlink $h); done | sort -u").strip()
-    v.out("""sudo tee /run/udev/rules.d/99-lab.rules <<'E'
+    v.out("""sudo mkdir -p /run/udev/rules.d; sudo tee /run/udev/rules.d/99-lab.rules <<'E'
 ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{serial}=="LAB2", RUN+="/usr/bin/sh -c 'cat /sys$devpath/*:1.0/authorized >>/run/lab-added'"
 E
 sudo udevadm control --reload""")
@@ -2436,7 +2436,7 @@ sudo udevadm control --reload; sudo systemd-run -q --unit=lab-phone /usr/bin/pyt
         plug("sound card")
         wait(8)
         check({"sound card": ""}, says)
-    dies = f"sudo systemctl kill -s SEGV --kill-whom=main {service}; sleep 3; "
+    dies = f"sudo systemctl kill -s SEGV --kill-whom=main {service} 2>/dev/null; sleep 3; "
     stands = f"systemctl show {service} -p ActiveState -p NRestarts"
     v.r.check(sorted(v.out(stands).split()) == ["ActiveState=active", "NRestarts=0"], "the service did not have to be started again until now")
     screen(v, "lock-sessions", "Class=user LockedHint=yes")

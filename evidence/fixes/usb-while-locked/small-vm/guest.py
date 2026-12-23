@@ -220,7 +220,7 @@ try:
     add("usb-serial", "stranger", "11", chardev="nobody", **{"always-plugged": True})
     check("the program was killed: what comes meanwhile has no driver", **(ALL | {"p4": "- -"}), p3="-", p10="usbhid hid-generic", p11="-")
     program = subprocess.Popen([PROGRAM])
-    time.sleep(2)
+    time.sleep(6)                                                               # Python alone takes a second here to start
     check("started again it goes on from there: what is known works, the rest waits", **ALL, p3="-", p10="usbhid hid-generic", p11="-")
     program.terminate()
     program.wait()

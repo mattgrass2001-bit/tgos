@@ -55,8 +55,6 @@ HOST: device_del {"id": "phone"}
 HOST: device_add {"driver": "usb-ccid", "id": "phone", "bus": "x.0", "port": "12"}
 the phone's program: No such device
 here before, and works: 1-12:1.0
-the phone's program: No such device
-here before, and works: 1-12:1.0
 PASS locked: the phone is pulled out and comes back, and its program could not take it | port 12: -, port 1: usbhid cherry, port 4: cdc_ether cdc_ether, port 6: usbhid cherry, port 7: usbhid cherry, port 8.1: usbhid cherry, port 8: hub, port 9: -, port 2: usb-storage, port 3: usb-storage
 The PC is unlocked: new USB devices work at once
 PASS unlocked: its program has it | port 12: usbfs, port 1: usbhid cherry, port 4: cdc_ether cdc_ether, port 6: usbhid cherry, port 7: usbhid cherry, port 8.1: usbhid cherry, port 8: hub, port 9: -, port 2: usb-storage, port 3: usb-storage
@@ -90,11 +88,11 @@ usbnet: failed control transaction: request 0x8006 value 0x600 index 0x0 length 
 usbnet: failed control transaction: request 0x8006 value 0x600 index 0x0 length 0xa
 HOST: device_add {"driver": "usb-serial", "id": "stranger", "bus": "x.0", "port": "11", "chardev": "nobody", "always-plugged": true}
 PASS the program was killed: what comes meanwhile has no driver | port 10: usbhid hid-generic, port 11: -, port 1: usbhid cherry, port 4: - -, port 6: usbhid cherry, port 7: usbhid cherry, port 8.1: usbhid hid-generic, port 8: hub, port 9: -, port 2: usb-storage, port 3: -
-here before, and works: 1-4:1.0 1-4:1.1 1-9:1.0
+here before, and works: 1-4:1.0 1-4:1.1
 1-11:1.0 (kind ff, 0403:6001) waits until the PC is unlocked
 PASS started again it goes on from there: what is known works, the rest waits | port 10: usbhid hid-generic, port 11: -, port 1: usbhid cherry, port 4: cdc_ether cdc_ether, port 6: usbhid cherry, port 7: usbhid cherry, port 8.1: usbhid hid-generic, port 8: hub, port 9: -, port 2: usb-storage, port 3: -
 The PC is unlocked: new USB devices work at once
 PASS it is stopped, and lets everything in, and the keyboards have their own driver | port 10: usbhid cherry, port 11: -, port 1: usbhid cherry, port 4: cdc_ether cdc_ether, port 6: usbhid cherry, port 7: usbhid cherry, port 8.1: usbhid cherry, port 8: hub, port 9: -, port 2: usb-storage, port 3: usb-storage
 the switches: 0 1 1 1
 checks failed: 0
-[  124.659750] reboot: Power down
+[  129.210089] reboot: Power down
