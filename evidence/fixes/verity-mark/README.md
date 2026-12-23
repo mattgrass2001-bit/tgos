@@ -38,6 +38,7 @@ seconds, restarts, loads an update that works, and restarts again.
 line to the journal. The PC came back in the version before, and the update was listed as failed. `tgos-verity-migrate`, started by hand there, then said that all was done, while 27,716 files
 of the repository had no fs-verity: greenboot's way back had changed the order of the boot menu in that start, so ostree's link for the running version led to the
 update, whose image had fs-verity. The new program looks at every deployment, so it does not matter which one the link names.
+What else such a start can look like, a wait for a device or emergency mode, is in [fixes/zram-wait](../zram-wait/README.md) (E-590).
 
 The PC's own preparation shows how easily it happens: two ordinary starts, each restarted once its check had passed, left the migration half done (96,731 of 172,259 files without
 fs-verity).
