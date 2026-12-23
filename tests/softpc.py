@@ -159,8 +159,9 @@ class SoftPC:
         if not tools.exists():
             tools.mkdir()
             flush = shutil.which("tpm2_flushcontext")
-            for name in TOOLS:
-                (tools / name).write_text(f"#!/bin/sh\n{shutil.which(name)} \"$@\"\nrc=$?\n{flush} -t >/dev/null 2>&1\nexit $rc\n")
+            for name in TOOLS:              # swtpm has no resource manager as /dev/tpmrm0 is one: one program and its flush at a time
+                (tools / name).write_text(f"#!/bin/sh\nexec 9>>{tools}/one-at-a-time\nflock 9\n{shutil.which(name)} \"$@\" 9>&-\nrc=$?\n"
+                                          f"{flush} -t >/dev/null 2>&1 9>&-\nexit $rc\n")
                 (tools / name).chmod(0o755)
         doc = {"src": str(self.src), "log": str(self.log_file), "ima": str(self.ima_file), "mok": str(self.mok or VEC / self.vector / "mok"),
                "vector": str(VEC / self.vector), "boot_id": self.boot_id, "tcti": self.tcti, "tools": str(tools), "runtime": self.runtime,

@@ -100,7 +100,7 @@ def test_a_player_reads_what_to_do(case, kind, level, words):
     assert (BITLOCKER in n.text) is any(w in n.text for w in ("newest BIOS", "newer BIOS", "firmware update"))       # every advice to update says it
 
 
-@pytest.mark.parametrize("case", [dict(maker="INTC", me=(16, 1, 42)), dict(maker="NTC", parts=(7, 2, 5, 1)), dict(maker="STM", parts=(1, 771)), dict(maker="IBM"),
+@pytest.mark.parametrize("case", [dict(maker="INTC", me=(16, 1, 42)), dict(maker="NTC", parts=(7, 2, 5, 1)), dict(maker="STM", parts=(1, 771)), dict(maker="IBM", vendor="SW   TPM"),
                                   dict(maker="AMD", date="2026-03-02", virtualization="kvm")])
 def test_nothing_is_said_about_repaired_and_virtual_tpms(case):
     assert notes(**case) == []
