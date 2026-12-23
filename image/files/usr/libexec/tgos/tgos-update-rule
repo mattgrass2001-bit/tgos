@@ -4,11 +4,12 @@
 The rule comes with the image. But if somebody has changed that file (a registry of their own, `podman image trust set`), an update keeps the changed file, and the rule of the new version
 never arrives: the PC would accept every image from the address, and a stolen key would stay trusted for ever. bootc's "signed" mark in the system's origin does not help, because it looks
 only at the default rule of the file. So at every start this program compares the rule for TGOS's namespace with that of the running version (/usr/share/tgos/update-rules.json) and
-puts it back. A rule for a single repository, tag or digest under the namespace would win over it, so such a rule is removed. Every other rule stays as it is. A file that is right is
+puts it back. A rule for a single repository, tag or digest under the namespace would win over it, so such a rule is removed, unless it is one of TGOS's own (the developer builds
+have a key of their own since D-360, and a rule for each of their repositories). Every other rule stays as it is. A file that is right is
 not written. A file that cannot be read is left alone: nothing can be loaded with it. A byte that is not UTF-8 does not make a file unreadable: the container tools (Go's
 encoding/json) read it as U+FFFD and go on, and so does this program (KI-100). A policy.json in root's home is only named in the journal.
 
-The two keys that the rule names are files in /etc too, and an update keeps a changed one in the same way: a new key of a new version (after a theft, threat model R8) would never
+The keys that the rules name are files in /etc too, and an update keeps a changed one in the same way: a new key of a new version (after a theft, threat model R8) would never
 arrive (KI-101). So they are compared with the image's own copy in /usr/etc, which ostree keeps as the image has it, and put back if they differ, are missing or are links (D-072).
 
 Every file is opened without blocking and read only if it is a regular file of a sane size (the review of E-152, RU-2): a FIFO would stop this unit for ever, and uupd waits
@@ -146,14 +147,14 @@ def keys(rules: dict) -> tuple[list[str], list[str]]:
 
 def repair(policy: dict, rules: dict) -> tuple[list[str], list[str]]:
     """Put RULES into POLICY. Returns the scopes whose rule was missing or different (put back), and the scopes whose rule was in the way (removed): a rule for a single
-    repository, tag or digest under TGOS's namespace would win over TGOS's rule for the namespace (the most specific one counts). It may be an old one, or one that switches the
-    check off."""
+    repository, tag or digest under TGOS's namespace would win over TGOS's rule for the namespace (the most specific one counts). It may be an old one, one that switches the
+    check off, or that of another version of TGOS, whose developer builds had a key of their own. A scope that RULES itself names stays."""
     docker = policy.setdefault("transports", {}).setdefault("docker", {})
     wrong = [scope for scope, rule in rules.items() if docker.get(scope) != rule]
     docker.update({scope: rules[scope] for scope in wrong})
     removed = []
     for ns in rules:
-        for scope in [s for s in docker if s.startswith((ns + "/", ns + ":", ns + "@"))]:
+        for scope in [s for s in docker if s not in rules and s.startswith((ns + "/", ns + ":", ns + "@"))]:
             del docker[scope]
             removed.append(scope)
             log(4, f"{POLICY}: removed the rule for {scope}, which would have won over TGOS's rule for {ns}")

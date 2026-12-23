@@ -5,6 +5,7 @@ import argparse
 import json
 import os
 import re
+import signal
 import sys
 from pathlib import Path
 
@@ -26,7 +27,7 @@ def _print_checks(checks: list[dict], verdict: dict, header: str) -> None:
     print(f"  {verdict['note']}")
 
 
-# Exit codes (documented in docs/protected-gaming-mode.md): 0 met, 1 not met, 2 error, 3 met only on a virtual TPM,
+# Exit codes (documented in docs/protected-gaming-mode.md): 0 met, 1 not met, 2 error, 3 met only on a virtual TPM or in a virtual machine,
 # 4 insufficient privilege, 5 result NOT authenticated (no pinned verifier key: never authoritative, whatever verdict
 # it carries). Verdict exit codes always come with complete output. `tgos verify-result`: 0 valid for the pinned key
 # (and every --challenge/--expect-* matches), 1 invalid/expired/mismatch, 2 unreadable input, 5 no key pinned.
@@ -202,6 +203,29 @@ def cmd_attest(args) -> int:
     if not authenticated:
         return EXIT_UNAUTHENTICATED
     return EXIT.get(r["verdicts"]["eac_linux_v2_platform_requirements"]["state"], 1)
+
+
+def cmd_session(args) -> int:
+    """The PC's part of docs/one-pc-one-player.md: questions of a game server in, signed answers out."""
+    from .agent.agent import AgentError, Attester, _config, check_pinned_key
+    from .session import VERIFIER_PATIENCE, answer_questions
+
+    for stop in (signal.SIGTERM, signal.SIGHUP):    # whoever stops the anti-cheat stops this too: the work folder goes with it
+        signal.signal(stop, lambda *_: sys.exit(EXIT_ERROR))
+    conf = _config()
+    for problem in conf.problems:
+        print(f"attestation.conf: {problem}", file=sys.stderr)
+    try:
+        check_pinned_key(args.verifier_key or conf.verifier_public_key)
+        answer_questions(sys.stdin.buffer, sys.stdout, lambda: Attester(
+            args.verifier, args.verifier_key, True if args.allow_insecure_http else None, VERIFIER_PATIENCE))
+    except (AgentError, OSError) as exc:            # a wrong key, or nobody reads the answers any more
+        print(f"tgos session: {exc}", file=sys.stderr)
+        return EXIT_ERROR
+    except Exception as exc:  # noqa: BLE001 - a traceback would exit 1, which means 'not met' elsewhere (audit VER-4)
+        print(f"tgos session: unexpected {type(exc).__name__}: {exc}", file=sys.stderr)
+        return EXIT_ERROR
+    return 0
 
 
 def _at_least_one(text: str) -> int:
@@ -523,7 +547,7 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("status", help="evaluate this machine from local measurements")
     s.add_argument("--json", action="store_true"); s.set_defaults(fn=cmd_status)
     s = sub.add_parser("attest", help="attest this machine to a verifier",
-                       epilog="Exit codes: 0 met, 1 not met, 2 error/refused, 3 met only on a virtual TPM, "
+                       epilog="Exit codes: 0 met, 1 not met, 2 error/refused, 3 met only on a virtual TPM or in a virtual machine, "
                               "5 result not authenticated (no pinned verifier key).")
     s.add_argument("--verifier", required=True); s.add_argument("--json", action="store_true")
     s.add_argument("--verifier-key", help="pin the verifier's Ed25519 public key (base64); default VERIFIER_PUBLIC_KEY in "
@@ -535,6 +559,14 @@ def main(argv: list[str] | None = None) -> int:
                         "you started as yourself: any local user could listen there instead); default "
                         "ALLOW_INSECURE_HTTP in /etc/tgos/attestation.conf")
     s.set_defaults(fn=cmd_attest)
+    s = sub.add_parser("session", help="answer a game server's questions about one player's connection (docs/one-pc-one-player.md)",
+                       description="Reads questions, one line of JSON each, from the standard input and writes a line of JSON with the "
+                                   "verifier's signed result for each, until the input ends. Meant to be started by a game's own "
+                                   "anti-cheat, as root. Saves nothing. Exit codes: 0 the questions ended, 2 error.")
+    s.add_argument("--verifier", required=True)
+    s.add_argument("--verifier-key", help="as for `tgos attest`")
+    s.add_argument("--allow-insecure-http", action="store_true", help="as for `tgos attest`")
+    s.set_defaults(fn=cmd_session)
     s = sub.add_parser("verifier", help="run the development verifier")
     s.add_argument("--host", default="127.0.0.1"); s.add_argument("--port", type=int, default=8080)
     s.add_argument("--state", default="/var/lib/tgos-verifier"); s.add_argument("--wellknown")

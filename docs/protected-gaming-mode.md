@@ -35,7 +35,7 @@ own `CONFIG_LSM` list, with `lockdown` and `bpf` added if they are missing.
 | `module.sig_enforce=1` | EAC-1 / **K-2** | Rejects unsigned modules and modules signed with an unknown key. Can only be switched on. With Secure Boot on, this kernel does it anyway; the parameter makes it part of the measurement. | PCR 8 |
 | `sysctl.kernel.kexec_load_disabled=1` | EAC-7 / **K-4** | Disables `kexec_load` **and** `kexec_file_load` (and kdump) from before init runs; one-way. Stops booting a different kernel while the PCRs still describe this one. | PCR 8 |
 | `intel_iommu=on` | EAC-5 / **IO-1** | Turns on Intel VT-d (Fedora-config kernels leave it **off** by default, [R6 §F9](../research/R6-kernel-security.md)). No effect on AMD. | PCR 8 |
-| `amd_iommu=force_isolation` | EAC-5 / **IO-1** | Forces per-device isolation on AMD even for devices that report they don't need it. No effect on Intel. | PCR 8 |
+| `amd_iommu=force_isolation` | EAC-5 / **IO-1** | Forces per-device isolation on AMD even for devices that report they don't need it, and refuses ATS, with which a card sends ready-made addresses that the IOMMU does not check ([D-333](decisions.md#d-333)). No effect on Intel. IO-1 asks for it from the version after 0.1.10 on. | PCR 8 |
 | `iommu.passthrough=0` | EAC-5 / **IO-1** | Makes a **translated** (DMA) domain the default, never identity/passthrough: every device reaches only the memory its driver mapped. | PCR 8 |
 | `iommu.strict=1` | TGOS **IO-2** | Strict IOTLB invalidation; removes the lazy-flush window where a stale DMA mapping lingers. | PCR 8 |
 | `efi=disable_early_pci_dma` | EAC-5 (hardening) | Clears PCI-bridge bus-master bits in the EFI stub, closing the early-boot DMA window before the IOMMU is up. | PCR 8 |
@@ -70,8 +70,9 @@ counts (decision D-009):
 - the 12 checks for Epic's published list: TPM-1, MB-1, MB-2, SB-1 to SB-3, K-1 to K-5, IO-1;
 - **K-6**: no parameter on the measured command line that weakens the system or takes control of the boot (§3.3);
 - **PM-2**, on protected boots only: the runtime enforcement of §2 is in force;
-- **K-10** (since 0.1.9; [D-106](decisions.md#d-106)), on protected boots only: the kernel and the initrd are those of a
-  published TGOS release (§3.3).
+- **K-10** (since 0.1.9; [D-106](decisions.md#d-106)): the kernel and the initrd are those of a
+  published TGOS release (§3.3). In the version after 0.1.10 a start without `tgos.mode=protected` is `NOT_MET` for that reason alone
+  ([D-330](decisions.md#d-330)); up to 0.1.10 the check does not apply there.
 
 One counted check that fails, or that cannot be decided, makes the verdict `NOT_MET`. The other rows (for example K-7,
 K-9, IO-2, and since 0.1.9 K-11, the pinned deployment of §2, K-12, the kernel modules IMA recorded, K-13, the
@@ -217,7 +218,7 @@ using them. Examples:
 | Group | Examples that fail the verdict |
 |---|---|
 | CPU security mitigations | `mitigations=off`, `nopti`, `spectre_v2=off`, `retbleed=off`, `ibt=off` |
-| Memory protections | `nokaslr`, `norandmaps`, `init_on_alloc=0`, `hardened_usercopy=off`, `nosmap` |
+| Memory protections | `nokaslr`, `norandmaps`, `init_on_alloc=0`, `hardened_usercopy=off`, `nosmap`, `vsyscall=emulate` |
 | Hiding memory, also as a workaround for bad RAM | `memmap=…`, `mem=…` |
 | IOMMU and interrupts | `intel_iommu=off`, `amd_iommu=off`, `iommu=pt`, `iommu=soft`, `iommu.strict=0`, `nointremap`, `noapic`, `nolapic`, `acpi=off` |
 | Firmware and CPU microcode | `efi=noruntime`, `dis_ucode_ldr`, `microcode.amd_sha_check=off`, `clearcpuid=…` |
@@ -413,7 +414,7 @@ are listed, on virtual hardware. The Wine test, the parameter review and the rev
 | 0 | met | met | signature valid for the pinned key, result within its lifetime, every `--challenge`/`--expect-ak-name`/`--expect-ek-pseudonym` matches ; the output ends with the signed verdict and `hardware_trust` (0.1.8), and 0 does not mean `met` unless `--require-met` was given (since 0.1.9, with `--require-pass CHECK`; [D-128](decisions.md#d-128)) |
 | 1 | not met | not met | signature invalid, result expired or without a valid expiry time, a mismatch, or (since 0.1.9) a `--require-met`, `--require-pass`, `--require-min-release` or `--require-baseline` not met |
 | 2 | wrong command line | error or refusal: verifier unreachable or refusing, plain http not allowed, malformed answer (since 0.1.8 also one that cannot be shown, such as a missing or non-text field, a key twice, nesting too deep or an unpaired surrogate), wrong pinned key (also one in another base64 spelling), and any unexpected error (a traceback would exit 1, which means "not met") | file or `--challenge` unreadable (since 0.1.8 also a file with a key twice in an object, nesting too deep or an unpaired surrogate; since 0.1.9 also an empty `--challenge`, `--expect-ak-name` or `--expect-ek-pseudonym`, which was skipped before, KI-137, and a `--require-pass` value that is not one check's id) |
-| 3 | met, but only on a virtual TPM | met, but only on a virtual TPM | - |
+| 3 | met, but only on a virtual TPM; in the version after 0.1.10 also in a virtual machine that uses a real one ([D-355](decisions.md#d-355)) | the same | - |
 | 4 | not run as root | - | - |
 | 5 | - | result **not authenticated** (no verifier key pinned), whatever verdict it carries | no verifier key pinned |
 

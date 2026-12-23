@@ -1,0 +1,74 @@
+the-first-week-without-the-internet: cases 5.12. VIRTUAL. 2026-12-23 18:33:32Z, tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso (sha256 be7de17073e012c4060c7849fbc119cfce211260f4e8d91793a820cbfd13412a), a2cd6eb0e7cd16760091a4da50a6032085c6eb7b
+    TGOS: ostree leaves the boot loader configuration to bootupd (sysroot.bootloader=none)
+without the internet: the installer has finished after 543 s
++++ ok: without the internet: the installation goes through
++++ ok: day 1: the PC says Do 24. Dez 17:35:20 UTC 2026
+LOCAL
++++ ok: day 1: there is no way to the internet
++++ ok: day 1: the start is healthy
++++ ok: day 1: tgos status: exit 3
++++ ok: day 1: the account from the installer has user and group numbers for containers: ['tgos:524288:65536', 'tgos:524288:65536']
++++ ok: day 1: the daily update gives up by itself, and nothing else fails with it (exit 1; failed: none)
++++ ok: day 1: the login screen is there
++++ ok: day 1: the desktop opens
+picture: without-the-internet-day-1.png
++++ ok: day 1: nothing of the person's has failed
++++ ok: day 1: the PC has switched itself off
++++ ok: day 2: the PC says Fr 25. Dez 17:35:11 UTC 2026
+LOCAL
++++ ok: day 2: there is no way to the internet
++++ ok: day 2: the start is healthy
++++ ok: day 2: tgos status: exit 3
++++ ok: day 2: the account from the installer has user and group numbers for containers: ['tgos:524288:65536', 'tgos:524288:65536']
++++ ok: day 2: the PC has switched itself off
++++ ok: day 3: the PC says Sa 26. Dez 17:35:11 UTC 2026
+LOCAL
++++ ok: day 3: there is no way to the internet
++++ ok: day 3: the start is healthy
++++ ok: day 3: tgos status: exit 3
++++ ok: day 3: the account from the installer has user and group numbers for containers: ['tgos:524288:65536', 'tgos:524288:65536']
++++ ok: day 3: the PC has switched itself off
++++ ok: day 4: the PC says So 27. Dez 17:35:11 UTC 2026
+LOCAL
++++ ok: day 4: there is no way to the internet
++++ ok: day 4: the start is healthy
++++ ok: day 4: tgos status: exit 3
++++ ok: day 4: the account from the installer has user and group numbers for containers: ['tgos:524288:65536', 'tgos:524288:65536']
++++ ok: day 4: the PC has switched itself off
++++ ok: day 5: the PC says Mo 28. Dez 17:35:11 UTC 2026
+LOCAL
++++ ok: day 5: there is no way to the internet
++++ ok: day 5: the start is healthy
++++ ok: day 5: tgos status: exit 3
++++ ok: day 5: the account from the installer has user and group numbers for containers: ['tgos:524288:65536', 'tgos:524288:65536']
++++ ok: day 5: the PC has switched itself off
++++ ok: day 6: the PC says Di 29. Dez 17:35:10 UTC 2026
+LOCAL
++++ ok: day 6: there is no way to the internet
++++ ok: day 6: the start is healthy
++++ ok: day 6: tgos status: exit 3
++++ ok: day 6: the account from the installer has user and group numbers for containers: ['tgos:524288:65536', 'tgos:524288:65536']
++++ ok: day 6: the PC has switched itself off
++++ ok: day 7: the PC says Mi 30. Dez 17:35:10 UTC 2026
+LOCAL
++++ ok: day 7: there is no way to the internet
++++ ok: day 7: the start is healthy
++++ ok: day 7: tgos status: exit 3
++++ ok: day 7: the account from the installer has user and group numbers for containers: ['tgos:524288:65536', 'tgos:524288:65536']
++++ ok: day 7: the daily update gives up by itself, and nothing else fails with it (exit 1; failed: none)
++++ ok: day 7: the login screen is there
++++ ok: day 7: the desktop opens
+picture: without-the-internet-day-7.png
++++ ok: day 7: nothing of the person's has failed
++++ ok: day 7: the PC has switched itself off
++++ ok: the first day with the internet: the start is healthy
++++ ok: the first day with the internet: tgos status: exit 3
++++ ok: the first day with the internet: the account from the installer has user and group numbers for containers: ['tgos:524288:65536', 'tgos:524288:65536']
++++ ok: it finds the server of the updates: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+  Version: 45.20261207-tgos.0.1.9
+  Digest: sha256:739541a962cbec927c2d5f45e79c84da82e792b11db83acda05d406ea607ea9c
+Total new layers: 258   Size: 5.2 GB
+Removed layers:   152   Size: 3.5 GB
+Added layers:     152   Size: 3.6 GB
+exit 0
+RESULT: PASS (55 checks passed, 0 failed)

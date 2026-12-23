@@ -20,7 +20,7 @@ Engineering targets of 2026-12-22, not official certification standards. The oth
 
 | No. | Pri. | Case | What 0.9 has | What is missing |
 |---|---|---|---|---|
-| 6.7 | P0 | A virtual TPM that behaves like a real one, judged by the PC alone | A remote verdict tells them apart by the TPM's certificate (shown). `tgos status` finds the VM instead | In a VM that hides itself, `tgos status` can say `met` (KI-42, THEORETICAL). A program on the PC has nothing else to go by, so only a remote verdict is proof |
+| 6.7 | P0 | A virtual TPM that behaves like a real one, judged by the PC alone; and a real security chip in a VM | A remote verdict tells a virtual TPM by its certificate (shown). `tgos status` finds the VM by systemd's word, or by its signs when systemd's answer is replaced by "none" (VIRTUAL, E-691). A real chip in a VM with one of the signs gives no `met` (UNIT, E-690) | A run with a real chip that is handed to a VM, on a PC that is not in use. A VM that shows no sign can get `met` from `tgos status` (KI-42), and with a real chip to itself from a verifier too, also when it only leaves the signs out of its report (KI-395): what the PC's maker or the game service could add makes that harder and does not close it ([record](../evidence/virtual-signs/README.md#what-stays-open)) |
 | 8.12 | P1 | Many real PCs at once for a long time | Bounded on one machine (UNIT, E-350) | The development verifier is not made for a public network (KI-31) |
 
 ## Cases
@@ -29,16 +29,16 @@ E- numbers are rows of [DEVELOPMENT.md](../DEVELOPMENT.md) section 4, KI- number
 
 | No. | Case | Known |
 |---|---|---|
-| 1.9 | A real monitor that is connected five minutes after the start | The system's part is a VM case of [0.9](release-criteria-0.9.md#1-boot-shutdown-and-recovery) |
+| 1.9 | A real monitor that is connected five minutes after the start | The system's part is shown in a VM (E-429, [0.9](release-criteria-0.9.md#1-boot-shutdown-and-recovery)) |
 | 1.11 | Firmware that needs minutes for a broken USB device | GRUB has not started then, so nothing is counted (read from the sources) |
 | 4.1 to 4.3 | Graphics memory full together with RAM; a graphics reset in a protected match; a hang while the compositor recovers | KI-82, E-330: a full graphics memory can end the session. A full card alone (without full RAM) was tried with a test program: with the fix that 0.1.9 has the picture never stood still ([D-206](decisions.md#d-206), E-444, PHYSICAL, without tearing). Why the kernel refuses pictures and drawing work on a full card is read in the source and tried in a user-mode kernel (E-447 to E-449, KI-247, KI-248). A full card with tearing was tried with a program that only holds memory (E-446, PHYSICAL, [record](../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/README.md)): without the fix's setting the refusal was seen once, in one of six turns with tearing, and the picture did not stand still (KI-247). With the setting no buffer was moved off the card in the 7 traced turns. Not tried: a real game, and the installed service |
 | 4.4 to 4.9 | Monitor sleep in HDR, another cable, HDR on and off, two different monitors, another controller, updates at full graphics memory | The monitor wakes after a long sleep (PHYSICAL, a first-hand report without a log, E-129) |
-| 4.10 | Two games at once, each with another version of Proton | Two programs without 3D are a VM case of 0.9 |
+| 4.10 | Two games at once, each with another version of Proton | Two programs without 3D are shown in a VM (E-429) |
 | 4.11 | Shader files fill the disk | The disk's side is 2.2 and 5.8 |
 | 4.12 | Another maker's graphics card without a new installation | - |
 | 4.13 to 4.15 | 24 hours paused, Remote Play in HDR, a new resolution while recording | - |
-| 5.6 | Switching users while a game runs on a real card | With a program drawn in software it is a VM case of 0.9 |
-| 5.10 | All sound devices go during a real call | With programs that stand in for the call it is a VM case of 0.9 |
+| 5.6 | Switching users while a game runs on a real card | With a program drawn in software it is shown in a VM (E-429) |
+| 5.10 | All sound devices go during a real call | With programs that stand in for the call it is shown in a VM (E-429) |
 | 10.1 to 10.14 | Matches, reconnects, updates during matches, two anti-cheats, overlays, recording, input tools, new Proton versions, the vendor's own checker | Whole matches in Fortnite and one round in Goose Goose Duck (PHYSICAL, E-122, E-065) |
 | 11.2, 11.4 | The graphics card's part of these two | - |
 | 12.1 | A crash of the whole system on real firmware, which has to keep the report | KI-301: seen with a VM's firmware only |

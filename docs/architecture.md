@@ -254,7 +254,7 @@ flowchart TB
     POL1["policy engine<br/>(policy/*.py)"]
     DASH["security dashboard<br/>(GUI + root helper)"]
     AGENT["agent/agent.py<br/>(attester; tpm2-tools)"]
-    CLI["cli.py<br/>tgos status | attest | verifier |<br/>verify-result | mode | bootentries | games | why"]
+    CLI["cli.py<br/>tgos status | attest | session | verifier |<br/>verify-result | mode | bootentries | games | why"]
     COLL --> POL1 --> DASH
     COLL --> CLI
     AGENT --> CLI
@@ -284,6 +284,7 @@ flowchart TB
 | **TPM core** — quote, MakeCredential, EK-cert, structures | [tpm/*.py](../src/tgos/tpm/) | **[VERIFIED]** E-008/E-009 |
 | **Event-log core** — TCG crypto-agile parse, replay, data↔digest binding; IMA list and seal; since 0.1.9 systemd's PCR 11 records (`systemd_log.py`, UNIT) | [eventlog/*.py](../src/tgos/eventlog/) | **[VERIFIED]** E-006/E-008, E-023 |
 | **CLI** — `tgos status`, `attest`, `verifier`, `verify-result`, `mode`, `bootentries` | [cli.py](../src/tgos/cli.py) | **[VERIFIED, virtual]** (E-028, E-052, E-054) |
+| **`session`** (for the version after 0.1.10) — a proof that is tied to one player's connection: `tgos session` answers the questions of a game's anti-cheat on the PC, `PlayerSessions` is the judge's part for a game server ([D-350](decisions.md#d-350), [one-pc-one-player.md](one-pc-one-player.md)) | [session.py](../src/tgos/session.py), [examples/player-session](../examples/player-session/README.md) | UNIT (E-680), VIRTUAL (E-681) |
 | **`games`** — which installed games (Steam, and since 0.1.9 the launchers that `launchers.py` reads: Epic's for Linux, Heroic, Lutris, Bottles, GOG, itch and others, and the Windows launchers in Wine prefixes) are on the game list, and what their status means for a player, and what a game's publisher said about Secure Boot, a TPM or attestation (the dashboard puts this PC's checks next to it); the dashboard's Games page and the Windows pre-check use the same code | [games.py](../src/tgos/games.py), [launchers.py](../src/tgos/launchers.py) | UNIT; PHYSICAL on one PC for Steam and Epic's launcher (E-431) (E-100, [D-045](decisions.md#d-045); E-101, [D-046](decisions.md#d-046); E-108, [D-096](decisions.md#d-096); E-430, [D-200](decisions.md#d-200), [D-201](decisions.md#d-201)) |
 | **`why`** (for the version after 0.1.10) — why a game closed at its start: reads the logs of Steam, the Epic Games Launcher and Easy Anti-Cheat after the game's end, systemd's list of crashes and the last result of `tgos status`, and names one reason with its source; the watcher and the notice are user units; reports in the format `tgos-problem/1`, which the crash report of the PC shares ([D-255](decisions.md#d-255) to [D-257](decisions.md#d-257)) | [whygame.py](../src/tgos/whygame.py), [gamelogs.py](../src/tgos/gamelogs.py), [problems.py](../src/tgos/problems.py) | **[IMPLEMENTED]**: UNIT (E-530) |
 | **Crash report** (for the version after 0.1.10) — after greenboot's check: the kernel's store in the firmware and the restart after a panic, both or neither; at the next start: the dump becomes a report in the format `tgos-problem/1` below `/var/lib/tgos/problems`, and is deleted from the firmware; after the login: one notice ([D-250](decisions.md#d-250), [D-251](decisions.md#d-251)) | `image/files/usr/libexec/tgos/tgos-panic-restart-end`, `image/files/usr/libexec/tgos/tgos-crash-report`, [notice.py](../src/tgos/dashboard/notice.py) | **[IMPLEMENTED]**: VIRTUAL, UNIT (E-520) |
@@ -440,7 +441,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   the updater app there and applies the difference between the two versions' kargs.d to the update they loaded, as `bootc upgrade`
   does; up to 0.1.7 a new parameter is missing after such an update (KI-08).
 - **Image signatures** — since 0.1.6 the image carries one `sigstoreSigned` rule for the project's namespace
-  `ghcr.io/mattgrass2001-bit` in `/etc/containers/policy.json`, with two keys (main and spare) and `matchRepository`. Every
+  `ghcr.io/mattgrass2001-bit` in `/etc/containers/policy.json`, with two keys (main and spare) and `matchRepository` (after 0.1.10 also a rule for the developer builds, with a key of their own: [D-360](decisions.md#d-360)). Every
   image under it, also names that Bazzite's recipes derive, needs one of those signatures; `tgos-update-rule.service` puts
   the rule back at every start, before the updater, because an older changed `policy.json` survives updates and bootc's
   "signed" origin checks only the default rule. It also removes narrower rules under the namespace, which would win. On
@@ -554,8 +555,8 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   its date is older. This was shown with the real bootc, ostree and rpm-ostree of the 0.1.6 image, in a container with test
   images and a test registry, not on a whole PC ([outputs](../evidence/fixes/updates/taken-back/), E-055; the test images have
   no `/usr/bin/true`, so rpm-ostree's last check ends with an error after the version is loaded). A PC that has already
-  loaded a bad version starts it once. Both private keys are still on the development PC; the spare belongs offline, which
-  is the maintainer's step ([threat-model.md](threat-model.md) §4.6 and R8 also say what a stolen key can do). The
+  loaded a bad version starts it once. Both private keys are still on the development PC and the main one on GitHub; [D-360](decisions.md#d-360) moves them to USB sticks, which
+  is a [step by hand](update-keys.md) ([threat-model.md](threat-model.md) §4.6 and R8 also say what a stolen key can do). The
   repository has been public since 2026-12-10. Its history holds no private key
   ([check](../evidence/M4/0.1.6/public-repository-check.txt)), but the signing key on GitHub is a repository secret that any
   workflow added by someone with push rights can read: an open item (DEVELOPMENT.md section 6). GitHub's protections for the
@@ -595,7 +596,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   SBAT metadata). Up to 0.1.8 TGOS compares neither the kernel nor the initrd with a reference value, and it does not judge
   the parameters that select the deployment (`ostree=`, `roothash=`, `usrhash=`, `systemd.verity_*`; nor does 0.1.9). The deployment is
   therefore not pinned ([threat-model.md](threat-model.md), R10). Since 0.1.9, K-10 compares the kernel and the initrd with
-  each release's on TGOS protected boots ([D-106](decisions.md#d-106)), `tgos verify-result --require-min-release` can
+  each release's on TGOS protected boots ([D-106](decisions.md#d-106)), and after 0.1.10 no other boot is `met` ([D-330](decisions.md#d-330)); `tgos verify-result --require-min-release` can
   refuse an older release's ([D-131](decisions.md#d-131)), and K-11 shows the deployment that the initramfs measured,
   without counting it ([D-121](decisions.md#d-121)); R10 stays open. Keeping current with Bazzite updates (SbatLevel, dbx)
   helps, but what Bazzite's image carries reaches a TGOS PC only in a TGOS version (limits above). A verifier-side
@@ -635,8 +636,9 @@ This is the one gap TGOS **cannot** close and must be honest about
 - **pKVM for x86** runs under a bare-metal Linux, but it is out of tree, for Intel only, and leaves the host kernel's code writable.
 - Conclusion: an HVCI-like guarantee would need TGOS to boot on top of a small, measured hypervisor it
   cannot modify. **No upstream path exists; TGOS waits for one and plans nothing on it for 2027**
-  ([D-285](decisions.md#d-285)). A trial in VMs shows what a simple layer stops and what it does not
-  ([record](../evidence/kernel-layer/README.md)).
+  ([D-285](decisions.md#d-285), [D-286](decisions.md#d-286)). Trials in VMs show what such a layer stops and what it does not. Of the
+  kernel's own changes of its code, the turning of a switch can be checked exactly against the signed kernel file, a changed call only
+  weakly, and those of the function tracer, kprobes and BPF not at all ([record](../evidence/kernel-layer/README.md)).
 
 Consequence for the three-way split: a title whose anti-cheat *requires* HVCI (e.g. Riot Vanguard's Memory
 Integrity requirement, [research/R3 §1](../research/R3-windows-platform-security-and-maa.md)) is blocked on Linux
@@ -654,9 +656,10 @@ The verdict `eac_linux_v2_platform_requirements` (decision **D-009**) counts `VE
 - **K-6**: no parameter on the measured command line weakens the platform or, on the protected entry, takes control of the
   boot;
 - **PM-2**: the runtime enforcement of Protected Gaming Mode is in force. It applies only to boots whose measured line has
-  `tgos.mode=protected`, and is n/a elsewhere, so other distributions are judged by the first two points;
-- **K-10** (since 0.1.9; decision **D-106**): on the same protected boots only, the kernel (PCR 4) and the initrd
-  (PCR 9) are those of a published TGOS release (`data/reference/boot-files.json`); n/a elsewhere.
+  `tgos.mode=protected`, and is n/a elsewhere;
+- **K-10** (since 0.1.9; decision **D-106**): the kernel (PCR 4) and the initrd
+  (PCR 9) are those of a published TGOS release (`data/reference/boot-files.json`). It compares them on protected boots; elsewhere it is
+  unknown, so the verdict is not met ([D-330](decisions.md#d-330), in the version after 0.1.10; n/a up to 0.1.10).
 
 Beside it a verifier's result judges **TGOS baseline 1** (since 0.1.9, decision **D-215**,
 [policy/baseline.py](../src/tgos/policy/baseline.py)): a fixed list that does not change between releases, with each
@@ -666,7 +669,7 @@ well. It does not change the verdict or the exit codes.
 | Verdict | Meaning | Exit code of `tgos status` |
 |---|---|---|
 | `met` | none of them fails, is unknown or is missing, and TPM-1 passes | 0 |
-| `met_on_virtual_tpm` | the same, but the TPM is virtual (TPM-1 is a warning) | 3 |
+| `met_on_virtual_tpm` | the same, but the TPM is virtual or, in the version after 0.1.10, used by a virtual machine (TPM-1 is a warning) | 3 |
 | `not_met` | at least one fails, is **unknown** or is **missing** | 1 |
 
 All other checks (MB-3, SB-4, K-7, K-8, K-9, IO-2, CPU-1, PM-1, VIRT-1, and since 0.1.9 K-11, the deployment in PCR 11,

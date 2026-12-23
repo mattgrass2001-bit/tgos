@@ -5217,7 +5217,9 @@
    ],
    "sources": [
     "ghcr.io/ublue-os/bazzite@sha256:f4657136464032661431b24559223ad54e7a1f5181ab5c8718eae0a55259f94c",
-    "ghcr.io/ublue-os/bazzite-nvidia-open@sha256:04f56e1b3dea820a3d93a9c7f592b706a4f8ad8d0a41c1fab4888ab282c15746"
+    "ghcr.io/ublue-os/bazzite-nvidia-open@sha256:04f56e1b3dea820a3d93a9c7f592b706a4f8ad8d0a41c1fab4888ab282c15746",
+    "ghcr.io/mattgrass2001-bit/tgos@sha256:221fb451b233c1b4900556e849d68af84f3297f3976f57afcf1e1df5e10b4319",
+    "ghcr.io/mattgrass2001-bit/tgos-nvidia@sha256:e07207a3777448271fd3c37f17aeac7e45574dd7b1fa9346562b003456a90ebf"
    ],
    "withdrawn": "",
    "modules": {

@@ -122,7 +122,8 @@ needs a proxy with its own limits ([threat-model.md §4.5](threat-model.md#45-de
   "ek_certificate": "<b64 DER X.509>",   // null if the TPM has none: tgos verifier then refuses the session
   "ek_chain": ["<b64 DER X.509>"],       // optional, at most 16 certificates of at most 16 KiB each
   "ak_public":  "<b64 TPM2B_PUBLIC>",
-  "challenge": "<b64, 8 to 64 bytes>" }  // optional: the relying party's own nonce (tgos attest --challenge <hex>)
+  "challenge": "<b64, 8 to 64 bytes>",   // optional: the relying party's own nonce (tgos attest --challenge <hex>)
+  "session_binding": "<b64, 32 bytes>" } // optional, in place of challenge: ties the result to one player's connection (tgos session, §7c)
 ```
 
 - `ek_public` — the EK recreated deterministically from the TPM's endorsement seed (`tpm2_createek -G rsa`).
@@ -138,7 +139,10 @@ needs a proxy with its own limits ([threat-model.md §4.5](threat-model.md#45-de
   ([agent.py](../src/tgos/agent/agent.py) `prepare_keys`).
 - `ek_chain` — certificates the TPM itself stores for its EK chain (NV `0x01c00100` to `0x01c001ff`; Intel On-Die CA
   platforms need them). They are untrusted: they only help to build a path to an anchor the verifier already trusts.
-- `challenge` — a relying party, for example a game server, can tie the result to its own request (§5.2).
+- `challenge` — a relying party, for example a game server, can tie the result to its own request (§5.2). It does not say
+  which PC asked: any PC can answer it.
+- `session_binding` — for the version after 0.1.10 ([D-350](decisions.md#d-350)): 32 bytes that belong to one player's
+  connection, account and question (§7c). A request with both, or with another length, is a `400`.
 
 ### 3.2 Verifier processing ([service.py](../src/tgos/verifier/service.py) `create_session`)
 
@@ -212,7 +216,8 @@ non-strict certificate that a TPM supplies in `ek_chain` is ignored with a warni
    bound to a different Name is refused by the TPM with `0x1df` (integrity) — demonstrated in E-009
    ([credential-xcheck.txt](../evidence/E-005/credential-xcheck.txt)).
 2. **`nonce = SHA-256( b"tgos-attest-v1" ‖ session_id ‖ secret ‖ challenge )`**
-   ([evidence.py](../src/tgos/evidence.py) `derive_nonce`; `challenge` is empty if none was sent).
+   ([evidence.py](../src/tgos/evidence.py) `derive_nonce`; `challenge` is empty if none was sent). With a `session_binding`
+   the label is another one: `SHA-256( b"tgos-attest-session-v1" ‖ session_id ‖ secret ‖ session_binding )` (§7c).
 3. `tpm2_quote` over the SHA-256 bank, PCRs **0–15** (see §6), with `-q <nonce>`; also read the quoted PCR
    values (`-o`).
 4. Directly after the quote, read IMA's measurement list (`/sys/kernel/security/ima/binary_runtime_measurements`). The
@@ -249,6 +254,7 @@ from the IMA list. Without a usable event log MB-1 fails. Since 0.1.9 there is o
 ([D-107](decisions.md#d-107)): if the quote does not verify only because its PCR digest differs, and the attester's value
 of a replayed PCR that no check reads (0, 1, 3, 5 or 6) is not the log's, the verifier tries once more with the
 attester's values for exactly those PCRs. If the quote then verifies, those values are the TPM's. MB-1 still fails.
+(In the version after 0.1.10, VIRT-1 reads the firmware's name in the events of PCR 0. In such a log it counts as the attester's word.)
 
 `pcr11_log` (agents since 0.1.9, optional) holds PCR 11's records of systemd's measurement log
 `/run/log/systemd/tpm2-measure.log`, read after the quote: for each record only the SHA-256 value that was extended and
@@ -267,6 +273,7 @@ means "not reported":
 |---|---|
 | `dmesg_restrict`, `ldisc_autoload` | running values of `kernel.dmesg_restrict` and `dev.tty.ldisc_autoload` |
 | `sysctl_values` | running values of TGOS's sysctls and of every `sysctl.*` word in `/proc/cmdline`, e.g. `{"kernel/yama/ptrace_scope": "1"}` |
+| `virtual_signs` (in the version after 0.1.10) | the signs of a virtual machine that the agent found, at most 8 of a kind: `acpi-table:` and the maker's name in the table, `acpi-device:` and the device's name, `pci-device:` and vendor and device id (or `subsystem 1af4:1100`), `tpm-maker:` and the TPM's own words. `[]`: it looked and found none. The verifier counts every entry and repeats only what has exactly such a form ([D-355](decisions.md#d-355)) |
 | `protected_enforcement` | the facts PM-2 judges (schema `tgos-pm2-facts/1`), sent only if `/proc/cmdline` carries `tgos.mode=protected`: `boot_id`; the result files `hardening` and `sysctl` from `/run/tgos`; `pid1_capbnd` and `usermodehelper_bset`; the live processes that hold `CAP_SYS_RAWIO` (`rawio_holders`, at most 64, and `rawio_holders_total`); `units` with mask and failure state; and the errors met while reading them |
 
 Every field *inside* `runtime` may hold any JSON type. The policy checks the types it uses: a wrong type never makes a
@@ -277,7 +284,7 @@ counted check pass, and the attester still gets a signed result, not an HTTP err
 1. parses as `tgos-evidence/1` (the fields of the bundle are type-checked, and the refusal names a bad one);
 2. carries this session's id, EK and AK;
 3. has a quote that is the session's activation token: signed by the session's AK over
-   `derive_nonce(session_id, activated secret, challenge)`;
+   `derive_nonce(session_id, activated secret, challenge)`, or its form for a `session_binding` (§4 step 2);
 4. selects only the SHA-256 bank, with `sizeofSelect` at most 3, no bank twice and only hash algorithms that TGOS can name
    (§6). A quote that selects more is refused here, before the session is used. Before 0.1.8 such a quote was appraised
    (up to 114.5 s of CPU for one request) or raised after the session was used up (an SM3-256 bank).
@@ -295,7 +302,7 @@ over a wrong or guessed nonce is refused; it does not become a signed `not_met`.
     "disclaimer": "Result of the TGOS DEVELOPMENT verifier ... NOT an attestation accepted by Epic Games / Easy Anti-Cheat ...",
     "issued_at": 1796916539, "expires_at": 1796917139, "session_id": "<id>",
     "subject": { "ek_pseudonym":"<32 hex>", "ek_pseudonym_bound":true|false, "ak_name":"<hex>", "note":"..." },
-    "relying_party_challenge": "<b64|null>",
+    "relying_party_challenge": "<b64|null>", "session_binding": "<b64|null>",
     "platform": { "tpm_trust":"physical|virtual|untrusted", "tpm_manufacturer":"...", "tpm_model":"...",
                   "ek_chain":["EK certificate (its subject is not shown, D-184)", "...", "<anchor>"],
                   "virtualization":"...", "kernel":"...", "os":"...",
@@ -381,7 +388,7 @@ an older release shares with VERSION pass, and the deployment is not covered (K-
 **TGOS baselines** (since 0.1.9, E-470, [D-215](decisions.md#d-215)). `verdicts.tgos_baseline_v1` judges the same checks
 against TGOS baseline 1, a fixed list that never changes once released (a stronger one is `tgos_baseline_v2`). Each of its
 19 `criteria` (the verdict's 15 checks and SB-4, IO-2, K-8, PM-1) must be in `checks` once and `pass` on a basis the TPM
-binds; TPM-1 may warn (a virtual TPM: `met_on_virtual_tpm`), SB-2 may warn about a device, K-6 about words that cannot weaken
+binds; TPM-1 may warn (a virtual TPM, or in the version after 0.1.10 a real one that a virtual machine used by its start-up log: `met_on_virtual_tpm`), SB-2 may warn about a device, K-6 about words that cannot weaken
 the start, and PM-2's pass is the attester's word. Its `reports` must not show a failure the attester reports about itself:
 MB-3, K-7 and CPU-1 not `fail`, VIRT-1 not a hypervisor on the attester's word. `missing` lists the check ids that keep it
 from `met`, and `reasons` says why. `tgos verify-result --require-baseline 1` needs the signed state `met`, the version 1,
@@ -518,8 +525,37 @@ by the TPM reset counter in the signed quote where a result of a verifier up to 
 | 0 | met | valid for the pinned key, within its lifetime, every `--challenge`/`--expect-*` matches, and every `--require-*` holds (since 0.1.9) |
 | 1 | not met | signature invalid, expired, no valid `expires_at`, a mismatch, or a `--require-met`/`--require-pass`/`--require-min-release`/`--require-baseline` not met (since 0.1.9) |
 | 2 | error or refusal: verifier unreachable, `400`/`429`/`503`, plain `http` not allowed, wrong pinned key (also one in another base64 spelling), malformed answer (also one that cannot be shown: a missing or non-text field, a key twice, nesting too deep, an unpaired surrogate), any unexpected error | the file cannot be read or is not a signed result (also a key twice in an object, nesting too deep or an unpaired surrogate), or `--challenge`, `--expect-ak-name` or `--expect-ek-pseudonym` is empty (since 0.1.9; before, an empty one was skipped, KI-137), or a `--require-pass` value is not one check's id (since 0.1.9), or a `--require-min-release` value is not a release name (since 0.1.9) |
-| 3 | met only on a virtual TPM | not used |
+| 3 | met only on a virtual TPM, or (in the version after 0.1.10) on a real one that a virtual machine used | not used |
 | 5 | not authenticated: no key pinned | no key pinned |
+
+### 7c. Tied to a player's connection
+
+For the version after 0.1.10 ([D-350](decisions.md#d-350); E-680, UNIT; E-681, VIRTUAL). What a maker does with it, the test vector and the limits are in
+[one-pc-one-player.md](one-pc-one-player.md). Here is only what goes through this protocol.
+
+A `challenge` shows that a result is new. It does not show that the PC which made it is the one that the player sits at: another PC may have
+answered. `session_binding` is what both ends of one TLS 1.3 connection can compute and nobody else:
+
+```
+exported        = TLS-Exporter("EXPERIMENTAL-tgos-session-v1", context = nonce, 32)     RFC 9846 §7.5; the nonce is the game server's, 32 bytes
+session_binding = SHA-256( "tgos-session-binding-v1" ‖ 00 ‖ LV(nonce) ‖ LV(exported) ‖ LV(account) ‖ u32(sequence) )     LV: a two-byte length before the bytes
+quote nonce     = SHA-256( "tgos-attest-session-v1" ‖ session_id ‖ secret ‖ session_binding )
+```
+
+1. The game maker's part on the PC gives `{"nonce", "exported", "account", "sequence"}` to `tgos session` (root, [cli.py](../src/tgos/cli.py)), one line of JSON of at most 4,096 bytes for each question, `nonce` and `exported` in base64, and gets
+   `{"sequence", "answer"}` or `{"sequence", "error"}` back (an example is in the page). `answer` is a signed result as in §5.2. The keys are prepared once for all questions of one `tgos session`, and anew after an error that is not the verifier's absence.
+   A verifier that is silent for 20 seconds is given up, so a question can be tried again within the time that a game server allows (60 seconds unless told otherwise).
+2. The agent sends only `session_binding`. The verifier signs it into the result (`result.session_binding`) after the quote over it has verified (§5.1). The verifier learns neither the account nor the
+   exported value, and it judges the PC as always: the binding changes no check and no verdict.
+3. The game server computes the same 32 bytes at its own end of the connection and compares them, together with the signature of the verifier's pinned key
+   ([session.py](../src/tgos/session.py) `PlayerSessions`).
+
+The field and the label are separate from `challenge` on purpose. A PC of any version signs whatever challenge it is given. If the binding were a kind of challenge, somebody could hand such a PC
+a binding as a challenge, and the result would count for a connection that the PC never had. With a label of its own the TPM's signature itself says which of the two was asked for. An older
+verifier does not know the field: it ignores it, and then refuses the quote.
+
+**What it does not show:** that the exported value was taken from the PC's own connection. The PC's administrator can give `tgos session` any value, so a clean PC whose owner helps all along still answers for
+another (KI-390).
 
 ---
 
@@ -576,7 +612,8 @@ or 0x01; its value is informational. Any further PCR 14 event fails MB-2 and K-1
 
 - **TPM trust** (`hardware_trust`): `physical` (chains to a TPM-manufacturer root), `virtual` (swtpm/lab CA),
   `untrusted` (no chain). `--require-physical` makes the verifier fail TPM-1 unless `physical`.
-- **TPM-1 status:** `pass` only on a physical TPM with EK ok + AK bound + quote ok; `warn` on a virtual TPM;
+- **TPM-1 status:** `pass` only on a physical TPM with EK ok + AK bound + quote ok; `warn` on a virtual TPM and, in the version after
+  0.1.10, on a physical one that a virtual machine used by its own word or its signs ([D-355](decisions.md#d-355));
   `fail` otherwise. If the AK is bound and the quote verified but the EK chain is incomplete, the remediation names a gap
   in the verifier's trust store, not a firmware setting.
 - **SB-2** shows option-ROM authorities and SPDM device authorities (TCG PFP 1.06) as `warn`. They verified a device, not
@@ -606,7 +643,7 @@ or 0x01; its value is informational. Any further PCR 14 event fails MB-2 and K-1
   (threat-model R10). Since 0.1.9, K-10 compares both on TGOS protected boots; an older published release's files still pass
   it. A GRUB build that the verifier's list does not have fails K-1 and MB-2 until the operator adds it
   (threat-model R13).
-- **A log with a gap** (since 0.1.9, [D-107](decisions.md#d-107)): when only PCRs that no check reads fail to replay and the
+- **A log with a gap** (since 0.1.9, [D-107](decisions.md#d-107)): when only PCRs that no counted check reads fail to replay and the
   IMA seal holds against the TPM's own PCR 0-9, MB-1 fails and the other checks are judged on the PCRs that replay. MB-2
   and K-1 can then fail or be `unknown`, not pass.
 - **SB-1** (since 0.1.9) is `warn` where it would pass, never `fail` for this alone, when the platform key is a known test key (PKfail,
@@ -659,23 +696,26 @@ or 0x01; its value is informational. Any further PCR 14 event fails MB-2 and K-1
   verifier never sees a unit masked in `/etc`, and a lying attester can report "ok" (threat-model R2).
 - **VIRT-1** is always present in a remote result: `warn`/`tpm` when the EK chains to a virtual anchor, whatever the
   attester reports; `warn`/`runtime` when the attester discloses virtualization; `unknown`/`runtime` when it claims none
-  (never proof of bare metal).
+  (never proof of bare metal). In the version after 0.1.10 the signs of a virtual machine give `warn` too: `runtime` for what the attester lists in
+  `runtime.virtual_signs` (absent from an older agent) and for the word `hypervisor` in `runtime.cpu_flags` (sent by older agents too), `measured` when only the bound start-up log says it, by naming a firmware for virtual machines. No name in the log
+  says nothing: the TPM signs an event's digest and not its text ([KI-395](known-issues.md)).
 - **MB-3** is always present in a remote result. `fail` if the attester-reported `/proc/cmdline` differs from the measured
   line; `unknown` if they are equal, because the report proves nothing, or if one of them is missing.
 - **EAC v2 verdict** (`eac_v2_verdict`, decision D-009). It counts `VERDICT_CHECKS` in
   [policy/checks.py](../src/tgos/policy/checks.py): Epic's 12 published checks (TPM-1, MB-1, MB-2, SB-1, SB-2, SB-3, K-1,
   K-2, K-3, K-4, K-5, IO-1), **K-6**, and **PM-2** and **K-10** (the kernel and the initrd of a published TGOS release,
-  D-106; since 0.1.9), which apply to TGOS protected boots only.
+  D-106; since 0.1.9). PM-2 applies to TGOS protected boots only. K-10 is `unknown` on every other boot, so that boot is `not_met`
+  (D-330, in the version after 0.1.10; up to 0.1.10 it is `n/a` there).
   - `not_met` — any of the 15 fails, is `unknown` or is missing, or has a status other than `pass`, `warn` and `n/a`;
-  - `met_on_virtual_tpm` — none of that, but TPM-1 is `warn` (virtual TPM);
+  - `met_on_virtual_tpm` — none of that, but TPM-1 is `warn` (virtual TPM, or a virtual machine that uses a physical one);
   - `met` — none of that, on a physical TPM.
 
-  `warn` in SB-1, SB-2 or K-6 and `n/a` in PM-2 or K-10 do not prevent a `met`. All other checks are informational. K-10 reads
+  `warn` in SB-1, SB-2 or K-6 and `n/a` in PM-2 do not prevent a `met`. All other checks are informational. K-10 reads
   the verifier's own list (its copy next to its shim allowlist, else the installed one); the evidence carries none.
 
 In remote attestation a TPM whose EK chains to a virtual anchor can therefore **never** yield `met`, only
 `met_on_virtual_tpm` — the honesty invariant. `tgos status` checks no EK certificate and recognises a virtual TPM only by
-systemd-detect-virt (threat-model R7).
+systemd-detect-virt and, in the version after 0.1.10, by a virtual machine's signs (threat-model R7).
 
 ---
 
@@ -785,6 +825,8 @@ them; the dev verifier is not privileged.
   activation in the vendor's own session ties the key to the TPM (§4). Keylime, Microsoft Azure Attestation and vendors'
   own verifiers were not tried. The dev verifier exists so a vendor can **audit** the
   reference appraisal (about 11,000 lines of Python with comments in 0.1.9), not so TGOS makes the accept/reject decision.
+- **Tie it to the player.** A result with `challenge` says that a PC answered, not whose. For the version after 0.1.10, `session_binding` (§7c) ties it to the player's connection; what a
+  maker has to do for that is in [one-pc-one-player.md](one-pc-one-player.md), with an example of both sides.
 - **What TGOS never does:** produce an artifact shaped like a vendor token, use vendor names/logos as issuers, or imply
   acceptance. Every result says that it comes from the TGOS DEVELOPMENT verifier and that it is "NOT an attestation
   accepted by Epic Games / Easy Anti-Cheat, BattlEye, Activision RICOCHET or any other anti-cheat vendor" ([research/R9

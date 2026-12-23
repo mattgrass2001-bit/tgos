@@ -43,3 +43,50 @@ crw-rw---- 1 root kvm 10, 232 Dec 23 01:45 /dev/kvm
 pc sha256:1338bc62c63648e40cfd4544deb5c4d45a959e1202a7c5ad37edbada0f620318
 OSTREE_VERSION="45.20261221-tgos.0.1.10"
 BUILD_ID="TGOS 0.1.10 dev-g9fc421a on Bazzite Stable (F45.20261221)"
+
+== the small VM, third round, with "check": small-vm-3.jsonl, cost-3.jsonl
+run 51396080313, job 158803124292, the tools of commit 7c4fec35
+7.0.0-1020-azure
+4
+INTEL(R) XEON(R) PLATINUM 8573C
+Mem:           15982        1001       13895          44        1430       14981
+crw-rw---- 1 root kvm 10, 232 Dec 23 17:33 /dev/kvm
+8
+42865bd4f7ee1157b4ade66cfae0e0dafdc4a623250d570f352dca54ca03a3fe  /var/tgos/probe/layer_probe.ko
+
+== a whole TGOS, third run, watched: whole-3-audit.txt, whole-3-audit.json
+run 51396080313, job 158803124269, the tools of commit 7c4fec35
+7.0.0-1020-azure
+4
+INTEL(R) XEON(R) PLATINUM 8573C
+Mem:           15982        1034       13851          44        1442       14948
+crw-rw---- 1 root kvm 10, 232 Dec 23 17:29 /dev/kvm
+pc sha256:8da3fc8ac694917716242b49e31ba3e90c5c3bde402827fa3f025a12992b34be
+OSTREE_VERSION="45.20261221-tgos.0.1.10"
+BUILD_ID="TGOS 0.1.10 dev-g8ee318c on Bazzite Stable (F45.20261221)"
+
+== a whole TGOS, third run, each change checked: whole-3-check.txt, whole-3-check.json
+run 51396080313, job 158803124322, the tools of commit 7c4fec35
+INTEL(R) XEON(R) PLATINUM 8573C
+pc sha256:761f5c952b9dcb8c35d40626e052f0b686668672b9019665ccd64925ada48dbf
+BUILD_ID="TGOS 0.1.10 dev-gf77c66e on Bazzite Stable (F45.20261221)"
+
+== the small VM, fourth round, the repaired attacks "borrow-code" and "turn-hook": small-vm-4.jsonl, cost-4.jsonl
+run 51400404312, job 158818157669, the tools of commit c651a125
+7.0.0-1020-azure
+4
+Intel(R) Xeon(R) 6973P-C
+Mem:           15982         931       13963          42        1431       15051
+crw-rw---- 1 root kvm 10, 232 Dec 23 17:41 /dev/kvm
+8
+b270264b94414120b5ec6456e8e60817591c6eeb181cce4ad07f329735213fe5  /var/tgos/probe/layer_probe.ko
+
+== the small VM, fifth round, the same on another machine: small-vm-5.jsonl, cost-5.jsonl
+run 51400404312, job 158818157724, the tools of commit c651a125
+7.0.0-1018-aws
+4
+Intel(R) Xeon(R) 6975P-C
+Mem:           15701        1020       13600          44        1416       14681
+crw-rw---- 1 root kvm 10, 232 Dec 23 17:57 /dev/kvm
+8
+b270264b94414120b5ec6456e8e60817591c6eeb181cce4ad07f329735213fe5  /var/tgos/probe/layer_probe.ko

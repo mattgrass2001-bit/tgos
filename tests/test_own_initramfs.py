@@ -15,11 +15,12 @@ import json
 import re
 from pathlib import Path
 
-from test_boot_files import LIST, ROOT, fake_root, ref  # noqa: E402
+from test_boot_files import LIST, ROOT, fake_initramfs, fake_root, ref  # noqa: E402
 
 BUILD = ROOT / "image/build/build.sh"
 BUILD_INITRAMFS = ROOT / "image/build/build-initramfs.sh"
 VERSION = "45.20261207-tgos.0.1.9"
+OWN = fake_initramfs("TGOS's own initramfs")
 
 
 def own(root: Path, entries: list[dict], image: str = "tgos") -> list[dict]:
@@ -28,13 +29,13 @@ def own(root: Path, entries: list[dict], image: str = "tgos") -> list[dict]:
 
 
 def test_a_listed_kernel_with_the_builds_own_initramfs_gets_a_build_named_entry(tmp_path):
-    root, listed = fake_root(tmp_path, initrd=b"TGOS's own initramfs")
+    root, listed = fake_root(tmp_path, initrd=OWN)
     base = dict(listed, initrd=[{"sha256": "a" * 64, "size": 9}], releases=["0.1.8"])   # the base's initramfs
     got = own(root, [base])
     assert len(got) == 1, got
     e = got[0]
     assert e["releases"] == [f"image build {VERSION}"] and e["published_images"] == [] and e["withdrawn"] == ""
-    assert e["initrd"] == [{"sha256": hashlib.sha256(b"TGOS's own initramfs").hexdigest(), "size": 20}]
+    assert e["initrd"] == [{"sha256": hashlib.sha256(OWN).hexdigest(), "size": len(OWN)}]
     for k in ("image", "kernel_version", "vmlinuz_sha256", "vmlinuz_authenticode_sha256", "vmlinuz_size"):
         assert e[k] == base[k], k
     assert "pins_deployment" not in e                      # K-11: only a lab run sets it, by hand, in the repository
@@ -42,7 +43,7 @@ def test_a_listed_kernel_with_the_builds_own_initramfs_gets_a_build_named_entry(
 
 def test_the_gate_passes_once_the_entry_is_in_the_images_list(tmp_path):
     from tgos.policy.bootfiles import check_image_root
-    root, listed = fake_root(tmp_path, initrd=b"TGOS's own initramfs")
+    root, listed = fake_root(tmp_path, initrd=OWN)
     base = dict(listed, initrd=[{"sha256": "a" * 64, "size": 9}], releases=["0.1.8"])
     assert check_image_root(root, "tgos", ref([base]))                                    # without it: stops
     assert check_image_root(root, "tgos", ref([base] + own(root, [base]))) == []
