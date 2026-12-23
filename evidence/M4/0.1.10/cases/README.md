@@ -103,6 +103,18 @@ commit (`g9fc421a`, image id `1836c76d...`). It has no NVIDIA card, so `nvidia-c
 | [`two-identical-computers`](release-build/two-identical-computers.txt) | 11.3 | 19 of 19 |
 | [`a-firmware-update-that-loses-the-settings`](release-build/a-firmware-update-that-loses-the-settings.txt) | 11.8 | 6 of 6. With Secure Boot off `tgos status` said `not_met` and named it, and with Secure Boot on again it passed as before |
 
+### Old boot menus and old certificates
+
+[Run 51294392117](https://github.com/mattgrass2001-bit/tgos/actions/runs/51294392117), 2026-12-23, on the developer build of the desktop edition. The PC of three of these cases has a boot menu that ostree
+still writes, as Fedora's image-based systems had until 2024. Two of them end as failed, on the same checks as on the older base (E-420, E-423): bootupd 0.3.2 cannot follow that menu's link. The base of 0.1.10 has the same bootupd.
+
+| Case | Belongs to | Result |
+|---|---|---|
+| [`an-old-boot-menu-and-the-2011-certificates`](release-build/an-old-boot-menu-and-the-2011-certificates.txt) | [KI-233](../../../../docs/known-issues.md) | 17 of 20. Starts, an update, an update that never starts and the way back worked, and K-10 passed each time. The three others are KI-233: bootupd stopped at the link, so GRUB stayed old (SB-5 warned) and the menu was not moved |
+| [`an-old-boot-menu-and-a-newer-bootupd`](release-build/an-old-boot-menu-and-a-newer-bootupd.txt) | KI-233, KI-234 | 10 of 11. bootupd 0.4.1, put over the image's for one session, brought GRUB 2.12-84 and moved the menu. At the next start 0.3.2 could not read its note: this is KI-234 |
+| [`an-old-boot-menu-and-new-kernel-arguments`](release-build/an-old-boot-menu-and-new-kernel-arguments.txt) | KI-233 | 13 of 13 |
+| [`a-firmware-without-the-2023-certificate`](release-build/a-firmware-without-the-2023-certificate.txt) | KI-260 | 11 of 11. GRUB 2.12-81 became 2.12-84 at the first start, and SB-5 and K-10 passed at the next |
+
 ### Why three cases ran again
 
 Three more cases of run 51228708127 did not pass there. Two failed for reasons in the lab: `the-worst-possible-tuesday` (explained below; that run printed polkit's refusal), and
