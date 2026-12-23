@@ -636,8 +636,9 @@ This is the one gap TGOS **cannot** close and must be honest about
 - **pKVM for x86** runs under a bare-metal Linux, but it is out of tree, for Intel only, and leaves the host kernel's code writable.
 - Conclusion: an HVCI-like guarantee would need TGOS to boot on top of a small, measured hypervisor it
   cannot modify. **No upstream path exists; TGOS waits for one and plans nothing on it for 2027**
-  ([D-285](decisions.md#d-285)). A trial in VMs shows what a simple layer stops and what it does not
-  ([record](../evidence/kernel-layer/README.md)).
+  ([D-285](decisions.md#d-285), [D-286](decisions.md#d-286)). Trials in VMs show what such a layer stops and what it does not. Of the
+  kernel's own changes of its code, the turning of a switch can be checked exactly against the signed kernel file, a changed call only
+  weakly, and those of the function tracer, kprobes and BPF not at all ([record](../evidence/kernel-layer/README.md)).
 
 Consequence for the three-way split: a title whose anti-cheat *requires* HVCI (e.g. Riot Vanguard's Memory
 Integrity requirement, [research/R3 §1](../research/R3-windows-platform-security-and-maa.md)) is blocked on Linux
