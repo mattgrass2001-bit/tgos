@@ -4598,6 +4598,58 @@ def end_verifier(v: Edge) -> None:
         shutil.rmtree(v.dir / name, ignore_errors=True)
 
 
+@case("13.4 D-374 KI-414", 10)
+def two_games_ask_the_chip_at_once(v: Edge):
+    """Two attestations with a question of their own and a check of the PC begin in the same moment, three times. There is one TPM for all of them. Each game gets a signed result with its own question, which
+    is no answer to the other one's; a game that asks for no more takes it, and one that wants a real security chip refuses the same result for that reason. The verifier's log says that the two really
+    were under way together. The TPM holds the same keys as before, and an attestation by itself works as before."""
+    begun = time.strftime("%F %T")
+    attest = own_verifier(v)
+    kept = "sudo tpm2_getcap handles-persistent && echo end"
+
+    def asked() -> list[str]:
+        """What the verifier was asked since this case began, from its own log."""
+        said = run("journalctl", "-u", "tgos-verifier-edge.service", "--since", begun, "-o", "cat", "--no-pager").stdout
+        if "[verifier] listening on " not in said:
+            raise Failed(f"the verifier's log cannot be read: {said[-300:]}")
+        return re.findall(r'"POST /v1/sessions(/[^/ "]+/evidence)? ', said)
+
+    def judged(result: str, question: str, *wants: str) -> tuple[int, str]:
+        """What the program of a game that asked QUESTION says of this result."""
+        path = v.dir / "game-result.json"
+        path.write_text(result)
+        done = run(sys.executable, "-B", "-m", "tgos", "verify-result", path, "--public-key", attest.key, "--challenge", question, *wants, env={**os.environ, "PYTHONPATH": str(REPO / "src")})
+        path.unlink()
+        return done.returncode, done.stdout.strip()
+
+    try:
+        attest(v)
+        before, together = v.answer(kept), 0
+        v.r.check(before.endswith("end"), f"the keys that the TPM keeps: {before}")
+        for n in (1, 2, 3):
+            questions, had = [os.urandom(32).hex() for _ in range(2)], len(asked())
+            said = v.answer("rm -rf /tmp/lab-games; mkdir /tmp/lab-games; cd /tmp/lab-games; " + " ".join(
+                f"( sudo tgos attest --verifier http://10.0.2.2:8089 --verifier-key {attest.key} --allow-insecure-http --json --challenge {q} >{i}.json 2>{i}.txt; echo $? >{i}.exit ) &" for i, q in enumerate(questions))
+                + " sudo systemctl start tgos-status.service; wait; cat 0.exit 1.exit; systemctl show -P Result tgos-status.service").split()
+            results = [v.answer(f"cat /tmp/lab-games/{i}.json") for i in (0, 1)]
+            if not v.r.check(said == [str(MET_IN_A_VM)] * 2 + ["success"], f"round {n}: two attestations and a check at once all end well: {said}"):
+                v.r.say(v.out("tail -n 5 /tmp/lab-games/*.txt"))
+            own = [judged(results[i], questions[i])[0] for i in (0, 1)]
+            others = [judged(results[i], questions[1 - i]) for i in (0, 1)]
+            v.r.check(own == [0, 0] and all(code != 0 and "challenge" in words for code, words in others), f"round {n}: each result answers its own game's question and not the other's: {own}, {others}")
+            code, words = judged(results[1], questions[1], "--require-met")
+            v.r.check(code != 0 and "physical" in words, f"round {n}: a game that wants a real security chip refuses the result that the other one takes: exit {code}, {words}")
+            order = ["evidence" if x else "begins" for x in asked()[had:]]
+            v.r.check(sorted(order) == ["begins"] * 2 + ["evidence"] * 2, f"round {n}: the verifier was asked for two decisions: {order}")
+            together += order[:2] == ["begins"] * 2
+        v.r.check(together > 0, f"in {together} of 3 rounds the second attestation began before the first had handed in its evidence")
+        v.r.check((after := v.answer(kept)) == before, f"the TPM keeps the same keys as before: {after}")
+        attest(v)
+        v.verdict()
+    finally:
+        end_verifier(v)
+
+
 @case("11.3", 25)
 def two_identical_computers(v: Edge):
     """The disk, with a saved attestation, copied into a second PC of the same kind. Both run at once, are judged by one verifier and take the same update."""
@@ -5757,6 +5809,83 @@ def a_dead_screen_and_three_keys(v: Edge):
     v.r.say(json.dumps(crash_state(v, True, "after that")["reports"], indent=1))
     v.runs("older", "after all of it")
     v.verdict()
+
+
+# Which keys the kernel holds for pressed, for each keyboard (EVIOCGNAME and EVIOCGKEY of linux/input.h).
+HELD_KEYS = """
+import fcntl, glob
+for path in sorted(glob.glob('/dev/input/event*')):
+    with open(path, 'rb') as f:
+        name, bits = bytearray(256), bytearray(96)
+        fcntl.ioctl(f, 2 << 30 | 256 << 16 | 0x4506, name)
+        fcntl.ioctl(f, 2 << 30 | 96 << 16 | 0x4518, bits)
+    held = [n for n in range(768) if bits[n // 8] >> n % 8 & 1]
+    if held:
+        print('USB' if b'USB' in name else 'built in', *held)
+print('end')
+"""
+
+
+@case("12.2 D-290", 12)
+def the_three_keys_on_a_second_keyboard(v: Edge):
+    """The three keys that restart the PC, with two keyboards. Two of them on one and the third on the other, for as long as it takes: nothing. All three on the one that was plugged in, which is pulled out
+    before the time is over: nothing. Held on that one for the whole time: the PC restarts in order. Which keys are pressed on which keyboard says the kernel."""
+    v.off()
+    v.start("-device qemu-xhci,id=xhci")
+    opens_by_itself(v, "tgos")
+    v.restart()
+    desktop_is_open(v)
+    boot = v.answer(BOOT_ID)
+    held = f"echo {base64.b64encode(HELD_KEYS.encode()).decode()} | base64 -d | sudo python3 -I -"
+
+    def press(down: bool, *which: str) -> None:
+        v.qmp("input-send-event", events=[{"type": "key", "data": {"down": down, "key": {"type": "qcode", "data": k}}} for k in which])
+
+    def plug() -> None:
+        v.qmp("device_add", driver="usb-kbd", id="second", bus="xhci.0")
+        wait(8)
+
+    def are_held(want: list[str], says: str) -> None:
+        v.r.check((now := v.answer(held).splitlines()) == [*want, "end"], f"{says}: {now}")
+
+    def still_runs(says: str) -> None:
+        now = v.answer(f"{BOOT_ID}; systemctl is-system-running").split()
+        v.r.check(now[:1] == [boot] and now[1:] in (["running"], ["degraded"]), f"{says}: {now[1:]}")
+
+    are_held([], "no key is pressed")
+    press(True, *LEFT_KEYS[:2])
+    plug()                                                                                    # from here on QEMU gives the keys to the new one
+    press(True, LEFT_KEYS[2])
+    are_held(["built in 29 56", "USB 111"], "two of the keys are held on one keyboard and the third on another")
+    wait(8)
+    still_runs("that restarts nothing")
+    press(False, LEFT_KEYS[2])
+    v.qmp("device_del", id="second")
+    wait(3)
+    press(False, *LEFT_KEYS[:2])
+    keys(v, 0.2, "esc")                                                                       # Plasma may ask whether to log out
+    are_held([], "no key is pressed any more")
+
+    plug()
+    press(True, *LEFT_KEYS)
+    are_held(["USB 29 56 111"], "all three are held on the second keyboard")
+    v.qmp("device_del", id="second")
+    wait(10)
+    are_held([], "it was pulled out with the keys down, and none counts as pressed")
+    still_runs("that restarts nothing either")
+    press(False, *LEFT_KEYS)
+    keys(v, 0.2, "esc")
+
+    plug()
+    keys(v, 7, *LEFT_KEYS)
+    v.another_start(boot)
+    v.r.check((now := v.answer(BOOT_ID)) not in ("", boot), "held for seven seconds on the second keyboard they restart the PC")
+    ends = v.answer("sudo journalctl -b -1 --no-pager -o cat | grep -E 'Reached target .*(Reboot|Shutdown)|systemd-shutdown|Journal stopped' | tail -5; true")
+    v.r.check("Reached target" in ends, f"in order:\n{ends}")
+    v.runs("older", "after the keys")
+    v.verdict()
+    v.off()
+    v.start()
 
 
 # --- a monitor, sound devices, a second person, two Protons ------------------------------------------------------------------------------

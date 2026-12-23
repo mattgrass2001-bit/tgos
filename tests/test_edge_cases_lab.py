@@ -21,8 +21,10 @@ import time
 from pathlib import Path
 
 import pytest
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from tgos import gamelogs, graphics
+from tgos.verifier.service import canonical
 
 REPO = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("edge_cases", REPO / "lab/edge-cases.py")
@@ -312,6 +314,113 @@ def test_a_lock_that_refuses_less_or_more_is_told(refuses, restarts, bad, tmp_pa
     ec.CASES["a-restart-past-a-lock"][0](v)
     assert v.r.bad == bad
     assert any("start --no-block" in x[1] for x in v.asked if x[0] == "ssh") == (refuses == "both"), "after a wrong answer the case goes no further"
+
+
+class TwoGames:
+    """A PC whose one TPM is asked by two games at once, and a verifier that signs with a real key. `tgos verify-result` is the real one."""
+
+    def __init__(self, v, monkeypatch, **change):
+        self.v, self.posts, self.results, self.signs, self.kept = v, [], {}, Ed25519PrivateKey.generate(), "- 0x81000001"
+        self.same = self.one_after_the_other = self.busy = self.no_check = self.no_log = self.leaves_a_key = self.unsigned = self.physical = self.swapped = False
+        self.__dict__.update(change)
+        self.key = base64.b64encode(self.signs.public_key().public_bytes_raw()).decode()
+        monkeypatch.setattr(v, "lab", lambda script, *a, **kw: Dry.lab(v, script, *a, **kw).replace('"x"', f'"{self.key}"'))
+        was = ec.run
+
+        def run(*a, **k):
+            if a[0] == "journalctl":
+                return subprocess.CompletedProcess(a, 0, "" if self.no_log else "\n".join(["[verifier] listening on http://127.0.0.1:8089", *(f'[verifier] 127.0.0.1 "POST {p} HTTP/1.1" 200 -' for p in self.posts)]))
+            return subprocess.run([str(x) for x in a], text=True, capture_output=True, **k) if "verify-result" in a else was(*a, **k)
+        monkeypatch.setattr(ec, "run", run)
+
+    def signed(self, question):
+        result = {"schema": 1, "issued_at": time.time() - 1, "expires_at": time.time() + 299, "relying_party_challenge": base64.b64encode(bytes.fromhex(question)).decode(),
+                  "attestation_key": {"proof": "certified"}, "subject": {"ak_name": "00", "ek_pseudonym": "00"},
+                  "verdicts": {"hardware_trust": "physical" if self.physical else "virtual", "eac_linux_v2_platform_requirements": {"state": "met" if self.physical else "met_on_virtual_tpm", "failing": []}}, "checks": []}
+        signature = (Ed25519PrivateKey.generate() if self.unsigned else self.signs).sign(canonical(result))
+        return json.dumps({"result": result, "signature": base64.b64encode(signature).decode(), "verifier_public_key": self.key})
+
+    def ssh(self, command):
+        if "tpm2_getcap handles-persistent" in command:
+            return 0, f"{self.kept}\nend"
+        if "mkdir /tmp/lab-games" in command:
+            questions = re.findall(r"--challenge ([0-9a-f]{64}) >(\d)\.json", command)
+            assert [n for _, n in questions] == ["0", "1"] and command.count(" & ") == 2 and command.index("tgos-status.service") < command.index("; wait;")
+            if self.swapped:
+                questions = [(questions[1][0], "0"), (questions[0][0], "1")]
+            self.results = {n: self.signed(questions[0][0] if self.same else q) for q, n in questions}
+            begin, end = "/v1/sessions", "/v1/sessions/0a1b/evidence"
+            self.posts += [begin, end, begin, end] if self.one_after_the_other else [begin, begin, end, end]
+            self.kept += "\n- 0x81000002" * self.leaves_a_key
+            return 0, f"3\n{2 if self.busy else 3}\n{'exit-code' if self.no_check else 'success'}"
+        if got := re.fullmatch(r"cat /tmp/lab-games/(\d)\.json", command):
+            return 0, self.results[got[1]]
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"busy": True}, "round 1: two attestations and a check at once all end well"), ({"no_check": True}, "round 1: two attestations and a check at once all end well"),
+    ({"same": True}, "round 1: each result answers its own game's question"), ({"swapped": True}, "round 1: each result answers its own game's question"), ({"unsigned": True}, "round 1: each result answers its own game's question"),
+    ({"physical": True}, "round 1: a game that wants a real security chip refuses"), ({"one_after_the_other": True}, "in 0 of 3 rounds the second attestation began before"),
+    ({"leaves_a_key": True}, "the TPM keeps the same keys as before"), ({"no_log": True}, "the verifier's log cannot be read")])
+def test_the_lab_sees_two_games_that_get_each_others_answer(change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = TwoGames(v, monkeypatch, **change)
+    found = failures(v, "two-games-ask-the-chip-at-once")
+    assert not found if says is None else any(says in x for x in found), found
+
+
+class TwoKeyboards:
+    """A built-in keyboard and one that is plugged in, to which QEMU gives the keys from then on. The kernel counts the time for each keyboard by itself and forgets a keyboard that goes."""
+
+    def __init__(self, v, monkeypatch, **change):
+        self.v, self.starts, self.clock, self.down, self.second, self.since = v, 1, 0.0, {"built in": set(), "USB": set()}, False, None
+        self.adds_up = self.goes_on = self.does_nothing = self.sticks = self.not_plugged = self.pulls_the_plug = False
+        self.__dict__.update(change)
+        monkeypatch.setattr(ec.time, "sleep", self.sleeps)
+
+    def all_down(self):
+        return set.union(*self.down.values()) == {29, 56, 111} if self.adds_up else {29, 56, 111} in self.down.values()
+
+    def sleeps(self, seconds):
+        self.clock += seconds
+        if self.since is not None and self.clock - self.since >= 5 and not self.does_nothing:
+            self.starts, self.since, self.down = self.starts + 1, None, {"built in": set(), "USB": set()}
+
+    def qmp(self, command, events=(), **what):
+        if command == "device_add":
+            self.second = not self.not_plugged
+        elif command == "device_del":
+            self.second = False
+            self.down["USB"] = set() if not self.sticks else self.down["USB"]
+            self.since = self.since if self.goes_on else None
+        for e in events:
+            code = {"ctrl": 29, "alt": 56, "delete": 111, "esc": 1}[e["data"]["key"]["data"]]
+            board = self.down["USB" if self.second else "built in"]
+            (board.add if e["data"]["down"] else board.discard)(code)
+        if events:
+            self.since = (self.since if self.since is not None else self.clock) if self.all_down() else None
+
+    def ssh(self, command):
+        if command.startswith(ec.BOOT_ID):
+            return 0, f"{self.starts}\nrunning" if "is-system-running" in command else str(self.starts)
+        if "base64 -d | sudo python3 -I -" in command:
+            return 0, "\n".join([f"{name} {' '.join(map(str, sorted(held)))}" for name, held in self.down.items() if held] + ["end"])
+        if "journalctl -b -1" in command:
+            return 0, "Journal stopped" if self.pulls_the_plug else "Reached target System Reboot."
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"adds_up": True}, "that restarts nothing"), ({"goes_on": True}, "that restarts nothing either"), ({"sticks": True}, "it was pulled out with the keys down, and none counts as pressed"),
+    ({"not_plugged": True}, "two of the keys are held on one keyboard and the third on another"), ({"does_nothing": True}, "restart"), ({"pulls_the_plug": True}, "in order")])
+def test_the_lab_sees_keys_that_count_across_keyboards(change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = TwoKeyboards(v, monkeypatch, **change)
+    found = failures(v, "the-three-keys-on-a-second-keyboard")
+    assert not found if says is None else any(says in x for x in found), found
 
 
 class DeadScreen:
@@ -792,7 +901,7 @@ class Dry(ec.Edge):
     def qmp(self, command, **arguments):
         self.asked.append((command, arguments))
         self.awake = self.awake or command in ("send-key", "set_link")
-        if isinstance(self.disks, DeadScreen):
+        if isinstance(self.disks, (DeadScreen, TwoKeyboards)):
             self.disks.qmp(command, **arguments)
         if hasattr(self.disks, "key") and command == "send-key":
             self.disks.key(arguments["keys"][0]["data"])
@@ -1525,7 +1634,7 @@ def healthy(name, tmp_path, monkeypatch):
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
                "a-restart-past-a-lock": lambda: Lock(v),
                "two-installations-of-one-version": lambda: Twice(v), "a-check-beside-a-loaded-update-and-a-sleep": lambda: Checked(v), "a-yes-is-for-one-change": lambda: Rights(v, monkeypatch),
-               "a-dock-comes-back-at-a-locked-pc": lambda: Dock(v), "a-game-of-another-account": lambda: TwoPlayers(v),
+               "a-dock-comes-back-at-a-locked-pc": lambda: Dock(v), "a-game-of-another-account": lambda: TwoPlayers(v), "two-games-ask-the-chip-at-once": lambda: TwoGames(v, monkeypatch), "the-three-keys-on-a-second-keyboard": lambda: TwoKeyboards(v, monkeypatch),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
                "an-update-is-stopped-while-it-is-loaded": Stops,
                "a-clean-pc-answers-for-another": lambda: Players(v, monkeypatch), "programs-that-read-each-other": lambda: Attach(v), "memory-of-games": lambda: Memory(v), "windows-games-and-the-guard-of-the-memory": lambda: Memory(v, monkeypatch), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
@@ -1569,7 +1678,9 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
     ("a-check-beside-a-loaded-update-and-a-sleep", "/run/tgos/status.json"), ("a-check-beside-a-loaded-update-and-a-sleep", "-P InvocationID"), ("a-check-beside-a-loaded-update-and-a-sleep", "PM: suspend exit"),
     ("a-yes-is-for-one-change", "grep ^next_entry="), ("a-yes-is-for-one-change", "cat answer-"), ("a-yes-is-for-one-change", "gpasswd -d"), ("a-yes-is-for-one-change", "-u polkit.service"),
     ("a-yes-is-for-one-change", "cat /run/lab-offline.txt"), ("a-yes-is-for-one-change", "8089/healthz"), ("a-dock-comes-back-at-a-locked-pc", "cd /sys/bus/usb/devices"), ("a-dock-comes-back-at-a-locked-pc", "urbnum"),
-    ("a-dock-comes-back-at-a-locked-pc", "-P MainPID"), ("a-dock-comes-back-at-a-locked-pc", "DOCK"), ("a-game-of-another-account", "fc2e22bc6ee647b6b90729ab34a250b1"), ("a-game-of-another-account", "-H tgos why")])
+    ("a-dock-comes-back-at-a-locked-pc", "-P MainPID"), ("a-dock-comes-back-at-a-locked-pc", "DOCK"), ("a-game-of-another-account", "fc2e22bc6ee647b6b90729ab34a250b1"), ("a-game-of-another-account", "-H tgos why"),
+    ("two-games-ask-the-chip-at-once", "tpm2_getcap"), ("two-games-ask-the-chip-at-once", "mkdir /tmp/lab-games"), ("two-games-ask-the-chip-at-once", "cat /tmp/lab-games/"),
+    ("the-three-keys-on-a-second-keyboard", "base64 -d | sudo python3 -I -"), ("the-three-keys-on-a-second-keyboard", "is-system-running"), ("the-three-keys-on-a-second-keyboard", "journalctl -b -1")])
 def test_a_lost_connection_is_not_the_answer_nothing(name, part, tmp_path, monkeypatch):
     """KI-411: "no module is loaded" and "nobody answered" were the same to these checks. Each answer to the question is lost once, and the case must not pass then."""
     def passes(lost: int) -> tuple[bool, int]:
