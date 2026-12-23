@@ -85,6 +85,14 @@ commit (`g9fc421a`, image id `1836c76d...`). It has no NVIDIA card, so `nvidia-c
 |---|---|---|
 | [`to-the-other-edition-with-an-update-pending`](release-build/to-the-other-edition-with-an-update-pending.txt) | 2.10 | 7 of 7. With an update of the NVIDIA edition loaded, the desktop edition was asked for. It ran, the NVIDIA version was the way back, and the desktop edition's next update arrived |
 
+### A PC without a version to go back to
+
+[Run 51307149813](https://github.com/mattgrass2001-bit/tgos/actions/runs/51307149813), 2026-12-23, on the same developer build, right after its installation.
+
+| Case | Row of the list | Result |
+|---|---|---|
+| [`a-single-version-that-fails-its-check`](release-build/a-single-version-that-fails-its-check.txt) | 1.3 | 4 of 4. The only version failed its check, and it still started each of the three times it was started by hand afterwards |
+
 ### Hardware that changes or fails
 
 [Run 51293511482](https://github.com/mattgrass2001-bit/tgos/actions/runs/51293511482), 2026-12-23, on the developer build of the desktop edition. The answers are those that the cases gave on the older base.
