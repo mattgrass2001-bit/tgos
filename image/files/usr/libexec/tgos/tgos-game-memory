@@ -237,10 +237,11 @@ class Last:
         before, self.stolen = self.stolen, 4096 * numbers(PROC / "vmstat").get("pgsteal_file", 0)
         fades, lost, missing = 0.5 ** ((now - self.at) / MISSED), {}, {}
         for group in groups:
-            for name, now_has in group.items():
-                files, own, space = (then - n for then, n in zip(self.files.get(name, now_has), now_has))                   # what has gone of each
+            gone = {name: [then - n for then, n in zip(self.files.get(name, now_has), now_has)] for name, now_has in group.items()}
+            back = max(-gone[max(group, key=lambda name: group[name])][0], 0)                                               # what has come back to the process with the most files is there for all of its game
+            for name, (files, own, space) in gone.items():
                 lost[name] = max(files - max(space - max(own, 0), 0), 0)
-                missing[name] = max(self.missing.get(name, 0) * fades + min(files, 0), 0)
+                missing[name] = max(self.missing.get(name, 0) * fades - max(back, -files), 0)
         part = min((self.stolen - before) / max(sum(max(lost[name] for name in group) for group in groups), 1), 1)
         self.missing = {name: size + lost[name] * part for name, size in missing.items()}
         self.at, self.files = now, {name: has for group in groups for name, has in group.items()}

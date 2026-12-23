@@ -488,6 +488,14 @@ def test_what_a_launcher_has_lost_does_not_count_beside_the_game(pc, back):
     assert (files, missed(swap)) == (1500 * MIB, 0)
 
 
+def test_a_launcher_that_has_its_files_again_misses_nothing(pc):
+    """The game has more files and loses none of them."""
+    swap, game = pc.m.Last(), [pc.apps / GAME]; pc.group(GAME, pids=(1, 2)); pc.maps(2, 600 * MIB, 6 * GIB); pc.maps(1, 500 * MIB, 2 * GIB); swap.use(pc.apps, game, 1)
+    pc.maps(1, 100 * MIB, 2 * GIB); pc.takes(400 * MIB); assert (swap.use(pc.apps, game, 1.25), missed(swap)) == (600 * MIB, 0)
+    for n in range(1, 9):
+        pc.maps(1, (100 + 50 * n) * MIB, 2 * GIB); assert (swap.use(pc.apps, game, 1.25 + n / 4), missed(swap)) == (600 * MIB, 0)
+
+
 def test_files_that_have_come_back_are_not_missed_by_another_process(pc):
     """Two processes with the same files have the most in turns while the kernel takes 950 MiB, and then all of them come back."""
     swap, game = pc.m.Last(), [pc.apps / GAME]; pc.group(GAME, pids=(1, 2)); size = 2000
@@ -497,6 +505,18 @@ def test_files_that_have_come_back_are_not_missed_by_another_process(pc):
         elif n == 19: assert missed(swap) / MIB == pytest.approx(950, abs=30)
         else: size = min(size + 50, 2000)
     assert missed(swap) < 2 * MIB
+
+
+@pytest.mark.parametrize("then", ["a level ends", "the game ends"])
+def test_what_has_come_back_to_the_game_is_not_missed_for_a_helper(pc, then):
+    """Both map the same 2000 MiB, and the kernel takes 1000. The game reads them again, and the helper does nothing. When the game has fewer files than the helper, the helper stands for the game: with the 1000 that it has (second review of the last repairs)."""
+    swap, game = pc.m.Last(), [pc.apps / GAME]; pc.group(GAME, pids=(1, 2)); pc.maps(1, 2000 * MIB, 8 * GIB); pc.maps(2, 2000 * MIB, 4 * GIB); swap.use(pc.apps, game, 1)
+    pc.maps(1, 1000 * MIB, 8 * GIB); pc.maps(2, 1000 * MIB, 4 * GIB); pc.takes(1000 * MIB); swap.use(pc.apps, game, 1.25); assert missed(swap) / MIB == pytest.approx(1000, abs=2)
+    for n in range(1, 11):
+        pc.maps(1, (1000 + 100 * n) * MIB, 8 * GIB); assert swap.use(pc.apps, game, 1.25 + n / 4) + missed(swap) == pytest.approx(2000 * MIB, rel=0.02)
+    if then == "a level ends": pc.maps(1, 400 * MIB, 8 * GIB - 1600 * MIB)
+    else: shutil.rmtree(pc.proc / "1")
+    assert (swap.use(pc.apps, game, 4), missed(swap)) == (1000 * MIB, 0)
 
 
 @pytest.mark.parametrize("rate", [80, 150, 200, 300, 500])
