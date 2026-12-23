@@ -69,6 +69,7 @@ python3 -m compileall -q -j0 --invalidation-mode checked-hash /usr/lib/tgos/src
     ./usr/bin/*|./usr/libexec/*) mode=0755 ;;
     ./usr/lib/greenboot/green.d/*) mode=0755 ;;
     ./usr/lib/NetworkManager/dispatcher.d/*) mode=0755 ;;       # NetworkManager passes over a script that is not executable
+    ./usr/lib/systemd/system-sleep/*) mode=0755 ;;              # systemd-sleep starts them as programs
     ./usr/lib/tuned/profiles/*/script.sh) mode=0755 ;;          # TuneD starts it as a program
     *) mode=0644 ;;
   esac
@@ -126,6 +127,8 @@ ln -sfn ../tgos-game-watch.service /usr/lib/systemd/user/graphical-session.targe
 ln -sfn ../tgos-crash-notice.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-crash-notice.service
 ln -sfn ../tgos-keyboard-notice.path /usr/lib/systemd/user/graphical-session.target.wants/tgos-keyboard-notice.path
 ln -sfn ../tgos-keyboard-notice.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-keyboard-notice.service
+# Steam also starts from Bazzite's entry "Steam Big Picture Mode", and KDE names an app's unit after its desktop file. The file name has a backslash, which a checkout on Windows cannot hold.
+install -D -m 0644 /usr/lib/systemd/user/app-steam@.service.d/50-tgos-memory.conf '/usr/lib/systemd/user/app-bazzite\x2dsteam\x2dbpm@.service.d/50-tgos-memory.conf'
 # Unit syntax check: fail only on diagnostics about our own unit files. (/run is a tmpfs during this RUN step, so
 # the state systemd-analyze leaves in /run never reaches the image; bootc lint: nonempty-run-tmp.)
 systemd-analyze verify --man=no /usr/lib/systemd/system/tgos-*.service /usr/lib/systemd/system/tgos-*.{timer,path} >"$REPORT_DIR/systemd-analyze-verify.txt" 2>&1 \
@@ -361,8 +364,15 @@ for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/libex
          /usr/libexec/tgos/tgos-update-kargs /usr/libexec/tgos/tgos-failed-updates /usr/bin/tgos; do
   python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f"; done
 # The helpers of the everyday fixes (`ujust tgos-tweaks`, `ujust check-game-drives`, the user units controller-activity and desktop-vram)
-for f in /usr/libexec/tgos/tgos-tweak /usr/libexec/tgos/tgos-game-drives /usr/libexec/tgos/tgos-controller-activity /usr/libexec/tgos/tgos-desktop-vram; do
+for f in /usr/libexec/tgos/tgos-tweak /usr/libexec/tgos/tgos-game-drives /usr/libexec/tgos/tgos-controller-activity /usr/libexec/tgos/tgos-desktop-vram /usr/libexec/tgos/tgos-game-memory; do
   python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f"; done
+# The settings for Steam's own unit (KI-327) go by the names that KDE makes from its desktop files. Under another name they would do nothing, in silence.
+[[ -f /usr/share/applications/steam.desktop ]] || { echo "steam.desktop is gone: Steam's unit has another name now, adapt app-steam@.service.d (KI-327)" >&2; exit 1; }
+[[ -f /usr/share/applications/bazzite-steam-bpm.desktop ]] || echo "note: bazzite-steam-bpm.desktop is gone, its copy of app-steam@.service.d has no use any more (KI-327)"
+f=$(grep -rlE --include='*.desktop' '^Exec=(.*[ /"])?(bazzite-)?steam(-bpm)?([ "]|$)' /usr/share/applications | grep -vE '/(steam|bazzite-steam-bpm)\.desktop$' || true)
+[[ -z $f ]] || echo "note: $f starts Steam too, and its unit does not get the settings of app-steam@.service.d (KI-327)"
+for u in plasma-kwin_wayland plasma-plasmashell; do [[ -f /usr/lib/systemd/user/$u.service ]] || { echo "KDE has no user unit $u.service any more: find its new name, or the kernel may end it before a game (D-280)" >&2; exit 1; }; done
+bash -n /usr/lib/systemd/system-sleep/tgos-game-memory; [[ -x /usr/lib/systemd/system-sleep/tgos-game-memory ]]
 # tgos-update-kargs must be able to read this image's own kargs.d (TGOS's file and the base's): a word it refuses would make it change
 # nothing at every update to this version (D-060).
 python3 -I -B - <<'PY'
