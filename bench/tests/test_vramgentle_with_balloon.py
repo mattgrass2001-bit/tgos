@@ -92,7 +92,10 @@ class SharedCard(made_up.Card):
 
 
 def balloon(root: Path, group: str, argv: list[str]) -> int:
-    """The real program with the driver's real arguments. Only where the made-up card is comes on top."""
+    """The real program with the driver's real arguments. Only where the made-up card is comes on top, and one thing about SIGHUP. The kernel hangs up on a stopped
+    member of a process group whose leader is killed (tools/stall.py stops processes; a busy machine does not). The real balloon dies of that and the kernel frees its
+    memory. The made-up card is in this process and can only be given back while it lives, so it lives through a hang-up; the balloon then sees that its parent is gone."""
+    signal.signal(signal.SIGHUP, lambda *a: None)
     card = SharedCard(root, group)
     made_up.vb.ioctl, made_up.vb.read = card.ioctl, card.read
     device = argv[argv.index("--device") + 1]
@@ -441,13 +444,18 @@ def test_after_a_kill_of_the_driver_everything_goes_back_and_nothing_runs_on(pc,
     p = subprocess.Popen([sys.executable, "-c", DRIVER.format(bench=str(BENCH), root=str(root), out=str(out))], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, process_group=0)
     try:
         assert vramfull.comes_true(lambda: vramfull.region_value(pc.user / SLICE / SCOPE / "dmem.current", REGION), 30) and pc.low(pc.session) == TOTAL * MIB
-        mine = [int(x.parent.name) for x in Path("/proc").glob("[0-9]*/stat") if x.read_text().rpartition(")")[2].split()[2] == str(p.pid)]
+        def stat(pid):
+            """The process's state and the numbers after it. Every process of the machine is read here: one may end between two looks, and a name need not be text."""
+            try:
+                return Path(f"/proc/{pid}/stat").read_text(errors="replace").rpartition(")")[2].split()
+            except OSError:
+                return ["Z", "", ""]
+        mine = [int(x.name) for x in Path("/proc").glob("[0-9]*") if stat(x.name)[2] == str(p.pid)]
         assert len(mine) >= 4                               # the driver, the window, the balloon, the journal's follower
         p.kill()
         p.wait(30)
         assert vramfull.comes_true(lambda: f"stop {SCOPE} tgos-vramgentle-window.scope {SLICE}" in (root / "systemctl").read_text() and not (pc.user / SLICE).exists(), 30)
-        alive = lambda pid: Path(f"/proc/{pid}").exists() and Path(f"/proc/{pid}/stat").read_text().rpartition(")")[2].split()[0] != "Z"          # noqa: E731
-        assert vramfull.comes_true(lambda: not any(map(alive, mine)) and pc.low(pc.session) == 0 and not list(pc.app.glob("tgos-*")), 30)          # the window too
+        assert vramfull.comes_true(lambda: all(stat(pid)[0] == "Z" for pid in mine) and pc.low(pc.session) == 0 and not list(pc.app.glob("tgos-*")), 30)          # the window too
         assert "# released: " in (out / "00-tearing-B/balloon.csv").read_text()
         nothing_stays(pc, root)
     finally:

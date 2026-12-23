@@ -105,7 +105,7 @@ def comes_true(what, seconds: float = 5) -> bool:
     end = time.monotonic() + seconds
     while not what():
         if time.monotonic() > end:
-            return False
+            return bool(what())                             # asked once more: this program may have stood still since its last question
         time.sleep(0.05)
     return True
 
@@ -167,7 +167,7 @@ class Pc:
     def wine(self) -> bool:
         for comm in self.proc.glob("[0-9]*/comm"):
             try:
-                if comm.read_text().strip() in WINE:
+                if comm.read_text(errors="replace").strip() in WINE:              # a name need not be text: the kernel cuts it at 15 bytes
                     return True
             except OSError:
                 pass

@@ -87,7 +87,7 @@ The tests of `run-on-pc.sh` stand in for `vramgentle.py` with a program that wri
 
 **Not tried on the PC, and still [UNTESTED] there:** the commands that put things back by hand, the debug burst (no debug turn had a first sign), an end by a signal or a kill, and these changes made after the run: the
 check for other runs, the publish step's check for names, how the script checks `THROUGH_MIB`, where the pause of `debugburst.sh` writes its output, and the driver's clock
-readings at the first sign and at the hold (below).
+readings at the first sign and at the hold and the other corrections of 2026-12-23 (both below).
 
 **The driver's clock readings (changed on 2026-12-22 after the run; UNIT; on the PC [UNTESTED]).** Two unit tests failed by chance on a busy GitHub runner. One of the
 two faults was in the driver. In each pass of its loop it read the clock first, then looked at the pictures, the balloon's log and the journal and took a sample, and then
@@ -97,7 +97,8 @@ little before the driver had read the line. The level written down for the first
 balloon's log once more when it has seen the first sign and takes the time after that. The hold counts from a reading taken after the signal was sent, or after the balloon
 was seen at its level, and its end is asked of the clock anew. Unless an alarm, a request to stop or the balloon's own end cuts it short, a hold now lasts at least `--hold`.
 Four new test cases and the changed test of the growth by time make the driver stand still at these places; the five fail on the driver of the run. One more counts the
-passes of a hold when every look is slow: no pass more than the time asks for. The first eviction's time and the times in `samples.csv` are still those of the pass's begin.
+passes of a hold when every look is slow: no pass more than the time asks for. The times in `samples.csv` are still those of the pass's begin (the first eviction's time
+was too, until the change below).
 
 How much this was on the PC, from the published files of the 15 turns that have a `samples.csv` (the turn by hand has none): 784 of the 825 gaps between two lines are
 0.300 to 0.310 s, which is three pauses of 0.1 s and the work of three passes. So a pass's work took a few thousandths of a second. Of the other gaps, 33 are shorter, and
@@ -111,6 +112,54 @@ The other fault was in a test, which took for granted that the balloon's log alr
 blocks of one tick and then writes its line. By the code, `first_sign.asked_mib` can therefore be one line of the balloon's log older than the blocks that caused the sign;
 that was seen in a unit test and not on the PC. It can also be newer, because the driver reads KWin's line later than KWin wrote it. In E-446 it was newer: 16022 MiB written
 down, and 15974 MiB in the balloon's last line before KWin's line.
+
+**More places of the same kind (changed on 2026-12-23; UNIT; on the PC [UNTESTED]).** After that, the unit tests of the gentle test were run under random stalls
+([`tools/stall.py`](../../../../tools/stall.py), described in [build-and-test.md](../../../../docs/build-and-test.md#unit-tests)), and each test that failed was made to fail every
+time with one standstill at one place before anything was changed. Most of the faults were the tests' own: they compared the driver's numbers with rates and levels that
+the stand-in programs keep only on a quiet machine, or slept where they had to wait for another process. They now compare with what the stand-ins wrote themselves, with the
+driver's own clock and with the order of the driver's steps. Seven faults were the tools':
+
+1. The first eviction's time was that of the pass's begin, and its level came from the balloon's log as the look had read it. Both are taken anew at the moment it is
+   written down, as for the first sign.
+2. A turn read the monotonic clock and UTC one after the other and dated everything by their difference. A driver that stood still between the two readings shifted every
+   time in UTC of that turn, and with it which of KWin's lines count as written during the squeeze. The pair is read three times now, and the pair that took the least time
+   counts. On the PC, from the published files: in all 16 turns the difference between the two clocks is the same to 0.001 s, so no turn had this.
+3. A look reads the balloon's log first and the journal second. A look that found no line of the balloon yet, and then stood still, judged the journal's lines as lines from
+   before the balloon: a real sign was counted in `signs_without_balloon` and not acted on, and the balloon grew on until the next sign or an alarm. The look reads the log
+   once more before it judges such lines. On the PC, from the published files: the balloon's first line came 0.078 to 0.087 s after its start in the 15 turns, and the five
+   lines that were counted without the balloon (KWin's "Atomic commit failed: EBUSY") were written 1.9 to 2.0 s before the balloon's start. No sign was lost there.
+4. Ctrl+C ends the test's children too. A look that had asked "did somebody end the test?" just before the signal, and found a child gone just after it, raised an alarm
+   where the turn should have said that somebody ended the test. The look asks again before it believes that a child ended by itself. Everything was put back either way.
+5. A wait of both tools (`vramfull.comes_true`) did not ask once more when its time was over, so what came true while the program stood still past the limit was lost.
+6. When the hold is over, the driver looks once more while the balloon is still on the card. A sign that only this look saw was counted (`seen_live`) and never written
+   down: `first_sign` was null, which reads as "no sign". The same happened to a sign in a pass that left the loop at once, because its look also read an alarm or
+   somebody ended the test. It is written down now. Nobody is signalled and the command of `--at-first-sign` is not started, because the balloon is ended at that
+   moment, and `squeeze_and_hold` does not begin with such a sign. `vramgentle.py cap`, which names the level for a later run from the highest level of a first sign,
+   sees such a sign now, so the level it prints can be higher than before (never above what the card and `--reserve-mib` allow). On the PC, from the published
+   files: in the 16 turns every line that was seen (`seen_live`) is one of those counted in `signs_without_balloon`, or the turn has a `first_sign`. None was lost this way.
+7. The driver reads the names of all processes of the PC, before the test and every second while the balloon is on the card: is KWin still the same process, did Wine
+   start. It read them as text. The kernel keeps 15 bytes of a program's name and cuts in the middle of a letter too, so a name need not be UTF-8. One such process
+   anywhere on the PC ended the driver with an error: before anything was started if the process was there already, and in the middle of a turn if it came then (the
+   part that puts everything back after an error runs then, and a unit test holds that). It showed when one such process ended every run of the stall tool, which
+   reads the same kind of file. Such a name is now read with a replacement sign and equals none of the names that the driver looks for. On the PC, from the published
+   files: no run ended with this error.
+
+Each has a unit test that fails without it. Not changed, and now said in the driver's description of `signs_without_balloon`: a line of the journal is judged by when the
+driver reads it and not by when it was written. A line from just before the balloon that is read only after the balloon's first line counts as the balloon's first sign and
+stops it. That is the cautious side, and a unit test holds it. Also not changed: a second signal that reaches the driver in its very last moments, when everything is put
+back and Python is ending, ends it with that signal's exit code (-15 for SIGTERM) and not with 130. The printed text and the files are complete then, so an exit code other
+than 130 does not by itself say that something was not put back; the driver's last lines say what was. Two more things the review of these changes found and that
+stay as they are. An eviction that only the sample at the balloon's end sees is too late to begin `squeeze_and_hold`, which is then null although the balloon was
+held: such a turn is not counted (it was so before too). And since correction 4, a program's end or silence that a look notices at the moment somebody ends the
+test is not called an alarm, also if it had another cause; `balloon.exit_code` still says how the balloon ended, and everything is put back the same way.
+
+**What the review of the tests left open (2026-12-23).** How soon the balloon is told to stop after KWin's line is real time, and no test can hold a bound on real time
+on a machine that takes time away. The first test of the file therefore asks for the order of the driver's steps, and a second one measures five turns and takes the
+fastest (under 0.2 s from the time in the journal's line to the signal, the bound that the first test had before). One standstill cannot fail it; a run in which
+three of the five turns lose their signal, or all five are slow, can. Under injected standstills it passed 20 of 20 runs. Three gaps are older than these changes and are not closed: the test of the command at the first sign does not notice a driver that ends
+the command after the result is written; no test has an "Invalid argument" line that comes after the balloon's end, so only the begin of the squeeze's window is
+tested; and no test has a sign's line that arrives while the balloon is started and has written no line with numbers yet (only a line before the balloon's start is
+tested). For each of the three, the review planted a fault in the driver, and all tests of the file passed with it. None of this was seen on the development PC.
 
 ### First, one turn by hand
 
@@ -460,7 +509,7 @@ traces are made by a generator that copies those functions. In the real traces o
 - [`bench/tests/test_wlframes_tearing.py`](../../../../bench/tests/test_wlframes_tearing.py), 8 tests: the window's program against a stand-in compositor that reads every
   request by a table made from the protocol files (Wayland 1.22, wayland-protocols 1.45) and shows pictures by KWin's rule. One test compares the table and the
   numbers with the files where they are installed.
-- [`bench/tests/test_vramfull.py`](../../../../bench/tests/test_vramfull.py), 10 tests more than before (62): a tearing turn, the three kinds of void turn, a compositor
+- [`bench/tests/test_vramfull.py`](../../../../bench/tests/test_vramfull.py), 10 tests more than before (62, and 63 with the one for the wait of 2026-12-23): a tearing turn, the three kinds of void turn, a compositor
   without tearing, `--only`, files with and without flags, the report's new rows, and that the report of the run of 2026-12-22 is the stored one, byte for byte.
 - [`bench/tests/test_ki82_trace_analyze.py`](../../../../bench/tests/test_ki82_trace_analyze.py), 64 tests: `analyze.py` against made-up traces in the three forms;
   `trace.sh` against a stand-in folder for tracefs (a test compares every file outside the instance before and after); `debugburst.sh` against a stand-in file and a
@@ -473,7 +522,7 @@ traces are made by a generator that copies those functions. In the real traces o
   its end, no sign in `main`, the three signals, KWin gone, a slice left behind, a `gemwatch.py` that does not end at its stop file, a program that is gone
   afterwards, and the refusal of `PLAN=heavy`. After an independent review: each refused check tied to its framebuffer, its buffer and its place; the names of other
   programs in no published file; harm in the journal between two runs and after the last; options that the driver would refuse; Ctrl+Z. After the run on the PC: a name inside the test's own fixed names, and the driver's limit for `THROUGH_MIB`.
-- [`test_vramgentle.py`](../../../../bench/tests/test_vramgentle.py) (127 tests, two of them for a `systemd-run` that waits, six in which the driver stands still or is slow, and one for pictures that stop before the balloon), [`test_vramgentle_with_balloon.py`](../../../../bench/tests/test_vramgentle_with_balloon.py) (6, in one of them the balloon stands still),
+- [`test_vramgentle.py`](../../../../bench/tests/test_vramgentle.py) (142 tests, two of them for a `systemd-run` that waits, twelve in which the driver stands still or is slow, and one for pictures that stop before the balloon), [`test_vramgentle_with_balloon.py`](../../../../bench/tests/test_vramgentle_with_balloon.py) (6, in one of them the balloon stands still),
   [`test_vramballoon.py`](../../../../bench/tests/test_vramballoon.py) (69) and [`test_wlframes_pace.py`](../../../../bench/tests/test_wlframes_pace.py) (8): the driver and the
   balloon against a made-up PC.
 - **Each new test fails when what it tests is broken.** For the first plan's tools, faults were planted one at a time, each a change of one place in one of the six
