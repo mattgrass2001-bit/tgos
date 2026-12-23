@@ -1,0 +1,41 @@
+#!/bin/busybox sh
+# The first program of the small VM of bench/memshort/run.py: the control groups of a TGOS PC, a game's and a desktop's stand-in, and a program that takes all the memory.
+/bin/busybox --install -s /bin
+mount -t proc p /proc; mount -t sysfs s /sys; mount -t devtmpfs d /dev
+mount -t cgroup2 -o memory_recursiveprot c /sys/fs/cgroup
+echo 1 >/proc/sys/kernel/printk
+for word in $(cat /proc/cmdline); do case $word in t_*=*) eval "${word%%=*}='${word#*=}'" ;; esac; done
+t_game=$(echo "$t_game" | tr , ' '); t_desk=$(echo "$t_desk" | tr , ' '); t_hog=$(echo "$t_hog" | tr , ' ')
+insmod /zstd.ko; insmod /lz4hc_compress.ko; insmod /zram.ko
+echo zstd >/sys/block/zram0/comp_algorithm; echo "${t_zram}M" >/sys/block/zram0/disksize; mkswap /dev/zram0 >/dev/null; swapon /dev/zram0
+echo "$t_swappiness" >/proc/sys/vm/swappiness; echo "$t_cluster" >/proc/sys/vm/page-cluster; echo "$t_ttl" >/sys/kernel/mm/lru_gen/min_ttl_ms
+C=/sys/fs/cgroup; A=$C/user/app; S=$C/user/session
+echo "+memory +cpu" >$C/cgroup.subtree_control
+for g in user user/app user/session machine; do mkdir -p $C/$g; echo "+memory +cpu" >$C/$g/cgroup.subtree_control; done
+mkdir $A/game $A/hog $A/idle $S/desk $C/machine/vm
+echo 500 >$C/user/cpu.weight; echo 500 >$S/cpu.weight; echo 10000 >$A/game/cpu.weight     # as uresourced and the foreground booster set them
+echo 250M >$C/user/memory.min; echo 250M >$S/memory.min
+echo 0 >$C/machine/vm/memory.swap.max
+low() { [ "$2" = 0 ] || echo "$2M" >"$1/memory.low"; }
+low $C/user "$t_low_user"; low $S "$t_low_session"; low $A "$t_low_app"; low $A/game "$t_low_game"; low $A/idle "$t_low_other"; low $A/hog "$t_low_other"
+in_() { g=$1; shift; sh -c 'echo $$ >"$0/cgroup.procs"; exec "$@"' "$g" "$@"; }
+in_ $C/machine/vm frames vm 1 900 0 0 "$t_vm" - >/run/vm 2>&1 &
+in_ $A/idle frames idle 1 900 0 0 "$t_idle" - >/run/idle 2>&1 &
+in_ $S/desk frames desk 60 900 $t_desk /dev/vdb >/run/desk 2>&1 &
+in_ $A/game frames game 60 900 $t_game /dev/vda >/run/game 2>&1 &
+until grep -q ready /run/game && grep -q ready /run/desk && grep -q ready /run/vm && grep -q ready /run/idle; do sleep 0.2; done; sleep 5
+mb() { echo $(($(cat "$1") >> 20)); }
+sample() { echo "$(cut -d' ' -f1 /proc/uptime) $(awk '/^(MemAvailable|SwapFree|Cached):/ {printf "%s%d ", $1, $2/1024}' /proc/meminfo)$(for g in $A/game $S/desk $A/idle $A/hog; do printf '%s:%s+%s ' "${g##*/}" "$(mb $g/memory.current)" "$(mb $g/memory.swap.current)"; done)full:$(sed -n 's/^full avg10=\([^ ]*\).*/\1/p' /proc/pressure/memory)"; }
+sample
+echo "hog starts $(cut -d' ' -f1 /proc/uptime)"
+in_ $A/hog hog $t_hog >/run/hog 2>&1 & H=$!
+end=$(($(date +%s) + t_seconds))
+while kill -0 $H 2>/dev/null && [ "$(date +%s)" -lt $end ]; do sleep 1; sample; done
+if kill -0 $H 2>/dev/null; then echo "hog stays $(cut -d' ' -f1 /proc/uptime)"; else echo "hog gone $(cut -d' ' -f1 /proc/uptime)"; fi
+tail -n 1 /run/hog; sleep 5; sample
+killall frames; sleep 1
+grep -h '^{' /run/game /run/desk
+grep -h '^late ' /run/game | awk '{printf "%s+%s ", $2, $3} END {print ""}' | cut -c1-3000 | sed 's/^/late frames of the game: /'
+for g in $A/game $S/desk; do echo "events ${g##*/}: $(tr '\n' ' ' <$g/memory.events)"; grep -E '^(workingset_refault|pswpin|pswpout|pgmajfault)' $g/memory.stat | tr '\n' ' '; echo; done
+dmesg | grep -E 'Killed process|oom-kill:' | cut -c1-330
+echo "END"; poweroff -f
