@@ -1,0 +1,46 @@
+# The dashboard's simple view (E-630)
+
+What the TGOS Security Dashboard shows first in the version after 0.1.10, and how we checked that it hides terms and no problem.
+Decision: [D-325](../../docs/decisions.md#d-325). Code: [`simple.py`](../../src/tgos/dashboard/simple.py) (the words) and [`app.py`](../../src/tgos/dashboard/app.py) (the window).
+
+**Level: UNIT.** The statuses were made by TGOS's real policy engine: from captures of lab VMs (`tests/fixtures`), from the event logs of TGOS 0.1.8 in `tests/vectors`, and from start options that were changed on purpose. The
+pictures were drawn with real GTK 4.14.5 and libadwaita 1.5 in a container, without a desktop. TGOS has GTK 4.24. Nobody has used the window on a KDE desktop yet **[UNTESTED]**.
+
+## Pictures
+
+| | Simple, what everybody sees first | Advanced, one click away |
+|---|---|---|
+| Everything in order | [light](met-simple.png) | [light](met-advanced.png) |
+| Secure Boot and the memory protection (IOMMU) are off | [light](not-met-simple.png), [dark](not-met-simple-dark.png) | [light](not-met-advanced.png) |
+| General mode | [light](general-simple.png) | |
+| The page Games | [light](games-simple.png) | |
+
+In these pictures the result comes from a file with a made-up PC. Three lines under "Good to know" (K-11, K-12 and K-13) are there because that PC's record of its start is TGOS 0.1.8's, which does not hold what these checks read.
+The container's GTK does not colour icons outside a theme folder, so they were moved into one for the pictures; on TGOS they are coloured without that ([pictures of 0.1.10](../dashboard/screens/tgos-0.1.10-protected/)).
+
+## The words
+
+- [examples.md](examples.md): all that the page says for more than twenty states of a PC, from "met" to "not checked yet".
+- [sentences.md](sentences.md): every advice and warning of the policy engine, and the plain words that stand for it.
+
+Tests compare both files with what the code writes.
+
+## What was checked
+
+- **Nothing is hidden.** [`tests/test_dashboard_simple.py`](../../tests/test_dashboard_simple.py) builds the page for the captures of lab VMs, for 28 states of a PC that the real policy engine judged, for every check gone wrong
+  alone in five ways, and for every pair of the counted checks. Each time it compares the page with the checks and the verdict: the page is not milder, and every failed or unclear check is named or counted. Every advice keeps its commands and
+  the warning about Windows' BitLocker recovery key.
+- **Nothing gets lost on the way to the screen.** [`tests/test_dashboard_window.py`](../../tests/test_dashboard_window.py) compares what the window draws, with a stand-in for GTK, with what the page has to say: the sign, the colour, the
+  words, the button.
+- **The tests notice mistakes.** We planted 174 mistakes in the code, one at a time, such as a failed check that is left out or a green headline for a PC that fails. A test noticed each one.
+- **Reviews.** Three rounds with fresh reviewers looked for a problem that the page hides or an advice that harms. The first found 40 points, the second 29, and the third, which read only the last repairs, 11; all are repaired or answered. The worst of the first round: the advice about an unknown
+  Secure Boot key could make a player delete the key that TGOS needs to start. The worst of the second: when the record of the start did not match the security chip, the page said that the PC had not started in Protected Gaming Mode, which was not
+  true. The worst of the third: when an update of the firmware forbids the restart into another mode, the page told the player to restart the PC.
+- **The unit tests of the whole project** passed before the third round's repairs: 13,889 passed, 294 were skipped, none failed. After them we ran the tests of the dashboard, the updates, the modes, the game list and `tgos why` again, and all passed.
+
+## What this does not show
+
+- The window on a KDE desktop, with TGOS's own GTK, or with a screen reader that speaks **[UNTESTED]**.
+- Whether a person who has never used Linux understands every line. The texts were read by reviewers, not tried with players.
+- The steps themselves. Most were tried before, each with its own record: the blue screen and the removal of a key in [install-and-recovery.md](../../docs/install-and-recovery.md#7-recovery), for example. The command that names a
+  driver without a signature (`grep -l E /sys/module/*/taint`) was not run on a PC with such a driver, and the blue screen after `sudo mokutil --enable-validation` was not seen: its words come from shim's source **[UNTESTED]**.
