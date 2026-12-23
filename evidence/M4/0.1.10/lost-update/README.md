@@ -51,7 +51,8 @@ In the small VM a program that is stopped at random moments works on a btrfs wit
 The run of the last three rows was ended after 112 of its rounds, because the disk of the machine was full. How often this happens there says nothing about a PC: the small VM is made to have no room.
 
 Two reviews tried to break the repair. They found no way in which the program harms the file system without SIGKILL: with the base's own systemd in a container a restart waited for a file that took 20 seconds and for a
-`post-copy` of 25, and only then ostree wrote the update into the boot menu. Their smaller points are worked in (24 faults put into the program and its unit on purpose are all noticed by the tests).
+`post-copy` of 25, and only then ostree wrote the update into the boot menu. A third way was looked at: `systemd-oomd`, which ends programs when memory is short, ended the program with SIGKILL in a VM whose limit was lowered to 15 %; at the base's own limit of 80 % it did nothing, although the
+VM had no memory left. The unit asks it to choose another program now. Their smaller points are worked in (24 faults put into the program and its unit on purpose are all noticed by the tests).
 
 ## The attempts to see it again
 
@@ -78,7 +79,8 @@ development PC the walk took 35 s (E-492, PHYSICAL). It was not seen on a real P
 ## What is left (KI-285)
 
 **ostree switches fs-verity on for every new file of an update too, while it loads it, and can be killed there.** Since 0.1.9 the repository asks for that ([D-115](../../../../docs/decisions.md#d-115)). The base's own
-`ostree` and `bootc`, run in a container with a slow stand-in for the kernel's call, both died at SIGTERM inside it (UNIT); the stand-in for ostree above made the file system read-only in 9 of 28 stops. So a restart, or
+`bootc`, which loaded a container image into such a repository in a small VM with the base's kernel and systemd, was stopped 57 times with `systemctl stop` while it worked: **once the file system was read-only** ([output](real-bootc/console.txt), [the unit](real-bootc/units/pull.service), [what it did](real-bootc/part-pull.py);
+VIRTUAL, with little room for metadata made on purpose). SIGTERM kills `bootc` at once; what `rpm-ostreed` does was not tried. The stand-in for ostree above did it in 9 of 28 stops, because it does nothing but write files. So a restart, or
 Ctrl+C, while an update is being loaded can do the same harm. It was never seen on a whole PC, neither in a VM nor on a real one. The loading takes a few minutes, for most of which it downloads and unpacks, and it comes back
 with every update.
 

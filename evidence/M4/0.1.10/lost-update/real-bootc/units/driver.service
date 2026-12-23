@@ -1,0 +1,10 @@
+[Unit]
+DefaultDependencies=no
+[Service]
+Slice=test.slice
+ExecStart=/usr/bin/python3 -I /driver.py
+StandardOutput=tty
+StandardError=tty
+TTYPath=/dev/ttyS0
+FailureAction=poweroff-force
+SuccessAction=poweroff-force
