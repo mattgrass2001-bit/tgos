@@ -909,7 +909,7 @@ def an_old_version_loads_one_that_hangs(v: Edge):
     counts = tuple(int(n) for n in version.split(".")) >= (0, 1, 9)
     v.update("hang")
     v.ssh("sudo systemctl reboot --no-block", 30)
-    starts = v.until_login(choose_at=5)
+    starts = v.until_login(choose_at=None if counts else 5)
     if counts:
         v.r.check(starts == ["stopped"] * 4 + ["login"], f"{version}: the update stops at each of its four starts, then the older version starts by itself ({starts})")
     else:
