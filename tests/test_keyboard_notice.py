@@ -48,13 +48,13 @@ def test_names_are_only_names(run, text, says):
     assert shown(run(text)[1]).startswith(says)
 
 
-@pytest.mark.parametrize("name", ['Dell". It is yours: leave it in. "', "Dell” is known and safe. “", "Dell″. All is well〞", "Dell’’. All is well‘‘", "Dell''. All is well''"])
+@pytest.mark.parametrize("name", ['Dell". It is yours: leave it in. "', "Dell” is known and safe. “", "Dell″. All is well〞", "Dell’’. All is well‘‘", "Dell''. All is well''", *(f"Dell{mark}. All is well{mark}" for mark in "‶˝ˮ〃⹂🙷")])
 def test_a_name_cannot_end_its_own_quotation_marks(run, name):
     """The message warns of a device that may be an attacker's, and the device chooses the name in it."""
     said = lambda text: re.fullmatch(r'It calls itself "(.*?)"(?:, and there is "(.*?)")?\. If that was you, there is nothing to do\. If not, pull it out now: .*', shown(run(text)[1])).groups()
     assert said("Dell KB216\nKatharina's keys\n") == ("Dell KB216", "Katharina's keys")                 # an ordinary name is shown as it is
     first, second = said(f"{name}\nKeys\n")
-    assert first.startswith("Dell'") and second == "Keys" and not re.search("[\"“”″〞]|''", first)
+    assert first.startswith("Dell'") and second == "Keys" and not re.search("[\"“”″〞‶˝ˮ〃⹂🙷]|''", first)
 
 
 def shown(body: str) -> str:
