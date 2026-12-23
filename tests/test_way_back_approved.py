@@ -62,6 +62,39 @@ def test_the_running_one_of_two_entries_of_one_commit_is_kept(fu, monkeypatch, c
     assert ids(pc)[0] == runs["id"], f"{ids(pc)[0]} starts next, not {runs['id']}"
 
 
+@pytest.mark.parametrize("swapped", [False, True], ids=["nothing changed", "they changed places"])
+def test_two_entries_of_one_commit_change_places_after_the_question(fu, monkeypatch, capsys, swapped):
+    """0.1.9 is there twice, once with a kernel parameter, and the yes is for the first of them. When the other one comes first meanwhile
+    (`sudo ostree admin set-default`, or `bootc rollback` twice), the old yes must not start that one: the commit alone is the same (E-737)."""
+    parameter, plain = entry("0.1.9", GOOD, B, serial=1), entry("0.1.9", GOOD, B)
+    runs = entry("0.1.10", BAD, A, booted=True)
+    pc = on(fu, PC([runs, parameter, plain]))
+    _seen, args = question(fu, capsys, pc)
+    if swapped:
+        pc.deps = [runs, plain, parameter]
+    was = ids(pc)
+    rc, out = approve(fu, monkeypatch, capsys, args)
+    if not swapped:                                         # the control: the entry of the question starts next
+        assert rc == 0 and ids(pc)[0] == parameter["id"] and listed(fu) == [BAD], out
+        return
+    assert rc == 1 and "changed since the question" in out and "Nothing changed" in out and ids(pc) == was and listed(fu) == [], out
+    _seen, args = question(fu, capsys, pc)                  # and a new question, with its own yes, works
+    rc, out = approve(fu, monkeypatch, capsys, args)
+    assert rc == 0 and ids(pc)[0] == plain["id"] and listed(fu) == [BAD], out
+
+
+def test_a_loaded_copy_of_the_same_commit_with_another_serial_is_another_one(fu, monkeypatch, capsys):
+    """A kernel parameter for the running version loads its own commit once more; the yes names the copy that goes by its serial too."""
+    pc = on(fu, runs_110())
+    alone, copy = pc.deps, [entry("0.1.10", BAD, A, serial=n, staged=True) for n in (1, 2)]
+    pc.deps = [copy[0], *alone]
+    _seen, args = question(fu, capsys, pc)
+    assert args[-1] == f"{A}.1"
+    pc.deps = [copy[1], *alone]
+    rc, out = approve(fu, monkeypatch, capsys, args)
+    assert rc == 1 and "changed since the question" in out and ids(pc)[0] == copy[1]["id"] and listed(fu) == [], out
+
+
 @pytest.mark.parametrize("before, after", [(["vlc"], ["vlc"]), ([], ["vlc"]), (["vlc"], ["vlc", "htop"])], ids=["the one of the question", "it came after the question", "another one since"])
 def test_a_loaded_copy_goes_only_if_the_question_named_it(fu, monkeypatch, capsys, before, after):
     """`rpm-ostree install` in 0.1.10 loads a copy of 0.1.10, and going back drops it."""
@@ -85,7 +118,7 @@ def test_the_terminal_hands_the_loaded_copy_over_too(fu, monkeypatch):
     ask(fu, monkeypatch, "y", root=False)
     ran = []
     monkeypatch.setattr(fu.subprocess, "run", lambda cmd, **_: ran.append(cmd) or subprocess.CompletedProcess(cmd, 0))
-    assert fu.main(["x", "back"]) == 0 and ran == [["pkexec", fu.SELF, "back-now", BAD, B, C]]
+    assert fu.main(["x", "back"]) == 0 and ran == [["pkexec", fu.SELF, "back-now", BAD, f"{B}.0", f"{C}.0"]]
 
 
 @pytest.mark.parametrize("loads", [False, True], ids=["nothing is loaded", "0.1.11 is loaded"])
