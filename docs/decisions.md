@@ -181,6 +181,9 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-182](#d-182) | `tgos attest` keeps one attestation key per verifier, so the results of two verifiers name two AKs (`TGOS-PRIV-1`) | accepted; 0.1.9 | 2026-12-22 |
 | [D-183](#d-183) | A listed GRUB build that lacks published security fixes stays accepted by K-1; SB-5 shows what it lacks, not counted | accepted; 0.1.9 | 2026-12-22 |
 | [D-184](#d-184) | A signed result carries no TPM clock or counter, no digest over PCR 0 to 9 and no subject of the EK certificate or of a CA that the TPM supplied; the verifier's audit log keeps the clock and the seal (`TGOS-PRIV-1`) | accepted; 0.1.9 | 2026-12-22 |
+| [D-365](#d-365) | The TPM itself certifies the attestation key with three one-time keys of the verifier, because the credential alone proves nothing on a TPM with CVE-2026-6726 (key proof) | accepted, for 0.9; UNIT | 2026-12-23 |
+| [D-366](#d-366) | An answer to the verifier has 30 seconds instead of 120, against CVE-2026-6727 | accepted, for 0.9; UNIT | 2026-12-23 |
+| [D-367](#d-367) | Which TPM firmware has the flaws of August 2026 is told in words and never decides; a version nobody names leads to nothing else | accepted, for 0.9; UNIT | 2026-12-23 |
 | [D-190](#d-190) | No made-up microphone in the image for games that crash without one | working default; not confirmed yet | 2026-12-22 |
 | [D-195](#d-195) | A copy of the system's disk that is connected too is told at each login; TGOS does not choose between the two | accepted; UNIT | 2026-12-22 |
 | [D-196](#d-196) | An old installation's boot loader (KI-233) waits for the base's newer bootupd; TGOS does not move the menu itself | accepted; VIRTUAL | 2026-12-22 |
@@ -268,6 +271,9 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-332](#d-332) | A listed GRUB with published flaws can be refused from a day on, at the earliest 30 days after a stable version that brings a repaired one; no day is set yet | accepted, for the version after 0.1.10; amends D-183; UNIT | 2026-12-23 |
 | [D-333](#d-333) | IO-1 asks for `amd_iommu=force_isolation`, which keeps cards in AMD PCs from sending ready-made addresses past the IOMMU; `pci=noats` stays off the line, because some Intel graphics need what it switches off | accepted, for the version after 0.1.10; UNIT, VIRTUAL | 2026-12-23 |
 | [D-350](#d-350) | A proof can be tied to one player's TLS connection, account and question, in a field and under a label of its own; one TPM carries one account at a time. A clean PC whose administrator helps during the whole match stays possible, and we say so | accepted, for the version after 0.1.10; UNIT, no game uses it | 2026-12-23 |
+| [D-355](#d-355) | A PC counts as a virtual machine by its own signs too, not only by systemd's word, and a real security chip in a virtual machine no longer gives `met` |
+| [D-356](#d-356) | No virtual machine is disguised in the lab; to test a machine that systemd does not report, the test changes systemd's answer |
+| [D-360](#d-360) | No key for tested versions stays on GitHub or on a PC: they are signed by hand from a USB stick, and the developer builds have a key of their own | accepted for the version after 0.1.10, changes [D-012](#d-012); UNIT, VIRTUAL with test keys; the real keys are unchanged so far | 2026-12-23 |
 | [D-290](#d-290) | The left Ctrl, the left Alt and Delete, held for five seconds, restart a PC whose screen is dead: the kernel's own key combination, switched on by TGOS | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-23 |
 | [D-291](#d-291) | TGOS tells the player that the graphics card stopped answering: during the game, as the reason when the game closes, and at the next login; by the kernel's log alone | accepted, for the version after 0.1.10; UNIT, VIRTUAL with written lines | 2026-12-23 |
 | [D-292](#d-292) | TGOS restarts nothing by itself after a hang of the graphics card, ends no program for it, and changes no setting of the drivers | accepted, for the version after 0.1.10 | 2026-12-23 |
@@ -540,7 +546,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 
 **Updates come from GitHub's registry, signed with TGOS's own two update keys**
 
-- **Status:** accepted.
+- **Status:** accepted. *Changed on 2026-12-23 by [D-360](#d-360), for the version after 0.1.10:* the developer builds get a key of their own, and tested versions are signed off GitHub.
 - **Decided:** 2026-12-08: updates from GitHub were decided on that day (DEVELOPMENT.md section 5,
   "Updates from GitHub"). The design below came from the reviews of 2026-12-08 and 2026-12-09 and was built into 0.1.6
   (E-054).
@@ -5395,7 +5401,7 @@ patched packages (2026-12-22).**
 
 - **Status:** accepted. UNIT (E-355, [output](../evidence/edge-cases-1.0/out/key-changes.txt)): test keys, a small registry, the base's own `skopeo` and
   bootc's own code for signed addresses. VIRTUAL (E-412, [outputs](../evidence/edge-cases-1.0/vm/README.md)): a PC in a VM went through the same changes by its daily
-  update. No key of TGOS was ever changed. It adds
+  update. No key of TGOS was ever changed; the first change is planned for the version after 0.1.10 ([D-360](#d-360)). It adds
   to [D-028](#d-028) and to the steps in `.github/workflows/image.yml`; risk R8 in [threat-model.md](threat-model.md).
 - **Decided:** 2026-12-22, from the edge cases 9.4 to 9.8 ([release-criteria-0.9.md](release-criteria-0.9.md)).
 - **Context:** each version ships two public keys, the main one and the spare, and a PC accepts an update signed with one of the two that its
@@ -5710,6 +5716,79 @@ patched packages (2026-12-22).**
   - Somebody must add the field when Fedora publishes the next GRUB fix; nothing does it by itself.
 - **Evidence:** E-381, [record](../evidence/boot-loaders/e381/README.md), `tests/test_grub_fixes.py`; review RG81-1 to
   RG81-9 in the record.
+
+### D-365
+
+**The TPM certifies the attestation key with keys that only this session's verifier and this TPM know (2026-12-23)**
+
+- **Status:** accepted and built for 0.9 (E-710, UNIT with a software TPM). Not run on a physical TPM **[UNTESTED]**.
+- **Context:** the verifier has to know that the key which signs a quote (the AK) is inside the TPM whose maker's certificate it has checked. Until now one step said so: the TPM releases a secret only for a key that it holds
+  (`TPM2_ActivateCredential`). CVE-2026-6726, public since 2026-08-11, breaks that step on many TPMs without their maker's newest firmware: an administrator of the PC can make the TPM release the secret for a key of which it has only the
+  public half (KI-405). The private half is then a file, and signs a quote about any start that its owner likes.
+- **Decision:**
+  1. For each session the verifier makes three fresh HMAC keys and wraps each for the TPM's endorsement key. The TPM takes them in (`TPM2_Import`) and certifies the AK with each (`TPM2_Certify`). This is the TCG's "EK-based key attestation".
+  2. The verifier checks each statement: the HMAC; that it is one of `TPM2_Certify`; that this session's key under this EK signed it; the AK's Name; and the AK's Qualified Name as a child of the EK. The last one is the TCG's own remedy: a TPM with the
+     flaw can be made to certify an outside key too, but then its Qualified Name equals its Name, "if (and only if)" the key is not inside.
+  3. TPM-1, `hardware_trust` and `subject.ek_pseudonym_bound` need the proof. `tgos verifier` enforces it. With `--key-proof-check report` an operator accepts a *missing* proof, for PCs that cannot be updated yet. The signed result then says `missing`, and
+     `ek_pseudonym_bound` stays false. A proof that is there and does not hold fails always. The operator's choice is not the reader's: `tgos verify-result` names every result whose proof is not `certified`, also one of a verifier before 0.9, and refuses it with
+     `--require-met` and `--require-baseline`, because both ask for a physical TPM.
+  4. The credential stays. It still carries the secret of the nonce, and with it a client has two different proofs to break.
+  5. The agent lets its TPM use only a key of exactly this kind. The verifier's answer is not signed, and with another kind of key (without `noDA`) whoever sent it could make the TPM count wrong tries, up to a lockout, which Windows' BitLocker with a PIN feels too.
+- **Why it does not lock out good PCs:** it needs no list of good firmware, so a TPM of an unknown version is treated like every other. The TCG's profile for PCs makes both commands and HMAC keys mandatory
+  ([version 1.06](https://cdn.trustedcomputinggroup.org/production/PC_Client_Specific_Platform_TPM_Profile_for_TPM_2p0_Version_1p06_pub_dfe1482304.pdf), and 1.04 and 1.05 before it). If a TPM does not do a step all the same, the agent says which one, the result says `failed`, and the operator can see it.
+- **Old and new versions together** (tried with the real 0.1.9 on both sides, [runs](../evidence/tpm-reference-code/runs/old-and-new.txt)): a PC with 0.1.9 gets `not_met` from a new verifier, with the advice to update TGOS. A new PC works with a verifier of 0.1.9. No
+  waiting time before the new verifier insists: the attack leaves out the proof just as an old agent does, so a grace period would be the hole itself. TGOS's verifier is a development verifier, and no game relies on it today.
+- **Rejected alternatives and why:**
+  1. *Refuse TPMs whose firmware is on a list.* AMD and Intel do not say which TPM version is repaired ([D-367](#d-367)), so the list would refuse good PCs or miss bad ones.
+  2. *`TPM2_CertifyCreation` with the same one-time keys.* The TCG offers it beside `TPM2_Certify`, and the flaw does not touch it. It needs the AK's creation data, which exists only from the moment the AK is made. The PCs that have an AK have not kept it, so each would need a
+     new AK. For `TPM2_Certify` the TCG says that the comparison of the names is enough.
+  3. *A quote signed with the one-time key itself, in place of the AK's.* Nobody but the verifier could check such a quote later. The statements of `TPM2_Certify` carry the firmware version as well, so that is no reason for it; TGOS does not use the version there, because it decides nothing
+     ([D-367](#d-367)).
+  4. *Drop the credential and use only the new proof.* One round trip and one change of the protocol more, for no gain that we know of.
+  5. *The credential under the TCG's new label "IDENTITY2".* The TCG's advisory offers it, but only a repaired TPM opens such a credential. It would shut out every PC whose maker has no update yet.
+- **Consequences:** an attestation is about half a second longer with a software TPM (0.6 s instead of 0.1 s between challenge and answer). On a chip it adds three RSA decryptions and about 120 short commands (27 runs of tpm2-tools; counted with swtpm), and how long that takes is not measured. `tgos session` ([D-350](#d-350)) does all of it again for each question during a game: 0.8 s instead of 0.2 s with a software TPM. Once would be enough for one attestation key, if a verifier remembered it; that waits for a measurement on a real chip (roadmap, task 15). An operator who made results with a verifier before 0.9
+  does not know whether the AK in them was in the TPM. The TCG recommends new attestation keys after a repair. TGOS needs no step for that: nobody certifies its AK for later, and every session proves it anew. Whoever saved an `ak_name` or a pseudonym from an
+  older result to compare with should take it again from a result with `"proof": "certified"`.
+- **Evidence:** E-710, [record](../evidence/tpm-reference-code/README.md); [attestation-protocol.md §7](attestation-protocol.md#7-cryptographic-bindings-the-core-of-the-protocol); [INV-09](security-invariants.md#inv-09).
+
+### D-366
+
+**An answer has 30 seconds, not 120 (2026-12-23)**
+
+- **Status:** accepted and built for 0.9 (E-710, UNIT).
+- **Context:** on a TPM with CVE-2026-6727 the time of each RSA decryption tells a little about its content. By the TCG's guidance an attack needs about one decryption for each bit of what it wants to read, and a verifier should set a strict time limit
+  and give several challenges at once, because a TPM does one thing at a time. ST writes that the average number of decryptions takes about two hours on its chips.
+- **Decision:** the last byte of the answer must arrive within 30 s of the challenges (`tgos verifier --answer-limit`, 1 to 60). The time that a complete answer waits for one of the verifier's two appraisal slots does not count, because that is not the PC's doing. After 60 s of waiting the verifier answers `503`, and the PC starts again with a new session. A session has four
+  challenges: the credential and the three keys of [D-365](#d-365). An attack needs at least the three keys.
+- **What the number means:** three keys of 2,048 bits are about 6,100 decryptions. In 30 s that needs a TPM that does one in 5 ms. We know of no measurement of a flawed TPM's time, so this is arithmetic, not a proof. An honest PC needs a small part of the time: 0.6 s with a software TPM, and
+  all attestations in the lab took 0 or 1 s before the key proof was added.
+- **Rejected alternatives and why:**
+  1. *An endorsement key on an elliptic curve*, which the flaw does not touch. It is the better remedy, and the TCG names it first. But a TPM that may use either key has two names, which [D-123](#d-123) ended on purpose, and the verifier cannot tell from the certificates that both are one TPM.
+     A change to that key for every PC would give each a new pseudonym, and a PC whose TPM has no certificate for it could not take part. It stays open for a version after 0.9 (roadmap).
+  2. *10 s.* A slow chip with a long start-up log on a slow line could miss it. No physical TPM's time with the key proof is known yet; when it is, the limit can go down.
+  3. *More keys.* Each costs an honest slow chip time as well. The option to change is `KEYS` in `src/tgos/tpm/keyproof.py`.
+- **Consequences:** a PC that is stopped in the middle of an attestation (asleep, or a very slow line) gets a refusal that says why, and has to try again. The lab's case P-04 hands evidence in 5 s after the limit and needs the refusal that names it; before, it waited for the end of the session. It has not run since.
+- **Evidence:** E-710, [record](../evidence/tpm-reference-code/README.md); [INV-07](security-invariants.md#inv-07).
+
+### D-367
+
+**Which TPM firmware has the flaws is told, and never decides (2026-12-23)**
+
+- **Status:** accepted and built for 0.9 (E-710, UNIT). It continues [D-047](#d-047).
+- **Context:** the makers say in different ways which firmware is repaired. Nuvoton and ST name versions that the TPM itself reports. Intel names versions of its Management Engine, which the Windows pre-check cannot read. AMD names versions of AGESA, a part of the BIOS that Linux does not show. Others say nothing that we found.
+- **Decision:**
+  1. `tgos status`, the dashboard and the Windows pre-check show a note. It is a warning only when the maker's list names this very version: by the TPM's own version (Nuvoton, ST), by the Management Engine's, which Linux shows (Intel), or, for AMD, by a BIOS older than
+     2026-05-08, the day AMD gave the first repair to the board makers. It names where the maker's repair comes from (the BIOS for AMD, the Management Engine's own update for Intel, the TPM's firmware for a separate chip) and says to have the BitLocker key ready.
+     Where the maker names no update at all (ST33TPHF2E and ST33TPHF20), it is an information that says so.
+  2. When nobody says, it is an information in plain words, not a warning. It names what to compare.
+  3. A remote result has check **TPM-2** with the version in the quote. So it can judge only Nuvoton's and ST's chips; AMD's and Intel's firmware TPMs are always `unknown` there. It says `pass` only when the TPM certified the key that signed the version. It is shown and not counted, and it is no part of TGOS baseline 1.
+  4. **An unknown version leads to nothing else.** The verdict does not change. What the flaw would allow is met by [D-365](#d-365) and [D-366](#d-366), which are the same for every TPM.
+- **Rejected alternatives and why:**
+  1. *Count it.* Every AMD and Intel firmware TPM would be `unknown`, and an unknown counted check means `not_met`: nearly every gaming PC would be refused, the repaired ones too.
+  2. *Take the TPM's version of a known repaired PC for the line.* We have no such PC, and AMD's notice gives no TPM version. A wrong line would be a false claim about somebody's PC.
+  3. *A warning for every PC with an AMD BIOS after 2026-05-08.* The board makers brought the repair later than AMD; which BIOS has it cannot be read. A warning that is mostly wrong teaches people to ignore warnings.
+- **Consequences:** the lists are dated (2026-12-23) and need care when a maker changes its notice (`src/tgos/status/tpmrefcode.py`).
+- **Evidence:** E-710, [record](../evidence/tpm-reference-code/README.md).
 
 ### D-184
 
@@ -7831,6 +7910,86 @@ does (2026-12-22)**
   A verifier older than this ignores the field and refuses the quote, so nothing passes by mistake.
 - **Evidence:** E-680 to E-682, [record](../evidence/player-session/README.md), `tests/test_player_session.py`, `lab/edge-cases.py` (`a-clean-pc-answers-for-another`). Two readings of the design, one for how a game's operator would use it and one for claims that go too far, changed points 2 and 6, the spread questions, more time while the verifier is down, and the page's
   sections on several verifiers, bans and load balancers. A third, of the protocol alone, was planned and not done. Three reviews of the finished change found more, and E-682 has what they found and what was repaired. [attestation-protocol.md §7c](attestation-protocol.md#7c-tied-to-a-players-connection).
+
+### D-355
+
+**A PC counts as a virtual machine by its own signs too, and a real chip in one does not give `met` (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-690 to E-692). The checks VIRTUAL, the verdict UNIT ([record](../evidence/virtual-signs/README.md)). No real chip was handed to a virtual machine **[UNTESTED]**.
+- **Context:** TPM-1 and VIRT-1 asked only `systemd-detect-virt`, or the processor's flag when that failed. When it said "none", the PC's own check passed TPM-1 and could say `met` in a virtual machine ([KI-42](known-issues.md)). In the verifier the
+  certificate of a virtual TPM settles this. It does not for a real chip that a virtual machine uses: there `met` was possible even when the machine itself said `kvm`.
+- **Decision:**
+  1. Six kinds of signs count beside systemd's word: the firmware's name in the start-up log, the processor's hypervisor flag, the makers of the ACPI tables, ACPI devices and PCI devices that only virtual machines have, and a TPM that says it is a program
+     ([`virtual.py`](../src/tgos/policy/virtual.py)).
+  2. One sign is enough, and it **only takes away**: TPM-1 and VIRT-1 warn, so the verdict is at most `met_on_virtual_tpm`. No sign is never "this is a real PC"; in a remote result VIRT-1 then stays `unknown`.
+  3. This holds in the verifier too, also for a real chip. The signs that the PC reports are its own word, and a word may only take away ([D-023](#d-023)). A firmware's name in the start-up log cannot accuse a PC falsely: PCR 0, which the chip signs, holds its digest.
+     VIRT-1 then has the basis `measured`, unless the PC also reports signs itself. The other way round it proves nothing: the chip signs neither the text nor the type of an event, so a PC that changes the log it sends can leave the name out.
+  4. A sign has to have a source, and what real PCs show too is left out. The list was held against the ACPI tables of 721 real PCs, the PCI devices of 275,146 and 14 real start-up logs without a false alarm (E-692). The processor's flag and the TPM's maker could not be held against data.
+     systemd's own word is wrong on a few old PCs (`vm-other` on 3 of about 162,800, none with firmware after 2014). It counts all the same, as it did on the PC before.
+  5. A container is no virtual machine: its TPM is the PC's own. When systemd names one, VIRT-1 says so, and TPM-1 in the verifier passes as before.
+  6. What the attester sends is shown only in the exact form that such a sign has. Anything else counts and is not repeated.
+- **What does not change:** which checks count, the exit codes and the state names. `met_on_virtual_tpm` is also the state for a real chip in a virtual machine: a fourth state would be new to everyone who reads results, and what it says to do is the same. VIRT-1 and `hardware_trust` show which of the two it
+  is. TGOS baseline 1 keeps its definition: a machine that says it is virtual, by systemd's word or by a sign that it read, does not meet it. An older agent sends no list of signs; then the log, systemd's word and the processor's flag, which it sends, decide.
+- **Rejected alternatives and why:**
+  1. *The TPM's certificate in the local check.* The chip's certificate and the proof that the chip holds it need a second party that asks. A check on the PC alone can be given another chip's certificate.
+  2. *Measuring how long instructions take.* Times differ between processors and power states. That gives false alarms, and nothing that somebody else can check.
+  3. *Broader rules for the log:* firmware parts below 16 MiB, no version, an empty owner's key, a log that does not fit the chip. Real PCs have each of them (E-692).
+  4. *The table `WAET`, Microsoft's or Google's names, virtio's vendor id, the chipset that QEMU imitates.* The first adds nothing to the makers' names, and real PCs have the others.
+  5. *Virtual machine programs installed on the PC.* They say nothing about the PC they are installed on.
+  6. *A new signed fact about the kind of TPM.* The signed result names the maker already (`platform.tpm_manufacturer`), so a service that wants only TPMs inside the processor can ask for that.
+  7. *A list of the PCR 0 values of known firmware for virtual machines*, so that a changed log does not help. It would need an entry for each version of each distribution's package, and firmware with another name has another value.
+- **Limits:** a real chip that nothing else started still gives `met` in a virtual machine that shows none of the signs, or that leaves them out of the report it sends ([KI-395](known-issues.md)). In a remote result the signs find only a machine that reports honestly.
+  The signs are read by `tgos status` and `tgos attest`. The project's own tools for records (`tools/first-start-report.py`, `bench/`, `lab/suite/physical.py`) still take a PC for real by systemd's word alone; whoever runs them knows which PC it is. Baseline 1's published note says that TPM-1 may warn only for a virtual TPM.
+  A baseline is not changed once it is released, so the note does not name the new case. A layer below the kernel that TGOS itself would add one day (E-570) sets the processor's flag, and this rule would have to know it by then.
+- **Evidence:** E-690 to E-692, [record](../evidence/virtual-signs/README.md), `tests/test_virtual_signs.py`.
+
+### D-356
+
+**No virtual machine is disguised in the lab (2026-12-23)**
+
+- **Status:** accepted (E-691).
+- **Context:** whether `tgos status` notices a virtual machine that systemd does not report had never been tried, because the lab must not hide a virtual machine ([`lab/lib.sh`](../lab/lib.sh), rule 1 of [CONTRIBUTING.md](../CONTRIBUTING.md#rules-that-are-never-broken)).
+- **Decision:** the rule stays, without an exception. The check depends on systemd's answer and not on how it came about, so the test gives `tgos status` a stand-in for `systemd-detect-virt` that says "none", in an ordinary virtual machine. A TPM that another start has already used is a
+  software TPM that stays switched on between two machines ([`two-starts.py`](../evidence/virtual-signs/two-starts.py)).
+- **Rejected:** an exception for one test. It would show the same thing, and it would put instructions for hiding a virtual machine into a public repository.
+- **Not shown by it:** how a machine looks that somebody has disguised well. [KI-395](known-issues.md) takes it that such a machine shows no sign at all.
+
+### D-360
+
+**No key for tested versions stays on GitHub or on a PC: they are signed by hand from a USB stick, and the developer builds have a key of their own (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10. The code is ready and shown with test keys (UNIT; VIRTUAL, E-702). **The real keys are unchanged:** making the new ones and taking the old one away are steps by hand ([guide](update-keys.md)). Until they are done, every
+  version is signed as before. It changes [D-012](#d-012) (one common key, signed on GitHub) and uses the change of keys of [D-177](#d-177).
+- **Context:** both private keys are on the development PC, and the main one is a secret of the GitHub repository ([KI-13, KI-14](known-issues.md#security-residual-risks)). Whoever can push can add a workflow that reads every secret of the repository. A push token was on a PC in everyday use, where every
+  program of that account can read it. So one stolen token was enough for both things a thief needs: the key, and the right to publish under the address that every PC follows. The same key also signed each untested developer build.
+- **Decision:**
+  1. **A key for developer builds only.** PCs accept it for `tgos-dev` and `tgos-nvidia-dev` and nowhere else. It is the only key that GitHub is meant to hold.
+  2. **Tested versions are signed off GitHub**, with `tools/update-keys.py sign` from a USB stick. The result, `release/signatures/VERSION.json`, is public. GitHub's job checks it against the tested digests and the keys of every published version, and puts it next to the images.
+     A stolen GitHub login can still upload an image, but no PC accepts it as a tested version.
+  3. **A new main key and a new spare** replace the first two in the same version, because those must count as possibly copied. The first main key signs along, so PCs with 0.1.6 to 0.1.10 keep getting updates.
+  4. **Two sticks with two passphrases on paper.** The working stick has the main keys. The safe stick has all of them and lies somewhere else. The program makes the passphrases (20 characters, 100 bits), so that a found stick is worth nothing.
+  5. **What is signed comes from the PC that ran the release run.** The person types both digests, whole; the program compares them with the list on GitHub, reads the images, and refuses to sign when they would make PCs trust any other key. (Twelve
+     characters were enough at first. A review showed that another image with the same twelve is found in hours.) After a release run on GitHub's machines there is no second source, and the guide says so.
+  6. **Nothing is removed before both sticks were read back and opened.** `finish` deletes GitHub's old key only after that, only when `stable` is 0.1.10 or later and the newest developer builds have the new keys, and only after a typed word. It does not wait for the version
+     with the new keys: until then the stick can sign a repair of 0.1.10, and the main key leaves GitHub weeks earlier. The price: in that time a PC with 0.1.10 cannot go to the developer builds.
+- **Rejected alternatives and why:**
+  1. *A GitHub environment with a required reviewer for the present secret.* It stops a mistake, not a thief: a token with the scope `repo` can approve a waiting deployment and change the environment's rules (GitHub's documentation, read on 2026-12-23). The
+     project has one account, so the reviewer and the thief would be the same login.
+  2. *Two signatures, one from GitHub and one from the stick.* The containers policy can ask for both. But PCs up to 0.1.10 ask for one, the second adds little once the first is offline, and losing either would stop all updates.
+  3. *Signing without a stored key (Sigstore's Fulcio), bound to the workflow.* The identity is then the GitHub account and its workflow, so a stolen account signs. PCs up to 0.1.10 could not check it either.
+  4. *A hardware token (YubiKey, or the PC's TPM).* It would be better against a program that reads the key while it is in use. `skopeo` does not sign with one, it costs money, and a key that cannot be copied needs a second device for the spare. The TPM is
+     shared with Windows and stays untouched ([CONTRIBUTING.md](../CONTRIBUTING.md), rule 5). Worth a new look later.
+  5. *Signing on a system without a network.* The program could not compare the images with the registry then, and a step that is awkward gets skipped. Possible with the same stick.
+  6. *Moving only the spare.* It closes nothing: the main key stays readable.
+- **Consequences:**
+  - A release has a step by hand: the maintainer plugs in the stick, about five minutes. Without it nothing is published. GitHub's job waits for it by failing with a message that says so.
+  - Losing both sticks ends the updates of every PC for good. The guide names a printed page as the third copy, and a check once a year.
+  - New public keys go into the source only on a commit whose version number is not published yet. From then until that version is `stable`, a PC on developer builds cannot return to the tested versions with `ujust tgos-updates`, only by the boot menu.
+  - PCs with 0.1.6 to 0.1.10 are protected only when they run a later version. A PC that goes back to one of these trusts the first keys again (as D-177 says).
+  - The program knows only this first change. The next one needs an addition ([KI-400](known-issues.md)).
+  - What it does not solve is listed in the [guide](update-keys.md#what-this-does-not-solve).
+- **Evidence:** E-700 (the plan, the program and the base's own `skopeo` and `bootc`), E-701 (GitHub's scripts), E-702 (a whole TGOS in a VM); [record](../evidence/update-keys/README.md); `tests/test_update_keys.py`, `tests/test_update_source.py`.
+
 
 ### D-290
 

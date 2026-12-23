@@ -49,7 +49,7 @@ THEORETICAL ([definitions](status.md#verification-levels)). Numbers such as E-06
   publishes platform requirements for these paths, so TGOS checked only what Proton itself needs (VIRTUAL). Two of the 71 were
   started on TGOS, Goose Goose Duck and Unturned, and none was played to the end of a match.
 - **Protection of the update signing key.** A push to `dev` runs code from the pushed commit with the key, so whoever has push
-  rights or a stolen push token can use it. Both private keys are still on the development PC
+  rights or a stolen push token can use it. The way out is built and waits for steps by hand ([D-360](decisions.md#d-360), [guide](update-keys.md)). Both private keys are still on the development PC
   ([KI-13 and KI-14](known-issues.md#security-residual-risks), [threat model](threat-model.md)).
 
 Open faults and residual risks are in [known-issues.md](known-issues.md).

@@ -1036,6 +1036,8 @@ class DashboardWindow(Adw.ApplicationWindow):
             head.append(flag_badge(a.verifier_mode.upper(), "tgos-dev", "Verifier mode reported in the signed result"))
         if a.tpm_virtual:
             head.append(flag_badge("VIRTUAL TPM", "tgos-virtual", a.tpm_label))
+        elif a.platform_virtual:
+            head.append(flag_badge("VIRTUAL MACHINE", "tgos-virtual", a.virtualization_text))
         parts = [head]
         if a.explanation:
             parts.append(label(a.explanation))
@@ -1058,7 +1060,7 @@ class DashboardWindow(Adw.ApplicationWindow):
                              a.signature_status))
             if a.usable:
                 g.add(action_row("Verifier", f"{a.verifier_name} {a.verifier_version} - mode {a.verifier_mode}"))
-                g.add(action_row("TPM trust", a.tpm_label, "warn" if a.tpm_virtual else ("pass" if a.tpm_trust == "physical" else "unknown")))
+                g.add(action_row("TPM trust", a.tpm_label, "warn" if a.tpm_virtual or a.platform_virtual else ("pass" if a.tpm_trust == "physical" else "unknown")))
                 g.add(action_row("EAC Linux v2 verdict (verifier)", a.state_label + (f" - failing {', '.join(a.failing)}" if a.failing else ""),
                                  a.status))
                 g.add(action_row("Issued", a.issued_at_text or "unknown"))

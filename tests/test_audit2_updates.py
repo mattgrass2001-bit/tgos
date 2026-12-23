@@ -275,7 +275,7 @@ def run_rule(tmp_path: Path, monkeypatch, raw_policy: bytes | None, image_policy
         (etc / "containers/policy.json").write_bytes(raw_policy)
     if image_policy is not None:
         (image_etc / "containers/policy.json").write_bytes(image_policy)
-    for k in SRC["keys"]:
+    for k in SRC["keys"] + SRC["dev"].get("keys", []):
         rel = Path(k).relative_to("/etc")
         shutil.copy(FILES / "etc" / rel, image_etc / rel)
         mine = (keys or {}).get(rel.name, (FILES / "etc" / rel).read_bytes())
@@ -393,7 +393,7 @@ def test_u3_keys_that_are_the_images_are_not_written(tmp_path, monkeypatch, caps
         before.update({p.name: p.stat().st_ino for p in (t / "etc/pki/containers").iterdir()})
     rc, _ = run_rule(tmp_path, monkeypatch, json.dumps(us.with_rules(BAZZITE, SRC)).encode(), prepare=note)
     after = {p.name: p.stat().st_ino for p in (tmp_path / "etc/pki/containers").iterdir()}
-    assert rc == 0 and len(before) == 2 and after == before and "only with TGOS's signature" in capsys.readouterr().out
+    assert rc == 0 and len(before) == len(SRC["keys"] + SRC["dev"].get("keys", [])) and after == before and "only with TGOS's signature" in capsys.readouterr().out
 
 
 def test_u3_without_the_images_copy_nothing_is_written_and_the_journal_says_so(tmp_path, monkeypatch, capsys):
@@ -412,4 +412,4 @@ def test_u3_the_service_may_write_the_key_folder_and_the_keys_are_in_the_images_
     keys are files of the image's /etc (so ostree keeps the image's copy in /usr/etc) and their contents are the shipped keys."""
     unit = (FILES / "usr/lib/systemd/system/tgos-update-rule.service").read_text()
     assert re.search(r"^ReadWritePaths=/etc/containers -/etc/pki/containers$", unit, re.M), unit
-    assert all(k.startswith("/etc/pki/containers/") and (FILES / k.lstrip("/")).is_file() for k in SRC["keys"])
+    assert all(k.startswith("/etc/pki/containers/") and (FILES / k.lstrip("/")).is_file() for k in SRC["keys"] + SRC["dev"].get("keys", []))

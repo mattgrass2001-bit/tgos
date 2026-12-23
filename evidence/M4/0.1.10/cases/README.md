@@ -68,14 +68,24 @@ the number of starts is smaller.
 
 ### The installer of the release run itself
 
-[Run 51289633271](https://github.com/mattgrass2001-bit/tgos/actions/runs/51289633271), 2026-12-23: the ISO that the release run of candidate 3 made
-(SHA-256 `d80dbdb2...`, not published) went through two of the cases above. It gave the same answers. The ISO that is published comes from candidate 4's release run (E-509, SHA-256 `89598fa0...`, the one in
-[release/](../../../../release/tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.sha256)). The same two cases with it started on 2026-12-23 ([run](https://github.com/mattgrass2001-bit/tgos/actions/runs/51403511908)); their answers are not in this table yet.
+[Run 51403511908](https://github.com/mattgrass2001-bit/tgos/actions/runs/51403511908), 2026-12-23: the ISO for people that candidate 4's release run made (E-509, SHA-256 `89598fa0...`, the one in
+[release/](../../../../release/tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.sha256)) went through two of the cases above. The ISO of candidate 3 (`d80dbdb2...`, not published) had passed them too, with 10 and
+11 checks ([run](https://github.com/mattgrass2001-bit/tgos/actions/runs/51289633271)); the cases ask a little more since.
 
 | Case | Row of the list | Result |
 |---|---|---|
-| [`two-equal-disks`](the-installer/two-equal-disks.txt) | 3.1 | 10 of 10 |
-| [`a-nearly-full-efi-partition`](the-installer/a-nearly-full-efi-partition.txt) | 3.2, KI-230 | 11 of 11 |
+| [`two-equal-disks`](the-installer/two-equal-disks.txt) | 3.1 | 13 of 13 |
+| [`a-nearly-full-efi-partition`](the-installer/a-nearly-full-efi-partition.txt) | 3.2, KI-230 | 13 of 13 |
+
+### The published 0.1.10
+
+[Run 51418187879](https://github.com/mattgrass2001-bit/tgos/actions/runs/51418187879), 2026-12-23: a VM installed with the image `:0.1.10` as GitHub signed it (`221fb451...`). The cases are those of a
+branch of `dev` that is newer than 0.1.10.
+
+| Case | Row of the list | Result |
+|---|---|---|
+| [`a-restart-past-a-lock`](published/a-restart-past-a-lock.txt) | [KI-286](../../../../docs/known-issues.md) | 5 of 5. While a program held a lock against restarts, `systemctl reboot` was refused to root, also with `--check-inhibitors=no`. `systemctl start --job-mode=replace-irreversibly reboot.target` restarted the PC all the same, as a full restart |
+| [`what-a-program-can-make-the-kernel-load`](published/what-a-program-can-make-the-kernel-load.txt) | D-221 | 26 of 27. The closed modules stayed closed. The check that failed asks for a guard that only the version after 0.1.10 has ([D-264](../../../../docs/decisions.md#d-264)) |
 
 ### The NVIDIA edition
 

@@ -29,7 +29,7 @@ from cryptography.hazmat.primitives.asymmetric import ec, padding
 from cryptography.x509.oid import NameOID
 
 import test_ima_seal as seal
-from test_protocol_hardening import QNTPM, _server, _tpm2b, verifier_for, wire_agent
+from test_protocol_hardening import QNTPM, _server, _tpm2b, session, verifier_for, wire_agent
 from tgos import cli
 from tgos.agent import agent
 from tgos.eventlog import ima, tcg
@@ -395,6 +395,29 @@ def test_the_vm_suite_s_p04_finds_the_clock_of_a_real_result(tmp_path):
     audit.with_name("audit.jsonl.1").unlink()
     assert cases.quote_clock(docs[0], audit) == {}
     assert cases.quote_clock({"result": {"session_id": "s", "quote": {"clock": want}}}, audit) == want       # a verifier before E-382
+
+
+@pytest.mark.parametrize("limit, broken", [(30, False), (60, False), (30, True)])
+def test_p04_waits_for_the_answer_limit_and_a_verifier_without_one_does_not_pass(tmp_path, monkeypatch, limit, broken):
+    """P-04's wait and words against the real verifier with the clock moved. After 125 s, as before, the session's own end gives the refusal, and a limit that does not
+    work passed too."""
+    tpm = CountingTPM(tmp_path / "t")
+    v = verifier(tpm, tmp_path / "v")
+    v.answer_limit = limit
+    sess = session(v, tpm)[2]
+    seconds, words = _cases().answer_limit({"steps": [{"step": "create session"}, {"step": "prepared session", "expires_in": sess["expires_in"]}]})
+    assert seconds == limit
+    if broken:
+        v.answer_limit = 10 ** 9
+    now = service._uptime() + seconds + 5
+    monkeypatch.setattr(service, "_uptime", lambda: now)
+    if broken:
+        assert v._open_session(sess["session_id"])                         # accepted, so P-04 fails
+        monkeypatch.setattr(service, "_uptime", lambda: now + 90)          # and 125 s after the start the words are others
+    with pytest.raises(service.VerifierError) as e:
+        v._open_session(sess["session_id"])
+    assert (words in str(e.value)) is (not broken)
+    assert _cases().answer_limit({"steps": [{"expires_in": 120}]}) == _cases().answer_limit({}) == (120, "expired or already used session")
 
 
 def test_the_vm_suite_s_p04_judges_the_two_attestations():

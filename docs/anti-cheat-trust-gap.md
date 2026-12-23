@@ -220,8 +220,9 @@ platforms" (Vendor, [record](../evidence/sources/ea-javelin-steamos-2026-12-15.m
 titles and no date. A job listing is not a product commitment, so the ten Javelin titles stay blocked.
 
 **What TGOS gives.** Secure Boot and TPM 2.0 (PHYSICAL). A physical TPM, shown by its EK chain to Intel's CA (PHYSICAL,
-E-015, E-064, [record](../evidence/physical/intel-ptt-ek-chain.md)). VMs are disclosed and never give `met` (VIRTUAL;
-the local check relies on detecting the VM, KI-42).
+E-015, E-064, [record](../evidence/physical/intel-ptt-ek-chain.md)). VMs are disclosed, and one with a virtual TPM never gives `met` remotely (VIRTUAL;
+the local check relies on detecting the VM, KI-42). A real TPM that a VM has to itself is a gap: `met` up to 0.1.10, and in the version after it
+still when the VM shows no sign of being one or leaves the signs out of its report (UNIT, KI-395).
 
 **What is missing.** A Linux client, and the requirements it will have: EA. **Assumption:** EA's 2024 reason was that it
 could not tell a genuine device from a false claim, and the listing asks for knowledge of Windows's measured boot
@@ -299,7 +300,7 @@ The properties behind most of the gaps above, across vendors.
 | Hypervisor-enforced kernel integrity (VBS, HVCI) | Vanguard's on-demand mode, FACEIT for some players, two modes of Dark and Darker, Rainbow Six Siege's Legend Division (listed), EA (listed), Windows baseline | None (`WIN-7`, `WIN-8`) | No. Only a written profile that vendors may accept |
 | A protected game process (handle stripping, protected processes) | The Windows drivers of EAC, BattlEye, RICOCHET and Vanguard (`WIN-13`, `WIN-14`) | Yama `ptrace_scope=1`; root can still attach. For the version after 0.1.10 a guard in the kernel refuses root too, and the measured start says whether it is in ([D-345](decisions.md#d-345), VIRTUAL). It does not stop programs of root in the kernel (BPF) that read memory ([D-346](decisions.md#d-346)) | Partly: the rest of a TGOS policy (`TGOS-BPF-1`). For EAC v2, Epic says its own eBPF programs do this (Vendor, [R1 §3](../research/R1-eac-linux-v2.md#3-how-the-v2-runtime-is-described-and-what-is-inferred)) |
 | An attestation key certified by Microsoft | RICOCHET through MAA (`RIC-3`, `WIN-4`) | None | No: Microsoft |
-| TPM firmware and BIOS not on a known-bad list | Activision (`RIC-4`), Riot (`VAN-3`) | TPM firmware: a warning for Activision's, AMD's and ST's versions and for ROCA in an Infineon EK certificate, outside the verdict (UNIT, E-102, E-103); since 0.1.9 the verifier refuses an EK or AK with ROCA's fingerprint (UNIT, E-236, D-118). BIOS: a warning when it is older than the pre-boot DMA fix of a listed chipset, outside the verdict (UNIT, E-103; no BIOS versions known, KI-72) | Yes |
+| TPM firmware and BIOS not on a known-bad list | Activision (`RIC-4`), Riot (`VAN-3`) | TPM firmware: a warning for Activision's, AMD's and ST's versions and for ROCA in an Infineon EK certificate, outside the verdict (UNIT, E-102, E-103); since 0.1.9 the verifier refuses an EK or AK with ROCA's fingerprint (UNIT, E-236, D-118). For 0.9 also the two flaws of August 2026 (CVE-2026-6726, -6727): firmware that its maker names is told, and the verifier asks every TPM for a proof that holds without the repair too (UNIT, E-710, [D-365](decisions.md#d-365)). BIOS: a warning when it is older than the pre-boot DMA fix of a listed chipset, outside the verdict (UNIT, E-103; no BIOS versions known, KI-72) | Yes |
 | An OS version floor | Activision, Riot, FACEIT (`FCT-5`) | Not in the verdict. Since 0.1.9, a relying party can refuse an older release's kernel and initrd (`tgos verify-result --require-min-release`, UNIT, E-266, [D-131](decisions.md#d-131)); it says which files started the PC, not which system runs | Yes, with reference values (rank 4) |
 | A hardware identity for bans (the EK) | Riot, Activision | The EK chain is sent; the consent design is unfinished (`TGOS-PRIV-1`) | Yes, the consent part |
 
