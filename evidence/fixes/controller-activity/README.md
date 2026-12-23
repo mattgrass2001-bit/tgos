@@ -48,3 +48,6 @@ drivers' open functions were not all read (the two known to change a device are 
 activity (no events, as in KWin's plugin).
 
 Not shown: a lock or sleep timeout that did not fire, a real controller, Bluetooth, and the unit started by an image.
+
+Later (E-725, 2026-12-23, UNIT with a stand-in for the controller): Linux says 0 for an axis until the controller's first report. A stick that rests at 128 of 0 to 255 so looked moved each time a controller was plugged in or came back, and one that came
+back every four minutes kept the screen unlocked for the two made-up hours of the trial. The first report of such an axis now only says where it rests ([KI-413](../../../docs/known-issues.md), `tests/test_controller_activity.py`).

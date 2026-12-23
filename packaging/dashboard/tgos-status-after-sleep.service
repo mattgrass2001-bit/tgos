@@ -1,0 +1,15 @@
+[Unit]
+Description=TGOS platform status snapshot once more after a sleep
+Documentation=file:///usr/share/doc/tgos-dashboard/README.md
+# KI-206: while it slept, the PC was out of the system's sight. suspend.target and the others are reached when it is awake again.
+# A unit of its own (KI-414): systemd refuses tgos-status.service after ten starts in a minute, and lets a start join a check that is
+# running. So the count begins anew here, and restart ends a check that began before the sleep and starts another.
+After=suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
+
+[Service]
+Type=oneshot
+ExecStart=-/usr/bin/systemctl reset-failed tgos-status.service
+ExecStart=/usr/bin/systemctl --no-block restart tgos-status.service
+
+[Install]
+WantedBy=suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target

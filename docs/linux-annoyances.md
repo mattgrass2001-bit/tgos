@@ -473,7 +473,8 @@ each program does was read in its sources, not run. [UNTESTED]
   driver changes the device when the node is opened (read in Linux's source): hid-steam takes the 2015 Steam Controller out of its mouse and keyboard
   mode, and hid-wiimote turns on a Wii Remote's camera, motion sensor and extensions. That leaves out everything those drivers drive, the Steam Deck's
   controls, the Wii U Pro Controller and the Balance Board included. A button or d-pad press, or a stick, trigger or pedal moved by a twentieth of
-  its range (a tenth of a centred stick's way to one side), counts; the jitter of an axis that rests off centre does not, which KWin's plugin counts. At
+  its range (a tenth of a centred stick's way to one side), counts; the jitter of an axis that rests off centre does not, which KWin's plugin counts, nor does
+  the first report of a stick after the controller came ([KI-413](known-issues.md), for the version after 0.1.10). At
   most every 5 seconds, and once more at the end of those 5 seconds if there was more activity, it calls
   `org.freedesktop.ScreenSaver.SimulateUserActivity`; in Plasma that is KWin, which restarts every idle timer of the session, as its own plugin does for
   a controller event. It needs no new rights: the person at the screen may already read their controllers (systemd's `uaccess`). Nothing of the input

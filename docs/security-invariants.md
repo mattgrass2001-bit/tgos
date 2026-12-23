@@ -426,7 +426,9 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   that (audit L-2, [KI-102](known-issues.md)). The agent, `tgos status` and `tgos verify-result` read
   `/etc/tgos/attestation.conf` with one parser, `src/tgos/attestconf.py` (audit L-5, [KI-105](known-issues.md)). `tgos
   status` and the dashboard show a saved result as current only if it is authenticated, within its lifetime and not
-  recorded in an earlier boot. The verifier creates its signing key with mode 0600. Since 0.1.8 (audit VER-3, VER-4):
+  recorded in an earlier boot (the dashboard since the version after 0.1.10 also before the first check of a start, KI-414). A result is saved only if
+  no later quote of the same start is saved already and, where a verifier is configured, only if it is that verifier's
+  ([D-374](decisions.md#d-374)). The verifier creates its signing key with mode 0600. Since 0.1.8 (audit VER-3, VER-4):
   `tgos verify-result`, the agent and the verifier read JSON strictly (a key twice in an object, a non-finite number or
   nesting that is too deep is refused), the signature, the embedded key and the pinned key must be base64 in its one
   spelling (`b64encode`'s: RV-3), the agent refuses a pinned key in another spelling before any TPM work,
@@ -467,7 +469,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_edge_units.py::test_a_result_from_the_future_is_not_valid`, `::test_a_result_is_not_current_while_its_tpm_is_silent`,
   `::test_a_result_whose_audit_line_cannot_be_written_is_not_given` and `tests/test_edge_attestation.py::test_8_5_clocks_that_differ_are_named`,
   `tests/test_fuzz_regression.py::test_verify_result_refuses_a_signed_result_out_of_date_or_for_another_party`,
-  `tests/test_verify_result_require.py`, `tests/test_verify_result_release.py`.
+  `tests/test_verify_result_require.py`, `tests/test_verify_result_release.py`, `tests/test_status_over_time.py`.
 - **Level:** PHYSICAL: the real TPM's result verified with the pinned key
   ([check](../evidence/physical/first-start-2026-12-10/verify-result.txt)); a result changed to be valid a day longer, and
   the same re-signed with another key, were both refused by `tgos verify-result` (N-09h,
@@ -868,8 +870,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   answers for systemd's `manage-units`: systemd gives polkit no job mode, so such a rule would also allow
   `--job-mode=flush` (KI-95, [D-073](decisions.md#d-073)). Everything else that needs root asks for an administrator's
   password through pkexec: `tgos` itself (`auth_admin`, not kept; the dialog shows the whole command line, KI-99), the
-  mode helper `/usr/libexec/tgos/tgos-mode` (`auth_admin_keep`), which accepts only `status`, `protected` or `general`
-  with `--reboot` and `--json`, and, since E-310, `/usr/libexec/tgos/tgos-failed-updates back-now DIGEST CHECKSUM [CHECKSUM]` (`auth_admin`,
+  mode helper `/usr/libexec/tgos/tgos-mode` (the same; kept for five minutes up to 0.1.10, KI-415), which accepts only `status`,
+  `protected` or `general` with `--reboot` and `--json`, and, since E-310, `/usr/libexec/tgos/tgos-failed-updates back-now DIGEST CHECKSUM [CHECKSUM]` (`auth_admin`,
   not kept, polkit action `org.tgos.updates.back` for that first word only; the program goes back only if its own plan names these
   two versions and the same loaded copy to drop, if there is one, [D-155](decisions.md#d-155), [D-376](decisions.md#d-376)). Its page reads what `tgos-failed-updates status --json` says as the user, and restarts
   with the user's own `systemctl reboot`.
@@ -877,16 +879,18 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   (KI-95), forged test files were not marked untrusted (KI-98, KI-106) and the window found its programs through `PATH`
   (KI-99, [known issues](known-issues.md)). The attestation unit takes its verifier address and key from the root-owned
   `/etc/tgos/attestation.conf`. The status unit runs as root without network (`PrivateNetwork=yes`, only `AF_UNIX`), on
-  a read-only system (`ProtectSystem=strict`), and of the devices it may open only `/dev/tpmrm0` besides the standard
+  a read-only system but for `/run/tgos` (`ProtectSystem=strict` and, since the version after 0.1.10, `ReadOnlyPaths=/run`: without it
+  `/run` was open, E-728), and of the devices it may open only `/dev/tpmrm0` besides the standard
   pseudo-devices (`DevicePolicy=closed`). The dashboard uses `/run/tgos/status.json` only if root owns it and nobody
   else can write it, and reads `TGOS_RUN_DIR` only with `--testing-env-run-dir`, then marked untrusted. A result or
   verifier key named with `--attestation-file` or `--attestation-conf`, and the result inside a status file chosen with
   `--status-file` or `--testing-env-run-dir`, is shown as untrusted test data, never used, and Run attestation and the
   mode switches are off (KI-98, RD-1, [D-074](decisions.md#d-074)). `--now` is accepted only with those two options
   (RD-2), and a game list chosen with `--games` or `$TGOS_GAMES_FILE` is marked untrusted (KI-106). The `yes` of the
-  trigger holds for the session that polkit finds for the caller: a process outside any session (an SSH login,
-  `systemd-run --user`) is mapped to the user's display session, so a user who is also active at the seat gets `yes`
-  there too (N-1, as the old rule did; they gain no more than the active session has). The window runs pkexec, the
+  trigger holds for the session that polkit finds for the caller. A locked session is still active for polkit, until another one
+  comes to the front, so its programs get `yes` too. A login over SSH gets `no`, but a process outside any session
+  (`systemd-run --user`, also when it is started over SSH) is mapped to the user's display session, so a user who is also active at
+  the seat gets `yes` there (N-1, as the old rule did; seen with polkit 124, E-727). They gain no more than the active session has. The window runs pkexec, the
   trigger, the mode helper and `tgos` by absolute paths, never through PATH (KI-99). `tgos status` refuses to run
   without root (exit code 4), and so does the helper (unless given its hidden test option `--allow-unprivileged`),
   instead of reporting unreadable facts as failures.
@@ -908,8 +912,9 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_round4_protocol.py::test_the_status_snapshot_is_used_only_when_root_owned_and_not_writable_by_others`
   (runs only as root), `tests/test_dashboard_updates.py` (the action and the command of the way back),
   `tests/test_dashboard_window.py`, `tests/test_round4_protocol.py::test_tgos_run_dir_is_ignored_without_the_testing_flag`,
-  `tests/test_round4_protocol.py::test_the_testing_flag_shows_tgos_run_dir_as_untrusted`. `tests/test_mode_helper_grammar.py` (the
-  grammar of `tgos-mode`, E-733). No unit test covers the defaults of `org.tgos.mode.switch`.
+  `tests/test_round4_protocol.py::test_the_testing_flag_shows_tgos_run_dir_as_untrusted`. The defaults of every action of
+  TGOS: `tests/test_polkit_check.py::test_who_gets_what_from_tgoss_own_actions`, `tests/test_together_people.py` (E-720), and in the build `image/build/polkit-check.py`. What the two units can write: `tests/test_image_runtime.py::test_a_unit_with_a_closed_file_system_closes_run_too`
+  (the text), and by hand the [record](../evidence/fixes/status-over-time/README.md) of E-727 and E-728. The grammar of `tgos-mode`: `tests/test_mode_helper_grammar.py` (E-733).
 - **Level:** UNIT. The files of 0.1.7 are in its image
   ([diff](../evidence/M4/0.1.7/desktop/image-diff-vs-bazzite.txt)), and on the real PC the boot snapshot ran as this
   unit ([record](../evidence/physical/start-2026-12-14.txt)). The trigger (since 0.1.9) has run with no polkitd,

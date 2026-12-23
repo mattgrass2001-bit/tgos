@@ -420,6 +420,7 @@ boot entry, explain TGOS's own ways instead: General mode (§5) and `ujust tgos-
 The result of `tgos status` is near its end, after "EAC Linux v2 platform requirements:"
 ([picture](../evidence/M5/0.1.4/by-hand/45-encrypted-system-met-on-virtual-tpm.png)): `MET` (exit code 0),
 `MET_ON_VIRTUAL_TPM` (3, in a virtual machine) or `NOT_MET` (1) with the short names of the failed checks, such as SB-1.
+In the version after 0.1.10 the next line names the checks that could not be proven. They count like failed ones.
 Under each failed check, an arrow shows what to do; `[WARN]` is only a hint. All exit codes are in
 [protected-gaming-mode.md §7](protected-gaming-mode.md#exit-codes). On a physical PC the expected result is `MET`;
 the first one gave it ([output](../evidence/physical/first-start-2026-12-10/tgos-status.txt), E-064).

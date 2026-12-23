@@ -1208,16 +1208,16 @@ The last security check is old. Something may have changed since then. Check now
 Last checked 66 min ago.
 
 What was checked
-  ✔ Secure Boot
-      It is on, and only software signed with well-known keys started this PC.
-  ✔ Security chip (TPM)
-      It is there, and it recorded how this PC started.
-  ✔ The system's core (kernel)
-      It is signed, and locked against changes while the PC runs.
-  ✔ Memory protection
-      It is on: devices cannot read the PC's memory freely.
-  ✔ Protected Gaming Mode
-      It is on.
+  ! Secure Boot
+      It is on, and only software signed with well-known keys started this PC. That was so when it was last checked.
+  ! Security chip (TPM)
+      It is there, and it recorded how this PC started. That was so when it was last checked.
+  ! The system's core (kernel)
+      It is signed, and locked against changes while the PC runs. That was so when it was last checked.
+  ! Memory protection
+      It is on: devices cannot read the PC's memory freely. That was so when it was last checked.
+  ! Protected Gaming Mode
+      It is on. That was so when it was last checked.
 
 Good to know
   ✘ Proof of which system files were started (K-11)

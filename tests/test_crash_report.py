@@ -1162,7 +1162,7 @@ def lines_of(unit: Path) -> list[str]:
 
 # No PrivateTmp= and no PrivateDevices=: an ordering cycle this early.
 BOX = ("[Unit]", "[Service]", "Type=oneshot", "RemainAfterExit=yes", "DefaultDependencies=no", "Conflicts=shutdown.target", "RequiresMountsFor=/var/lib/tgos", "RefuseManualStart=yes",
-       "RefuseManualStop=yes", "UMask=0077", "CapabilityBoundingSet=", "NoNewPrivileges=yes", "ProtectSystem=strict", "ProtectKernelTunables=yes", "InaccessiblePaths=-/var/lib/tgos/aks",
+       "RefuseManualStop=yes", "UMask=0077", "CapabilityBoundingSet=", "NoNewPrivileges=yes", "ProtectSystem=strict", "ReadOnlyPaths=/run", "ProtectKernelTunables=yes", "InaccessiblePaths=-/var/lib/tgos/aks",
        "ProtectHome=yes", "ProtectKernelModules=yes", "ProtectControlGroups=yes", "PrivateNetwork=yes", "RestrictAddressFamilies=AF_UNIX", "RestrictNamespaces=yes", "LockPersonality=yes",
        "MemoryDenyWriteExecute=yes", "MemoryMax=256M", "SystemCallArchitectures=native", "SystemCallFilter=@system-service")
 

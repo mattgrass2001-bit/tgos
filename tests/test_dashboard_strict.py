@@ -166,6 +166,8 @@ def test_an_embedded_key_that_is_not_text_has_no_fingerprint():
     (("boot",), "protected"), (("quote",), False), (("quote", "clock"), "now"), (("checks",), {"id": "x"}),
     (("verdicts", "eac_linux_v2_platform_requirements", "failing"), 5),
     (("verdicts", "eac_linux_v2_platform_requirements", "failing"), [{"id": "SB-1"}]),
+    (("verdicts", "eac_linux_v2_platform_requirements", "unverified"), "IO-1"),
+    (("verdicts", "eac_linux_v2_platform_requirements", "not_evaluated"), [1]),
 ])
 def test_a_signed_result_of_another_shape_is_ignored_not_half_read(path, value):
     st = capture()

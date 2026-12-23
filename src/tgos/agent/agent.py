@@ -435,6 +435,31 @@ def current_boot_id() -> str | None:
         return None
 
 
+def _save_latest(result: dict, data: bytes, pinned_key: str | None, configured_key: str | None) -> None:
+    """Save `result` as latest.json, unless that would lose a better one: the configured verifier's for one of another verifier, or the one of a
+    later quote of this start, because an attestation that a sleep or the network held up can end after the next one (`quoted_at` is the
+    PC's uptime at the quote; `issued_at` says only when a verifier judged it)."""
+    if configured_key and pinned_key != configured_key:
+        print(f"tgos attest: not saved, because {CONFIG} names another verifier (--json prints the result)", file=sys.stderr)
+        return
+    latest = latest_path()
+    latest.parent.mkdir(parents=True, exist_ok=True)
+    lock = os.open(latest.with_name("latest.lock"), os.O_WRONLY | os.O_CREAT | os.O_CLOEXEC, 0o600)
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            saved = strict_json_loads(latest.read_bytes())
+            later = saved["boot_id"] == result["boot_id"] and saved["quoted_at"] > result["quoted_at"]
+        except (OSError, ValueError, KeyError, TypeError):
+            later = False
+        if later:
+            print("tgos attest: not saved, because a later attestation of this start is saved already", file=sys.stderr)
+        else:
+            _write_atomic(latest, data, 0o644)
+    finally:
+        os.close(lock)
+
+
 def check_pinned_key(pinned_key: str | None) -> str | None:
     """None, or the pinned key if it is a base64 Ed25519 public key; anything else is refused before any TPM work or
     network traffic (a typo must not silently degrade to an unauthenticated run)."""
@@ -615,7 +640,8 @@ def check_result_shape(result: dict) -> None:
     try:
         verdict = result["verdicts"]["eac_linux_v2_platform_requirements"]
         ok = (text(verdict["state"]) and text(verdict["note"])
-              and isinstance(verdict["failing"], list) and all(text(f) for f in verdict["failing"])
+              and all(isinstance(ids, list) and all(text(i) for i in ids)
+                      for ids in (verdict["failing"], verdict.get("unverified", []), verdict.get("not_evaluated", [])))
               and isinstance(result["checks"], list)
               and all(isinstance(c, dict) and all(text(c.get(k)) for k in ("id", "status", "title", "basis", "detail"))
                       for c in result["checks"])
@@ -701,6 +727,7 @@ class Attester:
         secret = activate(w, cred)
         key_proof = None if challenges is None else prove_key_or_say_why(w, challenges)
         nonce = derive_nonce(sess["session_id"], secret, challenge or b"", binding)
+        quoted_at = time.clock_gettime(time.CLOCK_BOOTTIME)
         msg, sig, pcrs = quote(w, nonce)
         ima_log = read_ima_log()  # right after the quote (review eventlog-1/policy-2: IMA boot_aggregate seal)
         pcr11_log = systemd_log.read()  # after the quote, PCR 11's records only (K-11, D-121; PCR 15's name the machine)
@@ -725,6 +752,7 @@ class Attester:
         result["boot_id"] = current_boot_id()      # agent-10: lets `tgos status` tell a result of an earlier boot
         result["verifier_url"] = verifier
         result["received_at"] = int(time.time())   # by this PC's clock: with issued_at it shows clocks that differ (KI-200)
+        result["quoted_at"] = quoted_at
         from ..verifier.service import clock_note
         note = clock_note(result)
         if note:
@@ -748,7 +776,5 @@ def attest(verifier: str, save: bool = True, pinned_key: str | None = None, chal
     with contextlib.closing(Attester(verifier, pinned_key, allow_insecure_http)) as attester:
         result = attester.attest(challenge)
     if save:
-        latest = latest_path()
-        latest.parent.mkdir(parents=True, exist_ok=True)
-        _write_atomic(latest, _bounded_json(result, MAX_SAVED), 0o644)
+        _save_latest(result, _bounded_json(result, MAX_SAVED), attester.pinned_key, _config().verifier_public_key)
     return result

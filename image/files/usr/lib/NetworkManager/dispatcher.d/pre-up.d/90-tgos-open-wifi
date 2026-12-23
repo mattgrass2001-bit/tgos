@@ -15,8 +15,13 @@ mode=$(of_it 802-11-wireless.mode)
 zone=$(of_it connection.zone)
 key=$(of_it 802-11-wireless-security.key-mgmt)       # nothing: no password. owe: encrypted, and still no password
 [[ $mode != ap && -z $zone && ( -z $key || $key == owe ) ]] || exit 0
-[[ $(firewall org.fedoraproject.FirewallD1 getDefaultZone) == 's "FedoraWorkstation"' ]] || exit 0
-firewall org.fedoraproject.FirewallD1.zone changeZoneOfInterface ss public "$1" >/dev/null
-# NetworkManager gives the zone out again whenever firewalld loads its settings again. It has to know this one, for this connection; the saved network stays as it is.
-nmcli --wait 10 device modify "$1" connection.zone public >/dev/null
+# While firewalld starts again, or is off for now, its file says the usual zone.
+usual=$(firewall org.fedoraproject.FirewallD1 getDefaultZone || grep -xs "DefaultZone=.*" /etc/firewalld/firewalld.conf || true)
+[[ $usual == 's "FedoraWorkstation"' || $usual == DefaultZone=FedoraWorkstation ]] || exit 0
+# Both are told, each also when the other one gives no answer. NetworkManager gives the zone out again whenever firewalld loads its settings again or comes back. It has to know this one, for this
+# connection; the saved network stays as it is.
+wrong=
+firewall org.fedoraproject.FirewallD1.zone changeZoneOfInterface ss public "$1" >/dev/null || wrong=yes
+nmcli --wait 10 device modify "$1" connection.zone public >/dev/null || wrong=yes
+[[ -z $wrong ]] || exit 1
 echo "$1: this Wi-Fi network has no password. The firewall's zone is \"public\": other computers there reach no game or program of this PC."

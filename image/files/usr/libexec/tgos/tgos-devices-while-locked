@@ -3,7 +3,7 @@
 and FireWire (KI-322, D-275).
 
 usage: tgos-devices-while-locked            (tgos-devices-while-locked.service)
-       tgos-devices-while-locked release    let everything in that waits, and hold nothing back any more (tgos-devices-release.service, when the other one has failed for good)
+       tgos-devices-while-locked release    let everything in that waits, but only when the screen is open (the same service, after each end of the program: D-371)
 
 When a USB device is plugged in, it says what it is, and the kernel gives it to the driver for that: one of several hundred, all of which then read what the device sends. Somebody at a locked PC chooses the
 driver by what they plug in. This holds new devices back while the screen is locked or nobody is logged in: the kernel knows that they are there and gives them to no driver ("interface authorization",
@@ -20,6 +20,7 @@ A Thunderbolt or USB4 socket, OCuLink and ExpressCard carry PCI Express, and the
 A card reader or DVD drive that is a disk to the kernel is not asked for a new card or disc before the unlocking (KI-323, D-276). One with a card in it is asked until it is empty: a program that still uses the old card would write onto the next one.
 In a slot for SD cards a card may also be a device, such as a network card (SDIO). At FireWire the driver for disks lets the disk read and write the PC's memory (sbp2.c, fw_device_enable_phys_dma).
 """
+import contextlib
 import hashlib
 import json
 import os
@@ -50,9 +51,18 @@ LOOK = 30                                                                       
 
 def read(path: Path) -> str:
     try:
-        return path.read_text().strip()
+        return path.read_text(errors="backslashreplace").strip()                # a device may say anything, also what is no text
     except OSError:                                                             # the device has just gone
         return ""
+
+
+@contextlib.contextmanager
+def one_of_many(d: Path):
+    """Whatever goes wrong with one device, the program goes on to the next."""
+    try:
+        yield
+    except Exception as e:
+        print(f"{d.name} is passed over: {e!r}", file=sys.stderr, flush=True)
 
 
 def write(path: Path, value: str) -> bool:
@@ -229,21 +239,22 @@ class Bus:
                 self.give(d, name)
         self.drivers = drivers
         for d, alone in sorted(((d, self.alone(d)) for d in here), key=lambda one: not one[1]):                       # first those that a keyboard may be behind: another device's driver may take seconds
-            me = which(d)
-            if me not in self.passed and self.description(d) in self.known:
-                self.passed.add(me)
-                self.came[me] = time.monotonic() + LATE
-            if (start := time.monotonic()) < self.came.get(me, 0) and not driver(d):
-                tell_systemd("WATCHDOG=1")
-                self.give(d)
-                if time.monotonic() > start + 1:                                # the kernel let its driver try, so another try would fail too, and hold everything up
-                    del self.came[me]
-            elif me not in self.passed:
-                if driver(d) not in ("", *alone):                               # it came before the bus was closed, in a sleep that began with the locking
-                    write(d / "driver/unbind", d.name)
-                    print(f"{d.name} ({' '.join(self.description(d)[1:])}) has no driver any more, and waits until the PC is unlocked", flush=True)
-                if alone:
-                    self.give(d, *alone)
+            with one_of_many(d):
+                me = which(d)
+                if me not in self.passed and self.description(d) in self.known:
+                    self.passed.add(me)
+                    self.came[me] = time.monotonic() + LATE
+                if (start := time.monotonic()) < self.came.get(me, 0) and not driver(d):
+                    tell_systemd("WATCHDOG=1")
+                    self.give(d)
+                    if time.monotonic() > start + 1:                            # the kernel let its driver try, so another try would fail too, and hold everything up
+                        del self.came[me]
+                elif me not in self.passed:
+                    if driver(d) not in ("", *alone):                           # it came before the bus was closed, in a sleep that began with the locking
+                        write(d / "driver/unbind", d.name)
+                        print(f"{d.name} ({' '.join(self.description(d)[1:])}) has no driver any more, and waits until the PC is unlocked", flush=True)
+                    if alone:
+                        self.give(d, *alone)
 
 
 class Door:
@@ -378,6 +389,7 @@ class Door:
 
     def look(self) -> None:
         """Something came or went while the PC is locked."""
+        by_default("0")                                                         # first: a driver at another bus may take seconds
         for bus in self.buses:
             bus.look()
         by_default("0")                                                         # also for a new controller, such as the one in a Thunderbolt dock
@@ -398,15 +410,18 @@ class Door:
             new = {d for d, me in came.items() if me not in self.told and not {"", "usbfs"} & drivers_of(d)}
             self.told |= {came[d] for d in new}
             tell(new)
-        for i in still(here - self.passed - self.held):
-            tell_systemd("WATCHDOG=1")                                          # a device may take many seconds for each answer
-            me, kind, device = which(i), read(i / "bInterfaceClass"), device_of(i)
-            if kind in ALONE and self.alone(i, ALONE[kind]):
-                self.passed.add(me)
-                continue
-            write(i / "authorized", "0")                                        # also one that got in before the bus was closed
-            self.held.add(me)
-            print(f"{i.name} (kind {kind}, {read(device / 'idVendor')}:{read(device / 'idProduct')}) waits until the PC is unlocked", flush=True)
+        for i in still(unknown := here - self.passed - self.held):
+            with one_of_many(i):
+                tell_systemd("WATCHDOG=1")                                      # a device may take many seconds for each answer
+                me, kind, device = which(i), read(i / "bInterfaceClass"), device_of(i)
+                if me not in unknown:                                           # another one has come to its place meanwhile. The next look is for that one
+                    continue
+                if kind in ALONE and self.alone(i, ALONE[kind]):
+                    self.passed.add(me)
+                    continue
+                write(i / "authorized", "0")                                    # also one that got in before the bus was closed
+                self.held.add(me)
+                print(f"{i.name} (kind {kind}, {read(device / 'idVendor')}:{read(device / 'idProduct')}) waits until the PC is unlocked", flush=True)
         self.save()
         self.readers()                                                          # last, because a reader that hangs can hold this up for a minute
 
@@ -433,10 +448,10 @@ class Door:
             return True
         if name == "usbhid":
             self.plain.add(which(i))
-            if new := self.before is None and read(PLAIN) == "0":               # whoever has it at 1 for good keeps it
+            if self.before is None and read(PLAIN) == "0":                      # whoever has it at 1 for good keeps it
                 self.before = {h.name for h in names(HID / "devices")}
             self.save()
-            if new:
+            if self.before is not None and read(PLAIN) == "0":                  # also when the last try ended before this line
                 write(PLAIN, "1")
         write(i / "authorized", "0")                                            # takes it away from another driver
         write(USB / "drivers_autoprobe", "0")
@@ -534,7 +549,8 @@ class Logind:
 
 
 def watch(door: Door) -> None:
-    begin, seen_open = time.monotonic(), door.load()                            # the minute is for the start of the PC, not for a new start of this program
+    clock = lambda: time.clock_gettime(time.CLOCK_BOOTTIME)                     # it goes on in a sleep
+    begin, seen_open = clock(), door.load()                                     # the minute is for the start of the PC, not for a new start of this program
     news = socket.socket(socket.AF_NETLINK, socket.SOCK_DGRAM | socket.SOCK_NONBLOCK, 15)          # NETLINK_KOBJECT_UEVENT: the kernel says what was plugged in
     news.bind((0, 1))
     logind, pause = Logind(), LOOK
@@ -542,7 +558,8 @@ def watch(door: Door) -> None:
     def nothing_waits() -> bool:
         nonlocal seen_open
         seen_open = (unlocked := is_open()) or seen_open
-        return unlocked or not seen_open and time.monotonic() <= begin + START
+        return unlocked or not seen_open and clock() <= begin + START
+    tell_systemd("READY=1")                                                     # before the first look, which slow devices can hold up for longer than systemd waits for a start. It would stop the program then, and a stop lets everything in
     if door.closed:
         write(USB / "drivers_autoprobe", "1")
         door.ask_for_devices()
@@ -551,7 +568,6 @@ def watch(door: Door) -> None:
         door.look()
     else:
         door.remember()
-    tell_systemd("READY=1")
     while True:
         logind.start()
         if nothing_waits() == door.closed:
@@ -592,15 +608,18 @@ def stopped(*_) -> None:
 
 def main() -> int:
     door = Door()
-    if sys.argv[1:] != ["release"]:
-        signal.signal(signal.SIGTERM, stopped)
-        try:
-            watch(door)
-        except Stopped:
-            door = Door()
-        # A shutdown lets nothing in: the PC still runs for a while then.
-        if subprocess.run(["timeout", "10", "systemctl", "is-system-running"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True).stdout.strip() == "stopping":
-            return 0
+    if sys.argv[1:] == ["release"]:
+        if door.load() and door.closed and is_open():
+            door.open()
+        return 0
+    signal.signal(signal.SIGTERM, stopped)
+    try:
+        watch(door)
+    except Stopped:
+        door = Door()
+    # A shutdown lets nothing in: the PC still runs for a while then.
+    if subprocess.run(["timeout", "10", "systemctl", "is-system-running"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True).stdout.strip() == "stopping":
+        return 0
     if door.load() and door.closed:
         door.open()
     STATE.unlink(missing_ok=True)
