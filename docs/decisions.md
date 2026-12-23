@@ -220,6 +220,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-263](#d-263) | Only root asks systemd's services for containers, virtual machines, images and disks, and every open socket among the base's units is on a list that was read | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-22 |
 | [D-264](#d-264) | Performance counters, the kernel's encryption service, multipath TCP, and network tools in user namespaces are closed to programs without root, by small guards in the kernel | accepted for the version after 0.1.10; @@LEVEL264S@@ | 2026-12-23 |
 | [D-266](#d-266) | systemd's home areas and the helper for Kerberos networks start only on a PC that uses them | accepted for the version after 0.1.10; @@LEVEL266S@@ | 2026-12-23 |
+| [D-267](#d-267) | `systemd-resolved` does not ask every computer of a network for a name | accepted for the version after 0.1.10; @@LEVEL545S@@ | 2026-12-23 |
+| [D-268](#d-268) | Twelve programs more lose rights of root that no program of the image needs | accepted for the version after 0.1.10; @@LEVEL546S@@ | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -6854,6 +6856,36 @@ does (2026-12-22)**
   4. Switch Avahi off too. Printers, streaming between PCs and KDE's lists need it, and its names are at least asked for on purpose, by their ending.
 - **Consequences:** where the router does not give the network's domain, a computer is found as `NAME.local` or by its address, and not as `NAME` any more, except by Samba. How to bring it back is in the [player's help](when-something-goes-wrong.md).
 - **Evidence:** E-545, [record](../evidence/fixes/open-ports/README.md#e-545-names-that-every-computer-may-answer), `tests/test_bare_names.py`, the VM case `what-another-computer-reaches`.
+
+### D-268
+
+**Twelve programs more lose rights of root that no program of the image needs (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-546). @@LEVEL546@@; **[UNTESTED]** on a PC, and the NVIDIA edition's program was only read.
+- **Context:** a setuid program runs as root whoever starts it, so a flaw in one makes any program root. [D-231](#d-231) put all of them on a list and took the right from the two that the new base had brought. The others had stayed because they had always been there. Nineteen of them could be started by
+  every program, on the NVIDIA edition too. One hands out more than it should without any flaw: `grub2-set-bootflag boot_success` tells GRUB that this start went well. [D-113](#d-113) keeps Fedora's service from saying so before greenboot's check, but any program could say it directly, and so end
+  the count that brings the version before back when an update does not work ([KI-117](known-issues.md)).
+- **Decision:** `image/build/root-programs.py` takes the setuid bit or the file capabilities from these, and the check of the finished image refuses them afterwards:
+
+  | Program | What it is for | Why it needs no right here |
+  |---|---|---|
+  | `grub2-set-bootflag` | tells GRUB that a start went well | only greenboot's check may say that, and it runs as root |
+  | `chage`, `chfn`, `gpasswd` | the age of the own password, the own full name, a group with an administrator of its own | System Settings uses AccountsService; behind `sudo` they work as before |
+  | `pam_timestamp_check` | passwords that Fedora's old configuration programs remember | the base has none of those programs |
+  | `vmware-user-suid-wrapper` | copy and paste in a VMware guest | TGOS is made for real PCs |
+  | `lxc-user-nic` | network cards for LXC containers without root | the base allows nobody one; Waydroid starts its container as root |
+  | `Xorg.wrap` (NVIDIA edition) | an X server as root, where the graphics driver cannot set the mode in the kernel ([manual](https://man.archlinux.org/man/Xorg.wrap.1)) | the desktop and the game mode use Wayland |
+  | `dbus-daemon-launch-helper` | starts services for `dbus-daemon` | the system bus is `dbus-broker` |
+  | `arping`, `clockdiff`, GStreamer's `gst-ptp-helper` (capabilities) | network tools, and the clock of sound studios | `sudo`, or nobody |
+
+- **What keeps the right, and why:** `sudo`, `su`, `pkexec` and polkit's helper; `passwd` and `unix_chkpwd` (the lock screen); `mount`, `umount` and `mount.nfs`, because the file manager opens a network drive that `/etc/fstab` allows to everybody; `fusermount` and `fusermount3` (AppImages, Flatpak's files);
+  `newgrp`, which many guides name after `usermod -aG`; and NVIDIA's `nvidia-modprobe`. These are 13, one of them on the NVIDIA edition only.
+- **Rejected alternatives and why:**
+  1. Take the packages out. Others need them, and a base that brings one back would bring the right back too.
+  2. Take the right from `mount` and `mount.nfs` as well. People who keep games or films on a network drive would get an error at a click.
+  3. Replace `sudo` by `run0`, which has no setuid bit. Every guide for Bazzite says `sudo`; that is a decision of its own.
+- **Consequences:** `chage -l`, `chfn`, `gpasswd` and `arping` need `sudo` in front. In a VMware guest copy and paste with the host may stop. A script that calls one of them as an ordinary account fails with "Permission denied".
+- **Evidence:** E-546, [record](../evidence/fixes/root-programs/README.md), `tests/test_root_programs.py`, the VM case `programs-that-run-as-root-for-anybody`.
 
 ### D-225
 
