@@ -9,7 +9,7 @@ Bazzite mounts an SD card for games by itself, and also a disk with the name `st
 - On a card with **btrfs** it makes `steamapps/downloading` and `steamapps/temp` as subvolumes without copy-on-write, and gives them to the first account. A note in the script calls this a workaround for a fault of Steam's with compression.
 - On a card with **FAT, exFAT or NTFS** it can show Proton's folder from the person's home. This is off by default. An administrator turns it on in `/etc/default/steamos-btrfs`.
 
-Root did this by the names of the folders. What lies on the card was written by whoever had it before, or by any program of the person, and the script trusted it. We read this in the script of base 45.20261221. We did not try what a card made for it could do.
+The script trusted the card more than it should. We read this in the script of base 45.20261221 and did not try it. The makers of the base get the details first. They are added here afterwards.
 
 ## What was done
 
