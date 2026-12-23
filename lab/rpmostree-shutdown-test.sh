@@ -205,12 +205,16 @@ step "4: the daily update loads it again, and the PC shuts down while the update
 # Which of the two reads rpm-ostree's deployments first at the shutdown, greenboot's unit or TGOS's cleanup, is a race (they are not
 # ordered); the first run in the lab (dev, 2026-12-15) saw greenboot read 30 ms before the cleanup began. So the case is tried up to
 # TRIES times, until greenboot's unit names the loaded version; each try that it does not is recorded, and the case answers nothing then.
-TRIES=4; RACE=0
+# On 0.1.10's base the cleanup was first in four of four tries (E-505), so in the last try the lab lets it wait for some seconds.
+TRIES=4; RACE=0; LATE=8
 for try in $(seq 1 $TRIES); do
   echo "--- try $try of $TRIES"
+  late=""; (( try < TRIES )) || { late=$LATE; note "in this try TGOS's cleanup waits $LATE s, so that greenboot reads first (lab only)"; }
   o=$(gssh 'sudo bash -s' <<EOF 2>&1 || true
 mkdir -p ${HOLD%/*}
+after=\$(systemctl cat uupd.service | grep '^ExecStopPost=')
 printf '[Service]\nExecStart=\nExecStart=/bin/sh -c "/usr/bin/uupd --log-level=debug --json; exec /usr/bin/sleep 900"\n' >$HOLD
+[ -z "$late" ] || printf 'ExecStopPost=\nExecStopPost=/usr/bin/sleep %s\n%s\n' "$late" "\$after" >>$HOLD
 systemctl daemon-reload; systemctl cat uupd.service | grep '^ExecStart=' | tail -1; systemctl start --no-block uupd.service
 for i in \$(seq 1 360); do
   s=\$(rpm-ostree status --json 2>/dev/null | python3 -I -c 'import json, sys

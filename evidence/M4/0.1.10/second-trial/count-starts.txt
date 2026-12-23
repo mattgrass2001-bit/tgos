@@ -1,0 +1,227 @@
+
+=================== [03:02:32Z] three versions from localhost/tgos:0.1.10: older 45.20261221-tgos.0.1.10, hang 45.20261221-tgos.0.1.11 (LAB ONLY: systemd.unit=emergency.target in kargs.d), failing 45.20261221-tgos.0.1.12; lab labels
+--- this checkout: d9f839fff769bc765b6cb5ce91fec70281cdeeb6; localhost/tgos:0.1.10: a6e0fe4669d1ecd67bd8e54c595591cae4db3fcc99deed6650a0f0146a4830c6 release 2026-12-21 04:44:46 +0000 UTC
+--- the program and the drop-in in localhost/tgos:0.1.10: b4b6517f33a7da3f [Service] ExecStop=-/usr/libexec/tgos/tgos-failed-updates arm TimeoutStopSec=90 greenboot-0.16.7-0.fc45.x86_64 
+--- older: 45.20261221-tgos.0.1.10, made 2026-12-21 04:44:46 +0000 UTC
+--- hang: 45.20261221-tgos.0.1.11, made 2026-12-22 04:44:46 +0000 UTC
+--- failing: 45.20261221-tgos.0.1.12, made 2026-12-23 04:44:46 +0000 UTC
+--- kargs.d of the hang image: 10-bazzite-plymouth.toml 10-tgos-protected.toml 99-tgos-lab-count-test.toml kargs = ["systemd.unit=emergency.target"] 
+2026/12/23 03:02:48 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+--- registry.tgos.lab:5000/tgos:count-test serves the older version: sha256:98e82be97b88f08e388b8aa11f07a7c372899f180a4c85ecbb733de4733cdc8a
+
+=================== [03:04:40Z] tgos-dev from the snapshot m6-protected-0.1.10, with the lab's rule for registry.tgos.lab:5000/tgos and without its daily timer; then following registry.tgos.lab:5000/tgos:count-test
+[lab 03:04:40] reverted tgos-dev to m6-protected-0.1.10
+[lab 03:05:31] ssh is up after ~18s
+--- system state: running
+
+=================== [03:05:34Z] trust configuration in tgos-dev (what a published TGOS image would ship in /etc)
+policy for registry.tgos.lab:5000/tgos: [{"type": "sigstoreSigned", "keyPath": "/etc/pki/containers/tgos-lab-updates.pub", "signedIdentity": {"type": "matchRepository"}}]
+default: [{'type': 'reject'}] | docker catch-all: [{'type': 'insecureAcceptAnything'}]
+Removed '/etc/systemd/system/timers.target.wants/uupd.timer'.
+Queued for next boot: ostree-image-signed:docker://registry.tgos.lab:5000/tgos:count-test
+  Version: 45.20261221-tgos.0.1.10
+  Digest: sha256:98e82be97b88f08e388b8aa11f07a7c372899f180a4c85ecbb733de4733cdc8a
+--- the start has ended: running
+--- boot menu: *0.1.10#98e82be97b88 | 0.1.10#ab7103fff26f@localhost/tgos:dev
++++ ok: the older version 0.1.10 runs and follows registry.tgos.lab:5000/tgos:count-test
+2
+ExecStop=-/usr/libexec/tgos/tgos-failed-updates arm
+greenboot-0.16.7-0.fc45.x86_64
+TimeoutStopUSec=1min 30s
+ExecStop={ path=/usr/libexec/greenboot/greenboot ; argv[]=/usr/libexec/greenboot/greenboot set-rollback-trigger ; ignore_errors=no ; start_time=[n/a] ; stop_time=[n/a] ; pid=0 ; code=(null) ; status=0/0 }
+ExecStop={ path=/usr/libexec/tgos/tgos-failed-updates ; argv[]=/usr/libexec/tgos/tgos-failed-updates arm ; ignore_errors=yes ; start_time=[n/a] ; stop_time=[n/a] ; pid=0 ; code=(null) ; status=0/0 }
++++ ok: the running version has arm's drop-in
+--- Fedora's grub-boot-success timer (two minutes into a user's login it writes boot_success=1, which ends a count):
+enabled
+ls: cannot access '/usr/lib/systemd/user/timers.target.wants/': No such file or directory
+-rw-r--r--. 1 root root 119 Jan  1  1970 /usr/lib/systemd/user/grub-boot-success.service
+-rw-r--r--. 1 root root 202 Jan  1  1970 /usr/lib/systemd/user/grub-boot-success.timer
+
+/usr/lib/systemd/user/grub-boot-success.service.d:
+total 4
+-rw-r--r--. 1 root root 813 Jan  1  1970 20-tgos-greenboot.conf
+--- greenboot's fragment in /boot/grub2/grub.cfg:
+72:### BEGIN 08_greenboot.cfg ###
+73:# greenboot support, aka boot counter and boot success reporting
+76:# Check if boot_counter exists and boot_success=0 to activate this behavior.
+77:if [ -n "${boot_counter}" -a "${boot_success}" = "0" ]; then
+80:  if  [ "${boot_counter}" = "0" -o "${boot_counter}" = "-1" ]; then
+82:    set boot_counter=-1
+83:  # otherwise decrement boot_counter
+85:    decrement boot_counter
+87:  save_env boot_counter
+90:# Reset boot_success for current boot
+91:set boot_success=0
+92:save_env boot_success
+93:### END 08_greenboot.cfg ###
+2
+
+=================== [03:14:21Z] 1: the hang version 0.1.11: the daily update loads it; an ordinary restart writes it into the boot menu (arm counts its starts)
+2026/12/23 03:14:21 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+--- registry.tgos.lab:5000/tgos:count-test serves the hang version: sha256:056e26fa122e3de8d238dc6c0fe6c2a3f44f07a6ef67cdc9dbe2a28eb56c5c9e
+uupd.service: exit 0
+--- boot menu: +0.1.11#056e26fa122e | *0.1.10#98e82be97b88 | 0.1.10#ab7103fff26f@localhost/tgos:dev
++++ ok: the daily update loaded the hang version 0.1.11
+45.20261221-tgos.0.1.11 already has the kernel parameters of its kargs.d (+systemd.unit=emergency.target)
+bootc names the loaded one: sha256:056e26fa122e3de8d238dc6c0fe6c2a3f44f07a6ef67cdc9dbe2a28eb56c5c9e
+--- this start: 26be1eae033f42db9bdd54db8667be2d
+--- the console: hang 1
+--- the console: hang 2
+--- the console: hang 3
+--- the console: hang 4
+--- the console: login
++++ ok: four starts of the hang version stopped in the emergency shell, each was reset
++++ ok: the start after them reached the login prompt
+--- the start has ended: running
+--- boot menu: *0.1.10#98e82be97b88 | 0.1.11#056e26fa122e
++++ ok: the older version 0.1.10 runs and starts next; the hang version is the second entry
+title TGOS (Bazzite-based) (ostree:1)
+entries: 1
+cmdline: 0
++++ ok: one boot entry has systemd.unit=emergency.target
++++ ok: and it is the second entry, the hang version's
++++ ok: the running older version started without it
+--- greenboot at this start, and grubenv:
+ WARN  greenboot          > GRUB kernel fallback detected: expected deployment sha256:056e26fa122e3de8d238dc6c0fe6c2a3f44f07a6ef67cdc9dbe2a28eb56c5c9e, booted sha256:98e82be97b88f08e388b8aa11f07a7c372899f180a4c85ecbb733de4733cdc8a
+ INFO  greenboot          > GRUB kernel fallback detected - new deployment failed to boot
+ INFO  greenboot::handler > Greenboot will now attempt to rollback to a previous deployment.
+ INFO  greenboot::handler > Deployment manager 'bootc' detected, attempting rollback.
+notice: Reverting queued rollback state
+ INFO  greenboot          > Rollback to previous deployment completed successfully
+ INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+ INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+ INFO  greenboot::greenboot > version 45.20261221-tgos.0.1.11 (registry.tgos.lab:5000/tgos:count-test, sha256:056e26fa122e) did not finish starting on this PC (no start passed greenboot's check before the count of starts ended), and GRUB started 45.20261221-tgos.0.1.10 (registry.tgos.lab:5000/tgos:count-test, sha256:98e82be97b88). Updates will not load it again; the next version that is published 
+boot_success=1 tgos_counted=sha256:056e26fa122e3de8d238dc6c0fe6c2a3f44f07a6ef67cdc9dbe2a28eb56c5c9e tgos_left=sha256:056e26fa122e3de8d238dc6c0fe6c2a3f44f07a6ef67cdc9dbe2a28eb56c5c9e 
++++ ok: greenboot saw that GRUB started another version than the loaded one
++++ ok: TGOS noted that the hang version did not finish starting
+--- skipped: 0.1.11#056e26fa122e/greenboot/count
++++ ok: the hang version is on the list, with "why": "count"
+--- the note for the login: {"format": "tgos-update-notice/1", "boot_id": "064a50d2-3ddc-4282-b09b-898f14b574ab", "kind": "count_ended", "left": "0.1.11", "now": "0.1.10"}
++++ ok: the note for the login is of kind count_ended
+--- the starts the journal kept:
+IDX BOOT ID                          FIRST ENTRY                 LAST ENTRY
+ -6 1980e90a8b5b4900a5cddbcc02b30783 Wed 2026-12-23 02:57:09 UTC Wed 2026-12-23 02:59:58 UTC
+ -5 eae7303171464a6b8102f0ab0f6b1ab6 Wed 2026-12-23 03:00:15 UTC Wed 2026-12-23 03:00:49 UTC
+ -4 93b97684dcd74ccf831c4c561598c0ef Wed 2026-12-23 03:01:10 UTC Wed 2026-12-23 03:01:36 UTC
+ -3 71f55cd1b6b941be9229fc140e45a9a0 Wed 2026-12-23 03:01:56 UTC Wed 2026-12-23 03:02:29 UTC
+ -2 9815a50231fb43ca93283900af1ae53e Wed 2026-12-23 03:05:03 UTC Wed 2026-12-23 03:13:24 UTC
+ -1 26be1eae033f42db9bdd54db8667be2d Wed 2026-12-23 03:13:47 UTC Wed 2026-12-23 03:24:06 UTC
+  0 064a50d23ddc4282b09b898f14b574ab Wed 2026-12-23 03:26:38 UTC Wed 2026-12-23 03:28:06 UTC
+--- the shutdown that wrote the hang version into the boot menu (start 26be1eae033f42db9bdd54db8667be2d):
+2026-12-23T03:21:50.223481+00:00 tgos systemd[1]: Finished ostree-finalize-staged.service - OSTree Finalize Staged Deployment.
+2026-12-23T03:21:50.225380+00:00 tgos systemd[1]: Finished greenboot-set-rollback-trigger.service - Greenboot Rollback trigger.
+2026-12-23T03:23:15.253203+00:00 tgos systemd[1]: Stopping greenboot-set-rollback-trigger.service - Greenboot Rollback trigger...
+2026-12-23T03:23:15.466498+00:00 tgos greenboot[4352]: none
+2026-12-23T03:23:16.572141+00:00 tgos greenboot[4341]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:count-test","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:98e82be97b88f08e388b8aa11f07a7c372899f180a4c85ecbb733de4733cdc8a","timestamp":"2026-12-23T00:00:00Z","version":"
+2026-12-23T03:23:16.828546+00:00 tgos greenboot[4341]:  INFO  greenboot          > Setting rollback trigger for deployment: sha256:056e26fa122e3de8d238dc6c0fe6c2a3f44f07a6ef67cdc9dbe2a28eb56c5c9e
+2026-12-23T03:23:16.829959+00:00 tgos greenboot[4341]:  INFO  greenboot          > Initial /boot mount state: rw
+2026-12-23T03:23:16.829959+00:00 tgos greenboot[4341]:  INFO  greenboot          > /boot is already rw; no remount needed
+2026-12-23T03:23:17.296788+00:00 tgos greenboot[4341]:  INFO  greenboot::grub    > Set grubenv: greenboot_next_deployment_id=sha256:056e26fa122e3de8d238dc6c0fe6c2a3f44f07a6ef67cdc9dbe2a28eb56c5c9e
+2026-12-23T03:23:17.765396+00:00 tgos greenboot[4341]:  INFO  greenboot::grub    > Set grubenv: fallback=1
+2026-12-23T03:23:17.768056+00:00 tgos greenboot[4341]:  INFO  greenboot          > Rollback trigger set successfully.
+2026-12-23T03:23:18.482154+00:00 tgos tgos-failed-updates[4490]: the update sha256:056e26fa122e is written into the boot menu now: greenboot counts its starts (boot_counter=4). A start that passes greenboot's check ends the count; if none of 4 starts does, GRUB starts the previous version (KI-10, D-112)
+2026-12-23T03:23:18.500350+00:00 tgos systemd[1]: greenboot-set-rollback-trigger.service: Deactivated successfully.
+2026-12-23T03:23:18.501732+00:00 tgos systemd[1]: Stopped greenboot-set-rollback-trigger.service - Greenboot Rollback trigger.
+2026-12-23T03:23:18.502764+00:00 tgos systemd[1]: greenboot-set-rollback-trigger.service: Consumed 1.297s CPU time over 1min 28.275s wall clock time, 25.3M memory peak.
+2026-12-23T03:23:19.307793+00:00 tgos systemd[1]: Stopping ostree-finalize-staged.service - OSTree Finalize Staged Deployment...
+2026-12-23T03:23:19.509819+00:00 tgos ostree[4536]: Finalizing staged deployment
+2026-12-23T03:23:27.006590+00:00 tgos ostree[4536]: Copying /etc changes: 21 modified, 1 removed, 45 added
+2026-12-23T03:23:27.008052+00:00 tgos ostree[4536]: Copying /etc changes: 21 modified, 1 removed, 45 added
+2026-12-23T03:23:27.119463+00:00 tgos ostree[4536]: Refreshing SELinux policy
+2026-12-23T03:23:33.068432+00:00 tgos ostree[4536]: Refreshed SELinux policy in 5949 ms
+2026-12-23T03:23:33.090910+00:00 tgos ostree[4536]: Finalized deployment
+2026-12-23T03:23:33.092082+00:00 tgos ostree[4536]: bootfs is sufficient for calculated new size: 0 bytes
+2026-12-23T03:23:34.229464+00:00 tgos ostree[4536]: Starting syncfs for system repo
+2026-12-23T03:23:34.374578+00:00 tgos ostree[4536]: Completed syncfs() for system repo in 145 ms
+2026-12-23T03:23:34.374643+00:00 tgos ostree[4536]: Starting freeze/thaw cycle for boot
+2026-12-23T03:23:34.406912+00:00 tgos ostree[4536]: Completed freeze/thaw cycle for boot in 31 ms
+2026-12-23T03:23:34.407257+00:00 tgos ostree[4536]: Starting freeze/thaw cycle for boot
+2026-12-23T03:23:34.431996+00:00 tgos ostree[4536]: Completed freeze/thaw cycle for boot in 24 ms
+2026-12-23T03:23:34.434402+00:00 tgos ostree[4536]: Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 0
+2026-12-23T03:23:34.435005+00:00 tgos ostree[4536]: Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 0
+2026-12-23T03:23:34.437153+00:00 tgos ostree[4536]: Finished writing deployment
+2026-12-23T03:23:54.524400+00:00 tgos ostree[4536]: Starting syncfs for system repo
+2026-12-23T03:24:05.124366+00:00 tgos ostree[4536]: Completed syncfs() for system repo in 10600 ms
+2026-12-23T03:24:05.142541+00:00 tgos ostree[4536]: Cleanup complete
+2026-12-23T03:24:05.153515+00:00 tgos systemd[1]: ostree-finalize-staged.service: Deactivated successfully.
+2026-12-23T03:24:05.155497+00:00 tgos systemd[1]: Stopped ostree-finalize-staged.service - OSTree Finalize Staged Deployment.
+2026-12-23T03:24:05.156366+00:00 tgos systemd[1]: ostree-finalize-staged.service: Consumed 21.967s CPU time over 2min 14.935s wall clock time, 260.8M memory peak.
++++ ok: greenboot's unit set its trigger for the hang version
++++ ok: arm started the count for the hang version: boot_counter=4
++++ ok: arm ran after greenboot's own ExecStop= (2026-12-23T03:23:17.768056+00:00, then 2026-12-23T03:23:18.482154+00:00)
++++ ok: within the unit's stop timeout
+
+=================== [03:28:07Z] 2: the failing version 0.1.12: its health check fails; four starts, then greenboot's own way back, as before E-224
+2026/12/23 03:28:07 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+--- registry.tgos.lab:5000/tgos:count-test serves the failing version: sha256:5555447c39ac7acb7a1cbe651a9eb846f8b735001c72dd7530753162ff7f407f
+uupd.service: exit 0
+--- boot menu: +0.1.12#5555447c39ac | *0.1.10#98e82be97b88 | 0.1.11#056e26fa122e
++++ ok: the daily update loaded the failing version 0.1.12
+--- this start: 064a50d23ddc4282b09b898f14b574ab
+--- the start has ended: running
+--- greenboot-healthcheck.service: active
+--- the lab's health check at each start:
+2026-12-23T03:36:55Z sha256:5555447c39ac7acb7a1cbe651a9eb846f8b735001c72dd7530753162ff7f407f fail c51d8c70-bd8a-4872-8317-c549fc45f94d
+2026-12-23T03:37:50Z sha256:5555447c39ac7acb7a1cbe651a9eb846f8b735001c72dd7530753162ff7f407f fail 1f050492-f30a-4fbb-862f-6ddf07aca476
+2026-12-23T03:38:43Z sha256:5555447c39ac7acb7a1cbe651a9eb846f8b735001c72dd7530753162ff7f407f fail 7ae51fa9-548e-4e6a-abfb-a40c86461850
+2026-12-23T03:39:36Z sha256:5555447c39ac7acb7a1cbe651a9eb846f8b735001c72dd7530753162ff7f407f fail 16182333-3bf5-4f91-824a-273ebef6bb6c
+2026-12-23T03:41:43Z sha256:98e82be97b88f08e388b8aa11f07a7c372899f180a4c85ecbb733de4733cdc8a pass a6bf9eb4-a05b-4a8e-ad2d-7dabf643b7b3
++++ ok: four starts of the failing version, each failed its check
++++ ok: the last start was the older version, healthy
+--- boot menu: *0.1.10#98e82be97b88 | 0.1.12#5555447c39ac
++++ ok: greenboot went back to the older version by itself, and it starts next
+--- skipped: 0.1.11#056e26fa122e/greenboot/count 0.1.12#5555447c39ac/greenboot
++++ ok: the failing version is on the list, noted by greenboot's way back
++++ ok: and not as a count
+--- the note for the login: {"format": "tgos-update-notice/1", "boot_id": "a6bf9eb4-a05b-4a8e-ad2d-7dabf643b7b3", "kind": "went_back", "left": "0.1.12", "now": "0.1.10"}
++++ ok: the note for the login is of kind went_back
+--- the shutdown that wrote the failing version into the boot menu (start 064a50d23ddc4282b09b898f14b574ab):
+2026-12-23T03:34:07.403699+00:00 tgos systemd[1]: Finished ostree-finalize-staged.service - OSTree Finalize Staged Deployment.
+2026-12-23T03:34:07.404358+00:00 tgos systemd[1]: Finished greenboot-set-rollback-trigger.service - Greenboot Rollback trigger.
+2026-12-23T03:35:12.420099+00:00 tgos systemd[1]: Stopping greenboot-set-rollback-trigger.service - Greenboot Rollback trigger...
+2026-12-23T03:35:12.607050+00:00 tgos greenboot[3614]: none
+2026-12-23T03:35:14.645013+00:00 tgos greenboot[3605]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:count-test","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:98e82be97b88f08e388b8aa11f07a7c372899f180a4c85ecbb733de4733cdc8a","timestamp":"2026-12-23T00:00:00Z","version":"
+2026-12-23T03:35:14.833045+00:00 tgos greenboot[3605]:  INFO  greenboot          > Setting rollback trigger for deployment: sha256:5555447c39ac7acb7a1cbe651a9eb846f8b735001c72dd7530753162ff7f407f
+2026-12-23T03:35:14.833221+00:00 tgos greenboot[3605]:  INFO  greenboot          > Initial /boot mount state: rw
+2026-12-23T03:35:14.833221+00:00 tgos greenboot[3605]:  INFO  greenboot          > /boot is already rw; no remount needed
+2026-12-23T03:35:15.411014+00:00 tgos greenboot[3605]:  INFO  greenboot::grub    > Set grubenv: greenboot_next_deployment_id=sha256:5555447c39ac7acb7a1cbe651a9eb846f8b735001c72dd7530753162ff7f407f
+2026-12-23T03:35:15.678604+00:00 tgos greenboot[3605]:  INFO  greenboot::grub    > Set grubenv: fallback=1
+2026-12-23T03:35:15.678604+00:00 tgos greenboot[3605]:  INFO  greenboot          > Rollback trigger set successfully.
+2026-12-23T03:35:16.192863+00:00 tgos tgos-failed-updates[3833]: the update sha256:5555447c39ac is written into the boot menu now: greenboot counts its starts (boot_counter=4). A start that passes greenboot's check ends the count; if none of 4 starts does, GRUB starts the previous version (KI-10, D-112)
+2026-12-23T03:35:16.204372+00:00 tgos systemd[1]: greenboot-set-rollback-trigger.service: Deactivated successfully.
+2026-12-23T03:35:16.205610+00:00 tgos systemd[1]: Stopped greenboot-set-rollback-trigger.service - Greenboot Rollback trigger.
+2026-12-23T03:35:16.206261+00:00 tgos systemd[1]: greenboot-set-rollback-trigger.service: Consumed 1.606s CPU time over 1min 8.800s wall clock time, 25.3M memory peak.
+2026-12-23T03:35:17.089756+00:00 tgos systemd[1]: Stopping ostree-finalize-staged.service - OSTree Finalize Staged Deployment...
+2026-12-23T03:35:17.312894+00:00 tgos ostree[3874]: Finalizing staged deployment
+2026-12-23T03:35:24.752892+00:00 tgos ostree[3874]: Copying /etc changes: 21 modified, 1 removed, 46 added
+2026-12-23T03:35:24.756636+00:00 tgos ostree[3874]: Copying /etc changes: 21 modified, 1 removed, 46 added
+2026-12-23T03:35:24.818608+00:00 tgos ostree[3874]: Refreshing SELinux policy
+2026-12-23T03:35:30.770702+00:00 tgos ostree[3874]: Refreshed SELinux policy in 5952 ms
+2026-12-23T03:35:30.813578+00:00 tgos ostree[3874]: Finalized deployment
+2026-12-23T03:35:30.814639+00:00 tgos ostree[3874]: bootfs is sufficient for calculated new size: 0 bytes
+2026-12-23T03:35:31.667435+00:00 tgos ostree[3874]: Starting syncfs for system repo
+2026-12-23T03:35:31.854215+00:00 tgos ostree[3874]: Completed syncfs() for system repo in 186 ms
+2026-12-23T03:35:31.854249+00:00 tgos ostree[3874]: Starting freeze/thaw cycle for boot
+2026-12-23T03:35:31.904270+00:00 tgos ostree[3874]: Completed freeze/thaw cycle for boot in 48 ms
+2026-12-23T03:35:31.904864+00:00 tgos ostree[3874]: Starting freeze/thaw cycle for boot
+2026-12-23T03:35:31.929455+00:00 tgos ostree[3874]: Completed freeze/thaw cycle for boot in 23 ms
+2026-12-23T03:35:31.934526+00:00 tgos ostree[3874]: Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 0
+2026-12-23T03:35:31.930718+00:00 tgos ostree[3874]: Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 0
+2026-12-23T03:35:31.949237+00:00 tgos ostree[3874]: Finished writing deployment
+2026-12-23T03:35:52.159230+00:00 tgos ostree[3874]: Starting syncfs for system repo
+2026-12-23T03:36:03.495277+00:00 tgos ostree[3874]: Completed syncfs() for system repo in 11333 ms
+2026-12-23T03:36:03.517264+00:00 tgos ostree[3874]: Cleanup complete
+2026-12-23T03:36:03.532855+00:00 tgos systemd[1]: ostree-finalize-staged.service: Deactivated successfully.
+2026-12-23T03:36:03.536878+00:00 tgos systemd[1]: Stopped ostree-finalize-staged.service - OSTree Finalize Staged Deployment.
+2026-12-23T03:36:03.538391+00:00 tgos systemd[1]: ostree-finalize-staged.service: Consumed 23.372s CPU time over 1min 56.131s wall clock time, 212.6M memory peak.
++++ ok: greenboot's unit set its trigger for the failing version
++++ ok: arm started the count for the failing version: boot_counter=4
++++ ok: arm ran after greenboot's own ExecStop= (2026-12-23T03:35:15.678604+00:00, then 2026-12-23T03:35:16.192863+00:00)
++++ ok: within the unit's stop timeout
++++ ok: the lab's health check is removed
+Current boot: protected
+tgos status: exit 3
++++ ok: the start is Protected Gaming Mode
++++ ok: the verdict: met on a virtual TPM
+[lab 03:42:00] tgos-dev stopped
+RESULT: PASS (31 checks)
