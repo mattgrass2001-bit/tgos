@@ -17,6 +17,9 @@
 #   dracut's hooks and the boot splash start, as tgos-protected-hardening.service does in the real root; there an /etc
 #   mask can stop it, here nothing in the real root can. tgos-measure-deployment measures the deployment as pinned only
 #   where no process has the capability any more.
+# - tgos-memory-guard.service (KI-385, D-345): on tgos.mode=protected boots, no program reaches the memory of another one that
+#   it did not start, not even root's, and nobody can take that back before the next restart. tgos-measure-deployment tries it
+#   and measures whether it holds. image/build/build-initramfs.sh builds the program for the image's own kernel.
 # - tgos-initrd-smart.service (D-056, D-129): on tgos.mode=protected boots, reads the health of SATA disks just before the
 #   lock, which no later process could do; tgos-disk-health in the real root judges the answers.
 # - The initrd keeps the base's prepare-root.conf (enabled = yes); the image's own file asks for verity at deploy time, so
@@ -31,7 +34,8 @@
 check() {
     # Say which program is missing: dracut logs require_binaries' reason only at debug level (first CI build of PR 130).
     local b missing=0
-    for b in sha256sum readlink lsattr sleep systemctl smartctl find timeout mount umount /usr/lib/systemd/systemd-pcrextend; do
+    for b in sha256sum readlink lsattr sleep systemctl smartctl find timeout mount umount /usr/lib/systemd/systemd-pcrextend \
+        /usr/libexec/tgos/tgos-memory-guard; do
         find_binary "$b" > /dev/null 2>&1 || { derror "tgos-pin: '$b' not found"; missing=1; }
     done
     [ "$missing" = 0 ] || return 1
@@ -44,7 +48,7 @@ depends() {
 }
 
 install() {
-    inst_multiple sha256sum readlink lsattr sleep systemctl smartctl find timeout mount umount
+    inst_multiple sha256sum readlink lsattr sleep systemctl smartctl find timeout mount umount /usr/libexec/tgos/tgos-memory-guard
     # smartctl's drive database, where the base has it (smartctl falls back to its built-in copy)
     [ -f /usr/share/smartmontools/drivedb.h ] && inst_simple /usr/share/smartmontools/drivedb.h
     inst_simple "$moddir/tgos-measure-deployment.sh" /usr/libexec/tgos-measure-deployment
@@ -60,6 +64,7 @@ install() {
     inst_simple "$moddir/tgos-measure-deployment.service" "$systemdsystemunitdir/tgos-measure-deployment.service"
     inst_simple "$moddir/tgos-pin-config.service" "$systemdsystemunitdir/tgos-pin-config.service"
     inst_simple "$moddir/tgos-rawio-lock.service" "$systemdsystemunitdir/tgos-rawio-lock.service"
+    inst_simple "$moddir/tgos-memory-guard.service" "$systemdsystemunitdir/tgos-memory-guard.service"
     inst_simple "$moddir/tgos-initrd-smart.service" "$systemdsystemunitdir/tgos-initrd-smart.service"
     inst_simple "$moddir/tgos-panic-restart.service" "$systemdsystemunitdir/tgos-panic-restart.service"
     inst_simple "$moddir/tgos-pcrphase-initrd.conf" "$systemdsystemunitdir/systemd-pcrphase-initrd.service.d/tgos-protected.conf"
@@ -76,6 +81,7 @@ install() {
     $SYSTEMCTL -q --root "$initdir" add-wants initrd-root-fs.target tgos-pin-config.service
     $SYSTEMCTL -q --root "$initdir" add-wants initrd.target tgos-measure-deployment.service
     $SYSTEMCTL -q --root "$initdir" add-wants sysinit.target tgos-rawio-lock.service
+    $SYSTEMCTL -q --root "$initdir" add-wants sysinit.target tgos-memory-guard.service
     $SYSTEMCTL -q --root "$initdir" add-wants sysinit.target tgos-initrd-smart.service
     $SYSTEMCTL -q --root "$initdir" add-wants sysinit.target tgos-panic-restart.service
 }

@@ -292,7 +292,7 @@ flowchart TB
 | **Security dashboard** — GUI + root status helper | `src/tgos/dashboard/**`, `packaging/dashboard/**` | **[VERIFIED, virtual]**: its pages were rendered without a screen on the 0.1.7 image in both modes (E-057, pictures: [protected](../evidence/dashboard/screens/tgos-0.1.7-protected/), [General](../evidence/dashboard/screens/tgos-0.1.7-general/)); its two restart buttons were used by hand on 0.1.4 (E-051, [pictures](../evidence/M5/0.1.4/by-hand/README.md)). The simple view, which opens first in the version after 0.1.10 ([D-325](decisions.md#d-325), [simple.py](../src/tgos/dashboard/simple.py)): **[IMPLEMENTED]**, UNIT (E-630) |
 | **`bootentries` / `mode`** — General-entry generator, mode switch | [mode.py](../src/tgos/mode.py), [bootentries.py](../src/tgos/bootentries.py) | **[VERIFIED, virtual]** on the TGOS image (E-028, E-051, E-052, E-054) |
 | **Protected-mode runtime units** — IOMMU domain-type lock, measured-sysctl re-apply, MOK hygiene check | `image/files/usr/libexec/tgos/*` | **[VERIFIED, virtual]** (E-022, E-028, E-029, E-052, E-054) |
-| **TGOS's initramfs module** (since 0.1.9) — deployment pin and PCR 11 word, IOMMU lock, SATA health read, restart on a panic or crash | `image/files/usr/lib/dracut/modules.d/99tgos-pin/`, `image/build/build-initramfs.sh` | **[IMPLEMENTED]**: UNIT; what a lab VM showed of the pin is in [D-115](decisions.md#d-115); [D-129](decisions.md#d-129) and [D-130](decisions.md#d-130) are **[UNTESTED]** in a VM |
+| **TGOS's initramfs module** (since 0.1.9) — deployment pin and PCR 11 word, IOMMU lock, the guard of the memory (D-345, on `dev`), SATA health read, restart on a panic or crash | `image/files/usr/lib/dracut/modules.d/99tgos-pin/`, `image/build/build-initramfs.sh` | **[IMPLEMENTED]**: UNIT; what a lab VM showed of the pin is in [D-115](decisions.md#d-115); [D-129](decisions.md#d-129) and [D-130](decisions.md#d-130) are **[UNTESTED]** in a VM |
 
 On one physical PC the collectors, the agent, the verifier and the runtime units worked too **[VERIFIED, physical]** (E-064, §9).
 
@@ -678,8 +678,9 @@ All other checks (MB-3, SB-4, K-7, K-8, K-9, IO-2, CPU-1, PM-1, VIRT-1, and sinc
 [D-121](decisions.md#d-121), K-12, the kernel modules in IMA's list, [D-133](decisions.md#d-133), K-13, the security
 state the initrd measured, [D-180](decisions.md#d-180), and SB-5, the published fixes the boot path's GRUB build lacks,
 [D-183](decisions.md#d-183), and for 0.9 TPM-2, the flaws of the TPM's firmware, [D-367](decisions.md#d-367)) are informational. For the version after 0.1.10 the states behind K-13 also decide K-2 to K-5, IO-1
-and IO-2 ([D-219](decisions.md#d-219), E-476), and K-14, the changed local settings that the initrd counted
-([D-335](decisions.md#d-335)), is informational too.
+and IO-2 ([D-219](decisions.md#d-219), E-476), and whether the initrd's guard of the memory is in decides PM-2 where it is missing
+([D-345](decisions.md#d-345), E-671). K-14, the
+changed local settings that the initrd counted ([D-335](decisions.md#d-335)), is informational too.
 
 | EAC req | TGOS checks | Basis | Status on the protected boot |
 |---|---|---|---|
