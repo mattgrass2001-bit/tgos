@@ -57,7 +57,7 @@ It should follow 0.1.9 soon, so nothing goes into it that does not need to be th
    bash lab/updates-back-test.sh --from m6-protected-0.1.10 localhost/tgos:0.1.10
    bash lab/rpmostree-shutdown-test.sh --from m6-protected-0.1.10 localhost/tgos:0.1.10
    ```
-8. **Checks that the run does not make.** Items 1, 2, 3 and 5 are done with the developer build of `9fc421af`, whose content is the release's but for the build's name and the corrected list ([what was seen](evidence/M4/0.1.10/cases/README.md)); items 4 and 6 are open:
+8. **Done: checks that the run does not make**, with the developer build of `9fc421af`, whose content is the release's but for the build's name and the corrected list ([what was seen](evidence/M4/0.1.10/cases/README.md); all VIRTUAL). For item 4: the start itself loads none of the closed modules, and `tls` is one of them ([output](evidence/M4/0.1.10/cases/release-build/what-a-program-can-make-the-kernel-load.txt)). For item 6: the pictures of E-522 in [DEVELOPMENT.md](DEVELOPMENT.md).
    1. A VM that comes from the published 0.1.9, and one that comes from 0.1.8 without 0.1.9 between: after the first start
       `sudo bootupctl status` names GRUB 2.12-84, and at the next protected start SB-5 and K-10 pass.
    2. The case `what-a-program-can-make-the-kernel-load` on the release build.
