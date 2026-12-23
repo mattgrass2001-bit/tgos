@@ -329,7 +329,7 @@ class Dry(ec.Edge):
 
     def restart_and_look(self, old):
         self.restart()
-        return 9.0
+        return 9.0, ""
 
     def off(self):
         self.restart()                                                            # an ordinary shutdown writes a loaded update into the menu

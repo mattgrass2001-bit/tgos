@@ -1701,6 +1701,7 @@ def steam_and_a_windows_program_start(v: Edge):
     v.r.check(v.ssh(f"sudo sh -c 'echo 1 >{tracer}enter_io_uring_setup/enable && echo 1 >{tracer}exit_io_uring_setup/enable'")[0] == 0, "the kernel writes down who asks for io_uring")
     v.r.say(v.out("sysctl kernel.io_uring_disabled dev.tty.ldisc_autoload; sudo sysctl vm.mmap_rnd_bits; df -h --output=avail /var | tail -1; free -m | sed -n 2p"))
 
+    v.out("sudo loginctl enable-linger $USER")                 # or the person's services end ten seconds after each command
     v.out(f"systemd-run --user --unit=lab-steam env {SCREEN} cage -- /usr/bin/steam")
     shown: list[str] = []
     for _ in range(60):                                    # it fetches its own newest version first
