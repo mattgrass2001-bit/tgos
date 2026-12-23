@@ -1,4 +1,7 @@
-# E-388: the published 0.1.9 measures the system that it starts, and stops when it cannot
+# E-388: the published 0.1.9 measures the system that it mounts, and stops when it cannot
+
+**The initrds of 0.1.9 do not get the mark that this run was made for.** All that is below was seen, but the second review found that they can start other files than the ones they measured
+([KI-314](../../../../docs/known-issues.md), [E-543](../mounted-over/README.md)).
 
 **Level: VIRTUAL.** Decision: [D-261](../../../../docs/decisions.md#d-261), after point 4 of [D-121](../../../../docs/decisions.md#d-121).
 
@@ -24,22 +27,23 @@ Run 51198310283 of `lab.yml`, 2026-12-23, commit 0d6c423a of the branch. The two
 | What was tried | What the TPM was given | What the PC did |
 |---|---|---|
 | A start before `tgos-verity-migrate.service` has given the files fs-verity | | It starts. K-11 is `fail`: the files are not checked when they are read |
-| An ordinary start after that | `enter-initrd`, the security state, `tgos-deployment:composefs-verity:cfs-sha256:...`, `leave-initrd`, then `sysinit` and `ready`, in this order and nothing else | K-10, K-11 and K-13 are `pass` at the verifier, and K-11 on the PC itself |
+| An ordinary start after that | `enter-initrd`, the security state, `tgos-deployment:composefs-verity:cfs-sha256:...`, `leave-initrd`, then `sysinit` and `ready`, in this order and nothing else | K-10, K-11 and K-13 are `pass` at the verifier, and K-11 in the VM with the `tgos` and the lists of this branch. 0.1.9's own `tgos status` cannot say so: its lists were made before it |
 | One bit of an unimportant file changed, once without and once with fs-verity of its own | the same | It starts, and whoever reads the file gets `Input/output error` |
 | One bit of the system's init changed; the init removed | the first two words, then `tgos-deployment:unpinned:init` | It starts again by itself, twice in a row, and never comes to its system |
 | The TPM refuses the first, the second, the third or the fourth word | the words before it | The same |
-| One package added with `rpm-ostree install` | a deployment that no list names | It starts. K-11 is `fail` at the verifier, and `unknown` on the PC, which names the added package |
+| One package added with `rpm-ostree install` | a deployment that no list names | It starts. K-11 is `fail` at the verifier, and `unknown` in the VM (this branch's `tgos`), which says that one package was added |
 | The package taken out again | the published deployment | K-11 is `pass` |
 
-**The check that failed.** The case wanted to see that the kernel's helpers start without `CAP_SYS_RAWIO`, and read `/proc/sys/kernel/usermodehelper/bset` without root, which the kernel refuses. The mistake is the case's own. It
+**The check that failed**, so that both outputs end with `RESULT: FAIL`. The case wanted to see that the kernel's helpers start without `CAP_SYS_RAWIO`, and read `/proc/sys/kernel/usermodehelper/bset` without root, which the kernel refuses. The mistake is the case's own. It
 reads the file as root now, and was not run again for it, so this run says nothing about the helpers. That the system's init has lost the capability was seen (`000001fffffdffff`).
 
 ## What this does not show
 
 - A real PC. The development PC's second start of 0.1.9 measured a word of the same kind (E-492), with a digest that no list names.
-- A process that keeps `CAP_SYS_RAWIO` through the initrd's lock ([D-129](../../../../docs/decisions.md#d-129)): it needs another initrd. It was seen on developer builds (E-264, E-273), and the published initrd holds the same script.
+- A process that keeps `CAP_SYS_RAWIO` through the initrd's lock ([D-129](../../../../docs/decisions.md#d-129)): it needs another initrd. It was seen on developer builds (E-264, E-273), whose script was an earlier one than 0.1.9's (E-370, E-372, E-377 and E-471 changed it).
 - A TPM that does not answer at all, or answers late. Here it answered with an error.
 - An exchanged `.ostree.cfs`, the image that names all files of a deployment, and the word `tgos-emergency` that comes before an emergency shell of the initrd. Both have tests of their own (UNIT, [the record of K-11](../README.md)), and neither was tried here.
+- A PC whose firmware has no TPM2 table. There the script measures with `--graceful` and goes on, on purpose: TPM-1 fails then, and with it the verdict.
 - A start whose command line lacks `systemd.import_credentials=no`. K-11 and K-13 do not pass there ([D-261](../../../../docs/decisions.md#d-261), point 5).
 - That the running system is still the one that was measured: nothing looks at that after the start.
 
@@ -54,6 +58,15 @@ An agent that did not write the change read it and planted faults. What it found
 - The decision had not said that a mark cannot be taken back, and gave a reason about digests of added packages that nobody had checked. Both are repaired.
 
 The first run of the case in the two VMs failed four checks that were wrong themselves: the case lost the first record of systemd's log, because Python takes the sign between two records for white space. The numbers above are from the run after the repairs.
+
+A second agent, given the code and none of these conclusions, read it again before the merge and planted 21 faults, of which 14 were noticed. What it found, and what was done:
+
+- **The initrd can start another `/usr` than the one that it measured**, when the PC's `/etc/fstab` asks for one. This is [KI-314](../../../../docs/known-issues.md) and [E-543](../mounted-over/README.md). 0.1.9 does not get the mark.
+- The documents said "passed" of a case whose outputs end as failed. They say 47 of 48 now, and the mark needs both cases without a failed check ([publishing a version](../../../../docs/build-and-test.md#publishing-a-version), step 4).
+- The case printed K-13 and never asked for it. It does now, in an ordinary start.
+- Only four of the initrd's files were compared with the image's. All that the module installs are now.
+- Seven faults that no test noticed have a test each now.
+- Six sentences said more than was seen (who said `pass` "on the PC itself", which words the TPM was given, which script the developer builds had, what `tgos status` names). They are corrected here and in the documents.
 
 ## Files
 

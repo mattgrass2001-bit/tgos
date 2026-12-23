@@ -511,11 +511,12 @@ def test_a_word_that_switches_measuring_off_fails_k6_and_k11(word):
     assert c["K-6"].status == FAIL and c["K-11"].status == FAIL and "K-6 does not pass" in c["K-11"].detail
 
 
-def test_the_published_list_marks_the_initrds_that_the_lab_tried_and_no_other():
-    """D-121 point 4: the mark is set by hand after the lab case on the published release (E-388). A new release gets it here, with a link to its own run."""
+def test_the_published_list_marks_only_initrds_that_passed_both_lab_cases():
+    """D-121 point 4, D-261: the mark is set by hand after two lab cases on the published release. A new release gets it here, with a link to its own runs. 0.1.9 measures and stops (E-388), but
+    something else can be mounted over what it measured (KI-314)."""
     from tgos.policy import bootfiles
     lst = bootfiles.BootFilesList.load(bootfiles.DEFAULT_BOOT_FILES)
-    assert {(e.image, e.releases) for e in lst.entries if e.pins_deployment} == {("tgos", ("0.1.9",)), ("tgos-nvidia", ("0.1.9",))} and lst.skipped == []
+    assert {(e.image, e.releases) for e in lst.entries if e.pins_deployment} == set() and lst.skipped == []
 
 
 @pytest.mark.parametrize("order", [(True, False), (False, True)])
@@ -553,14 +554,17 @@ def test_the_owner_of_a_pc_with_added_packages_is_told_that_they_are_the_reason(
         k = appraise(mode="local", reference=listing(), pins=pins)[0]["K-11"]
         assert k.status == status and "has 2 added packages: rpm-ostree built it on this PC" in k.detail and "later list" not in k.detail
         assert k.evidence["built_here"] == "2 added packages"
+    for reason in ("not-composefs", "mounted-over"):                                         # there the packages are not the reason
+        k = appraise(mode="local", words=["enter-initrd", f"tgos-deployment:unpinned:{reason}", *BOOT[2:]])[0]["K-11"]
+        assert k.status == FAIL and f"unpinned ({reason})" in k.detail and "rpm-ostree" not in k.detail and "built_here" not in k.evidence, k.detail
     k = appraise(mode="local")[0]["K-11"]                                                   # a listed system needs no such words
     assert k.status == PASS and "rpm-ostree" not in k.detail and "built_here" not in k.evidence
 
 
-def booted(folder: Path, inode: int | None = None) -> bytes:
+def booted(folder: Path, inode: int | None = None, device: int | None = None) -> bytes:
     """/run/ostree-booted as ostree-prepare-root writes it (ostree v2026.4: a GVariant a{sv}), with two of its keys."""
     st = folder.stat()
-    entries = b"composefs\0\0\0\0\0\0\0\1\0b".ljust(24, b"\0") + b"backing-root-device-inode\0".ljust(32, b"\0") + struct.pack("<QQ", st.st_dev, inode or st.st_ino) + b"\0(tt)"
+    entries = b"composefs\0\0\0\0\0\0\0\1\0b".ljust(24, b"\0") + b"backing-root-device-inode\0".ljust(32, b"\0") + struct.pack("<QQ", device or st.st_dev, inode or st.st_ino) + b"\0(tt)"
     return entries + b"\x0a\x1a\x00\x12\x35"
 
 
@@ -598,7 +602,8 @@ def test_the_running_system_is_found_by_what_the_initrd_wrote_and_nothing_is_sai
     note.write_bytes(booted(two_deployments / "ff.0"))
     assert collectors.built_here(str(tmp_path)) == "5 added packages"
     whole = note.read_bytes()
-    for odd in (b"", whole[:60], whole.replace(b"(tt)", b"(xt)"), whole.replace(b"backing", b"hacking"), booted(two_deployments, inode=1), b"backing-root-device-inode\0\0(tt)"):
+    for odd in (b"", whole[:60], whole.replace(b"(tt)", b"(xt)"), whole.replace(b"backing", b"hacking"), booted(two_deployments, inode=1), b"backing-root-device-inode\0\0(tt)",
+                booted(two_deployments / "ff.0", device=1)):                                # the same number on another drive is another folder
         note.write_bytes(odd)
         assert collectors.built_here(str(tmp_path)) == "", odd
     note.unlink()

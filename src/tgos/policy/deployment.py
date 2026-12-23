@@ -26,7 +26,8 @@ any list wins, as in boot-files.json (bootfiles.py).
 The order proves something only if the initrd measured from the start of the boot. Otherwise PCR 11 is still zero when
 root gets control, and root could extend the whole sequence itself. So K-11 (checks.deployment_check) also needs K-10
 to match an initrd that a lab run showed to measure the deployment and to stop a protected boot when it cannot
-(boot-files.json `pins_deployment`; 0.1.9's initrds are the first, D-261; review RV40-1), K-6 to pass (a masked pcrphase unit
+and to start only what it measured
+(boot-files.json `pins_deployment`, D-261, D-265; no release has it yet; review RV40-1), K-6 to pass (a masked pcrphase unit
 switches measuring off, RV40-2), and the word `tgos.mode=protected` in systemd's own reading of the measured command
 line: the barriers and TGOS's measurement run under ConditionKernelCommandLine=tgos.mode=protected with
 SYSTEMD_FORCE_MEASURE=1; and the word `systemd.import_credentials=no`, without which the firmware or a VM's host could

@@ -45,6 +45,8 @@ import traceback
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO / "src"))
+from tgos.policy import initramfs                                                                      # noqa: E402
 LAB = Path(os.environ.get("LAB_ROOT", "/srv/tgos-lab"))
 OUT = REPO / "evidence/edge-cases-1.0/vm"
 REGISTRY = "registry.tgos.lab:5000"
@@ -1870,6 +1872,10 @@ def pcr_11_by_start(log: Path) -> list[list[dict]]:
 
 WALK = ("sudo systemctl start tgos-verity-migrate.service; while systemctl is-active -q tgos-verity-migrate.service; do sleep 1; done; "
         "sudo journalctl -b -o cat --no-pager -u tgos-verity-migrate.service")                             # gives every file fs-verity, as TGOS does by itself later
+# Every file that the module's install() copies (src/tgos/policy/initramfs.py, FILES), for each one that the version's own module has: its name, and its SHA-256 in the image and in the initrd.
+MODULE_FILES = " ".join(f"{path}={source}" for path, (source, _) in initramfs.FILES.items())
+SAME_IN_THE_INITRD = ("i=/usr/lib/modules/$(uname -r)/initramfs.img; m=/usr/lib/dracut/modules.d/99tgos-pin; for x in " + MODULE_FILES + "; do s=$m/${x#*=}; [ -e $s ] || continue; "
+                      "echo ${x%=*} $(sha256sum <$s | cut -d' ' -f1) $(sudo lsinitrd -f ${x%=*} $i | sha256sum | cut -d' ' -f1); done")
 PINNED = ("enter-initrd", "tgos-posture:v", "tgos-deployment:composefs-verity:cfs-sha256:", "leave-initrd")   # how the words of a start begin that K-11 can judge
 
 
@@ -1934,10 +1940,10 @@ def what_a_protected_start_proves(v: Edge):
     v.r.say("--- " + v.out(WALK, 1800))
     fs_verity(v)
     v.r.say(v.out("rpm-ostree status --booted; sudo sha256sum /usr/lib/modules/$(uname -r)/initramfs.img"))
-    for kept, own in (("usr/libexec/tgos-measure-deployment", "tgos-measure-deployment.sh"), ("usr/lib/systemd/system/tgos-measure-deployment.service", "tgos-measure-deployment.service"),
-                      ("usr/libexec/tgos-rawio-lock", "tgos-rawio-lock.sh"), ("usr/lib/systemd/system/systemd-pcrphase-initrd.service.d/tgos-protected.conf", "tgos-pcrphase-initrd.conf")):
-        sums = v.out(f"sudo lsinitrd -f {kept} /usr/lib/modules/$(uname -r)/initramfs.img | sha256sum; sha256sum < /usr/lib/dracut/modules.d/99tgos-pin/{own}").replace(" -", "").split()
-        v.r.check(len(sums) == 2 and sums[0] == sums[1], f"the initrd holds the image's {own}: {sums}")
+    sums = v.out(SAME_IN_THE_INITRD, 900).splitlines()
+    v.r.say("\n".join(sums))
+    other = [line for line in sums if len(set(line.split()[1:])) != 1 or len(line.split()) != 3]
+    v.r.check(not other and len(sums) >= 17, f"all {len(sums)} files that TGOS's module installs are in the initrd as they are in the image" + (f", but {other}" if other else ""))
     v.off()
     v.lab("vm-snapshot.sh", v.name, "create", "edge-proof")
     log = v.dir / "logs/tpm-pcr11.jsonl"
@@ -1957,7 +1963,7 @@ def what_a_protected_start_proves(v: Edge):
         v.r.check(len(rawio) == 6 and not any(int(x, 16) >> 17 & 1 for x in rawio[:5]) and not int(rawio[5]) >> 17 & 1,
                   f"neither the system's init nor the kernel's helpers have CAP_SYS_RAWIO (D-129): {' '.join(rawio)}")
         judged("pass", "an ordinary start")
-        v.r.check(attest.status.get("K-10") == "pass", "the verifier's list names this kernel and initrd")
+        v.r.check((attest.status.get("K-10"), attest.status.get("K-13")) == ("pass", "pass"), "the verifier's list names this kernel and initrd (K-10), and the security state is as it has to be (K-13)")
         here = local_checks(v, "K-11", "K-13")["K-11"]
         v.r.check(here["status"] == "pass", f"and it is \"{here['status']}\" on the PC itself with the same lists")
 

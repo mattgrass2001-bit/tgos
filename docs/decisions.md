@@ -212,6 +212,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-234](#d-234) | greenboot's health check starts after TuneD, so that TuneD does not wait for the lock of greenboot's way back | accepted, for the version after 0.1.9 | 2026-12-22 |
 | [D-281](#d-281) | Work on a PC that people use has a memory limit that the kernel enforces: `tools/capped.sh` for commands, 7 GiB for the lab, no lab during a game, and the project's programs go first | accepted | 2026-12-22 |
 | [D-238](#d-238) | The walk that gives files fs-verity goes by inode, rests after each sync and fits its portions to the disk | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
+| [D-261](#d-261) | An initrd may prove which system it starts only after two lab cases on the published images; 0.1.9's may not; a PC with added packages does not pass K-11 | accepted | 2026-12-23 |
+| [D-265](#d-265) | The initrd mounts nothing that the PC's own files ask for, and measures when something lies over the system anyway | accepted, for the version after 0.1.10; @@LEVEL265@@ | 2026-12-23 |
 
 ## Records
 
@@ -3516,7 +3518,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   `tgos-verity-migrate` ran on its first start (E-231 steps 8b and 9, VIRTUAL, one run each). In both cases the ostree
   commits differed in metadata: so K-11 keys on the `.ostree.cfs`
   digest, one per image. Not shown: a physical PC, GitHub's runners building the same initramfs. K-11 stays
-  shown and not counted ([D-121](#d-121)), and `pins_deployment` stays false until a lab run of a release build (done for 0.1.9: [D-261](#d-261)).
+  shown and not counted ([D-121](#d-121)), and `pins_deployment` stays false until a lab run of a release build (0.1.9 did not pass it: [D-261](#d-261)).
 - **Decided:** 2026-12-15 (E-230), after the owner asked for a way around the upstream gaps of R10.
 - **Context:** K-10 pins the kernel and the initrd on TGOS protected boots ([D-106](#d-106)), but not what the initrd
   mounts. The 0.1.8 initrd mounts composefs without fs-verity, and the command line cannot switch verity on
@@ -3885,7 +3887,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 - **Status:** accepted. UNIT: systemd's log records built as systemd 262 writes them, and a simulated TPM through the real
   verifier (`tests/test_deployment_pin.py`, E-240). No real PC and no lab VM has booted an initrd that measures a
-  deployment, so K-11 has never passed on a boot. *Later:* it passed for the published 0.1.9 in lab VMs (E-388, [D-261](#d-261)).
+  deployment, so K-11 has never passed on a boot. *Later:* it passed for the published 0.1.9 in lab VMs with a trial mark (E-388), which 0.1.9 does not keep ([D-261](#d-261)).
 - **Context:** [D-115](#d-115) (proposed) has TGOS's own initrd measure the deployment it mounted into PCR 11, between
   systemd's `enter-initrd` and `leave-initrd`; its prototype measures `tgos-deployment:composefs-verity:cfs-sha256:<hex>`,
   the SHA-256 of the deployment's `.ostree.cfs` (D-115's text still says `sha256:`; the image has no `fsverity` program).
@@ -4397,7 +4399,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   - A failed drop does not stop the start: the real root's unit tries again, and K-11 shows the deployment as unpinned.
   - Every boot-files entry marked `pins_deployment` must come from an initramfs with this check. K-11 cannot tell the
     difference, because the pinned word is the same, so this is a rule for the lab run that sets the mark (D-121's point
-    4 names it). No entry is marked yet. *Later:* 0.1.9's are ([D-261](#d-261)).
+    4 names it). No entry is marked yet. *Later:* 0.1.9's were tried and are not either ([D-261](#d-261)).
 - **Why:** the initramfs is TGOS's own and K-10 identifies it by its PCR 9 digest, while the real root's `/etc` is
   measured nowhere. The check sits in the measurement that K-11 already reads, so the verifier needs no new rule and no
   new PCR 11 word.
@@ -5471,7 +5473,7 @@ patched packages (2026-12-22).**
   6. Count K-13 in the verdict now. It has not run on a start; [D-121](#d-121)'s reason for K-11 applies.
 - **Consequences:**
   - A verifier from before E-377 reads an E-377 initrd's PCR 11 as "an initrd without TGOS's module": K-11 fails there.
-    K-11 is not counted, and no release marks its initrd `pins_deployment` yet. *Later:* 0.1.9's are marked ([D-261](#d-261)).
+    K-11 is not counted, and no release marks its initrd `pins_deployment` yet ([D-261](#d-261)).
   - The word is one reading. It says nothing about a device that appears later: Thunderbolt or USB4 tunnels, children of
     Intel's VMD when its driver loads later, SR-IOV virtual functions. Their groups get the type the kernel and the IOMMU
     driver choose then (`iommu_get_default_domain_type()`), not only the command line's default (review RP77-2). `type` is
@@ -6668,15 +6670,17 @@ does (2026-12-22)**
 
 ### D-261
 
-**0.1.9's initrds may prove which system they start; a PC with added packages does not pass K-11, and that stays so (2026-12-22)**
+**When an initrd may prove which system it starts, and why 0.1.9's may not; a PC with added packages does not pass K-11, and that stays so (2026-12-22, changed 2026-12-23)**
 
-- **Status:** accepted. VIRTUAL (E-388, both editions of 0.1.9); **[UNTESTED]** on a PC.
+- **Status:** accepted. VIRTUAL (E-388, E-543); **[UNTESTED]** on a PC.
 - **Context:** K-11 says from PCR 11 which published system a protected start runs. It believes PCR 11 only for an initrd that a lab run showed to measure what it starts, and to stop when it cannot
   ([D-121](#d-121), point 4). No initrd had that mark. 0.1.9 is the first release with TGOS's own initrd, and the first whose digests are in the verifier's lists (E-491). On the development PC its second start measured a
   digest that no list names (E-492, PHYSICAL), most likely because of the PC's added packages.
 - **Decision:**
-  1. The initrds of 0.1.9, desktop and NVIDIA, get `"pins_deployment": true` in `data/reference/boot-files.json`, after the lab case `what-a-protected-start-proves` passed on the published images of both.
-     A later release gets the mark in the same way: set it on a branch, run the case on the published version, and merge when it passes ([publishing a version](build-and-test.md#publishing-a-version), step 4).
+  1. A release's initrds, desktop and NVIDIA, get `"pins_deployment": true` in `data/reference/boot-files.json` when two lab cases have passed on the published images of both: `what-a-protected-start-proves` (it measures what it
+     starts, and stops when it cannot) and `what-is-mounted-over-the-measured-system` (what it measured is what it starts, [D-265](#d-265)). The mark is set on a branch, and merged when they pass
+     ([publishing a version](build-and-test.md#publishing-a-version), step 4). **0.1.9's do not get it.** They measure and they stop (E-388), but their systemd mounts what the PC's `/etc/fstab` asks for over the measured system
+     ([KI-314](known-issues.md), found by the review of this decision before the mark was merged).
   2. K-11 stays `fail` at a verifier for a system that no list names, and `unknown` on the PC itself, also when added packages are the only reason.
   3. K-11 still does not count. On a PC with added packages `tgos status` says now that they are the reason, and that programs from Flatpak or Homebrew leave the system as it was published. It gives their number and not their
      names, because its output is meant to be shown to others. Before K-11 ever counts, the dashboard has to say the same.
@@ -6690,11 +6694,35 @@ does (2026-12-22)**
   2. The mark for every initrd that this repository's `image/build` makes, without a run. K-10 compares digests; that the initrd in the published image measures, and stops when it cannot, was not seen with it before this case.
   3. `unknown` instead of `fail` at a verifier. It is a check that the PC does not pass, and a verifier that counts it ([`--require-pass`](attestation-protocol.md)) must not have to know a second word for that.
 - **Consequences:**
-  - A verifier with this list can judge K-11 and K-13 for 0.1.9. That version's own `tgos status` cannot: its list was made before the mark, and it takes the first entry that names its initrd. From the version with point 4 on, a PC judges
+  - K-11 and K-13 go on to pass for no release, until the first one with the repair of [D-265](#d-265) has run both cases. No verdict changes, because neither counts.
+  - A verifier whose list has the mark can then judge K-11 and K-13. A version's own `tgos status` cannot: its list was made before the mark. From the version with point 4 on, a PC judges
     the version that it runs once a later one, whose list names it, is on the disk too.
   - The mark cannot be taken back on a PC that keeps an older list, by point 4. If one of these initrds turns out not to measure, the entries of its deployments are withdrawn in `deployments.json`: a withdrawal in any list wins. That stops K-11; K-13 has nothing of the kind.
   - A PC on which the walk of `tgos-verity-migrate` has not ended yet fails K-11 for that start, as before.
 - **Evidence:** E-388, [record](../evidence/fixes/deployment-pin/published-0.1.9/README.md), `tests/test_edge_cases_lab.py`, `tests/test_tpm_between.py`, `tests/test_deployment_pin.py`.
+
+### D-265
+
+**The initrd mounts nothing that the PC's own files ask for, and measures when something lies over the system anyway (2026-12-23)**
+
+- **Status:** accepted. @@LEVEL265@@
+- **Context:** TGOS's initrd measures the image of the system's files (D-115), and the verifier takes that for the system that starts ([D-121](#d-121)). Two things in the initrd itself can put other files over the measured ones before the
+  system starts ([KI-314](known-issues.md)). systemd reads the PC's own `/etc/fstab` there, for `/usr` and for each line with `x-initrd.mount`, and mounts what it finds. And `ostree-prepare-root` lays an overlay over `/usr` when somebody has
+  used `ostree admin unlock --hotfix`. Both need root, once; the measured word stayed that of the published system.
+- **Decision:**
+  1. The initrd's systemd does not read that file: `tgos-own-mounts.conf` gives systemd and its generators `SYSTEMD_SYSROOT_FSTAB=/dev/null`, systemd's own switch for the file's place. This holds for all starts, General Mode too.
+     The running system reads `/etc/fstab` as ever, so drives, `/home`, `/var` and `/boot` are mounted as before, a moment later when a line had `x-initrd.mount`.
+  2. The measurement comes after every mount of the initrd (`initrd-parse-etc.service`, `initrd-fs.target`, `initrd-usr-fs.target`), and looks at the mount table. Below `/sysroot` it accepts what `ostree-prepare-root` makes, and mounts in
+     `/etc`, `/var` and `/boot`, which no measurement covers. With anything else there it measures `tgos-deployment:unpinned:mounted-over`, and the PC starts as before. K-11 is then `fail`.
+  3. The image build stops when the finished initrd's systemd would read another value for that switch.
+- **Why both:** point 1 alone says nothing about a hotfix. Point 2 alone would do for the proof, but the PC would still start another system than the owner's published one because of one line in a file.
+- **Why a hotfix still starts:** it is ostree's own way to repair a system by hand, and its user is root on a PC that belongs to them. TGOS says what it is and does not forbid it.
+- **Rejected alternatives:**
+  1. `fstab=no` or `rd.fstab=no` on the kernel's command line. The first also stops the running system from reading `/etc/fstab`, and either changes the measured line of every boot entry.
+  2. Leaving systemd's generator out of the initrd. The generator also makes the mount of the system itself, from `root=`.
+  3. A restart instead of the word. A PC with a hotfix would then never start in Protected Gaming Mode.
+- **Consequences:** on a protected start nothing below `/usr` differs from the measured image when the system starts. What root mounts over it later is not seen by K-11, as before ([D-121](#d-121)): the word says what was started.
+- **Evidence:** E-543, [record](../evidence/fixes/deployment-pin/mounted-over/README.md), `tests/test_pin_initrd_scripts.py`, `tests/test_initramfs_contents.py`, the lab case `what-is-mounted-over-the-measured-system`.
 
 ### D-281
 

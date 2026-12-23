@@ -700,9 +700,9 @@ and `main`: a verifier acts on it once its own list has it, and a PC's `tgos sta
    and the update had the same digest (E-286, VIRTUAL).
 
    Then the mark that K-11 and K-13 need ([D-261](decisions.md#d-261)), once the version's images are public. On a branch that has the version's entries in `boot-files.json`, `deployments.json` and `kernel-modules.json`, set
-   `"pins_deployment": true` by hand in the version's two entries of `boot-files.json`, and run the lab case `what-a-protected-start-proves` on the published images, desktop and NVIDIA
-   (`NAME on-VERSION what-a-protected-start-proves` and `NAME on-nvidia-VERSION what-a-protected-start-proves` in `lab/github/request.txt`). Merge the mark only when both pass. A mark cannot be taken back on a PC that keeps an older list; the
-   deployment's own entry can be withdrawn, which stops K-11 but not K-13. First done for 0.1.9 (E-388, VIRTUAL).
+   `"pins_deployment": true` by hand in the version's two entries of `boot-files.json`, and run the lab cases `what-a-protected-start-proves` and `what-is-mounted-over-the-measured-system` on the published images,
+   desktop and NVIDIA (`NAME on-VERSION CASE CASE` and `NAME on-nvidia-VERSION CASE CASE` in `lab/github/request.txt`). Merge the mark only when both cases pass on both, without a failed check. A mark cannot be taken back on a PC that keeps an older list; the
+   deployment's own entry can be withdrawn, which stops K-11 but not K-13. First tried for 0.1.9 (E-388, VIRTUAL): it does not get the mark ([KI-314](known-issues.md)).
 5. Try the version on one PC: `sudo bootc switch --enforce-container-sigpolicy ghcr.io/OWNER/tgos:VERSION`
    **[UNTESTED]**: no run of this step is on record.
    Since [D-140](decisions.md#d-140) this PC is the development PC, and `stable` moves only after `tgos attest` there gave K-10's pass

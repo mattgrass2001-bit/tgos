@@ -292,7 +292,8 @@ breaks what [D-125](../../docs/decisions.md#d-125) and D-126 rest on (`kernel_co
 
 An entry may also say `"pins_deployment": true`: a lab run showed that this initrd measures the deployment it mounts into
 PCR 11 (D-115) and stops a protected boot when it cannot. Set it by hand, only after that run; `tools/bootfiles.py` never
-writes it. K-11 passes only for such an initrd ([D-121](../../docs/decisions.md#d-121)). The two of 0.1.9 are the first ([D-261](../../docs/decisions.md#d-261), E-388).
+writes it. K-11 passes only for such an initrd ([D-121](../../docs/decisions.md#d-121)). No entry has it yet: 0.1.9's initrds measure and stop, but something else can be mounted over what they
+measured ([D-261](../../docs/decisions.md#d-261), [KI-314](../../docs/known-issues.md)).
 
 ## `deployments.json`: the deployments a release published (K-11, D-121)
 

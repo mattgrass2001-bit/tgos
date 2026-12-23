@@ -36,8 +36,11 @@ class Tpm(threading.Thread):
 
     def commands(self, data):
         while x := data.recv(4096):
-            self.got.append(x)
-            data.sendall(bytes.fromhex("80010000000a00000000"))
+            while x:                                                                # whole commands, one or more
+                size = int.from_bytes(x[2:6], "big")
+                self.got.append(x[:size])
+                x = x[size:]
+                data.sendall(bytes.fromhex("80010000000a00000000"))
 
 
 def extend(pcr, word, banks=(("sha256", 11), ("sha384", 12))):
@@ -105,3 +108,16 @@ def test_a_command_in_pieces_and_the_other_order_of_the_digests(tmp_path):
     assert vm.ask(whole, parts=4) == OK
     assert vm.end()[1]["sha256"] == hashlib.sha256(b"word").hexdigest()
     assert vm.tpm.got == [whole]
+
+
+def test_two_commands_that_arrive_at_once_are_two(tmp_path):
+    """QEMU sends one and waits. Should two ever arrive together, both are read, noted and passed on, and none waits for a third."""
+    vm = Vm(tmp_path, 0)
+    vm.start()
+    one, two = extend(11, b"one"), extend(11, b"two")
+    vm.data.sendall(one + two)
+    said = b""
+    while len(said) < 20:
+        said += vm.data.recv(20)
+    assert [x["sha256"] for x in vm.end()[1:]] == [hashlib.sha256(w).hexdigest() for w in (b"one", b"two")]
+    assert vm.tpm.got == [one, two]

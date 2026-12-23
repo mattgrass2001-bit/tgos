@@ -138,7 +138,8 @@ class Proof:
         self.reads = self.stops = self.refuses = self.closed = True             # a changed file is not read; a start that cannot go on stops; the TPM's refusal is written down; nobody gets in then
         self.empty = self.once = False                                          # the second start measures nothing; a start that stops is the last one
         self.k11, self.k10, self.here = {"before": "fail", False: "pass", True: "fail"}, "pass", {False: "pass", True: "unknown"}
-        self.said, self.initrd, self.init_cap, self.helper_cap = "This system has 1 added package: x", "aa", "000001fffffdffff", "4294836223"
+        self.others, self.lost, self.k13, self.k11_changed, self.tried = (), 0, "pass", "pass", []        # files of the initrd that are not the image's; how many it lacks
+        self.said, self.init_cap, self.helper_cap = "This system has 1 added package: x", "000001fffffdffff", "4294836223"
         self.posture, self.pin, self.no_init, self.after_all = "tgos-posture:v2;lockdown=integrity", "composefs-verity:cfs-sha256:", "unpinned:init", ()
         self.refused_words = []
         self.obeys_fstab, self.sees_over, self.system_mounts, self.hotfix_works = False, True, True, True     # KI-314: False, True is the repaired initrd
@@ -196,6 +197,7 @@ class Proof:
             how, path, n = command.split(" - ")[1].split()
             path = path if path.endswith("systemd") else f"{path}/a licence {n}"
             self.changed[path] = how
+            self.tried.append((path.split("/")[-1], how))
             return 0, path
         if command.startswith("sudo cat '/usr/share/licenses"):
             return (1, "cat: Input/output error") if self.reads and command.split("'")[1] in self.changed else (0, "")
@@ -205,8 +207,8 @@ class Proof:
             return 0, "\n".join(["0000000000000000", self.init_cap] * 2 + ["0000000000000000", self.helper_cap if "; sudo cut " in command else "cut: Permission denied"])
         if "-m tgos status --json" in command:
             return 3, json.dumps({"checks": [{"id": i, "status": self.here[self.package], "detail": self.said} for i in ("K-11", "K-13")]})
-        if command.startswith("sudo lsinitrd -f "):
-            return 0, f"{self.initrd}  -\naa  -"
+        if "sudo lsinitrd -f " in command:
+            return 0, "\n".join(f"{path} aa {'aa' if source not in self.others else 'bb'}" for path, (source, _) in list(ec.initramfs.FILES.items())[self.lost:])
         if command.endswith("| sudo tee -a /etc/fstab") and ec.OVER in command:
             self.fstab = command.split("'")[1]
             return 0, self.fstab
@@ -291,7 +293,7 @@ class Dry(ec.Edge):
             return 0, "The last update ended with an error"
         if "tgos attest" in command:
             verdict = {"eac_linux_v2_platform_requirements": {"failing": self.failing}}
-            checks = [{"id": i, "status": s, "basis": "measured", "detail": "x"} for i, s in (("K-10", self.proof.k10), ("K-11", self.proof.k11[self.proof.package if self.proof.walked else "before"]), ("K-13", "pass"))]
+            checks = [{"id": i, "status": s, "basis": "measured", "detail": "x"} for i, s in (("K-10", self.proof.k10), ("K-11", self.proof.k11_changed if self.proof.changed else self.proof.k11[self.proof.package if self.proof.walked else "before"]), ("K-13", self.proof.k13))]
             return 1 if self.failing else 3, json.dumps({"result": {"subject": {"ak_name": self.name, "ek_pseudonym": self.name}, "verdicts": verdict, "checks": checks}})
         if "/etc/motd.d/boot-status" in command:
             return 0, "Enforcing\nlrwxrwxrwx. 1 root root system_u:object_r:etc_t:s0 23 /etc/motd.d/boot-status -> /run/motd.d/boot-status\nGreenboot healthcheck passed - status is GREEN."
@@ -897,7 +899,9 @@ def proof(tmp_path, monkeypatch, change=lambda p: None):
     ({"k11": {"before": "fail", False: "pass", True: "pass"}}, "a PC with an added package"), ({"k11": {"before": "pass", False: "pass", True: "fail"}}, "a start before the files have fs-verity"),
     ({"k10": "fail"}, "the verifier's list names this kernel and initrd"), ({"here": {False: "unknown", True: "unknown"}}, "on the PC itself with the same lists"),
     ({"here": {False: "pass", True: "fail"}}, 'and on the PC itself it is "fail"'), ({"said": "a verifier with a later list can judge it"}, 'and on the PC itself it is "unknown" and names the reason'),
-    ({"initrd": "bb"}, "the initrd holds the image's tgos-measure-deployment.sh"), ({"init_cap": "000001ffffffffff"}, "have CAP_SYS_RAWIO"), ({"helper_cap": "4294967295"}, "have CAP_SYS_RAWIO"),
+    ({"others": ("tgos-measure-deployment.sh",)}, "are in the initrd as they are in the image, but"), ({"others": ("tgos-pcr-cap.conf",)}, "are in the initrd as they are in the image, but"),
+    ({"others": ("tgos-crash-reboot.conf",)}, "are in the initrd as they are in the image, but"), ({"lost": 2}, "all 16 files"), ({"k13": "fail"}, "the security state is as it has to be (K-13)"),
+    ({"k11_changed": "fail"}, "what was measured is still the published system"), ({"init_cap": "000001ffffffffff"}, "have CAP_SYS_RAWIO"), ({"helper_cap": "4294967295"}, "have CAP_SYS_RAWIO"),
     ({"posture": "tgos-other:v2"}, "an ordinary start measures the barrier"), ({"pin": "composefs:cfs-sha256:"}, "an ordinary start measures the barrier"),
     (shifted, "the TPM was given these words")], ids=lambda x: x if isinstance(x, str) else "shifted" if callable(x) else ",".join(x))
 def test_the_case_of_the_proof_sees_a_pc_that_proves_less(change, says, tmp_path, monkeypatch):
@@ -911,6 +915,7 @@ def test_the_case_of_the_proof_tries_all_it_says(tmp_path, monkeypatch):
     monkeypatch.setattr(Dry, "lab", lambda self, script, *a, **kw: given.append((script, kw.get("VERIFIER_DATA"))) or lab(self, script, *a, **kw))
     v, failed = proof(tmp_path, monkeypatch)
     said = (tmp_path / "case.txt").read_text()
+    assert v.proof.tried == [("a licence 0", "plain"), ("a licence 1", "verity"), ("systemd", "verity"), ("systemd", "gone")]
     assert not failed and v.proof.refused_words == [1, 2, 3, 4] and v.proof.walks_after_package == 1 and said.count("tgos-verity-migrate: done") == 3 and [d for s, d in given if s == "verifier-start.sh"] == [None]
     assert len(re.findall(r"^\+\+\+ ok: .*, start [12]: PCR 11 was given", said, re.M)) == 12 and "a changed files" not in said
 

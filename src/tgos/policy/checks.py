@@ -891,8 +891,8 @@ def deployment_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk
                    "if this is a published release, a verifier with a later list can judge it.")
     return Check("K-11", title, status, "measured", detail + " Shown, not counted (D-121).",
                  "" if status == UNKNOWN else
-                 "Nothing to do for the verdict: K-11 is not counted. It passes for a published TGOS from 0.1.9 on, without packages of your own, "
-                 "in Protected Gaming Mode, when the verifier's lists know that release (D-261).", req, evidence)
+                 "Nothing to do for the verdict: K-11 is not counted. It passes for a published TGOS without packages of your own, in "
+                 "Protected Gaming Mode, when the verifier's lists know that release and mark its initrd (D-261).", req, evidence)
 
 
 def posture_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: WellKnownKeys, ctx: EvalContext,
