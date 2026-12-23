@@ -44,6 +44,7 @@ pytestmark = pytest.mark.real_boot_files
 ROOT = Path(__file__).resolve().parents[1]
 VEC = ROOT / "tests" / "vectors"
 LIST = ROOT / "data" / "reference" / "boot-files.json"
+ENTRIES = len(json.loads(LIST.read_text())["entries"])                 # a new base adds two and changes nothing here (tools/new-base.py)
 PROT = "tgos-dev-protected"
 V018 = VEC / "tgos-0.1.8-protected"
 WK = WellKnownKeys.load()
@@ -122,12 +123,12 @@ def listed(wk, **changes):
 def test_the_list_names_every_published_release_and_both_variants():
     from tgos.policy.bootfiles import BootFilesList
     lst = BootFilesList.load(LIST)
-    assert not lst.skipped and len(lst) == 8, lst.skipped
+    assert not lst.skipped and len(lst) == ENTRIES, lst.skipped
     old, new, newest = "7.3.5-ogc3.1.fc45.x86_64", "7.3.6-ogc4.1.fc45.x86_64", "7.3.9-ogc1.1.fc45.x86_64"
-    assert {(e.image, e.kernel_version, e.releases) for e in lst.entries} == {
-        (image, *e) for image in ("tgos", "tgos-nvidia")
-        for e in ((old, ("0.1.6", "0.1.7")), (new, ("0.1.8",)), (new, ("0.1.9",)),
-                  (newest, ("0.1.10",)))}
+    known = {(image, *e) for image in ("tgos", "tgos-nvidia")
+             for e in ((old, ("0.1.6", "0.1.7")), (new, ("0.1.8",)), (new, ("0.1.9",)), (newest, ("0.1.10",)))}
+    there, tested = {(e.image, e.kernel_version, e.releases) for e in lst.entries}, json.loads((ROOT / "release/tested-images.json").read_text())
+    assert known <= there and not {r for *_, releases in there - known for r in releases} & set(tested), "what is out stands above; the next version's base may be listed already"
     assert all(not e.withdrawn for e in lst.entries)
     for k in (old, new, newest):                                                   # one kernel; dracut ran per base, and since 0.1.9 per TGOS image
         same = [e for e in lst.entries if e.kernel_version == k]
@@ -150,7 +151,7 @@ def test_the_bases_that_the_next_build_uses_are_listed():
 
 def test_the_tool_finds_no_problem_in_the_list():
     r = subprocess.run([sys.executable, "-I", str(ROOT / "tools/bootfiles.py"), "verify"], capture_output=True, text=True)
-    assert r.returncode == 0 and "8 entries, 0 problems" in r.stdout, r.stdout + r.stderr
+    assert r.returncode == 0 and f"{ENTRIES} entries, 0 problems" in r.stdout, r.stdout + r.stderr
 
 
 @pytest.mark.parametrize("change, why", [
@@ -168,7 +169,7 @@ def test_a_bad_entry_is_skipped_and_named_and_the_others_count(tmp_path, change,
     change(data["entries"][0])
     (tmp_path / "boot-files.json").write_text(json.dumps(data))
     lst = BootFilesList.load(tmp_path / "boot-files.json")
-    assert len(lst) == 7 and len(lst.skipped) == 1 and why in lst.skipped[0], lst.skipped
+    assert len(lst) == ENTRIES - 1 and len(lst.skipped) == 1 and why in lst.skipped[0], lst.skipped
 
 
 @pytest.mark.parametrize("content", [None, "not json", json.dumps({"format": "tgos-boot-files/2", "entries": []}),
@@ -376,7 +377,7 @@ def test_a_verifier_deployment_uses_the_list_next_to_its_shim_allowlist(tmp_path
     wk = WellKnownKeys.load()
     wk.shims = ShimAllowlist.load(tmp_path / "shim-allowlist.json")
     lst = bootfiles.boot_files_for(wk)
-    assert lst.source == str(tmp_path / "boot-files.json") and len(lst) == 6
+    assert lst.source == str(tmp_path / "boot-files.json") and len(lst) == ENTRIES - 2
     k = k10(raw(), wk=wk)
     assert k.status == FAIL and "not the kernel of a published TGOS release" in k.detail, k.detail
 
@@ -396,10 +397,10 @@ def test_local_appraisal_adds_every_deployments_list(tmp_path, monkeypatch):
     older.write_text(json.dumps(only))
     monkeypatch.setattr(bootfiles, "OSTREE_DEPLOY_ROOT", deploy)
     monkeypatch.setattr(bootfiles, "OSTREE_BOOTED", booted)
-    assert len(bootfiles.boot_files_for(WellKnownKeys.load())) == 8              # not an ostree boot: the default only
+    assert len(bootfiles.boot_files_for(WellKnownKeys.load())) == ENTRIES              # not an ostree boot: the default only
     booted.write_text("")
     lst = bootfiles.boot_files_for(WellKnownKeys.load())
-    assert len(lst) == 9 and any(e.releases == ("0.1.5",) for e in lst.entries), lst.source
+    assert len(lst) == ENTRIES + 1 and any(e.releases == ("0.1.5",) for e in lst.entries), lst.source
 
 
 # =========================================================================================================================
@@ -540,7 +541,7 @@ def test_a_result_names_no_path_of_the_verifier(vfy):  # noqa: F811
     digest = hashlib.sha256(LIST.read_bytes()).hexdigest()[:16]
     for text in (k["detail"], k["evidence"]["reference"]):
         assert str(ROOT) not in text and "/" not in text.split("boot-files.json")[0], text
-        assert f"boot-files.json (8 entries, SHA-256 {digest}...)" in text, text
+        assert f"boot-files.json ({ENTRIES} entries, SHA-256 {digest}...)" in text, text
 
 
 @pytest.mark.parametrize("drop", [4, 8, 9])

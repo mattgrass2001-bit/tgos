@@ -4,6 +4,8 @@ import http.client
 import importlib.util
 import io
 import json
+import os
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -48,6 +50,7 @@ PINNED = "sha256:" + "a" * 64
 
 @pytest.fixture
 def ask(monkeypatch, capsys):
+    monkeypatch.setattr(bn, "kernels", lambda: {(7, 3): ("7.3.11", "2026-12-23", False)})
     monkeypatch.setattr(bn.base, "pinned", lambda variant: ("ublue-os/bazzite" + "-nvidia-open" * (variant == "nvidia"), PINNED))
 
     def run(stable, *words, **more):
@@ -60,7 +63,8 @@ def ask(monkeypatch, capsys):
 
 def test_the_pinned_base_is_the_newest(ask):
     code, said, _ = ask("now")
-    assert code == 0 and said.count("(kernel 7.3.9-ogc1.1.fc45.x86_64, 7 days old), which is `stable` today") == 2 and [line.split(":")[0] for line in said.splitlines()] == ["desktop", "nvidia"]
+    assert code == 0 and said.count("(kernel 7.3.9-ogc1.1.fc45.x86_64, 7 days old), which is `stable` today") == 2 and [line.split(":")[0] for line in said.splitlines()] == [
+        "desktop", "nvidia", "the kernel project's newest 7.3 is 7.3.11 of 2026-12-23; TGOS's kernel is 2 versions behind"]
 
 
 def test_the_kernel_that_may_come_next(ask):
@@ -106,3 +110,55 @@ def test_the_pinned_bases_are_read_from_the_one_place():
     for variant in ("desktop", "nvidia"):
         repo, digest = bn.base.pinned(variant)
         assert repo.startswith("ublue-os/bazzite") and len(digest) == 71
+
+
+@pytest.mark.parametrize("ours, says", [
+    ("7.3.9-ogc1.1.fc45.x86_64", "newest 7.3 is 7.3.11 of 2026-12-23; TGOS's kernel is 2 versions behind"), ("7.3.10-ogc1.1", "TGOS's kernel is 1 version behind"), ("7.3.11-ogc1.1", "TGOS's kernel is that one"), ("7.3.12-ogc1.1", "is that one"),
+    ("7.3-ogc1.1", "11 versions behind"), ("6.18.70-ogc1", "newest 6.18 is 6.18.71 of 2026-12-22; TGOS's kernel is 1 version behind; the series has ended and gets no more repairs"),
+    ("7.2.14-ogc1.1", "Linux 7.2, the series of TGOS's kernel, is not listed by kernel.org any more: it gets no more repairs")])
+def test_how_far_the_kernel_is_behind(ours, says):
+    assert bn.upstream(ours, {(7, 3): ("7.3.11", "2026-12-23", False), (6, 18): ("6.18.71", "2026-12-22", True)}).endswith(says)
+
+
+def test_the_list_of_kernel_org(monkeypatch):
+    """https://www.kernel.org/releases.json as it was on 2026-12-23, shortened: neither the version that is being made nor linux-next counts."""
+    listed = [{"moniker": m, "version": v, "released": {"timestamp": 1, "isodate": d}, "iseol": e} for m, v, d, e in (
+        ("mainline", "7.4", "2026-12-20", False), ("stable", "7.3.11", "2026-12-23", False), ("longterm", "5.15.227", "2026-12-01", True), ("linux-next", "next-20261221", "2026-12-21", False))]
+    monkeypatch.setattr(bn.urllib.request, "urlopen", lambda url, timeout: io.BytesIO(json.dumps({"releases": listed}).encode()))
+    assert bn.kernels() == {(7, 3): ("7.3.11", "2026-12-23", False), (5, 15): ("5.15.227", "2026-12-01", True)}
+
+
+def test_kernel_org_does_not_change_the_answer(ask, monkeypatch):
+    def broken():
+        raise OSError("no network")
+    monkeypatch.setattr(bn, "kernels", broken)
+    for stable, right in (("now", 0), ("new", 1)):
+        code, said, wrong = ask(stable)
+        assert code == right and "desktop: " in said and "kernel.org: OSError: no network" in wrong
+
+
+@pytest.mark.parametrize("news, there, right, asked", [
+    (0, "", 0, []), (0, "7", 0, ["-X PATCH repos/o/r/issues/7 -f state=closed -f state_reason=completed"]), (1, "", 0, ["-X POST repos/o/r/issues -f title=A newer Bazzite base is out -f body=NEWER: 45.1"]),
+    (1, "7", 0, ["-X PATCH repos/o/r/issues/7 -f body=NEWER: 45.1"]), (2, "7", 1, None), (1, "fails", 1, [])], ids=["nothing", "it has come", "a new one", "still", "not found out", "GitHub does not answer"])
+def test_the_one_issue(tmp_path, news, there, right, asked):
+    """tools/base-news-issue.sh with stand-ins for the tool and for `gh`."""
+    (tmp_path / "base-news-issue.sh").write_text((Path(__file__).resolve().parents[1] / "tools/base-news-issue.sh").read_text())
+    (tmp_path / "base-news.py").write_text(f"print('NEWER: 45.1'); raise SystemExit({news})")
+    (tmp_path / "gh").write_text(f"""#!/bin/bash
+echo "$*" >>"{tmp_path}/asked"
+[[ "$2" != *state=open* ]] || {{ {'exit 1' if there == 'fails' else f'echo {there}'}; }}
+""")
+    (tmp_path / "gh").chmod(0o755)
+    p = subprocess.run(["bash", tmp_path / "base-news-issue.sh"], env=os.environ | {"PATH": f"{tmp_path}:{os.environ['PATH']}", "GITHUB_REPOSITORY": "o/r"}, capture_output=True, text=True, timeout=30)
+    assert p.returncode == right and "NEWER: 45.1" in p.stdout, p
+    said = (tmp_path / "asked").read_text() if (tmp_path / "asked").exists() else ""
+    calls = [part for part in said.split("api ") if part]
+    assert [c for c in calls if "state=open" not in c] == [c for c in calls[1:]] and bool(calls) == (asked is not None)
+    assert len(calls[1:]) == len(asked or []) and all(c.startswith(a) for c, a in zip(calls[1:], asked or []))
+    if news == 1 and there != "fails":
+        assert "tools/new-base.py VERSION" in calls[1]
+
+
+def test_the_workflow_looks_at_dev_once_a_day():
+    text = (Path(__file__).resolve().parents[1] / ".github/workflows/base-news.yml").read_text()
+    assert 'cron: "40 5 * * *"' in text and "ref: dev" in text and "bash tools/base-news-issue.sh" in text and "contents: read" in text and "contents: write" not in text
