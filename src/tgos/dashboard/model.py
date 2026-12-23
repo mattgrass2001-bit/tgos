@@ -919,8 +919,9 @@ def _result_shape_problem(r: dict) -> str:
             return why
     if "checks" in r and not isinstance(r["checks"], list):
         return "checks is not a list"
-    if _id_list(eac.get("failing")) is None:
-        return "the EAC v2 verdict's failing is not a list of check ids"
+    for key in ("failing", "unverified", "not_evaluated"):
+        if _id_list(eac.get(key)) is None:
+            return f"the EAC v2 verdict's {key} is not a list of check ids"
     return ""
 
 
@@ -1564,8 +1565,8 @@ def build_model(inp: Inputs) -> DashboardModel:
         notices.append(Notice("warning", f"Status snapshot may be out of date: {source.stale_reason} Use Refresh.", "stale"))
     att = build_attestation(inp.attestation, inp, mode.current, meta, now)
     if not att.not_set_up:
-        for r in rows:
-            plain.with_a_remote_check(r)
+        plain.with_a_remote_check(rows)
+        plain.with_a_remote_check(att.checks)
     att_tile = Tile("attestation", "Remote attestation", att.status, "NOT SET UP" if att.not_set_up else STATUS_LABEL[att.status], att.headline,
                     att.freshness_text, [], [Badge("tpm", "TPM", BASIS["tpm"][2])] if att.usable else [], "verifier",
                     att.tpm_virtual or att.platform_virtual is True)

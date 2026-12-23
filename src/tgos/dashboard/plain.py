@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ..policy.checks import REPORTED_STATES
+
 NOT_PROVEN = "NOT PROVEN YET"
 NO_EFFECT = "It does not change this PC's result"
 NOTHING_TO_DO = "You do not need to do anything."
@@ -76,14 +78,25 @@ def explain(row) -> Plain | None:
     return Plain(title, f"{text} {NO_EFFECT}. {todo}", row.status, "NOTE" if row.status == "warn" else row.status_label)
 
 
-def with_a_remote_check(row) -> None:
-    """On a PC with a remote check: a server goes by the record of the start and not by what the PC says of itself (D-331), so there a missing one decides."""
-    if (row.id, row.status, row.shown) == ("K-13", "unknown", "unknown"):
-        row.plain = row.plain.replace(f"{NO_EFFECT}. {NOTHING_TO_DO}", REMOTE_NEEDS_IT)
+def with_a_remote_check(rows) -> None:
+    """K-13's words on a PC with a remote check. A verifier takes the state of the IOMMU and of the BPF LSM from the record of the start and not from
+    what the PC says of itself (D-331), so a record that does not show them decides there, whether it is missing, cannot be read or leaves them open.
+    `rows`: this PC's own checks, or those of a verifier's result. That one says itself whether it missed them: it still believes 0.1.6 to 0.1.8."""
+    for row in rows:
+        if row.id != "K-13" or row.shown not in ("fail", "unknown"):
+            continue
+        facts = row.evidence.get("facts") if row.evidence.get("requirements") else None
+        facts = facts if isinstance(facts, dict) else {}
+        missing = [i for i, fields in REPORTED_STATES.items() if any(facts.get(k) is None or facts.get(k) is False for k in fields)]
+        if row.provenance == "verifier":
+            missing = [r.id for r in rows if r.id in missing and r.status == "unknown"]
+        if missing:
+            row.plain = row.plain.replace(f"{NO_EFFECT}. {NOTHING_TO_DO}", REMOTE_NEEDS_IT)
 
 
-REMOTE_NEEDS_IT = ("It does not change the result at the top of this page. The remote check of this PC needs the record, though, and says \"not met\" without it. "
-                   "What to do: restart the PC, because every start makes a new record. If it is missing again, the details say why.")
+REMOTE_NEEDS_IT = ("This check itself does not count. But a remote check by this TGOS version looks for two protections in this record (K-5 and IO-1), and says "
+                   "\"not met\" when it does not find them there. What to do: restart the PC in Protected Gaming Mode, because TGOS makes the record during that "
+                   "start, and have the PC checked again. If this stays, the details say why.")
 NOTES_TITLE = "Good to know"
 NOTES_TEXT = "These checks are shown for information. They do not count, and none of them changes the result at the top of this page."
 

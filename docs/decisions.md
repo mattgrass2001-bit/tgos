@@ -7763,7 +7763,7 @@ does (2026-12-22)**
      Overview lists them under "Good to know", below the failed checks.
   2. K-11 and K-13 are grey ("NOT PROVEN YET") only when nothing but the missing lab run of this version keeps them open: the policy engine says so itself in the evidence (`only_unproven`), and the dashboard matches no text. K-11 is an amber note when the
      system's files have no fs-verity yet and nothing else is wrong (`only_unsealed`), as on the first start of every new version; the note says where to look if it is still there after two more restarts, because sealing can also stop for good. Any other problem beside these keeps the red FAIL.
-     On a PC with a remote check, a K-13 whose record could not be read does not say that nothing depends on it: since [D-331](#d-331) a verifier needs the record (E-735).
+     On a PC with a remote check, a K-13 whose record does not show the IOMMU and the BPF LSM does not say that nothing depends on it: since [D-331](#d-331) a verifier takes these two from the record (E-735).
   3. SB-5's missing fixes stay an amber note: it is a real gap.
   4. With no `VERIFIER_URL`, no `VERIFIER_PUBLIC_KEY` and no fault in `attestation.conf`, the page Attestation says in grey that no remote check is set up and that this is normal. A saved result that nobody can authenticate is called unused, and its verdict
      is not shown. Once either value is set, UNAUTHENTICATED stays as it was, and a result with a broken signature is a failure on every PC.
