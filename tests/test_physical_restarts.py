@@ -59,6 +59,7 @@ class Fake:
         self.deployments = None
         self.transaction = None
         self.active: dict[str, str] = {}
+        self.target_rc = 0                                      # `systemctl start reboot.target`, which no lock refuses
         self.system, self.at_reboot = "running", None          # `systemctl is-system-running`; what happens while `systemctl reboot` runs (E-179)
         self.grouped: list[list[str]] = []                      # the commands run in a process group of their own
         self.envs: list[tuple[list[str], dict | None]] = []      # each command with the variables it was given
@@ -82,10 +83,10 @@ class Fake:
             out = self.version + "\n"
         elif cmd == ["systemctl", "is-system-running"]:
             return subprocess.CompletedProcess(cmd, 0 if self.system == "running" else 1, self.system + "\n", "")
-        elif cmd[:2] == ["systemctl", "reboot"]:
+        elif cmd[:2] == ["systemctl", "reboot"] or (cmd[:2] == ["systemctl", "start"] and cmd[-1] == "reboot.target"):
             if self.at_reboot:
                 self.at_reboot()
-            if self.reboot_rc:
+            if self.reboot_rc and (cmd[1] == "reboot" or self.target_rc):
                 return subprocess.CompletedProcess(cmd, self.reboot_rc, "", "Operation inhibited")
             m = self.m
             self.snapshots.append({"unit": m.UNIT.exists(), "state": m.STATE.exists(), "program": m.PROGRAM.exists(),
@@ -188,6 +189,28 @@ def test_the_time_limit_in_a_changed_start_restarts_into_the_ordinary_one(pr, wo
     assert "it took too long; this start was a changed one, so the PC restarts once more, into its ordinary start" in summary(pr)
 
 
+START_THE_TARGET = ["systemctl", "start", "--no-block", "--job-mode=replace-irreversibly", "reboot.target"]
+
+
+def test_a_lock_that_root_may_not_ignore_does_not_leave_the_pc_in_a_changed_start(pr):
+    """Since UPower 1.91.6 polkit refuses `systemctl reboot --check-inhibitors=no` to root while a program holds a lock (KI-286)."""
+    pr.fake.reboot_rc = 1
+    state(pr, began=time.time() - 4000)
+    changed(pr, "mitigations=off")
+    with pytest.raises(Rebooted):
+        pr.boot()
+    assert pr.fake.reboots() == [["systemctl", "reboot", "--check-inhibitors=no"]] and START_THE_TARGET in pr.fake.calls
+    gone_before_the_restart(pr, pr.fake.snapshots[0])
+
+
+def test_the_first_restart_respects_a_lock(pr, tmp_path, monkeypatch):
+    """Somebody is at the PC then, and the lock may be a firmware update's: start() takes everything back and says why."""
+    queue(pr, tmp_path, monkeypatch, rc=1)
+    with pytest.raises(RuntimeError, match="did not restart"):
+        pr.start(start_args(tmp_path))
+    assert pr.fake.reboots() == [["systemctl", "reboot"]] and START_THE_TARGET not in pr.fake.calls and not pr.UNIT.exists()
+
+
 def test_on_an_amd_processor_a_start_without_intel_iommu_is_an_ordinary_one(pr, monkeypatch):
     monkeypatch.setattr(pr, "PLAN", pr.plan_for("vendor_id\t: AuthenticAMD\n"))
     assert [p[0] for p in pr.PLAN] == ["P-01", "N-05", "N-03b", "MITIG", "PM-2", "LAST"]
@@ -272,7 +295,7 @@ def test_the_end_of_the_series_runs_once_also_when_the_summary_fails(pr, monkeyp
 def test_a_restart_that_does_not_happen_is_said_and_frees_the_login(pr):
     state(pr, began=time.time() - 4000)
     changed(pr, "mitigations=off")
-    pr.fake.reboot_rc = 1
+    pr.fake.reboot_rc = pr.fake.target_rc = 1                   # systemd itself says no
     assert pr.boot() == 1                                       # restart() raises "did not restart"; leave() says so instead
     assert any(c[:2] == ["logger", "-t"] and "could not restart by itself" in c[-1] for c in pr.fake.calls)
     assert not pr.NOLOGIN.exists() and ["systemctl", "start", "--no-block", "uupd.timer"] in pr.fake.calls

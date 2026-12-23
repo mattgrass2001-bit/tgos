@@ -125,7 +125,7 @@ Why one command that then runs by itself:
      update in the middle of the series. See S3 for where this is not enough.
    - The first restart is a plain `systemctl reboot` (line 234), which a program's block inhibitor can refuse; then the
      script removes everything and says why (line 158). The service's own restarts use `--check-inhibitors=no`
-     (line 303).
+     (line 303). On 0.1.10 a lock refuses that too ([KI-286](docs/known-issues.md)), and the program then starts `reboot.target` itself.
    - The check during the start: 0.1.7's own check can run while the boot splash still runs and then says `not_met`
      (E-064; seen again at the PC's start on 2026-12-14). Before 0.1.8 a difference to the later check is only a note in
      `summary.json`; from 0.1.8 on it is a failure (lines 134-136, 226).

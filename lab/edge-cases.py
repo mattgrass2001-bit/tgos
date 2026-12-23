@@ -1186,6 +1186,26 @@ def a_release_during_a_download(v: Edge):
     v.runs("good", "the newest release runs")
 
 
+@case("KI-286", 10)
+def a_restart_past_a_lock(v: Edge):
+    """What the restart tests on a real PC (lab/suite/physical_restarts.py) do when a program holds a lock against restarts: root may not ignore the lock any more (UPower 1.91.6),
+    so they ask systemd for the restart itself."""
+    old = v.out(BOOT_ID)
+    v.out("sudo systemd-run --quiet --unit=lab-lock --property=RemainAfterExit=yes systemd-inhibit --what=shutdown --mode=block --who=lab --why='the case' sleep 3600; sleep 2")
+    v.r.check("lab" in v.out("systemd-inhibit --list --no-pager | grep shutdown"), "a program holds a lock against restarts")
+    # As a service without a terminal, like the tests: nobody can be asked for a password there.
+    asks = "sudo systemd-run --quiet --wait --pipe --collect --setenv=SYSTEMCTL_SKIP_AUTO_SOFT_REBOOT=1 --setenv=SYSTEMCTL_SKIP_AUTO_KEXEC=1 {} 2>&1"
+    for command in ("systemctl reboot", "systemctl reboot --check-inhibitors=no"):
+        rc, said = v.ssh(asks.format(command), 60)
+        v.r.check(rc != 0 and v.out("sleep 5; " + BOOT_ID) == old, f"`{command}` as root is refused ({rc}): {said[-300:]}")
+    v.console_from = v.console_length()
+    rc, said = v.ssh(asks.format("systemctl start --no-block --job-mode=replace-irreversibly reboot.target"), 60)
+    v.r.say(f"--- `systemctl start reboot.target` ended with {rc}: {said[-300:]}")
+    v.another_start(old)
+    v.r.check(v.out(BOOT_ID) != old, "`systemctl start --job-mode=replace-irreversibly reboot.target` restarts the PC all the same")
+    v.r.check("reboot: Restarting system" in v.console(200000), "it was a full restart, by the kernel")
+
+
 # --- 3: hardware ----------------------------------------------------------------------------------------------------------------------
 
 def disk(v: Edge, name: str, size: str) -> Path:

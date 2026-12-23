@@ -184,7 +184,7 @@ def leave() -> None:
     """After an early end in a changed start: one more restart, into the ordinary entry (safety review S2). remove(restarting=True) has taken the copies, next_entry
     and the service away, and has kept the login locked, so this happens once. If the restart fails, the login is free again and the summary says so."""
     try:
-        restart("The tests ended early in a changed start: the PC restarts once more, into its ordinary start.", "--check-inhibitors=no")
+        restart("The tests ended early in a changed start: the PC restarts once more, into its ordinary start.", PAST_A_LOCK)
     except (OSError, RuntimeError) as e:
         text = (f"The tests ended early in a changed start, and the PC could not restart by itself ({e}). Restart it, and before you start a game check that "
                 "`tgos status` says met.")
@@ -235,6 +235,7 @@ HELD: list[int] = []                                               # stop signal
 # firmware and the boot menu: the start would not take the entry that select() chose, the TPM would not be reset, N-08a's traces would stay, and after a
 # soft reboot the boot id stays the same, so boot() would end at once without a word and leave the login locked. The `systemctl` client reads both
 # switches (E-220).
+PAST_A_LOCK = "--check-inhibitors=no"
 FULL_RESTART = {"SYSTEMCTL_SKIP_AUTO_SOFT_REBOOT": "1", "SYSTEMCTL_SKIP_AUTO_KEXEC": "1"}
 
 
@@ -258,6 +259,11 @@ def restart(message: str, *options: str) -> None:
     try:
         p = ph.sh("systemctl", "reboot", *options, group=True, env=FULL_RESTART)
         queued = not p.returncode or stopping()
+        if not queued and PAST_A_LOCK in options:
+            # Since UPower 1.91.6 (the base of 0.1.10) root may no longer restart past a program's lock: polkit asks for a password that nobody can type here
+            # (KI-286). So ask systemd for the restart itself, in the words that logind uses for it.
+            p = ph.sh("systemctl", "start", "--no-block", "--job-mode=replace-irreversibly", "reboot.target", group=True)
+            queued = not p.returncode or stopping()
     finally:
         if queued:
             # The shutdown ends this program with SIGTERM (and SIGHUP), by default: start()'s cleanup must not take away what the next start needs. Ctrl+C
@@ -493,7 +499,7 @@ def boot() -> int:
         st["results"], st["next"] = ph.RESULTS, n + 1; save(st)
         if n + 1 == len(PLAN):
             ending = True; finish(st); return 0
-        select(PLAN[n + 1]); restart(f"start {n + 1} of {len(PLAN)} is examined; the PC restarts", "--check-inhibitors=no")
+        select(PLAN[n + 1]); restart(f"start {n + 1} of {len(PLAN)} is examined; the PC restarts", PAST_A_LOCK)
     except BaseException as e:
         if ending:
             raise
