@@ -4,6 +4,7 @@
 A program that may open /dev/uhid or /dev/uinput can type, aim and click as if a keyboard or a mouse did it, under any name. One that may read other devices can log what is typed.
 One that may open an I2C bus can write into the mainboard's devices and memory modules (KI-265). One that may open a loop device or one of the makers of DISKS below shows the kernel a disk with contents of its own choice (KI-263).
 One that may open /dev/vhost-net or /dev/vhost-vsock has the kernel load drivers that only virtual machines need (MACHINES, KI-214); systemd's own rule does that, and TGOS's takes it back (TAKEN_BACK).
+The same goes for /dev/accel/accel*, a processor's part for AI calculations (AI, KI-319).
 The base of 0.1.8 brought a rule that gave /dev/uhid to every user, for one racing wheel (TGOS replaces that file, 71-logi-ffb-uhid.rules). So a person has to read
 
   * a rule (or a line in tmpfiles.d) that lets everybody read or write a device that makes input or hands it out, gives it to a user or a group other than root, or runs a
@@ -70,10 +71,11 @@ def fnmatch(pattern: str, name: str, nocase: bool = False) -> bool:
 
 
 class Device:
-    """A kind of device: its names, its nodes under /dev, its subsystem, its parents' names, and the attributes and properties that the kernel gives it. parents=None stands for
-    real hardware, which may have any parent, attribute and property."""
-    def __init__(self, what, names, subsystem, folder=None, parents=None, attrs=(), env=()):
+    """A kind of device: its names, its nodes under /dev, its subsystem, its parents' names and their subsystem, and the attributes and properties that the kernel gives it.
+    parents=None stands for real hardware, which may have any parent, attribute and property."""
+    def __init__(self, what, names, subsystem, folder=None, parents=None, attrs=(), env=(), above="input"):
         self.what, self.names, self.subsystem, self.parents, self.attrs, self.env = what, names, subsystem, parents, {"dev", "uevent", *attrs}, set(env)
+        self.above = [above] * bool(parents)
         self.nodes = [f"/dev/{folder}{n}" for n in names] if folder is not None else []
 
 
@@ -86,7 +88,9 @@ def numbered(name):
 DISKS = ("/dev/vhba_ctl", "/dev/loop-control", "/dev/ublk-control", "/dev/zloop-control", "/dev/nvme-fabrics", "/dev/vduse/control")
 # The kernel's helpers for virtual machines. Opening one loads its driver and the sockets between a PC and its virtual machines (KI-214)
 MACHINES = ("/dev/vhost-net", "/dev/vhost-vsock")
-PRIVATE = ("/dev/uhid", "/dev/vhci", *DISKS, *MACHINES)
+# The part of a processor for AI calculations: young drivers that no game asks for anything (KI-319)
+AI = "/dev/accel/accel*"
+PRIVATE = ("/dev/uhid", "/dev/vhci", AI, *DISKS, *MACHINES)
 LOOP = "/dev/loop*"                                             # who may write to one puts a file of their own behind it; a program that root runs for one reads the disk
 I2C = "/dev/i2c-*"                                             # the mainboard's buses among them, which 72-tgos-mainboard-bus.rules keeps for root
 TYPING = ("/dev/hidraw*", "/dev/usb/hiddev*", "/dev/usbmon*", "/dev/input/event*")
@@ -103,6 +107,8 @@ COMMON = ("ACTION", "DEV*", "DRIVER", "SUBSYSTEM", "MAJOR", "MINOR", "TAGS", "*S
 NODES = [Device("/dev/uhid", ["uhid"], "misc", "", []), Device("/dev/vhci", ["vhci"], "misc", "", []), Device("/dev/uinput", ["uinput"], "misc", "", []),
          *(Device(f"/dev/{n}", [n], "misc", "", []) for n in ("vhba_ctl", "loop-control", "ublk-control", "zloop-control", "nvme-fabrics", "vhost-net", "vhost-vsock")),
          Device("/dev/vduse/control", ["control"], "vduse", "vduse/", []),
+         Device(AI, numbered("accel"), "accel", "accel/", ["0000:c5:00.1", "0000:00:0b.0", "pci0000:00"], ("vendor", "device", "class", "revision", "subsystem_vendor", "subsystem_device", "boot_vga",
+                                                                                                "enable", "numa_node", "power_state", "modalias"), above="pci"),
          Device(LOOP, numbered("loop"), "block", "", [], ("size", "ro", "removable", "partition", "diskseq", "loop/backing_file", "loop/autoclear", "loop/partscan"), ["DISKSEQ"]),
          Device(I2C, numbered("i2c-"), "i2c-dev", "", attrs=("name",)),
          Device("/dev/hidraw*", numbered("hidraw"), "hidraw", ""), Device("/dev/usb/hiddev*", numbered("hiddev"), "usbmisc", "usb/"),
@@ -238,7 +244,7 @@ def asks(token, dev: Device, env: set[str]) -> int:
     if key == "KERNELS":                                                                                      # the keys with an S at the end also ask the parents
         return answer(dev.names + dev.parents, op, nocase, value)
     if key == "SUBSYSTEMS":
-        return answer([dev.subsystem] + ["input"] * bool(dev.parents), op, nocase, value)
+        return answer([dev.subsystem] + dev.above, op, nocase, value)
     if key in ("DRIVER", "DRIVERS"):
         return answer([""], op, nocase, value)
     if key in ("ATTR", "ATTRS"):                                                                              # an attribute that is missing fits neither == nor !=
@@ -434,7 +440,7 @@ def without_removal(tokens, fixed: bool):
 
 # A program that root runs for some other device can still open an input node by its path: "chmod 0666 /dev/hidraw*" in a rule for a USB device. Which device a rule is for
 # does not matter then, so the programs of every rule are searched for the input nodes and for uaccess (second prover, F5). What a script does inside is not read (KI-49).
-NAMES_INPUT = re.compile(r"/dev/(?:uhid|uinput|vhci|vhost-|hidraw|usb/hiddev|usbmon|input)|hidraw|hiddev|usbmon|uaccess|xaccess")
+NAMES_INPUT = re.compile(r"/dev/(?:uhid|uinput|vhci|vhost-|accel|hidraw|usb/hiddev|usbmon|input)|hidraw|hiddev|usbmon|uaccess|xaccess")
 
 
 def names_input(tokens) -> bool:
@@ -635,6 +641,9 @@ KNOWN = {
        "gives the device to root and the group kvm only (D-260)" for n in ("vhost-net", "vhost-vsock")},
     **{("72-tgos-vm-devices.rules", f'KERNEL=="{n}", GROUP="kvm", MODE="0660", OPTIONS+="static_node={n}"'): "TGOS's own (KI-214, D-260): nobody is in the group kvm until the "
        "owner says so" for n in ("vhost-net", "vhost-vsock")},
+    ("50-udev-default.rules", 'SUBSYSTEM=="accel", GROUP="render", MODE="0666"'): "systemd's own, as Fedora sets it: 72-tgos-ai-processor.rules, read later, gives the device to root and "
+       "the group render only (D-272)",
+    ("72-tgos-ai-processor.rules", 'SUBSYSTEM=="accel", GROUP="render", MODE="0660"'): "TGOS's own (KI-319, D-272): no person is in the group render until the PC's owner says so",
     ("80-iio-sensor-proxy.rules", 'TAG+="systemd", ENV{SYSTEMD_WANTS}+="iio-sensor-proxy.service"'):
         "starts the service that reads the sensors for turning the screen; it gets no more than numbers",
     ("80-libinput-device-groups.rules", 'ATTRS{phys}=="?*", IMPORT{program}="/usr/lib/udev/libinput-device-group %S%p"'):
@@ -741,6 +750,7 @@ KNOWN_HWDB = {("60-input-id.hwdb", f"{m}: {s}"): why for m, s, why in (
 LP = "the parallel port's printers: character major 6 is theirs in Linux's list of fixed device numbers (devices.txt), and no input device has it; group lp"
 # All right only while this file of TGOS's, read later, has this line
 TAKEN_BACK = {("60-openrgb.rules", 'KERNEL=="i2c-[0-99]*", TAG+="uaccess"'): ("72-tgos-mainboard-bus.rules", 'TAG-="uaccess"'),
+              ("50-udev-default.rules", 'SUBSYSTEM=="accel", GROUP="render", MODE="0666"'): ("72-tgos-ai-processor.rules", 'SUBSYSTEM=="accel", GROUP="render", MODE="0660"'),
               **{("50-udev-default.rules", f'KERNEL=="{n}", GROUP="kvm", MODE="0666", OPTIONS+="static_node={n}"'):
                  ("72-tgos-vm-devices.rules", f'KERNEL=="{n}", GROUP="kvm", MODE="0660", OPTIONS+="static_node={n}"') for n in ("vhost-net", "vhost-vsock")},
               **{("static-nodes-permissions.conf", f"z /dev/{n} 0666 - kvm -"): ("zz-tgos-vm-devices.conf", f"z /dev/{n} 0660 - kvm -") for n in ("vhost-net", "vhost-vsock")}}

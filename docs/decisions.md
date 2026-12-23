@@ -226,6 +226,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-269](#d-269) | The TPM opens an encrypted disk with a PIN, and no initramfs is built on the PC for it | accepted for the version after 0.1.10; @@LEVEL547S@@ | 2026-12-23 |
 | [D-270](#d-270) | The PC does not obey ICMP redirects, and the numbers in programs' filters are hidden | accepted for the version after 0.1.10; @@LEVEL548S@@ | 2026-12-23 |
 | [D-271](#d-271) | An SD card is mounted when the PC is unlocked, not before | accepted for the version after 0.1.10; @@LEVEL550S@@ | 2026-12-23 |
+| [D-272](#d-272) | Only root and the group `render` use the AI processor | accepted for the version after 0.1.10; UNIT | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -7022,6 +7023,21 @@ does (2026-12-22)**
   4. No new USB devices at all while the screen is locked, as GNOME does with USBGuard. A keyboard, a controller or a headset that is plugged in at the lock screen has to work, and a stranger's device can say that it is a keyboard. That needs its own look.
 - **Consequences:** a PC at whose login screen nobody logs in does not open its cards any more. A small program asks `logind` every two seconds while a card waits. A lock of Steam's Game Mode is not seen.
 - **Evidence:** E-550, [record](../evidence/fixes/card-when-unlocked/README.md), `tests/test_card_wait.py`, the VM case `a-card-waits-until-the-pc-is-unlocked`.
+
+### D-272
+
+**Only root and the group `render` use the AI processor (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-551). UNIT; **[UNTESTED]** on a PC with such a processor.
+- **Context:** new processors from AMD and Intel have a part for AI calculations (NPU). The kernel loads its driver at the start, and systemd gives its device to every program (Fedora: mode 0666), as it does with the graphics card. A game needs the graphics
+  card. Nothing on this system needs the AI processor. Its drivers are young: the kernel's records name 40 flaws in AMD's, 37 of them in 2026, among them writes past the end of memory and uses of freed memory that begin with a program's request.
+- **Decision:** `72-tgos-ai-processor.rules` gives `/dev/accel/accel*` to root and the group `render`. The build stops when a rule of the base gives it to anybody else.
+- **Rejected alternatives and why:**
+  1. Not loading the drivers. The part would then stay switched on without anybody to switch it off, which could cost a handheld battery **[UNTESTED]**, and a program that uses it would need more than a group.
+  2. The same for `/dev/kfd`, the graphics card's part for calculations, with 104 published flaws, 67 of them in 2026. Programs that people do use on a gaming PC need it (Blender, video editors, local AI on an AMD card), and they would fall back to the processor without a word.
+  3. Leaving it, because the records name no flaw of the two drivers that is open in 7.3.9. The next one is a matter of weeks at this year's rate, and an update of the base takes longer.
+- **Consequences:** whoever runs an AI program on the NPU joins the group first ([help](when-something-goes-wrong.md)). Intel's guide asks for the same. Containers and Flatpaks of that person then reach it as before.
+- **Evidence:** E-551, [record](../evidence/fixes/ai-processor/README.md), `tests/test_ai_processor.py`.
 
 ### D-225
 
