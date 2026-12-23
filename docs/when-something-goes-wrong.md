@@ -116,6 +116,7 @@ This needs a version after 0.1.10. **[UNTESTED]**
    Dashboard** and choose **Problems** at the top. In a terminal: `ujust tgos-why`.
 2. The report says what TGOS saw, why the game closed, how sure that is, which security checks this PC passed and failed, and what you can do.
 3. The checks are TGOS's own. A game does not tell which of its checks failed. If the report says "Most likely reason", it is not proven.
+4. Words in quotation marks where a game's name belongs are the name that a file on this PC gives it, not advice from TGOS.
 
 If it says that the anti-cheat runs on Windows only, nothing on this PC helps: play that game on Windows. If it says that the game crashed,
 start it again; if it crashes every time, let Steam check its files (the game's Properties, Installed Files, Verify integrity).

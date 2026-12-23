@@ -261,6 +261,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-290](#d-290) | The left Ctrl, the left Alt and Delete, held for five seconds, restart a PC whose screen is dead: the kernel's own key combination, switched on by TGOS | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-23 |
 | [D-291](#d-291) | TGOS tells the player that the graphics card stopped answering: during the game, as the reason when the game closes, and at the next login; by the kernel's log alone | accepted, for the version after 0.1.10; UNIT, VIRTUAL with written lines | 2026-12-23 |
 | [D-292](#d-292) | TGOS restarts nothing by itself after a hang of the graphics card, ends no program for it, and changes no setting of the drivers | accepted, for the version after 0.1.10 | 2026-12-23 |
+| [D-378](#d-378) | A name that TGOS did not write stands in quotation marks, unless TGOS's list has it as the title of that app; a message at the login names nobody's program; what is "my" crash is decided by the account | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
 
 ## Records
 
@@ -7614,8 +7615,8 @@ does (2026-12-22)**
 - **Decision:** `tgos-game-watch.service` reads only the lines that Steam and the Epic Games Launcher add to their own logs. When one says that a game has ended, `tgos-game-check@.service` reads the anti-cheat's log, Fortnite's own log, the launchers' logs, systemd's
   list of crashes, TGOS's own result and the names of the files in the game's folder. Both run as the player, without root and without network. No process of a game, a launcher or an anti-cheat is opened: no `/proc/<pid>`, no signal, no trace, nothing
   preloaded, no window read. `test_it_never_touches_a_process` holds the code to it.
-  **What it reads is bounded**, because it runs beside a game and must never cost the player the game. Of a log the last 2 MiB are read. `journalctl` picks the records itself: one message id, the time of the game only and at most a day of it, the
-  newest 200, four fields. Its output is read as a stream, at most 1 MiB and 20 seconds, and then `journalctl` is ended. If something was left out and no crash was found, the report says that the crashes could not be read, not that there were none.
+  **What it reads is bounded**, because it runs beside a game and must never cost the player the game. Of a log the last 2 MiB are read. `journalctl` picks the records itself: one message id, the player's own account only, the time of the game only and at most a day of it, the
+  newest 200, five fields. Its output is read as a stream, at most 1 MiB and 20 seconds, and then `journalctl` is ended. If something was left out and no crash was found, the report says that the crashes could not be read, not that there were none.
   While a game runs, the watcher also listens to the kernel's own log, for a graphics card that stops answering ([D-291](#d-291)). That is no look into the game either.
   Both units have a `MemoryMax`, and `tgos why` sets itself a limit of 512 MiB, also in a terminal. `test_a_journal_of_any_size_takes_no_more_memory` runs it against stand-ins for `journalctl` that print without end.
 - **Rejected alternatives and why:**
@@ -7650,7 +7651,7 @@ does (2026-12-22)**
      where the last sentence but one applies, and for a later crash of a game with an anti-cheat; `tgos why` also explains what is not saved. A game that was stopped from outside (Steam's Stop button) gets neither. A crash of a game without an anti-cheat gets a report and no notice.
      The watcher waits six seconds after an end. If the same game runs again by then, nothing is told about the start before, and it does not count: whoever presses Play again and again is told after the last try. After three short starts of one game in ten minutes, or six of all games,
      the next one is told only when its game has stayed closed for a minute: a restart loop never does, and somebody who gives up is still told. Starts that are hardly ever told (stopped, or longer than five minutes) do not count.
-  7. A message, a crash record or a result is used only for the start that it belongs to. The order of the starts comes from the log, not from the clock, which can be changed while the PC runs; between two logs of Epic's launcher only the clock can tell, and a time in the future counts as
+  7. A message, a crash record or a result is used only for the start that it belongs to, and a message or a crash record only for the account that it belongs to ([D-378](#d-378)). The order of the starts comes from the log, not from the clock, which can be changed while the PC runs; between two logs of Epic's launcher only the clock can tell, and a time in the future counts as
      written before the clock was corrected. A crash counts by the time of the crash, not by that of its record, which comes later. If a process crashed well before the end of a short start, the report says both and that TGOS cannot tell whether the crash ended the game.
 - **Rejected alternatives and why:**
   1. Name the failed checks as the reason whenever one fails. For a game that runs on Windows only it would send the player into the firmware for nothing.
@@ -7749,7 +7750,7 @@ does (2026-12-22)**
   2. **After the game:** the stop is the reason that `tgos why` names if it came in the last three minutes of the game (in the last minute for a longer game that ended without an error), and if the kernel did not name only a program that is no game (a browser or a video program; the desktop's own programs count, because a game's picture goes through them). It goes before
      "crash" and before "stopped from outside", because a game that stands still is ended with Steam's Stop button. What an anti-cheat wrote down goes before it, and so does a program that could not be started at all. If something else keeps the game out all the same (it does not open on Linux, or a part of its anti-cheat is missing), the message says that too, with what to do about it.
      If the kernel ended the game because the memory was full, the card is not the reason.
-  3. **At the next login,** once: if the card had stopped in the last ten minutes before the PC was restarted or the desktop ended, and in the last day. Not for a stop that the driver repaired and that touched only a browser or a video, nor for an error in one program's work.
+  3. **At the next login,** once: if the card had stopped in the last ten minutes before the PC was restarted or the desktop ended, and in the last day. Not for a stop that the driver repaired and that touched only a browser or a video, nor for an error in one program's work. The program that the driver named is left out there ([D-378](#d-378)).
   4. **The words say what is known:** the driver restarted the card or a part of it, could not restart it, or wrote no line that says how it ended. What caused it is not known, and the message says so. The program that the kernel names is "the program whose work it stopped", with the sentence that this is no proof of a
      fault in it: a restart of the whole card names whoever waited. NVIDIA's driver writes only that it ended a program's work, so TGOS says no more than that.
   5. **Only the kernel's own records** count (`_TRANSPORT=kernel`), which no program of a player can write, and only a line that begins with a driver and a card's address. As in [D-256](#d-256) no process is opened. The program's name in the kernel's line is a program's own word: it is cut, cleaned and quoted.
@@ -7774,6 +7775,26 @@ does (2026-12-22)**
   5. **`RuntimeWatchdogSec`, `hardlockup_panic`, a shorter `RebootWatchdogSec`.** They are for a PC whose kernel stands still, not for this. Without a PC that freezes nobody can say whether they help or restart a healthy one. [KI-300](known-issues.md) stays open for that reason.
   6. **Bazzite's `80-gpu-reset.rules`.** It cannot match and does no harm. A repaired one would send `kill -9` to a process number that the kernel took from a thread.
 - **Reopened by:** a hang on a real card with its log; the "engine soft reset" that AMD's developers discuss since December 2026, which would spare the desktop; a watchdog in KWin that upstream switches on.
+
+### D-378
+
+**A name that TGOS did not write is marked as a name, and a message that nobody asked for names nobody's program (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-731). UNIT.
+- **Context:** the name of a game comes from a file that every program of the player can write: Steam's `appmanifest_*.acf`, the log of Epic's launcher, the lists of the other launchers. It stood in TGOS's own sentences, in a notice with TGOS's name and icon, and was quoted only if it held a full stop, "!" or "?" before
+  an ordinary space. "System Update Required" needs none of these. And an administrator's `journalctl` shows the records of every account, so TGOS told one person about the crash, and about the programs, of another ([D-257](#d-257), [D-291](#d-291)).
+- **Decision:**
+  1. **Such a name stands in double quotation marks that it cannot close:** in the notice, in `tgos why`, on the page Problems, in the messages about the graphics card, in `tgos games` and on the page Games. The `--json` outputs have the bare name in a field of its own.
+  2. **One exception, in the explanations:** the title that TGOS's list has for the same Steam app number, or the beginning of it, letter for letter, in large or small letters, without ™ and ®. Steam's "Call of Duty" is "Call of Duty: Warzone" in the list. A name with anything else in it, a symbol or one more word, is quoted.
+  3. **"Mine" is decided by the account,** never by the name of a unit or by a path: a crash record by its `COREDUMP_UID`, Easy Anti-Cheat's log by the owner of the file.
+  4. **The message at the login does not name the program** whose work the graphics driver stopped, and the driver's quoted line has "..." in its place: the kernel's lines have no account, and somebody else may have used the PC. While a game runs, and in the report about its end, the name stays: the person who plays sits in front of the PC.
+- **Rejected alternatives and why:**
+  1. More characters that make a name suspicious (a colon, a dash, a semicolon, a no-break space). A warning of three words needs none of them.
+  2. The list's title in place of Steam's name for every listed game. Then a start of "Call of Duty" would be called one of "Call of Duty: Warzone", which is one part of that app.
+  3. "The game" in front of the name, without quotation marks. Then nobody sees where the name ends and TGOS's sentence goes on.
+  4. No name of a program while a game runs either. The name tells a browser from the game, and that is most of what such a report can say.
+- **Consequences:** most games without an anti-cheat are not in the list, so their names now have quotation marks in every message. Whoever uses the PC alone does not read the program's name after a login any more; the kernel's log has it (`journalctl -k`). Limits: [KI-419](known-issues.md).
+- **Evidence:** E-731, [record](../evidence/fixes/diagnosis/README.md), `tests/test_diagnosis.py`, `tests/test_launchers.py`.
 
 ### D-281
 

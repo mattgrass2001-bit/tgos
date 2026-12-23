@@ -190,7 +190,8 @@ The old version asked for one message id and three fields too, so it could not h
 
 - In the hour that comes twice when daylight-saving time ends, Steam's local times are ambiguous. TGOS takes the later moment if it has been already. That is right for a game that has just ended; a game that ran over that hour can count as shorter or longer than it was, and `tgos why` can be
   an hour off about a start in the first of the two hours.
-- If the clock is set forward while a game runs, the game counts as longer than it was, and a silent close can stay without a notice.
+- If the clock is set forward while a game runs, the game counts as longer than it was, and a silent close can stay without a notice. If it is set forward after the game, `tgos why` can say that the PC was restarted since then, and names no checks.
+- With two accounts logged in at once, a message about the graphics card can name a program of the other account (KI-419, [record](../fixes/diagnosis/README.md)).
 - After a clock that was ahead was corrected, `tgos why` can show an older start for as long as the clock had been ahead, if the two games were started by different launchers. The notice is not affected.
 - When the PC's memory is full, the system ends a program from outside, like Steam's Stop button. `tgos why` names both and cannot tell which.
 - Steam's step that installs things before a first start is recognised by its program's name (`iscriptevaluator.exe`), from reports of others.
