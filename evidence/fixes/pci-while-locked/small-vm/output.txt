@@ -1,0 +1,52 @@
+kernel 7.3.9-ogc1.1.fc45.x86_64
+HOST: device_add {"driver": "nvme", "id": "in1", "bus": "rp1", "drive": "d1", "serial": "ONE"}
+HOST: device_add {"driver": "e1000e", "id": "in2", "bus": "rp2"}
+PASS screen open: an SSD and a network card work | slot 1: nvme, slot 2: e1000e  
+New devices wait until the PC is unlocked
+PASS locked: what is there goes on | slot 1: nvme, slot 2: e1000e  
+HOST: device_add {"driver": "nvme", "id": "in3", "bus": "rp3", "drive": "d2", "serial": "TWO"}
+PASS locked: a second SSD waits | slot 1: nvme, slot 2: e1000e, slot 3: -  
+HOST: device_add {"driver": "qemu-xhci", "id": "in4", "bus": "rp4"}
+HOST: device_add {"driver": "usb-kbd", "id": "keys", "bus": "in4.0"}
+HOST: device_add {"driver": "usb-ccid", "id": "reader", "bus": "in4.0"}
+1-2:1.0 (kind 0b, 08e6:4433) waits until the PC is unlocked
+PASS locked: a USB controller, as in a dock, works, and a keyboard at it. A card reader there waits | slot 1: nvme, slot 2: e1000e, slot 3: -, slot 4: xhci_hcd | behind the USB controller: - usbhid 
+HOST: device_del {"id": "in2"}
+PASS locked: the network card is pulled out | slot 1: nvme, slot 3: -, slot 4: xhci_hcd | behind the USB controller: - usbhid 
+HOST: device_add {"driver": "e1000e", "id": "in2", "bus": "rp2"}
+PASS locked: it comes back to its slot and works | slot 1: nvme, slot 2: e1000e, slot 3: -, slot 4: xhci_hcd | behind the USB controller: - usbhid 
+HOST: device_add {"driver": "e1000e", "id": "in5", "bus": "rp5"}
+PASS locked: one like it in another slot waits | slot 1: nvme, slot 2: e1000e, slot 3: -, slot 4: xhci_hcd, slot 5: - | behind the USB controller: - usbhid 
+PASS locked: the network card's driver is taken out and loaded again: the one that was there has it, the other one waits | slot 1: nvme, slot 2: e1000e, slot 3: -, slot 4: xhci_hcd, slot 5: - | behind the USB controller: - usbhid 
+get their drivers now: 0000:03:00.0 0000:04:00.0 0000:05:00.0
+The PC is unlocked: new devices work at once
+PASS unlocked: everything works | slot 1: nvme, slot 2: e1000e, slot 3: nvme, slot 4: xhci_hcd, slot 5: e1000e | behind the USB controller: - usbhid 
+New devices wait until the PC is unlocked
+-- locked, and during the sleep somebody plugs in a network card
+ASLEEP: [["device_add", {"driver": "e1000e", "id": "in6", "bus": "rp6"}]]
+PASS what was there works after the sleep, and the new card waits | slot 1: nvme, slot 2: e1000e, slot 3: nvme, slot 4: xhci_hcd, slot 5: e1000e, slot 6: - | behind the USB controller: - usbhid 
+HOST: device_del {"id": "in2"}
+HOST: device_add {"driver": "e1000e", "id": "in2", "bus": "rp2"}
+PASS the program was killed: nothing gets a driver meanwhile | slot 1: nvme, slot 2: -, slot 3: nvme, slot 4: xhci_hcd, slot 5: e1000e, slot 6: - | behind the USB controller: - usbhid 
+PASS started again it goes on from there: what is known works, the new card waits | slot 1: nvme, slot 2: e1000e, slot 3: nvme, slot 4: xhci_hcd, slot 5: e1000e, slot 6: - | behind the USB controller: - usbhid 
+get their drivers now: 0000:06:00.0
+The PC is unlocked: new devices work at once
+Traceback (most recent call last):
+  File [35m"/usr/bin/gdbus"[0m, line [35m6[0m, in [35m<module>[0m
+    [31mprint[0m[1;31m("changed", flush=True)[0m
+    [31m~~~~~[0m[1;31m^^^^^^^^^^^^^^^^^^^^^^^[0m
+[1;35mBrokenPipeError[0m: [35m[Errno 32] Broken pipe[0m
+Exception ignored while flushing sys.stdout:
+[1;35mBrokenPipeError[0m: [35m[Errno 32] Broken pipe[0m
+HOST: device_del {"id": "in5"}
+PASS unlocked, and a card is pulled out | slot 1: nvme, slot 2: e1000e, slot 3: nvme, slot 4: xhci_hcd, slot 6: e1000e | behind the USB controller: - usbhid 
+HOST: device_add {"driver": "nvme", "id": "in5", "bus": "rp5", "serial": "THREE"}
+PASS the program does not run, and an SSD gets its driver | slot 1: nvme, slot 2: e1000e, slot 3: nvme, slot 4: xhci_hcd, slot 5: nvme, slot 6: e1000e | behind the USB controller: - usbhid 
+New devices wait until the PC is unlocked
+0000:05:00.0 (0x1b36 0x0010 0x1af4 0x1100 0x02 0x010802) has no driver any more, and waits until the PC is unlocked
+PASS the program goes on, and takes it away | slot 1: nvme, slot 2: e1000e, slot 3: nvme, slot 4: xhci_hcd, slot 5: -, slot 6: e1000e | behind the USB controller: - usbhid 
+get their drivers now: 0000:05:00.0
+The PC is unlocked: new devices work at once
+PASS it is stopped, and lets everything in | slot 1: nvme, slot 2: e1000e, slot 3: nvme, slot 4: xhci_hcd, slot 5: nvme, slot 6: e1000e | behind the USB controller: - usbhid 
+checks failed: 0
+[  126.765957] reboot: Power down

@@ -1,6 +1,6 @@
 #!/usr/bin/bash
 # tgos-screen-open: exit code 0 when somebody is logged in at the PC's own screen and that screen is not locked, 1 otherwise. Whatever is not answered counts as no.
-# tgos-wait-for-unlock (KI-318, D-271) and tgos-usb-while-locked (KI-320, D-273) ask it.
+# tgos-wait-for-unlock (KI-318, D-271) and tgos-devices-while-locked (KI-320, D-273) ask it.
 set -uo pipefail
 export LC_ALL=C
 session=$(timeout 10 loginctl show-seat seat0 -p ActiveSession --value 2>/dev/null) && [[ -n $session ]] || exit 1

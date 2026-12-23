@@ -1,4 +1,4 @@
-"""New USB devices wait while the PC is locked, except keyboards, mice and hubs (KI-320, D-273). The kernel is a stand-in here (class Kernel, after drivers/usb/core and drivers/base/bus.c of Linux 7.3.9);
+"""New devices wait while the PC is locked, except keyboards, mice and hubs (KI-320, D-273; KI-321, D-274). The kernel is a stand-in here (class Kernel, after drivers/usb/core and drivers/base/bus.c of Linux 7.3.9);
 the VM case `a-usb-device-waits-until-the-pc-is-unlocked` and evidence/fixes/usb-while-locked/small-vm have the real one."""
 import importlib.machinery
 import importlib.util
@@ -12,10 +12,10 @@ from pathlib import Path
 import pytest
 
 REPO = Path(__file__).resolve().parents[1]
-PROGRAM = REPO / "image/files/usr/libexec/tgos/tgos-usb-while-locked"
-UNIT = (REPO / "image/files/usr/lib/systemd/system/tgos-usb-while-locked.service").read_text()
-loader = importlib.machinery.SourceFileLoader("usb_while_locked", str(PROGRAM))
-uw = importlib.util.module_from_spec(importlib.util.spec_from_loader("usb_while_locked", loader))
+PROGRAM = REPO / "image/files/usr/libexec/tgos/tgos-devices-while-locked"
+UNIT = (REPO / "image/files/usr/lib/systemd/system/tgos-devices-while-locked.service").read_text()
+loader = importlib.machinery.SourceFileLoader("devices_while_locked", str(PROGRAM))
+uw = importlib.util.module_from_spec(importlib.util.spec_from_loader("devices_while_locked", loader))
 loader.exec_module(uw)
 WHICH = uw.which
 DISK, KEYS, SOUND, HUB, RADIO, PHONE = ("08",), ("03",), ("01", "01", "01"), ("09",), ("e0", "e0"), ("ff",)
@@ -161,6 +161,8 @@ class Kernel:
         return {h.resolve().parent.name: (h / "driver").readlink().name for h in sorted((self.hid / "devices").iterdir())}
 
     def write(self, path: Path, value: str) -> bool:
+        if path.parent.name in uw.Bus.SAYS:                                       # this PC has none of these
+            return False
         where = str(path.relative_to(self.root if path.is_relative_to(self.root) else self.root.parent))
         self.log.append((where, value))
         if where.endswith("/uevent"):
@@ -211,6 +213,7 @@ class Kernel:
 @pytest.fixture
 def pc(tmp_path, monkeypatch):
     k = Kernel(tmp_path / "usb")
+    monkeypatch.setattr(uw, "BUSES", tmp_path)
     monkeypatch.setattr(uw, "USB", tmp_path / "usb")
     monkeypatch.setattr(uw, "HID", tmp_path / "hid")
     monkeypatch.setattr(uw, "PLAIN", tmp_path / "ignore_special_drivers")
@@ -640,7 +643,7 @@ def test_when_it_closes_and_opens(pc, monkeypatch):
     did = []
     monkeypatch.setattr(uw.Door, "remember", lambda self: did.append(("remembers", clock[0] - 1000)))
     monkeypatch.setattr(uw.Door, "look", lambda self: did.append(("looks", clock[0] - 1000)) or (len(did) > 5 and next(iter(()))))
-    monkeypatch.setattr(uw, "usb", lambda news: True)
+    monkeypatch.setattr(uw, "news_of_devices", lambda news: True)
     # News of USB: remembered while the screen is open. With the screen locked it closes first, and what came is new.
     assert run([(0, True), (3, True), (5, False), (6, False)], ready=lambda r: [r[0]]) == [("closed", 6)]
     assert did == [("remembers", 0), ("remembers", 3), ("looks", 6), ("looks", 6), ("looks", 6), ("looks", 6)]
@@ -824,7 +827,7 @@ def test_devices_that_come_and_go_in_the_middle(tmp_path, monkeypatch, ends):
         root.mkdir()
         k = Kernel(root / "usb")
         k.loading, k.special = False, {"1234": True}
-        for name, path in {"USB": "usb", "HID": "hid", "PLAIN": "ignore_special_drivers", "STATE": "run/state"}.items():
+        for name, path in {"BUSES": ".", "USB": "usb", "HID": "hid", "PLAIN": "ignore_special_drivers", "STATE": "run/state"}.items():
             monkeypatch.setattr(uw, name, root / path)
         for name, kinds in house.items():
             k.plug(name, kinds)
@@ -1082,9 +1085,9 @@ def test_each_part_of_a_device_has_the_watchdogs_whole_time(pc, monkeypatch):
     assert said == ["WATCHDOG=1"] * 9
 
 
-@pytest.mark.parametrize("news, usb", [([b"add@/x\0SUBSYSTEM=usb\0"], True), ([b"add@/x\0SUBSYSTEM=usbmisc\0", b"add@/x\0SUBSYSTEM=net\0"], False), ([b"add@/x\0SUBSYSTEM=usb\0X=1\0", b"a\0SUBSYSTEM=net\0"], True),
-                                       ([OSError(105, "No buffer space available")], True), ([], False)], ids=["usb", "others", "usb first", "news were lost", "nothing"])
-def test_news_from_the_kernel(news, usb):
+@pytest.mark.parametrize("news, about", [([b"add@/x\0SUBSYSTEM=usb\0"], True), ([b"add@/x\0SUBSYSTEM=pci\0"], True), ([b"add@/x\0SUBSYSTEM=thunderbolt\0"], True), ([b"add@/bus/pci/drivers/x\0SUBSYSTEM=drivers\0"], True), ([b"add@/x\0SUBSYSTEM=usbmisc\0", b"add@/x\0SUBSYSTEM=net\0"], False), ([b"add@/x\0SUBSYSTEM=usb\0X=1\0", b"a\0SUBSYSTEM=net\0"], True),
+                                       ([OSError(105, "No buffer space available")], True), ([], False)], ids=["usb", "pci", "thunderbolt", "a driver", "others", "usb first", "news were lost", "nothing"])
+def test_news_from_the_kernel(news, about):
     class News:
         def recv(self, size):
             if not news:
@@ -1092,16 +1095,232 @@ def test_news_from_the_kernel(news, usb):
             if isinstance(one := news.pop(0), Exception):
                 raise one
             return one
-    assert uw.usb(News()) is usb and not news
+    assert uw.news_of_devices(News()) is about and not news
 
 
 def test_the_service():
     unit = dict(re.findall(r"^\[(\w+)\]\n(.*?)(?=^\[|\Z)", UNIT, re.M | re.S))
     assert "DefaultDependencies" not in UNIT and "ExecStop" not in UNIT and "[Install]" not in UNIT
-    assert "Restart=on-failure\nRestartMode=direct\n" in unit["Service"] and "StartLimitBurst=5\n" in unit["Unit"] and "OnFailure=tgos-usb-release.service\n" in unit["Unit"]
-    release = (REPO / "image/files/usr/lib/systemd/system/tgos-usb-release.service").read_text()
-    assert "Type=oneshot\nExecStart=/usr/libexec/tgos/tgos-usb-while-locked release\n" in release and "[Install]" not in release
+    assert "Restart=on-failure\nRestartMode=direct\n" in unit["Service"] and "StartLimitBurst=5\n" in unit["Unit"] and "OnFailure=tgos-devices-release.service\n" in unit["Unit"]
+    release = (REPO / "image/files/usr/lib/systemd/system/tgos-devices-release.service").read_text()
+    assert "Type=oneshot\nExecStart=/usr/libexec/tgos/tgos-devices-while-locked release\n" in release and "[Install]" not in release
     assert "ProtectKernelTunables" not in UNIT and "PrivateNetwork" not in UNIT and "ProtectProc" not in UNIT     # it writes to /sys, hears the kernel's news and looks for the lock screen
     assert int(re.search(r"WatchdogSec=(\d+)min", UNIT)[1]) * 60 > 2 * uw.LOOK + 30
     build = (REPO / "image/build/build.sh").read_text()
-    assert "/usr/lib/systemd/system/graphical.target.wants/tgos-usb-while-locked.service\n" in build and "type loginctl pgrep gdbus" in build
+    assert "/usr/lib/systemd/system/graphical.target.wants/tgos-devices-while-locked.service\n" in build and "type loginctl pgrep gdbus" in build
+
+
+class Slots:
+    """/sys/bus/pci or /sys/bus/thunderbolt, with what the kernel does there (drivers/base/bus.c and dd.c of Linux 7.3.9). "for" says for each driver which devices it takes."""
+
+    def __init__(self, root: Path, drivers: dict):
+        self.root, self.number, self.log, self.takes = root, 0, [], {}
+        (root / "devices").mkdir(parents=True)
+        (root / "drivers").mkdir()
+        (root / "drivers_autoprobe").write_text("1\n")
+        for name, takes in drivers.items():
+            self.load(name, takes)
+
+    def load(self, name: str, takes):
+        """A driver comes. It looks for devices only with "drivers_autoprobe" at 1."""
+        (self.root / "drivers" / name).mkdir()
+        self.numbered(self.root / "drivers" / name)
+        self.takes[name] = takes
+        for d in sorted((self.root / "devices").iterdir()):
+            if self.by_itself():
+                self.probe(d)
+
+    def unload(self, name: str):
+        for d in (self.root / "devices").iterdir():
+            if self.drivers()[d.name] == name:
+                (d / "driver").unlink()
+        (self.root / "drivers" / name / "number").unlink()
+        (self.root / "drivers" / name).rmdir()
+        del self.takes[name]
+
+    def numbered(self, folder: Path):
+        self.number += 1
+        (folder / "number").write_text(str(self.number))
+
+    def by_itself(self) -> bool:
+        return (self.root / "drivers_autoprobe").read_text().strip() == "1"
+
+    def probe(self, d: Path, only: str = ""):
+        for name, takes in self.takes.items():
+            if not (d / "driver").is_symlink() and only in ("", name) and takes(json.loads((d / "all").read_text())):
+                (d / "driver").symlink_to(self.root / "drivers" / name)
+
+    def plug(self, name: str, **says):
+        d = self.root / "devices" / name
+        d.mkdir()
+        self.numbered(d)
+        (d / "all").write_text(json.dumps(says))
+        for f, text in says.items():
+            (d / f).write_text(text + "\n")
+        if self.by_itself():
+            self.probe(d)
+
+    def pull(self, name: str):
+        for f in (d := self.root / "devices" / name).iterdir():
+            f.unlink()
+        d.rmdir()
+
+    def write(self, path: Path, value: str) -> bool:
+        where = path.relative_to(self.root).as_posix()
+        self.log.append((where, value))
+        if where == "drivers_autoprobe":
+            path.write_text(value + "\n")
+        elif where == "drivers_probe":
+            self.probe(self.root / "devices" / value)
+        elif where.endswith("/bind"):
+            assert where.startswith("drivers/")
+            self.probe(self.root / "devices" / value, where.split("/")[1])
+        elif where == f"devices/{value}/driver/unbind":
+            (path.parent).unlink()
+        else:
+            raise AssertionError(where)
+        return True
+
+    def drivers(self) -> dict:
+        return {d.name: (d / "driver").readlink().name if (d / "driver").is_symlink() else "" for d in sorted((self.root / "devices").iterdir())}
+
+
+def pci(kind: str, ids: str = "0x1234 0x0001") -> dict:
+    vendor, _, device = ids.partition(" ")
+    return {"vendor": vendor, "device": device, "subsystem_vendor": "0x1", "subsystem_device": "0x2", "revision": "0x00", "class": kind}
+
+
+SSD, NET, PORT, USB3, CARD = pci("0x010802"), pci("0x020000", "0x8086 0x10d3"), pci("0x060400"), pci("0x0c0330"), pci("0x030000", "0x1002 0x7550")
+
+
+@pytest.fixture
+def slots(tmp_path, monkeypatch):
+    is_a = lambda *kinds: lambda says: says["class"].startswith(kinds)
+    k = Slots(tmp_path / "pci", {"nvme": is_a("0x0108"), "e1000e": lambda says: says["vendor"] == "0x8086", "pcieport": is_a("0x0604"), "xhci_hcd": is_a("0x0c03"), "amdgpu": is_a("0x03"), "greedy": lambda says: says["vendor"] == "0x6666"})
+    monkeypatch.setattr(uw, "BUSES", tmp_path)
+    monkeypatch.setattr(uw, "write", k.write)
+    monkeypatch.setattr(uw, "which", lambda one: (one.name, int(uw.read(one / "number") or 0)))
+    k.plug("0000:01:00.0", **CARD)
+    k.plug("0000:02:00.0", **NET)
+    k.bus = uw.Bus("pci")
+    k.bus.remember()
+    return k
+
+
+def test_pci_with_the_screen_open_nothing_changes(slots):
+    slots.plug("0000:05:00.0", **SSD)
+    slots.bus.remember()
+    assert slots.drivers() == {"0000:01:00.0": "amdgpu", "0000:02:00.0": "e1000e", "0000:05:00.0": "nvme"} and slots.log == []
+
+
+def test_pci_what_comes_waits_and_what_is_there_goes_on(slots, capsys):
+    slots.bus.look()
+    slots.plug("0000:04:00.0", **PORT)
+    slots.plug("0000:05:00.0", **SSD)
+    slots.plug("0000:06:00.0", **USB3)
+    slots.plug("0000:07:00.0", **{**USB3, "vendor": "0x6666"})
+    for _ in range(3):
+        slots.bus.look()
+    assert slots.drivers() == {"0000:01:00.0": "amdgpu", "0000:02:00.0": "e1000e", "0000:04:00.0": "pcieport", "0000:05:00.0": "", "0000:06:00.0": "xhci_hcd", "0000:07:00.0": "xhci_hcd"}
+    slots.bus.open()
+    assert slots.drivers()["0000:05:00.0"] == "nvme" and slots.by_itself()
+    assert capsys.readouterr().out.count("0000:05:00.0") == 1
+    slots.plug("0000:08:00.0", **SSD)
+    assert slots.drivers()["0000:08:00.0"] == "nvme"
+
+
+def test_pci_what_was_there_comes_back(slots):
+    slots.bus.look()
+    slots.pull("0000:02:00.0")
+    slots.bus.look()
+    slots.plug("0000:02:00.0", **NET)
+    slots.bus.look()
+    assert slots.drivers()["0000:02:00.0"] == "e1000e"
+    slots.pull("0000:02:00.0")
+    slots.plug("0000:02:00.0", **{**NET, "subsystem_device": "0x9"})
+    slots.bus.look()
+    assert slots.drivers()["0000:02:00.0"] == ""
+
+
+def test_pci_what_came_in_a_sleep_that_began_with_the_locking_loses_its_driver(slots):
+    slots.plug("0000:05:00.0", **SSD)
+    slots.plug("0000:06:00.0", **{**USB3, "vendor": "0x6666"})
+    (slots.root / "devices/0000:06:00.0/driver").unlink()
+    (slots.root / "devices/0000:06:00.0/driver").symlink_to(slots.root / "drivers/greedy")
+    slots.bus.look()
+    assert slots.drivers() == {"0000:01:00.0": "amdgpu", "0000:02:00.0": "e1000e", "0000:05:00.0": "", "0000:06:00.0": "xhci_hcd"}
+    slots.bus.open()
+    assert slots.drivers()["0000:05:00.0"] == "nvme"
+
+
+def test_pci_a_driver_that_is_loaded_while_the_pc_is_locked_gets_the_devices_that_were_there(slots):
+    """Some people take their Wi-Fi's driver out before each sleep and load it again after it, when the lock screen is there."""
+    slots.bus.look()
+    slots.plug("0000:05:00.0", **{**NET, "revision": "0x07"})
+    net = slots.takes["e1000e"]
+    slots.unload("e1000e")
+    slots.bus.look()
+    slots.load("e1000e", net)
+    assert slots.drivers()["0000:02:00.0"] == ""
+    slots.bus.look()
+    assert slots.drivers() == {"0000:01:00.0": "amdgpu", "0000:02:00.0": "e1000e", "0000:05:00.0": ""}
+
+
+def test_pci_a_device_without_a_driver_is_left_alone(slots):
+    """Whoever took the driver away wants it so, for a VM for example."""
+    (slots.root / "devices/0000:01:00.0/driver").unlink()
+    slots.bus.remember()
+    slots.bus.look()
+    slots.bus.look()
+    slots.bus.open()
+    slots.bus.remember()
+    assert slots.drivers()["0000:01:00.0"] == ""
+
+
+def test_pci_is_in_the_note(slots, tmp_path, monkeypatch):
+    """A new run of the program after an end in the middle knows what was there and what came."""
+    monkeypatch.setattr(uw, "STATE", tmp_path / "run/state")
+    monkeypatch.setattr(uw, "USB", tmp_path / "usb")
+    monkeypatch.setattr(uw, "write", lambda path, value: slots.write(path, value) if path.is_relative_to(slots.root) else True)
+    door = uw.Door()
+    door.remember()
+    door.close()
+    slots.plug("0000:05:00.0", **SSD)
+    slots.pull("0000:02:00.0")
+    slots.plug("0000:02:00.0", **NET)
+    door = uw.Door()
+    assert door.load() and door.closed
+    door.look()
+    assert slots.drivers() == {"0000:01:00.0": "amdgpu", "0000:02:00.0": "e1000e", "0000:05:00.0": ""} and not slots.by_itself()
+    door.open()
+    assert slots.drivers()["0000:05:00.0"] == "nvme" and slots.by_itself()
+    slots.plug("0000:06:00.0", **SSD)
+    door.remember()
+    door.close()
+    slots.pull("0000:06:00.0")
+    slots.plug("0000:06:00.0", **SSD)
+    door.look()
+    assert slots.drivers()["0000:06:00.0"] == "nvme"
+
+
+def test_another_pc_at_a_thunderbolt_cable(tmp_path, monkeypatch):
+    k = Slots(tmp_path / "thunderbolt", {"thunderbolt-net": lambda says: says.get("key") == "network"})
+    monkeypatch.setattr(uw, "BUSES", tmp_path)
+    monkeypatch.setattr(uw, "write", k.write)
+    monkeypatch.setattr(uw, "which", lambda one: (one.name, int(uw.read(one / "number") or 0)))
+    bus = uw.Bus("thunderbolt")
+    k.plug("0-1", unique_id="one")
+    k.plug("0-1.0", key="network", prtcid="1")
+    bus.remember()
+    bus.look()
+    k.plug("0-3.0", key="network", prtcid="1")
+    bus.look()
+    assert k.drivers() == {"0-1": "", "0-1.0": "thunderbolt-net", "0-3.0": ""}
+    bus.open()
+    assert k.drivers()["0-3.0"] == "thunderbolt-net"
+
+
+def test_the_list_of_known_pci_devices_has_an_end(slots):
+    slots.bus.known = {(str(n),) for n in range(1000)}
+    slots.bus.remember()
+    assert {name for name, *_ in slots.bus.known} == {"0000:01:00.0", "0000:02:00.0"}

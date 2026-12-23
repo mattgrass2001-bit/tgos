@@ -1,8 +1,8 @@
 #!/usr/bin/python3 -I
-"""New USB devices wait while the PC is locked, except keyboards, mice and hubs (KI-320, D-273).
+"""New devices wait while the PC is locked, except keyboards, mice and hubs: USB (KI-320, D-273), PCI Express and Thunderbolt (KI-321, D-274).
 
-usage: tgos-usb-while-locked            (tgos-usb-while-locked.service)
-       tgos-usb-while-locked release    let everything in that waits, and hold nothing back any more (tgos-usb-release.service, when the other one has failed for good)
+usage: tgos-devices-while-locked            (tgos-devices-while-locked.service)
+       tgos-devices-while-locked release    let everything in that waits, and hold nothing back any more (tgos-devices-release.service, when the other one has failed for good)
 
 When a USB device is plugged in, it says what it is, and the kernel gives it to the driver for that: one of several hundred, all of which then read what the device sends. Somebody at a locked PC chooses the
 driver by what they plug in. This holds new devices back while the screen is locked or nobody is logged in: the kernel knows that they are there and gives them to no driver ("interface authorization",
@@ -13,6 +13,8 @@ Not held back:
   know the extras of single models, such as the wheel of a tablet. When the PC is unlocked, the device starts again and gets its own driver;
 - hubs, or a keyboard behind one would be dead;
 - a device that was at the same port, with the same description of itself, while the PC was unlocked: many devices leave and come back when the PC wakes up, and the Bluetooth adapter of a keyboard is one of them.
+
+A Thunderbolt or USB4 socket, OCuLink and ExpressCard carry PCI Express, and there a device chooses its driver in the same way (class Bus below). Bridges and USB controllers work at once there, for the keyboard at a dock.
 """
 import hashlib
 import json
@@ -25,9 +27,10 @@ import sys
 import time
 from pathlib import Path
 
-USB, HID = Path("/sys/bus/usb"), Path("/sys/bus/hid")
+BUSES = Path("/sys/bus")
+USB, HID = BUSES / "usb", BUSES / "hid"
 PLAIN = Path("/sys/module/hid/parameters/ignore_special_drivers")               # 1: every HID device that comes gets hid-generic (drivers/hid/hid-core.c)
-STATE = Path("/run/tgos-usb/state")                                             # what was decided, written down before it is done: whoever comes after a crash goes on from here
+STATE = Path("/run/tgos-devices/state")                                             # what was decided, written down before it is done: whoever comes after a crash goes on from here
 SCREEN_OPEN = "/usr/libexec/tgos/tgos-screen-open"
 ALONE = {"03": "usbhid", "09": "hub"}                                           # these kinds go to these drivers, whatever else would take such a device by its numbers
 START = 60                                                                      # so many seconds after the start of the PC nothing is held back: slow devices of the PC itself still come
@@ -87,9 +90,9 @@ def is_off(interface: Path) -> bool:
     return read(interface / "authorized") == "0"
 
 
-def still(those) -> list[Path]:
+def still(those, bus: Path | None = None) -> list[Path]:
     """Those of these that are still the same ones."""
-    return [one for name, number in sorted(those) if which(one := USB / "devices" / name) == (name, number)]
+    return [one for name, number in sorted(those) if which(one := (bus or USB) / "devices" / name) == (name, number)]
 
 
 def description(device: Path) -> tuple[str, str, str]:
@@ -121,6 +124,75 @@ def tell_systemd(word: str) -> None:
             s.sendto(word.encode(), "\0" + where[1:] if where[0] == "@" else where)
 
 
+class Bus:
+    """PCI Express, and what comes over a Thunderbolt cable without it, such as the network to another PC. The kernel has one switch here for all devices of a bus, "drivers_autoprobe": at 0 none gets a driver by itself, and a new
+    driver looks for no device. So the program asks for those that were there before."""
+    WRITTEN = "known", "passed", "drivers"
+    SAYS = {"pci": ("vendor", "device", "subsystem_vendor", "subsystem_device", "revision", "class"), "thunderbolt": ("unique_id", "vendor", "device", "../unique_id", "key", "prtcid")}       # a device about itself
+    ALONE = {"0x0604": "pcieport", "0x0c0330": "xhci_hcd"}                      # bridges, and USB controllers: a dock has its own, and its keyboard has to work. What is plugged in there is looked at like any USB device
+
+    def __init__(self, name: str):
+        self.path, self.says = BUSES / name, self.SAYS[name]
+        self.known = set()                                                      # descriptions of the devices that were here while the PC was unlocked
+        self.passed = set()                                                     # devices that may have a driver
+        self.drivers = set()                                                    # those that the kernel has, each with its number
+
+    def note(self) -> dict:
+        return {k: sorted(getattr(self, k)) for k in self.WRITTEN}
+
+    def take(self, note: dict) -> None:
+        for k, those in note.items():
+            setattr(self, k, {tuple(x) for x in those})
+
+    def devices(self) -> list[Path]:
+        return names(self.path / "devices")
+
+    def description(self, d: Path) -> tuple:
+        return d.name, *(read(d / f) for f in self.says)
+
+    def ask(self, those: list[Path]) -> None:
+        for d in those:
+            if not driver(d):
+                write(self.path / "drivers_probe", d.name)
+
+    def remember(self) -> None:
+        here = self.devices()
+        self.passed = {which(d) for d in here}
+        self.known = (self.known if len(self.known) < 1000 else set()) | {self.description(d) for d in here}
+        self.drivers = {which(d) for d in names(self.path / "drivers")}
+
+    def open(self) -> None:
+        write(self.path / "drivers_autoprobe", "1")
+        waited = [d for d in self.devices() if which(d) not in self.passed]
+        if waited:
+            print("get their drivers now: " + " ".join(d.name for d in waited), flush=True)
+        self.ask(waited)
+
+    def look(self) -> None:
+        write(self.path / "drivers_autoprobe", "0")
+        here = self.devices()
+        self.passed &= {which(d) for d in here}
+        there = {which(d) for d in names(self.path / "drivers")}
+        if there - self.drivers:                                                # a driver is new, as after a sleep for which its module was taken out
+            self.ask(still(self.passed, self.path))
+        self.drivers = there
+        for d in here:
+            if (me := which(d)) in self.passed:
+                continue
+            kind = read(d / "class")
+            alone = next((name for begins, name in self.ALONE.items() if kind.startswith(begins)), None)
+            if self.description(d) in self.known:
+                self.passed.add(me)
+                self.ask([d])
+            elif alone:
+                if driver(d) not in ("", alone):
+                    write(d / "driver/unbind", d.name)
+                write(self.path / "drivers" / alone / "bind", d.name)
+            elif driver(d):                                                     # it came before the bus was closed, in a sleep that began with the locking
+                write(d / "driver/unbind", d.name)
+                print(f"{d.name} ({' '.join(self.description(d)[1:])}) has no driver any more, and waits until the PC is unlocked", flush=True)
+
+
 class Door:
     """Sets of devices and of their parts, each with its number. To let one in can take seconds, in which another one leaves and comes back: numbers are read before that, never after it."""
     WRITTEN = "closed", "known", "off", "passed", "back", "told", "held", "plain", "before"
@@ -135,17 +207,21 @@ class Door:
         self.held = set()                                                       # parts that wait
         self.plain = set()                                                      # HID parts that came while the PC was locked
         self.before = None                                                      # the names of the HID devices that were there when the first of these came
+        self.buses = [Bus(name) for name in Bus.SAYS]
 
     def save(self) -> None:
         STATE.parent.mkdir(mode=0o755, exist_ok=True)
         new = STATE.with_name(STATE.name + ".new")
-        new.write_text(json.dumps({k: sorted(v) if isinstance(v := getattr(self, k), set) else v for k in self.WRITTEN}))
+        new.write_text(json.dumps({k: sorted(v) if isinstance(v := getattr(self, k), set) else v for k in self.WRITTEN} | {"buses": [b.note() for b in self.buses]}))
         new.rename(STATE)
 
     def load(self) -> bool:
         """Whether an earlier run of this program, since the start of the PC, has left its state."""
         try:
-            for k, v in json.loads(STATE.read_text()).items():
+            note = json.loads(STATE.read_text())
+            for bus, its in zip(self.buses, note.pop("buses")):
+                bus.take(its)
+            for k, v in note.items():
                 setattr(self, k, {tuple(x) if isinstance(x, list) else x for x in v} if isinstance(v, list) else v)
         except FileNotFoundError:
             return False
@@ -159,11 +235,13 @@ class Door:
         self.off = {which(d) for d in devices() if not driver(d)}
         self.closed = True
         self.save()
-        print("New USB devices wait until the PC is unlocked", flush=True)
+        print("New devices wait until the PC is unlocked", flush=True)
         self.look()
 
     def open(self) -> None:
         """Let everything in."""
+        for bus in self.buses:
+            bus.open()
         by_default("1")
         write(USB / "drivers_autoprobe", "1")
         self.ask_for_devices()
@@ -191,7 +269,7 @@ class Door:
         self.late_until = time.monotonic() + LATE
         self.remember()
         self.save()
-        print("The PC is unlocked: new USB devices work at once", flush=True)
+        print("The PC is unlocked: new devices work at once", flush=True)
 
     def waiting(self) -> list[Path]:
         """Not only what is in "held": also what came since the last look."""
@@ -209,6 +287,8 @@ class Door:
 
     def remember(self) -> None:
         """What is here while the PC is unlocked."""
+        for bus in self.buses:
+            bus.remember()
         here = {which(i) for i in interfaces()}
         if late := self.late():
             let_in(late)
@@ -220,6 +300,8 @@ class Door:
 
     def look(self) -> None:
         """Something came or went while the PC is locked."""
+        for bus in self.buses:
+            bus.look()
         by_default("0")                                                         # also for a new controller, such as the one in a Thunderbolt dock
         here = {which(i) for i in interfaces()}
         self.passed, self.held, self.plain = self.passed & here, self.held & here, self.plain & here
@@ -310,12 +392,13 @@ def is_open() -> bool:
     return subprocess.run([SCREEN_OPEN], stdin=subprocess.DEVNULL).returncode == 0
 
 
-def usb(news: socket.socket) -> bool:
-    """Read what the kernel said, and whether it was about USB. News that got lost counts as USB."""
+def news_of_devices(news: socket.socket) -> bool:
+    """Read what the kernel said, and whether it was about a device that this program looks at, or about a driver. News that got lost counts too."""
     about = False
     while True:
         try:
-            about = b"\0SUBSYSTEM=usb\0" in news.recv(1 << 16) or about
+            said = news.recv(1 << 16)
+            about = about or any(b"\0SUBSYSTEM=%s\0" % kind in said for kind in (b"usb", b"pci", b"thunderbolt", b"drivers"))
         except BlockingIOError:
             return about
         except OSError:
@@ -367,7 +450,7 @@ def watch(door: Door) -> None:
         until = time.monotonic() + LOOK
         while (left := until - time.monotonic()) > 0:
             ready, _, _ = select.select([news, logind.talks.stdout], [], [], left)
-            if news in ready and usb(news):
+            if news in ready and news_of_devices(news):
                 if door.closed:
                     door.look()
                 elif nothing_waits():

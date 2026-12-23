@@ -25,7 +25,7 @@ GNOME can hold USB devices back while the screen is locked, with [USBGuard](http
 
 ## What was done
 
-`tgos-usb-while-locked.service` runs from the start. While nobody is logged in at the PC's own screen, or that screen is locked, it uses two switches of the kernel:
+`tgos-devices-while-locked.service` runs from the start. While nobody is logged in at the PC's own screen, or that screen is locked, it uses two switches of the kernel:
 
 1. *Interface authorization* ([documentation](https://www.kernel.org/doc/html/latest/usb/authorization.html)). The kernel sees a new device and reads its description, but no driver gets it. A program that wants a device for itself, through `/dev/bus/usb`, does not
    get it either. When somebody unlocks the PC, the device starts to work without a question, and `udev` hears of it once more, as if it had come only now: some programs set a device up at that moment (`usb_modeswitch`, the printers' service). For a
@@ -43,10 +43,10 @@ Nothing is held back in the first minute after the start: slow devices of the PC
 
 A part of a device that the administrator has switched off, by hand or with a rule of `udev`'s, stays off: the program lets each part in once.
 
-The program writes down what it decides before it does it. If it dies, systemd starts it again, and it goes on from there: what waited still waits. When it dies again and again (five new starts in two minutes), systemd gives up and `tgos-usb-release.service` lets everything in, because a person at an open PC has to be able to use
+The program writes down what it decides before it does it. If it dies, systemd starts it again, and it goes on from there: what waited still waits. When it dies again and again (five new starts in two minutes), systemd gives up and `tgos-devices-release.service` lets everything in, because a person at an open PC has to be able to use
 it. A shutdown lets nothing in.
 
-To switch it off for good: `sudo systemctl mask --now tgos-usb-while-locked.service`. That also lets in what waits.
+To switch it off for good: `sudo systemctl mask --now tgos-devices-while-locked.service`. That also lets in what waits.
 
 ## Sleep
 
@@ -94,7 +94,7 @@ A PC that is locked and falls asleep in the same moment may reach the program on
 | What | Level | How |
 |---|---|---|
 | With the base's own kernel (7.3.9-ogc1.1): a second disk and a card reader wait; a keyboard, a mouse, a hub and a keyboard behind it work; a disk and a network adapter that were there come back; a device whose parts are made anew works again; one that is treated like an iPhone waits, and its program gets it after the unlocking; sleep in three variants; everything works after the unlocking; the program is killed, and what waited still waits; it is stopped, and everything works | VIRTUAL (a small VM with the kernel, Python and the program; the screen is a stand-in): 28 of 28 checks | [`small-vm/`](small-vm/run.py), [output](small-vm/output.txt) |
-| The program's decisions, also for a new USB controller, lost news of the kernel, a device that leaves in the middle, a rule of `udev`'s that switches a part off, and an end of the program at each single thing that it writes to the kernel, while the PC is locked and in the middle of the unlocking. By chance, on 80 stand-ins for a PC in each run of the tests and on 1,000 once, devices leave, come back, are changed for others and are new between any two writes: no new one works while the PC is locked, and none is dead after the unlocking | UNIT, with a stand-in for the kernel. Each simple statement of the program was taken away once: the tests notice all of them but messages, and lines that change nothing that can be seen | `tests/test_usb_while_locked.py` |
+| The program's decisions, also for a new USB controller, lost news of the kernel, a device that leaves in the middle, a rule of `udev`'s that switches a part off, and an end of the program at each single thing that it writes to the kernel, while the PC is locked and in the middle of the unlocking. By chance, on 80 stand-ins for a PC in each run of the tests and on 1,000 once, devices leave, come back, are changed for others and are new between any two writes: no new one works while the PC is locked, and none is dead after the unlocking | UNIT, with a stand-in for the kernel. Each simple statement of the program was taken away once: the tests notice all of them but messages, and lines that change nothing that can be seen | `tests/test_devices_while_locked.py` |
 | @@SEEN552@@ | | |
 
 The small VM's sleep is the kernel's own test of it (`/sys/power/pm_test`): programs and devices sleep, and the processor waits for six seconds. The VM case is `a-usb-device-waits-until-the-pc-is-unlocked` in `lab/edge-cases.py`; its sleep is the real

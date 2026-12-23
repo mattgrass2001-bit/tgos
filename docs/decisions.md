@@ -7077,7 +7077,7 @@ does (2026-12-22)**
   5. Switched off by default, as in GNOME. Nobody who needs it would know that it is there. With the screen open nothing changes.
 - **Consequences:** a headset, a stick, a printer or an Xbox controller that is plugged in at the lock screen works a moment later, after the unlocking. PCs at whose screen nobody logs in have to switch it off to use a new device. A small service runs on every PC; it sleeps until a device comes or `logind` says something,
   and looks at the screen every 30 seconds.
-- **Evidence:** E-552, [record](../evidence/fixes/usb-while-locked/README.md), `tests/test_usb_while_locked.py`, the VM case `a-usb-device-waits-until-the-pc-is-unlocked`.
+- **Evidence:** E-552, [record](../evidence/fixes/usb-while-locked/README.md), `tests/test_devices_while_locked.py`, the VM case `a-usb-device-waits-until-the-pc-is-unlocked`.
 
 ### D-225
 

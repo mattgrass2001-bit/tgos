@@ -2268,7 +2268,7 @@ def a_card_waits_until_the_pc_is_unlocked(v: Edge):
     at = mounted("labcard", 60)
     v.r.check(at.endswith("ext4"), f"and the SD card is mounted: {at or 'no'}")
 
-    v.out("sudo systemctl stop tgos-usb-while-locked.service 2>/dev/null; true")      # it would keep the disk from the kernel altogether: this is about what comes after it
+    v.out("sudo systemctl stop tgos-devices-while-locked.service 2>/dev/null; true")      # it would keep the disk from the kernel altogether: this is about what comes after it
     plug()
     at = mounted("steamgames", 60)
     v.r.check(at.endswith("ext4"), f"with the screen open a disk with games is mounted as before: {at or 'no'}")
@@ -2320,7 +2320,7 @@ def a_usb_device_waits_until_the_pc_is_unlocked(v: Edge):
         with disk.open("wb") as f:
             f.truncate(16 << 20)
     v.start("-device qemu-xhci,id=xhci,p2=8,p3=8 -audiodev none,id=mute " + " ".join(f"-blockdev driver=raw,node-name=usb{n},file.driver=file,file.filename={disk}" for n, disk in enumerate(disks, 1)))
-    service = "tgos-usb-while-locked.service"
+    service = "tgos-devices-while-locked.service"
     kinds = {"disk 1": ("usb-storage", 1, "LAB1", {"drive": "usb1", "serial": "LAB1"}), "disk 2": ("usb-storage", 2, "LAB2", {"drive": "usb2", "serial": "LAB2"}),
              "changed disk 2": ("usb-storage", 2, "LAB3", {"drive": "usb2", "serial": "LAB3"}), "card reader": ("usb-ccid", 6, "QEMU USB CCID", {}), "phone": ("usb-ccid", 8, "QEMU USB CCID", {}), "sound card": ("usb-audio", 3, "QEMU USB Audio", {"audiodev": "mute"}), "keyboard": ("usb-kbd", 4, "QEMU USB Keyboard", {})}      # QEMU's name, the port, the device's own name
 
@@ -2340,7 +2340,7 @@ def a_usb_device_waits_until_the_pc_is_unlocked(v: Edge):
     v.out("sudo systemctl unmask plasmalogin.service")
     v.restart()
     v.r.check(v.ssh(OPENS.format("plasmalogin", "plasma-login-greeter"))[0] == 0 and shown(v) == "Class=greeter LockedHint=no", f"the login screen is open: {shown(v)}")
-    v.out("for i in $(seq 60); do journalctl -b -u tgos-usb-while-locked.service --no-pager -o cat | grep -q 'New USB devices wait' && break; sleep 2; done")   # a minute after its start
+    v.out("for i in $(seq 60); do journalctl -b -u tgos-devices-while-locked.service --no-pager -o cat | grep -q 'New USB devices wait' && break; sleep 2; done")   # a minute after its start
     plug("disk 2")
     plug("keyboard")
     wait(8)
@@ -2443,7 +2443,7 @@ sudo udevadm control --reload; sudo systemd-run -q --unit=lab-phone /usr/bin/pyt
     elsewhere(5, "locked again, the sound card at another port waits")
     v.r.check(sorted(v.out(dies + stands).split()) == ["ActiveState=active", "NRestarts=1"], "the program dies, and systemd starts it again")
     check({"sound card": ""}, "and the sound card still waits")
-    said = v.out(dies * 6 + f"systemctl is-failed {service}; systemctl show tgos-usb-release.service -p Result").split()
+    said = v.out(dies * 6 + f"systemctl is-failed {service}; systemctl show tgos-devices-release.service -p Result").split()
     v.r.check(said == ["failed", "Result=success"], f"it dies again and again, and systemd gives up: {said}")
     check({"sound card": "snd-usb-audio"}, "then whatever waits is let in")
     v.out(f"sudo systemctl reset-failed {service}; sudo systemctl start {service}; for i in $(seq 60); do journalctl -b -S -90s -u {service} --no-pager -o cat | tail -1 | grep -q 'New USB devices wait' && break; sleep 2; done")

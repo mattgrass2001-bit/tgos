@@ -109,7 +109,7 @@ ln -sfn ../tgos-protected-sysctl.service /usr/lib/systemd/system/sysinit.target.
 ln -sfn ../tgos-disk-health.service /usr/lib/systemd/system/sysinit.target.wants/tgos-disk-health.service
 # New USB devices wait while the PC is locked, except keyboards, mice and hubs (D-273). It belongs to a PC with a screen.
 install -d -m 0755 /usr/lib/systemd/system/graphical.target.wants
-ln -sfn ../tgos-usb-while-locked.service /usr/lib/systemd/system/graphical.target.wants/tgos-usb-while-locked.service
+ln -sfn ../tgos-devices-while-locked.service /usr/lib/systemd/system/graphical.target.wants/tgos-devices-while-locked.service
 install -d -m 0755 /usr/lib/systemd/user/graphical-session.target.wants
 ln -sfn ../tgos-disk-health-notify.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-disk-health-notify.service
 ln -sfn ../tgos-twin-disk.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-twin-disk.service
