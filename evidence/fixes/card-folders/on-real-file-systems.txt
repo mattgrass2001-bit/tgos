@@ -1,0 +1,33 @@
+== a new btrfs card
+     make: exit code 0 
+PASS both folders are subvolumes of the first account, without copy-on-write
+PASS steamapps belongs to the first account
+     make: exit code 0 
+PASS the second time nothing changes, and what lies there stays
+== a card from another PC: ordinary folders, of root
+     make: exit code 0 
+PASS the ordinary folder has become a subvolume, and steamapps is the first account's
+== a card on which a run did not come to its end, and which compresses everything
+     make: exit code 0 
+PASS the folder that was root's is the first account's, and the new one has no copy-on-write and no compression
+     make: exit code 0 
+== a card on which the folder is a link
+     make: exit code 1 Steam's folders on /lab/card: [Errno 20] steamapps on this disk is a link or no folder, so it is left alone
+     join: exit code 1 Steam's folders on /lab/card: [Errno 20] steamapps on this disk is a link or no folder, so it is left alone
+     part: exit code 0 
+PASS nothing changed at the other end of the link, and nothing is mounted there
+     make: exit code 0 
+PASS a link in the place of the inner folder goes, and what it led to stays
+     make: exit code 1 Steam's folders on /lab/card: [Errno 18] something else is mounted in Steam's folder on this disk, so it is left alone
+PASS another mount in the place of the folder is left alone
+== a card with Proton's folder in the home (only when the PC's administrator has turned that on; the base does it for FAT, exFAT and NTFS, here the card is ext4)
+     part: exit code 0 
+PASS without it there is nothing to end
+     join: exit code 0 
+PASS the folder in the home belongs to the person, and shows up on the card
+     join: exit code 0 
+PASS the second time nothing is mounted over it
+     part: exit code 0 
+PASS before the card goes the mount is gone, and the folder in the home still has its file
+
+12 passed, 0 failed
