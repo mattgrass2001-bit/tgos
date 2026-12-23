@@ -645,7 +645,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
     v = Dry(tmp_path)
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
-    v.disks = {"a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
+    v.disks = {"a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
                "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: None)()
     ec.CASES[name][0](v)
@@ -2502,6 +2502,47 @@ def test_the_case_of_input_remappers_helper_sees_what_is_wrong(change, says, tmp
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert not failed if says is None else failed and says in failed[0], failed
+
+
+class Homebrew:
+    """A PC with Homebrew's folder (KI-324). "lets" holds who else runs `brew` out of it, and when."""
+
+    def __init__(self, v, *lets, no_brew=False, sudo=False, silent=False, as_before=False, by_root=False):
+        self.v, self.lets, self.no_brew, self.sudo, self.silent, self.as_before, self.by_root, self.starts = v, lets, no_brew, sudo, silent, as_before, by_root, 0
+
+    def restarted(self):
+        self.starts += 1
+
+    def ssh(self, command):
+        if "brew --version" in command:
+            return 0, "" if self.no_brew else "Welcome\n/home/linuxbrew/.linuxbrew/bin/brew\nHomebrew 7.0.21"
+        if command in ("id -u", "id -u lab2"):
+            return 0, "1001" if "lab2" in command else "1000"
+        if "uupd config-dump" in command:
+            return 0, "\n\nfalse\nuupd: updated\n1000 /usr/bin/pkexec" if self.as_before else "tgos-homebrew-update.service\ntgos-homebrew-update.service\ntrue\nuupd: updated"
+        if "start tgos-homebrew-update.service" in command:
+            return 0, f"\n{0 if self.by_root else 1000} /usr/bin/bash /usr/libexec/tgos/tgos-homebrew-update"
+        if "sudo lab-of-homebrew" in command:
+            return 0, "0 sudo lab-of-homebrew" if self.sudo else "sudo: lab-of-homebrew: command not found"
+        if "cat /run/lab-who" in command:
+            assert ("truncate" in command) == (self.starts == 0), "a new start empties it, and what is in it then counts"
+            when = "sudo" if "sudo -i " in command else "lab2" if "-iu lab2" in command else "own" if "bash -lic" in command else "desktop"
+            return 0, "\n".join([""] + ([] if self.silent else ["1000 bash -c"]) + [f"{n} sh /usr/share/plasmalogin/scripts/wayland-session" for w, n in self.lets if w == when])
+        return None
+
+
+@pytest.mark.parametrize("lets, change, says", [
+    ((), {}, None), ((), {"no_brew": True}, "its owner has Homebrew"), ((), {"silent": True}, "is seen to run"), ((("sudo", 0),), {}, "a shell of root"), ((), {"sudo": True}, "`sudo` does not look"),
+    ((), {"as_before": True}, "the update of the system"), ((), {"by_root": True}, "which works as the owner"), ((("lab2", 1001),), {}, "one of another account"), ((("desktop", 1001),), {}, "ran nothing out of the folder"),
+], ids=["healthy", "no Homebrew", "the stand-in says nothing", "root", "sudo", "uupd does it", "as root", "a second account", "the second one's desktop"])
+def test_the_case_of_homebrews_folder_sees_what_is_wrong(lets, change, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.disks = Homebrew(v, *lets, **change)
+    ec.homebrews_folder_is_run_only_for_its_owner(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else len(failed) == 1 and says in failed[0], failed
 
 
 class VirtualDisplay:

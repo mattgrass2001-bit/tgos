@@ -2570,6 +2570,47 @@ def input_remappers_window_and_its_helper_of_root(v: Edge):
     v.verdict()
 
 
+
+@case("KI-324", 15)
+def homebrews_folder_is_run_only_for_its_owner(v: Edge):
+    """Homebrew's folder belongs to the first account. A shell runs `brew` out of it for that account alone (D-278): not for root, not for a second account, and not when the second one's desktop starts. The daily update, which is root, leaves it to a service that works as the
+    owner (D-279)."""
+    folder = "/home/linuxbrew/.linuxbrew"
+    # The lab's disk is made without the unit that unpacks Homebrew at the very first start (lab/cloud/install-disk.sh).
+    v.out("sudo systemctl unmask brew-setup.service; sudo systemctl start brew-setup.service")
+    v.r.say(v.out(f"for i in $(seq 60); do [ -e /etc/.linuxbrew ] && break; sleep 2; done; stat -c '%u %n' /home/linuxbrew {folder} {folder}/bin/brew; id -u"))
+    said = v.out(f"[ -O {folder} ] && bash -lic 'command -v brew && brew --version' 2>&1").strip()
+    v.r.check(bool(re.search(rf"^{folder}/bin/brew$", said, re.M) and re.search(r"^Homebrew \d", said, re.M)), f"its owner has Homebrew in a new terminal: {said[-200:]}")
+    note = "echo \"$(/usr/bin/id -u) $(/usr/bin/tr '\\0' ' ' </proc/$PPID/cmdline)\" >>/run/lab-who"
+    v.out(f"echo {base64.b64encode(f'#!/bin/sh{chr(10)}{note}{chr(10)}'.encode()).decode()} | base64 -d >lab-note; chmod 755 lab-note; for n in brew lab-of-homebrew; do rm -f {folder}/bin/$n; cp lab-note {folder}/bin/$n; done; rm -f {folder}/etc/bash_completion.d/*; mkdir -p {folder}/etc/bash_completion.d; echo 'echo \"$(/usr/bin/id -u) completions\" >>/run/lab-who' >{folder}/etc/bash_completion.d/brew; "
+          "sudo useradd -m lab2; printf 'f /run/lab-who 0666 root root -\n' | sudo tee /etc/tmpfiles.d/lab-who.conf; sudo systemd-tmpfiles --create /etc/tmpfiles.d/lab-who.conf")
+    me, second = v.out("id -u").strip(), v.out("id -u lab2").strip()
+
+    def ran(command: str = "true", start: str = "sudo truncate -s 0 /run/lab-who") -> dict:
+        """Who ran something out of the folder while the command ran, by the numbers of the accounts."""
+        return {line.split()[0]: line for line in v.out(f"{start}; {command}; echo; cat /run/lab-who").splitlines() if re.match(r"\d+ ", line)}
+    fresh = "env -i TERM=dumb PATH=/usr/bin:/usr/sbin HOME={}"                      # the connection of the lab has Homebrew in its PATH already, and then nothing is looked for
+    shells = "for how in 'bash -lic' 'bash -ic' 'bash -lc' 'fish -ic'; do {} $how true; done >/dev/null 2>&1"
+    who = ran(shells.format(fresh.format("$HOME")))
+    v.r.check(me in who, f"what lies there is seen to run, for its owner: {who}")
+    who = ran("(sudo -i true; sudo su - root -c true) >/dev/null 2>&1; " + shells.format("sudo " + fresh.format("/root")))
+    v.r.check("0" not in who, f"a shell of root runs nothing out of it: {who.get('0', 'nothing')}")
+    said = v.out("sudo truncate -s 0 /run/lab-who; sudo lab-of-homebrew 2>&1; cat /run/lab-who").strip()
+    v.r.check("not found" in said and not re.search(r"^0 ", said, re.M), f"and `sudo` does not look for programs there: {said[:200]}")
+    who = ran("sudo -iu lab2 true >/dev/null 2>&1; " + shells.format("sudo -u lab2 " + fresh.format("/var/home/lab2")))
+    v.r.check(second not in who, f"nor does one of another account: {who.get(second, 'nothing')}")
+    update = "for u in uupd uupd-manual; do systemctl show -p OnSuccess --value $u.service; done; uupd config-dump | jq .modules.brew.disable; sudo uupd --hw-check=false --disable-module-system --disable-module-flatpak 2>&1 | tail -3 | sed 's/^/uupd: /'"
+    said = v.out(f"sudo truncate -s 0 /run/lab-who; {update}; cat /run/lab-who")
+    v.r.check(said.split()[:3] == ["tgos-homebrew-update.service", "tgos-homebrew-update.service", "true"] and not re.search(r"^\d+ ", said, re.M), f"the update of the system runs nothing out of it, and has another service do that afterwards: {said[:400]}")
+    who = ran("sudo systemctl start tgos-homebrew-update.service")
+    v.r.check(set(who) == {me} and "tgos-homebrew-update" in who[me], f"which works as the owner: {who} {v.out('systemctl show -p Result tgos-homebrew-update.service').strip()}")
+    v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=lab2\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    v.restart()
+    v.r.check(v.ssh("for i in $(seq 180); do pgrep -u lab2 -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0, "the second account's desktop has started")
+    who = ran("sleep 5", start="true")
+    v.r.check(not set(who) - {me}, f"and ran nothing out of the folder: {who}")
+    v.verdict()
+
 @case("KI-347", 12)
 def a_virtual_display_is_not_on_the_network(v: Edge):
     """The base gives a stream of Sunshine a display of its own with a program that also shows it to every computer in the network, with the same password on every PC. Now that program has a network that
