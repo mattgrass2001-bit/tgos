@@ -89,7 +89,7 @@ image() {  # image TAG: $root is where its files are
   if [[ $tag == this-build ]]; then
     this_build pc
   elif [[ $tag == this-checkout ]]; then
-    python3 "$REPO/lab/cloud/images.py" "$STORE" pull parent tgos-dev:latest
+    python3 "$REPO/lab/cloud/images.py" "$STORE" pull parent "tgos-dev:$PINNED"
     unpacked parent >/dev/null; podman image unmount --all >/dev/null
     "$REPO/lab/github/this-checkout.sh" localhost/tgos:parent localhost/tgos:here
     python3 "$REPO/lab/cloud/images.py" "$STORE" built pc localhost/tgos:here parent
