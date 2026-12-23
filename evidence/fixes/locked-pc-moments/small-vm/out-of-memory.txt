@@ -1,0 +1,33 @@
+Could not access KVM kernel module: No such file or directory
+qemu-system-x86_64: -accel kvm: failed to initialize kvm: No such file or directory
+qemu-system-x86_64: falling back to tcg
+c[?7l[2J[0mSeaBIOS (version 1.16.3-debian-1.16.3-2)
+Booting from ROM...
+c[?7l[2JP+q6E616D65\[18t7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J]3008;start=5d1d7c5f04024c708e5c6949401a0492;user=root;hostname=bazzite;machineid=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa;bootid=488b3fbb56404c5c819f0859eb715e14;pid=1;pidfdid=1;comm=systemd;type=boot\kernel 7.3.9-ogc1.1.fc45.x86_64 | systemd 262 (262.2-1.fc45)
+PASS OOMPolicy=stop (stop): locked, and then the kernel ends a helper: ['Memory cgroup out of memory: Killed process 558 (python3) total-vm:308524kB, anon-rss:91044kB, file-rss:6532kB, shmem-rss:0kB, UID:0 pgtables:256kB oom_score_adj:0']; the switch was ['0', '1'] in the 20 s after it (0: closed); the program ended; ActiveState=active SubState=running Result=success NRestarts=1
+   Starting tgos-devices-while-locked.service - Hold new devices back while the PC is locked...
+   Started tgos-devices-while-locked.service - Hold new devices back while the PC is locked.
+   New devices wait until the PC is unlocked
+   tgos-devices-while-locked.service: The kernel OOM killer killed some processes in this unit.
+   The PC is unlocked: new devices work at once
+   tgos-devices-while-locked.service: Failed with result 'oom-kill'.
+   tgos-devices-while-locked.service: Consumed 11.607s CPU time over 17.284s wall clock time, 100M memory peak.
+   tgos-devices-while-locked.service: Scheduled restart job, restart counter is at 1.
+   Starting tgos-devices-while-locked.service - Hold new devices back while the PC is locked...
+   Started tgos-devices-while-locked.service - Hold new devices back while the PC is locked.
+PASS the unit as it is (continue): locked, and then the kernel ends a helper: ['Memory cgroup out of memory: Killed process 934 (python3) total-vm:308524kB, anon-rss:91088kB, file-rss:6644kB, shmem-rss:0kB, UID:0 pgtables:248kB oom_score_adj:0']; the switch was ['0'] in the 20 s after it (0: closed); the same program runs; ActiveState=active SubState=running Result=success NRestarts=0
+   tgos-devices-while-locked.service: Consumed 11.607s CPU time over 17.284s wall clock time, 100M memory peak.
+   tgos-devices-while-locked.service: Scheduled restart job, restart counter is at 1.
+   Starting tgos-devices-while-locked.service - Hold new devices back while the PC is locked...
+   Started tgos-devices-while-locked.service - Hold new devices back while the PC is locked.
+   Stopping tgos-devices-while-locked.service - Hold new devices back while the PC is locked...
+   tgos-devices-while-locked.service: Deactivated successfully.
+   Stopped tgos-devices-while-locked.service - Hold new devices back while the PC is locked.
+   tgos-devices-while-locked.service: Consumed 10.078s CPU time over 18.736s wall clock time, 12.6M memory peak.
+   Starting tgos-devices-while-locked.service - Hold new devices back while the PC is locked...
+   Started tgos-devices-while-locked.service - Hold new devices back while the PC is locked.
+   New devices wait until the PC is unlocked
+   tgos-devices-while-locked.service: The kernel OOM killer killed some processes in this unit.
+checks failed: 0
+Powering off.
+[  117.694249] reboot: Power down

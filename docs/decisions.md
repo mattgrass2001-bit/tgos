@@ -248,7 +248,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-305](#d-305) | TGOS asks what the address names before an update, and downloads nothing that it would remove again | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-306](#d-306) | `wpa_supplicant` and `avahi-daemon`, which read what strangers send, keep only the rights they use | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-320](#d-320) | Only `tgos-verity-migrate` switches fs-verity on; the programs that load an update do not any more, so a restart or Ctrl+C may stop them at any moment | accepted for 0.9; VIRTUAL (E-620) | 2026-12-23 |
-| [D-371](#d-371) | The program that holds new devices back at a locked PC is never given up, and after a failure only an open screen lets them in | accepted for the version after 0.1.10, changes [D-273](#d-273), point 5; UNIT, **[UNTESTED]** in a VM | 2026-12-23 |
+| [D-371](#d-371) | The program that holds new devices back at a locked PC is never given up, and after a failure only an open screen lets them in | accepted for the version after 0.1.10, changes [D-273](#d-273), point 5; VIRTUAL, **[UNTESTED]** on a PC | 2026-12-23 |
 | [D-372](#d-372) | The PC's way to sleep does not wait until new devices are held back | accepted for the version after 0.1.10, a limit of [D-273](#d-273) | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
@@ -7557,7 +7557,7 @@ does (2026-12-22)**
 
 **The program that holds new devices back at a locked PC is never given up, and after a failure only an open screen lets them in (2026-12-23)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-724). It changes [D-273](#d-273), point 5. UNIT, with a real systemd 255 in namespaces; **[UNTESTED]** in a VM, on a PC, and with the base's systemd 262.
+- **Status:** accepted, for the version after 0.1.10 (E-724). It changes [D-273](#d-273), point 5. Shown in VMs with the whole image (45 of 45 checks for USB; E-608), and point 5's end in a small VM. **[UNTESTED]** on a PC.
 - **Context:** D-273 let everything in when the program had failed five times in two minutes, because a person at an open PC has to be able to use it. So whoever could make the program fail opened a locked PC. A device could: one byte that is no UTF-8 in a name was enough ([KI-412](known-issues.md)). That way is closed, and nobody can say that it was the last one.
 - **Decision:**
   1. After each end of the program, a crash too, systemd runs `tgos-devices-while-locked release` (`ExecStopPost=`). It lets in what waits when the screen is open, and does nothing when it is not.
@@ -7565,7 +7565,7 @@ does (2026-12-22)**
   3. At a stop systemd's signal is for the program alone (`KillMode=mixed`). It went to its helpers too, and in 5 of 40 shutdowns of a locked PC ended the `systemctl` that the program asks whether the PC shuts down. Everything was let in then.
   4. A stop by an administrator lets everything in, also while the PC is locked, as before. So does `systemctl mask --now`.
   5. systemd itself must have no reason to stop the program, because that looks like a stop by an administrator. So the program says that it is up before it looks at any device: systemd stops one that is not up after 90 seconds, and slow devices can hold the first look up for longer. From then on the watchdog kills it when it
-     hangs, and that counts as a failure. And when memory runs out and the kernel ends one of the program's helpers, systemd leaves the program alone (`OOMPolicy=continue`; that the default, `stop`, would stop it is from knowledge of systemd, not tried).
+     hangs, and that counts as a failure. And when memory runs out and the kernel ends one of the program's helpers, systemd leaves the program alone (`OOMPolicy=continue`; with the default, `stop`, a locked PC was opened in a small VM, E-608).
 - **Nobody is locked out for good:** a keyboard or mouse that the program had let in before it failed goes on. While every start fails, a new one is dead at the lock screen, and so is one that lost its power in a sleep and comes back. When the reason is gone, a new start follows within half a minute, and the keyboard works. If the reason stays, a restart of the PC helps: the kernel's switches are open at a start,
   and the program holds nothing back in the first minute.
 - **Rejected alternatives and why:**
@@ -7574,7 +7574,7 @@ does (2026-12-22)**
   3. `tgos-devices-release.service` waits for the unlocking. It would be a second unit that has to be stopped when the first one starts again, and the first one would still be given up.
 - **Price:** while every start fails, what waits comes up to half a minute after an unlocking. When the screen is locked again after that, or was open when the program failed, nothing is held back until a start gets as far as closing the switches, and what was plugged in until then counts as known (UNIT). A program that always fails is started about twice a minute, and `systemctl` shows it as "activating", never as "failed"; the journal has a line for each. When an administrator stops or masks the unit of a locked PC in the pause between two starts, systemd does not run `release`, and what waits goes on waiting, also after the
   unlocking, until the PC restarts (seen for a stop, UNIT). `sudo /usr/libexec/tgos/tgos-devices-while-locked release` with the screen open lets it in.
-- **Evidence:** E-724, [record](../evidence/fixes/locked-pc-moments/README.md), `tests/test_devices_while_locked.py`, the end of the VM case `a-usb-device-waits-until-the-pc-is-unlocked` (not run since the change).
+- **Evidence:** E-724, E-608, [record](../evidence/fixes/locked-pc-moments/README.md), `tests/test_devices_while_locked.py`, the end of the VM case `a-usb-device-waits-until-the-pc-is-unlocked`.
 
 ### D-372
 
