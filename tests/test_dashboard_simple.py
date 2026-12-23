@@ -96,7 +96,9 @@ def hides_nothing(m) -> S.SimpleView:
     # 1. never milder than the verdict, and green only where the verdict is green
     assert RANK[v.look] >= RANK[m.verdict.status], (v.look, m.verdict.label)
     assert (v.look == "pass") <= (m.verdict.status == "pass" and not c.failed and not c.open and not m.source.stale and not m.platform.is_virtual)
-    # every failed or unclear check that counts has a line, or is counted in one
+    # every failed or unclear check that counts has a line, or is counted in one; what is wrong is read here from the rows and the verdict, not from simple.py
+    wrong = {i for i in m.verdict.gating if i not in by or by[i].status not in ("pass", "warn", "n/a")} | {f["id"] for f in m.verdict.failing} | {*m.verdict.not_evaluated, *m.verdict.unknown}
+    assert wrong == {*c.failed, *c.open}
     said, codes = "\n".join(x.title + "\n" + x.said for x in v.attention), {x.code for x in v.attention}
     silent = [i for i in c.failed + c.open if i not in codes and W.SHORT.get(i, i) not in said]
     if m.verdict.available:
@@ -223,7 +225,7 @@ def test_the_top_of_the_page(cases, name, look, title, button, codes):
 
 def test_an_old_result_is_told_as_the_past(cases):
     v = S.build(model(cases["met"], age=4000))
-    assert (v.look, v.title, v.button) == ("warn", "This PC met the security requirements when it was last checked", "refresh") and v.old == "The result on this page is old: it was measured 66 min ago. Press \"Check again\"."
+    assert (v.look, v.title, v.button) == ("warn", "This PC met the security requirements when it was last checked", "refresh") and v.old == "The result on this page is old: it was measured 66 min ago."
     v = S.build(model(cases["General mode"], local_boot_id="another start"))
     assert v.title == "This PC was in General mode when it was last checked" and v.button == "refresh" and "from before the last restart" in v.old      # the restart may have changed the mode
     v = S.build(model(cases["Secure Boot is off"], age=-500))
@@ -286,6 +288,7 @@ def test_every_fixed_advice_has_plain_words_that_were_read_against_it():
     for key, text in fixed_advice().items():
         said, all_plain = S.advice(text)
         assert all_plain == (key not in KEPT) and (all_plain or text in said), key
+        assert "BIOS" not in said or said.endswith(S.BITLOCKER), key                     # Windows may ask for the key after a change there
     assert {k: hashlib.sha256(t.encode()).hexdigest()[:12] for k, t in fixed_advice().items() if k not in KEPT} == READ
 
 

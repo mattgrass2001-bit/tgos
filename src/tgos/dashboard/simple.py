@@ -22,7 +22,7 @@ from .model import CheckRow, DashboardModel, SourceView, fmt_age
 PAGES = ("overview", "games", "updates", "problems")       # the pages of this view; the others are for the Advanced view
 ADVANCED_MARK = Path("tgos/dashboard-advanced")            # below the settings folder: this person chose the Advanced view
 
-AGAIN = "Check again"
+AGAIN = "Check now"
 TO_PROTECTED = "Restart into Protected Gaming Mode..."
 BITLOCKER = "If Windows is on this PC, first get its BitLocker recovery key, usually at https://aka.ms/myrecoverykey."
 BIOS_HELP = ("The BIOS settings", "They are the PC's own settings (also called firmware setup). Restart the PC and press Del or F2 again and again right after it starts. "
@@ -429,8 +429,8 @@ def notes(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> list
     return sorted(out, key=lambda x: rank.get(x.look, 3))
 
 
-OLD_WORDS = "The result on this page is old: {why} Press \"" + AGAIN + "\"."
-NONE_YET = f"This PC has not been checked yet. Press \"{AGAIN}\"."
+OLD_WORDS = "The result on this page is old: {why}"
+NONE_YET = "This PC has not been checked yet."
 MEANS = ("They are what Epic publishes for Easy Anti-Cheat on Linux{own}. This is TGOS's result, not Epic's: whether a game runs here is still decided by its "
          "publisher. The page Games says more.")
 
@@ -486,7 +486,7 @@ def build(m: DashboardModel) -> SimpleView:
         if vm:
             out.text = f"It passed all {len(c.passed)} security checks that count. That describes the virtual machine, not a real PC."
         if old:
-            out.text, out.button = "That result is old, and something may have changed since. Check again to see how it is now.", "refresh"
+            out.text, out.button = "That result is old, and something may have changed since. Check now to see how it is today.", "refresh"
         elif count:
             out.text += f" {needs}"
     elif v.state not in ("met", "met_on_virtual_tpm", "not_met"):

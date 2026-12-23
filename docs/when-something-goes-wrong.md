@@ -124,8 +124,9 @@ You do not want these notices? `ujust tgos-why notices-off`, or the button at th
 
 ## "A game says my PC does not meet the requirements" or TGOS says NOT MET
 
-Click the first icon in the bottom bar, type `TGOS` and open the **TGOS Security Dashboard**. It shows MET or NOT MET, the
-mode, and under "Failed and warning checks" what to do. The three usual causes:
+Click the first icon in the bottom bar, type `TGOS` and open the **TGOS Security Dashboard**. It says at the top whether this PC meets the
+security requirements, and under "What needs your attention" what to do. Up to version 0.1.10 it shows MET or NOT MET instead, and what to
+do stands under "Failed and warning checks". The three usual causes:
 
 1. **It says General mode.** Restart. General mode never meets the requirements.
 2. **A firmware update switched something off:** Secure Boot, the TPM (the PC's security chip) or the IOMMU (VT-d or AMD-Vi).

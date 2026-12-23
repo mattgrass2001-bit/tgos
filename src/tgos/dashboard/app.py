@@ -294,8 +294,8 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.view_switch.connect("notify::active", lambda *_: self.on_view(self.view_switch.get_active()))
         self.toolbar.add_top_bar(header)
 
-        self.virtual_banner = Adw.Banner()
-        self.stale_banner = Adw.Banner()
+        self.virtual_banner = Adw.Banner(use_markup=False)          # plain text: escaped quotation marks would stand there as "&quot;"
+        self.stale_banner = Adw.Banner(use_markup=False)
         self.stale_banner.connect("button-clicked", lambda *_: self.on_refresh())
         self.toolbar.add_top_bar(self.virtual_banner)
         self.toolbar.add_top_bar(self.stale_banner)
@@ -508,9 +508,9 @@ class DashboardWindow(Adw.ApplicationWindow):
             virtual, old = m.platform.banner, m.source.stale_reason if m.source.stale else "No platform status yet: measure this machine with Refresh."
         else:
             virtual, old = self.simple.virtual, self.simple.old
-        self.virtual_banner.set_title(GLib.markup_escape_text(virtual))
+        self.virtual_banner.set_title(virtual)
         self.virtual_banner.set_revealed(bool(m.platform.is_virtual) or (not self.advanced and bool(virtual)))
-        self.stale_banner.set_title(GLib.markup_escape_text(old))
+        self.stale_banner.set_title(old)
         self.stale_banner.set_revealed(stale and m.source.kind != "file")
         for aid, name in (("attest", "attest"), ("mode_protected", "mode-protected"), ("mode_general", "mode-general")):
             st = self.action_state(aid)

@@ -41,7 +41,7 @@ The Advanced view says: NOT MET.
 ```
 ✘ This PC does not meet the security requirements
 1 thing needs your attention: see below. Until then, games that check this may refuse to start.
-[Check again]
+[Check now]
 Last checked 20 s ago.
 
 What needs your attention
@@ -84,7 +84,7 @@ The Advanced view says: NOT MET.
 ```
 ✘ This PC does not meet the security requirements
 2 things need your attention: see below. Until then, games that check this may refuse to start.
-[Check again]
+[Check now]
 Last checked 20 s ago.
 
 What needs your attention
@@ -129,7 +129,7 @@ The Advanced view says: NOT MET.
 ```
 ✘ This PC does not meet the security requirements
 3 things need your attention: see below. Until then, games that check this may refuse to start.
-[Check again]
+[Check now]
 Last checked 20 s ago.
 
 What needs your attention
@@ -233,7 +233,7 @@ The Advanced view says: NOT MET.
 ```
 ✘ This PC does not meet the security requirements
 3 things need your attention: see below. Until then, games that check this may refuse to start.
-[Check again]
+[Check now]
 Last checked 20 s ago.
 
 What needs your attention
@@ -277,7 +277,7 @@ The Advanced view says: NOT MET.
 ```
 ✘ This PC does not meet the security requirements
 4 things need your attention: see below. Until then, games that check this may refuse to start.
-[Check again]
+[Check now]
 Last checked 20 s ago.
 
 What needs your attention
@@ -320,7 +320,7 @@ The Advanced view says: NOT MET.
 ```
 ✘ This PC does not meet the security requirements
 1 thing needs your attention: see below. Until then, games that check this may refuse to start.
-[Check again]
+[Check now]
 Last checked 20 s ago.
 
 What needs your attention
@@ -357,7 +357,7 @@ The Advanced view says: NOT MET.
 ```
 ✘ This PC does not meet the security requirements
 2 things need your attention: see below. Until then, games that check this may refuse to start.
-[Check again]
+[Check now]
 Last checked 20 s ago.
 
 What needs your attention
@@ -431,10 +431,10 @@ Good to know
 The Advanced view says: MET (when last measured).
 
 ```
-(The result on this page is old: it was measured 66 min ago. Press "Check again".)
+(The result on this page is old: it was measured 66 min ago.)
 ! This PC met the security requirements when it was last checked
-That result is old, and something may have changed since. Check again to see how it is now.
-[Check again]
+That result is old, and something may have changed since. Check now to see how it is today.
+[Check now]
 Last checked 66 min ago.
 
 What was checked
@@ -465,10 +465,10 @@ Good to know
 The Advanced view says: NO DATA.
 
 ```
-(This PC has not been checked yet. Press "Check again".)
+(This PC has not been checked yet.)
 ? This PC has not been checked yet
-Press "Check again". It takes a few seconds.
-[Check again]
+Press "Check now". It takes a few seconds.
+[Check now]
 ```
 
 ## The lists of Secure Boot are old

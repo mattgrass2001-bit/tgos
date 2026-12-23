@@ -388,10 +388,15 @@ Secure Boot was on then. To drop the switch before the restart: `sudo rpm-ostree
 ## 3. Check what you got
 
 **With the mouse,** after the login: click the first icon in the bar at the bottom, type `TGOS` and open the **TGOS Security
-Dashboard** ([picture](../evidence/M5/0.1.4/by-hand/16-dashboard-repaired-met-on-virtual-tpm.png)). It says at the top MET or
-NOT MET and which mode is running. Further down, "Failed and warning checks" says what to do ("Remediation"). The button with
-the two arrows at the top left checks again. The app also says where each answer comes from: *measured* (the TPM-backed boot
-log), *runtime* (the running system) or a verifier's signed result.
+Dashboard**. The button with the two arrows at the top left checks again. What you see depends on the version:
+
+- **After 0.1.10,** the app opens in a simple view ([D-325](decisions.md#d-325), [pictures](../evidence/simple-dashboard/README.md)). It says at
+  the top whether this PC meets the security requirements. If not, "What needs your attention" says what is wrong and what to do. The switch
+  **Advanced** at the top right shows everything that is described next, and the app remembers your choice.
+- **Up to 0.1.10,** and with **Advanced** on, it says at the top MET or NOT MET and which mode is running
+  ([picture](../evidence/M5/0.1.4/by-hand/16-dashboard-repaired-met-on-virtual-tpm.png)). Further down, "Failed and warning checks" says what
+  to do ("Remediation"). The app also says where each answer comes from: *measured* (the TPM-backed boot log), *runtime* (the running
+  system) or a verifier's signed result.
 
 **With commands:** you type them in a **terminal**. Here it is the program Konsole, the dark icon with the sign `>` in the
 bar at the bottom ([picture](../evidence/M5/0.1.4/by-hand/13-ujust-enroll-secure-boot-key.png)).
@@ -526,7 +531,8 @@ start: the following one is protected again. There are three ways:
 
 - **In the dashboard** (§3), press **Restart into General (developer) mode** and then **Restart now**
   ([picture](../evidence/M5/0.1.4/by-hand/17-dashboard-restart-question.png)), and type your password. The PC restarts
-  immediately, so save your work first.
+  immediately, so save your work first. In the simple view (after 0.1.10) this is **Restart into General mode** in the menu, the button with
+  the three lines at the top right.
 - **In a terminal** (§3). These commands also restart immediately; `ujust tgos-mode general` and the buttons of the dashboard
   run the same ones:
 
@@ -782,7 +788,8 @@ The bold words say what to do. The firmware setup is explained in §1, the termi
 | Nothing boots, and you want to save your files first | **Use the repair console of the stick.** In its menu choose "Troubleshooting", "Rescue a TGOS system", then type `1` and press Enter. With an encrypted disk it asks for the passphrase; the keyboard layout is US. Press Enter again for a command line ([picture](../evidence/M5/0.1.5/by-hand/25-rescue-shell-with-the-encrypted-system.png)). Your files are in `/mnt/sysimage/home`; copying them to another disk needs some Linux knowledge. `exit` restarts the PC. |
 | Nothing boots | **Boot the installer USB and reinstall.** This erases the disk you choose, with your files. Custom partitioning can keep `/home` if it is a partition of its own and `/` and `/boot` are formatted (end of §2): shown in a VM with the unattended lab installer (E-416), **[UNTESTED]** by hand. |
 
-**`tgos status` or the dashboard says NOT MET** (look for the short names of the failed checks)
+**`tgos status` or the dashboard says NOT MET** (look for the short names of the failed checks; in the simple view they stand small behind each
+line under "What needs your attention")
 
 | What fails | What to do |
 |---|---|

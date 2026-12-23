@@ -38,7 +38,7 @@ It is built on [Bazzite](https://bazzite.gg), a Linux system made for gaming.
 - **Steam, ready for you to sign in.** Its Proton feature runs many games that were made for Windows.
 - **Protected Gaming Mode.** It closes ways to tamper with the running system, and it is on from the first start.
 - **A clear answer about your PC.** The TGOS Security Dashboard checks the PC against Epic's published rules and says what to
-  change if something is missing.
+  change if something is missing. From the version after 0.1.10 on, it says so in everyday words, and a switch shows the technical details.
 - **Updates in the background.** TGOS looks for a new version once a day and starts it the next time you restart.
 - **A way back.** If an update causes trouble, you can return to the version before. Your files and games stay.
 

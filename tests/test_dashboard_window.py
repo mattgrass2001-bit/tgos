@@ -651,7 +651,7 @@ def test_what_is_wrong_and_what_to_do_stand_on_the_simple_page(screen, measured)
     said = " ".join(a[0] for w in labels(s.win.page_content["overview"]) for n, a in w.calls if n == "set_markup")
     assert "<tt>ujust enroll-secure-boot-key</tt>" in said and "BitLocker recovery key" in said and "`" not in said
     again, = s.win.page_content["overview"].buttons()
-    assert again.props["label"] == "Check again"
+    assert again.props["label"] == "Check now"
     again.handlers["clicked"](again)
     assert len(s.ran) == 1 and s.win.busy and not s.win.page_content["overview"].buttons()[0].sensitive
     s.finish(1, err="broken")
@@ -700,6 +700,7 @@ def test_the_lines_above_the_page_in_a_virtual_machine_and_with_an_old_result(sc
     measured.now, measured.age = "a virtual machine", 4000
     s = screen("--page", "overview")
     assert shown(s.win.virtual_banner).startswith("This is a virtual machine.") and shown(s.win.stale_banner).startswith("The result on this page is old")
+    assert s.win.virtual_banner.props == s.win.stale_banner.props == {"use_markup": False}             # a quotation mark is not to stand there as &quot;
     s.win.view_switch.set_active(True)
     assert shown(s.win.virtual_banner).startswith("VIRTUAL MACHINE") and shown(s.win.stale_banner).startswith("The snapshot is")
     measured.now = None
