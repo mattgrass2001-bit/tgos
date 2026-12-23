@@ -59,7 +59,8 @@ def certificates(to: Path) -> None:
 def access_point(name: str, words: str, other: str) -> None:
     lines = [f"interface={other}", "driver=nl80211", f"ssid={name}", "hw_mode=g", "channel=1", *words.split()]
     Path(f"/run/{name}.conf").write_text("\n".join(lines) + "\n")
-    print(out(f"ip netns exec lab {HERE}/hostapd -B -P /run/ap.pid -f /run/ap.log /run/{name}.conf | grep -v 'AP-ENABLED\\|UNINITIALIZED->ENABLED'"), end="", flush=True)
+    # Again when the card is still busy with what it did before; the check that follows says when there was no access point at all.
+    print(out(f"for i in 1 2 3 4 5; do ip netns exec lab {HERE}/hostapd -B -P /run/ap.pid -f /run/ap.log /run/{name}.conf >/run/ap.out && break; sleep 2; done; grep -v 'AP-ENABLED\\|UNINITIALIZED->ENABLED' /run/ap.out"), end="", flush=True)
 
 
 def by_hand(own: str, other: str) -> None:
@@ -69,7 +70,7 @@ def by_hand(own: str, other: str) -> None:
     before = settings.read_text(), networks.read_text()
     settings.write_text(before[0] + f'INTERFACES="-i{own}"\nDRIVERS="-Dnl80211"\n')
     networks.write_text(before[1] + 'update_config=1\nnetwork={\nssid="hand"\npsk="lab-password"\n}\n')
-    said = out(f"nmcli dev set {own} managed no; sleep 1; systemctl restart wpa_supplicant; sleep 8; wpa_cli -i {own} status; wpa_cli -i {own} set_network 0 priority 7; wpa_cli -i {own} save_config; stat -c '%U %G' /run/wpa_supplicant")
+    said = out(f"nmcli dev set {own} managed no; sleep 1; systemctl restart wpa_supplicant; for i in $(seq 40); do wpa_cli -i {own} status | grep -q wpa_state=COMPLETED && break; sleep 1; done; wpa_cli -i {own} status; wpa_cli -i {own} set_network 0 priority 7; wpa_cli -i {own} save_config; stat -c '%U %G' /run/wpa_supplicant")
     saved = "priority=7" in networks.read_text()
     if not check("wpa_state=COMPLETED" in said and said.endswith("root wheel"), "without NetworkManager: joined from its own file, and asked with `wpa_cli`"):
         print(said[-900:])

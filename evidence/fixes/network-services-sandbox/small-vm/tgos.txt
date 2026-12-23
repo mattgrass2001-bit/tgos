@@ -5,7 +5,7 @@ qemu-system-x86_64: -accel kvm: failed to initialize kvm: No such file or direct
 qemu-system-x86_64: falling back to tcg
 c[?7lSeaBIOS (version 1.16.3-debian-1.16.3-2)
 Booting from ROM...
-c[?7lP+q6E616D65\78[!p]104\[?7h]3008;start=52e13e6dfce24d5dbdc770a6abcf2c2b;user=root;hostname=bazzite;machineid=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa;bootid=d9e7784c792f4f318980ddc1243f1873;pid=1;pidfdid=1;comm=systemd;type=boot\ok   two simulated radios: ['wlan0', 'wlan1']
+c[?7lP+q6E616D65\78[!p]104\[?7h]3008;start=6445a90f9f7d44ac999a412960b4f90c;user=root;hostname=bazzite;machineid=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa;bootid=ba3902dede3a48bc915b6924700e542e;pid=1;pidfdid=1;comm=systemd;type=boot\ok   two simulated radios: ['wlan0', 'wlan1']
 ok   the PC joins a network with no password, and packets come back
 ok   the PC joins a network with a password (WPA2), and packets come back
 ok   the PC joins a network with a password (WPA3), and packets come back
@@ -32,6 +32,7 @@ JOURNAL Successfully dropped root privileges.
 JOURNAL avahi-daemon N starting up.
 JOURNAL Starting wpa_supplicant.service - WPA supplicant...
 JOURNAL Successfully called chroot().
+JOURNAL Started avahi-daemon.service - Avahi mDNS/DNS-SD Stack.
 JOURNAL Successfully dropped remaining capabilities.
 JOURNAL No service file found in /etc/avahi/services.
 JOURNAL Joining mDNS multicast group on interface lo.IPvN with address ::N.
@@ -40,10 +41,12 @@ JOURNAL Joining mDNS multicast group on interface lo.IPvN with address N.N.
 JOURNAL Network interface enumeration completed.
 JOURNAL Registering new address record for ::N on lo.*.
 JOURNAL Registering new address record for N.N on lo.IPvN.
-JOURNAL Started avahi-daemon.service - Avahi mDNS/DNS-SD Stack.
 JOURNAL Server startup complete. Host name is bazzite.local. Local service cookie is N.
 JOURNAL Started wpa_supplicant.service - WPA supplicant.
 JOURNAL Successfully initialized wpa_supplicant
+JOURNAL pNp-dev-wlanN: CTRL-EVENT-DSCP-POLICY clear_all
+JOURNAL nlN: deinit ifname=pNp-dev-wlanN disabled_Nb_rates=N
+JOURNAL Could not read interface pNp-dev-wlanN flags: No such device
 JOURNAL wlanN: CTRL-EVENT-DSCP-POLICY clear_all
 JOURNAL nlN: deinit ifname=wlanN disabled_Nb_rates=N
 JOURNAL wlanN: Reject scan trigger since one is already pending
@@ -82,8 +85,6 @@ JOURNAL wlanN: EAPOL-NWAY-HS-COMPLETED N
 JOURNAL wlanN: interface state ENABLED->DISABLED
 JOURNAL wlanN: AP-STA-DISCONNECTED N
 JOURNAL wlanN: AP-DISABLED
-JOURNAL pNp-dev-wlanN: CTRL-EVENT-DSCP-POLICY clear_all
-JOURNAL nlN: deinit ifname=pNp-dev-wlanN disabled_Nb_rates=N
 JOURNAL Stopping wpa_supplicant.service - WPA supplicant...
 JOURNAL wpa_supplicant.service: Deactivated successfully.
 JOURNAL Stopped wpa_supplicant.service - WPA supplicant.
@@ -93,7 +94,6 @@ JOURNAL wlanN: Trying to associate with N (SSID='hand' freq=N MHz)
 JOURNAL pNp-dev-wlanN: CTRL-EVENT-TERMINATING
 JOURNAL rmdir[ctrl_interface=/var/run/wpa_supplicant]: Read-only file system
 JOURNAL wlanN: CTRL-EVENT-TERMINATING
-JOURNAL wpa_supplicant.service: Consumed N.Ns CPU time over N.Ns wall clock time, N.NM memory peak.
 TRIED wpa_supplicant: write in /usr: EROFS
 TRIED wpa_supplicant: write in /etc: EROFS
 TRIED wpa_supplicant: write in /var/lib: EROFS
@@ -164,7 +164,7 @@ TRIED avahi-daemon: ask systemd to start a program: yes
 ok   of 33 things that a program in the place of avahi-daemon tried, 5 worked, those that it needs: more [], less []
 checks failed: 0
 Powering off.
-[  291.505724] reboot: Power down
+[  197.307956] reboot: Power down
 
 ### the part with names and services: run.py BASE HOSTAPD no-radio
 
