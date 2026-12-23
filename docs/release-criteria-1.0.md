@@ -160,7 +160,7 @@ E- numbers are rows of [DEVELOPMENT.md](../DEVELOPMENT.md) section 4, KI- number
 
 | No. | Case | Run | State |
 |---|---|---|---|
-| 9.1 | An authentic update that is older than the installed version | U, V | @@LEVEL605R@@ for the version after 0.1.10: a version with a lower number than the running one is removed right after the update that loaded it, and the person is told ([D-304](decisions.md#d-304), [KI-350](known-issues.md), E-605). Up to 0.1.10 it is accepted (seen in a VM too, E-412). The publishing run warns, and a relying party can refuse old releases (E-266) |
+| 9.1 | An authentic update that is older than the installed version | U, V | @@LEVEL605R@@ for the version after 0.1.10: the daily update asks first and does not load a version with a lower number than the running one. One that comes all the same is removed before the restart, and the person is told ([D-304](decisions.md#d-304), [D-305](decisions.md#d-305), [KI-350](known-issues.md), E-605, E-606). Up to 0.1.10 it is accepted (seen in a VM too, E-412). The publishing run warns, and a relying party can refuse old releases (E-266) |
 | 9.2 | A correct signature for the other edition | V | **shown** (VIRTUAL, E-037, E-041: a signature counts only for the image name it was made for; both editions are signed under names of their own) |
 | 9.3 | The published image is not the tested one | U, V | **shown** (E-055 to E-059: GitHub's build must have the tested digest, or nothing is published) |
 | 9.4 | The main signing key is lost | U, V | **shown** (UNIT, E-355; VIRTUAL with test keys, E-412, [VM](../evidence/edge-cases-1.0/vm/README.md)): the daily update takes a version signed with the spare alone, and the next one after it too ([D-177](decisions.md#d-177)) |
