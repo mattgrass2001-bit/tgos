@@ -4,7 +4,8 @@
   terminal.py SCRATCH-FOLDER UNPACKED-BASE
 
 Two loop-mounted file systems stand for the sticks. They are really taken away and mounted again when the program asks for it. "gh" is a stand-in that writes down what it is asked.
-Every key is made here: a copy of the program gets the test keys in the place of the first keys of TGOS. The answers are typed by this script."""
+Every key is made here: a copy of the program gets the test keys in the place of the first keys of TGOS, and takes a loop device for a USB stick (`usb_disk()` looks for "/usb" in the
+device's path; nothing else is changed). The answers are typed by this script."""
 import json, os, pathlib, pty, re, select, subprocess, sys, time
 S, B = sys.argv[1], sys.argv[2]
 T, REPO = B + "/tmp/keytest", pathlib.Path(__file__).resolve().parents[3]
@@ -17,12 +18,13 @@ for n in ("main","spare"):
 pub=lambda n: "".join(pathlib.Path(f"{T}/old/{n}.pub").read_text().split("\n")[1:-2])
 src=(REPO / "tools/update-keys.py").read_text()
 a=re.findall(r'"(first-\w+)": "([^"]+)"',src); assert len(a)==2
-src=src.replace(a[0][1],pub("main")).replace(a[1][1],pub("spare")); pathlib.Path(T+"/update-keys.py").write_text(src)
+src=src.replace(a[0][1],pub("main")).replace(a[1][1],pub("spare")); assert src.count('"/usb" in str(node)')==1; src=src.replace('"/usb" in str(node)','"/loop" in str(node)'); pathlib.Path(T+"/update-keys.py").write_text(src)
 pathlib.Path(T+"/bin/gh").write_text('#!/bin/bash\necho "gh $*" >>/tmp/keytest/gh.log\ncat >>/tmp/keytest/gh.stdin\n'); os.chmod(T+"/bin/gh",0o755)
 sticks={"safe":(f"{S}/safe.img",f"{B}/run/media/t/SAFE"),"working":(f"{S}/work.img",f"{B}/run/media/t/WORK")}
 mount=lambda k: subprocess.run(["mount","-o","loop",*sticks[k]],check=True); umount=lambda k: subprocess.run(["umount",sticks[k][1]],check=True)
 for k,(img,_) in sticks.items():
     pathlib.Path(img).unlink(missing_ok=True); subprocess.run(["truncate","-s","40M",img],check=True); subprocess.run(["mkfs.ext4","-q",img],check=True); mount(k)
+subprocess.run(["mount","-t","sysfs","-o","ro","sysfs",B+"/sys"],check=True)      # where the program looks up which disk a stick is
 papers={}; log=open(S+"/pty.log","w")
 def run(args,rules):
     pid,fd=pty.fork()
@@ -47,7 +49,7 @@ def paper(m): papers[m[1].lower()]=m[2]; return ""
 def out(m): umount(m[1]); time.sleep(1.5); mount(m[1])
 rc=run(["/tmp/keytest/update-keys.py","make"],[(r"Type yes and press Enter[^:]*: ",lambda m:"yes"),(r"folder with the present keys[^:]*: ",lambda m:"'/tmp/keytest/old'"),
  (r"passphrase of the (\w+) stick.*?\n\s{6}(\S+)\s.*?from the screen: ",paper),(r"Type it from the paper \((\w+) stick\): ",lambda m:papers[m[1]].lower().replace("-"," ")),
- (r"window or message has appeared: ",lambda m:""),(r"  1  (\w+) .*?nothing to look again: ",lambda m:"1"),
+ (r"Press Enter when it is plugged in and open: ",lambda m:""),(r"  1  (\w+) .*?nothing to look again: ",lambda m:"1"),
  (r"take the (\w+) stick out[^\n]*plug it in again\.",out),(r"Passphrase of the (\w+) stick, from the paper: ",lambda m:papers[m[1]]),(r"Send it now[^\]]*\] ",lambda m:"")])
 print("Python and skopeo of the base:", ch("python3","-c","import platform;print(platform.python_version())",text=True).stdout.strip(), ch("skopeo","--version",text=True).stdout.split()[2])
 print("make: exit",rc)
@@ -58,3 +60,4 @@ for k,(_,d) in sticks.items():
     print("check",k,": exit",run([d.removeprefix(B)+"/TGOS-update-keys/update-keys.py","check"],[(r"Passphrase of the (\w+) stick, from the paper: ",lambda m:papers[m[1]])]))
 print("check with the other paper: exit",run(["/run/media/t/WORK/TGOS-update-keys/update-keys.py","check"],[(r"Passphrase of the (\w+) stick, from the paper: ",lambda m:papers["safe"])]))
 for k in sticks: umount(k)
+subprocess.run(["umount",B+"/sys"],check=True)

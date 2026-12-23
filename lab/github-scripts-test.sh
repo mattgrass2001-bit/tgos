@@ -166,15 +166,28 @@ image f 0.9.1; upload f tgos:build-91; upload f tgos-nvidia:build-91; DF=$(inspe
 by_hand 0.9.1 "$DF" "$DF" newspare main
 tools sign-in-container.sh RUN=91 VER=0.9.1 "D_tgos=$DF" "D_nvidia=$DF" "PCS=[[[\"0.9.1\",\"0.9.0\"],$NEW],[[\"0.1.7\"],$NOW]]"
 expect_rc 0 "the new spare key signs, too"
+leaves() { python3 -I -c 'import json, sys; f, *v = sys.argv[1:]; d = json.load(open(f)); d["leaves_behind"] = v; json.dump(d, open(f, "w"))' "$SIGNATURES" "$@"; }
+image g 0.9.2; upload g tgos:build-92; upload g tgos-nvidia:build-92; DG=$(inspect tgos:build-92)
+by_hand 0.9.2 "$DG" "$DG" main; leaves 0.9.2 0.9.1 0.9.0
+tools sign-in-container.sh RUN=92 VER=0.9.2 "D_tgos=$DG" "D_nvidia=$DG" "PCS=[[[\"0.9.2\",\"0.9.1\",\"0.9.0\"],$NEW],[[\"0.1.7\"],$NOW]]"
+expect_rc fail "a version whose own PCs would refuse it, also when its file says that this is on purpose"
+image h 0.9.3; upload h tgos:build-93; upload h tgos-nvidia:build-93; DH=$(inspect tgos:build-93)
+by_hand 0.9.3 "$DH" "$DH" new; leaves 0.1.7
+tools sign-in-container.sh RUN=93 VER=0.9.3 "D_tgos=$DH" "D_nvidia=$DH" "PCS=[[[\"0.9.3\",\"0.9.0\"],$NEW],[[\"0.1.7\"],$NOW]]"
+expect_rc 0 "a version that leaves the PCs with the old keys behind on purpose"; expect_out "::warning::tgos:0\.9\.3 is refused by every PC that runs 0\.1\.7, as its signatures file says on purpose" "and it warns"
 SIGNATURES=/dev/null
 
 echo; echo "=================== stable: over the change of keys, and back"
-KEYS=$(python3 -I -c 'import json, sys; o, n = map(json.loads, sys.argv[1:]); print(json.dumps({"0.1.7": o, "0.9.0": n, "0.9.1": n}))' "$NOW" "$NEW")
+KEYS=$(python3 -I -c 'import json, sys; o, n = map(json.loads, sys.argv[1:]); print(json.dumps({"0.1.7": o, "0.9.0": n, "0.9.1": n, "0.9.3": n}))' "$NOW" "$NEW")
 tools stable-in-container.sh VERSION=0.9.0 "D_tgos=$DE" "D_nvidia=$DE" "KEYS=$KEYS"
 expect_rc 0 "from 0.1.7 to 0.9.0"; expect_eq "$(inspect tgos:stable)" "$DE" "tgos:stable is 0.9.0"
 if as_pc "$NOW" tgos:stable && as_pc "$NEW" tgos:stable; then ok "PCs with the old and with the new keys load tgos:stable"; else bad "a PC refuses tgos:stable: $(tail -1 "$T/pc.out")"; fi
+tools stable-in-container.sh VERSION=0.9.3 "D_tgos=$DH" "D_nvidia=$DH" "KEYS=$KEYS"
+expect_rc 0 "from 0.9.0 to the version that leaves PCs behind"; expect_out "::warning::PCs with 0\.1\.7 refuse tgos:0\.9\.3: as long as it is stable, they get no update" "and it names them once more"
+tools stable-in-container.sh VERSION=0.9.1 "D_tgos=$DF" "D_nvidia=$DF" "KEYS=$KEYS"
+if grep -q "they get no update" "$T/out"; then bad "a version that every PC takes is said to cut some off"; else ok "to 0.9.1, which every PC takes, without a warning of that kind"; fi
 tools stable-in-container.sh VERSION=0.1.7 "D_tgos=$DA" "D_nvidia=$DB" "KEYS=$KEYS"
-expect_rc 0 "back to 0.1.7, which stops a bad 0.9.0 from spreading"; expect_out "::warning::PCs with 0\.9\.0 trust other keys and refuse tgos:0\.1\.7" "and it says that PCs with 0.9.0 keep it"
+expect_rc 0 "back to 0.1.7, which stops a bad 0.9.0 from spreading"; expect_out "::warning::PCs with 0\.9\.1 trust other keys and refuse tgos:0\.1\.7" "and it says that PCs with 0.9.1 keep it"
 expect_eq "$(inspect tgos:stable)" "$DA" "tgos:stable is 0.1.7 again"
 
 if [[ -f "$SCRIPTS/dev-in-container.sh" ]]; then
@@ -214,7 +227,7 @@ fi
 } >"$OUT.new" 2>&1
 okn=$(grep -c '^+++ ok' "$OUT.new" || true); failed=$(grep -c '^+++ FAILED' "$OUT.new" || true)
 grep '^+++ FAILED' "$OUT.new" | cut -c1-300 || true
-min=64; [[ -f "$SCRIPTS/dev-in-container.sh" ]] || min=47
+min=70; [[ -f "$SCRIPTS/dev-in-container.sh" ]] || min=53
 if (( failed == 0 && okn >= min )); then echo "RESULT: PASS ($okn facts)" | tee -a "$OUT.new"; res=0; else echo "RESULT: FAIL ($failed facts failed, $okn passed, at least $min expected)" | tee -a "$OUT.new"; res=1; fi
 mv "$OUT.new" "$OUT"
 exit "$res"

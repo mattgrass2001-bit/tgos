@@ -1,11 +1,11 @@
-# The signing and publishing scripts of .github/scripts with the real skopeo of the tools image, against a throw-away registry, 2026-12-23T17:40:36+00:00
+# The signing and publishing scripts of .github/scripts with the real skopeo of the tools image, against a throw-away registry, 2026-12-23T18:28:21+00:00
 # lab/github-scripts-test.sh; VIRTUAL lab, no GitHub; tools image ghcr.io/ublue-os/bazzite@sha256:f4657136464032661431b24559223ad54e7a1f5181ab5c8718eae0a55259f94c
 
 =================== sign: the first version (no version before it)
-    | 127.0.0.1:5077/somebody/tgos:0.1.7 is sha256:7ceb5c4db4d3d4fa78b0a81052ff92c7a28038ccb744f1acaad9585f78f08c83, signed with the key in the secret
+    | 127.0.0.1:5077/somebody/tgos:0.1.7 is sha256:8042168d57e2ac5d06a10de00ee164de2a01bbb0971a9b801a92735c23f290eb, signed with the key in the secret
     | 127.0.0.1:5077/somebody/tgos:0.1.7 is accepted by a PC with 0.1.7
     | 127.0.0.1:5077/somebody/tgos:0.1.7 is refused with another key
-    | 127.0.0.1:5077/somebody/tgos-nvidia:0.1.7 is sha256:125dc2c87163707767ba8dff2d8fc3987c8dfc50fd3f3b270f59be085aafdcf2, signed with the key in the secret
+    | 127.0.0.1:5077/somebody/tgos-nvidia:0.1.7 is sha256:43316cfc0a1b972c0a2966a7433406c94e4590a96acf91a12c79228a6a2000d9, signed with the key in the secret
     | 127.0.0.1:5077/somebody/tgos-nvidia:0.1.7 is accepted by a PC with 0.1.7
     | 127.0.0.1:5077/somebody/tgos-nvidia:0.1.7 is refused with another key
 +++ ok: the signing step (status 0)
@@ -20,23 +20,23 @@
 +++ ok: signing moved no stable
 
 =================== sign: with a version before it whose keys are the same
-    | 127.0.0.1:5077/somebody/tgos:0.1.7 is sha256:7ceb5c4db4d3d4fa78b0a81052ff92c7a28038ccb744f1acaad9585f78f08c83, signed with the key in the secret
+    | 127.0.0.1:5077/somebody/tgos:0.1.7 is sha256:8042168d57e2ac5d06a10de00ee164de2a01bbb0971a9b801a92735c23f290eb, signed with the key in the secret
     | 127.0.0.1:5077/somebody/tgos:0.1.7 is accepted by a PC with 0.1.7, 0.1.6
     | 127.0.0.1:5077/somebody/tgos:0.1.7 is refused with another key
-    | 127.0.0.1:5077/somebody/tgos-nvidia:0.1.7 is sha256:125dc2c87163707767ba8dff2d8fc3987c8dfc50fd3f3b270f59be085aafdcf2, signed with the key in the secret
+    | 127.0.0.1:5077/somebody/tgos-nvidia:0.1.7 is sha256:43316cfc0a1b972c0a2966a7433406c94e4590a96acf91a12c79228a6a2000d9, signed with the key in the secret
     | 127.0.0.1:5077/somebody/tgos-nvidia:0.1.7 is accepted by a PC with 0.1.7, 0.1.6
     | 127.0.0.1:5077/somebody/tgos-nvidia:0.1.7 is refused with another key
 +++ ok: the signing step (status 0)
 +++ ok: it checks like a PC with the version before
 
 =================== sign: refusals
-    | 127.0.0.1:5077/somebody/tgos:0.1.7 is sha256:7ceb5c4db4d3d4fa78b0a81052ff92c7a28038ccb744f1acaad9585f78f08c83, signed with the key in the secret
+    | 127.0.0.1:5077/somebody/tgos:0.1.7 is sha256:8042168d57e2ac5d06a10de00ee164de2a01bbb0971a9b801a92735c23f290eb, signed with the key in the secret
     | 127.0.0.1:5077/somebody/tgos:0.1.7 is accepted by a PC with 0.1.7
     | Error: Source image rejected: None of the signatures were accepted, reasons: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature; cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature; cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature
     | 127.0.0.1:5077/somebody/tgos:0.1.7 is refused by every PC that runs 0.1.6: none of the keys that such a PC trusts has signed it. Those PCs would never get an update again
 +++ ok: a key that the version before does not know (status 1)
 +++ ok: and it says why
-    | 127.0.0.1:5077/somebody/tgos:0.1.9 is sha256:3f3d92d34d89fa751c77053ba9b08bc02b67ce45bbb63af82a74acb83018b6f2, signed with the key in the secret
+    | 127.0.0.1:5077/somebody/tgos:0.1.9 is sha256:cd8606dcd0b9fac931f6c3053187720a01cd8200d686aeab9a2172e27aa9779d, signed with the key in the secret
     | Error: Source image rejected: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature, invalid signature when validating ASN.1 encoded signature
     | 127.0.0.1:5077/somebody/tgos:0.1.9 is refused by every PC that runs 0.1.9: none of the keys that such a PC trusts has signed it. Those PCs would never get an update again
 +++ ok: a secret that is none of the keys in the image (status 1)
@@ -56,9 +56,9 @@
 +++ ok: tgos:stable is 0.1.7
 +++ ok: tgos-nvidia:stable is 0.1.7
 +++ ok: a PC loads tgos:stable
-    | 127.0.0.1:5077/somebody/tgos: image date of 0.1.7 2026-12-23T17:40:38Z, of 0.1.7 2026-12-23T17:40:38Z
+    | 127.0.0.1:5077/somebody/tgos: image date of 0.1.7 2026-12-23T18:28:23Z, of 0.1.7 2026-12-23T18:28:23Z
     | 127.0.0.1:5077/somebody/tgos: 0.1.7 -> 0.1.7 is possible
-    | 127.0.0.1:5077/somebody/tgos-nvidia: image date of 0.1.7 2026-12-23T17:40:39Z, of 0.1.7 2026-12-23T17:40:39Z
+    | 127.0.0.1:5077/somebody/tgos-nvidia: image date of 0.1.7 2026-12-23T18:28:24Z, of 0.1.7 2026-12-23T18:28:24Z
     | 127.0.0.1:5077/somebody/tgos-nvidia: 0.1.7 -> 0.1.7 is possible
     | 127.0.0.1:5077/somebody/tgos:stable is now 0.1.7
     | 127.0.0.1:5077/somebody/tgos-nvidia:stable is now 0.1.7
@@ -69,25 +69,25 @@
     | On GitHub open the package, 'Package settings', 'Change visibility', 'Public'. Then run this again.
 +++ ok: a version that was never published (status 1)
 +++ ok: and stable stays where it was
-    | 127.0.0.1:5077/somebody/tgos:0.1.7 is not the tested image (sha256:7ceb5c4db4d3d4fa78b0a81052ff92c7a28038ccb744f1acaad9585f78f08c83)
+    | 127.0.0.1:5077/somebody/tgos:0.1.7 is not the tested image (sha256:8042168d57e2ac5d06a10de00ee164de2a01bbb0971a9b801a92735c23f290eb)
 +++ ok: a published version that is not the tested digest (status 1)
 +++ ok: and it says why
 
 =================== signatures made by hand: 0.9.0 ships new keys, and no key is on GitHub (D-360)
     | tgos: 1 of 1 signatures added
-    | 127.0.0.1:5077/somebody/tgos:0.9.0 is sha256:3f0860617b06059b81bc52abfcd6310b5b3daa950c1d9f5a16ce825262781a85, signed by hand
+    | 127.0.0.1:5077/somebody/tgos:0.9.0 is sha256:48f974969986d8c983c763a4ade79febad0166aa3a6fda6175e969f85e57ba32, signed by hand
     | 127.0.0.1:5077/somebody/tgos:0.9.0 is accepted by a PC with 0.9.0
     | Error: Source image rejected: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature, invalid signature when validating ASN.1 encoded signature
     | 127.0.0.1:5077/somebody/tgos:0.9.0 is refused by every PC that runs 0.1.7, 0.1.6: none of the keys that such a PC trusts has signed it. Those PCs would never get an update again
 +++ ok: signed with the new key alone (status 1)
 +++ ok: and it says whom that would cut off
     | tgos: 2 of 2 signatures added
-    | 127.0.0.1:5077/somebody/tgos:0.9.0 is sha256:3f0860617b06059b81bc52abfcd6310b5b3daa950c1d9f5a16ce825262781a85, signed by hand
+    | 127.0.0.1:5077/somebody/tgos:0.9.0 is sha256:48f974969986d8c983c763a4ade79febad0166aa3a6fda6175e969f85e57ba32, signed by hand
     | 127.0.0.1:5077/somebody/tgos:0.9.0 is accepted by a PC with 0.9.0
     | 127.0.0.1:5077/somebody/tgos:0.9.0 is accepted by a PC with 0.1.7, 0.1.6
     | 127.0.0.1:5077/somebody/tgos:0.9.0 is refused with another key
     | tgos-nvidia: 2 of 2 signatures added
-    | 127.0.0.1:5077/somebody/tgos-nvidia:0.9.0 is sha256:3f0860617b06059b81bc52abfcd6310b5b3daa950c1d9f5a16ce825262781a85, signed by hand
+    | 127.0.0.1:5077/somebody/tgos-nvidia:0.9.0 is sha256:48f974969986d8c983c763a4ade79febad0166aa3a6fda6175e969f85e57ba32, signed by hand
     | 127.0.0.1:5077/somebody/tgos-nvidia:0.9.0 is accepted by a PC with 0.9.0
     | 127.0.0.1:5077/somebody/tgos-nvidia:0.9.0 is accepted by a PC with 0.1.7, 0.1.6
     | 127.0.0.1:5077/somebody/tgos-nvidia:0.9.0 is refused with another key
@@ -97,63 +97,103 @@
 +++ ok: a PC with 0.9.0 loads it
 +++ ok: a PC with 0.1.7 loads it
     | tgos: 0 of 2 signatures added
-    | 127.0.0.1:5077/somebody/tgos:0.9.0 is sha256:3f0860617b06059b81bc52abfcd6310b5b3daa950c1d9f5a16ce825262781a85, signed by hand
+    | 127.0.0.1:5077/somebody/tgos:0.9.0 is sha256:48f974969986d8c983c763a4ade79febad0166aa3a6fda6175e969f85e57ba32, signed by hand
     | 127.0.0.1:5077/somebody/tgos:0.9.0 is accepted by a PC with 0.9.0
     | 127.0.0.1:5077/somebody/tgos:0.9.0 is accepted by a PC with 0.1.7, 0.1.6
     | 127.0.0.1:5077/somebody/tgos:0.9.0 is refused with another key
     | tgos-nvidia: 0 of 2 signatures added
-    | 127.0.0.1:5077/somebody/tgos-nvidia:0.9.0 is sha256:3f0860617b06059b81bc52abfcd6310b5b3daa950c1d9f5a16ce825262781a85, signed by hand
+    | 127.0.0.1:5077/somebody/tgos-nvidia:0.9.0 is sha256:48f974969986d8c983c763a4ade79febad0166aa3a6fda6175e969f85e57ba32, signed by hand
     | 127.0.0.1:5077/somebody/tgos-nvidia:0.9.0 is accepted by a PC with 0.9.0
     | 127.0.0.1:5077/somebody/tgos-nvidia:0.9.0 is accepted by a PC with 0.1.7, 0.1.6
     | 127.0.0.1:5077/somebody/tgos-nvidia:0.9.0 is refused with another key
 +++ ok: the same once more (status 0)
 +++ ok: which adds nothing
-    | attach: the signatures of tgos are for sha256:7ceb5c4db4d3d4fa78b0a81052ff92c7a28038ccb744f1acaad9585f78f08c83, and the tested image is sha256:3f0860617b06059b81bc52abfcd6310b5b3daa950c1d9f5a16ce825262781a85: sign again
+    | attach: the signatures of tgos are for sha256:8042168d57e2ac5d06a10de00ee164de2a01bbb0971a9b801a92735c23f290eb, and the tested image is sha256:48f974969986d8c983c763a4ade79febad0166aa3a6fda6175e969f85e57ba32: sign again
 +++ ok: signatures for another digest than the tested one (status 1)
 +++ ok: and it says why
     | tgos: 2 of 2 signatures added
-    | 127.0.0.1:5077/somebody/tgos:0.9.1 is sha256:60330a15ea02adbb57fcdce4b8676d99e95259609a9efc8dc3434046b796a72e, signed by hand
+    | 127.0.0.1:5077/somebody/tgos:0.9.1 is sha256:3fbd60a039cc0b92e7102bb3eab7eb03ed09b25c9853b7cf5573a00a0eb9959b, signed by hand
     | 127.0.0.1:5077/somebody/tgos:0.9.1 is accepted by a PC with 0.9.1, 0.9.0
     | 127.0.0.1:5077/somebody/tgos:0.9.1 is accepted by a PC with 0.1.7
     | 127.0.0.1:5077/somebody/tgos:0.9.1 is refused with another key
     | tgos-nvidia: 2 of 2 signatures added
-    | 127.0.0.1:5077/somebody/tgos-nvidia:0.9.1 is sha256:60330a15ea02adbb57fcdce4b8676d99e95259609a9efc8dc3434046b796a72e, signed by hand
+    | 127.0.0.1:5077/somebody/tgos-nvidia:0.9.1 is sha256:3fbd60a039cc0b92e7102bb3eab7eb03ed09b25c9853b7cf5573a00a0eb9959b, signed by hand
     | 127.0.0.1:5077/somebody/tgos-nvidia:0.9.1 is accepted by a PC with 0.9.1, 0.9.0
     | 127.0.0.1:5077/somebody/tgos-nvidia:0.9.1 is accepted by a PC with 0.1.7
     | 127.0.0.1:5077/somebody/tgos-nvidia:0.9.1 is refused with another key
 +++ ok: the new spare key signs, too (status 0)
+    | tgos: 1 of 1 signatures added
+    | 127.0.0.1:5077/somebody/tgos:0.9.2 is sha256:5c148ad0af846390feeeffd664c4e15895fdc2433d827b0da58aa422c5216381, signed by hand
+    | Error: Source image rejected: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature, invalid signature when validating ASN.1 encoded signature
+    | 127.0.0.1:5077/somebody/tgos:0.9.2 is refused by every PC that runs 0.9.2, 0.9.1, 0.9.0: none of the keys that such a PC trusts has signed it. Those PCs would never get an update again
++++ ok: a version whose own PCs would refuse it, also when its file says that this is on purpose (status 1)
+    | tgos: 1 of 1 signatures added
+    | 127.0.0.1:5077/somebody/tgos:0.9.3 is sha256:2d3ee44a3d2204998e2d6311ae8f134dc97a46765ca9c6961cdb6da04542e545, signed by hand
+    | 127.0.0.1:5077/somebody/tgos:0.9.3 is accepted by a PC with 0.9.3, 0.9.0
+    | Error: Source image rejected: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature, invalid signature when validating ASN.1 encoded signature
+    | ::warning::tgos:0.9.3 is refused by every PC that runs 0.1.7, as its signatures file says on purpose.
+    | 127.0.0.1:5077/somebody/tgos:0.9.3 is refused with another key
+    | tgos-nvidia: 1 of 1 signatures added
+    | 127.0.0.1:5077/somebody/tgos-nvidia:0.9.3 is sha256:2d3ee44a3d2204998e2d6311ae8f134dc97a46765ca9c6961cdb6da04542e545, signed by hand
+    | 127.0.0.1:5077/somebody/tgos-nvidia:0.9.3 is accepted by a PC with 0.9.3, 0.9.0
+    | Error: Source image rejected: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature, invalid signature when validating ASN.1 encoded signature
+    | ::warning::tgos-nvidia:0.9.3 is refused by every PC that runs 0.1.7, as its signatures file says on purpose.
+    | 127.0.0.1:5077/somebody/tgos-nvidia:0.9.3 is refused with another key
++++ ok: a version that leaves the PCs with the old keys behind on purpose (status 0)
++++ ok: and it warns
 
 =================== stable: over the change of keys, and back
-    | 127.0.0.1:5077/somebody/tgos: image date of 0.9.0 2026-12-23T17:40:48Z, of 0.1.7 2026-12-23T17:40:38Z
+    | 127.0.0.1:5077/somebody/tgos: image date of 0.9.0 2026-12-23T18:28:34Z, of 0.1.7 2026-12-23T18:28:23Z
     | 127.0.0.1:5077/somebody/tgos: 0.1.7 -> 0.9.0 is possible
-    | 127.0.0.1:5077/somebody/tgos-nvidia: image date of 0.9.0 2026-12-23T17:40:48Z, of 0.1.7 2026-12-23T17:40:39Z
+    | 127.0.0.1:5077/somebody/tgos-nvidia: image date of 0.9.0 2026-12-23T18:28:34Z, of 0.1.7 2026-12-23T18:28:24Z
     | 127.0.0.1:5077/somebody/tgos-nvidia: 0.1.7 -> 0.9.0 is possible
     | 127.0.0.1:5077/somebody/tgos:stable is now 0.9.0
     | 127.0.0.1:5077/somebody/tgos-nvidia:stable is now 0.9.0
 +++ ok: from 0.1.7 to 0.9.0 (status 0)
 +++ ok: tgos:stable is 0.9.0
 +++ ok: PCs with the old and with the new keys load tgos:stable
+    | 127.0.0.1:5077/somebody/tgos: image date of 0.9.3 2026-12-23T18:28:44Z, of 0.9.0 2026-12-23T18:28:34Z
+    | ::warning::PCs with 0.1.7 refuse tgos:0.9.3: as long as it is stable, they get no update.
+    | 127.0.0.1:5077/somebody/tgos: 0.9.0 -> 0.9.3 is possible
+    | 127.0.0.1:5077/somebody/tgos-nvidia: image date of 0.9.3 2026-12-23T18:28:44Z, of 0.9.0 2026-12-23T18:28:34Z
+    | ::warning::PCs with 0.1.7 refuse tgos-nvidia:0.9.3: as long as it is stable, they get no update.
+    | 127.0.0.1:5077/somebody/tgos-nvidia: 0.9.0 -> 0.9.3 is possible
+    | 127.0.0.1:5077/somebody/tgos:stable is now 0.9.3
+    | 127.0.0.1:5077/somebody/tgos-nvidia:stable is now 0.9.3
++++ ok: from 0.9.0 to the version that leaves PCs behind (status 0)
++++ ok: and it names them once more
+    | 127.0.0.1:5077/somebody/tgos: image date of 0.9.1 2026-12-23T18:28:40Z, of 0.9.3 2026-12-23T18:28:44Z
+    | ::warning::127.0.0.1:5077/somebody/tgos:0.9.1 is dated 2026-12-23T18:28:40Z, before 0.9.3 (2026-12-23T18:28:44Z). PCs with added packages (local rpm-ostree changes) refuse an older image and stay on 0.9.3 (KI-09). To take them back too, build the version with IMAGE_DATE_FLOOR in lab/bases.sh (D-088).
+    | ::warning::tgos:0.9.1 has a lower number than 0.9.3. It stops 0.9.3 from spreading, but a PC that already runs 0.9.3 keeps it: an older version does not come by itself (D-304). To take those PCs back, publish the older content as a new version with a higher number (D-088).
+    | 127.0.0.1:5077/somebody/tgos: 0.9.3 -> 0.9.1 is possible
+    | 127.0.0.1:5077/somebody/tgos-nvidia: image date of 0.9.1 2026-12-23T18:28:40Z, of 0.9.3 2026-12-23T18:28:44Z
+    | ::warning::127.0.0.1:5077/somebody/tgos-nvidia:0.9.1 is dated 2026-12-23T18:28:40Z, before 0.9.3 (2026-12-23T18:28:44Z). PCs with added packages (local rpm-ostree changes) refuse an older image and stay on 0.9.3 (KI-09). To take them back too, build the version with IMAGE_DATE_FLOOR in lab/bases.sh (D-088).
+    | ::warning::tgos-nvidia:0.9.1 has a lower number than 0.9.3. It stops 0.9.3 from spreading, but a PC that already runs 0.9.3 keeps it: an older version does not come by itself (D-304). To take those PCs back, publish the older content as a new version with a higher number (D-088).
+    | 127.0.0.1:5077/somebody/tgos-nvidia: 0.9.3 -> 0.9.1 is possible
+    | 127.0.0.1:5077/somebody/tgos:stable is now 0.9.1
+    | 127.0.0.1:5077/somebody/tgos-nvidia:stable is now 0.9.1
++++ ok: to 0.9.1, which every PC takes, without a warning of that kind
     | Error: Source image rejected: None of the signatures were accepted, reasons: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature, invalid signature when validating ASN.1 encoded signature; cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature, invalid signature when validating ASN.1 encoded signature; cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature, invalid signature when validating ASN.1 encoded signature
-    | ::warning::PCs with 0.9.0 trust other keys and refuse tgos:0.1.7. They keep 0.9.0, as they would anyway.
-    | 127.0.0.1:5077/somebody/tgos: image date of 0.1.7 2026-12-23T17:40:38Z, of 0.9.0 2026-12-23T17:40:48Z
-    | ::warning::127.0.0.1:5077/somebody/tgos:0.1.7 is dated 2026-12-23T17:40:38Z, before 0.9.0 (2026-12-23T17:40:48Z). PCs with added packages (local rpm-ostree changes) refuse an older image and stay on 0.9.0 (KI-09). To take them back too, build the version with IMAGE_DATE_FLOOR in lab/bases.sh (D-088).
-    | ::warning::tgos:0.1.7 has a lower number than 0.9.0. It stops 0.9.0 from spreading, but a PC that already runs 0.9.0 keeps it: an older version does not come by itself (D-304). To take those PCs back, publish the older content as a new version with a higher number (D-088).
-    | 127.0.0.1:5077/somebody/tgos: 0.9.0 -> 0.1.7 is possible
+    | ::warning::PCs with 0.9.1 trust other keys and refuse tgos:0.1.7. They keep 0.9.1, as they would anyway.
+    | 127.0.0.1:5077/somebody/tgos: image date of 0.1.7 2026-12-23T18:28:23Z, of 0.9.1 2026-12-23T18:28:40Z
+    | ::warning::127.0.0.1:5077/somebody/tgos:0.1.7 is dated 2026-12-23T18:28:23Z, before 0.9.1 (2026-12-23T18:28:40Z). PCs with added packages (local rpm-ostree changes) refuse an older image and stay on 0.9.1 (KI-09). To take them back too, build the version with IMAGE_DATE_FLOOR in lab/bases.sh (D-088).
+    | ::warning::tgos:0.1.7 has a lower number than 0.9.1. It stops 0.9.1 from spreading, but a PC that already runs 0.9.1 keeps it: an older version does not come by itself (D-304). To take those PCs back, publish the older content as a new version with a higher number (D-088).
+    | 127.0.0.1:5077/somebody/tgos: 0.9.1 -> 0.1.7 is possible
     | Error: Source image rejected: None of the signatures were accepted, reasons: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature, invalid signature when validating ASN.1 encoded signature; cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature, invalid signature when validating ASN.1 encoded signature
-    | ::warning::PCs with 0.9.0 trust other keys and refuse tgos-nvidia:0.1.7. They keep 0.9.0, as they would anyway.
-    | 127.0.0.1:5077/somebody/tgos-nvidia: image date of 0.1.7 2026-12-23T17:40:39Z, of 0.9.0 2026-12-23T17:40:48Z
-    | ::warning::127.0.0.1:5077/somebody/tgos-nvidia:0.1.7 is dated 2026-12-23T17:40:39Z, before 0.9.0 (2026-12-23T17:40:48Z). PCs with added packages (local rpm-ostree changes) refuse an older image and stay on 0.9.0 (KI-09). To take them back too, build the version with IMAGE_DATE_FLOOR in lab/bases.sh (D-088).
-    | ::warning::tgos-nvidia:0.1.7 has a lower number than 0.9.0. It stops 0.9.0 from spreading, but a PC that already runs 0.9.0 keeps it: an older version does not come by itself (D-304). To take those PCs back, publish the older content as a new version with a higher number (D-088).
-    | 127.0.0.1:5077/somebody/tgos-nvidia: 0.9.0 -> 0.1.7 is possible
+    | ::warning::PCs with 0.9.1 trust other keys and refuse tgos-nvidia:0.1.7. They keep 0.9.1, as they would anyway.
+    | 127.0.0.1:5077/somebody/tgos-nvidia: image date of 0.1.7 2026-12-23T18:28:24Z, of 0.9.1 2026-12-23T18:28:40Z
+    | ::warning::127.0.0.1:5077/somebody/tgos-nvidia:0.1.7 is dated 2026-12-23T18:28:24Z, before 0.9.1 (2026-12-23T18:28:40Z). PCs with added packages (local rpm-ostree changes) refuse an older image and stay on 0.9.1 (KI-09). To take them back too, build the version with IMAGE_DATE_FLOOR in lab/bases.sh (D-088).
+    | ::warning::tgos-nvidia:0.1.7 has a lower number than 0.9.1. It stops 0.9.1 from spreading, but a PC that already runs 0.9.1 keeps it: an older version does not come by itself (D-304). To take those PCs back, publish the older content as a new version with a higher number (D-088).
+    | 127.0.0.1:5077/somebody/tgos-nvidia: 0.9.1 -> 0.1.7 is possible
     | 127.0.0.1:5077/somebody/tgos:stable is now 0.1.7
     | 127.0.0.1:5077/somebody/tgos-nvidia:stable is now 0.1.7
 +++ ok: back to 0.1.7, which stops a bad 0.9.0 from spreading (status 0)
-+++ ok: and it says that PCs with 0.9.0 keep it
++++ ok: and it says that PCs with 0.9.1 keep it
 +++ ok: tgos:stable is 0.1.7 again
 
 =================== dev: the developer build
-    | 127.0.0.1:5077/somebody/tgos-dev:latest and 127.0.0.1:5077/somebody/tgos-dev:g0123abc are sha256:65c92f398f48b0bf94279b196e01d6abbac98450ea3e8a66625fdafb0beecff7, signed with SIGNING_KEY, and a PC with this source accepts them
-    | 127.0.0.1:5077/somebody/tgos-nvidia-dev:latest and 127.0.0.1:5077/somebody/tgos-nvidia-dev:g0123abc are sha256:65c92f398f48b0bf94279b196e01d6abbac98450ea3e8a66625fdafb0beecff7, signed with SIGNING_KEY, and a PC with this source accepts them
+    | 127.0.0.1:5077/somebody/tgos-dev:latest and 127.0.0.1:5077/somebody/tgos-dev:g0123abc are sha256:2793cf7af62dcb6ead9a616bbfd98d2836737e73315bbd0d5870cfd89fdfd5c8, signed with SIGNING_KEY, and a PC with this source accepts them
+    | 127.0.0.1:5077/somebody/tgos-nvidia-dev:latest and 127.0.0.1:5077/somebody/tgos-nvidia-dev:g0123abc are sha256:2793cf7af62dcb6ead9a616bbfd98d2836737e73315bbd0d5870cfd89fdfd5c8, signed with SIGNING_KEY, and a PC with this source accepts them
 +++ ok: the developer step (status 0)
 +++ ok: tgos-dev:latest is the uploaded build
 +++ ok: and so is tgos-dev:g0123abc
@@ -167,15 +207,15 @@
 +++ ok: a run whose upload is missing (status 1)
 
 =================== dev: with a key of their own (D-360)
-    | 127.0.0.1:5077/somebody/tgos-dev:latest and 127.0.0.1:5077/somebody/tgos-dev:g0123abd are sha256:1b675f86c2618f1a4f3f9125c0bf480c3de5e6da48ec3fd6a68a9d8a643f92eb, signed with DEV_SIGNING_KEY, and a PC with this source accepts them
-    | 127.0.0.1:5077/somebody/tgos-nvidia-dev:latest and 127.0.0.1:5077/somebody/tgos-nvidia-dev:g0123abd are sha256:1b675f86c2618f1a4f3f9125c0bf480c3de5e6da48ec3fd6a68a9d8a643f92eb, signed with DEV_SIGNING_KEY, and a PC with this source accepts them
+    | 127.0.0.1:5077/somebody/tgos-dev:latest and 127.0.0.1:5077/somebody/tgos-dev:g0123abd are sha256:7b57fca21a1b753b01a7b3e06e436ed49fd511bd7d9654eb4a9c1618deb3b016, signed with DEV_SIGNING_KEY, and a PC with this source accepts them
+    | 127.0.0.1:5077/somebody/tgos-nvidia-dev:latest and 127.0.0.1:5077/somebody/tgos-nvidia-dev:g0123abd are sha256:7b57fca21a1b753b01a7b3e06e436ed49fd511bd7d9654eb4a9c1618deb3b016, signed with DEV_SIGNING_KEY, and a PC with this source accepts them
 +++ ok: the developer step with the developer key alone (status 0)
 +++ ok: tgos-dev:latest is the uploaded build
 +++ ok: a PC with the rule for developer builds loads it
 +++ ok: the keys of the tested versions do not accept it: Error: Source image rejected: cryptographic signature verification failed: invalid signature when validating A
 +++ ok: a PC with the old keys does not, and has to take the tested version first
-    | 127.0.0.1:5077/somebody/tgos-dev:latest and 127.0.0.1:5077/somebody/tgos-dev:g0123abe are sha256:3699b0d192db851f3c64b5cd54d111701a31477a2e8ef33c748d3a87064900bc, signed with DEV_SIGNING_KEY SIGNING_KEY, and a PC with this source accepts them
-    | 127.0.0.1:5077/somebody/tgos-nvidia-dev:latest and 127.0.0.1:5077/somebody/tgos-nvidia-dev:g0123abe are sha256:3699b0d192db851f3c64b5cd54d111701a31477a2e8ef33c748d3a87064900bc, signed with DEV_SIGNING_KEY SIGNING_KEY, and a PC with this source accepts them
+    | 127.0.0.1:5077/somebody/tgos-dev:latest and 127.0.0.1:5077/somebody/tgos-dev:g0123abe are sha256:ce6a8e8741dd784d1bfff1cbcf3c51d38055d896490ba74576d137f760fd8058, signed with DEV_SIGNING_KEY SIGNING_KEY, and a PC with this source accepts them
+    | 127.0.0.1:5077/somebody/tgos-nvidia-dev:latest and 127.0.0.1:5077/somebody/tgos-nvidia-dev:g0123abe are sha256:ce6a8e8741dd784d1bfff1cbcf3c51d38055d896490ba74576d137f760fd8058, signed with DEV_SIGNING_KEY SIGNING_KEY, and a PC with this source accepts them
 +++ ok: with both keys, as long as GitHub has both (status 0)
 +++ ok: PCs with the old keys and with the developer key load it
-RESULT: PASS (64 facts)
+RESULT: PASS (70 facts)

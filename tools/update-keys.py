@@ -248,10 +248,13 @@ def drives() -> list[Path]:
     return sorted(p for top in Path("/run/media").glob("*") for p in top.glob("*") if os.path.ismount(p)) if Path("/run/media").is_dir() else []
 
 
+BLOCK = Path("/sys/dev/block")
+
+
 def usb_disk(path: Path) -> str | None:
     """The USB stick or disk that PATH is on, by the number that the kernel gives a disk each time it is plugged in. Two partitions of one stick have one number. None: not on USB."""
     dev = os.stat(path).st_dev
-    node = Path(f"/sys/dev/block/{os.major(dev)}:{os.minor(dev)}").resolve()
+    node = (BLOCK / f"{os.major(dev)}:{os.minor(dev)}").resolve()
     node = node.parent if (node / "partition").exists() else node
     return (node / "diskseq").read_text().strip() if "/usb" in str(node) and (node / "diskseq").exists() else None
 

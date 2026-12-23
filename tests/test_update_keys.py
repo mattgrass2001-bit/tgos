@@ -547,6 +547,8 @@ def test_what_else_stops_a_signature(world):
     digests = world.publish("0.9.0", public)
     world.asked.clear()
     assert sign(world, digests={"tgos": digests["tgos"], "tgos-nvidia": B}) == 1 and "you were told" in world.said[-1]      # GitHub names another digest than the release test
+    near = digests["tgos-nvidia"][:-1] + ("0" if digests["tgos-nvidia"][-1] != "0" else "1")
+    assert sign(world, digests={"tgos": digests["tgos"], "tgos-nvidia": near}) == 1 and "you were told" in world.said[-1]                            # 63 of 64 are the same
     for part in (12, 31, 63):                                                                                         # 12 characters are 48 bits: another image with the same ones is found in hours
         assert sign(world, digests={"tgos": digests["tgos"], "tgos-nvidia": digests["tgos-nvidia"][:7 + part]}) == 1 and "is not a whole digest" in world.said[-1]
     assert sign(world, "0.9.0", 1, None, "--with", "spare") == 1 and "no key spare" in world.said[-1]
@@ -617,6 +619,23 @@ def test_a_file_with_an_odd_name_or_behind_the_end_of_a_layer_is_seen(world, tmp
         read(tar({"etc/other": b"x"}, end=False) + bytes(hidden))
 
 
+@pytest.mark.parametrize("where, disk", [("pci0000:00/usb3/3-2/host9/block/sdb/sdb1", "17"), ("pci0000:00/usb3/3-2/host9/block/sdb", "17"), ("pci0000:00/nvme/nvme0/nvme0n1/nvme0n1p3", None)])
+def test_only_a_usb_disk_counts_as_a_stick(tmp_path, monkeypatch, where, disk):
+    """The kernel's own folders: a file system is on a partition or on the whole disk, and the number belongs to the disk."""
+    node = tmp_path / "devices" / where
+    node.mkdir(parents=True)
+    whole = node
+    if where[-2:] in ("b1", "p3"):
+        (node / "partition").write_text("1\n")
+        whole = node.parent
+    (whole / "diskseq").write_text("17\n")
+    dev = os.stat(tmp_path).st_dev
+    (tmp_path / "block").mkdir()
+    (tmp_path / "block" / f"{os.major(dev)}:{os.minor(dev)}").symlink_to(node)
+    monkeypatch.setattr(uk, "BLOCK", tmp_path / "block")
+    assert uk.usb_disk(tmp_path) == disk
+
+
 def test_finish_takes_the_old_key_from_github_only_after_both_sticks_were_good(world):
     public = world.make()["public"]
     first = {"main": uk.FIRST["first-main"], "spare": uk.FIRST["first-spare"]}
@@ -675,6 +694,9 @@ def test_finish_takes_the_old_key_from_github_only_after_both_sticks_were_good(w
     assert not world.github
     world.mp.setattr(uk.subprocess, "run", lambda *a, **k: (_ for _ in ()).throw(FileNotFoundError(2, "No such file", "gh")))
     assert world.tool(1, "finish") == 1 and "By hand: https://github.com/" in world.said[-1]
+    for rc, left in ((0, "TGOS_DEV_SIGNING_KEY\nTGOS_SIGNING_KEY\n"), (1, "")):                                         # gh says that it is deleted, and it is still there, or nobody can tell
+        world.mp.setattr(uk.subprocess, "run", lambda args, **kw: subprocess.CompletedProcess(args, rc if args[2] == "list" else 0, left if args[2] == "list" else "", ""))
+        assert world.tool(1, "finish") == 1 and "gh could not do it" in world.said[-1]
     world.mp.setattr(uk.subprocess, "run", world.program)
     assert world.tool(1, "finish") == 0 and [a[:4] for a, _ in world.github] == [["gh", "secret", "delete", "TGOS_SIGNING_KEY"], ["gh", "secret", "list", "--repo"]]
     assert world.folder.is_dir()                                                                                     # the folder on the PC is deleted by hand
