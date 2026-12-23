@@ -29,7 +29,7 @@ It should follow 0.1.9 soon, so nothing goes into it that does not need to be th
 
 ## Steps, in order
 
-1. **Look once more for a better base** ([D-233](docs/decisions.md#d-233); last looked at 2026-12-22 21:27 UTC: 45.20261221 is still the newest stable one, and the testing one has 7.3.9 too): the kernel that Bazzite's stable has on that day (`build.py` in its repository names it) against `b8aedefa151e`
+1. **Look once more for a better base** ([D-233](docs/decisions.md#d-233); last looked at 2026-12-22 23:52 UTC: 45.20261221 is still the newest stable one, and the testing one has 7.3.9 too): the kernel that Bazzite's stable has on that day (`build.py` in its repository names it) against `b8aedefa151e`
    ("usb: pci-quirks", the freeze of KI-276) and the fixes of 7.3.10 (KI-278). If a stable Bazzite has both, compare it and take it; otherwise go on with 45.20261221. At the same time look for `hid-fanatecff` in its packages (KI-277).
 2. **Done:** pull request 260 is merged. The push of its merge to `dev` gives the first developer builds on the new base. The gentler walk ([D-238](docs/decisions.md#d-238), E-487) is in it.
    **Pull request 267** ([KI-235](docs/known-issues.md): the journal of a start on a full disk) should be in the candidate too, if it is ready in time; its thread knows.
@@ -38,7 +38,8 @@ It should follow 0.1.9 soon, so nothing goes into it that does not need to be th
    sleep, both updates across the base (from 0.1.8 and from 0.1.9), the installer. The cases `a-new-grub-with-the-update` and
    `a-new-grub-with-the-update-and-the-2011-certificates` are in `lab/edge-cases.py` now; they start from a published version ("from-0.1.9", "from-0.1.8").
 4. **Done:** the version is raised to 0.1.10 ([the image and the ISOs](docs/build-and-test.md#the-image-and-the-isos), item 1). `TGOS_RELEASED` in `image/Containerfile` is 2026-12-23; correct it if the release run is later.
-5. **The TPM makers' revocation lists** again ([before the run](docs/build-and-test.md#before-the-run)).
+5. **Done, unless the pin is later than 2026-12-24:** the TPM makers' revocation lists ([before the run](docs/build-and-test.md#before-the-run)). Fetched again on 2026-12-23: every
+   file is the same as on 2026-12-22, so `data/tpm-roots/revoked.json` stays ([record](evidence/fetched/tpm-crls-2026-12-22/README.md)).
 6. **The version's boot files and kernel modules** from a lab build of both images
    ([publishing a version](docs/build-and-test.md#publishing-a-version)). The base's kernels are listed for 0.1.10 already; TGOS's own initramfs is not.
 7. **The release run**, from the snapshot of 0.1.9, on GitHub's machines: a line `0.1.9` in `lab/github/release.txt` on the candidate's branch
