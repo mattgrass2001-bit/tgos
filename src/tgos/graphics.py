@@ -208,9 +208,10 @@ def _names(text: str) -> tuple[str, int] | None:
 def _words(text: str) -> str:
     """The driver's line without the card's address and without a program's name: whether that may be told, seen() and at_the_login() decide."""
     m = KERNEL.match(text)
-    line = m[3] if m else text
-    a, b = next((x.span(1) for p in NAMED if (x := p.search(line))), (0, 0)) if m else x.span(4) if (x := XID.match(text)) and x[4] else (0, 0)
-    return gamelogs.quoted(f"{line[:a]}...{line[b:]}" if b else line)
+    if m is None:                                            # NVIDIA's. The kernel gives a program's name 15 characters, and one of them can be a comma
+        return gamelogs.quoted(re.sub(r"\bname=(?!<unknown>)(.{1,15}(?=, )|[^,]+)", "name=...", text, count=1))
+    a, b = next((x.span(1) for p in NAMED if (x := p.search(m[3]))), (0, 0))
+    return gamelogs.quoted(f"{m[3][:a]}...{m[3][b:]}" if b else m[3])
 
 
 def stops_in(rows: list[Row]) -> list[Stop]:
