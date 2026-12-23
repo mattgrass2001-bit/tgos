@@ -2552,7 +2552,7 @@ class SteamCard:
         if "echo prefix" in command:
             self.prefix = True
             return 0, "prefix\n1000" if self.joined else "1000"
-        if "steamos-automount.sh remove mmcblk0" in command:
+        if "steamos-automount.sh remove ${part" in command:
             self.joined = self.joined and self.stays
             return 0, f"{int(self.joined)}\nvfat\nprefix"
         if "grep -E" in command and "folders on" in command:

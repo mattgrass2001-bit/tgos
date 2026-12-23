@@ -2618,7 +2618,7 @@ def steams_folders_are_made_on_an_sd_card(v: Edge):
     said = v.out(f"echo prefix >\"{proton}/lab-prefix\"; cat '{at}/steamapps/compatdata/lab-prefix'; stat -c %u \"$HOME/.local\" \"{proton}\" | sort -u").split()
     v.r.check(said == ["prefix", "1000"], f"with the administrator's setting Proton's folder in the home shows up on it: {said}")
     # What the base's rule starts when a card goes. By then the disk is gone, and udisks may have taken the folder away with everything in it, so it is started here while the card is still in.
-    said = v.out(f"sudo /usr/libexec/hwsupport/steamos-automount.sh remove mmcblk0; grep -c compatdata /proc/self/mountinfo; findmnt -nro FSTYPE '{at}'; cat \"{proton}/lab-prefix\"").split()
+    said = v.out(f"part=$(findmnt -nro SOURCE '{at}'); sudo /usr/libexec/hwsupport/steamos-automount.sh remove ${{part#/dev/}}; grep -c compatdata /proc/self/mountinfo; findmnt -nro FSTYPE '{at}'; cat \"{proton}/lab-prefix\"").split()
     v.r.check(said == ["0", "vfat", "prefix"], f"before a card goes Proton's folder is taken off it, and the folder in the home is whole: {said}")
     take_out("true")
     said = v.out("for i in $(seq 30); do findmnt -n -S LABEL=LABFAT >/dev/null || break; sleep 1; done; findmnt -nro TARGET -S LABEL=LABFAT").strip()
