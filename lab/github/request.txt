@@ -9,3 +9,5 @@
 # "memory SCENARIO.SETTING..." for a small VM that runs out of memory while a game's stand-in plays (bench/memshort/run.py), without a PC.
 # "kernel-layer [ROUNDS]" and "kernel-layer-whole [audit] [seal]" for a kernel whose code is sealed from outside the VM (lab/kernel-layer/).
 # A push that changes this file starts them; an empty list starts nothing.
+bootw on-this-build boot-windows-in-steam-may-only-choose-the-next-start
+bootwo on-0.1.9 boot-windows-in-steam-may-only-choose-the-next-start
