@@ -90,6 +90,8 @@ Read in the base, not changed, not tried:
 - An SD card with ext4, btrfs, f2fs, FAT, exFAT or NTFS is checked and mounted as soon as it is in, also with the screen locked (`99-steamos-automount.rules`). So is a disk `sd*` with the name `steamgames` (`99-framework-steam-automount.rules`); where `vhba` is open, that holds for a disk that a program made up as well.
 - A stick with a part of a Linux RAID is started by `mdadm --incremental`, one with LVM volumes by `lvm vgchange`.
 
+(Changed since: the card and the disk `steamgames` wait until the PC is unlocked, [E-550](../../card-when-unlocked/README.md).)
+
 Both are for people who move games and data between PCs. Somebody with a crafted card and a minute at the PC reaches the file systems that stay open.
 
 ## Review

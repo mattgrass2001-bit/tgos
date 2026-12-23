@@ -225,6 +225,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-268](#d-268) | Twelve programs more lose rights of root that no program of the image needs | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
 | [D-269](#d-269) | The TPM opens an encrypted disk with a PIN, and no initramfs is built on the PC for it | accepted for the version after 0.1.10; @@LEVEL547S@@ | 2026-12-23 |
 | [D-270](#d-270) | The PC does not obey ICMP redirects, and the numbers in programs' filters are hidden | accepted for the version after 0.1.10; @@LEVEL548S@@ | 2026-12-23 |
+| [D-271](#d-271) | An SD card is mounted when the PC is unlocked, not before | accepted for the version after 0.1.10; @@LEVEL550S@@ | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -7001,6 +7002,26 @@ does (2026-12-22)**
 - **Consequences:** a network with two routers may need a route in its settings ([help](when-something-goes-wrong.md)). A filter costs a program without root a little more for each call that the filter looks at (7 ns for 300 comparisons, less than the noise for rules like Flatpak's), and up to 1.3 ms more once, when it is loaded. The names
   of BPF programs are gone from `/proc/kallsyms`. Whoever switches `net.ipv4.ip_forward` on and off again has the kernel obey over IPv4 until the next restart or `systemctl restart systemd-sysctl`; the kernel does that by itself. A verifier sees neither setting.
 - **Evidence:** E-548, [record](../evidence/fixes/kernel-settings/README.md), `tests/test_sysctl_check.py`, the VM case `settings-of-the-kernel-that-the-base-leaves-open`.
+
+### D-271
+
+**An SD card is mounted when the PC is unlocked, not before (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-550). @@LEVEL550@@; **[UNTESTED]** on a PC.
+- **Context:** Bazzite has root repair and mount every SD card, and every disk with the name `steamgames`, as soon as it is plugged in, so that games on it are ready. It does so also at the login screen and while the screen is locked
+  ([KI-318](known-issues.md)). The kernel's file systems are not made for disks that somebody prepared to do harm, and a stranger at a locked PC should not reach them. With an encrypted disk ([D-269](#d-269)) the lock screen is all that protects a PC that
+  runs.
+- **Decision:**
+  1. A line in the base's `block-device-event.sh` waits, before the repair and the mount, until the session at the PC's own screen is a person's and is not locked. Then everything goes on as before.
+  2. What `logind` does not answer counts as locked.
+  3. The build stops when the base's script has changed, or when another file starts the program that mounts.
+- **Rejected alternatives and why:**
+  1. No mounting without a click. People who keep games on a card would lose what works today, also with the screen open.
+  2. Leave out what was plugged in while the PC was locked. The card would stay closed after the unlocking, and nobody would know why.
+  3. A udev rule that starts nothing while the screen is locked. A rule runs once, at the moment of plugging in, and cannot wait.
+  4. No new USB devices at all while the screen is locked, as GNOME does with USBGuard. A keyboard, a controller or a headset that is plugged in at the lock screen has to work, and a stranger's device can say that it is a keyboard. That needs its own look.
+- **Consequences:** a PC at whose login screen nobody logs in does not open its cards any more. A small program asks `logind` every two seconds while a card waits. A lock of Steam's Game Mode is not seen.
+- **Evidence:** E-550, [record](../evidence/fixes/card-when-unlocked/README.md), `tests/test_card_wait.py`, the VM case `a-card-waits-until-the-pc-is-unlocked`.
 
 ### D-225
 
