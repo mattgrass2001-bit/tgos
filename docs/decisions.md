@@ -249,7 +249,8 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-233](#d-233) | 0.1.10 is made on Bazzite 45.20261221 with kernel 7.3.9 now: without the driver for Fanatec wheels, and with a freeze on some ASUS boards named at the top of its notes | accepted | 2026-12-22 |
 | [D-234](#d-234) | greenboot's health check starts after TuneD, so that TuneD does not wait for the lock of greenboot's way back | accepted, for the version after 0.1.9 | 2026-12-22 |
 | [D-281](#d-281) | Work on a PC that people use has a memory limit that the kernel enforces: `tools/capped.sh` for commands, 7 GiB for the lab, no lab during a game, and the project's programs go first | accepted | 2026-12-22 |
-| [D-285](#d-285) | A protected layer under the kernel, like Windows' memory integrity: TGOS waits for upstream and builds none of its own; three events reopen the question | accepted; a trial in VMs only | 2026-12-23 |
+| [D-285](#d-285) | A protected layer under the kernel, like Windows' memory integrity: TGOS waits for upstream and builds none of its own; three events reopen the question | accepted; a trial in VMs only; its first event made stricter by D-286 | 2026-12-23 |
+| [D-286](#d-286) | A layer under the kernel, second round: still wait; the rule for right changes is kept as a lab tool, and what upstream must have is named more exactly | accepted; trials in VMs only | 2026-12-23 |
 | [D-238](#d-238) | The walk that gives files fs-verity goes by inode, rests after each sync and fits its portions to the disk | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
 | [D-250](#d-250) | After the health check a kernel panic restarts the PC after 10 s, and the end of its log is kept in the firmware and becomes a report; both or neither, and at most three times without a shutdown in between | accepted, for the version after 0.1.10; UNIT, VIRTUAL | 2026-12-22 |
 | [D-251](#d-251) | One notice after the login says what happened, once for each crash and user; a report for everyone holds fixed words, the log is for administrators | accepted, for the version after 0.1.10; UNIT, VIRTUAL | 2026-12-22 |
@@ -7805,7 +7806,7 @@ does (2026-12-22)**
 - **Context:** the question was how big a task such a layer would be. On Windows a small hypervisor (VBS) keeps the kernel's code from being changed even after the kernel itself is broken into; several anti-cheats ask for it (`WIN-7`, `WIN-8`,
   `VAN-2`, `FCT-3`). TGOS's protections (lockdown, signed modules, the BPF policy) are all part of the kernel, so whoever controls the kernel can turn them off.
 - **Decision:** wait. TGOS writes no hypervisor, carries no patches for one, and claims nothing like it. The question opens again when one of these happens:
-  1. The Linux kernel (not a branch) has KVM's no-write and no-execute attributes for guest pages **and** VM planes, and a series for *Linux* guests uses them to protect kernel code.
+  1. The Linux kernel (not a branch) has KVM's no-write and no-execute attributes for guest pages **and** VM planes, and a series for *Linux* guests uses them to protect kernel code. (Since [D-286](#d-286) also: a right to execute for the kernel alone.)
   2. A layer that keeps the PC's devices with the running Linux, as pKVM for x86 does, protects the host kernel's code too, on Intel and AMD.
   3. An anti-cheat vendor says in writing that it accepts a named Linux layer. Without that, the main use of it for TGOS is missing.
 - **Why, in the order of weight:**
@@ -7832,3 +7833,26 @@ does (2026-12-22)**
   Sleep: a sealed TGOS in a VM stopped both times when it went to sleep (E-572); on a real PC nothing was tried, and reports from Xen are mixed. Graphics: amdgpu behaves differently as soon as the processor reports a hypervisor.
 - **Consequences:** [architecture.md §8.1](architecture.md#81-the-structural-gap-no-hypervisor-enforced-kernel-integrity-on-bare-metal-linux) stays true. What TGOS can do meanwhile is what it does: keep the kernel from being broken into (current kernels, the short list of modules, lockdown), and say plainly what a vendor does not get.
 - **Evidence:** E-570 (the public code, read), E-571 (the trial), E-572 (a whole TGOS), E-573 (the cost), [record](../evidence/kernel-layer/README.md), [survey](../evidence/kernel-layer/survey.md).
+
+### D-286
+
+**A layer under the kernel, second round: still wait, and what upstream must have (2026-12-23)**
+
+- **Status:** accepted. It adds to [D-285](#d-285) and makes the first of its three events stricter. Nothing of it is in the image. All trials ran in throw-away VMs (VIRTUAL).
+- **Context:** D-285 said to wait, and left a question open: a layer has to let the kernel's own changes of its code through and to know for each whether it is right. Without an answer a whole TGOS stopped at its desktop and at every sleep (E-572). The second question was whether anything upstream, or any setting of
+  today's kernel, moves this forward now.
+- **What was found:**
+  1. **"Is this change right?" can be answered for nearly everything that a whole TGOS did in our list.** The signed kernel file lists the places and, for its switches, both states (E-574). A layer that checks each change by that list stopped the changed code, and a whole TGOS lived under it through desktop and sleep (E-575, E-576). No cost was seen in a VM.
+  2. **One kind of change cannot be answered that way:** a jump to code that the kernel makes while it runs (the function tracer, kprobes, BPF programs on a function). It stops a scheduler of `sched_ext`. A real layer must check such code when it becomes executable.
+  3. **The right to run code matters as much as the right to change it.** With KVM patches that no released kernel has, moved code and new code were stopped too, in a computed PC (E-577). With them, loading a driver becomes impossible until the layer knows each driver's code. And a kernel that is broken into can still run code from a *program's* page, because
+     the patches forbid running a page to everybody or to nobody.
+  4. **Upstream has not moved closer** (E-578): what was prepared for Linux 7.5 has neither the attributes nor VM planes.
+- **Decision:** wait, as in D-285. Its first event is stricter now: the attributes for guest pages must come with a right to execute **for the kernel alone** (Intel's MBEC, AMD's GMET), next to VM planes and a series that protects a Linux guest with them. Without that right, a program's page is a way around the layer.
+  `lab/kernel-layer/rules.py` and the modes `check` and `guard` stay as lab tools: they hold the answer to "how would you know?" for the day when a layer exists.
+- **Rejected alternatives and why:**
+  1. *Put the checking layer into TGOS now.* Linux would have to run as a guest: the graphics card passed through, and anti-cheats that refuse virtual machines. Easy Anti-Cheat for Linux has refused one in a public report (E-578). It would lose the games to win a protection that no vendor asks a Linux PC for.
+  2. *Carry the KVM patches in TGOS's kernel.* They serve guests only, and TGOS uses Bazzite's signed kernel; an own kernel is outside this project's means.
+  3. *Leave out what the list cannot explain* (the function tracer, kprobes, BPF on functions), as Microsoft's kernel for such a layer does. TGOS's own policy is made of BPF programs, and Easy Anti-Cheat for Linux v2 requires a kernel that lets them guard it.
+  4. *Switch on more of the kernel's own protections and call it a match.* All of them fall with the kernel. Those worth a trial are listed in the [survey](../evidence/kernel-layer/survey-2.md), each with what it could break.
+- **Consequences:** the gap stays open, and the reason is now measured instead of assumed. One idea for the kernel itself came out of it: the switches of the security modules' hooks could be read-only after the start, as others are; the kernel leaves them changeable. It was not proposed to anyone.
+- **Evidence:** E-574 to E-578, [record](../evidence/kernel-layer/README.md), [second survey](../evidence/kernel-layer/survey-2.md).

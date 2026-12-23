@@ -393,7 +393,7 @@ The effect on titles is our estimate (**Assumption**).
 9. **A profile for vendors that ask for HVCI.** Linux has no hypervisor-enforced kernel integrity on bare metal, and the
    upstream work is for guests only
    ([R3 §5.2](../research/R3-windows-platform-security-and-maa.md#52-hypervisor-enforced-kernel-integrity-on-linux-proposal-status-as-of-2026-12-01)).
-   TGOS tried a simple layer in VMs and waits for upstream ([D-285](decisions.md#d-285)).
+   TGOS tried simple layers in VMs and waits for upstream ([D-285](decisions.md#d-285), [D-286](decisions.md#d-286)).
    TGOS can write down what it offers instead (lockdown, listed keys only, the deny-list, module attestation, strict
    IOMMU) and what that does not protect against: a kernel exploit can turn these protections off, which VBS would
    survive. Whether that is enough is the vendor's risk decision.

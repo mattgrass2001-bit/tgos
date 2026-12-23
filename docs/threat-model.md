@@ -633,7 +633,7 @@ LSM, measured boot proves the request on the kernel command line, not the state 
 
 **Cannot match (structural):**
 - **Hypervisor-enforced kernel integrity (VBS/HVCI).** No bare-metal upstream equivalent; Heki/LVBS/VBS-on-KVM
-  are unmerged and guest-only ([R3 §5.2](../research/R3-windows-platform-security-and-maa.md), [D-285](decisions.md#d-285)). A kernel exploit
+  are unmerged and guest-only ([R3 §5.2](../research/R3-windows-platform-security-and-maa.md), [D-285](decisions.md#d-285), [D-286](decisions.md#d-286)). A kernel exploit
   can disable lockdown/module-sig/BPF-LSM — on Windows, HVCI's VTL1 would still stand. **TGOS must not fake
   `vbsEnabled`/`hvciEnabled`.**
 - **DRTM / Secure Launch** (no upstream), and a **routine vulnerable-kernel revocation service** (SBAT cannot
