@@ -1962,7 +1962,7 @@ class Cards:
 
     def __init__(self, v, **change):
         self.v, self.locked, self.login, self.stick, self.on, self.waits, self.starts = v, False, False, False, set(), set(), 0
-        self.card_at_once = self.stick_at_once = self.never = self.left = self.no_card = self.no_lock = False
+        self.card_at_once = self.stick_at_once = self.never = self.left = self.no_card = self.no_lock = self.only_logind = self.hint = False
         self.__dict__.update(change)
         v.qmp = self.qmp
 
@@ -1974,7 +1974,7 @@ class Cards:
         (self.on if at_once or self.open() else self.waits).add(name)
 
     def open(self):
-        return self.login and not self.locked
+        return self.login and not (self.hint if self.only_logind else self.locked)
 
     def qmp(self, command, **arguments):
         assert arguments["id"] == "stick"
@@ -1990,13 +1990,15 @@ class Cards:
         if "90-lab.conf" in command:
             self.login = True
         if "loginctl lock-sessions" in command:
-            self.locked = not self.no_lock
+            self.locked = self.hint = not self.no_lock
         if "loginctl unlock-sessions" in command:
-            self.locked = False
+            self.locked = self.hint = False
             if not self.never:
                 self.on, self.waits = self.on | self.waits, set()
+        if "restart systemd-logind" in command:
+            self.hint = False                                                     # as systemd 262: the hint is in no file
         if "loginctl show-session" in command:
-            return 0, f"LockedHint={'yes' if self.locked else 'no'}\nClass={'user' if self.login else 'greeter'}"
+            return 0, f"LockedHint={'yes' if self.hint else 'no'}\nClass={'user' if self.login else 'greeter'}"
         if "sudo umount" in command:
             self.on -= {"steamgames"}
         if "findmnt" in command:
@@ -2004,7 +2006,7 @@ class Cards:
             return 0, f"/run/media/tgos/{name} ext4" if name in self.on else ""
         if command == "test -b /dev/disk/by-label/labcard":
             return int(self.no_card), ""
-        if "systemctl --failed" in command and "gos-wait-for-unlock" in command:
+        if "systemctl list-units --failed" in command and "gos-wait-for-unlock" in command:
             return 0, "77 /usr/bin/bash /usr/libexec/tgos/tgos-wait-for-unlock sda" if "steamgames" in self.waits else ""
         return None
 
@@ -2013,7 +2015,9 @@ class Cards:
     ({}, None), ({"card_at_once": True}, "nobody has logged in, and the SD card is not mounted: /run/media"), ({"stick_at_once": True}, "with the screen locked the PC sees the disk and does not mount it: /run/media"),
     ({"never": True}, "is mounted once the screen is unlocked: before no, after no"), ({"left": True}, "nothing waits for it any more: 77"), ({"no_card": True}, "the PC sees the SD card"),
     ({"no_lock": True}, "`loginctl lock-sessions`: Class=user LockedHint=no"),
-], ids=["healthy", "a card at the login screen", "a disk while locked", "never mounted again", "the waiting goes on", "no card", "the screen does not lock"])
+    ({"only_logind": True}, "logind starts again while the screen is locked, and a disk still waits: /run/media"),
+], ids=["healthy", "a card at the login screen", "a disk while locked", "never mounted again", "the waiting goes on", "no card", "the screen does not lock",
+        "logind's word alone counts"])
 def test_the_case_of_the_card_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     monkeypatch.setattr(ec, "run", lambda *a, **kw: subprocess.CompletedProcess(a, 0, ""))

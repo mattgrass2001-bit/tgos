@@ -6,33 +6,56 @@ usage: card-wait.py [ROOT]
 The base's udev rules start /usr/libexec/hwsupport/block-device-event.sh as root for each such disk that is plugged in. It checks that the disk came within the last 30 seconds and
 then has it repaired and mounted, also while the screen is locked and before anybody has logged in. This puts one line before that: wait for tgos-wait-for-unlock.
 It has to stand after the check of the 30 seconds, or a disk that waited longer would never be mounted.
-The build stops when the base's script no longer looks as it did when it was read, or when something else starts the program that mounts.
+The build stops when one of the base's four files is no longer the one that was read (AS_READ), when another file starts one of its two scripts, or when another udev rule mounts.
+Whoever stops here reads the new files, looks where the line belongs, and writes their new SHA-256 into AS_READ.
 """
+import hashlib
 import re
 import sys
 from pathlib import Path
 
 EVENT = "usr/libexec/hwsupport/block-device-event.sh"
-MOUNTS = "steamos-automount.sh"
+MOUNTS = "usr/libexec/hwsupport/steamos-automount.sh"
 WAIT = '/usr/libexec/tgos/tgos-wait-for-unlock "$DEVBASE" || exit 0'
 PLACE = re.compile(r'^( +)(/usr/libexec/hwsupport/steamos-automount\.sh add "\$\{DEVBASE\}")$', re.M)
-LOOKED_AT = ("etc/udev", "etc/systemd", "usr/lib/udev", "usr/lib/systemd", "usr/libexec", "usr/bin")
+AS_READ = {                                                                     # Bazzite 45.20261221
+    EVENT: "a648cd3602665b0e1daa861d3942a4cca5d9d5b109fde3cc10a4e2b09247619d",
+    MOUNTS: "6dad4e8213d4613811d4a3b6d0aebe47899f3922caddbcebebe883a44d2ad3d2",
+    "usr/lib/udev/rules.d/99-steamos-automount.rules": "8328243959dedd544cd4b9c769778b18b05f2eb2c028031286f5247a53e6469e",
+    "usr/lib/udev/rules.d/99-framework-steam-automount.rules": "1be730cb09282d162a5678c530071b31c6140bc52833a7bbd02d65589309a7d2",
+}
+SCRIPTS = re.compile(rb"steamos-automount\.sh|block-device-event\.sh")
+LOOKED_AT = ("etc", "usr/bin", "usr/lib/systemd", "usr/lib/udev", "usr/libexec", "usr/share/applications", "usr/share/dbus-1", "usr/share/polkit-1", "usr/share/ublue-os")
+RULES = ("etc/udev/rules.d", "usr/lib/udev/rules.d")
+STARTS_A_MOUNT = re.compile(r"^(?!\s*#).*\b(?:RUN|PROGRAM|IMPORT|SYSTEMD_(?:USER_)?WANTS)\b.*(?i:mount)")
+NO_DISKS = {                                                                    # rules that mount something else than a disk
+    ("99-systemd.rules", 'ENV{SYSTEMD_WANTS}+="sys-fs-fuse-connections.mount"'), ("99-systemd.rules", 'ENV{SYSTEMD_WANTS}+="sys-kernel-config.mount"'),
+    ("99-razer.rules", 'RUN+="razer_mount $env{RAZER_DRIVER} $kernel"'),
+}
+
+
+def names_a_script(f: Path) -> bool:
+    return f.is_file() and not f.is_symlink() and SCRIPTS.search(f.read_bytes()) is not None
 
 
 def main(root: Path) -> str | None:
     """None, or why the build has to stop."""
-    event = root / EVENT
-    if not event.is_file():
-        return f"/{EVENT} is not there: read how the base mounts SD cards now"
-    text = event.read_text()
-    places = PLACE.findall(text)
-    if len(places) != 1 or WAIT in text or text.count(f"{MOUNTS} add") != 1 or "TimeMediaDetected" not in text[:PLACE.search(text).start()]:
-        return f"/{EVENT} has changed: read it again, and where the wait for the unlocked screen belongs"
-    others = [str(f.relative_to(root)) for top in LOOKED_AT for f in sorted((root / top).rglob("*"))
-              if f.is_file() and f.name != MOUNTS and f != event and MOUNTS.encode() in f.read_bytes()]
+    for name, digest in AS_READ.items():
+        if not (root / name).is_file():
+            return f"/{name} is not there: read how the base mounts SD cards now"
+        if hashlib.sha256((root / name).read_bytes()).hexdigest() != digest:
+            return f"/{name} has changed: read it again, and where the wait for the unlocked screen belongs"
+    others = [str(f.relative_to(root)) for top in LOOKED_AT for f in sorted((root / top).rglob("*")) if str(f.relative_to(root)) not in AS_READ and names_a_script(f)]
     if others:
-        return f"something else starts {MOUNTS}, which mounts a disk with nobody at the PC: {', '.join(others)}"
-    event.write_text(PLACE.sub(lambda m: f"{m[1]}{WAIT}\n{m[0]}", text))
+        return f"something else starts the scripts that mount a disk with nobody at the PC: {', '.join(others)}"
+    rules = [f"{f.relative_to(root)}: {line.strip()}" for top in RULES for f in sorted((root / top).glob("*.rules")) if f.is_file()
+             for line in f.read_text(errors="replace").replace("\\\n", " ").splitlines() if STARTS_A_MOUNT.match(line) and not any(f.name == n and end in line for n, end in NO_DISKS)]
+    if rules:
+        return f"another udev rule mounts something: {'; '.join(rules)}"
+    text = (root / EVENT).read_text()
+    if len(PLACE.findall(text)) != 1:
+        return f"/{EVENT} has no single place for the wait"
+    (root / EVENT).write_text(PLACE.sub(lambda m: f"{m[1]}{WAIT}\n{m[0]}", text))
     return None
 
 

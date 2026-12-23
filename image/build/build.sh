@@ -193,7 +193,7 @@ horis_rule=/usr/lib/udev/rules.d/99-hori-wheel.rules
 if [[ -f $horis_rule ]]; then sed -i -e "s|, RUN+=\"/bin/sh -c 'cd /sys%p && chmod 666 keymap'\"||" -e "/chmod 666 /s/ keymap\b//" "$horis_rule"; fi
 # The base has root mount an SD card, and a disk with the name "steamgames", as soon as it is plugged in. They wait until the PC is unlocked (KI-318, D-271).
 python3 "$CTX/image/build/card-wait.py"
-bash -n /usr/libexec/tgos/tgos-wait-for-unlock; bash -n /usr/libexec/hwsupport/block-device-event.sh; type loginctl >/dev/null
+bash -n /usr/libexec/tgos/tgos-wait-for-unlock; bash -n /usr/libexec/hwsupport/block-device-event.sh; type loginctl pgrep >/dev/null
 # No udev rule may give input devices to everybody, or run a program as root for a device that any program can make up (Bazzite 45.20261207 opened /dev/uhid).
 python3 "$CTX/image/build/udev-check.py"
 # 72-tgos-input-access.rules takes the tag "uaccess" from keyboards and mice. udev 260 and older still find a tag that a rule took away when the device has no database entry

@@ -229,8 +229,8 @@ def asks(token, dev: Device, env: set[str]) -> int:
         return answer(dev.names, op, nocase, value)
     if key == "SUBSYSTEM":
         return answer([dev.subsystem], op, nocase, value)
-    if key == "ENV" and attr == "DEVTYPE" and attr not in env:                                                # of these kinds of devices only disks have one
-        return answer(["disk", "partition"] if dev.subsystem == "block" else [""], op, nocase, value)
+    if key == "ENV" and attr == "DEVTYPE" and attr not in env:                                                # of these kinds of devices only disks and AI processors have one
+        return answer({"block": ["disk", "partition"], "accel": ["accel_minor"]}.get(dev.subsystem, [""]), op, nocase, value)
     if key == "ENV" and attr in ("DEVNAME", "SUBSYSTEM") and not any(fnmatch(e, attr) for e in env):
         # the kernel's, for real hardware too (a rule cannot rename a node), as long as no import can have given the property another value (second prover, F3)
         return answer((dev.nodes or [""]) if attr == "DEVNAME" else [dev.subsystem], op, nocase, value)
@@ -240,6 +240,8 @@ def asks(token, dev: Device, env: set[str]) -> int:
         # answered so: udev also reads "/device/x", ".//device/x", and names with % or $ that it fills in first, such as "%Pdevice/x" (second prover, F1)
         return MAYBE if attr in dev.attrs or "*" in dev.attrs or attr.startswith("power/") else NO          # ("*": a USB device's own node, which has many)
     if dev.parents is None:
+        return MAYBE
+    if dev.above == ["pci"] and key in ("KERNELS", "DRIVERS"):                                                # its place on the PCI bus and its driver differ from model to model
         return MAYBE
     if key == "KERNELS":                                                                                      # the keys with an S at the end also ask the parents
         return answer(dev.names + dev.parents, op, nocase, value)
@@ -342,13 +344,15 @@ def for_device(all_rules, dev: Device, hwdb: set[str], wide: set[str] = frozense
     wide: the properties that the hardware database can give to every device of a kind (hwdb_wide)."""
     env, broad, file = {*ANY_ENV, *dev.env}, set(), None
     labels = {(f, value): i for i, (f, _, _, tokens) in enumerate(all_rules) for key, _, _, _, value in tokens if key == "LABEL"}
+    # what an AI processor's driver adds to sysfs differs from model to model: in a file that names such devices every attribute may be one of theirs
+    about_ai = {f for f, _, _, tokens in all_rules if dev.what == AI and any(key in ("KERNEL", "SUBSYSTEM", "SUBSYSTEMS", "ENV") and "accel" in value for key, _, _, _, value in tokens)}
     for i, (f, n, text, tokens) in enumerate(all_rules):
         if f != file:
             file, here, ways = f, True, {}                                       # here: who gets to this rule? True: every such device, False: certain ones, None: nobody
         for key, _, _, _, value in tokens:                                       # ways: the same for those who jump to a label ahead
             if key == "LABEL" and value in ways:
                 here = bool(here) or ways.pop(value)
-        asked = [(t, MAYBE if t[0] in ("PROGRAM", "IMPORT") else asks(t, dev, env)) for t in tokens if t[2] in ASKS or t[0] in ("PROGRAM", "IMPORT")]
+        asked = [(t, MAYBE if t[0] in ("PROGRAM", "IMPORT") or t[0] == "ATTRS" and f in about_ai else asks(t, dev, env)) for t in tokens if t[2] in ASKS or t[0] in ("PROGRAM", "IMPORT")]
         applies = here is not None and all(a != NO for _, a in asked)
         static = any(static_node(v) in dev.nodes for v in static_nodes(tokens))
         if not applies and not static:                                           # (a static node gets its rights at every start, whatever is asked and whoever gets here)
