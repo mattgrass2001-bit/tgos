@@ -48,7 +48,7 @@ A cloud machine (an Intel Xeon at 2.3 GHz, kernel 6.18; 25 starts for each line,
 The filter with 300 comparisons costs 7 ns more for each call, and the one like Flatpak's no more than the noise (lines that should be equal differ by up to 2 ns). Loading a filter takes longer, once for each program that brings one: 0.1 ms for the shorter, 1.3 ms for the longer. Root's filters stay as they
 are, which also shows that the setting does what the kernel's documentation says. A program without a filter pays nothing. "Like Flatpak's" means: written from Flatpak's lists, with the same library, and not taken from a running Flatpak.
 
-@@COST548@@
+On GitHub's machine (AMD EPYC, in the VM) the same program gave +2 and +5 ns for a call with rules like Flatpak's and -3 and +8 ns with 300 comparisons, where lines that should be equal differ by up to 1.4 ns; loading took 0.08 ms and 1.0 ms longer ([output](vm/this-build.txt)).
 
 `/proc/kallsyms` no longer lists BPF programs, for root too. Tools that take names from there, such as `scxtop`, may show addresses instead (not tried).
 
@@ -58,7 +58,7 @@ are, which also shows that the setting does what the kernel's documentation says
 |---|---|---|
 | A redirect from a real router in a network of three (network namespaces) moves the way with the kernel's default and does not with the setting, which the base's own `systemd-sysctl` gave to the kernel. The address behind the second router answers in both cases, 4 of 4. IPv4 only | A container with the kernel 6.18, 2026-12-23 ([output](container/redirects.txt)) | `lab/guest/redirects.py` |
 | A file of the base that sets another value for one card, for some cards by a pattern, or takes a card out, stops the build. So does a missing line or another value in TGOS's own files | UNIT | `tests/test_sysctl_check.py`, `tests/test_closed_modules.py` |
-| A whole PC | @@SEEN548@@ | the VM case `settings-of-the-kernel-that-the-base-leaves-open` |
+| A whole PC | VIRTUAL: [11 of 11 checks](vm/this-build.txt) with a developer build, IPv4 and IPv6: the redirect does not move the way, and with the kernel's own value it does. After forwarding was on and off, IPv4 obeys again, and the remedy in the settings' file helps. A user's service with a filter and a container without root run. [The published 0.1.9](vm/published-0.1.9.txt) fails 4 of the 11: it obeys, and the numbers are not hidden | the VM case `settings-of-the-kernel-that-the-base-leaves-open` |
 
 Not shown: a real Wi-Fi network with somebody hostile in it, a network with a second router and a strict firewall, and a browser's speed.
 
