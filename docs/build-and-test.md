@@ -320,6 +320,41 @@ the last command in the checkout itself. Expected on the development PC, which t
 
 Show that a new test fails on the old code before it counts ([CONTRIBUTING.md](../CONTRIBUTING.md), "Prove, then claim").
 
+**Tests that depend on timing.** A test that starts processes and compares their times can pass on a quiet PC and fail on a busy one: two
+tests of `bench/vramgentle.py` failed on GitHub's runner in PR 265, which does not touch them, and the numbers of one fit a process that
+got no time for 0.13 s (nobody watched the runner). PR 271 corrected them. `tools/stall.py` finds such tests. It starts a command and
+stops one of its processes at random for a moment, again and again, as a busy machine does:
+
+```
+PYTHONPATH=src python3 tools/stall.py --seed 3 -- python3 -m pytest -q -p no:cacheprovider bench/tests/test_vramgentle.py
+PYTHONPATH=src python3 tools/stall.py --stall 0.1,0.5 --every 0.05 --seed 3 -- python3 -m pytest ... -k 'one_test'    # harder, for one test
+```
+
+It exits with the command's own exit code and prints the number of stalls; the code is 128 + the signal's number if the command died of a
+signal or if the tool itself was told to end. A run under it is a search and not a proof: another `--seed` draws other stalls, and the
+same seed does not hit the same processes twice. So a failure it finds is then made to happen every time,
+with one `time.sleep` at the place in question, before anything is changed. A test that is new or changed and starts processes should
+pass ten seeds. What made such tests hold in PR 271 and after it: compare only clock readings of one process that come in a known order;
+compare with what the stand-in processes wrote themselves and not with a rate that they are expected to keep; count looks, lines and
+calls where seconds were measured; let a stand-in say that it has reached a state and wait for that; and never add a retry, a skip or
+only a wider number. Whether the test or the tool is at fault is asked each time: in PR 271 one of the two failures was the tool's
+([record](../evidence/fixes/vram-full/tearing/README.md)). Never use the tool on the real card test or on anything else that holds
+something on the development PC: a stopped program cannot answer until it is continued. The tool continues what it stopped when it
+ends, also at Ctrl+C, SIGTERM and a closed terminal. Only if the tool is killed with SIGKILL can a process stay stopped: look for state
+`T` in `ps -eo pid,stat,cmd` and continue it with `kill -CONT PID`.
+
+Four traps of such runs. A run that is started in the background (`&`, `nohup`) ignores SIGINT and SIGHUP, and tests that send these
+signals to their children then fail for a reason that is not theirs. And when the shell that started it ends, the kernel hangs up on
+whatever the tool holds stopped at that moment (the fourth trap): in a trial, the command died of SIGHUP 2 s after its start. Start such
+a run in a session of its own, with both signals as they are by default: `setsid env --default-signal=INT,HUP python3 tools/stall.py ... &`.
+Each of several runs at the same time needs a `--basetemp` of its own. After every change to the tool under test the whole file
+runs under stalls again: in PR 276 a correction of the driver made a test of PR 271 depend on timing, and only such a run showed it.
+And a stopped process is not in every way a process that gets no time. When a test kills a program that leads a process group of its
+own while the tool holds a member of that group stopped, the kernel hangs up on the group (SIGHUP, then SIGCONT; on Linux 6.18 the
+stopped member got both and the others only SIGCONT), and a program that does not handle SIGHUP ends there. On a busy machine nobody
+is stopped, so this failure is the tool's and not the test's. One test failed this way in PR 276 (1 of 12 whole-file runs), and a
+second one could; the stand-in balloons of both test files now live through a hang-up.
+
 **Fuzzing.** `tests/test_fuzz_regression.py` runs a fixed number of mutated inputs through every parser, the policy and
 the verifier's HTTP front end in each unit run (E-218). For a longer run of the same targets, from the repository's root:
 `PYTHONPATH=src python3 evidence/fixes/parser-fuzz/campaign.py SECONDS SEED [TARGET,...]`. It exits with 1 on a finding
