@@ -1048,6 +1048,16 @@ def test_the_remaining_time_of_an_attestation_moves_on(app, screen, measured, mo
     assert said == [app.lifetime_now(a, now) for now in (200.0, 500.0)] and "EXPIRED" in said[1] and "EXPIRED" not in said[0]
 
 
+def test_the_page_attestation_names_what_keeps_the_verdict_from_being_met(app, screen, measured, monkeypatch):
+    import test_dashboard_model as T
+    st = T.with_lifetime(T.status("dash-fc45-protected-attested"))
+    st["last_attestation"]["result"]["verdicts"]["eac_linux_v2_platform_requirements"].update(state="not_met", failing=["K-6"], unverified=["IO-1"], not_evaluated=[])
+    m = T.make(T.with_lifetime(st), source="helper", cfg=T.pinned_test_key())
+    monkeypatch.setattr(app, "build_model", lambda inp: m)
+    s = screen("--page", "attestation")
+    assert "NOT MET - failing K-6; not proven IO-1" in Thing.text(rows(s.win.page_content["attestation"])["EAC Linux v2 verdict (verifier)"])
+
+
 def test_a_narrow_window_shows_the_pages_at_its_lower_edge(app, screen, measured, monkeypatch):
     monkeypatch.setattr(app.Adw, "BreakpointCondition", types.SimpleNamespace(parse=lambda text: text), raising=False)
     s = screen("--page", "overview")

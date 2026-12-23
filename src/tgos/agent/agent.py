@@ -640,7 +640,8 @@ def check_result_shape(result: dict) -> None:
     try:
         verdict = result["verdicts"]["eac_linux_v2_platform_requirements"]
         ok = (text(verdict["state"]) and text(verdict["note"])
-              and isinstance(verdict["failing"], list) and all(text(f) for f in verdict["failing"])
+              and all(isinstance(ids, list) and all(text(i) for i in ids)
+                      for ids in (verdict["failing"], verdict.get("unverified", []), verdict.get("not_evaluated", [])))
               and isinstance(result["checks"], list)
               and all(isinstance(c, dict) and all(text(c.get(k)) for k in ("id", "status", "title", "basis", "detail"))
                       for c in result["checks"])

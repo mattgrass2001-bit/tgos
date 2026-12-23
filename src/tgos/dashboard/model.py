@@ -392,6 +392,7 @@ class AttestationView:
     state: str = ""
     state_label: str = ""
     failing: list[str] = field(default_factory=list)
+    unproven: list[str] = field(default_factory=list)      # the verdict's checks without an answer: they count as not met too (D-009)
     note: str = ""
     issued_at: float | None = None
     issued_at_text: str = ""
@@ -415,6 +416,12 @@ class AttestationView:
     path: str = ""
     notes: list[str] = field(default_factory=list)
     last_run: dict | None = None
+
+    @property
+    def reasons(self) -> str:
+        """Which checks keep the verdict from being met, to stand behind it."""
+        parts = [f"{word} {', '.join(ids)}" for word, ids in (("failing", self.failing), ("not proven", self.unproven)) if ids]
+        return " - " + "; ".join(parts) if parts else ""
 
 
 @dataclass
@@ -919,8 +926,9 @@ def _result_shape_problem(r: dict) -> str:
             return why
     if "checks" in r and not isinstance(r["checks"], list):
         return "checks is not a list"
-    if _id_list(eac.get("failing")) is None:
-        return "the EAC v2 verdict's failing is not a list of check ids"
+    for key in ("failing", "unverified", "not_evaluated"):
+        if _id_list(eac.get(key)) is None:
+            return f"the EAC v2 verdict's {key} is not a list of check ids"
     return ""
 
 
@@ -1051,6 +1059,7 @@ def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: f
     view.state_label = {"met": "MET", "met_on_virtual_tpm": "MET ON VIRTUAL TPM",
                         "not_met": "NOT MET"}.get(view.state, view.state.upper())
     view.failing = list(_id_list(eac.get("failing")) or [])
+    view.unproven = list(dict.fromkeys([*(_id_list(eac.get("unverified")) or []), *(_id_list(eac.get("not_evaluated")) or [])]))
     view.note = _str(eac.get("note"))
     view.issued_at = finite_number(r.get("issued_at"))
     view.issued_at_text = fmt_time(view.issued_at)
@@ -1105,7 +1114,7 @@ def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: f
     view.current = view.lifetime == "valid" and not stale and not silent
     if view.state == "not_met":
         view.status = "fail"
-        view.headline = "NOT MET" + (f" - failing {', '.join(view.failing)}" if view.failing else "")
+        view.headline = "NOT MET" + view.reasons
     elif view.state == "met_on_virtual_tpm" or (view.state == "met" and view.tpm_virtual):
         view.status = "warn"
         view.headline = "MET ON VIRTUAL TPM - validates the software path only"
@@ -1571,6 +1580,9 @@ def build_model(inp: Inputs) -> DashboardModel:
         notices.append(Notice("warning", f"Status snapshot may be out of date: {source.stale_reason} Use Refresh.", "stale"))
         mode.status = not_green(mode.status, True)
     att = build_attestation(inp.attestation, inp, mode.current, meta, now)
+    if not att.not_set_up:
+        plain.with_a_remote_check(rows)
+        plain.with_a_remote_check(att.checks)
     att_tile = Tile("attestation", "Remote attestation", att.status, "NOT SET UP" if att.not_set_up else STATUS_LABEL[att.status], att.headline,
                     att.freshness_text, [], [Badge("tpm", "TPM", BASIS["tpm"][2])] if att.usable else [], "verifier",
                     att.tpm_virtual or att.platform_virtual is True)
