@@ -4007,6 +4007,32 @@ LABS_SETTINGS = re.compile(
 UNIT = "[Unit]\\nDescription=TGOS lab\\n[Service]\\nType=oneshot\\nRemainAfterExit=yes\\nExecStart=/usr/bin/touch /run/{0}\\n[Install]\\nWantedBy=multi-user.target\\n"
 
 
+def settings_found(v: Edge, what: str) -> tuple[list[str], list[list[str]], set[str]]:
+    """TGOS's words in the log of PCR 11, what the list on the PC says of this start (kind, change, name), and the names in it that are not the lab's."""
+    words = v.out("sudo grep -ao 'tgos-[a-z]*:[^\"]*' /run/log/systemd/tpm2-measure.log").splitlines()
+    v.r.say("TGOS's words in the log of PCR 11: " + " | ".join(words))
+    listed = [line.split(" ", 2) for line in v.out("sudo cat /run/tgos-settings/changed 2>/dev/null | tr '\\0' '\\n'").splitlines() if line.count(" ") > 1]
+    v.r.say(f"{what}: the list on the PC: " + "; ".join(" ".join(x) for x in listed))
+    return words, listed, {name for _, _, name in listed if not LABS_SETTINGS.fullmatch(name)}
+
+
+@case("KI-375", 20, before=True)
+def settings_in_the_start_proof_after_an_update(v: Edge):
+    """A PC whose older version did not measure its settings (D-335), and two that ostree therefore keeps: the lists of libraries and of devices, which systemd wrote again at the
+    first start and which the versions with D-335 bring as it writes them. Its first start with the new version shows them, and the next one no longer."""
+    seen = "stat -c '%y %n' /usr /etc/.updated /etc/ld.so.cache /etc/udev/hwdb.bin; sudo sha256sum /etc/ld.so.cache /usr/etc/ld.so.cache /etc/udev/hwdb.bin /usr/etc/udev/hwdb.bin"
+    v.r.say(v.out(seen))
+    v.update("older")
+    v.restart()
+    v.runs("older", "the update")
+    _, _, names = settings_found(v, "the first start")
+    v.r.check(names == {"/etc/ld.so.cache", "/etc/udev/hwdb.bin"}, f"the first start: beside the lab's own changes the initrd found {sorted(names) or 'nothing'}")
+    v.r.say(v.out(seen))
+    v.restart()
+    words, _, names = settings_found(v, "the next start")
+    v.r.check(any(w.startswith("tgos-settings:v1;") for w in words) and not names, f"the next start: beside the lab's own changes the initrd found {sorted(names) or 'nothing'}")
+
+
 @case("KI-375 KI-376", 40)
 def settings_in_the_start_proof(v: Edge):
     """What root changes in the system's settings between two starts, in the proof of the next one (K-14, D-335): nothing on an untouched PC and after what the PC writes there by itself;
@@ -4021,8 +4047,7 @@ def settings_in_the_start_proof(v: Edge):
 
     def looked(what: str, added: set[str], status: str, deployment: str = "composefs-verity:", k11: str = "pass") -> None:
         v.r.check("Current boot: protected" in v.out("tgos mode status"), f"{what}: protected")
-        words = v.out("sudo grep -ao 'tgos-[a-z]*:[^\"]*' /run/log/systemd/tpm2-measure.log").splitlines()
-        v.r.say("TGOS's words in the log of PCR 11: " + " | ".join(words))
+        words, listed, names = settings_found(v, what)
         v.r.say(v.out("sudo journalctl -b -o short-monotonic --no-hostname --no-pager -u tgos-measure-deployment.service"))
         measured = [w for w in words if w.startswith("tgos-deployment:")]
         v.r.check(len(measured) == 1 and measured[0].startswith("tgos-deployment:" + deployment), f"{what}: the word about the deployment: {measured}")
@@ -4031,9 +4056,6 @@ def settings_in_the_start_proof(v: Edge):
         v.r.check(checks.get("K-11", {}).get("status") == k11, f"{what}: K-11 says {checks.get('K-11', {}).get('status')}")
         if not knows:
             return
-        listed = [line.split(" ", 2) for line in v.out("sudo tr '\\0' '\\n' < /run/tgos-settings/changed").splitlines()]
-        names = {name for _, _, name in listed if not LABS_SETTINGS.fullmatch(name)}
-        v.r.say(f"{what}: the list on the PC: " + "; ".join(" ".join(x) for x in listed))
         settings = [w for w in words if w.startswith("tgos-settings:")]
         if status == "unknown":
             v.r.check(settings == ["tgos-settings:unreadable"], f"{what}: the word about the settings: {settings}")

@@ -845,7 +845,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
     v = Dry(tmp_path)
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
-    v.disks = {"settings-in-the-start-proof": Changes, "an-older-version-does-not-come-by-itself": lambda: OlderUpdate(v), "a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
+    v.disks = {"settings-in-the-start-proof": Changes, "settings-in-the-start-proof-after-an-update": ChangesOfAnUpdate, "an-older-version-does-not-come-by-itself": lambda: OlderUpdate(v), "a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
                "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
     ec.CASES[name][0](v)
@@ -981,7 +981,11 @@ class Changes:
     KINDS = ("services", "dropins", "switches", "loader", "kernel", "devices", "rights", "scripts", "programs", "extensions", "mounts", "other")
 
     def __init__(self, lacks="", knows=True):
-        self.lacks, self.knows, self.there, self.seen, self.over, self.covered = lacks, knows, set(), set(), False, False
+        self.lacks, self.knows, self.there, self.seen, self.over, self.covered, self.once = lacks, knows, set(), set(), False, False, set()
+
+    def restarted(self):
+        self.seen, self.covered = self.there | self.once, self.over
+        self.once = self.once if "lists that systemd writes again" in self.lacks else set()
 
     def words(self):
         deployment = f"tgos-deployment:composefs-verity:cfs-sha256:{'ab' * 32}"
@@ -1016,14 +1020,12 @@ class Changes:
             self.there = set()
         if command.endswith("tee /usr/bin/tgos-lab-over && sudo chmod 755 /usr/bin/tgos-lab-over"):
             self.over = True
-        if command == "sudo systemctl reboot":
-            self.seen, self.covered = set(self.there), self.over
         if command == "tgos-lab-over":
             return 0, "over" if self.covered else ""
         if "tpm2-measure.log" in command:
             return 0, "\n".join(self.words())
         if "/run/tgos-settings/changed" in command:
-            return 0, "\n".join(sorted([*self.LABS, *self.seen]))
+            return 0, "\n".join(sorted([*self.LABS, *self.seen])) if self.knows else ""
         if " attest --verifier " in command:
             named = " ".join(self.LABS[:1]) if "a result without names" in self.lacks else ""
             checks = [{"id": "K-11", "status": "fail" if "unpinned" in self.words()[-1] else "pass", "basis": "measured", "detail": "x"}]
@@ -1054,6 +1056,23 @@ def test_a_version_before_the_settings_word_shows_the_layer_over_usr_as_pinned(t
     v.disks = Changes(knows=False)
     ec.CASES["settings-in-the-start-proof"][0](v)
     assert v.r.good and not v.r.bad
+
+
+class ChangesOfAnUpdate(Changes):
+    """The same on a PC whose older version did not know D-335."""
+    def __init__(self, lacks=""):
+        super().__init__(lacks)
+        self.once = {"loader M /etc/ld.so.cache", "devices M /etc/udev/hwdb.bin"}
+
+
+def test_lists_that_stay_changed_after_an_update_do_not_pass(tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.now = v.next = v.last = "before"
+    v.disks = ChangesOfAnUpdate("lists that systemd writes again")
+    ec.CASES["settings-in-the-start-proof-after-an-update"][0](v)
+    v.r.file.flush()
+    assert v.r.bad == 1 and "+++ FAILED: the next start: beside the lab's own changes the initrd found ['/etc/ld.so.cache', '/etc/udev/hwdb.bin']" in (tmp_path / "case.txt").read_text()
 
 
 GOOD = Dry.word

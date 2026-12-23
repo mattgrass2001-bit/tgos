@@ -55,7 +55,7 @@ FAULTS = [
     ("a file that everybody may write is left out", R, "^f:[46][04][04]:", "^f:[0-7]+:"),
     ("the language's file is left out whatever it says", R, 'only="^(LANG|LANGUAGE|LC_[A-Z]+)=$word\\$"', 'only=""'),
     ("the language's values may hold shell code", R, """word='"?[A-Za-z0-9_.,:@()+-]*"?'""", "word='.*'"),
-    ("the keyboard's file is left out whatever it says", R, '^(Section "InputClass"|EndSection|', '^(Section .*|EndSection|.*'),
+    ("the keyboard's file is left out whatever it says", R, '^(Section "InputClass"|EndSection|', '^(.*|EndSection|'),
     ("the lists of certificates are left out", R, "/pki/ca-trust/extracted/java/cacerts|", "/pki/ca-trust/extracted/*|"),
     ("a type of drive that runs a program does not count", R, "|tmpfs|swap|auto|none)$ ]] || return 1", "|tmpfs|swap|auto|none)$ ]] || :"),
     ("an option that starts a unit does not count", R, "! [[ $option =~ $known ]]; then return 1; fi", "false; then return 1; fi"),
