@@ -478,6 +478,8 @@ same container that the lab has on a PC (`lab/host-container.sh`), so nobody's P
 `release/tested-images.json`), waits until its files have fs-verity and `tgos status` says `met_on_virtual_tpm`, takes the snapshot `m6-protected-VERSION`, and
 runs `lab/release-all.sh` from it. The lab's keys are made there and go with the machine. A second machine builds the same version, installs it, and runs the three tests
 that otherwise follow the run in the same VM: `lab/count-starts-test.sh`, `lab/updates-back-test.sh` and `lab/rpmostree-shutdown-test.sh`.
+The line `after rpmostree-shutdown-test` (or another of the three, or several) starts only this second machine with that test. It is for a test that gave no answer; the image
+is built again, and its id shows that it is the same.
 Three artifacts stay for two weeks:
 
 | Artifact | What it holds |
