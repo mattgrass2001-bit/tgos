@@ -69,6 +69,17 @@ def route(*messages, over=None):
     return f"the kernel says {errno.errorcode[error]}" if error else "done" if kind == 2 else "told"
 
 
+def multipath_address():
+    """What `ip mptcp endpoint add 127.0.0.1 port 4444 signal` asks for: the kernel then opens a multipath listener itself."""
+    with socket.socket(NETLINK, socket.SOCK_RAW, 16) as s:                     # NETLINK_GENERIC
+        s.settimeout(5)
+        s.sendto(message(16, struct.pack("<BxH", 3, 0) + attribute(2, b"mptcp_pm\0"), 1), (0, 0))      # CTRL_CMD_GETFAMILY: the number of this kind of message
+        answer = s.recv(1 << 16)
+        kind = struct.unpack_from("<H", answer, answer.index(struct.pack("<HH", 6, 1), 20) + 4)[0]
+        address = attribute(1, struct.pack("<H", 2)) + attribute(3, bytes((127, 0, 0, 1))) + attribute(5, struct.pack("<H", 4444)) + attribute(6, struct.pack("<I", 1))
+        return route(message(kind, struct.pack("<BxH", 1, 0) + attribute(0x8001, address)), over=s)
+
+
 def mount(kind):
     os.makedirs("/tmp/kernel-doors", exist_ok=True)
     call(libc.mount(b"none", b"/tmp/kernel-doors", kind, 0, None))
@@ -109,7 +120,9 @@ def main() -> int:
              ("traffic control: a filter", lambda: route(tc(44, attribute(1, b"basic\0")))), ("traffic control: a chain", lambda: route(tc(100)))]
     if own or os.getuid() == 0:
         asks += [("a file system in memory", lambda: mount(b"tmpfs")), ("Android's driver", lambda: mount(b"binder"))]
-    if not own:
+    if own:
+        asks += [("multipath TCP: an address with a port", multipath_address)]
+    else:
         asks += [("a child's network: a question", lambda: with_a_childs_socket(lambda s: route(LINK, over=s))),
                  ("a child's network: a queue", lambda: with_a_childs_socket(lambda s: route(tc(36, QUEUE, handle=0x10000), over=s)))]
     for what, ask in asks:

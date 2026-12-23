@@ -7,9 +7,9 @@ kind "BPF LSM" that the kernel asks before it does something. Each of them only 
     android-driver   Android's driver binder, which only Waydroid uses: a binderfs that belongs to a user namespace
     perf             the performance counters, which profilers read: for programs with the right to them only (CAP_PERFMON), which Plasma's display of the graphics card has
     crypto-sockets   the kernel's encryption as a service (AF_ALG): for root only, as Bluetooth's service uses it
-    mptcp            TCP over several networks at once: for nobody; programs that ask for it take TCP
+    mptcp            TCP over several networks at once: for nobody; most programs that ask for it take TCP then (`curl --mptcp` does not)
     network-tools    in a user namespace of its own, where every program is its own administrator: network packets by hand (AF_PACKET, AF_XDP) and changes of traffic control, and in Protected
-                     Gaming Mode the firewall's rules too
+                     Gaming Mode the firewall's rules (nftables) too
 
 Whoever needs one says so with an empty file, for example for perf, and starts the service again (or the PC):
 
@@ -20,13 +20,14 @@ The guards stay until the PC goes off; root can take one out by removing its fil
 """
 import ctypes
 import errno
+import fcntl
 import os
 import platform
 import struct
 import sys
 from pathlib import Path
 
-BTF, PINS, MAY, CMDLINE = Path("/sys/kernel/btf/vmlinux"), Path("/sys/fs/bpf"), Path("/etc/tgos"), Path("/proc/cmdline")
+BTF, PINS, MAY, CMDLINE, ACTIVE = Path("/sys/kernel/btf/vmlinux"), Path("/sys/fs/bpf"), Path("/etc/tgos"), Path("/proc/cmdline"), Path("/sys/kernel/security/lsm")
 LICENSE = b"Dual MIT/GPL\0"                                                    # of the instructions below, besides the project's own: the kernel takes no other LSM program
 # bpf(2) on x86-64: number, commands, kinds
 SYS_BPF, PROG_LOAD, OBJ_PIN, LINK_CREATE, PROG_TYPE_LSM, LSM_MAC = 321, 5, 6, 28, 29, 27
@@ -142,10 +143,10 @@ def perf(btf: Btf, closed: set) -> list:
 
 
 def sockets(btf: Btf, closed: set) -> list:
-    lines = first(4) + [(LOAD64, 6, 1, 0, 0), (LOAD64, 7, 1, 16, 0),           # family, protocol
-                        (LOAD64, 2, 1, 24, 0), (IF_NOT_32, 2, 0, "yes", 0)]    # the kernel's own socket
-    if "mptcp" in closed:
+    lines = first(4) + [(LOAD64, 6, 1, 0, 0), (LOAD64, 7, 1, 16, 0)]           # family, protocol
+    if "mptcp" in closed:                                                      # also a socket of the kernel's own: it opens one for a program that sets up multipath TCP in its own network
         lines += [(IF_NOT_32, 7, 0, "not mptcp", MPTCP), (IF_32, 6, 0, "no mptcp", INET), (IF_32, 6, 0, "no mptcp", INET6), "not mptcp"]
+    lines += [(LOAD64, 2, 1, 24, 0), (IF_NOT_32, 2, 0, "yes", 0)]              # every other socket of the kernel's own
     if "crypto-sockets" in closed:
         lines += [(IF_32, 6, 0, "alg", ALG)]
     if "network-tools" in closed:
@@ -229,14 +230,17 @@ def load(name: str, code: bytes, hook: int) -> int:
 
 
 def put_in(name: str, btf: Btf, closed: set) -> None:
-    """A guard that is in already is replaced; the new one is in before the old one goes."""
+    """A guard that is in already is replaced: the new one takes its name in one step, so there is always one, and the old one stays when anything goes wrong."""
     pin = PINS / f"tgos-guard-{name}"
     hook, arguments, lines, _ = GUARDS[name]
     link = load(name, assemble(lines(btf, closed)), btf.hook(hook, arguments)) if closed else None
-    pin.unlink(missing_ok=True)
-    if link is not None:
-        path = ctypes.create_string_buffer(os.fsencode(pin))
-        bpf(OBJ_PIN, struct.pack("<QII", ctypes.addressof(path), link, 0))
+    new = PINS / f"{pin.name}-new"                                             # (the kernel takes no name with a dot here)
+    new.unlink(missing_ok=True)                                                # of a run that was ended halfway
+    if link is None:
+        return pin.unlink(missing_ok=True)
+    path = ctypes.create_string_buffer(os.fsencode(new))
+    bpf(OBJ_PIN, struct.pack("<QII", ctypes.addressof(path), link, 0))
+    new.rename(pin)
 
 
 def main() -> int:
@@ -248,6 +252,10 @@ def main() -> int:
     try:
         if platform.machine() != "x86_64":
             raise ValueError("the numbers in this program are for x86-64")
+        if "bpf" not in (active := ACTIVE.read_text().strip()).split(","):     # the kernel takes the guards all the same, and never asks them
+            raise ValueError(f"the kernel was started without its part bpf, by the option lsm= (active: {active})")
+        one_at_a_time = os.open(PINS, os.O_RDONLY)
+        fcntl.flock(one_at_a_time, fcntl.LOCK_EX)
         btf = Btf(BTF.read_bytes())
     except (OSError, ValueError, struct.error) as e:
         print(f"tgos-kernel-guards: no guard is in, and every program reaches what they would close: {type(e).__name__}: {e}", file=sys.stderr)
@@ -258,7 +266,9 @@ def main() -> int:
             print(f"tgos-kernel-guards: {name}: " + (f"closed for programs without root: {', '.join(sorted(closes - opened))}" if closes - opened else "left open, as /etc/tgos says"))
         except (OSError, ValueError, KeyError, struct.error) as e:
             failed = 1
-            print(f"tgos-kernel-guards: {name}: every program still reaches {', '.join(sorted(closes - opened))}: {type(e).__name__}: {e}", file=sys.stderr)
+            now = "the guard from before stays as it was" if (PINS / f"tgos-guard-{name}").exists() else f"every program still reaches {', '.join(sorted(closes - opened))}"
+            print(f"tgos-kernel-guards: {name}: {now}: {type(e).__name__}: {e}", file=sys.stderr)
+    os.close(one_at_a_time)
     return failed
 
 

@@ -1,10 +1,10 @@
 #!/usr/bin/python3
 """Start the base's own kernel in a small VM, with this checkout's tgos-kernel-guards, and see what programs get from it before and after (KI-268, KI-313, D-264). It takes about a minute, and it
-needs neither KVM nor root nor an installed system: only QEMU (`qemu-system-x86_64`), 1.5 GB of memory and a base unpacked by tools/unpack-base.py.
+needs neither KVM nor root nor an installed system: only QEMU (`qemu-system-x86_64`), 5 GB of memory and a base unpacked by tools/unpack-base.py.
 
-    python3 -I lab/small-kernel-vm.py BASE [OUTPUT]     exit 0: every answer is the expected one. OUTPUT keeps what the two VMs said
+    python3 -I lab/small-kernel-vm.py BASE [OUTPUT]     exit 0: every answer is the expected one. OUTPUT keeps what the VMs said
 
-One VM runs with the command line of Protected Gaming Mode and one with that of General Mode. The VM's only program is Python out of BASE, so this shows what the kernel does, and nothing about the
+One VM runs with the command line of Protected Gaming Mode, one with that of General Mode, and one with an option that leaves BPF out, where the program has to say that no guard is in. The VM's only program is Python out of BASE, so this shows what the kernel does, and nothing about the
 system around it: that is the VM case `kernel-parts-that-no-game-needs` in lab/edge-cases.py.
 """
 import re
@@ -73,6 +73,7 @@ EXPECTED = {
     "packets by hand, XDP": (EPERM, "yes -> EPERM", "yes", "yes -> EPERM"),
     "the kernel's encryption": (NO_ALG, NO_ALG, "yes", NO_ALG),
     "multipath TCP": SAME(NO_MPTCP), "multipath TCP, IPv6": SAME(NO_MPTCP),
+    "multipath TCP: an address with a port": (None, "done -> the kernel says EPROTONOSUPPORT", None, "done -> the kernel says EPROTONOSUPPORT"),
     "the firewall": ("yes", "yes -> EPERM", "yes", "yes -> EPERM"),            # only in Protected Gaming Mode
     **{what: SAME("yes") for what in ("TCP", "TCP, IPv6", "UDP", "a local socket", "the network's administration", "the list of sockets", "news of devices")},
     "a question about the network": SAME("told"), "100 messages at once": SAME("told"), "a question about traffic control": SAME("told"),
@@ -87,6 +88,7 @@ EXPECTED = {
     "a child's network: a question": ("told", None, "told", None), "a child's network: a queue": ("done -> EPERM", None, "done", None),
 }
 WHO = ("program", "namespace", "root", "root's namespace")
+STEPS = ("before", "after", "opened", "half", "again")
 NETWORK = ("packets by hand", "the firewall", "traffic control:", "a child's network")
 
 
@@ -146,12 +148,20 @@ def unexpected(got: dict, asked: list, protected: bool) -> list:
     return wrong
 
 
-def judge(said: str, protected: bool) -> list:
-    wrong = [] if "\nTHE END\n" in said else ["the VM did not come to its end"]
-    wrong += unexpected(answers(said), [(when, who) for when in ("before", "after", "opened", "half", "again") for who in WHO if when in ("before", "after") or "root" not in who], protected)
-    if said.count("\nexit 0 files ") != 5:
-        wrong.append("tgos-kernel-guards ended with an error")
-    return wrong
+def judge(said: str, words: str) -> list:
+    """What is wrong in the output of a VM that was started with WORDS."""
+    got, asked, wrong = answers(said), [(when, who) for when in STEPS for who in WHO if when in STEPS[:2] or "root" not in who], [] if "\nTHE END\n" in said else ["the VM did not come to its end"]
+    if "lsm=" in words:                                                        # nothing is closed at any time, and the program says so
+        for step in STEPS:
+            wrong += [f"at the step {step}: {x}" for x in unexpected({(who.replace(step, "before", 1), what): a for (who, what), a in got.items() if who.startswith(step)}, [("before", w) for s, w in asked if s == step], False)]
+        done = said.count("\nexit 1 files \n"), said.count("no guard is in, and every program reaches what they would close: ValueError: the kernel was started without its part bpf")
+    else:
+        wrong += unexpected(got, asked, "tgos.mode=protected" in words.split())
+        done = said.count("\nexit 0 files "), 5
+    return wrong + [f"tgos-kernel-guards did not end as it should: {done}"] * (done != (5, 5))
+
+
+MODES = {"Protected Gaming Mode": "tgos.mode=protected lockdown=integrity", "General Mode": "lockdown=none", "Protected Gaming Mode without BPF": "tgos.mode=protected lockdown=integrity lsm=lockdown,yama,integrity,selinux"}
 
 
 def main() -> int:
@@ -161,10 +171,9 @@ def main() -> int:
     kernel, = (base / "usr/lib/modules").glob("*/vmlinuz")
     with tempfile.TemporaryDirectory() as folder:
         initrd(base, Path(folder, "initrd"))
-        modes = {"Protected Gaming Mode": "tgos.mode=protected lockdown=integrity", "General Mode": "lockdown=none"}
         with ThreadPoolExecutor() as both:
-            for (mode, words), said in zip(modes.items(), both.map(lambda words: start(kernel, Path(folder, "initrd"), words), modes.values())):
-                wrong = judge(said, "protected" in words)
+            for (mode, words), said in zip(MODES.items(), both.map(lambda words: start(kernel, Path(folder, "initrd"), words), MODES.values())):
+                wrong = judge(said, words)
                 verdict = f"{mode}: " + (f"{len(wrong)} WRONG\n  " + "\n  ".join(wrong) if wrong else f"all {len(answers(said))} answers are the expected ones")
                 print(verdict)
                 text += f"=== {verdict}\n{said[max(said.find(chr(10) + 'kernel '), 0):].strip()}\n\n"

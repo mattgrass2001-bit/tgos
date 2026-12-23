@@ -5,6 +5,7 @@ import ctypes
 import errno
 import importlib.machinery
 import importlib.util
+import os
 import re
 import struct
 import subprocess
@@ -106,7 +107,7 @@ class Machine:
     PLACES = {"task": 0x1000, "cred": 0x2000, "ns": 0x3000, "sb": 0x4000, "sock": 0x5000, "net": 0x6000, "skb": 0x7000, "data": 0x8000, "other ns": 0xC000, "ctx": 0xD000, "stack": 0xE000}
 
     def __init__(self, level=0, euid=0, caps=0):
-        self.memory, self.steps = bytearray(1 << 16), 0
+        self.memory, self.steps, self.unreadable = bytearray(1 << 16), 0, False
         at = self.PLACES
         self.put("task", "task_struct", "cred", at["cred"])
         self.put("cred", "cred", "euid", euid, 4)
@@ -140,7 +141,7 @@ class Machine:
                 if number == 113:                                               # bpf_probe_read_kernel(to, size, from)
                     assert r[1] >= base["stack"] - 512 and r[1] + r[2] <= base["stack"]
                     self.memory[r[1]:r[1] + r[2]] = self.memory[r[3]:r[3] + r[2]]
-                r[0] = {158: base["task"], 113: 0}[number]
+                r[0] = {158: base["task"], 113: -errno.EFAULT & full if self.unreadable else 0}[number]
                 for gone in range(1, 6):
                     r.pop(gone, None)
             elif op == 0x95:
@@ -207,7 +208,7 @@ def test_the_sockets_that_are_closed(g, who, inside, crypto):
     """A program outside of a namespace gets no packets by hand either: the kernel says so itself, to all but those with CAP_NET_RAW, such as Wireshark's helper."""
     no = -errno.EPROTONOSUPPORT
     assert sockets(g, who, ones=CLOSED) == [inside, inside, inside, crypto, no, no]
-    assert sockets(g, who, ones=CLOSED, kernels=1) == [0] * 6
+    assert sockets(g, who, ones=CLOSED, kernels=1) == [0, 0, 0, 0, no, no]      # the kernel's own: it opens a multipath listener for a program that asks for one in its own network
     assert sockets(g, who, ones=[(f, p | 1 << 32) for f, p in CLOSED[-2:]]) == [no, no]
     assert sockets(g, who, ALL["sockets"] - {"firewall"}, ones=CLOSED) == [inside, inside, 0, crypto, no, no]
     assert sockets(g, who, {"crypto-sockets"}, ones=CLOSED) == [0, 0, 0, crypto, 0, 0]
@@ -220,8 +221,9 @@ def message(kind, more=b"", length=None):
     return struct.pack("<IHHII", 16 + len(more) if length is None else length, kind, 5, 1, 0) + more + bytes(-len(more) % 4)
 
 
-def send(g, who, what, network=1, protocol=ROUTE):
+def send(g, who, what, network=1, protocol=ROUTE, unreadable=False):
     machine = Machine(*who)
+    machine.unreadable = unreadable
     at = machine.PLACES
     common = STRUCTS["sock"]["__sk_common"] + STRUCTS["sock_common"]["skc_net"]
     machine.memory[at["sock"] + common:at["sock"] + common + 8] = at["net"].to_bytes(8, "little")
@@ -261,6 +263,17 @@ def test_every_message_that_the_kernel_would_read_is_looked_at(g, what, answer):
     assert send(g, INSIDE, what) == answer
 
 
+@pytest.mark.parametrize("name, arguments", [("perf", (0,)), ("sockets", (PACKET, 0, 0, 0)), ("sockets", (ALG, 0, 0, 0))])
+def test_a_program_whose_rights_cannot_be_read_gets_nothing(g, name, arguments):
+    machine = Machine(*ROOT)
+    machine.put("task", "task_struct", "cred", 0)
+    assert machine.run(guard(g, name), *arguments) in (-errno.EPERM, -errno.EACCES, -errno.EAFNOSUPPORT)
+
+
+def test_a_message_that_cannot_be_read_is_refused(g):
+    assert send(g, INSIDE, message(18)) == 0 and send(g, INSIDE, message(18), unreadable=True) == -errno.EPERM
+
+
 def test_the_jumps_are_put_together_and_what_nothing_leads_to_is_left_out(g):
     code = g.assemble([(g.IF, 1, 0, "end", 5), "here", (g.SET, 0, 0, 0, -1), (g.IF_32, 2, 3, "here", 0xFFFFFFFF), "end", (g.EXIT, 0, 0, 0, 0)])
     assert [struct.unpack_from("<BBhi", code, i) for i in range(0, 32, 8)] == [(0x15, 1, 2, 5), (0xB7, 0, 0, -1), (0x16, 0x32, -2, -1), (0x95, 0, 0, 0)]
@@ -284,14 +297,15 @@ def test_every_choice_of_parts_makes_a_guard_without_a_dead_end(g):
             assert reached == set(range(len(lines))), (name, chosen)
 
 
-def kernel(g, monkeypatch, tmp_path, blob=None, refuses=(), words="quiet tgos.mode=protected"):
+def kernel(g, monkeypatch, tmp_path, blob=None, refuses=(), words="quiet tgos.mode=protected", active="lockdown,capability,yama,selinux,bpf,landlock"):
     """The program with stand-ins for the kernel's description, for bpf(2), and for /sys/fs/bpf and /etc/tgos."""
     calls = []
     (tmp_path / "pins").mkdir()
     (tmp_path / "etc").mkdir()
     (tmp_path / "vmlinux").write_bytes(btf() if blob is None else blob)
     (tmp_path / "cmdline").write_text(words + "\n")
-    for name, value in (("BTF", "vmlinux"), ("PINS", "pins"), ("MAY", "etc"), ("CMDLINE", "cmdline")):
+    (tmp_path / "lsm").write_text(active)
+    for name, value in (("BTF", "vmlinux"), ("PINS", "pins"), ("MAY", "etc"), ("CMDLINE", "cmdline"), ("ACTIVE", "lsm")):
         monkeypatch.setattr(g, name, tmp_path / value)
     monkeypatch.setattr(g.platform, "machine", lambda: "x86_64")
     place = lambda blob, offset: struct.unpack_from("<Q", blob, offset)[0]
@@ -304,7 +318,7 @@ def kernel(g, monkeypatch, tmp_path, blob=None, refuses=(), words="quiet tgos.mo
                      "attach": attr[68], "hook": struct.unpack_from("<I", attr, 108)[0], "length": len(attr)}
         elif command == 6:
             asked = {"path": ctypes.string_at(place(attr, 0)).decode(), "fd": attr[8], "length": len(attr)}
-            assert not Path(asked["path"]).exists()                             # the kernel puts nothing in a place that is taken
+            assert not Path(asked["path"]).exists() and "." not in Path(asked["path"]).name      # the kernel puts nothing in a place that is taken, and takes no name with a dot
         else:
             asked = {"attr": attr}
         calls.append((command, asked))
@@ -335,7 +349,7 @@ def test_what_the_kernel_is_asked(g, monkeypatch, tmp_path, capsys):
     for i, name in enumerate(ALL):
         load, link, closed, pin = calls[4 * i:4 * i + 4]
         assert load == (5, {"kind": 29, "code": guard(g, name), "licence": b"Dual MIT/GPL", "log": (0, 0, False), "name": f"tgos_{name}", "attach": 27, "hook": FIRST_HOOK + 2 * i, "length": 112})
-        assert link == (28, {"attr": struct.pack("<IIII", 105, 0, 27, 0)}) and closed == ("close", 105) and pin == (6, {"path": str(tmp_path / "pins" / PINS[i]), "fd": 128, "length": 16})
+        assert link == (28, {"attr": struct.pack("<IIII", 105, 0, 27, 0)}) and closed == ("close", 105) and pin == (6, {"path": str(tmp_path / "pins" / PINS[i]) + "-new", "fd": 128, "length": 16})
 
 
 @pytest.mark.parametrize("words, firewall", [("tgos.mode=protected", True), ("quiet tgos.mode=protected rhgb", True), ("quiet", False), ("tgos.mode=general", False), ("xtgos.mode=protected", False), ("tgos.mode=protected2", False)])
@@ -362,7 +376,7 @@ def test_a_file_opens_a_part_again_at_the_next_start_of_the_service(g, monkeypat
     assert {f"tgos-kernel-guards: {line}" for line in said} <= set(capsys.readouterr().out.splitlines())
 
 
-def test_a_second_run_puts_the_new_guard_in_before_the_old_one_goes(g, monkeypatch, tmp_path):
+def test_a_second_run_has_a_guard_in_at_every_moment(g, monkeypatch, tmp_path):
     calls = kernel(g, monkeypatch, tmp_path)
     assert g.main() == 0
     there, known = [], g.bpf
@@ -371,7 +385,7 @@ def test_a_second_run_puts_the_new_guard_in_before_the_old_one_goes(g, monkeypat
         there.append((command, (tmp_path / "pins/tgos-guard-binderfs").exists()))
         return known(command, attr)
     monkeypatch.setattr(g, "bpf", look)
-    assert g.main() == 0 and there[:3] == [(5, True), (28, True), (6, False)] and len(calls) == 32
+    assert g.main() == 0 and there[:3] == [(5, True), (28, True), (6, True)] and len(calls) == 32 and pins(tmp_path) == PINS
 
 
 def test_the_call_itself(g, monkeypatch):
@@ -394,7 +408,7 @@ def test_the_call_itself(g, monkeypatch):
 
 def test_the_names_that_only_a_real_kernel_knows(g):
     assert {name: (hook, arguments, closes) for name, (hook, arguments, _, closes) in g.GUARDS.items()} == {name: (hook, HOOKS[hook], ALL[name]) for name, hook in zip(ALL, HOOKS)}
-    assert [str(p) for p in (g.BTF, g.PINS, g.MAY, g.CMDLINE)] == ["/sys/kernel/btf/vmlinux", "/sys/fs/bpf", "/etc/tgos", "/proc/cmdline"]
+    assert [str(p) for p in (g.BTF, g.PINS, g.MAY, g.CMDLINE, g.ACTIVE)] == ["/sys/kernel/btf/vmlinux", "/sys/fs/bpf", "/etc/tgos", "/proc/cmdline", "/sys/kernel/security/lsm"]
     assert all(len(f"tgos_{name}") < 16 for name in g.GUARDS)                  # BPF_OBJ_NAME_LEN
 
 
@@ -406,11 +420,13 @@ def without(kind, member):
     ({"refuses": (5,)}, [], "every program still reaches crypto-sockets, firewall, mptcp, network-tools: PermissionError: [Errno 1] Operation not permitted; the kernel says: R1 is not what it should be"),
     ({"refuses": (28,)}, [], "every program still reaches perf: PermissionError"), ({"refuses": (6,)}, [], "every program still reaches perf: PermissionError"),
     ({"blob": btf(magic=0x9FEB)}, [], "no guard is in, and every program reaches what they would close: ValueError: the kernel's type information is not of the kind"), ({"blob": b"short"}, [], "no guard is in"),
+    ({"active": "lockdown,capability,yama,selinux"}, [], "no guard is in, and every program reaches what they would close: ValueError: the kernel was started without its part bpf, by the option lsm= (active: lockdown,capability,yama,selinux)"),
+    ({"active": "lockdown,xbpf"}, [], "no guard is in"),
     ({"blob": btf(hooks={h: n for h, n in HOOKS.items() if h != "perf_event_open"})}, [p for p in PINS if "perf" not in p], "perf: every program still reaches perf: KeyError"),
     ({"blob": btf(hooks=HOOKS | {"perf_event_open": 2})}, [p for p in PINS if "perf" not in p], "perf: every program still reaches perf: ValueError: this kernel asks"),
     ({"blob": without("super_block", "s_magic")}, PINS[1:], "binderfs: every program still reaches android-driver: KeyError: 's_magic'"),
     ({"blob": without("sk_buff", "data")}, PINS[:3], "traffic: every program still reaches network-tools: KeyError: 'data'"),
-], ids=["the kernel refuses the guards", "to put them in", "to keep them", "another byte order", "no description", "no such hook", "a hook with other arguments", "no such member", "no such member of the last one"])
+], ids=["the kernel refuses the guards", "to put them in", "to keep them", "another byte order", "no description", "lsm= without bpf", "a name that only ends in it", "no such hook", "a hook with other arguments", "no such member", "no such member of the last one"])
 def test_when_it_does_not_work_it_says_so_and_the_others_go_in(g, monkeypatch, tmp_path, capsys, change, left, says):
     kernel(g, monkeypatch, tmp_path, **change)
     assert g.main() == 1
@@ -418,11 +434,36 @@ def test_when_it_does_not_work_it_says_so_and_the_others_go_in(g, monkeypatch, t
     assert said.startswith("tgos-kernel-guards: ") and says in said and pins(tmp_path) == left
 
 
-def test_a_guard_that_the_kernel_refuses_leaves_the_old_one_in(g, monkeypatch, tmp_path):
+@pytest.mark.parametrize("step", [5, 28, 6], ids=["the check", "putting it in", "the file"])
+def test_a_guard_that_the_kernel_refuses_leaves_the_old_one_in(g, monkeypatch, tmp_path, capsys, step):
     kernel(g, monkeypatch, tmp_path)
     assert g.main() == 0
-    monkeypatch.setattr(g, "bpf", lambda *_: (_ for _ in ()).throw(OSError(errno.EINVAL, "Invalid argument")))
+    known = g.bpf
+
+    def refuse(command, attr):
+        if command == step:
+            raise OSError(errno.EINVAL, "Invalid argument")
+        return known(command, attr)
+    monkeypatch.setattr(g, "bpf", refuse)
     assert g.main() == 1 and pins(tmp_path) == PINS
+    assert capsys.readouterr().err.count(": the guard from before stays as it was: OSError: ") == 4
+
+
+def test_a_half_done_run_leaves_nothing_behind_for_good(g, monkeypatch, tmp_path):
+    """A program that was ended between its two steps leaves a guard with the other name: the next run takes it out, so that the owner's file opens the part again."""
+    kernel(g, monkeypatch, tmp_path)
+    (tmp_path / "pins/tgos-guard-perf-new").touch()
+    assert g.main() == 0 and pins(tmp_path) == PINS
+    (tmp_path / "pins/tgos-guard-perf-new").touch()
+    (tmp_path / "etc/programs-may-use-perf").touch()
+    assert g.main() == 0 and pins(tmp_path) == sorted(set(PINS) - {"tgos-guard-perf"})
+
+
+def test_a_second_program_waits_for_the_first(g, monkeypatch, tmp_path):
+    kernel(g, monkeypatch, tmp_path)
+    asked = []
+    monkeypatch.setattr(g.fcntl, "flock", lambda fd, how: asked.append((os.readlink(f"/proc/self/fd/{fd}"), how)))
+    assert g.main() == 0 and asked == [(str(tmp_path / "pins"), g.fcntl.LOCK_EX)]
 
 
 def test_another_machine_is_left_alone(g, monkeypatch, tmp_path, capsys):
@@ -444,6 +485,7 @@ def test_the_unit():
         "Before=systemd-logind.service systemd-user-sessions.service",          # logind starts what lingering accounts have, before any login
         "[Service]", "Type=oneshot", "RemainAfterExit=yes", "ExecStart=/usr/libexec/tgos/tgos-kernel-guards", "TimeoutStartSec=30",
         "CapabilityBoundingSet=CAP_BPF CAP_PERFMON CAP_SYS_ADMIN", "ProtectHome=yes", "PrivateNetwork=yes", "PrivateTmp=yes"]
+    assert set(re.findall(r"[\w-]+\.service", unit.split("[Unit]")[0])) == {UNIT.name}, "its help names itself"
 
 
 GOOD = """CONFIG_BPF_LSM=y
@@ -471,3 +513,71 @@ def test_the_build_starts_it():
     build = (REPO / "image/build/build.sh").read_text()
     assert " tgos-kernel-guards.service " in re.search(r"^for u in .*tgos-bootentries.service.*$", build, re.M)[0]
     assert PROGRAM.stat().st_mode & 0o111 and "/usr/libexec/tgos/tgos-kernel-guards" in build
+
+
+def small_vm():
+    spec = importlib.util.spec_from_file_location("small_kernel_vm", REPO / "lab/small-kernel-vm.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def said_by_a_small_vm(m, mode, change=None):
+    """What a VM says in which everything is as it should be, but for CHANGE: {(step, who, what): answer}."""
+    bpf, out = "lsm=" not in m.MODES[mode], "Booting\n"
+    for step in m.STEPS:
+        for who in m.WHO if step in m.STEPS[:2] else m.WHO[:2]:
+            for what in m.EXPECTED:
+                if (right := m.expected(step if bpf else "before", who, what, "protected" in m.MODES[mode])) is not None:
+                    out += f"{step} {who}: {what}: {(change or {}).get((step, who, what), right)}\n"
+    end = "exit 0 files tgos-guard-perf\n" if bpf else "tgos-kernel-guards: no guard is in, and every program reaches what they would close: ValueError: the kernel was started without its part bpf, by\nexit 1 files \n"
+    return out + end * 5 + "THE END\n"
+
+
+@pytest.mark.parametrize("mode", ["Protected Gaming Mode", "General Mode", "Protected Gaming Mode without BPF"])
+def test_the_small_vm_is_judged_by_what_it_says(mode):
+    """lab/small-kernel-vm.py: a healthy VM passes; one wrong or missing answer, a program that ended otherwise, or a VM that stopped halfway does not."""
+    m = small_vm()
+    words, healthy = m.MODES[mode], said_by_a_small_vm(m, mode)
+    assert m.judge(healthy, words) == []
+    assert m.judge(healthy.replace("THE END\n", ""), words) == ["the VM did not come to its end"]
+    assert len(m.judge(healthy.replace("exit 0" if "lsm=" not in words else "exit 1", "exit 2", 1), words)) == 1
+    lines = healthy.splitlines(True)
+    for at in range(1, len(lines) - 11, 37):
+        assert len(m.judge("".join(lines[:at] + lines[at + 1:]), words)) == 1, lines[at]
+    for step in m.STEPS:
+        assert len(m.judge(said_by_a_small_vm(m, mode, {(step, "namespace", "the firewall"): "odd"}), words)) == 1
+
+
+def test_the_small_vms_two_modes_differ_where_the_guards_do():
+    m = small_vm()
+    assert m.MODES["Protected Gaming Mode"].split()[0] == m.MODES["Protected Gaming Mode without BPF"].split()[0] == "tgos.mode=protected" and "tgos.mode" not in m.MODES["General Mode"]
+    assert m.expected("after", "namespace", "the firewall", True) == "EPERM" and m.expected("after", "namespace", "the firewall", False) == "yes"
+    assert m.expected("half", "namespace", "the firewall", True) == "yes" and m.expected("half", "program", "multipath TCP", True) == "EPROTONOSUPPORT"
+    assert "lsm=" in m.MODES["Protected Gaming Mode without BPF"] and "bpf" not in m.MODES["Protected Gaming Mode without BPF"].lower()
+
+
+@pytest.mark.parametrize("own", [False, True])
+def test_the_questions_ask_for_what_they_name(own, monkeypatch, capsys):
+    """lab/guest/kernel-doors.py with a stand-in for the kernel that counts: each question of the list reaches the kernel once at least, and `own` makes the namespaces first."""
+    spec = importlib.util.spec_from_file_location("kernel_doors", REPO / "lab/guest/kernel-doors.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    asked = []
+
+    class Libc:
+        def __getattr__(self, name):
+            return lambda *a: asked.append((name, a[0])) or 1
+    monkeypatch.setattr(m, "libc", Libc())
+    monkeypatch.setattr(m.os, "close", lambda fd: None)
+    monkeypatch.setattr(m.os, "getuid", lambda: 1000)
+    monkeypatch.setattr(m.os, "makedirs", lambda *a, **k: None)
+    monkeypatch.setattr(m, "own_namespaces", lambda: asked.append("own"))
+    monkeypatch.setattr(m, "route", lambda *a, **k: "told")
+    monkeypatch.setattr(m, "with_a_childs_socket", lambda f: f(None))
+    monkeypatch.setattr(m, "multipath_address", lambda: "done")
+    monkeypatch.setattr(m.sys, "argv", ["kernel-doors.py", "after program"] + ["own"] * own)
+    assert m.main() == 0
+    said = small_vm().answers("\n" + capsys.readouterr().out)
+    assert {what for _, what in said} == {what for what, row in small_vm().EXPECTED.items() if row[int(own)] is not None}
+    assert (asked[0] == "own") == own and ("syscall", 298) in asked and sum(a[0] == "socket" for a in asked if a != "own") == 14

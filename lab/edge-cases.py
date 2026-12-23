@@ -1982,6 +1982,7 @@ def kernel_parts_that_no_game_needs(v: Edge):
     ask("again", "without them", False, ("program", "namespace"))
     refused = [x for x in refused_by_selinux(v).splitlines() if "tgos-kernel-guards" in x or "bpf" in x]
     v.r.check(not refused, "SELinux refused nothing of it" + (": " + refused[0][:600] if refused else ""))
+    v.restart()                                                                # General Mode was for one start
     v.verdict()
 
 
@@ -2175,6 +2176,7 @@ MADE_BY_ROOT = {
     "/run/systemd/report/io.systemd.Manager systemd": "numbers about services",
     "/run/systemd/io.systemd.ManagedOOM systemd": "which services may be ended when memory runs out; it answers systemd-oomd alone",
     "/run/systemd/userdb/io.systemd.DynamicUser systemd": "names of the accounts that services get while they run",
+    "/run/systemd/journal/io.systemd.journal systemd-journal (systemd-journald.service)": "writes what is waiting to the disk, for everybody; the rest is for root",
     "@N systemd-udevd (udev)": "udev's helpers say that they are done; udev takes it only from a process that it started",
 }
 LISTENS = "systemctl show '*.socket' -p Id -p Listen"
@@ -2217,17 +2219,18 @@ def sockets_of_root_that_any_program_reaches(v: Edge):
     v.r.check(state() == ["inactive", "inactive"], f"home areas and the helper for Kerberos do not run on a PC that uses neither: {state()}")
     begin = time.time()
     code, said = v.ssh(HOMES)
-    v.r.check(code != 0 and time.time() - begin < 10, f"a program that asks for home areas is told no at once ({time.time() - begin:.1f} s): {said[-200:]}")
+    v.r.check(code != 0 and time.time() - begin < 3, f"a program that asks for home areas is told no at once ({time.time() - begin:.1f} s): {said[-200:]}")
     begin = time.time()
     code, said = v.ssh("sudo systemd-run --quiet --wait --pipe -p PAMName=systemd-user -p User=tgos true 2>&1")
-    v.r.check(code == 0 and time.time() - begin < 10, f"a new session of an ordinary account does not wait for them ({time.time() - begin:.1f} s) {said[-200:]}")
-    v.out("sudo mkdir -p /etc/tgos; sudo touch /etc/tgos/home-areas; sudo systemctl start systemd-homed.service")
+    v.r.check(code == 0 and time.time() - begin < 3, f"a new session of an ordinary account does not wait for them ({time.time() - begin:.1f} s) {said[-200:]}")
+    v.r.say(v.out("sudo mkdir -p /etc/tgos && sudo touch /etc/tgos/home-areas && sudo systemctl start systemd-homed.service"))      # as docs/when-something-goes-wrong.md says it
     code, said = v.ssh("sudo NEWPASSWORD=lab-Pass-w0rd homectl create labhome --storage=directory --enforce-password-policy=no 2>&1", 300)
     v.r.check(code == 0 and state()[0] == "active", f"with the owner's empty file home areas run, and the first one is made: {said[-300:]}")
     v.out("sudo rm /etc/tgos/home-areas; sudo touch /etc/krb5.keytab")
     v.restart()
+    now = state()                                                              # before homectl, whose question would start the first one
     code, said = v.ssh("homectl list --no-pager 2>&1")
-    v.r.check(state() == ["active", "active"] and "labhome" in said, f"where a home area and a key are, both start by themselves: {state()} {said[-300:]}")
+    v.r.check(now == ["active", "active"] and "labhome" in said, f"where a home area and a key are, both start by themselves: {now} {said[-300:]}")
     v.out("sudo homectl remove labhome; sudo rm /etc/krb5.keytab")
     v.verdict()
 

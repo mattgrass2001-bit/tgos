@@ -107,10 +107,11 @@ From version 0.1.9 on, TGOS keeps programs away from parts of the kernel that ga
 | A virtual machine that you start without root says that it may not open `/dev/vhost-net` or `/dev/vhost-vsock`, or has a slow network over a bridge, from the version after 0.1.10 on (GNOME Boxes and quickemu use neither as they come) | `grep -q '^kvm:' /etc/group \|\| grep '^kvm:' /usr/lib/group \| sudo tee -a /etc/group`, then `sudo usermod -aG kvm $USER`, then restart. To take it back: `sudo gpasswd -d $USER kvm` and a restart |
 | A program says "Address family not supported" for a "vsock" socket, or `ss --vsock` shows nothing, from the version after 0.1.10 on | `sudo touch /etc/modprobe.d/tgos-closed-vm-sockets.conf` |
 | `machinectl`, `importctl`, `portablectl`, `updatectl`, `storagectl` or `ssh .host` says "Permission denied" or "Access denied", from the version after 0.1.10 on | put `sudo` before it |
-| A profiler (`perf`, `rr`, Tracy) says "Permission denied" or "Operation not permitted", from the version after 0.1.10 on | put `sudo` before it, or `sudo mkdir -p /etc/tgos && sudo touch /etc/tgos/programs-may-use-perf` |
-| A container that you start without root: `tcpdump`, `tc` or a DHCP client in it says "Operation not permitted", or in Protected Gaming Mode a network of podman's own (`podman network create`) does not start, from the version after 0.1.10 on | `sudo mkdir -p /etc/tgos && sudo touch /etc/tgos/programs-may-use-network-tools` |
-| A program that uses the kernel's encryption (`AF_ALG`) or multipath TCP says "Address family not supported" or "Protocol not supported", from the version after 0.1.10 on | `sudo mkdir -p /etc/tgos && sudo touch /etc/tgos/programs-may-use-crypto-sockets` (or `programs-may-use-mptcp`) |
-| `homectl` says that systemd-homed is not there, from the version after 0.1.10 on (a PC that has a home area already is not affected) | `sudo mkdir -p /etc/tgos && sudo touch /etc/tgos/home-areas` |
+| A profiler (`perf`, `rr`, Tracy) says "Permission denied" or "Operation not permitted", from the version after 0.1.10 on | put `sudo` before it; inside a container that you start without root (Distrobox, podman) that does not help: `sudo mkdir -p /etc/tgos && sudo touch /etc/tgos/programs-may-use-perf` |
+| `tcpdump`, `tc` or a DHCP client says "Operation not permitted" inside a container without root, or one of `systemd-nspawn` or Incus; or in Protected Gaming Mode a container says "netavark: nftables error" (`podman network create`, podman-compose, Docker without root), from the version after 0.1.10 on | `sudo mkdir -p /etc/tgos && sudo touch /etc/tgos/programs-may-use-network-tools` |
+| `curl --mptcp` does not connect, or a program that uses the kernel's encryption (`AF_ALG`) or multipath TCP says "Address family not supported" or "Protocol not supported", from the version after 0.1.10 on | `sudo mkdir -p /etc/tgos && sudo touch /etc/tgos/programs-may-use-crypto-sockets` (or `programs-may-use-mptcp`) |
+| `homectl` says "Could not activate remote peer 'org.freedesktop.home1': unit failed", from the version after 0.1.10 on (a PC that has a home area already is not affected) | `sudo mkdir -p /etc/tgos && sudo touch /etc/tgos/home-areas` |
+| `gssproxy` with settings of your own and a key in another place than `/etc/krb5.keytab` does not start, from the version after 0.1.10 on | `sudo mkdir -p /etc/systemd/system/gssproxy.service.d && sudo touch /etc/systemd/system/gssproxy.service.d/50-tgos-when-used.conf` |
 | A debugger does not attach to a program that runs already | start it with `sudo` |
 | A tool that reads a running game does not find it (automatic splits, positional audio, some overlays), from the version after 0.1.10 on | `echo 'kernel.yama.ptrace_scope = 0' \| sudo tee /etc/sysctl.d/60-tgos-attach.conf`. It counts in General Mode only |
 
@@ -121,7 +122,7 @@ To close it again, delete the file and restart.
 From the version after 0.1.10 on, TGOS treats a Wi-Fi network without a password as a public place. Other devices there cannot reach games that you host, Remote Play or KDE Connect on your PC. Online games and everything that your PC starts itself work as always.
 
 Is it your own network? Give it a password; that is the better way. Or say that you trust it: System Settings, Wi-Fi & Networking, your network, "Firewall zone": `FedoraWorkstation`. Or in a terminal, with the network's name:
-`nmcli connection modify "NAME" connection.zone FedoraWorkstation`. Then connect again. @@OWNER389@@
+`nmcli connection modify "NAME" connection.zone FedoraWorkstation`. Then connect again. TGOS leaves a zone alone that you chose yourself (seen in a VM).
 
 ## "Windows starts instead of TGOS"
 

@@ -215,7 +215,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-243](#d-243) | Protected Gaming Mode refuses `ryzen_smu`, a signed driver that hands root the processor's registers, by a measured word; nothing loads it by itself any more | accepted for the version after 0.1.10 |
 | [D-244](#d-244) | `ptrace_scope=1` in General Mode too: a program attaches only to programs that it started | accepted for the version after 0.1.10 |
 | [D-260](#d-260) | Only root and the group `kvm` open the kernel's helpers for virtual machines, and no program makes the kernel load their sockets | accepted for the version after 0.1.10; VIRTUAL | 2026-12-22 |
-| [D-262](#d-262) | On a Wi-Fi network without a password the firewall lets nobody in to games and programs | accepted for the version after 0.1.10; @@LEVEL262@@ | 2026-12-22 |
+| [D-262](#d-262) | On a Wi-Fi network without a password the firewall lets nobody in to games and programs | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-22 |
 | [D-263](#d-263) | Only root asks systemd's services for containers, virtual machines, images and disks, and every open socket among the base's units is on a list that was read | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-22 |
 | [D-264](#d-264) | Performance counters, the kernel's encryption service, multipath TCP, and network tools in user namespaces are closed to programs without root, by small guards in the kernel | accepted for the version after 0.1.10; @@LEVEL264S@@ | 2026-12-23 |
 | [D-266](#d-266) | systemd's home areas and the helper for Kerberos networks start only on a PC that uses them | accepted for the version after 0.1.10; @@LEVEL266S@@ | 2026-12-23 |
@@ -6723,7 +6723,7 @@ does (2026-12-22)**
 
 **On a Wi-Fi network without a password the firewall lets nobody in to games and programs (2026-12-22)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-389). @@LEVEL262@@; **[UNTESTED]** on a PC.
+- **Status:** accepted, for the version after 0.1.10 (E-389). VIRTUAL (developer build); **[UNTESTED]** on a PC.
 - **Context:** the firewall's usual zone, Fedora's `FedoraWorkstation`, lets every other computer in from port 1025 up, on every network. At home that is wanted: people host games, stream from one PC to another and pair their phone. In a hotel or a café the same ports are open to
   strangers ([KI-310](known-issues.md), [record](../evidence/fixes/open-wifi/README.md)). [D-242](#d-242) closed the one program of the base that answered them; what the owner starts still does.
 - **Decision:** a script of NetworkManager (`pre-up.d/90-tgos-open-wifi`) puts a Wi-Fi network that needs no password into firewalld's own zone `public`, before NetworkManager calls the network ready. "No password" means no key at all, or the newer encryption without one (OWE, "Enhanced
@@ -6764,23 +6764,24 @@ does (2026-12-22)**
 **Performance counters, the kernel's encryption service, multipath TCP, and network tools in user namespaces are closed to programs without root, by small guards in the kernel (2026-12-23)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-542). @@LEVEL264@@
-- **Context:** these parts are built into Fedora's kernel. The lists of closed modules ([D-220](#d-220), [D-221](#d-221)) do not reach them, and the kernel has no switch that leaves them to root. Every program reaches them, some of them because it is its own administrator in a user namespace. The kernel project's records of 2026 name them often:
+- **Context:** these parts are built into Fedora's kernel. The lists of closed modules ([D-220](#d-220), [D-221](#d-221)) do not reach them, and the kernel has no setting that leaves them to root. Every program reaches them, some of them because it is its own administrator in a user namespace. The kernel project's records of 2026 name them often:
   54 flaws in the performance counters, 50 in multipath TCP, 119 in traffic control, 200 in the firewall's code, 37 in the sockets for packets by hand, about 12 in the encryption service. 7.3.9, the kernel of 0.1.10, still has 24 of all these by the records ([KI-313](known-issues.md), [record](../evidence/fixes/kernel-guards/README.md)). No game that was looked at needs one of them.
 - **Decision:**
   1. `tgos-kernel-guards` replaces `tgos-android-driver` ([D-241](#d-241)) and works the same way: BPF LSM programs, written and loaded by a Python program without further libraries, before `systemd-logind`. They refuse a program without root: the opening of a performance counter without the right to them (`CAP_PERFMON`); a socket of the encryption service (`AF_ALG`); a socket of multipath TCP, for everybody, with the
-     answer that programs take as "this kernel has none"; and, in a user namespace of its own, sockets for packets by hand (`AF_PACKET`, `AF_XDP`) and changes of traffic control.
-  2. In Protected Gaming Mode also the firewall's rules in a user namespace. In General Mode they stay open, because containers without root with a network of their own use them.
+     answer "no such protocol"; and, in a user namespace of its own, sockets for packets by hand (`AF_PACKET`, `AF_XDP`) and changes of traffic control.
+  2. In Protected Gaming Mode also the firewall's rules (nftables) in a user namespace. In General Mode they stay open, because containers without root with a network of their own use them.
   3. Each part has its own way back: an empty file, `/etc/tgos/programs-may-use-NAME`, and a restart of the service. So whoever needs one opens one.
-  4. When a guard cannot be put in, the others are, the unit stands as failed with the reason, and the PC starts as usual. The build stops at a kernel that lacks what the guards need.
+  4. When a guard cannot be put in, the others are, the unit stands as failed with the reason, and the PC starts as usual. The same when the kernel was started without BPF by the option `lsm=`: the kernel would take the guards then and never ask them. The build stops at a kernel that lacks what the guards need.
 - **Rejected alternatives and why:**
   1. `kernel.perf_event_paranoid=3` or higher. Bazzite's kernel does not know the value (4 changed nothing in the small VM): it is a patch of Debian's and Android's.
   2. `net.mptcp.enabled=0`. It holds for one network, and a program that makes a network of its own has it on again (seen in the small VM).
-  3. No user namespaces, or none with a network. Flatpak, Steam's runtime and browsers need them.
-  4. Seccomp for the person's session. A filter cannot look at the parts of a message, and one on the session's manager would reach every game, with a cost at each system call.
-  5. A kernel of TGOS's own without these parts. The project builds none.
-  6. The firewall's rules closed in both modes. Podman's own networks would stop without root, in the mode that promises an open PC.
-  7. The questions about traffic control closed too. Programs without root ask such things to show the network, and the changes are where the flaws are.
-- **Consequences:** profilers (`perf`, `rr`, Tracy's samples) need `sudo` or the file; `curl --mptcp` and Go programs that listen take plain TCP; DHCP clients, `tcpdump` and `tc` inside containers without root do not work, and in Protected Gaming Mode podman's own networks (`podman network create`) do not either. Containers with podman's usual network, Flatpak, Steam and Bluetooth go on. The guards are not measured, and no check of a verifier looks at them. Root can
+  3. `crypto.af_alg_restrict=2`, a setting of this kernel for the encryption service. It refuses the service to root too, and so to Bluetooth (seen in the small VM: root got no socket). Its default, 1, leaves a list of methods open to every program.
+  4. No user namespaces, or none with a network. Flatpak, Steam's runtime and browsers need them.
+  5. Seccomp for the person's session. A filter cannot look at the parts of a message, and one on the session's manager would reach every game, with a cost at each system call.
+  6. A kernel of TGOS's own without these parts. The project builds none.
+  7. The firewall's rules closed in both modes. Podman's own networks would stop without root, in the mode that promises an open PC.
+  8. The questions about traffic control closed too. Programs without root ask such things to show the network, and the changes are where the flaws are.
+- **Consequences:** profilers (`perf`, `rr`, Tracy's samples) need `sudo` or the file, and inside a container without root only the file helps; Go programs that listen take plain TCP, and `curl --mptcp` fails; DHCP clients, `tcpdump` and `tc` do not work inside containers that have a user namespace of their own, also those that root starts that way (`systemd-nspawn -U`, Incus), and in Protected Gaming Mode podman's own networks (`podman network create`, and so most projects of podman-compose) and Docker without root do not either (podman's seen in a VM). Containers with podman's usual network, Flatpak, Steam and Bluetooth go on. The guards are not measured, and no check of a verifier looks at them. Root can
   take them out.
 - **Evidence:** E-542, [record](../evidence/fixes/kernel-guards/README.md), `tests/test_kernel_guards.py`, `lab/small-kernel-vm.py`, the VM cases `kernel-parts-that-no-game-needs` and `androids-driver-and-programs`.
 
@@ -6791,12 +6792,14 @@ does (2026-12-22)**
 - **Status:** accepted, for the version after 0.1.10 (E-544). @@LEVEL266@@
 - **Context:** the VM case for [D-263](#d-263)'s sockets was extended to list every local socket of root that a program without root can connect to on a running PC. There were 32, and each was read. Most are the desktop's own. Four belong to two services that run as root from the start on every PC and that a gaming PC does not need: `systemd-homed`, which keeps accounts in home areas that move from PC to PC (`homectl`), and
   `gssproxy`, which holds the keys of company networks with Kerberos ([KI-312](known-issues.md), [record](../evidence/fixes/services-when-used/README.md)).
-- **Decision:** a drop-in for each, `50-tgos-when-used.conf`, with conditions of which one must hold. `systemd-homed` and its two helpers start when a home area is there (`/var/lib/systemd/home/*.identity`, `/home/*.homedir`, `/home/*.home`) or the file `/etc/tgos/home-areas`; `gssproxy` starts when `/etc/krb5.keytab` is there or `/var/lib/gssproxy/clients` holds something. The VM case fails when an open socket of root is not among those that were read.
+- **Decision:** a drop-in for each, `50-tgos-when-used.conf`, with conditions of which one must hold. `systemd-homed` and its two helpers start when its folder of accounts and keys holds something (`/var/lib/systemd/home` or `/etc/systemd/home`) or the file `/etc/tgos/home-areas` is there; `gssproxy` starts when `/etc/krb5.keytab` is there or `/var/lib/gssproxy/clients` holds something. The VM case fails when an open socket of root is not among those that were read.
 - **Rejected alternatives and why:**
   1. Mask both. A PC with a home area would lose its accounts at the update, and one with Kerberos its network drives. The conditions leave such PCs as they are.
   2. Close their sockets with a mode, as in [D-263](#d-263). `systemd-homed`'s sockets are its own and not a unit's, and the services would go on running.
   3. Remove the packages. `systemd-homed` is in a package of the base with others, and `gssproxy` belongs to the NFS client.
-- **Consequences:** the first home area needs one more command before it ([the page for players](when-something-goes-wrong.md)). Where `systemd-homed` does not run, the bus still tries to start it for each new session, because `pam_systemd_home` asks it; systemd passes the start over and the answer is no. The VM case measures how long that takes and fails over 10 s. Drives over NFS with a password-less login of a company need the keytab, which such a PC has.
+  4. Look for home areas in `/home` itself. The first form did. systemd looks at such a place itself, and waits there when it is a network drive that does not answer; everything that asks systemd then waits too (seen with a stand-in for such a drive).
+- **Consequences:** the first home area needs one more command before it ([the page for players](when-something-goes-wrong.md)), and so does an area that comes from another PC without its key. `gssproxy` with settings of one's own and a key in another place than `/etc/krb5.keytab` stays off until an empty drop-in of the same name in `/etc` switches it on. When something asks for `systemd-homed` on the bus (the session of an account's services and `run0` do, over
+  `pam_systemd_home`), systemd passes the start over and the answer is no; the VM case measures how long that takes and fails over 3 s.
 - **Evidence:** E-544, [record](../evidence/fixes/services-when-used/README.md), `tests/test_when_used.py`, the VM case `sockets-of-root-that-any-program-reaches`.
 
 ### D-225

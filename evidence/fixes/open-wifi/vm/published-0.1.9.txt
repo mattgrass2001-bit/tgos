@@ -1,0 +1,24 @@
+a-wifi-network-without-a-password: cases KI-310. VIRTUAL. 2026-12-23 01:30:15Z, seed 1797989374, 420d31519b5c48891777545eaf7315418351bd58
++++ ok: two simulated radios: radios: wlan0 wlan1
++++ ok: the PC joins a Wi-Fi network with a password
++++ ok: with a password the firewall's zone is "FedoraWorkstation", and another computer there finds: 22 open, 5000 open
++++ ok: the PC joins a Wi-Fi network with no password
++++ FAILED: with no password the firewall's zone is "FedoraWorkstation", and another computer there finds: 22 open, 5000 open
++++ FAILED: after `firewall-cmd --reload` it is "FedoraWorkstation", and another computer finds: 22 open, 5000 open
++++ ok: the saved network has no zone of its own from it
++++ ok: a zone that the owner chose for the network counts: "FedoraWorkstation", 22 open, 5000 open
++++ ok: the PC joins a Wi-Fi network with encryption without a password
++++ FAILED: with encryption without a password the firewall's zone is "FedoraWorkstation", and another computer there finds: 22 open, 5000 open
++++ ok: the PC as a hotspot without a password keeps NetworkManager's own zone: "nm-shared"
++++ FAILED: the journal says it for the two networks that anybody can join, and for no other:  Script Dispatcher Service...
+Dec 23 01:30:46.923363 tgos-lab systemd[1]: Started NetworkManager-dispatcher.service - Network Manager Script Dispatcher Service.
+Dec 23 01:30:57.199732 tgos-lab systemd[1]: NetworkManager-dispatcher.service: Deactivated successfully.
+Dec 23 01:31:24.209425 tgos-lab systemd[1]: Starting NetworkManager-dispatcher.service - Network Manager Script Dispatcher Service...
+Dec 23 01:31:24.227258 tgos-lab systemd[1]: Started NetworkManager-dispatcher.service - Network Manager Script Dispatcher Service.
+Dec 23 01:31:59.898086 tgos-lab systemd[1]: NetworkManager-dispatcher.service: Deactivated successfully.
+Dec 23 01:32:00.421807 tgos-lab systemd[1]: Starting NetworkManager-dispatcher.service - Network Manager Script Dispatcher Service...
+Dec 23 01:32:00.440648 tgos-lab systemd[1]: Started NetworkManager-dispatcher.service - Network Manager Script Dispatcher Service.
+audit records of this start: 1246 in auditd's log, 1298 in the journal
++++ ok: SELinux refused nothing of it
++++ ok: tgos status: exit 3
+RESULT: FAIL (10 checks passed, 4 failed)

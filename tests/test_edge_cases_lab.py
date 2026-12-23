@@ -312,6 +312,8 @@ class Dry(ec.Edge):
         if self.updates_its_boot_loader and self.now != "before":
             self.grub = "b"                                                       # and an older version leaves it there
         self.runs_in, self.mode = self.mode, "protected"                          # General is a choice for one start
+        if hasattr(self.disks, "restarted"):
+            self.disks.restarted()
 
     def another_start(self, old, limit=360):
         self.restart()
@@ -1150,21 +1152,28 @@ class KernelDoors:
     """The parts of the kernel that no game needs (KI-313): the kernel's answers are those that lab/small-kernel-vm.py expects, but for WRONG: {(when, who, what): answer}."""
 
     def __init__(self):
-        self.protected, self.guard, self.wrong, self.refusals, self.dead = True, "active\ntgos-kernel-guards: closed", {}, "", False
+        self.next, self.protected, self.guard, self.wrong, self.refusals, self.dead = True, True, "active\ntgos-kernel-guards: closed", {}, "", False
         self.goes_on = {"bwrap": "inside", "--network=pasta": "Hello Podman World", "firewall-cmd --reload": "success\n1", "tcpdump": "1 packet captured", "network create": "lab-net"}
+
+    def restarted(self):
+        self.protected, self.next = self.next, True                            # General Mode is for one start
 
     def ssh(self, command):
         if "tgos mode general" in command:
-            self.protected = False
+            self.next = False
         if "tgos mode status" in command:
             return 0, "Current boot: " + ("protected" if self.protected else "general")
         if "is-active tgos-kernel-guards" in command:
             return 0, self.guard
         if "ausearch" in command:
             return 0, self.refusals
+        if "touch programs-may-use-" in command:
+            self.opened = set(re.findall(r"programs-may-use-([a-z-]+)", command))
         for words, answer in self.goes_on.items():
             if words in command:
                 return 0, answer
+        if command == "sudo tgos status" and not self.protected:
+            return 1, "NOT_MET"
         if "kernel-doors.py" in command:
             asked = re.findall(r"""kernel-doors\.py ['"](\w+) ([a-z' ]+?)['"](?: own)? 2>&1""", command)
             assert asked, command
@@ -1189,6 +1198,8 @@ def test_the_case_of_the_kernels_parts_sees_what_is_wrong(change, says, tmp_path
     ec.kernel_parts_that_no_game_needs(v)
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    named = re.findall(r"^    ([a-z]+(?:-[a-z]+)*)   ", (REPO / "image/files/usr/libexec/tgos/tgos-kernel-guards").read_text(), re.M)
+    assert len(named) == 5 and v.disks.opened == set(named), "the case opens every part, by the names that the program knows"
     assert len(failed) == len(says) and all(word in line for word, line in zip(says, failed)), failed
 
 
@@ -1313,12 +1324,18 @@ class Doors:
              "Listen=/run/report/a@b (Stream)\nId=systemd-journald@lab.socket")
 
     def __init__(self, **change):
-        self.more, self.runs, self.bus_waits, self.session, self.made, self.comes_back, self.asked_for, self.home, self.key, self.clock = (), (), 0, True, True, True, False, False, False, 0.0
+        """`comes_back`: what a start of the PC brings when a home area or a key is there; `by_the_file`: a home area alone brings nothing, only the file does."""
+        self.more, self.runs, self.bus_waits, self.session, self.made, self.comes_back, self.by_the_file = (), (), 0, (0, 0), True, ("homed", "gssproxy"), False
+        self.folder, self.asked_for, self.home, self.key, self.lost, self.clock = False, False, False, False, False, 0.0
         self.__dict__.update(change)
+        self.up = set(self.runs)
+
+    def restarted(self):
+        used = {name for name, there in (("homed", self.asked_for or self.home and not self.by_the_file), ("gssproxy", self.key)) if there}
+        self.up = set(self.runs) | used & set(self.comes_back)
 
     def running(self):
-        homes = "homed" in self.runs or self.comes_back and (self.asked_for or self.home)
-        return ["active" if homes else "inactive", "active" if "gssproxy" in self.runs or self.key and self.comes_back else "inactive"]
+        return ["active" if name in self.up else "inactive" for name in ("homed", "gssproxy")]
 
     def ssh(self, command):
         if "/tmp/reach.py" in command:
@@ -1329,21 +1346,29 @@ class Doors:
             return 3, "\n".join(self.running())
         if command == ec.HOMES:
             self.clock += self.bus_waits
-            return (0, "a(susussso) 0") if self.running()[0] == "active" else (1, "Call failed: The name org.freedesktop.home1 was not provided by any .service files")
+            return (0, "a(susussso) 0") if "homed" in self.up else (1, "Call failed: The name org.freedesktop.home1 was not provided by any .service files")
         if "PAMName=systemd-user" in command:
-            self.clock += 0 if self.session else 25
-            return 0, ""
-        if "touch /etc/tgos/home-areas" in command:
-            self.asked_for = True
-        elif "homectl create labhome" in command:
-            self.home = self.made
-            return (0, "") if self.made else (1, "Operation on home labhome failed")
-        elif "touch /etc/krb5.keytab" in command:
-            self.asked_for, self.key = False, True
-        elif command.startswith("homectl list"):
-            return 0, "labhome 60001" if self.home else "No home areas."
-        else:
-            return None
+            self.clock += self.session[1]
+            return self.session[0], ""
+        for step in re.split(" && |; ", command):                              # each step as a shell does it; one that fails ends those behind its &&
+            if step == "sudo mkdir -p /etc/tgos":
+                self.folder = True
+            elif step == "sudo touch /etc/tgos/home-areas" and self.folder:
+                self.asked_for = True
+            elif step.startswith("sudo systemctl start systemd-homed") and (self.asked_for or self.home):
+                self.up.add("homed")
+            elif step.startswith("sudo rm /etc/tgos/home-areas"):
+                self.asked_for = False
+            elif step.startswith("sudo touch /etc/krb5.keytab"):
+                self.key = True
+            elif "homectl create labhome" in step:
+                self.home = self.made and "homed" in self.up
+                return (0, "") if self.home else (1, "Operation on home labhome failed")
+            elif step.startswith("homectl list"):
+                self.up |= {"homed"} if self.home else set()                   # the bus starts it for the question
+                return 0, "labhome 60001" if self.home and not self.lost else "No home areas."
+            else:
+                return None
         return 0, ""
 
 
@@ -1351,9 +1376,11 @@ class Doors:
     ({}, None), ({"more": ("stream /run/new\tsomething (new.service)",)}, "but /run/new something (new.service)"), ({"more": ("stream /run/gssproxy.sock\tgssproxy (gssproxy.service)",)}, "but /run/gssproxy.sock"),
     ({"more": ("dgram @55\tsystemd-homed (systemd-homed.service)",)}, "but @N systemd-homed"), ({"more": ("stream /run/report/a@b\tsystemd",)}, None),
     ({"more": ("dgram /run/systemd/notify\tanother (another.service)",)}, "but /run/systemd/notify another"), ({"runs": ("homed",)}, "do not run on a PC that uses neither"),
-    ({"runs": ("gssproxy",)}, "do not run on a PC that uses neither"), ({"bus_waits": 25}, "is told no at once"), ({"session": False}, "does not wait for them"), ({"made": False}, "the first one is made"),
-    ({"comes_back": False}, "both start by themselves")], ids=["healthy", "a unit nobody read", "gssproxy's", "homed's", "an instance of a unit that was read", "another program at a known name", "homed runs", "gssproxy runs",
-                                                             "the bus waits", "a session waits", "no home area can be made", "they stay away"])
+    ({"runs": ("gssproxy",)}, "do not run on a PC that uses neither"), ({"bus_waits": 4}, "is told no at once"), ({"session": (0, 4)}, "does not wait for them"), ({"session": (1, 0)}, "does not wait for them"),
+    ({"made": False}, "the first one is made"), ({"comes_back": ()}, "both start by themselves"), ({"comes_back": ("homed",)}, "both start by themselves"), ({"comes_back": ("gssproxy",)}, "both start by themselves"),
+    ({"by_the_file": True}, "both start by themselves"), ({"lost": True}, "both start by themselves")],
+    ids=["healthy", "a unit nobody read", "gssproxy's", "homed's", "an instance of a unit that was read", "another program at a known name", "homed runs", "gssproxy runs", "the bus waits", "a session waits", "a session fails",
+         "no home area can be made", "they stay away", "gssproxy stays away", "homed stays away", "homed comes by the file alone", "the home area is lost"])
 def test_the_case_of_roots_own_sockets_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     v = Dry(tmp_path)
     v.disks = Doors(**change)
