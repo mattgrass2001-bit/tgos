@@ -32,7 +32,7 @@ One more in the output is an address of `systemd-udevd` that the kernel named: i
 |---|---|---|
 | systemd knows each condition, one that holds is enough, and none looks into `/home` | UNIT | `tests/test_when_used.py` |
 | systemd, `systemd-homed`, `gssproxy` and the bus of the base in namespaces, with the drop-ins: a question for home areas is refused in 6 to 7 ms (3 ms with the service running); a home area in a folder is made, stopped, started over the bus and removed | UNIT, by the review | by hand, without a VM |
-| A whole PC with the image of this branch | @@SEEN544@@ | the VM case |
+| A whole PC with the image of this branch | VIRTUAL: 9 of 9 checks with a developer build ([output](vm/this-build.txt)); the published 0.1.9 fails 3 of them ([output](vm/published-0.1.9.txt)) | the VM case |
 
 Not shown: a real Kerberos network, a home area with encryption or on a USB drive, and a real PC.
 

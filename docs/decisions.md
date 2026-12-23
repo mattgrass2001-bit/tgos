@@ -218,8 +218,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-260](#d-260) | Only root and the group `kvm` open the kernel's helpers for virtual machines, and no program makes the kernel load their sockets | accepted for the version after 0.1.10; VIRTUAL | 2026-12-22 |
 | [D-262](#d-262) | On a Wi-Fi network without a password the firewall lets nobody in to games and programs | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-22 |
 | [D-263](#d-263) | Only root asks systemd's services for containers, virtual machines, images and disks, and every open socket among the base's units is on a list that was read | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-22 |
-| [D-264](#d-264) | Performance counters, the kernel's encryption service, multipath TCP, and network tools in user namespaces are closed to programs without root, by small guards in the kernel | accepted for the version after 0.1.10; @@LEVEL264S@@ | 2026-12-23 |
-| [D-266](#d-266) | systemd's home areas and the helper for Kerberos networks start only on a PC that uses them | accepted for the version after 0.1.10; @@LEVEL266S@@ | 2026-12-23 |
+| [D-264](#d-264) | Performance counters, the kernel's encryption service, multipath TCP, and network tools in user namespaces are closed to programs without root, by small guards in the kernel | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
+| [D-266](#d-266) | systemd's home areas and the helper for Kerberos networks start only on a PC that uses them | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -6799,7 +6799,7 @@ does (2026-12-22)**
 
 **Performance counters, the kernel's encryption service, multipath TCP, and network tools in user namespaces are closed to programs without root, by small guards in the kernel (2026-12-23)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-542). @@LEVEL264@@
+- **Status:** accepted, for the version after 0.1.10 (E-542). VIRTUAL: 18 of 18 checks on a whole PC with a developer build, in both modes, and 8 of 8 for Android's driver; **[UNTESTED]** on a PC, and no game was run with the guards.
 - **Context:** these parts are built into Fedora's kernel. The lists of closed modules ([D-220](#d-220), [D-221](#d-221)) do not reach them, and the kernel has no setting that leaves them to root. Every program reaches them, some of them because it is its own administrator in a user namespace. The kernel project's records of 2026 name them often:
   54 flaws in the performance counters, 50 in multipath TCP, 119 in traffic control, 200 in the firewall's code, 37 in the sockets for packets by hand, about 12 in the encryption service. 7.3.9, the kernel of 0.1.10, still has 24 of all these by the records ([KI-313](known-issues.md), [record](../evidence/fixes/kernel-guards/README.md)). No game that was looked at needs one of them.
 - **Decision:**
@@ -6825,7 +6825,7 @@ does (2026-12-22)**
 
 **systemd's home areas and the helper for Kerberos networks start only on a PC that uses them (2026-12-23)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-544). @@LEVEL266@@
+- **Status:** accepted, for the version after 0.1.10 (E-544). VIRTUAL: 9 of 9 checks on a whole PC with a developer build; **[UNTESTED]** on a PC and in a real Kerberos network.
 - **Context:** the VM case for [D-263](#d-263)'s sockets was extended to list every local socket of root that a program without root can connect to on a running PC. There were 32, and each was read. Most are the desktop's own. Four belong to two services that run as root from the start on every PC and that a gaming PC does not need: `systemd-homed`, which keeps accounts in home areas that move from PC to PC (`homectl`), and
   `gssproxy`, which holds the keys of company networks with Kerberos ([KI-312](known-issues.md), [record](../evidence/fixes/services-when-used/README.md)).
 - **Decision:** a drop-in for each, `50-tgos-when-used.conf`, with conditions of which one must hold. `systemd-homed` and its two helpers start when its folder of accounts and keys holds something (`/var/lib/systemd/home` or `/etc/systemd/home`) or the file `/etc/tgos/home-areas` is there; `gssproxy` starts when `/etc/krb5.keytab` is there or `/var/lib/gssproxy/clients` holds something. The VM case fails when an open socket of root is not among those that were read.
