@@ -30,9 +30,10 @@ Anti-Cheat / BattlEye / RICOCHET decision; every result carries that disclaimer.
 ## 1. Design in one paragraph
 
 The verifier sends a random secret sealed to the machine's Endorsement Key and bound to the Attestation Key's
-Name (TPM2_MakeCredential). Only a TPM that holds that EK, with that AK loaded, can recover it
-(TPM2_ActivateCredential). The agent then derives the quote nonce from that recovered secret, so **one**
-`TPM2_Quote` proves, together: the AK lives in the certified TPM (residency), and the quote is fresh
+Name (TPM2_MakeCredential). Only the TPM that holds that EK can recover it, and one without the flaw CVE-2026-6726 does so only for
+an AK that it holds (TPM2_ActivateCredential). For 0.9 the TPM also certifies the AK with three one-time keys of the verifier
+(TPM2_Certify), which shows on every TPM that the AK lives in it (residency, [D-365](decisions.md#d-365)). The agent derives the quote
+nonce from the recovered secret, so the `TPM2_Quote` is by that AK and fresh
 (the verifier chose the secret this session). The verifier replays the TCG event log and the IMA list, requires them to
 reproduce the TPM-signed PCR digest, interprets only digest-bound event data, runs the shared policy engine, classifies
 the TPM as physical/virtual/untrusted from its EK-certificate chain, and returns an Ed25519-signed result.
@@ -49,7 +50,7 @@ a reverse proxy in front of it. Since 0.1.9, on the same PC the agent uses `http
 
 | Method | Path | Purpose |
 |---|---|---|
-| `GET` | `/v1/verifier` | verifier identity: name, version, disclaimer, Ed25519 public key, `require_physical_tpm`, `qualified_signer_check` (`enforce` or `report`), and the limits in force (§2.1): `max_connections`, `max_connections_per_client`, `max_appraisals`, `max_open_sessions`, `max_sessions_per_client`, `max_body` (`session_request`, `evidence`); since 0.1.9 also `store_limit` and `audit_log` (`limit`, `rotated_files_kept`) |
+| `GET` | `/v1/verifier` | verifier identity: name, version, disclaimer, Ed25519 public key, `require_physical_tpm`, `qualified_signer_check` (`enforce` or `report`), for 0.9 also `key_proof_check` (`enforce` or `report`) and `answer_limit` (seconds), and the limits in force (§2.1): `max_connections`, `max_connections_per_client`, `max_appraisals`, `max_open_sessions`, `max_sessions_per_client`, `max_body` (`session_request`, `evidence`); since 0.1.9 also `store_limit` and `audit_log` (`limit`, `rotated_files_kept`) |
 | `GET` | `/healthz` | liveness |
 | `POST` | `/v1/sessions` | step 1 — enrol EK/AK, receive a MakeCredential challenge |
 | `POST` | `/v1/sessions/<id>/evidence` | step 3 — submit evidence, receive a signed attestation result |
@@ -68,7 +69,7 @@ a scan that takes linear time for every body bounds the structure.
 | Open sessions per client address | 64 (`--max-sessions-per-client`, default 1/16 of the total) | `429` |
 | Connections served at once, in total | 16 (`--max-connections`) | `503` at once |
 | Connections served at once per client address | 8 (`--max-connections-per-client`, default half of the total) | the connection waits up to 10 s until another one of its address ends, then `429`; from the 33rd simultaneous connection of one address on, `429` at once |
-| Evidence parsed and appraised at once | 2 (`--max-appraisals`) | waits up to 60 s, then `503` |
+| Evidence parsed and appraised at once | 2 (`--max-appraisals`) | waits up to 60 s, then `503`; for 0.9 the time for an answer in this session is then over, and the PC attests again with a new one |
 | PCR selection of a quote | the SHA-256 bank only; `sizeofSelect` at most 3 (PCR 0 to 23); no bank twice; only hash algorithms TGOS can name (at most as many entries as the 7 known algorithms) | `400` "(session left open)"; nothing is signed (§5.1, §6) |
 | `MokListRT`, `MokListXRT` and the PCR 7 `devdb` policy | 4096 entries each are read; SB-3 names at most 32 and counts the rest | SB-3 fails: the entries cannot be judged, so they are not shown to be well-known |
 | The platform key (PK), read for SB-1's test-key rule (since 0.1.9, [D-117](decisions.md#d-117)) | 16 entries (a PK holds one) | SB-1 says the key was not checked; never a finding |
@@ -78,14 +79,14 @@ a scan that takes linear time for every body bounds the structure.
 | Per-event lists in MB-2, K-1, SB-2 and `boot.authorities` | texts that differ only in their event numbers are named once, "(and N more like it)"; at most 20 kinds, each cut to 1,024 characters, and one item counts the rest; MB-2's `boot_apps` names the first 20 paths and `boot_apps_total` counts them, SB-2's `authorities_total` the authorities (since 0.1.9; KI-112, E-215) | display only: the checks' results, the verdict and the remediation read every event |
 | Measured command line | the first 16 KiB are read; the kernel accepts 2,047 bytes | malformed: MB-2, K-2, K-3, K-4, IO-1 and K-6 fail |
 | Time to deliver a request | 30 s per socket operation, 120 s in total | connection closed |
-| Session | 120 s, single use | `400` |
+| Session | single use; the answer must be complete within 30 s of the challenges (for 0.9; `--answer-limit`, at most 60; [D-366](decisions.md#d-366)); 120 s up to 0.1.10 | `400` |
 | Disk (since 0.1.9): evidence and signed results kept in `<state>/results/` | 1 GiB in all (`--store-limit`, in MiB; [D-108](decisions.md#d-108)) | the oldest files are removed first; an evidence body larger than the whole limit is not kept (the appraisal still runs); the audit record says what is kept |
 | Disk (since 0.1.9): `<state>/audit.jsonl` | 64 MiB, then renamed to `.1` (three old files kept); each field cut to 300 characters and 10 list items | the oldest audit file is removed |
 
 `503` means that the verifier is at its limit, `429` that this client address is at its own. Both carry `Retry-After: 5`. Since 0.1.9 a
 verifier that cannot write its records answers `503` too, with `Retry-After: 60`. The age of a session is counted from the machine's start (since 0.1.9, [KI-201](known-issues.md)), not by the wall clock.
-None of them is a verdict: nothing is signed. A session that was open stays open until it expires, except after a `503` for records: the
-evidence that could not be stored has used its session up, and the agent starts again with a new one.
+None of them is a verdict: nothing is signed. A session that was open stays open for as long as an answer in it is accepted (30 s for 0.9), except after a `503` for
+records: the evidence that could not be stored has used its session up. The agent starts again with a new one.
 
 **Strict JSON.** A request must be strict JSON: a key twice in one object, a number that is not finite (`NaN`, `Infinity`,
 `1e999`) and nesting that is too deep are refused with `400`. The verifier signs and sends strict JSON only. The agent and
@@ -180,7 +181,9 @@ needs a proxy with its own limits ([threat-model.md §4.5](threat-model.md#45-de
    (`data/tpm-roots/revoked.json`, made from the makers' CRLs by `tools/tpm_roots.py add-crl`) names is a problem; an
    entry needs the certificate's serial number, a key that verifies its signature and, if the entry has one, its
    issuer's name. A renewed copy of a revoked CA under the same key is used instead. The verifier fetches nothing.
-4. Generate a 32-byte random `secret`; compute `(id_object, enc_secret) = MakeCredential(EK, secret, Name(AK))`.
+4. Generate a 32-byte random `secret`; compute `(id_object, enc_secret) = MakeCredential(EK, secret, Name(AK))`. For 0.9 also
+   three fresh HMAC keys for the key proof ([D-365](decisions.md#d-365), [keyproof.py](../src/tgos/tpm/keyproof.py)): each is a restricted
+   signing key, wrapped for the EK in the form that `TPM2_Import` takes (TPM 2.0 Library, Part 1, "Duplication", outer wrapper only).
    Since 0.1.9 this runs before the chain check of step 3, so that an EK it cannot encrypt to is refused (`400`) before any
    signature is verified.
 5. Store a single-use session; return the challenge.
@@ -195,9 +198,11 @@ non-strict certificate that a TPM supplies in `ek_chain` is ignored with a warni
 
 ```json
 { "session_id": "<32 hex>",
-  "expires_in": 120,
+  "expires_in": 30,
   "challenge": "<as sent, or null>",
   "credential": "<b64 tpm2-tools credential file>",
+  "key_challenges": [ { "public": "<b64 TPM2B_PUBLIC>", "private": "<b64 TPM2B_PRIVATE>",
+                        "seed": "<b64 TPM2B_ENCRYPTED_SECRET>" }, "... three of them" ],
   "ek_certificate": { "ok": true, "trust": "physical|virtual|untrusted",
                       "manufacturer": "...", "model": "...",
                       "problems": [], "warnings": [] } }
@@ -205,7 +210,8 @@ non-strict certificate that a TPM supplies in `ek_chain` is ignored with a warni
 
 `credential` is serialized exactly like `tpm2_makecredential -o` (magic `0xBADCC0DE`, version 1) so the standard
 `tpm2_activatecredential` consumes it ([credential.py](../src/tgos/tpm/credential.py)
-`tpm2_tools_credential_file`).
+`tpm2_tools_credential_file`). `key_challenges` (for 0.9) are the three parts that `tpm2_import` reads; an agent before 0.9 ignores the
+field, and an agent of 0.9 that finds none in the answer sends no key proof.
 
 ---
 
@@ -214,7 +220,14 @@ non-strict certificate that a TPM supplies in `ek_chain` is ignored with a warni
 1. `secret = tpm2_activatecredential(AK, EK, credential)` — needs an endorsement-hierarchy policy session
    (`tpm2_policysecret -c e`). **Only** the TPM holding this EK, with this AK loaded, succeeds; a credential
    bound to a different Name is refused by the TPM with `0x1df` (integrity) — demonstrated in E-009
-   ([credential-xcheck.txt](../evidence/E-005/credential-xcheck.txt)).
+   ([credential-xcheck.txt](../evidence/E-005/credential-xcheck.txt)). Since 2026-08-11 it is public that many TPMs without their maker's
+   newest firmware break this rule (CVE-2026-6726, [KI-405](known-issues.md)). So for 0.9 there is step 1b.
+
+   **1b. Key proof** ([D-365](decisions.md#d-365)): for each of the verifier's `key_challenges`, `tpm2_import` and `tpm2_load` take the HMAC key in
+   under the EK, and `tpm2_certify` has the TPM certify the AK with it. Nothing stays in the TPM. The agent first compares `public` byte for
+   byte with the template (KEYEDHASH, HMAC with SHA-256, restricted, `noDA`, no policy; only the `unique` value is free) and stops at any other
+   key, because the answer is not signed, and the wrong use of a key without `noDA` would count towards the TPM's lockout. If the TPM does not do one of these steps, the
+   agent says so and sends an empty proof, so that the signed result names what is missing.
 2. **`nonce = SHA-256( b"tgos-attest-v1" ‖ session_id ‖ secret ‖ challenge )`**
    ([evidence.py](../src/tgos/evidence.py) `derive_nonce`; `challenge` is empty if none was sent). With a `session_binding`
    the label is another one: `SHA-256( b"tgos-attest-session-v1" ‖ session_id ‖ secret ‖ session_binding )` (§7c).
@@ -243,6 +256,7 @@ non-strict certificate that a TPM supplies in `ek_chain` is ignored with a warni
   "ima_log": "<b64 IMA binary_runtime_measurements|null>",
   "pcr11_log": { "records": [ { "sha256": "<hex>", "string": "enter-initrd" }, "..." ],
                  "incomplete": false, "truncated": false, "unreadable_records": 0, "error": null },
+  "key_proof": [ { "message": "<b64 TPMS_ATTEST>", "signature": "<b64 TPMT_SIGNATURE>" }, "... one for each key challenge, in order" ],
   "uefi_variables": { "MokListRT":"<b64>", "MokListXRT":"<b64>", "MokListTrustedRT":"<b64>", "SbatLevelRT":"<b64>" },
   "runtime": { "...RuntimeState, see below..." },
   "agent":   { "name":"tgos-agent", "version":"...", "time": 0 } }
@@ -263,6 +277,9 @@ file systems). `incomplete` is systemd's sticky bit (a writer died before it log
 the first 64 records, `error` is `missing`, `unreadable` or `too-large` when there are no records. A malformed field
 refuses the evidence with the session left open. Check K-11 replays the records against PCR 11, which counts only when
 the verified quote covers it ([D-121](decisions.md#d-121), `src/tgos/policy/deployment.py`).
+
+`key_proof` (agents of 0.9, optional) holds what `tpm2_certify` wrote in step 1b. At most 8 answers of at most 1,024 bytes a part are read; a
+malformed field refuses the evidence with the session left open. It is judged after the session is used up (§7).
 
 **Runtime facts.** `runtime` is the agent's `RuntimeState` ([policy/checks.py](../src/tgos/policy/checks.py)): kernel
 release, `/proc/cmdline`, lockdown state, active LSMs, taint, IOMMU groups and their devices, SELinux state, CPU flags,
@@ -289,6 +306,9 @@ counted check pass, and the attester still gets a signed result, not an HTTP err
    (§6). A quote that selects more is refused here, before the session is used. Before 0.1.8 such a quote was appraised
    (up to 114.5 s of CPU for one request) or raised after the session was used up (an SM3-256 bank).
 
+For 0.9 the answer also has to be in time: its last byte must arrive within `expires_in` seconds of the challenges. The time an answer then
+waits for one of the two appraisal slots is not counted. A late one gets HTTP 400, "its answer had to be here within 30 s".
+
 Anything else gets HTTP 400 "… (session left open)". It is audited and not signed, and the session stays usable until it
 expires. Somebody who only knows a session id (from a URL, logs or plain-HTTP traffic) can therefore not burn it. A quote
 over a wrong or guessed nonce is refused; it does not become a signed `not_met`.
@@ -314,6 +334,7 @@ over a wrong or guessed nonce is refused; it does not become a signed `not_met`.
                              "ima_entries_bound": 1234 } },
     "quote": { "ok": true, "problems":[], "counters_tag":"<32 hex>", "tpm_firmware":"0x...",
                "qualified_signer": { "value":"<hex>", "expected":"<hex>", "matches":true, "enforced":true, "rule":"..." } },
+    "attestation_key": { "proof":"certified|missing|failed", "problems":[], "enforced":true, "note":"..." },
     "checks": [ { "id":"TPM-1", "title":"...", "status":"pass|fail|warn|unknown|n/a", "basis":"...", "detail":"...",
                   "remediation":"...", "requirement":"EAC-2", "evidence":{...} }, ... ],
     "verdicts": { "eac_linux_v2_platform_requirements": { "state":"met|met_on_virtual_tpm|not_met",
@@ -359,8 +380,9 @@ pseudonyms, [KI-148](known-issues.md)). This needs the qualifiedSigner check: th
 sends, and only the AK's Qualified Name under the EK, in the quote, ties that area to a key in the TPM. `tgos verifier`
 enforces the check by default. A verifier in `report` mode gives one TPM's high-range key, presented in an L-1-shaped
 area, a second pseudonym, and says so: `subject.ek_pseudonym_bound` is true only when the quote's qualifiedSigner names
-the AK under the presented EK (since 0.1.9, E-251; results of older verifiers have no such field). `tgos verify-result` adds a
-note when it is false; a matching pseudonym still names a key in the attesting TPM, which activated the credential.
+the AK under the presented EK (since 0.1.9, E-251; results of older verifiers have no such field) and, for 0.9, when the TPM certified the AK,
+also where the verifier accepts a missing proof ([D-365](decisions.md#d-365)). `tgos verify-result` adds a
+note when it is false; a matching pseudonym then still names the TPM that activated the credential, but not a key that is shown to be in it.
 **Every pseudonym changed value once with this version**, also for a verifier that keeps its key: an
 `--expect-ek-pseudonym` value that a relying party saved earlier, a ban or rate list by pseudonym and the `ek_pseudonym` in a
 verifier's `audit.jsonl` must be renewed (the version 1 pseudonyms in `evidence/` stay as recorded). `relying_party_challenge` repeats the challenge of
@@ -375,6 +397,9 @@ A pass on the basis `attester-reported` (PM-2) does not count, because the attes
 prove a pass ([D-023](decisions.md#d-023)). A check's pass says nothing about the TPM that quoted it: K-10 and PM-1 also pass
 on a software TPM's consistent log, so the output names a `hardware_trust` other than `physical` when `--require-pass` (or
 `--require-min-release`) comes without `--require-met`.
+For 0.9 ([D-365](decisions.md#d-365)) the output names a result whose `attestation_key.proof` is not `certified`: its verifier was told to accept that,
+or is older than 0.9 and has no such field. `--require-met` and `--require-baseline` refuse such a result, because it does not show that the key
+behind it is in the TPM.
 An unchanged TGOS release, started from its protected entry, on a physical TPM:
 `tgos verify-result FILE --public-key KEY --challenge HEX --require-met --require-pass PM-1 --require-pass K-10`.
 `--require-pass K-11` also asks for the measured deployment, which the verdict does not count yet ([D-121](decisions.md#d-121));
@@ -399,7 +424,7 @@ from `met`, and `reasons` says why. `tgos verify-result --require-baseline 1` ne
 | `basis` | Meaning |
 |---|---|
 | `measured` | the replayed, quote-bound event log. For the version after 0.1.10 also a state that the published initrd measured into PCR 11 ([D-219](decisions.md#d-219)): K-5 and IO-1 then pass on `measured`, and their `evidence.measured_state` says `shown`, `contradicted` or `not shown` |
-| `tpm` | EK chain, credential activation, quote |
+| `tpm` | EK chain, credential activation, key proof (for 0.9), quote; the firmware version in the quote (TPM-2) |
 | `runtime` | reported by the running system. In remote attestation that is attester-reported and not TPM-bound, so such a row can warn, fail or be `unknown`, but never pass |
 | `measured+attester-reported` (remote), `measured+runtime` (local) | a pass rests on measured boot parameters (the request), while the state they requested is only reported: the IOMMU hardware for IO-1, the active LSM set for K-5, `randomize_va_space` for K-8 |
 | `attester-reported` (PM-2, remote) | the machine's own report about its running state. It can add a failure. A pass on this basis says only what the attester claims |
@@ -464,7 +489,7 @@ reads PCR 11 against systemd's own log (§5.1); it is shown and not counted.
 The checks are made in [service.py](../src/tgos/verifier/service.py) (`_admit`, then `appraise`) and
 [tpm/quote.py](../src/tgos/tpm/quote.py) (`verify_quote`). Steps 1 to 4 except 3a decide admission (§5.1): if one fails, the
 evidence is refused with HTTP 400 and the session stays open. If step 3a, 5 or 6 fails, the result is a signed `not_met`
-with `quote.ok=false`.
+with `quote.ok=false`. If step 4a fails, it is a signed `not_met` too; `quote.ok` then still says that the quote itself verified.
 
 1. **Keys match the session.** `ev.ak_public == session.ak`, and the parsed `ev.ek_public` equals the session EK.
 2. **Quote is TPM-generated.** `TPMS_ATTEST.magic == TPM_GENERATED_VALUE (0xFF544347)` and
@@ -481,7 +506,16 @@ with `quote.ok=false`.
    defaults to `report` only for simulation harnesses whose synthetic quotes carry placeholder signers.
 4. **Freshness + residency (one check).** `extraData == derive_nonce(session_id, secret, challenge)`. Because the secret
    came back only from `ActivateCredential`, a matching nonce proves the AK is resident in the certified TPM
-   **and** the quote is fresh (E-008 `test_wrong_nonce_rejected`).
+   **and** the quote is fresh (E-008 `test_wrong_nonce_rejected`). On a TPM with CVE-2026-6726 it proves only the freshness; the
+   residency is then the key proof's (4a).
+4a. **Key proof** (for 0.9, [D-365](decisions.md#d-365), [keyproof.py](../src/tgos/tpm/keyproof.py)). There must be one answer for each of
+   the session's three challenges, in their order, and each must hold: `signature` is HMAC-SHA-256 with that challenge's key over
+   SHA-256(`message`); `magic` is `TPM_GENERATED_VALUE` and `type` is `TPM_ST_ATTEST_CERTIFY` (0x8017); `qualifiedSigner` is the HMAC key's
+   Qualified Name as a child of the EK; `name` is the AK's Name; and `qualifiedName` is the AK's Qualified Name as a child of the EK, which
+   the TCG asks to compare because a TPM with the flaw can also certify a key of which it holds only the public half, but then gives the
+   Name in its place. If one does not hold, TPM-1 fails and `hardware_trust` is `untrusted`, whatever the options. Without any answer the same
+   happens, unless the verifier runs with `--key-proof-check report`, which accepts agents before 0.9 and says so in TPM-1 and in
+   `attestation_key.proof` (`missing`). The `Verifier` class defaults to `report`, like the qualifiedSigner check.
 5. **Required-PCR coverage.** The quote's PCR selection must include every `REQUIRED_BOUND_PCRS` entry, so a
    partial quote cannot be substituted.
 6. **PCR digest binds the logs.** The verifier replays the event log, substitutes the replayed values for the
@@ -523,7 +557,7 @@ by the TPM reset counter in the signed quote where a result of a verifier up to 
 | Exit code | `tgos attest` | `tgos verify-result` |
 |---|---|---|
 | 0 | met | valid for the pinned key, within its lifetime, every `--challenge`/`--expect-*` matches, and every `--require-*` holds (since 0.1.9) |
-| 1 | not met | signature invalid, expired, no valid `expires_at`, a mismatch, or a `--require-met`/`--require-pass`/`--require-min-release`/`--require-baseline` not met (since 0.1.9) |
+| 1 | not met | signature invalid, expired, no valid `expires_at`, a mismatch, or a `--require-met`/`--require-pass`/`--require-min-release`/`--require-baseline` not met (since 0.1.9; for 0.9 `--require-met` and `--require-baseline` also need `attestation_key.proof` `certified`) |
 | 2 | error or refusal: verifier unreachable, `400`/`429`/`503`, plain `http` not allowed, wrong pinned key (also one in another base64 spelling), malformed answer (also one that cannot be shown: a missing or non-text field, a key twice, nesting too deep, an unpaired surrogate), any unexpected error | the file cannot be read or is not a signed result (also a key twice in an object, nesting too deep or an unpaired surrogate), or `--challenge`, `--expect-ak-name` or `--expect-ek-pseudonym` is empty (since 0.1.9; before, an empty one was skipped, KI-137), or a `--require-pass` value is not one check's id (since 0.1.9), or a `--require-min-release` value is not a release name (since 0.1.9) |
 | 3 | met only on a virtual TPM, or (in the version after 0.1.10) on a real one that a virtual machine used | not used |
 | 5 | not authenticated: no key pinned | no key pinned |
@@ -612,9 +646,9 @@ or 0x01; its value is informational. Any further PCR 14 event fails MB-2 and K-1
 
 - **TPM trust** (`hardware_trust`): `physical` (chains to a TPM-manufacturer root), `virtual` (swtpm/lab CA),
   `untrusted` (no chain). `--require-physical` makes the verifier fail TPM-1 unless `physical`.
-- **TPM-1 status:** `pass` only on a physical TPM with EK ok + AK bound + quote ok; `warn` on a virtual TPM and, in the version after
+- **TPM-1 status:** `pass` only on a physical TPM with EK ok + AK bound (for 0.9: also certified by the TPM, §7 step 4a) + quote ok; `warn` on a virtual TPM and, in the version after
   0.1.10, on a physical one that a virtual machine used by its own word or its signs ([D-355](decisions.md#d-355));
-  `fail` otherwise. If the AK is bound and the quote verified but the EK chain is incomplete, the remediation names a gap
+  `fail` otherwise. If the key proof is missing or does not hold, the remediation says so. If the AK is bound and the quote verified but the EK chain is incomplete, the remediation names a gap
   in the verifier's trust store, not a firmware setting.
 - **SB-2** shows option-ROM authorities and SPDM device authorities (TCG PFP 1.06) as `warn`. They verified a device, not
   the boot chain, and are never counted as boot authorities.
@@ -699,6 +733,10 @@ or 0x01; its value is informational. Any further PCR 14 event fails MB-2 and K-1
   (never proof of bare metal). In the version after 0.1.10 the signs of a virtual machine give `warn` too: `runtime` for what the attester lists in
   `runtime.virtual_signs` (absent from an older agent) and for the word `hypervisor` in `runtime.cpu_flags` (sent by older agents too), `measured` when only the bound start-up log says it, by naming a firmware for virtual machines. No name in the log
   says nothing: the TPM signs an event's digest and not its text ([KI-395](known-issues.md)).
+- **TPM-2** (for 0.9, [D-367](decisions.md#d-367)) is always present in a remote result and never counted. From the maker's lists and the
+  firmware version in the quote it says whether the TPM has one of the two flaws of August 2026: `pass` when the maker names the version as
+  repaired or never affected, `warn` when the maker names it as affected, `unknown` when nobody says (every AMD and Intel firmware TPM: these
+  makers name the repair by another version), `n/a` on a virtual TPM.
 - **MB-3** is always present in a remote result. `fail` if the attester-reported `/proc/cmdline` differs from the measured
   line; `unknown` if they are equal, because the report proves nothing, or if one of them is missing.
 - **EAC v2 verdict** (`eac_v2_verdict`, decision D-009). It counts `VERDICT_CHECKS` in
@@ -733,6 +771,8 @@ systemd-detect-virt and, in the version after 0.1.10, by a virtual machine's sig
 | missing EK certificate | `400` "EK certificate required" |
 | EK certificate does not chain to a trusted anchor, or belongs to another key | session opens; the result has `hardware_trust` `untrusted`, TPM-1 `fail` with the reason |
 | unknown / expired / already-used session | `400` before the body is buffered |
+| the answer's last byte came later than the answer limit (for 0.9: 30 s, D-366) | `400` "... its answer had to be here within 30 s", nothing signed |
+| the TPM did not certify the AK, or an answer of the key proof does not hold (for 0.9, D-365) | TPM-1 `fail`, `hardware_trust` `untrusted`, `attestation_key` says which and why |
 | evidence malformed, for another session, with other keys, or whose quote (signature, nonce) is not this session's activation token | `400` "… (session left open)", nothing signed, session NOT consumed |
 | qualifiedSigner ≠ QN(AK under EK) (enforce) | `quote.ok=false`, TPM-1/MB-1 fail, `hardware_trust` `untrusted` |
 | quote does not cover the required PCRs, or its PCR digest does not match the replayed logs (since 0.1.9: except the log gap of §5.1) | `quote.ok=false`, TPM-1/MB-1 fail |
@@ -822,7 +862,7 @@ them; the dev verifier is not privileged.
   firmware log's replay of PCR 0-9 and 14, the data of each firmware event whose digest covers it (E-474: Secure Boot
   variables and keys, GRUB's commands), IMA's list and `boot_aggregate`, PCR 11's records and the EK certificate. It
   shows that the files agree, not that a TPM made the quote: a software key under a real EK's name passes it too; only an
-  activation in the vendor's own session ties the key to the TPM (§4). Keylime, Microsoft Azure Attestation and vendors'
+  activation and, because of CVE-2026-6726, a key proof in the vendor's own session tie the key to the TPM (§4). Keylime, Microsoft Azure Attestation and vendors'
   own verifiers were not tried. The dev verifier exists so a vendor can **audit** the
   reference appraisal (about 11,000 lines of Python with comments in 0.1.9), not so TGOS makes the accept/reject decision.
 - **Tie it to the player.** A result with `challenge` says that a PC answered, not whose. For the version after 0.1.10, `session_binding` (§7c) ties it to the player's connection; what a

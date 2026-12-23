@@ -68,7 +68,7 @@ def appraise(tmp_path: Path, anchor: str = "physical", report: bool = True, name
     rt = {**seal.protected_runtime(body), **(enforcement_ok(body) if report else {}),
           "virtualization": "none" if anchor == "physical" else "kvm"}      # a PC, or a lab VM, as each reports itself
     rt.update(runtime)
-    signed = v.appraise(*seal.evidence_body((tpm, v), "fc45-generic", log_bytes, pcrs, ima_bytes, runtime=rt))
+    signed = v.appraise(*seal.evidence_body((tpm, v), "fc45-generic", log_bytes, pcrs, ima_bytes, runtime=rt, certify=True))
     return v, signed
 
 
@@ -106,7 +106,7 @@ def result(checks: list[dict], baseline_state=JUDGED, **extra) -> dict:
         v1["state"] = baseline_state
     r = {"format": "tgos-attestation-result/1", "session_id": "s1", "issued_at": now, "expires_at": now + 600,
          "subject": {"ak_name": "000b" + "11" * 32, "ek_pseudonym": "22" * 16, "ek_pseudonym_bound": True},
-         "relying_party_challenge": None, "checks": checks,
+         "relying_party_challenge": None, "checks": checks, "attestation_key": {"proof": "certified"},
          "verdicts": {"eac_linux_v2_platform_requirements": {"state": "met"}, "hardware_trust": "physical",
                       "tgos_baseline_v1": v1}}
     r.update(extra)
@@ -436,6 +436,13 @@ def test_the_requirement_does_not_replace_the_pinned_key_or_the_signature(tmp_pa
 def test_a_baseline_this_tgos_does_not_know_is_unusable_input(tmp_path, capsys, value):
     code, out = run(capsys, write(tmp_path, result(meeting())), "--public-key", PUB, f"--require-baseline={value}")
     assert code == 2 and "--require-baseline" in out, out
+
+
+def test_a_baseline_needs_the_tpms_word_on_its_key(tmp_path, capsys):
+    """Baseline 1 asks for a physical TPM, and without the key proof (D-365) nothing shows that the key is in one."""
+    path = write(tmp_path, result(meeting(), attestation_key={"proof": "missing"}))
+    code, out = run(capsys, path, "--public-key", PUB, "--require-baseline", "1")
+    assert code == 1 and "--require-baseline needs a key that the TPM certified, and attestation_key.proof is 'missing'" in out, out
 
 
 def test_the_requirement_combines_with_the_others(tmp_path, capsys):

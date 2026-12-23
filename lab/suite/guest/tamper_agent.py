@@ -120,7 +120,7 @@ def open_session(verifier: str, ek_pub: bytes, ek_cert: bytes | None, ak_pub: by
     chain = A.read_ek_chain(w) if w else []
     status, sess = post(f"{verifier}/v1/sessions", {"ek_public": b64(ek_pub), "ek_certificate": b64(ek_cert),
                                                      "ek_chain": [b64(c) for c in chain], "ak_public": b64(ak_pub)})
-    record(f"{label}: create session", status, {k: v for k, v in sess.items() if k != "credential"})
+    record(f"{label}: create session", status, {k: v for k, v in sess.items() if k not in ("credential", "key_challenges")})
     return sess if status == 200 else None
 
 
@@ -144,6 +144,12 @@ def mok_variables() -> dict[str, bytes]:
     return out
 
 
+def key_proof(w: Path, sess: dict) -> list | None:
+    """The TPM's own statement about the AK, as the real agent sends it (D-365). None with a TGOS or a verifier before 0.9."""
+    asked = A.key_challenges(sess) if hasattr(A, "key_challenges") else None
+    return None if asked is None else A.prove_key(w, asked)
+
+
 def build_evidence(w: Path, sid: str, ek_pub: bytes, ek_cert: bytes | None, ak_pub: bytes, nonce: bytes,
                    pcrs: tuple[int, ...] = QUOTE_PCRS) -> Evidence:
     msg, sig, vals = quote_sel(w, nonce, pcrs)
@@ -163,8 +169,10 @@ def honest_round(verifier: str, w: Path, label: str, mutate=None, pcrs: tuple[in
     if sess is None:
         return 0, {}, {}
     secret = A.activate(w, unb64(sess["credential"]))
+    proof = key_proof(w, sess)
     nonce = derive_nonce(sess["session_id"], secret)
     ev = build_evidence(w, sess["session_id"], ek_pub, ek_cert, ak_pub, nonce, pcrs)
+    ev.key_proof = proof
     body = json.loads(ev.to_json())
     if mutate:
         mutate(body)
@@ -372,7 +380,9 @@ def sc_prepare_session(a, w, out):
     if sess is None:
         return
     secret = A.activate(w, unb64(sess["credential"]))
+    proof = key_proof(w, sess)
     ev = build_evidence(w, sess["session_id"], ek_pub, ek_cert, ak_pub, derive_nonce(sess["session_id"], secret))
+    ev.key_proof = proof
     Path(a.save).write_text(ev.to_json())
     record("prepared session: correct evidence built and saved, not submitted", None, None,
            session_id=sess["session_id"], expires_in=sess.get("expires_in"), saved=a.save)

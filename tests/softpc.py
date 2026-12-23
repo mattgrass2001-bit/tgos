@@ -29,7 +29,8 @@ SRC = ROOT / "src"
 VEC = ROOT / "tests" / "vectors"
 PROGRAMS = ("swtpm", "swtpm_setup", "swtpm_localca", "tpm2_quote", "tpm2_pcrextend", "tpm2_flushcontext")
 TOOLS = ("tpm2_createek", "tpm2_createak", "tpm2_load", "tpm2_nvread", "tpm2_getcap", "tpm2_startauthsession", "tpm2_policysecret",
-         "tpm2_flushcontext", "tpm2_activatecredential", "tpm2_quote", "tpm2_readclock", "tpm2_getekcertificate")
+         "tpm2_flushcontext", "tpm2_activatecredential", "tpm2_quote", "tpm2_readclock", "tpm2_getekcertificate", "tpm2_import",
+         "tpm2_certify")
 
 
 def missing_programs() -> list[str]:
@@ -158,8 +159,9 @@ class SoftPC:
         if not tools.exists():
             tools.mkdir()
             flush = shutil.which("tpm2_flushcontext")
-            for name in TOOLS:
-                (tools / name).write_text(f"#!/bin/sh\n{shutil.which(name)} \"$@\"\nrc=$?\n{flush} -t >/dev/null 2>&1\nexit $rc\n")
+            for name in TOOLS:              # swtpm has no resource manager as /dev/tpmrm0 is one: one program and its flush at a time
+                (tools / name).write_text(f"#!/bin/sh\nexec 9>>{tools}/one-at-a-time\nflock 9\n{shutil.which(name)} \"$@\" 9>&-\nrc=$?\n"
+                                          f"{flush} -t >/dev/null 2>&1 9>&-\nexit $rc\n")
                 (tools / name).chmod(0o755)
         doc = {"src": str(self.src), "log": str(self.log_file), "ima": str(self.ima_file), "mok": str(self.mok or VEC / self.vector / "mok"),
                "vector": str(VEC / self.vector), "boot_id": self.boot_id, "tcti": self.tcti, "tools": str(tools), "runtime": self.runtime,
