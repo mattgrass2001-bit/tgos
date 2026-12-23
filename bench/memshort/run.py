@@ -59,8 +59,10 @@ SCENARIOS = {
     "pages":    ((0.100, 0.100, 0.100, 0.050), (0.008, 0.006, 0.010, 0.016), 0.19, 0.50, (250, 0.06, 0), dict(web=(0.030, 0.030, 0.040), pushed=0.92, read=0.15, pages=(120, 0.03, 0))),
     # the same while the game reads new files all the time, and the browser opens as much again half a minute later
     "reads":    ((0.100, 0.100, 0.100, 0.050), (0.008, 0.006, 0.010, 0.016), 0.19, 0.50, (250, 0.06, 0), dict(web=(0.030, 0.030, 0.040), pushed=0.92, read=0.15, stream=150, pages=(120, 0.03, 0), again=30)),
-    # a small leak that comes to the end of a full swap: 1 MiB per second
-    "crawl":    ((0.030, 0.030, 0.040, 0.050), (0.008, 0.006, 0.010, 0.016), 0.65, 0.50, (1, 9, 0), dict(pushed=0.92)),
+    # a small leak that comes to the end of a full swap: 1 MiB per second. Without it everything fits.
+    "crawl":    ((0.030, 0.030, 0.040, 0.050), (0.008, 0.006, 0.010, 0.016), 0.60, 0.50, (1, 9, 0), dict(pushed=0.92)),
+    # the same leak where all others together already need 3 % more than the memory and the full swap have
+    "over":     ((0.030, 0.030, 0.040, 0.050), (0.008, 0.006, 0.010, 0.016), 0.65, 0.50, (1, 9, 0), dict(pushed=0.92)),
     # a program that has filled the memory slowly, and a browser that opens pages faster than that when nearly nothing is left. Only the first may be ended.
     "leak":     ((0.030, 0.030, 0.040, 0.050), (0.008, 0.006, 0.010, 0.016), 0.19, 0.06, (80, 9, 0), dict(web=(0.030, 0.030, 0.040), pages=(200, 0.10, 10))),
     # the program that takes all the memory, on a PC without a swap
@@ -214,13 +216,13 @@ def judge(text: str, setting: str = "as-it-is", scenario: str = "pc") -> dict:
     r["least_swap_free_mib"] = min((f for _, f in free), default=None)
     said = re.findall(r"^program: (.*)", text, re.M)
     r["let_go"] = [word for word, line in (("too large", "the games need"), ("left open", "is only left open")) if any(line in x for x in said)]
-    fault = any(w in x for x in said for w in ("Traceback", "Error", "is not kept out"))
+    fault = any(w in x for x in said for w in ("Traceback", "Error", "is not kept out", "gets no limit"))
     r["capped"] = [m[1] for x in said if (m := re.search(r"^(?:app-)?(\w+)\S* has grown by ", x))]
     # What the run was meant to show has to be there: the program at work, its scores, the changes of the window, and the end of a program that takes memory without a limit.
     ours = s["program"] in ("tgos", "plain", "limit-128", "limit-once", "limit-renewed")
     r["program_ok"] = (s["program"] == "no" or any("a game runs" in x for x in said) and not fault) and (not ours or "\nscores: game 100, desktop 100\n" in text)
     windows = int((re.findall(r"^window changes: (\d+)$", text, re.M) or [0])[0])
-    ran_out = SCENARIOS[scenario][4][1] < 1 or r["hog"] == "killed"
+    ran_out = SCENARIOS[scenario][4][1] < 1 or bool(r["killed"])                             # with a slow leak the kernel can end another program first
     r["complete"] = "\nEND" in text and r["program_ok"] and ran_out and r["hog"] != "ended by itself" and ("game_lost_s" in r or "game" in r["killed"]) and (windows > 0) == (s["focus"] > 0)
     if any("pages" in x for x in SCENARIOS[scenario][5:]):
         r["complete"] = r["complete"] and ("\npages start " in text or bool(r["killed"]))          # an end before the pages says enough

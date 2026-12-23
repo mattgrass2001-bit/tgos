@@ -22,10 +22,11 @@ files. The limit goes away when there is room again, with the game, and after a 
 
 Before the PC sleeps the graphics driver moves the card's memory into the main memory, so everything may go into the swap then: /usr/lib/systemd/system-sleep/tgos-game-memory.
 
-Not covered: games that Steam did not start through systemd (other launchers, Steam as a Flatpak), and a Flatpak program that was added to Steam, which moves into a group of its own. A game's
-files are not covered as long as the swap has room: they are read again from the disk when the kernel needed their place. A game that was left open but goes on working counts as played. What takes
-memory outside of the person's apps (a virtual machine of the system's, a container, a service) gets no limit. Neither does an app that takes less than about 0.4 MiB each second on
-a PC with 32 GiB (half of that with 16). A game that this program does not know is an app like the others: while a game of Steam's is played beside it, it can get a limit too.
+Not covered: games that Steam did not start through systemd (other launchers, Steam as a Flatpak), and a Flatpak program that was added to Steam, which moves into a group of its own. A game's files
+are not covered as long as the swap has room: they are read again from the disk when the kernel needed their place. Of a game with several processes that use different files only those of the largest
+count. A game that was left open but goes on working counts as played. What takes memory outside of the person's apps (a virtual machine of the system's, a container, a service) gets no limit. Neither
+does an app that takes less than about 0.4 MiB each second on a PC with 32 GiB (half of that with 16). A game that this program does not know is an app like the others: while a game of Steam's is
+played beside it, it can get a limit too.
 
 To switch it off for one user, in this order: `systemctl --user stop tgos-game-memory.service`, then `systemctl --user mask tgos-game-memory.service`. (`mask --now` hides the unit's last
 command first, so a running game would keep the setting, and an app its limit.) To switch it on again: `unmask`. It starts with the next game. Whoever sets MemorySwapMax=0 for a game himself has to do this too:
@@ -150,21 +151,21 @@ def others(apps: Path) -> list[Path]:
     return [group for group in apps.iterdir() if group.is_dir() and not GAME.fullmatch(group.name)]
 
 
-def mapped(group: Path) -> dict[str, tuple[int, int]]:
-    """For each process of a group the files that are mapped into its memory now, and how much of its address space is neither its own memory nor shared. Both shrink when the process gives files back,
-    and only the first when the kernel takes them. The group's own number is no help: a file counts for the group that read it first, and that can be Steam's or the one of an earlier start."""
+def mapped(group: Path) -> dict[str, tuple[int, int, int]]:
+    """For each process of a group the files that are mapped into its memory now, its own and shared memory, and its address space. The group's own number of files is no help: a file counts for the group
+    that read it first, and that can be Steam's or the one of an earlier start."""
     found = {}
     for pid in read(group / "cgroup.procs").split():
         size = numbers(PROC / pid / "status")
         if "RssFile" in size:
-            found[pid] = size["RssFile"] * 1024, (size["VmSize"] - size["RssAnon"] - size["RssShmem"]) * 1024
+            found[pid] = size["RssFile"] * 1024, (size["RssAnon"] + size["RssShmem"]) * 1024, size["VmSize"] * 1024
     return found
 
 
 def of_the_desktop(session: Path) -> int:
     """The mapped files of KDE's own programs. They share most of them, so the group's number is the right one, but it contains shared memory, and there can be more of that than is mapped."""
     stat = numbers(session / "memory.stat")
-    largest = max((size for unit in session.glob("*/") for size, _ in mapped(unit).values()), default=0)
+    largest = max((size for unit in session.glob("*/") for size, _, _ in mapped(unit).values()), default=0)
     return max(stat.get("file_mapped", 0) - stat.get("shmem", 0), largest)
 
 
@@ -201,8 +202,8 @@ class Last:
     def __init__(self) -> None:
         self.half: dict[Path, int] | None = None                                                                            # the size of each app when half of the swap was used
         self.looks: list[tuple[float, float, dict[Path, int]]] = []                                                         # every two seconds for ten seconds: when, what was left, and the size of each app
-        self.files: dict[str, tuple[int, int]] = {}                                                                         # what mapped() said at the last look, and KDE's files
-        self.missed, self.at = 0.0, 0.0                                                                                     # the files that the kernel has taken from the games and KDE lately, and when that was counted
+        self.files: dict[str, tuple[int, int, int]] = {}                                                                    # what mapped() said at the last look, and KDE's files
+        self.missed, self.at, self.stolen = 0.0, 0.0, 0                                                                     # the files that the kernel has taken from the games and KDE lately, when that was counted, and all that it had taken by then
         self.capped: dict[Path, tuple[float, int, list[int]]] = {}                                                          # the apps with a limit: since when, how much each had grown, and the limit
 
     def lift(self, app: Path, why: str) -> None:
@@ -226,20 +227,22 @@ class Last:
     def use(self, apps: Path, played: list[Path], now: float) -> int:
         """The files that are mapped into the memory of the played games and of KDE, as their own code is: when one of them is taken, the program stops until it has been read again. The largest process of a
         game stands for all of it, because the others map the same files. What the kernel has just taken still counts, in `missed`: it does not take others first. The files that are needed come back when
-        they can, and the rest is forgotten. The kernel's "active" files are not the ones in use: in a shortage it calls most of them inactive although they were read a second ago (E-561)."""
-        used, processes = {"KDE": (of_the_desktop(apps.parent / "session.slice"), 0)}, {}
+        they can, and the rest is forgotten. A file that the game has given back itself can be had: its address space is smaller then, by more than what went of its own memory, or the kernel has taken less.
+        The kernel's "active" files are not the ones in use: in a shortage it calls most of them inactive although they were read a second ago (E-561)."""
+        used, processes, lost = {"KDE": (of_the_desktop(apps.parent / "session.slice"), 0, 0)}, {}, 0
+        before, self.stolen = self.stolen, 4096 * numbers(PROC / "vmstat").get("pgsteal_file", 0)
         for game in played:
             if of_game := mapped(game):
                 processes |= of_game
                 largest = max(of_game, key=lambda pid: of_game[pid])
                 used[largest] = of_game[largest]
         self.missed *= 0.5 ** ((now - self.at) / MISSED)
-        for name, (size, space) in used.items():
-            before, space_before = self.files.get(name, (size, space))
-            gone = before - size
-            self.missed += max(gone - max(space_before - space, 0), 0) if gone > 0 else gone                                # a file that the game itself has given back can be had
-        self.missed, self.at, self.files = max(self.missed, 0), now, processes | used
-        return sum(size for size, _ in used.values())
+        for name, now_has in used.items():
+            files, own, space = (then - n for then, n in zip(self.files.get(name, now_has), now_has))                       # what has gone of each
+            lost += max(files - max(space - max(own, 0), 0), 0)
+            self.missed += min(files, 0)
+        self.missed, self.at, self.files = max(self.missed + min(lost, self.stolen - before), 0), now, processes | used
+        return sum(files for files, _, _ in used.values())
 
     def look(self, apps: Path, played: list[Path]) -> None:
         m, now = {name: size * 1024 for name, size in numbers(PROC / "meminfo").items()}, time.monotonic()

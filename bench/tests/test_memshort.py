@@ -30,11 +30,11 @@ def test_an_ordinary_run():
 
 
 @pytest.mark.parametrize("change", [
-    dict(program=""), dict(program=SAID + "program: Traceback (most recent call last):\n"), dict(program=SAID + "program: app-steam-app1-1.scope is not kept out of the swap: [Errno 13]\n"),
+    dict(program=""), dict(program=SAID + "program: Traceback (most recent call last):\n"), dict(program=SAID + "program: app-steam-app1-1.scope is not kept out of the swap: [Errno 13]\n"), dict(program=SAID + "program: app-hog-1.scope gets no limit: [Errno 13]\n"),
     dict(program=SAID, numbers=""), dict(program=SAID, kill=""), dict(program=SAID, run=RUN.replace("END", "")),
     dict(program=SAID, run=RUN.replace("hog gone", "hog stays"), kill=""), dict(program=SAID, setting="tgos-focus"), dict(program=SAID, setting="tgos-focus", run=RUN + "window changes: 0\n"),
     dict(program=SAID, run=RUN.replace("game 100", "game 200")), dict(program=SAID, run=RUN.replace("desktop 100", "desktop 200"))],
-    ids=["the program said nothing", "it ended with an error", "it could not write", "no numbers from the game", "the hog ended by itself", "the VM stopped",
+    ids=["the program said nothing", "it ended with an error", "it could not write", "nor a limit", "no numbers from the game", "the hog ended by itself", "the VM stopped",
          "the memory did not run out", "no window changed", "none changed in all the time", "the game has the score of the others", "the desktop has it"])
 def test_a_run_that_shows_nothing_is_not_complete(change):
     assert judged(**change)["complete"] is False
@@ -65,9 +65,9 @@ def test_the_browser_has_to_open_its_pages():
     assert judged(SAID, kill=KILL.format("hog"), scenario="pages")["complete"] is True                                 # the first program was ended before the browser came to it: nobody should be
 
 
-@pytest.mark.parametrize("before, own, complete", [("files of the start before: 1638 MiB\n", 0, True), ("files of the start before: 1638 MiB\n", 1638, False), ("files of the start before: 0 MiB\n", 0, False), ("", 0, False)])
+@pytest.mark.parametrize("before, own, complete", [("files of the start before: 1638 MiB\n", 0, True), ("files of the start before: 1638 MiB\n", 1638, False), ("files of the start before: 0 MiB\n", 0, False), ("files of the start before: 60 MiB\n", 0, False), ("files of the start before: 1638 MiB\n", 400, False), ("", 0, False)])
 def test_a_second_start_has_its_files_from_the_first(before, own, complete):
-    assert judged(SAID, run=before + RUN.replace(" full:0.00\nscores", f" files:{own},0,{own},0,0,0 full:0.00\nscores"), scenario="second")["complete"] is complete
+    assert judged(SAID, run=before + RUN.replace(" full:0.00\nscores", f" files:900,0,{own},0,0,0 full:0.00\nscores"), scenario="second")["complete"] is complete
 
 
 def test_a_setting_without_the_program_needs_no_word_of_it():
@@ -91,8 +91,15 @@ def test_the_table_of_the_evidence_marks_what_it_leaves_out(tmp_path):
     table = Path(__file__).resolve().parents[2] / "evidence/fixes/memory-shortage/table.py"
     rows = ['{"scenario": "pc", "setting": "tgos", "round": 1, "game_longest_ms": 34, "game_lost_s": 0.1, "desk_longest_ms": 9, "killed": ["hog"], "game_swapped_mib": 0, "complete": true}',
             '{"scenario": "second", "setting": "tgos", "round": 1, "game_longest_ms": 34, "game_lost_s": 0.1, "desk_longest_ms": 9, "killed": ["hog"], "at_its_limit": ["hog"], "let_go": ["too large"], "game_swapped_mib": 0, "complete": true}',
+            '{"scenario": "pc", "setting": "tgos", "round": 3, "game_longest_ms": 9999, "game_lost_s": 77, "desk_longest_ms": 9, "killed": ["hog"], "game_swapped_mib": 5, "complete": false}',
             '{"scenario": "pc", "setting": "tgos", "round": 2, "game_longest_ms": 9999, "game_lost_s": 77, "desk_longest_ms": 9, "killed": [], "game_swapped_mib": 5, "complete": false}']
     (tmp_path / "x.jsonl").write_text("\n".join(rows))
     out = subprocess.run(["python3", "-I", table, tmp_path / "x.jsonl"], capture_output=True, text=True, check=True).stdout
-    assert "`pc.tgos` | 1 (and 1 that shows nothing) | 34 / 34 / 34 | 0.1 / 0.1 / 0.1 | 0 | 9 / 9 / 9 |  | hog 1× |\n" in out and "9999" not in out
-    assert out.endswith("| hog 1×; at a limit of its own 1×; not held, too large, 1× |\n")
+    assert "`pc.tgos` | 1 (and 2 that shows nothing) | 34 / 34 / 34 | 0.1 / 0.1 / 0.1 | 0 | 9 / 9 / 9 |  | hog 1× |\n" in out and "9999" not in out
+    assert out.endswith("| hog 1× (1 at a limit of its own); not held, too large, 1× |\n")
+
+
+@pytest.mark.parametrize("file", sorted((Path(__file__).resolve().parents[2] / "evidence/fixes/memory-shortage").glob("bench-*/*.jsonl")), ids=lambda f: f"{f.parent.name}/{f.name}")
+def test_every_result_can_be_shown_as_a_table(file):
+    out = subprocess.run(["python3", "-I", file.parents[1] / "table.py", file], capture_output=True, text=True, check=True).stdout
+    assert out.count("\n") > 2

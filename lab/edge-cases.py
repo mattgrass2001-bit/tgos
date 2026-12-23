@@ -2288,18 +2288,20 @@ def judge_shortage(v: Edge, name: str, what: str, r: dict, again: bool) -> bool 
     lines = r["ended_by"].splitlines()
     if again:
         v.r.check(len(r["files"]) == 2 and int(r["files"][0]) * 10 < int(r["files"][1]), f"{what}: the game's files count for the group of its first start ({' of '.join(r['files'])} MiB for its own)")
+    elif name == "shipped":
+        v.r.check(len(r["files"]) == 2 and int(r["files"][0]) * 10 > int(r["files"][1]) * 9, f"{what}: the game has its files in the memory ({' of '.join(r['files'])} MiB)")
     ended = any(re.search(r"\(python3\)|Hog-1", x) for x in lines) and r["alive"].get("hog") == "failed"                          # what systemd calls a group in which the kernel ended a program
     if name == "until-0.1.10":
         v.r.check(ended and r["most"] > 100, f"{what}: the memory ran out, and {r['most']} MiB of the game went into the swap ({r['ended_by'] or 'nobody was ended'})")
         return None
-    frame = r.get("game", {}).get("longest_ms")
+    frame, lost = r.get("game", {}).get("longest_ms"), r.get("game", {}).get("lost_s")
     v.r.check(ended and all(re.search(r"\(python3\)|Hog-1", x) for x in lines), f"{what}: the kernel ended the program that took the memory, and only that ({r['ended_by'] or 'nobody'})")
     at_its_limit, late = "Memory cgroup out of memory: Killed process" in r["ended_by"], r["swap_left"] < 1000
-    v.r.check(at_its_limit == late,                              # the kernel sometimes ends a program in the first moment in which it takes memory back, with most of the swap free (E-561)
+    v.r.check(late if at_its_limit else r["swap_left"] > 3000,   # the kernel sometimes ends a program in the first moment in which it takes memory back, with most of the swap free (E-561)
               f"{what}: it was ended at a limit of its own when the swap was nearly full, or at the start of the shortage, not because the PC had nothing left ({r['ended_by'] or 'nobody'}, {r['swap_left']} MiB of the swap free)")
     v.r.check(0 <= r["most"] <= 100, f"{what}: at most 100 MiB of the game went into the swap, although systemd wrote its settings again every three seconds ({r['most']} MiB)")
     v.r.check(r["weight_and_swap_max"] == ["1234", "0"], f"{what}: a second after such a change the setting is there again ({r['weight_and_swap_max']})")
-    v.r.check(frame is not None and frame < 500, f"{what}: the longest frame of the game took {frame} ms")
+    v.r.check(frame is not None and frame < 500 and lost < 1.5, f"{what}: the longest frame of the game took {frame} ms, and it lost {lost} s in all")                                  # with the old settings 1.6 to 29 s
     window = r.get("kwin", {}).get("longest_ms")
     v.r.check(window is not None and window < 1000, f"{what}: the window manager answered within {window} ms")
     v.r.check(r["scores"] == "100 200 100 100", f"{what}: the game, the window manager and the panel are not the kernel's first choice (scores of game, browser, KWin, plasmashell: {r['scores']})")
@@ -2363,9 +2365,10 @@ def an_app_that_fits_beside_a_full_swap(v: Edge) -> None:
     ended = v.out(ENDED_BY)
     v.r.check(alive == ["active"] * 3 and not ended, f"an app that fits beside a full swap goes on, like all others ({alive}, {ended or 'nobody'} was ended)")
     v.r.check(v.out(DESKTOP) == before and len(before.split()) > 2, "beside a full swap: the desktop is the same as before")
+    v.out(f"systemctl --user kill -s TERM {GAME_UNIT}")
+    the_unit_ends(v, "after the full swap")                      # the app that had a limit still runs, so one that is left behind would show
     v.out("pkill -TERM -x frames; for i in $(seq 60); do pgrep -x frames >/dev/null || break; sleep 1; done")
     v.r.say(v.out(f"grep -h '^[{{l]' {SHORT}/*.txt | tail -40"))
-    the_unit_ends(v, "after the full swap")
 
 
 @case("KI-325", 80)
@@ -2390,7 +2393,9 @@ def a_program_takes_all_the_memory(v: Edge):
                 again = n % 2 == 0
                 at_the_limit.append(judge_shortage(v, name, f"round {n}, {name}", shortage(v, f"round {n}, {name}", again), again))
         early = at_the_limit.count(False)
-        v.r.check(True in at_the_limit and early <= max(v.rounds // 3, 1), f"the limit ended the program in {at_the_limit.count(True)} of {v.rounds} rounds, and at most one in three ended before it ({early})")      # 1 of 9 until now (E-562)
+        second = [x for x in at_the_limit if x is not None][1::2]
+        v.r.check(True in at_the_limit and early <= max(v.rounds // 3, 1) and second.count(True) * 2 >= len(second),                                                                  # 1 of 9 until now (E-562)
+                  f"the limit ended the program in {at_the_limit.count(True)} of {v.rounds} rounds and in {second.count(True)} of {len(second)} second starts, and at most one in three ended before it ({early})")
         v.restart()
         an_app_that_fits_beside_a_full_swap(v)
         v.restart()

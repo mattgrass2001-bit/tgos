@@ -29,7 +29,7 @@ class Pc:
     """32 GiB of memory, 2 of them the kernel's and the driver's, so that 23.6 GiB can stay out of the swap. The control groups only keep what is written; a game at work uses processor time."""
 
     def __init__(self, tmp, m):
-        self.m, self.apps, self.proc, self.clock, self.rounds, self.sleeps, self.each, self.work = m, tmp / APPS, tmp / "proc", 86400.0, [], 0, None, {}
+        self.m, self.apps, self.proc, self.clock, self.rounds, self.sleeps, self.each, self.work, self.stolen = m, tmp / APPS, tmp / "proc", 86400.0, [], 0, None, {}, 50 * GIB
         self.apps.mkdir(parents=True); (self.proc / "self").mkdir(parents=True)
         for name in ("cgroup.procs", "memory.swap.max"):                                                                          # app.slice has files of its own
             (self.apps / name).write_text("max\n")
@@ -42,7 +42,11 @@ class Pc:
         (self.proc / "meminfo").write_text(f"MemTotal:       {kb(total)} kB\nMemFree:  {kb(total - system - zram - anon - files)} kB\nBuffers:  {kb(files) // 4} kB\nCached:  {kb(files) // 2} kB\n"
                                            f"SwapCached:  7 kB\nActive(anon):  9 kB\nAnonPages:  {kb(anon)} kB\nSReclaimable:  {kb(files) // 4} kB\nSUnreclaim:  5 kB\nHugePages_Total:       0\n"
                                            f"MemAvailable:  {kb(available)} kB\nSwapTotal:  {kb(swap)} kB\nSwapFree:  {kb(swap_free)} kB\n")
-        (self.proc / "vmstat").write_text(f"nr_free_pages 5\nnr_zspages {kb(zram) // 4}\nnr_foo 1\n")
+        (self.proc / "vmstat").write_text(f"nr_free_pages 5\nnr_zspages {kb(zram) // 4}\nnr_foo 1\npgsteal_anon 7\npgsteal_file {int(self.stolen) // 4096}\n")
+
+    def takes(self, files):
+        """The kernel takes FILES bytes of files from the memory, no matter whose."""
+        self.stolen += files; at = self.proc / "vmstat"; at.write_text(re.sub(r"pgsteal_file \d+", f"pgsteal_file {int(self.stolen) // 4096}", at.read_text()))
 
     def group(self, name, anon=0, shmem=0, swapped=0, files=0, swap="max", populated=1, cores=1.0, pids=()):
         g = self.apps / name
@@ -68,10 +72,10 @@ class Pc:
     def score(self, pid):
         return (self.proc / str(pid) / "oom_score_adj").read_text().strip()
 
-    def maps(self, pid, files, addresses, anon=0, shmem=0, name="game"):
-        """A process that has FILES bytes of files in its memory, of ADDRESSES bytes that belong to files or to nothing."""
+    def maps(self, pid, files, addresses, anon=0, shmem=0, reserved=0, name="game"):
+        """A process that has FILES bytes of files in its memory, of ADDRESSES bytes that belong to files, and RESERVED bytes of addresses for memory of its own that it does not use now."""
         (self.proc / str(pid)).mkdir(exist_ok=True)
-        (self.proc / str(pid) / "status").write_bytes(b"Name:\t" + name.encode()[:15] + f"\nUmask:\t0022\nPid:\t{pid}\nGroups:\t10 1000 \nVmPeak:\t99999999 kB\nVmSize:\t{int(addresses + anon + shmem) // 1024:8} kB\n"
+        (self.proc / str(pid) / "status").write_bytes(b"Name:\t" + name.encode()[:15] + f"\nUmask:\t0022\nPid:\t{pid}\nGroups:\t10 1000 \nVmPeak:\t99999999 kB\nVmSize:\t{int(addresses + anon + shmem + reserved) // 1024:8} kB\n"
                                                       f"VmRSS:\t{int(files + anon + shmem) // 1024:8} kB\nRssAnon:\t{anon // 1024:8} kB\nRssFile:\t{int(files) // 1024:8} kB\nRssShmem:\t{shmem // 1024:8} kB\nThreads:\t3\n".encode())
 
     def gone(self, name):
@@ -370,6 +374,7 @@ class Shortage:
         self.swap.look(self.pc.apps, self.played if played is None else played)
 
     def meminfo(self):
+        self.pc.stolen = 50 * GIB + self.taken
         self.pc.group(GAME, 6 * GIB, files=int(self.files) if self.group == GAME else 0, swap="0", pids=(4711, 4712, 4713))
         self.pc.maps(4711, 0.03 * GIB, 3 * GIB); self.pc.maps(4712, self.files, self.files + self.taken + 1 * GIB, 6 * GIB)       # the game and a helper; a third process has just ended
         self.pc.memory(self.total, 2, zram=(self.of_swap - self.left / GIB) * self.packed, swap_free=self.left / GIB, available=(self.spare + self.files) / GIB + self.cold, swap=self.of_swap)
@@ -451,17 +456,19 @@ def test_the_files_of_the_largest_process_stand_for_the_game(pc):
     assert (swap.use(pc.apps, game, 1), swap.missed) == (300 * MIB, 0)
     pc.maps(2, 900 * MIB, 4 * GIB); assert (swap.use(pc.apps, game, 2), swap.missed) == (900 * MIB, 0)
     shutil.rmtree(pc.proc / "1"); assert (swap.use(pc.apps, game, 3), swap.missed) == (900 * MIB, 0)
-    pc.maps(3, 300 * MIB, 1 * GIB); pc.maps(2, 100 * MIB, 4 * GIB); assert swap.use(pc.apps, game, 4) == 300 * MIB and swap.missed == 0   # another one is the largest: what the first has lost is not known to be needed
+    pc.maps(3, 300 * MIB, 1 * GIB); pc.maps(2, 100 * MIB, 4 * GIB); pc.takes(800 * MIB); assert swap.use(pc.apps, game, 4) == 300 * MIB and swap.missed == 0   # another one is the largest: what the first has lost is not known to be needed
 
 
 def test_what_two_processes_lose_counts_when_they_are_the_largest_in_turns(pc):
-    """Both map the game's files, and the kernel takes them from both. A process number that comes again belongs to a new process."""
+    """Both map the game's files, and the kernel takes them from both. A process number that comes again belongs to a new process, and a new process has lost nothing."""
     swap, game = pc.m.Last(), [pc.apps / GAME]; pc.group(GAME, pids=(1, 2)); size = 2000
     for n in range(20):
-        pc.maps(1 + n % 2, size * MIB, 6 * GIB); pc.maps(2 - n % 2, (size - 1) * MIB, 6 * GIB); swap.use(pc.apps, game, n * 0.01); size -= 50
+        pc.maps(1 + n % 2, size * MIB, 6 * GIB); pc.maps(2 - n % 2, (size - 1) * MIB, 6 * GIB); swap.use(pc.apps, game, n * 0.01); size -= 50; pc.takes(50 * MIB)
     assert swap.missed / MIB == pytest.approx(950, abs=40)
     shutil.rmtree(pc.proc / "1"); shutil.rmtree(pc.proc / "2"); swap.use(pc.apps, game, 0.21); missed = swap.missed
-    pc.maps(1, 100 * MIB, 8 * GIB); swap.use(pc.apps, game, 0.22)
+    pc.maps(1, 100 * MIB, 8 * GIB); pc.takes(2000 * MIB); swap.use(pc.apps, game, 0.22)
+    assert swap.missed == pytest.approx(missed, rel=0.01)
+    pc.maps(2, 400 * MIB, 8 * GIB); pc.takes(2000 * MIB); swap.use(pc.apps, game, 0.23)
     assert swap.missed == pytest.approx(missed, rel=0.01)
 
 
@@ -471,14 +478,19 @@ def test_the_files_of_two_games_and_of_kde_add_up(pc):
     assert pc.m.Last().use(pc.apps, [pc.apps / GAME, pc.apps / OTHER], 1) == 550 * MIB
 
 
-@pytest.mark.parametrize("change, missed", [(dict(), 1024), (dict(anon=1 * GIB), 1024), (dict(shmem=1 * GIB), 1024), (dict(addresses=5 * GIB), 0), (dict(addresses=5.5 * GIB), 512), (dict(addresses=9 * GIB), 1024)],
-                         ids=["nothing else", "the game frees memory of its own", "or shared memory", "it has given the files back", "a half of them", "and it has mapped new ones"])
-def test_who_has_taken_the_files(pc, change, missed):
-    """Of 2 GiB of files one is gone. When the game gives files back its address space shrinks, and when the kernel takes them it does not."""
-    swap, game = pc.m.Last(), [pc.apps / GAME]; pc.group(GAME, pids=(1,)); before = dict(files=2 * GIB, addresses=6 * GIB, anon=3 * GIB, shmem=2 * GIB)
-    pc.maps(1, **before); swap.use(pc.apps, game, 1); pc.maps(1, **before | dict(files=1 * GIB) | change); swap.use(pc.apps, game, 1.01)
+@pytest.mark.parametrize("change, taken, missed", [
+    (dict(), 1024, 1024), (dict(anon=1 * GIB), 1024, 1024), (dict(shmem=1 * GIB), 1024, 1024), (dict(addresses=5 * GIB), 1024, 0), (dict(addresses=5.5 * GIB), 1024, 512), (dict(addresses=9 * GIB), 1024, 1024),
+    (dict(), 300, 300), (dict(addresses=5 * GIB, anon=2 * GIB, reserved=3 * GIB), 0, 0), (dict(addresses=6 * GIB), 0, 0), (dict(anon=4 * GIB, reserved=1 * GIB), 1024, 1024)],
+    ids=["the kernel, and nothing else happens", "the game frees memory of its own", "or shared memory", "it has given the files back", "a half of them", "and it has mapped new ones", "the kernel has taken less than that",
+         "a level ends, and the game keeps the addresses of its own memory", "it maps another file instead", "it fills memory that it had reserved"])
+def test_who_has_taken_the_files(pc, change, taken, missed):
+    """Of 2 GiB of files one is gone. When the game gives files back its address space shrinks, and when the kernel takes them it does not. A game can keep the addresses of memory that it has given back (eighth review)."""
+    swap, game = pc.m.Last(), [pc.apps / GAME]; pc.group(GAME, pids=(1,)); before = dict(files=2 * GIB, addresses=6 * GIB, anon=3 * GIB, shmem=2 * GIB, reserved=2 * GIB)
+    pc.maps(1, **before); swap.use(pc.apps, game, 1); pc.takes(taken * MIB)
+    pc.maps(1, **before | dict(files=1 * GIB) | change); swap.use(pc.apps, game, 1.01)
     assert swap.missed / MIB == pytest.approx(missed, abs=1)
-    pc.maps(1, **before | dict(files=0.9 * GIB, addresses=1 * GIB)); swap.use(pc.apps, game, 1.02); assert swap.missed / MIB == pytest.approx(missed, abs=1)    # more than its files goes: what was missed before still is
+    pc.maps(1, **before | dict(files=0.9 * GIB, addresses=1 * GIB)); pc.takes(taken * MIB); swap.use(pc.apps, game, 1.02)
+    assert swap.missed / MIB == pytest.approx(missed, abs=1)                                                                       # more than its files goes: what was missed before still is
 
 
 def test_a_process_whose_name_was_cut_in_the_middle_of_a_letter(pc):
@@ -486,7 +498,7 @@ def test_a_process_whose_name_was_cut_in_the_middle_of_a_letter(pc):
     pc.group(GAME, 6 * GIB, pids=(1, 2, 3)); pc.maps(1, 7 * MIB, 9 * MIB, name="ЛетоВДеревне.exe"); pc.process(1, 200); pc.process(2, 200); (pc.proc / "2/status").write_text("Name:\tended\nThreads:\t1\n")
     with pytest.raises(UnicodeDecodeError):
         (pc.proc / "1/status").read_text(encoding="utf-8")
-    assert pc.m.mapped(pc.apps / GAME) == {"1": (7 * MIB, 9 * MIB)}                                                                 # the second has ended and waits for its parent, the third is gone
+    assert pc.m.mapped(pc.apps / GAME) == {"1": (7 * MIB, 0, 9 * MIB)}                                                                 # the second has ended and waits for its parent, the third is gone
 
 
 def test_what_can_be_had_beside_the_games_files_is_part_of_what_is_left(pc):

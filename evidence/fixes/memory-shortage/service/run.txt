@@ -1,42 +1,73 @@
 systemd 262 (262.2-1.fc45)
-ok      Steam: OOMScoreAdjust of app-steam@autostart.service is 100
 ok      Steam: OOMPolicy of app-steam@autostart.service is continue
-ok      Steam, no game: ActiveState of tgos-game-room.service is inactive
-ok      2 s in a game: ActiveState of tgos-game-room.service is active
+ok      Steam, no game: ActiveState of tgos-game-memory.service is inactive
+ok      Steam in Big Picture: OOMPolicy of app-bazzite\x2dsteam\x2dbpm@7f.service is continue
+ok      KDE: OOMScoreAdjust of plasma-kwin_wayland.service is 100
+ok      KDE: OOMScoreAdjust of plasma-plasmashell.service is 100
+ok      2 s in a game: ActiveState of tgos-game-memory.service is active
+ok      its process has the score 100, after 200
 ok      a game: OOMPolicy of app-steam-app570-1.scope is continue
-        MemoryCurrent=[not set] CPUUsageNSec=26785000 TasksCurrent=[not set]; it runs as: /usr/bin/python3 -I /usr/libexec/tgos/tgos-game-room on 
-ok      18 s in a game: ActiveState of tgos-game-room.service is active
-ok      in the next game, started at once: ActiveState of tgos-game-room.service is active
-ok      16 s after it: ActiveState of tgos-game-room.service is inactive
-ok      16 s after it: Result of tgos-game-room.service is success
-ok      its folder in /run is gone
-ok      1 games shorter than a second, 14 s after: ActiveState of tgos-game-room.service is inactive
-ok      2 games shorter than a second, 14 s after: ActiveState of tgos-game-room.service is inactive
-ok      4 games shorter than a second, 14 s after: ActiveState of tgos-game-room.service is inactive
-ok      8 games shorter than a second, 14 s after: ActiveState of tgos-game-room.service is inactive
-ok      6 short games while systemd reads its files again and again, 14 s after: ActiveState of tgos-game-room.service is inactive
+        MemoryCurrent=[not set] CPUUsageNSec=68052000 TasksCurrent=[not set]; it runs as: /usr/bin/python3 -I /usr/libexec/tgos/tgos-game-memory on 
+ok      18 s in a game: ActiveState of tgos-game-memory.service is active
+ok      in the next game, started at once: ActiveState of tgos-game-memory.service is active
+ok      16 s after it: ActiveState of tgos-game-memory.service is inactive
+ok      16 s after it: Result of tgos-game-memory.service is success
+ok      1 games shorter than a second, 14 s after: ActiveState of tgos-game-memory.service is inactive
+ok      2 games shorter than a second, 14 s after: ActiveState of tgos-game-memory.service is inactive
+ok      4 games shorter than a second, 14 s after: ActiveState of tgos-game-memory.service is inactive
+ok      8 games shorter than a second, 14 s after: ActiveState of tgos-game-memory.service is inactive
+ok      6 short games while systemd reads its files again and again, 14 s after: ActiveState of tgos-game-memory.service is inactive
         games that systemd still calls active, without a process: 0
-ok      13 s in a game that started 9 s after the last: ActiveState of tgos-game-room.service is active
-ok      14 s after it: ActiveState of tgos-game-room.service is inactive
-ok      13 s in a game that started 9.5 s after the last: ActiveState of tgos-game-room.service is active
-ok      14 s after it: ActiveState of tgos-game-room.service is inactive
-ok      13 s in a game that started 9.8 s after the last: ActiveState of tgos-game-room.service is active
-ok      14 s after it: ActiveState of tgos-game-room.service is inactive
-ok      13 s in a game that started 10 s after the last: ActiveState of tgos-game-room.service is active
-ok      14 s after it: ActiveState of tgos-game-room.service is inactive
-ok      13 s in a game that started 10.2 s after the last: ActiveState of tgos-game-room.service is active
-ok      14 s after it: ActiveState of tgos-game-room.service is inactive
-ok      13 s in a game that started 10.5 s after the last: ActiveState of tgos-game-room.service is active
-ok      14 s after it: ActiveState of tgos-game-room.service is inactive
-ok      13 s in a game that started 11 s after the last: ActiveState of tgos-game-room.service is active
-ok      14 s after it: ActiveState of tgos-game-room.service is inactive
-ok      4 s after the program was killed during a game: ActiveState of tgos-game-room.service is active
-ok      the same: NRestarts of tgos-game-room.service is 1
-ok      the next game: ActiveState of tgos-game-room.service is active
+ok      13 s in a game that started 9 s after the last: ActiveState of tgos-game-memory.service is active
+ok      14 s after it: ActiveState of tgos-game-memory.service is inactive
+ok      13 s in a game that started 9.5 s after the last: ActiveState of tgos-game-memory.service is active
+ok      14 s after it: ActiveState of tgos-game-memory.service is inactive
+ok      13 s in a game that started 9.8 s after the last: ActiveState of tgos-game-memory.service is active
+ok      14 s after it: ActiveState of tgos-game-memory.service is inactive
+ok      13 s in a game that started 10 s after the last: ActiveState of tgos-game-memory.service is active
+ok      14 s after it: ActiveState of tgos-game-memory.service is inactive
+ok      13 s in a game that started 10.2 s after the last: ActiveState of tgos-game-memory.service is active
+ok      14 s after it: ActiveState of tgos-game-memory.service is inactive
+ok      13 s in a game that started 10.5 s after the last: ActiveState of tgos-game-memory.service is active
+ok      14 s after it: ActiveState of tgos-game-memory.service is inactive
+ok      13 s in a game that started 11 s after the last: ActiveState of tgos-game-memory.service is active
+ok      14 s after it: ActiveState of tgos-game-memory.service is inactive
+ok      4 s after the program was killed during a game: ActiveState of tgos-game-memory.service is active
+ok      the same: NRestarts of tgos-game-memory.service is 1
+ok      the next game: ActiveState of tgos-game-memory.service is active
 ok      another game, switched off: ActiveState of app-steam-app570-32.scope is active
-ok      switched off: ActiveState of tgos-game-room.service is inactive
-ok      switched on again, and a game: ActiveState of tgos-game-room.service is active
-ok      logging out during a game took 116 ms
+ok      switched off: ActiveState of tgos-game-memory.service is inactive
+ok      switched on again, and a game: ActiveState of tgos-game-memory.service is active
+ok      14 s after these games: ActiveState of tgos-game-memory.service is inactive
+ok      it has seen no game for ten seconds and is ending: ActiveState of tgos-game-memory.service is active
+ok      9 s after a game started in that moment: ActiveState of tgos-game-memory.service is active
+ok      the same: NRestarts of tgos-game-memory.service is 1
+ok      20 s after that game: ActiveState of tgos-game-memory.service is inactive
+ok      a program that fails each time, after 45 s: ActiveState of tgos-game-memory.service is failed
+ok      it was started 8 times again
+ok      the next game after that minute, with the right program: ActiveState of tgos-game-memory.service is active
+ok      logging out during a game took 131 ms
 what the unit said:
-     22 a game runs: 2010 MiB of the memory stay free of other apps
+      1 a game runs: it stays out of the swap while it needs 12310 MiB at most
+      1 a game runs: it stays out of the swap while it needs 12424 MiB at most
+      1 a game runs: it stays out of the swap while it needs 12571 MiB at most
+      1 a game runs: it stays out of the swap while it needs 12590 MiB at most
+      1 a game runs: it stays out of the swap while it needs 12633 MiB at most
+      1 a game runs: it stays out of the swap while it needs 12644 MiB at most
+      1 a game runs: it stays out of the swap while it needs 12647 MiB at most
+      2 a game runs: it stays out of the swap while it needs 12657 MiB at most
+      1 a game runs: it stays out of the swap while it needs 12666 MiB at most
+      1 a game runs: it stays out of the swap while it needs 12669 MiB at most
+      1 a game runs: it stays out of the swap while it needs 12673 MiB at most
+      2 a game runs: it stays out of the swap while it needs 12674 MiB at most
+      2 a game runs: it stays out of the swap while it needs 12679 MiB at most
+      1 a game runs: it stays out of the swap while it needs 12680 MiB at most
+      1 a game runs: it stays out of the swap while it needs 12682 MiB at most
+      1 a game runs: it stays out of the swap while it needs 12684 MiB at most
+      1 a game runs: it stays out of the swap while it needs 12685 MiB at most
+      1 a game runs: it stays out of the swap while it needs 12687 MiB at most
+      1 a game runs: it stays out of the swap while it needs 12688 MiB at most
+      1 a game runs: it stays out of the swap while it needs 12689 MiB at most
+      1 a game runs: it stays out of the swap while it needs 12690 MiB at most
+      1 a game runs: it stays out of the swap while it needs 12727 MiB at most
 bad: 0
