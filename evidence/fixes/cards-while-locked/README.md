@@ -1,4 +1,4 @@
-# New SD cards and FireWire devices wait while the PC is locked (E-554; D-275; KI-322)
+# New cards and FireWire devices wait while the PC is locked (E-554, E-555; D-275, D-276; KI-322, KI-323)
 
 2026-12-23, for the version after 0.1.10. It goes on from the same rule for [USB devices](../usb-while-locked/README.md) (E-552) and for [PCI Express and Thunderbolt](../pci-while-locked/README.md) (E-553).
 
@@ -28,7 +28,7 @@ A card that comes back is still not mounted before the unlocking (E-550).
 
 ## What this does not do
 
-- **A reader that is a USB disk to the PC**, as many built-in ones are: the kernel sees a disk whose medium has changed, and reads the new card's partition table as before. Nobody mounts it (E-550).
+- **A reader that is a USB disk to the PC** needs another way: [below](#card-readers-at-usb-and-dvd-drives-e-555).
 - **eSATA.** A disk that is plugged in there is read as before, and not mounted.
 - **The kernel's own code** still talks to a new card or device to learn what it is.
 - **A copy** of the number of a card that was there gets that card's driver.
@@ -46,12 +46,36 @@ A card that comes back is still not mounted before the unlocking (E-550).
 QEMU has no device for the card slot, no memory stick and no FireWire. That they behave like the rest is read in the kernel's source (`drivers/base/dd.c`, `drivers/mmc/core`, `drivers/memstick/core`, `drivers/firewire`) and **[UNTESTED]**.
 All of QEMU's SD cards have the same number, so the VM tells them apart by their size. That a card with the same number is changed for another during a sleep could not be tried: the kernel itself does not see that.
 
+## Card readers at USB, and DVD drives (E-555)
+
+Many card readers, also built-in ones, are USB disks to the PC. The reader was there before the PC was locked, so it goes on, and a new card is not a new device: the kernel asks the reader every two seconds whether its card has changed. When it has, the kernel says so, `udev` opens the disk to see what is on it, and the kernel reads the
+partition table. The same holds for a disc in a DVD drive.
+
+The question has a switch, `events_dfl_poll_msecs` of the kernel's `block` part. `udev` sets it to two seconds at the start of the PC. `tgos-devices-while-locked.service` sets it to 0 when the PC is locked, notes what it was, and sets it back at the unlocking. The kernel then asks each reader at once.
+
+What to know about it:
+
+- **A card that is taken out** while the PC is locked is noticed at the unlocking. When a program uses a card that is no longer there, and another one is in its place, the reader says so with its next answer, and the kernel refuses to read or write from then on (`drivers/scsi/scsi_lib.c`, `UNIT_ATTENTION`). Nothing gets onto the wrong
+  card.
+- **The button of a DVD drive** whose disc is mounted does nothing until the unlocking, because the kernel hears of the button by the same question.
+- **A program that opens the reader's disk** while the PC is locked makes the kernel look at the card. The image has none that does so for a card reader, as far as we know.
+- **A DVD drive at SATA** may say by itself that a disc is new. `udev` then looks at it as before (`60-block.rules`), and the kernel reads it.
+- **A drive with an interval of its own** (`events_poll_msecs`) is still asked. No rule of the base sets one.
+
+| What | Level | How |
+|---|---|---|
+| With the base's own kernel (7.3.9-ogc1.1) and a card reader at USB: the kernel sees a card while the screen is open; when it is locked and another card is put in, it goes on with what it knew and reads nothing; so it stays when the program is killed and starts again; at the unlocking it sees the other card; the program is stopped. The control: without the program the kernel sees a new card at the lock screen | VIRTUAL (the small VM): 6 of 6 checks | [`small-vm/guest.py`](small-vm/guest.py), [output](small-vm/output.txt) |
+| The switch is written once, its value is kept over a crash, and it stays off where it was off before | UNIT; 9 planted faults are all noticed | `tests/test_devices_while_locked.py` |
+| @@SEEN555@@ | | |
+
 ## Review
 
-An independent reviewer read the change and the kernel's source for the four buses, ran the small VM, and added 15 checks of their own to it: the bus that appears only while the PC is locked, a card that is taken out or changed during a sleep, eight cards put in close to an unlocking, and others. All passed. They found no way
+Of E-554: an independent reviewer read the change and the kernel's source for the four buses, ran the small VM, and added 15 checks of their own to it: the bus that appears only while the PC is locked, a card that is taken out or changed during a sleep, eight cards put in close to an unlocking, and others. All passed. They found no way
 in which a system disk, a Wi-Fi card at one of these buses or a known card is lost, and that 23 unit tests fail without the change.
 
 What was corrected after it: three sentences here that said more than is known (that most cards choose another number each time, that a FireWire disk reaches the whole memory, and what is counted as a driver); the program says that it lives between two devices at the unlocking; and the small VM checks that the kernel gives the attributes that
 the program reads.
 
 One point stays: a known card that is failing can hold the program up for the seconds that the kernel tries to read it, and with it a keyboard that comes back in the same moment ([E-553](../pci-while-locked/README.md) has the same limit for a slow driver).
+
+@@REVIEW555@@
