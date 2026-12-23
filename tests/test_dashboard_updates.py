@@ -22,7 +22,7 @@ REPO = Path(__file__).resolve().parents[1]
 FILES = Path(os.environ.get("TGOS_TEST_IMAGE_FILES") or REPO / "image" / "files")
 POLICY = FILES / "usr/share/polkit-1/actions/org.tgos.updates.policy"
 APP = (REPO / "src/tgos/dashboard/app.py").read_text()
-BAD, SUM = "sha256:" + "b" * 64, "a" * 64
+BAD, SUM = "sha256:" + "b" * 64, "a" * 64 + ".0"
 BACK = {"possible": True, "leave": "0.1.9", "keep": "0.1.8", "restart": True, "drop": False, "done": False, "failed": False,
         "digest": BAD, "checksum": SUM}
 DOC = {"format": "tgos-updates-status/1", "source_error": "", "error": "", "running": "TGOS 0.1.9",
@@ -140,7 +140,7 @@ def test_the_skipped_versions_are_sentences_and_a_list_that_cannot_be_read_is_no
 @pytest.mark.parametrize("spoil", [
     {"digest": "sha256:" + "b" * 63}, {"digest": BAD + "\n"}, {"digest": "--help"}, {"digest": None}, {"checksum": "a" * 65}, {"checksum": SUM + " "},
     {"checksum": 7}, {"keep": ""}, {"leave": None}, {"keep": ["0.1.8"]},
-    {"drop_checksum": "a" * 63}, {"drop_checksum": "--help"}, {"drop_checksum": None}])
+    {"checksum": "a" * 64 + ".x"}, {"checksum": SUM + "\n"}, {"drop_checksum": "a" * 63}, {"drop_checksum": "--help"}, {"drop_checksum": None}])
 def test_a_way_back_without_two_whole_names_is_not_offered(spoil):
     """The two names become arguments of a command that runs as root: the program checks them again, and the page sends nothing else."""
     v = back(**spoil)
