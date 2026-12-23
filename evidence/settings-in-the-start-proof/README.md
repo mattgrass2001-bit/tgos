@@ -30,12 +30,14 @@ A judge gets the numbers. The names stay in `/run/tgos-settings/changed` on the 
 ## E-650: the comparison and the check (UNIT)
 
 - `tests/test_settings.py` runs the initrd's script on small systems of its own, with the list of what a real installation changes (E-651), and the judge on the words. `tests/test_pin_initrd_scripts.py` runs the measuring script with the new word in its place.
-- [planted_faults.py](planted_faults.py) puts 71 faults into copies of the scripts and of the check, one at a time. The tests notice every one.
+- [planted_faults.py](planted_faults.py) puts 76 faults into copies of the scripts and of the check, one at a time. The tests notice every one.
 - On the `/etc` of the unpacked desktop base (about 2,900 files) the comparison takes about 0.4 seconds on a cloud machine with warm files. The first version took 0.7; in a VM it made each start 2.1 seconds longer, so its loops were written anew.
 - Older judges were tried with a log that has the new word: the code of 0.1.9 and of `dev` before this change reads no deployment there, so K-11 is `fail` and K-13 `unknown`, which do not count ([D-335](../../docs/decisions.md#d-335)).
 
 **What a second review found in the first version.** It read the code and tried it with the tests' own system. Nine changes that a start reads were counted as zero, among them three that matter most: an option in `/etc/fstab` that starts a unit, a type of drive in `/etc/fstab`
 whose mounting runs a program, and one of the version's accounts with a player's number. The others were places and names that were left out too widely. All were repaired, each with a test that fails without the repair.
+It then read the repaired version and found two more. `/etc/fstab` as a link counted as zero, although systemd reads what the link leads to. So did a drive whose folder is a link: a line for `/mnt/games` covers `/etc/systemd/system` when `/var/mnt/games` leads there.
+Both count now, and so does a link in the place of any file that the comparison passes over. 19 tests fail on the version before.
 
 ## E-651: what a PC changes by itself (VIRTUAL)
 

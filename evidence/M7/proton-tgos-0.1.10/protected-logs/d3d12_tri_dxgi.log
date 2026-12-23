@@ -16,5 +16,5 @@ info:    VK_KHR_win32_surface
 info:  Found device: llvmpipe (LLVM 23.1.6, 256 bits) (llvmpipe 26.3.2)
 warn:  OpenXR: Unable to get required Vulkan Device extensions size
 warn:  DXGI: Found monitors not associated with any adapter, using fallback
-info:  Adapter LUID 0: 0:3fa
+info:  Adapter LUID 0: 0:3fb
 warn:  DXGI: Found monitors not associated with any adapter, using fallback

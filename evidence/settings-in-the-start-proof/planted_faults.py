@@ -39,6 +39,8 @@ FAULTS = [
     ("only the last folder of a path is looked at for a link", R, '    local IFS=/ part="" name\n', '    local part="" name\n'),
     # --- what it leaves out
     ("a link in the place of a file that is passed over does not count", R, '    if [ "$2" = l ]; then\n        case "$1" in /localtime', '    if false; then\n        case "$1" in /localtime'),
+    ("the printer service's folder may have any owner", R, '[ "$2" = d:755:0:7 ]; return', "return 0"),
+    ("the commands of a printer's driver do not count", R, "|/foomatic/hashes.d/hashes.foomatic-opt-update)  only='^$' ;;", ")  only='^$' ;;\n        /foomatic/hashes.d/hashes.foomatic-opt-update)  only='' ;;"),
     ("a link in the place of the list of drives is no list", R, '[ -e "$SYSROOT/etc/fstab" ] || [ -L "$SYSROOT/etc/fstab" ] || return 0', '[ -e "$SYSROOT/etc/fstab" ] || return 0'),
     ("a drive on a folder that is a link does not count", R, "find_var && drives_on_links && places", "find_var && places"),
     ("a drive's folder is looked for with its blank as a number", R, 'link_below "${below//\\\\040/ }"', 'link_below "$below"'),
@@ -55,7 +57,7 @@ FAULTS = [
     ("the control group files are left out by name alone", R, '            only="^(\\\\[(Slice|Service)\\\\]|${BASH_REMATCH[2]}=[0-9]+)\\$" ;;', '            only="" ;;'),
     ("the control group files count on every PC", R, "[[ $1 =~ $control ]] || return 1 ", "return 1 "),
     ("any default target is left out", R, '[ "${2%%:*}$3" = l/usr/lib/systemd/system/graphical.target ]; return ;;', "return 0 ;;"),
-    ("TuneD's file is left out whatever it says", R, "/modprobe.d/tuned.conf|/sysconfig/network)  only='^$' ;;", "/modprobe.d/tuned.conf|/sysconfig/network)  only='' ;;"),
+    ("TuneD's file is left out whatever it says", R, "/modprobe.d/tuned.conf|/sysconfig/network|", "/modprobe.d/tuned.conf)  only='' ;;\n        /sysconfig/network|"),
     ("a carriage return hides a line", R, "[[ $line =~ [^[:print:][:blank:]] ]] && return 1; continue ;;", "continue ;;"),
     ("a zero byte hides a line", R, '&& ! IFS= read -r -d \'\' -n "$2" text < "$SYSROOT/$1"', '&& text=$(tr -d "\\0" < "$SYSROOT/$1")'),
     ("a file that everybody may write is left out", R, "^f:[46][04][04]:", "^f:[0-7]+:"),

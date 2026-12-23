@@ -1,0 +1,81 @@
+kernel 7.3.9-ogc1.1.fc45.x86_64 the program listens
+full: No space left on device after 28 files
+free 591 MiB
+[   31.386488] BTRFS: error (device vda) in rollback_verity:467: errno=-4 unknown (failed to drop verity items in rollback 3857)
+[   31.386643] BTRFS info (device vda state E): forced readonly
+[   31.386701] BTRFS error (device vda state E): failed to rollback verity items: -EINTR
+round 3 (pull SIGTERM): THE FILE SYSTEM IS READ-ONLY
+round 8 at 46 s: walk SIGTERM: 2 rounds, 2 running, 2 inside the ioctl, READ-ONLY 0, longest wait 0.0 s; walk SIGKILL: 2 rounds, 2 running, 2 inside the ioctl, READ-ONLY 0, longest wait 0.0 s; pull SIGTERM: 2 rounds, 2 running, 1 inside the ioctl, READ-ONLY 1, longest wait 0.0 s; pull SIGSTOP first: 2 rounds, 2 running, 0 inside the ioctl, READ-ONLY 0, longest wait 0.0 s
+round 16 at 71 s: walk SIGTERM: 4 rounds, 4 running, 4 inside the ioctl, READ-ONLY 0, longest wait 0.1 s; walk SIGKILL: 4 rounds, 4 running, 4 inside the ioctl, READ-ONLY 0, longest wait 0.0 s; pull SIGTERM: 4 rounds, 4 running, 2 inside the ioctl, READ-ONLY 1, longest wait 0.0 s; pull SIGSTOP first: 4 rounds, 4 running, 1 inside the ioctl, READ-ONLY 0, longest wait 0.0 s
+[   82.706188] BTRFS: error (device vda) in rollback_verity:467: errno=-4 unknown (failed to drop verity items in rollback 18662)
+[   82.706319] BTRFS info (device vda state E): forced readonly
+[   82.706336] BTRFS error (device vda state E): failed to rollback verity items: -EINTR
+round 19 (pull SIGTERM): THE FILE SYSTEM IS READ-ONLY
+round 24 at 99 s: walk SIGTERM: 6 rounds, 6 running, 6 inside the ioctl, READ-ONLY 0, longest wait 0.1 s; walk SIGKILL: 6 rounds, 6 running, 6 inside the ioctl, READ-ONLY 0, longest wait 0.0 s; pull SIGTERM: 6 rounds, 6 running, 3 inside the ioctl, READ-ONLY 2, longest wait 0.0 s; pull SIGSTOP first: 6 rounds, 6 running, 1 inside the ioctl, READ-ONLY 0, longest wait 0.1 s
+round 32 at 125 s: walk SIGTERM: 8 rounds, 8 running, 8 inside the ioctl, READ-ONLY 0, longest wait 0.1 s; walk SIGKILL: 8 rounds, 8 running, 8 inside the ioctl, READ-ONLY 0, longest wait 0.0 s; pull SIGTERM: 8 rounds, 8 running, 3 inside the ioctl, READ-ONLY 2, longest wait 0.0 s; pull SIGSTOP first: 8 rounds, 8 running, 2 inside the ioctl, READ-ONLY 0, longest wait 0.1 s
+[  132.138208] BTRFS: error (device vda) in rollback_verity:467: errno=-4 unknown (failed to drop verity items in rollback 31916)
+[  132.138224] BTRFS info (device vda state E): forced readonly
+[  132.138233] BTRFS error (device vda state E): failed to rollback verity items: -EINTR
+round 35 (pull SIGTERM): THE FILE SYSTEM IS READ-ONLY
+round 40 at 146 s: walk SIGTERM: 10 rounds, 10 running, 9 inside the ioctl, READ-ONLY 0, longest wait 0.1 s; walk SIGKILL: 10 rounds, 10 running, 10 inside the ioctl, READ-ONLY 0, longest wait 0.1 s; pull SIGTERM: 10 rounds, 10 running, 4 inside the ioctl, READ-ONLY 3, longest wait 0.1 s; pull SIGSTOP first: 10 rounds, 10 running, 2 inside the ioctl, READ-ONLY 0, longest wait 0.1 s
+[  173.198484] BTRFS: error (device vda) in rollback_verity:467: errno=-4 unknown (failed to drop verity items in rollback 38181)
+[  173.198548] BTRFS info (device vda state E): forced readonly
+[  173.198562] BTRFS error (device vda state E): failed to rollback verity items: -EINTR
+round 46 (walk SIGKILL): THE FILE SYSTEM IS READ-ONLY
+round 48 at 179 s: walk SIGTERM: 12 rounds, 12 running, 11 inside the ioctl, READ-ONLY 0, longest wait 0.3 s; walk SIGKILL: 12 rounds, 12 running, 12 inside the ioctl, READ-ONLY 1, longest wait 0.1 s; pull SIGTERM: 12 rounds, 12 running, 4 inside the ioctl, READ-ONLY 3, longest wait 0.1 s; pull SIGSTOP first: 12 rounds, 12 running, 3 inside the ioctl, READ-ONLY 0, longest wait 0.1 s
+[  189.651058] BTRFS: error (device vda) in rollback_verity:467: errno=-4 unknown (failed to drop verity items in rollback 40166)
+[  189.651075] BTRFS info (device vda state E): forced readonly
+[  189.651087] BTRFS error (device vda state E): failed to rollback verity items: -EINTR
+round 50 (walk SIGKILL): THE FILE SYSTEM IS READ-ONLY
+[  203.310168] BTRFS: error (device vda) in rollback_verity:467: errno=-4 unknown (failed to drop verity items in rollback 42295)
+[  203.310188] BTRFS info (device vda state E): forced readonly
+[  203.310198] BTRFS error (device vda state E): failed to rollback verity items: -EINTR
+round 54 (walk SIGKILL): THE FILE SYSTEM IS READ-ONLY
+round 56 at 207 s: walk SIGTERM: 14 rounds, 14 running, 13 inside the ioctl, READ-ONLY 0, longest wait 0.3 s; walk SIGKILL: 14 rounds, 14 running, 14 inside the ioctl, READ-ONLY 3, longest wait 0.1 s; pull SIGTERM: 14 rounds, 14 running, 5 inside the ioctl, READ-ONLY 3, longest wait 0.1 s; pull SIGSTOP first: 14 rounds, 14 running, 5 inside the ioctl, READ-ONLY 0, longest wait 0.2 s
+[  216.702850] BTRFS: error (device vda) in rollback_verity:467: errno=-4 unknown (failed to drop verity items in rollback 44296)
+[  216.702871] BTRFS info (device vda state E): forced readonly
+[  216.702883] BTRFS error (device vda state E): failed to rollback verity items: -EINTR
+round 58 (walk SIGKILL): THE FILE SYSTEM IS READ-ONLY
+[  218.026747] BTRFS: error (device vda) in rollback_verity:467: errno=-4 unknown (failed to drop verity items in rollback 45062)
+[  218.026763] BTRFS info (device vda state E): forced readonly
+[  218.026774] BTRFS error (device vda state E): failed to rollback verity items: -EINTR
+round 59 (pull SIGTERM): THE FILE SYSTEM IS READ-ONLY
+round 64 at 232 s: walk SIGTERM: 16 rounds, 16 running, 14 inside the ioctl, READ-ONLY 0, longest wait 0.3 s; walk SIGKILL: 16 rounds, 16 running, 16 inside the ioctl, READ-ONLY 4, longest wait 0.1 s; pull SIGTERM: 16 rounds, 16 running, 6 inside the ioctl, READ-ONLY 4, longest wait 0.1 s; pull SIGSTOP first: 16 rounds, 16 running, 6 inside the ioctl, READ-ONLY 0, longest wait 0.2 s
+round 72 at 260 s: walk SIGTERM: 18 rounds, 18 running, 16 inside the ioctl, READ-ONLY 0, longest wait 0.3 s; walk SIGKILL: 18 rounds, 18 running, 18 inside the ioctl, READ-ONLY 4, longest wait 0.1 s; pull SIGTERM: 18 rounds, 18 running, 7 inside the ioctl, READ-ONLY 4, longest wait 0.1 s; pull SIGSTOP first: 18 rounds, 18 running, 7 inside the ioctl, READ-ONLY 0, longest wait 0.4 s
+round 80 at 287 s: walk SIGTERM: 20 rounds, 20 running, 18 inside the ioctl, READ-ONLY 0, longest wait 0.3 s; walk SIGKILL: 20 rounds, 20 running, 20 inside the ioctl, READ-ONLY 4, longest wait 0.1 s; pull SIGTERM: 20 rounds, 20 running, 8 inside the ioctl, READ-ONLY 4, longest wait 0.1 s; pull SIGSTOP first: 20 rounds, 20 running, 8 inside the ioctl, READ-ONLY 0, longest wait 0.4 s
+[  298.209270] BTRFS: error (device vda) in rollback_verity:467: errno=-4 unknown (failed to drop verity items in rollback 65600)
+[  298.209364] BTRFS info (device vda state E): forced readonly
+[  298.209378] BTRFS error (device vda state E): failed to rollback verity items: -EINTR
+round 83 (pull SIGTERM): THE FILE SYSTEM IS READ-ONLY
+round 88 at 313 s: walk SIGTERM: 22 rounds, 22 running, 20 inside the ioctl, READ-ONLY 0, longest wait 0.3 s; walk SIGKILL: 22 rounds, 22 running, 22 inside the ioctl, READ-ONLY 4, longest wait 0.1 s; pull SIGTERM: 22 rounds, 22 running, 9 inside the ioctl, READ-ONLY 5, longest wait 0.1 s; pull SIGSTOP first: 22 rounds, 22 running, 8 inside the ioctl, READ-ONLY 0, longest wait 0.4 s
+[  323.741037] BTRFS: error (device vda) in rollback_verity:467: errno=-4 unknown (failed to drop verity items in rollback 69203)
+[  323.741139] BTRFS info (device vda state E): forced readonly
+[  323.741152] BTRFS error (device vda state E): failed to rollback verity items: -EINTR
+round 90 (walk SIGKILL): THE FILE SYSTEM IS READ-ONLY
+[  325.571613] BTRFS: error (device vda) in rollback_verity:467: errno=-4 unknown (failed to drop verity items in rollback 70182)
+[  325.571630] BTRFS info (device vda state E): forced readonly
+[  325.571641] BTRFS error (device vda state E): failed to rollback verity items: -EINTR
+round 91 (pull SIGTERM): THE FILE SYSTEM IS READ-ONLY
+[  337.996454] BTRFS: error (device vda) in rollback_verity:467: errno=-4 unknown (failed to drop verity items in rollback 73351)
+[  337.996529] BTRFS info (device vda state E): forced readonly
+[  337.996543] BTRFS error (device vda state E): failed to rollback verity items: -EINTR
+round 95 (pull SIGTERM): THE FILE SYSTEM IS READ-ONLY
+round 96 at 341 s: walk SIGTERM: 24 rounds, 24 running, 22 inside the ioctl, READ-ONLY 0, longest wait 0.3 s; walk SIGKILL: 24 rounds, 24 running, 24 inside the ioctl, READ-ONLY 5, longest wait 0.1 s; pull SIGTERM: 24 rounds, 24 running, 11 inside the ioctl, READ-ONLY 7, longest wait 0.1 s; pull SIGSTOP first: 24 rounds, 24 running, 9 inside the ioctl, READ-ONLY 0, longest wait 0.4 s
+[  349.753310] BTRFS: error (device vda) in rollback_verity:467: errno=-4 unknown (failed to drop verity items in rollback 72509)
+[  349.753413] BTRFS info (device vda state E): forced readonly
+[  349.753427] BTRFS error (device vda state E): failed to rollback verity items: -EINTR
+round 98 (walk SIGKILL): THE FILE SYSTEM IS READ-ONLY
+round 104 at 364 s: walk SIGTERM: 26 rounds, 26 running, 24 inside the ioctl, READ-ONLY 0, longest wait 0.3 s; walk SIGKILL: 26 rounds, 26 running, 26 inside the ioctl, READ-ONLY 6, longest wait 0.1 s; pull SIGTERM: 26 rounds, 26 running, 12 inside the ioctl, READ-ONLY 7, longest wait 0.1 s; pull SIGSTOP first: 26 rounds, 26 running, 11 inside the ioctl, READ-ONLY 0, longest wait 0.4 s
+[  373.198818] BTRFS: error (device vda) in rollback_verity:467: errno=-4 unknown (failed to drop verity items in rollback 80882)
+[  373.198834] BTRFS info (device vda state E): forced readonly
+[  373.198846] BTRFS error (device vda state E): failed to rollback verity items: -EINTR
+round 107 (pull SIGTERM): THE FILE SYSTEM IS READ-ONLY
+[  384.829647] BTRFS: error (device vda) in rollback_verity:467: errno=-4 unknown (failed to drop verity items in rollback 79811)
+[  384.829665] BTRFS info (device vda state E): forced readonly
+[  384.829676] BTRFS error (device vda state E): failed to rollback verity items: -EINTR
+round 110 (walk SIGKILL): THE FILE SYSTEM IS READ-ONLY
+[  386.031137] BTRFS: error (device vda) in rollback_verity:467: errno=-4 unknown (failed to drop verity items in rollback 80768)
+[  386.031155] BTRFS info (device vda state E): forced readonly
+[  386.031166] BTRFS error (device vda state E): failed to rollback verity items: -EINTR
+round 111 (pull SIGTERM): THE FILE SYSTEM IS READ-ONLY
+round 112 at 389 s: walk SIGTERM: 28 rounds, 28 running, 26 inside the ioctl, READ-ONLY 0, longest wait 0.3 s; walk SIGKILL: 28 rounds, 28 running, 28 inside the ioctl, READ-ONLY 7, longest wait 0.1 s; pull SIGTERM: 28 rounds, 28 running, 14 inside the ioctl, READ-ONLY 9, longest wait 0.1 s; pull SIGSTOP first: 28 rounds, 28 running, 13 inside the ioctl, READ-ONLY 0, longest wait 0.4 s

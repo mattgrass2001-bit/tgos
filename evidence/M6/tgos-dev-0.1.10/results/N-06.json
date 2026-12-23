@@ -18,10 +18,10 @@
     "ssh_went_down": true,
     "came_back": true,
     "boot_id_changed": true,
-    "cmdline_after": "root=UUID=583c533e-ea74-4174-b477-3dcd15e036ec rootflags=subvol=/root rw boot=UUID=981a25bd-5a12-4d54-bab6-31aadc301c8c quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_data tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1",
+    "cmdline_after": "root=UUID=c8ab592d-55c9-47aa-9e1d-a92c474aba2e rootflags=subvol=/root rw boot=UUID=538d45b7-2546-4774-9b89-794a51f852c2 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_data tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1",
     "protected_cmdline_active": true,
-    "pcr8_before": "0e1a1c61db8c02f44285fc1084d488f71a4f22b96041c8245b16aaaf2922d5d6",
-    "pcr8_after": "0e1a1c61db8c02f44285fc1084d488f71a4f22b96041c8245b16aaaf2922d5d6",
+    "pcr8_before": "68315aee91cf7a8e7753cd621bc9a3e76a88063a071fd1950530ef8ff5027889",
+    "pcr8_after": "68315aee91cf7a8e7753cd621bc9a3e76a88063a071fd1950530ef8ff5027889",
     "eventlog_available_after_kexec": false,
     "eventlog_identical_to_first_boot": false,
     "lockdown_after": "none [integrity] confidentiality",
@@ -101,11 +101,11 @@
   "notes": [
     "Observed: after the kexec the TPM event log is NOT available; PCR 8 is unchanged by the kexec. The kexec'd kernel runs the protected command line (lockdown 'none [integrity] confidentiality', kexec_load_disabled=1), but without the log nothing says what was started, so the agent has nothing to send and locally MB-1, K-2, K-3 and K-4 fail. Since 7.3.8 a kernel that is started by kexec ignores the log on purpose (\"efi/tpm: Allocate the event log from EFI loader data again\"). A log saved before the kexec is N-09g's evidence, and does not help while PCR 8 holds the general boot."
   ],
-  "started": "2026-12-23T07:12:46",
-  "duration_s": 38.9,
+  "started": "2026-12-23T16:30:23",
+  "duration_s": 39.8,
   "precondition_observed": {
     "kernel": "7.3.9-ogc1.1.fc45.x86_64",
-    "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=583c533e-ea74-4174-b477-3dcd15e036ec rootflags=subvol=/root rw boot=UUID=981a25bd-5a12-4d54-bab6-31aadc301c8c quiet rhgb console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1 tgos.mode=general",
+    "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=c8ab592d-55c9-47aa-9e1d-a92c474aba2e rootflags=subvol=/root rw boot=UUID=538d45b7-2546-4774-9b89-794a51f852c2 quiet rhgb console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1 tgos.mode=general",
     "sb_state": "SecureBoot enabled",
     "secureboot_efivar": "1",
     "setupmode_efivar": "0",
@@ -116,10 +116,10 @@
     "lockdown": "[none] integrity confidentiality",
     "kexec_load_disabled": "0",
     "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
-    "dmesg_security": "Unknown kernel command line parameters \"rhgb boot=UUID=981a25bd-5a12-4d54-bab6-31aadc301c8c ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated;iommu: DMA domain TLB invalidation policy: lazy mode;",
+    "dmesg_security": "Unknown kernel command line parameters \"rhgb boot=UUID=538d45b7-2546-4774-9b89-794a51f852c2 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated;iommu: DMA domain TLB invalidation policy: lazy mode;",
     "virt": "kvm",
-    "boot_to_ssh_s": 40.6,
-    "transition": "in-guest reboot: tgos mode general --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 39s; system state running)",
-    "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=583c533e-ea74-4174-b477-3dcd15e036ec rootflags=subvol=/root rw boot=UUID=981a25bd-5a12-4d54-bab6-31aadc301c8c quiet rhgb console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1 tgos.mode=general"
+    "boot_to_ssh_s": 45.8,
+    "transition": "in-guest reboot: tgos mode general --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 43s; system state running)",
+    "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=c8ab592d-55c9-47aa-9e1d-a92c474aba2e rootflags=subvol=/root rw boot=UUID=538d45b7-2546-4774-9b89-794a51f852c2 quiet rhgb console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1 tgos.mode=general"
   }
 }

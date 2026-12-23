@@ -69,6 +69,7 @@ class System:
         if os.geteuid() != 0:                          # the test's files are root's only where root runs the test
             assert text.count(":0:0(:|$) ]]") == 1
             text = text.replace(":0:0(:|$) ]]", ":[0-9]+:[0-9]+(:|$) ]]")
+            text = text.replace("= d:555:0:0 ]", f"= d:555:{os.geteuid()}:{os.getegid()} ]")
         copy = self.tmp / "read-settings.sh"
         copy.write_text(text)
         return copy
@@ -203,6 +204,7 @@ INSTALLED = {
     "cups/printers.conf": "x\n", "cups/printers.conf.O": "x\n", "cups/subscriptions.conf": "x\n", "luks-keys/x": "x\n", "filesystems": "f2fs\n",
     "sysctl.d/50-kde-inotify-survey-max_user_watches.conf": "fs.inotify.max_user_watches = 524288\n", "hosts": "x\n", "resolv.conf": "x\n",
     "lvm/devices/system.devices": "x\n", "fonts/local.conf": "<fontconfig/>\n", "sysconfig/network": "# made by the installer\n",
+    "foomatic/hashes.d/hashes.foomatic-opt-update": "",                                                      # the first start of the printer service (E-652)
 }
 
 
@@ -243,6 +245,7 @@ CONTROL = "systemd/system.control/user-1000.slice.d/50-CPUWeight.conf"
     ("vconsole.conf", "KEYMAP=us\n/x\n", "other"), ("vconsole.conf", "FONT=$(/x)\n", "other"),
     ("X11/xorg.conf.d/00-keyboard.conf", 'Section "Files"\n        ModulePath "/x"\nEndSection\n', "scripts"),
     ("X11/xorg.conf.d/00-keyboard.conf", KEYBOARD.replace("EndSection", '        Driver "x"\nEndSection'), "scripts"),
+    ("foomatic/hashes.d/hashes.foomatic-opt-update", "ab\n", "other"),                                       # the commands of a printer's driver
     # a certificate authority that every program trusts from then on
     ("pki/ca-trust/extracted/pem/tls-ca-bundle.pem", "x\n", "other"), ("pki/ca-trust/extracted/pem/directory-hash/x.pem", "x\n", "other"),
     ("pki/ca-trust/extracted/pem/directory-hash", ("/var/home/x",), "other"),
@@ -274,6 +277,18 @@ def test_a_file_of_the_pc_that_everybody_may_write_counts(system):
     write(system.etc, {CONTROL: INSTALLED[CONTROL]})
     (system.etc / CONTROL).chmod(0o666)
     assert system.counts() == {"dropins": 1}
+
+
+@pytest.mark.skipif(os.geteuid() != 0, reason="gives a folder to another group")
+@pytest.mark.parametrize("mode, owner, group, counts", [(0o755, 0, 7, {}), (0o755, 0, 1000, {"other": 1}), (0o755, 7, 7, {"other": 1}), (0o775, 0, 7, {"other": 1})])
+def test_only_the_group_that_the_printer_service_gives_its_folder_is_the_pcs_own(system, mode, owner, group, counts):
+    """cupsd gives /etc/cups to the group lp when it first runs (seen after a login at the screen, E-652)."""
+    for d in (system.etc, system.base):
+        (d / "cups").mkdir()
+        (d / "cups").chmod(0o755)
+    os.chown(system.etc / "cups", owner, group)
+    (system.etc / "cups").chmod(mode)
+    assert system.counts() == counts, system.names()
 
 
 @pytest.mark.parametrize("content", [None, "uninitialized\n", ("/var/home/x",)])

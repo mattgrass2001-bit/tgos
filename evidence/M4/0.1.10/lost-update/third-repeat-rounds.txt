@@ -1,0 +1,264 @@
+# The third repeat, from the job's log (job 158359308363, 2026-12-23 06:29 to 12:23 UTC; GitHub ended the job at its limit in round 33). Of each round: the PC's uptime when the update was loaded, whether the walk through
+# the files still ran, when it began and ended, and the result of both restarts. In every other round (the odd ones) the first restart comes early in the walk. Of rounds 9 and 18 also what the kernel said.
+an-ordinary-restart-right-after-the-first-update: cases 1.7. VIRTUAL. 2026-12-23 07:00:01Z, seed 1798008183, acef19d43f6c7814e08779c29b27864d9e319bbf
+342.15
+active
+before the restart: +older | *0.1.10
+[  131.502737] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ ok: round 1, the restart took 11 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
++++ ok: round 1, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+422.60
+active
+before the restart: +older | *0.1.10
+[  120.936177] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  412.910363] tgos-verity-migrate[1869]: tgos-verity-migrate: fs-verity switched on for 173447 objects without the sysroot lock (0 had it, 18846 skipped, 0 left without)
+[  412.910363] tgos-verity-migrate[1869]: tgos-verity-migrate: ostree admin post-copy (fs-verity for any object still without it, then for each composefs image)
++++ ok: round 2, the restart took 11 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
++++ ok: round 2, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+341.58
+active
+before the restart: +older | *0.1.10
+[  128.588923] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ ok: round 3, the restart took 11 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
++++ ok: round 3, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+419.63
+active
+before the restart: +older | *0.1.10
+[  120.088235] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  409.413810] tgos-verity-migrate[1870]: tgos-verity-migrate: fs-verity switched on for 173447 objects without the sysroot lock (0 had it, 18846 skipped, 0 left without)
+[  409.413810] tgos-verity-migrate[1870]: tgos-verity-migrate: ostree admin post-copy (fs-verity for any object still without it, then for each composefs image)
++++ ok: round 4, the restart took 11 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
++++ ok: round 4, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+347.06
+active
+before the restart: +older | *0.1.10
+[  126.217479] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  346.132237] tgos-verity-migrate[1726]: tgos-verity-migrate: fs-verity switched on for 173447 objects without the sysroot lock (0 had it, 18846 skipped, 0 left without)
+[  346.132237] tgos-verity-migrate[1726]: tgos-verity-migrate: ostree admin post-copy (fs-verity for any object still without it, then for each composefs image)
++++ ok: round 5, the restart took 11 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
++++ ok: round 5, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+419.15
+active
+before the restart: +older | *0.1.10
+[  120.795571] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  408.504995] tgos-verity-migrate[1875]: tgos-verity-migrate: fs-verity switched on for 173447 objects without the sysroot lock (0 had it, 18846 skipped, 0 left without)
+[  408.504995] tgos-verity-migrate[1875]: tgos-verity-migrate: ostree admin post-copy (fs-verity for any object still without it, then for each composefs image)
++++ ok: round 6, the restart took 11 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
++++ ok: round 6, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+340.90
+active
+before the restart: +older | *0.1.10
+[  134.648776] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ ok: round 7, the restart took 11 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
++++ ok: round 7, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+414.59
+active
+before the restart: +older | *0.1.10
+[  120.146944] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  404.879115] tgos-verity-migrate[1875]: tgos-verity-migrate: fs-verity switched on for 173447 objects without the sysroot lock (0 had it, 18846 skipped, 0 left without)
+[  404.879115] tgos-verity-migrate[1875]: tgos-verity-migrate: ostree admin post-copy (fs-verity for any object still without it, then for each composefs image)
++++ ok: round 8, the restart took 11 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
++++ ok: round 8, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+338.43
+active
+before the restart: +older | *0.1.10
+[  125.254915] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 9, the restart took 3 s; the update runs (*0.1.10), the file from before is there (cat: /var/home/tgos/tgos-lab-kept: No such file or directory), the shutdown's journal is whole (1 of 2)
+  the console since the restart, the lines of the file system, of ostree and of the shutdown's end:
+    BTRFS error (device vda3 state EM): remounting read-write after error is not allowed
+    ostree-finalize-staged.se…
+    ostree-finalize-staged.ser…
+    systemd-journald[700]: Failed to write entry to /var/log/journal/4258e02902184c9583ebb3bc894cc1f2/system.journal (29 items, 806 bytes) despite vacuuming, ignoring: Bad message (Dropped 13 similar message(s))
+    [  342.316299] reboot: Restarting system
++++ FAILED: round 9, the restart after that took 3 s; the update runs (*0.1.10), the file from before is there (cat: /var/home/tgos/tgos-lab-kept: No such file or directory), the shutdown's journal is whole (1 of 1)
+  the console since the restart, the lines of the file system, of ostree and of the shutdown's end:
+    [  123.898056] reboot: Restarting system
+413.76
+active
+before the restart: +older | *0.1.10
+[  121.002672] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  402.276817] tgos-verity-migrate[1863]: tgos-verity-migrate: fs-verity switched on for 173447 objects without the sysroot lock (0 had it, 18846 skipped, 0 left without)
+[  402.276817] tgos-verity-migrate[1863]: tgos-verity-migrate: ostree admin post-copy (fs-verity for any object still without it, then for each composefs image)
++++ ok: round 10, the restart took 11 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
++++ ok: round 10, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+339.02
+active
+before the restart: +older | *0.1.10
+[  129.371081] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ ok: round 11, the restart took 10 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
++++ ok: round 11, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+427.18
+active
+before the restart: +older | *0.1.10
+[  120.121758] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  418.905825] tgos-verity-migrate[1869]: tgos-verity-migrate: fs-verity switched on for 173447 objects without the sysroot lock (0 had it, 18846 skipped, 0 left without)
+[  418.905825] tgos-verity-migrate[1869]: tgos-verity-migrate: ostree admin post-copy (fs-verity for any object still without it, then for each composefs image)
++++ ok: round 12, the restart took 11 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
++++ ok: round 12, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+339.77
+active
+before the restart: +older | *0.1.10
+[  134.274754] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ ok: round 13, the restart took 11 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
++++ ok: round 13, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+423.60
+active
+before the restart: +older | *0.1.10
+[  120.930383] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  416.852182] tgos-verity-migrate[1873]: tgos-verity-migrate: fs-verity switched on for 173447 objects without the sysroot lock (0 had it, 18846 skipped, 0 left without)
+[  416.852182] tgos-verity-migrate[1873]: tgos-verity-migrate: ostree admin post-copy (fs-verity for any object still without it, then for each composefs image)
++++ ok: round 14, the restart took 11 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
++++ ok: round 14, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+340.00
+active
+before the restart: +older | *0.1.10
+[  132.295108] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ ok: round 15, the restart took 10 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
++++ ok: round 15, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+416.98
+active
+before the restart: +older | *0.1.10
+[  120.726780] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  407.108158] tgos-verity-migrate[1872]: tgos-verity-migrate: fs-verity switched on for 173447 objects without the sysroot lock (0 had it, 18846 skipped, 0 left without)
+[  407.108158] tgos-verity-migrate[1872]: tgos-verity-migrate: ostree admin post-copy (fs-verity for any object still without it, then for each composefs image)
++++ ok: round 16, the restart took 10 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
++++ ok: round 16, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+339.14
+active
+before the restart: +older | *0.1.10
+[  132.389310] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ ok: round 17, the restart took 10 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
++++ ok: round 17, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+417.03
+active
+before the restart: +older | *0.1.10
+[  120.880560] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  407.328309] tgos-verity-migrate[1864]: tgos-verity-migrate: fs-verity switched on for 173447 objects without the sysroot lock (0 had it, 18846 skipped, 0 left without)
+[  407.328309] tgos-verity-migrate[1864]: tgos-verity-migrate: ostree admin post-copy (fs-verity for any object still without it, then for each composefs image)
++++ FAILED: round 18, the restart took 66 s; the update runs (*0.1.10), the file from before is there (cat: /var/home/tgos/tgos-lab-kept: No such file or directory), the shutdown's journal is whole (1 of 2)
+  the console since the restart, the lines of the file system, of ostree and of the shutdown's end:
+    [  418.199944] BTRFS: error (device vda3) in rollback_verity:467: errno=-4 unknown (failed to drop verity items in rollback 608510)
+    [  418.199956] BTRFS info (device vda3 state E): forced readonly
+    [  418.199996] BTRFS error (device vda3 state E): failed to rollback verity items: -EINTR
+    [  418.200002] fs-verity (vda3, inode 608510): btrfs_end_enable_verity() failed with err -4
+    [  418.220596] BTRFS error (device vda3 state EA): Transaction 440 aborted (-EIO)
+    [  418.235730] systemd-journald[699]: /var/log/journal/4258e02902184c9583ebb3bc894cc1f2/system.journal: IO error, rotating.
+    [  418.235991] systemd-journald[699]: Failed to rotate /var/log/journal/4258e02902184c9583ebb3bc894cc1f2/system.journal: Read-only file system
+    [  418.236084] systemd-journald[699]: Failed to write entry to /var/log/journal/4258e02902184c9583ebb3bc894cc1f2/system.journal (30 items, 790 bytes) despite vacuuming, ignoring: Input/output error
+    [  418.236171] systemd-journald[699]: Failed to rotate /var/log/journal/4258e02902184c9583ebb3bc894cc1f2/system.journal: Read-only file system
+    [  418.236263] systemd-journald[699]: /var/log/journal/4258e02902184c9583ebb3bc894cc1f2/system.journal: IO error, rotating.
+    [  418.236369] systemd-journald[699]: Failed to rotate /var/log/journal/4258e02902184c9583ebb3bc894cc1f2/system.journal: Read-only file system
+    [  418.236443] systemd-journald[699]: /var/log/journal/4258e02902184c9583ebb3bc894cc1f2/system.journal: IO error, rotating.
+    [  478.852908] systemd-journald[699]: /var/log/journal/4258e02902184c9583ebb3bc894cc1f2/system.journal: IO error, rotating. (Dropped 217 similar message(s))
+    [  478.853119] systemd-journald[699]: Failed to rotate /var/log/journal/4258e02902184c9583ebb3bc894cc1f2/system.journal: Read-only file system
+    [  478.853213] systemd-journald[699]: /var/log/journal/4258e02902184c9583ebb3bc894cc1f2/system.journal: IO error, rotating.
+    [  478.854234] systemd-journald[699]: Failed to rotate /var/log/journal/4258e02902184c9583ebb3bc894cc1f2/system.journal: Read-only file system
+    [  478.855620] systemd-journald[699]: /var/log/journal/4258e02902184c9583ebb3bc894cc1f2/system.journal: IO error, rotating.
+    [  484.107225] reboot: Restarting system
++++ FAILED: round 18, the restart after that took 3 s; the update runs (*0.1.10), the file from before is there (cat: /var/home/tgos/tgos-lab-kept: No such file or directory), the shutdown's journal is whole (1 of 1)
+  the console since the restart, the lines of the file system, of ostree and of the shutdown's end:
+    [  123.700608] reboot: Restarting system
+341.23
+active
+before the restart: +older | *0.1.10
+[  133.730291] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ ok: round 19, the restart took 11 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
++++ ok: round 19, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+420.53
+active
+before the restart: +older | *0.1.10
+[  121.014898] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  412.361933] tgos-verity-migrate[1870]: tgos-verity-migrate: fs-verity switched on for 173447 objects without the sysroot lock (0 had it, 18846 skipped, 0 left without)
+[  412.361933] tgos-verity-migrate[1870]: tgos-verity-migrate: ostree admin post-copy (fs-verity for any object still without it, then for each composefs image)
++++ ok: round 20, the restart took 11 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
++++ ok: round 20, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+336.76
+active
+before the restart: +older | *0.1.10
+[  131.589281] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  331.765153] tgos-verity-migrate[1727]: tgos-verity-migrate: fs-verity switched on for 173447 objects without the sysroot lock (0 had it, 18846 skipped, 0 left without)
+[  331.765153] tgos-verity-migrate[1727]: tgos-verity-migrate: ostree admin post-copy (fs-verity for any object still without it, then for each composefs image)
++++ ok: round 21, the restart took 10 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
++++ ok: round 21, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+420.32
+active
+before the restart: +older | *0.1.10
+[  120.123864] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  413.784747] tgos-verity-migrate[1868]: tgos-verity-migrate: fs-verity switched on for 173447 objects without the sysroot lock (0 had it, 18846 skipped, 0 left without)
+[  413.784747] tgos-verity-migrate[1868]: tgos-verity-migrate: ostree admin post-copy (fs-verity for any object still without it, then for each composefs image)
++++ ok: round 22, the restart took 10 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
++++ ok: round 22, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+340.39
+active
+before the restart: +older | *0.1.10
+[  130.630824] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  336.953548] tgos-verity-migrate[1727]: tgos-verity-migrate: fs-verity switched on for 173447 objects without the sysroot lock (0 had it, 18846 skipped, 0 left without)
+[  336.953548] tgos-verity-migrate[1727]: tgos-verity-migrate: ostree admin post-copy (fs-verity for any object still without it, then for each composefs image)
++++ ok: round 23, the restart took 11 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
++++ ok: round 23, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+427.90
+active
+before the restart: +older | *0.1.10
+[  120.821612] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  420.081771] tgos-verity-migrate[1877]: tgos-verity-migrate: fs-verity switched on for 173447 objects without the sysroot lock (0 had it, 18846 skipped, 0 left without)
+[  420.081771] tgos-verity-migrate[1877]: tgos-verity-migrate: ostree admin post-copy (fs-verity for any object still without it, then for each composefs image)
++++ ok: round 24, the restart took 11 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
++++ ok: round 24, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+341.20
+active
+before the restart: +older | *0.1.10
+[  125.198166] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ ok: round 25, the restart took 10 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
++++ ok: round 25, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+420.01
+active
+before the restart: +older | *0.1.10
+[  120.040149] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  410.806920] tgos-verity-migrate[1869]: tgos-verity-migrate: fs-verity switched on for 173447 objects without the sysroot lock (0 had it, 18846 skipped, 0 left without)
+[  410.806920] tgos-verity-migrate[1869]: tgos-verity-migrate: ostree admin post-copy (fs-verity for any object still without it, then for each composefs image)
++++ ok: round 26, the restart took 11 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
++++ ok: round 26, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+347.32
+active
+before the restart: +older | *0.1.10
+[  130.069174] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ ok: round 27, the restart took 10 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
++++ ok: round 27, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+415.59
+active
+before the restart: +older | *0.1.10
+[  120.207315] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  406.506288] tgos-verity-migrate[1872]: tgos-verity-migrate: fs-verity switched on for 173447 objects without the sysroot lock (0 had it, 18846 skipped, 0 left without)
+[  406.506288] tgos-verity-migrate[1872]: tgos-verity-migrate: ostree admin post-copy (fs-verity for any object still without it, then for each composefs image)
++++ ok: round 28, the restart took 10 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
++++ ok: round 28, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+338.92
+active
+before the restart: +older | *0.1.10
+[  132.574651] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ ok: round 29, the restart took 10 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
++++ ok: round 29, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+419.32
+active
+before the restart: +older | *0.1.10
+[  120.101069] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  412.274039] tgos-verity-migrate[1868]: tgos-verity-migrate: fs-verity switched on for 173447 objects without the sysroot lock (0 had it, 18846 skipped, 0 left without)
+[  412.274039] tgos-verity-migrate[1868]: tgos-verity-migrate: ostree admin post-copy (fs-verity for any object still without it, then for each composefs image)
++++ ok: round 30, the restart took 10 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
++++ ok: round 30, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+338.14
+active
+before the restart: +older | *0.1.10
+[  134.575340] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ ok: round 31, the restart took 11 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
++++ ok: round 31, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+416.01
+active
+before the restart: +older | *0.1.10
+[  120.055088] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  406.676891] tgos-verity-migrate[1872]: tgos-verity-migrate: fs-verity switched on for 173447 objects without the sysroot lock (0 had it, 18846 skipped, 0 left without)
+[  406.676891] tgos-verity-migrate[1872]: tgos-verity-migrate: ostree admin post-copy (fs-verity for any object still without it, then for each composefs image)
++++ ok: round 32, the restart took 11 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
++++ ok: round 32, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+337.10
+active
