@@ -14,6 +14,11 @@ After=local-fs.target boot-complete.target greenboot-healthcheck.service tuned.s
 # objects are 0444/0555, so without CAP_DAC_OVERRIDE every object answers EPERM and the walk stops (release thread's review).
 Type=exec
 ExecStart=/usr/libexec/tgos/tgos-verity-migrate
+# A kill in the middle of a file can make the whole file system read-only (KI-284; the program's own text says how). So SIGTERM goes to the
+# program alone, which ends after the file that it is at, and SIGKILL comes late: the base's own limit is 15 s, a large file on a slow
+# disk can take longer, and so can ostree's post-copy. Five minutes is what ostree gives its own work at the shutdown.
+KillMode=mixed
+TimeoutStopSec=5min
 Nice=19
 IOSchedulingClass=idle
 # The first run reads the whole repository; the page cache it fills (most of 2.4 GB in E-231 step 8b) is reclaimed from this

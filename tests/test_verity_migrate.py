@@ -11,8 +11,10 @@ import importlib.util
 import inspect
 import os
 import random
+import signal
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -1139,15 +1141,15 @@ def test_only_the_walks_own_syncs_say_how_large_a_portion_may_be():
 def test_a_clock_that_is_set_and_a_stop_during_a_rest(monkeypatch):
     """The real clock and the real rest: setting the PC's clock must not make a sync look long, and a shutdown need not wait for a rest."""
     real = {k: v.default for k, v in inspect.signature(m.Pacer.__init__).parameters.items()}
-    assert real["clock"] is m.time.monotonic and real["rest"] is m.time.sleep
+    assert real["clock"] is m.time.monotonic and real["rest"] is m.rest
     code = "import importlib.machinery as i, importlib.util as u, sys; sys.dont_write_bytecode = True\n" \
            f"l = i.SourceFileLoader('m', {str(m.__file__)!r}); m = u.module_from_spec(u.spec_from_loader('m', l)); l.exec_module(m)\n" \
-           "p = m.Pacer(0, sync=lambda fd: 0, clock=iter([15.0, 15.0]).__next__)\nprint('rests', flush=True)\np._sync('own', 0.0)"
+           "m.listen()\np = m.Pacer(0, sync=lambda fd: 0, clock=iter([15.0, 15.0]).__next__)\nprint('rests', flush=True)\np._sync('own', 0.0)"
     child = subprocess.Popen([sys.executable, "-I", "-c", code], stdout=subprocess.PIPE, text=True)
     assert child.stdout.readline() == "rests\n"
     m.time.sleep(0.3)
     child.terminate()
-    assert child.wait(3) == -15
+    assert child.wait(3) == 0                                              # not killed: a kill in the middle of a file does harm (KI-284)
 
 
 def test_after_its_last_sync_the_walk_does_not_rest():
@@ -1251,7 +1253,7 @@ def test_by_default_the_walk_paces_with_the_real_readers(tmp_path, monkeypatch):
     counts = m.enable_objects(_many_objects(tmp_path, 3), lambda fd, n: "enabled")
     assert made == [((), {})] and counts["enabled"] == 3
     p = real(5)
-    assert (p.written, p.dirty, p.sync, p.rest) == (m.own_written, m.system_dirty, m.syncfs, m.time.sleep)
+    assert (p.written, p.dirty, p.sync, p.rest) == (m.own_written, m.system_dirty, m.syncfs, m.rest)
 
 
 def test_the_proc_readers_read_the_right_lines(monkeypatch):
@@ -1269,3 +1271,148 @@ def test_the_limits_keep_what_a_remount_waits_for_small():
     objects a second in the lab)."""
     assert m.PACE_BYTES <= 64 << 20 and m.PACE_DIRTY <= 128 << 20 and m.PACE_GAP <= 1.0 and m.PACE_EVERY <= 64
     assert m.PACE_LEAST <= 8 << 20 and m.PACE_LONG <= 0.5 and m.PACE_REST <= 20       # KI-270
+
+
+# KI-284: a program that is killed while the kernel switches fs-verity on for a file can make the whole file system read-only (btrfs, Linux 7.3). So the
+# program ends between two files, and nothing that it starts hears the signal either.
+
+@pytest.fixture
+def listening(monkeypatch):
+    """The program hears the signals as in the service, and pytest gets its own handlers back."""
+    before = {number: signal.getsignal(number) for number in m.SIGNALS}
+    monkeypatch.setattr(m, "_asked", [])
+    m.listen()
+    yield
+    for number, handler in before.items():
+        signal.signal(number, handler)
+
+
+@pytest.mark.parametrize("number", [signal.SIGTERM, signal.SIGINT, signal.SIGHUP])
+def test_a_stop_during_the_walk_ends_after_the_file_it_came_in(tmp_path, monkeypatch, capsys, listening, number):
+    pc, old = _old_pc(tmp_path)
+    monkeypatch.setattr(NoPace, "finish", lambda self: pytest.fail("a shutdown waits for a sync of the walk"))
+    done, ran, inner = [], [], pc.run
+
+    def enable(dir_fd, name):
+        if not done:
+            os.kill(os.getpid(), number)                                   # systemd, in the middle of a file
+        done.append(name)
+        return pc.enable(dir_fd, name)
+    pc.run = lambda argv: ran.append(argv[1:3]) or inner(argv)
+    assert pc.migrate(monkeypatch, enable) == 0                            # the unit does not fail for a restart
+    assert len(done) == 1 and len(pc.verity) == 1, "the file is finished, and no other one is begun"
+    assert ["admin", "post-copy"] not in ran and not pc.marked(old)
+    out = capsys.readouterr().out
+    assert f"stopped early: {m.STOPPED}, the next start does the rest" in out and "post-copy" not in out
+    monkeypatch.undo()                                                     # the next start
+    m._asked.clear()
+    pc.run = inner
+    assert pc.migrate(monkeypatch) == 0 and pc.marked(old) and pc.starts(old)
+
+
+def _no_post_copy(pc):
+    inner = pc.run
+    pc.run = lambda argv: pytest.fail("post-copy") if argv[1:3] == ["admin", "post-copy"] else inner(argv)
+
+
+def test_a_stop_in_the_last_file_marks_nothing_and_starts_no_post_copy(tmp_path, monkeypatch, listening):
+    pc, old = _old_pc(tmp_path)
+    left = [len({*pc.objects.glob("*/*.file")})]
+    assert left[0] == 3
+
+    def enable(dir_fd, name):
+        left[0] -= 1
+        if not left[0]:
+            os.kill(os.getpid(), signal.SIGTERM)
+        return pc.enable(dir_fd, name)
+    _no_post_copy(pc)
+    assert pc.migrate(monkeypatch, enable) == 0 and not left[0] and not pc.marked(old)
+
+
+def test_a_stop_before_the_walk_begins_nothing(tmp_path, monkeypatch, capsys, listening):
+    pc, old = _old_pc(tmp_path)
+
+    def namespace(runner):
+        os.kill(os.getpid(), signal.SIGTERM)
+        return "unshare refused"                                           # where post-copy would do all of it, for minutes
+    _no_post_copy(pc)
+    assert pc.migrate(monkeypatch, sysroot=namespace) == 0 and not pc.verity
+    assert "the next start does the rest" in capsys.readouterr().out
+
+
+def test_a_stop_during_post_copy_waits_for_it_and_begins_no_new_round(tmp_path, monkeypatch, listening):
+    pc, old = _old_pc(tmp_path)
+    inner, walked = pc.run, []
+
+    def run(argv):
+        if argv[1:3] == ["admin", "post-copy"]:
+            os.kill(os.getpid(), signal.SIGTERM)
+            pc.deploy(pc.pull(["0a", "d4"]))                               # one more to do, which would be the next round
+        return inner(argv)
+    pc.run = run
+    assert pc.migrate(monkeypatch, lambda fd, name: walked.append(name) or pc.enable(fd, name)) == 0
+    assert len(walked) == 3 and pc.marked(old)
+
+
+def test_the_commands_do_not_hear_the_signals():
+    for number in m.SIGNALS:
+        said = m.run(["sh", "-c", f"kill -{int(number)} $$; echo goes on"])
+        assert (said.returncode, said.stdout) == (0, "goes on\n"), said
+
+
+def test_a_rest_ends_at_a_signal(listening):
+    began = time.monotonic()
+    m.rest(0.05)
+    assert time.monotonic() - began >= 0.05
+    later = subprocess.Popen(["sh", "-c", f"sleep 0.3; kill -TERM {os.getpid()}"])
+    began = time.monotonic()
+    m.rest(m.PACE_REST)
+    assert later.wait() == 0 and m._asked == [signal.SIGTERM] and time.monotonic() - began < m.PACE_REST / 2
+
+
+SLOW_KERNEL = '''
+import errno, sys
+from pathlib import Path
+helper, root = sys.argv[1:]
+program = Path(helper).read_text()
+end = "sys.exit(main())"
+assert program.count(end) == 1
+program = program.replace(end, """
+def ioctl(fd, number, *more):
+    if number == FS_IOC_MEASURE_VERITY:
+        raise OSError(errno.ENODATA, "none")
+    print("begins", flush=True)
+    end = time.monotonic() + 1
+    while time.monotonic() < end:
+        time.sleep(0.05)
+    print("ends", flush=True)
+
+def runner(argv):
+    print("ran", *argv[1:3], flush=True)
+    return subprocess.CompletedProcess(argv, 0, "maybe", "")
+
+fcntl.ioctl = ioctl
+sys.exit(main(Path(sys.argv[2]), runner, sysroot=lambda r: None))
+""")
+exec(compile(program, "tgos-verity-migrate", "exec"), {"__name__": "__main__"})
+'''
+
+
+def test_the_program_itself_finishes_the_file_when_systemd_stops_it(tmp_path):
+    """The whole program and a real SIGTERM from outside, in the middle of the kernel's work for a file (a slow stand-in for it)."""
+    pc, old = _old_pc(tmp_path)
+    p = subprocess.Popen([sys.executable, "-I", "-c", SLOW_KERNEL, str(HELPER), str(pc.root)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    said = []
+    for line in p.stdout:
+        said.append(line.strip())
+        if said[-1] == "begins":
+            p.send_signal(signal.SIGTERM)
+    assert p.wait(30) == 0, said
+    assert said.count("begins") == said.count("ends") == 1 and "ran admin post-copy" not in said, said
+
+
+def test_systemd_asks_only_the_program_and_waits_for_it():
+    """The base's own limit is 15 s (/etc/systemd/system.conf.d/timeout.conf), after which systemd kills. ostree gives its own work at the shutdown five minutes."""
+    unit = _unit("tgos-verity-migrate.service")
+    assert "KillMode=mixed" in unit and "TimeoutStopSec=5min" in unit
+    assert not any(x.startswith(("SendSIGKILL", "KillSignal", "SendSIGHUP", "TimeoutSec", "RuntimeMaxSec")) for x in unit)
