@@ -422,7 +422,7 @@ each program does was read in its sources, not run. [UNTESTED]
   to every program, and on which a wrong write can break the PC. Only root uses it now. Whoever has used OpenRGB when that version arrives keeps the access; whoever installs it later runs
   `ujust tgos-mainboard-bus on`. Lights of USB devices need nothing. [UNTESTED] on a PC.
 - **input-remapper** works for the person at the screen as before (TGOS's installer puts that person into `wheel`), but no longer for another
-  account outside `wheel`: only root and `wheel` may call its service ([D-076](decisions.md#d-076), KI-84). [UNTESTED]
+  account outside `wheel`: only root and `wheel` may call its service ([D-076](decisions.md#d-076), KI-84). [UNTESTED] In the version after 0.1.10 its window asks for the password each time it starts its helper ([D-277](decisions.md#d-277))
 - **Record:** [E-154](../evidence/input-devices-2026-12-15/README.md), with the independent review's fixes (section 9).
 
 ## Pasted commands

@@ -202,6 +202,8 @@ rescan_rule=/usr/lib/udev/rules.d/99-sdcard-rescan.rules
 if [[ -f $rescan_rule && -x /usr/libexec/hwsupport/sdcard-rescan.sh ]]; then sed -i 's|/usr/lib/hwsupport/sdcard-rescan|/usr/libexec/hwsupport/sdcard-rescan|' "$rescan_rule"; fi
 # The base has root mount an SD card, and a disk with the name "steamgames", as soon as it is plugged in. They wait until the PC is unlocked (KI-318, D-271).
 python3 "$CTX/image/build/card-wait.py"
+# input-remapper's helper of root opened whatever lay in a folder that any program of the person can fill. It opens only pipes that belong to the person now, and writes no file (KI-110, D-277).
+python3 "$CTX/image/build/remapper-pipes.py"
 bash -n /usr/libexec/tgos/tgos-screen-open; bash -n /usr/libexec/tgos/tgos-wait-for-unlock; bash -n /usr/libexec/hwsupport/block-device-event.sh; type loginctl pgrep gdbus >/dev/null
 # After the mount the same script of the base makes Steam's folders on the card. TGOS's program does that without trusting what lies on the card (KI-345, D-300).
 python3 "$CTX/image/build/card-folders.py"

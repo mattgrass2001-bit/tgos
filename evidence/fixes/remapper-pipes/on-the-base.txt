@@ -1,0 +1,23 @@
+before the build's change
+  the folder: /tmp/input-remapper-/var/home/lab
+  1. the window makes the pipes, in a folder with the rights 755 of 1000
+     the window heard status groups
+     the helper: ERROR: Did not find any input device, possibly due to missing permissions (exit code -9)
+  2. a file of root lies there instead. The helper: ValueError: Pipe transport is for pipes/sockets only. (exit code -9)
+     the file is OVERWRITTEN
+  3. a pipe of another account lies there. The helper: ValueError: Pipe transport is for pipes/sockets only. (exit code -9)
+     the other account reads what the helper sends
+  4. a file of root lies where the names of the keys are saved. The helper knows the names of the keys: True
+     the file is OVERWRITTEN
+after the build's change
+  input-remapper's helper of root opens only pipes that belong to the person, and writes no file
+  the folder: /run/user/1000/input-remapper
+  1. the window makes the pipes, in a folder with the rights 755 of 1000
+     the window heard status groups
+     the helper: ERROR: Did not find any input device, possibly due to missing permissions (exit code -9)
+  2. a file of root lies there instead. The helper: PermissionError: "/run/user/1000/input-remapper/reader-resultsr" is not a pipe of lab (exit code -9)
+     the file is as it was
+  3. a pipe of another account lies there. The helper: PermissionError: "/run/user/1000/input-remapper/reader-resultsr" is not a pipe of lab (exit code -9)
+     the other account reads nothing
+  4. a file of root lies where the names of the keys are saved. The helper knows the names of the keys: True
+     the file is as it was
