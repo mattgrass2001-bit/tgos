@@ -189,6 +189,7 @@ def test_protons_folder_is_made_with_the_persons_rights_and_mounted_by_open_fold
     assert source.is_dir() and target.is_dir()
     assert proton.calls == [("setgroups", []), ("setegid", proton.GID), ("seteuid", proton.UID), ("makedirs", proton.UID), ("seteuid", 0), ("setegid", 0),
                             ("mount", str(source), str(target), None, 0x5000, None)]
+    assert proton.main(["join", str(proton.at)]) == 0 and len(proton.calls) == 14     # the next time both folders are there
 
 
 def test_a_folder_of_somebody_else_is_not_mounted(proton, monkeypatch, capsys):
