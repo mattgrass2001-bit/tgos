@@ -1,5 +1,6 @@
 #!/usr/bin/python3 -I
-"""New devices wait while the PC is locked, except keyboards, mice and hubs: USB (KI-320, D-273), PCI Express and Thunderbolt (KI-321, D-274).
+"""New devices wait while the PC is locked, except keyboards, mice and hubs: USB (KI-320, D-273), PCI Express and Thunderbolt (KI-321, D-274), and the slot for SD cards
+and FireWire (KI-322, D-275).
 
 usage: tgos-devices-while-locked            (tgos-devices-while-locked.service)
        tgos-devices-while-locked release    let everything in that waits, and hold nothing back any more (tgos-devices-release.service, when the other one has failed for good)
@@ -15,10 +16,13 @@ Not held back:
 - a device that was at the same port, with the same description of itself, while the PC was unlocked: many devices leave and come back when the PC wakes up, and the Bluetooth adapter of a keyboard is one of them.
 
 A Thunderbolt or USB4 socket, OCuLink and ExpressCard carry PCI Express, and there a device chooses its driver in the same way (class Bus below). Bridges and USB controllers work at once there, for the keyboard at a dock.
+A card reader or DVD drive that is a disk to the kernel is not asked for a new card or disc before the unlocking (KI-323, D-276). One with a card in it is asked until it is empty: a program that still uses the old card would write onto the next one.
+In a slot for SD cards a card may also be a device, such as a network card (SDIO). At FireWire the driver for disks lets the disk read and write the PC's memory (sbp2.c, fw_device_enable_phys_dma).
 """
 import hashlib
 import json
 import os
+import re
 import select
 import signal
 import socket
@@ -30,6 +34,9 @@ from pathlib import Path
 BUSES = Path("/sys/bus")
 USB, HID = BUSES / "usb", BUSES / "hid"
 PLAIN = Path("/sys/module/hid/parameters/ignore_special_drivers")               # 1: every HID device that comes gets hid-generic (drivers/hid/hid-core.c)
+MEDIA = Path("/sys/module/block/parameters/events_dfl_poll_msecs")              # how often the kernel asks card readers and DVD drives for a new card or disc. udev sets it to 2000 at the start (60-block.rules)
+DISKS, DISCS = Path("/sys/block"), Path("/run/udev/data")
+OURS = {"sd": "499", "sr": "1999"}                                              # how often a reader or drive that is not empty is asked while the PC is locked. Nobody else writes such numbers, so they are known again
 STATE = Path("/run/tgos-devices/state")                                             # what was decided, written down before it is done: whoever comes after a crash goes on from here
 SCREEN_OPEN = "/usr/libexec/tgos/tgos-screen-open"
 ALONE = {"03": "usbhid", "09": "hub"}                                           # these kinds go to these drivers, whatever else would take such a device by its numbers
@@ -125,10 +132,11 @@ def tell_systemd(word: str) -> None:
 
 
 class Bus:
-    """PCI Express, and what comes over a Thunderbolt cable without it, such as the network to another PC. The kernel has one switch here for all devices of a bus, "drivers_autoprobe": at 0 none gets a driver by itself, and a new
-    driver looks for no device. So the program asks for those that may have one."""
+    """PCI Express, what comes over a Thunderbolt cable without it, such as the network to another PC, cards in a slot for SD cards, which may be devices as well as disks (SDIO), and FireWire. The kernel has one switch here for all
+    devices of a bus, "drivers_autoprobe": at 0 none gets a driver by itself, and a new driver looks for no device. So the program asks for those that may have one."""
     WRITTEN = "known", "passed", "off", "drivers"
-    SAYS = {"pci": ("vendor", "device", "subsystem_vendor", "subsystem_device", "revision", "class"), "thunderbolt": ("unique_id", "vendor", "device", "../unique_id", "key", "prtcid")}       # a device about itself
+    SAYS = {"pci": ("vendor", "device", "subsystem_vendor", "subsystem_device", "revision", "class"), "thunderbolt": ("unique_id", "vendor", "device", "../unique_id", "key", "prtcid"),
+            "mmc": ("cid", "csd", "type"), "sdio": ("vendor", "device", "class", "../cid"), "memstick": ("type", "category", "class"), "firewire": ("guid", "../guid", "vendor", "model", "specifier_id", "version")}       # a device about itself
     # Bridges, and USB controllers: a dock may have its own, and its keyboard has to work. What is plugged in there is looked at like any USB device.
     ALONE = {"0x0604": ("pcieport",), "0x0c0300": ("uhci_hcd",), "0x0c0310": ("ohci-pci",), "0x0c0320": ("ehci-pci",), "0x0c0330": ("xhci_hcd", "xhci-pci-renesas")}
 
@@ -153,7 +161,8 @@ class Bus:
         return names(self.path / "devices")
 
     def description(self, d: Path) -> tuple:
-        return d.name, *(read(d / f) for f in self.says)
+        # An SD card may choose a part of its name anew each time that it is plugged in, and FireWire counts.
+        return re.sub(r"^(mmc\d+):[0-9a-f]{4}|^(fw)\d+", r"\1\2", d.name), *(read(d / f) for f in self.says)
 
     def alone(self, d: Path) -> tuple:
         kind = read(d / "class")
@@ -186,6 +195,7 @@ class Bus:
         if waited:
             print("get their drivers now: " + " ".join(d.name for d in waited), flush=True)
         for d in waited:
+            tell_systemd("WATCHDOG=1")
             self.give(d)
             if not driver(d):                                                   # some modules do not stay when they find no device, so udev has to load them again
                 write(d / "uevent", "add")
@@ -219,7 +229,7 @@ class Bus:
 
 class Door:
     """Sets of devices and of their parts, each with its number. To let one in can take seconds, in which another one leaves and comes back: numbers are read before that, never after it."""
-    WRITTEN = "closed", "known", "off", "passed", "back", "told", "held", "plain", "before"
+    WRITTEN = "closed", "known", "off", "passed", "back", "told", "held", "plain", "before", "media"
 
     def __init__(self):
         self.closed, self.late_until = False, 0.0
@@ -231,6 +241,7 @@ class Door:
         self.held = set()                                                       # parts that wait
         self.plain = set()                                                      # HID parts that came while the PC was locked
         self.before = None                                                      # the names of the HID devices that were there when the first of these came
+        self.media = "2000"                                                     # what MEDIA is while the PC is unlocked
         self.buses = [Bus(name) for name in Bus.SAYS]
 
     def save(self) -> None:
@@ -261,7 +272,7 @@ class Door:
         """Hold back what comes from now on. What was there while the PC was unlocked stays as it is, also what its administrator switched off by hand. A PC that is locked and goes to sleep in the same moment
         gets here only when it wakes up again, so whatever is there now and was not there at the last remember() is new."""
         self.off = {which(d) for d in devices() if not driver(d)}
-        self.closed = True
+        self.closed, self.media = True, read(MEDIA)
         self.save()
         print("New devices wait until the PC is unlocked", flush=True)
         self.look()
@@ -269,6 +280,8 @@ class Door:
     def open(self) -> None:
         """Let everything in."""
         by_default("1")
+        if read(MEDIA) == "0" != self.media:
+            write(MEDIA, self.media)                                            # the kernel asks at once
         write(USB / "drivers_autoprobe", "1")
         self.ask_for_devices()
         again = still(self.plain)
@@ -293,6 +306,10 @@ class Door:
         for bus in self.buses:                                                  # last, because one of their drivers may take seconds
             bus.open()
         by_default("1")
+        for disk in readers():
+            if read(disk / "events_poll_msecs") in OURS.values():
+                tell_systemd("WATCHDOG=1")
+                write(disk / "events_poll_msecs", "-1")                         # as often as all others
         self.closed, self.held, self.plain, self.back, self.told, self.before = False, set(), set(), set(), set(), None
         self.passed |= numbers
         self.late_until = time.monotonic() + LATE
@@ -359,6 +376,24 @@ class Door:
             self.held.add(me)
             print(f"{i.name} (kind {kind}, {read(device / 'idVendor')}:{read(device / 'idProduct')}) waits until the PC is unlocked", flush=True)
         self.save()
+        self.readers()                                                          # last, because a reader that hangs can hold this up for a minute
+
+    def readers(self) -> None:
+        """Ask a card reader for a new card only while the kernel knows of a card in it. That the kernel says "changed" is not enough: a reader says so after a sleep, too, with the same card in it, and a card that is not asked for can be
+        swapped unseen. Each of these writes makes the kernel ask once, and waits for a question that is under way."""
+        if (often := read(MEDIA)) not in ("0", ""):                             # also when udev sets it only while the PC is locked
+            self.media = often
+            self.save()
+        if self.media in ("0", ""):
+            return
+        for disk in readers():
+            now, wanted = read(disk / "events_poll_msecs"), OURS[disk.name[:2]] if is_full(disk) else "-1"
+            if now != wanted and now in ("-1", *OURS.values()):
+                tell_systemd("WATCHDOG=1")
+                write(disk / "events_poll_msecs", wanted)
+                print(f"{disk.name}: {'asked until it is empty' if wanted != '-1' else 'empty. A new card or disc waits until the PC is unlocked'}", flush=True)
+        if often not in ("0", ""):
+            write(MEDIA, "0")
 
     def alone(self, i: Path, name: str) -> bool:
         """Give the interface to this driver and to no other. Many drivers take a device by its numbers, whatever kind it says it is, and one that is loaded in this moment would try."""
@@ -382,6 +417,20 @@ class Door:
                 write(i / "authorized", "0")
             write(USB / "drivers_autoprobe", "1")
             self.ask_for_devices()
+
+
+def readers() -> list[Path]:
+    """Card readers and DVD drives that are disks to the kernel, and USB sticks, which say the same of themselves."""
+    return [d for d in names(DISKS) if d.name[:2] in OURS and "media_change" in read(d / "events")]
+
+
+def is_full(disk: Path) -> bool:
+    """Whether a card or disc is in it. The kernel gives an empty DVD drive a size, too, so there it is what udev has found (60-cdrom_id.rules): it is empty when udev knows what the drive can do, and of no disc. After somebody has
+    pressed the eject button udev's note has neither, and the disc may still be in it."""
+    if disk.name.startswith("sd"):
+        return read(disk / "size") not in ("0", "")
+    note = read(DISCS / f"b{read(disk / 'dev')}")
+    return "E:ID_CDROM_MEDIA=1" in note or "E:ID_CDROM_" not in note
 
 
 def let_in(parts: list[Path]) -> None:
@@ -427,7 +476,7 @@ def news_of_devices(news: socket.socket) -> bool:
     while True:
         try:
             said = news.recv(1 << 16)
-            about = about or any(b"\0SUBSYSTEM=%s\0" % kind in said for kind in (b"usb", b"pci", b"thunderbolt", b"drivers"))
+            about = about or b"\0DISK_MEDIA_CHANGE=1\0" in said or any(b"\0SUBSYSTEM=%s\0" % kind in said for kind in (b"usb", b"drivers", *(name.encode() for name in Bus.SAYS)))
         except BlockingIOError:
             return about
         except OSError:
@@ -475,6 +524,7 @@ def watch(door: Door) -> None:
         logind.start()
         if nothing_waits() == door.closed:
             door.open() if door.closed else door.close()
+            pause = 1                                                           # udev may be busy with a card that came just before
         elif door.closed:
             door.look()
         tell_systemd("WATCHDOG=1")

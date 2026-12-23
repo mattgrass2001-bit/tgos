@@ -1,4 +1,4 @@
-# New devices wait while the PC is locked: USB, except keyboards, mice and hubs (KI-320, D-273), PCI Express and Thunderbolt (KI-321, D-274). To switch it off for good: sudo systemctl mask --now tgos-devices-while-locked.service
+# New devices wait while the PC is locked: USB, except keyboards, mice and hubs (KI-320, D-273), PCI Express and Thunderbolt (KI-321, D-274), SD cards and FireWire (KI-322, D-275). To switch it off for good: sudo systemctl mask --now tgos-devices-while-locked.service
 [Unit]
 Description=Hold new devices back while the PC is locked
 Documentation=file:///usr/libexec/tgos/tgos-devices-while-locked

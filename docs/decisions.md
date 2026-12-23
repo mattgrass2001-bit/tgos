@@ -229,6 +229,8 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-272](#d-272) | Only root and the group `render` use the AI processor | accepted for the version after 0.1.10; UNIT | 2026-12-23 |
 | [D-273](#d-273) | A USB device that is plugged in while the PC is locked waits until it is unlocked, except keyboards, mice and hubs | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-274](#d-274) | PCI Express and Thunderbolt devices that are plugged in while the PC is locked wait too, except bridges and USB controllers | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
+| [D-275](#d-275) | SD cards, devices in the card slot, memory sticks and FireWire devices that are plugged in while the PC is locked wait too | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
+| [D-276](#d-276) | While the PC is locked the kernel asks no empty card reader or DVD drive for a new card or disc | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -7101,6 +7103,45 @@ does (2026-12-22)**
   3. To switch PCI Express over Thunderbolt off for good. Docks and external graphics cards need it.
 - **Consequences:** a dock's network card, or an external graphics card, that is plugged in for the first time at the lock screen works a moment after the unlocking. A driver that is loaded while the PC is locked gets its devices about a tenth of a second later than before. A slow driver of a device that comes back holds up the program, and with it a keyboard at the same dock, for the seconds that it takes.
 - **Evidence:** E-553, [record](../evidence/fixes/pci-while-locked/README.md), `tests/test_devices_while_locked.py`, the VM case `a-pci-device-waits-until-the-pc-is-unlocked`.
+
+### D-275
+
+**SD cards, devices in the card slot, memory sticks and FireWire devices that are plugged in while the PC is locked wait too (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-554). Shown in a VM with the whole image (17 of 17 checks) and in a small VM with the base's own kernel (11 of 11), with SD cards; **[UNTESTED]** on a PC, with a device in the card slot (SDIO), with a memory stick and with FireWire.
+- **Context:** [D-273](#d-273) and [D-274](#d-274) left two sockets that a person reaches from outside. What is in a slot for SD cards may be a disk, whose partition table the kernel reads at once, or a device with one of 22 drivers, most of them for Wi-Fi ([KI-322](known-issues.md)). At FireWire a device
+  reaches 12 drivers, and the one for disks opens the controller's direct way to the lowest 4 GB of the PC's memory for that device. [D-271](#d-271) keeps a card from being mounted, not from the kernel.
+- **Decision:**
+  1. The rule of D-274 also holds for the kernel's buses `mmc`, `sdio`, `memstick` and `firewire`. They have the same switch.
+  2. An SD card is known by its own number (CID), its size and its slot. Its name does not count, because a card may choose a part of it anew each time. A FireWire device is known by its number (GUID).
+- **Rejected alternatives and why:**
+  1. To leave the 22 drivers for devices in the card slot out of the image. Some small laptops and tablets have their Wi-Fi at this bus.
+  2. To leave FireWire out of the image. Some people have an audio interface or a camera with it.
+  3. PC Card slots (`pcmcia`). A PC that starts TGOS with Secure Boot has none that we know of. ExpressCard is PCI Express or USB, so it is covered.
+- **Consequences:** a new SD card that is put in while the PC is locked is there a moment after the unlocking.
+- **Evidence:** E-554, [record](../evidence/fixes/cards-while-locked/README.md), `tests/test_devices_while_locked.py`, the VM case `a-new-sd-card-waits-until-the-pc-is-unlocked`.
+
+### D-276
+
+**While the PC is locked the kernel asks no empty card reader or DVD drive for a new card or disc (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-555). Shown in a VM with the whole image (25 of 25 checks) and in a small VM with the base's own kernel (12 of 12); **[UNTESTED]** on a PC, and with a disc that is put into or taken out of a DVD drive.
+- **Context:** many card readers, also built-in ones, are USB disks to the kernel. The reader itself was there before the PC was locked, so [D-273](#d-273) lets it go on, and [D-275](#d-275) only knows cards in a slot of their own. The kernel asks such a reader every two seconds whether its card has changed. When it has, `udev` opens the
+  disk, and the kernel reads the new card's partition table ([KI-323](known-issues.md)). Of a disc in a DVD drive the kernel reads no partition table, but `udev` looks at what is on it, as root.
+- **Decision:** `tgos-devices-while-locked.service` does three things when the PC is locked.
+  1. A reader or drive that is not empty gets an interval of its own (`events_poll_msecs`): twice a second for a card reader, every two seconds for a DVD drive. So the kernel still notices when somebody takes the card out, and `udisks` takes its folder away. For a disc `systemd` does that (`60-cdrom_id.rules`).
+  2. For all others the kernel's `block.events_dfl_poll_msecs` becomes 0. An empty reader is not asked.
+  3. When a reader is empty, its own interval ends, too. The next card waits. A reader counts as empty when the kernel says so (its size is 0), and a DVD drive when `udev` has looked and found no disc.
+
+  At the unlocking everything is as before, and the kernel asks at once. If somebody sets another value than 0 while the PC is locked, as `udev` does at the start of the PC, that one is kept for the unlocking.
+- **Rejected alternatives and why:**
+  1. To ask no reader at all. That was the first version. An independent review showed what it breaks: when a card in use is swapped, the kernel sees at the unlocking only that there is a card, as before. The folder of the first card stays, and what a program writes there lands on the other card and damages it.
+  2. To stop asking when the kernel counts a change (`diskseq`). That was the second version. A reader may say "changed" with the same card in it, for example after a sleep. Then nobody asked it any more, and the damage was the same as with the first version.
+  3. To take the disk's driver away, as for a USB device that waits. The card that is in the reader would be lost to programs that use it.
+  4. To ask only for cards whose folder is open. A card can be in use in other ways (encryption, a virtual machine), and one that is missed is damaged.
+  5. A rule for `udev` that leaves a new card alone while the PC is locked. It would have to stand before the base's own rules and follow each change in them.
+- **Consequences:** a card that is taken out and put back while the PC is locked is there again only after the unlocking. Who swaps the card in a reader within one or two seconds still gets the new one read, and in a DVD drive within about three. A known reader that is unplugged and comes back works again ([D-273](#d-273)), and the card that is in it then is read.
+- **Evidence:** E-555, [record](../evidence/fixes/cards-while-locked/README.md#card-readers-at-usb-and-dvd-drives-e-555), `tests/test_devices_while_locked.py`, the VM case `a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked`.
 
 ### D-225
 
