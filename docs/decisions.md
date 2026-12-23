@@ -7718,7 +7718,7 @@ does (2026-12-22)**
      `/etc/fstab` asks for. It compares `/etc` with `/usr/etc`, the copy that the version came with and that the deployment's digest covers: kind of file, mode, owner, a link's target, and the bytes (SHA-256 of both). It
      also reads the places in `/var` from which systemd or root's programs take units, programs, libraries or extensions (`/usr/local`, `/var/lib/extensions`, root's and the login screen's own units, and others: `places()` in the script).
      Three files are every PC's own and are read line by line: `/etc/passwd` and `/etc/group` for root's number, the version's own accounts and its groups, and `/etc/fstab` for a drive in an unusual place, a type whose mounting starts a program, and
-     an option of systemd's that starts a unit.
+     an option of systemd's that starts a unit. A link in the place of a file that is left out counts, and so does a link on the way to the folder of a drive: systemd follows both.
   2. It measures **one word of twelve numbers**: `tgos-settings:v1;services=<n>;dropins=<n>;switches=<n>;loader=<n>;kernel=<n>;devices=<n>;rights=<n>;scripts=<n>;programs=<n>;extensions=<n>;mounts=<n>;other=<n>`. Each is 0 to 9,
      `many`, or `?` where something of that kind could not be read. What fits no kind counts as `other`, so a place that nobody thought of is still seen. When the comparison fails or takes more than 60 seconds the word is
      `tgos-settings:unreadable`; it never stops a start.
@@ -7744,6 +7744,7 @@ does (2026-12-22)**
   - The system's own files below `/usr` are proven only when K-11 is, and the repair that K-11 waits for has not been reviewed ([KI-314](known-issues.md)). Until then nobody should read K-14 as proof: somebody with root's rights could prepare a start whose word is right
     while other files run.
   - A number says that something changed, not what it does. The program behind an added service can change while the number stays the same. A setting that was changed once also stays different after updates.
+  - A drive whose folder lies in a person's own folder (`/home/<name>/...`) is mounted where a link there leads. The initrd sees such a link only when `/var/home` is no file system of its own, and the installer makes a btrfs subvolume for it.
   - What a person's own account starts after the login is not covered, and neither is what root does after the start: the next protected start shows only what was left in the settings.
   - An account that was added counts only when it takes the number of root or of one of the version's accounts. Which people may use root's rights, and any password, is not counted: every PC has its own. Of the login screen's
     account only the places are read from which it takes units, variables and programs. Programs from Flathub and Homebrew are a player's own and are not looked at.
