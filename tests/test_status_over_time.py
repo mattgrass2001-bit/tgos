@@ -78,7 +78,7 @@ def test_the_check_that_began_last_stays(pc, tmp_path, unit):      # noqa: F811
 @needs_tpm
 @pytest.mark.parametrize("held", ["the evidence", "the answer"])
 def test_the_attestation_of_the_later_quote_stays(pc, verifier, net, tmp_path, held):  # noqa: F811
-    """The PC sleeps while the evidence is on its way to the verifier, or the verifier's answer on its way back: for less than the two minutes of a session, or the ten of a result. After the
+    """The PC sleeps while the evidence is on its way to the verifier, or the verifier's answer on its way back: for less than the 30 seconds that the evidence has, or the ten minutes of a result. After the
     sleep a second attestation says not_met. Then the first one succeeds. When the evidence was held up, the verifier judges the older quote last."""
     pc.config(net.url, verifier.key)
     assert state(attest(pc, net.url, verifier.key)) == VIRTUAL and eac(pc.latest())["state"] == VIRTUAL
@@ -167,27 +167,44 @@ def test_the_attestation_of_the_start_before_is_not_current_before_the_first_che
     assert pc.helper("attest").returncode in (0, 1) and attested() == (True, True)
 
 
+def remote(pc, net, verifier) -> str:                  # noqa: F811
+    """What the simple view says about the remote check."""
+    m = model.build_model(model.Inputs(status=pc.snapshot(), status_source="helper", attestation=pc.latest(), local_boot_id=pc.boot_id, now=time.time() + pc.time_offset,
+                                       config=model.AttestationConfig(present=True, verifier_url=net.url, verifier_public_key=verifier.key),
+                                       attest_run=json.loads((pc.run_dir / "attest-last.json").read_text())))
+    text, = [x.text for x in simple.build(m).notes if x.title == "The remote check of this PC"]
+    return text
+
+
 @needs_tpm
 def test_a_try_that_worked_later_ends_the_words_about_the_failed_one(pc, verifier, net):                # noqa: F811
     """Only the root helper leaves a record of a try. `tgos attest` in a terminal, which is also what the button starts where the units are not installed, leaves the old one."""
-    def remote():
-        m = model.build_model(model.Inputs(status=pc.snapshot(), status_source="helper", attestation=pc.latest(), local_boot_id=pc.boot_id, now=time.time() + pc.time_offset,
-                                           config=model.AttestationConfig(present=True, verifier_url=net.url, verifier_public_key=verifier.key),
-                                           attest_run=json.loads((pc.run_dir / "attest-last.json").read_text())))
-        text, = [x.text for x in simple.build(m).notes if x.title == "The remote check of this PC"]
-        return text
     pc.config(net.url, verifier.key)
     net.before = lambda path, body: "cut"
     assert pc.helper("attest").returncode == 1
-    assert "The last try did not work" in remote() and "unreachable" in remote()
+    assert "The last try did not work" in remote(pc, net, verifier) and "unreachable" in remote(pc, net, verifier)
     net.before = lambda path, body: None
     pc.time_offset = verifier.time_offset = 60
     assert state(attest(pc, net.url, verifier.key)) == VIRTUAL
     pc.helper("status")
-    assert remote().startswith("MET ON VIRTUAL TPM") and "The last try did not work" not in remote()
-    net.before = lambda path, body: "cut"               # a try that fails after a good one is still told
-    pc.time_offset = verifier.time_offset = 120
-    assert pc.helper("attest").returncode == 1 and "The last try did not work" in remote()
+    assert remote(pc, net, verifier).startswith("MET ON VIRTUAL TPM") and "The last try did not work" not in remote(pc, net, verifier)
+    net.before = lambda path, body: "cut"
+    for pc.time_offset in (120, -3600):                 # a try that fails after a good one is still told, also when the PC's clock was an hour ahead until then
+        assert pc.helper("attest").returncode == 1 and "The last try did not work" in remote(pc, net, verifier)
+
+
+@needs_tpm
+def test_the_uptime_of_an_earlier_start_says_nothing_about_this_one(pc, verifier, net):                # noqa: F811
+    """The start before ran for a week, and this one begins in 2020, because the clock's battery is empty: a try that fails is told, and one that works takes the older result's place."""
+    pc.config(net.url, verifier.key)
+    assert state(attest(pc, net.url, verifier.key)) == VIRTUAL
+    old = pc.latest()
+    (pc.disk / "var/attestation/latest.json").write_text(json.dumps({**old, "quoted_at": old["quoted_at"] + 7 * 86400}))
+    pc.power_on()
+    net.before, pc.time_offset = (lambda path, body: "cut"), -6 * 365 * 86400
+    assert pc.helper("attest").returncode == 1 and "The last try did not work" in remote(pc, net, verifier)
+    net.before, pc.time_offset = (lambda path, body: None), 0
+    assert state(attest(pc, net.url, verifier.key)) == VIRTUAL and pc.latest()["boot_id"] == pc.boot_id
 
 
 @needs_tpm

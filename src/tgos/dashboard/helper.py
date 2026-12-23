@@ -290,7 +290,7 @@ def cmd_attest(args) -> int:
             record["error"] = f"verifier unreachable: {exc.reason}"
         except Exception as exc:  # noqa: BLE001
             record["error"] = f"{type(exc).__name__}: {exc}"
-    record["finished_at"] = int(time.time())
+    record.update(finished_at=int(time.time()), finished_uptime=time.clock_gettime(time.CLOCK_BOOTTIME))
     write_atomic(Path(args.run_record), record)
     write_snapshot(Path(args.output))
     print(f"attestation {'completed: ' + str(record['state']) if record['ok'] else 'FAILED: ' + record['error']}")

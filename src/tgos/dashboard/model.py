@@ -1013,7 +1013,8 @@ def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: f
         view.headline = f"The attestation result has an unexpected shape ({why}) - ignored."
         return view
     view.usable = True
-    if (finite_number(signed.get("received_at")) or 0) > (finite_number((inp.attest_run or {}).get("finished_at")) or 0):
+    quoted, ended = finite_number(signed.get("quoted_at")), finite_number((inp.attest_run or {}).get("finished_uptime"))
+    if signed.get("boot_id") == inp.local_boot_id and None not in (quoted, ended) and quoted > ended:      # by the PC's uptime: its clock can jump
         view.last_run = None          # `tgos attest` in a terminal leaves no record, so the recorded run was not the last one
     ver = r.get("verifier") or {}
     view.verifier_name, view.verifier_version = _str(ver.get("name")), _str(ver.get("version"))
