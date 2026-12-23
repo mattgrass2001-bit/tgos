@@ -1299,28 +1299,42 @@ def test_the_typed_password_is_the_one_of_the_installation():
 
 
 def test_versions_with_other_keys(tmp_path):
-    """lab/key-cases.py: each version ships its two keys in the place of TGOS's, is signed with the keys that the table names and nothing else, and has a number of its own."""
+    """lab/key-cases.py: each version ships its two keys in the place of TGOS's, is signed with the keys that the table names and nothing else, and has a number of its own. One with a
+    third key ships it for the developer builds, with the rules that go with it (D-360)."""
     shop, root = kc.Shop(tmp_path), tmp_path / "root/usr/share/tgos"
     root.mkdir(parents=True)
     (root / "image-info.json").write_text(json.dumps({"tgos_version": "0.1.9", "update_source": "x"}))
+    (tmp_path / "root/etc/containers").mkdir(parents=True)
+    others = {"": [{"type": "insecureAcceptAnything"}]}
+    (tmp_path / "root" / kc.RULE_FILES[0]).write_text(json.dumps({"default": [], "transports": {"docker": others | {"ghcr.io/mattgrass2001-bit/tgos": "an older rule"}}}))
     config = {"created": "2026-12-01T00:00:00Z", "config": {"Labels": {"org.opencontainers.image.version": "45.1-tgos.0.1.9"}}, "rootfs": {"diff_ids": []}, "history": []}
     shop.name("pc", shop.put(json.dumps({"schemaVersion": 2, "config": {"digest": shop.put(json.dumps(config).encode())}, "layers": []}).encode()))
     kc.make(shop, tmp_path / "root")
-    tags, numbers = json.loads((tmp_path / "tags.json").read_text())[kc.OURS], []
+    all_tags, numbers = json.loads((tmp_path / "tags.json").read_text()), []
+    tags = all_tags[kc.OURS]
+    assert all_tags[kc.DEV]["latest"] == shop.name("dev-build") and shop.name("dev-build") not in tags.values()
     assert tags["stable"] == shop.name("one")
     for name, (ships, signed) in kc.VERSIONS.items():
         digest = shop.name(name)
         manifest = shop.json(digest)
         numbers.append(shop.json(manifest["config"]["digest"])["config"]["Labels"]["version"])
         with tarfile.open(shop.blobs / manifest["layers"][-1]["digest"][7:]) as t:
-            assert [t.extractfile(f).read() for f in kc.images.KEY_FILES] == [shop.public(k) for k in ships]
-        sig = tags.get(digest.replace(":", "-") + ".sig")
+            assert [t.extractfile(f).read() for f in (*kc.images.KEY_FILES, kc.DEV_KEY)[:len(ships)]] == [shop.public(k) for k in ships]
+            policy, rules = (json.loads(t.extractfile(f).read()) for f in kc.RULE_FILES)
+            assert (kc.DEV_KEY in t.getnames()) == (len(ships) == 3)
+        space = "ghcr.io/mattgrass2001-bit"
+        assert policy == {"default": [], "transports": {"docker": others | rules}}
+        assert {s: [Path(k).name for k in r[0]["keyPaths"]] for s, r in rules.items()} == {space: ["tgos-updates.pub", "tgos-updates-backup.pub"]} | (
+            {f"{space}/{n}-dev": ["tgos-dev.pub", "tgos-updates.pub", "tgos-updates-backup.pub"] for n in ("tgos", "tgos-nvidia")} if len(ships) == 3 else {})
+        repo = all_tags[kc.DEV if name == "dev-build" else kc.OURS]
+        sig = repo.get(digest.replace(":", "-") + ".sig")
         assert (sig is None) == (name == "unsigned")
         found = ""
         for layer in shop.json(sig)["layers"] if sig else []:
             said = shop.blobs / layer["digest"][7:]
             (tmp_path / "sig").write_bytes(base64.b64decode(layer["annotations"]["dev.cosignproject.cosign/signature"]))
-            for k in "ABCD":
+            assert json.loads(said.read_text())["critical"]["identity"]["docker-reference"] == f"ghcr.io/{kc.DEV if name == 'dev-build' else kc.OURS}:stable"
+            for k in "ABCDEFG":
                 (tmp_path / "pub").write_bytes(shop.public(k))
                 ok = subprocess.run(["openssl", "dgst", "-sha256", "-verify", tmp_path / "pub", "-signature", tmp_path / "sig", said], capture_output=True).returncode == 0
                 found += k if ok else ""

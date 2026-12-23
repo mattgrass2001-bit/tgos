@@ -55,10 +55,10 @@ def wanted(repo: Path, public: dict[str, str], keys) -> dict[Path, bytes]:
 
 def main(argv: list[str], repo: Path = REPO) -> int:
     keys = tool()
+    files = wanted(repo, proven(json.loads((repo / "release/update-keys.json").read_text()), keys), keys)
     version = re.search(r'__version__ = "(.*)"', (repo / "src/tgos/__init__.py").read_text())[1]
     if argv != ["--check"] and version in json.loads((repo / "release/tested-images.json").read_text()):
         raise SystemExit(f"new-update-keys: the images of {version} are tested and recorded, with their keys. Raise the version in src/tgos/__init__.py first")
-    files = wanted(repo, proven(json.loads((repo / "release/update-keys.json").read_text()), keys), keys)
     other = [f for f, data in files.items() if not f.exists() or f.read_bytes() != data]
     for f in other:
         print("another key in" if argv == ["--check"] else "written:", f.relative_to(repo))
