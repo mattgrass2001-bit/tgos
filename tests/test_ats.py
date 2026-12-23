@@ -25,7 +25,7 @@ def test_a_line_without_the_word_fails_unless_a_pc_judges_itself_and_has_an_inte
     assert passes or (k.basis == "measured" and WORD + " missing" in k.detail and "tgos-restore-parameters" in k.remediation), k.remediation
 
 
-@pytest.mark.parametrize("words", [["amd_iommu=on"], ["amd_iommu"], ["amd_iommu=isolation"], ["force_isolation"], ["--", WORD]])
+@pytest.mark.parametrize("words", [["amd_iommu=on"], ["amd_iommu"], ["amd_iommu=isolation"], ["amd_iommu=FORCE_ISOLATION"], ["force_isolation"], ["--", WORD]])
 def test_what_only_looks_like_the_word_does_not_count(words):
     assert WORD + " missing" in T.appraise(WITHOUT + words, rt=AMD, pins=False)[0]["IO-1"].detail
 

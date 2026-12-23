@@ -11,7 +11,7 @@ With ATS (Address Translation Services, a part of PCI Express) a card asks the I
 |---|---|---|
 | AMD processor | Refused. `amd_iommu=force_isolation` makes the driver ignore what a card offers | The source of 7.3 and 7.4 (`iommu_init_device()`, `pdev_enable_cap_ats()`). Not seen running: QEMU's AMD IOMMU lacks a feature that the driver asks for, so ATS stays off there without the word too |
 | Intel processor, the firmware lists no slot (no ATSR table) | Refused for every card in a slot | The source (`dmar_ats_supported()`). The development PC is such a PC (PHYSICAL, 0.1.9's kernel 7.3.6: "No ATSR found") |
-| Intel processor, the firmware lists the slot. Usual on servers and workstations; how many gaming PCs is not known | **Allowed: open** | VIRTUAL, the base's kernel 7.3.9: ATS is on for a card in a slot ([output](small-vm-output.txt), "Intel, the protected line") |
+| Intel processor, the firmware lists the slot. How many PCs that are is not known; we assume mostly servers and workstations | **Allowed: open** | VIRTUAL, the base's kernel 7.3.9: ATS is on for a card in a slot ([output](small-vm-output.txt), "Intel, the protected line") |
 
 ## Why `pci=noats` is not on the line
 
@@ -27,7 +27,7 @@ What happens on such a PC with `pci=noats` was not tried **[UNTESTED]**.
 IO-1 did not ask for `amd_iommu=force_isolation`, so a start on an AMD PC without the word passed, with ATS on. Now the check fails without it. Every version of TGOS since 0.1.6 has the word on its line, so no PC that TGOS set up is
 refused. Which processor a remote PC has is only its own word, so the word is asked for on every line there. A PC that judges itself and has an Intel processor does not need it. On an Intel PC the check passes and says what is not shown.
 
-`tests/test_ats.py` (UNIT, on the event log of a lab VM). On the code before the change 14 of its 17 tests fail. Four faults were put into the new code, and the tests noticed each ([list](planted-faults.txt)).
+`tests/test_ats.py` (UNIT, on the event log of a lab VM). On the code before the change 15 of its 18 tests fail. Four faults were put into the new code, and the tests noticed each ([list](planted-faults.txt)).
 
 ## What this does not show
 

@@ -707,10 +707,10 @@ def passthrough_disabled(cmd: KernelCmdline) -> bool:
 def amd_force_isolation(cmd: KernelCmdline | None) -> bool:
     """amd_iommu=force_isolation in any form the kernel honours: drivers/iommu/amd/init.c parse_amd_iommu_options()
     (v7.3.5) compares every comma element with strncmp(str, "force_isolation", 15), a prefix, and the flag is sticky.
-    Case-insensitive here (broader than the kernel): it only ever withdraws IO-1's AMD iGPU exemption (DV-R08)."""
+    IO-1 needs it (D-333), and it withdraws IO-1's AMD iGPU exemption (DV-R08): so exactly as the kernel reads it."""
     if cmd is None:
         return False
-    return any(e.lower().startswith("force_isolation") for k, v in cmd.params if k == "amd_iommu" and v
+    return any(e.startswith("force_isolation") for k, v in cmd.params if k == "amd_iommu" and v
                for e in v.split(","))
 
 
