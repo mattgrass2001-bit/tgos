@@ -1,0 +1,51 @@
+# New SD cards and FireWire devices wait while the PC is locked (E-554; D-275; KI-322)
+
+2026-12-23, for the version after 0.1.10. It goes on from the same rule for [USB devices](../usb-while-locked/README.md) (E-552) and for [PCI Express and Thunderbolt](../pci-while-locked/README.md) (E-553).
+
+## Why
+
+Two more sockets can be reached from outside while a PC is locked:
+
+- **The slot for SD cards.** The kernel makes a disk of a new card at once and reads its partition table. And what is in the slot need not be a disk: with SDIO it can be a device, and says by its numbers which driver it wants. The base's kernel (7.3.9-ogc1.1) has 22 such drivers, most of them for Wi-Fi. Some small
+  laptops and tablets have their own Wi-Fi at this bus, inside. Some readers take memory sticks too, with drivers of their own.
+- **FireWire.** Few PCs still have it, most of them on a card for audio. The kernel has 12 drivers for it. The one for disks (`firewire_sbp2`) opens the controller's direct way to the PC's memory for the disk (`fw_device_enable_phys_dma`, `drivers/firewire/sbp2.c`): the disk then reads and writes memory without asking. Only the IOMMU
+  stands in its way.
+
+[E-550](../card-when-unlocked/README.md) keeps root from mounting a card before the PC is unlocked. The kernel had read it by then.
+
+## What was done
+
+`tgos-devices-while-locked.service` holds four more of the kernel's buses back: `mmc` (SD cards and other memory cards), `sdio` (devices in the card slot), `memstick` and `firewire`. They have the same switch as PCI Express (`drivers_autoprobe`), so everything in [E-553's record](../pci-while-locked/README.md) about what waits, what comes
+back and what happens when the program ends holds here too. There are no exceptions like the bridges there.
+
+What was there while the PC was unlocked works at once when it comes back:
+
+- an SD card by its own number (CID), its size and its slot. The kernel names a card by its slot and a number that the card chooses, and most cards choose another one each time, so the name does not count;
+- a FireWire device by its number (GUID), because the kernel counts these devices;
+- a device in the card slot by its maker, model, kind and slot. A memory stick has nothing but its kind and its slot.
+
+A card that comes back is still not mounted before the unlocking (E-550).
+
+## What this does not do
+
+- **A reader that is a USB disk to the PC**, as many built-in ones are: the kernel sees a disk whose medium has changed, and reads the new card's partition table as before. Nobody mounts it (E-550).
+- **eSATA.** A disk that is plugged in there is read as before, and not mounted.
+- **The kernel's own code** still talks to a new card or device to learn what it is.
+- **A copy** of the number of a card that was there gets that card's driver.
+- PC Card slots (`pcmcia`) are left out. We know of no PC that has one and starts TGOS with Secure Boot.
+- The first minute after a start, as with USB.
+
+## Seen
+
+| What | Level | How |
+|---|---|---|
+| With the base's own kernel (7.3.9-ogc1.1) and SD cards in QEMU's slot: a card works while the screen is open, and goes on when it is locked; another one waits, and the kernel makes no disk of it; the first one comes back and works; the other one works after the unlocking; the program is killed and goes on from there; a sleep; the program is stopped | VIRTUAL (a small VM with the kernel, Python and the program; the screen is a stand-in): 10 of 10 checks | [`small-vm/guest.py`](small-vm/guest.py), started by [E-552's `run.py`](../usb-while-locked/small-vm/run.py) with the word `card`; [output](small-vm/output.txt) |
+| An SD card that chooses another number in its name, a card in another slot, devices in the card slot, and FireWire devices that are counted anew | UNIT, with a stand-in for the kernel | `tests/test_devices_while_locked.py` |
+| @@SEEN554@@ | | |
+
+QEMU has no device for the card slot, no memory stick and no FireWire. That they behave like the rest is read in the kernel's source (`drivers/base/dd.c`, `drivers/mmc/core`, `drivers/memstick/core`, `drivers/firewire`) and **[UNTESTED]**.
+All of QEMU's SD cards have the same number, so the VM tells them apart by their size. That a card with the same number is changed for another during a sleep could not be tried: the kernel itself does not see that.
+
+## Review
+
+@@REVIEW554@@

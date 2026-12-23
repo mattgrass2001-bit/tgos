@@ -1,5 +1,6 @@
 #!/usr/bin/python3 -I
-"""New devices wait while the PC is locked, except keyboards, mice and hubs: USB (KI-320, D-273), PCI Express and Thunderbolt (KI-321, D-274).
+"""New devices wait while the PC is locked, except keyboards, mice and hubs: USB (KI-320, D-273), PCI Express and Thunderbolt (KI-321, D-274), and the slot for SD cards
+and FireWire (KI-322, D-275).
 
 usage: tgos-devices-while-locked            (tgos-devices-while-locked.service)
        tgos-devices-while-locked release    let everything in that waits, and hold nothing back any more (tgos-devices-release.service, when the other one has failed for good)
@@ -15,6 +16,7 @@ Not held back:
 - a device that was at the same port, with the same description of itself, while the PC was unlocked: many devices leave and come back when the PC wakes up, and the Bluetooth adapter of a keyboard is one of them.
 
 A Thunderbolt or USB4 socket, OCuLink and ExpressCard carry PCI Express, and there a device chooses its driver in the same way (class Bus below). Bridges and USB controllers work at once there, for the keyboard at a dock.
+In a slot for SD cards a card may also be a device, such as a network card (SDIO). At FireWire the driver for disks lets the disk read and write the PC's memory (sbp2.c, fw_device_enable_phys_dma).
 """
 import hashlib
 import json

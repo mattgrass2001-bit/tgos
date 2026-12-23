@@ -1,0 +1,28 @@
+kernel 7.3.9-ogc1.1.fc45.x86_64
+HOST: blockdev-insert-medium {"id": "card", "node-name": "c1"}
+PASS screen open: a card works | mmcblk 64 MB 
+New devices wait until the PC is unlocked
+PASS locked: it goes on | mmcblk 64 MB 
+HOST: blockdev-remove-medium {"id": "card"}
+PASS locked: it is taken out | nothing 
+HOST: blockdev-insert-medium {"id": "card", "node-name": "c2"}
+PASS locked: another one waits | - 
+HOST: blockdev-remove-medium {"id": "card"}
+HOST: blockdev-insert-medium {"id": "card", "node-name": "c1"}
+PASS locked: the first one comes back, and works | mmcblk 64 MB 
+HOST: blockdev-remove-medium {"id": "card"}
+HOST: blockdev-insert-medium {"id": "card", "node-name": "c2"}
+get their drivers now: mmc0:4567
+The PC is unlocked: new devices work at once
+PASS unlocked: the other one works | mmcblk 128 MB 
+HOST: blockdev-remove-medium {"id": "card"}
+New devices wait until the PC is unlocked
+HOST: blockdev-insert-medium {"id": "card", "node-name": "c1"}
+PASS the program was killed: nothing gets a driver meanwhile | - 
+PASS started again it goes on from there: a card that was here before works | mmcblk 64 MB 
+-- locked, and nobody touches the card
+ASLEEP: []
+PASS after the sleep it works | mmcblk 64 MB 
+The PC is unlocked: new devices work at once
+PASS the program is stopped: everything as before | mmcblk 64 MB 
+checks failed: 0
