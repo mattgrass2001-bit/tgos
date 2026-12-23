@@ -1348,15 +1348,17 @@ def test_a_device_that_differs_in_one_thing_is_another_one(tmp_path, monkeypatch
     assert uw.Bus(bus).description(d) != first
 
 
-def test_pci_at_the_unlocking_udev_hears_of_what_has_no_driver_yet(slots):
+def test_pci_at_the_unlocking_udev_hears_of_what_has_no_driver_yet(slots, monkeypatch):
     """NVIDIA's driver does not stay when it finds no device, so it was not there any more when the PC was unlocked."""
     slots.takes["amdgpu"] = lambda says: says["vendor"] == "0x1002"
     slots.bus.look()
     slots.plug("0000:03:00.0", **pci("0x030000", "0x10de 0x2684"))
     slots.plug("0000:05:00.0", **SSD)
     slots.bus.look()
+    said = []
+    monkeypatch.setattr(uw, "tell_systemd", said.append)
     slots.bus.open()
-    assert [where for where, value in slots.log if value == "add"] == ["devices/0000:03:00.0/uevent"]
+    assert [where for where, value in slots.log if value == "add"] == ["devices/0000:03:00.0/uevent"] and said == ["WATCHDOG=1"] * 2
     slots.load("nvidia", lambda says: says["vendor"] == "0x10de")
     assert slots.drivers()["0000:03:00.0"] == "nvidia"
 
@@ -1674,7 +1676,7 @@ def test_another_pc_at_a_thunderbolt_cable(tmp_path, monkeypatch):
 
 
 def test_an_sd_card_that_comes_back_works_and_another_one_waits(tmp_path, monkeypatch):
-    """The card itself chooses the number in its name, and most choose another one each time (mmc_sd_init_card)."""
+    """The card itself chooses the number in its name, and may choose another one each time (mmc_send_relative_addr)."""
     k = Slots(tmp_path / "mmc", {"mmcblk": lambda says: says["type"] == "SD"})
     monkeypatch.setattr(uw, "BUSES", tmp_path)
     monkeypatch.setattr(uw, "write", k.write)

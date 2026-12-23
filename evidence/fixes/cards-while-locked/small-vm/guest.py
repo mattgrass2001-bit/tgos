@@ -76,6 +76,10 @@ try:
     time.sleep(2)
     put_in(1)
     check("screen open: a card works", "mmcblk 64 MB", "1")
+    says = {f: (next((CARDS / "devices").iterdir()) / f).read_text().strip() for f in ("cid", "csd", "type")}
+    if not all(says.values()):
+        FAILED.append("attributes")
+    print("PASS" if all(says.values()) else "FAILED", "the kernel has what the program reads of a card |", says, flush=True)
     screen(False)
     check("locked: it goes on", "mmcblk 64 MB", "0")
     take_out()

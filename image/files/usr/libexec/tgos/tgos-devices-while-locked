@@ -157,7 +157,7 @@ class Bus:
         return names(self.path / "devices")
 
     def description(self, d: Path) -> tuple:
-        # An SD card chooses a part of its name anew each time that it is plugged in, and FireWire counts.
+        # An SD card may choose a part of its name anew each time that it is plugged in, and FireWire counts.
         return re.sub(r"^(mmc\d+):[0-9a-f]{4}|^(fw)\d+", r"\1\2", d.name), *(read(d / f) for f in self.says)
 
     def alone(self, d: Path) -> tuple:
@@ -191,6 +191,7 @@ class Bus:
         if waited:
             print("get their drivers now: " + " ".join(d.name for d in waited), flush=True)
         for d in waited:
+            tell_systemd("WATCHDOG=1")
             self.give(d)
             if not driver(d):                                                   # some modules do not stay when they find no device, so udev has to load them again
                 write(d / "uevent", "add")

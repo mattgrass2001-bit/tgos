@@ -7109,10 +7109,10 @@ does (2026-12-22)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-554). @@LEVEL554@@; **[UNTESTED]** on a PC, with a device in the card slot (SDIO), with a memory stick and with FireWire.
 - **Context:** [D-273](#d-273) and [D-274](#d-274) left two sockets that a person reaches from outside. What is in a slot for SD cards may be a disk, whose partition table the kernel reads at once, or a device with one of 22 drivers, most of them for Wi-Fi ([KI-322](known-issues.md)). At FireWire a device
-  reaches 12 drivers, and the one for disks opens the controller's direct way to the PC's memory for that device. [D-271](#d-271) keeps a card from being mounted, not from the kernel.
+  reaches 12 drivers, and the one for disks opens the controller's direct way to the lowest 4 GB of the PC's memory for that device. [D-271](#d-271) keeps a card from being mounted, not from the kernel.
 - **Decision:**
   1. The rule of D-274 also holds for the kernel's buses `mmc`, `sdio`, `memstick` and `firewire`. They have the same switch.
-  2. An SD card is known by its own number (CID), its size and its slot. Its name does not count, because most cards choose a part of it anew each time. A FireWire device is known by its number (GUID).
+  2. An SD card is known by its own number (CID), its size and its slot. Its name does not count, because a card may choose a part of it anew each time. A FireWire device is known by its number (GUID).
 - **Rejected alternatives and why:**
   1. To leave the 22 drivers for devices in the card slot out of the image. Some small laptops and tablets have their Wi-Fi at this bus.
   2. To leave FireWire out of the image. Some people have an audio interface or a camera with it.

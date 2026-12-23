@@ -6,9 +6,9 @@
 
 Two more sockets can be reached from outside while a PC is locked:
 
-- **The slot for SD cards.** The kernel makes a disk of a new card at once and reads its partition table. And what is in the slot need not be a disk: with SDIO it can be a device, and says by its numbers which driver it wants. The base's kernel (7.3.9-ogc1.1) has 22 such drivers, most of them for Wi-Fi. Some small
+- **The slot for SD cards.** The kernel makes a disk of a new card at once and reads its partition table. And what is in the slot need not be a disk: with SDIO it can be a device, and says by its numbers which driver it wants. The base's kernel (7.3.9-ogc1.1) has 22 drivers that a device can have loaded by these numbers, 17 of them for Wi-Fi. Some small
   laptops and tablets have their own Wi-Fi at this bus, inside. Some readers take memory sticks too, with drivers of their own.
-- **FireWire.** Few PCs still have it, most of them on a card for audio. The kernel has 12 drivers for it. The one for disks (`firewire_sbp2`) opens the controller's direct way to the PC's memory for the disk (`fw_device_enable_phys_dma`, `drivers/firewire/sbp2.c`): the disk then reads and writes memory without asking. Only the IOMMU
+- **FireWire.** Few PCs still have it, most of them on a card for audio. The kernel has 12 drivers for it. The one for disks (`firewire_sbp2`) opens the controller's direct way to the lowest 4 GB of the PC's memory for the disk (`fw_device_enable_phys_dma`, `drivers/firewire/sbp2.c`): the disk then reads and writes there without asking. Only the IOMMU
   stands in its way.
 
 [E-550](../card-when-unlocked/README.md) keeps root from mounting a card before the PC is unlocked. The kernel had read it by then.
@@ -20,7 +20,7 @@ back and what happens when the program ends holds here too. There are no excepti
 
 What was there while the PC was unlocked works at once when it comes back:
 
-- an SD card by its own number (CID), its size and its slot. The kernel names a card by its slot and a number that the card chooses, and most cards choose another one each time, so the name does not count;
+- an SD card by its own number (CID), its size and its slot. The kernel names a card by its slot and a number that the card chooses, and may choose anew each time, so the name does not count;
 - a FireWire device by its number (GUID), because the kernel counts these devices;
 - a device in the card slot by its maker, model, kind and slot. A memory stick has nothing but its kind and its slot.
 
@@ -39,7 +39,7 @@ A card that comes back is still not mounted before the unlocking (E-550).
 
 | What | Level | How |
 |---|---|---|
-| With the base's own kernel (7.3.9-ogc1.1) and SD cards in QEMU's slot: a card works while the screen is open, and goes on when it is locked; another one waits, and the kernel makes no disk of it; the first one comes back and works; the other one works after the unlocking; the program is killed and goes on from there; a sleep; the program is stopped | VIRTUAL (a small VM with the kernel, Python and the program; the screen is a stand-in): 10 of 10 checks | [`small-vm/guest.py`](small-vm/guest.py), started by [E-552's `run.py`](../usb-while-locked/small-vm/run.py) with the word `card`; [output](small-vm/output.txt) |
+| With the base's own kernel (7.3.9-ogc1.1) and SD cards in QEMU's slot: a card works while the screen is open, and goes on when it is locked; another one waits, and the kernel makes no disk of it; the first one comes back and works; the other one works after the unlocking; the program is killed and goes on from there; a sleep; the program is stopped | VIRTUAL (a small VM with the kernel, Python and the program; the screen is a stand-in): 11 of 11 checks | [`small-vm/guest.py`](small-vm/guest.py), started by [E-552's `run.py`](../usb-while-locked/small-vm/run.py) with the word `card`; [output](small-vm/output.txt) |
 | An SD card that chooses another number in its name, a card in another slot, devices in the card slot, and FireWire devices that are counted anew | UNIT, with a stand-in for the kernel | `tests/test_devices_while_locked.py` |
 | @@SEEN554@@ | | |
 
@@ -48,4 +48,10 @@ All of QEMU's SD cards have the same number, so the VM tells them apart by their
 
 ## Review
 
-@@REVIEW554@@
+An independent reviewer read the change and the kernel's source for the four buses, ran the small VM, and added 15 checks of their own to it: the bus that appears only while the PC is locked, a card that is taken out or changed during a sleep, eight cards put in close to an unlocking, and others. All passed. They found no way
+in which a system disk, a Wi-Fi card at one of these buses or a known card is lost, and that 23 unit tests fail without the change.
+
+What was corrected after it: three sentences here that said more than is known (that most cards choose another number each time, that a FireWire disk reaches the whole memory, and what is counted as a driver); the program says that it lives between two devices at the unlocking; and the small VM checks that the kernel gives the attributes that
+the program reads.
+
+One point stays: a known card that is failing can hold the program up for the seconds that the kernel tries to read it, and with it a keyboard that comes back in the same moment ([E-553](../pci-while-locked/README.md) has the same limit for a slow driver).
