@@ -36,7 +36,7 @@ ROOT = Path("/")
 KEEP, KEEP_DAYS = 10, 90             # reports of each kind that stay
 MAX_ENDS = 3                         # starts without a shutdown in a row, after which the PC no longer restarts by itself
 MAX_FILES, MAX_FILE, MAX_ALL = 256, 64 * 1024, 1024 * 1024     # what is read of the store: a crash is 7 to 9 records of about 2 KB (E-520)
-MAX_LINE, MAX_TEXT = 1024, 400       # characters of a line, lines of the text
+MAX_LINE, MAX_TEXT = 1100, 400       # characters of a line (1024 of the kernel's own, its level and its time), lines of the text
 GUID = "cfc8fc79-be2e-4ddc-97f0-9f98bfe298a0"                  # the kernel's own for its crash variables (LINUX_EFI_CRASH_GUID)
 UNFINISHED = "no: the crash of an earlier start could not be read"
 OTHER_STORE = "no: other store"      # tgos-panic-restart-end knows these words: somebody else's setup, which TGOS does not touch
@@ -213,17 +213,18 @@ def records() -> list[Record]:
 
 class Line:
     def __init__(self, level: int, stamp: str, text: str):
-        self.level, self.stamp, self.text = level, stamp, text
+        self.level, self.stamp, self.text, self.rows = level, stamp, text, 1
 
 
 def known_shape(text: str) -> bool:
-    return bool(DRIVERS.match(text) or CPU.fullmatch(text) or REGISTERS.fullmatch(text) or any(p.fullmatch(text) for p in KEPT))
+    return bool(DRIVERS.match(text) or CPU.fullmatch(text) or any(p.fullmatch(text) for p in (*KEPT, *KNOWN, MODULES_ON)))
 
 
 def trusted(rows: list[str]) -> list[Line]:
     """The kernel's own lines: with a level and a time, not from a program that writes to /dev/kmsg (its levels are above 7), and no line of a
     message in which a program can write lines. No list of such messages is complete, but all lines of one message have one level and one time, and its
-    first or last line has the kernel's own words around the program's. So lines of one level and time count only if each of them has a known shape."""
+    first or last line has the kernel's own words around the program's. So lines of one level and time count only if each of them has a known shape.
+    The list of modules, which the kernel breaks after 1024 characters, is one line again."""
     found = []
     for row in rows:
         m = LINE.fullmatch(row)
@@ -232,9 +233,18 @@ def trusted(rows: list[str]) -> list[Line]:
     together: dict = {}
     for x in found:
         together.setdefault((x.level, x.stamp), []).append(x)
-    forged = {x.stamp for x in found if any(word in x.text for word in FORGEABLE)}
+    forged = {x.stamp for x in found if any(word in x.text for word in FORGEABLE) and not DOUBLE_FAULT.fullmatch(x.text)}
     strange = {key for key, group in together.items() if len(group) > 1 and not all(known_shape(x.text) for x in group)}
-    return [x for x in found if x.stamp not in forged and (x.level, x.stamp) not in strange]
+    lines: list[Line] = []
+    for x in found:
+        if x.stamp in forged or (x.level, x.stamp) in strange:
+            continue
+        if lines and lines[-1].text.startswith("Modules linked in: ") and MODULES_ON.fullmatch(x.text):
+            lines[-1].text += x.text
+            lines[-1].rows += 1
+        else:
+            lines.append(x)
+    return lines
 
 
 PANIC = "Kernel panic - not syncing: "
@@ -279,7 +289,8 @@ def of_panic(why: str) -> str:
     low = why.lower()
     for words, code in ((("machine check", "hardware error", "kernel mode recovery", "mca architectural", "broadcast exception"), "machine_check"),
                         (("attempted to kill init", "no working init"), "init_died"), (("sysrq triggered",), "asked_for"), (("softlockup",), "soft_lockup"),
-                        (("hard lockup",), "hard_lockup"), (("out of memory", "deadlocked on memory"), "out_of_memory"), (("fatal exception",), "fatal_exception")):
+                        (("hard lockup",), "hard_lockup"), (("out of memory", "deadlocked on memory"), "out_of_memory"),
+                        (("fatal exception", "attempted to kill the idle task", "aiee, killing interrupt handler"), "fatal_exception")):
         if any(w in low for w in words):
             return code
     return "other"
@@ -358,11 +369,13 @@ def facts(found: list[Record]) -> dict:
 
 # --- the text for administrators ----------------------------------------------------------------------------------------------------------
 
-DRIVERS = re.compile(r"(amdgpu|nvidia|NVRM|\[drm[\]:]|xe |i915|nvme|mce|\[Hardware Error\]|pcieport|thermal|ACPI)")
+DRIVERS = re.compile(r"(amdgpu|nvidia|NVRM|\[drm[\]:]|xe |i915|nvme|mce|(\{[0-9]{1,10}\})?\[Hardware Error\]|pcieport|thermal|ACPI)")
 KEPT = (re.compile(r"(Kernel panic - |watchdog: BUG: |BUG: |Oops: |kernel BUG at |RIP: 0010:|Call Trace:|Hardware name: |Workqueue: |Tainted: "
                    r"|Modules linked in: |---\[ end |Kernel Offset: |#PF: |PGD |Shutting down cpus|Rebooting in |------------\[ cut here).*"),
         re.compile(r" ?</?(TASK|IRQ|NMI|SOFTIRQ|#DF|#DB|#MC)>"), CALL)
-REGISTERS = re.compile(r"(Code|R[A-Z0-9]{1,2}|[FCD]S|[CD]R[0-9]|PKRU): [0-9A-Za-z:()<> _]{0,300}")       # known, but left out
+DOUBLE_FAULT = re.compile(r"traps: PANIC: double fault, error_code: 0x[0-9a-f]{1,16}")
+KNOWN = (re.compile(r"(Code|R[A-Z0-9]{1,2}|[FCD]S|[CD]R[0-9]|PKRU): [0-9A-Za-z:()<> _.]{0,300}"), re.compile(r"(Sched_ext|Stopper): .*"), DOUBLE_FAULT)       # but left out
+MODULES_ON = re.compile(r"( [A-Za-z0-9_]{1,56}(\([A-Z+-]{1,10}\))?)+( \[last unloaded: .*\])?")
 CPU = re.compile(r"CPU: ([0-9]{1,5}) .*(?:Kdump: loaded )?((?:Not tainted|Tainted: [A-Z ]{1,40}) [0-9][\w.+~-]{0,64} .{0,100})")
 ERROR = re.compile(r"Kernel panic - |(watchdog: )?BUG: |Oops: |kernel BUG at ")       # stays only as the head of an error: a warning can name a file
 USER_MODE, KERNEL_AGAIN = "RIP: 0033:", re.compile(r" ?</TASK>|Modules linked in: .*|---\[ .*|Kernel Offset: .*")
@@ -382,11 +395,12 @@ def people() -> list[str]:
 # kernel's words around it, up to the end of its place, and not by what it looks like.
 BLANK = [(re.compile(what), instead) for what, instead in (
     (r"(/var)?/home/[^/\s]+", "/home/..."), (r"/run/media/.*", "/run/media/..."),
-    (r"(stuck for [0-9]+s! )\[.*", r"\1[a program]"), (r"(scheduling while atomic: |in process |, in (?=.*\[[0-9]+\])).*", r"\1..."),
+    (r"(stuck for [0-9]+s! )\[.*", r"\1[a program]"), (r"(scheduling while atomic: |in process |,? in (?=.* \[[0-9]+\])).*", r"\1..."),
     (r"\[(?![0-9a-f]{4}:[0-9a-f]{4}\])[^\[\]]{1,20}:[0-9]{1,10}\]", "[a program]"), (r"(\[drm\] ).*(?= context reset due to)", r"\1..."),
-    (r"\b([Pp]rocess|[Tt]hread) .{1,60}? pid [0-9]+", r"\1 ..."), (r"\b([Pp]rocess|[Pp]roc|[Tt]ask|[Tt]hread) .{1,60}?\((pid[: ]?)?[0-9]+\)", r"\1 ..."),
-    (r"\bname=(.{0,15}(?=, |$)|[^,]*)", "name=..."), (r"'.*'", "'...'"), (r"\b([Cc]omm):.*?(?=,? [Pp][Ii][Dd]:|, |$)", r"\1: ..."),
-    (r"\S+\[[0-9]+\]", "..."), (r"\b([Pp][Ii][Dd]|[TU]ID|TGID)([:= ] ?)[0-9]+", r"\1\2..."), (r"(Workqueue: wg-[a-z]+-).*(?= wg_)", r"\1..."),
+    (r"\b([Pp]rocess|[Tt]hread) .{1,60}? pid [0-9]+", r"\1 ..."), (r"\b([Pp]rocess|[Pp]roc|[Tt]ask|[Tt]hread) .{1,60}?\((pa?s?id[: ]?)?[0-9]+\)", r"\1 ..."),
+    (r"\bname=(.{0,15}(?=, |$)|[^,]*)", "name=..."), (r"'.*'", "'...'"), (r"\bclient: (.*(?= \.\.\. )|.*)", "client: ..."),
+    (r"\b([Cc]omm):( ?.{1,15}(?=,? [Pp][Ii][Dd]:)|.*?(?=, |$))", r"\1: ..."),
+    (r"(?<!\S)(?!(VCN|JPEG|SDMA|Instance|ring|pipe|bit|BO|range)\[)\S+\[[0-9]+\]", "..."), (r"\b([Pp][Ii][Dd]|[TU]ID|TGID)([:= ] ?)[0-9]+", r"\1\2..."), (r"(Workqueue: wg-[a-z]+-).*(?= wg_)", r"\1..."),
     (r"\bPPIN:? ?\S+", "PPIN ..."), (r"\b((?i:serial)|S/N|SN)\b([ _-]?[Nn](umber|o\.?))?( is|[:=])? ?[^\s,]+(, ?0x[0-9a-fA-F]+)*", r"\1 ..."),
     (r"\bnqn\..*", "(an id)"), (r"\b(eui|naa|wwid|uuid|t10)\.\S+", "(an id)"),
     (r"\b[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}\b", "(an address)"), (r"\b[0-9]{1,3}(\.[0-9]{1,3}){3}\b", "(an address)"),
@@ -420,7 +434,7 @@ def shareable(found: list[Record]) -> list[str]:
         inside = {id(x) for b in blocks(lines) for x in b.lines}
         gap()
         out += ["", f"{'Panic' if any(r.kind == 'Panic' for r in group) else 'Error'} {count}"]
-        left, user = len(rows) - len(lines), False
+        left, user = len(rows) - sum(x.rows for x in lines), False
         for x in lines:
             text = ""
             if id(x) in inside:

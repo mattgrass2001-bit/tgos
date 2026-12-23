@@ -324,7 +324,8 @@ def test_the_last_of_whole_errors_says_the_reason(pc):
     ("Attempted to kill init! exitcode=0x00000009", "init_died"), ("sysrq triggered crash", "asked_for"), ("Fatal machine check", "machine_check"),
     ("Fatal local machine check", "machine_check"), ("Timeout: Not all CPUs entered broadcast exception handler", "machine_check"),
     ("[Hardware Error]: Fatal hardware error!", "machine_check"), ("softlockup: hung tasks", "soft_lockup"), ("Hard LOCKUP", "hard_lockup"),
-    ("System is deadlocked on memory", "out_of_memory"), ("Fatal exception in interrupt", "fatal_exception"), ("Aiee, killing interrupt handler!", "other")])
+    ("System is deadlocked on memory", "out_of_memory"), ("Fatal exception in interrupt", "fatal_exception"), ("Aiee, killing interrupt handler!", "fatal_exception"),
+    ("Attempted to kill the idle task!", "fatal_exception"), ("VFS: Unable to mount root fs", "other")])
 def test_the_reason_of_a_panic_is_one_of_a_few_words(pc, line, reason):
     pc.before("open")
     pc.crashed(panic("6 amdgpu 0000:03:00.0: ready", "0 mce: [Hardware Error]: CPU 3: Machine Check: 0 Bank 5: bea0000000000108", f"0 Kernel panic - not syncing: {line}", FATAL[1]))
@@ -343,11 +344,13 @@ def test_a_general_protection_fault_after_a_stuck_core_is_its_own_error(pc):
     assert r["crash"]["reason"] == "bad_address" and "module nvidia." in said(r)
 
 
+@pytest.mark.parametrize("words", ["Fatal exception", "Fatal exception in interrupt", "Attempted to kill the idle task!", "Aiee, killing interrupt handler!"])
 @pytest.mark.parametrize("cut", [False, True], ids=["both whole", "the panic's dump begins after the error"])
-def test_an_error_and_the_panic_that_repeats_it_are_one(pc, cut):
-    """The kernel writes two dumps: Oops#1 with the error, and Panic#2 with "Fatal exception" at its end."""
+def test_an_error_and_the_panic_that_repeats_it_are_one(pc, cut, words):
+    """The kernel writes two dumps: Oops#1 with the error, and Panic#2 with "Fatal exception" at its end, or with the words for a core that did nothing
+    or handled an interrupt (kernel/exit.c, make_task_dead)."""
     pc.before("open")
-    pc.crashed({**panic(*NULL, kind="Oops", at=CRASHED - 1), **panic(*([] if cut else NULL), *FATAL, count=2)})
+    pc.crashed({**panic(*NULL, kind="Oops", at=CRASHED - 1), **panic(*([] if cut else NULL), f"0 Kernel panic - not syncing: {words}", FATAL[1], count=2)})
     pc.collect()
     r = pc.report()
     assert r["crash"]["reason"] == "null_pointer" and r["crash"]["panic"] and "in the module amdgpu." in said(r) and "before that" not in said(r)
@@ -774,6 +777,54 @@ def test_the_kernels_own_lines_of_one_time_stay(pc):
     assert r["crash"]["reason"] == "null_pointer" and "module amdgpu." in said(r) and "gpu_sched" in said(r) and "RIP: 0010:amdgpu_vm_update" in pc.text()
 
 
+@pytest.mark.parametrize("extra", ["4 Sched_ext: rusty_1.0.14 (enabled+all), task: runnable_at=-2ms", "4 Stopper: multi_cpu_stop+0x0/0x100 <- stop_machine_cpuslocked+0x12/0x20",
+                                   "4 Code: Unable to access opcode bytes at 0xffffffffffffffd6."])
+def test_a_rarer_line_of_the_kernel_takes_no_line_of_its_microsecond_with_it(pc, extra):
+    pc.before("open")
+    pc.crashed(panic(*NULL[:5], extra, f"={NULL[5]}", *NULL[6:], *FATAL))
+    pc.collect()
+    assert "module amdgpu." in said(pc.report()) and extra[2:9] not in pc.text()
+
+
+def test_a_double_fault_is_not_taken_for_a_programs_line(pc):
+    """arch/x86/kernel/traps.c: the kernel's own line begins like the one that names a program. Before it, another core was stuck."""
+    pc.before("open")
+    pc.crashed(panic("0 watchdog: BUG: soft lockup - CPU#3 stuck for 22s! [x:4321]", *BAD_PAGE[1:], "0 traps: PANIC: double fault, error_code: 0x0",
+                     "=0 Oops: double fault: 0000 [#1] SMP NOPTI", *FAULT[1:], *FATAL))
+    pc.collect()
+    r = pc.report()
+    assert r["crash"]["reason"] == "oops" and "module amdgpu." in said(r) and "btrfs" not in said(r)
+
+
+def test_a_hardware_error_that_the_firmware_reports_stays_in_the_text(pc):
+    """drivers/acpi/apei/ghes.c: these lines have a number in front, and the last of them can have the time of the panic."""
+    pc.before("open")
+    pc.crashed(panic("0 {1}[Hardware Error]: Hardware error from APEI Generic Hardware Error Source: 0", "0 {1}[Hardware Error]:   section_type: PCIe error",
+                     "0 {1}[Hardware Error]:   device_id: 0000:00:01.0", "=0 Kernel panic - not syncing: GHES: Fatal hardware error", FATAL[1]))
+    pc.collect()
+    assert pc.report()["crash"]["reason"] == "machine_check" and "device_id: 0000:00:01.0" in pc.text() and "left out" not in pc.text()
+
+
+def test_a_long_list_of_modules_is_one_line(pc):
+    """The kernel ends a line after 1024 characters (kernel/printk/printk.c, PRINTKRB_RECORD_MAX) and goes on in another."""
+    names = [f"some_module_{n:03}" for n in range(60)]
+    first = "4 Modules linked in: " + " ".join(names)
+    assert 960 < len(first) - 2 <= 1024
+    pc.before("open")
+    pc.crashed(panic(*NULL[:5], "4 RIP: 0010:f+0x1c/0x40 [late_module]", *NULL[6:15], first, "4  other_module nvidia(OE) late_module(E+) [last unloaded: gone]", NULL[16], *FATAL))
+    pc.collect()
+    line = next(x for x in pc.text().splitlines() if "Modules linked in" in x)
+    assert "some_module_059 other_module nvidia(OE) late_module(E+) [last unloaded: gone]" in line and "in the module late_module." in said(pc.report())
+    assert "[2 lines left out]" in pc.text() and "[3 lines left out]" not in pc.text()                 # Code: and RSP: alone
+
+
+def test_a_line_that_looks_like_a_list_of_modules_goes_with_no_other_line(pc):
+    pc.before("open")
+    pc.crashed(panic("4 nvme nvme0: x", "4  secret words", *NULL[:15], "4  secret words", *NULL[15:], *FATAL))
+    pc.collect()
+    assert "secret" not in pc.text()
+
+
 @pytest.mark.parametrize("name", ["evil_driver", "Amdgpu", "amd-gpu", "a" * 57])
 def test_a_module_is_named_only_if_this_kernel_or_the_log_has_it(pc, name):
     pc.before("open")
@@ -822,7 +873,11 @@ PRIVATE = [  # line, what must not be in the public file or in the text for admi
     ("4 amdgpu 0000:03:00.0: amdgpu: SIGBUS suppressed for process SecretGame.exe(pid:4321): app opted in to handle RAS error", "SecretGame"),
     ("1 BUG: Bad rss-counter state mm:00000000c1b2a3d4 type:MM_ANONPAGES val:3 Comm:Secret Game.exe Pid:4321", "Secret"), ("3 NVRM: late unmap, comm: Secret Game, 0x00000000c1b2a3d4", "Secret"),
     ("0 watchdog: BUG: soft lockup - CPU#3 stuck for 22s! [[vkrt] SecretGam:4321]", "SecretGam"), ("4 BUG: Dentry 00000000c1b2a3d4{i=1f3a,n=Tax 2025.pdf}  still in use (1) [unmount of btrfs nvme0n1p3]", "Tax"),
-    ("4 Workqueue: wg-crypt-secret-vpn wg_packet_encrypt_worker [wireguard]", "secret-vpn")]
+    ("4 Workqueue: wg-crypt-secret-vpn wg_packet_encrypt_worker [wireguard]", "secret-vpn"),
+    ("5 xe 0000:03:00.0: [drm] Tile0: GT0: Timedout job: seqno=4294967169, lrc_seqno=4294967169, guc_id=3, flags=0x0 in Secret in Game [4321]", "Secret"),
+    ("4 amdgpu 0000:03:00.0: amdgpu: Send SIGBUS to process SecretGame.exe(pasid:4321)", "SecretGame"),
+    ("4 [drm] comm: Se, pid: 1 cret pid: 4321 client-id:7 client: a ... secret-app ... invalid address", "secret-app"), ("4 [drm] client: secret-app", "secret-app"),
+    ("4 [drm] comm: Se, cret pid: 4321 client-id:7", "cret"), ("0 {1}[Hardware Error]:   serial number: 0x1a2b, 0x3c4d", "3c4d")]
 
 
 @pytest.mark.parametrize("inside", [False, True], ids=["before the error", "inside it"])
@@ -855,7 +910,8 @@ def test_the_text_for_administrators_keeps_what_helps_and_says_what_is_missing(p
 def test_the_text_keeps_what_says_which_part_it_was(pc):
     pc.before("open")
     keep = ("pcieport 0000:00:01.1:   device [1022:1483] error status/mask=00001000/00006000", "amdgpu 0000:03:00.0: amdgpu: [gfxhub] page fault (src_id:0 ring:24 vmid:3)",
-            "mce: [Hardware Error]: CPU 3: Machine Check: 0 Bank 5: bea0000000000108", "nvme nvme0: I/O tag 123 (a07b) opcode 0x2 (I/O Cmd) QID 5 timeout, aborting")
+            "mce: [Hardware Error]: CPU 3: Machine Check: 0 Bank 5: bea0000000000108", "nvme nvme0: I/O tag 123 (a07b) opcode 0x2 (I/O Cmd) QID 5 timeout, aborting",
+            "amdgpu 0000:03:00.0: VCN[1] is not responding, trying to reset the VCPU!!!", "amdgpu 0000:03:00.0: amdgpu: JPEG dec: vcn enc ring[2] may not be empty")
     pc.crashed(panic(*(f"4 {x}" for x in keep), NULL[0], "4 Workqueue: gfx_0.0.0 drm_sched_run_job_work [gpu_sched]", *NULL[1:], *FATAL))
     pc.collect()
     for line in (*keep, "Workqueue: gfx_0.0.0 drm_sched_run_job_work [gpu_sched]"):
