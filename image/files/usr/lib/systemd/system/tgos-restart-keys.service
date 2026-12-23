@@ -5,7 +5,7 @@ Documentation=file:///usr/share/doc/tgos/image-README.md
 # sees, and holding it cuts the power. The kernel has a key combination of its own (sysrq.reset_seq) that needs neither the desktop nor the screen: it shuts the PC
 # down in order and restarts it. Pressed once more while that hangs, it restarts at once. A short press stays what it is on this desktop: the question about leaving.
 # 29, 56 and 111 are the left Ctrl, the left Alt and Delete. The time first: with none, the first press would restart the PC. Written only once in each start of the
-# kernel, also after a `systemctl soft-reboot`: the kernel adds the keys of a second write to those of the first, and then waits for six (Linux 7.3.9, sysrq.c).
+# kernel, also after a `systemctl soft-reboot`: once a key has been pressed, the kernel adds the keys of a second write to the first, and waits for six (7.3.9, sysrq.c).
 # Static unit, linked into sysinit.target.wants by the image build, so that a start that hangs behind a dark screen can be ended like this too. To switch it off:
 #   sudo systemctl mask tgos-restart-keys.service        and restart the PC
 DefaultDependencies=no

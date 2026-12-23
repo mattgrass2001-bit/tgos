@@ -75,6 +75,6 @@ The lines in `tests/test_graphics.py` are such lines, or the texts in the driver
 | left Ctrl, left Alt and Delete for 7 seconds | a shutdown in order, then a start |
 | once more for a second, while the shutdown hangs | the kernel restarted the PC at once |
 | after `systemctl restart tgos-restart-keys.service` | they work as before |
-| after a second write of the same keys to the kernel's setting | they do nothing any more: a fault of the kernel ([draft](../../../docs/upstream/graphics-hangs.md)). TGOS's unit writes only once |
+| after a key was pressed and the same keys were written to the kernel's setting once more | they do nothing any more: a fault of the kernel ([draft](../../../docs/upstream/graphics-hangs.md)). TGOS's unit writes only once |
 
 A first run was wrong, and we keep what it taught: with the console reading the keyboard, a short press already restarts the PC, because then the kernel hands Ctrl+Alt+Del to systemd. On a text login that has always been so.

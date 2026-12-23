@@ -263,8 +263,8 @@ def save(p: Problem, folder: Path, keep: int = KEEP, sync: bool = False) -> Path
     ids = {n.rsplit(".", 1)[0] for n in os.listdir(folder) if n.endswith((".json", ".txt")) and ID.fullmatch(n.rsplit(".", 1)[0]) and _age(n)} - {p.id}
     limit = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime(time.time() + AHEAD))
     newest = sorted(ids, key=lambda n: ("" if _age(n) > limit else _age(n), n), reverse=True)
-    game = p.id.partition(_age(p.id))[2]
-    same = [n for n in newest if n.partition(_age(n))[2] == game]
+    of = lambda n: n.partition(_age(n))[::2]  # noqa: E731 - what stands before the time and after it: the kind, and the game where its name has Latin letters
+    same = [n for n in newest if of(n) == of(p.id)]
     for old in {*newest[max(0, keep - 1):], *same[KEEP_OF_ONE - 1:]}:
         for end in (".json", ".txt"):
             (folder / f"{old}{end}").unlink(missing_ok=True)

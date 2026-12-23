@@ -155,6 +155,7 @@ class Facts:
     graphics_other: graphics.Stop | None = None             # it stopped answering, and that did not end the game as far as TGOS can see
     graphics_read: bool = False                             # TGOS could look for that
     graphics_told: bool = False                             # and a notice while the game ran has said it already
+    graphics_before: float = 0.0                            # when it had stopped longer before the end, by a notice while the game ran
     crashed_before: float = 0.0                             # when one of its processes crashed before the end
     crashed_after: float = 0.0                              # when a process that was left over crashed, after the game had shut down
     shut: float = 0.0                                       # when the game shut down in order, by its own log; its launcher can see the end much later
@@ -478,14 +479,14 @@ def _graphics(f: Facts, when: str) -> Why:
     """The card stopped answering shortly before the end, by the kernel's log."""
     s, g = f.session, f.graphics
     gap = after(max(0.0, (s.end or g.at) - g.at)).removeprefix("after ")
-    how, before = graphics.how(g), "Right" if gap == "right away" else gap[0].upper() + gap[1:]
+    how, before = f"the graphics card {graphics.did(g)}, and {graphics.how(g)}. {graphics.effect(g)}", "Right" if gap == "right away" else gap[0].upper() + gap[1:]
     its = any(pid in s.pids for _, pid in g.named) and not s.flatpak
     crash = [f"The system also recorded a crash of the game (signal {f.signal}). Programs often crash when they lose the card."] if f.signal else []
-    return Why("graphics", "recorded", f"{f.name} closed{when}: the graphics card had stopped answering",
-               f"{before} before the end the graphics card stopped answering, and {how}. {graphics.effect(g)} That is the most likely reason, and no sign of a failed security check. {checks_in_short(f.checks)}",
-               [f"{before} before the end of the game the graphics card stopped answering, and {how}. {graphics.effect(g)}", *graphics.seen(g, its), *crash,
+    return Why("graphics", "recorded", f"{f.name} closed{when}: the graphics card {graphics.did(g, had=True)}",
+               f"{before} before the end {how} That is the most likely reason, and no sign of a failed security check. {checks_in_short(f.checks)}",
+               [f"{before} before the end of the game {how}", *graphics.seen(g, its), *crash,
                 "That the game closed because of it is likely, not proven: the game itself did not say why."],
-               [*([] if g.fine else [graphics.RESTART]), f"Start the game again{'' if g.fine else ' after that'}. {graphics.AFTER_THAT}", graphics.AGAIN, *again(s)[1:], graphics.AFTER_AN_UPDATE],
+               [*([] if g.fine else [graphics.RESTART]), f"Start the game again. {graphics.AFTER_THAT}" if g.fine else "Start the game again after that.", graphics.AGAIN, *again(s)[1:], graphics.AFTER_AN_UPDATE],
                True, not f.graphics_told)
 
 
@@ -652,12 +653,13 @@ def report(f: Facts, w: Why, boot_id: str = "") -> Problem:
         seen.append(f"One of its processes crashed at {clock(f.crashed_before)}, before the end. The system recorded no crash at the end.")
     elif not f.crashed_after:
         seen.append("The system recorded no crash of the game." + (" A Windows game can crash without such a record." if s.proton and not f.shut else ""))
-    if f.graphics_other:
-        g = f.graphics_other
+    if g := f.graphics_other or (f.graphics if w.cause != "graphics" else None):       # the second: another reason came first
         whose = f" It had stopped the work of {words([f'{chr(34)}{n}{chr(34)}' for n, _ in g.named])}." if g.named else ""
-        seen.append(f"At {clock(g.at)} the graphics card had stopped answering, and {graphics.how(g)}.{whose} TGOS sees no sign that this ended the game.")
+        seen.append(f"At {clock(g.at)} the graphics card {graphics.did(g, had=True)}, and {graphics.how(g)}.{whose}{' TGOS sees no sign that this ended the game.' if g is f.graphics_other else ''}")
     elif not f.graphics and not s.clock_moved:
-        seen.append("The graphics card did not stop answering before the end, by the kernel's log." if f.graphics_read else
+        if f.graphics_before:
+            seen.append(f"At {clock(f.graphics_before)}, while the game was running, the graphics card had stopped answering. TGOS showed a notice about it then.")
+        seen.append(f"The graphics card did not stop answering {'in the last three minutes ' if f.lasted > GRAPHICS else ''}before the end, by the kernel's log." if f.graphics_read else
                     "TGOS could not read the kernel's log, so it does not know whether the graphics card had stopped answering.")
     if s.exit_code not in (None, 0):
         seen.append(f"The launcher wrote the code {s.exit_code} for its end. A game that is closed as usual ends with the code 0.")
@@ -753,6 +755,7 @@ def gather(s: Session, home: Path, entries: list[dict], checks: Checks, run=game
     f.checks, f.signal, f.crashed_before, f.shut = checks, crash.signal, crash.earlier, own_log.closed
     f.graphics, f.graphics_other, f.graphics_read = stopped_card(s, f.shut or s.end, bool(f.signal), run)
     f.graphics_told = f.graphics is not None and graphics.was_told(home, f.graphics)
+    f.graphics_before = max((at for at, where in graphics.told(home) if where == "game" and s.start <= at <= (f.shut or s.end or 0.0) - GRAPHICS), default=0.0)
     if f.shut and crash.at > f.shut:                         # seen on a real PC: Fortnite had closed, and a process that was left over crashed 50 minutes later
         f.signal, f.crashed_after = 0, crash.at
     return f
@@ -765,7 +768,7 @@ def stopped_card(s: Session, end: float | None, crashed: bool, run=gamelogs.run_
         return None, None, False
     found = graphics.stops(max(s.start, end - GRAPHICS), end + 2, run)
     clean_end = not crashed and s.exit_code in (None, 0) and not s.signal and s.lasted > EARLY
-    mine = [g for g in found or [] if g.at <= end]
+    mine = [g for g in found or [] if g.at < end + 1]            # the launcher's log has whole seconds
     for g in reversed(mine):
         hit = graphics.touches(g, set() if s.flatpak else s.pids)
         if hit or (hit is None and (not clean_end or end - g.last <= GRAPHICS_CLEAN)):
@@ -897,7 +900,9 @@ class Watcher:
         self.epic: dict[Path, tuple[gamelogs.Follow, gamelogs.EpicLog, bool]] = {}
         self.waiting: dict[tuple[str, str], tuple[float, Session, object]] = {}      # by game: (when seen, its last end, the log it is in)
         self.recent: list[tuple[float, str]] = []                # (when, game) of the last short starts that were handed over
-        self.born, self.over = time.time(), 0.0                  # when this watcher began, and the start of the last game that has ended
+        self.born = time.time()
+        self.turns: dict[int, tuple[int, Session]] = {}          # by id(): the starts that run, each with its number among those that this watcher saw; 0 for one from before the login
+        self.count = self.over = 0                               # the last number that was given, and the highest one of a start that has ended
 
     def look(self) -> None:
         for p in gamelogs.steam_logs(self.home):
@@ -921,17 +926,21 @@ class Watcher:
         """What a log holds at the watcher's first look is old news, everything after it is new. The clock is not asked: it can be corrected after the login."""
         for line in follow.lines():
             s = log.feed(line)
+            for x in log.running.values():
+                if id(x) not in self.turns:
+                    self.count += 1
+                    self.turns[id(x)] = (self.count if new or not follow.old or x.start >= self.born - 5 else 0), x         # the last: a launcher's very first log
             if s:
-                self.over = max(self.over, s.start)
+                self.over = max(self.over, self.turns.pop(id(s), (0, s))[0])
             if s and (new or not follow.old):
                 self.waiting[s.launcher, s.app] = time.monotonic(), s, log
 
     def runs(self) -> Session | None:
         """The game that runs now, as far as the logs say: the last one that was started, since this login. Where a launcher died, its log has no end for its game; so a game that was
-        started before one that has ended does not count."""
+        started before one that has ended does not count. By the order in which the starts came, because the PC's clock can be corrected after the login."""
         logs = [log for _, log in self.steam.values()] + [log for _, log, _ in self.epic.values()]
-        s = max((s for log in logs for s in log.running.values() if s.launched and not s.setup), key=lambda s: s.start, default=None)
-        return s if s and s.start >= max(self.born - 5, self.over) else None
+        s = max((s for log in logs for s in log.running.values() if s.launched and not s.setup), key=lambda s: self.turns[id(s)][0], default=None)
+        return s if s and self.turns[id(s)][0] > self.over else None
 
     def _hand_over(self) -> None:
         now = time.monotonic()
@@ -952,11 +961,12 @@ class Watcher:
 
 class Card:
     """Listens to the kernel's log while a game runs, and hands over a graphics card that stopped answering once SETTLE seconds have gone by and the game's log has no end: a game
-    that has ended is told as that. Once for each start of a game."""
+    that has ended is told as that. Once for each start of a game; a stop that did not concern the game, a browser's for example, does not count as that."""
 
     def __init__(self, stopped, log: graphics.NewLines | None = None):
         self.stopped, self.log = stopped, log or graphics.NewLines()
         self.told = self.seen = None                             # the start that was told; (when seen, the time of the driver's line, the start) of a stop that waits
+        self.rows: list[graphics.Row] = []                       # ... and the kernel's lines since then
 
     def look(self, s: Session | None) -> None:
         key = instance(s) if s else None
@@ -964,14 +974,18 @@ class Card:
             self.log.close()
             self.seen = None
             return
-        for x in self.log.rows():
-            if key != self.told and self.seen is None and graphics.begins(x.text):
-                self.seen = time.monotonic(), x.at, key
         if self.seen and self.seen[2] != key:
             self.seen = None
+        for x in self.log.rows():
+            if key != self.told and self.seen is None and graphics.begins(x.text):
+                self.seen, self.rows = (time.monotonic(), x.at, key), []
+            if self.seen and len(self.rows) < graphics.LINES:
+                self.rows.append(x)
         if self.seen and time.monotonic() - self.seen[0] >= graphics.SETTLE:
-            (_, at, self.told), self.seen = self.seen, None
-            self.stopped(graphics.UNIT[0].format(at=int(at), game=key))
+            at, self.seen = self.seen[1], None
+            if any(graphics.touches(g, set() if s.flatpak else s.pids) is not False for g in graphics.stops_in(self.rows)):
+                self.told = key
+                self.stopped(graphics.UNIT[0].format(at=int(at), game=key))
 
 
 def start_check(s: Session | str, run=subprocess.run) -> None:
@@ -987,7 +1001,9 @@ def start_check(s: Session | str, run=subprocess.run) -> None:
 def watch(home: Path, ended=start_check, sleep=time.sleep, turns: int | None = None, log: graphics.NewLines | None = None) -> int:
     w, card = Watcher(home, ended), Card(ended, log)
     from .dashboard import notice, sources
-    if notice.first_time(notice.mark_path(sources.local_boot_id(), kind="graphics-login")):      # once per login, not when this program is started again
+    # Once per login, not when this program is started again. The folder of the mark outlives a login by some seconds, and who sees the desktop end logs in again at once: so the login's number is in its name.
+    login = "".join(c for c in os.environ.get("XDG_SESSION_ID", "")[:20] if c.isalnum())
+    if notice.first_time(notice.mark_path(sources.local_boot_id(), kind=f"graphics-login-{login}")):
         ended(graphics.UNIT[1].format(at=int(time.time())))
     while turns is None or turns > 0:
         w.look()
@@ -998,7 +1014,8 @@ def watch(home: Path, ended=start_check, sleep=time.sleep, turns: int | None = N
 
 
 def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, run=gamelogs.run_bounded) -> int:
-    """`tgos why --check steam-1938090-1797397424`: explain this start, save the explanation, and show it if that helps. `tell(problem)` shows a notice."""
+    """`tgos why --check steam-1938090-1797397424`: explain this start, save the explanation, and show it if that helps. `tell(problem)` shows a notice; for a stop of
+    the graphics card it gets a second argument, which it calls when the desktop has taken the notice."""
     m = graphics.INSTANCE.fullmatch(name)
     if m:
         return check_card(m, home, entries, tell or _tell_card, run)
@@ -1018,13 +1035,13 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
     if not w.save:
         print(f"{f.name} ended{length(f)}: nothing to explain.")
         return 0
-    print(problems.as_text(p))                                   # the user's journal keeps it too
+    print(problems.as_text(p), flush=True)                       # the user's journal keeps it too; at once, because the notice waits for a click
     try:
         problems.save(p, problems.user_dir(home))
     except (OSError, ValueError) as exc:
         print(f"tgos why: the report could not be saved: {exc}", file=sys.stderr)
     if w.notify and notices_on(home):
-        (tell or _tell)(p)
+        (tell or _tell)(p, *([lambda: graphics.note(home, f.graphics, "game")] if w.cause == "graphics" else []))     # so that the next login does not tell it again
     return 0
 
 
@@ -1038,9 +1055,10 @@ def check_card(m: re.Match, home: Path, entries: list[dict] | None, tell, run=ga
     ended, running = read_logs(home)
     same = lambda s: (s.launcher, s.app, int(s.start)) == (launcher, app, int(start))  # noqa: E731
     s = next((s for s in running if same(s)), None)
-    found = graphics.stops(at - 5, time.time(), run) if s else None
-    g = next((g for g in reversed(found or []) if g.last >= at - 5), None)
-    if s is None or g is None or graphics.touches(g, set() if s.flatpak else s.pids) is False:
+    found = graphics.stops(at - 5, time.time(), run, onwards=True) if s else None
+    mine = [g for g in found or [] if g.last >= at - 5 and graphics.touches(g, set() if s.flatpak else s.pids) is not False]
+    g = next((g for g in reversed(mine) if not g.fine), mine[-1] if mine else None)          # with two cards: the one that did not come back
+    if g is None:
         print("The game has ended, and that is told in its own report." if any(map(same, ended)) else "Nothing to tell about the graphics card.")
         return 0
     p = graphics.in_the_game(g, identify(s, home, game_entries() if entries is None else entries)[0])
@@ -1060,9 +1078,9 @@ def _tell_card(p: Problem, on_sent) -> None:
             time.sleep(notice.STEP * 2)
 
 
-def _tell(p: Problem) -> None:
+def _tell(p: Problem, on_sent=None) -> None:
     from .dashboard import notice
-    notice.show(notice.LoginNotice(p.title, f"{p.summary} A click shows more.", page="problems", on_screen=ON_SCREEN), on_open=open_page)
+    notice.show(notice.LoginNotice(p.title, f"{p.summary} A click shows more.", page="problems", on_screen=ON_SCREEN), on_open=open_page, on_sent=on_sent)
 
 
 def open_page(run=subprocess.run) -> None:
@@ -1105,7 +1123,7 @@ def in_a_line(f: Facts, w: Why) -> str:
         return f"Something ended it from outside: the launcher's Stop button, for example{', or the system because the memory was full. TGOS cannot tell which' if killed else ''}."
     said = "".join(f" {x.who} wrote: \"{x.words}\"." for x in f.said)
     if g := f.graphics or f.graphics_other:                      # the first: and yet its own log says that it shut down in order
-        said += f" At {graphics.clock(g.at)} the graphics card had stopped answering, and {graphics.how(g)}."
+        said += f" At {graphics.clock(g.at)} the graphics card {graphics.did(g, had=True)}, and {graphics.how(g)}."
     if f.shut:
         left = f" A process that was left over crashed at {problems.local_time(problems.utc(f.crashed_after))}: that was after the game had closed." if f.crashed_after else ""
         return f"Its own log says that it shut down in order.{left}{said}"

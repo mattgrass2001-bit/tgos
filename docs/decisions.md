@@ -7325,7 +7325,7 @@ does (2026-12-22)**
   everything in order. The same keys once more, while that hangs, restart the PC at once.
   1. **These keys** because people know them for this purpose, and because nobody holds them for five seconds in a game. A short press stays the desktop's question about leaving. A fourth key ends the count.
   2. **Early** (`sysinit.target`), so that it also works at the login and in a start that hangs behind a dark screen.
-  3. **Written once.** The kernel adds the keys of a second write to the first ones and then waits for six ([draft for the kernel](upstream/graphics-hangs.md)). Keys that are set already, by the owner's own kernel option, stay.
+  3. **Written once.** Once a key has been pressed, the kernel adds the keys of a second write to the first ones and then waits for six ([draft for the kernel](upstream/graphics-hangs.md)). Keys that are set already, by the owner's own kernel option, stay.
   4. `kernel.sysrq` stays as the base has it. No other emergency key is allowed by this.
 - **Rejected alternatives and why:**
   1. The kernel's options (`sysrq.reset_seq=`) on the command line. Protected Gaming Mode judges that line, and each change of it costs players the disk's unlocking through the TPM (KI-233).

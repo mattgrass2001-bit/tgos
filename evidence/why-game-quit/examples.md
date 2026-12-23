@@ -301,7 +301,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:08:44, after 5 minutes.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  The graphics card did not stop answering before the end, by the kernel's log.
+  The graphics card did not stop answering in the last three minutes before the end, by the kernel's log.
   Fortnite wrote: "Sanction state updated: restriction active, 2 requirement(s), blocked from play: yes".
   Epic's launcher found nothing missing for Easy Anti-Cheat on this PC (it does not look at the Secure Boot keys).
 ```
@@ -679,7 +679,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 08:03:44, after 3 hours.
   The system recorded a crash of the game (signal 11).
-  The graphics card did not stop answering before the end, by the kernel's log.
+  The graphics card did not stop answering in the last three minutes before the end, by the kernel's log.
   Its anti-cheat: Easy Anti-Cheat. TGOS found no message of it that it can read. Anti-cheats often do not say which check failed.
 ```
 
@@ -1539,7 +1539,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 06:10:24, after 67 minutes.
   The system recorded a crash of the game (signal 11).
-  The graphics card did not stop answering before the end, by the kernel's log.
+  The graphics card did not stop answering in the last three minutes before the end, by the kernel's log.
   Easy Anti-Cheat wrote: "Could not reach the Easy Anti-Cheat CDN, launching with null client" (number 505).
 ```
 
@@ -1634,11 +1634,11 @@ Game X closed after 50 minutes: the graphics card had stopped answering
 =======================================================================
 2026-12-16 05:53
 
-90 seconds before the end the graphics card stopped answering, and the driver could not restart it. Every open program loses its picture then, and most games end or stand still. That is the most likely reason, and no sign of a failed security check. This PC passed all 15 of TGOS's own security checks.
+90 seconds before the end the graphics card stopped answering, and the driver could not restart it. Every open program can lose its picture then, and most games end or stand still. That is the most likely reason, and no sign of a failed security check. This PC passed all 15 of TGOS's own security checks.
 
 Why it closed
 -------------
-  90 seconds before the end of the game the graphics card stopped answering, and the driver could not restart it. Every open program loses its picture then, and most games end or stand still.
+  90 seconds before the end of the game the graphics card stopped answering, and the driver could not restart it. Every open program can lose its picture then, and most games end or stand still.
   At 05:52:14 the graphics driver (amdgpu) wrote: "ring gfx_0.0.0 timeout, signaled seq=100, emitted seq=102".
   Its last line about it: "GPU Recovery Failed: -110".
   It named the program whose work it stopped: "game.exe". That is no proof of a fault in it: the game, the driver or the card itself can be the cause.
@@ -1647,8 +1647,8 @@ Why it closed
 
 What you can do
 ---------------
-  Restart the PC before you play again. If the screen stays black, hold the left Ctrl key, the left Alt key and the Delete key down together for five seconds: the PC then closes everything and restarts.
-  Start the game again after that. Once in a while this happens on any system, and nothing needs repair.
+  Restart the PC before you play again. If the screen stays black, hold the left Ctrl key, the left Alt key and the Delete key down together for five seconds, once, and wait two minutes: the PC should close everything and restart. Pressed again, the keys restart it at once, and what is not saved is lost. If they do nothing, hold the power button.
+  Start the game again after that.
   If it happens again and again: undo any overclock or undervolt of the graphics card and any memory profile (XMP or EXPO), and look at the card's temperature. In the game, try it without ray tracing and without frame generation.
   Another Proton version can help: the game's Properties, Compatibility.
   If it began with an update of TGOS, the page Updates of the TGOS Security Dashboard says whether this PC can go back.
@@ -1756,7 +1756,7 @@ What happened
 
 What you can do
 ---------------
-  If the picture of Game X stands still, close the game (Alt and F4) and start it again. The same holds for Steam and for any other program that stands still or has closed.
+  If the picture of Game X stands still, close the game (Alt and F4) and start it again. If it does not close, press Stop in Steam, or say yes if the system asks whether to end it. The same holds for Steam and for any other program that stands still or has closed.
   Once in a while this happens on any system, and nothing needs repair.
   If it happens again and again: undo any overclock or undervolt of the graphics card and any memory profile (XMP or EXPO), and look at the card's temperature. In the game, try it without ray tracing and without frame generation.
   If it began with an update of TGOS, the page Updates of the TGOS Security Dashboard says whether this PC can go back.
@@ -1781,13 +1781,13 @@ That was at 05:08, while Game X was running, and the driver could not restart it
 
 What happened
 -------------
-  The graphics card stopped answering while Game X was running, and the driver could not restart it. Every open program loses its picture then, and most games end or stand still.
+  The graphics card stopped answering while Game X was running, and the driver could not restart it. Every open program can lose its picture then, and most games end or stand still.
   How sure this is: the stop is recorded. What caused it is not known.
 
 What you can do
 ---------------
   Save what you can in other programs.
-  Restart the PC before you play again. If the screen stays black, hold the left Ctrl key, the left Alt key and the Delete key down together for five seconds: the PC then closes everything and restarts.
+  Restart the PC before you play again. If the screen stays black, hold the left Ctrl key, the left Alt key and the Delete key down together for five seconds, once, and wait two minutes: the PC should close everything and restart. Pressed again, the keys restart it at once, and what is not saved is lost. If they do nothing, hold the power button.
   If it happens again and again: undo any overclock or undervolt of the graphics card and any memory profile (XMP or EXPO), and look at the card's temperature. In the game, try it without ray tracing and without frame generation.
   If it began with an update of TGOS, the page Updates of the TGOS Security Dashboard says whether this PC can go back.
 
@@ -1837,7 +1837,7 @@ The graphics card stopped answering before the PC was restarted
 ===============================================================
 2026-12-16 05:08
 
-On 16 December at 05:08 it stopped answering, and the driver could not restart it. Soon after that the PC was restarted or switched off. If the screen stays black another time, hold the left Ctrl key, the left Alt key and the Delete key down together for five seconds: the PC then restarts.
+On 16 December at 05:08 it stopped answering, and the driver could not restart it. Soon after that the PC was restarted or switched off. If the screen was black then, next time hold the left Ctrl key, the left Alt key and the Delete key down together for five seconds, once, and wait two minutes: the PC should close everything and restart.
 
 What happened
 -------------
@@ -1847,7 +1847,7 @@ What happened
 
 What you can do
 ---------------
-  If the screen stays black another time, hold the left Ctrl key, the left Alt key and the Delete key down together for five seconds. The PC then closes everything and restarts. Wait two minutes. If nothing happens, do it once more: then the PC restarts at once.
+  If the screen was black then, next time hold the left Ctrl key, the left Alt key and the Delete key down together for five seconds, once, and wait two minutes: the PC should close everything and restart. Pressed again, the keys restart it at once, and what is not saved is lost. If they do nothing, hold the power button.
   If it happens again and again: undo any overclock or undervolt of the graphics card and any memory profile (XMP or EXPO), and look at the card's temperature. In the game, try it without ray tracing and without frame generation.
   If it began with an update of TGOS, the page Updates of the TGOS Security Dashboard says whether this PC can go back.
 

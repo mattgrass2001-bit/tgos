@@ -15,12 +15,13 @@ program cannot write those. What a record quotes can still come from a program, 
 a card that was restarted may be fine, and the program that the driver names need not be the one at fault.
 
 The lines are those of the drivers in the image's kernel (7.3.9: amdgpu, i915, xe) and of NVIDIA's open modules 620.85.02, read in their source; older wordings of amdgpu are from
-public reports (evidence/fixes/graphics-hangs/README.md). None was seen on a PC with TGOS."""
+public reports, and so is NVIDIA's number 8; the number 109 stands in the strings of NVIDIA's firmware (evidence/fixes/graphics-hangs/README.md). None was seen on a PC with TGOS."""
 from __future__ import annotations
 
 import json
 import os
 import re
+import select
 import subprocess
 import sys
 import time
@@ -36,7 +37,7 @@ GAP = 60                  # seconds: lines about one card that come closer than 
 AROUND = 180              # what is read around a stop to know how it went on
 DAY = 24 * 3600           # how far a login looks back
 SOON = 10 * 60            # seconds between a stop and the end of the PC's start (or the next login) in which the two belong together
-SETTLE = 10               # seconds after a stop before the notice in the game: a restart of the whole card takes 5 to 15, and a game that ends by itself is told as that
+SETTLE = 10               # seconds after a stop before the notice in the game: in public reports a restart of the whole card mostly took up to 7 (once 58), and a game that ends by itself is told as that
 KEEP = 20                 # times in the file about stops that were told
 SAME = 120                # seconds: a time in that file within this is the same stop
 UNIT = "graphics-now-{at}-{game}", "graphics-login-{at}"
@@ -55,8 +56,8 @@ RULES = {
         (r"\bring \S{1,40} timeout", "begin"),
         (r"\bGPU reset begin", "begin card"),
         (r"\bdevice lost from bus", "begin lost card"),
-        (r"\bRing \S{1,40} reset succeeded|Guilty job already signaled", "ok"),
-        (r"\bRing \S{1,40} reset failed", "open"),
+        (r"\bRing \S{1,40} reset succeeded|\bSuccessful \S{1,40} IP block soft reset|Guilty job already signaled", "ok"),
+        (r"\bRing \S{1,40} reset failed|\bFailed \S{1,40} IP block soft reset", "open"),     # the soft reset: cards up to the Radeon RX 500
         (r"\bVRAM is lost due to GPU reset", "more card all"),
         (r"\bGPU reset\(\d+\) succeeded", "ok card"),
         (r"\bGPU reset\(\d+\) failed|\bGPU reset end with ret|\bGPU Recovery Failed", "lost card"),
@@ -67,7 +68,7 @@ RULES = {
         (r"\bGPU HANG: |context reset due to GPU hang|\bResetting \S{1,20} for ", "begin ok"),
     )),
     "xe": tuple((re.compile(p), w) for p, w in (
-        (r"\bdeclared device \S{1,40} as wedged|\breset failed \(|device wedged, needs recovery", "begin lost card"),
+        (r"\bdeclared device \S{1,40} as wedged|^(?:\[drm\] )?(?:\*ERROR\* )?(?:Tile\d+: )?GT\d+: reset failed \(|device wedged, needs recovery", "begin lost card"),
         (r"\bTimedout job: |\bEngine reset: |\bEngine memory CAT error|\bCheck job timeout: ", "begin ok"),
         (r"\bGT\d+: reset started", "begin card"),
         (r"\bGT\d+: reset done", "ok card"),
@@ -76,7 +77,8 @@ RULES = {
 FLIP = re.compile(r"\bflip_done timed out")                       # the driver waited in vain for the screen to show the next picture
 NAMED = (re.compile(r"^\s*Process (.{0,40}?) pid (\d{1,10}) thread "), re.compile(r"\bin (.{1,40}?) ?\[(\d{1,10})\]\s*$"), re.compile(r"\] (?=\S)(.{1,40}?)\[(\d{1,10})\] context reset due to"))
 XID = re.compile(r"NVRM: Xid \((?:PCI:)?([0-9a-fA-F:.]{4,20})\): (\d{1,4}), (?:pid=(\d{1,10}|'?<unknown>'?), name=(.{0,40}?), )?(.*)", re.S)
-XID_ONE = (8, 13, 31, 32, 69, 109)                                # one program's work was thrown away, and the card goes on
+XID_ONE = (8, 109)                                                # one program's work took too long and was thrown away, and the card goes on
+XID_ERROR = (13, 31, 32, 69)                                      # the same after an error in it: the card had not stopped
 XID_LOST = (79, 120)                                              # the card fell off the bus, or its firmware crashed
 XID_WAITS = (119,)                                                # its firmware did not answer in time: it can come back
 XID_NEEDS = 154                                                   # "GPU recovery action changed from 0x0 (None) to 0x1 (...)"
@@ -103,6 +105,7 @@ class Stop:
     card: bool = False                                       # the whole card was restarted, not only a part
     all: bool = False                                        # ... and what every program had in the card's memory is lost
     video: bool = False                                      # only a part that plays and records video had stopped
+    error: bool = False                                      # nothing had stopped: the card reported an error in a program's work, and the driver ended that
     screen: bool = False                                     # afterwards the driver waited in vain for the screen
     named: list[tuple[str, int]] = field(default_factory=list)      # the programs whose work was stopped, by the driver's own lines
     words: list[str] = field(default_factory=list)           # the first line and the last one that says how it ended
@@ -134,35 +137,40 @@ def row(line: str | bytes) -> Row | None:
     if not isinstance(data, dict):
         return None
     text, at, boot = data.get("MESSAGE"), data.get("__REALTIME_TIMESTAMP"), data.get("_BOOT_ID")
+    if isinstance(text, list) and all(type(n) is int and 0 <= n < 256 for n in text):        # not UTF-8, a name that the kernel cut in the middle of a letter: journalctl gives the bytes as numbers
+        text = bytes(text[:gamelogs.MAX_LINE]).decode("utf-8", "replace")
     if not isinstance(text, str) or not isinstance(at, str) or not re.fullmatch(r"[0-9]{1,17}", at):
-        return None                                          # also a message that is not text: journalctl gives its bytes as numbers
+        return None
     return Row(int(at) / 1e6, text[:gamelogs.MAX_LINE], boot if isinstance(boot, str) and re.fullmatch(r"[0-9a-f]{32}", boot) else "")
 
 
-def kernel_rows(since: float, until: float, run=gamelogs.run_bounded, notable: bool = False, allowed=None) -> list[Row] | None:
-    """The kernel's records of that time, oldest first; None if they cannot be read. `notable`: without the many that only inform."""
+def kernel_rows(since: float, until: float, run=gamelogs.run_bounded, notable: bool = False, allowed=None, onwards: bool = False) -> list[Row] | None:
+    """The kernel's records of that time, oldest first; None if they cannot be read. `notable`: without the many that only inform. `onwards`: of more than LINES the first ones, not the last."""
     if not (allowed or can_read)():
         return None
     try:
-        r = run(["journalctl", "--quiet", "--no-pager", "--reverse", f"--lines={LINES}", "--output=json", "--output-fields=MESSAGE", f"--since=@{int(since)}", f"--until=@{int(until) + 1}",
+        r = run(["journalctl", "--quiet", "--no-pager", *([f"--lines=+{LINES}"] if onwards else ["--reverse", f"--lines={LINES}"]), "--output=json", "--output-fields=MESSAGE", f"--since=@{int(since)}", f"--until=@{int(until) + 1}",
                  "_TRANSPORT=kernel", *(f"PRIORITY={n}" for n in range(6) if notable)])
     except (OSError, ValueError, subprocess.SubprocessError):
         return None
     if r.returncode not in (0, None):
         return None
-    return [x for x in map(row, reversed(r.stdout.splitlines()[:LINES])) if x and since - 1 <= x.at <= until + 1]
+    lines = r.stdout.splitlines()[:LINES]
+    return [x for x in map(row, lines if onwards else reversed(lines)) if x and since - 1 <= x.at <= until + 1]
 
 
 def meaning(text: str) -> tuple[str, str, set[str]] | None:
     """(driver, card, what the line means) for a line about a card that stopped, else None."""
     if m := KERNEL.match(text):
+        if NAMED[0].search(m[3]):                            # first: a program can call itself "reset failed ("
+            return m[1], m[2], {"named"}
         for pattern, what in RULES[m[1]]:
             if pattern.search(m[3]):
                 return m[1], m[2], set(what.split())
         return (m[1], m[2], {"screen"}) if FLIP.search(m[3]) else (m[1], m[2], {"named"}) if any(p.search(m[3]) for p in NAMED) else None
     if m := XID.match(text):
         n = int(m[2])
-        what = ("begin ok" if n in XID_ONE else "begin lost card all" if n in XID_LOST else "begin card" if n in XID_WAITS else
+        what = ("begin ok" if n in XID_ONE else "begin ok error" if n in XID_ERROR else "begin lost card all" if n in XID_LOST else "begin card" if n in XID_WAITS else
                 ("begin lost card all" if re.search(r"\bto 0x0*[1-9a-fA-F]", m[5]) else "") if n == XID_NEEDS else "")
         return ("nvidia", m[1].lower(), set(what.split())) if what else None
     return ("nvidia", "", {"screen"}) if NVIDIA_FLIP.search(text) else None
@@ -199,7 +207,7 @@ def stops_in(rows: list[Row]) -> list[Stop]:
         if mine is None:
             if "begin" not in what and not {"lost", "card"} <= what:
                 continue
-            mine = Stop(x.at, x.at, driver, device, x.boot, video=True, words=[_words(x.text)], seen=x.at)
+            mine = Stop(x.at, x.at, driver, device, x.boot, video=True, error=True, words=[_words(x.text)], seen=x.at)
             out.append(mine)
         mine.seen = x.at
         if "screen" in what:
@@ -212,6 +220,7 @@ def stops_in(rows: list[Row]) -> list[Stop]:
             mine.state = "failed" if "lost" in what else "recovered" if "ok" in what else "open"
             if "begin" in what and mine.state != "failed":
                 mine.screen = False                          # it was tried again
+            mine.error &= "error" in what
             if x.at > mine.at or "begin" not in what:
                 mine.words = [mine.words[0], *([w] if (w := _words(x.text)) != mine.words[0] else [])]
         mine.video &= "card" not in what and ("begin" not in what or bool(VIDEO.search(x.text)))
@@ -220,8 +229,8 @@ def stops_in(rows: list[Row]) -> list[Stop]:
     return out
 
 
-def stops(since: float, until: float, run=gamelogs.run_bounded, allowed=None) -> list[Stop] | None:
-    found = kernel_rows(since, until, run, allowed=allowed)
+def stops(since: float, until: float, run=gamelogs.run_bounded, allowed=None, onwards: bool = False) -> list[Stop] | None:
+    found = kernel_rows(since, until, run, allowed=allowed, onwards=onwards)
     return None if found is None else stops_in(found)
 
 
@@ -259,7 +268,7 @@ class NewLines:
                 return []
             os.set_blocking(self.p.stdout.fileno(), False)
         got = b""
-        while len(got) < self.MOST:
+        while len(got) < self.MOST and select.select([self.p.stdout], [], [], 0.05)[0]:      # the pipe holds less than there may be, and journalctl fills it again
             try:
                 data = os.read(self.p.stdout.fileno(), 1 << 16)
             except BlockingIOError:
@@ -276,19 +285,26 @@ class NewLines:
 
 # --- what a player is told -----------------------------------------------------------------------------------------------------------------------
 
+def did(s: Stop, had: bool = False) -> str:
+    """What happened to the card. `had`: before something else."""
+    return f"{'had ' if had else ''}{'reported an error' if s.error and s.fine else 'stopped answering'}"
+
+
 def how(s: Stop) -> str:
     """What the driver did about it: goes on after "stopped answering, and "."""
     if s.state == "failed":
         return "the driver could not restart it"
     if s.state == "open":
         return "TGOS found no line that says that it came back"
-    done = f"the driver restarted {'it' if s.card else 'the part of it that had stopped'}"
+    done = ("the driver ended the work of the program that had failed" if s.driver == "nvidia" else      # its lines about one program say no more than that
+            f"the driver restarted {'it' if s.card else 'the part of it that had stopped'}")
     return f"{done}, but then waited in vain for the screen" if s.screen else done
 
 
 def effect(s: Stop) -> str:
-    return ("Every open program loses its picture then, and most games end or stand still." if s.all or not s.fine else
-            "The program whose work was stopped loses its picture then, and most games end or stand still.")
+    who = ("Every open program loses its picture then" if s.all else "Every open program can lose its picture then" if not s.fine else
+           f"The program whose work was stopped loses its picture then{', other programs can too' if s.card else ''}")
+    return f"{who}, and most games end or stand still."
 
 
 def seen(s: Stop, of_game: bool = False) -> list[str]:
@@ -308,7 +324,9 @@ AFTER_THAT = "Once in a while this happens on any system, and nothing needs repa
 AGAIN = ("If it happens again and again: undo any overclock or undervolt of the graphics card and any memory profile (XMP or EXPO), and look at the card's temperature. In the game, try it without ray tracing "
          "and without frame generation.")
 AFTER_AN_UPDATE = "If it began with an update of TGOS, the page Updates of the TGOS Security Dashboard says whether this PC can go back."
-RESTART = f"Restart the PC before you play again. If the screen stays black, {KEYS}: the PC then closes everything and restarts."
+ONCE = f"{KEYS}, once, and wait two minutes: the PC should close everything and restart."      # not twice: the second press restarts at once (D-290)
+OR_ELSE = "Pressed again, the keys restart it at once, and what is not saved is lost. If they do nothing, hold the power button."
+RESTART = f"Restart the PC before you play again. If the screen stays black, {ONCE} {OR_ELSE}"
 
 
 def advice(s: Stop) -> list[str]:
@@ -330,11 +348,11 @@ NOT_CERTAIN = "How sure this is: the stop is recorded. What caused it is not kno
 
 def in_the_game(s: Stop, name: str) -> Problem:
     """The card stopped while a game ran, and the game has not ended."""
-    todo = ([f"If the picture of {name} stands still, close the game (Alt and F4) and start it again. The same holds for Steam and for any other program that stands "
-             "still or has closed.", AFTER_THAT] if s.fine else ["Save what you can in other programs."])
-    return _report(s, "The graphics card stopped answering", f"That was at {clock(s.at)}, while {name} was running, and {how(s)}. " + (
+    todo = ([f"If the picture of {name} stands still, close the game (Alt and F4) and start it again. If it does not close, press Stop in Steam, or say yes if the system asks whether to end it. "
+             "The same holds for Steam and for any other program that stands still or has closed.", AFTER_THAT] if s.fine else ["Save what you can in other programs."])
+    return _report(s, f"The graphics card {did(s)}", f"That was at {clock(s.at)}, while {name} was running, and {how(s)}. " + (
         "If the game's picture stands still, close it with Alt and F4 and start it again." if s.fine else "Save what you can, and restart the PC."),
-        [f"The graphics card stopped answering while {name} was running, and {how(s)}. {effect(s)}", NOT_CERTAIN], [*todo, *advice(s)])
+        [f"The graphics card {did(s)} while {name} was running, and {how(s)}. {effect(s)}", NOT_CERTAIN], [*todo, *advice(s)])
 
 
 def at_the_login(s: Stop, same_start: bool) -> Problem:
@@ -348,11 +366,10 @@ def at_the_login(s: Stop, same_start: bool) -> Problem:
                         "The desktop needs the card too. If it cannot go on after that, it ends, and the login screen comes back.", NOT_CERTAIN],
                        [*([AFTER_THAT] if s.fine else []), *advice(s)])
     return _report(s, "The graphics card stopped answering before the PC was restarted",
-                   f"{at} it stopped answering, and {how(s)}. Soon after that the PC was restarted or switched off. If the screen stays black another time, {KEYS}: the PC then restarts.",
+                   f"{at} it stopped answering, and {how(s)}. Soon after that the PC was restarted or switched off. If the screen was black then, next time {ONCE}",
                    [f"{at} the graphics card stopped answering, and {how(s)}. Soon after that the PC was restarted or switched off.",
                     "After such a stop the screen can stay black although the rest of the PC still works. The start after it begins afresh, so nothing of it is left.", NOT_CERTAIN],
-                   [f"If the screen stays black another time, {KEYS}. The PC then closes everything and restarts. Wait two minutes. If nothing happens, do it once more: then the PC restarts "
-                    "at once.", AGAIN, AFTER_AN_UPDATE])
+                   [f"If the screen was black then, next time {ONCE} {OR_ELSE}", AGAIN, AFTER_AN_UPDATE])
 
 
 # --- which stops were told ----------------------------------------------------------------------------------------------------------------------------
@@ -386,7 +403,7 @@ def note(home: Path, s: Stop, where: str) -> None:
 
 
 def save(p: Problem, home: Path) -> None:
-    print(problems.as_text(p))                               # the user's journal keeps it too
+    print(problems.as_text(p), flush=True)                   # the user's journal keeps it too; at once, because the notice waits for a click and a restart ends this program
     try:
         problems.save(p, problems.user_dir(home), sync=True)     # the PC may be switched off any moment now
     except (OSError, ValueError) as exc:
@@ -398,7 +415,10 @@ def after_a_login(home: Path, boot: str, tell, now: float | None = None, run=gam
     now = time.time() if now is None else now
     rows = kernel_rows(now - DAY, now, run, notable=True, allowed=allowed)
     for rough in reversed(stops_in(rows or [])):
-        s = next((x for x in stops(rough.at - 5, min(now, rough.seen + AROUND), run, allowed) or [] if x.boot == rough.boot and abs(x.at - rough.at) <= GAP), rough)
+        s = next((x for x in stops(rough.at - 5, min(now, rough.seen + AROUND), run, allowed, onwards=True) or []
+                  if (x.boot, x.driver, x.device) == (rough.boot, rough.driver, rough.device) and abs(x.at - rough.at) <= GAP), rough)
+        if s.fine and (s.error or touches(s, set()) is False):   # a video or one program's work: no screen went black because of that. Not every stop that was repaired: the log can say so, and the screen stays black
+            continue
         same = s.boot == boot.replace("-", "")
         if was_told(home, s, ("login",)) or (was_told(home, s) and (s.fine or same)):
             continue

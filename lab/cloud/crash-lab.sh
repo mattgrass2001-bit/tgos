@@ -13,7 +13,7 @@
 #        soft      a panic; in the next start an error that the kernel survives (its own test module), then `systemctl soft-reboot`, which starts the system
 #                  again without the kernel; then an ordinary start
 #        keys      no panic: the left Ctrl, the left Alt and Delete (D-290), pressed on the machine's keyboard for two seconds, for seven, with a fourth key, a second time
-#                  while the shutdown hangs, after the unit has run twice, and after a second write of the same keys, which the kernel does not take well
+#                  while the shutdown hangs, after the unit has run twice, after a second write of the same keys, which the unit never makes, and where the console reads the keyboard
 # Each start prints lines that begin with LAB to WORK/CASE.log. The last lines say what the case had to show; the exit code is 1 if it did not. The small
 # system is made anew each time, from this checkout.
 set -euo pipefail
@@ -99,6 +99,8 @@ cat /var/lib/tgos/crash/session.json; echo
 for f in /var/lib/tgos/problems/*.json; do [[ -e $f ]] && { say "== $f"; cat "$f"; echo; }; done
 [[ $n == 2 ]] && for f in /var/lib/tgos/problems/*.txt; do [[ -e $f ]] && { say "== $f"; cat "$f"; }; done
 sleep 3
+console_off() { python3 -c 'import fcntl; fcntl.ioctl(open("/dev/tty0"), 0x4B45, 4)' || say "the console still reads the keyboard"; }      # K_OFF, as on a desktop: the console does not see the keys
+hold() { say "keys 7000 ctrl-alt-delete"; sleep 4; say "start $n: still running after four seconds"; sleep 26; say "start $n: the keys did nothing"; systemctl reboot; }
 case $name:$n in
   loop:[123]) crash ;;
   loop:4) say "start 4: a normal restart"; systemctl reboot ;;
@@ -110,15 +112,14 @@ case $name:$n in
   full:1) dd if=/dev/urandom of=/var/8k bs=4k count=2 status=none; sync; dd if=/dev/urandom of=/var/fill bs=1M status=none; dd if=/dev/urandom of=/var/fill2 bs=4k status=none; rm /var/8k; sync; df /var | while read -r x; do say "start 1: $x"; done; crash ;;
   full:2) rm -f /var/fill /var/fill2; sync; systemctl reboot ;;
   busy:1) dd if=/dev/zero of=/var/download bs=1M count=300 status=none; say "start 1: $(grep Dirty /proc/meminfo)"; systemctl poweroff ;;
-  keys:1) python3 -c 'import fcntl; fcntl.ioctl(open("/dev/tty0"), 0x4B45, 4)' || say "the console still reads the keyboard"      # K_OFF, as on a desktop: there the console does not see the keys
-          say "start 1: $(cd /sys/module/sysrq/parameters; echo "$(cat reset_seq)" "$(cat sysrq_downtime_ms)" "$(cat /proc/sys/kernel/sysrq)")"
+  keys:1) console_off; say "start 1: $(cd /sys/module/sysrq/parameters; echo "$(cat reset_seq)" "$(cat sysrq_downtime_ms)" "$(cat /proc/sys/kernel/sysrq)")"
           say "keys 2000 ctrl-alt-delete"; sleep 9; say "start 1: still running after two seconds"
           say "keys 7000 ctrl-alt-delete-a"; sleep 10; say "start 1: still running after a fourth key"
-          say "keys 7000 ctrl_r-alt-delete"; sleep 10; say "start 1: still running after the right Ctrl key"; say "keys 7000 ctrl-alt-delete"; sleep 60; say "start 1: the keys did nothing" ;;
-  keys:2) say "keys 7000 ctrl-alt-delete"; sleep 60; say "start 2: the keys did nothing" ;;
-  keys:3) systemctl restart tgos-restart-keys.service; say "start 3: the unit ran again: $(cat /sys/module/sysrq/parameters/reset_seq)"; say "keys 7000 ctrl-alt-delete"; sleep 60; say "start 3: the keys did nothing" ;;
-  keys:4) echo 29,56,111 >/sys/module/sysrq/parameters/reset_seq; say "keys 7000 ctrl-alt-delete"; sleep 10      # a second write, which the unit never makes
-          say "start 4: written once more, the keys do nothing"; systemctl poweroff ;;
+          say "keys 7000 ctrl_r-alt-delete"; sleep 10; say "start 1: still running after the right Ctrl key"; hold ;;
+  keys:2) console_off; hold ;;
+  keys:3) console_off; systemctl restart tgos-restart-keys.service; say "start 3: the unit ran again: $(cat /sys/module/sysrq/parameters/reset_seq)"; hold ;;
+  keys:4) console_off; say "keys 200 a"; sleep 3; echo 29,56,111 >/sys/module/sysrq/parameters/reset_seq; hold ;;      # a second write, after a key was pressed
+  keys:5) hold ;;                                           # the console reads the keyboard, as at a text login: the held keys repeat, and systemd counts them
   *) say "start $n: power off"; systemctl poweroff ;;
 esac
 LAB
@@ -128,7 +129,7 @@ cp /usr/share/OVMF/OVMF_VARS_4M.fd "$case.vars"; rm -f "$case.disk" "$case.log"
 size=300M speed=; [[ $case != busy ]] || { size=3G speed=,throttling.bps-write=5000000; }
 truncate -s $size "$case.disk"; mkfs.btrfs -q -f "$case.disk"; truncate -s 1M "$case.count"; printf '\0' | dd of="$case.count" conv=notrunc bs=1 status=none
 press() {  # what a start asks for with "LAB <time> keys MILLISECONDS KEYS" is pressed on the machine's keyboard, all at once, and let go after that time
-  python3 -I - "$PWD/$case.part" "$PWD/$case.qmp" <<'PRESS'
+  exec python3 -I - "$PWD/$case.part" "$PWD/$case.qmp" <<'PRESS'
 import json, re, socket, sys, time
 done = 0
 while True:
@@ -198,8 +199,10 @@ armed="allow='yes' kernel.panic=10 store=efi_pstore" off="kernel.panic=0 store=\
   keys)
     must "the keys are set, and SysRq is as the base has it" 'start 1: 29,56,111 5000 16$'; must "two seconds do nothing" 'start 1: still running after two seconds'
     must "nor do seven with a fourth key" 'start 1: still running after a fourth key'; must "nor with the right Ctrl key" 'start 1: still running after the right Ctrl key'
-    never "seven seconds do something" 'the keys did nothing'; must "a shutdown in order" 'start 1: shutdown, .* stopping-[0-9a-f]'; must "and then a start" 'start 2: allow='
+    must "nor do four with the three keys" 'start 1: still running after four seconds'; never "seven do" 'start [123]: the keys did nothing'; must "a shutdown in order" 'start 1: shutdown, .* stopping-[0-9a-f]'; must "and then a start" 'start 2: allow='
     must "a shutdown that hangs" 'start 2: the shutdown hangs'; never "ends when the keys are pressed again" 'start 2: nothing ended it'; must "and the PC starts" 'start 3: allow='
-    must "the unit that runs again leaves the keys alone" 'start 3: the unit ran again: 29,56,111$'; must "and they work" 'start 3: shutdown, .* stopping-[0-9a-f]'; must "after a second write they do not (why the unit writes once)" 'start 4: written once more, the keys do nothing' ;;
+    must "the unit that runs again leaves the keys alone" 'start 3: the unit ran again: 29,56,111$'; must "and they work: not after four seconds" 'start 3: still running after four seconds'; must "but after five" 'start 3: shutdown, .* stopping-[0-9a-f]'
+    must "after a second write they do not (why the unit writes once)" 'start 4: the keys did nothing'
+    must "where the console reads the keyboard, a restart" 'start 5: shutdown, '; never "that comes sooner, from systemd" 'start 5: still running after four seconds' ;;
 esac; } | tee -a "$case.log"
 ! grep -qa '^FAILED' "$case.log"
