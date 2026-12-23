@@ -3,8 +3,8 @@
 
 usage: card-folders.py [ROOT]
 
-The base's script that mounts an SD card, or a disk with the name `steamgames`, makes and gives away folders on it as root, by their names. TGOS's own program does the same with open
-folders instead, and this puts it in the place of those lines. card-wait.py runs before this and pins the whole script by its SHA-256, so a base with another script stops there. This
+The base's script that mounts an SD card, or a disk with the name `steamgames`, makes folders for Steam on it. TGOS's own program does the same, and this puts it
+in the place of those lines. card-wait.py runs before this and pins the whole script by its SHA-256, so a base with another script stops there. This
 stops the build when the lines are not found once, or when the script would still change something below the mount by name.
 """
 import re
