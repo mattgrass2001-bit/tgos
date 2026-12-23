@@ -4135,10 +4135,11 @@ def proves_its_key(v: Edge) -> bool:
     return v.ssh("grep -q '^def prove_key(' /usr/lib/tgos/src/tgos/agent/agent.py")[0] == 0
 
 
-def own_verifier(v: Edge, measures: bool = False, whole: bool = False, of_the_version: bool = False):
+def own_verifier(v: Edge, measures: bool = False, whole: bool = False, of_the_version: bool = False, deployment: bool = False):
     """A verifier for this case alone, with the lists of the version that runs, as it gets them with each release. What comes back attests a PC to it and gives the
-    subject of the signed result, or the WHOLE result; with SHOW the report gets those checks too. K-11 and K-13 judge nothing until boot-files.json says that a lab run showed the
-    initrd measuring them (`pins_deployment`, set by hand). MEASURES says so in this verifier's copy, for the build's own initrd, in a case that shows it.
+    subject of the signed result, or the WHOLE result; with SHOW the report gets those checks too. K-11 judges nothing until boot-files.json says that a lab run showed the
+    initrd measuring it (`pins_deployment`, set by hand). MEASURES says so in this verifier's copy, for the build's own initrd, in a case that shows it.
+    DEPLOYMENT: this copy names the digests of the PC's deployments too, as the release steps do for a release (K-11, K-14).
     OF_THE_VERSION: the verifier's code is the installed version's too, not this checkout's. Another call puts its verifier in the place of the one before.
     This checkout's verifier takes a PC from before 0.9 too, which has no key proof (D-365), and each answer must then say what the PC's version can do."""
     data = v.dir / "edge-verifier-data"
@@ -4157,6 +4158,13 @@ def own_verifier(v: Edge, measures: bool = False, whole: bool = False, of_the_ve
         v.r.check(bool(own), f"the version's own list names its initrd ({', '.join(sorted({r for e in own for r in e['releases']}))})")
         for e in own:
             e["pins_deployment"] = True
+        path.write_text(json.dumps(listed))
+    if deployment:
+        path = data / "reference/deployments.json"
+        listed = json.loads(path.read_text())
+        digests = set(re.findall(r"^([0-9a-f]{64}) ", v.out("sudo sh -c 'sha256sum /sysroot/ostree/deploy/*/deploy/*/.ostree.cfs'"), re.M))
+        v.r.check(bool(digests), f"the digests of the PC's deployments: {', '.join(sorted(digests))}")
+        listed["entries"] += [{"image": "tgos", "cfs_sha256": d, "releases": ["0.0.0"], "withdrawn": ""} for d in digests - {e["cfs_sha256"] for e in listed["entries"]}]
         path.write_text(json.dumps(listed))
     source = {}
     if of_the_version:
@@ -4579,6 +4587,125 @@ def a_protected_start_judged_by_two_verifiers(v: Edge):
         v.up()
         k13 = judged("a start without an IOMMU", "fail", 1)
         v.r.check("no IOMMU was running" in k13.get("detail", ""), "and it says why")
+    finally:
+        end_verifier(v)
+
+
+# What the lab itself changes on a PC of its own, so that its commands get in and nothing downloads in the background.
+LABS_SETTINGS = re.compile(
+    r"/etc/pki/ca-trust/(source/anchors/tgos-lab\.crt|extracted/(edk2|openssl|pem)/.*)|/etc/pki/tls/certs/[0-9a-f]{8}\.0|/etc/ssh/sshd_config\.d/40-tgos-lab\.conf|/etc/sudoers\.d/90-tgos-lab|/root/\.ssh/authorized_keys|"
+    r"/etc/systemd/system/(multi-user\.target\.wants/sshd|bazzite-flatpak-manager|brew-setup|fedora-atomic-desktop-mandb-update|flatpak-add-fedora-repos|plasmalogin)\.service|"
+    r"/etc/systemd/system/timers\.target\.wants/uupd\.timer|"
+    r"/etc/containers/(policy\.json|registries\.conf\.d/50-tgos-lab\.conf|registries\.d/tgos-lab\.yaml)|/etc/pki/containers/tgos-lab-updates\.pub")       # the lab's own registry and key
+UNIT = "[Unit]\\nDescription=TGOS lab\\n[Service]\\nType=oneshot\\nRemainAfterExit=yes\\nExecStart=/usr/bin/touch /run/{0}\\n[Install]\\nWantedBy=multi-user.target\\n"
+
+
+def settings_found(v: Edge, what: str) -> tuple[list[str], list[list[str]], set[str]]:
+    """TGOS's words in the log of PCR 11, what the list on the PC says of this start (kind, change, name), and the names in it that are not the lab's."""
+    words = v.out("sudo grep -ao 'tgos-[a-z]*:[^\"]*' /run/log/systemd/tpm2-measure.log").splitlines()
+    v.r.say("TGOS's words in the log of PCR 11: " + " | ".join(words))
+    listed = [line.split(" ", 2) for line in v.out("sudo cat /run/tgos-settings/changed 2>/dev/null | tr '\\0' '\\n'").splitlines() if line.count(" ") > 1]
+    v.r.say(f"{what}: the list on the PC: " + "; ".join(" ".join(x) for x in listed))
+    return words, listed, {name for _, _, name in listed if not LABS_SETTINGS.fullmatch(name)}
+
+
+@case("KI-375", 20, before=True)
+def settings_in_the_start_proof_after_an_update(v: Edge):
+    """A PC whose older version did not measure its settings (D-335), and two that ostree therefore keeps: the lists of libraries and of devices, which systemd wrote again at the
+    first start and which the versions with D-335 bring as it writes them. Its first start with the new version shows them, and the next one no longer."""
+    seen = "stat -c '%y %n' /usr /etc/.updated /etc/ld.so.cache /etc/udev/hwdb.bin; sudo sha256sum /etc/ld.so.cache /usr/etc/ld.so.cache /etc/udev/hwdb.bin /usr/etc/udev/hwdb.bin"
+    v.r.say(v.out(seen))
+    v.update("older")
+    v.restart()
+    v.runs("older", "the update")
+    _, _, names = settings_found(v, "the first start")
+    v.r.check(names == {"/etc/ld.so.cache", "/etc/udev/hwdb.bin"}, f"the first start: beside the lab's own changes the initrd found {sorted(names) or 'nothing'}")
+    v.r.say(v.out(seen))
+    v.restart()
+    words, _, names = settings_found(v, "the next start")
+    v.r.check(any(w.startswith("tgos-settings:v1;") for w in words) and not names, f"the next start: beside the lab's own changes the initrd found {sorted(names) or 'nothing'}")
+
+
+@case("KI-375 KI-376", 40)
+def settings_in_the_start_proof(v: Edge):
+    """What root changes in the system's settings between two starts, in the proof of the next one (K-14, D-335): nothing on an untouched PC and after what the PC writes there by itself;
+    services, a drop-in and a start link that root added; the same in a /var of its own; and a layer over /usr (`ostree admin unlock --hotfix`), for which K-11 must fail."""
+    knows = v.ssh("test -e /usr/lib/dracut/modules.d/99tgos-pin/tgos-read-settings.sh")[0] == 0
+    v.r.say(f"the version that runs {'has' if knows else 'does not have'} D-335")
+    # Without fs-verity on its files no start is pinned, whatever lies over /usr.
+    v.r.say("tgos-verity-migrate: " + v.out("sudo systemctl start --wait tgos-verity-migrate.service; systemctl show -P Result tgos-verity-migrate.service", 1800))
+    v.restart()
+    attest = own_verifier(v, measures=True, whole=True, deployment=True)
+    kinds = ("services", "dropins", "switches", "loader", "kernel", "devices", "rights", "scripts", "programs", "extensions", "mounts", "other")
+
+    def looked(what: str, added: set[str], status: str, deployment: str = "composefs-verity:", k11: str = "pass") -> None:
+        v.r.check("Current boot: protected" in v.out("tgos mode status"), f"{what}: protected")
+        words, listed, names = settings_found(v, what)
+        v.r.say(v.out("sudo journalctl -b -o short-monotonic --no-hostname --no-pager -u tgos-measure-deployment.service"))
+        measured = [w for w in words if w.startswith("tgos-deployment:")]
+        v.r.check(len(measured) == 1 and measured[0].startswith("tgos-deployment:" + deployment), f"{what}: the word about the deployment: {measured}")
+        result = attest(v, ("K-11", "K-14"))
+        checks = {c["id"]: c for c in result.get("checks", [])}
+        v.r.check(checks.get("K-11", {}).get("status") == k11, f"{what}: K-11 says {checks.get('K-11', {}).get('status')}")
+        if not knows:
+            return
+        settings = [w for w in words if w.startswith("tgos-settings:")]
+        if status == "unknown":
+            v.r.check(settings == ["tgos-settings:unreadable"], f"{what}: the word about the settings: {settings}")
+        else:
+            v.r.check(names == added, f"{what}: beside the lab's own changes the initrd found {sorted(names) or 'nothing'}")
+            count = {k: sum(x[0] == k for x in listed) for k in kinds}
+            v.r.check(settings == ["tgos-settings:v1;" + ";".join(f"{k}={n if n < 10 else 'many'}" for k, n in count.items())], f"{what}: and measured these numbers: {settings}")
+            v.r.check([w.split(":")[0] for w in words].index("tgos-settings") == 1, f"{what}: after the posture word and before the deployment's")
+        v.r.check(checks.get("K-14", {}).get("status") == status, f"{what}: K-14 says {checks.get('K-14', {}).get('status')}")
+        said = json.dumps(result)
+        v.r.check(not any(name in said for _, _, name in listed), f"{what}: the verifier's result names none of them")
+
+    def cover_usr() -> None:
+        v.r.say(v.out("sudo ostree admin unlock --hotfix; echo exit $?"))
+        v.r.say(v.out("cd /sysroot/ostree/deploy/*/deploy/ && sudo ls -la */ | grep -E '^[^ ]*:|usr-ovl'; findmnt /usr"))
+        v.r.check(v.ssh("printf '#!/bin/sh\\necho over\\n' | sudo tee /usr/bin/tgos-lab-over && sudo chmod 755 /usr/bin/tgos-lab-over")[0] == 0, "root wrote a program into /usr")
+
+    try:
+        looked("the first starts", set(), "warn")          # the lab's own changes
+        if knows:
+            v.out("sudo systemctl set-property user-1000.slice CPUWeight=500 IOWeight=100 MemoryLow=64M; sudo systemctl set-property user@1000.service CPUWeight=100")
+            v.r.say(v.out("find /etc/systemd/system.control -type f | xargs tail -n 9"))
+            screen, desktop = OPENS.format("plasmalogin", "plasma-login-greeter"), OPENS.format("tgos", "/usr/bin/plasmashell")
+            v.out("sudo systemctl unmask plasmalogin.service")
+            v.restart()
+            v.r.check(v.ssh(screen)[0] == 0, "the login screen opens")
+            v.out("printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf; sudo systemctl restart plasmalogin.service")
+            v.r.check(v.ssh(desktop)[0] == 0, "and a person's desktop")
+            wait(60)
+            v.r.say(v.out("sudo find /var/lib/plasmalogin /etc/systemd/system.control ! -type d ! -path '*/.cache/*' | head -60"))
+            v.out("sudo rm /etc/plasmalogin.conf.d/90-lab.conf")
+            v.restart()
+            looked("after a login at the screen, with what the base writes for each account", set(), "warn")
+            v.out("sudo systemctl mask plasmalogin.service")
+
+            v.out(f"printf '{UNIT.format('tgos-lab-added')}' | sudo tee /etc/systemd/system/tgos-lab-added.service; sudo mkdir -p /usr/local/lib/systemd/system /etc/systemd/system/chronyd.service.d; "
+                  f"printf '{UNIT.format('tgos-lab-local')}' | sudo tee /usr/local/lib/systemd/system/tgos-lab-local.service; "
+                  "printf '[Service]\\nEnvironment=TGOS_LAB=1\\n' | sudo tee /etc/systemd/system/chronyd.service.d/50-tgos-lab.conf; sudo restorecon -R /etc/systemd /usr/local; "
+                  "sudo systemctl daemon-reload; sudo systemctl enable tgos-lab-added.service")
+            v.restart()
+            v.r.check(v.ssh("test -e /run/tgos-lab-added")[0] == 0, "root's service ran at the start")
+            looked("with a service, a drop-in and a start link of root's", {
+                "/etc/systemd/system/tgos-lab-added.service", "/etc/systemd/system/multi-user.target.wants/tgos-lab-added.service",
+                "/etc/systemd/system/chronyd.service.d/50-tgos-lab.conf", "/usr/local/lib/systemd/system/tgos-lab-local.service"}, "warn")
+
+            v.out("sudo systemctl disable tgos-lab-added.service; sudo rm -r /etc/systemd/system/tgos-lab-added.service /etc/systemd/system/chronyd.service.d /usr/local/lib/systemd; "
+                  "sudo cp /etc/fstab /etc/fstab.before; dev=$(findmnt -no SOURCE /sysroot | sed 's/\\[.*//'); sudo mkdir /run/top; sudo mount -o subvolid=5 $dev /run/top; "
+                  "sudo btrfs subvolume create /run/top/labvar; sudo cp -a --reflink=always /var/. /run/top/labvar/; sudo touch /run/top/labvar/usrlocal/bin/tgos-lab-there; "
+                  "echo \"UUID=$(sudo blkid -s UUID -o value $dev) /var btrfs subvol=labvar 0 0\" | sudo tee -a /etc/fstab; sudo umount /run/top", 1800)
+            v.restart()
+            v.r.say(v.out("findmnt /var"))
+            looked("with a /var of its own", {"/usr/local/bin/tgos-lab-there", "/etc/fstab.before"}, "warn")
+            v.out("sudo cp /etc/fstab.before /etc/fstab; sudo rm /etc/fstab.before")
+        cover_usr()
+        v.restart()
+        v.r.check(v.out("tgos-lab-over") == "over", "the program in /usr is still there after a restart")
+        looked("with a layer over /usr", set(), "unknown", *(("unpinned:usr-covered", "fail") if knows else ()))
     finally:
         end_verifier(v)
 
