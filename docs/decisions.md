@@ -6152,8 +6152,8 @@ names it (2026-12-22).**
      (`/run/ostree/staged-deployment`), so that the update's first start is pinned. A deployment that comes during a walk gets another walk in the same run, five at most.
 - **Why this weakens nothing:** the mark is not evidence and is not measured. `tgos-measure-deployment` still reads what was mounted. A mark that root sets by hand can only stop a start; one
   that root takes away gives a start that is measured as not pinned, as removing ostree's setting always did.
-- *Later (E-508):* the program ends only between two files, and systemd waits for it up to five minutes ([KI-284](known-issues.md)): a kill in the middle of a file can make the whole btrfs read-only. Two other ways were
-  rejected. Without `maybe`, only this program would switch fs-verity on, and no killed `bootc` could do the same harm; but then the files of an update have none until the walk is done, and more first starts are not pinned.
+- *Later (E-508):* the program ends only between two files, and systemd waits for it up to 15 minutes ([KI-284](known-issues.md)): a kill in the middle of a file can make the whole btrfs read-only. Two other ways were
+  rejected. Without `maybe`, only this program would switch fs-verity on, and no killed `bootc` could do the same harm ([KI-285](known-issues.md), open); but then the files of an update have none until the walk is done, and more first starts are not pinned.
   Without `post-copy`, the program would do the images of the deployments itself and ostree's lock would not be held; that is a larger change than a release candidate should take.
 - **Rejected alternatives:**
   1. One file for the whole system that says "the migration has finished" (the first plan). It would be stale for a deployment that came from a program with the old setting

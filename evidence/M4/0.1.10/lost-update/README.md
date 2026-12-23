@@ -1,6 +1,7 @@
 # The update that was gone after a restart (KI-284)
 
-VIRTUAL, on the developer build of 0.1.10 (`9fc421af`, tag `g9fc421a`), 2026-12-23. Seen once. The cause is not known.
+VIRTUAL, on the developer build of 0.1.10 (`9fc421af`, tag `g9fc421a`), 2026-12-23. Seen in three starts of lab VMs. The cause is a flaw of the kernel that a killed program sets off; the
+program is repaired in 0.1.10, the kernel is not.
 
 ## What was seen
 
@@ -34,7 +35,23 @@ mounts it as it was a few seconds before. In the source of Linux 7.3.9 the way i
 which waits `TASK_KILLABLE`. 7.3.6, the kernel of 0.1.8 and 0.1.9, and 7.3.10 have the same lines, and so has the development version of 2026-12-23. The program came with 0.1.9 ([D-115](../../../../docs/decisions.md#d-115)).
 
 **The repair (VIRTUAL in a small VM, UNIT for the whole program):** the program ends only between two files. SIGTERM sets a mark, the walk stops after the file it is at, and the next start does
-the rest. ostree's `post-copy`, which does the same work for what is left, does not hear the signal. systemd asks only the program itself and waits up to five minutes; the base's own limit is 15 seconds.
+the rest. ostree's `post-copy`, which does the same work for what is left, does not hear the signal. systemd waits up to 15 minutes; the base's own limit is 15 seconds. A `post-copy` that has to do every file took
+7.6 minutes in a VM (E-231).
+
+In the small VM a program that is stopped at random moments works on a btrfs with little room for metadata, while three others make and remove files:
+
+| What was stopped | Signal | Stopped | Read-only afterwards |
+|---|---|---|---|
+| The walk as it was in 0.1.9 ([output](stopped-walk-vm/before.txt)) | SIGTERM | 147 | **38** |
+| The repaired walk ([output](stopped-walk-vm/after.txt)) | SIGTERM | 97 | 0 |
+| The repaired walk ([script](stopped-walk-vm/four-kinds.py), [output](stopped-walk-vm/four-kinds.txt), a second review's run, all kinds in turn on one file system) | SIGTERM | 28, 26 of them inside the kernel's call | 0 |
+| The same | SIGKILL | 28, all inside the call | **7** |
+| A stand-in for ostree that loads an update: write a file, switch fs-verity on, give it its name | SIGTERM | 28, 14 of them inside the call | **9** |
+
+The run of the last three rows was ended after 112 of its rounds, because the disk of the machine was full. How often this happens there says nothing about a PC: the small VM is made to have no room.
+
+Two reviews tried to break the repair. They found no way in which the program harms the file system without SIGKILL: with the base's own systemd in a container a restart waited for a file that took 20 seconds and for a
+`post-copy` of 25, and only then ostree wrote the update into the boot menu. Their smaller points are worked in (24 faults put into the program and its unit on purpose are all noticed by the tests).
 
 ## The attempts to see it again
 
@@ -58,4 +75,13 @@ The PC starts the version that it had, without what was written in the last seco
 a file system with btrfs, which is what the installer makes: when the PC is restarted or shut down while the walk runs. That is once on a PC, two minutes into the first start with 0.1.9 or later; on the
 development PC the walk took 35 s (E-492, PHYSICAL). It was not seen on a real PC.
 
-ostree switches fs-verity on for every new file of an update too, so killing `bootc` or `rpm-ostree` in the middle of an update could do the same. KI-285-REST
+## What is left (KI-285)
+
+**ostree switches fs-verity on for every new file of an update too, while it loads it, and can be killed there.** Since 0.1.9 the repository asks for that ([D-115](../../../../docs/decisions.md#d-115)). The base's own
+`ostree` and `bootc`, run in a container with a slow stand-in for the kernel's call, both died at SIGTERM inside it (UNIT); the stand-in for ostree above made the file system read-only in 9 of 28 stops. So a restart, or
+Ctrl+C, while an update is being loaded can do the same harm. It was never seen on a whole PC, neither in a VM nor on a real one. The loading takes a few minutes, for most of which it downloads and unpacks, and it comes back
+with every update.
+
+At a restart the PC loses what is written during the shutdown itself, and an older update that was waiting; the daily update loads the new one again. After Ctrl+C the PC can write nothing until it is restarted.
+
+The next version is to close this too. The cure belongs into the kernel: undoing a half-done file must not end in the middle because its program is being killed.
