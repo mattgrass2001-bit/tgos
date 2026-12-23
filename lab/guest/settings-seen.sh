@@ -15,6 +15,11 @@ ostree admin config-diff 2>/dev/null | awk '$1 == "A" {print $2}' | while read -
   case $p in *key*|*shadow*|*passwd*|*group*|*subuid*|*subgid*) continue ;; esac
   find "/etc/$p" -type f -size -3 2>/dev/null | head -20 | while read -r f; do echo "== added $f"; head -c 600 "$f" | cat -v; echo; done
 done
+say "the policy and the crypto policy"
+for f in crypto-policies/config selinux/targeted/active/commit_num selinux/targeted/active/policy.kern selinux/targeted/active/policy.linked selinux/targeted/policy/policy.* selinux/targeted/active/booleans.local; do
+  for d in /usr/etc /etc /sysroot/ostree/deploy/*/deploy/*/etc /sysroot/ostree/deploy/*/deploy/*/usr/etc; do [ -e $d/$f ] && echo "$(stat -c '%.19y %.19z %A %u:%g %s %h' $d/$f) $(sha256sum < $d/$f | cut -c1-16) $d/$f"; done
+done 2>/dev/null
+for d in /usr/etc /etc; do echo "$d"; tail -n 3 $d/crypto-policies/config; cat $d/selinux/targeted/active/commit_num; echo; done
 say "outside /etc"
 for d in /usr/local /var/usrlocal /var/lib/extensions /var/lib/extensions.mutable /var/lib/confexts /var/lib/portables /var/lib/machines /var/lib/credstore /var/lib/credstore.encrypted /var/spool /var/roothome /var/opt /etc/credstore /etc/credstore.encrypted; do
   echo "$d: $(ls -ld "$d" 2>&1)"; find "$d/" -xdev \( -type f -o -type l \) 2>/dev/null | head -30
