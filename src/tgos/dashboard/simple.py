@@ -33,9 +33,10 @@ BLUE_HELP = ("The blue screen", "It comes once, right after the restart, and it 
                                 "arrow once, then Enter: that chooses Enroll MOK, Continue and Yes. Then type universalblue and press Enter, and press Enter once more for "
                                 "Reboot. Nothing is shown while you type, and the keys are those of a US keyboard: on a French one, press Q for the letter a. If no blue screen comes, the key is "
                                 "usually there already. If you left the blue screen without choosing Enroll MOK, run the command again first.")
-BLUE_CHECKS = ("The blue screen", "It comes once, right after the restart, and it is not a crash. The command asks for a password first: choose one and write it down. When the blue screen comes, press "
-                                  "a key within 10 seconds, or the request is dropped. Choose \"Change Secure Boot state\" and type the letters of the password that it asks for. The keys are "
-                                  "those of a US keyboard.")
+BLUE_CHECKS = ("The blue screen", "It comes once, right after the restart, and it is not a crash. The command asks for a password of 8 to 16 characters first: choose one and write it down. When the "
+                                  "blue screen comes, press a key within 10 seconds, or the request is dropped. Choose \"Change Secure Boot state\" with the arrow keys. It asks for three "
+                                  "characters of your password by their numbers: type each one and press Enter. At the question \"Enable Secure Boot\" press the down arrow once for Yes, then Enter, and "
+                                  "Enter once more for Reboot. The keys are those of a US keyboard.")
 KONSOLE_HELP = ("The commands", "Open the program Konsole (the dark icon with the sign > in the bar at the bottom), type the command and press Enter. If it asks for your password, nothing is shown while you type it.")
 
 
@@ -73,11 +74,13 @@ IOMMU_BIOS = "Turn on the memory protection in the BIOS settings: it is called V
 START_FILES = "Start TGOS in the normal way, without a boot menu or start program of your own. If this stays, run `sudo bootupctl update` in Konsole, then restart."
 START_AGAIN = "Restart the PC in the normal way."
 REPORT = "If this comes back, report it to TGOS."
-PRINTED = "Add what `sudo tgos status --json` prints."
+PRINTED = "Add what `sudo tgos status --json` prints in Konsole."
 AFTER = f"{START_AGAIN} If this comes back, TGOS cannot rule out that a program changed the record after the start. Report it to TGOS. {PRINTED}"
 NO_RECORD = "TGOS can check this only when the problem with the record of the PC's start is solved."
 NO_CHIP = "TGOS can check this only when the security chip (TPM) works."                  # ... when that is the reason why there is no record
 BOOT_ORDER = "Restart. If this comes back, run `sudo bootupctl update` in Konsole, and check in the BIOS settings that TGOS is the first in the boot order."
+
+ENFORCE = "The PC's firmware has to enforce it."
 
 # The policy engine's fixed sentences. The key is the sentence itself: when it changes there, it is shown as it is until somebody gives it plain words here.
 SENTENCES = {
@@ -113,8 +116,8 @@ SENTENCES = {
     REMEDIATION["bpf"]: "Use TGOS's own kernel. If you added the start option lsm= yourself, remove it.",
     REMEDIATION["measured"]: START_FILES,
     REMEDIATION["tamper"]: AFTER,
-    REMEDIATION["tamper"] + IMA_NEEDED: f"{START_AGAIN} If this comes back, TGOS cannot seal the record when the system starts. A start option that was added can be the reason: undo the one that "
-                                        f"was added last, then restart. If that does not help, report it to TGOS. {PRINTED}",
+    REMEDIATION["tamper"] + IMA_NEEDED: f"{START_AGAIN} If this comes back, TGOS cannot seal the record when the system starts. A start option that was added can be the reason: "
+                                        f"`sudo rpm-ostree kargs --delete=NAME` in Konsole removes it, with the option in place of NAME. Then restart. If that does not help, report it to TGOS. {PRINTED}",
     STATE_NOT_IN_EFFECT: f"{START_AGAIN} No setting of yours causes this. {REPORT}",
     BITLOCKER_NOTE: BITLOCKER,
     measured._R_ACTION_ON_PATH: BOOT_ORDER,
@@ -138,8 +141,7 @@ SENTENCES = {
     measured._R_SHIM_VALIDATION: "In Konsole, run `sudo mokutil --enable-validation`. Then restart and confirm it on the blue screen.",
     "Boot the distribution-signed kernel through the distribution's Microsoft-signed shim and TGOS's GRUB (the boot menu entries) with Secure Boot enabled and enforced by "
     "the firmware; a kernel or UKI started from a firmware boot entry is not accepted.":
-        "Start TGOS through its own boot menu, with Secure Boot on. If you do that already, the PC's firmware may not enforce Secure Boot: some boards, for example of MSI, show it as on and check "
-        "nothing. In the BIOS settings, \"Image Execution Policy: Deny Execute\" or \"Secure Boot Preset: Maximum Security\" is reported to help. TGOS has not tried that.",
+        f"Start TGOS through its own boot menu, with Secure Boot on. {ENFORCE}",
     "Boot only components signed by well-known keys (see Epic's list); custom-signed boot paths are fine for the general boot entry but not for protected play.":
         "Start TGOS with its own start files. Files that were signed with a key of your own do not count here.",
     "Use exactly lockdown=integrity (not confidentiality) on the protected entry.":
@@ -159,6 +161,8 @@ SENTENCES = {
     "Update TGOS: tgos 0.1.2 or later writes the boot_id this check needs, then reboot.": "Install TGOS's updates, then restart.",
 }
 # Sentences with something of this PC in them: a pattern and its plain words. What a person has to type is always kept.
+NOT_ENFORCED = ("If you do that already, the firmware may show Secure Boot as on and check nothing, as some boards of MSI do. In the BIOS settings, \"Image Execution Policy: Deny Execute\" or "
+                "\"Secure Boot Preset: Maximum Security\" is reported to help. TGOS has not tried that.")
 PATTERNS = tuple((re.compile(p, re.S), to) for p, to in (
     (r"The default boot entry has lost [^\n]+?, and a restart does not bring it back: run ujust tgos-restore-parameters \(or sudo rpm-ostree kargs [^()]*\), then restart\.", RESTORE),
     (r"The boot entry that was started does not have [^\n]+?\. If it was the default start of TGOS: run ujust tgos-restore-parameters \(or sudo rpm-ostree kargs [^()]*\), then "
@@ -342,7 +346,8 @@ def checks_of(m: DashboardModel) -> whygame.Checks:
 
 
 def mode_of(m: DashboardModel) -> str:
-    """The mode of this start; "unknown" when the record that names it is not proven, whatever mark it holds (the Advanced view then says "Unmarked")."""
+    """The mode of this start. "unknown" when the record is not proven and its mark is not General mode's: the Advanced view then says "Unmarked", and a page of plain words
+    must not turn that into "this PC did not start in Protected Gaming Mode". A mark of General mode is believed: it promises nothing."""
     return "unknown" if m.mode.current == "unmarked" and m.mode.status == "unknown" else m.mode.current
 
 
@@ -398,6 +403,8 @@ def _finding(i: str, c: whygame.Checks, by: dict[str, CheckRow]) -> Item:
     if i in c.failed:
         said = "Only TGOS asks for this: no anti-cheat is known to." if i in whygame.OWN else "" if do and i in whygame.PLAIN else detail
         title = next((t for sentence, t in BY_ADVICE.items() if sentence in fix), _named(i, by, False))
+        if i in by and ENFORCE in do and (by[i].evidence or {}).get("db_authority_before_shim") is False:         # the firmware did not check TGOS's first program
+            do = f"What to do: {BITLOCKER} {do.removeprefix('What to do: ')} {NOT_ENFORCED}"
         if i in by and REMEDIATION["mok"] in fix:
             title, said, do = _keys(by[i], do)
         return Item("fail", title, said, do, i)
@@ -485,7 +492,7 @@ def parts(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> list
         if "SB-1" in ids and "K-1" not in c.passed:                  # a firmware can show Secure Boot as on and check nothing: K-1 notices that
             good = "It is on."
         failed, unclear = [i for i in ids if i in c.failed and i not in unproven], [i for i in ids if i in c.open or i in unproven]
-        if ids == ("PM-2",) and not failed and not unclear and c.mode != "protected":
+        if ids == ("PM-2",) and not failed and (not unclear or c.mode == "general" and all(i in unproven for i in unclear)) and c.mode != "protected":
             out.append(Item("warn" if c.mode in MODE_OFF else "unknown", title, MODE_OFF.get(c.mode, "TGOS cannot tell whether it is on.")))
         elif failed:
             off = all(_off(i, c) for i in failed)
@@ -518,10 +525,10 @@ def notes(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> list
             continue
         if r.id in counting and (r.id not in c.warned or r.id in ATTENTION_ANYWAY):
             continue
-        if r.plain:                                                  # the words of plain.py; the names of checks stand beside a line here, not in it
-            out.append(Item(look, r.plain_title.replace(f" ({r.id})", ""), CODES.sub("", DETAILS.sub(r"\1he Advanced view's details", r.plain)), "", r.id))
-        elif r.status == "unknown" and whygame.RESTS_ON.match(r.detail):       # the line about the record of the start says why
+        if r.status == "unknown" and whygame.RESTS_ON.match(r.detail):         # the line about the record of the start says why
             taken_back += 1
+        elif r.plain:                                                # the words of plain.py; the names of checks stand beside a line here, not in it
+            out.append(Item(look, r.plain_title.replace(f" ({r.id})", ""), CODES.sub("", DETAILS.sub(r"\1he Advanced view's details", r.plain)), "", r.id))
         elif (r.id, r.status) == ("IO-2", "warn"):
             title, text, _ = CHECKS["IO-2", "warn"]
             fix = r.remediation if r.remediation != ADD_STRICT else ""
@@ -708,20 +715,40 @@ def report_line(line: str) -> tuple[str, str]:
     return (line, "") if m is None else (line[:m.start()], advice(line[m.start():])[0])
 
 
+def report_lines(lines: list[str]) -> list[tuple[str, str]]:
+    """All lines of a section. A report cuts a long line after a sentence (whygame.in_lines), and an advice can be longer than one line: its parts are read together."""
+    out, i = [], 0
+    while i < len(lines):
+        n = 1
+        for more in range(2, 5):
+            whole = " ".join(lines[i:i + more])
+            if i + more <= len(lines) and any(m.start() < len(lines[i]) and m.end() > len(" ".join(lines[i:i + more - 1])) + 1 for m in _KNOWN.finditer(whole)):
+                n = more
+                break
+        out.append(report_line(" ".join(lines[i:i + n])))
+        i += n
+    return out
+
+
 # --- when a button did not work ---------------------------------------------------------------------------------------------------------------
 
 DID_NOT_WORK = {
     "check": f"The check did not finish. Restart the PC and try again. {REPORT}",
-    "protected": "Changing the mode did not finish. Restart the PC in the normal way: TGOS then starts in Protected Gaming Mode.",
+    "protected": "Changing the mode did not finish. Restart the PC in the normal way. Then this window shows in which mode it started.",
     "general": f"Changing the mode did not finish. Restart the PC and try again. {REPORT}",
 }
-CANCELLED = "The question for the password was cancelled, so nothing was done."
-NOT_ALLOWED = "The system did not allow it. Only somebody who is signed in at this PC itself may do this."
+BLOCKED = ("The PC did not restart: another program does not allow it right now, for example because it installs new firmware. Do not switch the PC off. Wait until that is finished, then try "
+           "again.")
+WHY_NOT = {                                                          # actions.Outcome.why
+    "cancelled": "The question for the password was cancelled, so nothing was done.",
+    "not here": "The system did not allow it. Only somebody who is signed in at this PC itself may do this.",
+    "password": "The system did not allow it. It needs the password of an administrator of this PC. Try again, and type it carefully.",
+    "blocked": f"{BLOCKED} Nothing was changed.",
+    "armed": f"{BLOCKED} General mode stays chosen for the next start. If you do not want that, run `sudo tgos mode protected` in Konsole.",
+}
 RESTARTS = "The PC restarts now."
 
 
-def did_not_work(what: str, code: int | None, message: str) -> str:
-    """The text of the window that opens then. `code`: how the command ended (126 and 127 come from the question for the password)."""
-    if code == 126:
-        return CANCELLED
-    return f"{NOT_ALLOWED if code == 127 else DID_NOT_WORK[what]}\n\n{_technical(message)}".strip()
+def did_not_work(what: str, why: str, message: str) -> str:
+    """The text of the window that opens then. `what`: check | protected | general."""
+    return WHY_NOT["cancelled"] if why == "cancelled" else f"{WHY_NOT.get(why) or DID_NOT_WORK[what]}\n\n{_technical(message)}".strip()

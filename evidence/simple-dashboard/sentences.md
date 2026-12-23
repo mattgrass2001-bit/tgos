@@ -92,7 +92,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 **mok_unread**
 
 - Engine: The list of the enrolled Machine Owner Keys could not be read or checked, so nothing shows that all of them are well-known. Delete no key because of this. Restart once in the normal way; if this comes back, report it to TGOS with the output of sudo tgos status --json.
-- Simple: Restart the PC in the normal way. If this comes back, report it to TGOS. Add what `sudo tgos status --json` prints. Do not delete a key because of this.
+- Simple: Restart the PC in the normal way. If this comes back, report it to TGOS. Add what `sudo tgos status --json` prints in Konsole. Do not delete a key because of this.
 
 **bpf**
 
@@ -107,12 +107,12 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 **tamper**
 
 - Engine: Reboot cleanly into the intended entry; extra PCR extensions after boot are treated as tampering.
-- Simple: Restart the PC in the normal way. If this comes back, TGOS cannot rule out that a program changed the record after the start. Report it to TGOS. Add what `sudo tgos status --json` prints.
+- Simple: Restart the PC in the normal way. If this comes back, TGOS cannot rule out that a program changed the record after the start. Report it to TGOS. Add what `sudo tgos status --json` prints in Konsole.
 
 **tamper, no seal**
 
 - Engine: Reboot cleanly into the intended entry; extra PCR extensions after boot are treated as tampering. The kernel must run IMA with the TPM (its first measurement, boot_aggregate, seals PCRs 0-9).
-- Simple: Restart the PC in the normal way. If this comes back, TGOS cannot seal the record when the system starts. A start option that was added can be the reason: undo the one that was added last, then restart. If that does not help, report it to TGOS. Add what `sudo tgos status --json` prints.
+- Simple: Restart the PC in the normal way. If this comes back, TGOS cannot seal the record when the system starts. A start option that was added can be the reason: `sudo rpm-ostree kargs --delete=NAME` in Konsole removes it, with the option in place of NAME. Then restart. If that does not help, report it to TGOS. Add what `sudo tgos status --json` prints in Konsole.
 
 **STATE_NOT_IN_EFFECT**
 
@@ -137,12 +137,12 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 **_R_AFTER_KERNEL**
 
 - Engine: Reboot cleanly into a TGOS boot menu entry. PCR 4 measurements after the kernel's are post-boot extensions (treated as tampering) or a second boot attempt; if this repeats on a clean boot, find the software that extends PCR 4 after boot.
-- Simple: Restart the PC in the normal way. If this comes back, TGOS cannot rule out that a program changed the record after the start. Report it to TGOS. Add what `sudo tgos status --json` prints.
+- Simple: Restart the PC in the normal way. If this comes back, TGOS cannot rule out that a program changed the record after the start. Report it to TGOS. Add what `sudo tgos status --json` prints in Konsole.
 
 **_R_ANOMALY**
 
 - Engine: Reboot cleanly into a TGOS boot menu entry. The event log shows measurements that the boot components never make in that place (extended after boot, relabelled, duplicated or out of order); a boot whose log shows them is treated as tampering. If it repeats on a clean boot, report the event log (`sudo tgos status --json`) as a TGOS issue.
-- Simple: Restart the PC in the normal way. If this comes back, report it to TGOS. Add what `sudo tgos status --json` prints.
+- Simple: Restart the PC in the normal way. If this comes back, report it to TGOS. Add what `sudo tgos status --json` prints in Konsole.
 
 **_R_MOK_MISSING**
 
@@ -202,7 +202,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 **a sentence of one check**
 
 - Engine: Boot the distribution-signed kernel through the distribution's Microsoft-signed shim and TGOS's GRUB (the boot menu entries) with Secure Boot enabled and enforced by the firmware; a kernel or UKI started from a firmware boot entry is not accepted.
-- Simple: If Windows is on this PC, first get its BitLocker recovery key (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Start TGOS through its own boot menu, with Secure Boot on. If you do that already, the PC's firmware may not enforce Secure Boot: some boards, for example of MSI, show it as on and check nothing. In the BIOS settings, "Image Execution Policy: Deny Execute" or "Secure Boot Preset: Maximum Security" is reported to help. TGOS has not tried that.
+- Simple: Start TGOS through its own boot menu, with Secure Boot on. The PC's firmware has to enforce it.
 
 **a sentence of one check**
 
@@ -389,9 +389,11 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 - The blue screen: It comes once, right after the restart, and it is not a crash. Take a photo of these lines before you restart. On each of its first three screens press the down arrow once, then Enter: that chooses Enroll MOK, Continue and Yes. Then type universalblue and press Enter, and press Enter once more for Reboot. Nothing is shown while you type, and the keys are those of a US keyboard: on a French one, press Q for the letter a. If no blue screen comes, the key is usually there already. If you left the blue screen without choosing Enroll MOK, run the command again first.
 
-- The blue screen: It comes once, right after the restart, and it is not a crash. The command asks for a password first: choose one and write it down. When the blue screen comes, press a key within 10 seconds, or the request is dropped. Choose "Change Secure Boot state" and type the letters of the password that it asks for. The keys are those of a US keyboard.
+- The blue screen: It comes once, right after the restart, and it is not a crash. The command asks for a password of 8 to 16 characters first: choose one and write it down. When the blue screen comes, press a key within 10 seconds, or the request is dropped. Choose "Change Secure Boot state" with the arrow keys. It asks for three characters of your password by their numbers: type each one and press Enter. At the question "Enable Secure Boot" press the down arrow once for Yes, then Enter, and Enter once more for Reboot. The keys are those of a US keyboard.
 
 - The BIOS settings: They are the PC's own settings (also called firmware setup). Restart the PC and press Del or F2 again and again right after it starts. Some PCs use another key: the manual names it.
+
+- If you do that already, the firmware may show Secure Boot as on and check nothing, as some boards of MSI do. In the BIOS settings, "Image Execution Policy: Deny Execute" or "Secure Boot Preset: Maximum Security" is reported to help. TGOS has not tried that.
 
 - Remove the keys that are named here, and only those:
 
@@ -399,12 +401,18 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 - The check did not finish. Restart the PC and try again. If this comes back, report it to TGOS.
 
-- Changing the mode did not finish. Restart the PC in the normal way: TGOS then starts in Protected Gaming Mode.
+- Changing the mode did not finish. Restart the PC in the normal way. Then this window shows in which mode it started.
 
 - Changing the mode did not finish. Restart the PC and try again. If this comes back, report it to TGOS.
 
 - The question for the password was cancelled, so nothing was done.
 
 - The system did not allow it. Only somebody who is signed in at this PC itself may do this.
+
+- The system did not allow it. It needs the password of an administrator of this PC. Try again, and type it carefully.
+
+- The PC did not restart: another program does not allow it right now, for example because it installs new firmware. Do not switch the PC off. Wait until that is finished, then try again. Nothing was changed.
+
+- The PC did not restart: another program does not allow it right now, for example because it installs new firmware. Do not switch the PC off. Wait until that is finished, then try again. General mode stays chosen for the next start. If you do not want that, run `sudo tgos mode protected` in Konsole.
 
 - The PC restarts now.

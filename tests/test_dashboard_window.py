@@ -843,7 +843,11 @@ def test_a_check_that_did_not_finish_leaves_the_right_age_and_says_what_to_do(ap
     at = s.win.model.source.generated_at
     monkeypatch.setattr(app.time, "time", lambda: at + 720)
     s.win.on_refresh()
-    for rc, err, first in ((1, "Job for tgos-status.service failed", app.simple.DID_NOT_WORK["check"]), (127, "Not authorized", app.simple.NOT_ALLOWED), (126, "", app.simple.CANCELLED)):
+    monkeypatch.setattr(app.act, "unit_startable", lambda _unit: True)                                               # as on TGOS: the check runs through the trigger
+    s.finish(126)
+    s.dialog.answer("ok")
+    s.win.on_refresh()
+    for rc, err, first in ((1, "Job for tgos-status.service failed", app.simple.DID_NOT_WORK["check"]), (127, "Not authorized", app.simple.WHY_NOT["not here"]), (126, "", app.simple.WHY_NOT["cancelled"])):
         assert [a[0] for n, a in s.win.source_label.calls if n == "set_text"][-1] == "Last checked 12 min ago."          # the page is drawn again for the button, and not read again
         s.finish(rc, err=err)
         heading, body = s.dialog.said()
@@ -852,15 +856,25 @@ def test_a_check_that_did_not_finish_leaves_the_right_age_and_says_what_to_do(ap
         s.dialog.answer("ok")
         s.win.on_refresh()
     s.finish(1, err="x")
+    s.dialog.answer("ok")
+    s.win.on_refresh(interactive=False)
+    s.finish(127, err="Not authorized")
+    assert s.dialog is None                                                                                          # nobody asked for that check
     s.win.view_switch.set_active(True)
     s.win.on_refresh()
     s.finish(1, err="broken")
     assert s.dialog.said()[0] == "Refresh failed" and "technical words" not in s.dialog.said()[1]
+    measured.age = 4000                                                                                              # an old result has its age too
+    s = screen("--page", "overview", "--view", "simple")
+    monkeypatch.setattr(app.time, "time", lambda: s.win.model.source.generated_at + 7200)
+    s.win.set_busy(True)
+    assert [a[0] for n, a in s.win.source_label.calls if n == "set_text"][-1] == "Last checked 2 h 0 min ago."
 
 
 def test_a_change_of_the_mode_that_did_not_work(app, screen, measured):
     s = screen("--page", "overview")
-    for advanced, target, rc, heading, first in ((False, "general", 1, "The mode was not changed", app.simple.DID_NOT_WORK["general"]), (False, "protected", 126, "The mode was not changed", app.simple.CANCELLED),
+    for advanced, target, rc, heading, first in ((False, "general", 1, "The mode was not changed", app.simple.DID_NOT_WORK["general"]), (False, "protected", 126, "The mode was not changed", app.simple.WHY_NOT["cancelled"]),
+                                                 (False, "protected", 1, "The mode was not changed", app.simple.DID_NOT_WORK["protected"]),
                                                  (True, "general", 1, "Boot mode not changed", "Switching to General")):
         s.win.view_switch.set_active(advanced)
         s.win._run_mode(target)
@@ -909,6 +923,11 @@ def test_a_saved_report_on_the_page_problems_is_in_plain_words_in_the_simple_vie
     s = screen("--page", "problems")
     text = problems_text(s)
     assert "Turn on the memory protection in the BIOS settings" in text and REMEDIATION["iommu_fw"] not in text and text.count(odd) == 2
+    assert text.count("Memory: ") == text.count("Keys: ") == 2                                                       # which check it is about
+    lines = [w for w in labels(s.win.page_content["problems"]) if any(n == "set_markup" for n, _a in w.calls)]
+    assert len(lines) == 3 and all(("set_selectable", (True,)) in w.calls for w in lines)
+    (below,) = [a[0] for w in labels(s.win.page_content["problems"]) for n, a in w.calls if n == "set_subtitle" and "Memory: " in a[0]]
+    assert below.count("\n") == 2 and '<a href="https://aka.ms/myrecoverykey">' in below
     assert text.count("In Konsole, run ujust enroll-secure-boot-key. Restart") == 2 and text.count("`") == 4 and text.count("What you can do <now>") == 2     # a command is marked, not in `...`: it is copied
     s = screen("--page", "problems", "--view", "advanced")
     assert problems_text(s).count(REMEDIATION["iommu_fw"]) == 2 and problems_text(s).count(odd) == 2
@@ -918,7 +937,10 @@ def test_a_command_in_a_text_is_marked_and_the_rest_is_plain_text(app):
     assert app.marked("run `a --b=<c>` & `x`, not `\n`") == "run <tt>a --b=&lt;c&gt;</tt> &amp; <tt>x</tt>, not `\n`"
     for there in ("https://aka.ms/myrecoverykey", f"{app.simple.GUIDE}#73-removing"):                              # a link ends before the sentence does
         assert app.marked(f"(at {there}).") == f'(at <a href="{there}">{there}</a>).'
-    assert app.marked("see https://example.com/x and https://aka.ms.example.com/x") == "see https://example.com/x and https://aka.ms.example.com/x"
+    # a saved report can hold any address, also behind a sentence that TGOS knows
+    for other in ("https://example.com/x", "https://aka.ms.example.com/x", "https://aka.ms/other", "https://aka.ms/myrecoverykey/../other", "https://aka.ms/myrecoverykey?x", f"{app.simple.GUIDE}/../../x",
+                  f"{app.simple.GUIDE}#a/../x", f"{app.upd.PROJECT}/../../evil/x", f"{app.upd.PROJECT}/issues"):
+        assert "<a" not in app.marked(f"see {other} now"), other
 
 
 def test_signs_in_a_title_are_text(app, screen, measured):

@@ -176,7 +176,8 @@ def info_card(title: str, status: str, text: str, lines: list[str], notes: list[
     return card(*parts, spacing=8, css="tgos-tile")
 
 
-LINKS = re.compile("|".join(re.escape(x) + r"[A-Za-z0-9/._#-]*[A-Za-z0-9]" for x in ("https://aka.ms/", f"{upd.PROJECT}/")))      # only addresses of simple.py's own
+# Only the two addresses that simple.py writes: a saved report, which any program of the player can write, stands on the same page.
+LINKS = re.compile(rf"(?:{re.escape('https://aka.ms/myrecoverykey')}|{re.escape(simple.GUIDE)}(?:#[a-z0-9-]*[a-z0-9])?)(?![A-Za-z0-9/_#?&%-])")
 
 
 def marked(text: str) -> str:
@@ -966,13 +967,13 @@ class DashboardWindow(Adw.ApplicationWindow):
         home = Path.home()
         found, bad = problems.read_all(home)
 
-        def shown(line: str) -> str:                                 # markup; in the simple view the advice of the policy engine, which a report quotes, is in its words
-            as_it_is, said = (line, "") if self.advanced else simple.report_line(line)
-            return GLib.markup_escape_text(as_it_is) + marked(said)
+        def shown(lines: list[str]) -> list[str]:                    # markup; in the simple view the advice of the policy engine, which a report quotes, is in its words
+            pairs = [(line, "") for line in lines] if self.advanced else simple.report_lines(lines)
+            return [GLib.markup_escape_text(as_it_is) + marked(said) for as_it_is, said in pairs]
 
-        def text_of(line: str) -> Gtk.Label:
+        def text_of(markup: str) -> Gtk.Label:
             lb = label("", selectable=True)
-            lb.set_markup(shown(line))
+            lb.set_markup(markup)
             return lb
         for i, p in enumerate(problems.to_show(found)):
             if i == 0:
@@ -980,7 +981,7 @@ class DashboardWindow(Adw.ApplicationWindow):
                 for s in p.sections:
                     head = label(s.heading, "tgos-tile-title")
                     head.set_margin_top(10)
-                    parts += [head, *(text_of(line) for line in s.lines)]
+                    parts += [head, *(text_of(x) for x in shown(s.lines))]
                 parts.append(label(f"{problems.written_by(p)} {problems.where(p, home)}", "dim-label", "tgos-section-note", selectable=True))
                 box.append(card(*parts, spacing=8, css="tgos-verdict"))
                 continue
@@ -996,7 +997,7 @@ class DashboardWindow(Adw.ApplicationWindow):
                 part = action_row("")
                 part.set_use_markup(True)
                 part.set_title(GLib.markup_escape_text(s.heading))
-                part.set_subtitle("\n".join(shown(line) for line in s.lines))
+                part.set_subtitle("\n".join(shown(s.lines)))
                 row.add_row(part)
             row.add_row(action_row(problems.written_by(p), problems.where(p, home)))
             earlier.add(row)
@@ -1183,7 +1184,7 @@ class DashboardWindow(Adw.ApplicationWindow):
                 self.reload(out.status)
                 self.toast(out.message if self.advanced else "This PC was checked again.")
             elif interactive:
-                self.alert(*(("Refresh failed", out.message) if self.advanced else ("This PC could not be checked", simple.did_not_work("check", res.returncode, out.message))))
+                self.alert(*(("Refresh failed", out.message) if self.advanced else ("This PC could not be checked", simple.did_not_work("check", out.why, out.message))))
             if then:
                 GLib.timeout_add(800, then)
         self.run_command(argv, done)
@@ -1320,7 +1321,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             if out.ok:
                 self.toast(out.message if self.advanced else simple.RESTARTS)
             else:
-                self.alert(*(("Boot mode not changed", out.message) if self.advanced else ("The mode was not changed", simple.did_not_work(target, res.returncode, out.message))))
+                self.alert(*(("Boot mode not changed", out.message) if self.advanced else ("The mode was not changed", simple.did_not_work(target, out.why, out.message))))
         self.run_command(argv, done)
 
     def on_about(self):

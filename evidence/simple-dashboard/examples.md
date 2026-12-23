@@ -560,7 +560,10 @@ Last checked 20 s ago.
 
 What needs your attention
   ✘ The keys that were added to Secure Boot could not be read (SB-3)
-      What to do: Restart the PC in the normal way. If this comes back, report it to TGOS. Add what `sudo tgos status --json` prints. Do not delete a key because of this.
+      What to do: Restart the PC in the normal way. If this comes back, report it to TGOS. Add what `sudo tgos status --json` prints in Konsole. Do not delete a key because of this.
+
+How to do it
+  The commands: Open the program Konsole (the dark icon with the sign > in the bar at the bottom), type the command and press Enter. If it asks for your password, nothing is shown while you type it.
 
 What was checked
   ✘ Secure Boot
@@ -826,13 +829,11 @@ What was checked
 Good to know
   ✘ Proof of which system files were started (K-11)
       TGOS could not prove from the PC's security chip (TPM) which system files were started. The Advanced view's details say what was missing. It does not change this PC's result. You do not need to do anything.
-  ? Security fixes of the boot loader (SB-5)
-      TGOS could not read its whole list of boot loader fixes. It does not change this PC's result. You do not need to do anything.
   ? Kernel modules (drivers) come from this TGOS version (K-12)
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
       TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
-  ? 3 other checks have no proof either
+  ? 4 other checks have no proof either
       The reason is the same record of the start. The Advanced view names them.
 ```
 
@@ -864,19 +865,11 @@ What was checked
       It is not fully protected in General mode.
   ✘ Memory protection
       It is not fully protected in General mode.
-  ? Protected Gaming Mode
-      It could not be checked: see above.
+  ! Protected Gaming Mode
+      It is off: this is General mode.
 
 Good to know
-  ? Security fixes of the boot loader (SB-5)
-      TGOS could not read its whole list of boot loader fixes. It does not change this PC's result. You do not need to do anything.
-  ? Proof of which system files were started (K-11)
-      This PC cannot judge it alone: a TGOS version does not hold the record of its own system files. It does not change this PC's result. You do not need to do anything.
-  ? Kernel modules (drivers) come from this TGOS version (K-12)
-      TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
-  ? Security settings recorded while the PC started (K-13)
-      TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
-  ? 3 other checks have no proof either
+  ? 7 other checks have no proof either
       The reason is the same record of the start. The Advanced view names them.
 ```
 
@@ -892,9 +885,12 @@ Last checked 20 s ago.
 
 What needs your attention
   ✘ The record of the PC's start has gaps (MB-2)
-      What to do: Restart the PC in the normal way. If this comes back, TGOS cannot rule out that a program changed the record after the start. Report it to TGOS. Add what `sudo tgos status --json` prints.
+      What to do: Restart the PC in the normal way. If this comes back, TGOS cannot rule out that a program changed the record after the start. Report it to TGOS. Add what `sudo tgos status --json` prints in Konsole.
   ? 11 more checks have no proof yet
       The reason: the record of the start has gaps, so it proves nothing. Solve that first, then check again. The Advanced view names them.
+
+How to do it
+  The commands: Open the program Konsole (the dark icon with the sign > in the bar at the bottom), type the command and press Enter. If it asks for your password, nothing is shown while you type it.
 
 What was checked
   ? Secure Boot
@@ -911,13 +907,11 @@ What was checked
 Good to know
   ✘ Proof of which system files were started (K-11)
       TGOS could not prove from the PC's security chip (TPM) which system files were started. The Advanced view's details say what was missing. It does not change this PC's result. You do not need to do anything.
-  ? Security fixes of the boot loader (SB-5)
-      TGOS could not read its whole list of boot loader fixes. It does not change this PC's result. You do not need to do anything.
   ? Kernel modules (drivers) come from this TGOS version (K-12)
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
       TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
-  ? 3 other checks have no proof either
+  ? 4 other checks have no proof either
       The reason is the same record of the start. The Advanced view names them.
 ```
 
@@ -933,9 +927,12 @@ Last checked 20 s ago.
 
 What needs your attention
   ✘ The record of the PC's start has gaps (MB-2)
-      What to do: Restart the PC in the normal way. If this comes back, TGOS cannot rule out that a program changed the record after the start. Report it to TGOS. Add what `sudo tgos status --json` prints.
+      What to do: Restart the PC in the normal way. If this comes back, TGOS cannot rule out that a program changed the record after the start. Report it to TGOS. Add what `sudo tgos status --json` prints in Konsole.
   ? 8 more checks have no proof yet
       The reason: the record of the start has gaps, so it proves nothing. Solve that first, then check again. The Advanced view names them.
+
+How to do it
+  The commands: Open the program Konsole (the dark icon with the sign > in the bar at the bottom), type the command and press Enter. If it asks for your password, nothing is shown while you type it.
 
 What was checked
   ? Secure Boot
@@ -946,19 +943,11 @@ What was checked
       It is not fully protected in General mode.
   ✘ Memory protection
       It is not fully protected in General mode.
-  ? Protected Gaming Mode
-      It could not be checked: see above.
+  ! Protected Gaming Mode
+      It is off: this is General mode.
 
 Good to know
-  ? Security fixes of the boot loader (SB-5)
-      TGOS could not read its whole list of boot loader fixes. It does not change this PC's result. You do not need to do anything.
-  ? Proof of which system files were started (K-11)
-      This PC cannot judge it alone: a TGOS version does not hold the record of its own system files. It does not change this PC's result. You do not need to do anything.
-  ? Kernel modules (drivers) come from this TGOS version (K-12)
-      TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
-  ? Security settings recorded while the PC started (K-13)
-      TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
-  ? 3 other checks have no proof either
+  ? 7 other checks have no proof either
       The reason is the same record of the start. The Advanced view names them.
 ```
 
@@ -974,7 +963,10 @@ Last checked 20 s ago.
 
 What needs your attention
   ✘ The record of the PC's start has gaps (MB-2)
-      What to do: Restart the PC in the normal way. If this comes back, TGOS cannot seal the record when the system starts. A start option that was added can be the reason: undo the one that was added last, then restart. If that does not help, report it to TGOS. Add what `sudo tgos status --json` prints.
+      What to do: Restart the PC in the normal way. If this comes back, TGOS cannot seal the record when the system starts. A start option that was added can be the reason: `sudo rpm-ostree kargs --delete=NAME` in Konsole removes it, with the option in place of NAME. Then restart. If that does not help, report it to TGOS. Add what `sudo tgos status --json` prints in Konsole.
+
+How to do it
+  The commands: Open the program Konsole (the dark icon with the sign > in the bar at the bottom), type the command and press Enter. If it asks for your password, nothing is shown while you type it.
 
 What was checked
   ✔ Secure Boot
@@ -1011,7 +1003,7 @@ Last checked 20 s ago.
 
 What needs your attention
   ✘ The system's kernel was not checked with a well-known key (K-1)
-      What to do: If Windows is on this PC, first get its BitLocker recovery key (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Start TGOS through its own boot menu, with Secure Boot on. If you do that already, the PC's firmware may not enforce Secure Boot: some boards, for example of MSI, show it as on and check nothing. In the BIOS settings, "Image Execution Policy: Deny Execute" or "Secure Boot Preset: Maximum Security" is reported to help. TGOS has not tried that.
+      What to do: If Windows is on this PC, first get its BitLocker recovery key (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Start TGOS through its own boot menu, with Secure Boot on. The PC's firmware has to enforce it. If you do that already, the firmware may show Secure Boot as on and check nothing, as some boards of MSI do. In the BIOS settings, "Image Execution Policy: Deny Execute" or "Secure Boot Preset: Maximum Security" is reported to help. TGOS has not tried that.
 
 How to do it
   The BIOS settings: They are the PC's own settings (also called firmware setup). Restart the PC and press Del or F2 again and again right after it starts. Some PCs use another key: the manual names it.

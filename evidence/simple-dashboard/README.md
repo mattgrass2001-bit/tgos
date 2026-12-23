@@ -27,11 +27,20 @@ Tests compare both files with what the code writes.
 
 ## What was checked
 
-PLACEHOLDER
+- **Nothing is hidden.** [`tests/test_dashboard_simple.py`](../../tests/test_dashboard_simple.py) builds the page for the captures of lab VMs, for 28 states of a PC that the real policy engine judged, for every check gone wrong
+  alone in five ways, and for every pair of the counted checks. Each time it compares the page with the checks and the verdict: the page is not milder, and every failed or unclear check is named or counted. Every advice keeps its commands and
+  the warning about Windows' BitLocker recovery key.
+- **Nothing gets lost on the way to the screen.** [`tests/test_dashboard_window.py`](../../tests/test_dashboard_window.py) compares what the window draws, with a stand-in for GTK, with what the page has to say: the sign, the colour, the
+  words, the button.
+- **The tests notice mistakes.** We planted 139 mistakes in the code, one at a time, such as a failed check that is left out or a green headline for a PC that fails. A test noticed each one.
+- **Reviews.** Two rounds with fresh reviewers looked for a problem that the page hides or an advice that harms. The first found 40 points and the second 29; all are repaired or answered. The worst of the first round: the advice about an unknown
+  Secure Boot key could make a player delete the key that TGOS needs to start. The worst of the second: when the record of the start did not match the security chip, the page said that the PC had not started in Protected Gaming Mode, which was not
+  true. REVIEW3
+- **The unit tests of the whole project** passed: SUITE.
 
 ## What this does not show
 
 - The window on a KDE desktop, with TGOS's own GTK, or with a screen reader that speaks **[UNTESTED]**.
 - Whether a person who has never used Linux understands every line. The texts were read by reviewers, not tried with players.
 - The steps themselves. Most were tried before, each with its own record: the blue screen and the removal of a key in [install-and-recovery.md](../../docs/install-and-recovery.md#7-recovery), for example. The command that names a
-  driver without a signature (`grep -l E /sys/module/*/taint`) was not run on a PC with such a driver **[UNTESTED]**.
+  driver without a signature (`grep -l E /sys/module/*/taint`) was not run on a PC with such a driver, and the blue screen after `sudo mokutil --enable-validation` was not seen: its words come from shim's source **[UNTESTED]**.

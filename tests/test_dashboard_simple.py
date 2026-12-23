@@ -166,7 +166,7 @@ def hides_nothing(m) -> S.SimpleView:
     # every row that is not in order has its line, with the same sign, whether it counts or not; so has every warning about the hardware, and every message
     noted = {x.code: x for x in v.notes if x.code}
     in_one = [int(x.title.split()[0]) for x in v.notes if x.title.endswith("no proof either")]
-    taken_back = {r.id for r in by.values() if r.id not in {*verdict.gating, "PM-1"} and r.status == "unknown" and not r.plain and r.detail.startswith("UNVERIFIED: ") and "(see MB-" in r.detail}
+    taken_back = {r.id for r in by.values() if r.id not in {*verdict.gating, "PM-1"} and r.status == "unknown" and r.detail.startswith("UNVERIFIED: ") and "(see MB-" in r.detail}
     assert in_one == ([len(taken_back)] if taken_back else []) and (not taken_back or {"MB-1", "MB-2"} & set(lines)), (in_one, taken_back)          # counted in one line, and what is behind it has its own
     for r in by.values():
         if r.shown in ("fail", "warn", "unknown") and r.id not in {*wrong, *taken_back, "PM-1"} and not (r.id in ("VIRT-1", "TPM-1") and (m.platform.is_virtual or verdict.virtual or verdict.state == "met_on_virtual_tpm")):
@@ -187,12 +187,16 @@ def hides_nothing(m) -> S.SimpleView:
     pm = by.get("PM-1")
     if pm is not None and pm.status == "unknown" and pm.evidence.get("mode") != "general":
         assert "did not start in" not in everything(v) and (not v.parts or v.parts[-1].text in ("TGOS cannot tell whether it is on.", "It could not be checked: see above.", "It needs your attention: see above."))
+    if v.title.count("General mode") and v.parts:                   # and the page does not contradict itself
+        assert v.parts[-1].look != "pass" and v.parts[-1].text in ("It is off: this is General mode.", "It needs your attention: see above.", "It could not be checked: see above.")
     # 2. no advice is cut
     for x in v.attention:
         fix = by[x.code].remediation if x.code in by else ""
         if fix and "same step as above" not in x.do:
             assert commands(fix) - LEFT_OUT <= commands(x.do), (fix, x.do)
             assert ("BitLocker" in x.do) >= ("BitLocker" in fix) and ("BitLocker" in x.do) >= S.needs_the_key(x.do), x.do
+    # who has to type something is told where (a text that TGOS quotes in technical words may name a command in passing)
+    assert ("`" in "".join(x.said.partition("In technical words: ")[0] for x in v.attention + v.notes)) <= (S.KONSOLE_HELP in v.help)
     # a restart into Protected Gaming Mode is offered only where the page is about this PC as it is now
     assert v.button != "protected" or m.mode.current == "general" and not m.source.stale and m.source.kind == "helper"
     assert v.button or m.source.kind != "helper" or v.look == "pass" or verdict.state in ("met", "met_on_virtual_tpm") and not m.source.stale
@@ -374,6 +378,8 @@ def test_a_record_that_is_not_proven_is_one_finding(cases):
     for name in ("the record was changed after the start", "the record was not sealed"):                             # TGOS does not know that a program did it
         x = S.build(model(cases[name])).attention[0]
         assert ("cannot rule out" in x.do or "can be the reason" in x.do) and "`sudo tgos status --json`" in x.do
+    assert S.build(model(cases["General mode, and the record was changed"])).parts[-1].text == "It is off: this is General mode."
+    assert "GRUB" not in everything(S.build(model(cases["the record was changed after the start"])))                 # what it says about the boot loader is taken back too, and counted
 
 
 def test_a_firmware_that_does_not_enforce_secure_boot(cases):
@@ -381,6 +387,9 @@ def test_a_firmware_that_does_not_enforce_secure_boot(cases):
     v = S.build(model(cases["the firmware shows Secure Boot as on and checks nothing"]))
     x, = v.attention
     assert "Image Execution Policy: Deny Execute" in x.do and x.do.startswith(f"What to do: {S.BITLOCKER}") and "TGOS has not tried that" in x.do
+    other = changed(cases["the firmware shows Secure Boot as on and checks nothing"], "K-1", evidence={"db_authority_before_shim": True})
+    x, = S.build(model(other)).attention                                                                             # another cause: nothing to do in the BIOS settings
+    assert x.do == f"What to do: Start TGOS through its own boot menu, with Secure Boot on. {S.ENFORCE}"
     assert (v.parts[0].title, v.parts[0].look, v.parts[0].text) == ("Secure Boot", "pass", "It is on.")              # not "only signed software": that is what K-1 could not find
     assert S.build(model(cases["met"])).parts[0].text == "It is on, and only software signed with well-known keys started this PC."
 
@@ -400,7 +409,7 @@ def test_the_page_says_how_to_do_what_it_asks_for(cases):
     assert [h[0] for h in S.build(model(cases["Secure Boot is off"])).help] == ["The commands", "The blue screen", "The BIOS settings"]          # in the order of the steps
     assert [h[0] for h in S.build(model(cases["start options were lost"])).help] == ["The commands"] and not S.build(model(cases["General mode"])).help
     st = changed(cases["met"], "MB-2", status="fail", remediation=measured._R_SHIM_VALIDATION)
-    assert S.build(model(st)).help == [S.KONSOLE_HELP, S.BLUE_CHECKS] and "within 10 seconds" in S.BLUE_CHECKS[1] and "a password" in S.BLUE_CHECKS[1]
+    assert S.build(model(st)).help == [S.KONSOLE_HELP, S.BLUE_CHECKS] and "within 10 seconds" in S.BLUE_CHECKS[1] and "a password" in S.BLUE_CHECKS[1] and "press the down arrow once for Yes" in S.BLUE_CHECKS[1]
     assert all("a US keyboard" in h[1] for h in (S.BLUE_HELP, S.BLUE_CHECKS)) and "press Q for the letter a" in S.BLUE_HELP[1] and "usually there already" in S.BLUE_HELP[1]
 
 
@@ -445,7 +454,7 @@ def sentences() -> str:
     out += ["## Titles, modes and games"] + [f"- {k}: {v}" for table in (S.MODE_NAMES, S.MODE_WORDS, S.MODE_OFF, S.HEADLINES, S.KINDS, S.KIND_LOOK) for k, v in table.items()]
     out += [f"- {t[0]}: {', '.join(t[1])}: {t[2]}" for t in S.PARTS] + [f"- {t}" for t in (*S.BY_ADVICE.values(), S.ABOUT, S.GAMES_INTRO, S.STRICT_IN_GENERAL, S.RESTORE_IF)]
     out += ["## How to do it, and when it did not work"] + [f"- {a}: {b}" for a, b in (S.KONSOLE_HELP, S.BLUE_HELP, S.BLUE_CHECKS, S.BIOS_HELP)]
-    out += [f"- {t}" for t in (S.KEYS[0], S.TOO_MANY_KEYS[0], *S.DID_NOT_WORK.values(), S.CANCELLED, S.NOT_ALLOWED, S.RESTARTS)]
+    out += [f"- {t}" for t in (S.NOT_ENFORCED, S.KEYS[0], S.TOO_MANY_KEYS[0], *S.DID_NOT_WORK.values(), *S.WHY_NOT.values(), S.RESTARTS)]
     return "\n\n".join(out) + "\n"
 
 
@@ -576,8 +585,24 @@ def test_what_did_not_work_is_told_in_plain_words_first(what):
     said = S.did_not_work(what, 1, "tgos-status.service failed (exit 1).")
     first, _, rest = said.partition("\n\n")
     assert first == S.DID_NOT_WORK[what] and "estart the PC" in first and rest == "In technical words: tgos-status.service failed (exit 1)." and not [w for w in JARGON if w in first]
-    assert S.did_not_work(what, 126, "Authorization was cancelled.") == S.CANCELLED and S.did_not_work(what, 127, "polkit").startswith(f"{S.NOT_ALLOWED}\n\nIn technical words: polkit")
-    assert S.did_not_work(what, None, "Could not start pkexec").startswith(S.DID_NOT_WORK[what])
+    assert S.did_not_work(what, "cancelled", "Authorization was cancelled.") == S.WHY_NOT["cancelled"]
+    for why in ("not here", "password", "blocked", "armed"):
+        assert S.did_not_work(what, why, "polkit") == f"{S.WHY_NOT[why]}\n\nIn technical words: polkit" and not [w for w in JARGON if w in S.WHY_NOT[why]]
+    for why in ("blocked", "armed"):                                # it may be writing firmware
+        assert "estart the PC" not in S.WHY_NOT[why] and "Do not switch the PC off" in S.WHY_NOT[why]
+    assert "Nothing was changed" not in S.WHY_NOT["armed"]
+
+
+def test_the_reason_comes_from_how_the_command_ended():
+    """pkexec: 126 is a question that was closed, 127 everything else, also a wrong password. Only the check is for the person at this PC alone; the mode asks for an administrator's password."""
+    from tgos.dashboard import actions as act
+    mode, trigger = act.mode_command("/usr/bin/tgos", "general", "/usr/libexec/tgos/tgos-mode"), [act.PKEXEC, act.TRIGGER, "status"]
+    wrong = "Error executing command as another user: Not authorized\n\nThis incident has been reported."
+    blocked = "error: the restart was refused, probably because another program blocks it (systemd-inhibit --list shows which one); the selection of General mode was undone, nothing is changed"
+    for argv, code, err, why in ((mode, 126, "", "cancelled"), (trigger, 126, "", "cancelled"), (mode, 127, wrong, "password"), (trigger, 127, wrong, "not here"), (mode, 1, blocked, "blocked"), (mode, 1, "x", ""),
+                                 (mode, 127, "Error executing /usr/bin/tgos: No such file or directory", ""), (mode, 127, "No authentication agent found.", ""), (trigger, 1, "x", "")):
+        out = act.interpret_refresh(act.CommandResult(argv, code, "", err)) if argv is trigger else act.interpret_mode("general", act.CommandResult(argv, code, "", err))
+        assert (out.ok, out.why) == (False, why), (argv, code, err)
 
 
 # --- the games --------------------------------------------------------------------------------------------------------------------------------
@@ -640,6 +665,23 @@ def test_a_saved_report_is_read_in_plain_words(cases):
     assert S.report_line(f"  - {W.PLAIN['K-5'][1]}") == (f"  - {S._bare(W.PLAIN['K-5'][1])}", "") and "(" not in S.report_line(W.PLAIN["K-5"][1])[0]
     for odd in ("", "    12:00:01 kernel: something (else) happened", "What to do: Do the new thing."):
         assert S.report_line(odd) == (odd, "")
+
+
+def test_an_advice_that_a_report_cut_into_two_lines_is_read_as_one(cases):
+    """A line of a report has at most 600 characters (whygame.in_lines), and the advice about the start files is longer."""
+    long = [x for x in S.SENTENCES if len(x) > 500]
+    assert any("An initramfs built on this PC" in x for x in long)                                                    # the one of K-10 itself
+    for fix in long:
+        whole = W.checks_section(W.read_checks(changed(cases["start options were lost"], "K-10", status="fail", remediation=fix)), "The end.").lines
+        cut = [part for x in whole for part in W.in_lines(x)]
+        said = S.report_lines(cut)
+        assert len(cut) > len(whole) == len(said) and said == S.report_lines(whole) and said[-1] == ("The end.", "")
+        (at, advice), = [x for x in said if "(K-10). " in x[0]]
+        assert at.endswith("(K-10). What to do: ") and advice == S.advice(fix)[0] and "technical words" not in advice
+    for name in CASES:                                              # and nothing else is put together
+        whole = W.checks_section(W.read_checks(cases[name]), "The end.").lines
+        assert S.report_lines(whole) == [S.report_line(x) for x in whole], name
+    assert S.report_lines([]) == [] and S.report_lines(["a", "b"]) == [("a", ""), ("b", "")]
 
 
 # --- the choice of the view -------------------------------------------------------------------------------------------------------------------

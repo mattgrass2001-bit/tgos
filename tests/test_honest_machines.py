@@ -15,6 +15,7 @@ import pytest
 
 from tgos import mode as md
 from tgos.dashboard import model as dm
+from tgos.dashboard.actions import CommandResult, interpret_mode
 from tgos.policy import measured
 from tgos.policy.checks import FAIL, PASS, EvalContext, RuntimeState, evaluate
 
@@ -194,6 +195,7 @@ def test_a_refused_restart_changes_nothing(system, monkeypatch, capsys, before, 
     assert md.main([action, "--reboot", "--boot", str(boot), "--sysroot", str(sysroot)]) == 1
     err = capsys.readouterr().err
     assert "restart was refused" in err and "systemd-inhibit" in err, err
+    assert interpret_mode(action, CommandResult(["pkexec"], 1, "", err)).why == "blocked"                            # the dashboard knows it by these words
     after = md.read_grubenv(boot / "grub2" / "grubenv")
     if action == "general":
         assert after == env and "undone" in err, (after, err)
@@ -209,6 +211,7 @@ def test_general_mode_that_was_selected_before_is_not_called_undone(system, monk
     assert md.main(["general", "--reboot", "--boot", str(boot), "--sysroot", str(sysroot)]) == 1
     err = capsys.readouterr().err
     assert "already selected before and stays selected" in err and "undone" not in err, err
+    assert interpret_mode("general", CommandResult(["pkexec"], 1, "", err)).why == "armed"
 
 
 def test_a_failed_undo_says_that_general_mode_is_armed(system, monkeypatch, capsys):  # noqa: F811
@@ -228,6 +231,7 @@ def test_a_failed_undo_says_that_general_mode_is_armed(system, monkeypatch, caps
     assert md.main(["general", "--reboot", "--boot", str(boot), "--sysroot", str(sysroot)]) == 1
     err = capsys.readouterr().err
     assert "restart was refused" in err and "General mode stays selected" in err and "sudo tgos mode protected" in err, err
+    assert interpret_mode("general", CommandResult(["pkexec"], 1, "", err)).why == "armed"
 
 
 # --- ENV-1: a login shell that is not in /etc/shells --------------------------------------------------------------------------------------------
