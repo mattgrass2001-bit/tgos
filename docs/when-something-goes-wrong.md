@@ -51,11 +51,30 @@ that otherwise runs is not noticed, so do not wait for this.
 
 ## "The PC hangs or the screen stays black" (no update before)
 
-1. Hold the power button until the PC is off, then switch it on.
-2. In the boot menu, pick the line ending in `General (developer) mode`. You have to choose it again at every start.
-3. Games with Easy Anti-Cheat for Linux may refuse to start in General mode. A normal restart returns to Protected Gaming Mode.
+1. Hold the left **Ctrl**, the left **Alt** and the **Del** key (not the one on the number pad) down together for five seconds, once. Then wait two minutes. The PC should close
+   everything and restart, also when the screen shows nothing. If an update was waiting or running, give it up to ten minutes.
+   If nothing happens, press the three keys once more: then the PC restarts at once, and what is not saved is lost. This needs a version after 0.1.10. **[UNTESTED]** on a real PC.
+   Do not do it while a firmware update (BIOS) is running. If the PC did not restart and works again, restart it from the menu soon: until then even a short press of these three keys
+   restarts it at once, and what is not saved is lost.
+2. If that does not help, hold the power button until the PC is off, then switch it on.
+3. If it hangs again at the next start: in the boot menu, pick the line ending in `General (developer) mode`. You have to choose it again at every start.
+   Games with Easy Anti-Cheat for Linux may refuse to start in General mode. A normal restart returns to Protected Gaming Mode.
 
 More, including a screen that stays dark after the monitor was off: [Recovery](install-and-recovery.md#7-recovery).
+
+## "The picture of my game stands still", or a notice says "The graphics card stopped answering"
+
+The graphics card hung, and the system restarted it. That can happen on any PC once in a while, and usually costs only the game.
+The notice needs a version after 0.1.10. **[UNTESTED]** on a real PC.
+
+1. Close the game with **Alt** and **F4**, and start it again. If it does not close, press **Stop** in Steam, or say yes if the system asks whether to end it.
+   Do the same with Steam if it stands still or is gone.
+2. If the picture does not come back, or the notice says so, restart the PC. With a black screen, use the three keys of the
+   [section above](#the-pc-hangs-or-the-screen-stays-black-no-update-before).
+3. If it happens again and again, undo any overclock or undervolt of the graphics card and any memory profile (XMP or EXPO). In the game, try it without ray tracing
+   and without frame generation. If it began with an update, go back a version ([above](#a-game-or-something-else-stopped-working-after-an-update)).
+
+The page **Problems** of the TGOS Security Dashboard keeps the report of each such notice, with the driver's own words. Not every stop gives one.
 
 ## "The PC crashed: a screen with an error text, or it restarted while I played"
 
@@ -68,7 +87,8 @@ This needs a version after 0.1.10. **[UNTESTED]** on a real PC. Before that vers
    If not, look at heat and overclocking first, including memory profiles (XMP or EXPO) in the firmware setup (BIOS).
 
 After three crashes, power cuts or held power buttons in a row the next crash stays on the screen, so that the PC does not restart for ever. A normal restart
-or shutdown sets that back. A PC that freezes without an error text does not restart by itself: hold the power button.
+or shutdown sets that back. A PC that freezes without an error text does not restart by itself: try the
+[three keys](#the-pc-hangs-or-the-screen-stays-black-no-update-before), else hold the power button.
 
 ## "bad shim signature", or a blue screen about MOK
 

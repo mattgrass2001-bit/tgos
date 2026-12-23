@@ -107,6 +107,9 @@ done
 ln -sfn ../tgos-protected-hardening.service /usr/lib/systemd/system/sysinit.target.wants/tgos-protected-hardening.service
 ln -sfn ../tgos-protected-sysctl.service /usr/lib/systemd/system/sysinit.target.wants/tgos-protected-sysctl.service
 ln -sfn ../tgos-disk-health.service /usr/lib/systemd/system/sysinit.target.wants/tgos-disk-health.service
+# The keys that restart a PC with a dead screen (D-290). The kernel of the base has them built in; without them the unit would do nothing, in silence.
+grep -qxF CONFIG_MAGIC_SYSRQ=y /usr/lib/modules/*/config || { echo "the base's kernel has no SysRq keys: tgos-restart-keys.service cannot work (D-290)" >&2; exit 1; }
+ln -sfn ../tgos-restart-keys.service /usr/lib/systemd/system/sysinit.target.wants/tgos-restart-keys.service
 # New USB devices wait while the PC is locked, except keyboards, mice and hubs (D-273). It belongs to a PC with a screen.
 install -d -m 0755 /usr/lib/systemd/system/graphical.target.wants
 ln -sfn ../tgos-usb-while-locked.service /usr/lib/systemd/system/graphical.target.wants/tgos-usb-while-locked.service
