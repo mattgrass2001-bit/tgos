@@ -35,7 +35,7 @@ EOF
   echo "--- denials in the kernel log and the audit log of this boot (lines about the test programs, Proton, or user namespaces)"
   gssh 'sudo journalctl -b --no-pager -o cat 2>/dev/null | grep -i -E "denied|Lockdown:" | grep -i -E "wine|proton|umu|pressure|steam|userns|d3d|bwrap" | sort | uniq -c | head -20 || true'
 } 2>&1 | tee "$OUT/$MODE.txt"
-gssh "tar -C ~/proton-dx -cf - $MODE.json $MODE-logs" | tar -C "$OUT" -xf - 2>/dev/null
+gssh "tar -C ~/proton-dx -cf - $MODE.json $MODE-logs" | tar -C "$OUT" -xf - 2>/dev/null || die "the Proton test left no result in $MODE mode, so it did not come to its end: $OUT/$MODE.txt"
 find "$OUT/$MODE-logs" -name '*.log' -size +300k -exec truncate -s 300k {} +      # Proton's own log is long and repeats
 python3 -I - "$OUT/$MODE.json" <<'EOF'
 import json, sys

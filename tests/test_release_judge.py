@@ -176,8 +176,17 @@ ALL_READ = "root-programs: 36 programs run with more rights than the person who 
 NAMED, PROGRAMS = "bootupd's records name the image's shim and GRUB (D-230)", "every program with root's rights was read (D-231)"
 
 
+# K-10: the end of the build log, where the image's own list is made and counted
+OWN_ENTRY = "boot files: the image's own list gets 7.3.9-ogc1.1.fc45.x86_64 initramfs b5e382bdf19d as image build 45.20261221-tgos.0.1.10\n"
+LIST_STEP = "+ BASE_IMAGE=ghcr.io/ublue-os/bazzite@sha256:f465\n+ TGOS_IMAGE_VERSION=45.20261221-tgos.0.1.10\n+ python3 -I -B -\n"
+LIST_COUNTED = "+ python3 -I -B -\n9 entries in /usr/lib/tgos/data/reference/boot-files.json; 0 problems\n+ rm -rf '/var/tmp/*'\n"
+BUILD_LOG = "## build log\n" + LIST_STEP + LIST_COUNTED
+LISTED = "the list of published boot files names the image's kernel and initramfs (K-10)"
+
+
 def _finished_image(tmp_path, records: str | None = RIGHT, programs: str | None = ALL_READ, refcheck: str = REFCHECK):
     (tmp_path / "bootc-lint.txt").write_text("lint exit code: 0\n")
+    (tmp_path / "image-build.txt").write_text(BUILD_LOG)
     (tmp_path / "boot-path-refcheck.txt").write_text(refcheck)
     for name, text in (("bootupd-record.txt", records), ("root-programs.txt", programs)):
         if text is not None:
@@ -201,6 +210,30 @@ def test_the_differences_of_real_builds_are_whole(tmp_path, version, edition):
     _finished_image(tmp_path)
     shutil.copy(Path(__file__).resolve().parents[1] / f"evidence/M4/{version}/{edition}/image-diff-vs-bazzite.txt", tmp_path)
     assert failed(rj.judge_build(tmp_path, repro=False)) == []
+
+
+@pytest.mark.parametrize("edition", ["desktop", "nvidia-open"])
+def test_the_real_build_of_0_1_9_had_its_boot_files_in_the_list(edition):
+    assert rj.listed_boot_files((Path(__file__).resolve().parents[1] / f"evidence/M4/0.1.9/{edition}/image-build.txt").read_text())
+
+
+@pytest.mark.parametrize("log", [
+    BUILD_LOG.replace("+ python3 -I -B -\n", "+ python3 -I -B -\n" + OWN_ENTRY, 1),     # the first release run of 0.1.10's candidate (E-505)
+    BUILD_LOG.replace("0 problems", "1 problems"), "## build log\n" + LIST_STEP, "## build log\n" + LIST_COUNTED, ""])
+def test_a_build_that_had_to_list_its_own_boot_files_is_no_release(tmp_path, log):
+    """Only the image itself would know them: a verifier with the repository's list says not_met (K-10)."""
+    _finished_image(tmp_path)
+    (tmp_path / "image-diff-vs-bazzite.txt").write_text(DIFF)
+    (tmp_path / "image-build.txt").write_text(log)
+    assert failed(rj.judge_build(tmp_path, repro=False, release=True)) == [LISTED]
+    assert failed(rj.judge_build(tmp_path, repro=False)) == []           # a developer build: its initramfs may be newer than the last release's
+    (tmp_path / "image-build.txt").write_text(BUILD_LOG)
+    assert failed(rj.judge_build(tmp_path, repro=False, release=True)) == []
+
+
+def test_the_release_build_asks_for_the_list():
+    lines = [ln for ln in (REPO / "lab/release-build.sh").read_text().splitlines() if 'release_judge.py" build' in ln]
+    assert len(lines) == 2 and all(" --release " in ln for ln in lines)
 
 
 def test_build_evidence(tmp_path):
