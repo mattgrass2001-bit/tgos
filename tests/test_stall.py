@@ -36,9 +36,10 @@ open(sys.argv[2], "w").write(f"{len(continued)} {longest:.3f}")
 """
 
 
-def in_process(monkeypatch) -> tuple:
+def in_process(monkeypatch, ready: Path | None = None) -> tuple:
     """The tool as a module, to run its main() inside this process: (the module, what was noted). Noted are the processes it starts (`started`) and the signal
-    handlers it asks for (`handlers`), which are kept away from pytest's own process: the test calls them where it wants the signal to arrive."""
+    handlers it asks for (`handlers`), which are kept away from pytest's own process: the test calls them where it wants the signal to arrive. With `ready`
+    the tool gets its command only when that file is there, for a command that must be past its start before the tool's first stop."""
     sys.path.insert(0, str(TOOL.parent))
     try:
         import stall as tool
@@ -48,6 +49,7 @@ def in_process(monkeypatch) -> tuple:
 
     def start(*args, **more):
         noted.started.append(popen(*args, **more))
+        assert ready is None or wait_for(lambda: ready.exists() or noted.started[-1].poll() is not None)
         return noted.started[-1]
     monkeypatch.setattr(tool.subprocess, "Popen", start)
     monkeypatch.setattr(tool.signal, "signal", lambda number, handler: noted.handlers.__setitem__(number, handler))
@@ -308,15 +310,30 @@ def test_a_signal_between_a_stop_and_the_tool_s_note_of_it_leaves_nothing_stoppe
         end_all(noted.started)
 
 
+# Ends of Ctrl+C as a test runner does: it takes its time first, 0.2 s here, and then dies of the signal. argv[1]: a file that says that its handler is in place.
+CLEANS_UP = """
+import os, signal, sys, time
+def end(*x):
+    time.sleep(0.2)
+    signal.signal(signal.SIGINT, signal.SIG_DFL)
+    os.kill(os.getpid(), signal.SIGINT)
+signal.signal(signal.SIGINT, end)
+open(sys.argv[1], "w").close()
+while True: time.sleep(0.01)
+"""
+
+
 @pytest.mark.parametrize("command_gets_it_too", [True, False])
-def test_after_ctrl_c_the_command_gets_time_to_end_in_its_own_way(monkeypatch, command_gets_it_too):
+def test_after_ctrl_c_the_command_gets_time_to_end_in_its_own_way(monkeypatch, tmp_path, command_gets_it_too):
     """Ctrl+C in a terminal goes to the tool and to the command. The tool must not send SIGTERM on top of it at once: a test runner that is cleaning up after
-    Ctrl+C would be killed in the middle. A command that did not get the signal (it went to the tool alone) is ended by the tool when the time is over."""
-    tool, noted = in_process(monkeypatch)
+    Ctrl+C would be killed in the middle. A command that did not get the signal (it went to the tool alone) is ended by the tool when the time is over.
+    The command is past its start when the tool first stops it. A Python that gets Ctrl+C while it starts ends with exit code 1 and "Fatal Python error",
+    which is neither of the two ends that this test tells apart (seen on GitHub on 2026-12-23, and here every time with the tool's first draw 6 to 8 ms late)."""
+    tool, noted = in_process(monkeypatch, ready=tmp_path / "ready")
     monkeypatch.setattr(tool, "GRACE", 60 if command_gets_it_too else 0.3)
     hit = signal_right_after_the_first_stop(monkeypatch, tool, noted, signal.SIGINT, also=lambda pid: command_gets_it_too and os.kill(pid, signal.SIGINT))
     try:
-        assert tool.main(["--stall", "10,10", "--every", "0.01", "--rest", "0", "--", sys.executable, "-c", LOOP]) == 128 + signal.SIGINT
+        assert tool.main(["--stall", "10,10", "--every", "0.01", "--rest", "0", "--", sys.executable, "-c", CLEANS_UP, str(tmp_path / "ready")]) == 128 + signal.SIGINT
         assert hit == [noted.started[0].pid] and noted.started[0].poll() == (-signal.SIGINT if command_gets_it_too else -signal.SIGTERM)
     finally:
         end_all(noted.started)
