@@ -1,0 +1,119 @@
+#!/usr/bin/python3 -I
+"""While a game runs, nothing of its memory goes into the swap (KI-325, D-280).
+
+Why. When one program takes more and more memory, the kernel takes it back from all programs in turn. It does not ask which one is growing, so the running game goes into the
+swap, and the picture stands still for seconds until the kernel ends a program. On 2026-12-22 seven eighths of a game lay there (E-560).
+
+How. The unit tgos-game-memory.service runs `on` while a game of Steam's runs. Every two seconds it looks at the control groups of these games. While they need 60 % of the PC's memory at
+most, none of it may go into the swap (memory.swap.max 0). When they need more, it may, as without this program: the kernel would have to end such a game instead. Nothing else
+is touched: the other programs give up memory first, and one that never stops is ended by the kernel sooner. `off` puts the games' setting back.
+
+Not covered: games that Steam did not start through systemd (other launchers, Steam as a Flatpak). A game's files are not covered either: they are read again from the disk when the kernel
+needed their place. A game that is only left open keeps its memory too.
+
+To switch it off for one user, in this order: `systemctl --user stop tgos-game-memory.service`, then `systemctl --user mask tgos-game-memory.service`. (`mask --now` hides the
+unit's last command first, so a running game would keep the setting.) To switch it on again: `unmask`. It starts with the next game.
+"""
+import errno
+import os
+import re
+import sys
+import time
+from pathlib import Path
+
+CGROUP = Path("/sys/fs/cgroup")
+OWN = Path("/proc/self/cgroup")
+MEMINFO = Path("/proc/meminfo")
+MIB = 1 << 20
+MOST = 60                # per cent of the memory: what the games may need and still stay out of the swap
+EVERY = 2                # seconds between two looks
+GRACE = 10               # seconds without a game before the program ends
+GAME = re.compile(r"app-steam-app[^/]*\.scope")
+told: set[str] = set()
+
+
+def apps_slice() -> Path:
+    """app.slice of this user's systemd: the folder that this unit's own group lies in."""
+    own = re.search(r"^0::(/.*/app\.slice)/tgos-game-memory\.service$", OWN.read_text(), re.M)
+    if not own:
+        raise SystemExit("tgos-game-memory: not started by its unit")
+    return Path(f"{CGROUP}{own[1]}")
+
+
+def read(path: Path) -> str:
+    """A file of a control group; empty when the group is gone."""
+    try:
+        return path.read_text().strip()
+    except OSError:
+        return ""
+
+
+def games(apps: Path) -> list[Path]:
+    return sorted(group for group in apps.iterdir() if GAME.fullmatch(group.name))
+
+
+def a_game_runs(apps: Path) -> bool:
+    """systemd can keep the empty group of a game that has ended, so a group without a process does not count."""
+    return any("populated 1" in read(game / "cgroup.events").splitlines() for game in games(apps))
+
+
+def needs(game: Path) -> int:
+    """The memory that a game cannot get back from the disk, wherever it lies now."""
+    stat = dict(line.split() for line in read(game / "memory.stat").splitlines())
+    return int(stat.get("anon", 0)) + int(stat.get("shmem", 0)) + int(read(game / "memory.swap.current") or 0)
+
+
+def let(game: Path, value: str) -> None:
+    """What may go into the swap: "max" or "0". Another value is somebody else's setting and stays."""
+    file = game / "memory.swap.max"
+    if read(file) == {"max": "0", "0": "max"}[value]:
+        try:
+            file.write_text(value)
+        except OSError as e:
+            if e.errno not in (errno.ENOENT, errno.ENODEV) and game.name not in told:                                       # those two: the game has just ended
+                told.add(game.name)
+                print(f"{game.name} is not kept out of the swap: {e}", flush=True)
+
+
+def look(apps: Path, memory: int) -> None:
+    """One round. The value is looked at each time: systemd writes "max" whenever it changes another setting of the game, such as its share of the processor."""
+    need = {game: needs(game) for game in games(apps)}
+    large = sum(need.values()) > memory * MOST // 100
+    for game in need:
+        let(game, "max" if large else "0")
+    if large and "large" not in told:
+        told.add("large")
+        print(f"the games need {sum(need.values()) // MIB} MiB, more than {MOST} % of the memory: they may go into the swap", flush=True)
+
+
+def on() -> int:
+    apps, last = apps_slice(), time.monotonic()
+    memory = int(re.search(r"^MemTotal: +(\d+) kB$", MEMINFO.read_text(), re.M)[1]) * 1024
+    print(f"a game runs: it stays out of the swap while it needs {memory * MOST // 100 // MIB} MiB at most", flush=True)
+    while time.monotonic() - last < GRACE:
+        look(apps, memory)
+        time.sleep(EVERY)
+        if a_game_runs(apps):
+            last = time.monotonic()
+    return 0
+
+
+def off() -> int:
+    apps = apps_slice()
+    for game in games(apps):
+        let(game, "max")
+    ended_by_itself = (os.environ.get("EXIT_CODE"), os.environ.get("EXIT_STATUS")) == ("exited", "0")
+    return 1 if ended_by_itself and a_game_runs(apps) else 0                                                                # a game started in the last moment: a failure starts the unit again
+
+
+def main(argv: list[str]) -> int:
+    if argv[1:] == ["on"]:
+        return on()
+    if argv[1:] == ["off"]:
+        return off()
+    print("usage: tgos-game-memory on|off", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

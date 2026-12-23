@@ -2214,11 +2214,11 @@ SHORT = "~/lab-short"
 GAME_UNIT = "app-steam-app236390-4711.scope"
 APPS = "/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service/app.slice"
 IN_A_SCOPE = "(setsid systemd-run --user --quiet --scope --slice=app.slice --unit={0} {1} >" + SHORT + "/{2}.txt 2>&1 </dev/null &)"
-# Settings as they were until 0.1.9, for a comparison in the same VM.
-UNTIL_019 = ("systemctl --user mask tgos-game-room.service; mkdir -p ~/.config/systemd/user/app-steam-.scope.d; "
+# Settings as they were until 0.1.10, for a comparison in the same VM.
+UNTIL_0110 = ("systemctl --user mask tgos-game-memory.service; mkdir -p ~/.config/systemd/user/app-steam-.scope.d; "
              "printf '[Scope]\nOOMPolicy=stop\n' >~/.config/systemd/user/app-steam-.scope.d/99-lab.conf")
-AS_SHIPPED = "systemctl --user unmask tgos-game-room.service; rm -f ~/.config/systemd/user/app-steam-.scope.d/99-lab.conf"
-SHORTAGES = {"until-0.1.9": UNTIL_019, "shipped": AS_SHIPPED}
+AS_SHIPPED = "systemctl --user unmask tgos-game-memory.service; rm -f ~/.config/systemd/user/app-steam-.scope.d/99-lab.conf"
+SHORTAGES = {"until-0.1.10": UNTIL_0110, "shipped": AS_SHIPPED}
 
 
 def compiled(name: str) -> bytes:
@@ -2245,21 +2245,18 @@ def shortage(v: Edge, what: str) -> dict:
           + IN_A_SCOPE.format(GAME_UNIT, f"{SHORT}/frames game 60 900 $((total * 3)) $((total * 3)) $((total * 4)) {SHORT}/game.bin", "game") + "; "
           + IN_A_SCOPE.format("app-org.example.Browser-1.scope", f"{SHORT}/frames browser 10 900 $((total * 2)) $((total * 3)) $((total * 5)) -", "browser") + "; "
           f"sudo systemd-run --quiet --collect --unit=lab-probe --uid=tgos -p LimitMEMLOCK=infinity -E DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus bash -c 'exec python3 $HOME/lab-short/probe.py 900 >$HOME/lab-short/probe.txt 2>&1'; "
-          f"for i in $(seq 90); do [ \"$(cat {SHORT}/*.txt | grep -c ready)\" = 3 ] && break; sleep 1; done; "
-          "systemctl --user stop lab-messages 2>/dev/null; systemd-run --user --quiet --collect --unit=lab-messages busctl --user monitor org.freedesktop.Notifications")
+          f"for i in $(seq 90); do [ \"$(cat {SHORT}/*.txt | grep -c ready)\" = 3 ] && break; sleep 1; done")
     before = v.out(desktop)
-    v.r.say(f"{what}: " + v.out(f"systemctl --user show {GAME_UNIT} app-org.example.Browser-1.scope tgos-game-room.service -p Id -p ActiveState -p OOMPolicy | xargs; "
+    v.r.say(f"{what}: " + v.out(f"systemctl --user show {GAME_UNIT} app-org.example.Browser-1.scope tgos-game-memory.service -p Id -p ActiveState -p OOMPolicy | xargs; "
                                   f"for u in {GAME_UNIT} app-org.example.Browser-1.scope; do cat {APPS}/$u/memory.high {APPS}/$u/memory.swap.max; done | xargs; free -m | tail -2 | xargs"))
     said = v.out(IN_A_SCOPE.format("app-org.example.Hog-1.scope", f"python3 {SHORT}/journal_hog.py 220", "hog") + "; sleep 3; most=0; for n in $(seq 400); do "
                  f"set -- $(awk '/^(MemAvailable|SwapFree):/ {{printf \"%d \", $2 / 1024}}' /proc/meminfo) $(($(cat {APPS}/{GAME_UNIT}/memory.swap.current) >> 20)); [ $((n % 10)) = 1 ] && echo \"$(cut -d' ' -f1 /proc/uptime) free $1 swap $2 game $3\"; "
                  "[ \"$3\" -gt $most ] && most=$3; systemctl --user is-active -q app-org.example.Hog-1.scope || break; sleep 0.5; done; echo \"end $(cut -d' ' -f1 /proc/uptime) most $most\"", 1500)
-    v.r.say(v.out("systemctl --user show tgos-game-room.service -p ActiveState -p CPUUsageNSec -p MemoryPeak -p ExecMainStartTimestampMonotonic | xargs; cut -d' ' -f1 /proc/uptime; ls -d " + APPS + "/*/ | wc -l"))
-    if "shipped" in what:                                                                     # KDE changes these shares with the window in front, and systemd then writes all settings of the unit again
-        hog = "app-org.example.Hog-1.scope"
-        now = v.out(f"for u in {GAME_UNIT} {hog}; do systemctl --user set-property --runtime $u CPUWeight=300; done; sleep 4; echo $(cat {APPS}/{GAME_UNIT}/memory.swap.max) $(cat {APPS}/{hog}/memory.high)")
-        v.r.check(re.fullmatch(r"0( [0-9]+)?", now) is not None, f"{what}: the settings of the game and of the script are there again after a change of their share of the processor ({now})")
-        told = v.out(f"systemctl --user stop lab-messages; journalctl --user -b -o cat -u lab-messages | grep -aoE '[^\"]* is slowed down' | sort | uniq -c")
-        v.r.check(told.strip().startswith("1 "), f"{what}: one message about the script ({told.strip()})")
+    v.r.say(v.out("systemctl --user show tgos-game-memory.service -p ActiveState -p CPUUsageNSec -p MemoryPeak -p ExecMainStartTimestampMonotonic | xargs; cut -d' ' -f1 /proc/uptime; ls -d " + APPS + "/*/ | wc -l"))
+    if "shipped" in what:                                                                     # KDE changes this share with the window in front, and systemd then writes all settings of the unit again
+        now = v.out(f"systemctl --user set-property --runtime {GAME_UNIT} CPUWeight=300; sleep 4; cat {APPS}/{GAME_UNIT}/memory.swap.max")
+        v.r.check(now.strip() == "0" and said.strip().endswith("most 0"), f"{what}: nothing of the game went into the swap, and the setting is there again after a change of its share of the processor "
+                  f"({now.strip()}; {said.splitlines()[-1] if said else 'no lines'})")
     alive = v.out(f"sleep 5; for u in {GAME_UNIT} app-org.example.Browser-1.scope app-org.example.Hog-1.scope; do systemctl --user is-active $u; done").split()
     v.out(f"pkill -TERM -x frames; sudo systemctl kill -s TERM lab-probe; for i in $(seq 60); do pgrep -x frames >/dev/null || systemctl is-active -q lab-probe || break; sleep 1; done; sleep 2")
     texts = v.out(f"tail -n +1 {SHORT}/*.txt | cut -c1-300 | tail -400")
@@ -2272,15 +2269,15 @@ def shortage(v: Edge, what: str) -> dict:
 
 
 def the_limits_go(v: Edge, what: str) -> None:
-    """After the last game: nothing of tgos-game-room is left in the groups of the person's apps."""
-    left = v.out(f"for i in $(seq 25); do systemctl --user is-active -q tgos-game-room.service || break; sleep 1; done; systemctl --user show -P ActiveState -P Result tgos-game-room.service | xargs; "
-                 f"grep -L max {APPS}/*/memory.high {APPS}/*/memory.swap.max 2>/dev/null; journalctl --user -b -o cat -u tgos-game-room.service | tail -12")
+    """After the last game: the unit has ended, and nothing of it is left in the groups of the person's apps."""
+    left = v.out(f"for i in $(seq 25); do systemctl --user is-active -q tgos-game-memory.service || break; sleep 1; done; systemctl --user show -P ActiveState -P Result tgos-game-memory.service | xargs; "
+                 f"grep -L max {APPS}/*/memory.high {APPS}/*/memory.swap.max 2>/dev/null; journalctl --user -b -o cat -u tgos-game-memory.service | tail -12")
     v.r.say(f"{what}: {left}")
-    v.r.check(left.startswith("inactive success\n") and "/memory." not in left, f"{what}: some seconds after the last game no app has a limit any more")
+    v.r.check(left.startswith("inactive success\n") and "/memory." not in left, f"{what}: some seconds after the last game the unit has ended and no app has a limit")
 
 
 def a_big_app_was_there_first(v: Edge) -> None:
-    """An app has most of the memory before the game starts, and does nothing with it. The game needs more than what is left: the app has to give up memory, not the game."""
+    """An app has most of the memory before the game starts, and does nothing with it. The game needs more than what is left: the app has to give up memory, not the game, and nobody may be ended."""
     big, share = "app-org.example.Big-1.scope", "$(awk '/^MemTotal/ {{print int($2 / 1024 * {0})}}' /proc/meminfo)"
     v.out(f"rm -f {SHORT}/*.txt; " + IN_A_SCOPE.format(big, f"{SHORT}/frames big 10 900 100 100 {share.format(0.6)} -", "big")
           + f"; for i in $(seq 200); do grep -q ready {SHORT}/big.txt && break; sleep 1; done", 400)
@@ -2296,7 +2293,7 @@ def a_big_app_was_there_first(v: Edge) -> None:
 
 @case("KI-325", 60)
 def a_program_takes_all_the_memory(v: Edge):
-    """E-560 again, on a PC with 12 GB: a game plays, and a script keeps a journal in memory, 220 MiB more each second. With this version's settings and with those until 0.1.9, --rounds times in turns."""
+    """E-560 again, on a PC with 12 GB: a game plays, and a script keeps a journal in memory, 220 MiB more each second. With this version's settings and with those until 0.1.10, --rounds times in turns."""
     conf = v.dir / "vm.conf"
     was = conf.read_text()
     v.off()
@@ -2312,7 +2309,7 @@ def a_program_takes_all_the_memory(v: Edge):
                 v.out(settings)
                 v.restart()
                 r = shortage(v, f"round {n}, {name}")
-                if name == "until-0.1.9":
+                if name == "until-0.1.10":
                     continue
                 v.r.check(r["alive"].get("game") == r["alive"].get("browser") == "active", f"round {n}, {name}: the game and the browser did not end ({r['alive']})")
                 v.r.check(r["same_desktop"], f"round {n}, {name}: the desktop is the same as before")

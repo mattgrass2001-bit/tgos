@@ -13,7 +13,7 @@ echo "$t_swappiness" >/proc/sys/vm/swappiness; echo "$t_cluster" >/proc/sys/vm/p
 C=/sys/fs/cgroup; A=$C/user/app.slice; S=$C/user/session
 echo "+memory +cpu" >$C/cgroup.subtree_control
 for g in user user/app.slice user/session machine; do mkdir -p $C/$g; echo "+memory +cpu" >$C/$g/cgroup.subtree_control; done
-G=$A/app-steam-app1-1.scope; H=$A/app-hog-1.scope; I=$A/app-idle-1.scope W=$A/app-browser-1.scope      # names as on a PC: tgos-game-room goes by them
+G=$A/app-steam-app1-1.scope; H=$A/app-hog-1.scope; I=$A/app-idle-1.scope W=$A/app-browser-1.scope      # names as on a PC: the programs go by them
 mkdir $G $H $I $W $S/desk $C/machine/vm
 echo 500 >$C/user/cpu.weight; echo 500 >$S/cpu.weight; echo 10000 >$G/cpu.weight     # as uresourced and the foreground booster set them
 echo "$t_min_user"M >$C/user/memory.min; echo "$t_min_session"M >$S/memory.min; echo "$t_min_app"M >$A/memory.min; echo "$t_min_game"M >$G/memory.min
@@ -31,18 +31,16 @@ in_ $G frames game 60 900 $t_game /dev/vda $t_game_more >/run/game 2>&1 &
 until grep -q ready /run/game && { [ "$t_web" = "0 0 0" ] || grep -q ready /run/web; } && grep -q ready /run/desk && grep -q ready /run/vm && grep -q ready /run/idle; do sleep 0.2; done; sleep 5
 mb() { echo $(($(cat "$1") >> 20)); }
 sample() { echo "$(cut -d' ' -f1 /proc/uptime) $(awk '/^(MemAvailable|SwapFree|Cached):/ {printf "%s%d ", $1, $2/1024}' /proc/meminfo)$(for n in game:$G desk:$S/desk idle:$I web:$W hog:$H; do g=${n#*:}; printf '%s:%s+%s ' "${n%%:*}" "$(mb $g/memory.current)" "$(mb $g/memory.swap.current)"; done)full:$(sed -n 's/^full avg10=\([^ ]*\).*/\1/p' /proc/pressure/memory)"; }
-if [ "$t_room" != no ]; then      # the program itself, with the image's Python, in a group as systemd would give it; or only a part of it
-  mkdir -p $A/tgos-game-room.service /run/room
-  cat >/run/part.py <<'PY'
-import sys
-g = {"__name__": "tgos_game_room"}; exec(compile(open("/tgos-game-room").read(), "/tgos-game-room", "exec"), g); Room = g["Room"]; keep = Room.keep
-if sys.argv[1] == "pin": Room.hold = lambda self, apps, spare: False
-if sys.argv[1] == "hold": Room.keep = lambda self, games: 0
-if sys.argv[1] == "nofiles": Room.keep = lambda self, games: 0 * keep(self, games)
+if [ "$t_program" != no ]; then      # the program itself, with the image's Python, in the group that systemd would give it. The two that were tried go by another name.
+  U=$A/tgos-game-room.service; [ "$t_program" = tgos ] && U=$A/tgos-game-memory.service
+  mkdir -p $U /run/note
+  cat >/run/nofiles.py <<'PY'
+g = {"__name__": "tried"}; exec(compile(open("/limits-3").read(), "/limits-3", "exec"), g); keep = g["Room"].keep
+g["Room"].keep = lambda self, games: 0 * keep(self, games)
 g["on"]()
 PY
-  if [ "$t_room" = all ]; then set -- /tgos-game-room on; else set -- /run/part.py "$t_room"; fi
-  RUNTIME_DIRECTORY=/run/room in_ $A/tgos-game-room.service python3 -I -u "$@" >/run/room.txt 2>&1 & sleep 3
+  if [ "$t_program" = limits-3-nofiles ]; then set -- /run/nofiles.py; else set -- "/$t_program" on; fi
+  RUNTIME_DIRECTORY=/run/note in_ $U python3 -I -u "$@" >/run/program.txt 2>&1 & sleep 3
 fi
 sample
 echo "hog starts $(cut -d' ' -f1 /proc/uptime)"
@@ -55,7 +53,7 @@ while kill -0 $P 2>/dev/null && [ "$(date +%s)" -lt $end ]; do
   if [ "$t_oomd" = 1 ] && [ $stalled -ge 20 ]; then echo "oomd's rule ends the hog $(cut -d' ' -f1 /proc/uptime)"; echo 1 >$H/cgroup.kill; sleep 1; fi
 done
 if kill -0 $P 2>/dev/null; then echo "hog stays $(cut -d' ' -f1 /proc/uptime)"; else echo "hog gone $(cut -d' ' -f1 /proc/uptime)"; fi
-tail -n 1 /run/hog; sleep 5; sample; [ "$t_room" = no ] || sed 's/^/room: /' /run/room.txt
+tail -n 1 /run/hog; sleep 5; sample; [ "$t_program" = no ] || sed 's/^/program: /' /run/program.txt
 killall frames; for i in $(seq 100); do pidof frames >/dev/null || break; sleep 0.2; done      # one that was swapped out needs a while to end
 grep -hs '^{' /run/game /run/desk /run/web
 grep -h '^late ' /run/game | awk '{printf "%s+%s ", $2, $3} END {print ""}' | cut -c1-3000 | sed 's/^/late frames of the game: /'

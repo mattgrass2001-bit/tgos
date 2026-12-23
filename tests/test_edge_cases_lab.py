@@ -154,9 +154,9 @@ class Dry(ec.Edge):
 
     programs = {"xwininfo -root -tree": '0x20000a "Sign in to Steam": ("steamwebhelper" "steam")', "pgrep -c steamwebhelper": "7",
                 "cat $HOME/lab-prefix/drive_c/said.txt": "Microsoft Windows 10.0.19045", "podman run --rm quay.io/podman/hello": "!... Hello Podman World ...!",
-                "CPUWeight=300; done; sleep 4; echo": "0 6251610112", "journalctl --user -b -o cat -u lab-messages": "      1 python3 is slowed down",
+                "CPUWeight=300; sleep 4; cat": "0\n", "for n in $(seq 400); do": "100.1 free 5000 swap 6000 game 0\nend 200.2 most 0",
                 "for u in app-steam-app236390-4711.scope ": "active\nactive\ninactive",
-                "for i in $(seq 25); do systemctl --user is-active -q tgos-game-room.service": "inactive success\na game runs"}
+                "for i in $(seq 25); do systemctl --user is-active -q tgos-game-memory.service": "inactive success\na game runs"}
 
     def second(self, name):
         (self.dir / name).mkdir()

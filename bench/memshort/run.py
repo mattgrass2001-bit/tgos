@@ -37,11 +37,14 @@ SCENARIOS = {
     "files":    ((0.060, 0.080, 0.060, 0.200), (0.008, 0.006, 0.010, 0.016), 0.00, 0.06, (250, 9, 1)),
     # nothing runs away: a game, a browser with a video that was there first and opens more pages after 20 seconds, and nearly no memory left. Late frames of the browser count too.
     "evening":  ((0.150, 0.200, 0.080, 0.050), (0.008, 0.006, 0.010, 0.016), 0.00, 0.05, (250, 0.005, 0), dict(web=(0.040, 0.080, 0.160), web_more=(0.100, 20))),
+    # games near the bound of 60 % of the memory up to which tgos-game-memory keeps them out of the swap: one below it, one above
+    "huge-game": ((0.150, 0.300, 0.120, 0.050), (0.008, 0.006, 0.010, 0.016), 0.00, 0.12, (250, 9, 1)),
+    "too-large": ((0.200, 0.350, 0.170, 0.050), (0.008, 0.006, 0.010, 0.016), 0.00, 0.12, (250, 0.30, 0)),
     # nothing runs away here: everything together needs a fifth more than the memory, and it fits with the swap. Nobody may be killed.
     "tight":    ((0.150, 0.250, 0.100, 0.050), (0.008, 0.004, 0.010, 0.010), 0.00, 0.35, (250, 0.30, 0)),
 }
 BASE = dict(swappiness=10, cluster=3, ttl=0, low_user=0, low_session=0, low_app=0, low_game=0, low_other=0,
-            min_user=250, min_session=250, min_app=0, min_game=0, game_swap="max", hog_high=0, hog_max=0, hog_swap=0, oomd=0, room="no")                         # what E-560 read on the PC; low_*, min_*: shares of the memory, MiB from 1 on
+            min_user=250, min_session=250, min_app=0, min_game=0, game_swap="max", hog_high=0, hog_max=0, hog_swap=0, oomd=0, program="no")                         # what E-560 read on the PC; low_*, min_*: shares of the memory, MiB from 1 on
 LOW = dict(low_user=0.55, low_session=0.05, low_app=0.50, low_game=0.50)
 SETTINGS = {
     "as-it-is": {},
@@ -64,16 +67,17 @@ SETTINGS = {
     "high50-swap12": dict(hog_high=0.50, hog_swap=0.125, oomd=1),
     "high40-swap10": dict(hog_high=0.40, hog_swap=0.10, oomd=1),
     "max50": dict(hog_max=0.50, hog_swap=0.05),
-    "room": dict(room="all"),                                                            # image/files/usr/libexec/tgos/tgos-game-room, as it is
-    "room-pin": dict(room="pin"),                                                        # only its first part: the game stays out of the swap
-    "room-hold": dict(room="hold"),                                                      # only the other parts: the limits for the other apps
-    "room-nofiles": dict(room="nofiles"),                                                # all of it, but the game's files do not count
+    "tgos": dict(program="tgos"),                                                         # the settings of this checkout: image/files/usr/libexec/tgos/tgos-game-memory runs as it is
+    # limits for every other app, tried and left out (D-280): the second and the third version, and the third without its look at the files that the game uses
+    "limits-2": dict(program="limits-2"),
+    "limits-3": dict(program="limits-3"),
+    "limits-3-nofiles": dict(program="limits-3-nofiles"),
     "low-each": dict(low_user=0.55, low_session=0.05, low_app=0.50, low_game=0.25, low_other=0.25),
 }
 
 
 def python3(image: Path, root: Path) -> None:
-    """The image's own Python with what tgos-game-room needs of it."""
+    """The image's own Python with what the programs need of it."""
     binary = (image / "usr/bin/python3").resolve()
     lib = next(p for p in (image / "usr/lib64").glob("python3.*") if p.name == binary.name)
     shutil.copy(binary, root / "bin/python3")
@@ -98,7 +102,9 @@ def initramfs(kernel: Path, work: Path) -> Path:
     for module in ("kernel/crypto/zstd.ko", "kernel/lib/lz4/lz4hc_compress.ko", "kernel/drivers/block/zram/zram.ko"):
         shutil.copy(kernel / module, root)
     python3(kernel.parents[3], root)
-    shutil.copy(HERE.parents[1] / "image/files/usr/libexec/tgos/tgos-game-room", root / "tgos-game-room")
+    shutil.copy(HERE.parents[1] / "image/files/usr/libexec/tgos/tgos-game-memory", root / "tgos")
+    for name in ("limits-2", "limits-3"):
+        shutil.copy(HERE.parents[1] / f"evidence/fixes/memory-shortage/tried/{name}.py", root / name)
     shutil.copy(HERE / "init", root / "init")
     (root / "init").chmod(0o755)
     names = "\n".join(str(p.relative_to(root)) for p in sorted(root.rglob("*")))
@@ -152,8 +158,9 @@ def judge(text: str) -> dict:
     free = [(float(m[1]), int(m[2])) for m in re.finditer(r"^([\d.]+) MemAvailable:\d+ \S+ SwapFree:(\d+)", text, re.M)]
     kills = [(m[2], float(m[1])) for m in re.finditer(r"^\[ *([\d.]+)\] .*Killed process \d+ \((\w+)\)", text, re.M)]
     r["swap_free_mib"] = [max([(t, f) for t, f in free if t <= at] or free[:1])[1] for _, at in kills] if free else []     # at each kill: an end with much of the swap free came too early
-    r["held"] = re.findall(r"^room: (.* has \d+ MiB) and may", text, re.M)
-    r["complete"] = ("room: " not in text or "room: a game runs" in text) and text.rstrip().splitlines()[-1:] != [] and "\nEND" in text
+    r["held"] = re.findall(r"^program: (.* has \d+ MiB) and may", text, re.M)
+    r["let_go"] = "program: the games need" in text                                       # a game too large to be kept out of the swap
+    r["complete"] = ("program: " not in text or "program: a game runs" in text) and text.rstrip().splitlines()[-1:] != [] and "\nEND" in text
     return r
 
 

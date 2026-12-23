@@ -8,8 +8,7 @@ How. The unit tgos-game-room.service runs `on` while a game of Steam's runs. Eve
   1. Nothing of the game may go into the swap (memory.swap.max), as long as the games need 60 % of the memory at most. A larger game may go there as before: the kernel would have to end it.
   2. An eighth of the memory (4 GiB at most) is a reserve for the game. Every other app may have "what it has, plus what is free beyond the reserve" (memory.high). An app that wants more
      has to put memory of its own into the swap, and the kernel slows it down.
-  3. When the reserve is touched, the app that has grown most since the game started gives memory back. What an app had when the game started, and an eighth of the memory more, it keeps in
-     any case: a browser, a VM or an AI model that was there first notices nothing.
+  3. When the reserve is touched, the app that has grown most since the game started gives memory back. What an app had when the game started stays, and so does an eighth of the memory.
   4. The person is told once about an app that is really slowed down.
 Nothing is ended here. A program that never stops fills the swap too, and then the kernel ends it, as before.
 Steam, other launchers and games have no limit. When the last game has ended, or this program has, `off` takes all limits away.
@@ -170,7 +169,7 @@ class Room:
     def hold(self, apps: list[Path], spare: int) -> bool:
         """The other apps' limits. True when an app had to give memory back."""
         has = {group: n for group in apps if self.is_ours(group) and (n := number(group / "memory.current")) is not None}
-        self.floor = {group.name: self.floor.get(group.name, n + self.least) for group, n in has.items()}
+        self.floor = {group.name: self.floor.get(group.name, max(self.least, n)) for group, n in has.items()}
         most = max(has, key=lambda group: has[group] - self.floor[group.name], default=None)
         gives = spare < 0 and most is not None and has[most] > self.floor[most.name]
         for group, n in has.items():

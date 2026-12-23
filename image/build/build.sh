@@ -250,14 +250,13 @@ for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/libex
          /usr/libexec/tgos/tgos-update-kargs /usr/libexec/tgos/tgos-failed-updates /usr/bin/tgos; do
   python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f"; done
 # The helpers of the everyday fixes (`ujust tgos-tweaks`, `ujust check-game-drives`, the user units controller-activity and desktop-vram)
-for f in /usr/libexec/tgos/tgos-tweak /usr/libexec/tgos/tgos-game-drives /usr/libexec/tgos/tgos-controller-activity /usr/libexec/tgos/tgos-desktop-vram /usr/libexec/tgos/tgos-game-room; do
+for f in /usr/libexec/tgos/tgos-tweak /usr/libexec/tgos/tgos-game-drives /usr/libexec/tgos/tgos-controller-activity /usr/libexec/tgos/tgos-desktop-vram /usr/libexec/tgos/tgos-game-memory; do
   python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f"; done
-# tgos-game-room and the settings beside it (D-280) go by the names that KDE makes from Steam's desktop files. Under another name Steam would be held back like any other app, in silence.
+# The settings for Steam's own unit (D-280, KI-327) go by the names that KDE makes from its desktop files. Under another name they would do nothing, in silence.
 for f in /usr/share/applications/steam.desktop /etc/skel/.config/autostart/steam.desktop /usr/share/applications/bazzite-steam-bpm.desktop; do
-  [[ -f $f ]] || { echo "$f is gone: Steam's unit has another name now, adapt tgos-game-room and app-steam@.service.d (D-280)" >&2; exit 1; }; done
+  [[ -f $f ]] || { echo "$f is gone: Steam's unit has another name now, adapt app-steam@.service.d (D-280)" >&2; exit 1; }; done
 f=$(grep -lE '^Exec=([^ ]*/)?(bazzite-)?steam' /usr/share/applications/*.desktop | grep -vE '/(steam|bazzite-steam-bpm)\.desktop$' || true)
-[[ -z $f ]] || { echo "$f starts Steam too: tgos-game-room and the drop-ins beside it need its name (D-280)" >&2; exit 1; }
-type notify-send systemctl >/dev/null
+[[ -z $f ]] || { echo "$f starts Steam too: its unit needs the settings of app-steam@.service.d (D-280)" >&2; exit 1; }
 # tgos-update-kargs must be able to read this image's own kargs.d (TGOS's file and the base's): a word it refuses would make it change
 # nothing at every update to this version (D-060).
 python3 -I -B - <<'PY'
