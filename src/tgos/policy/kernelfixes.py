@@ -8,8 +8,9 @@ protected entry.
 What it says and what it does not:
 - It goes by the version's number. A repair that the kernel's makers took in early still counts as missing, and a flaw without a CVE is not there.
 - It does not say that a missing repair can be used against this PC. Many of the flaws lie in parts that TGOS has closed, or that need a device.
-- A list knows only what was published when it was read. Behind MAX_AGE days it says nothing about a kernel that it finds no fault with, because by
-  then a newer Linux with repairs has always come out. So a PC that takes no updates ends with "unknown" and never with a pass.
+- A list knows only what was published when it was read. Behind MAX_AGE days it says nothing about a kernel that it finds no fault with: from 7.3.3 to
+  7.3.11, a newer Linux with repairs came out after four to eight days each time. So a PC that takes no updates ends with "unknown" and never with a pass.
+- It speaks of the kernel that the boot path ends with. When MB-2 finds something else on that path, another kernel may run, and K-15 is "unknown".
 K-15 is shown and not counted. A relying party can set a limit of its own: `tgos verify-result --require-fixes DAYS` (missing_fixes_problems()).
 """
 from __future__ import annotations
@@ -26,7 +27,7 @@ from .bootfiles import DEFAULT_BOOT_FILES, boot_files_for, local_boot_files_sour
 FORMAT = "tgos-kernel-fixes-1"
 NAME = "kernel-fixes.json"
 DEFAULT_LIST = DEFAULT_BOOT_FILES.with_name(NAME)
-MAX_AGE = 30                  # days a list may be old and still say "nothing is missing"
+MAX_AGE = 8                   # days a list may be old and still say "nothing is missing"
 MAX_KERNELS, MAX_FIXES = 200, 200
 LISTED = 8                    # versions with missing repairs that K-15's evidence names, the oldest first
 _VERSION = re.compile(r"[0-9]{1,3}(?:\.[0-9]{1,4}){1,2}")
@@ -98,10 +99,10 @@ class KernelFixes:
         return cls(kernels, read, f"{path.name} (read on {read}, SHA-256 {hashlib.sha256(blob).hexdigest()[:16]}...)")
 
 
-def kernel_fixes_for(wk) -> KernelFixes:
+def kernel_fixes_for(wk, kernel: str = "") -> KernelFixes:
     """The list that travels with a WellKnownKeys `wk`: an explicit `wk.kernelfixes`, else the one beside its shim list, else the default copy. With the
-    default copy on a booted ostree system, the newest list of the installed versions: a version that was put aside for a newer one is judged by what the newer
-    one knows."""
+    default copy on a booted ostree system, the newest list of the installed versions that names `kernel` (none does: the newest): a version that was put aside for
+    a newer one is judged by what the newer one knows."""
     explicit = getattr(wk, "kernelfixes", None)
     if isinstance(explicit, KernelFixes):
         return explicit
@@ -111,7 +112,7 @@ def kernel_fixes_for(wk) -> KernelFixes:
     lists = [KernelFixes.load(path)]
     if path.resolve() == DEFAULT_LIST.resolve():
         lists += [KernelFixes.load(p.with_name(NAME)) for p in local_boot_files_sources()]
-    return max(lists, key=lambda one: (one.read is not None, one.read or datetime.date.min))
+    return max(lists, key=lambda one: (kernel in one.kernels, one.read is not None, one.read or datetime.date.min))
 
 
 def _days(n: int) -> str:
@@ -128,14 +129,17 @@ def kernel_fixes_check(mb, boot_path, wk, now: datetime.date):
     kernel = getattr(boot_path, "kernel", None)
     if kernel is None or mb.bootloader != "grub" or mb.kernel_loads != 1:
         return said(NA, "The boot path shows no single kernel that GRUB started, so there is none to look up (K-1 and MB-2 judge the path).")
-    listed = kernel_fixes_for(wk)
-    evidence = {"kernel_version": None, "reference": listed.label, "list_read": listed.read and listed.read.isoformat()}
     names = sorted({e.kernel_version for e in boot_files_for(wk).kernels(kernel.sha256)})
+    listed = kernel_fixes_for(wk, names[0] if names else "")
+    evidence = {"kernel_version": None, "reference": listed.label, "list_read": listed.read and listed.read.isoformat()}
     if len(names) != 1:
         return said(UNKNOWN, f"The kernel that was started (PCR 4 Authenticode {kernel.sha256[:16]}...) is not one of a TGOS release, so TGOS cannot say which "
                     "repairs it has.", "Nothing is needed for the verdict: K-15 is not counted. Keep the kernel of this system up to date.",
                     evidence | {"kernel_authenticode_sha256": kernel.sha256})
     name = evidence["kernel_version"] = names[0]
+    if boot_path.problems:
+        return said(UNKNOWN, f"GRUB started the kernel {name}, but the record of the start shows something else on its way too, so another kernel may run now. MB-2 says what it is.",
+                    "Nothing is needed for K-15: it is not counted. MB-2 says what to do.", evidence)
     if listed.problem or name not in listed.kernels:
         why = f"cannot be used: {listed.problem}" if listed.problem else f"does not name the kernel {name}"
         return said(UNKNOWN, f"TGOS's list of kernel repairs ({listed.label}) {why}.",

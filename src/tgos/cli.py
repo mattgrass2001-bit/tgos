@@ -471,7 +471,7 @@ def cmd_verify_result(args) -> int:
     required = ((["verdict met on a physical TPM"] if args.require_met else []) + [f"{c} pass" for c in require_pass]
                 + ([f"the kernel and initrd of {args.require_min_release} or later (K-10)"] if args.require_min_release else [])
                 + ([f"TGOS baseline {require_baseline} met"] if require_baseline is not None else [])
-                + ([f"every repair of the kernel and the boot loader that is known and older than {require_fixes} days (K-15, SB-5)"]
+                + ([f"every repair of the kernel and the boot loader that the verifier's lists know and that is older than {require_fixes} days (K-15, SB-5)"]
                    if require_fixes is not None else []))
     # Review RR-1: a check's pass says nothing about the TPM that quoted it (K-10 passes on a software TPM's consistent log)
     verdicts = r.get("verdicts") if isinstance(r.get("verdicts"), dict) else {}
@@ -600,7 +600,7 @@ def main(argv: list[str] | None = None) -> int:
                         "published TGOS release; its criteria never change (D-215)")
     s.add_argument("--require-fixes", metavar="DAYS",
                    help="the kernel (K-15) and GRUB (SB-5) that were started must have every published repair that is older than DAYS (as 30), by the lists of "
-                        "the verifier; its list of kernel repairs must not be older than that either. It goes by the kernel's version number, and it does not ask "
+                        "the verifier; its list of kernel repairs must not be older than that either. How old its list for GRUB is, no result says. It goes by the kernel's version number, and it does not ask "
                         "for the TPM (add --require-met)")
     s.set_defaults(fn=cmd_verify_result)
     from . import bootentries as _be, mode as _mode  # light modules (no third-party imports)

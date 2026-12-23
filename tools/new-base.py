@@ -13,7 +13,7 @@ the same Bazzite with the same kernel, or are not newer than the pinned ones. Th
     data/reference/kernel-fixes.json      the published repairs that the kernels lack, with --records (tools/kernel-fixes.py)
 
 and prints what is left: the lines for lab/github/request.txt that compare the two bases and boot the new kernel with every parameter, and what a person has to read. Entries of an earlier base for
-the same VERSION, which was never published, go. Nothing is committed. About ten GB are read and not kept. Whether Universal Blue signed the images is checked by the build (lab/bases.sh).
+the same VERSION, which was never published, go. lab/bases.sh is written last: when the step fails before that, it can be started again. Nothing is committed. About ten GB are read and not kept. Whether Universal Blue signed the images is checked by the build (lab/bases.sh).
 
 `--tag testing` takes Bazzite's trial version: only for a flaw that cannot wait, and never without the full tests. Needs git, the program `zstd`, and `objdump` for the tables.
 Exit status: 0 done, 1 there is nothing newer, 2 something went wrong; the files that were changed are then named by `git status`.
@@ -56,6 +56,8 @@ def newest(tag: str) -> tuple[dict, dict]:
 def refusal(pinned: dict, today: dict) -> str:
     """Why these two images cannot be the new base; empty when they can."""
     one, other = today["desktop"], today["nvidia"]
+    if len(new := [v for v in IMAGES if today[v]["digest"] != pinned[v]["digest"]]) == 1:
+        return f"only one edition has a new image today ({new[0]}). Bazzite publishes them one after the other: try again later"
     if (one["version"], one["kernel"]) != (other["version"], other["kernel"]):
         return f"the two editions are not the same Bazzite today: {one['version']} with {one['kernel']}, and {other['version']} with {other['kernel']}. Bazzite publishes them one after the other: try again later"
     older = [v for v in IMAGES if today[v]["made"] <= pinned[v]["made"] or news.kernel.number(today[v]["kernel"]) < news.kernel.number(pinned[v]["kernel"])]
@@ -65,21 +67,36 @@ def refusal(pinned: dict, today: dict) -> str:
 def with_bases(text: str, today: dict) -> str:
     """lab/bases.sh with the new digests, and with the version in its first lines."""
     for variant, (name, _) in IMAGES.items():
-        text, n = re.subn(rf"^({name}=.*?ghcr\.io/{re.escape(today[variant]['repo'])}@)sha256:[0-9a-f]{{64}}", rf"\g<1>{today[variant]['digest']}", text, flags=re.M)
+        text, n = re.subn(rf"^({name}=.*?ghcr\.io/{re.escape(today[variant]['repo'])}@)sha256:[0-9a-f]{{64}}", lambda m: m[1] + today[variant]["digest"], text, flags=re.M)
         if n != 1:
             raise ValueError(f"lab/bases.sh has no line {name}=")
     kernel = today["desktop"]["kernel"].split(".fc")[0]
-    text, n = re.subn(r"\(Bazzite [0-9.]+, kernel [^:)]+(: [^)]*)?\)", f"(Bazzite {today['desktop']['version']}, kernel {kernel}.)", text, count=1)
+    text, n = re.subn(r"\(Bazzite [^,)]+, kernel [^:)]+(: [^)]*)?\)", lambda _: f"(Bazzite {today['desktop']['version']}, kernel {kernel}.)", text, count=1)
     if n != 1:
         raise ValueError("lab/bases.sh does not say which Bazzite it names")
     return text
 
 
-def without_earlier(lst: dict, version: str, keep: set[str]) -> int:
-    """Take the entries out that only this version names, on a base that it no longer stands on. Published ones stay in any case."""
-    gone = [e for e in lst["entries"] if e["releases"] == [version] and e["base"] not in keep and not e["published_images"]]
-    lst["entries"] = [e for e in lst["entries"] if e not in gone]
+def without_earlier(lst: dict, key: str, version: str) -> int:
+    """Take the entries out that only this version names: it was never published, and what stands in its new base is read anew. An entry with something published or withdrawn stays."""
+    gone = [e for e in lst[key] if e["releases"] == [version] and not (e.get("published_images") or e.get("withdrawn") or e.get("withdrawn_modules"))]
+    lst[key] = [e for e in lst[key] if e not in gone]
     return len(gone)
+
+
+def tags() -> str:
+    return subprocess.run(["git", "-C", str(REPO), "ls-remote", "--tags", "origin"], capture_output=True, text=True, check=True, timeout=60).stdout
+
+
+def last_published(tested: list[str]) -> tuple[str, str]:
+    """The newest version with a tag, because GitHub's machines take a version's bases from there, and what is to be said about it."""
+    newest = max(tested, key=news.kernel.number)
+    try:
+        known = set(re.findall(r"refs/tags/v([0-9.]+)$", tags(), re.M))
+    except (OSError, subprocess.SubprocessError):
+        return newest, f"   ({newest} must have a tag for this, which could not be looked up)"
+    last = max((v for v in tested if v in known), key=news.kernel.number, default=newest)
+    return last, "" if last in known and last == newest else f"   ({newest} has no tag yet, and the comparison takes a version's bases from its tag)"
 
 
 def requests(last: str, today: dict, parts: int = 2) -> list[str]:
@@ -115,6 +132,8 @@ def main(argv: list[str] | None = None) -> int:
     if a.version in tested:
         parser.error(f"{a.version} is tested or published already, on the base that it has")
     try:
+        if a.records and not any(a.records.glob("cve/published/*/CVE-*.json")):
+            raise ValueError(f"{a.records} has no records (cve/published/YEAR/CVE-*.json)")
         pinned, today = newest(a.tag)
         if all(pinned[v]["digest"] == today[v]["digest"] for v in IMAGES):
             print(f"nothing to do: TGOS is built on what `{a.tag}` names today, Bazzite {today['desktop']['version']} with kernel {today['desktop']['kernel']}")
@@ -123,12 +142,13 @@ def main(argv: list[str] | None = None) -> int:
             raise ValueError(why)
         kernel, references = today["desktop"]["kernel"], {v: f"ghcr.io/{today[v]['repo']}@{today[v]['digest']}" for v in IMAGES}
         print(f"Bazzite {pinned['desktop']['version']} with {pinned['desktop']['kernel']} -> {today['desktop']['version']} with {kernel}, made {today['desktop']['made']:%Y-%m-%d %H:%M} UTC")
-        BASES.write_text(with_bases(BASES.read_text(), today))
-        path = REPO / "data/reference/boot-files.json"
-        lst = json.loads(path.read_text())
-        if gone := without_earlier(lst, a.version, set(references.values())):
-            path.write_text(json.dumps(lst, indent=2) + "\n")
-            print(f"{gone} entries of an earlier base for {a.version} are gone")
+        bases = with_bases(BASES.read_text(), today)
+        for name, key in (("boot-files", "entries"), ("kernel-modules", "kernels")):
+            path = REPO / f"data/reference/{name}.json"
+            lst = json.loads(path.read_text())
+            if gone := without_earlier(lst, key, a.version):
+                path.write_text(json.dumps(lst, indent=2) + "\n")
+                print(f"{name}.json: {gone} entries of an earlier base for {a.version} are gone")
         for variant, (_, image) in IMAGES.items():
             run(sys.executable, "-I", REPO / "tools/bootfiles.py", "add", "--image", image, "--release", a.version, "--base", references[variant], "--registry", references[variant])
             run(sys.executable, "-I", REPO / "tools/kernelmodules.py", "add", "--image", image, "--release", a.version, references[variant])
@@ -138,13 +158,16 @@ def main(argv: list[str] | None = None) -> int:
                 tables(a.keep or Path(folder), kernel, references["desktop"])
         if a.records:
             run(sys.executable, "-I", REPO / "tools/kernel-fixes.py", "--records", a.records)
+        BASES.write_text(bases)
     except (Exception, SystemExit) as e:
         print(f"new-base: {type(e).__name__}: {e}", file=sys.stderr)
         return 2
     swept = (FIXTURES / f"param-effects-{kernel}.tsv").exists()
     print(f"\nLeft to do (docs/build-and-test.md, \"Changing the base\"):\n\n1. On a wip/ branch, in lab/github/request.txt ({datetime.date.today()}):\n")
-    print("\n".join(f"   {line}" for line in requests(max(tested, key=news.kernel.number), today)[:1 if swept else None]))
-    print("\n2. Read what the comparison names, and the kernel's change log.\n3. The unit tests, then a pull request into dev." + ("" if a.records else "\n4. tools/kernel-fixes.py, with a clone of the CVE records."))
+    last, note = last_published(tested)
+    print("\n".join([*(f"   {line}" for line in requests(last, today)[:1 if swept else None]), *[note] * bool(note)]))
+    left = ["Read what the comparison names, and the kernel's change log.", *["tools/kernel-fixes.py, with a clone of the CVE records."] * (not a.records), "The unit tests, then a pull request into dev."]
+    print("\n" + "\n".join(f"{n}. {what}" for n, what in enumerate(left, 2)))
     return 0
 
 

@@ -327,4 +327,4 @@ Format `tgos-kernel-fixes-1`. `read` is the day of the CVE records, `source` nam
 (`fixed_in`), the day it came out (`published`) and how many flaws (`flaws`). `tools/kernel-fixes.py --records RECORDS` writes the whole file; do not
 edit it. It goes by version numbers, so a repair that the kernel's makers took in early counts as missing, and a flaw that no finished version repairs yet is left out.
 `tgos.policy.kernelfixes.KernelFixes` loads it. A file that cannot be read, or with one line of another form, is no list, and K-15 is then `unknown`. A
-verifier with a copy next to its shim allowlist reads only that. Local status takes the newest list of the installed deployments. A list older than 30 days never gives a pass.
+verifier with a copy next to its shim allowlist reads only that. Local status takes the newest list of the installed deployments that names the kernel. A list older than eight days never gives a pass.

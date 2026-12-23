@@ -1,5 +1,6 @@
 """tools/base-news.py: is there a newer Bazzite than the pinned base (E-549)?"""
 import datetime
+import hashlib
 import http.client
 import importlib.util
 import io
@@ -24,6 +25,10 @@ class Answer(io.BytesIO):
     headers: dict = {}
 
 
+def digest(name: str) -> str:
+    return PINNED if name == "now" else "sha256:" + hashlib.sha256(name.encode()).hexdigest()
+
+
 def registry(stable: str, testing: str = "", broken: Exception | None = None, labels: bool = True):
     """The pinned digest is the image `now`; `stable` names STABLE, and `testing` the same unless said otherwise."""
     class Fake:
@@ -36,7 +41,7 @@ def registry(stable: str, testing: str = "", broken: Exception | None = None, la
             if kind == "manifests":
                 image = {"stable": stable, "testing": testing or stable}.get(name, "now")
                 answer = Answer(json.dumps({"config": {"digest": image}, "layers": []}).encode())
-                answer.headers = {"Docker-Content-Digest": PINNED if image == "now" else f"sha256:{image}"}
+                answer.headers = {"Docker-Content-Digest": digest(image)}
                 return answer
             if not labels:
                 return Answer(b'{"config": {"Labels": null}}')
@@ -82,7 +87,7 @@ def test_a_newer_one_and_what_its_kernel_repairs(ask, tmp_path):
     record(3, "drivers/hid/hid-core.c", "7.3.10")
     record(4, "drivers/net/wan/hdlc.c", "7.3.11")                               # the newer one has the flaw too
     code, said, _ = ask("new", "--records", str(tmp_path))
-    assert code == 1 and said.count("NEWER: 45.20261228 (kernel 7.3.10-ogc1.1.fc45.x86_64, 0 days old), sha256:new") == 2
+    assert code == 1 and said.count("NEWER: 45.20261228 (kernel 7.3.10-ogc1.1.fc45.x86_64, 0 days old), " + digest("new")) == 2
     assert said.count('its kernel repairs 2 published flaws: 1 in the group "programs", 1 in the group "devices that somebody plugs in, and radios", 0 in the group "other drivers"') == 2
     code, said, _ = ask("new")
     assert code == 1 and "repairs" not in said
@@ -125,7 +130,24 @@ def test_the_list_of_kernel_org(monkeypatch):
     listed = [{"moniker": m, "version": v, "released": {"timestamp": 1, "isodate": d}, "iseol": e} for m, v, d, e in (
         ("mainline", "7.4", "2026-12-20", False), ("stable", "7.3.11", "2026-12-23", False), ("longterm", "5.15.227", "2026-12-01", True), ("linux-next", "next-20261221", "2026-12-21", False))]
     monkeypatch.setattr(bn.urllib.request, "urlopen", lambda url, timeout: io.BytesIO(json.dumps({"releases": listed}).encode()))
-    assert bn.kernels() == {(7, 3): ("7.3.11", "2026-12-23", False), (5, 15): ("5.15.227", "2026-12-01", True)}
+    kernels = {(7, 3): ("7.3.11", "2026-12-23", False), (5, 15): ("5.15.227", "2026-12-01", True), (7, 4): ("7.4", "2026-12-20", False)}
+    assert bn.kernels() == kernels and bn.upstream("7.4.0-ogc1.1", kernels) == bn.upstream("7.4-ogc1.1", kernels) == "the kernel project's newest 7.4 is 7.4 of 2026-12-20; TGOS's kernel is that one"
+    for m, v, d, e in (("mainline", "7.5-rc1", "2027-01-03", False), ("stable", "7.4.1", "2026-12-29", False), ("stable", "7.4.2 @team\n\n# x", "2026-12-29", False), ("stable", "7.4.3", "soon ![x](y)", False)):
+        listed.insert(0, {"moniker": m, "version": v, "released": {"timestamp": 1, "isodate": d}, "iseol": e})
+    assert bn.kernels() == kernels | {(7, 4): ("7.4.1", "2026-12-29", False)}              # nothing that is not a version and a day gets into the issue
+
+
+@pytest.mark.parametrize("image", [("45.1\ntouch /tmp/x #", "2026-12-28T04:44:46Z", "7.3.10-ogc1.1"), ("45.1", "2026-12-28T04:44:46Z", "7.3.10$(x)"), ("", "2026-12-28T04:44:46Z", "7.3.10"), ("45.1", "2026-12-28T04:44:46Z", "7" * 129)])
+def test_a_label_that_is_no_name_is_not_passed_on(ask, monkeypatch, image):
+    """tools/new-base.py writes version, kernel and digest into lab/bases.sh, which a shell reads before anybody has checked Universal Blue's signature."""
+    monkeypatch.setitem(IMAGES, "odd", image)
+    code, said, wrong = ask("odd")
+    assert code == 2 and "is not a digest, a version and a kernel" in wrong and "NEWER" not in said
+
+
+def test_a_digest_that_is_none_is_not_passed_on(ask, monkeypatch):
+    monkeypatch.setattr(bn, "DIGEST", bn.re.compile("sha256:a+"))                # as if the registry's were of another form
+    assert ask("now")[0] == 0 and ask("new")[0] == 2
 
 
 def test_kernel_org_does_not_change_the_answer(ask, monkeypatch):
@@ -138,19 +160,20 @@ def test_kernel_org_does_not_change_the_answer(ask, monkeypatch):
 
 
 @pytest.mark.parametrize("news, there, right, asked", [
-    (0, "", 0, []), (0, "7", 0, ["-X PATCH repos/o/r/issues/7 -f state=closed -f state_reason=completed"]), (1, "", 0, ["-X POST repos/o/r/issues -f title=A newer Bazzite base is out -f body=NEWER: 45.1"]),
-    (1, "7", 0, ["-X PATCH repos/o/r/issues/7 -f body=NEWER: 45.1"]), (2, "7", 1, None), (1, "fails", 1, [])], ids=["nothing", "it has come", "a new one", "still", "not found out", "GitHub does not answer"])
+    (0, "", 0, []), (0, "7", 0, ["-X PATCH repos/o/r/issues/7 -f state=closed -f state_reason=completed"]), (1, "", 0, ["-X POST repos/o/r/issues -f title=Bazzite has another stable image than the base of dev -f body=```text\nNEWER: 45.1\n```\n"]),
+    (1, "7", 0, ["-X PATCH repos/o/r/issues/7 -f body=```text\nNEWER: 45.1\n```\n"]), (2, "7", 1, None), (1, "fails", 1, []), ("broken", "7", 1, None)],
+                         ids=["nothing", "it has come", "a new one", "still", "not found out", "GitHub does not answer", "the program is broken"])
 def test_the_one_issue(tmp_path, news, there, right, asked):
     """tools/base-news-issue.sh with stand-ins for the tool and for `gh`."""
     (tmp_path / "base-news-issue.sh").write_text((Path(__file__).resolve().parents[1] / "tools/base-news-issue.sh").read_text())
-    (tmp_path / "base-news.py").write_text(f"print('NEWER: 45.1'); raise SystemExit({news})")
+    (tmp_path / "base-news.py").write_text("def broken(:" if news == "broken" else f"print('NEWER: 45.1'); raise SystemExit({news})")      # Python ends with 1 at a mistake in the program
     (tmp_path / "gh").write_text(f"""#!/bin/bash
 echo "$*" >>"{tmp_path}/asked"
 [[ "$2" != *state=open* ]] || {{ {'exit 1' if there == 'fails' else f'echo {there}'}; }}
 """)
     (tmp_path / "gh").chmod(0o755)
     p = subprocess.run(["bash", tmp_path / "base-news-issue.sh"], env=os.environ | {"PATH": f"{tmp_path}:{os.environ['PATH']}", "GITHUB_REPOSITORY": "o/r"}, capture_output=True, text=True, timeout=30)
-    assert p.returncode == right and "NEWER: 45.1" in p.stdout, p
+    assert p.returncode == right and ("NEWER: 45.1" in p.stdout) == (news != "broken"), p
     said = (tmp_path / "asked").read_text() if (tmp_path / "asked").exists() else ""
     calls = [part for part in said.split("api ") if part]
     assert [c for c in calls if "state=open" not in c] == [c for c in calls[1:]] and bool(calls) == (asked is not None)

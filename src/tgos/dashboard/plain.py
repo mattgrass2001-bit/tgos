@@ -44,7 +44,7 @@ TEXTS = {
     ("K-15", "pass"): "The kernel, the innermost part of the system, has every published security fix that TGOS's list knows.",
     ("K-15", "warn"): "Newer versions of the kernel, the innermost part of the system, have security fixes that this PC does not have yet. That is normal for some "
                       "days after each new kernel. It matters when it lasts: a harmful program could use such a flaw.",
-    ("K-15", "unknown"): "TGOS cannot say whether this kernel has every published security fix: its list is too old, or does not know this kernel.",
+    ("K-15", "unknown"): "TGOS cannot say whether this kernel has every published security fix. The details say why.",
     ("SB-5", "pass"): "The boot loader (GRUB) has every security fix that TGOS's list knows.",
     ("SB-5", "warn"): "The boot loader (GRUB) lacks published security fixes. This is a real gap: somebody who already controls this PC, or has its disk in "
                       "their hands, could use it to start changed software without these checks noticing.",
@@ -79,6 +79,9 @@ def explain(row) -> Plain | None:
         return None
     if row.status == "pass":
         return Plain(title, text, "pass", row.status_label)
+    if (row.id, row.status) == ("K-15", "warn"):
+        first = next(iter(row.evidence.get("lacks_fixes") or ()), {}).get("published")
+        text += f" The first of these fixes came out on {first}." * bool(first)
     todo = TO_DO.get((row.id, row.status), NOTHING_TO_DO)
     return Plain(title, f"{text} {NO_EFFECT}. {todo}", row.status, "NOTE" if row.status == "warn" else row.status_label)
 

@@ -949,8 +949,8 @@ It finds the parts by the kernel's own build files, which Bazzite's image holds 
 
 When the driver for Fanatec wheels comes back, `udev-check.py` will stop at two lines of `71-fanatec.rules`: read them, then add them to its list.
 
-`data/reference/kernel-fixes.json` says which published repairs each kernel lacks (K-15, [D-340](decisions.md#d-340)). `python3 -I tools/kernel-fixes.py --records RECORDS` writes it again in five seconds. Run it with a new base, before a release run, and before a verifier is updated: a list older than 30 days makes K-15
-`unknown` at best.
+`data/reference/kernel-fixes.json` says which published repairs each kernel lacks (K-15, [D-340](decisions.md#d-340)). `python3 -I tools/kernel-fixes.py --records RECORDS` writes it again in five seconds. Run it with a new base, before a release run, and before a verifier is updated: with a list older than eight days K-15
+does not pass any more. The records must not be newer than kernel.org's pages; the program stops then.
 
 To refuse a released kernel (a vulnerable one, threat-model R10), set `withdrawn` of its entries to the reason by hand,
 run `tools/bootfiles.py verify`, and publish a version and a verifier with the changed list.
@@ -959,7 +959,7 @@ run `tools/bootfiles.py verify`, and publish a version and a verifier with the c
 
 For a published flaw with which a program without root can become root or change protections, or when the next version is more than two weeks away ([D-342](decisions.md#d-342)). It is the last published version with a new base and nothing else, so its tests can be few. **[UNTESTED]**: no version was made this way yet.
 
-1. A branch `wip/kernel-VERSION` from the tag of the last version. When that version does not have the step yet (0.1.10 and older), take it from `dev`: `git checkout origin/dev -- tools/new-base.py tools/base-news.py tools/kernel-flaws.py tools/unpack-base.py`.
+1. A branch `wip/kernel-VERSION` from the tag of the last version. 0.1.10 does not have the step yet; there take it from `dev`: `git checkout origin/dev -- tools/new-base.py tools/base-news.py tools/kernel-flaws.py tools/unpack-base.py tests/test_boot_files.py`. Older versions lack more (the comparison and the release run on GitHub's machines) and are no start for this.
 2. `python3 -I tools/new-base.py VERSION`, and the version raised ([above](#the-image-and-the-isos)).
 3. The two bases compared and the kernel swept on GitHub's machines (the lines that the step prints; about 35 minutes with four machines). Every finding is read, and the kernel's change log. A finding that needs more than a line in a list means a version of the usual kind.
 4. The unit tests, and TGOS's own initramfs in the list ([Publishing a version](#publishing-a-version)).

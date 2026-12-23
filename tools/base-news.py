@@ -12,12 +12,13 @@ tools/new-base.py puts the newer base under TGOS. A workflow on GitHub runs this
 
 What the registry says about an image is Bazzite's word (its labels). Before a base is used, the build checks Universal Blue's signature (docs/build-and-test.md, "Changing the base").
 
-Exit status: 0 the pinned bases are the newest, 1 there is a newer one, 2 it could not be found out.
+Exit status: 0 the pinned bases are what `stable` names today, 1 it names another image (a newer one, or an older one when Bazzite took a version back), 2 it could not be found out.
 """
 import argparse
 import datetime
 import importlib.util
 import json
+import re
 import sys
 import urllib.request
 from collections import Counter
@@ -33,6 +34,7 @@ def load(name: str):
 
 base, kernel = load("unpack-base"), load("kernel-flaws")
 KERNELS = "https://www.kernel.org/releases.json"
+DIGEST, NAME = re.compile(r"sha256:[0-9a-f]{64}"), re.compile(r"[0-9A-Za-z._+~-]{1,128}")      # what others say gets into an issue here and, by tools/new-base.py, into a shell script
 
 
 def about(registry, name: str) -> dict:
@@ -41,15 +43,19 @@ def about(registry, name: str) -> dict:
         digest, manifest = answer.headers["Docker-Content-Digest"], json.load(answer)
     with registry.open("blobs", manifest["config"]["digest"]) as answer:
         labels = json.load(answer)["config"]["Labels"]
-    made = datetime.datetime.fromisoformat(labels["org.opencontainers.image.created"])
-    return {"digest": digest, "version": labels["org.opencontainers.image.version"], "made": made, "kernel": labels["ostree.linux"]}
+    made, version, linux = datetime.datetime.fromisoformat(labels["org.opencontainers.image.created"]), labels["org.opencontainers.image.version"], labels["ostree.linux"]
+    if not (DIGEST.fullmatch(digest) and NAME.fullmatch(version) and NAME.fullmatch(linux)):
+        raise ValueError(f"what the registry says about {name[:80]} is not a digest, a version and a kernel")
+    return {"digest": digest, "version": version, "made": made, "kernel": linux}
 
 
 def kernels() -> dict:
-    """The newest versions of Linux by kernel.org: {(7, 3): (version, day, whether the series has ended)}."""
+    """The newest finished versions of Linux by kernel.org: {(7, 3): (version, day, whether the series has ended)}. The first of a new series stands there as `mainline` until its first repairs come."""
     with urllib.request.urlopen(KERNELS, timeout=30) as answer:
         listed = json.load(answer)["releases"]
-    return {kernel.number(r["version"])[:2]: (r["version"], r["released"]["isodate"], r["iseol"]) for r in listed if r["moniker"] in ("stable", "longterm")}
+    finished = [(kernel.number(r["version"]), r["version"], r["released"]["isodate"], r["iseol"] is True) for r in listed if r["moniker"] in ("mainline", "stable", "longterm")
+                and re.fullmatch(r"[0-9]+(\.[0-9]+)+", r["version"]) and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", r["released"]["isodate"])]
+    return {number[:2]: tuple(rest) for number, *rest in sorted(finished)}
 
 
 def upstream(ours: str, listed: dict) -> str:

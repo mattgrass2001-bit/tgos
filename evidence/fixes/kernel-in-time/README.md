@@ -2,7 +2,7 @@
 
 2026-12-23, for the version after 0.1.10. Level: UNIT, and the answers of the registry and of kernel.org. No new image was built and no PC was started for this.
 
-[E-660](../kernel-flaws-7.3.9/README.md) found that 85 published flaws of 0.1.10's kernel can be reached by a program without root, and that only a newer kernel repairs most of them. So two questions count: how long a repair takes to a TGOS PC, and whether somebody who judges a PC can see that its repairs are missing.
+[E-660](../kernel-flaws-7.3.9/README.md) found that a program without root can reach 85 published flaws of 0.1.10's kernel on the TGOS that is on `dev` (more on 0.1.10 itself), and that only a newer kernel repairs most of them. So two questions count: how long a repair takes to a TGOS PC, and whether somebody who judges a PC can see that its repairs are missing.
 
 ## Where the days go
 
@@ -30,7 +30,7 @@ So the way to Bazzite takes 3 to 10 days, and TGOS's own part took 12 the last t
 - **The change of the base in one step.** `tools/new-base.py VERSION` does everything that needs no person and no VM: the two digests, the lists of boot files and modules, two of the kernel's three tables, the list of missing repairs. Then it prints the lines that compare the bases and sweep the new kernel on GitHub's machines, and what a person has to read.
 - **A short way to a release** when only the base changes: [Changing the base](../../../docs/build-and-test.md#a-version-that-only-brings-a-newer-kernel).
 
-**Tried on the last base change.** On the commit before Bazzite 45.20261221 came in, the step made the same `boot-files.json`, `kernel-modules.json` and tables as the work of 2026-12-22, byte for byte, in 7 minutes and 49 seconds ([output](redo.txt)). By hand it had been several steps with a look at the documents between them.
+**Tried on the last base change.** On the commit before Bazzite 45.20261221 came in, the step made the same `boot-files.json` and `kernel-modules.json` as the work of 2026-12-22, byte for byte, in 7 minutes and 49 seconds ([output](redo.txt)). The two tables were not part of that run; made afterwards by the same function, in 3 seconds, they are the same bytes too. `--records` was not part of it either; that program runs alone in 5 seconds. By hand it had been several steps with a look at the documents between them.
 
 The third table needs a VM for each of the kernel's parameters: for 7.3.9 that was 34 minutes on four of GitHub's machines at the same time.
 
@@ -44,11 +44,11 @@ Until now nothing in a verdict said how old the kernel is. K-10 says that a kern
 | 7.3.6 (0.1.8, 0.1.9) | 1,664 | 2026-11-30 |
 | 7.3.9 (0.1.10) | 549 | 2026-12-19 |
 
-So K-15 warns on every TGOS PC today. It is shown and does not count for the verdict ([D-340](../../../docs/decisions.md#d-340)). A game's maker who wants more can say how late a PC may be: `tgos verify-result FILE ... --require-fixes 30` refuses a result when the kernel or GRUB lacks a repair that has been out for more than 30 days, when the verifier's own list is older than that, or when the kernel is not known.
+So K-15 warns on every TGOS PC today. It is shown and does not count for the verdict ([D-340](../../../docs/decisions.md#d-340)). A game's maker who wants more can say how late a PC may be: `tgos verify-result FILE ... --require-fixes 30` refuses a result when the kernel or GRUB lacks a repair that has been out for more than 30 days, when the verifier's own list of kernel repairs is older than that, or when the kernel is not known. How old the verifier's list for GRUB is, a result does not say.
 
 What it does not say:
 
 - It goes by the version's number. A repair that Bazzite's kernel took in early counts as missing. So does one that only a newer series has: a flaw that is repaired in 7.4 and never in 7.3 stays on the list of every 7.3.
 - It does not say that a flaw can be used on this PC. More than one in five are in files that the kernel leaves out, and others are closed.
 - It trusts the measurement of the start. A program that has taken over the kernel after an honest start changes nothing in it. K-15 says how much reason there is to fear that, and no more.
-- Once a list is older than 30 days, K-15 never passes: it is `unknown` at best. So a verifier that nobody updates does not call an old kernel good.
+- Once a list is older than eight days, K-15 never passes: it warns when the list names a missing repair, and is `unknown` when it names none. A newer Linux with repairs came out every four to eight days since 7.3.3. So a verifier that nobody updates does not call an old kernel good.

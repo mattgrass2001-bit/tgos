@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 import test_ima_seal as S
-from test_bootpath_r4 import vfy  # noqa: F401  (module fixture: SimTPM + the real Verifier)
+from test_bootpath_r4 import app, first, vfy  # noqa: F401  (vfy, a module fixture: SimTPM + the real Verifier)
 from test_policy import STOCK_RUNTIME
 from test_verify_result_require import PIN, _no_config, check, result, run, signed_of, write, write_signed  # noqa: F401
 from tgos.eventlog import tcg
@@ -166,6 +166,23 @@ def test_the_kernel_is_looked_up_without_tgos_s_mark_too(monkeypatch):
     assert kf.kernel_fixes_check(log, path, wk, READ).status == NA
 
 
+def then_another_kernel(vector: str = TGOS) -> bytes:
+    """The log of a start in which GRUB, after it had loaded a published kernel, started another signed one (`chainloader`): one application more in PCR 4."""
+    log = (VECTORS / vector / "eventlog.bin").read_bytes()
+    last = [e for e in tcg.parse(log).events if e.pcr == 4 and e.type == tcg.EV_EFI_BOOT_SERVICES_APPLICATION][-1]
+    return log + app(last.data, "ab" * 32)
+
+
+@pytest.mark.parametrize("lacks", [(), (fix(),)], ids=["a listed kernel without a flaw", "with one"])
+def test_another_kernel_started_after_the_listed_one_makes_it_unknown(tmp_path, monkeypatch, lacks):
+    """The boot path then ends with a kernel that nobody looked up. FAILS on the first version of K-15: it passed for the listed one."""
+    monkeypatch.setattr(kf, "today", lambda: READ)
+    wk = WellKnownKeys.load()
+    wk.kernelfixes = loaded(tmp_path, listing(*lacks))
+    by = {c.id: c for c in evaluate(measured.interpret(tcg.parse(then_another_kernel())), STOCK_RUNTIME, wk, EvalContext(mode="local", log_bound=True))}
+    assert by["MB-2"].status == "fail" and by["K-15"].status == UNKNOWN and "another kernel may run now. MB-2" in by["K-15"].detail and "lacks_fixes" not in by["K-15"].evidence
+
+
 def test_a_digest_that_two_kernels_claim_names_none(monkeypatch):
     """Two entries of boot-files.json with one kernel file and two names: one of them is wrong."""
     wk = WellKnownKeys.load()
@@ -184,8 +201,11 @@ def test_a_verifier_reads_the_list_beside_its_own_shim_list(tmp_path):
     assert str(kf.kernel_fixes_for(wk).read) == "2026-01-02"
 
 
-def test_thirty_days_are_the_limit_that_the_documents_name():
-    assert kf.MAX_AGE == 30 and "older than 30 days" in (ROOT / "docs/attestation-protocol.md").read_text() + (ROOT / "docs/decisions.md").read_text()
+def test_eight_days_are_the_limit_that_the_documents_name():
+    """The longest time between two versions of Linux 7.3 with repairs, in the list itself; a longer limit would let a list pass that must have missed one."""
+    days = sorted({f.published for lacks in kf.KernelFixes.load(kf.DEFAULT_LIST).kernels.values() for f in lacks if f.fixed_in.startswith("7.3.")})
+    assert max((b - a).days for a, b in zip(days, days[1:])) <= kf.MAX_AGE == 8
+    assert all("older than eight days" in (ROOT / name).read_text() for name in ("docs/attestation-protocol.md", "docs/decisions.md", "data/reference/README.md"))
 
 
 def test_k15_does_not_count(tmp_path, monkeypatch):
@@ -203,7 +223,7 @@ def test_an_older_version_is_judged_by_the_newest_installed_list(tmp_path, monke
     (own / "boot-files.json").write_text("{}")
     (own / kf.NAME).write_text(json.dumps(listing(read="2026-12-01")))
     deploy = tmp_path / "ostree/deploy"
-    for name, data in (("newer", listing(fix(), read="2026-12-20")), ("older", listing(read="2026-11-01")), ("broken", {"read": "2027-01-01"})):
+    for name, data in (("newer", listing(fix(), read="2026-12-20")), ("older", listing(read="2026-11-01")), ("newest", listing(read="2026-12-22", kernel="7.3.9-ogc1.1.fc45.x86_64")), ("broken", {"read": "2027-01-01"})):
         folder = deploy / "default/deploy" / name / Path(bootfiles.DEPLOYMENT_BOOT_FILES).parent
         folder.mkdir(parents=True)
         (folder / "boot-files.json").write_text("{}")
@@ -217,7 +237,8 @@ def test_an_older_version_is_judged_by_the_newest_installed_list(tmp_path, monke
     wk.shims.source = ""
     assert str(kf.kernel_fixes_for(wk).read) == "2026-12-01"               # a verifier elsewhere: its own list only
     monkeypatch.setattr(bootfiles, "OSTREE_BOOTED", booted)
-    assert str(kf.kernel_fixes_for(wk).read) == "2026-12-20" and kf.kernel_fixes_for(wk).kernels[KERNEL]
+    assert str(kf.kernel_fixes_for(wk, KERNEL).read) == "2026-12-20" and kf.kernel_fixes_for(wk, KERNEL).kernels[KERNEL]
+    assert str(kf.kernel_fixes_for(wk).read) == "2026-12-22" == str(kf.kernel_fixes_for(wk, "7.3.5").read)      # no list names it: the newest
 
 
 # === 3. verify-result --require-fixes =========================================================================================================================
@@ -239,7 +260,7 @@ def ask(tmp_path, capsys, *checks: dict, days: str = "30", more=()) -> tuple[int
 
 def test_a_kernel_and_a_grub_with_every_old_repair_satisfy_it(tmp_path, capsys):
     code, out = ask(tmp_path, capsys, k15(), sb5())
-    assert code == 0 and "required: every repair of the kernel and the boot loader that is known and older than 30 days (K-15, SB-5)" in out, out
+    assert code == 0 and "required: every repair of the kernel and the boot loader that the verifier's lists know and that is older than 30 days (K-15, SB-5)" in out, out
 
 
 @pytest.mark.parametrize("days, age, code", [("30", 30, 0), ("30", 31, 1), ("0", 0, 0), ("0", 1, 1), ("7", 8, 1), ("9999", 4000, 0)])
@@ -317,10 +338,23 @@ def record(first: str, *repaired: str) -> dict:
     return {"containers": {"cna": {"affected": [{"defaultStatus": "affected", "versions": versions}]}}}
 
 
+def test_the_real_verifier_with_another_kernel_behind_the_listed_one(vfy, tmp_path, capsys, monkeypatch):  # noqa: F811
+    """The signed result of that start is refused, however old a repair may be."""
+    vectors = tmp_path / "vectors"
+    (vectors / TGOS).mkdir(parents=True)
+    (vectors / TGOS / "eventlog.bin").write_bytes(then_another_kernel())
+    import test_verify_result_require as V
+    monkeypatch.setattr(V, "VEC", vectors)
+    signed = signed_of(vfy, TGOS)
+    assert next(c for c in signed["result"]["checks"] if c["id"] == "K-15")["status"] == UNKNOWN
+    code, out = run(capsys, write_signed(tmp_path, signed, "chained"), "--public-key", vfy[1].public_key_b64, "--require-fixes", "9999")
+    assert code == 1 and "K-15 is 'unknown': which repairs the kernel lacks is not known" in out, out
+
+
 DAYS = {(7, 2, 4): datetime.date(2026, 11, 1), (7, 3, 9): datetime.date(2026, 12, 14), (7, 3, 10): datetime.date(2026, 12, 19), (7, 4): datetime.date(2026, 12, 21), (7, 3, 11): datetime.date(2026, 12, 23)}
 
 
-@pytest.mark.parametrize("record_, first", [(record("7.1", "7.3.10", "7.4"), (7, 3, 10)), (record("7.1", "7.3.11", "7.4"), (7, 4)), (record("7.1", "7.3.11"), (7, 3, 11)), (record("7.1", "7.3.12", "7.5-rc1"), None),
+@pytest.mark.parametrize("record_, first", [(record("7.1", "7.3.10", "7.4"), (7, 3, 10)), (record("7.1", "7.3.11", "7.4"), (7, 4)), (record("7.1", "7.3.11"), (7, 3, 11)), (record("7.1", "7.5-rc1"), None),
                                             (record("7.1", "7.2.4", "7.4"), (7, 4))])
 def test_a_flaw_counts_for_the_first_version_that_repairs_it(record_, first):
     assert tool.first_repair(record_, (7, 3, 9), DAYS) == first
@@ -342,11 +376,24 @@ def test_a_version_that_is_repaired_in_one_file_only_does_not_count():
 
 def test_a_flaw_without_a_repair_is_counted_apart():
     """A list that asks for a repair that does not exist would refuse every PC."""
-    count, open_ = tool.lacks([record("7.1", "7.3.10", "7.4"), record("7.1", "7.3.10", "7.4"), record("7.1", "7.3.12"), record("7.1", "7.3.9", "7.4"), record("7.4")], (7, 3, 9), DAYS)
+    count, open_ = tool.lacks([record("7.1", "7.3.10", "7.4"), record("7.1", "7.3.10", "7.4"), record("7.1"), record("7.1", "7.3.9", "7.4"), record("7.4")], (7, 3, 9), DAYS)
     assert dict(count) == {(7, 3, 10): 2} and open_ == 1
 
 
-PAGE = """<a href="ChangeLog-7.3.10">ChangeLog-7.3.10</a>                                   19-Dec-2026 13:05     2M
+@pytest.mark.parametrize("names", [("7.3.12", "7.4"), ("7.3.12",), ("7.3.10", "7.5")])
+def test_pages_that_are_older_than_the_records_are_refused(names):
+    """A repair in a version that kernel.org's page does not have yet was "not repaired" before, and the kernel's line stayed empty."""
+    with pytest.raises(ValueError, match="do not name Linux 7.(3.12|5), which the CVE records name"):
+        tool.lacks([record("7.1", *names)], (7, 3, 9), DAYS)
+
+
+def test_the_first_version_of_a_series_has_two_numbers_on_kernel_org():
+    built, _ = tool.build([record("7.1", "7.3.11", "7.4.1", "7.5")], ["7.4.0-ogc1.1.fc45.x86_64"], DAYS | {(7, 4, 1): datetime.date(2026, 12, 29), (7, 5): datetime.date(2027, 2, 20)}, READ, "c")
+    assert built["kernels"][0]["lacks_fixes"] == [{"fixed_in": "7.4.1", "published": "2026-12-29", "flaws": 1}]
+
+
+PAGE = """<a href="ChangeLog-7.4">ChangeLog-7.4</a>                                        21-Dec-2026 01:05    12M
+<a href="ChangeLog-7.3.10">ChangeLog-7.3.10</a>                                   19-Dec-2026 13:05     2M
 <a href="ChangeLog-7.3.10.sign">ChangeLog-7.3.10.sign</a>                         19-Dec-2026 13:05    989
 <a href="ChangeLog-7.3.9">ChangeLog-7.3.9</a>                                    14-Dec-2026 10:35    968K
 <a href="patch-7.3.9.xz">patch-7.3.9.xz</a>                                     13-Dec-2026 10:35    968K
@@ -354,7 +401,7 @@ PAGE = """<a href="ChangeLog-7.3.10">ChangeLog-7.3.10</a>                       
 
 
 def test_the_days_come_from_the_change_logs():
-    assert tool.release_days(PAGE) == {(7, 3, 9): datetime.date(2026, 12, 14), (7, 3, 10): datetime.date(2026, 12, 19)}
+    assert tool.release_days(PAGE) == {(7, 4): datetime.date(2026, 12, 21), (7, 3, 9): datetime.date(2026, 12, 14), (7, 3, 10): datetime.date(2026, 12, 19)}
 
 
 def written(tmp_path, records, monkeypatch, page=PAGE, *words):
@@ -394,6 +441,21 @@ def test_the_tool_writes_a_list_that_k15_reads(tmp_path, monkeypatch, capsys, ne
 def test_the_tool_writes_nothing_from_nothing(tmp_path, monkeypatch, capsys, records, page):
     code, out = written(tmp_path, records, monkeypatch, page)
     assert code == 2 and not out.exists() and "kernel-fixes:" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("status, code", [(404, 0), (503, 2)])
+def test_only_a_page_that_is_not_there_yet_may_be_missing(tmp_path, monkeypatch, capsys, status, code):
+    """The series 8.x has no page before its first version. A server that is busy says nothing about that."""
+    import io
+
+    def page(url, timeout):
+        if url.endswith("v7.x/"):
+            return io.BytesIO(PAGE.encode())
+        raise tool.urllib.error.HTTPError(url, status, "no", {}, None)
+    monkeypatch.setattr(tool.urllib.request, "urlopen", page)
+    real = tool.argparse.ArgumentParser.parse_args
+    monkeypatch.setattr(tool.argparse.ArgumentParser, "parse_args", lambda self, argv: tool.argparse.Namespace(**{**vars(real(self, argv)), "releases": None}))
+    assert written(tmp_path, [record("7.1", "7.3.10", "7.4")], monkeypatch)[0] == code
 
 
 def test_the_tool_keeps_the_old_list_when_the_new_one_cannot_be_read_again(tmp_path, monkeypatch, capsys):

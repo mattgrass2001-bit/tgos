@@ -127,8 +127,10 @@ def test_the_list_names_every_published_release_and_both_variants():
     old, new, newest = "7.3.5-ogc3.1.fc45.x86_64", "7.3.6-ogc4.1.fc45.x86_64", "7.3.9-ogc1.1.fc45.x86_64"
     known = {(image, *e) for image in ("tgos", "tgos-nvidia")
              for e in ((old, ("0.1.6", "0.1.7")), (new, ("0.1.8",)), (new, ("0.1.9",)), (newest, ("0.1.10",)))}
-    there, tested = {(e.image, e.kernel_version, e.releases) for e in lst.entries}, json.loads((ROOT / "release/tested-images.json").read_text())
-    assert known <= there and not {r for *_, releases in there - known for r in releases} & set(tested), "what is out stands above; the next version's base may be listed already"
+    tested = json.loads((ROOT / "release/tested-images.json").read_text())
+    later = lambda releases: bool(releases) and all(re.fullmatch(r"[0-9]+(\.[0-9]+){2}", r) and r not in tested for r in releases)
+    out = [one for e in lst.entries if (one := (e.image, e.kernel_version, e.releases)) in known or not later(e.releases)]
+    assert sorted(out) == sorted(known), "what is out stands above, once each; beside it only entries for a version that is not out yet"
     assert all(not e.withdrawn for e in lst.entries)
     for k in (old, new, newest):                                                   # one kernel; dracut ran per base, and since 0.1.9 per TGOS image
         same = [e for e in lst.entries if e.kernel_version == k]

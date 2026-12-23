@@ -4,7 +4,7 @@ It computes no status. Everything comes from the view-model that the Advanced vi
  * it is never milder than the verdict: green only where the verdict is green, and every failed or unclear check that counts is named or counted here;
  * an advice is never cut: a sentence of the policy engine that this module has no plain words for is shown as it is;
  * a check, note or message that it does not know is shown in its technical words, not left out.
-The words for the checks that count are those of `tgos why` (tgos.whygame), the words for K-11, K-12, K-13 and SB-5 those of plain.py."""
+The words for the checks that count are those of `tgos why` (tgos.whygame), the words for K-11, K-12, K-13, K-15 and SB-5 those of plain.py."""
 from __future__ import annotations
 
 import os

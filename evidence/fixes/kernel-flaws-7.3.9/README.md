@@ -27,7 +27,12 @@ We read those 302 one by one: the record, the repair, the source of 7.3.9 and th
 | network or radio | 13 | somebody on the same network, or near the PC |
 | unclear | 4 | reading did not settle it |
 
-So **85** of the 302 can be reached by a program without root. What they do, by the records and the source:
+So **85** of the 302 can be reached by a program without root.
+
+**That is counted for the TGOS that is on `dev`.** "Closed in TGOS" contains the guards of [D-264](../../../docs/decisions.md#d-264), which come with the version after 0.1.10. On 0.1.10 itself 21 of those 31 are closed by nothing of TGOS's: 8 in the performance counters, 6 in multipath TCP, 5 that need packets by hand in a namespace of the program's own (GRE tunnels 3, `AF_PACKET` 1, `AF_XDP` 1), and 2 in the counters of Intel graphics.
+The kernel's own setting may stop a few of the counters there, which we did not look into. So on 0.1.10 it is up to 106.
+
+What the 85 do, by the records and the source:
 
 | What the flaw does | Of the 85 |
 |---|---|
@@ -43,7 +48,7 @@ A flaw of the first two kinds could let a program take over the kernel. We did n
 
 ## Where the 85 are
 
-AMD graphics 9 and AMD's computing service (`/dev/kfd`) 9, Intel graphics 7, the file system `ext4` 7, `btrfs` 3, Bluetooth 3, core scheduling 3, and one or two each in about 35 other parts: sound, cameras, IPv6, message queues, keyrings, `nouveau`, SELinux, memory management.
+AMD graphics 9 and AMD's computing service (`/dev/kfd`) 9, the file system `ext4` 7, Intel graphics 6, cameras 5, IPv6 5, SELinux 4, `btrfs`, Bluetooth, sound and core scheduling 3 each, and one or two each in the other parts: message queues, keyrings, `nouveau`, memory management and more.
 
 Most of these are parts that a game, the desktop or every program needs. They cannot be closed. Some could be closed at a price for other programs (AMD's computing service, music programs, core scheduling), and we decided against it ([D-341](../../../docs/decisions.md#d-341)).
 

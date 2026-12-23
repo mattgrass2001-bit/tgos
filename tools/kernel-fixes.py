@@ -8,7 +8,7 @@ For every kernel in data/reference/boot-files.json it counts the published flaws
 repairs it. The day of that version is the day of its change log on kernel.org. DIR holds saved copies of those pages (v7.x.html, ...), for a run without a network. A flaw that no
 finished version repairs yet is counted on the screen and not written: a list that asks for a repair that does not exist would refuse every PC.
 
-Run it when a base changes, when a version is published, and before a verifier is updated. The list carries the day on which the records were taken; K-15 stops trusting an empty line after 30 days.
+Run it when a base changes, when a version is published, and before a verifier is updated. The list carries the day on which the records were taken; K-15 stops trusting an empty line after eight days.
 Exit status: 0 written (or printed), 2 something could not be read, and then nothing is written.
 """
 import argparse
@@ -50,14 +50,17 @@ def release_days(page: str) -> dict[tuple[int, ...], datetime.date]:
 
 
 def first_repair(record: dict, version: tuple[int, ...], days: dict[tuple[int, ...], datetime.date]) -> tuple[int, ...] | None:
-    """The first finished version after this one, by its day, that the record names as repaired. None: no finished version yet."""
+    """The first finished version after this one, by its day, that the record names as repaired. None: no finished version yet. A version without a day is not left out in silence: the pages are then
+    older than the records, and the list would call a kernel repaired that is not."""
     later = set()
     for product in record["containers"]["cna"].get("affected", ()):
         for v in product.get("versions", ()):                             # repaired from "version" on, or, in some records, affected only below "lessThan"
             named = v.get("version") if v.get("status") == "unaffected" else v.get("lessThan")
             if v.get("versionType") != "git" and re.fullmatch(r"[0-9]+(\.[0-9]+)+", named or ""):
                 later.add(kernel.number(named))
-    later = {v for v in later if v > version and v in days and not kernel.affected(record, v)}
+    later = {v for v in later if v > version and not kernel.affected(record, v)}
+    if missing := later - set(days):
+        raise ValueError(f"kernel.org's pages do not name Linux {'.'.join(map(str, min(missing)))}, which the CVE records name as repaired: the pages are older than the records")
     return min(later, key=lambda v: (days[v], v), default=None)
 
 
@@ -76,6 +79,7 @@ def build(records: list[dict], kernels: list[str], days: dict, read: datetime.da
     out, unrepaired = [], {}
     for name in kernels:
         version = kernel.number(name)
+        version = version[:2] if version[2:] == (0,) else version          # Bazzite writes 7.4.0 for what kernel.org calls 7.4
         if version not in days:
             raise ValueError(f"kernel.org's pages do not name Linux {'.'.join(map(str, version))}, the version of {name}")
         count, unrepaired[name] = lacks(records, version, days)
@@ -102,8 +106,8 @@ def main(argv: list[str] | None = None) -> int:
         for series in range(kernel.number(kernels[0])[0], kernel.number(kernels[-1])[0] + 2):          # the next first number too, once it is there
             try:
                 page = (a.releases / f"v{series}.x.html").read_text() if a.releases else urllib.request.urlopen(f"{RELEASES}v{series}.x/", timeout=60).read().decode()
-            except (FileNotFoundError, urllib.error.HTTPError):
-                if series <= kernel.number(kernels[-1])[0]:
+            except (FileNotFoundError, urllib.error.HTTPError) as exc:
+                if series <= kernel.number(kernels[-1])[0] or getattr(exc, "code", 404) != 404:
                     raise
                 continue
             days |= release_days(page)

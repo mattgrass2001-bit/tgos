@@ -20,7 +20,7 @@ Later on the same day the rest of the network was read in the same way (E-661). 
 | Part | Flaws of 2026 | Still open in 7.3.9 and reached | Who needs it |
 |---|---|---|---|
 | IPsec's settings (`xfrm`, `af_key`) | 79 | 0 | VPNs, as root |
-| Old tunnels (`sit`, `gre`, `ipip`, `ip6_tunnel`, PPP over them) | 37 | 0 | VPNs and IPv6 through a provider, as root |
+| Old tunnels (`sit`, `gre`, `ipip`, `ip6_tunnel`, `ip_vti`) | 37 | 0 | VPNs and IPv6 through a provider, as root |
 | Tunnels that hang on routes (segment routing, IOAM, RPL) | 26 | 2 | networks of providers |
 | The queue that hands packets to a program (NFQUEUE) | 11 | 1 | OpenSnitch, zapret, Suricata, as root |
 | Shared next hops | 7 | 0 | routers |
@@ -37,9 +37,9 @@ None of these flaws was tried, and nothing here says how one is used.
 - **MPTCP:** closed for everybody, and for the listener that the kernel itself opens when a program sets up an address for it in a network of its own. The answer is "no such protocol".
 - **Packets by hand, traffic control:** closed where the network belongs to a user namespace. The guard reads every message of a piece, however many there are (before E-661: up to 128, and more were refused), and refuses a piece that it cannot read. Questions about traffic control are answered as before.
 - **The firewall's rules (nftables):** the same, in Protected Gaming Mode only.
-- **IPsec's settings, NFQUEUE, changes of shared next hops, and new routes with a tunnel or with several ways** (E-661): closed where the network belongs to a user namespace. Plain routes go on. All of this is the part `network-tools`, as packets by hand are.
-- **Kinds of sockets and network devices that the kernel does not have yet** (E-661): not loaded for a program without root, except those that programs and containers use: Bluetooth, the sockets for asking about connections, the administration of Wi-Fi and WireGuard, and the devices `veth`, `bridge`, `vlan`, `macvlan`, `macvtap`, `ipvlan`, `ipvtap`, `vxlan`, `wireguard`, `dummy` and `netkit`. That stops
-  `sit`, `gre`, PPP, `vrf`, `team`, `ifb`, `qrtr`, InfiniBand and others.
+- **IPsec's settings, NFQUEUE, changes of shared next hops, and routes with a tunnel** (E-661): closed where the network belongs to a user namespace. A route with a tunnel can neither be made nor taken away, also when it is one of several ways of a route. Other routes go on. All of this is the part `network-tools`, as packets by hand are.
+- **Kinds of sockets and network devices that the kernel does not have yet** (E-661): not loaded for a program without root, except those that programs and containers use: Bluetooth, what the firewall is spoken to with, the administration of Wi-Fi and WireGuard, and the devices `veth`, `bridge`, `vlan`, `macvlan`, `macvtap`, `ipvlan`, `ipvtap`, `vxlan`, `wireguard`, `dummy` and `netkit`. That stops
+  `sit`, `gre`, PPP, `vrf`, `team`, `ifb`, InfiniBand and others, and the module behind NFQUEUE. The lists of sockets that `ss` shows are built into this kernel and need no loading.
 
 Each part is opened by an empty file `/etc/tgos/programs-may-use-NAME` and a restart of the service. If one guard cannot be put in, the others are, and the unit stands as failed with the reason. A guard from an earlier run stays until the new one is in its place. When the kernel was started without BPF (`lsm=`), it would take the guards and never ask them; the program looks for that first and says that no guard is in. The build stops at a kernel that lacks what they need.
 
@@ -48,12 +48,12 @@ Each part is opened by an empty file `/etc/tgos/programs-may-use-NAME` and a res
 | What | Level | How |
 |---|---|---|
 | The instructions of each guard in a small model of the kernel's machine; the places in the kernel's structures, read from made-up descriptions of its types; how `lab/small-kernel-vm.py` judges what a VM says | UNIT | `tests/test_kernel_guards.py` |
-| The real kernel of 0.1.10, with its real description of its types, and with nothing but Python: 627 answers in each of the two modes, all as expected ([output](small-vm.txt); 389 in the first form of E-542). Four kinds of programs (one without root, the same in a user namespace, root, root in a user namespace) ask for each part before the guards, with them, with everything opened, with only the network tools open, and with all closed again. Ordinary TCP, UDP, local sockets, questions about the network and what Flatpak's sandbox does with its own network go on. A third VM starts with an `lsm=` that leaves BPF out: nothing is closed, and the program says so | VIRTUAL | `lab/small-kernel-vm.py`, about a minute, without KVM too |
+| The real kernel of 0.1.10, with its real description of its types, and with nothing but Python: 683 answers in each of the two modes, all as expected ([output](small-vm.txt); 389 in the first form of E-542). Four kinds of programs (one without root, the same in a user namespace, root, root in a user namespace) ask for each part before the guards, with them, with everything opened, with only the network tools open, and with all closed again. Ordinary TCP, UDP, local sockets, questions about the network and what Flatpak's sandbox does with its own network go on. A third VM starts with an `lsm=` that leaves BPF out: nothing is closed, and the program says so | VIRTUAL | `lab/small-kernel-vm.py`, about a minute, without KVM too |
 | A whole PC with the image of E-542 | VIRTUAL: 18 of 18 checks with a developer build ([output](vm/this-build.txt)), and 8 of 8 for Android's driver, whose guard this program now puts in ([output](vm/android-this-build.txt)). The published 0.1.9 fails 6 of the 18 ([output](vm/published-0.1.9.txt)). A container on a network that podman made is refused in Protected Gaming Mode and works in General Mode | the VM cases `kernel-parts-that-no-game-needs` and `androids-driver-and-programs` |
 
 @@VM661@@
 
-How long the guards may read was the hard part of E-661. The kernel proves that a guard ends before it takes it, by following each way through it. With a counter it gave up at about 60 rounds. The guard now asks the kernel in each round whether it may go on (`may_goto`, Linux 6.9 and later), and where it may not, it says no. The kernel followed 203 instructions for it (92 are there), and 471 for the loading of modules.
+How long the guards may read was the hard part of E-661. The kernel proves that a guard ends before it takes it, by following each way through it. With a counter it gave up at about 60 rounds. The guard now asks the kernel in each round whether it may go on (`may_goto`, Linux 6.9 and later), and where it may not, it says no. The kernel followed 447 instructions for it (162 are there), and 460 for the loading of modules (238 are there); a million is the limit.
 
 Three settings that look like a simpler way were tried in small VMs with the same kernel and do not do it: `kernel.perf_event_paranoid=4` changed nothing; with `net.mptcp.enabled=0` a program in a network of its own had MPTCP again; `crypto.af_alg_restrict=2` refused the encryption service to root as well.
 
@@ -64,7 +64,7 @@ Not shown: Waydroid, a VPN client in a container, and a real PC. No game was run
 - In General Mode the firewall's rules in a user namespace, because podman's own networks need them.
 - The older interface of iptables in a user namespace, in Protected Gaming Mode too, once root has loaded the module `ip_tables`. It does not go through the sockets that the guard looks at. Nothing was found in the image that loads the module by itself.
 - The messages that set up MPTCP in a network of a program's own. Without its sockets they have nothing to work on, but the kernel still reads them.
-- A module that root has loaded, for a VPN for example, is there for programs in networks of their own too: the kernel does not ask for it a second time.
+- A module that root has loaded, for a VPN for example, is there for programs in networks of their own too: the kernel does not ask for it a second time. In the VM `qrtr`, which modems and new Wi-Fi cards use, was there from the start for this reason.
 - A part that is opened is open to all programs.
 - Root can take the guards out (`/sys/fs/bpf/tgos-guard-*`). They hold back programs without root, not root. They are not measured.
 - The parts of the kernel that programs must reach: the graphics drivers, the network's common code, file systems.
