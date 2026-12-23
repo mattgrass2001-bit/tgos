@@ -255,7 +255,8 @@ REMEDIATION = {
                "compare with, so it cannot say that the start is known.",
     # D-331: IO-1 and K-5 without a record of the start
     "no_record": "Update TGOS to the newest version, restart into Protected Gaming Mode and attest again: the start of version 0.1.9 and later "
-                 "writes this state into the TPM's record.",
+                 "writes this state into the TPM's record. If this stays, report it to TGOS.",
+    "no_import_word": "The default boot entry has lost systemd.import_credentials=no: run ujust tgos-restore-parameters, restart into Protected Gaming Mode and attest again.",
     # D-332: K-1 on a start with a listed GRUB that the list refuses by now (grub_update_remedy)
     "old_grub": "Make sure the EFI partition holds that GRUB: `sudo bootupctl status` shows the build there, and `sudo bootupctl update` "
                 "copies the running version's GRUB to it. On another distribution, install its GRUB update and update the EFI "
@@ -814,16 +815,20 @@ def boot_files_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk
 PROTECTED_WORD = "tgos.mode=protected"
 
 
-def systemd_reads_protected(cmd: kcmd.KernelCmdline) -> bool:
-    """D-115 (review B1): systemd's PCR 11 barriers and tgos-measure-deployment run only under
+def systemd_reads_protected(cmd: kcmd.KernelCmdline, word: str = PROTECTED_WORD) -> bool:
+    """Whether systemd finds this whole word on the line. D-115 (review B1): systemd's PCR 11 barriers and tgos-measure-deployment run only under
     ConditionKernelCommandLine=tgos.mode=protected (TGOS's drop-ins; systemd's measured-OS mode stays off). systemd
     compares every word of its own reading of /proc/cmdline with the whole word (src/shared/condition.c
     condition_test_kernel_command_line(): streq(); proc_cmdline_strv(): unquoted, escapes kept, newline included). The
     word must stand in both of systemd's readings, with and without escapes kept."""
     line = cmd.proc.decode("latin-1") + "\n"
-    return all(PROTECTED_WORD in kcmd.systemd_split(line, retain_escape=keep) for keep in (True, False))
+    return all(word in kcmd.systemd_split(line, retain_escape=keep) for keep in (True, False))
 
 
+# KI-146: K-6 does not count that the word is missing, because 0.1.8 and before do not have it. Every initrd that writes the record came with it.
+NO_IMPORT_WORD = f"{kcmd.CREDENTIAL_IMPORT}=no"
+IMPORTS_UNITS = (f"systemd's own reading of the measured command line lacks the word {NO_IMPORT_WORD}, so systemd could take units from the "
+                 "firmware's strings in the initrd too (KI-146), and the published initrd alone does not say who wrote PCR 11")
 # The problem that every protected start of a version has until a lab run showed that its initrd measures the deployment (review RV40-1).
 UNPROVEN_INITRD = ("the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json "
                    "'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root")
@@ -861,6 +866,8 @@ def pcr11_reading(cmd: kcmd.KernelCmdline, ctx: EvalContext, earlier: list[Check
         problems.append("systemd's own reading of the measured command line does not hold the word tgos.mode=protected, "
                         "so the initrd's barriers and measurement did not run (ConditionKernelCommandLine=) and root could "
                         "have extended the whole sequence")
+    if not systemd_reads_protected(cmd, NO_IMPORT_WORD):
+        problems.append(IMPORTS_UNITS)
     finding = None
     if ctx.pcr11 is None:
         problems.append("PCR 11 is not TPM-bound" + (f": {ctx.pcr11_detail}" if ctx.pcr11_detail else ""))
@@ -1017,7 +1024,7 @@ def posture_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: W
 
 # D-331: the states that count and that, without a record, only the PC's own report shows: check -> the fields of the record
 # (posture.judge()'s facts) without which the record does not say that the state was there.
-REPORTED_STATES = {"IO-1": ("iommus", "groups", "group_types_locked"), "K-5": ("lsm",)}
+REPORTED_STATES = {"IO-1": ("iommus", "groups", "group_types_known", "group_types_locked", "no_group"), "K-5": ("lsm",)}
 
 
 def count_measured_state(checks: list[Check], ctx: EvalContext) -> None:
@@ -1072,18 +1079,21 @@ def count_measured_state(checks: list[Check], ctx: EvalContext) -> None:
         c = by.get(name)
         if c is None or c.status != PASS or c.basis != "measured+attester-reported":          # the basis of a remote pass alone
             continue
-        unread = [k for k in fields if facts.get(k) is None or facts.get(k) is False]
-        if not unread:                 # an open point beside it, which the record names (D-219): the pass stays on the report
+        why = "; ".join(record.get(name, ("", []))[1])
+        if not any(facts.get(k) is None or facts.get(k) is False for k in fields):     # an open point beside the state (D-219): the pass stays, and says it
+            c.detail = c.detail.replace(NOT_PROVEN[name], "") + f" The published initrd's record of this start (K-13) leaves open: {why}. There the pass rests on the attester's report."
             continue
         if old is not None and not old.in_force(ctx.day()):
             c.detail += (f" From {old.first_day} on this report alone no longer counts, and the verdict is then not met (D-331): the "
                          f"initrd of this release records no such state, {old.why_then}, and its initrd does. Update before that day.")
             continue
-        c.status, c.evidence["measured_state"], c.remediation = UNKNOWN, "no record", REMEDIATION["no_record"]
+        problems = k13.evidence.get("problems", [])
+        c.status, c.evidence["measured_state"] = UNKNOWN, "no record"
+        c.remediation = REMEDIATION["no_import_word" if IMPORTS_UNITS in problems else "no_record"]
         c.detail += " Not counted (D-331): this is the PC's own report, and the TPM's proof does not hold it. " + (
-            f"The initrd of this release writes the state into PCR 11, and the record lacks {', '.join(unread)}." if record else
+            f"The initrd of this release writes the state into PCR 11, and its record does not show it: {why}." if record else
             "The initrd of this release writes the state into PCR 11, and no such record could be read: "
-            + "; ".join(k13.evidence.get("problems", [])) + "." if records else
+            + "; ".join(problems) + "." if records else
             "The published initrd that this PC started with records no such state" +
             (f"; since {old.first_day} that is no longer accepted: {old.why_then}." if old is not None else "."))
 

@@ -168,7 +168,7 @@ The Advanced view says: NOT MET.
 
 ```
 ✘ This PC is in General mode
-In this mode 4 protections are off, so it does not meet the security requirements, and games that check them may refuse to start. Restart into Protected Gaming Mode to play them.
+In this mode 3 protections are off, so it does not meet the security requirements, and games that check them may refuse to start. Restart into Protected Gaming Mode to play them.
 [Restart into Protected Gaming Mode...]
 Last checked 20 s ago.
 
@@ -198,7 +198,7 @@ The Advanced view says: NOT MET.
 
 ```
 ✘ This PC is in General mode
-In this mode 3 protections are off, so it does not meet the security requirements, and games that check them may refuse to start. 1 thing needs your attention: see below. Then restart into Protected Gaming Mode to play them.
+In this mode 2 protections are off, so it does not meet the security requirements, and games that check them may refuse to start. 1 thing needs your attention: see below. Then restart into Protected Gaming Mode to play them.
 [Restart into Protected Gaming Mode...]
 Last checked 20 s ago.
 
@@ -440,7 +440,7 @@ The Advanced view says: NOT MET.
 
 ```
 ✘ This PC is in General mode
-In this mode 4 protections are off, so it does not meet the security requirements, and games that check them may refuse to start. 1 thing needs your attention: see below. Then restart into Protected Gaming Mode to play them.
+In this mode 3 protections are off, so it does not meet the security requirements, and games that check them may refuse to start. 1 thing needs your attention: see below. Then restart into Protected Gaming Mode to play them.
 [Restart into Protected Gaming Mode...]
 Last checked 20 s ago.
 
@@ -478,7 +478,7 @@ The Advanced view says: NOT MET.
 
 ```
 ✘ This PC is in General mode
-In this mode 4 protections are off, so it does not meet the security requirements, and games that check them may refuse to start. 1 thing needs your attention: see below. Then restart into Protected Gaming Mode to play them.
+In this mode 3 protections are off, so it does not meet the security requirements, and games that check them may refuse to start. 1 thing needs your attention: see below. Then restart into Protected Gaming Mode to play them.
 [Restart into Protected Gaming Mode...]
 Last checked 20 s ago.
 
@@ -923,7 +923,7 @@ The Advanced view says: NOT MET.
 
 ```
 ✘ This PC is in General mode
-In this mode 4 protections are off, so it does not meet the security requirements, and games that check them may refuse to start. 1 thing needs your attention: see below. Then restart into Protected Gaming Mode to play them.
+In this mode 3 protections are off, so it does not meet the security requirements, and games that check them may refuse to start. 1 thing needs your attention: see below. Then restart into Protected Gaming Mode to play them.
 [Restart into Protected Gaming Mode...]
 Last checked 20 s ago.
 

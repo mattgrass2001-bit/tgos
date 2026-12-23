@@ -155,7 +155,8 @@ def hides_nothing(m) -> S.SimpleView:
         off = {i for i in silent if m.mode.current == "general" and i in by and by[i].remediation in ONLY_A_RESTART}
         off -= {"K-10"} if failed & {"TPM-1", "MB-1", "SB-1"} else set()                                               # then one of these explains it, and it is counted there
         assert len(silent - off) == counted, (silent, off, counted, [x.title for x in v.attention])
-        assert not off or v.title.count("General mode") == 1 and (("1 protection is" if len(off) == 1 else f"{len(off)} protections are") in v.text or not verdict.state == "not_met"), (off, v.text)
+        n = len(off & failed)                                                                                          # the start files (K-10) are not compared there: nothing of them is off
+        assert not off or v.title.count("General mode") == 1 and (("some protection is" if not n else "1 protection is" if n == 1 else f"{n} protections are") in v.text or not verdict.state == "not_met"), (off, v.text)
         assert not [i for i in silent if i in by and C.REMEDIATION["unsigned_module"] in by[i].remediation]          # evidence of its own
         assert not (silent - off) or any(x.look != "unknown" or "no result" in x.title for x in v.attention), silent
     for i in wrong & set(lines):

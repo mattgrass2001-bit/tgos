@@ -7881,8 +7881,12 @@ does (2026-12-22)**
   3. **PCs with 0.1.6 to 0.1.8 are not locked out at once.** Their entries carry a day, `report_refusal`: until 2027-01-21 their report is believed as before, and the text names the day. From that day on it is not. 0.1.9 has
      been the stable version since 2026-12-22, so everybody had 30 days ([D-183](#d-183) used the same period).
   4. An entry with neither mark is never believed. So a list that forgets to say it is strict, not lenient.
-  5. A record that is there but leaves something open (a device without a group, an AMD APU's GPU whose driver was not ready) changes nothing against D-219: the check keeps its pass, with the basis `measured+attester-reported`.
-  6. `tgos status` on the PC itself asks its own kernel. Without a record nothing changes there. A record that contradicts a check fails it, as before.
+  5. The record counts only on a line with `systemd.import_credentials=no`. Without that word systemd takes units from the firmware's strings in the initrd too ([KI-146](known-issues.md)), and then the published
+     initrd alone does not say who wrote the record. K-6 does not count that the word is missing, because 0.1.8 and before do not have it ([D-122](#d-122)); every version whose initrd writes the record has it.
+  6. A record that is there and does not show the state (a field that the initrd could not read, IOMMU groups of a type that is not a translated one) is no pass either: the report must not win against the record. Two open
+     points keep the pass of D-219, with the basis `measured+attester-reported`, and IO-1 names them: a PCI device without an IOMMU group, because the firmware of an honest PC can leave one out of its table and nobody knows how many do, and
+     an AMD APU's GPU whose driver was not ready.
+  7. `tgos status` on the PC itself asks its own kernel. Without a record nothing changes there. A record that contradicts a check fails it, as before.
 - **Rejected alternatives and why:**
   1. Wait for `pins_deployment`. It waits for a review that has no date, and it proves something else.
   2. Refuse the report of 0.1.6 to 0.1.8 at once. Every PC that has not updated for a day would lose its `met`, with no warning.
@@ -7890,6 +7894,7 @@ does (2026-12-22)**
   4. Count K-13. It also fails on things that Epic does not ask for (D-219's first alternative).
 - **Consequences:**
   - With 0.1.9 or 0.1.10 a remote pass of IO-1 and K-5 now has the basis `measured`: the TPM's quote holds it. PCR 11 or systemd's log withheld from the verifier means no pass.
+  - A device without an IOMMU group is not refused. The check says that it is there.
   - Devices that appear after the initrd looked are still not covered, and K-5's record is from the start.
   - Judge and lists belong together: an older `boot-files.json` with this code says `unknown` for every remote IO-1. They are in one package.
   - Developer builds get the mark from the build, which reads the initrd it just made.

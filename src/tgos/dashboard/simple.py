@@ -111,7 +111,8 @@ SENTENCES = {
     REMEDIATION["tpm"]: "Turn on the TPM 2.0 in the BIOS settings. It is also called Intel PTT or AMD fTPM.",
     REMEDIATION["no_mark_general"]: RESTART,
     REMEDIATION["no_mark"]: RESTORE_IF,
-    REMEDIATION["no_record"]: "Install TGOS's updates and restart in the normal way. Then have the PC checked once more.",
+    REMEDIATION["no_record"]: "Install TGOS's updates and restart in the normal way. Then have the PC checked once more. If this stays, report it to TGOS.",
+    REMEDIATION["no_import_word"]: RESTORE,
     REMEDIATION["old_grub"]: "In Konsole, `sudo bootupctl update` puts the newer boot program in the place that the PC starts from, and `sudo bootupctl status` shows which one is there. Then restart.",
     SB5_NO_UEFI_CA_2023.strip(): "If that changes nothing: this PC's firmware lacks a newer Secure Boot certificate, and the new boot program may need it. Windows Update brings it on many PCs that "
                                  "also run Windows. In TGOS, `fwupdmgr refresh` and then `fwupdmgr update` in Konsole can bring it, and so can a newer BIOS.",
@@ -479,7 +480,7 @@ def attention(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> 
         ids = [i for i, w in unproven.items() if w == why]
         found.append(Item("unknown", f"{len(ids)} more {'check has' if len(ids) == 1 else 'checks have'} no proof yet",
                           f"The reason: {why}. Solve that first, then check again. The Advanced view names {'it' if len(ids) == 1 else 'them'}."))
-    return out + found, count, len(off)
+    return out + found, count, sum(i in c.failed for i in off)            # K-10 is not compared there, and nothing of it is off
 
 
 PARTS = (

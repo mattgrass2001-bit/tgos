@@ -4,7 +4,7 @@ First run: 43 of 50 noticed. The seven others:
 - "a missing mark is a yes", "the build does not say what its initrd records", "version 10 is not read", "tgos why blames the kernel's signature": nothing tested it. Each has a test now.
 - "a program without its unit counts", "the PC's own status needs a record too", "a withheld record is excused by the day": the line that the fault took away did nothing, because another
   line holds the same. The three lines are gone. The first fault went with its line; the other two were put into the line that holds.
-Second run, those six: all noticed.
+Second run, those six: all noticed. Third run, after the second review (review.md): six new ones and the older ones on the same lines, all noticed.
 
 FIRST RUN
 PASSES: the code as it is  1017 passed, 10 skipped in 35.09s
@@ -69,3 +69,24 @@ CAUGHT: the PC's own status needs a record too  FAILED tests/test_own_report.py:
 CAUGHT: the day of an entry is not read  FAILED tests/test_start_without_mark.py::test_a_start_that_leaves_the_mark_out_is_not_met_and_only_for_that[remote]
 CAUGHT: tgos why blames the kernel's signature  FAILED tests/test_why_game.py::test_a_refused_old_boot_program_is_named_as_that_and_not_as_an_unknown_key
 6/6 planted faults caught
+
+THIRD RUN, after the second review: six new faults for its two repairs, and the older ones that touch the same lines
+PASSES: the code as it is  1026 passed, 10 skipped in 34.90s
+CAUGHT: K-11 takes records_state  FAILED tests/test_own_report.py::test_a_published_initrds_record_decides_and_k11_still_waits
+CAUGHT: a day beside a record is accepted  FAILED tests/test_own_report.py::test_a_malformed_entry_is_skipped_so_its_pcs_do_not_pass[change2-only for an initrd]
+CAUGHT: the build does not say what its initrd records  FAILED tests/test_own_report.py::test_a_build_says_what_the_initramfs_it_just_made_records[True]
+CAUGHT: the report counts without a record  FAILED tests/test_own_report.py::test_a_pc_that_keeps_its_record_back_gets_no_yes[no word]
+CAUGHT: the PC's own status needs a record too  FAILED tests/test_own_report.py::test_a_line_that_lets_the_firmware_add_units_gets_no_yes
+CAUGHT: only the IOMMU needs a record  FAILED tests/test_own_report.py::test_a_pc_that_keeps_its_record_back_gets_no_yes[no word]
+CAUGHT: only the BPF LSM needs a record  FAILED tests/test_own_report.py::test_a_pc_that_keeps_its_record_back_gets_no_yes[no word]
+CAUGHT: a record without the IOMMU's fields is enough  FAILED tests/test_own_report.py::test_a_record_that_does_not_show_the_translation_is_not_filled_up_by_the_report[fields0-9 unknown]
+CAUGHT: groups whose kind could change are enough  FAILED tests/test_measured_state.py::test_without_the_lock_on_group_types_io1_is_unknown
+CAUGHT: a record with an open point is no record  FAILED tests/test_own_report.py::test_a_device_without_a_group_passes_and_is_named[0200:1-1 of class 0200]
+CAUGHT: an entry that says nothing is believed  FAILED tests/test_own_report.py::test_an_initrd_that_the_list_says_nothing_of_is_never_believed
+CAUGHT: a line that lets the firmware add units is believed  FAILED tests/test_own_report.py::test_a_line_that_lets_the_firmware_add_units_gets_no_yes
+CAUGHT: that line gets the advice to update  FAILED tests/test_own_report.py::test_a_line_that_lets_the_firmware_add_units_gets_no_yes
+CAUGHT: groups of an unknown type are left to the report  FAILED tests/test_own_report.py::test_a_record_that_does_not_show_the_translation_is_not_filled_up_by_the_report[fields0-9 unknown]
+CAUGHT: every type of a group is known  FAILED tests/test_own_report.py::test_a_record_that_does_not_show_the_translation_is_not_filled_up_by_the_report[fields0-9 unknown]
+CAUGHT: devices that could not be read are left to the report  FAILED tests/test_own_report.py::test_a_record_that_does_not_show_the_translation_is_not_filled_up_by_the_report[fields2-could not read the PCI device
+CAUGHT: an open point is not named  FAILED tests/test_own_report.py::test_a_device_without_a_group_passes_and_is_named[0200:1-1 of class 0200]
+17/17 planted faults caught

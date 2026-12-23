@@ -41,7 +41,7 @@ class Refusal:
     @property
     def why_then(self) -> str:
         """Where the day comes from, for a check's text."""
-        return (f"TGOS {self.release} brings the repair and has been the stable version since "
+        return (f"TGOS {self.release} brings the repair and became the stable version on "
                 f"{self.stable_since.isoformat()}")
 
 

@@ -86,6 +86,34 @@ def test_a_line_that_switches_the_recording_off_gets_no_yes_either():
     assert c["K-10"].status == PASS and v["unverified"] == ["K-5", "IO-1"] and "ConditionKernelCommandLine" in c["IO-1"].detail
 
 
+def test_a_line_that_lets_the_firmware_add_units_gets_no_yes():
+    """KI-146: without the word systemd takes units from the firmware's strings in the initrd too, so the published initrd alone does not say
+    who wrote the record. K-6 does not count that the word is missing. Every version whose initrd records the state has it."""
+    argv = [w for w in T.ARGV if w != "systemd.import_credentials=no"]
+    c, v = judge(boot(), RECORDS, argv=argv)
+    assert c["K-6"].status == PASS and v["unverified"] == ["K-5", "IO-1"] and "KI-146" in c["IO-1"].detail
+    assert {c[n].remediation for n in OWN_WORD} == {REMEDIATION["no_import_word"]} and "tgos-restore-parameters" in REMEDIATION["no_import_word"]
+    assert judge(boot(), OLD, argv=argv)[1]["state"] == "met" == judge(boot(), RECORDS, "local", argv=argv)[1]["state"]
+
+
+@pytest.mark.parametrize("fields, why", [({"groups": "unknown:9"}, "9 unknown"), ({"groups": "DMA:3,unmanaged:20"}, "20 unmanaged"),
+                                         ({"no_group": "?"}, "could not read the PCI devices without an IOMMU group")])
+def test_a_record_that_does_not_show_the_translation_is_not_filled_up_by_the_report(fields, why):
+    c, v = judge(boot(changed(**fields)), RECORDS)
+    assert (v["state"], v["failing"], v["unverified"]) == ("not_met", [], ["IO-1"])
+    assert "its record does not show it: " in c["IO-1"].detail and why in c["IO-1"].detail
+    assert judge(boot(changed(**fields)), RECORDS, "local")[1]["state"] == "met"
+
+
+@pytest.mark.parametrize("no_group, named", [("0200:1", "1 of class 0200"), ("0108:2,0300:1", "2 of class 0108, 1 of class 0300")])
+def test_a_device_without_a_group_passes_and_is_named(no_group, named):
+    """The firmware's table of an honest PC can leave a device out. Nobody knows how many do, so it stays a pass, and the check says it."""
+    c, v = judge(boot(changed(no_group=no_group)), RECORDS)
+    assert v["state"] == "met" and c["IO-1"].basis == "measured+attester-reported"
+    assert "leaves open: PCI devices without an IOMMU group" in c["IO-1"].detail and named in c["IO-1"].detail
+    assert "no TPM measurement records the IOMMU state" not in c["IO-1"].detail
+
+
 def test_locally_a_missing_record_changes_nothing():
     """The PC judges itself there, and every local check trusts its administrator."""
     c, v = judge(boot(None), RECORDS, "local")
@@ -98,7 +126,7 @@ def test_before_the_day_an_older_release_passes_and_is_told():
     assert v["state"] == "met"
     for name in OWN_WORD:
         assert c[name].status == PASS and "From 2027-01-21 on this report alone no longer counts" in c[name].detail
-        assert "TGOS 0.1.9 brings the repair and has been the stable version since 2026-12-22" in c[name].detail
+        assert "TGOS 0.1.9 brings the repair and became the stable version on 2026-12-22" in c[name].detail
 
 
 @pytest.mark.parametrize("words", [boot(None), boot()], ids=["nothing in PCR 11", "root wrote the words itself"])
@@ -127,8 +155,9 @@ def test_the_day_is_the_judges_own_and_not_the_pcs(monkeypatch):
 # --- the list --------------------------------------------------------------------------------------------------------
 def test_every_published_initrd_records_the_state_or_has_a_day():
     """The published files were read for it (evidence/judge-strictness/). A new entry must say which it is."""
-    entries = {tuple(e["releases"]): e for e in json.loads(LIST.read_text())["entries"] if e["image"] == "tgos"}
-    for releases, e in entries.items():
+    entries = json.loads(LIST.read_text())["entries"]
+    assert {e["image"] for e in entries} == {"tgos", "tgos-nvidia"}
+    for releases, e in ((tuple(e["releases"]), e) for e in entries):
         old = set(releases) <= {"0.1.6", "0.1.7", "0.1.8"}
         assert e["records_state"] is not old, releases
         assert e.get("report_refusal") == ({"from": "2027-01-21", "release": "0.1.9", "stable_since": "2026-12-22"} if old else None)

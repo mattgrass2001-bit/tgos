@@ -1369,7 +1369,8 @@ UNIT_CONTROL = {
 # systemd reads the word with proc_cmdline_get_bool() and PROC_CMDLINE_STRIP_RD_PREFIX: '-' equals '_', the rd. form counts
 # in the initrd, a bare word is true, and a value parse_boolean() refuses is ignored, so the import goes on. Which of several
 # words wins is not modelled: on the protected entry every spelling whose value is not one of SYSTEMD_FALSE counts (fail
-# closed). The absence of the word does not count yet, because entries of 0.1.8 and before do not have it (D-122).
+# closed). The absence of the word does not count here, because entries of 0.1.8 and before do not have it (D-122);
+# a record that the initrd wrote counts only with it (checks.pcr11_reading(), D-331).
 CREDENTIAL_IMPORT = "systemd.import_credentials"
 CREDENTIAL_IMPORT_WHY = ("switches systemd's import of system credentials back on (the SMBIOS type 11 OEM strings that "
                          "firmware or a virtual machine's host sets, qemu fw_cfg, the initrd): systemd.extra-unit.* and "

@@ -1,0 +1,12 @@
+The whole suite of the unit tests, 2026-12-23, in a container with 4 processors, Python 3.13. UNIT.
+
+    PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider -n 4 tests/ bench/tests/ --deselect bench/tests/test_ki82_gentle_run.py
+    14241 passed, 294 skipped, 1 warning in 429.17s (0:07:09)
+
+`bench/tests/test_ki82_gentle_run.py` measures times of a second and less. Five of its tests failed while other tests ran beside them; nothing that this change touches is read there. Alone:
+
+    PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider bench/tests/test_ki82_gentle_run.py -k "harm_between or stopped_gentle or watch_that_does_not or nothing_is_run"
+    7 passed, 54 deselected in 76.12s (0:01:16)
+
+This was before the repairs of the second review (review.md). After them the tests of the changed parts ran again (1,026 passed, 10 skipped), and the whole suite in the pull request's checks.
+Before the change, `dev` at 8ee318c3: 13,971 passed, 294 skipped.

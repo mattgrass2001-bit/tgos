@@ -148,23 +148,24 @@ def test_the_evidence_is_the_same_after_json():
 
 # --- where the state shows neither ----------------------------------------------------------------------------------
 @pytest.mark.parametrize("fields, not_shown", [
-    ({"lockdown": "?"}, {"K-2", "K-3"}), ({"kexec_load_disabled": "?"}, {"K-4"}), ({"no_group": "?"}, {"IO-1"}), ({"no_group": "0200:1"}, {"IO-1"}),
-    ({"groups": "DMA:5,unmanaged:1"}, {"IO-1"}), ({"lockdown": "confidentiality"}, {"K-3"})])
+    ({"lockdown": "?"}, {"K-2", "K-3"}), ({"kexec_load_disabled": "?"}, {"K-4"}), ({"no_group": "0200:1"}, {"IO-1"}),
+    ({"lockdown": "confidentiality"}, {"K-3"})])
 def test_a_state_that_was_not_read_or_that_the_check_does_not_name_leaves_it_as_it_was(fields, not_shown):
     before, _ = on_the_report()
     c, v = T.appraise(words=boot(changed(**fields)))
     assert {n for n in STATES if c[n].evidence["measured_state"] == "not shown"} == not_shown and v["state"] == "met"
     assert all(c[n].evidence["measured_state"] == "shown" and c[n].basis == "measured" for n in set(STATES) - not_shown)
-    assert all((c[n].status, c[n].basis, c[n].detail) == (before[n].status, before[n].basis, before[n].detail) for n in not_shown)
+    assert all((c[n].status, c[n].basis) == (before[n].status, before[n].basis) for n in not_shown)
+    assert all(c[n].detail == before[n].detail for n in not_shown - {"IO-1"})          # IO-1 says what is open (test_own_report.py)
 
 
 @pytest.mark.parametrize("fields, unknown, field", [
-    ({"lsm": "?"}, "K-5", "lsm"), ({"iommus": "?"}, "IO-1", "iommus"), ({"groups": "?", "identity": "?"}, "IO-1", "groups")])
+    ({"lsm": "?"}, "K-5", "the security modules"), ({"iommus": "?"}, "IO-1", "the IOMMUs"), ({"groups": "?", "identity": "?"}, "IO-1", "the IOMMU groups")])
 def test_where_the_initrd_could_not_read_the_state_the_pcs_own_word_does_not_fill_the_gap(fields, unknown, field):
     """D-331. Until then the check stayed a pass on the report. Locally nothing changes: a PC's own root is trusted there."""
     c, v = T.appraise(words=boot(changed(**fields)))
     assert (c[unknown].status, c[unknown].evidence["measured_state"]) == (UNKNOWN, "no record"), c[unknown].detail
-    assert f"the record lacks {field}" in c[unknown].detail and c[unknown].remediation == REMEDIATION["no_record"]
+    assert f"its record does not show it: the initrd could not read {field}" in c[unknown].detail and c[unknown].remediation == REMEDIATION["no_record"]
     assert (v["state"], v["failing"], v["unverified"]) == ("not_met", [], [unknown])
     c, v = T.appraise(mode="local", words=boot(changed(**fields)))
     assert c[unknown].status == PASS and v["state"] == "met"
@@ -248,7 +249,7 @@ def test_a_word_that_k13_does_not_read_contradicts_nothing_and_backs_no_report(w
 def test_without_the_lock_on_group_types_io1_is_unknown():
     """An unpinned word that comes before D-129's check says nothing of the lock, so a group's type could have been changed."""
     c, _ = T.appraise(words=boot(pin="tgos-deployment:unpinned:something-new"))
-    assert c["K-13"].status == FAIL and c["IO-1"].status == UNKNOWN and "group_types_locked" in c["IO-1"].detail
+    assert c["K-13"].status == FAIL and c["IO-1"].status == UNKNOWN and "D-129's lock held" in c["IO-1"].detail
     assert c["K-3"].evidence["measured_state"] == "shown" and c["IO-2"].evidence["measured_state"] == "not shown"
 
 

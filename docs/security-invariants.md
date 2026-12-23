@@ -217,7 +217,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `::test_the_lock_words_after_the_posture_are_the_verifiers_list`). K-2 to K-5, IO-1 and IO-2 take its states only after
   the downgrades of this rule, and only while K-10 still passes ([D-219](decisions.md#d-219);
   `tests/test_measured_state.py::test_a_word_that_rests_on_an_unverified_k10_decides_nothing`). A remote pass of IO-1 or K-5
-  needs them: the attester's report alone leaves the check unknown ([D-331](decisions.md#d-331); `tests/test_own_report.py`).
+  needs them, on a line with `systemd.import_credentials=no`: the attester's report alone leaves the check unknown ([D-331](decisions.md#d-331); `tests/test_own_report.py`).
 - **Why:** [D-007](decisions.md#d-007);
   [R1](threat-model.md#r1--post-boot-pcr-8--pcr-14-append--mitigated-e-018-e-020-e-034-live-proofs-e-023-e-036),
   [threat model §4.3](threat-model.md#43-measured-boot-event-log); requirements EAC-4 and TGOS-LOG-1.

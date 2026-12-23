@@ -96,8 +96,13 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 **no_record**
 
-- Engine: Update TGOS to the newest version, restart into Protected Gaming Mode and attest again: the start of version 0.1.9 and later writes this state into the TPM's record.
-- Simple: Install TGOS's updates and restart in the normal way. Then have the PC checked once more.
+- Engine: Update TGOS to the newest version, restart into Protected Gaming Mode and attest again: the start of version 0.1.9 and later writes this state into the TPM's record. If this stays, report it to TGOS.
+- Simple: Install TGOS's updates and restart in the normal way. Then have the PC checked once more. If this stays, report it to TGOS.
+
+**no_import_word**
+
+- Engine: The default boot entry has lost systemd.import_credentials=no: run ujust tgos-restore-parameters, restart into Protected Gaming Mode and attest again.
+- Simple: The normal start of TGOS has lost a protection setting, and a restart alone does not bring it back. In Konsole, run `ujust tgos-restore-parameters`. Then restart.
 
 **old_grub**
 
