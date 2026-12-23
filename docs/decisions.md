@@ -7088,7 +7088,7 @@ does (2026-12-22)**
 - **Context:** [D-273](#d-273) left PCI Express open. A Thunderbolt or USB4 socket carries it, and a new device there reaches 592 drivers ([KI-321](known-issues.md)). `boltd` lets a new device in without a question when the firmware protects the memory with the IOMMU.
 - **Decision:**
   1. While nobody is logged in at the PC's own screen or that screen is locked, `drivers_autoprobe` of the buses `pci` and `thunderbolt` is 0. At the unlocking every device that waited gets its driver.
-  2. Bridges get `pcieport` and USB controllers get `xhci_hcd`, by name, because the keyboard of a dock may be behind them.
+  2. Bridges and USB controllers get the driver of their kind, by name, because the keyboard of a dock may be behind them.
   3. A device that was in the same slot with the same numbers while the PC was unlocked gets its driver at once.
   4. A driver that is loaded while the PC is locked gets the devices that were there before, and no new ones.
   5. The service of D-273 does it, so there is one program, one set of rules and one line that switches it off. It is called `tgos-devices-while-locked.service` now.

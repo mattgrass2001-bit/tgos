@@ -18,7 +18,7 @@ PASS locked: it comes back to its slot and works | slot 1: nvme, slot 2: e1000e,
 HOST: device_add {"driver": "e1000e", "id": "in5", "bus": "rp5"}
 PASS locked: one like it in another slot waits | slot 1: nvme, slot 2: e1000e, slot 3: -, slot 4: xhci_hcd, slot 5: - | behind the USB controller: - usbhid 
 PASS locked: the network card's driver is taken out and loaded again: the one that was there has it, the other one waits | slot 1: nvme, slot 2: e1000e, slot 3: -, slot 4: xhci_hcd, slot 5: - | behind the USB controller: - usbhid 
-get their drivers now: 0000:03:00.0 0000:04:00.0 0000:05:00.0
+get their drivers now: 0000:03:00.0 0000:05:00.0
 The PC is unlocked: new devices work at once
 PASS unlocked: everything works | slot 1: nvme, slot 2: e1000e, slot 3: nvme, slot 4: xhci_hcd, slot 5: e1000e | behind the USB controller: - usbhid 
 New devices wait until the PC is unlocked
@@ -49,4 +49,3 @@ get their drivers now: 0000:05:00.0
 The PC is unlocked: new devices work at once
 PASS it is stopped, and lets everything in | slot 1: nvme, slot 2: e1000e, slot 3: nvme, slot 4: xhci_hcd, slot 5: nvme, slot 6: e1000e | behind the USB controller: - usbhid 
 checks failed: 0
-[  126.765957] reboot: Power down

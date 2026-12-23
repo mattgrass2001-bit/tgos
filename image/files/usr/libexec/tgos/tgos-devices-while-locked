@@ -136,7 +136,8 @@ class Bus:
         self.path, self.says = BUSES / name, self.SAYS[name]
         self.known = set()                                                      # descriptions of the devices that were here while the PC was unlocked
         self.passed = set()                                                     # devices that may have a driver
-        self.came = {}                                                          # known ones that came back while the PC was locked, and until when they are asked for
+        self.came = {}                                                          # those of them that came a moment ago and may not have their driver yet, and until when they are asked for
+        self.began = False                                                      # whether remember() has run
         self.off = set()                                                        # those that had no driver when the PC was locked
         self.drivers = set()                                                    # those that the kernel has, each with its number
 
@@ -146,12 +147,17 @@ class Bus:
     def take(self, note: dict) -> None:
         for k, those in note.items():
             setattr(self, k, {tuple(x) for x in those})
+        self.began, self.came = True, dict.fromkeys(self.passed - self.off, time.monotonic() + LATE)
 
     def devices(self) -> list[Path]:
         return names(self.path / "devices")
 
     def description(self, d: Path) -> tuple:
         return d.name, *(read(d / f) for f in self.says)
+
+    def alone(self, d: Path) -> tuple:
+        kind = read(d / "class")
+        return next((drivers for begins, drivers in self.ALONE.items() if kind.startswith(begins)), ())
 
     def give(self, d: Path, *drivers: str) -> None:
         """A driver for this device: one of these, or any that wants it. The kernel says that a device is there before it lets a driver have it (pci_bus_add_device), so this may fail now and work a moment later."""
@@ -166,8 +172,11 @@ class Bus:
             by_default("0")                                                     # at once, before the kernel has seen what is plugged in at this USB controller. Door.open() turns it back
 
     def remember(self) -> None:
-        here = self.devices()
-        self.passed, self.came, self.off = {which(d) for d in here}, {}, {which(d) for d in here if not driver(d)}
+        here, now = self.devices(), time.monotonic()
+        none = {which(d) for d in here if not driver(d)}
+        new = none - self.passed if self.began else set()                       # the kernel may give them their driver only in a moment, and the PC may be locked before that
+        self.came = {me: until for me, until in (self.came | dict.fromkeys(new, now + LATE)).items() if me in none and now < until}
+        self.began, self.passed, self.off = True, {which(d) for d in here}, none - set(self.came)
         self.known = (self.known if len(self.known) < 1000 else set()) | {self.description(d) for d in here}
         self.drivers = {which(d) for d in names(self.path / "drivers")}
 
@@ -190,14 +199,16 @@ class Bus:
             for d in still(self.passed, self.path):
                 self.give(d, name)
         self.drivers = drivers
-        for d in here:
-            me, kind = which(d), read(d / "class")
-            alone = next((these for begins, these in self.ALONE.items() if kind.startswith(begins)), ())
+        for d, alone in sorted(((d, self.alone(d)) for d in here), key=lambda one: not one[1]):                       # first those that a keyboard may be behind: another device's driver may take seconds
+            me = which(d)
             if me not in self.passed and self.description(d) in self.known:
                 self.passed.add(me)
                 self.came[me] = time.monotonic() + LATE
-            if time.monotonic() < self.came.get(me, 0):
+            if (start := time.monotonic()) < self.came.get(me, 0) and not driver(d):
+                tell_systemd("WATCHDOG=1")
                 self.give(d)
+                if time.monotonic() > start + 1:                                # the kernel let its driver try, so another try would fail too, and hold everything up
+                    del self.came[me]
             elif me not in self.passed:
                 if driver(d) not in ("", *alone):                               # it came before the bus was closed, in a sleep that began with the locking
                     write(d / "driver/unbind", d.name)
@@ -257,8 +268,6 @@ class Door:
 
     def open(self) -> None:
         """Let everything in."""
-        for bus in self.buses:
-            bus.open()
         by_default("1")
         write(USB / "drivers_autoprobe", "1")
         self.ask_for_devices()
@@ -281,6 +290,9 @@ class Door:
         let_in(waiting)
         ask_for_parts(came := set(still(self.back)))
         tell({d for d in came if which(d) not in self.told or "" in drivers_of(d)}, again=True)
+        for bus in self.buses:                                                  # last, because one of their drivers may take seconds
+            bus.open()
+        by_default("1")
         self.closed, self.held, self.plain, self.back, self.told, self.before = False, set(), set(), set(), set(), None
         self.passed |= numbers
         self.late_until = time.monotonic() + LATE

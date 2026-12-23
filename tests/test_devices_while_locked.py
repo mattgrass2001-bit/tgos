@@ -22,6 +22,10 @@ DISK, KEYS, SOUND, HUB, RADIO, PHONE = ("08",), ("03",), ("01", "01", "01"), ("0
 BY_KIND = {"08": "usb-storage", "03": "usbhid", "01": "snd-usb-audio", "09": "hub", "e0": "btusb"}
 
 
+class Killed(BaseException):
+    """The program ends in this moment."""
+
+
 class Kernel:
     """/sys/bus/usb with what the kernel does when a device comes and when somebody writes there."""
 
@@ -519,15 +523,13 @@ def test_udev_hears_of_a_device_that_waited_or_came_back(pc):
     assert said == ["devices/1-1/uevent", "devices/1-1:1.0/uevent"]
     pc.log.clear()
     pc.door.open()
-    said = [w for w, _ in pc.log]
+    said = [w for w, _ in pc.log if not w.endswith("/interface_authorized_default")]
     assert said[-4:] == ["devices/1-2/uevent"] + [f"devices/1-2:1.{n}/uevent" for n in range(3)]
 
 
 @pytest.mark.parametrize("last", ["bind", "authorized", "ignore_special_drivers", "drivers_autoprobe", "drivers_probe"])
 def test_a_program_that_is_killed_in_the_middle_leaves_nothing_behind(pc, monkeypatch, last):
     """At each write of a look: the next run goes on from there, and a release puts everything right."""
-    class Killed(BaseException):
-        pass
     pc.special, pc.loading = {"1234": True, "5555": True}, False
     pc.plug("1-4", DISK)
     pc.door.close()
@@ -656,6 +658,7 @@ def test_after_news_it_looks_again_for_a_while(pc, monkeypatch):
 
     def select(those, *_):
         nonlocal now
+        assert now < 1200
         if news and now + _[2] >= news[0]:
             now = news.pop(0)
             return [those[0]], [], []
@@ -789,8 +792,6 @@ def test_a_phone_that_only_a_program_can_use(pc, known):
 
 def test_an_end_in_the_middle_of_the_unlocking(pc, monkeypatch):
     """At each thing that it does then. The next run finds the PC unlocked and does the rest."""
-    class Killed(BaseException):
-        pass
     pc.special = {"5555": True}
     pc.phone("1-1")
     pc.plug("1-6", RADIO)
@@ -841,8 +842,6 @@ def test_an_end_in_the_middle_of_the_unlocking(pc, monkeypatch):
 @pytest.mark.parametrize("ends", [False, True], ids=["it goes on", "it is killed"])
 def test_devices_that_come_and_go_in_the_middle(tmp_path, monkeypatch, ends):
     """By chance: 40 PCs on which devices of the house leave and come back, are changed for others, and new ones come, also between any two things that the program writes to the kernel."""
-    class Killed(BaseException):
-        pass
     house = {"1-1": RADIO, "1-2": SOUND, "1-3": DISK, "1-4": KEYS}
     monkeypatch.setattr(uw, "which", lambda one: (one.name, int(uw.read(one / "number") or 0)))
     monkeypatch.setattr(uw.time, "sleep", lambda seconds: None)
@@ -1310,7 +1309,7 @@ def test_pci_nothing_at_a_new_usb_controller_gets_in_before_the_next_device_is_l
     assert ("new USB parts", "0") not in slots.log
 
 
-def test_pci_usb_controllers_of_every_age_work(slots):
+def test_pci_usb_controllers_of_every_age_work(slots, monkeypatch):
     """The one of the first kind here is taken by a driver of its own (xhci-pci-renesas), as Linux does it with two models."""
     slots.load("xhci-pci-renesas", lambda says: says["vendor"] == "0x1912")
     xhci = slots.takes["xhci_hcd"]
@@ -1322,9 +1321,13 @@ def test_pci_usb_controllers_of_every_age_work(slots):
     kinds = {"0000:05:00.0": pci("0x0c0330", "0x1912 0x0014"), "0000:05:00.1": pci("0x0c0300"), "0000:05:00.2": pci("0x0c0310"), "0000:05:00.3": pci("0x0c0320"), "0000:06:00.0": USB3}
     for name, says in kinds.items():
         slots.plug(name, **says)
+    monkeypatch.setattr(uw, "by_default", lambda value: slots.log.append(("new USB parts", value)))
+    slots.log.clear()
     slots.bus.look()
+    assert slots.log.count(("new USB parts", "0")) == 5 and [slots.drivers()[n] for n in kinds] == ["xhci-pci-renesas", "uhci_hcd", "ohci-pci", "ehci-pci", "xhci_hcd"]
+    slots.log.clear()
     slots.bus.look()
-    assert [slots.drivers()[n] for n in kinds] == ["xhci-pci-renesas", "uhci_hcd", "ohci-pci", "ehci-pci", "xhci_hcd"]
+    assert slots.log == [("drivers_autoprobe", "0")]                             # nobody's keyboard goes away again
 
 
 def test_which_buses_it_looks_at():
@@ -1355,6 +1358,96 @@ def test_pci_at_the_unlocking_udev_hears_of_what_has_no_driver_yet(slots):
     assert slots.drivers()["0000:03:00.0"] == "nvidia"
 
 
+def test_pci_a_device_that_comes_in_the_moment_of_the_locking_gets_its_driver(slots, monkeypatch):
+    """The kernel says that the devices of a dock are there, and gives them their drivers one after the other. The PC is locked in the middle of that."""
+    now = 100.0
+    monkeypatch.setattr(uw.time, "monotonic", lambda: now)
+    slots.not_yet = {"0000:05:00.0"}
+    slots.plug("0000:05:00.0", **SSD)
+    slots.bus.remember()
+    now += 1
+    slots.bus.remember()
+    slots.bus.look()
+    slots.bus.look()
+    note = json.loads(json.dumps(slots.bus.note()))
+    slots.not_yet = set()
+    slots.bus.look()
+    assert slots.drivers()["0000:05:00.0"] == "nvme"
+    (slots.root / "devices/0000:05:00.0/driver").unlink()
+    slots.write(slots.root / "drivers_autoprobe", "0")
+    slots.bus = uw.Bus("pci")                                                   # the same when the program died meanwhile
+    slots.bus.take(note)
+    slots.bus.look()
+    assert slots.drivers()["0000:05:00.0"] == "nvme"
+    (slots.root / "devices/0000:05:00.0/driver").unlink()
+    now += uw.LATE
+    slots.bus.look()
+    assert slots.drivers()["0000:05:00.0"] == ""
+    slots.bus.open()
+    assert slots.drivers()["0000:05:00.0"] == "nvme"
+    (slots.root / "devices/0000:05:00.0/driver").unlink()                       # taken away with the PC open, and long after it came
+    slots.bus.remember()
+    slots.bus.look()
+    slots.bus.open()
+    assert slots.drivers()["0000:05:00.0"] == ""
+
+
+def test_pci_a_driver_that_fails_slowly_is_asked_once(slots, monkeypatch):
+    """Whoever unlocks the PC would have to wait for each try, and so would the keyboard at the same dock."""
+    now, asked, said = 100.0, [], []
+    write = slots.write
+
+    def slowly(path, value):
+        nonlocal now
+        if value == "0000:02:00.0":
+            asked.append(path.name)
+            now += 12
+            return True
+        if value == "0000:06:00.0":
+            asked.append("USB controller")
+        return write(path, value)
+    monkeypatch.setattr(uw.time, "monotonic", lambda: now)
+    monkeypatch.setattr(uw, "tell_systemd", said.append)
+    slots.bus.look()
+    slots.pull("0000:02:00.0")
+    slots.plug("0000:02:00.0", **NET)
+    slots.plug("0000:06:00.0", **USB3)
+    slots.log.clear()
+    monkeypatch.setattr(uw, "write", slowly)
+    slots.bus.look()
+    assert asked == ["USB controller", "drivers_probe"] and said == ["WATCHDOG=1"] and slots.drivers()["0000:06:00.0"] == "xhci_hcd"
+    for _ in range(3):
+        slots.bus.look()
+    assert asked == ["USB controller", "drivers_probe"]
+
+
+def test_pci_a_driver_that_is_taken_away_just_after_the_device_came_stays_away(slots):
+    slots.not_yet = {"0000:05:00.0"}
+    slots.plug("0000:05:00.0", **SSD)
+    slots.bus.remember()
+    slots.not_yet = set()
+    slots.write(slots.root / "drivers_probe", "0000:05:00.0")
+    slots.bus.remember()                                                        # the kernel says that it has a driver now
+    (slots.root / "devices/0000:05:00.0/driver").unlink()
+    slots.bus.remember()
+    slots.bus.look()
+    slots.bus.open()
+    assert slots.drivers()["0000:05:00.0"] == ""
+
+
+def test_pci_after_a_new_start_of_the_program_the_moment_of_the_locking_is_no_other(slots):
+    note = json.loads(json.dumps(slots.bus.note()))
+    slots.bus = uw.Bus("pci")
+    slots.bus.take(note)
+    slots.not_yet = {"0000:05:00.0"}
+    slots.plug("0000:05:00.0", **SSD)
+    slots.bus.remember()
+    slots.bus.look()
+    slots.not_yet = set()
+    slots.bus.look()
+    assert slots.drivers()["0000:05:00.0"] == "nvme"
+
+
 def test_pci_what_was_there_comes_back(slots):
     slots.bus.look()
     slots.pull("0000:02:00.0")
@@ -1377,7 +1470,7 @@ def test_pci_what_came_in_a_sleep_that_began_with_the_locking_loses_its_driver(s
     slots.bus.look()
     slots.bus.look()
     assert slots.drivers() == {"0000:01:00.0": "amdgpu", "0000:02:00.0": "e1000e", "0000:05:00.0": "", "0000:06:00.0": "xhci_hcd"}
-    assert re.findall(r"^(\S+) \(.*\) has no driver any more", capsys.readouterr().out, re.M) == ["0000:05:00.0", "0000:06:00.0"]
+    assert sorted(re.findall(r"^(\S+) \(.*\) has no driver any more", capsys.readouterr().out, re.M)) == ["0000:05:00.0", "0000:06:00.0"]
     slots.bus.open()
     assert slots.drivers()["0000:05:00.0"] == "nvme"
 
@@ -1438,6 +1531,7 @@ def test_pci_is_in_the_note(slots, tmp_path, monkeypatch):
     monkeypatch.setattr(uw, "USB", tmp_path / "usb")
     monkeypatch.setattr(uw, "write", lambda path, value: slots.write(path, value) if path.is_relative_to(slots.root) else True)
     door = uw.Door()
+    (slots.root / "devices/0000:01:00.0/driver").unlink()                       # as the administrator wants it
     door.remember()
     door.close()
     slots.plug("0000:05:00.0", **SSD)
@@ -1446,8 +1540,9 @@ def test_pci_is_in_the_note(slots, tmp_path, monkeypatch):
     door = uw.Door()
     assert door.load() and door.closed
     door.look()
-    assert slots.drivers() == {"0000:01:00.0": "amdgpu", "0000:02:00.0": "e1000e", "0000:05:00.0": ""} and not slots.by_itself()
+    assert slots.drivers() == {"0000:01:00.0": "", "0000:02:00.0": "e1000e", "0000:05:00.0": ""} and not slots.by_itself()
     door.open()
+    assert slots.drivers()["0000:01:00.0"] == ""
     assert slots.drivers()["0000:05:00.0"] == "nvme" and slots.by_itself()
     slots.plug("0000:06:00.0", **SSD)
     door.remember()
@@ -1456,6 +1551,106 @@ def test_pci_is_in_the_note(slots, tmp_path, monkeypatch):
     slots.plug("0000:06:00.0", **SSD)
     door.look()
     assert slots.drivers()["0000:06:00.0"] == "nvme"
+
+
+def test_at_the_unlocking_usb_comes_first_and_new_controllers_stay_open(slots, tmp_path, monkeypatch):
+    """A graphics card's driver may take seconds. And a USB controller that found no driver before gets it now."""
+    log = []
+    monkeypatch.setattr(uw, "STATE", tmp_path / "run/state")
+    monkeypatch.setattr(uw, "USB", tmp_path / "usb")
+    monkeypatch.setattr(uw, "write", lambda path, value: log.append((path.name, value)) or (slots.write(path, value) if path.is_relative_to(slots.root) else True))
+    monkeypatch.setattr(uw, "by_default", lambda value: log.append(("new USB parts", value)))
+    door = uw.Door()
+    door.remember()
+    door.close()
+    xhci = slots.takes.pop("xhci_hcd")
+    slots.plug("0000:06:00.0", **USB3)
+    door.look()
+    slots.takes["xhci_hcd"] = xhci
+    log.clear()
+    door.open()
+    assert log[0] == ("new USB parts", "1") and log[1:3] == [("drivers_autoprobe", "1"), ("drivers_autoprobe", "1")] and slots.drivers()["0000:06:00.0"] == "xhci_hcd"
+    assert [value for what, value in log if what == "new USB parts"] == ["1", "0", "1"]
+
+
+@pytest.mark.parametrize("seed", range(int(os.environ.get("TGOS_PCI_PCS", 60))))
+def test_pci_devices_that_come_and_go_in_the_middle(slots, monkeypatch, seed):
+    """Between any two writes of the program a device comes, leaves, or may have its driver only now, and the program may end. The PC is locked and unlocked at any moment. A device that somebody saw working works again within 30
+    seconds, everything works after the unlocking, and nothing else ever has a driver while the PC is locked but bridges and USB controllers with their own."""
+    chance, now, locked, note, seen, came, busy = random.Random(seed), 100.0, False, slots.bus.note(), set(), {}, False
+    kinds = [SSD, {**SSD, "device": "0x0002"}, NET, PORT, USB3, CARD, {**USB3, "vendor": "0x6666"}]
+    monkeypatch.setattr(uw.time, "monotonic", lambda: now)
+    write = slots.write
+
+    def may_have_drivers(*those) -> None:
+        for one in those:
+            slots.not_yet.discard(one)
+            if slots.by_itself():
+                slots.probe(slots.root / "devices" / one)
+
+    def world() -> None:
+        name, here = f"0000:0{chance.randint(3, 8)}:00.0", slots.drivers()
+        if slots.not_yet and chance.random() < 0.5:
+            may_have_drivers(chance.choice(sorted(slots.not_yet)))
+        elif name not in here:
+            slots.not_yet.add(name)
+            slots.plug(name, **chance.choice(kinds))
+            came[name] = now
+        elif chance.random() < 0.3:
+            slots.not_yet.discard(name)
+            slots.pull(name)
+
+    def meanwhile(path, value):
+        if busy and chance.random() < 0.03:
+            raise Killed
+        if chance.random() < 0.3:
+            world()
+        try:
+            return write(path, value)
+        except FileNotFoundError:                                               # it has left
+            return False
+
+    def does(*what) -> None:
+        nonlocal busy, note
+        for _ in range(9):
+            try:
+                busy = _ < 8
+                for one in what:
+                    getattr(slots.bus, one)()
+                note = json.loads(json.dumps(slots.bus.note()))
+                return
+            except Killed:
+                slots.bus = uw.Bus("pci")
+                slots.bus.take(note)
+            finally:
+                busy = False
+    def nothing_new_has_a_driver() -> None:
+        for name, has in slots.drivers().items():
+            d = slots.root / "devices" / name
+            assert slots.bus.description(d) in seen or name not in came or has in ("", {"0x060400": "pcieport", "0x0c0330": "xhci_hcd"}.get(uw.read(d / "class"))), name
+    monkeypatch.setattr(uw, "write", meanwhile)
+    for _ in range(40):
+        now += chance.choice([0, 0.1, 1, 7])
+        may_have_drivers(*(one for one in sorted(slots.not_yet) if now > came[one] + 10))
+        if chance.random() < 0.6:
+            world()
+        if chance.random() < 0.2:
+            does(*(("open", "remember") if locked else ("look",)))
+            locked = not locked
+        does("look" if locked else "remember")
+        if not locked:
+            seen |= {slots.bus.description(d) for d in slots.bus.devices()}
+        else:
+            nothing_new_has_a_driver()
+    monkeypatch.setattr(uw, "write", write)
+    may_have_drivers(*sorted(slots.not_yet))
+    does("look")
+    nothing_new_has_a_driver()
+    for name, has in slots.drivers().items():
+        kind = uw.read(slots.root / "devices" / name / "class")
+        assert has or now >= came[name] + uw.LATE or not kind.startswith(("0x0604", "0x0c03")) and slots.bus.description(slots.root / "devices" / name) not in seen, name
+    does("open")
+    assert "" not in slots.drivers().values()
 
 
 def test_another_pc_at_a_thunderbolt_cable(tmp_path, monkeypatch):

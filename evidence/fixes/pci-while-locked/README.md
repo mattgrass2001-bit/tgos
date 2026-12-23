@@ -17,10 +17,15 @@ somebody unlocks the PC, each device that waited gets its driver, without a ques
 
 Not held back:
 
-- **Bridges and USB controllers.** They get `pcieport` and `xhci_hcd` by name. A dock may have its keyboard at a USB controller of its own. What is plugged in at that controller is looked at like any USB device, so a disk there waits.
+- **Bridges and USB controllers.** They get their driver by name: `pcieport` for a bridge, and `xhci_hcd`, `xhci-pci-renesas`, `ehci-pci`, `ohci-pci` or `uhci_hcd` for a USB controller. A dock may have its keyboard at a USB controller of its own. What is plugged in at that controller is looked at like any
+  USB device, so a disk there waits.
 - **What was there before**, in the same slot and with the same numbers, while the PC was unlocked. A dock comes back like that after a sleep.
 
 The switch also stops a driver that is loaded while the PC is locked from looking for devices. Some people take the driver of their Wi-Fi card out before each sleep and load it again after it. So the program sees when a driver is new, and asks for the devices that were there before.
+
+The kernel says that a device is there a moment before it lets a driver have it (`pci_bus_add_device`). So the program looks again after 1, 2, 4, 8 and 16 seconds, and asks for a device that came back for 30 seconds.
+
+Some drivers do not stay loaded when they find no device. As far as we know NVIDIA's is one. A device that waited and still has no driver after the unlocking is therefore announced to `udev` once more, which loads the driver again. Not tried with such a card.
 
 A device that came while the PC was falling asleep, before the program had closed the bus, has its driver taken away again after the wake-up.
 
@@ -36,12 +41,16 @@ To switch it off, together with the rule for USB devices: `sudo systemctl mask -
 - **Before the login**, in the first minute after a start, everything is let in, as with USB.
 - A bridge or USB controller by a stranger reaches the two drivers above.
 - An external graphics card (eGPU) that is plugged in for the first time while the PC is locked stays dark until the unlocking.
+- On some older PCs the Thunderbolt controller itself is there only while something is plugged in. When nothing was plugged in since the start of the PC, it is a new device too, and waits with the dock's PCI Express devices. The kernel's source says so; nobody has tried it.
+- A device whose numbers change while the PC is locked waits, for example after an update of its firmware. So do virtual functions (SR-IOV) that somebody switches on then.
 
 ## Seen
 
 | What | Level | How |
 |---|---|---|
 | With the base's own kernel (7.3.9-ogc1.1) and the slots' own hot plug: an SSD and a network card wait; a USB controller with a keyboard works, and a card reader there waits; a network card that was there comes back; its driver is taken out and loaded again; a card that is plugged in during a sleep waits; the program is killed and goes on from there; what got a driver before the program ran loses it; everything works after the unlocking, and after the program is stopped | VIRTUAL (a small VM with the kernel, Python and the program; the screen is a stand-in): 16 of 16 checks | [`small-vm/guest.py`](small-vm/guest.py), started by [E-552's `run.py`](../usb-while-locked/small-vm/run.py) with the word `pci`; [output](small-vm/output.txt) |
+| With the same kernel, docks of eight devices each: a known one comes back whole, and a USB disk that is new at it waits and never had a driver; of a new one only the USB controller works; every slot of the VM is taken out and found again at once, and what worked works; everything works after the unlocking | VIRTUAL (the same small VM): 9 of 9 checks. The first version fails 5 of them | the same with the word `dock`; [output](small-vm/docks.txt), [the first version's](small-vm/docks-first-version.txt) |
+| The rule for USB devices, with the changed program | VIRTUAL (E-552's small VM): 28 of 28 checks | [E-552's `guest.py`](../usb-while-locked/small-vm/guest.py) |
 | The program's decisions | UNIT, with a stand-in for the kernel | `tests/test_devices_while_locked.py` |
 | @@SEEN553@@ | | |
 
@@ -49,4 +58,15 @@ No Thunderbolt was there: QEMU has none. Its slots are plain slots of PCI Expres
 
 ## Review
 
-@@REVIEW553@@
+An independent reviewer read the change and the kernel's source, ran the small VM with devices of their own choice, and planted 24 faults in the program, of which the tests noticed 13. What the first version did wrong:
+
+- **A strange USB disk got its driver at a dock with several devices.** The kernel looks for what is plugged in at a new USB controller while the program goes on with the next device of the dock, and the program closed that controller only at the end. Now it closes each controller before it looks at the next device.
+- **Devices stayed dead, also after the unlocking**, when many came at once. The kernel had announced them and did not let a driver have them yet, and the program asked only once. When every slot was taken out and found again, the slots themselves, a network card and 23 of 24 SSDs were lost. Now it looks again for a while, and at the unlocking it asks for each device
+  that had a driver when the PC was locked, or came after that.
+- **With an unreadable note the PC's own disk controller would have lost its driver.** The program writes its note in a way that makes this unlikely. Now whatever works at that moment goes on.
+- A device whose driver the administrator had taken away got it back when any driver was loaded while the PC was locked. Now only the new driver is asked.
+- USB controllers of older kinds, and two models of Renesas's, waited, and a keyboard at them with them.
+
+Each has a test that fails on the first version. After the repairs we took away each statement of the new part in turn, and changed 18 more: the tests notice all but five, which change nothing that anybody could see.
+
+@@REVIEW553B@@
