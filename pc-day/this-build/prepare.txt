@@ -1,0 +1,14 @@
+checkout 7cdd75a509fb1cb128ceb7a64eba61451ff7647d, localhost/tgos:dev, snapshot installed, seed 1798040010, LAB_SLOWER 1, images {
+ "older": "sha256:f49f352d5edd5647a022c85b1226bf7baa4fad303f1fd9cfa00c9f4cc4daddbc",
+ "good": "sha256:fd61664993a67f58c352f22668f7c6767157b9146d97b5bae03d74ca4af0816e",
+ "hang": "sha256:cdb3d41f1aefe9c3f2b02a608a1f3bde8122d836d1e8a74c89d06897138d41fb",
+ "big": "sha256:6bf22b8b74e61613325ce6c18336239d1e5a0fa4c7a67044488109768c35414e",
+ "kernel": "sha256:375ba5fc20daae7c477e6e8f56e232732fd4512186269c023d31dcba21c70032",
+ "clash": "sha256:06d4c196bb5efc889cdcfc131c3a6c0afad738b50981764fdb99215bbcdb5fd7"
+}
+Removed '/etc/systemd/system/timers.target.wants/uupd.timer'.
+  Digest: sha256:f49f352d5edd5647a022c85b1226bf7baa4fad303f1fd9cfa00c9f4cc4daddbc
++++ ok: the version of the cases runs: no service is started again and again
+the version of the cases runs: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the version of the cases runs (boot menu: *older | 0.1.10; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:f49f352d5edd5647a022c85b1226bf7baa4fad303f1fd9cfa00c9f4cc4daddbc greenboot_next_deployment_id=sha256:f49f352d5edd5647a022c85b1226bf7baa4fad303f1fd9cfa00c9f4cc4daddbc boot_counter=4)
++++ ok: tgos status: exit 3
