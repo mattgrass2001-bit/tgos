@@ -475,6 +475,31 @@ def test_a_check_waits_for_a_card_that_is_being_restarted(pc, monkeypatch, reada
     assert W.check(f"steam-5-{T0}", pc.home, ENTRIES, lambda p, sent: shown.append(p), kernel(rows(WHOLE[:6], T0 + 800)), lambda s: pytest.fail("it waited for a stop of long ago")) == 0
 
 
+def test_a_game_that_is_started_again_while_the_check_waits(pc, monkeypatch, readable):
+    pc.game("5", "Game X")
+    pc.ran("5", T0, 1000, code=1)
+    monkeypatch.setattr(W.time, "time", lambda: T0 + 1006.0)
+
+    def play(_seconds):
+        with pc.log.open("a") as f:
+            f.write(f'[{stamp(T0 + 1008)}] AppID 5 adding PID 6000 as a tracked process "x waitforexitandrun /x/game.exe"\n')
+    assert W.check(f"steam-5-{T0}", pc.home, ENTRIES, lambda *a: pytest.fail("told"), kernel(rows(WHOLE[:6], T0 + 999)), play) == 0
+    tries = []
+    pc.log.write_text("")
+    pc.ran("5", T0, 1000, code=1)
+    monkeypatch.setattr(notice, "show", lambda n, **k: tries.append(n))
+    monkeypatch.setattr(W.time, "sleep", play)
+    assert W.check(f"steam-5-{T0}", pc.home, ENTRIES, run=kernel(rows(PART, T0 + 999))) == 0 and len(tries) == 1
+
+
+@pytest.mark.parametrize("before,cause,told", [(179, "graphics", True), (181, "graphics", True), (190, "error", False)])
+def test_a_stop_at_the_edge_of_the_three_minutes_is_not_cut_in_two(pc, readable, before, cause, told):
+    lines = rows([WHOLE[0], WHOLE[5], WHOLE[10]], T0 + 2999 - before, step=2.5)
+    C.note(pc.home, C.stops_in(lines)[0], "game")
+    f, w, _ = why(pc, [], T0, run=kernel(lines), lasted=2999, code=1)
+    assert (w.cause, f.graphics_told) == (cause, told)
+
+
 def test_a_game_that_the_kernel_ended_because_the_memory_was_full(pc, readable):
     desktop = [x.replace("BLUE PRINCE.exe pid 5000", "kwin_wayland pid 9") for x in PART]
     killed = lambda pid, what="Out of memory": rows([f"{what}: Killed process {pid} (game.exe) total-vm:1kB"], T0 + 2999)  # noqa: E731
@@ -494,6 +519,13 @@ def test_what_keeps_a_game_out_all_the_same_is_said_too():
     f = W.Facts(L.Session("steam", "5", T0, T0 + 20, 1), "Game X", OPEN, missing_runtime="Proton EasyAntiCheat Runtime", graphics=stop, graphics_read=True)
     w = W.explain(f)
     assert w.cause == "graphics" and "Proton EasyAntiCheat Runtime" in w.summary and "Proton EasyAntiCheat Runtime" in w.todo[0]
+    fortnite = [e for e in W.game_entries(str(REPO / "data/games/games.yaml")) if e["title"] == "Fortnite"]
+    failed = W.Checks([i for i in ALL if i != "TPM-1"], ["TPM-1"], fixes={"TPM-1": "Switch the TPM on."})
+    for tool in ("", "Proton EasyAntiCheat Runtime"):
+        f = W.Facts(L.Session("epic", "Fortnite", T0, T0 + 20, 1), "Fortnite", fortnite, checks=failed, graphics=stop, graphics_read=True, missing_runtime=tool)
+        w = W.explain(f)
+        assert w.cause == "graphics" and "the TPM security chip" in w.summary and any("Switch the TPM on" in x for x in w.todo) and "nothing needs repair" not in " ".join(w.todo) and len(w.summary) <= P.MAX_SUMMARY
+        assert (tool in w.summary and tool in w.todo[0]) if tool else w.todo[0] == "Start the game again."
     f = W.Facts(L.Session("steam", "5", T0, T0 + 4, 127), "Game X", OPEN, graphics=stop, graphics_read=True)
     w = W.explain(f)
     assert w.cause == "error" and "could not be started" in w.summary and "the graphics card had stopped answering" in P.as_text(W.report(f, w))
@@ -873,6 +905,26 @@ def test_a_second_stop_soon_after_one_that_was_told_is_told(pc, readable, later)
         assert login(b, kernel(rows(PART), rows(second, T0 + later)), now=T0 + later + 30) == [BEFORE_LOGIN]
 
 
+SLOW = [(0, "ring gfx_0.0.0 timeout, signaled seq=5, emitted seq=7"), (3, "MES(1) failed to respond to msg=RESET"), (12, "Ring gfx_0.0.0 reset failed"), (12.1, "GPU reset begin!. Source:  1"), (19, "GPU reset(1) succeeded!")]
+
+
+@pytest.mark.parametrize("lines,then", [([(t, AMD + x) for t, x in SLOW], 10), ([(t, NV + "119, pid=5000, name=game.exe, Timeout after 6s of waiting for RPC response from GPU0 GSP!") for t in (0, 6, 12, 18)], 10),
+                                        ([(0, NV + "79, GPU has fallen off the bus."), (30, NV + "119, Timeout after 6s of waiting for RPC response from GPU0 GSP!")], 10)])
+def test_a_stop_that_goes_on_after_its_notice_is_told_once(pc, readable, lines, then):
+    """The driver tries a part of the card first, then all of it, and writes a line for each: that is one stop."""
+    all_ = [C.Row(T0 + 900 + t, x, BOOT) for t, x in lines]
+    C.note(pc.home, C.stops_in([r for r in all_ if r.at <= T0 + 900 + then])[0], "game")
+    assert login(pc, kernel(all_), now=T0 + 940) == []
+    f, w, _ = why(pc, [], T0, lasted=935, run=kernel(all_), code=1)
+    assert w.cause == "graphics" and f.graphics_told and not w.notify
+
+
+def test_of_two_cards_a_login_tells_the_one_that_did_not_come_back(pc, readable):
+    other = [x.replace("0000:03:00.0", "0000:0a:00.0") for x in WHOLE]
+    run = kernel(rows(DEAD, T0, OLD), rows(other, T0 + 10, OLD), last={OLD: T0 + 60})
+    assert [login(pc, run, now=T0 + 300 * i) for i in (1, 2)] == [[BEFORE_RESTART], []] and "could not restart it" in P.read_all(pc.home)[0][0].summary
+
+
 def test_a_stop_that_was_told_does_not_hide_the_next_one(pc, readable):
     C.note(pc.home, C.stops_in(rows(PART, boot=OLD))[0], "game")
     assert login(pc, kernel(rows(PART, boot=OLD), rows(PART, T0 + 600, OLD), last={OLD: T0 + 700}), now=T0 + 900) == [BEFORE_RESTART]
@@ -916,8 +968,8 @@ def test_the_watcher_asks_once_for_each_login(pc, monkeypatch, tmp_path):
     assert ran[0][-1] == f"tgos-game-check@{asked[0]}.service"
 
 
-@pytest.mark.parametrize("login,listens", [(T0 - 100, True), (T0 + 100, False)])
-def test_a_watcher_that_was_started_again_listens_for_the_game_that_runs(pc, monkeypatch, tmp_path, clock, login, listens):
+@pytest.mark.parametrize("login,listens,epic", [(T0 - 100, True, False), (T0 + 100, False, False), (T0 - 5000, True, True)])
+def test_a_watcher_that_was_started_again_listens_for_the_game_that_runs(pc, monkeypatch, tmp_path, clock, login, listens, epic):
     """A game that began since the login still runs. For one from before it, Steam's log only has no end."""
     monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path / "run"))
     monkeypatch.setenv("XDG_SESSION_ID", "7")
@@ -928,6 +980,9 @@ def test_a_watcher_that_was_started_again_listens_for_the_game_that_runs(pc, mon
     os.utime(mark, (login, login))
     monkeypatch.setattr(W.time, "time", lambda: T0 + 500)
     pc.log.write_text(f'[{stamp(T0)}] AppID 5 adding PID 5000 as a tracked process "x waitforexitandrun /x/game.exe"\n')
+    if epic:                                                   # another game of this login, which has ended: its log is read after Steam's
+        (pc.epic / "logs").mkdir(parents=True)
+        (pc.epic / "logs/EpicGamesLauncher_2026-12-16_04-00-00.log").write_text("\n".join(epic_lines(T0 - 3000, 1200)) + "\n")
     asked, log = [], Lines()
     log.next = rows(PART, T0 + 501)
     W.watch(pc.home, ended=asked.append, sleep=lambda s: setattr(clock, "t", clock.t + C.SETTLE), turns=3, log=log)

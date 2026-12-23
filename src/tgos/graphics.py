@@ -116,7 +116,7 @@ class Stop:
     named: list[tuple[str, int]] = field(default_factory=list)      # the programs whose work was stopped, by the driver's own lines
     words: list[str] = field(default_factory=list)           # the first line and the last one that says how it ended
     seen: float = 0.0                                        # the last line of any kind
-    begun: float = 0.0                                       # the last line that says that the card stopped: it can stop again before it is back
+    begun: float = 0.0                                       # when it stopped for the last time, if it was back in between
 
     @property
     def fine(self) -> bool:
@@ -238,7 +238,8 @@ def stops_in(rows: list[Row]) -> list[Stop]:
         if (who := _names(x.text)) and who not in mine.named and len(mine.named) < 5:
             mine.named.append(who)
         if what & {"begin", "ok", "lost", "open"}:
-            mine.begun = x.at if "begin" in what else mine.begun
+            if "begin" in what and (not mine.begun or mine.state == "recovered"):
+                mine.begun = x.at                            # the first, or one after the card was back: the driver begins with a part of the card, then with all of it, and that is one stop
             mine.gone |= "gone" in what
             mine.state = "failed" if "lost" in what or mine.gone else "recovered" if "ok" in what else "open"
             if mine.state != "failed" and ("begin" in what or {"ok", "card"} <= what):
@@ -450,9 +451,17 @@ def after_a_login(home: Path, boot: str, tell, now: float | None = None, run=gam
     """`tgos why --check graphics-login-...`, once per login: had the card stopped, and had the desktop or the PC's start ended soon after? The newest one is told."""
     now = time.time() if now is None else now
     rows = kernel_rows(now - DAY, now, run, notable=True, allowed=allowed)
-    for rough in reversed(stops_in(rows or [])):
-        s = next((x for x in stops(rough.at - 5, min(now, rough.seen + AROUND), run, allowed, onwards=True) or []
-                  if (x.boot, x.driver, x.device) == (rough.boot, rough.driver, rough.device) and abs(x.at - rough.at) <= GAP), rough)
+    found = stops_in(rows or [])
+
+    def whole(rough: Stop) -> Stop:
+        """With the lines that only inform."""
+        return next((x for x in stops(rough.at - 5, min(now, rough.seen + AROUND), run, allowed, onwards=True) or []
+                     if (x.boot, x.driver, x.device) == (rough.boot, rough.driver, rough.device) and abs(x.at - rough.at) <= GAP), rough)
+
+    for rough in reversed(found):
+        s = whole(rough)
+        if s.fine:                                           # with two cards: the one that did not come back
+            s = next((x for o in found if o is not rough and o.boot == rough.boot and abs(o.at - rough.at) <= GAP and not (x := whole(o)).fine), s)
         if s.fine and (s.error or touches(s, set()) is False):   # a video or one program's work: no screen went black because of that. Not every stop that was repaired: the log can say so, and the screen stays black
             continue
         same = s.boot == boot.replace("-", "")

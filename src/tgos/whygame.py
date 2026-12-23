@@ -398,8 +398,9 @@ def explain(f: Facts) -> Why:
     if refused and (early or s.clock_moved or refused.who == "Fortnite"):             # a game that ran on for longer did not end because of it
         return _refused(f, refused, kind, shut, found, asked, v2)
     if f.graphics and not f.shut and not no_start:                                    # also before `stopped`: a game that stands still is ended with Steam's button
-        tool = f"Apart from that: the game needs Steam's free tool \"{f.missing_runtime}\" for its anti-cheat, and TGOS does not find it in your Steam library." if f.missing_runtime and early and not let_in else ""
-        return _graphics(f, when, apart("that") or tool, [ONLY_WINDOWS, *_windows_too(f)] if shut else _runtime(f) if tool else [])
+        else_ = apart("that")
+        tool = f"The game also needs Steam's free tool \"{f.missing_runtime}\" for its anti-cheat, and TGOS does not find it in your Steam library." if f.missing_runtime and early and not (let_in or shut) else ""
+        return _graphics(f, when, f"{else_} {tool}".strip(), [ONLY_WINDOWS, *_windows_too(f)] if shut else [*(_runtime(f) if tool else ["Start the game again."]), *(_fixes(f) if else_ else [])] if else_ or tool else [])
     if stopped:
         return Why("stopped", "recorded")
 
@@ -769,9 +770,10 @@ def stopped_card(s: Session, end: float | None, crashed: bool, run=gamelogs.run_
     if every program lost its picture, or if the end came soon after: whoever plays on for longer still had a picture."""
     if s.clock_moved or end is None:
         return None, None, False
-    rows = graphics.kernel_rows(max(s.start, end - GRAPHICS), end + graphics.AROUND, run)            # beyond the end: a game can be gone before the driver has restarted the card
+    since = max(s.start, end - GRAPHICS)
+    rows = graphics.kernel_rows(since - graphics.GAP, end + graphics.AROUND, run)      # beyond the end: a game can be gone before the driver has restarted the card. And before: no stop is cut in two
     clean_end = not crashed and s.exit_code in (None, 0) and not s.signal and s.lasted > EARLY
-    mine = [g for g in graphics.stops_in(rows or []) if g.at < end + 1]      # the launcher's log has whole seconds
+    mine = [g for g in graphics.stops_in(rows or []) if g.at < end + 1 and g.last >= since]      # the launcher's log has whole seconds
     if any(m and int(m[1]) in s.pids for m in (KILLED.search(x.text) for x in rows or [])) and not s.flatpak:
         return None, mine[-1] if mine else None, True            # the kernel ended the game because the memory was full
     for g in reversed(mine):
@@ -906,7 +908,7 @@ class Watcher:
         self.waiting: dict[tuple[str, str], tuple[float, Session, object]] = {}      # by game: (when seen, its last end, the log it is in)
         self.recent: list[tuple[float, str]] = []                # (when, game) of the last short starts that were handed over
         self.born = time.time()
-        self.turns: dict[int, tuple[int, Session]] = {}          # by id(): the starts that run, each with its number among those that this watcher saw; 0 for one from before the login
+        self.turns: dict[int, tuple[float, Session]] = {}          # by id(): the starts that run, each with its number among those that this watcher saw; 0 for one from before the login
         self.count = self.over = 0                               # the last number that was given, and the highest one of a start that has ended
 
     def look(self) -> None:
@@ -933,8 +935,10 @@ class Watcher:
             s = log.feed(line)
             for x in log.running.values():
                 if id(x) not in self.turns:
-                    self.count += 1
-                    self.turns[id(x)] = (self.count if new or not follow.old or x.start >= self.born - 5 else 0), x         # the last: a launcher's very first log
+                    fresh = new or not follow.old
+                    self.count += fresh
+                    # Those of the first look come in the order of the files, so they are put in the order of their times, before all later ones: a launcher's very first log, or a watcher that was started again.
+                    self.turns[id(x)] = (self.count if fresh else x.start / 1e11 if x.start >= self.born - 5 else 0), x
             if s:
                 self.over = max(self.over, self.turns.pop(id(s), (0, s))[0])
             if s and (new or not follow.old):
@@ -993,6 +997,9 @@ class Card:
                 self.stopped(graphics.UNIT[0].format(at=int(at), game=key))
 
 
+STARTED_AGAIN = "The same game has been started again: nothing to tell about the start before."
+
+
 def start_check(s: Session | str, run=subprocess.run) -> None:
     name = s if isinstance(s, str) else instance(s)
     if name is None:
@@ -1031,18 +1038,27 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
     if not m:
         print(f"tgos why: not a start of a game: {clean(name, 80)}", file=sys.stderr)
         return 2
-    mine, running = ([s for s in x if s.launcher == m[1] and s.app == m[2]] for x in read_logs(home))
+    def of_this_game() -> tuple[list[Session], ...]:
+        return tuple([s for s in x if s.launcher == m[1] and s.app == m[2]] for x in read_logs(home))
+
+    def started_again(*logs: list[Session]) -> bool:
+        return any(same_game(x, s) and later(x, s) and x.launched for log in logs or of_this_game() for x in log)
+
+    mine, running = of_this_game()
     s = max((s for s in mine if int(s.start) == int(m[3])), key=lambda s: s.nth, default=None)
     if s is None:
         print("tgos why: the launcher's log has no such start of a game", file=sys.stderr)
         return 1
-    if any(same_game(x, s) and later(x, s) and x.launched for x in (*mine, *running)):
-        print("The same game has been started again: nothing to tell about the start before.")
+    if started_again(mine, running):
+        print(STARTED_AGAIN)
         return 0
     entries = game_entries() if entries is None else entries
     f, w, p = look_into(s, home, entries, run, mine)
     if w.cause == "graphics" and f.graphics.state == "open" and 0 <= time.time() - f.graphics.last < graphics.SETTLE:
         sleep(graphics.SETTLE)                                   # the driver may still be restarting the card
+        if started_again():
+            print(STARTED_AGAIN)
+            return 0
         f, w, p = look_into(s, home, entries, run, mine)
     if not w.save:
         print(f"{f.name} ended{length(f)}: nothing to explain.")
@@ -1054,7 +1070,7 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
         print(f"tgos why: the report could not be saved: {exc}", file=sys.stderr)
     if w.notify and notices_on(home):
         if w.cause == "graphics":
-            (tell or functools.partial(_tell_card, urgent=False))(p, lambda: graphics.note(home, f.graphics, "game"))     # so that the next login does not tell it again
+            (tell or functools.partial(_tell_card, urgent=False, still=lambda: not started_again()))(p, lambda: graphics.note(home, f.graphics, "game"))     # so that the next login does not tell it again
         else:
             (tell or _tell)(p)
     return 0
