@@ -913,7 +913,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   (runs only as root), `tests/test_dashboard_updates.py` (the action and the command of the way back),
   `tests/test_dashboard_window.py`, `tests/test_round4_protocol.py::test_tgos_run_dir_is_ignored_without_the_testing_flag`,
   `tests/test_round4_protocol.py::test_the_testing_flag_shows_tgos_run_dir_as_untrusted`. The defaults of every action of
-  TGOS: `tests/test_polkit_check.py::test_who_gets_what_from_tgoss_own_actions`, and in the build `image/build/polkit-check.py`. What the two units can write: `tests/test_image_runtime.py::test_a_unit_with_a_closed_file_system_closes_run_too`
+  TGOS: `tests/test_polkit_check.py::test_who_gets_what_from_tgoss_own_actions`, `tests/test_together_people.py` (E-720), and in the build `image/build/polkit-check.py`. What the two units can write: `tests/test_image_runtime.py::test_a_unit_with_a_closed_file_system_closes_run_too`
   (the text), and by hand the [record](../evidence/fixes/status-over-time/README.md) of E-727 and E-728. The grammar of `tgos-mode`: `tests/test_mode_helper_grammar.py` (E-733).
 - **Level:** UNIT. The files of 0.1.7 are in its image
   ([diff](../evidence/M4/0.1.7/desktop/image-diff-vs-bazzite.txt)), and on the real PC the boot snapshot ran as this

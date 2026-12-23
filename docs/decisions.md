@@ -293,6 +293,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-291](#d-291) | TGOS tells the player that the graphics card stopped answering: during the game, as the reason when the game closes, and at the next login; by the kernel's log alone | accepted, for the version after 0.1.10; UNIT, VIRTUAL with written lines | 2026-12-23 |
 | [D-292](#d-292) | TGOS restarts nothing by itself after a hang of the graphics card, ends no program for it, and changes no setting of the drivers | accepted, for the version after 0.1.10 | 2026-12-23 |
 | [D-378](#d-378) | A name that TGOS did not write stands in quotation marks, unless TGOS's list has it as the title of that app; a message at the login names nobody's program; what is "my" crash is decided by the account | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
+| [D-379](#d-379) | What should happen where no document said it: no new approval while the verifier is away, notices fit for a stranger's eyes, hardware that nobody tried does not hold a release | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
 
 ## Records
 
@@ -8470,6 +8471,28 @@ does (2026-12-22)**
 - **Not covered:** games that Steam did not start through systemd (Heroic, Lutris, Steam as a Flatpak), a Flatpak program that was added to Steam, and programs outside of the person's apps, such as a VM of the system or a container of root: they get no limit, and the kernel ends them
   as before when nothing is left. The same goes for a program that spreads its memory over four or more groups that grow alike, because none of them has taken more than a quarter. An app that takes less than about 0.4 MiB each second on a PC with 32 GB (half of that with 16) gets no limit. When a game loads a level, gives files back and reads new ones while the kernel takes files, some of what it gave back counts as taken, and an app that would have fitted can be ended (20 of 100 made-up changes with new files at 300 MiB each second). Files that a game has mapped and no longer needs count as in use; with a full swap an app could be ended although these could go. In the first seconds of a shortage the kernel takes files of the game although the swap still has room, and the limit comes later (KI-328). At the first moment in which it takes memory back it can end a program, also the game, with nearly all of the swap free (KI-329). A game that goes on drawing behind other windows counts as played. To be without it: `systemctl --user stop tgos-game-memory.service`, then `systemctl --user mask tgos-game-memory.service`.
 - **Evidence:** E-561 (small VM), E-562 (a whole TGOS), E-563 (the unit on the image's systemd), [record](../evidence/fixes/memory-shortage/README.md), `tests/test_game_memory.py`. Eight reviews of the versions on the way tried to break it, and what they found is repaired, but for one rare case at a change of level ([list](../evidence/fixes/memory-shortage/README.md#what-the-reviews-changed)).
+
+### D-379
+
+**What should happen where no document said it, from the 24 combined cases (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-720). The sentences are rules for documents and later changes; what is tested of each stands in [the record](../evidence/together/README.md).
+- **Context:** in six of the 24 cases ([record](../evidence/together/README.md)) no document said what should happen. Two of them are decided elsewhere: closing the window ends an attestation without a network ([D-375](#d-375)), and a version is taken back by a new one
+  with a higher number ([D-304](#d-304)).
+- **Decision:**
+  1. **The verifier cannot be reached (case 08).** A game or its server gives no new approval without a fresh result. An approval that it has given stays good until the result behind it expires, and no longer. "Cannot be asked now" is told as such,
+     never as a failed check. TGOS's own pages do this already.
+  2. **Proof instead of request (case 09).** Where the initrd records the state, a remote pass of IO-1 already rests on the record ([D-331](#d-331)). Only the report of 0.1.6 to 0.1.8 is still believed, until 2027-01-21. Who wants the proof from
+     those as well asks for K-13 too: `tgos verify-result --require-pass IO-1 --require-pass K-13`.
+  3. **A PC that runs a version which was taken back (case 10)** learns it by the next update, not by a list. A game that cannot wait raises its minimum release ([D-131](#d-131)), and its refusal then names the release.
+  4. **Saved reports (case 11)** keep their date and do not name the mode of their start, except where General mode is the reason. The page shows no saved report as the state of now.
+  5. **A shared screen (case 18).** Every notice must be fit for a stranger's eyes: no account name, no home directory, no serial number, no address. It may name the game, the model of a disk and a keyboard. A test holds each program that shows one to it.
+  6. **A kind of hardware that nobody has tried (case 24)** does not hold a release. Its claim stays "not shown", in the notes of the version by name ([D-370](#d-370)) and on the page for [1.0](release-criteria-1.0.md).
+- **Rejected alternatives and why:**
+  1. To let the last good result count while the verifier is away, for a day. A PC that was changed in that day would play on, and switching the verifier off would be the way to do it.
+  2. A signed list of versions that were taken back, asked for once a day. It would be one more key and one more file to keep, for what the daily update does.
+  3. To hide every notice while the screen is shared. TGOS cannot see that for every program that records, and a warning about a failing disk would be lost.
+- **Consequences:** a server that follows point 1 lets nobody new in while its verifier is down. That is its operator's risk to plan for; TGOS cannot take it away without making the check worth less.
 
 ### D-281
 

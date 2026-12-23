@@ -8,11 +8,13 @@ is a stated good one, as in tests/test_policy_honesty.py. No kernel driver sits 
 the TPM's object slots after each command, which the driver's resource manager (/dev/tpmrm0) does on a PC.
 
 `python3 -I softpc.py run STATE.json ...` is the entry point of every simulated program (the agent, the status, the helper, the
-verifier): it points the collectors at the PC's files, moves that process's clock, and calls tgos.cli or the helper.
+verifier): it points the collectors at the PC's files, moves that process's clock, and calls tgos.cli or the helper. The judge's day is TODAY,
+as in conftest.py: 0.1.8's own report of its IOMMU counts only until 2027-01-21 (D-331), and no result may depend on the day of the run.
 """
 from __future__ import annotations
 
 import contextlib
+import datetime
 import json
 import os
 import shutil
@@ -27,6 +29,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
 VEC = ROOT / "tests" / "vectors"
+TODAY = "2026-12-23"
 PROGRAMS = ("swtpm", "swtpm_setup", "swtpm_localca", "tpm2_quote", "tpm2_pcrextend", "tpm2_flushcontext")
 TOOLS = ("tpm2_createek", "tpm2_createak", "tpm2_load", "tpm2_nvread", "tpm2_getcap", "tpm2_startauthsession", "tpm2_policysecret",
          "tpm2_flushcontext", "tpm2_activatecredential", "tpm2_quote", "tpm2_readclock", "tpm2_getekcertificate", "tpm2_import",
@@ -37,10 +40,12 @@ def missing_programs() -> list[str]:
     return [p for p in PROGRAMS if shutil.which(p) is None]
 
 
-def free_port() -> int:
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
+def hold_port(port: int = 0) -> socket.socket:
+    """A port of this machine for one test. A server of the test can listen there; while none does, a client is refused, and no other test that runs beside it gets the port."""
+    s = socket.socket()
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    s.bind(("127.0.0.1", port))
+    return s
 
 
 class Maker:
@@ -80,6 +85,7 @@ class SoftPC:
         self.time_offset = 0.0                          # seconds this PC's clock is off
         self.mok: Path | None = None                    # another directory of shim's variables than the vector's
         self.src = SRC                                  # the TGOS version this PC runs
+        self.today = TODAY                              # the day that its own judge goes by
         base.mkdir(parents=True)
         (self.disk / "var").mkdir(parents=True)
         self.new_tpm()
@@ -151,7 +157,8 @@ class SoftPC:
 
     # --- the programs -------------------------------------------------------------------------------------------------
     def config(self, url: str | None = None, key: str | None = None, extra: str = "") -> None:
-        conf = self.disk / "attestation.conf"
+        """The administrator's settings. Without root the verifier here belongs to the person who runs the tests, and the agent sends to such a one only when it is allowed to (audit L-1)."""
+        conf, extra = self.disk / "attestation.conf", extra + ("ALLOW_INSECURE_HTTP=yes\n" if os.geteuid() else "")
         conf.write_text((f"VERIFIER_URL={url}\n" if url else "") + (f"VERIFIER_PUBLIC_KEY={key}\n" if key else "") + extra)
 
     def state_file(self) -> Path:
@@ -166,7 +173,7 @@ class SoftPC:
         doc = {"src": str(self.src), "log": str(self.log_file), "ima": str(self.ima_file), "mok": str(self.mok or VEC / self.vector / "mok"),
                "vector": str(VEC / self.vector), "boot_id": self.boot_id, "tcti": self.tcti, "tools": str(tools), "runtime": self.runtime,
                "time_offset": self.time_offset, "tgos_state": str(self.disk / "var"), "conf": str(self.disk / "attestation.conf"),
-               "run": str(self.run_dir)}
+               "run": str(self.run_dir), "today": self.today}
         path = self.base / "state.json"
         path.write_text(json.dumps(doc))
         return path
@@ -198,7 +205,8 @@ class SoftVerifier:
     def __init__(self, base: Path, maker: Maker, *options: str, src: Path = SRC):
         self.base, self.maker, self.options, self.src = base, maker, options, src
         self.state = base / "state"
-        self.port, self.time_offset, self.proc = free_port(), 0.0, None
+        self.place, self.time_offset, self.proc, self.today = hold_port(), 0.0, None, TODAY
+        self.port = self.place.getsockname()[1]
         base.mkdir(parents=True, exist_ok=True)
         self.log = base / "log.txt"
 
@@ -208,7 +216,7 @@ class SoftVerifier:
 
     def start(self) -> "SoftVerifier":
         doc = self.base / "state.json"
-        doc.write_text(json.dumps({"src": str(self.src), "time_offset": self.time_offset}))
+        doc.write_text(json.dumps({"src": str(self.src), "time_offset": self.time_offset, "today": self.today}))
         argv = [sys.executable, "-I", str(Path(__file__).resolve()), "run", str(doc), "tgos", "verifier", "--port", str(self.port), "--state",
                 str(self.state), "--trust-virtual", str(self.maker.root), "--trust-virtual-intermediate", str(self.maker.issuer),
                 *self.options]
@@ -259,6 +267,9 @@ def _run(state: Path, argv: list[str]) -> int:
     if doc["time_offset"]:
         real, offset = time.time, doc["time_offset"]
         time.time = lambda: real() + offset
+    with contextlib.suppress(ImportError):               # versions up to 0.1.10 have no such module
+        from tgos.policy import refusal
+        refusal.utc_today = lambda: datetime.date.fromisoformat(doc["today"])
     if "log" in doc:
         os.environ.update(TPM2TOOLS_TCTI=doc["tcti"], PATH=doc["tools"] + ":" + os.environ["PATH"], TGOS_STATE=doc["tgos_state"],
                           TGOS_ATTESTATION_CONF=doc["conf"])
