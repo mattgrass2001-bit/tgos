@@ -254,9 +254,10 @@ cases() {
   if [[ $1 == published-* ]]; then published; return; fi
   if [[ $1 == memory ]]; then
     shift; step "a memory shortage: $*"
-    python3 "$REPO/bench/memshort/run.py" --kernel "$W"/base/usr/lib/modules/*/ --out "$W/memory" "$@"
-    tail -v -n +1 "$W"/memory/*.txt | grep -vE '^(events|workingset)' | cut -c1-1500
-    return
+    local rc=0; python3 "$REPO/bench/memshort/run.py" --kernel "$W"/base/usr/lib/modules/*/ --out "$W/memory" "$@" || rc=$?
+    # also of a run that shows nothing: why not? (thousands of short rounds keep no file)
+    if compgen -G "$W/memory/*.txt" >/dev/null; then tail -v -n +1 "$W"/memory/*.txt | grep -vE '^(events|workingset)' | cut -c1-1500; fi
+    return "$rc"
   fi
   if [[ $1 == kernel-layer ]]; then
     local rc=0 rounds=${2:-3} run=("$REPO/lab/kernel-layer/run.py" --kernel "$W"/base/usr/lib/modules/*/ --probe "$W/probe/layer_probe.ko")

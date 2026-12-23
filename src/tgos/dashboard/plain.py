@@ -1,7 +1,7 @@
-"""Plain words for the checks that are shown and do not count (K-11, K-12, K-13, SB-5), and for a PC without a verifier.
+"""Plain words for the checks that are shown and do not count (K-11, K-12, K-13, K-14, SB-5), and for a PC without a verifier.
 
 Only words and the look of a row: a check's status, its technical text, the verdict and what a verifier reports stay as they are (D-258).
-Two rows can look milder than their status, and only where the policy engine's own evidence says why, never by a text: K-11 and K-13 are grey
+Two rows can look milder than their status, and only where the policy engine's own evidence says why, never by a text: K-11, K-13 and K-14 are grey
 when nothing but the missing lab run of this TGOS version keeps them open (`only_unproven`), and K-11 is a note when the system's files have no
 fs-verity yet and nothing else is wrong (`only_unsealed`)."""
 from __future__ import annotations
@@ -27,6 +27,7 @@ TITLES = {
     "K-11": "Proof of which system files were started",
     "K-12": "Kernel modules (drivers) come from this TGOS version",
     "K-13": "Security settings recorded while the PC started",
+    "K-14": "Changes to the system's own settings",
     "SB-5": "Security fixes of the boot loader",
 }
 TEXTS = {
@@ -42,6 +43,10 @@ TEXTS = {
     ("K-13", "pass"): "The PC's security chip (TPM) recorded that the kernel's protections were on when the system started.",
     ("K-13", "fail"): "The record from the start of the PC shows a kernel protection that was not on. The details name it.",
     ("K-13", "unknown"): "TGOS could not read this record. The settings themselves are also judged by other checks (K-3, K-5 and IO-1).",
+    ("K-14", "pass"): "When this PC started, the system's settings and services were the ones that TGOS came with.",
+    ("K-14", "warn"): "When this PC started, some of the system's settings or services were not the ones that TGOS came with. That is normal after you "
+                      "install a driver, a launcher or a game's anti-cheat. The details name the changes.",
+    ("K-14", "unknown"): "TGOS could not tell whether the system's settings were changed. The details say why.",
     ("SB-5", "pass"): "The boot loader (GRUB) has every security fix that TGOS's list knows.",
     ("SB-5", "warn"): "The boot loader (GRUB) lacks published security fixes. This is a real gap: somebody who already controls this PC, or has its disk in "
                       "their hands, could use it to start changed software without these checks noticing.",
@@ -54,6 +59,7 @@ UNSEALED_TO_DO = ("TGOS normally seals them by itself, beginning a few minutes a
                   "after two more restarts, the details and this command say why: journalctl -u tgos-verity-migrate")
 TO_DO = {
     ("SB-5", "warn"): "What to do: install TGOS's updates when they come. If this note stays after an update, the details say how to look further.",
+    ("K-14", "warn"): "What to do: nothing, if you know these changes. If you do not, ask somebody you trust to look at them.",
     ("K-12", "fail"): "What to do: install TGOS's updates. If you added a driver yourself, that is the likely reason.",
 }
 
@@ -65,7 +71,7 @@ def explain(row) -> Plain | None:
     title = f"{TITLES[row.id]} ({row.id})"
     if row.status == "n/a":
         return Plain(title, "It does not apply to this start of the PC. " + NOTHING_TO_DO, "n/a", "N/A")
-    if row.status in ("fail", "unknown") and row.id in ("K-11", "K-13") and row.evidence.get("only_unproven") is True:
+    if row.status in ("fail", "unknown") and row.id in ("K-11", "K-13", "K-14") and row.evidence.get("only_unproven") is True:
         return Plain(title, f"{UNPROVEN} {NO_EFFECT}. {NOTHING_TO_DO}", "n/a", NOT_PROVEN)
     if row.status == "fail" and row.id == "K-11" and row.evidence.get("only_unsealed") is True:
         return Plain(title, f"{UNSEALED} {NO_EFFECT}. {UNSEALED_TO_DO}", "warn", "NOTE")

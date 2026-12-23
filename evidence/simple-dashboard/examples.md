@@ -32,6 +32,8 @@ Good to know
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
       TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
+  ? Changes to the system's own settings (K-14)
+      TGOS could not tell whether the system's settings were changed. The Advanced view's details say why. It does not change this PC's result. You do not need to do anything.
 ```
 
 ## Secure Boot is off
@@ -76,6 +78,8 @@ Good to know
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
       TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
+  ? Changes to the system's own settings (K-14)
+      TGOS could not tell whether the system's settings were changed. The Advanced view's details say why. It does not change this PC's result. You do not need to do anything.
 ```
 
 ## Secure Boot and the IOMMU are off
@@ -122,6 +126,8 @@ Good to know
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
       TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
+  ? Changes to the system's own settings (K-14)
+      TGOS could not tell whether the system's settings were changed. The Advanced view's details say why. It does not change this PC's result. You do not need to do anything.
 ```
 
 ## After a reset of the BIOS
@@ -271,6 +277,8 @@ Good to know
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
       TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
+  ? Changes to the system's own settings (K-14)
+      TGOS could not tell whether the system's settings were changed. The Advanced view's details say why. It does not change this PC's result. You do not need to do anything.
 ```
 
 ## No marker of TGOS
@@ -356,6 +364,8 @@ Good to know
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
       TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
+  ? Changes to the system's own settings (K-14)
+      TGOS could not tell whether the system's settings were changed. The Advanced view's details say why. It does not change this PC's result. You do not need to do anything.
 ```
 
 ## A start option was added
@@ -399,6 +409,8 @@ Good to know
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
       TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
+  ? Changes to the system's own settings (K-14)
+      TGOS could not tell whether the system's settings were changed. The Advanced view's details say why. It does not change this PC's result. You do not need to do anything.
 ```
 
 ## A virtual machine
@@ -432,6 +444,8 @@ Good to know
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
       TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
+  ? Changes to the system's own settings (K-14)
+      TGOS could not tell whether the system's settings were changed. The Advanced view's details say why. It does not change this PC's result. You do not need to do anything.
 ```
 
 ## General mode, with a tweak for games
@@ -548,6 +562,8 @@ Good to know
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
       TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
+  ? Changes to the system's own settings (K-14)
+      TGOS could not tell whether the system's settings were changed. The Advanced view's details say why. It does not change this PC's result. You do not need to do anything.
 ```
 
 ## The added keys cannot be read
@@ -588,6 +604,8 @@ Good to know
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
       TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
+  ? Changes to the system's own settings (K-14)
+      TGOS could not tell whether the system's settings were changed. The Advanced view's details say why. It does not change this PC's result. You do not need to do anything.
 ```
 
 ## SELinux was switched off by a start option
@@ -629,6 +647,8 @@ Good to know
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
       TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
+  ? Changes to the system's own settings (K-14)
+      TGOS could not tell whether the system's settings were changed. The Advanced view's details say why. It does not change this PC's result. You do not need to do anything.
 ```
 
 ## A start option with quotation marks
@@ -672,6 +692,8 @@ Good to know
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
       TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
+  ? Changes to the system's own settings (K-14)
+      TGOS could not tell whether the system's settings were changed. The Advanced view's details say why. It does not change this PC's result. You do not need to do anything.
 ```
 
 ## An unsigned driver, and no security chip
@@ -745,6 +767,8 @@ Good to know
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
       TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
+  ? Changes to the system's own settings (K-14)
+      TGOS could not tell whether the system's settings were changed. The Advanced view's details say why. It does not change this PC's result. You do not need to do anything.
 ```
 
 ## Warnings about the hardware
@@ -795,6 +819,8 @@ Good to know
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
       TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
+  ? Changes to the system's own settings (K-14)
+      TGOS could not tell whether the system's settings were changed. The Advanced view's details say why. It does not change this PC's result. You do not need to do anything.
 ```
 
 ## The record does not match the security chip
@@ -835,6 +861,8 @@ Good to know
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
       TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
+  ? Changes to the system's own settings (K-14)
+      TGOS could not tell whether the system's settings were changed. The Advanced view's details say why. It does not change this PC's result. You do not need to do anything.
   ? 4 other checks have no proof either
       The reason is the same record of the start. The Advanced view names them.
 ```
@@ -871,7 +899,7 @@ What was checked
       It is off: this is General mode.
 
 Good to know
-  ? 7 other checks have no proof either
+  ? 8 other checks have no proof either
       The reason is the same record of the start. The Advanced view names them.
 ```
 
@@ -913,6 +941,8 @@ Good to know
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
       TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
+  ? Changes to the system's own settings (K-14)
+      TGOS could not tell whether the system's settings were changed. The Advanced view's details say why. It does not change this PC's result. You do not need to do anything.
   ? 4 other checks have no proof either
       The reason is the same record of the start. The Advanced view names them.
 ```
@@ -949,7 +979,7 @@ What was checked
       It is off: this is General mode.
 
 Good to know
-  ? 7 other checks have no proof either
+  ? 8 other checks have no proof either
       The reason is the same record of the start. The Advanced view names them.
 ```
 
@@ -991,6 +1021,8 @@ Good to know
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
       TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
+  ? Changes to the system's own settings (K-14)
+      TGOS could not tell whether the system's settings were changed. The Advanced view's details say why. It does not change this PC's result. You do not need to do anything.
 ```
 
 ## The firmware shows Secure Boot as on and checks nothing
@@ -1031,6 +1063,8 @@ Good to know
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
       TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
+  ? Changes to the system's own settings (K-14)
+      TGOS could not tell whether the system's settings were changed. The Advanced view's details say why. It does not change this PC's result. You do not need to do anything.
 ```
 
 ## Several keys were added to Secure Boot
@@ -1072,6 +1106,8 @@ Good to know
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
       TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
+  ? Changes to the system's own settings (K-14)
+      TGOS could not tell whether the system's settings were changed. The Advanced view's details say why. It does not change this PC's result. You do not need to do anything.
 ```
 
 ## More keys were added than TGOS reads
@@ -1113,6 +1149,8 @@ Good to know
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
       TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
+  ? Changes to the system's own settings (K-14)
+      TGOS could not tell whether the system's settings were changed. The Advanced view's details say why. It does not change this PC's result. You do not need to do anything.
 ```
 
 ## An old result
@@ -1146,6 +1184,8 @@ Good to know
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
       TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
+  ? Changes to the system's own settings (K-14)
+      TGOS could not tell whether the system's settings were changed. The Advanced view's details say why. It does not change this PC's result. You do not need to do anything.
 ```
 
 ## Not checked yet
@@ -1197,4 +1237,6 @@ Good to know
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
       TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
+  ? Changes to the system's own settings (K-14)
+      TGOS could not tell whether the system's settings were changed. The Advanced view's details say why. It does not change this PC's result. You do not need to do anything.
 ```

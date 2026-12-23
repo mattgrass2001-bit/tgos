@@ -1,0 +1,38 @@
+The first seconds in which the kernel takes memory back, in many short rounds: did it end a program although nearly all of the swap was free? Counted from the logs of GitHub's jobs, and the line of each round in which somebody was ended.
+
+== first-1, run 51245141115: memory --rounds 450 --parallel 4 --mem 3072 --seconds 8 first.as-it-is first.noswap first.noswap-focus
+noswap-focus 450 nobody: 450
+as-it-is 450 nobody: 450
+noswap 450 nobody: 450
+
+== first-2, run 51245141115: memory --rounds 450 --parallel 4 --mem 3072 --seconds 8 first.as-it-is first.noswap first.noswap-focus
+as-it-is 450 nobody: 449, game: 1 swap free then, MiB: [1535]
+noswap 450 nobody: 450
+noswap-focus 450 nobody: 450
+{"scenario": "first", "setting": "as-it-is", "round": 79, "desk_longest_ms": 2, "desk_lost_s": 0.0, "desk_late": 0, "killed": ["game"], "hog": "stays", "short_s": 6.6, "game_swapped_mib": 0, "swap_free_mib": [1535], "let_go": [], "program_ok": true, "complete": true}
+
+== first-3, run 51245141115: memory --rounds 450 --parallel 4 --mem 3072 --seconds 8 first.as-it-is first.noswap first.noswap-focus
+as-it-is 450 nobody: 450
+noswap 450 nobody: 450
+noswap-focus 450 nobody: 450
+
+== aged-1, run 51252004286: memory --rounds 300 --parallel 4 --mem 3072 --seconds 8 first.low first.low-aged first.noswap-aged
+noswap-aged 300 nobody: 300
+low 300 nobody: 300
+low-aged 300 nobody: 300
+
+== aged-2, run 51265725426: memory --rounds 60 --mem 8192 --seconds 14 first.low first.low-aged
+low 60 game: 2, nobody: 58 swap free then, MiB: [4065, 4095]
+low-aged 60 nobody: 60
+{"scenario": "first", "setting": "low", "round": 1, "desk_longest_ms": 103, "desk_lost_s": 0.1, "desk_late": 1, "killed": ["game"], "hog": "stays", "short_s": 0.0, "game_swapped_mib": 0, "swap_free_mib": [4095], "least_swap_free_mib": 4094, "let_go": [], "capped": [], "program_ok": true, "complete": true}
+{"scenario": "first", "setting": "low", "round": 41, "desk_longest_ms": 17, "desk_lost_s": 0.0, "desk_late": 0, "killed": ["game"], "hog": "stays", "short_s": 0.0, "game_swapped_mib": 0, "swap_free_mib": [4065], "least_swap_free_mib": 4065, "let_go": [], "capped": [], "program_ok": true, "complete": true}
+
+== files-1, run 51268463150: memory --rounds 50 --mem 8192 --seconds 14 first-files.low first-files.noswap first-files.as-it-is
+low 50 nobody: 50
+noswap 50 nobody: 50
+as-it-is 50 nobody: 50
+
+== first-8, run 51282496567: memory --rounds 60 --mem 8192 --seconds 14 first.as-it-is first.noswap first.noswap-focus
+as-it-is 60 nobody: 60
+noswap 60 nobody: 60
+noswap-focus 60 nobody: 60
