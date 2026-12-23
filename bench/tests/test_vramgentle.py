@@ -1321,18 +1321,30 @@ def test_a_later_turn_that_cannot_run_ends_the_run_and_the_turns_before_it_are_r
 
 
 def test_the_command_at_the_first_sign_is_never_ended_and_one_that_cannot_start_is_said(pc, root, monkeypatch, tmp_path, capsys):
-    world = install(monkeypatch, World(pc, root, at=claim(root)))
+    """The balloon grows by 256 MiB per second here (2 x 128), so its cap is about 2 s after the sign's event, and only the journal's line can be the sign: a follower of
+    the journal or a window that gets no time for a moment changes nothing."""
+    world = install(monkeypatch, World(pc, root, at=claim(root), speed=2))
+    for name in ("SIGN_STILL", "ALARM_STILL"):
+        monkeypatch.setattr(vramgentle, name, 60)
+    order = []                                                                # the driver's looks, each with whether it knew a sign after it, and the command's start, as they came
+    look, command = vramgentle.Watch.look, vramgentle.start_at_first_sign
+    monkeypatch.setattr(vramgentle.Watch, "look", lambda self, now: (look(self, now), order.append(("look", bool(self.sign))))[0])
+    monkeypatch.setattr(vramgentle, "start_at_first_sign", lambda *a: (order.append("command"), command(*a))[1])
     flag = tmp_path / "flag"
     slow = f"{sys.executable} -c \"import os, sys, time; open(sys.argv[1], 'w').write(str(os.getpid())); time.sleep(30)\" {flag}"
     t = time.monotonic()
     assert vramgentle.run(pc, tmp_path / "out", options(at_first_sign=slow)) == 0
     r = result(tmp_path / "out")
+    began = order.index("command")
+    assert time.monotonic() - t < 25 and vramfull.comes_true(lambda: flag.exists() and flag.read_text().isdigit(), 30)          # not waited for by the driver; the command itself may get its time late
     pid = int(flag.read_text())
     try:
-        assert r["at_first_sign"]["still_running"] is True and r["at_first_sign"]["exit_code"] is None and time.monotonic() - t < 25
+        assert r["at_first_sign"]["still_running"] is True and r["at_first_sign"]["exit_code"] is None
         os.kill(pid, 0)                                                      # it runs on
         assert os.getsid(pid) == pid != os.getsid(0)                         # in a session of its own
-        assert r["at_first_sign"]["started_monotonic"] == pytest.approx(r["first_sign"]["monotonic"], abs=0.2)
+        # It was started once, in the pass of the first look that read the sign, after the sign was written down: by the order of the driver's steps and on its own clock.
+        assert order[began - 1] == ("look", True) and ("look", True) not in order[:began - 1] and order.count("command") == 1
+        assert r["first_sign"]["monotonic"] <= r["at_first_sign"]["started_monotonic"]
     finally:
         os.kill(pid, signal.SIGKILL)
     assert "turn 1: the command of --at-first-sign was still running" in capsys.readouterr().out
@@ -1402,7 +1414,9 @@ def test_the_slice_is_protected_before_its_scopes_are_counted(pc, root):
     {"refused": True, "charge": 1.6},                                        # it cannot be written, and somebody else switches the accounting on, later than BALLOON_SILENT (here 1 s)
 ])
 def test_the_balloon_s_cgroup_is_counted_whoever_is_first(pc, root, monkeypatch, tmp_path, change):
-    world = install(monkeypatch, World(pc, root, at=claim(root), **change))
+    world = install(monkeypatch, World(pc, root, at=claim(root), speed=2, **change))
+    for name in ("SIGN_STILL", "ALARM_STILL"):                                # only the journal's line is the sign here, and at 256 MiB per second it has about 2 s to come before the cap
+        monkeypatch.setattr(vramgentle, name, 60)
     assert vramgentle.run(pc, tmp_path / "out", options()) == 0
     r = result(tmp_path / "out")
     assert r["first_sign"]["kind"] == "commit_failed" and r["alarm"] is None and r["slice_gone"] is True
