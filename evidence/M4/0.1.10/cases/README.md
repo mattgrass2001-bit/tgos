@@ -39,7 +39,7 @@ the number of starts is smaller.
 
 ### The two cases that the lab had stopped, and six more
 
-[Run 51261949267](https://github.com/mattgrass2001-bit/tgos/actions/runs/51261949267), 2026-12-23, on the same developer build.
+[Run 51259738932](https://github.com/mattgrass2001-bit/tgos/actions/runs/51259738932), 2026-12-23, on the same developer build.
 
 | Case | Row of the list | Result |
 |---|---|---|
@@ -51,6 +51,20 @@ the number of starts is smaller.
 | [`general-mode-chosen-and-taken-back`](release-build/general-mode-chosen-and-taken-back.txt) | 7.9 | 5 of 5 |
 | [`a-slow-disk`](release-build/a-slow-disk.txt), 8 MB per second | 7.12 | 3 of 3. The start took 2 minutes and 13 seconds and passed its check |
 | [`checks-under-load`](release-build/checks-under-load.txt) | 7.13 | 2 of 2 |
+
+### The installer
+
+[Run 51261949267](https://github.com/mattgrass2001-bit/tgos/actions/runs/51261949267), 2026-12-23, `lab/install-cases.py`: an installer ISO was made from the same developer build with
+`lab/image-iso.sh`, and used on empty and on filled disks. It is not the ISO that is published. Each installed PC started healthy, and `tgos status` said `met_on_virtual_tpm`.
+
+| Case | Row of the list | Result |
+|---|---|---|
+| [`two-equal-disks`](release-build/two-equal-disks.txt) | 3.1 | 10 of 10. The disk that was not chosen is byte for byte as before |
+| [`a-nearly-full-efi-partition`](release-build/a-nearly-full-efi-partition.txt) | 3.2, KI-230 | 11 of 11. With 3 MB and 12 MB free the installer stopped before it changed a file there and said why; with 40 MB it installed, and Windows' files stayed as they were |
+| [`the-stick-is-pulled-out`](release-build/the-stick-is-pulled-out.txt) | 3.3 | 10 of 10. The installer stopped with an error twice, and the next try worked on the half-written disk |
+| [`bitlocker-on-the-other-disk`](release-build/bitlocker-on-the-other-disk.txt) | 3.5 | 9 of 9. The disk with BitLocker is byte for byte as before, also after three starts |
+| [`a-german-keyboard-and-an-encrypted-disk`](release-build/a-german-keyboard-and-an-encrypted-disk.txt) | 5.3 | 4 of 4 |
+| [`installed-again-over-itself`](release-build/installed-again-over-itself.txt) | 11.10 | 18 of 18. The files at home and the disk with games stayed, nothing of the first system's settings did |
 
 ### Why three cases ran again
 

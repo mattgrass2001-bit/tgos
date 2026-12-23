@@ -1,0 +1,68 @@
+the-stick-is-pulled-out: cases 3.3. VIRTUAL. 2026-12-23 06:54:46Z, tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso (sha256 51a034f802f2059d37b025f00e5481f39b59ee6ea4ef8aa8d3e195d1346996c2), 88f9707cede5143a2a2c4fb9505dc5af8f607467
+early: pulled out when 0.5 GiB were on the disk, 113 s after the start; after 420 s the PC is still on
++++ ok: early: the installer stops and says that it cannot read any more
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+
+  File "/usr/lib/python3.15/site-packages/dasbus/client/handler.py", line 450, in _call_method
+    return self._get_method_reply(
+           ~~~~~~~~~~~~~~~~~~~~~~^
+        self._client.sync_call,
+        ^^^^^^^^^^^^^^^^^^^^^^^
+        *args,
+        ^^^^^^
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+
+  File "/usr/lib/python3.15/site-packages/dasbus/client/handler.py", line 483, in _get_method_reply
+    return self._handle_method_error(error)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+
+  File "/usr/lib/python3.15/site-packages/dasbus/client/handler.py", line 509, in _handle_method_error
+    raise exception from None
+
+pyanaconda.modules.common.errors.installation.PayloadInstallationError: The command 'ostree container image deploy --sysroot=/mnt/sysimage --image=/run/install/repo/container --transport=oci' exited with the code 1:
+error: Performing deployment: Importing: failed to invoke method GetRawBlob: open blobs/sha256/7dc1749fac5a49e3be3af425977cf97ba85535c9dd87d3c31456587a33f59445: no such file or directory
+
+
+picture: the-stick-is-pulled-out-early.png
++++ ok: early: every byte of the other disk is as before
+late: pulled out when 6.0 GiB were on the disk, 206 s after the start; after 420 s the PC is still on
++++ ok: late: the installer stops and says that it cannot read any more
+07:06:20,878 INF ui.lib.space: fs space: 46,38 GiB  needed: 476,84 MiB
+07:06:20,878 DBG simpleline: New signal CloseScreenSignal enqueued with source SummaryHub
+07:06:20,878 DBG simpleline: Closing screen ScreenData(SummaryHub,None,False) from SummaryHub
+07:06:20,878 DBG simpleline: New signal RenderScreenSignal enqueued with source ScreenScheduler
+07:06:20,878 DBG simpleline: Processing screen ScreenData(ProgressSpoke,None,False)
+07:06:20,885 DBG ui.tui.spokes.installation_progress: The installation has started.
+
+==> /tmp/program.log <==
+07:06:28,589 INF program: hwclock: select() to /dev/rtc to wait for clock tick timed out
+07:06:28,589 DBG program: Return code of hwclock: 1
+
+==> /tmp/anaconda.log <==
+07:06:28,590 INF core.threads: Thread Done: AnaTimeInitThread (139654639724224)
+
+==> /tmp/tgos-ks-pre-install.log <==
+TGOS: ostree leaves the boot loader configuration to bootupd (sysroot.bootloader=none)
+
+==> /tmp/anaconda.log <==
+07:08:04,809 ERR ui.tui: Beim Installieren der Nutzlast ist der folgende Fehler aufgetreten. Dies ist ein schwerwiegender Fehler und die Installation wird abgebrochen.
+
+The command 'ostree container image deploy --sysroot=/mnt/sysimage --image=/run/install/repo/container --transport=oci' exited with the code 1:
+error: Performing deployment: Importing: failed to invoke method GetRawBlob: open blobs/sha256/c567648062e682e3e7440e3535acd76148eb8663babd3bb835fe12f3cb34b5a5: no such file or directory
+
+07:08:04,815 DBG ui.tui.spokes.installation_progress: The installation has finished.
+07:08:04,825 DBG exception: running handleException
+picture: the-stick-is-pulled-out-late.png
++++ ok: late: every byte of the other disk is as before
+    TGOS: ostree leaves the boot loader configuration to bootupd (sysroot.bootloader=none)
+the next try, on the disk that was left half written: the installer has finished after 549 s
++++ ok: the next try, on the disk that was left half written: the installation goes through
++++ ok: after the next try, the first start: the start is healthy
++++ ok: after the next try, the first start: tgos status: exit 3
++++ ok: after the next try, the next start: the start is healthy
++++ ok: after the next try, the next start: tgos status: exit 3
++++ ok: every byte of the other disk is as before
+RESULT: PASS (10 checks passed, 0 failed)
