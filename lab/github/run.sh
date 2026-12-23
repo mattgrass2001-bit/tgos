@@ -266,7 +266,7 @@ cases() {
     step "the stand-in for a broken-into kernel"; "$REPO/lab/kernel-layer/probe/build.sh" "$W/base" "$W/probe"
     step "attacks and ordinary work, without the layer and with it: $rounds rounds"
     "${run[@]}" --out "$W/layer" --rounds "$rounds" || { rc=1; echo "+++ FAILED: a run did not start, had no end, did not do what it tried, or was not stopped where it has to be"; }
-    step "what it costs"; "${run[@]}" --out "$W/layer-cost" --rounds $((rounds * 3)) --limit 300 bench.none bench.seal bench.check
+    step "what it costs"; "${run[@]}" --out "$W/layer-cost" --rounds $((rounds * 3)) --limit 300 bench.none bench.seal bench.check || { rc=1; echo "+++ FAILED: a measurement did not end"; }
     step "the runs' own words, first round"; tail -v -n +1 "$W"/layer/*.1.txt "$W"/layer/*.writes | grep -vE '^(XMM|YMM|FPR|DR|[CDEFGS]S |LDT|TR |[GI]DT)' | cut -c1-300
     return "$rc"
   fi
@@ -311,7 +311,7 @@ part() {
       [[ $rc == 2 || ! -e $d/kept.json ]] || tar -C / --exclude="${d#/}/in" --exclude="${d#/}/inner.img" -cSf "$kept/kept.tar" "${d#/}" ;;
     pc) "$REPO/lab/long-run.py" part "$d" "$hours" "$all" --every "$every" || rc=$?
       [[ $rc == 2 || ! -e $d/state.json ]] || tar -C / -cSf "$kept/kept.tar" "${d#/}" "${LAB_ROOT#/}" "${OVMF_DIR#/}" ;;
-  esac
+  esac || { rm -f "$kept/kept.tar"; echo "what the next part needs could not be packed"; return 2; }        # half of it would stop every later machine
   ls -l "$kept"; df -h "$W" | tail -1
   return "$rc"
 }

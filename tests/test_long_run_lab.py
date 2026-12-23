@@ -153,6 +153,19 @@ def test_a_failed_check_is_not_lost_with_a_part_that_cannot_be_kept(breaks, fail
         code = 2                                             # the program's last lines
     assert code == (1 if fails else 2) and ("RESULT: FAIL" in pc.said()) == fails
     assert not (fails and (pc.tmp / "kept/state.json").exists()), "lab/github/run.sh would keep the part, and the run would not end"
+    assert not (fails and pc.memory.exists()), "on a full disk the result needs the room of the memory"
+
+
+def test_a_part_that_cannot_be_kept_is_repeated_when_only_an_earlier_one_has_failed(pc, monkeypatch):
+    """The state that the next machine takes knows of that failure. A run of seven days is not ended for it."""
+    look = lr.edge.hour_without_a_restart
+    with monkeypatch.context() as first:
+        first.setattr(lr.edge, "hour_without_a_restart", lambda v, since: (look(v, since), v.r.check(False, "the hour that fails")))
+        assert pc.part(2.2, 12) == 0
+    monkeypatch.setattr(lr, "stand_still", lambda v, file: (_ for _ in ()).throw(lr.edge.Failed("query-migrate: status is failed, not completed")))
+    with pytest.raises(lr.edge.Failed):
+        pc.part(2.2, 12)
+    assert "RESULT" not in pc.said()
 
 
 PLAN = re.search(r"python3 -I - <<'EOF' >>\"\$GITHUB_OUTPUT\"\n(.*?)\n +EOF", (REPO / ".github/workflows/lab-long.yml").read_text(), re.S)[1]

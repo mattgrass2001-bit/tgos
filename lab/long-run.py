@@ -79,13 +79,14 @@ def main(argv: list[str]) -> int:
         return 2
     os.environ["LAB_CPU"] = CPU
     end = time.time() + a.hours * 3600
-    r = edge.Report(edge.OUT / f"{NAME}.txt")
+    r, failed_before = edge.Report(edge.OUT / f"{NAME}.txt"), 0
     if state_file.exists():
         state = json.loads(state_file.read_text())
         state_file.unlink()                                # from here on the disk is newer than the memory that was kept
         r.file.write(state["said"])
         r.file.flush()
         r.good, r.bad = state["good"], state["bad"]
+        failed_before = r.bad
         v = edge.Edge(r, state["images"], 0, a.all_hours, random.Random(0))
         go_on(v, memory)
         state["parts"] += 1
@@ -115,9 +116,10 @@ def main(argv: list[str]) -> int:
             print(f"kept for the next part: {memory.stat().st_size >> 20} MB of memory")
             return 0
         except (edge.Failed, subprocess.SubprocessError, OSError) as exc:
-            if not r.bad:
+            if r.bad == failed_before:                     # what failed in an earlier part stands in the state that another machine takes
                 raise
-            state_file.unlink(missing_ok=True)             # the run ends here: another machine would begin before the check that failed
+            for file in (state_file, memory):              # the run ends here: another machine would begin before the check that failed. The next words need the room of the memory.
+                file.unlink(missing_ok=True)
             r.say(f"--- the state could not be kept: {exc}")
     else:
         try:
