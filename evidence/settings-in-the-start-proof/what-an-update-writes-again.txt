@@ -1,0 +1,51 @@
+E-652: what an update writes again in /etc, and why. 2026-12-23. Tried outside a VM, in the unpacked desktop base of 0.1.10 (Bazzite 45.20261221), and read in the image and on a virtual PC of 0.1.9.
+
+== SELinux's policy
+libostree-1.so of the base holds "semodule does not have --refresh" and "failed to run semodule": ostree runs `semodule -N --refresh` in each new deployment.
+The same command in the unpacked base (chroot), the SHA-256 of the files below /etc/selinux before and after. Of 1,370 files these three differ, the same three as in the VM:
+  targeted/active/commit_num     18 -> 19 (a counter, 32 bytes); 20 and 21 after two more runs
+  targeted/active/policy.kern    165cbc2528ef32a3 -> 53ae7c56aac64d9d; the same after a second and a third run
+  targeted/policy/policy.35      165cbc2528ef32a3 -> 53ae7c56aac64d9d; the same after a second and a third run
+With other bytes in the two policy files (3,000,000 zeros, as a stand-in for a policy that an older version left) the command wrote 53ae7c56aac64d9d again. So the merge of /etc cannot keep an old policy.
+Both files have 3,894,987 bytes, and 705,852 of them differ. The rules, read with setools 4.7.1 of the base, sorted, their number and SHA-256 (first 16 digits), are the same in both ("!": setools cannot list this kind):
+  terules 352150 4690b96d24a35857
+  rbacrules 434 9918e9340e64775e
+  mlsrules 5392 8da467607e991378
+  bools 370 69e3eb47922b5963
+  types 5339 d32462ff3ce6454d
+  typeattributes 260 f769002bd7dedc49
+  users 8 e305fc78aa1c32d2
+  roles 15 b882e5e409dc6f68
+  constraints 143 c9d28545c211eb23
+  defaults 7 d2affad40ec2c21a
+  fs_uses 36 9758502600f99112
+  genfscons 112 b8c0c57d38a5ee2d
+  initialsids 27 5a97029309b3ea75
+  nodecons 0 e3b0c44298fc1c14
+  portcons 667 4177668418522d40
+  netifcons 0 e3b0c44298fc1c14
+  permissives ! 1 5cf76c43e0199767
+  typebounds ! 1 ebf1215e0669cba4
+  polcaps 6 ce2ec35d2ccd7e7d
+  classes 133 8239c3b526f6f65e
+  commons 7 ee5867d7efa72c06
+  categories 1024 1a596ee1444d62f3
+  sensitivities 1 78c849f1e8fb4d5d
+  levels 1 d953a58a1b04f6fe
+The script:
+  import setools, sys, hashlib
+  p = setools.SELinuxPolicy(sys.argv[1])
+  for name in ("terules", "rbacrules", "mlsrules", "bools", "types", "typeattributes", "users", "roles", "constraints", "defaults", "fs_uses", "genfscons", "initialsids", "nodecons", "portcons", "netifcons", "permissives", "typebounds", "polcaps", "classes", "commons", "categories", "sensitivities", "levels"):
+      try:
+          l = sorted((x.statement() if name not in ("types", "typeattributes") else str(x) + repr(sorted(map(str, x.attributes() if name == "types" else x.expand())))) if hasattr(x, "statement") else str(x) for x in getattr(p, name)())
+      except Exception as e: l = [f"{type(e).__name__}: {e}"]; name += " !"
+      print(name, len(l), hashlib.sha256("\n".join(l).encode()).hexdigest()[:16], flush=True)
+
+== The policy for encryption
+/usr/etc/crypto-policies/config is the same file in the image of 0.1.9 (sha256:739541a962cbec92...) and in the new base: 680 bytes, 85907f2a81cec252, comments and the word DEFAULT.
+On a virtual PC of 0.1.9 /etc/crypto-policies/config has 8 bytes, ecae097fb02a733a, the word DEFAULT alone, written again at each start (19:59:59 and 20:06:13).
+The image of 0.1.9 has a unit for that, and the new base has none (layer 186 of 258, bootc-update-crypto-policies.service):
+  # Regenerate backend files preserved by the /etc three-way merge after image upgrades.
+  ConditionPathIsMountPoint=/sysroot
+  ExecStart=/bin/bash -ec 'policy=$(/usr/bin/update-crypto-policies --show); exec /usr/bin/update-crypto-policies --set "$$policy"'
+The merge of /etc keeps a changed file, so the short one stays on every PC that once ran 0.1.9. Older versions were not looked at.

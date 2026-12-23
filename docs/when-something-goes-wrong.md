@@ -82,6 +82,17 @@ The notice needs a version after 0.1.10. **[UNTESTED]** on a real PC.
 
 The page **Problems** of the TGOS Security Dashboard keeps the report of each such notice, with the driver's own words. Not every stop gives one.
 
+## "The picture stood still for seconds, and then a program was gone", or a notice says "Memory Shortage Avoided"
+
+A program used up the PC's memory (RAM), and the system ended a program to get some back. The notice names it.
+
+1. If it was not your game, play on. Start the program again after the game, or when others are closed.
+2. If it happens again, open **System Monitor** from the app menu before you play. It lists the programs by how much memory they use. Close what you do not need,
+   web browsers with many pages first.
+3. If the same program takes more and more each time, it has a fault. Look for an update of it.
+
+After 0.1.10, TGOS keeps the memory of a running Steam game back from other programs, so the game should go on. That was tried in virtual PCs only.
+
 ## "The PC crashed: a screen with an error text, or it restarted while I played"
 
 This needs a version after 0.1.10. **[UNTESTED]** on a real PC. Before that version the PC stays on the crash screen: hold the power button.

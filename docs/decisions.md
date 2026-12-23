@@ -254,7 +254,9 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-232](#d-232) | The base's rule that keeps HDMI and DisplayPort sound awake stays as Bazzite has it | accepted, for the version after 0.1.9 | 2026-12-22 |
 | [D-233](#d-233) | 0.1.10 is made on Bazzite 45.20261221 with kernel 7.3.9 now: without the driver for Fanatec wheels, and with a freeze on some ASUS boards named at the top of its notes | accepted | 2026-12-22 |
 | [D-234](#d-234) | greenboot's health check starts after TuneD, so that TuneD does not wait for the lock of greenboot's way back | accepted, for the version after 0.1.9 | 2026-12-22 |
+| [D-280](#d-280) | While a game runs, its memory stays out of the swap, and a program that would take the last of the memory gets a limit | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-23 |
 | [D-281](#d-281) | Work on a PC that people use has a memory limit that the kernel enforces: `tools/capped.sh` for commands, 7 GiB for the lab, no lab during a game, and the project's programs go first | accepted | 2026-12-22 |
+| [D-282](#d-282) | When the kernel ends one process for lack of memory, Steam and its games go on; other apps end as a whole | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-23 |
 | [D-285](#d-285) | A protected layer under the kernel, like Windows' memory integrity: TGOS waits for upstream and builds none of its own; three events reopen the question | accepted; a trial in VMs only; its first event made stricter by D-286 | 2026-12-23 |
 | [D-286](#d-286) | A layer under the kernel, second round: still wait; the rule for right changes is kept as a lab tool, and what upstream must have is named more exactly | accepted; trials in VMs only | 2026-12-23 |
 | [D-238](#d-238) | The walk that gives files fs-verity goes by inode, rests after each sync and fits its portions to the disk | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
@@ -273,6 +275,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-331](#d-331) | A PC's own report of its IOMMU and BPF LSM no longer makes a pass: the record that the initrd of 0.1.9 and later writes decides, and 0.1.6 to 0.1.8 are believed until 2027-01-21 | accepted, for the version after 0.1.10; amends D-219 and D-121; UNIT | 2026-12-23 |
 | [D-332](#d-332) | A listed GRUB with published flaws can be refused from a day on, at the earliest 30 days after a stable version that brings a repaired one; no day is set yet | accepted, for the version after 0.1.10; amends D-183; UNIT | 2026-12-23 |
 | [D-333](#d-333) | IO-1 asks for `amd_iommu=force_isolation`, which keeps cards in AMD PCs from sending ready-made addresses past the IOMMU; `pci=noats` stays off the line, because some Intel graphics need what it switches off | accepted, for the version after 0.1.10; UNIT, VIRTUAL | 2026-12-23 |
+| [D-335](#d-335) | TGOS's initrd counts the system's local settings that differ from the ones the version came with, and measures the numbers into PCR 11, without a name or a content; check K-14 shows them, not counted (`TGOS-MB-5`) | accepted for the version after 0.1.10; UNIT, and VIRTUAL for whole starts (E-652) | 2026-12-23 |
 | [D-350](#d-350) | A proof can be tied to one player's TLS connection, account and question, in a field and under a label of its own; one TPM carries one account at a time. A clean PC whose administrator helps during the whole match stays possible, and we say so | accepted, for the version after 0.1.10; UNIT, no game uses it | 2026-12-23 |
 | [D-355](#d-355) | A PC counts as a virtual machine by its own signs too, not only by systemd's word, and a real security chip in a virtual machine no longer gives `met` |
 | [D-356](#d-356) | No virtual machine is disguised in the lab; to test a machine that systemd does not report, the test changes systemd's answer |
@@ -7959,6 +7962,57 @@ does (2026-12-22)**
   dashboard before (one click brings it back, and stays). Hiding the notes that do not count (SB-5 is a real gap). A click on each line for its details (the page would be the Advanced view again).
 - **Evidence:** E-630, [record](../evidence/simple-dashboard/README.md), `tests/test_dashboard_simple.py`, `tests/test_dashboard_window.py`.
 
+### D-335
+
+**TGOS's initrd counts the changed local settings and measures the numbers; K-14 shows them (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-650, UNIT; what a real installation changes by itself: E-651, VIRTUAL; whole starts: E-652, VIRTUAL). K-14 is shown and not counted. Like K-11 and K-13 it
+  proves nothing for a release until that release's initrd is marked `pins_deployment` ([D-121](#d-121)), and that waits for [KI-314](known-issues.md).
+- **Context:** the proof of a start covers the firmware, the boot loader, the kernel, the initrd and the command line, and K-11 is to cover the files below `/usr`. It said nothing about `/etc` and `/var`
+  (threat model, [R10](threat-model.md#r10--the-deployment-is-not-pinned-and-userspace-and-etc-are-not-measured--open)). There an administrator can add a service that starts right after the initrd, switch one of TGOS's own off,
+  or name a library that every program loads, and the evidence of that start was the same as before ([KI-375](known-issues.md)).
+- **Decision:**
+  1. On a protected start `tgos-measure-deployment` runs `tgos-read-settings` after the posture word and before the deployment's word, so before anything of the system runs and before the initrd mounts what the system's
+     `/etc/fstab` asks for. It compares `/etc` with `/usr/etc`, the copy that the version came with and that the deployment's digest covers: kind of file, mode, owner, a link's target, and the bytes (SHA-256 of both). It
+     also reads the places in `/var` from which systemd or root's programs take units, programs, libraries or extensions (`/usr/local`, `/var/lib/extensions`, root's and the login screen's own units, and others: `places()` in the script).
+     Three files are every PC's own and are read line by line: `/etc/passwd` and `/etc/group` for root's number, the version's own accounts and its groups, and `/etc/fstab` for a drive in an unusual place, a type whose mounting starts a program, and
+     an option of systemd's that starts a unit. A link in the place of a file that is left out counts, and so does a link on the way to the folder of a drive: systemd follows both.
+  2. It measures **one word of twelve numbers**: `tgos-settings:v1;services=<n>;dropins=<n>;switches=<n>;loader=<n>;kernel=<n>;devices=<n>;rights=<n>;scripts=<n>;programs=<n>;extensions=<n>;mounts=<n>;other=<n>`. Each is 0 to 9,
+     `many`, or `?` where something of that kind could not be read. What fits no kind counts as `other`, so a place that nobody thought of is still seen. When the comparison fails or takes more than 60 seconds the word is
+     `tgos-settings:unreadable`; it never stops a start.
+  3. **No name, no content and no digest of a setting leaves the PC.** The names stay in `/run/tgos-settings/changed`, which only root can read, until the PC is switched off. `sudo tgos status` and the dashboard show them there when they fit the measured numbers.
+  4. **An untouched PC shows twelve zeros.** What every PC writes into `/etc` by itself is left out: by name where the file can start or load nothing (host name, networks, printers, `/etc/bazzite`), and by name and content where the place
+     could hold more (the language and the keyboard, which root's shells read as shell code, TuneD's files, the start target that the installer sets, the shares of memory and processor time that `uresourced` writes for each account, the group of `/etc/cups`). The list comes from a PC straight from the installer (E-651) and one after a login at the screen (E-652). Two files that
+     systemd writes again at each version's first start, `/etc/udev/hwdb.bin` and `/etc/ld.so.cache`, are now written in the image build in the same way, so that they do not differ.
+     An update does the same to SELinux's policy: ostree builds it again in each new version (`semodule -N --refresh`), with the same rules in another order. The image build therefore runs that command too, and a changed policy still counts; only ostree's counter
+     (`commit_num`) is left out. `/etc/crypto-policies/config` is left out while it says `DEFAULT` and nothing else, because the base of 0.1.9 wrote it like that at each start (E-652).
+  5. K-14 is `pass` for zero, `warn` for any change, `unknown` where the word proves nothing (K-11's conditions), where a kind was not read, or where no list names the version. It is never `fail`, and it does not count.
+  6. A layer over `/usr` is a start that is not pinned: `tgos-deployment:unpinned:usr-covered` ([KI-376](known-issues.md)). ostree mounts one when `ostree admin unlock --hotfix` was used; the initrd still measured the version's digest then.
+- **Why a warning and not a failure:** the numbers do not say who changed something or whether it is bad. A launcher's service, a driver tool, a printer's driver and Epic's own anti-cheat (a system extension) are changes too. A judge that wants an
+  unchanged system can ask for it: `tgos verify-result --require-pass K-14`.
+- **What it costs:** each protected start of the lab's VMs was 1.8 to 2.2 seconds longer, most of it for reading the files of `/etc` and of its copy (about 5,800, 80 MB). Two readers run at once; eight gained 0.15 seconds more in a trial. On a real PC it has not been
+  measured.
+- **What a judge of an older version makes of the word:** for 0.1.9 and 0.1.10 the new version's initrd is in no list, so K-10 fails and the result is `not_met`, as for every version newer than the judge. With newer lists and the old code, K-10 passes, K-11
+  says "no TGOS deployment measurement follows the posture word" and K-13 is `unknown`; both do not count, and the six checks that take the posture word's states ([D-219](#d-219)) fall back to what they were without it. So lists and code belong together, as each
+  release brings them. Tried with the code of 0.1.9 and of `dev` before this change (UNIT).
+- **Rejected alternatives and why:**
+  1. A digest of `/etc` in the word. It would be different on every PC and the same at each start, so it would name the PC to every judge ([INV-19](security-invariants.md#inv-19)), and a short setting could be guessed from it.
+  2. A digest with a random number that stays on the PC. It proves nothing by itself: a player would first have to hand over the settings and the number. It can be added as a second version of the word when a judge has a use for it.
+  3. The list of changed names to the judge. A file name in `/etc` can hold a person's name, an employer's VPN or a program's name.
+  4. The content of each added unit and of the program that it starts. A unit can start anything anywhere, so the list would never be complete, and the word would sound as if it were.
+  5. A comparison in a service of the running system. Root can change that service, and extend PCR 11 with whatever it should have said.
+  6. Count K-14 in the verdict. Then a printer's driver would keep a player out of a game.
+- **What stays open, also with this:**
+  - The system's own files below `/usr` are proven only when K-11 is, and the repair that K-11 waits for has not been reviewed ([KI-314](known-issues.md)). Until then nobody should read K-14 as proof: somebody with root's rights could prepare a start whose word is right
+    while other files run.
+  - A number says that something changed, not what it does. The program behind an added service can change while the number stays the same. A setting that was changed once also stays different after updates.
+  - A drive whose folder lies in a person's own folder (`/home/<name>/...`) is mounted where a link there leads. The initrd sees such a link only when `/var/home` is no file system of its own, and the installer makes a btrfs subvolume for it.
+  - What a person's own account starts after the login is not covered, and neither is what root does after the start: the next protected start shows only what was left in the settings.
+  - An account that was added counts only when it takes the number of root or of one of the version's accounts. Which people may use root's rights, and any password, is not counted: every PC has its own. Of the login screen's
+    account only the places are read from which it takes units, variables and programs. Programs from Flathub and Homebrew are a player's own and are not looked at.
+  - The first start after an update from 0.1.10 or older counts the two files of point 4 that systemd writes once (`loader=1`, `devices=1`), because the old version's own copies are still there. The next start shows zero again (E-652).
+- **Evidence:** E-650, E-651, E-652, [record](../evidence/settings-in-the-start-proof/README.md), `tests/test_settings.py`, `tests/test_pin_initrd_scripts.py`.
+
 ### D-350
 
 **One PC, one player: a proof can be tied to a player's connection (2026-12-23)**
@@ -8225,6 +8279,67 @@ does (2026-12-22)**
 - **Consequences:** most games without an anti-cheat are not in the list, so their names now have quotation marks in every message. Whoever uses the PC alone does not read the program's name after a login any more; the kernel's log has it (`journalctl -k`). Limits: [KI-419](known-issues.md).
 - **Evidence:** E-731, [record](../evidence/fixes/diagnosis/README.md), `tests/test_diagnosis.py`, `tests/test_launchers.py`.
 
+### D-280
+
+**While a game runs, its memory stays out of the swap, and no program takes the last of it (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10. VIRTUAL, with stand-ins for the game and the other programs. Nobody has played a real game through a memory shortage with it yet.
+- **Context:** when one program takes more and more memory, the kernel takes it back from all programs in turn. On 2026-12-22 seven eighths of a running game ended up in the swap; the game and the desktop stood still for about half a minute, until the
+  kernel ended the program that was the cause (E-560, KI-325). We repeated it in a small VM and in a whole TGOS: with a program that takes 250 MiB each second the game's stand-in lost up to 22 s in the first, and with a script like that one up to 29 s in the second, in single stops of up to 2.0 and 2.2 s. With a slow leak at the end of a full swap it lost 109 s (E-561, E-562).
+- **Decision:** while Steam runs a game, [`tgos-game-memory`](../image/files/usr/libexec/tgos/tgos-game-memory) looks after its memory. It is a program in the person's own session and has no extra rights. It does two things.
+
+  **The game stays in the memory.** Nothing of it may go into the swap (`memory.swap.max` 0 for its control group), so the other programs give up memory first.
+  1. *Only a game that leaves room.* The setting holds while the games need less than what remains when the kernel's and the graphics driver's memory is taken off, and a fifth of the memory (2.5 GiB at least) is kept for everything else. That is
+     about 4 GiB on a PC with 8 GB, 11 on 16, 22.5 on 32. A larger game may go into the swap as before, because the kernel would have to end it otherwise. The driver's part is counted because it is large where the graphics chip shares the memory.
+  2. *Only a game that is played.* A game that has used less than a fifth of one processor core for five minutes was left open, and the programs in use get the memory. A game with less than a tenth of the memory takes little from them and stays.
+  3. *Not while the PC goes to sleep.* The driver of an AMD card moves the card's memory into the main memory first. A hook of `systemd-sleep` lets the games go before it; the program takes them back after waking.
+  4. *The kernel's choice.* When the memory is used up, the kernel ends the program with the most memory plus a score. A person's programs have the score 200. The game's processes get 100, and so do KDE's window manager and panel, because otherwise the
+     desktop could go before the game.
+  5. *Four times a second.* systemd writes "max" back whenever it changes another setting of the game's group, and KDE changes the game's share of the processor with every change of the window in front.
+
+  **No program takes the last of the memory.** With the first part alone the picture still stood still in the last seconds. When the swap is full, the kernel can only take the files that programs read, among them the game's, and it takes them again and again for
+  3 to 11 seconds before it ends a program. So the program looks at the apps when less than a tenth of the swap is free:
+  1. *Which app.* One that is growing now. As long as something is left it also has to have taken at least half of what went away in the last ten seconds, and when nothing is left, a quarter. Among several it is the one that grows most and has grown most since half of the swap was used;
+     its growth of the last ten seconds counts twice (it is squared). The fastest one alone can be a browser that opens a page while something else has filled the memory for minutes, and the one that has filled it can be quiet by now.
+  2. *When.* When it has grown by more in about ten seconds than what is left. What is left is the free swap (less what zram needs to hold it) and the memory that can be had without the files that are mapped into the memory of the played games and of KDE, as program code is.
+     The game's part is read from one of its processes, the one with the most files (`RssFile` in `/proc/PID/status`, the number that a task manager shows as well), because the others map the same ones. The number of the control group is no help: a file counts for the group that read it first, and at the second start of a game that is the group of the first, or Steam's.
+     What the kernel has just taken of these files still counts as in use, and half of it is forgotten every two minutes. What the game has given back itself does not count: its address space gets smaller then (`VmSize`), and it does not when the kernel takes a file. It is also never more than what the kernel has taken of all files since the last look (`pgsteal_file`),
+     because a game can keep the addresses, or put another file in the place of the first. All this is counted for each process: a launcher that has lost its files does not count beside the game, what has come back to the game is not missed by its helpers either, and a process that has ended misses nothing.
+  3. *How much.* What is left, and no more (`memory.max` and `memory.swap.max` of its group), but never less than a 512th of the memory. An app that needs less than that lives on. One that goes on is ended by the kernel at this limit, while the game still has its files.
+     Four times a second the limit is set again when more or less is left for another reason: another program was closed, or the kernel has put idle programs into the swap. If the kernel goes on taking files of the game for half a second after that, the next app that fills the memory gets a limit too, and so on.
+  4. *Until when.* It goes away when an eighth of the swap is free, when twice of what the app had grown by is left, when no game is played, and after a minute, but not as long as nothing is left. If the memory runs out later, the app that fills it then gets a new one. A limit that somebody else has set is not touched.
+- **Rejected alternatives and why:** (the measurements are in the [record](../evidence/fixes/memory-shortage/README.md))
+  1. *A right to memory for the game or the desktop* (`memory.low`). At best it shortened the stop to about a third, and in four of the runs with a large game the kernel ended the game.
+  2. *Other settings of the swap* (`vm.swappiness` 60 and 180). No better than today's within the spread of the runs.
+  3. *The kernel's rule for a working set that no longer fits* (`min_ttl_ms` of MGLRU). At 1000 ms it shortened the last seconds. But where everything together needed a fifth more than the memory and nobody had to be ended, the kernel ended the game in one of five runs, with 0.9 of the 4 GB of
+     swap free.
+  4. *systemd-oomd's rule for a full swap.* It waits until less than a tenth of the memory can be had, and counts the files that the game reads as memory that can be had. On a whole TGOS it came in time in one of three rounds.
+  5. *Another program that ends programs early* (`earlyoom`). It chooses among the person's programs by a threshold of free memory, also where nothing is growing. Here an app has to be growing by more than what is left, and it ends only if it goes on.
+  6. *A limit for every other program from the start of the game.* This gave the best pictures where it worked: no late frame at all in most situations. But a program at its limit is slowed down and not ended. When the game then read many of its files
+     again, one of four runs lost 55 of 100 seconds, and without the part that made room for files all four did. It also had to decide for each program how much it may have, and reviews found many faults in it. Two versions are kept in
+     [tried/](../evidence/fixes/memory-shortage/tried/).
+  7. *A limit once the game waits for memory.* Too late: at that moment its files are gone already.
+  8. *The same limit with a fixed amount, a 128th of the memory more, for the app that grows fastest.* It worked against a program without end. A review showed that it can end a program that fits, while the swap is full of what nobody uses and gigabytes can be had. In a small VM it ended one that took 6 % of the memory in five of five rounds.
+  9. *What is left, counted once, with the kernel's "active" files as the ones that the game is using.* The kernel called between 0 and 1,403 MiB of a game's files active, of 1,638 that the game read every second, so the limit was up to a gigabyte too high and the game lost its files. And a limit that is not
+     set again ends an app that would have had room, when the kernel moves what is left from the swap into the memory.
+  10. *What is left, counted again and again, with the files that the game has at that moment.* With each file that the kernel took from the game the limit grew. On a whole TGOS the game lost 6.1 and 2.9 s in two of four rounds. Counted with the largest number of files of the last minutes
+     instead, the loss was gone, but files that the game had given back itself, at a change of level, still counted, so an app that would have fitted could be ended.
+  11. *The game's files from the numbers of the control groups,* as all of the person's apps less the other apps, and what the kernel took from the groups' own count of it. It was wrong when Steam ran under another name, when an app had been started before, and when a game gave files back while it read others.
+     A leak slower than 4 MiB each second never reached its limit, because it got a new one each minute.
+  12. *The list of a game's mapped files* (`/proc/PID/maps`). It would say more, but reading the memory map of a running game is what a cheat does, and an anti-cheat may take it for that. We read only the sizes that every task manager reads.
+  13. *The first part without a program,* in the unit file of Steam's games. A game that needs nearly all the memory would be ended by the kernel where it only stutters today, and the PC could not sleep with some games open.
+- **Consequences:** 
+  - A program that needs more than there is ends a little earlier than before, and KDE names it in its notice. That can be a browser. In `reads` all together need a little more than the 8 GB and the full swap have. Without the change nobody was ended, and the game stuttered for as long as the browser stayed. How much differs from machine to machine: 0.6 to 29.0 s lost in 70.
+    In the last run the browser was ended in one of the five rounds, and in the other four nobody was ended and the game lost at most 0.09 s; the setting without the change did not run beside it. In the run before, the browser was ended in two of the five rounds, and the game lost 0.15 and 0.22 s; in the other three nobody was ended, and it lost 25.8 to 26.8 s, as without the change (21.4 to 29.0 s). On the two machines on which the game lost least without the change, versions on the way ended the browser in every round. We accept that a browser can be ended where the game would only have stuttered: at that point the running game counts more.
+  - In `tight`, where everything needs a fifth more than the memory and nobody has to be ended, more of the game's files are read again instead of its memory. When it was measured last, that was no worse than before (0.0 to 0.5 s lost against 0.4 to 1.2); in earlier ones it cost a few short stops more.
+  - The app that gets a limit is the one that fills the memory last, and ending it does not always help. In `over` everything else needs more than there is, and a small leak was ended although the shortage stayed.
+  - The other programs go into the swap earlier. On a whole TGOS the panel needed up to 2.5 s to answer once (4.0 without the change), and the browser's picture stood still for up to 335 ms (525 ms without), longer than without the change in two of the six rounds.
+  - The program runs only while a game does. It took 0.4 to 1.0 % of one processor core and up to 13 MB of memory.
+  - What a game keeps out of the swap no other program can have. A game that is only left open gives it back after five minutes.
+- **Not covered:** games that Steam did not start through systemd (Heroic, Lutris, Steam as a Flatpak), a Flatpak program that was added to Steam, and programs outside of the person's apps, such as a VM of the system or a container of root: they get no limit, and the kernel ends them
+  as before when nothing is left. The same goes for a program that spreads its memory over four or more groups that grow alike, because none of them has taken more than a quarter. An app that takes less than about 0.4 MiB each second on a PC with 32 GB (half of that with 16) gets no limit. When a game loads a level, gives files back and reads new ones while the kernel takes files, some of what it gave back counts as taken, and an app that would have fitted can be ended (20 of 100 made-up changes with new files at 300 MiB each second). Files that a game has mapped and no longer needs count as in use; with a full swap an app could be ended although these could go. In the first seconds of a shortage the kernel takes files of the game although the swap still has room, and the limit comes later (KI-328). At the first moment in which it takes memory back it can end a program, also the game, with nearly all of the swap free (KI-329). A game that goes on drawing behind other windows counts as played. To be without it: `systemctl --user stop tgos-game-memory.service`, then `systemctl --user mask tgos-game-memory.service`.
+- **Evidence:** E-561 (small VM), E-562 (a whole TGOS), E-563 (the unit on the image's systemd), [record](../evidence/fixes/memory-shortage/README.md), `tests/test_game_memory.py`. Eight reviews of the versions on the way tried to break it, and what they found is repaired, but for one rare case at a change of level ([list](../evidence/fixes/memory-shortage/README.md#what-the-reviews-changed)).
+
 ### D-281
 
 **Work on a PC that people use has a memory limit that the kernel enforces (2026-12-22)**
@@ -8249,6 +8364,21 @@ does (2026-12-22)**
   (a new unit, a container) has its own group and not this limit. A lab or a command that is running when a game starts goes on; the rule to stop it is still a sentence.
 - **Evidence:** E-560, [record](../evidence/physical/memory-shortage-2026-12-22.md); `tests/test_shared_pc_memory.py` (planted faults, all noticed). An independent reviewer broke the first version in eight places and the second in four: among them `systemd-run` replaced `$1`
   and `${d}` in the command's words, which would have made `rm -rf "${d}"/*` into `rm -rf /*`.
+
+### D-282
+
+**When the kernel ends one process, Steam and its games go on; other apps end as a whole (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10. VIRTUAL, with stand-ins for Steam and a game (E-562).
+- **Context:** when the memory is used up, the kernel ends one process. systemd then ends everything else that the same app had started, because its setting for that (`OOMPolicy`) is `stop`. KDE puts each app in a group of its own, so one page of a browser takes the browser with it, and a helper of Steam's
+  takes Steam and with it the games (KI-327).
+- **Decision:** `OOMPolicy=continue` for Steam and for each game that it starts, and systemd's default for everything else. It holds for Steam as KDE starts it, from its own icon or at the login. A Steam that was started by a game's desktop icon or from a terminal is part of a unit with another name and still ends with its helper; its games have the setting all the same.
+- **Rejected alternatives and why:**
+  1. *`DefaultOOMPolicy=continue` for all of a person's apps.* A browser would lose one page and go on. But KDE's notice "Memory Shortage Avoided", which names the app and has a button to start it again, comes only when systemd gives the unit the result `oom-kill`, and with `continue` it does not. An editor
+     would vanish without a word. The part of an app that is left would also keep its memory (read in the sources of systemd 262 and Plasma 6.7; the two results were seen in a whole TGOS, E-562).
+  2. *`continue` for all, with a notice from TGOS.* It would replace a part of KDE that works with one of our own that has to run all the time.
+- **Consequences:** a program that takes all the memory is ended with everything that its app had started, and KDE says so. A stand-in for Steam and one for a game went on when the kernel had ended one of their processes (E-562). Whether the real Steam goes on without each of its helpers, or starts them again, was not tried.
+- **Evidence:** E-562 (one process of a group is ended in a whole TGOS), E-563 (the settings on the image's systemd), `tests/test_game_memory.py`.
 
 ### D-285
 
