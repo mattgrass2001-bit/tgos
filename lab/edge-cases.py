@@ -4001,7 +4001,7 @@ def a_protected_start_judged_by_two_verifiers(v: Edge):
 
 # What the lab itself changes on a PC of its own, so that its commands get in and nothing downloads in the background.
 LABS_SETTINGS = re.compile(
-    r"/etc/pki/ca-trust/source/anchors/tgos-lab\.crt|/etc/pki/tls/certs/[0-9a-f]{8}\.0|/etc/ssh/sshd_config\.d/40-tgos-lab\.conf|/etc/sudoers\.d/90-tgos-lab|/root/\.ssh/authorized_keys|"
+    r"/etc/pki/ca-trust/(source/anchors/tgos-lab\.crt|extracted/(edk2|openssl|pem)/.*)|/etc/pki/tls/certs/[0-9a-f]{8}\.0|/etc/ssh/sshd_config\.d/40-tgos-lab\.conf|/etc/sudoers\.d/90-tgos-lab|/root/\.ssh/authorized_keys|"
     r"/etc/systemd/system/(multi-user\.target\.wants/sshd|bazzite-flatpak-manager|brew-setup|fedora-atomic-desktop-mandb-update|flatpak-add-fedora-repos|plasmalogin)\.service|"
     r"/etc/systemd/system/timers\.target\.wants/uupd\.timer")
 UNIT = "[Unit]\\nDescription=TGOS lab\\n[Service]\\nType=oneshot\\nRemainAfterExit=yes\\nExecStart=/usr/bin/touch /run/{0}\\n[Install]\\nWantedBy=multi-user.target\\n"

@@ -6,6 +6,7 @@ import os
 import re
 import shutil
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
@@ -23,7 +24,7 @@ ETC = {"passwd": "root:x:0:0:root:/root:/bin/bash\n", "machine-id": "", "hostnam
        "systemd/system/iscsi.service": ("/dev/null",), "systemd/system/a.service.d/10-own.conf": "[Service]\n",
        "modprobe.d/own.conf": "blacklist x\n", "pki/ca/list": "one\n", "modprobe.d/tuned.conf": "# made by TuneD\n#\n",
        "tuned/bootcmdline": "# bootcmdline\nTUNED_BOOT_CMDLINE=\nTUNED_BOOT_INITRD_ADD=\n", "tuned/active_profile": "",
-       "tuned/profile_mode": "", "adjtime": "0.0 0 0.0\n0\n", "pki/ca-trust/extracted/java/cacerts": "a\n"}
+       "tuned/profile_mode": "", "adjtime": "0.0 0 0.0\n0\n", "pki/ca-trust/extracted/java/cacerts": "a\n", "group": "root:x:0:\nwheel:x:10:\n"}
 # The accounts of the version itself, which lie outside /etc.
 ACCOUNTS = "polkitd:x:999:998:polkitd:/:/usr/sbin/nologin\nplasmalogin:x:966:966:Greeter:/var/lib/plasmalogin:/usr/sbin/nologin\n"
 
@@ -50,7 +51,7 @@ class System:
         for d in (self.etc, self.base):
             d.mkdir(parents=True)
             write(d, ETC)
-        write(self.root, {"usr/lib/passwd": ACCOUNTS})
+        write(self.root, {"usr/lib/passwd": ACCOUNTS, "usr/lib/group": "bin:x:1:\ninput:x:104:\nplasmalogin:x:966:\npolkitd:x:998:\n"})
         for d in ("usrlocal/bin", "usrlocal/lib", "lib/systemd", "roothome"):
             (self.var / d).mkdir(parents=True)
         self.out = tmp / "run/tgos-settings"
@@ -121,7 +122,7 @@ ADDED = {
     "distrobox/distrobox.conf": "scripts", "lvm/lvm.conf": "scripts", "audit/rules.d/x.rules": "scripts", "tuned/profiles/x/script.sh": "scripts",
     "pki/tls/openssl.cnf": "loader", "pkcs11/modules/x.module": "loader", "krb5.conf.d/x": "loader", "vulkan/implicit_layer.d/x.json": "loader",
     "default/grub": "kernel", "ima/ima-policy": "kernel", "firmware/x.bin": "kernel", "systemd/hwdb/hwdb.bin": "devices",
-    "udev/hwdb.bin": "devices", "containers/policy.json": "rights", "ostree/remotes.d/x.conf": "rights", "sysusers.d/x.conf": "rights",
+    "udev/hwdb.bin": "devices", "containers/policy.json": "rights", "pki/containers/x.pub": "rights", "ostree/remotes.d/x.conf": "rights", "sysusers.d/x.conf": "rights",
     "systemd/portable/profile/x": "extensions", "repart.d/x.conf": "mounts", "firewalld/direct.xml": "other", "cups/ppd/x.ppd": "other",
     "pki/ca-trust/source/anchors/x.pem": "other", "X11/xorg.conf.d/10-x.conf": "scripts", "os-release": "other",
 }
@@ -170,17 +171,27 @@ def test_a_change_that_keeps_size_and_times_counts(system):
 PROPERTY = '# This is a drop-in unit file extension, created via "systemctl set-property"\n# or an equivalent operation. Do not edit.\n'
 # What differs on a PC straight from the installer after its first starts, with what the login of one player adds (VIRTUAL, 0.1.10:
 # evidence/settings-in-the-start-proof/, and the files of uresourced as evidence/fixes/restart-tests/rehearsal-2026-12-15 has them).
+KEYBOARD = """# Written by systemd-localed(8), read by systemd-localed and Xorg. It's
+Section "InputClass"
+        Identifier "system-keyboard"
+        MatchIsKeyboard "on"
+        Option "XkbLayout" "de,us"
+        Option "XkbModel" "pc105"
+        Option "XkbVariant" "nodeadkeys,"
+        Option "XkbOptions" "grp:alt_shift_toggle"
+EndSection
+"""
 INSTALLED = {
     ".fedora-kinoite-plasmalogin-workaround": "", ".linuxbrew": "", ".pwd.lock": "", ".rpm-ostree-shadow-mode-fixed2.stamp": "",
     ".updated": "TIMESTAMP_NSEC=0\n", "NetworkManager/system-connections/enp0s2.nmconnection": "[connection]\n",
-    "X11/xorg.conf.d/00-keyboard.conf": "Section\n", "audit/audit.rules": "-D\n", "bazzite/fedora_version": "45\n",
+    "X11/xorg.conf.d/00-keyboard.conf": KEYBOARD, "audit/audit.rules": "-D\n", "bazzite/fedora_version": "45\n",
     "bazzite/image_name": "bazzite\n", "cardwire/cardwire.toml": "x = true\n", "crypttab": "", "firewalld/zones/FedoraWorkstation.xml": "<zone/>\n",
     "firewalld/zones/FedoraWorkstation.xml.old": "<zone/>\n", "fstab": "UUID=1 / btrfs subvol=root 0 0\n", "group-": "x\n", "gshadow-": "x\n",
-    "hostname": "pc\n", "locale.conf": "LANG=x\n", "localtime": ("../usr/share/zoneinfo/Europe/Berlin",),
+    "hostname": "pc\n", "locale.conf": 'LANG="de_DE.UTF-8"\nLC_TIME=C.UTF-8\n', "localtime": ("../usr/share/zoneinfo/Europe/Berlin",),
     "motd.d/boot-status": ("/run/motd.d/boot-status",), "nvme/hostid": "x\n", "nvme/hostnqn": "x\n", "passwd-": "x\n", "shadow-": "x\n",
     "ssh/ssh_host_ed25519_key": "x\n", "ssh/ssh_host_ed25519_key.pub": "x\n", "subgid-": "", "subuid-": "", "sysconfig/anaconda": "[General]\n",
-    "systemd/system/default.target": ("/usr/lib/systemd/system/graphical.target",), "vconsole.conf": "KEYMAP=de\n",
-    "adjtime": "0.0 0 0.0\n0\nLOCAL\n", "group": "wheel:x:10:player\n", "gshadow": "x\n", "shadow": "x\n", "subgid": "x\n", "subuid": "x\n",
+    "systemd/system/default.target": ("/usr/lib/systemd/system/graphical.target",), "vconsole.conf": '# fallback\n\nKEYMAP="de-nodeadkeys"\nFONT="eurlatgr"\n',
+    "adjtime": "0.0 0 0.0\n0\nLOCAL\n", "group": "root:x:0:\nwheel:x:10:player\nplayer:x:1000:\ninput:x:104:player\n", "gshadow": "x\n", "shadow": "x\n", "subgid": "x\n", "subuid": "x\n",
     "machine-id": "0123456789abcdef0123456789abcdef\n", "modprobe.d/tuned.conf": "", "pki/ca-trust/extracted/java/cacerts": "b\n",
     "tuned/active_profile": "balanced-bazzite\n", "tuned/bootcmdline": "# bootcmdline\nTUNED_BOOT_CMDLINE=\"\"\nTUNED_BOOT_INITRD_ADD=\n",
     "tuned/ppd_base_profile": "balanced\n", "tuned/profile_mode": "manual\n",
@@ -226,10 +237,37 @@ CONTROL = "systemd/system.control/user-1000.slice.d/50-CPUWeight.conf"
     ("modprobe.d/tuned.conf", "# made by Tune\nx\n", "kernel"),                                         # (as long as the version's own)
     ("tuned/bootcmdline", "TUNED_BOOT_CMDLINE=\"$(/x)\"\n", "kernel"), ("sysconfig/network", "NETWORKING=$(/x)\n", "scripts"),
     ("sysctl.d/50-kde-inotify-survey-max_user_watches.conf", "fs.inotify.max_user_watches=1\nkernel.core_pattern=|/x\n", "kernel"),
+    # shells of root's read the language and the console's keyboard as shell code (profile.d/lang.sh, unicode_start)
+    ("locale.conf", "LANG=$(/x)\n", "other"), ("locale.conf", "LANG=C.UTF-8;/x\n", "other"), ("locale.conf", 'LANG="C.UTF-8" /x\n', "other"),
+    ("locale.conf", "LANG=C\nPATH=/x\n", "other"), ("locale.conf", "LANG=`/x`\n", "other"), ("locale.conf", "/x\n", "other"),
+    ("vconsole.conf", "KEYMAP=us\n/x\n", "other"), ("vconsole.conf", "FONT=$(/x)\n", "other"),
+    ("X11/xorg.conf.d/00-keyboard.conf", 'Section "Files"\n        ModulePath "/x"\nEndSection\n', "scripts"),
+    ("X11/xorg.conf.d/00-keyboard.conf", KEYBOARD.replace("EndSection", '        Driver "x"\nEndSection'), "scripts"),
+    # a certificate authority that every program trusts from then on
+    ("pki/ca-trust/extracted/pem/tls-ca-bundle.pem", "x\n", "other"), ("pki/ca-trust/extracted/pem/directory-hash/x.pem", "x\n", "other"),
+    ("pki/ca-trust/extracted/pem/directory-hash", ("/var/home/x",), "other"),
 ])
 def test_more_than_the_pc_writes_there_counts(system, name, content, kind):
     write(system.etc, {name: content})
     assert system.counts() == {kind: 1}, system.names()
+
+
+def test_only_the_mode_that_the_lists_of_certificates_get_is_the_pcs_own(system):
+    """update-ca-trust takes the right to write from its folder at the installation (seen in E-651)."""
+    folder = "pki/ca-trust/extracted/pem/directory-hash"
+    for d in (system.etc, system.base):
+        (d / folder).mkdir(parents=True)
+        (d / folder).chmod(0o755)
+    (system.etc / folder).chmod(0o555)
+    assert system.word() == HEALTHY_SETTINGS, system.names()
+    (system.etc / folder).chmod(0o777)
+    assert system.counts() == {"other": 1}
+
+
+@pytest.mark.parametrize("name, kind", [("system-update", "switches"), ("initrd-release", "switches"), ("bootc-destructive-cleanup", "switches"), ("nologin", "other")])
+def test_a_folder_counts_where_only_the_name_is_asked_for(system, name, kind):
+    (system.etc / name).mkdir()
+    assert system.counts() == {kind: 1} and system.names() == [(kind, "added", f"/etc/{name}")]
 
 
 def test_a_file_of_the_pc_that_everybody_may_write_counts(system):
@@ -250,11 +288,26 @@ def test_a_pc_made_to_start_as_for_the_first_time_counts(system, content):
 @pytest.mark.parametrize("lines, how", [
     ("plasmalogin:x:966:966:Greeter:/var/lib/plasmalogin:/usr/sbin/nologin\n", None),                       # as the version has it
     ("plasmalogin:x:966:966::/var/home/x:/usr/sbin/nologin\n", "changed"), ("polkitd:x:999:998::/:/bin/bash", "changed"),
-    ("polkitd:x:0:0::/:/usr/sbin/nologin\n", "added")])
-def test_an_account_of_the_version_with_another_home_or_shell_counts(system, lines, how):
+    ("polkitd:x:0:0::/:/usr/sbin/nologin\n", "changed"), ("polkitd:x:1000:1000::/:/usr/sbin/nologin\n", "changed"),
+    ("plasmalogin:x:1000:966:Greeter:/var/lib/plasmalogin:/usr/sbin/nologin\n", "changed"),
+    ("plasmalogin:x:966:1000:Greeter:/var/lib/plasmalogin:/usr/sbin/nologin\n", "changed"),
+    ("player:x:999:1000::/home/player:/bin/bash\n", "added"),                                                # polkitd's number under another name
+    ("  polkitd:x:1000:1000::/:/usr/sbin/nologin\n", "added"), ("polkitd:x:1000\n", "changed")])            # the C library skips the blanks
+def test_an_account_of_the_version_that_is_another_one_counts(system, lines, how):
     (system.etc / "passwd").write_text(ETC["passwd"] + lines)
     assert system.counts() == ({} if how is None else {"rights": 1})
     assert [n[1] for n in system.names()] == ([] if how is None else [how])
+
+
+@pytest.mark.parametrize("line, counts", [
+    ("wheel:x:10:player,friend", 0), ("input:x:104:player", 0), ("friends:x:1001:player", 0), ("wheel:x:10:root", 0), ("wheel:x:10:", 0), ("", 0),
+    ("wheel:x:10:polkitd", 1), ("wheel:x:10:player,plasmalogin", 1), ("mine:x:1001:polkitd", 1), ("input:x:1000:", 1), ("wheel:x:1000:player", 1), ("bin:x::", 1),
+    (" input:x:1000:player", 1), ("input:x:0104:", 1)])
+def test_a_group_counts_only_for_the_accounts_and_groups_of_the_version(system, line, counts):
+    """/etc/group is every PC's own; no account of the version is in a group there."""
+    write(system.etc, {"group": f"root:x:0:\nplayer:x:1000:\n{line}\n"})
+    assert system.counts() == ({"rights": 1} if counts else {}), system.names()
+    assert all(n[0] == "rights" and n[2].startswith("/etc/group: ") for n in system.names())
 
 
 def test_another_shell_or_home_for_root_counts(system):
@@ -268,6 +321,12 @@ def test_a_list_of_accounts_that_cannot_be_read_says_so(system):
     assert system.counts() == {"rights": st.UNREAD}
     (system.etc / "passwd").unlink()
     (system.etc / "passwd").symlink_to("/var/x")
+    assert system.counts() == {"rights": st.UNREAD}
+
+
+@pytest.mark.parametrize("name", ["usr/lib/passwd", "usr/lib/group", "etc/group"])
+def test_a_list_that_is_gone_says_so_too(system, name):
+    (system.root / name).unlink()
     assert system.counts() == {"rights": st.UNREAD}
 
 
@@ -303,7 +362,9 @@ def test_two_accounts_with_roots_number_count(system):
 
 FSTAB = ("UUID=1 / btrfs subvol=root 0 0\n\n# a note\nUUID=2 /boot ext4 defaults 1 2\nUUID=3 /boot/efi vfat umask=0077 0 2\n"
          "UUID=1 /home btrfs subvol=home 0 0\nUUID=4 none swap defaults 0 0\nLABEL=games /var/mnt/games ext4 nofail 0 2\n"
-         "/dev/sdb1 /run/media/x\\040y ntfs3 nofail 0 0\n//10.0.0.2/a /mnt/a cifs guest 0 0\n")
+         "/dev/sdb1 /run/media/x\\040y ntfs3 nofail 0 0\n//10.0.0.2/a /mnt/a cifs guest 0 0\n"
+         "//10.0.0.2/b /mnt/b cifs _netdev,credentials=/x\\040y,x-systemd.automount,x-systemd.idle-timeout=60,x-systemd.requires=network-online.target 0 0\n"
+         "LABEL=b /mnt/c auto noauto,user,x-gvfs-show,x-systemd.device-timeout=5s,x-systemd.mount-timeout=9 0 0\n")
 
 
 def test_the_drives_of_a_pc_do_not_count(system):
@@ -314,7 +375,14 @@ def test_the_drives_of_a_pc_do_not_count(system):
 @pytest.mark.parametrize("line", [
     "/x /usr/bin none bind 0 0", "/x /etc none bind 0 0", "overlay /usr overlay lowerdir=/usr:/x 0 0", "/x /usr/local none bind 0 0",
     "/x /var/lib/extensions none bind 0 0", "/x /mnt/../usr/bin none bind 0 0", "/x /mnt/.. none bind 0 0", "/x#y /mnt/a fuse./x/y defaults 0 0",
-    "/x /mnt/a fuse.a;b defaults 0 0", "/x#y /mnt/a fuse defaults 0 0", "/x /mnt/a fuse.sshfs defaults 0 0", "/x /root none bind 0 0", "/x /u\\163r none bind 0 0", "/x /mnt/\\056./usr none bind 0 0"])
+    "/x /mnt/a fuse.a;b defaults 0 0", "/x#y /mnt/a fuse defaults 0 0", "/x /mnt/a fuse.sshfs defaults 0 0", "/x /root none bind 0 0", "/x /u\\163r none bind 0 0", "/x /mnt/\\056./usr none bind 0 0",
+    # an option that starts a unit of the version, whatever is mounted (systemd.mount(5)), also written with a number or on the line of /
+    "LABEL=x /mnt/x ext4 nofail,x-systemd.requires=x.service 0 0", "LABEL=x /mnt/x ext4 x-systemd.wants=x.service 0 0", "UUID=1 / btrfs subvol=root,x-systemd.requires=x.service 0 0",
+    "UUID=4 none swap x-systemd.requires=x.service 0 0", "LABEL=x /mnt/x ext4 x-systemd\\056requires=x.service 0 0", 'LABEL=x /mnt/x ext4 a="b,x-systemd.requires=x.service" 0 0',
+    "LABEL=x /mnt/x ext4 x-systemd.requires=network-online.target.x.service 0 0", "LABEL=x /mnt/x ext4 x-systemd.before=x.service 0 0", "LABEL=x /mnt/x ext4 x-initrd.x 0 0",
+    # a type that is not a drive's: `mount` starts a program of that name, and some of them run what the line names
+    "x#y /mnt/a fuse3 defaults 0 0", "/x /mnt/a fuse3.x defaults 0 0", "a:/b /mnt/a sshfs defaults 0 0", "/x.raw /mnt/a ddi defaults 0 0", "/x /mnt/a mstack defaults 0 0",
+    "/x /mnt/a composefs defaults 0 0", "/x /mnt/a storage defaults 0 0", "/x /mnt/a ext4,fuse3 defaults 0 0", "/x /mnt/a"])
 def test_a_line_that_covers_a_part_of_the_system_counts(system, line):
     write(system.etc, {"fstab": FSTAB + line})                                              # the last line without its end
     assert system.counts() == {"mounts": 1}, system.names()
@@ -337,6 +405,14 @@ VAR = {
     "roothome/.ssh/authorized_keys": ("rights", "/root/.ssh/authorized_keys"), "roothome/.distroboxrc": ("scripts", "/root/.distroboxrc"),
     "roothome/.config/distrobox/distrobox.conf": ("scripts", "/root/.config/distrobox/distrobox.conf"),
     "roothome/.config/containers/policy.json": ("rights", "/root/.config/containers/policy.json"),
+    "lib/systemd/home/x.public": ("rights", "/var/lib/systemd/home/x.public"),
+    "lib/sss/pubconf/krb5.include.d/x": ("loader", "/var/lib/sss/pubconf/krb5.include.d/x"),
+    # the login screen's account
+    "lib/plasmalogin/.config/systemd/user/x.service": ("services", "/var/lib/plasmalogin/.config/systemd/user/x.service"),
+    "lib/plasmalogin/.config/environment.d/x.conf": ("loader", "/var/lib/plasmalogin/.config/environment.d/x.conf"),
+    "lib/plasmalogin/.config/autostart/x.desktop": ("scripts", "/var/lib/plasmalogin/.config/autostart/x.desktop"),
+    "lib/plasmalogin/.local/share/dbus-1/services/x.service": ("programs", "/var/lib/plasmalogin/.local/share/dbus-1/services/x.service"),
+    "lib/plasmalogin/.local/share/kwin/effects/x/contents/code/main.js": ("programs", "/var/lib/plasmalogin/.local/share/kwin/effects/x/contents/code/main.js"),
 }
 
 
@@ -347,7 +423,7 @@ def test_the_places_of_var_that_a_start_reads_count(system, name):
     assert system.counts() == {kind: 1} and system.names() == [(kind, "added", shown)]
 
 
-@pytest.mark.parametrize("name", ["usrlocal/share/fonts/x.ttf", "lib/NetworkManager/x", "lib/systemd/random-seed", "lib/systemd/home/local.private",
+@pytest.mark.parametrize("name", ["usrlocal/share/fonts/x.ttf", "lib/NetworkManager/x", "lib/systemd/random-seed", "lib/systemd/home/local.private", "lib/systemd/home/local.public",
                                   "roothome/.ssh/known_hosts", "log/x", "opt/x/y"])
 def test_other_places_of_var_do_not_count(system, name):
     write(system.var, {name: "x"})
@@ -386,6 +462,11 @@ def test_a_var_on_another_disk_is_not_read_and_not_taken_for_empty(system, line)
     assert system.counts() == {k: st.UNREAD for k in KINDS if k not in NOT_VAR}
 
 
+def test_an_option_of_vars_line_that_starts_a_unit_counts(system):
+    write(system.etc, {"fstab": FSTAB + "UUID=9 /var btrfs subvol=var,x-systemd.requires=x.service 0 0\n"})
+    assert system.counts()["mounts"] == 1
+
+
 def test_only_the_first_line_of_var_is_the_systems(system):
     write(system.etc, {"fstab": "UUID=9 /var ext4 defaults 0 2\nUUID=8 /var ext4 defaults 0 2\n"})
     assert system.counts()["mounts"] == 1
@@ -408,6 +489,16 @@ def test_a_file_whose_bytes_cannot_be_read_makes_its_kind_unread(system, which):
 def test_when_the_time_for_the_contents_is_over_the_kinds_say_so(system):
     counts = system.counts(change=("\nREAD_LIMIT=20 ", "\nREAD_LIMIT=0 "))
     assert counts == {k: st.UNREAD for k in ("dropins", "kernel", "rights", "scripts", "other")}       # each kind that has a file in ETC
+
+
+@pytest.mark.parametrize("where", ["etc", "var"])
+def test_a_list_of_names_has_a_largest_size(system, where):
+    """However many files root puts there, find ends early: the start does not wait for all of them, and /run does not fill up."""
+    write(system.etc if where == "etc" else system.var / "usrlocal/lib", {f"{'x' * 200}{i}": "" for i in range(40)})
+    word = system.word(change=("\nMAX_LIST=8192 ", "\nMAX_LIST=6 "))
+    assert word == st.UNREADABLE if where == "etc" else st.parse(word) == {k: 0 if k in NOT_VAR else st.UNREAD for k in KINDS}
+    assert system.err == "" and not list(system.out.glob("tree.*"))
+    assert st.parse(system.word())["other" if where == "etc" else "programs"] == st.MANY
 
 
 def test_too_many_names_are_unreadable(system):
@@ -455,9 +546,18 @@ def test_a_comparison_that_fails_never_stops_the_start(tmp_path, line):
 
 
 def test_a_comparison_that_hangs_is_ended(tmp_path):
+    before = time.monotonic()
     rc, calls = run(tmp_path, "tgos-measure-deployment.sh", NO_OSTREE, tpm2=True, settings="sleep 100 & sleep 100", keep_settings=True,
                     change=("SETTINGS_LIMIT=60", "SETTINGS_LIMIT=1"))
     assert rc == 0 and calls == [st.UNREADABLE, "tgos-deployment:unpinned:no-ostree"], calls
+    assert time.monotonic() - before < 50
+
+
+def test_a_settings_word_that_cannot_be_measured_stops_the_start(tmp_path):
+    """Else PCR 11 would lack a record that a verifier expects, and root could add its own (as for the other words, D-115)."""
+    rc, calls = run(tmp_path, "tgos-measure-deployment.sh", PROTECTED_LINE, tpm2=True, sysroot=fake_sysroot(tmp_path),
+                    change=('"$PCREXTEND" ${GRACEFUL:+"$GRACEFUL"} "$settings"', "false"))
+    assert rc == 1 and calls == [], calls
 
 
 def test_a_folder_of_changes_over_usr_is_not_the_measured_deployment(tmp_path):
@@ -521,6 +621,11 @@ def test_the_deployment_and_the_posture_are_read_whatever_the_settings_word_says
 def test_the_settings_word_counts_in_its_one_place_only(w):
     f = judged(w)
     assert not f.ok and not f.sequence_ok and f.settings is None and f.posture is None, f.problems
+
+
+def test_a_start_that_stopped_after_the_settings_word_says_so():
+    assert judged(["enter-initrd", HEALTHY_POSTURE, HEALTHY_SETTINGS, "leave-initrd"]).problems == [
+        "no TGOS deployment measurement follows the settings word"]
 
 
 def k14(**kw):

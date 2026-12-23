@@ -431,7 +431,8 @@ esac
 case "$settings" in
     "tgos-settings:v1;"*) ;;
     *) settings="tgos-settings:unreadable"
-       umount /run/tgos-settings/var 2> /dev/null || true ;;        # left mounted when the time was over
+       umount /run/tgos-settings/var 2> /dev/null || true           # left there when the time was over
+       rm -f /run/tgos-settings/tree.was /run/tgos-settings/tree.is /run/tgos-settings/changed ;;
 esac
 echo "tgos-measure-deployment: measuring '$settings' into PCR 11${GRACEFUL:+ (no TPM 2.0 in the firmware: --graceful)}"
 "$PCREXTEND" ${GRACEFUL:+"$GRACEFUL"} "$settings" || exit 1

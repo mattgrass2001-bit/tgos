@@ -23,6 +23,7 @@ SYSROOT=/sysroot
 OUT=/run/tgos-settings
 READ_LIMIT=20                                          # seconds for the files' contents
 MAX_ENTRIES=20000                                      # names in one tree; a tree with more is not read
+MAX_LIST=8192                                          # KiB for their list: find ends there, however many there are
 CHUNK=400                                              # files for one sha256sum
 KINDS="services dropins switches loader kernel devices rights scripts programs extensions mounts other"
 
@@ -51,7 +52,8 @@ kind_of() {
         # what starts a service without being one: a start link, an alias, a link to /dev/null (switched off), a preset
         systemd/system/*.wants/*|systemd/system/*.requires/*|systemd/system/*.upholds/*|systemd/system-preset/*|\
         systemd/user/*.wants/*|systemd/user/*.requires/*|systemd/user/*.upholds/*|systemd/user-preset/*|\
-        systemd/ntp-units.d/*|system-update|bootc-destructive-cleanup|initrd-release)  kind=switches ;;
+        systemd/ntp-units.d/*|system-update|system-update/|initrd-release|initrd-release/|bootc-destructive-cleanup|\
+        bootc-destructive-cleanup/)  kind=switches ;;
         systemd/system/*.d/*|systemd/user/*.d/*|systemd/system.control/*.d/*|containers/systemd/*.d/*)  kind=dropins ;;
         systemd/system/*|systemd/user/*)  kind=services; [ "$2" != l ] || kind=switches ;;
         systemd/system.control/*|systemd/user.control/*|systemd/system.attached/*|systemd/*-generators/*|xdg/systemd*|\
@@ -69,7 +71,7 @@ kind_of() {
         firmware/*)  kind=kernel ;;
         # who may do what, who may log in, and where the next version may come from
         polkit-1/*|pam.d/*|pam.conf|security/*|sudoers|sudoers.d/*|sudo.conf|dbus-1/*|selinux/*|authselect/*|ssh/*|userdb/*|\
-        systemd/home/*|sysusers.d/*|sssd/*|tgos/*|nsswitch.conf|login.defs|shells|verity.d/*|ostree/*|rpm-ostreed.conf*|\
+        systemd/home/*|sysusers.d/*|sssd/*|tgos/*|nsswitch.conf|login.defs|shells|verity.d/*|ostree/*|rpm-ostreed.conf*|pki/containers/*|\
         containers/policy.json|containers/registries*|containers/certs.d/*)  kind=rights ;;
         # which libraries and variables programs get
         ld.so.*|tunables.conf|environment|environment.d/*|pki/tls/*.cnf|pki/tls/openssl.d/*|ssl/openssl.cnf|crypto-policies/*|\
@@ -87,17 +89,17 @@ kind_of() {
 
 # Names under /etc that a PC writes by itself (seen on a PC straight from the installer, E-650), or in which the desktop keeps
 # what a player sets up there, and that start or load nothing: the PC's name, clock, language and keyboard, its networks and
-# printers, the lists that programs write again at each start, marks of steps that are done. The accounts and /etc/fstab are
-# looked at below.
+# printers, the lists that programs write again at each start, marks of steps that are done. /etc/passwd, /etc/group and
+# /etc/fstab are looked at below. Passwords (/etc/shadow) are not looked at.
 ignored() {
     case "$1" in
-        /machine-id|/hostname|/machine-info|/hosts|/localtime|/adjtime|/locale.conf|/vconsole.conf|/resolv.conf|/mtab|/printcap|\
+        /machine-id|/hostname|/machine-info|/hosts|/localtime|/adjtime|/resolv.conf|/mtab|/printcap|\
         /passwd|/passwd-|/group|/group-|/shadow|/shadow-|/gshadow|/gshadow-|/subuid|/subuid-|/subgid|/subgid-|/fstab|/crypttab|\
         /.updated|/.pwd.lock|/.linuxbrew|/.fedora-kinoite-plasmalogin-workaround|/.rpm-ostree-shadow-mode-fixed*.stamp|/bazzite/*|\
-        /NetworkManager/system-connections/*|/ssh/ssh_host_*_key|/ssh/ssh_host_*_key.pub|/X11/xorg.conf.d/00-keyboard.conf|\
+        /NetworkManager/system-connections/*|/ssh/ssh_host_*_key|/ssh/ssh_host_*_key.pub|\
         /cups/printers.conf*|/cups/classes.conf*|/cups/subscriptions.conf*|/cups/lpoptions|/cups/ssl/*|/luks-keys/*|/filesystems|\
         /firewalld/firewalld.conf*|/firewalld/zones/*.xml|/firewalld/zones/*.xml.old|/firewalld/services/*.xml*|\
-        /pki/ca-trust/extracted/*|/audit/audit.rules|/audit/audit.rules.prev|/nvme/hostid|/nvme/hostnqn|/sysconfig/anaconda|\
+        /pki/ca-trust/extracted/java/cacerts|/audit/audit.rules|/audit/audit.rules.prev|/nvme/hostid|/nvme/hostnqn|/sysconfig/anaconda|\
         /lvm/devices/*|/lvm/archive/*|/lvm/backup/*|/lvm/cache/*|/tuned/active_profile|/tuned/profile_mode|\
         /tuned/ppd_base_profile|/tuned/post_loaded_profile|/cardwire/cardwire.toml|/fonts/local.conf|/motd.d/boot-status|\
         /issue.d/*)  return 0 ;;
@@ -108,11 +110,18 @@ ignored() {
 # Names of the same sort whose place could hold more: they are left out only while they say what the PC itself writes there.
 # $1 path, $2 file type, mode, owner and size, $3 a link's target. Without comments and empty lines, each line must fit $only.
 own_writing() {
-    local only line control='^/systemd/system\.control/(user\.slice|user-[0-9]+\.slice|user@[0-9]+\.service)\.d/50-(MemoryMin|MemoryLow|CPUWeight|IOWeight)\.conf$'
+    local only line word='"?[A-Za-z0-9_.,:@()+-]*"?' control='^/systemd/system\.control/(user\.slice|user-[0-9]+\.slice|user@[0-9]+\.service)\.d/50-(MemoryMin|MemoryLow|CPUWeight|IOWeight)\.conf$'
     case "$1" in
         /systemd/system/default.target)                # the installer's
             [ "${2%%:*}$3" = l/usr/lib/systemd/system/graphical.target ]; return ;;
+        /pki/ca-trust/extracted/pem/directory-hash)    # the folder's mode, which update-ca-trust sets; what lies in it counts
+            [ "$2" = d:555:0:0 ]; return ;;
         /modprobe.d/tuned.conf|/sysconfig/network)  only='^$' ;;
+        # the language and the keyboard: shells of root's read the first two as shell code (profile.d/lang.sh, unicode_start)
+        /locale.conf)  only="^(LANG|LANGUAGE|LC_[A-Z]+)=$word\$" ;;
+        /vconsole.conf)  only="^(KEYMAP|KEYMAP_TOGGLE|FONT|FONT_MAP|FONT_UNIMAP|XKB(LAYOUT|MODEL|VARIANT|OPTIONS))=$word\$" ;;
+        /X11/xorg.conf.d/00-keyboard.conf)
+            only='^(Section "InputClass"|EndSection|[[:blank:]]+(Identifier|MatchIsKeyboard|Option "Xkb(Layout|Model|Variant|Options)") "[A-Za-z0-9_.,:()+-]*")$' ;;
         /tuned/bootcmdline)  only='^TUNED_BOOT_(CMDLINE|INITRD_ADD)=("")?$' ;;
         /sysctl.d/50-kde-inotify-survey-max_user_*.conf)  only='^fs\.inotify\.max_user_(watches|instances) ?= ?[0-9]+$' ;;
         *)  [[ $1 =~ $control ]] || return 1           # uresourced's, for each account that logs in, the login screen's too
@@ -142,7 +151,12 @@ differs() {                                            # A or M, path below /etc
 
 # One tree's names, each as "<type>:<mode>:<uid>:<gid>:<size>/<path>" NUL "<link target>" NUL. find's own exit code says
 # whether all of it could be read.
-list_tree() { find "$1" -mindepth 1 -printf '%y:%m:%U:%G:%s/%P\0%l\0' > "$2" 2> /dev/null; }
+list_tree() { names_in "$1" "$2" '%y:%m:%U:%G:%s/%P\0%l\0' -mindepth 1; }
+names_in() {                                           # folder, output file, how each is written, find's options
+    local folder=$1 out=$2 form=$3
+    shift 3
+    { ( ulimit -f "$MAX_LIST" && exec find "$folder" "$@" -printf "$form" ) > "$out"; } 2> /dev/null
+}
 
 unreadable() { echo "tgos-settings:unreadable"; rm -f changed tree.was tree.is; exit 0; }
 
@@ -203,7 +217,12 @@ etc_differences() {
         seen[$path]=1
         ignored "$path" && continue
         if [ -z "${meta[$path]:-}" ]; then
-            [ "$type" = d ] && continue                                     # an added folder alone does nothing
+            if [ "$type" = d ]; then                                        # an added folder alone does nothing,
+                case "$path" in                                             # but of these names the existence is asked for
+                    /system-update|/initrd-release|/bootc-destructive-cleanup|/nologin) ;;
+                    *) continue ;;
+                esac
+            fi
             differs A "$path" "$head" "$target"
         elif [ "${meta[$path]}" != "$head" ] || [ "${link[$path]}" != "$target" ]; then
             differs M "$path" "$head" "$target"
@@ -221,31 +240,61 @@ etc_differences() {
     same_bytes ${both[@]+"${both[@]}"}
 }
 
-# /etc/passwd is every PC's own. A line counts when it gives another name root's number, or an account of the version another
-# home folder or shell: a line here comes before the version's own (/usr/lib/passwd), and the login screen's programs are looked
-# for in its account's home folder. And a PC without an id of its own takes the start for its first and applies the presets.
+# /etc/passwd and /etc/group are every PC's own. A line counts when it gives another name root's number or one of the version's
+# accounts, or an account of the version (/usr/lib/passwd) another number, group, home folder or shell: a line here comes before
+# the version's own, and the login screen's programs are looked for in its account's home folder. In /etc/group one counts that
+# puts an account of the version into a group or gives a group of the version another number. And a PC without an id of its own
+# takes the start for its first and applies the presets.
 accounts() {
-    local name number home shell file
-    local -A own=()
+    local name number group home shell members member file odd='[^][A-Za-z0-9_.@$-]'
+    local -A own=() number_of=() group_of=()
     for file in usr/lib/passwd usr/etc/passwd; do
         text_of "$file" 262143 || unread[rights]=1
-        while IFS=: read -r name _ _ _ _ home shell; do own[/$name]=$home:$shell; done <<< "$text"
+        while IFS=: read -r name _ number group _ home shell; do
+            own[/$name]=$number:$group:$home:$shell number_of[/$number]=1
+        done <<< "$text"
     done
     text_of etc/passwd 262143 || unread[rights]=1
-    while IFS=: read -r name _ number _ _ home shell; do
-        case "$name:$number" in
-            root:0|:) ;;
-            *:|*:0*|*:*[!0-9]*|root:*) changed rights A "/etc/passwd: $name"; continue ;;
-        esac
-        [ -z "${own[/$name]:-}" ] || [ "${own[/$name]}" = "$home:$shell" ] || changed rights M "/etc/passwd: $name"
+    while IFS=: read -r name _ number group _ home shell; do
+        [ -n "$name$number" ] || continue
+        if [ -n "${own[/$name]:-}" ]; then
+            [ "${own[/$name]}" = "$number:$group:$home:$shell" ] || changed rights M "/etc/passwd: $name"
+        elif [[ -z $name || $name =~ $odd || ! $number =~ ^[1-9][0-9]*$ || -n ${number_of[/$number]:-} ]]; then
+            changed rights A "/etc/passwd: $name"
+        fi
+    done <<< "$text"
+    for file in usr/lib/group usr/etc/group; do
+        text_of "$file" 262143 || unread[rights]=1
+        while IFS=: read -r name _ number _; do group_of[/$name]=$number; done <<< "$text"
+    done
+    text_of etc/group 262143 || unread[rights]=1
+    while IFS=: read -r name _ number members; do
+        [ -n "$name$number" ] || continue
+        if [[ -z $name || $name =~ $odd || ! $number =~ ^(0|[1-9][0-9]*)$ || ${group_of[/$name]:-$number} != "$number" ]]; then
+            changed rights M "/etc/group: $name"
+            continue
+        fi
+        for member in ${members//,/ }; do
+            [ -n "${own[/$member]:-}" ] && [ "$member" != root ] && changed rights M "/etc/group: $name"
+        done
     done <<< "$text"
     text_of etc/machine-id 64 || text=uninitialized
     case "$text" in uninitialized*) changed switches M /etc/machine-id ;; esac
 }
 
-# /etc/fstab is every PC's own. A line counts when it mounts something anywhere but where people keep their files, or when
-# its type runs a program that the line names (mount.fuse gives it to root's shell). In $var_line: what the file says about /var.
+# /etc/fstab is every PC's own. A line counts when it mounts something anywhere but where people keep their files, when its type
+# is not one of the drives' (`mount` starts a program for the others, and some of those run a command that the line names), or
+# when an option of systemd's asks for more than the mount, such as the start of a service. In $var_line: what it says about /var.
 var_line=""
+drive() {                                              # type, options
+    local option
+    [[ $1 =~ ^(btrfs|ext[234]|xfs|f2fs|vfat|exfat|ntfs|ntfs3|ntfs-3g|udf|iso9660|cifs|smb3|nfs|nfs4|tmpfs|swap|auto|none)$ ]] || return 1
+    case "${2//\\040/}" in *\\*) return 1 ;; esac              # a character written as its number
+    local IFS=, known='^(x-initrd\.mount|x-systemd\.(automount|growfs|rw-only|(device|idle|mount)-timeout=.*|(after|wants|requires)=network-online\.target))$'
+    for option in $2; do
+        if [[ $option == *x-systemd.* || $option == *x-initrd.* ]] && ! [[ $option =~ $known ]]; then return 1; fi
+    done
+}
 mounts() {
     local what where type options
     [ -e "$SYSROOT/etc/fstab" ] || return 0
@@ -254,13 +303,13 @@ mounts() {
         case "$what" in ""|"#"*) continue ;; esac
         if [ "$where" = /var ] && [ -z "$var_line" ]; then
             var_line="$what $type $options"
-            continue
+            drive "$type" "$options" && continue
         fi
         case "$where" in
             */../*|*/..|*\\05[67]*) ;;                                        # a way out of the folders below, also written as a number
             /|/boot|/boot/efi|/efi|/home|/var/home|/var/log|/var/tmp|/tmp|none|swap|\
             /home/*|/var/home/*|/mnt/*|/var/mnt/*|/media/*|/var/media/*|/run/media/*|/srv/*|/var/srv/*)
-                case "$type" in fuse|fuse.*|*[!a-z0-9_.,-]*) ;; *) continue ;; esac ;;
+                drive "$type" "$options" && continue ;;
         esac
         changed mounts A "/etc/fstab: $where"
     done <<< "$text"
@@ -317,7 +366,7 @@ place() {
         fi
     done
     [ -e "$VAR$part" ] || return 0
-    find "$VAR$part" ${4:-! -type d} -printf '%y/%P\0' > tree.is 2> /dev/null || return 1
+    names_in "$VAR$part" tree.is '%y/%P\0' ${4:-! -type d} || return 1
     while IFS= read -r -d '' path; do
         [ $((n += 1)) -le "$MAX_ENTRIES" ] || return 1
         type=${path%%/*}
@@ -337,18 +386,24 @@ places() {
     place extensions /var/lib/confexts lib/confexts "$top" || bad=1
     place extensions /var/lib/portables lib/portables "$top" || bad=1
     place switches /var/lib/systemd/linger lib/systemd/linger || bad=1
-    place rights /var/lib/systemd/home lib/systemd/home "-name *.identity" || bad=1
+    place rights /var/lib/systemd/home lib/systemd/home "( -name *.identity -o -name *.public ) ! -name local.public" || bad=1
     place rights /root/.ssh roothome/.ssh "-name authorized_keys*" || bad=1
     place programs /root/.local/lib roothome/.local/lib || bad=1
     place scripts /root/.distroboxrc roothome/.distroboxrc || bad=1           # shell code for the daily update
     place scripts /root/.config/distrobox roothome/.config/distrobox || bad=1
     place rights /root/.config/containers roothome/.config/containers || bad=1
     place services /var/lib/waydroid/waydroid.cfg lib/waydroid/waydroid.cfg || bad=1
-    local home
+    place loader /var/lib/sss/pubconf/krb5.include.d lib/sss/pubconf/krb5.include.d || bad=1        # the version's krb5.conf.d includes it
+    local home below
     for home in "/root roothome" "/var/lib/plasmalogin lib/plasmalogin"; do       # the accounts with programs before a login
         place services "${home% *}/.config/systemd" "${home#* }/.config/systemd" || bad=1
         place services "${home% *}/.local/share/systemd" "${home#* }/.local/share/systemd" || bad=1
         place loader "${home% *}/.config/environment.d" "${home#* }/.config/environment.d" || bad=1
+        place scripts "${home% *}/.config/autostart" "${home#* }/.config/autostart" || bad=1
+        # what the account's bus starts, and code of the desktop: the login screen's compositor sees the password being typed
+        for below in dbus-1 kwin plasma kpackage; do
+            place programs "${home% *}/.local/share/$below" "${home#* }/.local/share/$below" || bad=1
+        done
     done
     return "$bad"
 }

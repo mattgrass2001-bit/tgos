@@ -561,7 +561,7 @@ def test_the_scripts_run_no_other_program_from_outside_the_shell():
     builtins = {"if", "then", "else", "elif", "fi", "for", "while", "do", "done", "case", "esac", "set", "export", "echo",
                 "printf", "read", "exit", "return", "break", "continue", "local", "readonly", "true", "false", "shift", "[",
                 "test", "exec", ":", "wait", "trap", "unset", "cd", "{", "}", "!", "eval", "command", "kill", "umask",
-                "declare"}
+                "declare", "ulimit"}
     unknown = set()
     for script in MODULE.glob("tgos-*.sh"):
         text = script.read_text()
