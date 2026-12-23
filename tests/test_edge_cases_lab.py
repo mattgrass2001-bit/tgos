@@ -442,8 +442,8 @@ class Dry(ec.Edge):
             return 0, "exec-condition" if self.efi_full else "success"
         if command == "sudo bootupctl status --print-if-available":
             return 0, ""
-        if "menu_show_once=1" in command:
-            return 0, "menu_show_once=1"
+        if "menu_show_once_timeout=60" in command:
+            return 0, "menu_show_once_timeout=60"
         if command == "true":
             return (0 if self.awake and not self.at_the_menu else 255), ""
         if "sudo python3 -I - 'https://" in command:
@@ -557,8 +557,8 @@ class Dry(ec.Edge):
         self.at_the_menu = keys != "\r" and not self.starts_by_itself
 
     def console(self, most=150):
-        menu = "GNU GRUB  version 2.12" + ("\nLinux version 7.3.9" if self.starts_by_itself else "")
-        return super().console(most) or (menu if any("menu_show_once=1" in x[1] for x in self.asked if x[0] == "ssh") else "")
+        menu = "[ OK ] Reached target reboot.target\nGRUB version 2.12" + ("\n[ OK ] Reached target basic.target" if self.starts_by_itself else "")
+        return super().console(most) or (menu if any("menu_show_once_timeout=60" in x[1] for x in self.asked if x[0] == "ssh") else "")
 
     def click(self, x, y):
         self.crashes.click()

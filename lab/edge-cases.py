@@ -4204,14 +4204,14 @@ def days_without_a_restart(v: Edge):
 def hours_at_the_boot_menu(v: Edge):
     """Somebody opens the boot menu in the first start of an update and comes back after --hours. That is one start for the count, and the update stays."""
     v.update("good")
-    # What a desktop's "restart into the boot menu" writes. /boot is mounted read-only (E-207).
-    shown = v.out(f"{WRITABLE.format('/boot')}; sudo grub2-editenv - set menu_show_once=1; {AS_BEFORE.format('/boot')}; sudo grub2-editenv - list | grep menu_show_once")
-    v.r.check(shown == "menu_show_once=1", f"the next start shows its menu ({shown})")
+    # bootupd's 14_menu_show_once.cfg reads this once: a menu for a minute and not for a second. /boot is mounted read-only (E-207).
+    shown = v.out(f"{WRITABLE.format('/boot')}; sudo grub2-editenv - set menu_show_once_timeout=60; {AS_BEFORE.format('/boot')}; sudo grub2-editenv - list | grep menu_show_once_timeout")
+    v.r.check(shown == "menu_show_once_timeout=60", f"the next start shows its menu ({shown})")
     old = v.out(BOOT_ID)
     v.console_from = v.console_length()
     v.ssh("sudo systemctl reboot", 60)
     for _ in range(240):
-        if "GNU GRUB" in v.console(100000):
+        if "GRUB version" in v.console(100000):
             break
         time.sleep(0.5)
     else:
@@ -4221,7 +4221,8 @@ def hours_at_the_boot_menu(v: Edge):
     for _ in range(int(v.hours * 6)):
         time.sleep(600)
         v.qmp("query-status")                              # an error when QEMU has ended
-    v.r.check(v.ssh("true", 15)[0] != 0 and not re.search("Linux version|Booting `", v.console(100000)), f"the PC is still at its boot menu after {v.hours:g} hours")
+    since_then = v.console(100000).split("GRUB version")[-1]
+    v.r.check(v.ssh("true", 15)[0] != 0 and not re.search("Booting `|EFI stub|Linux version|Reached target", since_then), f"the PC is still at its boot menu after {v.hours:g} hours")
     v.picture("the-boot-menu-after-these-hours")
     v.type("\r")
     v.another_start(old)
