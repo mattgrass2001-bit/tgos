@@ -472,6 +472,16 @@ def test_an_app_that_cannot_be_marked_gets_no_limit(pc, monkeypatch):
     assert s.until_a_limit() is None and s.limit(HOG, "memory.swap.max") == "max"
 
 
+def test_it_costs_nothing_while_nothing_happens(pc, monkeypatch):
+    """The sizes of all apps are read every two seconds in the last quarter of the swap, more often only when somebody takes much, and never before."""
+    s, read = Shortage(pc, hog=0), []; real = pc.m.needs
+    monkeypatch.setattr(pc.m, "needs", lambda group: read.append(group) or real(group)); apps = len(pc.m.others(pc.apps))
+    s.steps(80)
+    assert len(read) == 10 * apps
+    s.left = 5 * GIB; read.clear(); s.steps(80)
+    assert read == []
+
+
 def test_without_a_swap_the_last_memory_is_looked_at_too(pc):
     s = Shortage(pc, swap_free=0, available=8); memory = pc.memory
     pc.memory = lambda *a, **k: memory(*a, **k | {"swap": 0})
