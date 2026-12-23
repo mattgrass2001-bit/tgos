@@ -14,6 +14,7 @@ import shutil
 import struct
 import subprocess
 import tarfile
+import threading
 import urllib.error
 import zipfile
 from pathlib import Path
@@ -314,25 +315,28 @@ class World:
         self.disks = {s: str(n) for n, s in enumerate(self.sticks)}                                                  # which disk a folder is on; the kernel gives another number each time
         monkeypatch.setattr(uk, "usb_disk", lambda p: next((n for s, n in self.disks.items() if p == s or s in p.parents), None))
         monkeypatch.setattr(uk, "no_core_dump", lambda: None)
+        monkeypatch.setattr(uk, "little_memory", lambda: None)
         monkeypatch.setattr(uk.time, "sleep", self.time_passes)
         monkeypatch.setattr(uk.subprocess, "run", self.program)
         monkeypatch.setattr(uk.urllib.request, "urlopen", self.web)
         for std in ("stdin", "stdout"):
             monkeypatch.setattr(f"sys.{std}.isatty", lambda: True, raising=False)
         self.out, self.wrong, self.pages, self.damage = None, 0, {}, None
+        self.on_the_pc = tmp_path / "home/Downloads" / uk.SAFE_FILE
+        self.on_the_pc.parent.mkdir()
 
     def answer(self, question):
         self.asked.append(question)
         if m := re.search(r"Passphrase of the (\w+) (?:stick|copy)", question):
             self.wrong -= 1
             return "wrong" if self.wrong >= 0 else self.papers[m[1]].lower().replace("-", " ")
-        if m := re.search(r"Type it from the paper \((\w+) (?:stick|copy)\)", question):
+        if m := re.search(r"Type it from the (?:first |second )?paper \((\w+) (?:stick|copy)\)", question):
             self.papers[m[1]] = [re.search(r"\n {6}(\S+)\n", t)[1] for t in self.said if f"passphrase of the {m[1].upper()} " in t][-1]
             return self.papers[m[1]]
-        if "Press Enter when the file is there" in question:                                                          # the person puts it in a cloud drive
-            self.cloud = self.on_the_pc().read_bytes()
-        if "The file that came back" in question:
-            return f"'{self.downloaded(self.cloud)}'"
+        if "Press Enter when the upload is complete" in question:
+            self.cloud = self.on_the_pc.read_bytes()
+        if "Press Enter when it is downloaded" in question:
+            self.download(self.cloud)
         if "folder with the present keys" in question:
             return f"'{self.folder}'"
         if "Its number" in question:
@@ -343,12 +347,10 @@ class World:
             return m[1]
         return ""
 
-    def on_the_pc(self):
-        return self.tmp / "home" / uk.SAFE_FILE
-
-    def downloaded(self, data, name="it came back.zip"):
-        (self.tmp / name).write_bytes(data)
-        return self.tmp / name
+    def download(self, data, name=uk.SAFE_FILE):
+        threading.Event().wait(0.02)                                                                                 # the kernel's clock for files goes in steps
+        (self.on_the_pc.parent / name).write_bytes(data)
+        return self.on_the_pc.parent / name
 
     def time_passes(self, _):
         """The person takes the stick out, and puts it in again."""
@@ -406,8 +408,8 @@ class World:
                 self.pages[f"{repo}/{kind}/{d}"] = data
                 return {"digest": d, "size": len(data)}
             manifest = {"config": blob(json.dumps({"config": {"Labels": {"io.tgos.version": label or version, "name": name}}}).encode()),
-                        "layers": [{"mediaType": "x+zstd", "digest": "sha256:base"}, {"mediaType": "x.tar+gzip", **blob(gzip.compress(layer.getvalue()))},
-                                   {"mediaType": "x.tar+gzip", **blob(gzip.compress(b"\0" * 1024))}]}
+                        "layers": [{"mediaType": "x+zstd", "digest": "sha256:base"}, {"mediaType": "x.tar+gzip", **blob(gzip.compress(layer.getvalue(), mtime=0))},
+                                   {"mediaType": "x.tar+gzip", **blob(gzip.compress(b"\0" * 1024, mtime=0))}]}
             digests[name] = blob(json.dumps(manifest).encode(), "manifests")["digest"]
             self.pages[f"https://ghcr.io/token?scope=repository:mattgrass2001-bit/{name}{suffix}:pull"] = b'{"token": "t"}'
             self.pages[f"{repo}/manifests/latest"] = json.dumps(manifest).encode()
@@ -539,133 +541,223 @@ def test_a_stick_that_cannot_be_written_is_left_empty(world):
 
 
 def one_stick(world):
-    """World with one USB stick: the working one."""
+    """World with one USB stick."""
     world.sticks[:] = [world.sticks[1]]
     world.choices = list(world.sticks)
     return world.sticks[0] / uk.FOLDER
 
 
-def packed(files, **kw):
-    data = io.BytesIO()
-    with zipfile.ZipFile(data, "w", **kw) as z:
-        for name, text in files.items():
-            z.writestr(name, text)
-    return data.getvalue()
-
-
 def unpacked(data):
     with zipfile.ZipFile(io.BytesIO(data)) as z:
-        return {n: z.read(n) for n in z.namelist()}
+        return {n.removeprefix(uk.FOLDER + "/"): z.read(n) for n in z.namelist()}
+
+
+def changed(data, files):
+    """The safe copy as somebody could change it in its cloud drive."""
+    return uk.in_one_file(unpacked(data) | files)
 
 
 def test_with_one_stick_the_safe_copy_is_a_closed_file_that_has_to_come_back(world):
     """D-361."""
-    stick, real = one_stick(world), world.answer
+    stick, real, order = one_stick(world), world.answer, []
 
     def answer(question):
-        if "Press Enter when the file is there" in question:
-            assert world.on_the_pc().stat().st_mode & 0o777 == 0o600 and not stick.exists()
-        if "The file that came back" in question:
-            assert not world.on_the_pc().exists()                                                                     # what is dragged in now can't be the file that never left
+        order.append(next((w for w in ("first paper", "second paper", "paper (working", "Its number", "Passphrase of the working", "downloaded", "upload", "Passphrase of the safe") if w in question), None))
+        if "Press Enter when the upload is complete" in question:
+            assert world.on_the_pc.stat().st_mode & 0o777 == 0o600
+        if "Press Enter when it is downloaded" in question:
+            assert not world.on_the_pc.exists()                                                                       # what counts can't be the file that never left
         return real(question)
     world.mp.setattr(builtins, "input", answer)
     doc = world.make("--one-stick")
+    assert [w for w in order if w] == ["first paper", "second paper", "paper (working", "Its number", "Passphrase of the working", "upload", "downloaded", "Passphrase of the safe"]
+    assert any("take the working stick out" in t for t in world.said) and world.disks[world.sticks[0]].endswith("+")    # it was read again, after it was out
     assert nk.proven(doc, uk) == doc["public"] and [a[:3] for a, _ in world.github] == [["gh", "secret", "set"]]
-    assert {f.stem for f in stick.glob("*.key")} == set(uk.WORK) and uk.Stick(stick).kind == "working"
+    assert {f.stem for f in stick.glob("*.key")} == set(uk.WORK) and uk.Stick(stick).kind == "working" and uk.Stick(stick).about["safe_file"] == hashlib.sha256(world.cloud).hexdigest()
     files = unpacked(world.cloud)
-    assert set(files) == {f"{uk.FOLDER}/{n}" for n in ("keys.json", "READ-ME.txt", "to-print.txt", *(f"{k}.key" for k in uk.SAFE))}          # no program: whoever gets in there could change it
-    copy = uk.safe_file(world.downloaded(world.cloud))
+    assert set(files) == {"keys.json", "READ-ME.txt", "to-print.txt", *(f"{k}.key" for k in uk.SAFE)}                 # no program: whoever gets in there could change it
+    copy = uk.safe_file(world.on_the_pc, None)
     assert {n: uk.public_text(k) for n, k in copy.open(uk.as_written(world.papers["safe"])).items()} == {n: doc["public"][n] for n in uk.SAFE}
     with pytest.raises(uk.Stop, match="passphrase is not the one"):
         copy.open(uk.as_written(world.papers["working"]))
     for data in (*files.values(), *(f.read_bytes() for f in stick.iterdir())):
         assert b"BEGIN PRIVATE" not in data and b"BEGIN EC" not in data and not any(uk.as_written(p) in data.replace(b"-", b"") for p in world.papers.values())
-    assert not list((world.tmp / "home").iterdir())
-    assert all(re.search("no photo", t) for t in world.said if "Write it on paper" in t or "neither on this PC nor on GitHub" in t)
+    done = next(t for t in world.said if "Done." in t)
+    assert "has to stay there. Do not delete it" in done and str(world.on_the_pc.parent) in done and "recovery codes" in done
+    assert sum("no photo" in t for t in world.said) == 2
 
 
-def test_only_the_file_of_this_run_counts_as_the_safe_copy(world):
-    stick, real, given = one_stick(world), world.answer, []
+def test_only_the_file_that_was_made_counts_and_only_when_it_came_back(world):
+    stick, real = one_stick(world), world.answer
     world.make("--one-stick")
     older = world.cloud
-    shutil.rmtree(stick), (world.tmp / "update-keys.json").unlink()
-    world.choices = list(world.sticks)
+    shutil.rmtree(stick), (world.tmp / "update-keys.json").unlink(), world.on_the_pc.unlink()
+    world.choices, given = list(world.sticks), []
 
     def answer(question):
-        if "The file that came back" not in question:
+        if "Press Enter when the upload is complete" in question:
+            world.download(world.on_the_pc.read_bytes(), "TGOS-safe-copy-kept.zip")                                    # a second copy that never leaves the PC: it is there all the time
+        if "Press Enter when it is downloaded" not in question:
             return real(question)
         if not given:
-            files, name = unpacked(world.cloud), lambda n: f"{uk.FOLDER}/{n}"
-            about = json.loads(files[name("keys.json")])
-            swapped = about | {"public": about["public"] | {"spare": about["public"]["main"]}}
-            given.extend([b"", b"PK not at all", older, world.cloud[:-40], packed(files | {"x": b"\0" * (1 << 16)}), packed(files, compression=zipfile.ZIP_DEFLATED), packed({"x": b"y"}),
-                          *(packed(files | {name("keys.json"): json.dumps(x).encode()}) for x in ([], {"stick": "safe"}, about | {"stick": "working"}, about | {"public": {}})),
-                          packed(files | {name("keys.json"): json.dumps(swapped).encode(), name("spare.key"): files[name("main.key")]}),                    # the spare is gone, and the list says so
-                          world.cloud])
-            return str(world.tmp / "nothing here")
-        world.asked.clear()
-        return f"'{world.downloaded(given.pop(0))}'"
+            about = json.loads(unpacked(world.cloud)["keys.json"])
+            swapped = json.dumps(about | {"public": about["public"] | {"spare": about["public"]["main"]}}).encode()
+            given.extend([None, b"", b"PK not at all", older, world.cloud[:-40], world.cloud[:900] + bytes([world.cloud[900] ^ 1]) + world.cloud[901:], changed(world.cloud, {"to-print.txt": b"gone"}),
+                          changed(world.cloud, {"keys.json": swapped, "spare.key": unpacked(world.cloud)["main.key"]}), "new", world.cloud])
+        world.on_the_pc.unlink(missing_ok=True)
+        got = given.pop(0)
+        if isinstance(got, bytes):
+            world.download(got)
+        return got if isinstance(got, str) else ""
     world.mp.setattr(builtins, "input", answer)
-    world.said.clear()
+    world.said.clear(), world.asked.clear()
     world.make("--one-stick")
-    assert not given and sum("is not the file with the safe copy" in t or "not the file of this run" in t for t in world.said) == 13
-    assert sum("Passphrase of the safe" in q for q in world.asked) == 1                                                # and none of the others got as far as the passphrase
+    assert not given and sum("There is no new file" in t for t in world.said) == 1 and sum("is not the file with the safe copy" in t for t in world.said) == 7
+    assert sum("Press Enter when the upload is complete" in q for q in world.asked) == 2                               # "new": the same file once more
+    assert sum("Passphrase of the safe" in q for q in world.asked) == 1                                                # none of the others got as far as the passphrase
 
 
-def test_a_damaged_safe_copy_or_a_stop_leaves_nothing_that_counts(world):
+@pytest.mark.parametrize("where, made", [("Press Enter when the upload is complete", True), ("Passphrase of the safe", True), ("Send it now", True), ("Its number", False)])
+def test_a_stop_names_everything_that_does_not_count(world, where, made):
     stick, real = one_stick(world), world.answer
-
-    def damaged(question):
-        got = real(question)
-        if "Press Enter when the file is there" in question:
-            files = unpacked(world.cloud)
-            world.cloud = packed(files | {uk.FOLDER + "/spare.key": files[uk.FOLDER + "/main.key"]})
-        return got
-
-    def stopped(question):
-        if "Press Enter when the file is there" in question:
-            raise EOFError
-        return real(question)
-    for person, says in (damaged, "three wrong tries"), (stopped, "stopped by you"):
-        world.mp.setattr(builtins, "input", person)
-        world.said.clear()
-        assert uk.main(["make", "--one-stick", "--out", str(world.tmp)]) == 1 and says in world.said[-1]
-        assert any(f"Delete the file {uk.SAFE_FILE} where you put it. Tear up the papers" in t for t in world.said)
-        assert not world.on_the_pc().exists() and not stick.exists() and not (world.tmp / "update-keys.json").exists() and not world.github
-    world.on_the_pc().write_bytes(b"of a run before")
-    world.mp.setattr(builtins, "input", real)
-    assert uk.main(["make", "--one-stick", "--out", str(world.tmp)]) == 1 and "is there already" in world.said[-1] and world.on_the_pc().read_bytes() == b"of a run before"
+    world.mp.setattr(builtins, "input", lambda q: (_ for _ in ()).throw(EOFError) if where in q else real(q))
+    assert uk.main(["make", "--one-stick", "--out", str(world.tmp)]) == 1 and "stopped by you" in world.said[-1]
+    assert any(f"Delete the folder {uk.FOLDER} on the working stick and the file {uk.SAFE_FILE}, if it is in your cloud drive already. Tear up the papers" in t for t in world.said) == made
+    assert not (world.tmp / "update-keys.json").exists() and not world.github and ("upload" not in where or not world.on_the_pc.exists())
 
 
-def test_the_file_stands_in_for_the_safe_stick_in_check_and_finish_and_never_signs(world):
-    stick, real, given = one_stick(world), world.answer, []
+def test_what_stops_make_with_one_stick(world):
+    stick, real_write = one_stick(world), uk.write
+    world.on_the_pc.write_bytes(b"of a run before")
+    assert uk.main(["make", "--one-stick", "--out", str(world.tmp)]) == 1 and "is there already" in world.said[-1] and world.on_the_pc.read_bytes() == b"of a run before" and not world.papers
+    world.on_the_pc.unlink()
+    real = os.fsync
+    world.mp.setattr(uk.os, "fsync", lambda n: (_ for _ in ()).throw(OSError(28, "No space left on device")) if "Downloads" in os.readlink(f"/proc/self/fd/{n}") else real(n))
+    assert uk.main(["make", "--one-stick", "--out", str(world.tmp)]) == 1 and "No space left" in world.said[-1] and not list(world.on_the_pc.parent.iterdir()) and any("Tear up the papers" in t for t in world.said)
+    shutil.rmtree(stick)
+    world.mp.setattr(uk.os, "fsync", real)
+    world.choices, world.damage = list(world.sticks), lambda folder: (folder / "main.key").write_bytes((folder / "first-main.key").read_bytes())
+    assert uk.main(["make", "--one-stick", "--out", str(world.tmp)]) == 1 and "three wrong tries" in world.said[-1]      # the working stick is read back, too
+
+
+@pytest.mark.parametrize("change, seen_without_the_stick", [(f, False) for f in (lambda d: d + b"\0", lambda d: changed(d, {"READ-ME.txt": b"run update-keys.py here"}))] + [(f, True) for f in (
+    lambda d: d[:900] + bytes([d[900] ^ 1]) + d[901:], lambda d: changed(d, {"update-keys.py": b"print()"}),
+    lambda d: changed(d, {"../../x": b""}), lambda d: changed(d, {"/".join("a" * 9000): b""}), lambda d: changed(d, {"keys.json": b"[]"}),
+    lambda d: changed(d, {"keys.json": unpacked(d)["keys.json"].replace(b'"safe"', b'"other"')}), lambda d: changed(d, {"keys.json": b'{"stick": "safe", "id": "1", "public": {}}'}), lambda d: changed(d, {"to-print.txt": b"0" * (1 << 16)}))])
+def test_a_changed_file_is_never_called_good(world, change, seen_without_the_stick):
+    """Whoever gets into the cloud drive can change it. With the stick any change is seen, without it each that this program would trip over."""
+    stick = one_stick(world)
+    world.make("--one-stick")
+    file, bad = world.on_the_pc, change(world.cloud)
+    world.mp.setattr(uk, "__file__", str(stick / "update-keys.py"))
+    assert uk.main(["check", "--keys", str(file)]) == 0 and any("and compares them" in t for t in world.said) and any("The safe copy can be read" in t for t in world.said)
+    file.write_bytes(bad)
+    world.asked.clear()
+    assert uk.main(["check", "--keys", str(file)]) == 1 and "is not the file with the safe copy" in world.said[-1] and not world.asked
+    world.mp.setattr(uk, "__file__", str(REPO / "tools/update-keys.py"))                                               # the stick is lost
+    got = uk.main(["check", "--keys", str(file)])
+    if seen_without_the_stick:
+        assert got == 1 and "is not the file with the safe copy" in world.said[-1] and not world.asked
+    else:
+        assert got == 0 and any("cannot see whether somebody has changed the file" in t for t in world.said)
+
+
+def test_wrong_paths_do_not_sound_like_a_broken_copy(world):
+    one_stick(world)
+    world.make("--one-stick")
+    assert uk.main(["check", "--keys", str(world.tmp / "nowhere.zip")]) == 1 and "That says nothing about your copy" in world.said[-1]
+    assert uk.main(["sign", "0.9.0", A, B, "--keys", str(world.on_the_pc)]) == 1 and "make a stick from it first: update-keys.py copy" in world.said[-1]
+
+
+def test_a_new_stick_comes_from_the_safe_copy_and_does_all_that_the_lost_one_did(world):
+    lost = one_stick(world)
     public = world.make("--one-stick")["public"]
-    file = world.downloaded(world.cloud)
-    assert uk.main(["check", "--keys", str(file)]) == 0 and any("The safe copy can be read" in t for t in world.said)
+    shutil.rmtree(lost)
+    new = world.tmp / "safe"
+    world.sticks[:], world.choices = [new], [new]
+    for wrong in (["--keys", str(world.on_the_pc)],):
+        world.wrong = 3
+        assert uk.main(["copy", *wrong]) == 1 and "three wrong tries" in world.said[-1] and not list(new.iterdir())
+    world.wrong = 0
+    assert uk.main(["copy", "--keys", str(world.on_the_pc)]) == 0 and "The new stick is good" in world.said[-1], world.said[-1]
+    assert world.disks[new].endswith("+")                                                                            # read again, after it was out
+    stick = uk.Stick(new / uk.FOLDER)
+    assert stick.kind == "safe" and stick.public == {k: v for k, v in public.items()} and stick.about["safe_file"] == hashlib.sha256(world.cloud).hexdigest()
+    assert world.tool(0, "check") == 0
     world.publish("0.9.0", public)
-    assert uk.main(["sign", "0.9.0", *(world.tested["0.9.0"][n] for n in uk.IMAGES), "--keys", str(file), "--out", str(world.tmp)]) == 1 and not (world.tmp / "0.9.0.json").exists()
+    assert sign(world, stick=0) == 0, world.said[-1]
+    second = world.tmp / "second"                                                                                    # and from stick to stick
+    second.mkdir()
+    world.sticks.append(second)
+    world.disks[second], world.choices = "8", [second]
+    world.mp.setattr(uk, "plugged_again", lambda s: s)
+    assert uk.main(["copy", "--keys", str(new / uk.FOLDER)]) == 0 and uk.Stick(second / uk.FOLDER).public == public
+    shutil.copytree(new / uk.FOLDER, world.tmp / "w")
+    doc = json.loads((world.tmp / "w/keys.json").read_text()) | {"stick": "working"}
+    (world.tmp / "w/keys.json").write_text(json.dumps(doc))
+    assert uk.main(["copy", "--keys", str(world.tmp / "w")]) == 1 and "has no spare" in world.said[-1]
+
+
+def test_finish_with_the_file_wants_it_from_its_place_again(world):
+    stick, real = one_stick(world), world.answer
+    public = world.make("--one-stick")["public"]
     world.publish("0.1.10", {"main": uk.FIRST["first-main"], "spare": uk.FIRST["first-spare"]}, before=("0.1.6",))
     page = "https://ghcr.io/v2/mattgrass2001-bit/tgos/manifests/"
     world.pages[page + "stable"] = world.pages[page + world.tested["0.1.10"]["tgos"]]
     world.publish("0.9.0", public, suffix="-dev")
     world.github.clear()
-    on_the_stick = world.sticks[0] / uk.SAFE_FILE
-    on_the_stick.write_bytes(world.cloud)
-    other = packed(unpacked(world.cloud) | {uk.FOLDER + "/keys.json": json.dumps({"stick": "safe", "id": "1", "public": public | {"spare": public["main"]}}).encode()})
+    assert world.on_the_pc.exists()                                                                                  # the download of `make`, which proves nothing about the cloud drive today
+    given = [None, world.cloud + b"x"]
 
     def answer(question):
-        if "Press Enter when it is plugged in and open, or" in question:
-            return f"'{given.pop(0)}'" if given else (_ for _ in ()).throw(EOFError)
-        return real(question)
+        if "Press Enter when it is downloaded" not in question:
+            return real(question)
+        if not given:
+            raise EOFError
+        if (got := given.pop(0)):
+            world.download(got)
+        return ""
     world.mp.setattr(builtins, "input", answer)
-    given = [world.tmp / "not there", on_the_stick, world.downloaded(other, "of another pair.zip")]                      # both copies in one place, and another pair
-    assert world.tool(0, "finish") == 1 and "stopped by you" in world.said[-1] and not given and not world.github
-    given = [file]
+    assert world.tool(0, "finish") == 1 and "stopped by you" in world.said[-1] and not world.github
+    assert sum("There is no new file" in t for t in world.said) == 1 and sum("byte for byte" in t for t in world.said) == 1
+    assert uk.main(["finish", "--keys", str(world.on_the_pc)]) == 1 and "runs from the working stick" in world.said[-1]
+    given.append(world.cloud)
     assert world.tool(0, "finish") == 0 and [a[:4] for a, _ in world.github] == [["gh", "secret", "delete", "TGOS_SIGNING_KEY"], ["gh", "secret", "list", "--repo"]]
-    shutil.rmtree(stick)                                                                                             # the working stick is lost, or a second one came: the file is unpacked onto it
-    zipfile.ZipFile(file).extractall(world.sticks[0])
-    world.publish("0.9.0", public)
-    assert world.tool(0, "check") == 0 and sign(world, stick=0) == 0, world.said[-1]
+    assert "has to stay in the cloud drive" in world.said[-1]
+
+
+def test_a_file_on_a_stick_or_behind_a_link_did_not_come_back(world):
+    one_stick(world)
+    world.make("--one-stick")
+    digest, since = hashlib.sha256(world.cloud).hexdigest(), uk.file_time()
+    world.on_the_pc.unlink()
+    file = world.download(world.cloud, "TGOS-safe-copy (1).zip")
+    assert uk.downloaded(digest, since).name == "safe copy" and uk.downloaded(digest, uk.file_time()) is None
+    world.disks[world.on_the_pc.parent] = "5"                                                                        # the folder for downloads is on a stick
+    assert uk.downloaded(digest, since) is None
+    del world.disks[world.on_the_pc.parent]
+    file.rename(world.tmp / "elsewhere.zip")
+    file.symlink_to(world.tmp / "elsewhere.zip")
+    assert uk.downloaded(digest, since) is None
+
+
+@linux
+def test_a_changed_key_file_does_not_take_all_memory(tmp_path):
+    """A key file says itself how much work opening it takes. This one asks scrypt for 2 GB, as somebody in the cloud drive could."""
+    part = lambda tag, *inside: bytes([tag, len(b"".join(inside))]) + b"".join(inside)
+    oid = lambda number: part(6, bytes.fromhex(number))
+    scrypt = part(0x30, oid("2b06010401da47040b"), part(0x30, part(4, b"s" * 16), part(2, (1 << 21).to_bytes(3)), part(2, b"\x08"), part(2, b"\x01")))
+    der = part(0x30, part(0x30, oid("2a864886f70d01050d"), part(0x30, scrypt, part(0x30, oid("60864801650304012a"), part(4, b"i" * 16)))), part(4, b"c" * 32))
+    folder = tmp_path / "k"
+    folder.mkdir()
+    (folder / "main.key").write_text("-----BEGIN ENCRYPTED PRIVATE KEY-----\n" + base64.encodebytes(der).decode() + "-----END ENCRYPTED PRIVATE KEY-----\n")
+    (folder / "keys.json").write_text(json.dumps({"stick": "safe", "id": "1", "public": dict.fromkeys(uk.SAFE, "")}))
+    p = subprocess.run([shutil.which("python3"), "-I", "-c", f"""import importlib.util, resource, pathlib
+spec = importlib.util.spec_from_file_location("k", {str(REPO / "tools/update-keys.py")!r}); k = importlib.util.module_from_spec(spec); spec.loader.exec_module(k)
+k.little_memory()
+try: k.Stick(pathlib.Path({str(folder)!r})).open(b"x")
+except k.Stop as e: print("refused", resource.getrusage(resource.RUSAGE_SELF).ru_maxrss < 1 << 20)"""], capture_output=True, text=True)
+    assert p.stdout.strip() == "refused True", p.stderr
 
 
 def sign(world, version="0.9.0", stick=1, digests=None, *more):
@@ -839,7 +931,7 @@ def test_finish_takes_the_old_key_from_github_only_after_both_sticks_were_good(w
         world.mp.setattr(builtins, "input", nobody_brings_it)
         got = world.tool(1, "finish")
         world.mp.setattr(builtins, "input", world.answer)
-        return got == 1 and any("The other copy of this pair is not there" in t for t in world.said)
+        return got == 1 and any("The other stick of this pair is not there" in t for t in world.said)
     safe.rename(world.tmp / "safe kept")
     shutil.copytree(world.sticks[1] / uk.FOLDER, safe)
     assert missing()                                                                                                  # a second copy of the working stick has no spare
@@ -883,13 +975,13 @@ def test_without_gh_the_developer_key_is_shown_from_memory_and_then_forgotten(wo
 
     def answer(question):
         if "when GitHub has it" in question:
-            seen.extend((f, f.read_bytes(), f.stat().st_mode & 0o777) for f in (world.tmp / "home").iterdir())
+            seen.extend((f, f.read_bytes(), f.stat().st_mode & 0o777) for f in (world.tmp / "home").iterdir() if f.is_file())
         return world.answer(question)
     world.mp.setattr(builtins, "input", answer)
     world.make()
     (file, secret, mode), = seen
     phrase, closed = secret.split(b"\n", 1)
-    assert mode == 0o600 and str(file) in "".join(world.said) and uk.open_cosign(uk.COSIGN.search(closed)[1], phrase) and not list((world.tmp / "home").iterdir())
+    assert mode == 0o600 and str(file) in "".join(world.said) and uk.open_cosign(uk.COSIGN.search(closed)[1], phrase) and not [f for f in (world.tmp / "home").rglob("*") if f.is_file()]
 
 
 @linux

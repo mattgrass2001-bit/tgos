@@ -18,7 +18,7 @@ Every step below that uses a real key is **[UNTESTED]**.
 | `first-spare` | nothing | PCs with 0.1.6 to 0.1.10 | safe stick only |
 | `developer` | the developer builds | PCs with the version after 0.1.10 and later, and only for `tgos-dev` and `tgos-nvidia-dev` | GitHub (secret `TGOS_DEV_SIGNING_KEY`) |
 
-Who has only one USB stick keeps the safe copy as a closed file instead ([below](#with-one-usb-stick)). Where this page says "safe stick", that file is meant too.
+Who has only one USB stick keeps the safe copy as a closed file in a cloud drive ([below](#with-one-usb-stick)). In this table it is the safe stick.
 
 Which PCs with TGOS on them a thief could give a false update. With a key alone they still need a way to hand it out, as a rule the right to publish under the project's address:
 
@@ -28,6 +28,7 @@ Which PCs with TGOS on them a thief could give a false update. With a key alone 
 | the files on the development PC | every PC: both keys are there | only PCs that chose the developer builds: the token for GitHub is there |
 | the working stick or the safe copy without its passphrase | (there is none) | none |
 | the working stick with its passphrase, and the GitHub login | (there is none) | every PC, until a version signed with `spare` replaces the key |
+| the safe copy with its passphrase, and the GitHub login | (there is none) | every PC, and `spare` is no way out, because the thief has it too |
 
 **New installations are another matter.** With the GitHub login a thief can also replace the installer, `tools/switch-from-bazzite.py` or this guide. A PC that is installed from those trusts the thief's keys from its first start. No signing key
 can stop that ([below](#what-this-does-not-solve)).
@@ -57,21 +58,31 @@ write `update-keys.json` and send the developer key to GitHub. That file has onl
 python3 -I tools/update-keys.py make --one-stick
 ```
 
-The stick becomes the working stick. The safe copy becomes one file, `TGOS-safe-copy.zip`, in the folder for downloads. Every key in it is closed with the passphrase "safe".
+The stick becomes the working stick. The safe copy becomes one file, `TGOS-safe-copy.zip`, which goes to a cloud drive. Every key in it is closed with the passphrase "safe". It needs three papers: two with the passphrase "safe", one with "working".
 
-1. Put the file in a place that is neither this PC nor GitHub: a cloud drive that you use already (upload it in the browser), or a phone. Two-step login should be on for that account.
-2. The program then deletes the PC's own copy and asks for the file again. Download it from its place and give it to the program, which opens it with the passphrase from the paper and lets every key sign. Only what came back counts.
-3. The rest is as with two sticks. When a `make --one-stick` stops half way, delete the uploaded file too.
+1. The program makes the working stick first, as above. Then it writes the file into the folder for downloads.
+2. Upload it in the browser to a cloud drive that you use already. Two-step login should be on for that account. Not to GitHub, and not only onto a phone, which is mostly where the stick is: one fire would take both.
+3. The program deletes the PC's own copy. Download the file again, in the browser, into the same folder. The program takes it only when it came to this PC after that and is the same file, byte for byte. Then it opens it with the passphrase from the paper and lets every key sign.
+   It cannot see where the file was in between. So do not lay a copy by before you upload it.
 
-**Never keep the passphrase "safe" where the file is, or anywhere online:** no photo of the paper, no note on the phone, no password manager that is synced. The file and that passphrase together are all four keys. Write it on two papers, and keep one of
-them in another house than the stick: after a fire the file is worth nothing without it.
+When a `make --one-stick` stops half way, delete the file in the cloud drive too.
+
+From then on:
+
+- **Never delete the file in the cloud drive.** Only the download on the PC is not needed any more.
+- **Never keep the passphrase "safe" where the file is, or anywhere online:** no photo of the paper, no note on the phone, no password manager that is synced. The file and that passphrase together are all four keys.
+- **One paper "safe" goes into another house, with the recovery codes of the cloud drive's account.** After a fire the stick, the PC and the phone may be gone, and then both are needed: the way into the account without the PC and the phone, and the passphrase. The password of the
+  account does not belong on the same paper.
+- **The stick is for the releases only.** Move other files off it. Do not write an installer onto it, which erases it, and do not plug it into other PCs. Its paper "working" lies somewhere else than the stick.
 
 What this gives up, compared with a second stick:
 
-- The file is not offline. Whoever gets into the account can copy it, and nobody would notice. From then on only the passphrase protects it. It is chosen at random with 100 bits, which is out of reach of guessing, but it cannot be changed for a copy that is already gone.
+- The file is not offline. Whoever gets into the account can copy it, and nobody would notice. From then on only the passphrase protects it. It is made at random with 100 bits, which is out of reach of guessing, but it cannot be changed for a copy that is already gone.
 - When the account is lost or closed, or the file is deleted there, the safe copy is lost without a sign. So the yearly check matters more.
+- The program sees a stick leave and come back. For the file it has to believe that it was away.
 
-**A second stick later** needs no new keys: download the file, unpack it onto the new stick (the folder `TGOS-update-keys`), and try that with `check --keys FOLDER` and the paper "safe". It is then a safe stick. Delete the file from its place after that.
+**A second stick later** needs no new keys: download the file and run `python3 -I tools/update-keys.py copy --keys "$HOME/Downloads/TGOS-safe-copy.zip"`. It makes a safe stick from the file, has it plugged in again, and reads it back. The file can stay in the cloud drive as a third copy. Deleting it helps only
+against a thief who comes later: a copy that somebody took before stays good, with the same passphrase.
 
 ### Afterwards
 
@@ -116,7 +127,7 @@ The program runs from the stick and not from a checkout, because whoever can pus
 python3 -I /run/media/$USER/STICK/TGOS-update-keys/update-keys.py finish
 ```
 
-It stops unless PCs get 0.1.10 or later and the newest developer builds have the new keys. Then it checks both sticks with their passphrases (a safe copy that is a file is downloaded for it and given to the program), and only after that deletes the
+It stops unless PCs get 0.1.10 or later and the newest developer builds have the new keys. Then it checks both sticks with their passphrases (a safe copy that is a file has to be downloaded again for it, which shows that the cloud drive still has it), and only after that deletes the
 secret `TGOS_SIGNING_KEY`. **GitHub cannot give a key back.** The last step is by hand: delete the folder with the old keys on the PC, and every other copy (another system on the same PC, the bin, a backup, a cloud folder).
 
 From then on a PC that runs a developer build from before the change, or 0.1.10 or an earlier version, cannot take a developer build: it does not know their key. It can follow the tested versions (`ujust tgos-updates`), and it can go to the developer
@@ -130,20 +141,41 @@ Do these two as well. They close the way by which a key was most likely to leave
 
 ## Once a year: check
 
-`python3 -I …/update-keys.py check` on each stick, with its paper. For the file: download it from its place, run `check --keys TGOS-safe-copy.zip` from the working stick, and delete the download. `check` also says whether these are the keys that the project has.
+`python3 -I …/update-keys.py check` on each stick, with its paper. It also says whether these are the keys that the project has.
 
-- **The working stick fails:** copy the folder of the safe stick to a new one, or unpack the file onto it. It then has the safe stick's passphrase, and the spare is on it too. The file has no program in it, because whoever gets into its place could change it: take the
-  program from a commit that was reviewed, and name the folder with `--keys`.
-- **The safe stick or the file fails:** a copy of the working stick does **not** replace it, because the spare is not on that. Type the printed page into files again, or do what the table says for a lost safe stick.
+A safe copy that is a file: download it in the browser from the cloud drive, on this occasion without the phone, to see that the recovery codes work. Then run the program **from the working stick**, which knows the file byte for byte:
+
+```
+python3 -I /run/media/$USER/STICK/TGOS-update-keys/update-keys.py check --keys "$HOME/Downloads/TGOS-safe-copy.zip"
+```
+
+Type the passphrase from the paper that lies in the other house, if you can.
+
+- **The working stick fails:** make a new one from the safe copy ([below](#a-new-stick-from-the-safe-copy)).
+- **The safe copy fails:** a copy of the working stick does **not** replace it, because the spare is not on that. If the PC still has a download of the file that `check` finds good, upload that one again. Else type the printed page into files again, or do what the table says for a lost safe copy.
+
+## A new stick from the safe copy
+
+For a stick that is lost or broken, and for a second stick when there was only one. The safe copy can be the safe stick (its folder `TGOS-update-keys`) or the file, downloaded from the cloud drive:
+
+```
+python3 -I tools/update-keys.py copy --keys "$HOME/Downloads/TGOS-safe-copy.zip"
+```
+
+Take the program from a commit that was reviewed, as for `make`, or from another good stick. There is none in the file, on purpose: whoever gets into the cloud drive could change it. A program that lies in the file is not from this project.
+
+The new stick has every key, the spare too, and the passphrase of the safe copy. It signs, checks and finishes as the working stick does. The program has it plugged in again and reads it back. `sign` does not take the file itself.
 
 ## When something goes wrong
 
 | What | What to do |
 |---|---|
-| The working stick is lost or broken, and its paper is safe | Sign with the safe stick, and copy its whole folder to a new stick, which then has the same passphrase (`finish` and `check` accept that). New keys are not needed: nobody opens the lost stick without the paper |
-| The working stick **and** its passphrase may be in other hands | Sign the next version with the safe stick, `--with spare --with first-spare`, and ship new keys in it. Tell people on `ujust tgos-updates hold` to end it, and nobody should go back past that version ([D-177](decisions.md#d-177)) |
-| The safe stick is lost | The working stick still signs, but there is no spare any more. Make new keys and ship them with the next version |
-| Both are lost, and the printed page too | No PC gets an update any more. That is why there are two sticks, two papers and a page |
+| The working stick is lost or broken, and its paper is safe | Make a [new stick from the safe copy](#a-new-stick-from-the-safe-copy) and sign with that. New keys are not needed: nobody opens the lost stick without the paper |
+| The working stick **and** its passphrase may be in other hands | Sign the next version with the safe stick (from the file: with a new stick made of it), `--with spare --with first-spare`, and ship new keys in it. Tell people on `ujust tgos-updates hold` to end it, and nobody should go back past that version ([D-177](decisions.md#d-177)) |
+| The safe stick is lost, or the file is gone from the cloud drive | The working stick still signs, but there is no spare any more. Make new keys and ship them with the next version |
+| Somebody else was in the cloud drive's account, and the passphrase "safe" was never online | No PC is at risk now. Change the way into the account, and check the file against the working stick. The thief may have a copy for good, so the next change of keys should not wait for years |
+| The safe copy **and** its passphrase may be in other hands | The gravest case: the thief has `main` and `spare`. Close the GitHub account first, because without it they can hand nothing out. Then ship new keys at once, in a version signed with `main` ([KI-400](known-issues.md)) |
+| Both copies are lost, and the printed page too | No PC gets an update any more. That is why there are two copies in two places, and papers in two places |
 | The developer key is stolen (a GitHub login or token) | First cut the thief off: revoke every token, session and key of the account, look at collaborators, branches, tags and workflow runs. Then a new developer key in the next version. Tested versions were never at risk |
 | A signature on a wrong image | It cannot be taken back. The image must not get the name `stable`: publish a higher version |
 

@@ -20,7 +20,7 @@ FAULTS = [
     ('data behind the end of a layer is not seen', '                    if chunk.strip(b"\\0"):', '                    if False:'),
     ('check does not notice other keys than the project\'s', 'if public != stick.public:\n        raise Stop("the project', 'if False:\n        raise Stop("the project'),
     ('finish takes two working sticks', 'and "safe" in (s.kind, first.kind)', 'and True'),
-    ('finish takes two copies on one disk', 'usb_disk(s.place) != usb_disk(first.place)', 'True'),
+    ('finish takes two copies on one disk', 'usb_disk(d) != usb_disk(first.folder) and', 'True and'),
     ('finish does not look whether the secret is gone', 'if p.returncode or left.returncode or OLD_SECRET in left.stdout.split():', 'if p.returncode:'),
     ('finish does not look at the developer builds', '            check_rule(rule_in(registry, json.loads(registry.read("manifests", registry.digest("latest")))), first.public)', '            pass'),
     ('a crash may be written to a program', 'ctypes.CDLL(None).prctl(4, 0, 0, 0, 0)', 'pass'),
@@ -28,35 +28,48 @@ FAULTS = [
     ('the stick does not note what it signed', '    write(log, (json', '    0 and write(log, (json'),
     ('finish before 0.1.10 is what PCs get', 'number(version) < (0, 1, 10)', 'number(version) < (0, 1, 9)'),
     ('no network ends in a traceback', 'except (OSError, ValueError) as e: ', 'except ZeroDivisionError as e: '),
-    ('a make that was stopped leaves its public halves', '        if made:\n            out.unlink', '        if False:\n            out.unlink'),
-    ('the PC keeps its own copy of the safe file', '        file.unlink(missing_ok=True)\n    say(', '        pass\n    say('),
-    ('the safe file of an earlier make is taken', 'if (back.id, back.public) == (stick.id, stick.public):', 'if back.public == stick.public or back.id != stick.id:'),
-    ('a safe file with another list of keys is taken', 'if (back.id, back.public) == (stick.id, stick.public):', 'if back.id == stick.id:'),
-    ('the safe file that came back is not opened', '    ask_passphrase(back)\n', ''),
+    ('a make that was stopped leaves its public halves', '            out.unlink(missing_ok=True)\n            places', '            places'),
+    ('the PC keeps its own copy of the safe file', '        finally:\n            file.unlink(missing_ok=True)\n', '        finally:\n            pass\n'),
+    ('a file that never left the PC counts as downloaded', 'and f.stat().st_ctime_ns > since and', 'and'),
+    ('a file on a stick counts as downloaded', '> since and not usb_disk(f)]', '> since]'),
+    ('a link counts as downloaded', ' and not f.is_symlink() and f.stat().st_ctime_ns', ' and f.stat().st_ctime_ns'),
+    ('any safe file is taken for the one of this run', '        if digest and hashlib.sha256(data).hexdigest() != digest:', '        if False:'),
+    ('the safe file that came back is not opened', '                ask_passphrase(back)\n', ''),
+    ('the second paper is not tried', '("first paper", "second paper")', '("first paper",)'),
+    ('with one stick the working stick is not read again', '        stick = made[-1] = plugged_again(made[-1])\n        used.append(usb_disk(stick.folder))\n        ask_passphrase(stick)\n', '        stick = made[-1]\n        if not one_stick:\n            stick = made[-1] = plugged_again(made[-1])\n            used.append(usb_disk(stick.folder))\n            ask_passphrase(stick)\n'),
     ('a safe file of any size is read', 'if path.stat().st_size > 1 << 16:', 'if False:'),
-    ('a packed safe file is unpacked', 'if any(i.compress_type != zipfile.ZIP_STORED for i in z.infolist()):', 'if False:'),
-    ('the working copy passes for the safe file', 'if stick.kind != "safe" or not', 'if not'),
-    ('the safe file holds a program', '    if as_file:\n        files["READ-ME.txt"]', '    if as_file:\n        files["update-keys.py"] = b"x"\n        files["READ-ME.txt"]'),
-    ('a stop does not name the uploaded file', '        made.append(stick)\n        say(', '        say('),
-    ('make writes over a safe file that is there', '    if file.exists():\n        raise Stop', '    if False:\n        raise Stop'),
-    ('finish ends when the file that was given is not the safe copy', '        except Stop as e:\n            say(f"  {e}.")\n            continue\n        second', '        except ZeroDivisionError as e:\n            continue\n        second'),
+    ('a safe file with other things in it is taken', 'if sorted(i.filename for i in z.infolist()) != sorted(f"{FOLDER}/{n}" for n in IN_SAFE_FILE) or', 'if'),
+    ('a damaged part of the safe file is not seen before the passphrase', 'if z.testzip():', 'if False:'),
+    ('a list of keys that this program does not write is taken', 'if self.kind not in ("safe", "working") or not set(SAFE) <= set(self.public):', 'if False:'),
+    ('the safe file holds a program', '    return files\n\n\ndef write_stick', '    return files | ({"update-keys.py": b"x"} if as_file else {})\n\n\ndef write_stick'),
+    ('a stop does not name the uploaded file', 'if it is in your cloud drive already"] if a.one_stick else [])', 'if it is in your cloud drive already"] if False else [])'),
+    ('make writes over a safe file that is there', 'if a.one_stick and (downloads() / SAFE_FILE).exists():', 'if False:'),
+    ('a full disk leaves a part of the safe file', '    finally:\n        new.unlink(missing_ok=True)', '    finally:\n        pass'),
+    ('finish takes the download of make', 'digest, since = first.about.get("safe_file"), file_time()', 'digest, since = first.about.get("safe_file"), 0'),
+    ('finish runs with keys that are on no stick', '        raise Stop("this runs from the working stick', '        0 and Stop("this runs from the working stick'),
+    ('copy does not read the new stick again', 'new = plugged_again(write_stick(top, "safe", keys, source.public, source.passphrase, source.about.get("safe_file")))', 'new = write_stick(top, "safe", keys, source.public, source.passphrase, source.about.get("safe_file"))'),
+    ('copy forgets which file belongs to the keys', 'source.passphrase, source.about.get("safe_file")', 'source.passphrase, None'),
+    ('copy makes a safe stick from the working one', '    if source.kind != "safe":', '    if False:'),
+    ('a changed key file may take all memory', '    resource.setrlimit(resource.RLIMIT_AS,', '    0 and resource.setrlimit(resource.RLIMIT_AS,'),
 ]
 
 
-def tried(fault):
+def tried(number, fault):
     what, old, new = fault
-    d = S / f"fault-{FAULTS.index(fault)}"
+    d = S / f"fault-{number}"
     shutil.copytree(REPO, d, ignore=shutil.ignore_patterns(".git", "evidence", "__pycache__"), symlinks=True)
     text = (d / "tools/update-keys.py").read_text()
     assert text.count(old) == 1, (what, text.count(old))
     (d / "tools/update-keys.py").write_text(text.replace(old, new))
-    p = subprocess.run([sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", "tests/test_update_keys.py"], cwd=d, env=os.environ | {"PYTHONPATH": "src"}, capture_output=True, text=True)
+    p = subprocess.run([sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", f"--basetemp={d}/tmp", "tests/test_update_keys.py"], cwd=d, env=os.environ | {"PYTHONPATH": "src"}, capture_output=True, text=True)
     shutil.rmtree(d)
     return p.returncode == 1, next((x.split(" ")[1].split("::")[1] for x in p.stdout.splitlines() if x.startswith("FAILED")), "")
 
 
 with concurrent.futures.ThreadPoolExecutor(6) as pool:
-    got = list(pool.map(tried, FAULTS))
+    if any(noticed for noticed, _ in pool.map(tried, range(6), [("nothing", "from __future__", "from __future__")] * 6)):
+        sys.exit("the tests fail on the program as it is, so this says nothing")
+    got = list(pool.map(tried, range(len(FAULTS)), FAULTS))
 for (what, *_), (noticed, test) in zip(FAULTS, got):
     print(f"{'noticed    ' if noticed else 'NOT NOTICED'}  {what}  ({test})")
 print(f"{sum(n for n, _ in got)} of {len(FAULTS)} faults were noticed")

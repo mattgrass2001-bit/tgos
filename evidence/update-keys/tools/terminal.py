@@ -3,10 +3,10 @@
 
   terminal.py SCRATCH-FOLDER UNPACKED-BASE
 
-First `make` for two sticks, then `make --one-stick`. Two loop-mounted file systems stand for the sticks. They are really taken away and mounted again when the program asks for it. "gh" is a stand-in that writes down what it is asked.
+First `make` for two sticks, then `make --one-stick` and `copy`. Two loop-mounted file systems stand for the sticks. They are really taken away and mounted again when the program asks for it. "gh" is a stand-in that writes down what it is asked.
 Every key is made here: a copy of the program gets the test keys in the place of the first keys of TGOS, and takes a loop device for a USB stick (`usb_disk()` looks for "/usb" in the
 device's path; nothing else is changed). The answers are typed by this script. A folder stands for the cloud drive."""
-import json, os, pathlib, pty, re, select, shutil, subprocess, sys, time
+import json, os, pathlib, pty, re, select, shutil, subprocess, sys, time, zipfile
 S, B = sys.argv[1], sys.argv[2]
 T, REPO = B + "/tmp/keytest", pathlib.Path(__file__).resolve().parents[3]
 for d in (f"{B}/dev", f"{B}/run/media/t/SAFE", f"{B}/run/media/t/WORK", f"{B}/run/user/0", T + "/bin", T + "/home", T + "/old"):
@@ -47,13 +47,13 @@ def run(args,rules):
     return os.waitstatus_to_exitcode(os.waitpid(pid,0)[1])
 def paper(m): papers[m[1].lower()]=m[2]; return ""
 def out(m): umount(m[1]); time.sleep(1.5); mount(m[1])
-def upload(m): shutil.copy(T+"/home/Downloads/TGOS-safe-copy.zip",T+"/cloud/"); return ""
-def download(m): print("the PC's own copy is gone before the download:",not os.listdir(T+"/home/Downloads")); shutil.copy(T+"/cloud/TGOS-safe-copy.zip",T+"/home/Downloads/TGOS-safe-copy (1).zip"); return "'/tmp/keytest/home/Downloads/TGOS-safe-copy (1).zip'"
+def upload(m): shutil.copy(D+"/TGOS-safe-copy.zip",T+"/cloud/"); return ""
+def download(m): print("the PC's own copy is gone before the download:",not os.listdir(D)); time.sleep(0.1); shutil.copy(T+"/cloud/TGOS-safe-copy.zip",D); return ""
 answers=[(r"Type yes and press Enter[^:]*: ",lambda m:"yes"),(r"folder with the present keys[^:]*: ",lambda m:"'/tmp/keytest/old'"),
- (r"passphrase of the (\w+) (?:stick|copy).*?\n\s{6}(\S+)\s.*?from the screen: ",paper),(r"Type it from the paper \((\w+) (?:stick|copy)\): ",lambda m:papers[m[1]].lower().replace("-"," ")),
+ (r"passphrase of the (\w+) (?:stick|copy).*?\n\s{6}(\S+)\s.*?from the screen: ",paper),(r"Type it from the (?:first |second )?paper \((\w+) (?:stick|copy)\): ",lambda m:papers[m[1]].lower().replace("-"," ")),
  (r"Press Enter when it is plugged in and open: ",lambda m:""),(r"  1  (\w+) .*?nothing to look again: ",lambda m:"1"),
  (r"take the (\w+) stick out[^\n]*plug it in again\.",out),(r"Passphrase of the (\w+) (?:stick|copy), from the paper: ",lambda m:papers[m[1]]),(r"Send it now[^\]]*\] ",lambda m:""),
- (r"Press Enter when the file is there[^:]*: ",upload),(r"The file that came back[^:]*: ",download)]
+ (r"Press Enter when the upload is complete[^:]*: ",upload),(r"Press Enter when it is downloaded[^)]*\) ",download)]
 rc=run(["/tmp/keytest/update-keys.py","make"],answers)
 print("Python and skopeo of the base:", ch("python3","-c","import platform;print(platform.python_version())",text=True).stdout.strip(), ch("skopeo","--version",text=True).stdout.split()[2])
 print("make: exit",rc)
@@ -63,14 +63,19 @@ doc=json.load(open(T+"/home/update-keys.json")); print("public halves:",list(doc
 for k,(_,d) in sticks.items():
     print("check",k,": exit",run([d.removeprefix(B)+"/TGOS-update-keys/update-keys.py","check"],[(r"Passphrase of the (\w+) stick, from the paper: ",lambda m:papers[m[1]])]))
 print("check with the other paper: exit",run(["/run/media/t/WORK/TGOS-update-keys/update-keys.py","check"],[(r"Passphrase of the (\w+) stick, from the paper: ",lambda m:papers["safe"])]))
-print("--- make --one-stick")
+print("--- make --one-stick, and a new stick from the file")
+D=T+"/home/Downloads"; F="/tmp/keytest/home/Downloads/TGOS-safe-copy.zip"; P="/run/media/t/WORK/TGOS-update-keys/update-keys.py"
 for k in sticks: shutil.rmtree(sticks[k][1]+"/TGOS-update-keys")
-umount("safe"); os.remove(T+"/home/update-keys.json"); os.makedirs(T+"/home/Downloads"); os.makedirs(T+"/cloud")
+umount("safe"); os.remove(T+"/home/update-keys.json"); os.makedirs(D); os.makedirs(T+"/cloud")
 print("make: exit",run(["/tmp/keytest/update-keys.py","make","--one-stick"],answers))
 print("stick:",sorted(os.listdir(sticks["working"][1]+"/TGOS-update-keys")))
-print("cloud:",subprocess.run(["python3","-m","zipfile","-l",T+"/cloud/TGOS-safe-copy.zip"],capture_output=True,text=True,check=True).stdout.replace("\n","\n  ").rstrip())
-P="/run/media/t/WORK/TGOS-update-keys/update-keys.py"; F="/tmp/keytest/home/Downloads/TGOS-safe-copy (1).zip"
-for what,args,who in (("the stick",[P,"check"],None),("the file",[P,"check","--keys",F],None),("the file with the other paper",[P,"check","--keys",F],"working")):
-    print("check",what,": exit",run(args,[(r"Passphrase of the (\w+) (?:stick|copy), from the paper: ",lambda m:papers[who or m[1]])]))
-umount("working")
+print("file:",{i.filename:i.file_size for i in zipfile.ZipFile(D+"/TGOS-safe-copy.zip").infolist()})
+phrase=lambda who=None: [(r"Passphrase of the (\w+) (?:stick|copy), from the paper: ",lambda m:papers[who or m[1]])]
+print("check of the stick: exit",run([P,"check"],phrase()))
+print("check of the file: exit",run([P,"check","--keys",F],phrase()))
+print("check of the file with the other paper: exit",run([P,"check","--keys",F],phrase("working")))
+umount("working"); mount("safe")
+print("copy of the file onto a new stick, with the program from elsewhere: exit",run(["/tmp/keytest/update-keys.py","copy","--keys",F],answers))
+print("new stick:",sorted(os.listdir(sticks["safe"][1]+"/TGOS-update-keys")),"| check: exit",run(["/run/media/t/SAFE/TGOS-update-keys/update-keys.py","check"],phrase()))
+umount("safe")
 subprocess.run(["umount",B+"/sys"],check=True)

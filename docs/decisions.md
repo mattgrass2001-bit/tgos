@@ -281,7 +281,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-355](#d-355) | A PC counts as a virtual machine by its own signs too, not only by systemd's word, and a real security chip in a virtual machine no longer gives `met` |
 | [D-356](#d-356) | No virtual machine is disguised in the lab; to test a machine that systemd does not report, the test changes systemd's answer |
 | [D-360](#d-360) | No key for tested versions stays on GitHub or on a PC: they are signed by hand from a USB stick, and the developer builds have a key of their own | accepted for the version after 0.1.10, changes [D-012](#d-012); UNIT, VIRTUAL with test keys; the real keys are unchanged so far | 2026-12-23 |
-| [D-361](#d-361) | With one USB stick, the safe copy of the keys for updates is a closed file in a place that is neither the PC nor GitHub. Two sticks stay the better way | accepted, for the version after 0.1.10; UNIT with test keys | 2026-12-23 |
+| [D-361](#d-361) | With one USB stick, the safe copy of the keys for updates is a closed file in a cloud drive. Two sticks stay the better way | accepted, for the version after 0.1.10; UNIT with test keys | 2026-12-23 |
 | [D-370](#d-370) | An attack of the security suite counts only when it was refused for its own reason; anything else is "not tested" and holds a release. The judge names the build by its image and digest | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
 | [D-376](#d-376) | Going back, and making the running version the next start, do what the person approved: the very entry, the loaded copy that goes, and no place in the boot menu from before the password | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
 | [D-377](#d-377) | A version that was only offered stands apart in the list of skipped versions, because released programs skip everything under `entries` | accepted, for the version after 0.1.10; UNIT, with the released programs | 2026-12-23 |
@@ -8160,21 +8160,26 @@ does (2026-12-22)**
 
 ### D-361
 
-**With one USB stick, the safe copy of the keys for updates is a closed file in a place that is neither the PC nor GitHub (2026-12-23)**
+**With one USB stick, the safe copy of the keys for updates is a closed file in a cloud drive (2026-12-23)**
 
 - **Status:** accepted, for the version after 0.1.10. UNIT with test keys (E-703); not done with the real keys **[UNTESTED]**. It adds a second way to point 4 of [D-360](#d-360), whose first way stays the better one.
 - **Context:** [D-360](#d-360) asks for two USB sticks. When only one is at hand, the new keys would not be made before the next version is frozen, and that version would ship the old keys, which one stolen GitHub login can read. The gap would stay for every PC.
-- **Decision:** `make --one-stick` writes the working copy on the stick, and the safe copy into one file, `TGOS-safe-copy.zip`. The keys in it are closed one by one with the passphrase "safe" (100 bits, on paper only), so the place where it lies learns only which
-  public keys there are. The file goes to a cloud drive or a phone. The program deletes the PC's own copy, wants the file back from there, compares it with the one that it made, opens it and tries every key. That is the same test as taking a stick out and plugging it in
-  again. The file has no program in it, and nothing in it is run: whoever gets into its place could change it. `check` and `finish` take the file in the place of the safe stick. `sign` does not; for that it is unpacked onto a stick.
-- **What it gives up:** the safe copy is not offline. A stolen login of the cloud drive gives a copy that nobody notices, and then the passphrase is all that protects it, for good. The copy also depends on an account. A second stick has neither weakness, and it can be made from the
-  file later without new keys.
+- **Decision:**
+  1. `make --one-stick` writes the working copy on the stick, and the safe copy into one file, `TGOS-safe-copy.zip`, for a cloud drive. The keys in it are closed one by one with the passphrase "safe" (100 bits, only on paper). The place learns what the file is for, its date and the public
+     keys, and it holds the closed keys; without the passphrase it cannot open them.
+  2. The program deletes the PC's own copy and wants the file back. It takes only a file that came to this PC after that and is the same, byte for byte, then opens it and tries every key. This is weaker than taking a stick out: the program cannot see where the file was.
+  3. The working stick keeps the file's SHA-256. So `check` and `finish` see every change, also in the pages that are no keys. `finish` wants the file downloaded once more, because a download of last month does not show that the cloud drive still has it.
+  4. The file has no program in it, and nothing in it is run or unpacked by hand: whoever gets into its place could change it. A new stick is made from it with `copy`, which writes the keys anew and reads the stick back. Without the old stick the file can only be compared with the
+     project's public keys. A changed key can then make the program refuse it, or hang; it cannot pass for a good one, and not take more than 1 GB of memory.
+  5. The passphrase "safe" goes on two papers, both tried at once, for two houses: after a fire the file is all that is left, and worth nothing without it.
+- **What it gives up:** the safe copy is not offline. A stolen login of the cloud drive gives a copy that nobody notices, and then the passphrase is all that protects it, for good. The copy also depends on an account and on the way into it. Two sticks from the start have neither weakness. A second
+  stick that is made from the file later ends the dependence on the account, but not the first one.
 - **Rejected alternatives and why:**
   1. *Both copies on one stick.* One lost or broken stick would end the updates of every PC for good.
-  2. *The second copy on the development PC.* The PC and the stick are in one house and often in one place. Every program of that account could copy the file and wait for the passphrase.
+  2. *The second copy on the development PC, or only on a phone.* They are in one house with the stick, and often in one place. On the PC, every program of that account could also copy the file and wait for the passphrase.
   3. *The second copy on GitHub.* The login that D-360 protects against could read and delete it, and the repository is public.
   4. *Only the printed page.* It is offline, but four keys have to be typed again without a mistake, and nobody has tried it. It stays the last resort.
-  5. *Waiting for a second stick.* Better for the safe copy, worse for every PC if the freeze comes first. The one-stick way can become the two-stick way later; a version that shipped the old keys cannot be changed.
+  5. *Waiting for a second stick.* Better for the safe copy, worse for every PC if the freeze comes first. A version that shipped the old keys cannot be changed.
 - **Evidence:** E-703; [record](../evidence/update-keys/README.md#with-one-usb-stick-e-703); `tests/test_update_keys.py`.
 
 ### D-370

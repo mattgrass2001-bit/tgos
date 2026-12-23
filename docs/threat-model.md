@@ -420,8 +420,8 @@ Whether to accept a VM is the vendor's decision; TGOS makes the VM *visible* so 
 **What changes with [D-360](decisions.md#d-360) (built for the version after 0.1.10, with test keys: UNIT, VIRTUAL; the real keys wait for the [steps by hand](update-keys.md)):** the keys for tested versions
 are neither on GitHub nor on a PC, but on two USB sticks with passphrases. GitHub keeps a key that counts only for developer builds, so a stolen login or push token cannot make an update that the PCs on
 tested versions accept. A new main key and a new spare replace the first two, which count as possibly copied. What stays: PCs with 0.1.6 to 0.1.10 until they update; the minutes in which the stick is open on
-a PC with a harmful program; a bad change that passes review and is signed properly; and the loss of both sticks. When only one stick is at hand, the second copy is a closed file in a cloud drive or on a phone
-([D-361](decisions.md#d-361)): whoever gets into that place has it, and then only a passphrase of 100 bits, kept on paper, protects it. The rest of this section describes the state until then.
+a PC with a harmful program; a bad change that passes review and is signed properly; and the loss of both sticks. When only one stick is at hand, the second copy is a closed file in a cloud drive
+([D-361](decisions.md#d-361), UNIT): whoever gets into that account has it, and then only a passphrase of 100 bits, kept on paper, protects it. The rest of this section describes the state until then.
 
 Theft of the Universal Blue, Fedora, or verifier key is catastrophic and not OS-fixable; SBAT/dbx revocation and
 key rotation are the upstream remedies (§4.6). TGOS's own update key (since 0.1.6) has a spare
