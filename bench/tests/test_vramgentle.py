@@ -1754,9 +1754,18 @@ def test_the_first_sign_s_level_and_time_are_those_of_the_moment_it_was_seen(pc,
 
 @pytest.mark.parametrize("arm, plan", [("B", "tearing:B"), ("A", "vsync:A")])
 def test_the_hold_of_a_balloon_at_its_level_counts_from_the_moment_it_was_seen_there(pc, root, monkeypatch, tmp_path, arm, plan):
-    """No sign: the balloon saturates (B) or reaches its cap (A; this world has no event). The driver stands still for 0.2 s right after the look that reads "hold"."""
+    """No sign: the balloon saturates (B) or reaches its cap (A; this world has no event). The driver stands still for 0.2 s right after it has read "hold" in the balloon's
+    log, wherever it reads it. That is in a look, or (A) where it writes the first eviction down and reads the log once more: this cap is 120 MiB above the level at which
+    the eviction begins, which this balloon asks for in less than 0.05 s."""
     world = install(monkeypatch, World(pc, root))
-    noted = stand_still_after_a_look(monkeypatch, lambda watch: watch.row is not None and watch.row["phase"] == "hold", seconds=0.2)
+    read_log, noted = vramgentle.Watch.read_log, {}
+
+    def slow(self, now):
+        read_log(self, now)
+        if not noted and self.row is not None and self.row["phase"] == "hold":
+            time.sleep(0.2)
+            noted["until"] = time.monotonic()
+    monkeypatch.setattr(vramgentle.Watch, "read_log", slow)
     assert vramgentle.run(pc, tmp_path / "out", options(plan=plan, cap_mib=14200)) == 0
     r = result(tmp_path / "out", f"00-{plan.replace(':', '-')}")
     assert r["first_sign"] is None and r["alarm"] is None and r["asked_mib_at_signal"] is None and r["balloon"]["last_phase"] == "hold"
