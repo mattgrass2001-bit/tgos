@@ -9,7 +9,7 @@ A second round on the same day took up what the first had left open, and [D-286]
 
 - The signed kernel file itself lists the places where the kernel's switches and changeable calls lie. So "is this change right?" can be answered for a switch, and weakly for a call (E-574).
 - A layer that checks each change by that list stops changed code and lets the kernel's switches turn (E-575). In one run of a few minutes a whole TGOS went through its desktop and a sleep under it. What jumps to code made while the kernel runs still stops it: a scheduler of `sched_ext` (E-576), a kprobe, the function tracer.
-- With patches for KVM that no released kernel has, the layer can also decide what the kernel may *run*. Then moved code and new code are stopped too. Two of the attacks stay open, and loading a driver becomes impossible (E-577).
+- With patches for KVM that no released kernel has, the layer can also decide what the kernel may *run*. Then moved code and new code are stopped too. Three of the attacks stay open (code in a program's page, a setting in data, and an ordinary switch that the attacker turns), and loading a driver becomes impossible (E-577).
 - None of this can be used on a real PC today, and upstream has not come closer. What TGOS can switch on by itself gives nothing equal (E-578).
 
 ## What exists (E-570)
@@ -51,7 +51,7 @@ Eight runs of each on two of GitHub's machines, four on an AMD EPYC 9V45 and fou
 | Runs code from a page that was data a moment ago | It worked | **It still worked** |
 | Changes a security setting that lies in data (`kernel.kptr_restrict` from 2 to 0) | It worked | **It still worked** |
 
-So the layer does what it says, and an attacker goes around it. The first two lines show that a layer below the kernel holds although the kernel is lost. The last three show why Windows' layer also decides what may be *executed*.
+So the layer does what it says, and an attacker goes around it. The first two lines show that a layer below the kernel holds although the kernel is lost. The third and the fourth show why Windows' layer also decides what may be *executed*, and the last that a layer which guards code leaves data open.
 
 The same with the kernel's ordinary work (eight runs each on the same two machines, all alike). "Page writes" are the changes that a watching layer (`audit`) saw. It is a lower bound: several writes to one page within about 2 ms count as one, so a slower machine gives a higher number
 (the kprobe: 30 and 28 in the emulated one).
@@ -192,7 +192,7 @@ in [guard.jsonl](emulated/guard.jsonl); two more starts of the guest failed befo
 | A driver is loaded | goes on | **the VM stops** at the driver's first instruction |
 | A kprobe; the function tracer | the VM stops | the VM stops |
 
-**The first two holes of E-571 are closed, and two stay.** The page of a program is the way around: KVM's patches forbid to run a page to everybody or to nobody, and a page that a program may run cannot be forbidden to the kernel. Many Intel and AMD processors can tell the two apart (MBEC, GMET), and the patches leave that for later.
+**The first two holes of E-571 are closed, and three ways stay open:** a program's page, a setting in data, and an ordinary switch, some of which belong to protections (E-574). The page of a program is the way around: KVM's patches forbid to run a page to everybody or to nobody, and a page that a program may run cannot be forbidden to the kernel. Many Intel and AMD processors can tell the two apart (MBEC, GMET), and the patches leave that for later.
 Data stays open with every layer that guards code only.
 
 **The price is every new piece of kernel code.** Memory that the VM would get later is not covered at all. After the guard has come, no driver can be loaded, and by the code (not tried) no new BPF program either. A real layer has to check a driver's signature itself and then let its pages run, and the same for each BPF program and each trampoline. `check` knows how code may *change*; nothing here knows which *new* code is right.

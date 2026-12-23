@@ -49,3 +49,6 @@ Three reviews side by side, of the tools, of the claims and of the survey; for e
 | An attack that works under the layer gave no failure | It does now |
 | The part of `seal.c` that acts had no test: 46 of 61 planted faults went unnoticed | [fake_kvm.c](../../../lab/kernel-layer/fake_kvm.c) answers in KVM's place, and more tests. [mutate.py](mutate.py) plants 89 faults, all noticed ([output](mutants.txt)) |
 | In the two watched runs of a whole TGOS 3 of 2,764 lines name no changed byte; most likely those writes were counted twice. The audit's test failed now and then on a busy machine for the same reason | Lines without bytes are left out from now on; the published numbers stay as they were |
+
+A further reader, inside the project too but with no part in this work or in the three reviews, then read the whole change and computed the numbers again from the kernel file and from the rows. All agreed. Changed after it: with the guard three attacks stay open and not two (an ordinary switch that the attacker turns
+is the third); [architecture.md](../../../docs/architecture.md) said of all the kernel's own changes that they can be checked, which holds exactly for switches only; FACEIT's rule about virtual machines is marked as second hand; Rainbow Six Siege counts as "listed", because it is not confirmed that memory integrity is enforced there.
