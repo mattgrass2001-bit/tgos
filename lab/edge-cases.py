@@ -2638,6 +2638,44 @@ def a_virtual_display_is_not_on_the_network(v: Edge):
     v.verdict()
 
 
+@case("KI-349", 20)
+def a_keyboard_at_a_locked_pc_is_named_after_the_unlocking(v: Edge):
+    """A keyboard works at the lock screen, and nobody sees who plugs it in. After the unlocking a message names one that came while the PC was locked (D-303). A mouse is not named, nor a keyboard that was there before
+    and comes back at another port."""
+    v.off()
+    v.start("-device qemu-xhci,id=xhci,p2=8,p3=8 -device usb-kbd,id=house,bus=xhci.0,port=1,serial=HOUSE")
+    v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    v.restart()
+    v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0 and shown(v) == "Class=user LockedHint=no", f"somebody has logged in: {shown(v)}")
+    v.out(f"systemd-run --user --quiet --unit=lab-notices dbus-monitor --session \"{NOTICES}\"; sleep 20")
+    named = lambda: v.out("journalctl --user -b -u lab-notices -o cat --no-pager | grep -A1 'A keyboard was plugged in while the PC was locked' | grep -o 'It calls itself .*[.] If that was you'; true").strip().split("\n")
+    n, f = named(), v.out("cat /run/tgos-devices/keyboards 2>&1; true").strip()
+    v.r.check(n == [""] and f.endswith("No such file or directory"), f"nothing is said about the keyboard that is there from the start: {n} {f}")
+    screen(v, "lock-sessions", "Class=user LockedHint=yes")
+    wait(3)
+    v.qmp("device_add", driver="usb-kbd", id="stranger", bus="xhci.0", port="4", serial="STRANGER")
+    v.qmp("device_add", driver="usb-mouse", id="mouse", bus="xhci.0", port="3")
+    wait(10)
+    v.r.check((n := named()) == [""], f"nothing is said while the screen is locked: {n}")
+    screen(v, "unlock-sessions", "Class=user LockedHint=no")
+    wait(10)
+    v.picture("the-message-about-the-keyboard")
+    v.r.check((n := named()) == ['It calls itself "QEMU USB Keyboard". If that was you'], f"after the unlocking a message names the new keyboard, once: {n}")
+    screen(v, "lock-sessions", "Class=user LockedHint=yes")
+    wait(3)
+    v.qmp("device_del", id="house")
+    wait(4)
+    v.qmp("device_add", driver="usb-kbd", id="house", bus="xhci.0", port="2", serial="HOUSE")
+    wait(8)
+    screen(v, "unlock-sessions", "Class=user LockedHint=no")
+    wait(10)
+    there = v.out("grep -lx HOUSE /sys/bus/usb/devices/*/serial | xargs -r dirname | xargs -r -n1 basename; true").strip()
+    n = named()
+    v.r.check(there.endswith("-2") and len(n) == 1, f"the keyboard of the PC comes back at another port ({there}), and nothing new is said: {n}")
+    v.r.say(v.out("journalctl -b -u tgos-devices-while-locked.service --no-pager -o cat | tail -12; journalctl --user -b -u 'tgos-keyboard-notice*' --no-pager -o cat | tail -8"))
+    v.verdict()
+
+
 @case("KI-345", 15)
 def steams_folders_are_made_on_an_sd_card(v: Edge):
     """An SD card with btrfs, the file system that Bazzite gives a card for games. When it is mounted, root makes two folders for Steam on it. TGOS does that with a program of its own, which follows no link (D-300), and this is the check that

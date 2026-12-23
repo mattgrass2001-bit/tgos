@@ -235,6 +235,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-278](#d-278) | Shells run Homebrew's programs only for the account that Homebrew's folder belongs to, and `sudo` does not look for programs there | accepted for 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-279](#d-279) | The daily update leaves Homebrew's programs to a service that is never root | accepted for 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-301](#d-301) | Sunshine's virtual display gets a network that leads nowhere | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
+| [D-303](#d-303) | A keyboard that was plugged in while the PC was locked is named in a message after the unlocking | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-300](#d-300) | A program of TGOS makes Steam's folders on an SD card, and follows no link there | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
@@ -7215,6 +7216,23 @@ does (2026-12-22)**
   (4) Another program that makes only the display: the base has none.
 - **Consequences:** nobody can look at the virtual display with a VNC program any more. Whoever wants that starts `krfb-virtualmonitor` with a password of their own.
 - **Evidence:** E-602, [record](../evidence/fixes/virtual-display/README.md), `tests/test_virtual_monitor.py`, the VM case `a-virtual-display-is-not-on-the-network`.
+
+### D-303
+
+**A keyboard that was plugged in while the PC was locked is named in a message after the unlocking (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-604). Shown in a VM with the whole image and an emulated keyboard (10 of 10 checks); **[UNTESTED]** on a PC and with a real keyboard.
+- **Context:** [D-273](#d-273) lets a new keyboard work at the lock screen, since whoever has only one could not unlock the PC otherwise. Small devices are sold that say they are a keyboard and type what somebody has written into them. Behind the lock screen such a device reaches nothing. It can wait for the unlocking, and then it types
+  in the person's name ([KI-349](known-issues.md)).
+- **Decision:**
+  1. At the unlocking `tgos-devices-while-locked` looks for devices at USB that have a key for text (a letter, a digit or a sign), and that were not at the PC while it was unlocked. Their names go into a file in `/run`.
+  2. A desktop message for the person at the screen names them, and says to pull out what they did not plug in. It stays until it is closed. Each unlocking is told of once.
+  3. A keyboard that was there before is not named, also not at another port: the ports of a dock can change.
+- **Rejected:** (1) The keyboard works only after a click. Whoever puts a laptop into its dock while it is locked would find the keyboard there dead, every time. (2) A message for each new keyboard, also with the screen open: the person has just plugged it in. (3) A list of trusted keyboards that outlives a start: a copy of one of them would then never be named, and
+  the list would say which devices a person has had.
+- **Consequences:** a laptop that is put into a dock while it is locked shows the message once after each start of the PC. Mice for games often have a keyboard inside for their extra buttons, and are named too.
+- **Limits:** the message comes after the unlocking, and a device that types at once is faster. A device can also pretend to be a mouse at first and a keyboard later, or copy the description of the keyboard that is there. A new keyboard at a wireless receiver that was there before, or over Bluetooth, is not named. Neither is one that is there when the PC starts, or that comes in the first minute after that: somebody at a locked PC can restart it with their device in place.
+- **Evidence:** E-604, [record](../evidence/fixes/keyboard-while-locked/README.md), `tests/test_keyboard_notice.py`, `tests/test_devices_while_locked.py`, the VM case `a-keyboard-at-a-locked-pc-is-named-after-the-unlocking`.
 
 ### D-300
 
