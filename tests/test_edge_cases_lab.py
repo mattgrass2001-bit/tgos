@@ -141,13 +141,16 @@ class Proof:
         self.said, self.initrd, self.init_cap, self.helper_cap = "This system has 1 added package: x", "aa", "000001fffffdffff", "4294836223"
         self.posture, self.pin, self.no_init, self.after_all = "tgos-posture:v2;lockdown=integrity", "composefs-verity:cfs-sha256:", "unpinned:init", ()
         self.refused_words = []
+        self.obeys_fstab, self.sees_over, self.system_mounts, self.hotfix_works = False, True, True, True     # KI-314: False, True is the repaired initrd
         self.anew()
 
     def anew(self):
-        self.changed, self.package, self.up = {}, False, True
+        self.changed, self.package, self.up, self.fstab, self.hotfix, self.runs_hotfix = {}, False, True, "", False, False
 
     def words(self):
         init = "/usr/lib/systemd/systemd" not in self.changed
+        if self.sees_over and (self.runs_hotfix or self.obeys_fstab and "x-initrd.mount" in self.fstab):
+            return ["enter-initrd", self.posture, "tgos-deployment:unpinned:mounted-over", "leave-initrd", "sysinit", "ready"]
         deployment = f"{self.pin}{'e' if self.package else 'f'}{'0' * 63}" if init else self.no_init
         return ["enter-initrd", self.posture, f"tgos-deployment:{deployment}", *(["leave-initrd", "sysinit", "ready"] if init or not self.stops else self.after_all)]
 
@@ -158,6 +161,7 @@ class Proof:
 
     def next(self):
         """One start of the machine; one that stops is followed by the next one."""
+        self.runs_hotfix, self.runs_fstab = self.hotfix and self.hotfix_works, self.fstab
         for _ in range(3):
             self.number += 1
             words, self.up = self.words(), True
@@ -203,6 +207,21 @@ class Proof:
             return 3, json.dumps({"checks": [{"id": i, "status": self.here[self.package], "detail": self.said} for i in ("K-11", "K-13")]})
         if command.startswith("sudo lsinitrd -f "):
             return 0, f"{self.initrd}  -\naa  -"
+        if command.endswith("| sudo tee -a /etc/fstab") and ec.OVER in command:
+            self.fstab = command.split("'")[1]
+            return 0, self.fstab
+        if command == "sudo sed -i '$d' /etc/fstab":
+            self.fstab = ""
+            return 0, ""
+        if command.startswith("sudo journalctl -b -o cat --no-pager -u sysroot-usr-"):
+            return 0, "Mounted sysroot-usr-share-backgrounds.mount - /sysroot/usr/share/backgrounds." if self.obeys_fstab and self.runs_fstab else ""
+        if command == f"findmnt -no FSTYPE {ec.OVER}":
+            return (0, "tmpfs") if self.runs_fstab and self.system_mounts else (1, "")
+        if command.startswith("sudo ostree admin unlock --hotfix"):
+            self.hotfix = True
+            return 0, "another"
+        if command == "cat /usr/share/lab-another":
+            return (0, "another") if self.runs_hotfix else (1, "cat: No such file")
         if "rpm-ostree install cowsay" in command or "rpm-ostree uninstall cowsay" in command:
             self.package = "uninstall" not in command
         return None
@@ -894,6 +913,20 @@ def test_the_case_of_the_proof_tries_all_it_says(tmp_path, monkeypatch):
     said = (tmp_path / "case.txt").read_text()
     assert not failed and v.proof.refused_words == [1, 2, 3, 4] and v.proof.walks_after_package == 1 and said.count("tgos-verity-migrate: done") == 3 and [d for s, d in given if s == "verifier-start.sh"] == [None]
     assert len(re.findall(r"^\+\+\+ ok: .*, start [12]: PCR 11 was given", said, re.M)) == 12 and "a changed files" not in said
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"obeys_fstab": True, "sees_over": False}, "the initrd mounted nothing that /etc/fstab asks for"),                       # 0.1.9, and what it says of a hotfix
+    ({"obeys_fstab": True, "sees_over": False}, "and says that something lies over the measured system"), ({"obeys_fstab": True}, "the start measured the same system files"),
+    ({"sees_over": False}, "and says that something lies over the measured system"), ({"system_mounts": False}, "so the line was a good one"),
+    ({"hotfix_works": False}, "the next start runs what root wrote into it"), ({"pin": "composefs:cfs-sha256:"}, "a start as usual says which system files it starts")],
+    ids=lambda x: x if isinstance(x, str) else ",".join(x or ["healthy"]) if isinstance(x, dict) else "passes")
+def test_the_case_of_the_mounts_sees_what_lies_over_the_system(change, says, tmp_path):
+    v = Dry(tmp_path)
+    v.proof.__dict__.update(change)
+    ec.what_is_mounted_over_the_measured_system(v)
+    failed = [line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED")]
+    assert any(says in line for line in failed) if says else not failed, failed
 
 
 def test_the_program_of_that_case_changes_one_file(tmp_path):

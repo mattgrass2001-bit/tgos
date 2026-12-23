@@ -1,0 +1,10 @@
+[[0;32m  OK  [0m] Reached target [0;1;39minitrd-usr-fs.target[0m - Initrd /usr File System.
+[0;1;39msysroot-usr.mount: Directory /sysroot/usr to mount over is not empty, mounting anyway.[0m
+         Mounting [0;1;39msysroot-usr.mount[0m - /sysroot/usr...
+[[0;32m  OK  [0m] Mounted [0;1;39msysroot-usr.mount[0m - /sysroot/usr.
+         Mounting [0;1;39msysroot-usr-share-marker2…unt[0m - /sysroot/usr/share/marker2...
+[[0;32m  OK  [0m] Mounted [0;1;39msysroot-usr-share-marker2.mount[0m - /sysroot/usr/share/marker2.
+[[0;32m  OK  [0m] Stopped target [0;1;39minitrd-usr-fs.target[0m - Initrd /usr File System.
+[0;1;39mSwitching root.[0m
+[18t7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J=== THE SYSTEM: /usr is ANOTHER ONE
+47 43 253:16 / /usr ro,relatime - ext4 /dev/vdb ro

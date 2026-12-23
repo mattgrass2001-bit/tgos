@@ -754,15 +754,19 @@ SYSTEM_CONF_DIRS = ("etc/systemd/system.conf.d", "run/systemd/system.conf.d", "u
 
 
 def test_the_initramfs_restarts_instead_of_freezing_as_installed(tmp_path):
-    """E-262: after install() the initramfs has exactly one manager setting from this module, CrashAction=reboot in the
-    [Manager] section of a .conf file in a directory systemd's PID 1 reads (systemd-system.conf(5)), and nothing else
-    there; the drop-in of the lock (D-129) is written at start time to /run, not shipped."""
+    """E-262, D-265: after install() the initramfs has two files with manager settings from this module, CrashAction=reboot and
+    the place of the PC's /etc/fstab, each in the [Manager] section of a .conf file in a directory systemd's PID 1 reads
+    (systemd-system.conf(5)), and nothing else there; the drop-in of the lock (D-129) is written at start time to /run, not
+    shipped."""
     tree = installed_tree(tmp_path)
     found = {}
     for d in SYSTEM_CONF_DIRS:
         for f in sorted((tree / d).glob("*")):
             found[f"{d}/{f.name}"] = _settings(f)
-    assert found == {"usr/lib/systemd/system.conf.d/99-tgos-crash-reboot.conf": ["[Manager]", "CrashAction=reboot", "CrashShell=no"]}
+    assert found == {
+        "usr/lib/systemd/system.conf.d/99-tgos-crash-reboot.conf": ["[Manager]", "CrashAction=reboot", "CrashShell=no"],
+        "usr/lib/systemd/system.conf.d/99-tgos-own-mounts.conf": ["[Manager]", "ManagerEnvironment=SYSTEMD_SYSROOT_FSTAB=/dev/null",
+                                                                  "DefaultEnvironment=SYSTEMD_SYSROOT_FSTAB=/dev/null"]}
     stray = [p for p in tree.rglob("*.conf") if "CrashAction" in p.read_text() and "system.conf.d" not in str(p)]
     assert stray == []
 
@@ -796,6 +800,7 @@ def test_systemd_reads_the_crash_action_from_the_installed_tree(tmp_path):
     r = subprocess.run(["systemd-analyze", "cat-config", f"--root={tree}", "systemd/system.conf"],
                        capture_output=True, text=True)
     assert "99-tgos-crash-reboot.conf" in r.stdout and "CrashAction=reboot" in r.stdout, r.stdout + r.stderr
+    assert "ManagerEnvironment=SYSTEMD_SYSROOT_FSTAB=/dev/null" in r.stdout, r.stdout + r.stderr
 
 
 # --- the whole measurement, in a system root the test makes -----------------------------------------------------------------
@@ -803,11 +808,14 @@ PROTECTED_LINE = f"BOOT_IMAGE=(hd0,gpt2)/vmlinuz root=UUID=x rw ostree={TARGET} 
 CFS = b"composefs image of a published deployment\n"
 
 
-def fake_sysroot(tmp_path: Path, options: str = "ro,lowerdir+=/x,datadir+=/y,verity=require", init: str = "file") -> Path:
+def fake_sysroot(tmp_path: Path, options: str = "ro,lowerdir+=/x,datadir+=/y,verity=require", init: str = "file",
+                 more: tuple[str, ...] = (), physical: int = 1) -> Path:
     """A system root as ostree-prepare-root leaves it: the deployment at /sysroot (an overlay whose source is composefs), the
     physical root at /sysroot/sysroot, the boot link `ostree=` names, the deployment's .ostree.cfs, and the system's init
     (/usr/lib/systemd/systemd, /sbin -> usr/sbin, /usr/sbin/init -> ../lib/systemd/systemd, as on Fedora). `init`: file,
-    missing (the object behind it is gone: kernel 7.3 answers ENOENT), dir (not a regular file) or dangling."""
+    missing (the object behind it is gone: kernel 7.3 answers ENOENT), dir (not a regular file) or dangling. The mount table is
+    the one a VM's initrd had before the switch (evidence/pinning/E-231/a/initrd-at-pre-switch-root.txt); `more`: further mount
+    points, seen from /sysroot; `physical`: how many mounts there are at /sysroot/sysroot."""
     root = (tmp_path / "sys").resolve() / "sysroot"
     deploy = root / "sysroot/ostree/deploy/default/deploy/0123abcd.0"
     deploy.mkdir(parents=True)
@@ -832,7 +840,11 @@ def fake_sysroot(tmp_path: Path, options: str = "ro,lowerdir+=/x,datadir+=/y,ver
         systemd.symlink_to(_UNOPENABLE)
     (root.parent / "mountinfo").write_text(
         f"1 0 0:20 / / rw,relatime - tmpfs none rw\n"
-        f"2 1 0:21 / {root} ro,relatime shared:2 - overlay composefs {options}\n")
+        f"2 1 0:21 / {root} ro,relatime shared:2 - overlay composefs {options}\n"
+        f"3 2 0:22 /deploy/etc {root}/etc rw,relatime shared:3 - btrfs /dev/vda3 rw\n"
+        + f"4 2 0:22 / {root}/sysroot rw,relatime shared:3 - btrfs /dev/vda3 rw\n" * physical
+        + f"5 4 0:22 /var {root}/sysroot/ostree/deploy/default/var rw,relatime shared:3 - btrfs /dev/vda3 rw\n"
+        + "".join(f"{n} 2 0:30 / {root}{m} rw,relatime shared:9 - btrfs /dev/vdb rw\n" for n, m in enumerate(more, 6)))
     return root
 
 
@@ -845,6 +857,44 @@ def test_a_whole_protected_start_measures_the_composefs_image(tmp_path, options,
                     sysroot=fake_sysroot(tmp_path, options=options))
     assert rc == 0 and calls == [f"tgos-deployment:{mode}:cfs-sha256:{hashlib.sha256(CFS).hexdigest()}"], (
         calls, (tmp_path / "output.txt").read_text())
+
+
+MOUNTED_OVER = "tgos-deployment:unpinned:mounted-over"
+
+
+@pytest.mark.parametrize("where", ["/usr", "/usr/lib/systemd", "/opt", "/sysrootx", "/sysroot/ostree/repo", "/etcetera", "/varied",
+                                   "/sysroot/ostree/deploy/default/deploy/0123abcd.0", "/sysroot/ostree/deploy/other/var",
+                                   "/sysroot/ostree/deploy/default/var/lib"])
+def test_a_mount_over_the_measured_system_is_never_pinned(tmp_path, where):
+    """KI-314, D-265: what is mounted over a part of the deployment runs instead of what the digest names. Before, such a start
+    was measured as pinned: ostree's hotfix (an overlay on /usr) and systemd's reading of the PC's /etc/fstab make such mounts."""
+    rc, calls = run(tmp_path, "tgos-measure-deployment.sh", PROTECTED_LINE, tpm2=True, sysroot=fake_sysroot(tmp_path, more=(where,)))
+    out = (tmp_path / "output.txt").read_text()
+    assert rc == 0 and calls == [MOUNTED_OVER], (calls, out)
+    assert f"something else is mounted over the deployment: " in out and where in out
+
+
+@pytest.mark.parametrize("physical", [0, 2])
+def test_the_place_the_digest_is_read_from_is_mounted_once(tmp_path, physical):
+    """The .ostree.cfs is read below /sysroot/sysroot: a second mount there would show another file than the one composefs uses."""
+    rc, calls = run(tmp_path, "tgos-measure-deployment.sh", PROTECTED_LINE, tpm2=True,
+                    sysroot=fake_sysroot(tmp_path, physical=physical))
+    assert rc == 0 and calls == [MOUNTED_OVER], calls
+    assert f"the physical root, {physical} times" in (tmp_path / "output.txt").read_text()
+
+
+@pytest.mark.parametrize("where", ["/var", "/var/home", "/boot", "/boot/efi", "/etc", "/etc/ssh"])
+def test_mounts_in_places_no_measurement_covers_change_nothing(tmp_path, where):
+    rc, calls = run(tmp_path, "tgos-measure-deployment.sh", PROTECTED_LINE, tpm2=True, sysroot=fake_sysroot(tmp_path, more=(where,)))
+    assert rc == 0 and calls == [f"tgos-deployment:composefs-verity:cfs-sha256:{hashlib.sha256(CFS).hexdigest()}"], calls
+
+
+def test_the_measurement_comes_after_every_mount_of_the_initrd():
+    """KI-314: a mount made after the look at the mount table would not be seen. initrd-parse-etc.service starts what the PC's
+    /etc/fstab asks for and then these two targets, which wait for the mounts."""
+    after = [w for line in (PIN / "tgos-measure-deployment.service").read_text().splitlines() if line.startswith("After=")
+             for w in line[6:].split()]
+    assert {"ostree-prepare-root.service", "initrd-parse-etc.service", "initrd-fs.target", "initrd-usr-fs.target"} <= set(after)
 
 
 def _unopenable() -> str | None:

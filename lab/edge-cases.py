@@ -1868,6 +1868,22 @@ def pcr_11_by_start(log: Path) -> list[list[dict]]:
     return [x for _, x in sorted(starts.items())]
 
 
+WALK = ("sudo systemctl start tgos-verity-migrate.service; while systemctl is-active -q tgos-verity-migrate.service; do sleep 1; done; "
+        "sudo journalctl -b -o cat --no-pager -u tgos-verity-migrate.service")                             # gives every file fs-verity, as TGOS does by itself later
+PINNED = ("enter-initrd", "tgos-posture:v", "tgos-deployment:composefs-verity:cfs-sha256:", "leave-initrd")   # how the words of a start begin that K-11 can judge
+
+
+def words_of_pcr_11(v: Edge) -> list[tuple[str, str]]:
+    """What systemd's log says went to PCR 11 in this start: each word with its SHA-256."""
+    words = []
+    for x in filter(None, v.out("sudo cat /run/log/systemd/tpm2-measure.log").split("\x1e")):        # (out() takes the first \x1e away, as white space)
+        x = json.loads(x)
+        if x.get("pcr") == 11:
+            words.append((x["content"]["string"], next(d["digest"] for d in x["digests"] if d["hashAlg"] == "sha256")))
+    v.r.say("systemd's log of PCR 11:\n" + "\n".join(f"  {d[:16]} {w}" for w, d in words))
+    return words
+
+
 def starts_that_stop(v: Edge, log: Path, what: str, want: list[str | None], refused: bool) -> None:
     """Two starts in a row put exactly WANT into PCR 11 (None: the posture word, whose text the case does not know), the last one refused by the TPM or not, and
     the machine starts again each time without anybody. The TPM's side says so: nothing of such a start is ever in a journal."""
@@ -1915,9 +1931,7 @@ def what_a_protected_start_proves(v: Edge):
         v.r.check(attest.status.get("K-11") == want, f"{what}: K-11 is \"{want}\" at the verifier ({attest.status})")
 
     judged("fail", "a start before the files have fs-verity")
-    walk = ("sudo systemctl start tgos-verity-migrate.service; while systemctl is-active -q tgos-verity-migrate.service; do sleep 1; done; "
-            "sudo journalctl -b -o cat --no-pager -u tgos-verity-migrate.service")
-    v.r.say("--- " + v.out(walk, 1800))
+    v.r.say("--- " + v.out(WALK, 1800))
     fs_verity(v)
     v.r.say(v.out("rpm-ostree status --booted; sudo sha256sum /usr/lib/modules/$(uname -r)/initramfs.img"))
     for kept, own in (("usr/libexec/tgos-measure-deployment", "tgos-measure-deployment.sh"), ("usr/lib/systemd/system/tgos-measure-deployment.service", "tgos-measure-deployment.service"),
@@ -1935,14 +1949,8 @@ def what_a_protected_start_proves(v: Edge):
 
     try:
         again()
-        words = []
-        for x in filter(None, v.out("sudo cat /run/log/systemd/tpm2-measure.log").split("\x1e")):        # (out() takes the first \x1e away, as white space)
-            x = json.loads(x)
-            if x.get("pcr") == 11:
-                words.append((x["content"]["string"], next(d["digest"] for d in x["digests"] if d["hashAlg"] == "sha256")))
-        v.r.say("systemd's log of PCR 11:\n" + "\n".join(f"  {d[:16]} {w}" for w, d in words))
-        kinds = ["enter-initrd", "tgos-posture:v", "tgos-deployment:composefs-verity:cfs-sha256:", "leave-initrd"]
-        v.r.check(len(words) > 4 and all(w.startswith(k) for (w, _), k in zip(words, kinds)), "an ordinary start measures the barrier, its security state, its deployment and the barrier again")
+        words = words_of_pcr_11(v)
+        v.r.check(len(words) > 4 and all(w.startswith(k) for (w, _), k in zip(words, PINNED)), "an ordinary start measures the barrier, its security state, its deployment and the barrier again")
         tpm = next((x for x in reversed(pcr_11_by_start(log)) if x), [])
         v.r.check([d for _, d in words] == [e["sha256"] for e in tpm] == [sha256(w) for w, _ in words], "and the TPM was given these words, in this order, and no other")
         rawio = v.out("sed -n 's/^Cap[A-Z][a-z]*:[[:space:]]*//p' /proc/1/status; sudo cut -f1 /proc/sys/kernel/usermodehelper/bset").split()
@@ -1977,20 +1985,52 @@ def what_a_protected_start_proves(v: Edge):
         rc, said = v.ssh("sudo rpm-ostree install cowsay", 1800)
         v.r.check(rc == 0, "an added package: " + said[-300:])
         v.restart()
-        v.r.say("--- " + v.out(walk, 1800))
+        v.r.say("--- " + v.out(WALK, 1800))
         v.restart()
         judged("fail", "a PC with an added package (D-261)")
         here = local_checks(v, "K-11", "K-13")["K-11"]
         v.r.check(here["status"] == "unknown" and "has 1 added package:" in here["detail"], f"and on the PC itself it is \"{here['status']}\" and names the reason")
         v.r.check(v.ssh("sudo rpm-ostree uninstall cowsay", 1800)[0] == 0, "the package is taken out again")
         v.restart()
-        v.r.say("--- " + v.out(walk, 1800))
+        v.r.say("--- " + v.out(WALK, 1800))
         v.restart()
         judged("pass", "the same PC without the package")
     finally:
         end_verifier(v)
         v.cut()
         v.lab("vm-snapshot.sh", v.name, "delete", "edge-proof")
+
+
+OVER = "/usr/share/backgrounds"                                                                          # a folder that no start needs
+
+
+@case("", 25)
+def what_is_mounted_over_the_measured_system(v: Edge):
+    """KI-314, D-265: the initrd measures the system files and starts them, so nothing may lie over them that it did not measure. Two ways that root has without another initrd or
+    another kernel parameter: a line of the PC's own /etc/fstab, which systemd's initrd reads and obeys, and ostree's hotfix, an overlay on /usr."""
+    v.r.say("--- " + v.out(WALK, 1800))
+    fs_verity(v)
+    v.restart()
+    first = words_of_pcr_11(v)
+    v.r.check(all(w.startswith(k) for (w, _), k in zip(first, PINNED)) and len(first) > 4, "a start as usual says which system files it starts")
+
+    v.out(f"echo 'tmpfs {OVER} tmpfs x-initrd.mount,size=1M 0 0' | sudo tee -a /etc/fstab")
+    v.restart()
+    unit = f"sysroot{OVER.replace('/', '-')}.mount"
+    said = v.out(f"sudo journalctl -b -o cat --no-pager -u {unit}")
+    v.r.check(not said, f"the initrd mounted nothing that /etc/fstab asks for ({unit}: {said or 'no line'})")
+    v.r.check(v.ssh(f"findmnt -no FSTYPE {OVER}") == (0, "tmpfs"), "the running system did, so the line was a good one")
+    v.r.check([w for w, _ in words_of_pcr_11(v)][2:4] == [w for w, _ in first][2:4], "the start measured the same system files as before, and that is what it started")
+    v.out("sudo sed -i '$d' /etc/fstab")
+
+    rc, said = v.ssh("sudo ostree admin unlock --hotfix && echo another | sudo tee /usr/share/lab-another", 600)
+    v.r.check(rc == 0, "root lays an overlay over /usr that stays: " + said[-300:])
+    v.restart()
+    there = v.ssh("cat /usr/share/lab-another")
+    v.r.check(there == (0, "another"), f"the next start runs what root wrote into it ({there[1]})")
+    words = [w for w, _ in words_of_pcr_11(v)]
+    v.r.check(words[2:4] == ["tgos-deployment:unpinned:mounted-over", "leave-initrd"], "and says that something lies over the measured system")
+    v.r.say(v.ssh("sudo tgos status")[1])
 
 
 @case("11.3", 25)

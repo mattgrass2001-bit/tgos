@@ -130,8 +130,11 @@ def test_the_programs_are_those_check_and_install_name():
     assert {p.rsplit("/", 1)[-1] for p in in_check} | set(in_install) == set(ir.PROGRAMS)
 
 
-def test_the_crash_restart_is_what_the_module_file_says():
-    assert dict(ir._manager_settings((MODULE / "tgos-crash-reboot.conf").read_text())) == ir.MANAGER
+def test_the_managers_settings_are_what_the_module_files_say():
+    crash, mounts = (dict(ir._manager_settings((MODULE / f"tgos-{n}.conf").read_text())) for n in ("crash-reboot", "own-mounts"))
+    assert crash == {"CrashAction": "reboot", "CrashShell": "no"}
+    assert mounts == {k: "SYSTEMD_SYSROOT_FSTAB=/dev/null" for k in ("ManagerEnvironment", "DefaultEnvironment")}
+    assert crash | mounts == ir.MANAGER
 
 
 # --- the reader --------------------------------------------------------------------------------------------------------
@@ -265,13 +268,19 @@ def test_the_bases_etc_prepare_root_conf_stops_the_build(tmp_path):
     ({"run/systemd/system.conf.d/99-zz.conf": b"[Manager]\nCrashShell=yes\n"}, "CrashShell=yes"),
     ({"etc/systemd/system.conf.d/99-tgos-crash-reboot.conf": b"[Manager]\n",           # ours emptied: the main file's
       "etc/systemd/system.conf": b"[Manager]\nCrashAction=freeze\n"}, "CrashAction=freeze"),   # setting is what is left
+    ({"etc/systemd/system.conf.d/99-tgos-own-mounts.conf": b"[Manager]\n"}, "ManagerEnvironment=(unset)"),    # D-265
+    ({"usr/lib/systemd/system.conf.d/zz-other.conf": b"[Manager]\nManagerEnvironment=\n"}, "ManagerEnvironment=, not"),
+    ({"usr/lib/systemd/system.conf.d/zz-other.conf": b"[Manager]\nDefaultEnvironment=SYSTEMD_SYSROOT_FSTAB=/sysroot/etc/fstab\n"},
+     "DefaultEnvironment=SYSTEMD_SYSROOT_FSTAB=/sysroot/etc/fstab"),
+    ({"usr/lib/systemd/system.conf.d/zz-other.conf": b"[Manager]\nManagerEnvironment=LANG=C\n"}, "ManagerEnvironment=LANG=C"),
 ])
-def test_a_later_setting_that_undoes_the_crash_restart_stops_the_build(tmp_path, extra, said):
+def test_a_later_setting_that_undoes_the_modules_own_stops_the_build(tmp_path, extra, said):
     tree = good_tree() | {n: (FILE | 0o644, d) for n, d in extra.items()}
     assert any(said in p for p in problems(tmp_path, tree))
 
 
 @pytest.mark.parametrize("extra", [
+    {"etc/systemd/system.conf": b"[Manager]\nManagerEnvironment=LANG=C\nDefaultEnvironment=A=b\n"},           # before the module's
     {"etc/systemd/system.conf": b"[Manager]\nCrashAction=freeze\n"},                # the drop-in comes after the main file
     {"usr/lib/systemd/system.conf.d/50-other.conf": b"[Manager]\nCrashAction=poweroff\n"},   # before ours by name
     {"usr/lib/systemd/system.conf.d/zz-other.conf": b"[Unit]\nCrashAction=freeze\n# [Manager]\n"},  # another section
@@ -625,8 +634,9 @@ def test_the_first_main_file_counts_and_a_nested_file_does_not(tmp_path):
                                "usr/lib/systemd/system.conf.d/sub/zz.conf": b"[Manager]\nCrashAction=freeze\n"})
     found, sources, unread = ir.manager_settings(_entries(tmp_path, tree))
     assert found == ir.MANAGER and unread == []
-    assert sources[0].startswith("etc/systemd/system.conf: ") and len(sources) == 2
+    assert sources[0].startswith("etc/systemd/system.conf: ") and len(sources) == 3        # and the module's two files
     tree["etc/systemd/system.conf.d/99-tgos-crash-reboot.conf"] = (FILE | 0o644, b"")
+    tree["etc/systemd/system.conf.d/99-tgos-own-mounts.conf"] = (FILE | 0o644, b"")
     found, _, _ = ir.manager_settings(_entries(tmp_path, tree))
     assert found == {"CrashShell": "yes"}
 

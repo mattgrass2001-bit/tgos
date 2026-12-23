@@ -1,0 +1,4 @@
+[[0;32m  OK  [0m] Reached target [0;1;39minitrd-usr-fs.target[0m - Initrd /usr File System.
+[[0;32m  OK  [0m] Stopped target [0;1;39minitrd-usr-fs.target[0m - Initrd /usr File System.
+[0;1;39mSwitching root.[0m
+[18t7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J=== THE SYSTEM: /usr is the measured one

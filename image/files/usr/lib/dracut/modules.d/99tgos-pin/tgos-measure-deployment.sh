@@ -447,10 +447,23 @@ cfs="$deploy/.ostree.cfs"
 # mount table is read from start to end first, without seeking back, as the status files above are (E-370): read line by
 # line, a mount option of another length elsewhere tore lines. A table over 4 KB still takes several reads, each of whole
 # lines, so a mount made or removed between two of them may be seen or not.
+# Whatever is mounted over a part of the deployment runs instead of what was measured (KI-314, D-265): ostree does that itself
+# after `ostree admin unlock --hotfix`, and systemd for lines of the PC's /etc/fstab, which it does not read here any more
+# (tgos-own-mounts.conf). Only what ostree-prepare-root mounts below /sysroot may be there, once each where the image that is
+# measured below is read from, and mounts in /etc, /var and /boot, which no measurement covers.
 mode=""
+over=""
+physical=0
 { mountinfo=$(< /proc/self/mountinfo); } 2> /dev/null || measure "tgos-deployment:unpinned:not-composefs"
 while read -r _ _ _ _ mnt _ rest; do
-    [ "$mnt" = /sysroot ] || continue
+    case "$mnt" in
+        /sysroot) ;;
+        /sysroot/etc|/sysroot/etc/*|/sysroot/var|/sysroot/var/*|/sysroot/boot|/sysroot/boot/*) continue ;;
+        /sysroot/sysroot) physical=$((physical + 1)); continue ;;
+        "${deploy%/deploy/*}/var") continue ;;
+        /sysroot/*) over=${over:-$mnt}; continue ;;
+        *) continue ;;
+    esac
     fs=" $rest"
     fs=${fs#* - }
     set -- $fs
@@ -464,6 +477,10 @@ while read -r _ _ _ _ mnt _ rest; do
     fi
 done <<< "$mountinfo"
 [ -n "$mode" ] || measure "tgos-deployment:unpinned:not-composefs"
+if [ -n "$over" ] || [ "$physical" -ne 1 ]; then
+    echo "tgos-measure-deployment: something else is mounted over the deployment: ${over:-the physical root, $physical times}"
+    measure "tgos-deployment:unpinned:mounted-over"
+fi
 
 # The system's init (checked at the top): a start whose init does not open is never measured as pinned.
 [ -z "$init_missing" ] || measure "tgos-deployment:unpinned:init"

@@ -31,6 +31,7 @@ FILES: dict[str, tuple[str, int | None]] = {
     **{f"{UNITS}/tgos-{n}.service": (f"tgos-{n}.service", None) for n in _SERVICES},
     f"{UNITS}/systemd-pcrphase-initrd.service.d/tgos-protected.conf": ("tgos-pcrphase-initrd.conf", None),
     "usr/lib/systemd/system.conf.d/99-tgos-crash-reboot.conf": ("tgos-crash-reboot.conf", None),
+    "usr/lib/systemd/system.conf.d/99-tgos-own-mounts.conf": ("tgos-own-mounts.conf", None),
     **{f"{UNITS}/{u}.service.d/tgos-pcr-cap.conf": ("tgos-pcr-cap.conf", None)
        for u in ("emergency", "rescue", "dracut-emergency")},
     "usr/lib/ostree/prepare-root.conf": ("prepare-root-initrd.conf", 0o644),
@@ -61,9 +62,11 @@ BASE_PROGRAMS = ("mkdir", "cat", "mv")
 _PROGRAM_DIRS = ("usr/bin", "usr/sbin", "bin", "sbin", "usr/lib/systemd")
 # The base's /etc copy would win over the initrd's usr/lib file, and install() removes it.
 ABSENT = ("etc/ostree/prepare-root.conf",)
-# What tgos-crash-reboot.conf sets, and what the initrd's systemd must end up with (E-262). systemd v262 also reads the
-# older CrashReboot= (a boolean) into CrashAction (review RI8-4).
-MANAGER = {"CrashAction": "reboot", "CrashShell": "no"}
+# What tgos-crash-reboot.conf and tgos-own-mounts.conf set, and what the initrd's systemd must end up with (E-262, D-265).
+# systemd v262 also reads the older CrashReboot= (a boolean) into CrashAction (review RI8-4). It adds the lines of the two
+# environment settings up; the check wants the module's line to be the last one, so nothing can come after it and undo it.
+NO_FSTAB = "SYSTEMD_SYSROOT_FSTAB=/dev/null"
+MANAGER = {"CrashAction": "reboot", "CrashShell": "no", "ManagerEnvironment": NO_FSTAB, "DefaultEnvironment": NO_FSTAB}
 _CRASH_ACTIONS = ("freeze", "reboot", "poweroff")
 _TRUE, _FALSE = ("1", "yes", "y", "true", "t", "on"), ("0", "no", "n", "false", "f", "off")
 # Where systemd v262 reads unit files (src/shared/path-lookup.c, the system manager's list) and its own configuration,
@@ -358,6 +361,8 @@ def _manager_settings(text: str) -> list[tuple[str, str]]:
             out.append(("CrashAction", "freeze" if low in _FALSE else "reboot"))
         elif k == "CrashShell" and low in _TRUE + _FALSE:
             out.append(("CrashShell", "no" if low in _FALSE else "yes"))
+        elif k in ("ManagerEnvironment", "DefaultEnvironment"):          # every line, an empty one too (it clears the list)
+            out.append((k, v))
     return out
 
 
