@@ -3,7 +3,7 @@ Description=TGOS: look at the files of an update as soon as it is loaded, so tha
 Documentation=file:///usr/share/doc/tgos/image-README.md
 # Static unit: pulled in by /usr/lib/systemd/system/paths.target.wants/ (part of the immutable image). ostree writes this file when a
 # deployment is loaded for the next start, whoever loads it (uupd, bootc, rpm-ostree). A restart before the service has finished costs
-# one start without the pin, no more.
+# one start without the pin: the service ends after the file that it is at, and the restart waits for that (KI-284).
 ConditionPathExists=/run/ostree-booted
 
 [Path]

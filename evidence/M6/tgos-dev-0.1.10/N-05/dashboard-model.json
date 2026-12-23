@@ -1,13 +1,13 @@
 {
   "format": "tgos-dashboard-model/1",
-  "generated_at": 1798009957.396293,
+  "generated_at": 1798043412.6226952,
   "source": {
     "kind": "file",
     "label": "Status file given on the command line (not measured on this machine by the dashboard)",
     "path": "/var/tmp/tgos-suite/out/dashboard-status.json",
-    "generated_at": 1798009956.0,
-    "generated_at_text": "2026-12-23 07:12:36 UTC",
-    "age_seconds": 1.3962929248809814,
+    "generated_at": 1798043411.0,
+    "generated_at_text": "2026-12-23 16:30:11 UTC",
+    "age_seconds": 1.6226952075958252,
     "stale": false,
     "stale_reason": "",
     "error": "",
@@ -15,7 +15,7 @@
       "kernel_release": "7.3.9-ogc1.1.fc45.x86_64",
       "os": "TGOS (Bazzite-based)",
       "virtualization": "kvm",
-      "boot_id": "db7f601a-bc38-44dc-9ebc-0211036d6ebd"
+      "boot_id": "ac88a37b-9613-423a-8cb1-d5410a83cb1e"
     }
   },
   "platform": {
