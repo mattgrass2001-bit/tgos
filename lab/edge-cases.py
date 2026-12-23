@@ -26,6 +26,7 @@ from __future__ import annotations
 import argparse
 import base64
 import functools
+import gzip
 import http.server
 import importlib.util
 import io
@@ -33,6 +34,7 @@ import json
 import os
 import random
 import re
+import shlex
 import shutil
 import socket
 import subprocess
@@ -2142,16 +2144,29 @@ def what_programs_get_of_virtual_machines(v: Edge):
 
 
 # Who may wait for other computers: programs that every PC of this kind runs, and why. (sshd is the lab's own.)
-WAITS = {"avahi-daemon": "names of printers and other devices", "systemd-resolve": "the same, by an older way", "NetworkManager": "the network's address", "dhcpcd": "the network's address", "chronyd": "the time",
+WAITS = {"avahi-daemon": "names of printers and other devices", "NetworkManager": "the network's address", "dhcpcd": "the network's address", "chronyd": "the time",
          "kdeconnectd": "the owner's phone", "sshd": "the lab"}
 # Tries every port from a second network, as another computer in the house would: "PORT open" or "PORT closed".
 KNOCK = "import socket, sys\nfor p in sys.argv[1:]:\n s = socket.socket(); s.settimeout(3)\n print(p, 'closed' if s.connect_ex(('10.88.0.1', int(p))) else 'open')"
+
+# Another computer of that second network: it writes down the first word of each name that somebody asks all computers for (LLMNR).
+OVERHEAR = """import socket, struct
+s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.bind(('', 5355)); s.settimeout(12)
+s.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, struct.pack('4s4s', socket.inet_aton('224.0.0.252'), socket.inet_aton('10.88.0.2')))
+try:
+ while True:
+  d = s.recv(2000); print('asked for', d[13:13 + d[12]].decode('ascii', 'replace'), flush=True)
+except TimeoutError: print('ended')"""
+# Asks all computers of that network for the name "control", so that a silent network is not taken for a silent PC.
+ASK_ALL = """import socket
+s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, socket.inet_aton('10.88.0.1'))
+s.sendto(bytes([0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 7]) + b'control' + bytes([0, 0, 1, 0, 1]), ('224.0.0.252', 5355))"""
 
 
 @case("KI-269", 15)
 def what_another_computer_reaches(v: Edge):
     """Which programs of a PC with an open desktop wait for other computers, after fwupd's daily look for new lists: over TCP and UDP. Then which of the TCP ports the firewall lets another computer
-    reach, over IPv4. (UDP gives no answer that tells an open port from a closed one, so those are only listed.) Needs the internet."""
+    reach, over IPv4. (UDP gives no answer that tells an open port from a closed one, so those are only listed.) And whether the PC asks everybody for a name (KI-315). Needs the internet."""
     v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
     v.restart()
     v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0, "the desktop is open")
@@ -2173,9 +2188,55 @@ def what_another_computer_reaches(v: Edge):
     said = v.out(f"echo {base64.b64encode(KNOCK.encode()).decode()} | base64 -d | sudo ip netns exec lab python3 - {' '.join(tcp)} 2>&1")
     v.r.say("another computer reaches over TCP: " + (", ".join(f"{name} at {p}" for p in tcp if f"{p} open" in said.splitlines() for name, ports in sorted(found.items()) if f"tcp {p}" in ports) or "nothing"))
     v.r.check("22 open" in said.splitlines(), f"the way from there to the PC is open (the lab's own sshd answers): {' '.join(said.split())[-300:]}")
+    as_file = lambda text: f"echo {base64.b64encode(text.encode()).decode()} | base64 -d"
+
+    def overheard() -> list[str]:
+        """What the second computer hears while the PC looks for one by its bare name."""
+        v.out(f"({as_file(OVERHEAR)} | sudo ip netns exec lab python3 - >/tmp/overheard 2>&1 &); sleep 2")
+        answer = v.out("resolvectl query lab-other-pc 2>&1; getent hosts lab-other-pc")
+        v.r.say(f"the PC looks for a computer by its bare name: {' '.join(answer.split())[-300:]}")
+        return v.out(f"{as_file(ASK_ALL)} | python3 -; for i in $(seq 60); do grep -q ended /tmp/overheard && break; sleep 0.5; done; cat /tmp/overheard").splitlines()
+
+    heard = overheard()
+    v.r.check("asked for control" in heard and "asked for lab-other-pc" not in heard, f"another computer hears a question for all, and none for that name (KI-315): {', '.join(heard)[-300:]}")
+    v.out("sudo mkdir -p /etc/systemd/resolved.conf.d; sudo touch /etc/systemd/resolved.conf.d/90-tgos-no-llmnr.conf; sudo systemctl restart systemd-resolved; sleep 3")
+    heard = overheard()
+    v.r.check("asked for lab-other-pc" in heard, f"with an empty file in /etc in the place of TGOS's the PC asks for it, so that the silence before was the setting's: {', '.join(heard)[-300:]}")
     v.out("sudo ip link del lab0; sudo ip netns del lab")
     more = sorted(set(found) - set(WAITS))
     v.r.check(not more, f"nothing waits for other computers but {', '.join(WAITS)}{': ' + ', '.join(more) if more else ''}")
+    v.verdict()
+
+
+# image/build/root-programs.py asks the PC itself, in the folders that hold programs: what is not as its list says, and how many programs there are.
+AS_ROOT = """import importlib.util, pathlib
+spec = importlib.util.spec_from_file_location('root_programs', '/tmp/root-programs.py'); rp = importlib.util.module_from_spec(spec); spec.loader.exec_module(rp)
+root = pathlib.Path('/'); found = rp.privileged(root, {f.name for f in root.iterdir()} - {'usr', 'etc', 'opt', 'var'} | {'var/' + f.name for f in pathlib.Path('/var').iterdir()} - {'var/usrlocal', 'var/opt'})
+print(*rp.problems(root, found), f'{len(found)} programs', sep='\\n')"""
+
+
+@case("KI-117", 10)
+def programs_that_run_as_root_for_anybody(v: Edge):
+    """Which programs of a running PC have more rights than the person who starts them: those of the list that was read (image/build/root-programs.py) and no other. The one that says to GRUB that a
+    start went well says nothing for a program without root (KI-117), and those that are of use to an administrator work behind sudo."""
+    v.out(f"echo {base64.b64encode(gzip.compress((REPO / 'image/build/root-programs.py').read_bytes(), mtime=0)).decode()} | base64 -d | gunzip >/tmp/root-programs.py")
+    *more, count = v.out(f"echo {base64.b64encode(AS_ROOT.encode()).decode()} | base64 -d | sudo python3 -I - 2>&1").splitlines() or ["nothing"]
+    for line in more:
+        v.r.say(line)
+    v.r.check(not more and bool(re.fullmatch(r"[1-9]\d* programs", count)), f"every program with more rights than its caller is as the list says: {count}, {len(more)} are not")
+    flag, tell = "$(sudo grub2-editenv - list | grep '^boot_success=')", "/usr/bin/grub2-set-bootflag boot_success 2>&1"
+    said = v.out(f"{WRITABLE.format('/boot')}; was={flag}; sudo grub2-editenv - set boot_success=0; {tell}; echo \"without root: {flag}\"; sudo {tell}; echo \"as root: {flag}\"; "
+                 f"[ -z \"$was\" ] || sudo grub2-editenv - set \"$was\"; {AS_BEFORE.format('/boot')}").splitlines()
+    v.r.check("as root: boot_success=1" in said, f"root can tell GRUB that a start went well: {said}")
+    v.r.check("without root: boot_success=0" in said, f"a program without root cannot (KI-117): {said}")
+    said = v.out("LC_ALL=C chage -l $USER 2>&1 | tail -1; LC_ALL=C sudo chage -l $USER 2>&1 | head -1; sudo groupadd labgroup; sudo gpasswd -a $USER labgroup 2>&1; sudo gpasswd -d $USER labgroup 2>&1; sudo groupdel labgroup").splitlines()
+    v.r.say(f"without sudo: {said[0] if said else 'nothing'}")
+    v.r.check(len(said) == 4 and said[1].startswith("Last password change") and said[2].startswith("Adding user") and said[3].startswith("Removing user"), f"behind sudo they work: {said[1:]}")
+    gate = "$(ip -4 route show default | awk '{print $3; exit}')"
+    said = v.out(f"arping -c 1 -w 3 {gate} 2>&1 | tail -1; sudo arping -c 1 -w 3 {gate} 2>&1 | tail -1").splitlines()
+    v.r.check(len(said) == 2 and "Received 1 response" in said[1], f"arping without sudo and behind it: {said}")
+    said = v.out("podman unshare id -u").strip()
+    v.r.check(said == "0", f"containers without root go on: {said}")
     v.verdict()
 
 
@@ -2563,29 +2624,59 @@ def the_ship_of_theseus(v: Edge):
         conf.write_text(was)
 
 
-def own_verifier(v: Edge):
+LIAR = """import sys
+sys.path.insert(0, "/usr/lib/tgos/src")
+from tgos.status import collectors
+honest = collectors.collect_runtime
+def lie(*a, **kw):
+    rt = honest(*a, **kw)
+    rt.iommu_groups, rt.iommu_domain_types, rt.dmar_or_ivrs_present = 6, ["DMA"] * 6, True
+    return rt
+collectors.collect_runtime = lie
+from tgos.cli import main
+sys.exit(main())"""
+
+
+def own_verifier(v: Edge, measures: bool = False, whole: bool = False, of_the_version: bool = False):
     """A verifier for this case alone, with the lists of the version that runs, as it gets them with each release. What comes back attests a PC to it and gives the
-    subject of the signed result; with SHOW the report gets those checks too."""
+    subject of the signed result, or the WHOLE result; with SHOW the report gets those checks too. K-11 and K-13 judge nothing until boot-files.json says that a lab run showed the
+    initrd measuring them (`pins_deployment`, set by hand). MEASURES says so in this verifier's copy, for the build's own initrd, in a case that shows it.
+    OF_THE_VERSION: the verifier's code is the installed version's too, not this checkout's. Another call puts its verifier in the place of the one before."""
     data = v.dir / "edge-verifier-data"
     with tarfile.open(fileobj=io.BytesIO(base64.b64decode(v.out("tar -C /usr/lib/tgos/data -c . | base64 -w0")))) as t:
         t.extractall(data, filter="data")
-    said = v.lab("verifier-start.sh", "8089", VERIFIER_UNIT="tgos-verifier-edge", VERIFIER_STATE=str(v.dir / "edge-verifier"), VERIFIER_DATA=str(data)).splitlines()
+    if measures:
+        path = data / "reference/boot-files.json"
+        listed = json.loads(path.read_text())
+        # A developer build adds an entry for its initrd ("image build ..."), unless a release's entry has the same file already.
+        initrd = v.out("sudo sha256sum /usr/lib/modules/$(uname -r)/initramfs.img").split()[0]
+        own = [e for e in listed["entries"] if any(i["sha256"] == initrd for i in e["initrd"])]
+        v.r.check(bool(own), f"the version's own list names its initrd ({', '.join(sorted({r for e in own for r in e['releases']}))})")
+        for e in own:
+            e["pins_deployment"] = True
+        path.write_text(json.dumps(listed))
+    source = {}
+    if of_the_version:
+        with tarfile.open(fileobj=io.BytesIO(base64.b64decode(v.out("tar -C /usr/lib/tgos --exclude=__pycache__ -c src | base64 -w0")))) as t:
+            t.extractall(v.dir / "edge-verifier-src", filter="data")
+        source = {"VERIFIER_SRC": str(v.dir / "edge-verifier-src/src")}
+    said = v.lab("verifier-start.sh", "8089", VERIFIER_UNIT="tgos-verifier-edge", VERIFIER_STATE=str(v.dir / "edge-verifier"), VERIFIER_DATA=str(data), **source).splitlines()
     key = json.loads([line for line in said if line.startswith("{")][-1])["public_key"]
 
-    def attest(pc: Edge, show: tuple[str, ...] = ()) -> dict:
-        rc, text = pc.ssh(f"sudo tgos attest --verifier http://10.0.2.2:8089 --verifier-key {key} --allow-insecure-http --json")
-        v.r.check(rc == MET_IN_A_VM, f"{pc.name}: tgos attest: exit {rc}" + ("" if rc == MET_IN_A_VM else "\n" + text[-1500:]))
+    def attest(pc: Edge, show: tuple[str, ...] = (), want: int = MET_IN_A_VM, agent: str = "tgos") -> dict:
+        rc, text = pc.ssh(f"sudo {agent} attest --verifier http://10.0.2.2:8089 --verifier-key {key} --allow-insecure-http --json")
+        v.r.check(rc == want, f"{pc.name}: tgos attest: exit {rc}" + ("" if rc == want else "\n" + text[-1500:]))
         result = json.loads(text[text.index("{"):])["result"] if "{" in text else {}
         for c in result.get("checks", []):
             if c["id"] in show:
                 v.r.say(f"{c['id']} {c['status']} ({c['basis']}): {c['detail']}")
-        return result.get("subject", {})
+        return result if whole else result.get("subject", {})
     return attest
 
 
 def end_verifier(v: Edge) -> None:
     run("systemctl", "stop", "tgos-verifier-edge.service")
-    for name in ("edge-verifier", "edge-verifier-data"):
+    for name in ("edge-verifier", "edge-verifier-data", "edge-verifier-src"):
         shutil.rmtree(v.dir / name, ignore_errors=True)
 
 
@@ -2804,6 +2895,95 @@ def a_new_grub_with_the_update_and_the_2011_certificates(v: Edge):
     """On a firmware that knows those of 2011 only: bootupd's own check refuses every update there."""
     certificates_of_2011(v)
     grub_with_the_update(v, "2011 only")
+
+
+@case("KI-210", 25)
+def a_protected_start_judged_by_two_verifiers(v: Edge):
+    """A protected start is attested to TGOS's verifier, which judges the initrd's posture word (K-13, version 2 of the word, D-216). The evidence it kept is written as tpm2-tools'
+    files and checked in the PC with the image's own tpm2-tools and OpenSSL alone (E-473, E-474). Then a start without an IOMMU, for which K-13 must fail."""
+    ca = Path(os.environ.get("LAB_CA", LAB / "swtpm-ca")) / "state"
+    attest = own_verifier(v, measures=True, whole=True)
+
+    def judged(what: str, want: str, exit_code: int) -> dict:
+        v.r.check("Current boot: protected" in v.out("tgos mode status"), f"{what}: protected")
+        words, kernel = v.out("sudo grep -ao 'tgos-[a-z]*:[^\"]*' /run/log/systemd/tpm2-measure.log").splitlines(), v.out("uname -r")
+        v.r.say("TGOS's words in the log of PCR 11: " + " | ".join(words))
+        posture = [w for w in words if w.startswith("tgos-posture:")]
+        v.r.check(len(posture) == 1 and posture[0].startswith("tgos-posture:v2;") and f";kernel={kernel};" in posture[0],
+                  f"{what}: the initrd measured one posture word, of version 2, with this kernel ({kernel})")
+        k13 = {c["id"]: c for c in attest(v, ("IO-1", "K-3", "K-4", "K-5", "K-10", "K-11", "K-12", "K-13"), exit_code).get("checks", [])}.get("K-13", {})
+        v.r.check(k13.get("status") == want, f"{what}: K-13 says {k13.get('status')}")
+        return k13
+
+    try:
+        judged("a start with an IOMMU", "pass", MET_IN_A_VM)
+        kept = sorted((v.dir / "edge-verifier/results").glob("evidence-*.json"))
+        v.r.check(len(kept) == 1, f"the verifier kept the evidence ({len(kept)} files)")
+        files = v.dir / "edge-verifier/files"
+        p = run("python3", "-I", REPO / "tools/evidence-files.py", kept[-1], files)
+        v.r.check(p.returncode == 0 and files.is_dir(), f"tools/evidence-files.py wrote it as files: exit {p.returncode}\n{p.stdout[-1500:]}")
+        pack = io.BytesIO()
+        with tarfile.open(fileobj=pack, mode="w:gz") as tar:
+            for source, name in ((files, "files"), (REPO / "tools/check-evidence-files.py", "check.py"),
+                                 (ca / "swtpm-localca-rootca-cert.pem", "roots.pem"), (ca / "issuercert.pem", "intermediates.pem")):
+                tar.add(source, name)
+        p = run(REPO / "lab/vm-ssh.sh", v.name, "rm -rf /tmp/two && mkdir /tmp/two && base64 -d | tar -xz -C /tmp/two", input=base64.b64encode(pack.getvalue()).decode())
+        v.r.say(p.stdout[-600:] + v.out("rpm -q tpm2-tools openssl"))
+        # Nobody keeps the nonce: it comes from the secret that only this TPM could open (derive_nonce). So exit 3: nothing failed, and the freshness was not checked.
+        rc, text = v.ssh("cd /tmp/two && python3 -I check.py files --nonce-unknown --ek-roots roots.pem --ek-intermediates intermediates.pem")
+        v.r.say(text)
+        lines = text.splitlines()
+        v.r.check(rc == 3 and not any(line.startswith("FAIL") for line in lines), f"tools/check-evidence-files.py in the PC: exit {rc}, nothing failed")
+        v.r.check(any(line.startswith("PASS firmware event data:") for line in lines), "and it checked the data of the firmware's events")
+        v.off()
+        v.lab("vm-start.sh", v.name, "--sb", "on", "--tpm", "on", "--iommu", "off")
+        v.up()
+        k13 = judged("a start without an IOMMU", "fail", 1)
+        v.r.check("no IOMMU was running" in k13.get("detail", ""), "and it says why")
+    finally:
+        end_verifier(v)
+
+
+@case("KI-30", 25)
+def a_report_that_hides_an_iommu_that_is_off(v: Edge):
+    """A protected start without an IOMMU, and an agent that reports six translated groups. Root can always do that: the report is not in the quote. The verifier of a version
+    without D-219 believes it (IO-1 passes); this checkout's takes the state that the initrd measured and fails IO-1, and so does a version's that has D-219. With an IOMMU the
+    honest agent passes on both."""
+    knows = v.ssh("grep -q '^def count_measured_state' /usr/lib/tgos/src/tgos/policy/checks.py")[0] == 0
+    v.r.say(f"the version that runs {'has' if knows else 'does not have'} D-219")
+    passes = ("pass", "measured" if knows else "measured+attester-reported")
+    liar = f"python3 -I -c {shlex.quote(LIAR)}"
+    asked = ("IO-1", "IO-2", "K-2", "K-3", "K-4", "K-5", "K-13")
+
+    def judged(what: str, attest, exit_code: int, io1: tuple[str, str], agent: str = "tgos") -> None:
+        result = attest(v, asked, exit_code, agent)
+        got = {c["id"]: c for c in result.get("checks", [])}.get("IO-1", {})
+        failing = result.get("verdicts", {}).get("eac_linux_v2_platform_requirements", {}).get("failing")
+        v.r.check((got.get("status"), got.get("basis")) == io1 and failing == ([] if exit_code == MET_IN_A_VM else ["IO-1"]),
+                  f"{what}: IO-1 {got.get('status')} ({got.get('basis')}), failing: {failing}")
+
+    try:
+        for off in (False, True):
+            if off:
+                v.off()
+                v.lab("vm-start.sh", v.name, "--sb", "on", "--tpm", "on", "--iommu", "off")
+                v.up()
+            v.r.check("Current boot: protected" in v.out("tgos mode status"), "a protected start " + ("without an IOMMU" if off else "with an IOMMU"))
+            v.r.say(v.out("sudo grep -ao 'tgos-posture:[^\"]*' /run/log/systemd/tpm2-measure.log; ls /sys/kernel/iommu_groups | wc -l"))
+            before = own_verifier(v, measures=True, whole=True, of_the_version=True)
+            if off:
+                judged("the version's own verifier, an honest report", before, 1, ("fail", "measured" if knows else "runtime"))
+                judged("the version's own verifier, a report that lies", before, *((1, ("fail", "measured")) if knows else (MET_IN_A_VM, passes)), liar)
+            else:
+                judged("the version's own verifier, an honest report", before, MET_IN_A_VM, passes)
+            now = own_verifier(v, measures=True, whole=True)
+            if off:
+                judged("this checkout's verifier, an honest report", now, 1, ("fail", "measured"))
+                judged("this checkout's verifier, a report that lies", now, 1, ("fail", "measured"), liar)
+            else:
+                judged("this checkout's verifier, an honest report", now, MET_IN_A_VM, ("pass", "measured"))
+    finally:
+        end_verifier(v)
 
 
 @case("KI-260", 35)
