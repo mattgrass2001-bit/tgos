@@ -41,7 +41,7 @@ real PC is in it. "VIRTUAL" in the table is older evidence of the lab, not a run
 
 - **The new tests:** `PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/test_together_*.py`: 82 passed and none skipped, on `dev` at `9a60eceb`, as root and as an ordinary user. At `3ee4245a` they had also passed with only the rights that Docker gives root by default, as in GitHub's container.
   They need no program that the unit tests on GitHub do not install. For the verifier of a simulated PC it is always 2026-12-23 (`tests/softpc.py`): the recorded starts are those of 0.1.8, whose own report counts only until 2027-01-21.
-- **With a protection taken away:** [`mutants.py`](mutants.py) takes one protection away at a time in a copy of the tree. Each of the 72 changes is noticed, and each new test fails for at least one of them ([output](mutants.txt)).
+- **With a protection taken away:** [`mutants.py`](mutants.py) takes one protection away at a time in a copy of the tree. Each of the 72 changes is noticed, and each new test fails for at least one of them ([output](mutants.txt)). A second run, on `dev` at `8749de54` with all the repairs that the table names, printed the same lines.
 - **By hand, as root:** `PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider evidence/together/by-hand`: 8 passed. `test_polkit_people.py` asks the real polkitd (124) with three made-up accounts;
   `test_refresh_beside_an_update.py` runs the real units under a systemd (255) of their own. Both work in namespaces and change nothing outside. They need `CAP_SYS_ADMIN`, so GitHub's container cannot run them.
   `mutants.py by-hand` takes seven protections away for them, each noticed (the second part of [the output](mutants.txt)).
