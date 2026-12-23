@@ -42,6 +42,8 @@ PAGES = (("overview", "Overview", "security-high-symbolic"), ("checks", "All che
          ("games", "Games", "input-gaming-symbolic"), ("updates", "Updates", "tgos-updates-symbolic"),
          ("problems", "Problems", "tgos-problems-symbolic"), ("attestation", "Attestation", "network-server-symbolic"))
 
+NARROW = {True: "max-width: 1080sp", False: "max-width: 880sp"}          # Advanced view or not: below this width the header bar has no room for the names of the pages
+SMALLEST = {True: 650, False: 480}
 UPDATES_AGAIN = 15               # seconds between two looks at a running update, while the Updates page is on the screen
 
 CSS = """
@@ -67,6 +69,7 @@ CSS = """
 .tgos-mono { font-family: monospace; font-size: 0.9em; }
 .tgos-section-note { font-size: 0.92em; }
 .tgos-hero-title { font-size: 1.45em; font-weight: 800; }
+.tgos-read .subtitle { font-size: 1em; opacity: 1; }
 .tgos-dark .tgos-basis-measured { color: #99c1f1; }
 .tgos-dark .tgos-basis-runtime { color: #f8e45c; }
 .tgos-dark .tgos-basis-tpm { color: #dc8add; }
@@ -173,9 +176,12 @@ def info_card(title: str, status: str, text: str, lines: list[str], notes: list[
     return card(*parts, spacing=8, css="tgos-tile")
 
 
+LINKS = re.compile("|".join(re.escape(x) + r"[A-Za-z0-9/._#-]*[A-Za-z0-9]" for x in ("https://aka.ms/", f"{upd.PROJECT}/")))      # only addresses of simple.py's own
+
+
 def marked(text: str) -> str:
-    """Markup for one of simple.py's texts: `a command` in the letters of a terminal, everything else as plain text."""
-    return re.sub(r"`([^`\n]+)`", r"<tt>\1</tt>", GLib.markup_escape_text(text))
+    """Markup for one of simple.py's texts: `a command` in the letters of a terminal, its two kinds of addresses as links, everything else as plain text."""
+    return LINKS.sub(lambda m: f'<a href="{m[0]}">{m[0]}</a>', re.sub(r"`([^`\n]+)`", r"<tt>\1</tt>", GLib.markup_escape_text(text)))
 
 
 def action_row(title: str, subtitle: str = "", status: str | None = None) -> Adw.ActionRow:
@@ -311,6 +317,11 @@ class DashboardWindow(Adw.ApplicationWindow):
         bottom = Adw.ViewSwitcherBar()
         bottom.set_stack(self.stack)
         self.toolbar.add_bottom_bar(bottom)
+        # A window too narrow for the pages' names beside the switch shows them at its lower edge.
+        self.narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse(NARROW[self.advanced]))
+        self.narrow.add_setter(header, "show-title", False)
+        self.narrow.add_setter(bottom, "reveal", True)
+        self.add_breakpoint(self.narrow)
 
         for name, cb in (("attest", self.on_attest), ("mode-protected", lambda: self.on_mode("protected")),
                          ("mode-general", lambda: self.on_mode("general")), ("about", self.on_about)):
@@ -350,6 +361,8 @@ class DashboardWindow(Adw.ApplicationWindow):
         menu.append("Restart into General (developer) mode" if self.advanced else "Restart into General mode", "win.mode-general")
         menu.append("About", "win.about")
         self.menu_btn.set_menu_model(menu)
+        self.narrow.set_condition(Adw.BreakpointCondition.parse(NARROW[self.advanced]))
+        self.set_size_request(SMALLEST[self.advanced], 360)          # with a breakpoint the window no longer asks its content for the smallest width
 
     def on_view(self, advanced: bool, keep: bool = True):
         """The switch in the header bar. The choice is kept for this person's next starts, except where a page was asked for that only the Advanced view has."""
@@ -366,6 +379,10 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.apply_view()
         if self.model:
             self.render()
+            a = self.args
+            if a.now is None and not a.status_file:
+                self.tell_ages(time.time())                          # render() writes them as they were when the result was read
+            GLib.idle_add(self.go_back_to, {"overview": 0.0, "games": 0.0})             # they are other pages now: from their top
         self.view_switch.grab_focus()
 
     # ---- data ---------------------------------------------------------------------------------------------------
@@ -424,11 +441,15 @@ class DashboardWindow(Adw.ApplicationWindow):
                 self.asked_for = self.files
                 self.on_refresh(interactive=False)
         else:
-            if self.source_label is not None:
-                self.source_label.set_text(source_text(m.source, now) if self.advanced else simple.checked_text(m.source, now))
-            if self.lifetime_row is not None:
-                self.lifetime_row.set_subtitle(lifetime_now(m.attestation, now))
+            self.tell_ages(now)
         return True
+
+    def tell_ages(self, now: float):
+        m = self.model
+        if self.source_label is not None:
+            self.source_label.set_text(source_text(m.source, now) if self.advanced else simple.checked_text(m.source, now))
+        if self.lifetime_row is not None:
+            self.lifetime_row.set_subtitle(lifetime_now(m.attestation, now))
 
     def go_back_to(self, places: dict[str, float]) -> bool:
         for name, value in places.items():
@@ -449,6 +470,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.stack.set_visible_child_name(name)
 
     def page_changed(self):
+        self.show_old_banner()
         self.read_updates()
         GLib.idle_add(self.read_problems)          # not inside the stack's own signal: the bar above would go on marking the page before
 
@@ -503,7 +525,6 @@ class DashboardWindow(Adw.ApplicationWindow):
     def render(self):
         m = self.model
         self.simple = simple.build(m)
-        stale = m.source.stale or m.source.kind == "none"
         if self.advanced:
             virtual, old = m.platform.banner, m.source.stale_reason if m.source.stale else "No platform status yet: measure this machine with Refresh."
         else:
@@ -511,7 +532,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.virtual_banner.set_title(virtual)
         self.virtual_banner.set_revealed(bool(m.platform.is_virtual) or (not self.advanced and bool(virtual)))
         self.stale_banner.set_title(old)
-        self.stale_banner.set_revealed(stale and m.source.kind != "file")
+        self.show_old_banner()
         for aid, name in (("attest", "attest"), ("mode_protected", "mode-protected"), ("mode_general", "mode-general")):
             st = self.action_state(aid)
             self.lookup_action(name).set_enabled(bool(st and st.enabled) and not self.busy)
@@ -524,6 +545,12 @@ class DashboardWindow(Adw.ApplicationWindow):
                 self.pages[name].set_child(None)
                 self.page_content.pop(name, None)
         self.refresh_btn.grab_focus()
+
+    def show_old_banner(self):
+        """The line above the pages that says that the result is old or missing. The simple Overview says it itself, with the same button."""
+        s = self.model.source if self.model else None
+        said = not self.advanced and self.stack.get_visible_child_name() == "overview"
+        self.stale_banner.set_revealed(s is not None and (s.stale or s.kind == "none") and s.kind != "file" and not said)
 
     def render_page(self, name: str):
         content = vbox(18)
@@ -563,6 +590,8 @@ class DashboardWindow(Adw.ApplicationWindow):
         row.set_title(GLib.markup_escape_text(x.title))
         if x.said:
             row.set_subtitle(marked(x.said))
+        if "What to do" in x.said:                                   # something to follow: as easy to read as the rest, not small and grey
+            row.add_css_class("tgos-read")
         if x.code:
             row.add_suffix(self.code_label(x))
         return row
@@ -586,6 +615,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         row.set_title(x.title)
         row.set_activatable(False)
         row.set_child(body)
+        row.update_property([Gtk.AccessibleProperty.LABEL], [x.title])          # a row with a child of its own has no name for a screen reader
         return row
 
     def build_simple_overview(self, box: Gtk.Box):
@@ -604,8 +634,9 @@ class DashboardWindow(Adw.ApplicationWindow):
             b.set_halign(Gtk.Align.START)
             b.set_sensitive(not self.busy)
             parts.append(b)
-        self.source_label = label(simple.checked_text(self.model.source, self.built_at), "dim-label", "tgos-section-note")
-        parts.append(self.source_label)
+        if when := simple.checked_text(self.model.source, self.built_at):
+            self.source_label = label(when, "dim-label", "tgos-section-note")
+            parts.append(self.source_label)
         box.append(card(*parts, spacing=12, css="tgos-verdict"))
         if s.attention:
             g = group("What needs your attention")
@@ -615,7 +646,9 @@ class DashboardWindow(Adw.ApplicationWindow):
         if s.help:
             g = group("How to do it")
             for what, how in s.help:
-                g.add(action_row(what, how))
+                row = action_row(what, how)
+                row.add_css_class("tgos-read")
+                g.add(row)
             box.append(g)
         if s.parts:
             g = group("What was checked")
@@ -635,12 +668,14 @@ class DashboardWindow(Adw.ApplicationWindow):
         if not gv.available:
             box.append(card(hbox(10, status_icon("unknown", 20), label(gv.message)), css="tgos-tile"))
             return
+        if gv.untrusted:                           # KI-106: any program of this user can choose the list
+            box.append(card(hbox(10, status_icon("fail", 20), label(f"This list of games is not TGOS's own: it was chosen with {gv.untrusted}. Do not rely on this page.")), css="tgos-tile"))
         lib = gv.library
         if lib.read:
             yours = group("Your games on this PC", lib.message)
             for gm in (x for x in gv.items if x.on_this_pc):
                 how = "".join(f" ({x})" for x in (f"played through {gm.played_through}" if gm.played_through else "", gm.installed_as, "" if gm.whole else _games.NOT_WHOLE) if x)
-                yours.add(action_row(f"{gm.title}{how}: {gm.advice_headline}", simple.game_text(gm), simple.KIND_LOOK.get(gm.advice_kind, "unknown")))
+                yours.add(action_row(f"{gm.title}{how}: {simple.game_headline(gm)}", simple.game_text(gm, self.simple), simple.KIND_LOOK.get(gm.advice_kind, "unknown")))
             if lib.unsure:
                 yours.add(action_row(_games.UNSURE, "; ".join(lib.unsure), "unknown"))
             if lib.not_listed:
@@ -648,8 +683,8 @@ class DashboardWindow(Adw.ApplicationWindow):
             for p in lib.problems:
                 yours.add(action_row("Could not read", p, "unknown"))
             box.append(yours)
-        g = group("All games on TGOS's list", "Click a line to see the games.")
-        for head, games in simple.all_games(gv.items):
+        g = group("All games on this list" if gv.untrusted else "All games on TGOS's list", "Click a line to see the games.")
+        for head, games in simple.all_games(gv.items, self.simple):
             row = details_row(head.title, head.text, head.look)
             for x in games:
                 row.add_row(action_row(x.title, x.text))
@@ -931,13 +966,14 @@ class DashboardWindow(Adw.ApplicationWindow):
             return
         home = Path.home()
         found, bad = problems.read_all(home)
+        said = str if self.advanced else simple.report_line          # a report quotes the policy engine
         for i, p in enumerate(problems.to_show(found)):
             if i == 0:
                 parts = [label(p.title, "title-3"), label(problems.local_time(p.time), "dim-label"), label(p.summary, selectable=True)]
                 for s in p.sections:
                     head = label(s.heading, "tgos-tile-title")
                     head.set_margin_top(10)
-                    parts += [head, *(label(line, selectable=True) for line in s.lines)]
+                    parts += [head, *(label(said(line), selectable=True) for line in s.lines)]
                 parts.append(label(f"{problems.written_by(p)} {problems.where(p, home)}", "dim-label", "tgos-section-note", selectable=True))
                 box.append(card(*parts, spacing=8, css="tgos-verdict"))
                 continue
@@ -950,7 +986,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             row.set_subtitle(problems.local_time(p.time))
             row.add_row(action_row("In short", p.summary))
             for s in p.sections:
-                row.add_row(action_row(s.heading, "\n".join(s.lines)))
+                row.add_row(action_row(s.heading, "\n".join(said(line) for line in s.lines)))
             row.add_row(action_row(problems.written_by(p), problems.where(p, home)))
             earlier.add(row)
         if not found:
@@ -1316,6 +1352,9 @@ class DashboardApp(Adw.Application):
         page = Gio.SimpleAction.new("page", GLib.VariantType.new("s"))
         page.connect("activate", lambda _a, name: self.win.show_page(name.get_string()) if self.win else None)
         self.add_action(page)
+        view = Gio.SimpleAction.new("view", GLib.VariantType.new("s"))              # ... and its --view
+        view.connect("activate", lambda _a, name: self.win.on_view(name.get_string() == "advanced", keep=False) if self.win else None)
+        self.add_action(view)
 
     def on_activate(self, _app):
         if self.win is None:
@@ -1385,10 +1424,12 @@ class DashboardApp(Adw.Application):
 
 def run(args) -> int:
     app = DashboardApp(args)
-    if getattr(args, "page", None) and not args.screenshot:
+    asked = [(name, value) for name in ("view", "page") if (value := getattr(args, name, None))]
+    if asked and not args.screenshot:
         try:
             if app.register(None) and app.get_is_remote():
-                app.activate_action("page", GLib.Variant("s", args.page))
+                for name, value in asked:
+                    app.activate_action(name, GLib.Variant("s", value))
         except GLib.Error as exc:                  # no session bus: this start opens a window of its own, on that page
             print(f"[dashboard] {exc.message}", file=sys.stderr, flush=True)
     return app.run([sys.argv[0]])

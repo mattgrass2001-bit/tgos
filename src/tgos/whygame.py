@@ -110,7 +110,7 @@ NOT_OURS = ("These are TGOS's own checks of this PC. The game makes its own chec
 OURS = "These are TGOS's own checks of this PC, not the game's. The game did not tell TGOS the results of its own."
 VIRTUAL = "This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines."
 IF_YOU = " If you closed the game yourself, it did not fail."
-MORE_THAN_A_RESTART = re.compile(r"(?i)firmware|\bremove\b")      # in the advice for a check that General mode fails anyway: a switch in the firmware, or an option that was added
+MORE_THAN_A_RESTART = re.compile(r"(?i)firmware|\bremove\b")      # in the advice for a check that General mode fails anyway
 
 
 @dataclass
@@ -210,7 +210,7 @@ def read_checks(status: object, boot_id: str | None = None) -> Checks:
         fix = r.get("remediation")
         if (cid not in out.passed or cid in out.warned) and isinstance(fix, str) and fix.strip():
             out.fixes[cid] = clean(fix, 2000)                    # whole: a warning about BitLocker stands at its end
-            if cid in out.failed and r.get("basis") != "runtime" and REMEDIATION["no_cmdline"] in fix:
+            if cid in out.failed and r.get("basis") != "runtime" and REMEDIATION["no_cmdline"] in fix and REMEDIATION["unsigned_module"] not in fix:
                 out.blind.append(cid)
     out.virtual = by.get("VIRT-1", {}).get("status") in ("warn", "fail") or verdict.get("state") == "met_on_virtual_tpm"
     pm1 = by.get("PM-1", {}).get("evidence")
@@ -504,8 +504,10 @@ def _proton(s: Session) -> list[str]:
 
 
 def _more_than_a_restart(c: Checks, i: str) -> bool:
-    """A check that General mode fails anyway, and that a restart alone does not repair."""
-    return i == "IO-1" and i in c.failed and bool(MORE_THAN_A_RESTART.search(c.fixes.get(i, "")))
+    """A check that General mode fails anyway, and that a restart alone does not repair: a switch in the firmware is off, an option was added, or a driver
+    without a signature is loaded. All but the first stand in the way of Protected Gaming Mode too (review of E-630)."""
+    fix = c.fixes.get(i, "")
+    return i in OF_THE_MODE and i in c.failed and bool(fix) and not (fix.startswith("Restart") and not MORE_THAN_A_RESTART.search(fix))
 
 
 def _fixes(f: Facts) -> list[str]:

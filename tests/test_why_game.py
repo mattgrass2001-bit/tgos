@@ -770,8 +770,8 @@ def measured_by_tgos(eventlog=None, context=None, **state) -> W.Checks:
     return W.read_checks(status_by_tgos(eventlog, context, **state), "b")
 
 
-def a_pc(log="tgos-0.1.8-protected", secure_boot=True, read=measured_by_tgos, **state):
-    """The same for a PC with a TPM, from the event log of a TGOS 0.1.8 in the lab (tests/vectors), as the real policy judges it."""
+def a_pc(log="tgos-0.1.8-protected", secure_boot=True, read=measured_by_tgos, mok=None, **state):
+    """The same for a PC with a TPM, from the event log of a TGOS 0.1.8 in the lab (tests/vectors), as the real policy judges it. `mok`: other lists of added keys."""
     import test_ima_critical_data as IC
     import test_ima_seal as S
     from pm2_support import enforcement_ok
@@ -786,7 +786,7 @@ def a_pc(log="tgos-0.1.8-protected", secure_boot=True, read=measured_by_tgos, **
         raw = IC.secure_boot_off(raw)
         raw = S.rewrite(raw, {e.index: None for e in tcg.parse(raw).by_pcr(7) if e.type == tcg.EV_EFI_VARIABLE_AUTHORITY})
     mb = measured.interpret(tcg.parse(raw), bound_pcrs=set(REQUIRED_BOUND_PCRS), shims=WellKnownKeys.load().shims)
-    mok = {n: (VEC / log / "mok" / n).read_bytes() for n in S.MOK_NAMES}
+    mok = {n: (VEC / log / "mok" / n).read_bytes() for n in S.MOK_NAMES} if mok is None else mok
     general = dict(lockdown="none", kexec_load_disabled=0) if "general" in log else {}
     return read(mb, C.EvalContext(mode="local", log_bound=True, mok_binding=measured.bind_mok_variables(mb, mok), mok_variables=mok, boot_seal="ok"),
                             **{"eventlog_present": True, "secure_boot_efivar": int(secure_boot), **enforcement_ok(mb.kernel_cmdline.raw), **general, **state})
@@ -798,6 +798,35 @@ def test_the_real_policy_says_what_the_examples_show():
     assert set(c.failed) == {"SB-1", "SB-2", "K-1"} == {"SB-1", *c.unproven} and "enroll-secure-boot-key" in c.fixes["SB-1"] and "BitLocker" in c.fixes["SB-1"]
     c = a_pc("tgos-0.1.8-general")
     assert c.mode == "general" and {"K-3", "K-4", "IO-1"} <= set(c.failed) <= set(W.OF_THE_MODE)
+
+
+def test_what_a_restart_does_not_repair_is_named_in_general_mode_too():
+    """An added start option or a driver without a signature stands in the way of Protected Gaming Mode as well: "restart into it" alone would send a player round in a circle."""
+    from tgos.policy.checks import REMEDIATION
+    c = a_pc("tgos-0.1.8-general", tainted=1 << 13)
+    w, _text = of([entry()], checks=c)
+    assert "K-2" in c.failed and REMEDIATION["unsigned_module"] in c.fixes["K-2"] and any(t.startswith(W.PLAIN["K-2"][1]) for t in w.todo), w.todo
+    assert not any(t.startswith(W.PLAIN[i][1]) for t in w.todo for i in ("K-3", "K-4", "IO-1"))                                    # these need the restart only
+    plain = of([entry()], checks=a_pc("tgos-0.1.8-general"))[0].todo
+    assert not any(t.startswith(W.PLAIN[i][1]) for t in plain for i in W.OF_THE_MODE)
+    c = W.Checks(["TPM-1"], ["K-6"], [], {"K-6": "Remove mitigations=off from the default boot entry: sudo rpm-ostree kargs --delete=mitigations=off, then reboot."}, "general")
+    assert W._more_than_a_restart(c, "K-6") and not W._more_than_a_restart(W.Checks([], ["K-3"], [], {"K-3": REMEDIATION["lockdown"]}, "general"), "K-3")
+
+
+def test_a_driver_without_a_signature_is_seen_without_the_security_chip():
+    """The kernel itself says that it loaded one: that is not "not proven because of the TPM"."""
+    from tgos.policy.checks import REMEDIATION
+    c = measured_by_tgos(tpm_present=False, tpm_version=None, tainted=1 << 13)
+    assert "K-2" in c.failed and "K-2" not in c.unproven and c.fixes["K-2"].startswith(REMEDIATION["unsigned_module"]) and REMEDIATION["no_cmdline"] in c.fixes["K-2"]
+    assert "K-2" in measured_by_tgos(tpm_present=False, tpm_version=None).unproven
+
+
+@pytest.mark.parametrize("mok", [{}, {"MokListRT": b"changed"}])
+def test_nobody_is_told_to_delete_a_key_because_the_list_could_not_be_read(mok):
+    """Without the keys of Fedora and Universal Blue, TGOS does not start with Secure Boot on."""
+    from tgos.policy.checks import REMEDIATION
+    c = a_pc(mok=mok)
+    assert "SB-3" in c.failed and c.fixes["SB-3"] == REMEDIATION["mok_unread"] and "mokutil" not in c.fixes["SB-3"] and "Delete no key" in c.fixes["SB-3"]
 
 
 def test_after_a_reset_of_the_firmware_every_switch_is_named_with_what_to_do():

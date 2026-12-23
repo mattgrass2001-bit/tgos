@@ -251,6 +251,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-256](#d-256) | Why a game closed is read from log files after its end; no process of a game or an anti-cheat is opened, watched or changed | accepted, for the version after 0.1.10; UNIT | 2026-12-22 |
 | [D-257](#d-257) | The explanation says how it knows: written down, known about the game, likely, or not known; TGOS's checks are never shown as the game's, and a likely reason gets a notice only in the first two minutes | accepted, for the version after 0.1.10; UNIT | 2026-12-22 |
 | [D-258](#d-258) | The dashboard shows checks that do not count, and a PC without a verifier, in plain words: grey only where no PC can pass the check yet, a note for a real gap; the results themselves do not change | accepted, for the version after 0.1.10; UNIT, the pages drawn with GTK 4.14 | 2026-12-22 |
+| [D-325](#d-325) | The dashboard opens in a simple view in everyday words; the switch "Advanced" shows every check and its proof, and is remembered. The simple view is never milder than the result, and it cuts no advice | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
 | [D-290](#d-290) | The left Ctrl, the left Alt and Delete, held for five seconds, restart a PC whose screen is dead: the kernel's own key combination, switched on by TGOS | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-23 |
 | [D-291](#d-291) | TGOS tells the player that the graphics card stopped answering: during the game, as the reason when the game closes, and at the next login; by the kernel's log alone | accepted, for the version after 0.1.10; UNIT, VIRTUAL with written lines | 2026-12-23 |
 | [D-292](#d-292) | TGOS restarts nothing by itself after a hang of the graphics card, ends no program for it, and changes no setting of the drivers | accepted, for the version after 0.1.10 | 2026-12-23 |
@@ -7558,6 +7559,32 @@ does (2026-12-22)**
 - **Rejected:** hiding the four checks (SB-5 is a real gap, and K-11 is how a tester sees that pinning works). Grey for every K-11 failure on a version without the mark: another problem beside it, such as a PCR 11 log that does not fit, would be hidden (found by
   the review of the first wording).
 - **Evidence:** E-531, `tests/test_dashboard_plain.py`.
+
+### D-325
+
+**The dashboard opens in a simple view, and a switch shows the technical one (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-630). UNIT; the pages were drawn with real GTK 4.14 in a container. Not seen on a KDE desktop.
+- **Context:** the dashboard's first page says "Local verification on this machine: the measured boot log is checked against this machine's TPM PCRs". That is exact, and a player who wants to know whether a game
+  will start cannot use it. [D-258](#d-258) gave plain words to four checks that do not count. The checks that do count, and what to do about them, stayed technical.
+- **Decision:**
+  1. The window opens in the **simple view** for everybody, also after an update from a version without it. It has the pages Overview, Games, Updates and Problems. Overview says whether this PC meets the security
+     requirements, what is wrong, what to do, what was checked in five lines, and what is good to know.
+  2. The switch **Advanced** in the header bar (Alt and A) shows all six pages as they were before. The choice is kept as an empty file in the person's own settings, `~/.config/tgos/dashboard-advanced`. A page that only the
+     Advanced view has (`--page checks`, `--page attestation`) opens it for that window alone.
+  3. **The simple view hides terms, never a problem.** The words come from the same model as the Advanced view, after the verdict was made. The page is never milder than the verdict, and it is green only when the verdict is met,
+     fresh, from this PC and not from a virtual machine. Every failed or unclear check that counts has a line. Two kinds are counted in one line instead: checks that only wait for another failed one (the Advanced view names
+     them), and what General mode itself switches off, as long as a restart is all that it needs. An added start option or a driver without a signature is named in General mode too, because the restart does not repair it.
+  4. **No advice is cut.** The engine's advice is translated sentence by sentence, and a sentence that is not known word for word stands there as it is, under "What to do, in technical words". [sentences.md](../evidence/simple-dashboard/sentences.md) holds
+     every pair of sentences, and a test compares it with the code, so a change on either side has to be read again. Commands stay complete. The advice about Windows' BitLocker recovery key stands before the steps, wherever they lead into the BIOS
+     settings or change the firmware: nobody can read the page there.
+  5. A check, a note or a message that the simple view does not know is shown in its own technical words. It is not left out. The page Problems quotes the engine too, so its advice is translated in the same way.
+  6. The short names of the checks (SB-1) stay beside the lines, small, because the help pages and the reports use them.
+- **What does not change:** the checks, the verdict, the exit codes, `tgos status`, `--dump-model`, what a verifier counts, and which files the window accepts ([INV-18](security-invariants.md#inv-18)). `--screenshot` draws the Advanced view unless
+  `--view simple` is given, so the pictures of releases stay comparable.
+- **Rejected:** a second program for beginners (two programs can disagree). Asking at the first start which view a person wants (somebody who does not know the terms cannot answer that). Keeping the Advanced view for people who used the
+  dashboard before (one click brings it back, and stays). Hiding the notes that do not count (SB-5 is a real gap). A click on each line for its details (the page would be the Advanced view again).
+- **Evidence:** E-630, [record](../evidence/simple-dashboard/README.md), `tests/test_dashboard_simple.py`, `tests/test_dashboard_window.py`.
 
 ### D-290
 

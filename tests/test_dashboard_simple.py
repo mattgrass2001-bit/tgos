@@ -1,12 +1,11 @@
 """The simple view of the dashboard (tgos.dashboard.simple, D-325): it uses everyday words, and it hides no problem.
 
 The statuses come from TGOS's real policy: the captures of lab VMs in tests/fixtures, the event logs of TGOS 0.1.8 in tests/vectors, and boot command lines that were
-changed on purpose. After a change of a sentence, write the examples again and read what changed:
-`TGOS_WRITE_EXAMPLES=1 PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/test_dashboard_simple.py -k examples`"""
+changed on purpose. After a change of a sentence, write the two files of evidence/simple-dashboard again and read what changed:
+`TGOS_WRITE_EXAMPLES=1 PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/test_dashboard_simple.py -k "examples or written_down"`"""
 from __future__ import annotations
 
 import copy
-import hashlib
 import json
 import os
 import re
@@ -41,6 +40,12 @@ def pc(log="tgos-0.1.8-protected", **k) -> dict:
     return WG.a_pc(log, read=WG.status_by_tgos, **k)
 
 
+def warnings(*ids) -> list[dict]:
+    return [{"id": i, "level": "warn", "text": f"technical text of {i}", "sources": []} for i in ids]
+
+
+HARDWARE = {"tpm": {"read": True, "kind": "firmware", "text": "x", "notes": warnings("ROCA", "ST-TPM-FAIL")}, "board": {"read": True, "text": "x", "notes": warnings("PREBOOT-DMA")},
+            "secure_boot_certs": {"read": True, "text": "x", "kek": [], "db": [], "notes": warnings("DBX-OLD", "KEK-2023")}}
 NO_IOMMU = {"iommu_groups": 0, "dmar_or_ivrs_present": False}
 CASES = {
     "met": lambda: pc(),
@@ -54,7 +59,30 @@ CASES = {
     "an unsigned driver": lambda: line(STOCK_ARGV + PROTECTED, tainted=1 << 13),
     "a start option was added": lambda: line(STOCK_ARGV + PROTECTED + ["iommu=pt"]),
     "a virtual machine": lambda: pc(virtualization="kvm"),
+    "General mode, with a tweak for games": lambda: line(STOCK_ARGV + ["tgos.mode=general", "mitigations=off"], lockdown="none", kexec_load_disabled=0),
+    "General mode, with an unsigned driver": lambda: pc("tgos-0.1.8-general", tainted=1 << 13),
+    "a key was added to Secure Boot": lambda: changed(pc(), "SB-3", status="fail", remediation=C.REMEDIATION["mok"], evidence={"not_well_known": ["CN=My driver key"], "not_well_known_count": 1}),
+    "the added keys cannot be read": lambda: pc(mok={}),
+    "SELinux was switched off by a start option": lambda: line(STOCK_ARGV + PROTECTED + ["enforcing=0"], selinux="permissive"),
+    "a start option with quotation marks": lambda: line(STOCK_ARGV + PROTECTED + ["acpi_osi=!Windows 2020"]),
+    "an unsigned driver, and no security chip": lambda: WG.status_by_tgos(tpm_present=False, tpm_version=None, tainted=1 << 13),
+    "one check gave no answer": lambda: changed(pc(), "K-5", status="unknown", remediation=""),
+    "warnings about the hardware": lambda: pc() | HARDWARE,
 }
+
+
+def changed(base: dict, cid: str, **new) -> dict:
+    """The status with one check changed, and the verdict that the real policy gives then."""
+    base = copy.deepcopy(base)
+    next(r for r in base["checks"] if r["id"] == cid).update(new)
+    return judged(base, {})
+
+
+def judged(status: dict, changes: dict) -> dict:
+    """The status with some checks changed (None: the check is missing), and the verdict that the real policy gives then."""
+    rows = [{**r, "status": changes.get(r["id"], r["status"]), "remediation": r["remediation"] or (f"Advice about {r['id']}." if changes else "")} for r in status["checks"]
+            if changes.get(r["id"], "") is not None]
+    return {**status, "checks": rows, "verdict": C.eac_v2_verdict([C.Check(id=r["id"], title=r["title"], status=r["status"], basis=r["basis"], detail=r["detail"]) for r in rows])}
 
 
 class Made(dict):
@@ -84,49 +112,70 @@ def everything(v: S.SimpleView) -> str:
     return "\n".join([v.title, v.text, v.virtual, v.old, *(f"{x.title}\n{x.said}" for x in v.attention + v.parts + v.notes), *(f"{a} {b}" for a, b in v.help)])
 
 
+PROGRAMS = re.compile(r"ujust [a-z-]+[a-z]|rpm-ostree kargs --delete=[^;,` <]+|rpm-ostree initramfs(?:-etc --untrack-all| --disable)|systemctl unmask [^;)`]+|mokutil --[a-z-]+[a-z]|bootupctl [a-z]+|"
+                      r"fwupdmgr [a-z]+|--delete=")
+
+
 def commands(text: str) -> set[str]:
     """What a person has to type for an advice: a plain text must keep all of it."""
-    return set(re.findall(r"ujust [a-z-]+[a-z]|sudo rpm-ostree kargs --delete=[^;,` <]+|systemctl unmask [^;)`]+", text))
+    return set(PROGRAMS.findall(text))
+
+
+ONLY_A_RESTART = {C.REMEDIATION[k] for k in ("lockdown", "kexec", "iommu_restart")}
 
 
 def hides_nothing(m) -> S.SimpleView:
-    """The three promises of simple.py, for one model."""
-    v, c = S.build(m), S.checks_of(m)
-    by = S.rows_of(m)
+    """The three promises of simple.py, for one model. What is wrong is read here from the rows and the verdict, not from simple.py."""
+    v, by, verdict = S.build(m), S.rows_of(m), m.verdict
+    failing = {f["id"] for f in verdict.failing}
+    failed = {i for i in {*verdict.gating, *failing} if i in failing or i in by and by[i].status == "fail"}
+    wrong = failed | {i for i in verdict.gating if i not in by or by[i].status not in ("pass", "warn", "n/a")} | {*verdict.not_evaluated, *verdict.unknown}
+    lines = {x.code: x for x in v.attention if x.code}
+    counted = sum(int(n) for x in v.attention if x.look == "unknown" for n in re.findall(r"^(\d+) (?:more )?checks? ha(?:s|ve) no (?:proof yet|result)$", x.title))
     # 1. never milder than the verdict, and green only where the verdict is green
-    assert RANK[v.look] >= RANK[m.verdict.status], (v.look, m.verdict.label)
-    assert (v.look == "pass") <= (m.verdict.status == "pass" and not c.failed and not c.open and not m.source.stale and not m.platform.is_virtual)
-    # every failed or unclear check that counts has a line, or is counted in one; what is wrong is read here from the rows and the verdict, not from simple.py
-    wrong = {i for i in m.verdict.gating if i not in by or by[i].status not in ("pass", "warn", "n/a")} | {f["id"] for f in m.verdict.failing} | {*m.verdict.not_evaluated, *m.verdict.unknown}
-    assert wrong == {*c.failed, *c.open}
-    said, codes = "\n".join(x.title + "\n" + x.said for x in v.attention), {x.code for x in v.attention}
-    silent = [i for i in c.failed + c.open if i not in codes and W.SHORT.get(i, i) not in said]
-    if m.verdict.available:
-        if c.mode == "general" and silent:
-            assert set(silent) <= set(W.OF_THE_MODE) and "General mode" in v.title
-            assert ("1 protection is" if len(silent) == 1 else f"{len(silent)} protections are") in v.text, (silent, v.text)
-        else:
-            assert not silent, (silent, said)
+    assert RANK[v.look] >= RANK[verdict.status], (v.look, verdict.label)
+    assert (v.look == "pass") <= (verdict.status == "pass" and not wrong and not m.source.stale and not m.platform.is_virtual and m.source.kind == "helper")
+    assert not failed or v.look == "fail" or not verdict.available, (failed, v.look)
+    if verdict.available:
+        # every failed or unclear check that counts has a line of its own, or is counted in one because another failure explains it, or is what General mode itself switches off
+        silent = wrong - set(lines)
+        off = {i for i in silent if m.mode.current == "general" and i in failed and i in by and by[i].remediation in ONLY_A_RESTART}
+        assert len(silent - off) == counted, (silent, off, counted, [x.title for x in v.attention])
+        assert not off or v.title.count("General mode") == 1 and (("1 protection is" if len(off) == 1 else f"{len(off)} protections are") in v.text or not verdict.state == "not_met"), (off, v.text)
+        assert not [i for i in silent if i in by and C.REMEDIATION["unsigned_module"] in by[i].remediation]          # evidence of its own
+        assert not (silent - off) or any(x.look != "unknown" or "no result" in x.title for x in v.attention), silent
+    for i in wrong & set(lines):
+        assert lines[i].look == ("fail" if i in failed else "unknown"), (i, lines[i])
     # a part of the PC is green only when every check of it that counts passed
     for (title, ids, _good), part in zip(S.PARTS, v.parts):
-        bad = [i for i in ids if i in c.failed + c.open]
-        assert part.title == title and (part.look != "pass" or not bad) and (part.look != "fail" or any(i in c.failed for i in ids)), (part, bad)
-    # what does not count and is not in order, every warning about the hardware, and every message
-    notes = "\n".join(f"{x.title} [{x.code}]" for x in v.notes)
+        assert part.title == title and (part.look != "pass" or not wrong & set(ids)) and (part.look != "fail" or failed & set(ids)) and (part.look != "pass" or not any(
+            i in by and by[i].status == "warn" for i in ids)), (part, wrong)
+    # every row that is not in order has its line, with the same sign, whether it counts or not; so has every warning about the hardware, and every message
+    noted = {x.code: x for x in v.notes if x.code}
     for r in by.values():
-        if not r.eac_v2 and r.shown in ("fail", "warn", "unknown") and r.id not in ("PM-1", "VIRT-1"):
-            assert (r.plain_title if r.plain else f"[{r.id}]") in notes, r.id
-    warned = [n for view in (m.tpm, m.board, m.secure_boot_certs) for n in view.notes if n["level"] == "warn"]
-    for n in warned:
-        assert (S.NOTES[n["id"]][0] if n["id"] in S.NOTES else n["text"]) in "\n".join(f"{x.title}\n{x.text}" for x in v.notes), n["id"]
+        if r.shown in ("fail", "warn", "unknown") and r.id not in wrong and r.id != "PM-1" and not (r.id in ("VIRT-1", "TPM-1") and (m.platform.is_virtual or verdict.virtual or verdict.state == "met_on_virtual_tpm")):
+            x = lines.get(r.id) or noted.get(r.id)
+            assert x is not None and x.look == r.shown, (r.id, r.shown, x)
+            assert x.said, r.id
+            if (r.id, r.status) not in S.CHECKS and not r.plain and not r.remediation:
+                assert r.detail in x.said, r.id
+    told = "\n".join(f"{x.title}\n{x.text}" for x in v.notes)
+    for view in (m.tpm, m.board, m.secure_boot_certs):
+        for n in view.notes:
+            if n["level"] == "warn":
+                assert (S.NOTES[n["id"]][0] if n["id"] in S.NOTES else n["text"]) in told, n["id"]
+    said = "\n".join(x.title + "\n" + x.said for x in v.attention)
     for n in m.notices:
-        assert n.kind in ("stale", "no_status") or n.text in said, n.text
+        assert n.kind in ("stale", "no_status") or n.text.replace("Refresh", f'"{S.AGAIN}"') in said, n.text
     # 2. no advice is cut
     for x in v.attention:
-        fix = c.fixes.get(x.code) or (by["PM-1"].remediation if x.code == "PM-1" else "")
+        fix = by[x.code].remediation if x.code in by else ""
         if fix and "same step as above" not in x.do:
-            assert commands(fix) <= commands(x.do), (fix, x.do)
-            assert ("BitLocker" in x.do) >= ("BitLocker" in fix) and ("BitLocker" in x.do) >= ("BIOS" in x.do), x.do
+            assert commands(fix) - LEFT_OUT <= commands(x.do), (fix, x.do)
+            assert ("BitLocker" in x.do) >= ("BitLocker" in fix) and ("BitLocker" in x.do) >= S.needs_the_key(x.do), x.do
+    # a restart into Protected Gaming Mode is offered only where the page is about this PC as it is now
+    assert v.button != "protected" or m.mode.current == "general" and not m.source.stale and m.source.kind == "helper"
+    assert v.button or m.source.kind != "helper" or v.look == "pass" or verdict.state in ("met", "met_on_virtual_tpm") and not m.source.stale
     return v
 
 
@@ -138,14 +187,16 @@ def plain_words_only(v: S.SimpleView):
     """Outside commands and the names of settings, which stand in quotation marks."""
     text = re.sub(r"`[^`\n]*`|\"[^\"\n]*\"", "", "\n".join([v.title, v.text, v.virtual, v.old, *(f"{x.title}\n{x.said}" for x in v.attention + v.parts), *(b for _a, b in v.help)]))
     assert not [w for w in JARGON if w in text], [ln for ln in text.splitlines() if any(w in ln for w in JARGON)]
-    assert "in technical words" not in text, text
+    assert "technical words" not in text, text
 
 
 # --- the page as a whole ----------------------------------------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("name", CASES)
 def test_every_state_of_a_pc_is_told_in_plain_words_and_nothing_is_hidden(cases, name):
-    plain_words_only(hides_nothing(model(cases[name])))
+    v = hides_nothing(model(cases[name]))
+    if name != "one check gave no answer":                           # the real policy always says what to do; without it the technical words are shown
+        plain_words_only(v)
     hides_nothing(model(cases[name], age=4000))
     hides_nothing(model(cases[name], local_boot_id="another start"))
     for source in ("file", "testing"):
@@ -157,12 +208,6 @@ def test_every_state_of_a_pc_is_told_in_plain_words_and_nothing_is_hidden(cases,
 def test_the_captures_of_real_runs(name):
     for source in ("helper", "file"):
         hides_nothing(model(json.loads((FIX / name).read_text()), source))
-
-
-def judged(status: dict, changes: dict) -> dict:
-    """The status with some checks changed (None: the check is missing), and the verdict that the real policy gives then."""
-    rows = [{**r, "status": changes.get(r["id"], r["status"]), "remediation": r["remediation"] or f"Advice about {r['id']}."} for r in status["checks"] if changes.get(r["id"], "") is not None]
-    return {**status, "checks": rows, "verdict": C.eac_v2_verdict([C.Check(id=r["id"], title=r["title"], status=r["status"], basis=r["basis"], detail=r["detail"]) for r in rows])}
 
 
 @pytest.mark.parametrize("name", ["met", "General mode", "a virtual machine"])
@@ -191,11 +236,11 @@ def test_a_check_that_this_view_does_not_know_is_shown_in_its_own_words(cases):
     st["checks"] += [check("K-99", "fail"), check("K-98", "warn"), check("K-97", "pass")]
     v = S.build(model(st))
     shown = {x.code: x for x in v.notes}
-    assert shown["K-99"].said == "technical text of K-99\nWhat to do, in technical words: advice of K-99" and shown["K-98"].look == "warn" and "K-97" not in shown
+    assert shown["K-99"].said == "In technical words: technical text of K-99\nWhat to do, in technical words: advice of K-99" and shown["K-98"].look == "warn" and "K-97" not in shown
     st["verdict"] = {"state": "not_met", "failing": ["K-99", "K-96"], "not_evaluated": [], "unverified": []}
     v = S.build(model(st))
     new = {x.code: x for x in v.attention}
-    assert new["K-99"].title == "K-99" and new["K-99"].text == "technical text of K-99" and new["K-96"].title == "The check K-96" and v.look == "fail"
+    assert new["K-99"].title == "K-99" and new["K-99"].text == "In technical words: technical text of K-99" and new["K-96"].title == "The check K-96" and v.look == "fail"
 
 
 def test_a_verdict_and_its_rows_that_disagree_are_never_met(cases):
@@ -206,7 +251,7 @@ def test_a_verdict_and_its_rows_that_disagree_are_never_met(cases):
     st = copy.deepcopy(cases["met"])
     st["verdict"]["state"] = "super"
     v = S.build(model(st))
-    assert v.look != "pass" and v.title == "The result of the last check cannot be read" and "super" in v.text and v.button == "refresh"
+    assert v.look != "pass" and v.title == "The result of the last check cannot be used" and "super" in v.text and v.button == "refresh"
 
 
 @pytest.mark.parametrize("name, look, title, button, codes", [
@@ -217,7 +262,13 @@ def test_a_verdict_and_its_rows_that_disagree_are_never_met(cases):
     ("General mode", "fail", "This PC is in General mode", "protected", []),
     ("General mode, IOMMU off in the BIOS", "fail", "This PC is in General mode", "protected", ["IO-1"]),
     ("no marker of TGOS", "fail", "This PC does not meet the security requirements", "refresh", ["PM-1", "IO-1", "K-3", "K-4"]),
-    ("a virtual machine", "warn", "This virtual machine passed the checks", "", [])])
+    ("a virtual machine", "warn", "This virtual machine passed the checks", "", []),
+    ("General mode, with a tweak for games", "fail", "This PC is in General mode", "protected", ["K-6"]),
+    ("General mode, with an unsigned driver", "fail", "This PC is in General mode", "protected", ["K-2"]),
+    ("a key was added to Secure Boot", "fail", "This PC does not meet the security requirements", "refresh", ["SB-3"]),
+    ("an unsigned driver, and no security chip", "fail", "This PC does not meet the security requirements", "refresh", ["TPM-1", "K-2", ""]),
+    ("one check gave no answer", "fail", "This PC could not be checked completely", "refresh", ["K-5"]),
+    ("warnings about the hardware", "pass", "This PC meets the security requirements", "", [])])
 def test_the_top_of_the_page(cases, name, look, title, button, codes):
     v = S.build(model(cases[name]))
     assert (v.look, v.title, v.button, [x.code for x in v.attention]) == (look, title, button, codes)
@@ -235,13 +286,16 @@ def test_an_old_result_is_told_as_the_past(cases):
 def test_without_a_result(cases):
     v = S.build(model(None, "none"))
     assert (v.look, v.title, v.button) == ("unknown", "This PC has not been checked yet", "refresh") and not v.attention and not v.parts and not v.notes and "BIOS" not in everything(v)
-    v = S.build(model(None, "none", status_refused="The file is not root's."))
-    assert [x.title for x in v.attention] == ["The file is not root's."] and v.attention[0].look == "fail"
+    for bad, look, title in (({"status_refused": "The file is not root's."}, "fail", "TGOS found a result that it does not trust"), ({"status_error": "not a JSON file"}, "warn", "The saved result cannot be read")):
+        v = hides_nothing(model(None, "none", **bad))
+        x, = v.attention
+        assert (x.look, x.title, v.title, v.button) == (look, title, "The result of the last check cannot be used", "refresh") and "not been checked yet" not in everything(v)
+        assert next(iter(bad.values())) in x.text and x.do == 'What to do: Press "Check now". If this comes back, restart the PC.' and "Refresh" not in everything(v)
     v = S.build(model({"checks": [], "verdict": {"state": "met", "failing": [], "not_evaluated": [], "unverified": []}}))
     assert v.look != "pass" and v.title == "This PC could not be checked completely" and v.attention[0].title == "15 checks have no result"
     broken = copy.deepcopy(cases["met"]) | {"verdict": {"state": "met", "failing": "SB-1"}}
     v = hides_nothing(model(broken))
-    assert v.look == "unknown" and v.title == "The result of the last check cannot be read" and v.button == "refresh"
+    assert v.look == "unknown" and v.title == "The result of the last check cannot be used" and v.button == "refresh"
 
 
 def test_the_line_with_the_age():
@@ -262,13 +316,38 @@ def test_the_same_step_is_written_once(cases):
     assert sum("ujust tgos-restore-parameters" in x for x in steps) == 1 and steps[1:3] == ["What to do: the same step as above."] * 2 and v.text.startswith("3 things need your attention")
 
 
+def test_general_mode_does_not_hide_what_a_restart_would_not_help(cases):
+    """The restart into Protected Gaming Mode takes the added option and the driver along: without a line of its own the next result would be a surprise."""
+    v = S.build(model(cases["General mode, with a tweak for games"]))
+    x, = v.attention
+    assert x.code == "K-6" and "--delete=mitigations=off" in x.do and "1 thing needs your attention: see below. Then restart into Protected Gaming Mode" in v.text
+    x, = S.build(model(cases["General mode, with an unsigned driver"])).attention
+    assert (x.code, x.title) == ("K-2", "A driver without a valid signature was loaded") and "`grep -l E /sys/module/*/taint`" in x.do
+
+
+def test_a_key_is_named_before_somebody_deletes_one(cases):
+    x, = S.build(model(cases["a key was added to Secure Boot"])).attention
+    assert x.text == "Its name: CN=My driver key." and "only that one: without the keys of Fedora and Universal Blue, TGOS does not start with Secure Boot on" in x.do and S.GUIDE in x.do
+    x, = S.build(model(cases["the added keys cannot be read"])).attention
+    assert "mokutil" not in x.do and x.do.endswith("Do not delete a key because of this.") and "could not be read" in x.title
+    many = changed(cases["met"], "SB-3", status="fail", remediation=C.REMEDIATION["mok"], evidence={"not_well_known": ["A", 7, "B\x1b[31m" + "x" * 300], "not_well_known_count": 3})
+    x, = S.build(model(many)).attention
+    assert x.text.startswith("Their names: A; B") and "\x1b" not in x.text and len(x.text) < 200
+
+
+def test_the_recovery_key_comes_before_the_step_that_needs_it(cases):
+    v = S.build(model(cases["after a reset of the BIOS"]))
+    steps = [x.do for x in v.attention if "BIOS settings" in x.do]
+    assert len(steps) == 3 and steps[0].startswith(f"What to do: {S.BITLOCKER}") and all(x.startswith(f"What to do: {S.BITLOCKER_AGAIN}") for x in steps[1:])
+
+
 def test_what_only_tgos_asks_for_is_told(cases):
     v = S.build(model(cases["a start option was added"]))
     assert {x.code for x in v.attention if x.text.startswith("Only TGOS asks for this")} == {"K-6"}
 
 
 def test_the_page_says_how_to_do_what_it_asks_for(cases):
-    assert [h[0] for h in S.build(model(cases["Secure Boot is off"])).help] == ["The BIOS settings", "The commands"]
+    assert [h[0] for h in S.build(model(cases["Secure Boot is off"])).help] == ["The commands", "The blue screen", "The BIOS settings"]          # in the order of the steps
     assert [h[0] for h in S.build(model(cases["start options were lost"])).help] == ["The commands"] and not S.build(model(cases["General mode"])).help
 
 
@@ -276,20 +355,43 @@ def test_the_page_says_how_to_do_what_it_asks_for(cases):
 
 # Advice that stays as the policy engine writes it: a verifier's own (it does not come up on the PC itself), and two for people who know what they did.
 KEPT = {"ek_chain", "ek_mismatch", "_R_DBX_MISSING", "_R_MOKPOLICY"}
-# The first letters of the hash of each sentence whose plain words were read against it. When one changes: read S.SENTENCES again, then change it here.
-READ = json.loads((FIX / "simple-advice-read.json").read_text())
+# What the plain words leave out on purpose: the option of a command where the command itself is there, and the engine's words for how a request comes about and where to look it up.
+LEFT_OUT = {"--delete=", "mokutil --import", "mokutil --list-new", "mokutil --list-delete"}
+SENTENCES = REPO / "evidence/simple-dashboard/sentences.md"
 
 
 def fixed_advice() -> dict[str, str]:
     return {**C.REMEDIATION, "BITLOCKER_NOTE": C.BITLOCKER_NOTE, "STATE_NOT_IN_EFFECT": C.STATE_NOT_IN_EFFECT, **{k: getattr(measured, k) for k in dir(measured) if k.startswith("_R_")}}
 
 
-def test_every_fixed_advice_has_plain_words_that_were_read_against_it():
+def test_every_fixed_advice_has_plain_words():
     for key, text in fixed_advice().items():
         said, all_plain = S.advice(text)
         assert all_plain == (key not in KEPT) and (all_plain or text in said), key
-        assert "BIOS" not in said or said.endswith(S.BITLOCKER), key                     # Windows may ask for the key after a change there
-    assert {k: hashlib.sha256(t.encode()).hexdigest()[:12] for k, t in fixed_advice().items() if k not in KEPT} == READ
+        assert commands(text) - LEFT_OUT <= commands(said), (key, commands(text) - commands(said))
+        assert not S.needs_the_key(said) or said.startswith(S.BITLOCKER) and said.count("BitLocker") == 1, key          # before the steps: the page cannot be read in the BIOS
+
+
+def sentences() -> str:
+    """Every text of simple.py's tables beside what it stands for. A change on either side changes this file, so that both have to be read again."""
+    out = ["# What the simple view says for every advice and note\n\nThe policy engine's own words, and the plain words that the dashboard's simple view shows for them. `tests/test_dashboard_simple.py` compares "
+           "this file with the code. After a change, write it again (the command is in the test's docstring) and read each changed pair: does the plain text still say what to do, in the right order, with "
+           "every warning?\n\n## Advice"]
+    names = {text: key for key, text in fixed_advice().items()}
+    out += [f"**{names.get(text, 'a sentence of one check')}**\n\n- Engine: {text.strip()}\n- Simple: {S.advice(text)[0]}" for text in S.SENTENCES]
+    out += [f"**{key}** stays as the engine writes it: {fixed_advice()[key]}" for key in sorted(KEPT)]
+    out += ["## Advice with something of this PC in it"] + [f"- Engine (a pattern): `{rx.pattern}`\n- Simple: {to or S.OPTION}" for rx, to in S.PATTERNS]
+    out += ["## Checks that do not change the result"] + [f"**{i}, {st}: {t[0]}** {t[1]} {t[2]}".rstrip() for (i, st), t in S.CHECKS.items()]
+    out += ["## Warnings about the hardware"] + [f"**{i}: {t[0]}** {t[1]} {t[2]}".rstrip() for i, t in S.NOTES.items()]
+    out += ["## Titles, modes and games"] + [f"- {k}: {v}" for table in (S.MODE_NAMES, S.MODE_WORDS, S.MODE_OFF, S.HEADLINES, S.KINDS, S.KIND_LOOK) for k, v in table.items()]
+    out += [f"- {t[0]}: {', '.join(t[1])}: {t[2]}" for t in S.PARTS] + [f"- {t}" for t in (*S.BY_ADVICE.values(), S.ABOUT, S.GAMES_INTRO, S.STRICT_IN_GENERAL, S.RESTORE_IF)]
+    return "\n\n".join(out) + "\n"
+
+
+def test_every_sentence_is_written_down_beside_what_it_stands_for():
+    if os.environ.get("TGOS_WRITE_EXAMPLES"):
+        SENTENCES.write_text(sentences())
+    assert SENTENCES.read_text() == sentences()
 
 
 def test_the_real_policy_gives_no_advice_without_plain_words(cases):
@@ -302,7 +404,7 @@ def test_the_real_policy_gives_no_advice_without_plain_words(cases):
             if r["id"] in W.PLAIN and r["status"] not in ("pass", "n/a") and r["remediation"] and not r["remediation"].startswith("Virtual TPM"):
                 said, all_plain = S.advice(r["remediation"])
                 assert all_plain, (r["id"], r["remediation"], said)
-                assert commands(r["remediation"]) <= commands(said), (r["remediation"], said)
+                assert commands(r["remediation"]) - LEFT_OUT <= commands(said), (r["remediation"], said)
                 seen += 1
     assert seen > 40
 
@@ -310,10 +412,10 @@ def test_the_real_policy_gives_no_advice_without_plain_words(cases):
 def test_an_advice_is_never_cut():
     odd = "Do the new thing with the flux capacitor."
     assert S.advice(odd) == (odd, False) and S.advice("") == ("", True) and S.todo("") == "" and S.todo(odd) == f"What to do, in technical words: {odd}"
-    said, all_plain = S.advice(f"{odd} {C.REMEDIATION['tpm']} {C.BITLOCKER_NOTE}")
-    assert not all_plain and said.startswith(odd) and "Turn on the TPM 2.0" in said and said.endswith(S.BITLOCKER) and said.count("BitLocker") == 1
-    said, all_plain = S.advice(f"{C.REMEDIATION['iommu_fw']} {C.BITLOCKER_NOTE} {C.REMEDIATION['no_cmdline']}")
-    assert all_plain and said.endswith(S.BITLOCKER) and "TGOS can check this only when" in said                     # the warning about Windows is always the last thing read
+    for text, whole in ((f"{odd} {C.REMEDIATION['tpm']} {C.BITLOCKER_NOTE}", False), (f"{C.REMEDIATION['iommu_fw']} {C.BITLOCKER_NOTE} {C.REMEDIATION['no_cmdline']}", True)):
+        said, all_plain = S.advice(text)
+        assert all_plain == whole and (whole or odd in said) and ("Turn on the TPM 2.0" in said) != whole and ("TGOS can check this only when" in said) == whole
+        assert said.startswith(S.BITLOCKER) and said.count("BitLocker") == 1                                         # before the steps: nobody can read this page in the BIOS settings
     two = C._kargs_delete(["a=1", "b=2"])
     assert all(c in S.advice(two)[0] for c in two.split(": ", 1)[1].removesuffix(", then reboot.").split("; "))
     assert S.advice("Remove a, b from the default boot entry: do something else, then reboot.")[1] is False
@@ -328,7 +430,13 @@ def test_every_warning_about_the_hardware_has_plain_words():
     assert warned == set(S.NOTES) and len(warned) > 10
     for i, (title, text, do) in S.NOTES.items():
         x = S._known((title, text, do), "warn", bitlocker=do == S.FWUPD)
-        assert ("BIOS" not in x.do and "fwupdmgr" not in x.do) or x.do.endswith(S.BITLOCKER), i
+        assert ("BIOS" not in x.do and "fwupdmgr" not in x.do) or x.do.startswith(f"What to do: {S.BITLOCKER}"), i
+
+
+def test_every_warning_about_the_hardware_is_on_the_page(cases):
+    v = S.build(model(cases["warnings about the hardware"]))
+    titles = [x.title for x in v.notes if x.look == "warn"]
+    assert {S.NOTES[i][0] for i in ("ROCA", "ST-TPM-FAIL", "PREBOOT-DMA", "DBX-OLD", "KEK-2023")} <= set(titles)
 
 
 def test_the_notes_about_the_hardware_and_about_checks_that_do_not_count(cases):
@@ -361,17 +469,35 @@ def test_a_remote_check_is_named_only_when_one_is_set_up(cases):
 
 # --- the games --------------------------------------------------------------------------------------------------------------------------------
 
-def test_the_page_games(cases):
-    games, _ = load_games(str(REPO / "data/games/games.yaml"))[:2]
-    for name, sentence in (("met", ""), ("General mode", "Right now this PC does not meet it"), ("a virtual machine", "This is a virtual machine, which its anti-cheat may refuse.")):
-        m = model(cases[name], games=games, games_path="games.yaml")
-        found = S.all_games(m.games.items)
-        titles = [x.title.split(": ")[0] if x.title not in {g.title for g in m.games.items} else x.title for _h, those in found for x in those]
-        assert len(titles) == len(m.games.items) > 100
-        text = "\n".join(f"{h.title} {h.text}\n" + "\n".join(f"{x.title} {x.text}" for x in those) for h, those in found)
-        assert "ujust" not in text and "`" not in text and (not sentence or sentence in text)
-        assert [h.look for h, _ in found].count("pass") == 1 and found[0][0].look == "pass" and found[0][0].title.startswith(G.HEADLINE["verified"])
-        assert name != "met" or "does not meet" not in text
+GAMES = REPO / "data/games/games.yaml"
+
+
+@pytest.mark.parametrize("name, age, sentence", [
+    ("met", 20, ""), ("General mode", 20, "Right now this PC does not meet it: see the page Overview."), ("Secure Boot is off", 4000, "When it was last checked, this PC did not meet it: see the page Overview."),
+    ("one check gave no answer", 20, "Whether this PC meets it is not known right now: see the page Overview."), ("a virtual machine", 20, "This is a virtual machine, which its anti-cheat may refuse.")])
+def test_the_page_games(cases, name, age, sentence):
+    m = model(cases[name], age=age, games=load_games(str(GAMES))[0], games_path="games.yaml")
+    v = S.build(m)
+    found = S.all_games(m.games.items, v)
+    drawn = {x.title: x for _h, those in found for x in those}
+    assert len(drawn) == len(m.games.items) > 100                                                                    # every game once, under its kind
+    asks = 0
+    for gm in m.games.items:
+        head = next(h for h, those in found if any(x.title in (gm.title, f"{gm.title}: {gm.advice_headline}") for x in those))
+        x = drawn.get(gm.title) or drawn[f"{gm.title}: {gm.advice_headline}"]
+        assert head.title.startswith(S.HEADLINES[gm.advice_kind]) and head.look == {"verified": "pass", "open": "unknown", "pending": "fail", "windows": "fail", "unknown": "unknown"}[gm.advice_kind]
+        needs = gm.advice_kind in ("verified", "open") and bool(gm.platform.required)
+        asks += needs
+        assert not sentence or (sentence in x.text) == needs, (gm.title, x.text)
+        assert x.text.startswith(gm.advice.split(";")[0].split("opened")[0]), x.text                                 # the same words as in the other view
+        assert not re.search("ujust|`|tgos status|page Games|platform check", x.text), x.text
+        assert name != "met" or "not meet" not in x.text
+    assert asks                                                                                                      # Fortnite, at the least
+    assert ("When it was last checked" in everything_of(found)) == bool(v.old) and ("the button is on the page Overview" in everything_of(found)) == (v.button == "protected")
+
+
+def everything_of(found) -> str:
+    return "\n".join(f"{h.title}\n{h.text}\n" + "\n".join(f"{x.title}\n{x.text}" for x in those) for h, those in found)
 
 
 def test_the_commands_in_an_advice_about_a_game_are_the_ones_that_are_replaced():
@@ -379,7 +505,23 @@ def test_the_commands_in_an_advice_about_a_game_are_the_ones_that_are_replaced()
     for status in ("fully_verified", "platform_requirements_satisfied"):
         for mode in ("general", "unmarked", "protected"):
             text = G.advice({**e, "status": status}, mode).text
-            assert ("ujust" in text) and "ujust" not in S.game_advice(text) and "the page Overview" in S.game_advice(text)
+            for button in ("protected", "refresh", ""):
+                said = S.game_advice(text, button)
+                assert "ujust" in text and "ujust" not in said and "the page Overview" in said
+                # a restart is promised only where the page Overview offers it
+                assert ("restart into Protected Gaming Mode" in said) == (button == "protected" and mode != "protected")
+
+
+def test_a_saved_report_is_read_in_plain_words(cases):
+    """The page Problems of this view (tgos.problems): the policy engine's advice in it, and nothing else is touched."""
+    for name in CASES:
+        for r in cases[name]["checks"]:
+            if r["remediation"] and r["id"] in W.PLAIN and not r["remediation"].startswith("Virtual TPM"):
+                said = S.report_line(f"    What to do: {r['remediation']}")
+                assert said == f"    What to do: {S.advice(r['remediation'])[0]}", said
+    assert S.report_line(f"  - {W.PLAIN['K-5'][1]}") == f"  - {S._bare(W.PLAIN['K-5'][1])}" and "(" not in S.report_line(W.PLAIN["K-5"][1])
+    for odd in ("", "    12:00:01 kernel: something (else) happened", "What to do: Do the new thing."):
+        assert S.report_line(odd) == odd
 
 
 # --- the choice of the view -------------------------------------------------------------------------------------------------------------------
@@ -407,7 +549,7 @@ ICON = {"pass": "✔", "fail": "✘", "warn": "!", "unknown": "?", "n/a": "-"}
 def example(name: str, m) -> str:
     v = S.build(m)
     out = [f"{ICON[v.look]} {v.title}", v.text] + ([f"[{S.TO_PROTECTED if v.button == 'protected' else S.AGAIN}]"] if v.button else []) + [S.checked_text(m.source, NOW)]
-    out = [f"({x})" for x in (v.virtual, v.old) if x] + out
+    out = [f"({x})" for x in (v.virtual,) if x] + out
     for head, items in (("What needs your attention", v.attention), ("What was checked", v.parts), ("Good to know", v.notes)):
         if items:
             out += ["", head] + [f"  {ICON[x.look]} {x.title}{f' ({x.code})' if x.code else ''}" + "".join(f"\n      {t}" for t in x.said.splitlines()) for x in items]
