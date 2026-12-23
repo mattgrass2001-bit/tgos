@@ -320,6 +320,41 @@ the last command in the checkout itself. Expected on the development PC, which t
 
 Show that a new test fails on the old code before it counts ([CONTRIBUTING.md](../CONTRIBUTING.md), "Prove, then claim").
 
+**Tests that depend on timing.** A test that starts processes and compares their times can pass on a quiet PC and fail on a busy one: two
+tests of `bench/vramgentle.py` failed on GitHub's runner in PR 265, which does not touch them, and the numbers of one fit a process that
+got no time for 0.13 s (nobody watched the runner). PR 271 corrected them. `tools/stall.py` finds such tests. It starts a command and
+stops one of its processes at random for a moment, again and again, as a busy machine does:
+
+```
+PYTHONPATH=src python3 tools/stall.py --seed 3 -- python3 -m pytest -q -p no:cacheprovider bench/tests/test_vramgentle.py
+PYTHONPATH=src python3 tools/stall.py --stall 0.1,0.5 --every 0.05 --seed 3 -- python3 -m pytest ... -k 'one_test'    # harder, for one test
+```
+
+It exits with the command's own exit code and prints the number of stalls; the code is 128 + the signal's number if the command died of a
+signal or if the tool itself was told to end. A run under it is a search and not a proof: another `--seed` draws other stalls, and the
+same seed does not hit the same processes twice. So a failure it finds is then made to happen every time,
+with one `time.sleep` at the place in question, before anything is changed. A test that is new or changed and starts processes should
+pass ten seeds. What made such tests hold in PR 271 and after it: compare only clock readings of one process that come in a known order;
+compare with what the stand-in processes wrote themselves and not with a rate that they are expected to keep; count looks, lines and
+calls where seconds were measured; let a stand-in say that it has reached a state and wait for that; and never add a retry, a skip or
+only a wider number. Whether the test or the tool is at fault is asked each time: in PR 271 one of the two failures was the tool's
+([record](../evidence/fixes/vram-full/tearing/README.md)). Never use the tool on the real card test or on anything else that holds
+something on the development PC: a stopped program cannot answer until it is continued. The tool continues what it stopped when it
+ends, also at Ctrl+C, SIGTERM and a closed terminal. Only if the tool is killed with SIGKILL can a process stay stopped: look for state
+`T` in `ps -eo pid,stat,cmd` and continue it with `kill -CONT PID`.
+
+Four traps of such runs. A run that is started in the background (`&`, `nohup`) ignores SIGINT and SIGHUP, and tests that send these
+signals to their children then fail for a reason that is not theirs. And when the shell that started it ends, the kernel hangs up on
+whatever the tool holds stopped at that moment (the fourth trap): in a trial, the command died of SIGHUP 2 s after its start. Start such
+a run in a session of its own, with both signals as they are by default: `setsid env --default-signal=INT,HUP python3 tools/stall.py ... &`.
+Each of several runs at the same time needs a `--basetemp` of its own. After every change to the tool under test the whole file
+runs under stalls again: in PR 276 a correction of the driver made a test of PR 271 depend on timing, and only such a run showed it.
+And a stopped process is not in every way a process that gets no time. When a test kills a program that leads a process group of its
+own while the tool holds a member of that group stopped, the kernel hangs up on the group (SIGHUP, then SIGCONT; on Linux 6.18 the
+stopped member got both and the others only SIGCONT), and a program that does not handle SIGHUP ends there. On a busy machine nobody
+is stopped, so this failure is the tool's and not the test's. One test failed this way in PR 276 (1 of 12 whole-file runs), and a
+second one could; the stand-in balloons of both test files now live through a hang-up.
+
 **Fuzzing.** `tests/test_fuzz_regression.py` runs a fixed number of mutated inputs through every parser, the policy and
 the verifier's HTTP front end in each unit run (E-218). For a longer run of the same targets, from the repository's root:
 `PYTHONPATH=src python3 evidence/fixes/parser-fuzz/campaign.py SECONDS SEED [TARGET,...]`. It exits with 1 on a finding
@@ -459,7 +494,8 @@ Then:
 3. Put the installer together: `cat NAME.part* >NAME && sha256sum -c NAME.sha256`.
 4. Before the branch is merged, `release.txt` goes back to its comments only.
 
-A run that stopped begins again from the start, on a new machine: "Re-run" on GitHub takes the same commit, and a push with a fix must also change `release.txt`.
+The installers' packages (Fedora) and Proton (GitHub and Valve) are downloaded during the run. Both are tried up to three times when a download was refused, because one file
+would cost the whole run **[UNTESTED]** in a real run. A build that failed for another reason and a test that ran are never repeated. A run that stopped begins again from the start, on a new machine: "Re-run" on GitHub takes the same commit, and a push with a fix must also change `release.txt`.
 
 What is different from a run in the lab:
 
@@ -692,8 +728,12 @@ version's entries come from a lab build of the release commit: build both images
 `tgos-nvidia`. Commit the list, then build the release images from that commit. Lab builds of one commit gave the same
 initramfs (E-231: three of the desktop image, two of the NVIDIA image; GitHub's runners not shown), so the release images should hold the listed file, and the build adds no
 entry of its own (`image build ...`, image/build/build.sh section 8b), because the list already holds it.
+The initramfs holds the version number (`TGOS_VERSION` in its `usr/lib/initrd-release`), so a build from before the number was
+raised has another one. The first list of 0.1.10 came from such a build, and its release run failed at K-10 (E-505). A developer
+build on GitHub of a commit that has the number serves as well as a lab build (`--registry ghcr.io/OWNER/tgos-dev@sha256:...`).
 `lab/release_judge.py` `judge_build` accepts the changed initramfs only when the image's file has the digest that the build
-recorded. First done for 0.1.9: the published images hold the listed files ("listed already", E-491).
+recorded. Since E-505 the release run (`--release`) also refuses an image that had to add an entry of its own; a developer
+build may, because its initramfs can be newer than the last release's. First done for 0.1.9: the published images hold the listed files ("listed already", E-491).
 
 The same lab builds give the version's kernel modules for check K-12 ([D-133](decisions.md#d-133), E-374), which
 `data/reference/kernel-modules.json` lists per kernel: run `python3 -I tools/kernelmodules.py add --image tgos --release
@@ -824,6 +864,8 @@ before the one `stable` holds, shows a warning for each image that names KI-09 a
 other PCs do go back (`.github/scripts/stable-in-container.sh`; E-149, UNIT, and the dates of 0.1.7 and 0.1.8 read from ghcr.io).
 
 ### Changing the base
+
+`python3 -I tools/base-news.py` says in a few seconds whether there is a newer base, and with which kernel. With `--records` and a clone of the kernel project's CVE records (about 700 MB) it also counts the published flaws that this kernel repairs (E-549, [record](../evidence/fixes/base-news/README.md)).
 
 The two Bazzite bases stand only in `lab/bases.sh`. TGOS boots each base's kernel unchanged. It booted the base's initramfs
 too until D-115; since 0.1.9 it builds its own (`image/build/build-initramfs.sh`). Since 0.1.9 every image lists what it boots

@@ -72,9 +72,12 @@ result.json, every field. Times named ..._monotonic are seconds of CLOCK_MONOTON
                         then (asked for, and really on the card), from the last line of its log at that moment. It is not exactly the level at which the sign
                         came. The balloon takes the blocks of one tick and then writes its line, on a busy PC some time later, so the blocks that caused the
                         sign can be in the line after this one. And this program reads the journal's line later than it was written, so the level can be newer
-                        too (on the PC in E-446: 16022 MiB written down, 15974 MiB in the log when KWin's line came)}
+                        too (on the PC in E-446: 16022 MiB written down, 15974 MiB in the log when KWin's line came)}. A sign can be written down only when
+                        the balloon is being ended: when only the last look saw it, or when the pass that saw it also had an alarm or a request to stop. Its
+                        monotonic is then not before times.balloon.end_monotonic, nobody was told, no command was started, and squeeze_and_hold does not begin with it
   after_sign_mib        the option --after-sign-mib
-  asked_mib_at_signal   what the balloon had asked for when it was told to stop growing; null: there was no sign, so it was not told
+  asked_mib_at_signal   what the balloon had asked for when it was told to stop growing; null: it was not told. There was no sign, or the sign was written down
+                        only when the balloon was being ended (see first_sign), or an alarm or a request to stop came before it was told
   alarm                 null, or what the alarm was, in words; "after the turn: ..." if it was found only after the last turn
   saturated_at_mib      null, or the level at which a new block got no room on the card
   hold_s                the option --hold
@@ -84,12 +87,15 @@ result.json, every field. Times named ..._monotonic are seconds of CLOCK_MONOTON
                         was not started. Only these count for the report's verdict
   card                  {total_mib, most_used_mib}: the card's size, and the most of it that all programs together used while the balloon was there
   void                  null, or why KWin did not tear (then the balloon was not started)
-  stopped               null, or "somebody ended the test"
+  stopped               null, or "somebody ended the test". What ends the test ends its programs too, so a program's end or silence that was noticed at that
+                        moment is not called an alarm then, also if it had another cause; balloon.exit_code says how the balloon ended
   note                  null, or something unusual that is no alarm
-  first_eviction        null, or {monotonic, seconds_after_balloon_start, asked_mib, session_mib}: the first sample in which session.slice held 8 MiB less than at the start
+  first_eviction        null, or {monotonic, seconds_after_balloon_start, asked_mib, session_mib}: the first sample in which session.slice held 8 MiB less than at the
+                        start. session_mib is that sample's. monotonic and asked_mib are as for first_sign: when this program wrote it down, and the balloon's level
+                        in the last line of its log at that moment, which this program reads anew then
   pictures              before, squeeze_and_hold, after: null or {begin_monotonic, end_monotonic, begin_utc, end_utc, pictures, pictures_per_s, longest_gap_s,
                         without_vsync: how many pictures were shown with tearing}; squeeze_and_hold_begins_with: null, "the first eviction", "the first sign" or
-                        "the balloon's hold"
+                        "the balloon's hold" (a sign that was written down only at the balloon's end begins nothing)
   memory                session and kwin, each {start_mib, least_mib, after_mib}: what session.slice and KWin held of the card at the balloon's start, at the least, and at the
                         end of the 3 s after it
   app_slice_mib         {start, least, end}: the same three for app.slice, which holds the PC's other programs
@@ -98,9 +104,13 @@ result.json, every field. Times named ..._monotonic are seconds of CLOCK_MONOTON
   slice_gone            true if the cgroup folder of tgosvramtest.slice was gone after the turn
   balloon               {exit_code, top_asked_mib, top_resident_mib, last_phase}; exit_code is null if it was not started
   seen_live             how many lines of each kind the journal's follower saw (the names of PATTERNS)
-  signs_without_balloon how many signs came before the balloon's first log line with numbers or after its end; they are not acted on
+  signs_without_balloon how many signs this program read before it knew the balloon's first log line with numbers, or after the balloon's end; they are not
+                        acted on. A line is judged by when it is read, not by when the journal got it. So a line from just before the balloon that is read
+                        only after the balloon's first line counts as first_sign and stops the balloon: the cautious side. The few MiB and the short time
+                        in first_sign show such a case
   window_activated      whether the test's window was the active one at the end; null: not known
-  at_first_sign         null, or {started_monotonic, exit_code, still_running, error} of --at-first-sign's command
+  at_first_sign         null, or {started_monotonic, exit_code, still_running, error} of --at-first-sign's command; null also when the first sign was written
+                        down only at the balloon's end
 
 The screen has to be on and unlocked. It needs no root and installs nothing. It never runs beside a game, vramfull.py or another vramgentle.py.
 """
@@ -527,7 +537,7 @@ def who(pc: Pc) -> tuple[list[int], list[int], bool]:
     kwin, xwayland, wine = [], [], False
     for comm in pc.proc.glob("[0-9]*/comm"):
         try:
-            name = comm.read_text().strip()
+            name = comm.read_text(errors="replace").strip()                     # a name is 15 bytes at most, cut also in the middle of a letter: not always text
         except OSError:
             continue
         if name == "kwin_wayland":
@@ -542,7 +552,7 @@ def names(pc: Pc) -> list[str]:
     out = []
     for comm in pc.proc.glob("[0-9]*/comm"):
         try:
-            out.append(comm.read_text().strip())
+            out.append(comm.read_text(errors="replace").strip())
         except OSError:
             continue
     return out
@@ -714,7 +724,10 @@ class Watch:
                 except ValueError:
                     pass
         self.read_log(now)
-        for entry in self.follower.new():
+        entries = self.follower.new()
+        if entries and self.row is None:                                      # this program may have stood still since it read the log, and the balloon may have begun and brought
+            self.read_log(now)                                                # these lines about: without its first line they would not count as signs, and it would grow on
+        for entry in entries:
             if found := classify(entry):
                 name, kind = found
                 self.seen[name] += 1
@@ -731,23 +744,28 @@ class Watch:
             elif still > SIGN_STILL and self.sign is None:
                 self.sign = f"no new picture for {SIGN_STILL:g} s"
         if not Asked.stop:                                                    # what ends this test (Ctrl+C, a closed terminal) ends its programs too; that is no alarm
+            gone, cannot, ended = [], None, False                             # what the children say; it counts only if nobody has ended the test by then (below)
             if not self.follower.alive():
-                self.alarmed("cannot watch the journal: the program that follows it ended; see journal-errors.txt")
+                gone.append("cannot watch the journal: the program that follows it ended; see journal-errors.txt")
             if self.window.poll() is not None:
-                self.alarmed("the window's program ended; see programs.txt")
+                gone.append("the window's program ended; see programs.txt")
             if self.balloon is not None:
                 code = self.balloon.poll()                                    # asked once: it may end between two questions, and then each would hear something else
                 if code == 4 and self.row is None:
-                    self.cannot = NOT_COUNTED
+                    cannot = NOT_COUNTED
                 elif code == 0:
-                    self.ended = True
+                    ended = True
                 elif code is not None:
-                    self.alarmed(f"the balloon ended by itself with exit code {code}; see programs.txt")
+                    gone.append(f"the balloon ended by itself with exit code {code}; see programs.txt")
                 elif self.row is None:
                     if now - self.started > WAIT_CHARGE + BALLOON_SILENT:
-                        self.cannot = f"the balloon did not begin within {WAIT_CHARGE + BALLOON_SILENT:g} s; see programs.txt and balloon.csv"
+                        cannot = f"the balloon did not begin within {WAIT_CHARGE + BALLOON_SILENT:g} s; see programs.txt and balloon.csv"
                 elif now - self.row_at > BALLOON_SILENT:
-                    self.alarmed(f"the balloon wrote no line into its log for {BALLOON_SILENT:g} s")
+                    gone.append(f"the balloon wrote no line into its log for {BALLOON_SILENT:g} s")
+            if not Asked.stop:                                                # asked again: Ctrl+C may have come between the first question and the children's answers
+                for text in gone:
+                    self.alarmed(text)
+                self.cannot, self.ended = cannot or self.cannot, ended or self.ended
         if now - self.who_at >= WHO:
             self.who_at = now
             kwin, xwayland, wine = who(self.pc)
@@ -809,6 +827,18 @@ def write_whole(path: Path, text: str) -> None:
 
 
 # ------------------------------------------------------------------------------------------------ one turn
+def both_clocks() -> tuple[float, float]:
+    """The monotonic clock and UTC at one moment: of three pairs the one that took the least time. This program may stand still between the two questions, and every
+    time in UTC of the turn, and which of KWin's lines count as written during the squeeze, would be off by that."""
+    pairs = []
+    for _ in range(3):
+        t = time.monotonic()
+        utc = time.time()
+        pairs.append((time.monotonic() - t, t, utc))
+    _, t, utc = min(pairs)
+    return t, utc
+
+
 def turn(pc: Pc, n: int, mode: str, arm: str, folder: Path, o: argparse.Namespace, run_cap: int | None, before: int, start: Start) -> dict:
     clean_slice(pc)
     fill_to, cap = levels(pc, o.reserve_mib, o.cap_mib, run_cap)
@@ -816,7 +846,7 @@ def turn(pc: Pc, n: int, mode: str, arm: str, folder: Path, o: argparse.Namespac
     further = 2 * o.after_sign_mib / o.step_mib_per_s                         # the most seconds it may go on growing after the first sign
     kwin0, xwayland0 = start.kwin, start.xwayland                             # the run's, so that one that was replaced between two turns is seen
     folder.mkdir()
-    t0, began = time.monotonic(), time.time()
+    t0, began = both_clocks()
     ahead = began - t0                                                        # UTC = monotonic + ahead
     shown, log = folder / "shown.csv", folder / "balloon.csv"
     env = {**os.environ, "PYTHONPATH": str(BENCH), "PYTHONDONTWRITEBYTECODE": "1"}
@@ -825,7 +855,7 @@ def turn(pc: Pc, n: int, mode: str, arm: str, folder: Path, o: argparse.Namespac
     samples, sample_due = [], 0.0
     marks: dict = {}                                                          # the times of the phases, on the monotonic clock
     first_sign = first_eviction = hold_at = start_sample = after_sample = void = note = at_signal = None
-    low_set = slice_started = False
+    low_set = slice_started = sign_at_end = False
     start_units: dict[str, int] = {}
     group = slice_folder(pc) / f"{BALLOON}.scope"
 
@@ -847,8 +877,17 @@ def turn(pc: Pc, n: int, mode: str, arm: str, folder: Path, o: argparse.Namespac
         out.write(",".join("" if s[k] is None else str(s[k]) for k in SAMPLES) + "\n")
         if (first_eviction is None and watch.started is not None and watch.balloon is not None and s["session"] is not None and start_sample["session"] is not None
                 and s["session"] <= start_sample["session"] - EVICTED):
-            first_eviction = {"monotonic": s["t"], "seconds_after_balloon_start": round(now - watch.started, 3), "asked_mib": s["asked_mib"],
-                              "session_mib": s["session"] >> 20}
+            watch.read_log(time.monotonic())                                  # as for the first sign: the balloon's level by now, and the time of this moment and
+            seen = time.monotonic()                                           # not of the pass's begin (`now` and the sample's own row are older by the look)
+            first_eviction = {"monotonic": round(seen, 3), "seconds_after_balloon_start": round(seen - watch.started, 3),
+                              "asked_mib": watch.row["asked_mib"] if watch.row else None, "session_mib": s["session"] >> 20}
+
+    def sign_seen() -> dict:
+        """The first sign, for the result: the balloon's level and the time of this moment."""
+        watch.read_log(time.monotonic())                                      # the look read the balloon's log before the journal: its level by now, not the one of a moment before
+        seen = time.monotonic()                                               # not the pass's `now`: the look and the sample took their time, on a busy PC much of it
+        return {"kind": watch.sign, "monotonic": round(seen, 3), "seconds_after_balloon_start": round(seen - watch.started, 3),
+                "asked_mib": watch.row["asked_mib"], "resident_mib": watch.row["resident_mib"]}
 
     def watch_for(seconds: float, out, whatever: bool = False) -> None:
         """Look and sample for so long. An alarm ends it early (not with `whatever`), and so does a request to stop."""
@@ -924,11 +963,8 @@ def turn(pc: Pc, n: int, mode: str, arm: str, folder: Path, o: argparse.Namespac
                     if watch.row is None:
                         switch_on(pc)                                     # in force already, unless the slice came only with the scope or somebody changed it
                     if first_sign is None and watch.sign:
-                        watch.read_log(time.monotonic())                  # the look read the balloon's log before the journal: its level by now, not the one of a moment before
-                        seen = time.monotonic()                           # not `now`: the look and the sample above took their time, on a busy PC much of it
-                        first_sign = {"kind": watch.sign, "monotonic": round(seen, 3), "seconds_after_balloon_start": round(seen - watch.started, 3),
-                                      "asked_mib": watch.row["asked_mib"], "resident_mib": watch.row["resident_mib"]}
-                        signal_at = watch.row["asked_mib"] + o.after_sign_mib, seen + further
+                        first_sign = sign_seen()
+                        signal_at = watch.row["asked_mib"] + o.after_sign_mib, first_sign["monotonic"] + further
                         if o.at_first_sign:
                             hook = start_at_first_sign(o.at_first_sign, folder)
                     if signal_at and (watch.row["asked_mib"] >= signal_at[0] or now >= signal_at[1] or watch.row["phase"] == "hold"):
@@ -952,6 +988,9 @@ def turn(pc: Pc, n: int, mode: str, arm: str, folder: Path, o: argparse.Namespac
                 sample_due = 0.0
                 sample(marks["balloon"][1], csv)                          # once more, so that nothing that happened since the last sample is missed
                 watch.look(time.monotonic())                              # and since the last look
+                if first_sign is None and watch.sign:                     # no pass wrote it down: only this look saw it, or the pass that saw it left the loop for an alarm
+                                                                          # or a request to stop. The balloon is ended now, so nobody is signalled and no command is started
+                    first_sign, sign_at_end = sign_seen(), True
                 watch.balloon = None                                      # from here on its end is this program's doing
                 end_balloon(kids["balloon"])
                 if kids["balloon"].returncode == 1 and not Asked.stop:
@@ -990,8 +1029,10 @@ def turn(pc: Pc, n: int, mode: str, arm: str, folder: Path, o: argparse.Namespac
                 "without_vsync": vramfull.tearing_pictures(pictures, begin, until)}
 
     # squeeze_and_hold begins with the first eviction or the first sign, whichever came first; without both, with the hold of a balloon that is at its level
-    squeeze = [x["monotonic"] for x in (first_eviction, first_sign) if x] or ([round(hold_at, 3)] if hold_at else [])
-    begins_with = (None if not squeeze else "the balloon's hold" if not (first_eviction or first_sign) else
+    # (a sign that was written down only at the balloon's end is later than these seconds, and nothing begins with it)
+    begin_sign = None if sign_at_end else first_sign
+    squeeze = [x["monotonic"] for x in (first_eviction, begin_sign) if x] or ([round(hold_at, 3)] if hold_at else [])
+    begins_with = (None if not squeeze else "the balloon's hold" if not (first_eviction or begin_sign) else
                    "the first eviction" if first_eviction and first_eviction["monotonic"] == min(squeeze) else "the first sign")
 
     def memory(name: str) -> dict:

@@ -692,7 +692,7 @@ def test_a_hardware_database_that_sets_a_command_stops_the_build(tmp_path):
 @linux
 def test_every_rule_that_was_read_is_named_as_it_stands_there(tmp_path):
     """KNOWN holds the whole text of a rule. If a later base changes it, somebody has to read it again."""
-    assert len(uc.KNOWN) == 51 and {f for f, _ in uc.KNOWN} == {
+    assert len(uc.KNOWN) == 53 and {f for f, _ in uc.KNOWN} == {
         "50-udev-default.rules", "99-fanatec-wheel-perms.rules", "99-hori-wheel.rules", "60-steam-input.rules", "71-powera-gdu.rules", "71-seat.rules", "80-iio-sensor-proxy.rules",
         "80-libinput-device-groups.rules", "90-libinput-fuzz-override.rules", "99-input-remapper.rules", "70-logitech-trueforce.rules", "60-fido-id.rules", "99-systemd.rules",
         # read on 2026-12-15, from the first builds on GitHub
@@ -701,6 +701,7 @@ def test_every_rule_that_was_read_is_named_as_it_stands_there(tmp_path):
         "60-openrgb.rules", "60-ddcutil-i2c.rules",                                                     # 2026-12-22: the I2C buses (KI-265)
         "69-vhba.rules",                                                                                # 2026-12-22: its driver is closed (KI-263)
         "72-tgos-vm-devices.rules",                                                                     # TGOS's own (KI-214)
+        "72-tgos-ai-processor.rules",                                                                   # TGOS's own (KI-319)
         "72-tgos-input-access.rules"}                                                                   # TGOS's own (KI-83)
     assert all(reason for reason in uc.KNOWN.values())
     for n, (name, text) in enumerate(uc.KNOWN):

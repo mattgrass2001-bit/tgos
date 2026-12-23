@@ -308,17 +308,22 @@ for kind, src in m.get("sources", {}).items():
 PY
 }
 
+REFUSED='error[^a-z].*downloading|errors? (during )?downloading|(failed to|cannot|could not) download|status code: [45]|could ?n.t resolve|could not resolve|connection (reset|refused|timed out)|timeout was reached|no more mirrors|mirrors were tried|returned error: [45]|http[/ 0-9.]*(error )?[45][0-9][0-9]'
 build_one() {  # build_one NAME TYPE CONFIG RESULT_RELPATH FINAL_NAME [extra bib args]
   local name="$1" type="$2" cfg="$3" rel="$4" final="$5" dir="$BUILD/bib-out/$1" logf start rc
   shift 5
   logf="$BUILD/logs/bib-$name-$(date -u +%Y%m%dT%H%M%SZ).log"
-  rm -rf "$dir"; mkdir -p "$dir"
   log "building $name ($type) from $IMAGE -> $OUT/$final (log $logf)"
   start=$(date +%s)
-  set +e
-  bib "$type" "$dir" "$cfg" "$@" >"$logf" 2>&1
-  rc=$?
-  set -e
+  # The installer's packages come from Fedora's servers during the build, and one refused file ends it. Only then it is built again. Nothing is recorded before a build has succeeded.
+  local try
+  for try in 1 2 3; do
+    rm -rf "$dir"; mkdir -p "$dir"
+    rc=0; bib "$type" "$dir" "$cfg" "$@" >"$logf" 2>&1 || rc=$?
+    (( rc != 0 && try < 3 )) && grep -qiE "$REFUSED" "$logf" || break
+    mv "$logf" "$logf.try$try"; tail -5 "$logf.try$try"
+    log "bootc-image-builder $type failed (rc=$rc), try $try of 3: $logf.try$try"; sleep $((try * ${ISO_RETRY_WAIT:-60}))
+  done
   if (( rc != 0 )); then
     tail -40 "$logf" | tee "$EVID/bib-$name-FAILED.txt"
     die "bootc-image-builder $type failed (rc=$rc) after $(( $(date +%s) - start ))s"

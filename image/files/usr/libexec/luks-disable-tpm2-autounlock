@@ -1,0 +1,3 @@
+#!/usr/bin/bash
+# `ujust remove-luks-tpm-unlock`: takes the security chip's key for the encrypted disk away again. In the place of Bazzite's program, which knows one disk only (D-269).
+exec /usr/libexec/luks-enable-tpm2-autounlock --remove

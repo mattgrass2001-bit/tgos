@@ -182,7 +182,7 @@ They count in the verdict (decisions D-009 and, for K-10 since 0.1.9, D-106), in
 
 **K-10 (kernel and initrd of a published release; 0.1.9 on)** should pass on an unchanged installation of a release, in
 Protected Gaming Mode; elsewhere it is n/a. It fails if the PC built its own initramfs (`rpm-ostree initramfs --enable`,
-`initramfs-etc`, or a TPM disk unlock set up with `ujust setup-luks-tpm-unlock`: KI-135), and if the verifier does not
+`initramfs-etc`: KI-135), and if the verifier does not
 know the release (an older `tgos` as the verifier, or a developer build on a newer base). Record the detail: it names the
 PCR 9 event and the digest. Seen once on real hardware: K-10 passed on the development PC with `dev`'s agent and verifier
 (E-282, PHYSICAL, [record](../evidence/physical/attest-dev-2026-12-16/README.md)). The failures are **[UNTESTED]** on real

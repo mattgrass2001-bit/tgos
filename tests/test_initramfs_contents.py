@@ -57,6 +57,8 @@ def good_tree() -> dict[str, tuple[int, bytes]]:
         t[f"{ir.UNITS}/{unit}"] = (FILE | 0o644, b"[Unit]\nDescription=the base's unit\n")
     for target, unit in ir.BASE_WANTS:
         t[f"{ir.UNITS}/{target}.wants/{unit}"] = (LINK | 0o777, f"../{unit}".encode())
+    for part, *_ in ir.DISK_UNLOCK:
+        t[part] = (FILE | 0o755, b"\x7fELF part of the disk unlock")
     t["usr/bin/bash"] = (FILE | 0o755, b"\x7fELF bash")
     for prog in ir.BASE_PROGRAMS:
         t[f"usr/bin/{prog}"] = (FILE | 0o755, f"\x7fELF {prog}".encode())
@@ -484,6 +486,8 @@ def test_the_builds_own_code_passes_a_whole_module_and_stops_on_a_missing_file(t
     tree = _with(good_tree(), {"usr/libexec/tgos-rawio-lock": None})
     bad = _gate(tmp_path, image(tmp_path, tree, name="bad.img"))
     assert bad.returncode == 1 and "TGOS initramfs: /usr/libexec/tgos-rawio-lock is missing" in bad.stderr
+    bad = _gate(tmp_path, image(tmp_path, _with(good_tree(), {"usr/lib64/libtss2-esys.so.0": None}), name="no-tpm.img"))
+    assert bad.returncode == 1 and "/usr/lib64/libtss2-esys.so.0 is missing: an encrypted disk would not open with the TPM" in bad.stderr
 
 
 @pytest.mark.parametrize("extra, said", [

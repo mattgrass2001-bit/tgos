@@ -10,6 +10,7 @@ import os
 import random
 import re
 import shlex
+import socket
 import subprocess
 import sys
 import tarfile
@@ -482,7 +483,8 @@ class Dry(ec.Edge):
             return 0, str(int(self.removed and self.had_service == ("removed again" in command)))
         if "/tmp/lab-tries" in command:
             return 0, "3\n1" if self.asks and self.lock_is_met else "1\n1"
-        if command.endswith("|Stopped target basic.target'"):
+        if "|Stopped target basic.target'" in command:
+            assert self.counted_once(command.split(" | ", 1)[1])
             return 0, self.shutdown_lines or self.lines
         if command == "cat ~/tgos-lab-kept":
             return 0, "kept" if self.keeps else ""
@@ -510,6 +512,12 @@ class Dry(ec.Edge):
                 return 0, str(answer)
         return (3 if "tgos status" in command else 0), "1"
 
+    @staticmethod
+    def counted_once(pipe):
+        """A journal can hold a line of systemd twice, and 14 good restarts looked like bad ones for that."""
+        lines = "Stopped ostree-finalize-staged.service - OSTree Finalize.\nStopped target basic.target - Basic System.\n" * 2
+        return subprocess.run(["bash", "-c", pipe], input=lines, capture_output=True, text=True).stdout.strip() == "2"
+
     clock, again, awake, efi_full = 0.0, "", True, False
     hung, at_the_shutdown, removes_it, shutdown_lines, keeps = False, False, True, "", True
     asks, removed, lock_is_met, wrong, switched = False, False, True, "", False
@@ -527,6 +535,8 @@ class Dry(ec.Edge):
     def start(self, extra="", wait=True, sb="on", **env):
         super().start(extra, wait, sb, **env)
         self.usb, self.sb = 4 if "usb-hub" in extra else 0, sb
+        if hasattr(self.disks, "started"):
+            self.disks.started(sb)
         base = re.search(r"-rtc base=(\S+)", extra)
         self.clock = calendar.timegm(time.strptime(base[1], "%Y-%m-%dT%H:%M:%S")) if base else time.time()
         self.year = base[1][:4] if base else "2026"
@@ -594,6 +604,8 @@ class Dry(ec.Edge):
         self.awake = self.awake or command in ("send-key", "set_link")
         if isinstance(self.disks, DeadScreen):
             self.disks.qmp(command, **arguments)
+        if hasattr(self.disks, "key"):
+            self.disks.key(arguments["keys"][0]["data"])
         if command == "system_reset" and self.crashes.ended == "shutdown":
             self.crashes.ended = "reset"
         if command == "device_add":
@@ -631,7 +643,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
     v = Dry(tmp_path)
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
-    v.disks = {"disks-that-a-person-or-a-program-brings": Disks, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
+    v.disks = {"an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
                "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: None)()
     ec.CASES[name][0](v)
@@ -2079,6 +2091,257 @@ def test_the_case_of_virtual_machines_tries_what_the_help_page_says():
         assert f"`{command}`" in page and f"#   {command}" in rule
     assert f"`{ec.LEAVE_KVM}`" in page and "`sudo touch /etc/modprobe.d/tgos-closed-vm-sockets.conf`" in page
     assert ec.NOT_IN_THIS_VM == {"hv_sock", "ryzen_smu", "vsock_loopback", "vmw_vsock_vmci_transport"}
+
+
+class Settings:
+    """The two settings of the kernel (KI-317): who obeys a redirect, and what a filter costs."""
+
+    def __init__(self, **change):
+        self.obeys, self.harden, self.arrives, self.costs, self.old_card, self.reaches, self.way_back, self.files, self.filter = False, "1", True, 4.0, False, 4, True, False, True
+        self.versions, self.forwarded, self.remedy, self.hides = (4, 6), False, True, False
+        self.__dict__.update(change)
+
+    def restarted(self):
+        if self.files and self.way_back:
+            self.obeys, self.harden = True, "1" if self.hides else "0"
+
+    def ssh(self, command):
+        if command.startswith("cd /proc/sys/net && grep"):
+            cards = [f"ipv{n}/conf/{card}/accept_redirects:{int(self.obeys)}" for n in (4, 6) for card in ("all", "default", "lo", "enp1s0")]
+            return 0, "\n".join(cards[:-1] + [cards[-1][:-1] + str(int(self.obeys or self.old_card))])
+        if "lab-redirects.py" in command:
+            to = {n: "3" if self.arrives and (self.obeys or "obey" in command or self.forwarded and n == 4) else "1" for n in (4, 6)}
+            return 0, json.dumps({f"IPv{n}": {"before": net + "1", "after": net + to[n], "answers of 4": self.reaches} for n, net in ((4, "10.77.1."), (6, "fe80::")) if n in self.versions})
+        if "net.ipv4.ip_forward=0" in command:
+            self.forwarded = True
+        if "restart systemd-sysctl" in command and self.remedy:
+            self.forwarded = False
+        if "lab-filter-cost.py" in command:
+            rows = [f"{title} | 9 steps | user {user} | bpf_jit_harden {value} | 70.1 | {100 + value * self.costs * (user > 0)} | 31" for title in ("no filter", "rules like Flatpak's", "300 comparisons") for user in (1000, 0) for value in (0, 1)]
+            return 0, "\n".join(["model name : lab", *rows, self.harden])
+        if command.endswith("cat /proc/sys/net/core/bpf_jit_harden"):
+            return 0, self.harden
+        if "tee /etc/sysctl.d/60-tgos-redirects.conf" in command:
+            self.files = True
+        if "SystemCallFilter=~uname" in command:
+            return 1, "uname: Operation not permitted" if self.filter else "Linux"
+        if "SystemCallFilter=@system-service" in command:
+            return 0, "inside"
+        if "podman run" in command:
+            return 0, "!... Hello Podman World ...!"
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"old_card": True}, "ipv6/conf/enp1s0/accept_redirects"), ({"arrives": False}, "so it does arrive"), ({"reaches": 0}, "the PC keeps its way"), ({"reaches": 3}, "the PC keeps its way"), ({"harden": "0"}, "net.core.bpf_jit_harden = 0"),
+    ({"costs": 200.0}, "a filter costs a program little more: +0.0, +200.0"), ({"filter": False}, "what its filter refuses is refused"), ({"way_back": False}, "bring both defaults of the kernel back"),
+    ({"hides": True}, "bring both defaults of the kernel back"), ({"versions": (4,)}, "the PC keeps its way"), ({"remedy": False}, "its remedy helps"),
+], ids=["healthy", "a card that was there before the setting", "the redirect does not arrive", "the address does not answer", "one answer is lost", "the numbers are not hidden", "a filter became slow", "a filter that filters nothing", "no way back", "a way back for one setting only", "no answer for IPv6", "the remedy does not help"])
+def test_the_case_of_the_kernels_settings_sees_what_is_wrong(change, says, tmp_path):
+    v = Dry(tmp_path)
+    v.disks = Settings(**change)
+    ec.settings_of_the_kernel_that_the_base_leaves_open(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else failed and says in failed[0], failed
+
+
+class Cards:
+    """An SD card and a disk with games, and when the base's program mounts them (KI-318)."""
+
+    def __init__(self, v, **change):
+        self.v, self.locked, self.login, self.stick, self.on, self.waits, self.starts = v, False, False, False, set(), set(), 0
+        self.card_at_once = self.stick_at_once = self.never = self.left = self.no_card = self.no_lock = self.only_logind = self.hint = self.remembers = self.deaf_after = False
+        self.__dict__.update(change)
+        v.qmp = self.qmp
+
+    def restarted(self):
+        self.on, self.waits = set(), set()
+        self.come("labcard", self.card_at_once)
+
+    def come(self, name, at_once):
+        (self.on if at_once or self.open() else self.waits).add(name)
+
+    def open(self):
+        return self.login and not (self.hint if self.only_logind else self.locked)
+
+    def qmp(self, command, **arguments):
+        assert arguments["id"] == "stick"
+        if command == "device_add":
+            assert not self.stick
+            self.come("steamgames", self.stick_at_once)
+        else:
+            assert self.stick and "steamgames" not in self.on, "a disk is unmounted before it is pulled"
+            self.waits -= set() if self.left else {"steamgames"}
+        self.stick = command == "device_add"
+
+    def ssh(self, command):
+        if "90-lab.conf" in command:
+            self.login = True
+        if "loginctl lock-sessions" in command:
+            self.locked = self.hint = not self.no_lock
+        if "loginctl unlock-sessions" in command:
+            self.locked = self.hint = False
+            if not self.never:
+                self.on, self.waits = self.on | self.waits, set()
+        if "restart systemd-logind" in command:
+            self.hint = self.remembers                                            # systemd 262 keeps the hint in no file
+            self.never = self.deaf_after
+        if "loginctl show-session" in command:
+            return 0, f"LockedHint={'yes' if self.hint else 'no'}\nClass={'user' if self.login else 'greeter'}"
+        if "sudo umount" in command:
+            self.on -= {"steamgames"}
+        if "findmnt" in command:
+            name = re.search("LABEL=([a-z]+)", command)[1]
+            return 0, f"/run/media/tgos/{name} ext4" if name in self.on else ""
+        if command == "test -b /dev/disk/by-label/labcard":
+            return int(self.no_card), ""
+        if "systemctl list-units --failed" in command and "gos-wait-for-unlock" in command:
+            return 0, "77 /usr/bin/bash /usr/libexec/tgos/tgos-wait-for-unlock sda" if "steamgames" in self.waits else ""
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"card_at_once": True}, "nobody has logged in, and the SD card is not mounted: /run/media"), ({"stick_at_once": True}, "with the screen locked the PC sees the disk and does not mount it: /run/media"),
+    ({"never": True}, "is mounted once the screen is unlocked: before no, after no"), ({"left": True}, "nothing waits for it any more: 77"), ({"no_card": True}, "the PC sees the SD card"),
+    ({"no_lock": True}, "`loginctl lock-sessions`: Class=user LockedHint=no"),
+    ({"only_logind": True}, "a disk still waits, because Plasma's lock screen is there: /run/media"),
+    ({"remembers": True}, "logind has started again and does not know that the screen is locked: Class=user LockedHint=yes"),
+    ({"deaf_after": True}, "and it is mounted once the screen is unlocked: no"),
+], ids=["healthy", "a card at the login screen", "a disk while locked", "never mounted again", "the waiting goes on", "no card", "the screen does not lock",
+        "logind's word alone counts", "logind keeps the hint", "never mounted again after logind's new start"])
+def test_the_case_of_the_card_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    monkeypatch.setattr(ec, "run", lambda *a, **kw: subprocess.CompletedProcess(a, 0, ""))
+    v = Dry(tmp_path)
+    v.disks = Cards(v, **change)
+    ec.a_card_waits_until_the_pc_is_unlocked(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else failed and says in failed[0], failed
+    assert not list(tmp_path.glob("edge-*"))
+
+
+class Secret:
+    """A second, encrypted disk that the start opens: with the passphrase, or with a key of the TPM and its PIN (KI-135, KI-316)."""
+
+    def __init__(self, v, **change):
+        self.v, self.asks, self.here, self.sealed, self.own, self.wrong, self.sb, self.typed, self.start_no, self.words = v, False, False, None, False, 0, "on", "", 1, ""
+        self.open = True                                                          # what is on now has started
+        # what may be wrong
+        self.keyboard = self.counts = self.pin_kept = self.bound = self.goes = True
+        self.builds = self.any_pin = self.bazzites = self.refuses = self.by_line = self.deaf = self.busy = False
+        self.__dict__.update(change)
+        (v.dir / "run").mkdir(exist_ok=True)
+        self.socket = socket.socket(socket.AF_UNIX)
+        self.socket.bind(str(v.dir / "run/serial.sock"))
+        self.socket.listen()
+
+    def begins(self):
+        self.start_no, self.typed = self.start_no + 1, ""
+        chip = self.sealed if self.sb == "on" or not self.bound or self.sealed == "pin" else None
+        chip = None if self.by_line and "lab.changed" in self.words else chip
+        chip = None if ec.WITHOUT_THE_CHIP in self.words and not self.deaf else chip
+        self.open = not self.asks or chip == "without"
+        self.says("Starting...")
+        if not self.open:
+            self.says("Please enter LUKS2 token PIN:" if chip == "pin" else "Please enter passphrase for disk labsecret:")
+
+    def says(self, line):
+        self.question = line
+        with (self.v.dir / "logs/serial.log").open("a") as f:
+            f.write(line + "\n")
+
+    def restarted(self):
+        self.begins()
+
+    def started(self, sb):
+        self.sb = sb
+        self.begins()
+
+    def key(self, name):
+        if self.keyboard:
+            self.line(self.typed) if name == "ret" else setattr(self, "typed", self.typed + name)
+
+    def line(self, answer):
+        self.typed = ""
+        if self.open:
+            return
+        if "PIN" in self.question:
+            right = self.any_pin or answer == "246810"
+            self.wrong += self.counts and not right
+            self.open = right and (self.sb == "on" or not self.bound)
+            if right and not self.open:
+                self.says("Please enter passphrase for disk labsecret:")
+        else:
+            self.open = answer == "1357924680"
+
+    def ssh(self, command):
+        self.socket.setblocking(False)
+        try:
+            self.line(self.socket.accept()[0].recv(100).decode().rstrip("\r"))
+        except BlockingIOError:
+            pass
+        if command == ec.BOOT_ID:
+            return (0, f"start-{self.start_no}") if self.open else (255, "")
+        if command == "sudo systemctl reboot":
+            self.begins()
+        elif "cryptsetup luksFormat" in command:
+            return 0, "0a1b2c3d-1111-2222-3333-444455556666"
+        elif "kargs --append=rd.luks.uuid=luks-0a1b2c3d-1111-2222-3333-444455556666" in command:
+            self.asks = True
+        elif word := re.search(r"sudo rpm-ostree kargs --(append|delete)=(\S+)", command):
+            assert "ransaction in progress" in command, "waits while rpm-ostree has other work"
+            if not (self.busy and "lab.changed" in word[2]):
+                self.words = word[2] if word[1] == "append" else ""
+        elif command == "cat /proc/cmdline":
+            return 0, "quiet " + self.words
+        elif command.startswith("lsblk -nro TYPE"):
+            return 0, "disk\ncrypt" if self.asks and self.open else "disk"
+        elif command.startswith("head -1 /usr/libexec/luks-enable-tpm2-autounlock"):
+            return 0, "#!/usr/bin/bash" if self.bazzites else "#!/usr/bin/python3 -I"
+        elif "/usr/libexec/luks-enable-tpm2-autounlock 2>&1" in command:
+            answers = re.match("printf '?(.*?)'? \\|", command)[1].split("\\n")
+            assert answers == ["y", ""] if self.bazzites else answers in (["", ""], ["", "n", "WITHOUT PIN", ""])
+            self.sealed = "without" if "WITHOUT PIN" in answers or self.bazzites or not self.pin_kept else "pin"
+            self.own = self.builds
+            return 0, "Nothing more was done\nended 1" if self.refuses else "Done.\nended 0"
+        elif "/usr/libexec/luks-disable-tpm2-autounlock 2>&1" in command:
+            self.sealed = None if self.goes else self.sealed
+            return 0, "Done.\nended 0"
+        elif '"tpm2-pin"' in command:
+            return 0, "[true]\n" if self.sealed == "pin" else "[false]\n"
+        elif "LOCKOUT_COUNTER" in command:
+            return 0, f"TPM2_PT_LOCKOUT_COUNTER: {self.wrong:#x}"
+        elif "regenerate-initramfs" in command:
+            return 0, str(self.own).lower()
+        elif command == "mokutil --sb-state":
+            return 0, "SecureBoot " + ("enabled" if self.sb == "on" else "disabled")
+        elif command == "sudo tgos status" and self.own:
+            return 1, "FAIL K-10"
+        else:
+            return None
+        return 0, ""
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"keyboard": False}, None), ({"refuses": True}, "the chip gets a key for the disk: Nothing more was done"), ({"counts": False}, "the start asks for the PIN; a wrong one opens nothing"),
+    ({"any_pin": True}, "the start asks for the PIN; a wrong one opens nothing"), ({"pin_kept": False}, "with the usual answers the key asks for a PIN: [false]"), ({"builds": True}, "no initramfs was built on the PC: true"),
+    ({"bazzites": True}, "with the usual answers the key asks for a PIN: [false]"), ({"bazzites": True, "builds": True}, "tgos status: exit 1"), ({"by_line": True}, "then the disk opens by itself"), ({"bound": False}, "with Secure Boot off the PIN is not enough"), ({"goes": False}, "takes the key away, and the start asks for the passphrase"),
+    ({"deaf": True}, "the disk did not open"), ({"busy": True}, "but the line has not changed"),
+], ids=["healthy", "asks at the serial console only", "refused", "the chip counts nothing", "any PIN opens", "no PIN", "an initramfs of its own", "Bazzite's program", "and one that builds", "bound to the line", "not bound to Secure Boot", "the key stays", "no way past a forgotten PIN", "rpm-ostree stays busy"])
+def test_the_case_of_the_encrypted_disk_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    monkeypatch.setattr(ec, "run", lambda *a, **kw: subprocess.CompletedProcess(a, 0, ""))
+    v = Dry(tmp_path)
+    v.disks = Secret(v, **change)
+    try:
+        ec.an_encrypted_disk_and_the_security_chip(v)
+    except ec.Failed as e:                                                        # as the lab's runner writes it down
+        v.r.check(False, str(e))
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else any(says in line for line in failed), failed
 
 
 b64 = lambda text: base64.b64encode(text.encode()).decode()

@@ -1,0 +1,26 @@
+an-encrypted-disk-and-the-security-chip: cases KI-135. VIRTUAL. 2026-12-23 03:39:38Z, seed 1797997131, 22218e3a0e3af71f64037aa235f131b8bf01fd91
+Staging deployment...done
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
+the start asks: Please enter passphrase for disk luks-UUID::[    4.087098] dracut-initqueue[587]: Failed to start systemd-cryptsetup@luks\\x2dUUID.service: Unit systemd-cryptsetup@luks\\x2dUUID
++++ ok: the start asked for the passphrase, and it opens the disk
++++ ok: tgos status: exit 3
++++ ok: the chip gets a key for the disk:  which can be mitigated with a BIOS update!
+If you have an AMD CPU, you likely shouldn't use this!
+----------------------------------------------------------------------------
+This script uses systemd-cryptenroll to enable TPM2 auto-unlock.
+You can review systemd-cryptenroll's manpage for more information.
+This script will modify your system.
+It will enable TPM2 auto-unlock of your LUKS partition for your root device!
+It will bind to PCR 7 and 14 which is tied to your secureboot and moklist state.
+
+
+Enrolling TPM2 unlock requires your existing LUKS2 unlock password
+New TPM2 token enrolled as key slot 1.
+TPM2 already present in initramfs.
+
+TPM2 LUKS auto-unlock configured. Reboot now.
+ended 0
++++ FAILED: with the usual answers the key asks for a PIN: [null]
+the disk is open after a start at which nothing was typed; the PC builds an initramfs of its own: false
++++ ok: tgos status: exit 3
+RESULT: FAIL (4 checks passed, 1 failed)

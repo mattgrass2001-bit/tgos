@@ -1,0 +1,34 @@
+settings-of-the-kernel-that-the-base-leaves-open: cases KI-317. VIRTUAL. 2026-12-23 04:53:51Z, seed 1798001594, 15115e11fd0f0738ef69995ac4ccfafbbaf7a27d
++++ ok: no network card obeys a redirect: 8 settings
+--- the image as it is: {"IPv4": {"setting of a new network card": "0", "before": "10.77.1.1", "after": "10.77.1.1", "answers of 4": 4}, "IPv6": {"setting of a new network card": "0", "before": "fe80::1", "after": "fe80::1", "answers of 4": 4}}
++++ ok: the first router says that another one is nearer, and the PC keeps its way; the address behind the second router answers all the same
+--- with the kernel's default for this one card: {"IPv4": {"setting of a new network card": "0", "before": "10.77.1.1", "after": "10.77.1.3", "answers of 4": 4}, "IPv6": {"setting of a new network card": "0", "before": "fe80::1", "after": "fe80::3", "answers of 4": 4}}
++++ ok: with the kernel's default the same message moves the traffic, so it does arrive
+--- after forwarding was on and off again: {"IPv4": {"setting of a new network card": "0", "before": "10.77.1.1", "after": "10.77.1.3", "answers of 4": 4}, "IPv6": {"setting of a new network card": "0", "before": "fe80::1", "after": "fe80::1", "answers of 4": 4}}
+--- after `systemctl restart systemd-sysctl`: {"IPv4": {"setting of a new network card": "0", "before": "10.77.1.1", "after": "10.77.1.1", "answers of 4": 4}, "IPv6": {"setting of a new network card": "0", "before": "fe80::1", "after": "fe80::1", "answers of 4": 4}}
++++ ok: switching forwarding on and off makes the PC obey over IPv4 again, as the settings' file says, and its remedy helps
++++ ok: the numbers in the filters of programs without root are hidden (net.core.bpf_jit_harden = 1)
+--- what the filters cost:
+model name	: AMD EPYC 9V45 96-Core Processor
+15 rounds; medians in ns for one call: getppid (the kernel remembers the filter's answer), ioctl (the filter runs every time); then the time to load the filter, in microseconds
+no filter | 0 steps | user 1000 | bpf_jit_harden 0 | 132.2 | 274.9 | 0
+no filter | 0 steps | user 1000 | bpf_jit_harden 1 | 131.9 | 275.0 | 0
+no filter | 0 steps | user 0 | bpf_jit_harden 0 | 131.3 | 271.8 | 0
+no filter | 0 steps | user 0 | bpf_jit_harden 1 | 131.7 | 272.6 | 0
+rules like Flatpak's | 132 steps | user 1000 | bpf_jit_harden 0 | 158.9 | 325.9 | 127
+rules like Flatpak's | 132 steps | user 1000 | bpf_jit_harden 1 | 161.1 | 331.0 | 204
+rules like Flatpak's | 132 steps | user 0 | bpf_jit_harden 0 | 160.0 | 328.2 | 122
+rules like Flatpak's | 132 steps | user 0 | bpf_jit_harden 1 | 161.0 | 328.5 | 126
+300 comparisons | 610 steps | user 1000 | bpf_jit_harden 0 | 162.4 | 368.2 | 429
+300 comparisons | 610 steps | user 1000 | bpf_jit_harden 1 | 159.3 | 376.3 | 1404
+300 comparisons | 610 steps | user 0 | bpf_jit_harden 0 | 161.1 | 369.9 | 448
+300 comparisons | 610 steps | user 0 | bpf_jit_harden 1 | 159.7 | 371.2 | 436
+1
++++ ok: a filter costs a program little more: +2.2, +5.1, -3.1, +8.1 ns for one call (Flatpak's rules: a call allowed by its number, one looked at; the same for 300 comparisons)
++++ ok: a user's service with a filter runs
++++ ok: and what its filter refuses is refused
++++ ok: a container without root runs, with Podman's own filter
++++ ok: tgos status: exit 3
+--- with the kernel's own values in /etc/sysctl.d: {"IPv4": {"setting of a new network card": "1", "before": "10.77.1.1", "after": "10.77.1.3", "answers of 4": 4}, "IPv6": {"setting of a new network card": "1", "before": "fe80::1", "after": "fe80::3", "answers of 4": 4}}
++++ ok: the two files in /etc bring both defaults of the kernel back (net.core.bpf_jit_harden = 0)
+RESULT: PASS (11 checks passed, 0 failed)
