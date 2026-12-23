@@ -1202,10 +1202,11 @@ class DashboardWindow(Adw.ApplicationWindow):
             self.alert("Attestation not configured", st.reason)
             return
         self.set_busy(True)
+        before, _, _ = read_root_json(ATTEST_RUN)
 
         def done(res):
             record, _, _ = read_root_json(ATTEST_RUN)    # only a root-written run record (PROTO-3)
-            out = act.interpret_attest(res, record)
+            out = act.interpret_attest(res, record if record != before else None)      # systemd refuses a start after many: then the record is of an earlier try
             self.set_busy(False)
             self.reload()
             if out.ok:

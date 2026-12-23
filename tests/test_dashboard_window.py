@@ -784,6 +784,23 @@ def test_an_answer_about_the_mode_while_root_is_busy_starts_nothing_more(screen,
     assert [cmd[-2:] for cmd in s.ran] == [["general", "--reboot"]]
 
 
+def test_a_try_that_never_started_is_not_explained_with_the_reason_of_an_earlier_one(app, screen, monkeypatch):
+    """After several tries systemd refuses the next one at once, and the record of the last try is still the one that found no network."""
+    away = {"ok": False, "error": "verifier unreachable", "started_at": 1}
+    record = {"now": away}
+    monkeypatch.setattr(app, "read_root_json", lambda path: (record["now"], "", None))
+    s = screen("--page", "overview")
+    monkeypatch.setattr(s.win, "action_state", lambda _id: types.SimpleNamespace(enabled=True, reason="", command=[app.act.PKEXEC, app.act.TRIGGER, "attest"]), raising=False)
+    s.win.on_attest()
+    s.finish(rc=1, err="Job for tgos-attest.service failed because start of the service was attempted too often.")
+    assert "attempted too often" in s.dialog.said()[1] and "unreachable" not in s.dialog.said()[1]
+    s.dialog.answer("ok")
+    s.win.on_attest()
+    record["now"] = away | {"started_at": 2}
+    s.finish(rc=1, err="Job for tgos-attest.service failed.")
+    assert "Attestation failed: verifier unreachable" in s.dialog.said()[1]
+
+
 @pytest.mark.parametrize("name", ["checks", "overview"])
 def test_an_old_check_has_no_green_row(app, screen, measured, monkeypatch, name):
     import test_dashboard_simple as T
