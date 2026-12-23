@@ -528,7 +528,7 @@ by the TPM reset counter in the signed quote where a result of a verifier up to 
 
 ### 7c. Tied to a player's connection
 
-For the version after 0.1.10 ([D-350](decisions.md#d-350), E-680, UNIT). What a maker does with it, the test vector and the limits are in
+For the version after 0.1.10 ([D-350](decisions.md#d-350); E-680, UNIT; E-681, VIRTUAL). What a maker does with it, the test vector and the limits are in
 [one-pc-one-player.md](one-pc-one-player.md). Here is only what goes through this protocol.
 
 A `challenge` shows that a result is new. It does not show that the PC which made it is the one that the player sits at: another PC may have

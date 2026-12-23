@@ -363,10 +363,10 @@ vendor's own eBPF — coordination is a **publisher-authorization** item.
 
 A quote proves the state of *a* TPM, not that it is *this* session's machine ([R4
 §F10.6](../research/R4-tpm-measured-boot.md)). Up to 0.1.10 TGOS offers a game server a challenge only, and a clean PC
-that answers it for another one passes (E-680, shown with two simulated PCs).
+that answers it for another one passes (shown with two simulated PCs, E-680, and with two virtual ones, E-681).
 
 For the version after 0.1.10 a proof can be tied to the player's own TLS connection, account and question
-(`session_binding`, [D-350](decisions.md#d-350), [one-pc-one-player.md](one-pc-one-player.md), UNIT). A game server that uses it
+(`session_binding`, [D-350](decisions.md#d-350), [one-pc-one-player.md](one-pc-one-player.md); UNIT and VIRTUAL). A game server that uses it
 as described there refuses a saved proof, one that a clean PC made for a connection of its own (its owner does not know
 that it is used). It lets one TPM carry one account at a time, and it ends the game at the next question when the clean PC
 no longer answers or was restarted: up to 420 seconds later with the numbers it starts with, so a server for short matches

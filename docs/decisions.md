@@ -7712,7 +7712,7 @@ does (2026-12-22)**
 
 **One PC, one player: a proof can be tied to a player's connection (2026-12-23)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-680). UNIT. It is an offer to makers of games and anti-cheats; none uses it.
+- **Status:** accepted, for the version after 0.1.10 (E-680 to E-682). UNIT, and VIRTUAL with two VMs. It is an offer to makers of games and anti-cheats; none uses it.
 - **Context:** a signed result says that a PC with this TPM started in a protected way. A game server could give a challenge, but any PC can answer one: with two simulated PCs the clean one answered for the other, and `tgos verify-result --challenge` accepted it (E-680).
   The attack is known since 2008, and every proof by a TPM has it. [R6](threat-model.md#r6--relay--cuckoo-attestation--partial--out-of-scope-fixable) left the answer to the vendors.
 - **Decision:** TGOS has both sides of an answer now, small enough to be read, and a page that says what a maker has to do and what stays possible ([one-pc-one-player.md](one-pc-one-player.md)).
@@ -7742,7 +7742,7 @@ does (2026-12-22)**
   numbers it starts with, an answer is good for up to 420 seconds, so a helper who leaves after the login can carry a match under seven minutes; a server for short matches asks before each. **A clean PC whose administrator, or a program with such rights,
   answers for one other player during the whole match still passes** (KI-390); so does a game that runs on the clean PC and is steered from another. A cheater then needs one more genuine PC, or TPM, for each account that plays at the same time, and it can be banned. Whether a proof during play makes a game stutter was not measured.
   A verifier older than this ignores the field and refuses the quote, so nothing passes by mistake.
-- **Evidence:** E-680, [record](../evidence/player-session/README.md), `tests/test_player_session.py`. Two readings of the design, one for how a game's operator would use it and one for claims that go too far, changed points 2 and 6, the spread questions, more time while the verifier is down, and the page's
+- **Evidence:** E-680 to E-682, [record](../evidence/player-session/README.md), `tests/test_player_session.py`, `lab/edge-cases.py` (`a-clean-pc-answers-for-another`). Two readings of the design, one for how a game's operator would use it and one for claims that go too far, changed points 2 and 6, the spread questions, more time while the verifier is down, and the page's
   sections on several verifiers, bans and load balancers. A third, of the protocol alone, was planned and not done. Three reviews of the finished change found more, and E-682 has what they found and what was repaired. [attestation-protocol.md §7c](attestation-protocol.md#7c-tied-to-a-players-connection).
 
 ### D-290

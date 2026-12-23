@@ -4,8 +4,8 @@ This page is for makers of games and anti-cheats. It says how a game server can 
 other end of the player's connection, what a maker has to do for it, and what no such proof can show.
 The decision is [D-350](decisions.md#d-350), a working example of both sides is in [examples/player-session](../examples/player-session/README.md).
 
-**State:** for the version after 0.1.10. **[IMPLEMENTED]**, and shown at the level UNIT ([what the levels mean](status.md#verification-levels)): in experiment
-[E-680](../evidence/player-session/README.md) with whole simulated PCs, each with a TPM in software. No game and no anti-cheat uses it.
+**State:** for the version after 0.1.10. **[IMPLEMENTED]**, and shown at the levels UNIT and VIRTUAL ([what the levels mean](status.md#verification-levels)): with whole simulated PCs ([E-680](../evidence/player-session/README.md)) and with two virtual
+PCs (E-681), each with a TPM in software. Never with a physical TPM. No game and no anti-cheat uses it.
 
 ## Who runs what
 
@@ -149,9 +149,11 @@ whether, or how, a proof is tied to a player's connection. That does not show th
 
 ## What was shown, and what was not
 
-All of it is UNIT (E-680), on 2026-12-23.
+All on 2026-12-23.
 
-- **With whole simulated PCs**, that is with the example's two programs over real TLS, `tgos session`, `tgos verifier` and a TPM in software for each PC: a clean PC plays and is asked again; a PC in General mode does not play; a virtual TPM does not
+- **With two virtual PCs** (VIRTUAL, [E-681](../evidence/player-session/two-virtual-pcs.txt)), one of them with Secure Boot off: the clean one's answer to the other's challenge passes `tgos verify-result`; the other PC does not play with its own proof, nor with one that the clean PC made for another connection; one clean PC carries one account;
+  and a restart of the clean PC, or its silence, ends the other's game. The helper who answers each question for as long as the game lasts is let in, as said.
+- **With whole simulated PCs** (UNIT, E-680, as all that follows), that is with the example's two programs over real TLS, `tgos session`, `tgos verifier` and a TPM in software for each PC: a clean PC plays and is asked again; a PC in General mode does not play; a virtual TPM does not
   play under `strict_rules`; the visitor of another server; the helper that is turned off or restarted; one clean PC for two accounts; and the helper who stays for the whole match, which passes, as said.
 - **With the rules of the game server alone, and results made up for the test:** a saved result, another player's result, a late answer, a banned PC, more time while the verifier is down, rules that are slow or fail, several connections of one account.
 - **The exported value** was compared with OpenSSL's own client and with the standard's formula.

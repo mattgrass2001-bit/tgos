@@ -3,7 +3,7 @@
 Experiment E-680, decision [D-350](../../docs/decisions.md#d-350), open point KI-390 in [known-issues.md](../../docs/known-issues.md). What a maker of games does with it is in
 [one-pc-one-player.md](../../docs/one-pc-one-player.md), the example of both sides in [examples/player-session](../../examples/player-session/README.md).
 
-**Level: UNIT.** Each PC is simulated: a genuine TPM in software (`swtpm`), the real `tgos` programs, and the measurements of a real start of a lab VM ([tests/softpc.py](../../tests/softpc.py)). No physical TPM, no game,
+**Level: UNIT**, and VIRTUAL for section 3. In sections 1 and 2 each PC is simulated: a genuine TPM in software (`swtpm`), the real `tgos` programs, and the measurements of a real start of a lab VM ([tests/softpc.py](../../tests/softpc.py)). No physical TPM, no game,
 no network between two houses.
 
 ## 1. The gap, before the change
@@ -36,13 +36,25 @@ The example's two programs over real TLS 1.3, `tgos session` on each PC, one `tg
 
 OpenSSL's exporter, which the example calls, was compared with the value that RFC 9846's formula gives for the secrets of `openssl s_client -keylogfile`: the same.
 
-## 3. Planted faults
+## 3. The same with two virtual PCs (E-681)
+
+VIRTUAL. `lab/edge-cases.py` has the case `a-clean-pc-answers-for-another`: two VMs of the developer build of that day with this change's files over it, each with a firmware, a disk and a TPM (`swtpm`) of its own, on one of GitHub's machines. The other PC has Secure Boot off, so MB-2, SB-1, SB-2, K-1 and K-10 fail
+there. The verifier and the example's game server run beside the VMs. On the other PC a small script hands each question to the clean PC over `ssh`, as its owner could. All 14 checks passed ([two-virtual-pcs.txt](two-virtual-pcs.txt)):
+
+- **The gap:** the clean PC's answer to the challenge that the game gave the other PC passes `tgos verify-result --challenge`.
+- The clean PC plays with its own proof. The other PC does not, with its own ("the platform requirements are not_met") or with one that the clean PC made for another connection.
+- **What stays possible:** the other PC plays while the clean one answers each question for that very connection, also when it is asked again.
+- When the clean PC proves itself for its own account, the other PC's game ends. So it does when the clean PC is restarted, and when it answers no more.
+
+The case ran twice: on the first form of the code, and once more after the repairs of section 5. The text is the second run's.
+
+## 4. Planted faults
 
 The code broken in one place at a time, 44 times: in the binding, the judge's part, the agent, the verifier and the example. The tests notice 43. Six of these were missed at first: the TPM's label for a binding, the binding left out of the signed
 nonce, a request with a challenge and a binding, a binding of another length, session tickets, and a move before the proof in the example. Four tests were added, and the six were planted again. One is not noticed and does no harm: when the example's server
 forgets a player who has left, the table ends that connection by itself after the time for an answer. After the repairs below, 33 more were planted in what they added, and all 77 were run again: the tests notice 76 ([planted-faults.txt](planted-faults.txt)).
 
-## 4. Three reviews of the finished change, and what was repaired (E-682)
+## 5. Three reviews of the finished change, and what was repaired (E-682)
 
 The first one read and ran the game server's part and looked at the repairs once more. The second compared every sentence with the code and the tests. The third tried the programs in everyday use and with errors. Another reader checked the findings of the second and the third. The way the proof is tied held, and so
 did the order in which an answer is refused; the first review also let 12 threads work on one table with slow and failing rules for 12 seconds, and two accounts were never on one TPM. Repaired before the change was merged:
@@ -64,7 +76,7 @@ did the order in which an answer is refused; the first review also let 12 thread
 
 57 tests came with the repairs. All but two fail on the code before; those two show that a refusal by the verifier is still told from its absence.
 
-## 5. What was not shown
+## 6. What was not shown
 
 A physical TPM; a real game or anti-cheat; a program without administrator rights that tries to get a proof; a PC that slept behind a living connection; game traffic over UDP; a load balancer; several verifiers; more than two players; whether a proof during play makes a game stutter. Before the code was written, two readings of
 the design were done, one of how a game's operator would use it and one of claims that go too far, and both changed the design (D-350). A third, of the protocol alone, was planned and not done.

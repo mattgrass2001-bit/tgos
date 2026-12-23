@@ -282,7 +282,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   in three ways was refused (N-09ap), and a correctly signed quote over PCR 0 to 7 only failed MB-1 and TPM-1 (N-09f)
   ([record](../evidence/physical/security-2026-12-11.md), E-067). VIRTUAL: P-04, N-09a, N-09f (PCR 8, 9 and 14 left
   out) ([report](../evidence/M6/tgos-dev-0.1.7/security-report.md)). Not executable in the security suite: a relay (X-05).
-  UNIT only: the binding to a player's connection (E-680).
+  The binding to a player's connection: UNIT (E-680) and VIRTUAL (E-681), not with a physical TPM.
 - **If broken:** old or borrowed evidence passes as the PC's present state.
 
 ## INV-08
