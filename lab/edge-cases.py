@@ -2166,10 +2166,11 @@ if not looks:
 FOR_UDEVD, FOR_EMERGENCY, FOR_SYSTEMD, FOR_THE_TPM = "/usr/lib64/libblkid.so.1", "/usr/lib/systemd/system/emergency.service", "/usr/lib/udev/rules.d/99-systemd.rules", "/usr/lib/systemd/systemd-pcrextend"
 # How the update's start goes on when it requires fs-verity, in the build of E-413 (`how_it_ended`), and whether it waits for /dev/zram0; what the walk had reached; and the files that are given or
 # taken fs-verity. The names of the six files are b524..., a8cf..., ed24..., ec42..., c5f1... and f265... there. At b8 each start takes as long as at c0, but the console names no wait.
-# At fe the login comes, but rpm-ostree cannot answer any more, so nobody says which version it is.
-UPDATE_RUNS, OLDER_RUNS, NO_END, NOT_SAID = "the update runs", "the version before runs", "neither login nor emergency shell", "rpm-ostree does not say which version runs"
-STOPPED_WALKS = ((f"a login, but {NOT_SAID}", False, "fe", "with"), (OLDER_RUNS, True, "c0", "with"), (OLDER_RUNS, False, "b8", "with"), (OLDER_RUNS, False, "f0", "with"), (OLDER_RUNS, True, "e0", "with"), (OLDER_RUNS, True, "d0", "with"),
-                 ("Kernel panic", False, "b0", "with"), (OLDER_RUNS, True, "c0", "with", FOR_SYSTEMD), (OLDER_RUNS, False, "80", "with"))
+# At fe rpm-ostree cannot answer any more; that it is the update is known from what the journal says of the start (`which_runs`).
+UPDATE_RUNS, OLDER_RUNS, NO_END = "the update runs", "the version before runs", "neither login nor emergency shell"
+NOT_SAID, REQUIRED = "rpm-ostree does not say which version runs", "composefs with fs-verity required on this start"
+STOPPED_WALKS = ((f"a login, but {NOT_SAID}; {REQUIRED}", False, "fe", "with"), (OLDER_RUNS, True, "c0", "with"), (OLDER_RUNS, False, "b8", "with"), (OLDER_RUNS, False, "f0", "with"),
+                 (OLDER_RUNS, True, "e0", "with"), (OLDER_RUNS, True, "d0", "with"), ("Kernel panic", False, "b0", "with"), (OLDER_RUNS, True, "c0", "with", FOR_SYSTEMD), (OLDER_RUNS, False, "80", "with"))
 SINGLE_FILES = ((NO_END, True, "g", "without", FOR_UDEVD, FOR_EMERGENCY), (EMERGENCY, True, "g", "without", FOR_SYSTEMD), (EMERGENCY, False, "g", "without", FOR_UDEVD),
                 (OLDER_RUNS, False, "g", "without", FOR_THE_TPM), (UPDATE_RUNS, False, "g", "with"))
 PAUSED_WALKS = 0.75, 0.4, 0.72, 0.9, 0.76, 0.6
@@ -2185,10 +2186,13 @@ def waits(said: str) -> bool:
 
 
 def which_runs(v: Edge) -> str:
+    """The versions in the order of the boot menu. When rpm-ostree cannot answer: whether this start required fs-verity. In these cases only the update's does, for the version before has no mark."""
     try:
         return v.names()
-    except Failed:
-        return NOT_SAID
+    except Failed as exc:
+        if "rpm-ostree status cannot be read" not in str(exc):
+            raise
+        return NOT_SAID + (f"; {REQUIRED}" if REQUIRED in v.out("journalctl -b -o cat --no-pager -t tgos-pin-config") else "")
 
 
 def how_it_ended(v: Edge, said: str) -> str:
@@ -2197,7 +2201,7 @@ def how_it_ended(v: Edge, said: str) -> str:
         return said.partition(" after ")[0]
     v.up()
     now = which_runs(v).split(" | ")[0]
-    return UPDATE_RUNS if now == "*good" and ", at start" not in said else OLDER_RUNS if now.startswith("*") and now != "*good" and ", at start" in said else f"a login, but {now}"
+    return UPDATE_RUNS if now == "*good" and ", at start" not in said else OLDER_RUNS if now.startswith("*") and now != "*good" and ", at start" in said else f"a login{', not at the first start,' if ', at start' in said else ','} but {now}"
 
 
 def the_walk_is_held(said: str) -> bool:

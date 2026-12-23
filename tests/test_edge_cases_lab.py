@@ -325,6 +325,8 @@ class StoppedWalk:
             return 0, self.swap
         if self.mute and command == "rpm-ostree status --json":
             return 1, ""
+        if command == "journalctl -b -o cat --no-pager -t tgos-pin-config":
+            return 0, f"tgos-pin-config: {ec.REQUIRED if self.asks else 'x/.ostree.cfs has no fs-verity'}"
         if "is-active tgos-verity-migrate" in command:
             self.mute = False
             assert "for u in timer path service; do sudo systemctl stop tgos-verity-migrate.$u; done" in command and "set ex-integrity.fsverity maybe" in command
@@ -3446,12 +3448,32 @@ def test_an_update_that_is_not_loaded_ends_the_case(name, tmp_path):
 
 @pytest.mark.parametrize("said, runs, ended", [
     ("login after 35 s; waited for: no device", "good", ec.UPDATE_RUNS), ("login after 195 s, at start 5; waited for: no device", "older", ec.OLDER_RUNS),
-    ("login after 35 s; waited for: no device", "older", "a login, but *older"), ("login after 95 s, at start 2; waited for: no device", "good", "a login, but *good"),
+    ("login after 35 s; waited for: no device", "older", "a login, but *older"), ("login after 95 s, at start 2; waited for: no device", "good", "a login, not at the first start, but *good"),
     ("Kernel panic after 16 s; waited for: no device", "older", "Kernel panic"), ("neither login nor emergency shell after 720 s, and no new start; waited for: no device", "older", "neither login nor emergency shell")])
 def test_a_login_of_the_version_before_is_not_one_of_the_update(said, runs, ended, tmp_path):
     v = Dry(tmp_path)
     v.now = v.next = runs
     assert ec.how_it_ended(v, said) == ended
+
+
+@pytest.mark.parametrize("said, required, right", [("login after 35 s; waited for: no device", True, True), ("login after 35 s; waited for: no device", False, False),
+                                                   ("login after 195 s, at start 5; waited for: no device", True, False), ("login after 195 s, at start 5; waited for: no device", False, False)])
+def test_when_rpm_ostree_cannot_answer_the_journal_says_whether_it_is_the_update(said, required, right, tmp_path):
+    v = Dry(tmp_path)
+    v.disks = StoppedWalk(mute=True, asks=required)
+    assert (ec.how_it_ended(v, said) == ec.STOPPED_WALKS[0][0]) == right
+    assert ec.how_it_ended(v, said) not in (ec.UPDATE_RUNS, ec.OLDER_RUNS)
+
+
+def test_a_pc_that_says_nothing_has_no_version(tmp_path, monkeypatch):
+    v = Dry(tmp_path)
+
+    def nothing():
+        raise ec.Failed("no answer")
+
+    monkeypatch.setattr(v, "names", nothing)
+    with pytest.raises(ec.Failed, match="no answer"):
+        ec.which_runs(v)
 
 
 WELL = """BdsDxe: starting Boot0004
