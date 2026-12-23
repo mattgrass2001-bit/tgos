@@ -216,7 +216,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-244](#d-244) | `ptrace_scope=1` in General Mode too: a program attaches only to programs that it started | accepted for the version after 0.1.10 |
 | [D-260](#d-260) | Only root and the group `kvm` open the kernel's helpers for virtual machines, and no program makes the kernel load their sockets | accepted for the version after 0.1.10; VIRTUAL | 2026-12-22 |
 | [D-262](#d-262) | On a Wi-Fi network without a password the firewall lets nobody in to games and programs | accepted for the version after 0.1.10; @@LEVEL262@@ | 2026-12-22 |
-| [D-263](#d-263) | Only root asks systemd's services for containers, virtual machines, images and disks, and every open socket among the base's units is on a list that was read | accepted for the version after 0.1.10; @@LEVEL263@@ | 2026-12-22 |
+| [D-263](#d-263) | Only root asks systemd's services for containers, virtual machines, images and disks, and every open socket among the base's units is on a list that was read | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-22 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -6739,7 +6739,7 @@ does (2026-12-22)**
 
 **Only root asks systemd's services for containers, virtual machines, images and disks, and every open socket among the base's units is on a list that was read (2026-12-22)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-540). @@LEVEL263@@; **[UNTESTED]** on a PC.
+- **Status:** accepted, for the version after 0.1.10 (E-540). VIRTUAL (developer build); **[UNTESTED]** on a PC.
 - **Context:** since version 257 systemd opens more and more of its services of root to programs over sockets (Varlink), besides the system bus. In the base of 0.1.10 programs can connect to 48 socket units (some are not started), and 9 of them lead to services for containers, virtual machines, images and disks. Most ask for
   an administrator's password before they do something. But they read the program's question first, and `systemd-machined` and `systemd-nsresourced` let a program at the screen do some things without one. Three flaws of `systemd-machined` in 2026 came in that way ([KI-311](known-issues.md), [record](../evidence/fixes/container-services/README.md)).
   [D-236](#d-236) had closed the first of the nine, `systemd-mountfsd`. On the system bus four of these services answer every program: `systemd-machined`, `-importd`, `-portabled` and `-sysupdated`; the last one looks for updates and installs them for a program at the screen without a password.
