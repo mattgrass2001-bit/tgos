@@ -311,6 +311,7 @@ def tpm_clock(doc: dict, audit: Path) -> int | None:
 
 
 def p04(pc: Pc) -> None:
+    from tests.system.securitysuite.cases import answer_limit
     probs, caught, clocks = [], [], []
     for i in (1, 2):
         d = pc.attest(f"fresh-{i}"); v = view(d)
@@ -322,12 +323,12 @@ def p04(pc: Pc) -> None:
         probs.append(f"the session repeats, or the TPM's clock cannot be read or does not go on ({clocks[0][1]}, {clocks[1][1]})")
     else:
         caught.append("two fresh attestations: met, different sessions, the TPM's clock goes on")
-    pc.tamper("prepare-session", "--save", pc.raw / "late-evidence.json"); t0 = time.monotonic()
-    time.sleep(125)
+    limit, words = answer_limit(pc.tamper("prepare-session", "--save", pc.raw / "late-evidence.json")); t0 = time.monotonic()
+    time.sleep(limit + 5)
     late = pc.tamper("submit", "--body", pc.raw / "late-evidence.json")
-    p, c, seen = judge(pc, late, refused=("expired or already used session",))
-    add("P-04", "Genuine evidence that is handed in 125 seconds after it was prepared. For comparison, two attestations in time",
-        "the late evidence is refused, because a session lives for 120 seconds; the two in time are met", probs + p, caught + c, {"late": seen, "seconds": round(time.monotonic() - t0)})
+    p, c, seen = judge(pc, late, refused=(words,))
+    add("P-04", f"Genuine evidence that is handed in {limit + 5} seconds after it was prepared. For comparison, two attestations in time",
+        f"the late evidence is refused, because an answer has to arrive within {limit} seconds; the two in time are met", probs + p, caught + c, {"late": seen, "seconds": round(time.monotonic() - t0)})
 
 
 def n09a(pc: Pc) -> None:
