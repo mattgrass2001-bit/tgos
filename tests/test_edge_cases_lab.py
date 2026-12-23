@@ -847,7 +847,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
         v.now = v.next = v.last = "before"
     v.disks = {"an-older-version-does-not-come-by-itself": lambda: OlderUpdate(v), "a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
-               "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
+               "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
     ec.CASES[name][0](v)
     assert v.r.good and not v.r.bad, "a check that a healthy PC does not pass"
     for kind, *rest in v.asked:
@@ -1961,6 +1961,42 @@ def test_the_program_that_asks_the_pc_reads_the_folders_with_programs(tmp_path):
         assert not re.search(r"^/(?:tmp|root|home|var/lib|proc)/", done.stdout, re.M)
     else:
         assert "Error" in done.stderr or re.search(r"\d+ programs", done.stdout)
+
+
+class NetworkServices:
+    """The test of wpa_supplicant and avahi-daemon (KI-352), as it comes back from the PC."""
+
+    def __init__(self, **change):
+        self.checks, self.bad, self.end, self.refused, self.sent = 28, "", True, "", set()
+        self.__dict__.update(change)
+
+    def ssh(self, command):
+        if "base64 -d >/var/tmp/lab-hostapd/" in command:
+            self.sent.add(command.rpartition("/")[2])
+            compile(base64.b64decode(command.split()[1]), "sent", "exec")
+        if "guest.py" in command and "sudo python3" in command:
+            assert self.sent == {"guest.py", "probe.py"} and "cp usr/bin/hostapd ." in command
+            lines = [f"ok   check {n}" for n in range(self.checks)]
+            if self.bad:
+                lines[5] = f"BAD  {self.bad}"
+            return 0, "\n".join(["wpa_supplicant: user 0", *lines, "TRIED wpa_supplicant: write in /usr: EROFS", "JOURNAL x", *([f"checks failed: {int(bool(self.bad))}"] if self.end else ["Traceback"])])
+        if "ausearch --input-logs -m avc" in command:
+            return 0, self.refused
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"checks": 27}, "with 27 checks"), ({"end": False}, "without its last line"), ({"bad": "the PC joins a network with no password"}, "the PC joins a network with no password"),
+    ({"refused": 'avc:  denied  { read } for  pid=1 comm="wpa_supplicant" name="x"'}, "SELinux refused neither of them anything: avc"), ({"refused": 'avc:  denied  { read } for  pid=1 comm="other" name="x"'}, None),
+    ({"refused": 'avc:  denied  { unlink } for  pid=1 comm="wpa_supplicant" name="wpa_supplicant.conf" dev="x"'}, None), ({"refused": 'avc:  denied  { read } for  pid=1 comm="wpa_supplicant" name="wpa_supplicant.config"'}, "SELinux refused neither"),
+], ids=["healthy", "a check less", "no end", "a network fails", "SELinux", "SELinux, another program", "SELinux, its own list", "SELinux, another name"])
+def test_the_case_of_the_networks_services_sees_what_is_wrong(change, says, tmp_path):
+    v = Dry(tmp_path)
+    v.disks = NetworkServices(**change)
+    ec.the_networks_services_keep_only_what_they_use(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else len(failed) == 1 and says in failed[0], failed
 
 
 class Radio:
