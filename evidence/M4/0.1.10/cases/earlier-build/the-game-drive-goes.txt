@@ -1,0 +1,10 @@
+the-game-drive-goes: cases 3.4. VIRTUAL. 2026-12-23 01:53:49Z, seed 1797983074, 2c76e08d3a7659418256f39741e50dc1a9e98070
+LABEL=games /var/mnt/games ext4 nofail,x-systemd.device-timeout=10 0 0
+Running as unit: lab-use.service; invocation ID: 44d448da433648ddb190c0a47c8ffb4e
++++ ok: the system goes on without the drive
++++ ok: tgos status: exit 3
++++ ok: a start without the drive: no service is started again and again
+a start without the drive: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: a start without the drive (boot menu: *older | 0.1.9; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4b60909f36e31179681b8d8730b23124e5fe5aca18fbe3d42f4c39b4fbade00d greenboot_next_deployment_id=sha256:4b60909f36e31179681b8d8730b23124e5fe5aca18fbe3d42f4c39b4fbade00d boot_counter=4)
++++ ok: tgos status: exit 3
+RESULT: PASS (5 checks passed, 0 failed)

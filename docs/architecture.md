@@ -188,7 +188,7 @@ Switching modes is **reboot-only**. There is no in-place transition into a prote
 - **kexec is disabled in protected mode** (`sysctl.kernel.kexec_load_disabled=1`), so a protected boot cannot
   hand off to another kernel without a fresh, measured boot.
 - **kexec in general mode cannot forge a protected measurement.** kexec does not reset the TPM PCRs: after a
-  `kexec` the PCRs (and the firmware event log) still describe the *original* boot
+  `kexec` the PCRs still describe the *original* boot, and so does the firmware event log, which a kernel since 7.3.8 no longer reads then
   ([research/R1 §2.8](../research/R1-eac-linux-v2.md), [research/R4 §F6](../research/R4-tpm-measured-boot.md)).
   So a user who kexecs from General into a "protected-looking" kernel still presents **General-mode PCR 8**,
   and the measured command line still lacks the protected tokens → the attestation correctly fails. This is one
@@ -198,7 +198,9 @@ Switching modes is **reboot-only**. There is no in-place transition into a prote
   `/proc/cmdline` with the measured `kernel_cmdline`. A difference (kexec or tampering after boot) fails the check. A
   match is reported as *unknown*, because the attester supplies `/proc/cmdline`: MB-3 can reveal a mismatch, never prove
   a match. It does not count in the verdict. After a kexec from General mode the verdict fails anyway, on the measured
-  General command line.
+  General command line. A kernel since 7.3.8 that was started by kexec ignores the event log of the PC's start (VIRTUAL,
+  E-502): the agent on it has nothing to send, and the local status fails without a measured line (MB-1, K-2, K-3, K-4).
+  A log saved before the kexec does not help, because PCR 8 still holds the General command line (N-09g).
 
 > A distinct path is a root attacker *appending* a forged `kernel_cmdline:` event to PCR 8 after a General-mode
 > boot. It is closed in four layers:

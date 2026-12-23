@@ -1,0 +1,68 @@
+sockets-of-root-that-any-program-reaches: cases KI-312. VIRTUAL. 2026-12-23 02:38:48Z, seed 1797992894, da1c18e12caf8a7bc6adc21e4cd3807a0533b11a
++++ ok: the desktop is open
+any program reaches: dgram /run/systemd/journal/dev-log systemd-journal (systemd-journald.service)
+any program reaches: dgram /run/systemd/journal/socket systemd-journal (systemd-journald.service)
+any program reaches: dgram /run/systemd/notify systemd
+any program reaches: dgram @11767109767404217386 systemd-udevd (udev)
+any program reaches: stream /run/.heim_org.h5l.kcm-socket systemd
+any program reaches: stream /run/avahi-daemon/socket systemd
+any program reaches: stream /run/cups/cups.sock cupsd (cups.service)
+any program reaches: stream /run/dbus/system_bus_socket systemd
+any program reaches: stream /run/pcscd/pcscd.comm systemd
+any program reaches: stream /run/systemd/io.systemd.AskPassword systemd
+any program reaches: stream /run/systemd/io.systemd.Credentials systemd
+any program reaches: stream /run/systemd/io.systemd.FactoryReset systemd
+any program reaches: stream /run/systemd/io.systemd.Hostname systemd
+any program reaches: stream /run/systemd/io.systemd.Login systemd-logind (systemd-logind.service)
+any program reaches: stream /run/systemd/io.systemd.ManagedOOM systemd
+any program reaches: stream /run/systemd/io.systemd.Manager systemd
+any program reaches: stream /run/systemd/journal/io.systemd.journal systemd-journal (systemd-journald.service)
+any program reaches: stream /run/systemd/journal/stdout systemd-journal (systemd-journald.service)
+any program reaches: stream /run/systemd/oom/io.systemd.ManagedOOM systemd
+any program reaches: stream /run/systemd/report/io.systemd.Basic systemd
+any program reaches: stream /run/systemd/report/io.systemd.CGroup systemd
+any program reaches: stream /run/systemd/report/io.systemd.Files systemd
+any program reaches: stream /run/systemd/report/io.systemd.Manager systemd
+any program reaches: stream /run/systemd/report/io.systemd.Report.SignPlain systemd
+any program reaches: stream /run/systemd/resolve/io.systemd.Resolve systemd
+any program reaches: stream /run/systemd/resolve/io.systemd.Resolve.Monitor systemd
+any program reaches: stream /run/systemd/userdb/io.systemd.DynamicUser systemd
+any program reaches: stream /run/systemd/userdb/io.systemd.Multiplexer systemd-userdbd (systemd-userdbd.service), systemd-userwor (systemd-userdbd.service)
+root's alone: seqpacket /run/systemd/coredump systemd
+root's alone: stream /run/lvm/lvmpolld.socket systemd
+root's alone: stream /run/ssh-unix-local/socket systemd
+root's alone: stream /run/systemd/io.systemd.BootControl systemd
+root's alone: stream /run/systemd/io.systemd.CryptEnroll systemd
+root's alone: stream /run/systemd/io.systemd.Import systemd
+root's alone: stream /run/systemd/io.systemd.JournalAccess systemd
+root's alone: stream /run/systemd/io.systemd.MountFileSystem systemd
+root's alone: stream /run/systemd/io.systemd.MuteConsole systemd
+root's alone: stream /run/systemd/io.systemd.NamespaceResource systemd-nsresou (systemd-nsresourced.service)
+root's alone: stream /run/systemd/io.systemd.Repart systemd
+root's alone: stream /run/systemd/io.systemd.Report systemd
+root's alone: stream /run/systemd/io.systemd.StorageProvider/block systemd
+root's alone: stream /run/systemd/io.systemd.StorageProvider/fs systemd
+root's alone: stream /run/systemd/io.systemd.SysInstall systemd
+root's alone: stream /run/systemd/io.systemd.SysUpdate systemd
+root's alone: stream /run/systemd/io.systemd.sysext systemd
+root's alone: stream /run/systemd/machine/io.systemd.Machine systemd
+root's alone: stream /run/systemd/private systemd
+root's alone: stream /run/systemd/report/io.systemd.Journal systemd
+root's alone: stream /run/systemd/sysupdate/notify/io.systemd.BootControl systemd
+root's alone: stream /run/systemd/sysupdate/notify/io.systemd.sysext systemd
+root's alone: stream /run/udev/io.systemd.Udev systemd-udevd (udev)
+root's alone: stream /tmp/plasmalogin-auth-7834be7b-8691-4ea6-99de-3f9f0da98730 plasmalogin (plasmalogin.service)
++++ ok: the look itself works: 28 open, 24 not, the system bus among the open ones
+accounts-daemon.service auditd.service avahi-daemon.service cardwired.service chronyd.service cups.service dbus-:1.3-org.kde.kameleon.qmk.helper@0.service dbus-broker.service dmemcg-booster-system.service ds-inhibit.service firewalld.service input-remapper.service ModemManager.service NetworkManager.service pcscd.service plasmalogin.service polkit.service rpm-ostreed.service rtkit-daemon.service serial-getty@ttyS0.service sshd.service systemd-hostnamed.service systemd-journald.service systemd-logind.service systemd-nsresourced.service systemd-oomd.service systemd-resolved.service systemd-udevd.service systemd-userdbd.service tuned-ppd.service tuned.service udisks2.service upower.service uresourced.service user@1000.service
++++ ok: each of them was read, here or in the build's list
++++ ok: home areas and the helper for Kerberos do not run on a PC that uses neither: ['inactive', 'inactive']
++++ ok: a program that asks for home areas is told no at once (0.2 s): Call failed: Could not activate remote peer 'org.freedesktop.home1': unit failed
++++ ok: a new session of an ordinary account does not wait for them (0.2 s) 
+
++++ ok: with the owner's empty file home areas run, and the first one is made: 
++++ ok: where a home area and a key are, both start by themselves: ['active', 'active'] NAME    UID   GID   STATE    REALNAME HOME          SHELL
+labhome 60387 60387 inactive labhome  /home/labhome /bin/bash
+
+1 home areas listed.
++++ ok: tgos status: exit 3
+RESULT: PASS (9 checks passed, 0 failed)

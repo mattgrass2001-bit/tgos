@@ -1,0 +1,32 @@
+zombie-update: cases 2.11, 11.6. VIRTUAL. 2026-12-23 01:28:59Z, seed 1797983074, 2c76e08d3a7659418256f39741e50dc1a9e98070
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.9)
+/boot is mounted read-only; remounted read-write in a private mount namespace
+next boot (once): tgos-general-0 = TGOS (Bazzite-based) (ostree:0) - General (developer) mode
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
+Freed: 151.0 MB (pkgcache branches: 2)
+--- *older | 0.1.9
++++ ok: after the changes of mind: no service is started again and again
+after the changes of mind: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: after the changes of mind (boot menu: *older | 0.1.9; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4b60909f36e31179681b8d8730b23124e5fe5aca18fbe3d42f4c39b4fbade00d next_entry= greenboot_next_deployment_id=sha256:4b60909f36e31179681b8d8730b23124e5fe5aca18fbe3d42f4c39b4fbade00d boot_counter=4)
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.9)
++++ ok: the update runs: no service is started again and again
+the update runs: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the update runs (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:8fe89dc46e255364d2d6a78188943d29289a6e5f7da746ff1de33dd0ad533b68 next_entry= greenboot_next_deployment_id=sha256:8fe89dc46e255364d2d6a78188943d29289a6e5f7da746ff1de33dd0ad533b68 boot_counter=4)
+Keep 0.1.9 and skip 0.1.10? [y/N] y
+the next starts of sha256:4b60909f36e3 (the boot menu's first entry; sha256:8fe89dc46e25, which runs, was chosen in the boot menu, or `ujust tgos-updates back` made the other one the next start) are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts the previous version (D-135)
+Done. Restart the computer now: 45.20261221-tgos.0.1.9 (registry.tgos.lab:5000/tgos:edge-cases, sha256:4b60909f36e3) starts.
+Updates do not load 45.20261221-tgos.0.1.10 (registry.tgos.lab:5000/tgos:edge-cases, sha256:8fe89dc46e25) again; the next version that is published is loaded as usual. To try it once more later, run in 0.1.9: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.
++++ ok: taken back by hand: no service is started again and again
+taken back by hand: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: taken back by hand (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4b60909f36e31179681b8d8730b23124e5fe5aca18fbe3d42f4c39b4fbade00d next_entry= greenboot_next_deployment_id=sha256:4b60909f36e31179681b8d8730b23124e5fe5aca18fbe3d42f4c39b4fbade00d boot_counter=4)
+Removed layers:   0     Size: 0 bytes
+Added layers:     0     Size: 0 bytes
++++ ok: loaded once more by hand: no service is started again and again
+loaded once more by hand: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: loaded once more by hand (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:8fe89dc46e255364d2d6a78188943d29289a6e5f7da746ff1de33dd0ad533b68 next_entry= greenboot_next_deployment_id=sha256:8fe89dc46e255364d2d6a78188943d29289a6e5f7da746ff1de33dd0ad533b68 boot_counter=4)
++++ ok: tgos status: exit 3
+RESULT: PASS (11 checks passed, 0 failed)
