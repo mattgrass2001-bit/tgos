@@ -18,17 +18,19 @@ Decisions: [D-355 and D-356](../../docs/decisions.md#d-355). Code: [`virtual.py`
 | systemd reports no virtual machine, `tgos status` | TPM-1 passes, no VIRT-1; the verdict could be `met` | TPM-1 and VIRT-1 warn; at most `met_on_virtual_tpm` | the checks VIRTUAL, the verdict UNIT |
 | The same machine, judged by a verifier | `met_on_virtual_tpm`: the TPM's certificate is no chip maker's | the same | UNIT; the certificate check itself VIRTUAL in every release run |
 | A real chip that the PC around the machine started first, as every PC's firmware does | `not_met`: the chip already holds that PC's start, so the machine's log does not give the chip's values | the same | VIRTUAL with a software TPM that stayed switched on; UNIT for the verifier |
-| A real chip that only the machine started, with the usual firmware for virtual machines | `met` | `met_on_virtual_tpm`: the start-up log that the chip signs names that firmware | UNIT |
+| A real chip that only the machine started, with the usual firmware for virtual machines and an unchanged report | `met` | `met_on_virtual_tpm`: the start-up log names that firmware | UNIT |
 | A real chip, and a machine that also says `kvm` or another name about itself | `met`, with a remark in VIRT-1 | `met_on_virtual_tpm` | UNIT |
-| A real chip that nothing else started, and a machine changed so that it shows none of the signs | `met` | **`met`, still open** ([below](#what-stays-open)) | THEORETICAL |
+| A real chip that nothing else started, and a machine that shows none of the signs, or that leaves them out of the report it sends | `met` | **`met`, still open** ([below](#what-stays-open)) | UNIT for the verifier; no such machine was built |
 
 ## What counts as a sign
 
 Each sign is something that a virtual machine's program or firmware puts there. One is enough. A sign only takes away: with one, TPM-1 and VIRT-1 warn and the verdict is at most `met_on_virtual_tpm`. No sign is never called "this is a real PC".
 
+In a remote result every one of these signs comes from the PC that is judged. They find a machine that does not change its report. A verifier cannot take the absence of a sign for anything.
+
 | Sign | Where it is read | Where it is known from |
 |---|---|---|
-| The firmware names itself as one for virtual machines: `edk2-` and a date, `GCE Virtual Firmware`, or EDK II's bare release number or no version together with the two addresses at which OVMF unpacks itself | the first event of the start-up log. PCR 0 covers it, so a remote verifier does not have to believe the PC | the 132 logs of our own lab (`edk2-20261117-…`), Ubuntu's OVMF 2024.02 (E-691), 21 published logs of virtual machines |
+| The firmware names itself as one for virtual machines: `edk2-` and a date, `GCE Virtual Firmware`, or EDK II's bare release number or no version together with the two addresses at which OVMF unpacks itself | the first event of the start-up log. PCR 0 covers its digest, so nobody can put the name into another PC's log. It covers neither the text nor the type of an event, so a PC that changes the log it sends can leave the name out | the 132 logs of our own lab (`edk2-20261117-…`), Ubuntu's OVMF 2024.02 (E-691), 21 published logs of virtual machines |
 | The processor says that a hypervisor runs below the system | `/proc/cpuinfo` | [`virt.c`](https://github.com/systemd/systemd/blob/main/src/basic/virt.c), which reads the same bit |
 | The ACPI tables name their maker: `BOCHS` (QEMU), `VBOX`, `VMWARE`, `VRTUAL` (Hyper-V), `PRLS` (Parallels), `XEN`, `BHYVE`, `FIRECK`, `CLOUDH`, `CROSVM`, `ACRN` | `/sys/firmware/acpi/tables` | the sources of QEMU 11.1.4, VirtualBox 7.2.24, Xen 4.20.4, FreeBSD 15.1, Firecracker, cloud-hypervisor, crosvm and ACRN; published tables of [Hyper-V](https://gist.github.com/Manouchehri/cf05767abe0d7e4afcfcd22d442bf5f3), [VMware](https://gist.github.com/Manouchehri/9f34c105a439fe554d9dfeab59a75064) and [Parallels](https://bugs.archlinux.org/attachments/26407/7608/dmesg.log) |
 | ACPI devices `QEMU0001`, `QEMU0002`, `QEMUVGID`, `VMBUS` | `/sys/bus/acpi/devices` | QEMU's source; Linux' driver for Hyper-V |
@@ -39,15 +41,23 @@ A TPM that is a program is no proof of a virtual machine: a program can also sta
 
 ## Real PCs must not get a sign
 
-A false alarm would take `met` from an honest player. So we looked at what real PCs show. All of it is published by others, and none of it is copied here.
+A false alarm would take `met` from an honest player. So we looked at what real PCs show. All of it is published by others. [`real-pcs.py`](real-pcs.py) reads it, each collection at a fixed commit, with TGOS's own lists and code;
+[its output](runs/real-pcs.txt) names every machine with a sign and has a checksum of what was counted. None of the data is copied here.
 
-| What | How many real PCs | With a sign |
-|---|---|---|
-| ACPI tables, [linuxhw/ACPI](https://github.com/linuxhw/ACPI) | 717 (and one virtual machine, found) | 0 |
-| PCI devices, [linuxhw/LsPCI](https://github.com/linuxhw/LsPCI), mostly from 2024 and 2025 | 1,298 (and two virtual machines, both found) | 0 |
-| Start-up logs in the test data of [go-eventlog](https://github.com/google/go-eventlog), [go-tpm-tools](https://github.com/google/go-tpm-tools), [go-attestation](https://github.com/google/go-attestation), [tcglog-parser](https://github.com/canonical/tcglog-parser), [tpm2-tools](https://github.com/tpm2-software/tpm2-tools), [tpm2-tss](https://github.com/tpm2-software/tpm2-tss), [keylime](https://github.com/keylime/rust-keylime) and [sbctl](https://github.com/Foxboron/sbctl) | 14, and 23 of virtual machines, of which 21 are found | 0 |
+| What | Real PCs | With a sign | Virtual machines in the same data |
+|---|---|---|---|
+| ACPI tables, [linuxhw/ACPI](https://github.com/linuxhw/ACPI) | 721 (of 661 also the tables' code, where the devices' names stand) | 0 | 1, found |
+| PCI devices, [linuxhw/LsPCI](https://github.com/linuxhw/LsPCI) | 275,146 (465,537 dumps) | 0 | 15 (17 dumps), all found |
+| Start-up logs in the test data of [go-eventlog](https://github.com/google/go-eventlog), [go-tpm-tools](https://github.com/google/go-tpm-tools), [tcglog-parser](https://github.com/canonical/tcglog-parser), [tpm2-tools](https://github.com/tpm2-software/tpm2-tools), [tpm2-tss](https://github.com/tpm2-software/tpm2-tss), [keylime](https://github.com/keylime/rust-keylime) and [sbctl](https://github.com/Foxboron/sbctl) | 14 (one of them, a server's, is there as text only and is in our tests) | 0 | 18, all found |
 
-Which logs come from real PCs is our reading of the makers' names in them; most projects do not say. The samples hold few AMD desktops of the last two years (13 with AM5) and no start-up log of one. "0 of 1,298" is not "no real PC has it".
+What is a real PC follows from the names in the BIOS, by which linuxhw sorts. Which logs come from real PCs is our reading of the makers' names in them; most projects do not say. Four more logs are excerpts of unknown machines, and eight are of a kind that TGOS does not read.
+
+**What this does not cover.** The collections go back many years: 2,883 of the PCI dumps show AMD's platform for the socket AM5, and we have no start-up log of such a PC. The processor's flag and the TPM's maker were held against no data, because we know of no collection with them;
+for these two there are only the sources in the table above. "0 of 275,146" is not "no real PC has it".
+
+**systemd's own word** counts in a remote result too now, and it is wrong on a few PCs. The same script looked at 162,829 real PCs in [linuxhw/DMI](https://github.com/linuxhw/DMI): three have the BIOS bit "System is a virtual machine" set by mistake (two Lenovo A740 with firmware of 2014, one IBM 4810 of 2010),
+so systemd says `vm-other` there. A second review also found seven servers by Oracle, whose maker's name systemd takes for VirtualBox. These get at most `met_on_virtual_tpm`. We left it so: the bit is also what QEMU's firmware sets, and `vm-other` can be the only word for a program that systemd
+does not know. We found no such PC with firmware after 2014.
 
 These look like a sign and are none, because real PCs have them. The tests hold their shapes:
 
@@ -55,7 +65,7 @@ These look like a sign and are none, because real PCs have them. The tests hold 
   OVMF's two exact addresses together count now, and only beside a version that OVMF writes.
 - **A firmware without a version.** Dell laptops and Dasharo have that.
 - **A log that does not give the TPM's values.** This happens on real PCs (an MSI laptop, a Gigabyte board with Pluton, the Framework 13 with AMD). MB-1 fails there as before, and nothing calls the PC a virtual machine.
-- **Other people's names.** `GOOGLE` in a Chromebox's tables, `PTLTD` and `PTL` in 34 real PCs', `MSFT` in Surface PCs' and as the maker of the Pluton TPM, `xCG fTPM` in a real Chromebook's TPM, the chipset `8086:29c0` that QEMU imitates (18 real desktops of the 1,298), and virtio's vendor id
+- **Other people's names.** `GOOGLE` in a Chromebox's tables, `PTLTD` and `PTL` in 34 real PCs', `MSFT` in Surface PCs' and as the maker of the Pluton TPM, `xCG fTPM` in a real Chromebook's TPM, the chipset `8086:29c0` that QEMU imitates (5,728 dumps of real PCs), and virtio's vendor id
   `1af4`, which some network cards show to a real server.
 - **An empty owner's key (PK)** of Secure Boot: a real server has that.
 - **Programs for virtual machines that are installed on the PC.** We do not look for them. They say nothing about the PC they are installed on.
@@ -76,7 +86,8 @@ borrowed names ([`lab/lib.sh`](../../lab/lib.sh)).
 | The TPM was handed on, systemd says `none` | MB-1 fails; **TPM-1 passes, VIRT-1 is missing** | MB-1 fails; TPM-1 and VIRT-1 warn |
 
 These small systems have no Secure Boot and no TGOS boot chain, so their verdict is `not_met` either way. The step from `met` to `met_on_virtual_tpm` is UNIT: the tests take a start that meets everything and change only what the sign is.
-With the code before, 46 of the 71 tests fail; the ones about the verdict fail because it said `met`.
+With the code before, 73 of the 109 tests fail ([list](runs/tests-on-old-code.txt)); the ones about the verdict fail because it said `met`. The tests cannot even be loaded there, because the code before has no such module. So we gave it stand-ins that find
+nothing: a `firmware()` that answers "", a `look()` that answers `[]`, and a field `virtual_signs` that nothing reads.
 
 To repeat it: unpack a base with `tools/unpack-base.py`, then `python3 -I evidence/virtual-signs/two-starts.py BASE TREE`. It needs QEMU, OVMF and swtpm, no root, and about 90 seconds.
 
@@ -88,15 +99,15 @@ measurement itself is enough, and the value fits. `tpm2_eventlog` and our own se
 
 ## What stays open
 
-**A real chip that only the virtual machine starts, in a machine that shows none of these signs (KI-395).** Everything the chip signs is then what that machine told it. No check on the PC and no question to the chip can tell this from a real PC, because a TPM's
+**A real chip that only the virtual machine starts, in a machine that shows none of these signs or leaves them out of its report (KI-395).** Everything the chip signs is then what that machine told it. No check on the PC and no question to the chip can tell this from a real PC, because a TPM's
 certificate says that the chip is genuine and not which PC it sits in. It takes a chip that the PC's own firmware did not start, or that was started anew while the PC ran. Attacks of the second kind on separate chips are published
-([2018](https://www.usenix.org/conference/usenixsecurity18/presentation/han), [2024](https://mkukri.xyz/2024/06/01/tpm-gpio-fail.html), [2025](https://arxiv.org/abs/2608.14736)). For TPMs inside the processor we found none; that is not a proof that there is none.
+([2018](https://www.usenix.org/conference/usenixsecurity18/presentation/han), [2024](https://mkukri.xyz/2024/06/01/tpm-gpio-fail.html), [2025](https://arxiv.org/abs/2608.14736)). For TPMs inside the processor we found none of this kind; that is not a proof that there is none.
 
-What could settle it is not in TGOS's hands:
+What could make it harder is not in TGOS's hands, and each of these leaves something open:
 
-- **A platform certificate**, in which the PC's maker signs which chip belongs to which PC. The TCG has a format for it. We found it for business PCs and servers, and for no board that is sold to players.
-- **A start that the processor itself measures again later** (D-RTM; on Intel TXT, on AMD SKINIT). Upstream Linux does not have what is needed for it.
-- **The game service's own rule**, for example to accept only TPMs inside the processor. TGOS's signed result names the TPM's maker (`platform.tpm_manufacturer`), so a service can decide that.
+- **A platform certificate**, in which the PC's maker signs which chip belongs to which PC. The TCG has a format for it. We found it for business PCs and servers, and for no board that is sold to players. It tells a chip from elsewhere; it does not help when the virtual machine runs on the chip's own PC.
+- **A start that the processor itself measures again later** (D-RTM; on Intel TXT, on AMD SKINIT). Upstream Linux does not have what is needed for it, and it does not help against somebody who works on the chip's wires.
+- **The game service's own rule**, for example to accept only TPMs inside the processor. TGOS's signed result names the TPM's maker (`platform.tpm_manufacturer`), so a service can decide that. It would shut out honest PCs with a separate chip, and the secrets of such a TPM in AMD's Zen 1 to 3 can be read out by somebody who has the PC (faulTPM, [threat model](../../docs/threat-model.md)).
 
 A real chip in a virtual machine has to be tried before version 1.0 says anything about it with a level above UNIT ([6.7](../../docs/release-criteria-1.0.md#limits-that-09-names)). The development PC's chip is not used for that.
 

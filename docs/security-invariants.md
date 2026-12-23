@@ -95,7 +95,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   problem is `untrusted`. In remote attestation VIRT-1 is always reported. All exit codes:
   [protected-gaming-mode.md](protected-gaming-mode.md#exit-codes).
 - **Why:** [DEVELOPMENT.md section 0](../DEVELOPMENT.md#0-ground-rules-from-the-project-brief) (never hide
-  virtualization); [R7](threat-model.md#r7--vm-based-cheating--mitigated-by-disclosure); [D-004](decisions.md#d-004);
+  virtualization); [R7](threat-model.md#r7--vm-based-cheating--mitigated-by-disclosure--open-for-a-real-tpm-that-a-vm-has-to-itself); [D-004](decisions.md#d-004);
   requirements EAC-2 and TGOS-VIRT.
 - **Enforced in:** `src/tgos/policy/checks.py` `evaluate` (TPM-1 and VIRT-1) and `eac_v2_verdict`;
   `src/tgos/tpm/ekcert.py` `validate_ek_certificate`; `src/tgos/verifier/service.py` `Verifier.appraise`
@@ -113,13 +113,13 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   real PC, whose EK chain reaches Intel's pinned root, gives `hardware_trust: physical` and `met` from a verifier started
   with `--require-physical` ([result](../evidence/physical/first-start-2026-12-10/attest-protected.cleaned.json),
   [command](../evidence/physical/first-start-2026-12-10/verify-result.txt), E-064). Locally, up to 0.1.10, a virtual machine
-  that `systemd-detect-virt` does not see goes unnoticed (VIRTUAL, E-691). In the version after 0.1.10 one that shows no sign either does (THEORETICAL), and with a
-  real TPM of its own it gives `met` remotely too ([KI-395](known-issues.md)). When the tool cannot run or cannot tell and there is no
+  that `systemd-detect-virt` does not see goes unnoticed (VIRTUAL, with systemd's answer replaced by `none` in an ordinary VM, E-691). In the version after 0.1.10 one that shows no sign either does (THEORETICAL). With a
+  real TPM of its own, a virtual machine that shows no sign, or leaves the signs out of the report it sends, gives `met` remotely too ([KI-395](known-issues.md)). When the tool cannot run or cannot tell and there is no
   sign, the value `unknown` counts as not virtual (`src/tgos/status/collectors.py` `detect_virtualization`).
   Since 0.1.9 a failing `systemd-detect-virt` (no output, exit 1) is "cannot tell", not `none`, so the CPU's flag
   decides (audit L-4, [KI-104](known-issues.md), UNIT: `tests/test_audit2_local.py::test_l4_*`); up to 0.1.8 it read as
   `none`. Only remote attestation proves the TPM
-  ([R7](threat-model.md#r7--vm-based-cheating--mitigated-by-disclosure)).
+  ([R7](threat-model.md#r7--vm-based-cheating--mitigated-by-disclosure--open-for-a-real-tpm-that-a-vm-has-to-itself)).
 - **If broken:** a VM or a TPM emulator passes as real hardware.
 
 ## INV-04

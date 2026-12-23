@@ -1157,14 +1157,15 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
     if ctx.mode == "remote":
         if ctx.ek_ok and ctx.ak_bound and ctx.quote_ok:
             physical = ctx.tpm_trust == "physical"
-            st = PASS if physical and not vm else WARN
+            handed = bool(vm) and not vm.container
+            st = PASS if physical and not handed else WARN
             anchor = "physical" if physical else f"{str(ctx.tpm_trust).upper()} (not physical)"
             # D-355: a real chip that a virtual machine uses signs what that machine started, not what the PC around it did
-            handed_on = (" The chip is a real one, but there are signs that a virtual machine used it (VIRT-1). Then the quote is about "
-                         "that machine and not about the PC the chip is in." if physical and vm else "")
-            add(Check("TPM-1", "TPM 2.0 present and genuine", st, "tpm",
-                      f"EK certificate chains to a {anchor} trust anchor; AK proven resident via credential activation; quote verified. {ctx.tpm_detail}".strip()
-                      + handed_on,
+            detail = f"EK certificate chains to a {anchor} trust anchor; AK proven resident via credential activation; quote verified. {ctx.tpm_detail}".strip()
+            if physical and handed:
+                detail = detail.rstrip(".") + (". The chip is a real one, but there are signs that a virtual machine used it (VIRT-1). Then the quote is "
+                                               "about that machine and not about the PC the chip is in.")
+            add(Check("TPM-1", "TPM 2.0 present and genuine", st, "tpm", detail,
                       "" if st == PASS else "Repeat on a PC that is no virtual machine." if physical else
                       "VIRTUAL TPM: validates the software path only. Repeat on physical hardware.", "EAC-2"))
         else:
@@ -1183,7 +1184,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
                   f"/dev/tpm0 present={rt.tpm_present}, TPM major version={rt.tpm_version}"
                   + ("; there are signs of a virtual machine (VIRT-1), whose TPM is emulated or handed on to it" if vm else "")
                   + ". Genuineness is only established by remote attestation (EK certificate).",
-                  "" if st == PASS else ("Virtual TPM: validates the software path only." if ok else REMEDIATION["tpm"]), "EAC-2"))
+                  "" if st == PASS else ("Virtual TPM or virtual machine: validates the software path only." if ok else REMEDIATION["tpm"]), "EAC-2"))
 
     # --- Measured boot ---------------------------------------------------------------------------------------------
     if mb is None:  # no log, or one the parser rejected (review eventlog-2): say why
@@ -1974,21 +1975,22 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
     # bare metal", never a virtual platform (review L1).
     virt = rt.virtualization if isinstance(rt.virtualization, str) else ""
     disclosure = "Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs."
-    # D-355: a virtual machine also gives itself away by its signs. One in the bound start-up log needs nobody's word.
-    basis = "measured" if vm.measured else "runtime"
+    # D-355: a virtual machine also gives itself away by its signs. The basis is "measured" when only the bound start-up log says it: what the
+    # PC reports itself stays a report, which a baseline counts against it.
+    basis = "measured" if vm.measured and not vm.reported else "runtime"
     by_signs = f"Signs of a virtual machine: {'; '.join(vm.signs)}. " if vm.signs else ""
-    evidence = {"virtual_tpm": ctx.tpm_trust == "virtual", "attester_virtualization": virt or None, "signs": list(vm.signs)}
+    evidence = {"virtual_tpm": ctx.tpm_trust == "virtual", "attester_virtualization": vm.said or virt or None, "signs": list(vm.signs)}
     if ctx.mode == "remote":
         if ctx.tpm_trust == "virtual":
             add(Check("VIRT-1", "Virtualization disclosed", WARN, "tpm",
                       "VIRTUAL TPM: the EK certificate chains to a virtual trust anchor, so the platform is virtual or "
-                      f"emulated whatever the attester reports (attester-reported virtualization: '{virt or 'not reported'}'"
+                      f"emulated whatever the attester reports (attester-reported virtualization: '{vm.said or virt or 'not reported'}'"
                       + (", contradicted by the virtual TPM" if virt == "none" else "") + "). " + disclosure,
                       "", "TGOS-VIRT", evidence))
         elif vm:
             said = f"Running under {vm.said} (attester-reported, not TPM-bound; TPM trust: {ctx.tpm_trust}). " if vm.said else ""
-            source = "" if not by_signs else "The TPM binds the start-up log that says so. " if vm.measured else \
-                "The attester reports it. "
+            source = "" if not by_signs else "The attester reports it. " if not vm.measured else \
+                "The TPM binds the start-up log that names the firmware. " + ("The attester reports the rest. " if vm.reported else "")
             add(Check("VIRT-1", "Virtualization disclosed", WARN, basis, said + by_signs + source + disclosure, "", "TGOS-VIRT", evidence))
         else:
             add(Check("VIRT-1", "Virtualization disclosed", UNKNOWN, "runtime",
@@ -1997,7 +1999,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
                       f"{ctx.tpm_trust}.", "", "TGOS-VIRT", evidence))
     elif vm:
         add(Check("VIRT-1", "Virtualization disclosed", WARN, "runtime", (f"Running under {vm.said}. " if vm.said else "") + by_signs + disclosure,
-                  "", "TGOS-VIRT"))
+                  "", "TGOS-VIRT", evidence))
     # Facts read from an event log that is NOT bound to the TPM (quote or local PCR replay failed) are attester-supplied
     # data. MB-1 already fails; never let any other measured row claim pass/warn/n-a from that data (M6 finding N-09c).
     # D-107: unless every PCR the policy reads is bound and the seal holds against the TPM's own PCR 0-9 (gap_excused).

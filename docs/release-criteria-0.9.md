@@ -140,7 +140,7 @@ The other cases of this section need a graphics card ([1.0](release-criteria-1.0
 | 6.4 | P0 | The firmware's log is cut short or unreadable | never a pass | U | **shown** (UNIT, E-350: cut between any two events; earlier E-218, E-247) |
 | 6.5 | P0 | A certificate that was trusted is revoked | the documented rule | U | **shown** (UNIT: programs on Microsoft's list, E-155; TPM certificates, E-237) |
 | 6.6 | P0 | A firmware update changes the measurements | explained, not trusted by itself | U | **shown** (UNIT, E-350) |
-| 6.7 | P0 | A virtual TPM that behaves like a real one | stays classified as virtual | U, V | **shown** for a remote verdict (UNIT, E-350; VIRTUAL in every release run), and for `tgos status` in a VM that systemd does not report (VIRTUAL, E-691, [D-355](decisions.md#d-355)). A VM that shows no sign at all is a limit that 0.9 names (KI-42, KI-395), and [1.0](release-criteria-1.0.md#limits-that-09-names) |
+| 6.7 | P0 | A virtual TPM that behaves like a real one | stays classified as virtual | U, V | **shown** for a remote verdict (UNIT, E-350; VIRTUAL in every release run), and for `tgos status` in an ordinary VM with systemd's answer replaced by "none" (VIRTUAL, E-691, [D-355](decisions.md#d-355)); a VM that systemd really misses was not tried. A VM that shows no sign at all is a limit that 0.9 names (KI-42, KI-395), and [1.0](release-criteria-1.0.md#limits-that-09-names) |
 | 6.8 | P1 | The TPM is busy during the start | a few tries, and an honest state | U | **shown** (UNIT, E-350, KI-204) |
 | 6.9 | P1 | The maker's certificate service is down | the missing check is explained | U | **shown** (UNIT, E-350, KI-203) |
 | 6.10 | P1 | Hundreds of enrolled certificates | bounded time and memory | U | **shown** (UNIT, E-350) |

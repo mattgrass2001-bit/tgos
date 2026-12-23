@@ -71,7 +71,7 @@ KIND_TEXT = {
     "microsoft": "a TPM by Microsoft: Pluton in the processor, or the virtual TPM of Hyper-V",
     "chip": "a separate TPM chip by {maker}",
     "virtual": "a virtual TPM ({why})",
-    "software": "TPM software ({why}), although no virtual machine was detected",
+    "software": "TPM software ({why}), not a chip",
     "other": "a TPM by {maker}",
 }
 
@@ -227,8 +227,8 @@ def describe(props: dict[int, int], virtualization: str | None = None, cpu: tupl
                                                   "check TPM-1 warns about it."))
     elif info.kind == "software":
         info.notes.append(Note("SOFTWARE-TPM", "warn", "The TPM's maker code is IBM's, whose TPM code software TPMs such as swtpm run. "
-                                                       "systemd did not report a virtual machine, but a program in the "
-                                                       "place of the chip is a sign of one: the local check TPM-1 warns about it. "
+                                                       "A program in the place of the chip is a sign of a virtual "
+                                                       "machine: TGOS's local check TPM-1 warns about it. "
                                                        "Remote attestation shows it by the TPM's endorsement certificate."))
     for n in info.notes:
         n.text = with_bitlocker_note(n.text)

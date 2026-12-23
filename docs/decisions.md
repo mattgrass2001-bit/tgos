@@ -7716,10 +7716,14 @@ does (2026-12-22)**
   1. Six kinds of signs count beside systemd's word: the firmware's name in the start-up log, the processor's hypervisor flag, the makers of the ACPI tables, ACPI devices and PCI devices that only virtual machines have, and a TPM that says it is a program
      ([`virtual.py`](../src/tgos/policy/virtual.py)).
   2. One sign is enough, and it **only takes away**: TPM-1 and VIRT-1 warn, so the verdict is at most `met_on_virtual_tpm`. No sign is never "this is a real PC"; in a remote result VIRT-1 then stays `unknown`.
-  3. This holds in the verifier too, also for a real chip. The signs that the PC reports are its own word, and a word may only take away ([D-023](#d-023)). The firmware's name needs nobody's word: PCR 0, which the chip signs, covers it, and VIRT-1 then has the basis `measured`.
-  4. A sign has to have a source, and what real PCs show too is left out. The list was held against 717 real PCs' ACPI tables, 1,298 real PCs' PCI devices and 14 real start-up logs without a false alarm (E-692).
+  3. This holds in the verifier too, also for a real chip. The signs that the PC reports are its own word, and a word may only take away ([D-023](#d-023)). A firmware's name in the start-up log cannot accuse a PC falsely: PCR 0, which the chip signs, holds its digest.
+     VIRT-1 then has the basis `measured`, unless the PC also reports signs itself. The other way round it proves nothing: the chip signs neither the text nor the type of an event, so a PC that changes the log it sends can leave the name out.
+  4. A sign has to have a source, and what real PCs show too is left out. The list was held against the ACPI tables of 721 real PCs, the PCI devices of 275,146 and 14 real start-up logs without a false alarm (E-692). The processor's flag and the TPM's maker could not be held against data.
+     systemd's own word is wrong on a few old PCs (`vm-other` on 3 of about 162,800, none with firmware after 2014). It counts all the same, as it did on the PC before.
+  5. A container is no virtual machine: its TPM is the PC's own. When systemd names one, VIRT-1 says so, and TPM-1 in the verifier passes as before.
+  6. What the attester sends is shown only in the exact form that such a sign has. Anything else counts and is not repeated.
 - **What does not change:** which checks count, the exit codes and the state names. `met_on_virtual_tpm` is also the state for a real chip in a virtual machine: a fourth state would be new to everyone who reads results, and what it says to do is the same. VIRT-1 and `hardware_trust` show which of the two it
-  is. TGOS baseline 1 keeps its definition; it was never met by a machine that says it is virtual, and is not met with a TPM-1 that warns. An older agent sends no signs; then the log and systemd's word decide.
+  is. TGOS baseline 1 keeps its definition: a machine that says it is virtual, by systemd's word or by a sign that it read, does not meet it. An older agent sends no list of signs; then the log, systemd's word and the processor's flag, which it sends, decide.
 - **Rejected alternatives and why:**
   1. *The TPM's certificate in the local check.* The chip's certificate and the proof that the chip holds it need a second party that asks. A check on the PC alone can be given another chip's certificate.
   2. *Measuring how long instructions take.* Times differ between processors and power states. That gives false alarms, and nothing that somebody else can check.
@@ -7727,7 +7731,10 @@ does (2026-12-22)**
   4. *The table `WAET`, Microsoft's or Google's names, virtio's vendor id, the chipset that QEMU imitates.* The first adds nothing to the makers' names, and real PCs have the others.
   5. *Virtual machine programs installed on the PC.* They say nothing about the PC they are installed on.
   6. *A new signed fact about the kind of TPM.* The signed result names the maker already (`platform.tpm_manufacturer`), so a service that wants only TPMs inside the processor can ask for that.
-- **Limits:** a virtual machine that shows none of the signs and has a real chip that nothing else started is still `met` ([KI-395](known-issues.md)). A layer below the kernel that TGOS itself would add one day (E-570) sets the processor's flag, and this rule would have to know it by then.
+  7. *A list of the PCR 0 values of known firmware for virtual machines*, so that a changed log does not help. It would need an entry for each version of each distribution's package, and firmware with another name has another value.
+- **Limits:** a real chip that nothing else started still gives `met` in a virtual machine that shows none of the signs, or that leaves them out of the report it sends ([KI-395](known-issues.md)). In a remote result the signs find only a machine that reports honestly.
+  The signs are read by `tgos status` and `tgos attest`. The project's own tools for records (`tools/first-start-report.py`, `bench/`, `lab/suite/physical.py`) still take a PC for real by systemd's word alone; whoever runs them knows which PC it is. Baseline 1's published note says that TPM-1 may warn only for a virtual TPM.
+  A baseline is not changed once it is released, so the note does not name the new case. A layer below the kernel that TGOS itself would add one day (E-570) sets the processor's flag, and this rule would have to know it by then.
 - **Evidence:** E-690 to E-692, [record](../evidence/virtual-signs/README.md), `tests/test_virtual_signs.py`.
 
 ### D-356

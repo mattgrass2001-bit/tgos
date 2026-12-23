@@ -29,7 +29,8 @@ evidence and findings. We do not ask for an exception.
   runtime hardening (PM-2). Any failed, unknown or missing check gives `not_met`. In remote attestation a virtual TPM
   never gives `met`, only `met_on_virtual_tpm`, because the verifier checks the TPM's endorsement certificate
   ([attestation-protocol.md §10](../attestation-protocol.md#10-trust-levels-and-verdict-semantics)). The local check can
-  only detect the VM (KI-42), and a VM that shows no sign of being one and has a real TPM to itself can get `met` (KI-395).
+  only detect the VM (KI-42). A VM that has a real TPM to itself gets `met` from the verifier in every version up to 0.1.10, even when it says that it is a VM
+  (UNIT, E-690). In the version after it, only when it shows no sign of being one or leaves the signs out of its report (UNIT, KI-395). No such VM was built.
 - **TGOS never circumvents, patches, wraps or imitates an anti-cheat, never hides a virtual machine, and never presents
   its verifier's result as Epic's.** Every result it signs says so.
 

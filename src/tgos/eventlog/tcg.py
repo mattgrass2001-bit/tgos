@@ -109,9 +109,10 @@ class EventLog:
         values = {}
         for p in pcrs:
             init = bytearray(size)
-            if p == 0:                                 # KI-396: a processor that measures the firmware itself (H-CRTM) starts PCR 0 at 4
+            if p == 0:                                 # KI-396: when the processor measures the firmware itself (H-CRTM), the TPM starts PCR 0 at 4,
+                                                       # whatever the later start command says (TPM 2.0 Library, part 1, section 34)
                 measured_first = any(ev.type == EV_EFI_HCRTM_EVENT and ev.pcr == 0 for ev in self.events)
-                init[-1] = self.startup_locality or (4 if measured_first else 0)
+                init[-1] = 4 if measured_first else self.startup_locality
             if 17 <= p <= 22:
                 init = bytearray(b"\xff" * size)  # DRTM PCRs reset to all-ones until a dynamic launch
             values[p] = bytes(init)

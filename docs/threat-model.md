@@ -366,7 +366,7 @@ A quote proves the state of *a* TPM, not that it is *this* session's machine ([R
 windows raise the cost (TGOS does neither); a determined two-machine relay is not prevented by any quote-only design.
 This is a vendor-protocol concern, flagged for the EAC integration.
 
-### R7 — VM-based cheating · **[MITIGATED by disclosure]**
+### R7 — VM-based cheating · **[MITIGATED by disclosure]** · **[OPEN]** for a real TPM that a VM has to itself
 
 TGOS **never hides virtualization**. Remote attestation always carries VIRT-1: `WARN` with basis `tpm` whenever the EK
 chains to a virtual anchor, whatever the attester reports; `WARN` when the attester discloses a hypervisor; `UNKNOWN`
@@ -376,14 +376,14 @@ systemd-detect-virt reports a hypervisor. The lab never passes `kvm=off` or hide
 `met_on_virtual_tpm` at best. Local status reads no EK certificate, so up to 0.1.10 it relies on systemd-detect-virt alone, and a VM that
 systemd does not report could show a local `met` (E-690, E-691), which proves nothing to anybody else.
 
-In the version after 0.1.10 a VM's own signs count too: its firmware's name in the start-up log, the processor's flag, the ACPI tables' makers, ACPI
+In the version after 0.1.10 the signs that a VM shows or reports count too: its firmware's name in the start-up log, the processor's flag, the ACPI tables' makers, ACPI
 and PCI devices, and a TPM that is a program ([D-355](decisions.md#d-355)). With one of them TPM-1 and VIRT-1 warn, locally and remotely, so a **real TPM that a VM uses**
 gives `met_on_virtual_tpm` instead of `met`. Three cases of it:
 
 - *The PC started the TPM first, as firmware does.* The PCRs then hold that start, and the VM's log does not replay: `not_met` (VIRTUAL with a software TPM, E-691).
-- *Only the VM started it.* The log that the TPM signs names the VM's firmware: `met_on_virtual_tpm` (UNIT).
-- *Only the VM started it, and the VM shows no sign.* **[OPEN]**: `met` ([KI-395](known-issues.md)). An EK certificate says that a TPM is genuine, not which PC it sits in. It takes a certificate from the PC's maker, a later start that the
-  processor measures (D-RTM), or a service's own rule about the kind of TPM ([what stays open](../evidence/virtual-signs/README.md#what-stays-open)).
+- *Only the VM started it, and it sends its report unchanged.* The start-up log names the VM's firmware, and the agent sends the other signs: `met_on_virtual_tpm` (UNIT).
+- *Only the VM started it, and it shows no sign or leaves the signs out of its report.* **[OPEN]**: `met` ([KI-395](known-issues.md)). An EK certificate says that a TPM is genuine, not which PC it sits in. A certificate from the PC's maker, a later start that the
+  processor measures (D-RTM) or a service's own rule about the kind of TPM would make it harder; none of them closes it alone ([what stays open](../evidence/virtual-signs/README.md#what-stays-open)).
 
 Whether to accept a VM is the vendor's decision; TGOS makes the VM *visible* so that decision is informed.
 
