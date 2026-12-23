@@ -20,7 +20,10 @@
  * gets KVM's error as before, and the VM stops. A host whose kernel refuses such a write to a program's own read-only memory (proc_mem.force_override=ptrace or never; "ptrace" is Linux's own default since 7.1,
  * the distributions seen so far keep "always") stops the VM at the first right change: "right, but it could not be written".
  *
- *   guard                   after "check": the kernel runs only the code that it can run at this moment. Needs a KVM with the no-write and no-execute attributes for the guest's pages, which no released
+ *                           What "check" leaves open: the first step puts a breakpoint over the instruction, and nothing here asks when the other two come. At a breakpoint the kernel looks up where to go on in a list
+ *                           in ordinary memory (text_poke_array), so whoever writes there decides it. A driver's code is not looked at either.
+ *
+ *   guard                   after "check": the kernel runs only the code that it can run at this moment. Memory that the VM gets later is not covered. Needs a KVM with the no-write and no-execute attributes for the guest's pages, which no released
  *                           kernel has (branch kvm-memprot-v4 of kvm.git), and a VM that is paused.
  *
  * guard: from outside, the kernel's own page tables are read once. The pages that they let the kernel run get "no write", every other page "no execute". A program's code then stops at its first

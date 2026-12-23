@@ -6,9 +6,9 @@
 KERNEL_DIR is a Bazzite base's usr/lib/modules/VERSION: vmlinuz (packed) and System.map. A Linux kernel turns switches in its own code while it runs. The file lists every place where it may do so,
 with what may stand there; the kernel uses the same lists itself:
 
-  __jump_table        a "static key": a jump to one fixed address, or the same number of bytes that do nothing. Nothing else can be right there, so both are written out.
+  __jump_table        a "static key": a jump to one fixed address, or the same number of bytes that do nothing. No other finished instruction can be right there, so both are written out.
   .static_call_sites  a "static call", and its trampoline (__SCT__...): a call or jump to a function, or bytes that do nothing, or a few fixed ones. Which function is right the file does not
-                      say; the rule here is that it is the beginning of a function of this kernel. That is weaker.
+                      say; the rule here is that it is a named place in this kernel's code: a function, a trampoline, or a label in the entry code. That is weaker.
 
 Some switches must not turn after the start. The kernel keeps a part of them in memory that it makes read-only then (between __start_ro_after_init and __end_ro_after_init). The switches and calls of the
 security modules' hooks (security_hook_active_..., lsm_static_call_...) are set once at the start too, but the kernel leaves them in ordinary memory: they are named here. A layer refuses both kinds.
@@ -73,7 +73,7 @@ class Kernel:
         rows = [line.split() for line in system_map.splitlines()]
         self.names = sorted((int(a, 16), name) for a, kind, name in rows)
         self.where = {name: address for address, name in reversed(self.names)}
-        self.functions = {int(a, 16) for a, kind, name in rows if kind in "tTwW"}
+        self.functions = {int(a, 16) for a, kind, name in rows if kind in "tTwW" and not name.startswith("__pfx_") and ".cold" not in name}     # without the padding before a function, and its split-off part
         self.text, self.end = self.where["_stext"], self.where["_etext"]
 
     def read(self, address: int, n: int) -> bytes:
@@ -170,7 +170,7 @@ def main() -> int:
         sys.exit(f"rules: {e}")
     (a.out.write_text if a.out else sys.stdout.write)("\n".join(said) + "\n")
     count = {letter: sum(x[0] == letter for x in said) for letter in "JNCTF"}
-    print(f"rules: {count['J']} switches, {count['N']} that never turn after the start, {count['C'] + count['T']} static calls, {count['F']} functions", file=sys.stderr)
+    print(f"rules: {count['J']} switches, {count['N']} that never turn after the start, {count['C'] + count['T']} static calls, {count['F']} places that one may lead to", file=sys.stderr)
     return 0
 
 

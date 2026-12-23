@@ -120,11 +120,12 @@ The kernel needs lists of its own to find the places that it changes, and they a
 
 | What the kernel file lists | Places | What may stand there |
 |---|---|---|
-| Switches ("static keys", `__jump_table`) that may turn while the PC runs | 8,639 | one jump to one address, or the same number of bytes that do nothing. Both follow from the file, so nothing else passes |
+| Switches ("static keys", `__jump_table`) that may turn while the PC runs | 8,639 | one jump to one address, or the same number of bytes that do nothing. Both follow from the file, so no other finished instruction passes |
 | Places that never change after the start: 3,734 of switches and 6,006 of static calls. 8,965 of them belong to the security modules' hooks | 9,740 | what stands there after the start |
-| Other calls to a changeable function ("static calls") and their trampolines | 10,933 | a call or a jump to one of 163,627 named places in the code, or a few fixed bytes. About 75,000 of those are functions; the others are the padding before them, split-off parts and trampolines, which a better rule would leave out. **Which** function is right the file does not say |
+| Other calls to a changeable function ("static calls") and their trampolines | 10,933 | a call or a jump to one of 79,642 named places in the code (functions, trampolines, some labels), or a few fixed bytes. **Which** of them is right the file does not say. The runs on GitHub's machines and the first two rounds of E-577 still had 163,627, with the padding before each function and split-off parts among them; the review found that |
 
-Three limits. For static calls the rule is weak: an attacker who writes the kernel's memory could still point such a call at another function of the kernel, though not at code of their own. Some protections hang on switches that the kernel itself treats as changeable, so the rule lets them turn. At least
+Four limits. For static calls the rule is weak: an attacker who writes the kernel's memory could still point such a call at another function of the kernel. **A breakpoint that is left behind opens the same places wider:** the first of the three steps of a change is a breakpoint, and the layer does not ask when the other two come. Where the kernel goes on at a breakpoint it reads from a list in
+ordinary memory (`text_poke_array`), so whoever writes there could send such a place to code of their own, in a driver's memory for example (read in the kernel file and in `seal.c`, not tried). A real layer would have to protect that list too. Some protections hang on switches that the kernel itself treats as changeable, so the rule lets them turn. At least
 nine were found by their names: `init_on_free`, `init_on_alloc`, `page_alloc_shuffle_key`, and six against flaws of processors, such as `switch_to_cond_stibp`. And the lists' places are looked up in `System.map`, which lies beside the kernel and is not part of the signed file; a real layer would have to get them in another way.
 
 The kernel marks some switches read-only after the start, but not those of the security modules' hooks. `rules.py` names these by hand.
@@ -150,7 +151,7 @@ Nine rounds of each on three of GitHub's machines (all with Intel processors), a
 
 Without the layer the attack on the hook does work, in a crude way: every file that is opened afterwards gives an error, because nothing stands behind the hook. Switching a hook *off* that is in use, which an attacker would rather want, was not tried; the rule refuses every change at these places.
 
-**The cost** (nine pairs of runs on each machine, `cost-3.jsonl` to `cost-5.jsonl`): no difference seen between none and `check`. In none of these runs did the kernel change its code, so this is the cost of the layer while it waits; what a checked step costs was not measured. On the first machine -0.4 to +0.2 % in the middle for the six kinds of work, with ranges inside ±1.6 %; on the third -0.7 to +1.1 %, with ranges inside ±5 %. The second varied too much to say anything (one range goes
+**The cost** (nine pairs of runs on each machine, `cost-3.jsonl` to `cost-5.jsonl`): no difference seen between none and `check`. In none of these runs did the kernel change its code, so this is the cost of the layer while it waits; what a checked step costs was not measured (the 222 steps for the scheduler's statistics took less than 0.05 s together). On the first machine -0.4 to +0.2 % in the middle for the six kinds of work, with ranges inside ±1.6 %; on the third -0.7 to +1.1 %, with ranges inside ±5 %. The second varied too much to say anything (one range goes
 from 0 to +32 %). `lab/kernel-layer/cost.py FILE check` makes the table.
 
 ## A whole TGOS under it (E-576)
@@ -171,7 +172,7 @@ The list of ordinary things from E-572 again, one run each, on two machines with
 The kernel file can list the place (a list of them exists in it), never the target. A real layer has to check new code when it becomes executable, not when something jumps to it. The VM stopped at the first change without a rule, so whether the scheduler's later ones fit was not seen.
 
 **Who turns the switch for packets?** E-572 had not found it. In this watched run every recorded request came from `chronyd`, the time service, which asks the kernel for the arrival times of packets. Line by line the numbers do not fit: the first minute has a request and no page write, the second more turnings than requests; both together fit. `chronyd` also
-ran again while the desktop started (28 requests), although the list had stopped it, and what started it was not recorded. In the runs of E-572 nobody recorded who asked; most likely it was `chronyd` there too.
+ran again while the desktop started (28 requests), although the list had stopped it, and what started it was not recorded. In the runs of E-572 and in the checked run nobody recorded who asked; in the checked run the switch turned four times in the minute with the time service stopped. Most likely it was `chronyd` there too.
 
 ## A layer that also decides what the kernel may run (E-577)
 
@@ -194,7 +195,7 @@ in [guard.jsonl](emulated/guard.jsonl); two more starts of the guest failed befo
 **The first two holes of E-571 are closed, and two stay.** The page of a program is the way around: KVM's patches forbid to run a page to everybody or to nobody, and a page that a program may run cannot be forbidden to the kernel. Many Intel and AMD processors can tell the two apart (MBEC, GMET), and the patches leave that for later.
 Data stays open with every layer that guards code only.
 
-**The price is every new piece of kernel code.** After the guard has come, no driver can be loaded, and by the code (not tried) no new BPF program either. A real layer has to check a driver's signature itself and then let its pages run, and the same for each BPF program and each trampoline. `check` knows how code may *change*; nothing here knows which *new* code is right.
+**The price is every new piece of kernel code.** Memory that the VM would get later is not covered at all. After the guard has come, no driver can be loaded, and by the code (not tried) no new BPF program either. A real layer has to check a driver's signature itself and then let its pages run, and the same for each BPF program and each trampoline. `check` knows how code may *change*; nothing here knows which *new* code is right.
 
 An attacker who points the page tables at a changed copy of a *constant* (reading needs no right to run), or at another place that the kernel may run, was not tried, and this layer would not notice (inferred).
 
@@ -223,6 +224,8 @@ An attacker who points the page tables at a changed copy of a *constant* (readin
 - `emulated/`: the first runs, in a machine without `/dev/kvm`: a computed PC with an AMD processor (QEMU's TCG) and KVM inside it ([nested.sh](../../lab/kernel-layer/nested.sh)). They show what happens, never how fast.
   Each row's `how` was added by hand. Left out: two runs of `bench` that had no end in time, and a kprobe on a function that this kernel does not have.
   `guard.jsonl`: E-577, all of it in such a computed PC.
+  `after-review.jsonl`: twelve cases once more with the tools as the second review left them, the smaller list of named places included (fourteen runs that ended, all as in the tables). Two more starts of the guest failed before its kernel's first line. Two rows say
+  `stopped: internal-error` although the layer's own word stands beside it: with this KVM, QEMU has other words for a refused write, and `run.py` knew them only afterwards. Before that, the released kernel as the computed PC's own did not bring the guest to its start in two tries (stopped after 9 and 4 minutes, cause not looked for).
 - [survey-2.md](survey-2.md): E-578.
 - `github/`: the runs on GitHub's machines, with a real processor's virtualization. [machines.txt](github/machines.txt) names the machine, the run and the commit of the tools for each file. `small-vm.jsonl` and `small-vm-2.jsonl`: each run of E-571. `consoles-1.txt` and `consoles-2.txt`: what the guest and QEMU
   said in the first round of each (first and second round of `machines.txt`). `cost.jsonl` and `cost-2.jsonl`: E-573. `whole-1.txt`, `whole-2.txt` and `whole-2-audit.json`: E-572. `small-vm-3.jsonl` to `small-vm-5.jsonl` and `cost-3.jsonl` to `cost-5.jsonl`: E-575. In `small-vm-3.jsonl` the hook's attack without a layer says `worked: false`; its `after` shows that it did, and `run.py` was repaired after it. The `whole-3` files: E-576. The `.writes` files: what the audit saw, one page write for each line, from the first round. They are the AMD machine's; the later rounds' and the Intel machine's were the same in number, and the tracer's lists (16,201 or 16,202 lines each) stayed in GitHub's logs.

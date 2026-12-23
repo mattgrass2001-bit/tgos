@@ -60,11 +60,16 @@ WHO = f"""cd {TRACE} && echo 'p:asks net_enable_timestamp' >kprobe_events && ech
 
 def who(trace: str) -> dict[str, int]:
     """Who called the kernel to turn the switch for the arrival times of packets, on or off, and through which of its functions: "program: event < caller < caller" -> how often."""
-    out: Counter = Counter()
-    for one in re.split(r"\n(?=.*-\d+ +\[\d+\].*: (?:asks|stops): )", "\n" + trace):                                    # the stack follows as an entry of its own
-        if m := re.search(r"^\s*(\S.*?)-\d+ +\[\d+\].*?: (asks|stops): ", one, re.M):
-            out[f"{m[1]}: {m[2]}" + "".join(f" < {f}" for f in re.findall(r"^ => ([^\s+]+)", one, re.M)[:9] if "trace" not in f and "probe" not in f)] += 1
-    return dict(out)
+    if not trace.startswith("# tracer"):
+        return {"not recorded": 1}
+    events: list[list[str]] = []; last: dict[str, int] = {}
+    for one in re.split(r"\n(?=.*-\d+ +\[\d+\] )", trace)[1:]:                                                          # the stack follows as an entry of its own, of the same processor
+        m = re.match(r"\s*(\S.*?)-\d+ +\[(\d+)\] .*?: (?:(asks|stops): )?", one)
+        if m[3]:
+            last[m[2]] = len(events); events.append([f"{m[1]}: {m[3]}"])
+        elif "<stack trace>" in one and m[2] in last:
+            events[last.pop(m[2])] += [f for f in re.findall(r"^ => ([^\s+]+)", one, re.M)[:9] if "trace" not in f and "probe" not in f]
+    return dict(Counter(" < ".join(e) for e in events))
 
 
 class Pc(edge.Edge):
@@ -135,7 +140,9 @@ def main() -> int:
                 (work / "vmlinuz").write_bytes(base64.b64decode(v.out("sudo base64 /usr/lib/modules/$(uname -r)/vmlinuz")))
                 subprocess.run([sys.executable, "-I", HERE / "rules.py", work, "-o", work / "rules"], check=True)
             if mode == "audit":
-                r.say(v.out(f"sudo sh -c \"{WHO}\" && echo the programs that ask for the arrival times of packets are written down"))
+                if "are written down" not in (said := v.out(f"sudo sh -c \"{WHO}\" && echo the programs that ask for the arrival times of packets are written down")):
+                    raise RuntimeError(f"the probes for the arrival times were not set: {said}")
+                r.say(said)
             if mode == "check" and (said := small.seal(v.socket, f"rules {work}/rules")) != "done\n":
                 raise edge.Failed(f"rules: {said}")
             for n, (at, length) in guest.items():
@@ -151,12 +158,12 @@ def main() -> int:
                 now = v.out("cat /proc/sys/kernel/random/boot_id")
                 if re.fullmatch(r"[0-9a-f-]{36}", now) and now != boot:                          # its kernel lies elsewhere now, without a seal
                     raise edge.Failed(f"{thing}: the PC restarted by itself")
-                results[thing] = {"came": came, "page writes": len(lines), "functions": dict(found.most_common())}
+                results[thing] = {"came": came, "page writes": sum(len(x.split()) > 2 for x in lines), "functions": dict(found.most_common())}
                 if mode == "audit":
                     asked = v.out(f"sudo sh -c 'cat {TRACE}/trace; echo >{TRACE}/trace'"); results[thing]["asked for arrival times"] = who(asked)
                 else:
                     let, refused = small.told(log); results[thing] = {"came": came, "let through": let, "refused": refused}
-                r.say(f"{thing}: {came}" + (f"; {len(lines)} page writes, {len(found)} functions: " + ", ".join(f"{n} {c}" for n, c in found.most_common(40)) + f"; asked for arrival times: {results[thing]['asked for arrival times'] or 'nobody'}" if mode == "audit" else
+                r.say(f"{thing}: {came}" + (f"; {results[thing]['page writes']} page writes, {len(found)} functions: " + ", ".join(f"{n} {c}" for n, c in found.most_common(40)) + f"; asked for arrival times: {results[thing]['asked for arrival times'] or 'nobody'}" if mode == "audit" else
                       "".join(f"; {word}: {', '.join(f'{n} {c}' for n, c in let.items()) if word == 'let through' else ' | '.join(refused)}" for word, some in (("let through", let), ("refused", refused)) if some)))
                 if v.state() != "running":
                     text = (work / "qemu.txt").read_text(errors="replace")

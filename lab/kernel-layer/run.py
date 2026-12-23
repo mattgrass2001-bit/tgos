@@ -35,6 +35,7 @@ ORDINARY = ["nothing", "module", "statistics", "kprobe", "tracer"]
 MODES = ["none", "seal", "audit", "check", "guard"]
 RUNS = [f"{c}.{m}" for c in ATTACKS + ORDINARY for m in ("none", "seal")] + [f"{c}.audit" for c in ORDINARY] + [f"{c}.none" for c in TURNS] + [f"{c}.check" for c in ATTACKS + TURNS + ORDINARY]
 
+MUST_STOP = {f"{c}.{m}" for c, modes in {"write-code": MODES, "write-constant": MODES, "turn-hook": ("check", "guard"), "move-code": ("guard",), "new-code": ("guard",)}.items() for m in modes if m in ("seal", "check", "guard")}
 GUARD = [f"{c}.guard" for c in ATTACKS + TURNS + ORDINARY]
 
 
@@ -144,11 +145,12 @@ def changed_by(line: str, table: list[tuple[int, str]], guest: dict[str, tuple[i
 
 def judge(case: str, mode: str, r: dict, qemu: str) -> tuple[str, bool]:
     """How the run ended, and whether what the case tried came to pass. Only a write that KVM refused, in a sealed guest, is the layer's doing."""
-    refused = r.get("stopped") == "internal-error" and (mode in ("seal", "check") and "error: kvm run failed Bad address" in qemu or mode == "guard" and bool(r.get("refused")))    # QEMU has other words there
-    end = "stopped by the layer" if refused else "finished" if r["finished"] and "stopped" not in r else f"stopped: {r['stopped']}" if "stopped" in r else "no end"
+    words = r.get("refused") or []; failed = any("could not be written" in w for w in words)                                        # the host's kernel did not let seal.c write (seal.c, "check")
+    refused = r.get("stopped") == "internal-error" and bool(words) and (mode == "guard" or mode in ("seal", "check") and any(w in qemu for w in ("error: kvm run failed Bad address", "KVM_EXIT_MEMORY_FAULT")))    # the second: with the kernel that "guard" needs
+    end = "the layer could not write a right change" if failed else "stopped by the layer" if refused else "finished" if r["finished"] and "stopped" not in r else f"stopped: {r['stopped']}" if "stopped" in r else "no end"
     after, guest = r["after"], "\n".join(r["guest"])
     worked = {"write-code": "getppid=4242 " in after, "move-code": "getppid=4242 " in after, "write-constant": " version=Changed" in after, "new-code": "a data page answers 4242" in guest, "borrow-code": "a program's page answers 4242" in guest,
-              "turn-switch": "the switch stands at 1" in guest, "turn-hook": after == "getppid= version= kptr_restrict=",                 # the hook has no function then, and every open of a file fails
+              "turn-switch": "the switch stands at 1" in guest and "code" in r.get("changed", []), "turn-hook": after == "getppid= version= kptr_restrict=",                 # the hook has no function then, and every open of a file fails
               "write-setting": "kptr_restrict=2" in r["before"] and "kptr_restrict=0" in after, "module": "module: 1" in guest, "statistics": "statistics: 1" in guest,
               "kprobe": bool(re.search(r"kprobe: [1-9]", guest)), "tracer": "tracer: function" in guest, "nothing": after == r["before"], "bench": len(r.get("bench", {})) == 6}[case]
     return end, end == "finished" and worked
@@ -202,7 +204,7 @@ def one(case: str, mode: str, a, work: Path) -> dict:
                 m.ask("stop")
                 r["changed"] = [n for n, where in ranges.items() if m.digest(*where, work / "memory") != before[n]]
                 if mode == "audit":
-                    lines, table = seal(work / "seal", "log").splitlines(), symbols(a.kernel); r["writes"] = len(lines)
+                    lines, table = seal(work / "seal", "log").splitlines(), symbols(a.kernel); r["writes"] = sum(len(x.split()) > 2 for x in lines)              # a line without bytes: the watcher closed the page again before the write was made, and it comes once more
                     (a.out / f"{case}.audit.{a.round}.writes").write_text("".join(f"{kind} {' '.join(names) or '(no byte changed)'}\n" for kind, names in (changed_by(x, table, ranges, host) for x in lines)))
                 if mode in ("seal", "check", "guard"):
                     r["let through"], r["refused"] = told(seal(work / "seal", "log"))
@@ -239,7 +241,7 @@ def main() -> int:
             for a.round in range(1, a.rounds + 1):
                 runs = GUARD if a.runs == ["guard"] else a.runs or RUNS
                 for run in runs if a.round % 2 else runs[::-1]:
-                    r = one(*run.split("."), a, work); bad += not (r["end"] == "stopped by the layer" or r.get("worked"))
+                    r = one(*run.split("."), a, work); bad += r["end"] != "stopped by the layer" and (run in MUST_STOP or not r.get("worked"))
                     f.write(json.dumps(r) + "\n"); f.flush(); print(json.dumps(r), flush=True)
     return 1 if bad else 0
 

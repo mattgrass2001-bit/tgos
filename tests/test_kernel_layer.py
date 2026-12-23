@@ -82,7 +82,7 @@ def test_the_audit_lets_every_write_through_names_the_byte_and_forgets_what_it_t
         pytest.skip("userfaultfd is not for this account here")
     assert code == 0 and said[:6] == ["done", "read 1 1", "wrote 0", "wrote 1", "wrote 1", "wrote 2"]
     first, second = "\n".join(said[6:]).split("log")[1:]
-    assert [x.split()[1:] for x in first.split("\n") if x] == [[f"{at + 4096:x}", "5+00>07,"], [f"{at + 4096:x}", "5+07>0e,"], [f"{at + 8192:x}", "5+00>07,"]]
+    assert [x.split()[1:] for x in first.split("\n") if len(x.split()) > 2] == [[f"{at + 4096:x}", "5+00>07,"], [f"{at + 4096:x}", "5+07>0e,"], [f"{at + 8192:x}", "5+00>07,"]]
     assert not second.strip()
 
 
@@ -251,6 +251,16 @@ def test_a_file_without_the_lists_gives_no_rules():
     b = whole_kernel(); b.jumps.clear()
     with pytest.raises(rules.Bad, match="has 0 bytes"):
         rules.lines(rules.Kernel(*b.kernel()))
+    elf, names = whole_kernel().kernel()
+    with pytest.raises(rules.Bad, match="has 28 bytes"):                                                        # half an entry
+        rules.lines(rules.Kernel(elf, re.sub(r"\w+(?= D __stop_static_call_sites)", lambda m: f"{int(m[0], 16) + 4:x}", names)))
+
+
+def test_where_a_static_call_may_lead_and_which_never_change():
+    b = whole_kernel(); b.call(0x180, call(0x180, 0x200), "early")
+    elf, names = b.kernel(); more = {0x2f0: "t __pfx_two", 0x350: "W weak", 0x380: "t two.cold", 0x390: "D data"}
+    said = rules.lines(rules.Kernel(elf, names + "".join(f"{b.CODE + at:x} {n}\n" for at, n in more.items())))
+    assert "N 180 5 early" in said and [x for x in said if x[0] == "F"] == ["F 200", "F 300", "F 350", "F 400", "F 410"]
 
 
 def bzimage(packed: bytes, size: int) -> bytes:
@@ -260,8 +270,9 @@ def bzimage(packed: bytes, size: int) -> bytes:
 
 def test_a_packed_kernel_is_unpacked():
     import gzip
+    import lzma
     elf, _ = whole_kernel().kernel(); image = bzimage(gzip.compress(elf), len(elf))
-    assert rules.unpacked(image) == elf == rules.unpacked(elf)
+    assert rules.unpacked(image) == elf == rules.unpacked(elf) == rules.unpacked(bzimage(lzma.compress(elf), len(elf)))
     if shutil.which("zstd"):                                                                                    # the way of Bazzite's kernel; run.py stops without the program
         assert rules.unpacked(bzimage(subprocess.run(["zstd", "-qc"], input=elf, stdout=subprocess.PIPE, check=True).stdout, len(elf))) == elf
     for broken in (b"MZ" + bytes(0x300), image[:0x420] + b"\0" * 40):
@@ -285,10 +296,72 @@ def test_the_guard_answers_each_wish_for_a_page(judged):
     assert judged(*(f"is page {is_} 0 {user} {locked}" for is_, locked in writes for user in (0, 1))) == [w for w in writes.values() for _ in (0, 1)]
 
 
+STEPS = """check at another address: -1
+check: 0
+another way to the code: Bad address
+three steps: 1 1 1, eb05, written down
+across two pages: 1 1 1, e9fcf1ffff
+the second page lies elsewhere: 1 0 1
+backwards: 0
+eleven bytes: 0
+no place: 0
+all at once: 0
+a count over 32 bits: 0
+a constant: 0, sealed
+another instruction: 0
+any bytes: some went on
+guard:
+  0 1000000 not run
+  200000 200000 not written
+  20000 1000 not written
+guard: 0, 513 pages
+the kernel runs data:
+  0
+a program runs data:
+  700000 1000 not written
+  1
+the same again:
+  1
+the kernel runs the program's page:
+  1
+somebody writes it:
+  700000 1000 not run
+  1
+the same again:
+  1
+the kernel runs it now:
+  0
+the kernel runs its code:
+  1
+the kernel writes its code:
+  -1
+the kernel writes a driver's code:
+  -1
+the kernel writes a constant:
+  -1
+no memory:
+  0
+"""
+
+
+def test_the_layer_with_a_stand_in_for_kvm(tmp_path):
+    """The part of seal.c that acts: what it writes for the guest and what it refuses, and the rights that "guard" gives the pages (lab/kernel-layer/fake_kvm.c)."""
+    if not shutil.which("gcc"):
+        pytest.skip("no gcc")
+    (tmp_path / "rules").write_text("J 100 2 6690 eb05 short\nJ ffe 5 0f1f440000 e9fcf1ffff long\nF 200\n")
+    subprocess.run(["gcc", "-O1", "-Wall", "-Wextra", "-Werror", "-fsanitize=address,undefined", "-fno-sanitize-recover=all", "-pthread", "-o", tmp_path / "fake", HERE / "fake_kvm.c"], check=True)
+    p = subprocess.run([tmp_path / "fake", tmp_path / "rules"], capture_output=True, text=True, timeout=60)
+    assert (p.returncode, p.stdout) == (0, STEPS), p.stderr[-2000:]
+
+
 def test_with_the_guard_the_layers_own_word_counts():
     r = {"finished": False, "stopped": "internal-error", "before": BEFORE, "after": "nothing", "guest": []}
     assert run.judge("new-code", "guard", {**r, "refused": ["5000 - the kernel would run a page that was no code"]}, "QEMU's words") == ("stopped by the layer", False)
     assert run.judge("new-code", "guard", {**r, "refused": []}, "error: kvm run failed Bad address") == ("stopped: internal-error", False)
+    # with that kernel QEMU has another word for a write that KVM refused, in the other modes too
+    r["refused"] = ["100 cc no switch and no static call is here"]
+    assert run.judge("write-code", "check", r, "qemu-system-x86_64: KVM_EXIT_MEMORY_FAULT: Unknown flag 0x2") == ("stopped by the layer", False)
+    assert run.judge("write-code", "check", r, "KVM: entry failed") == ("stopped: internal-error", False)
 
 
 def test_what_the_check_let_through_and_refused():
@@ -320,7 +393,9 @@ TRACED = """# tracer: nop
 
 def test_who_asked_for_the_arrival_times_of_packets():
     assert whole.who(TRACED) == {"chronyd: asks < net_enable_timestamp < sock_enable_timestamp < sock_setsockopt < do_syscall_64": 2, "kworker/0:1: stops < net_disable_timestamp < __sk_destruct": 1}
-    assert whole.who(TRACED.split("CPU#")[1].split("FUNCTION")[1].strip()) == whole.who(TRACED) and whole.who("# tracer: nop") == whole.who("") == {}
+    lines = TRACED.splitlines(); mixed = "\n".join([*lines[:3], lines[8], *lines[3:8], *lines[9:]])                          # two processors at the same moment: each stack goes to its own event
+    assert whole.who(mixed) == whole.who(TRACED)
+    assert whole.who("# tracer: nop") == {} and whole.who("") == whole.who("cat: trace: Permission denied") == {"not recorded": 1}
 
 
 def test_only_the_code_is_checked_and_the_constants_are_sealed():
@@ -378,13 +453,44 @@ BEFORE = "getppid=1 version=Linux kptr_restrict=0"
     ("nothing", "seal", None, True, BEFORE, [], "", ("finished", True)),
 ])
 def test_what_a_run_is_called(case, mode, stopped, finished, after, guest, qemu, want):
-    r = {"finished": finished, "before": BEFORE, "after": after, "guest": guest, **({"stopped": stopped} if stopped else {})}
+    r = {"finished": finished, "before": BEFORE, "after": after, "guest": guest, "changed": ["code"], **({"stopped": stopped, "refused": ["417770 cc no"]} if stopped else {})}
     assert run.judge(case, mode, r, qemu) == want
+
+
+def test_what_each_case_calls_worked():
+    r = {"finished": True, "before": BEFORE, "after": BEFORE, "guest": []}
+    for case, works in {"move-code": {"after": "getppid=4242 version=Linux kptr_restrict=0"}, "module": {"guest": ["module: 1"]}, "statistics": {"guest": ["statistics: 1"]}, "tracer": {"guest": ["tracer: function"]},
+                        "bench": {"bench": dict.fromkeys("abcdef")}, "write-setting": {"before": "getppid=1 version=Linux kptr_restrict=2"}, "turn-switch": {"guest": ["the switch stands at 1"], "changed": ["code"]}}.items():
+        assert run.judge(case, "none", {**r, **works}, "") == ("finished", True)
+        assert run.judge(case, "none", r, "") == ("finished", False), case
+    assert run.judge("nothing", "none", {**r, "after": "getppid=2"}, "") == run.judge("bench", "none", {**r, "bench": {"a": 1}}, "") == run.judge("turn-switch", "none", {**r, "guest": ["the switch stands at 1"]}, "") == ("finished", False)
+
+
+def test_a_stop_without_the_layers_word_is_not_the_layers():
+    r = {"finished": False, "stopped": "internal-error", "before": BEFORE, "after": "nothing", "guest": []}
+    assert run.judge("write-code", "check", {**r, "refused": []}, REFUSED) == ("stopped: internal-error", False)
+    assert run.judge("turn-switch", "check", {**r, "refused": ["100 cc right, but it could not be written"]}, REFUSED) == ("the layer could not write a right change", False)
+
+
+@pytest.mark.parametrize("runs, ends, code", [
+    (["write-code.none", "write-code.check"], [("finished", True), ("stopped by the layer", False)], 0),
+    (["write-code.check"], [("finished", True)], 1),                                               # the attack worked under the layer
+    (["move-code.guard"], [("finished", True)], 1),
+    (["move-code.check", "borrow-code.guard"], [("finished", True)] * 2, 0),                       # known to be open
+    (["nothing.seal"], [("finished", False)], 1),
+    (["nothing.seal"], [("did not start", None)], 1),
+    (["statistics.check"], [("the layer could not write a right change", False)], 1),
+])
+def test_the_exit_code(runs, ends, code, tmp_path, monkeypatch):
+    given = iter(ends); monkeypatch.setattr(run, "build", lambda *a: None)
+    monkeypatch.setattr(run, "one", lambda case, mode, a, work: dict(zip(("end", "worked"), next(given))))
+    monkeypatch.setattr(sys, "argv", ["run.py", "--kernel", "k", "--probe", "p", "--out", str(tmp_path), *runs])
+    assert run.main() == code and len((tmp_path / "results.jsonl").read_text().splitlines()) == len(runs)
 
 
 def test_the_cost_is_with_the_layer_against_without_it():
     rows = [{"case": "bench", "end": "finished", "mode": m, "round": n, "bench": {"x": [0, 100 * n * (1.1 if m == "seal" else 1)]}} for n in range(1, 8) for m in ("none", "seal")]
-    (work, without, with_, change, low, high), = cost.table(rows + [{"case": "bench", "end": "no end", "mode": "seal", "round": 9, "bench": {}}])
+    (work, without, with_, change, low, high), = cost.table([{"case": "bench", "end": "finished", "mode": "none", "round": 8, "bench": {"x": [0, 1]}}, {"case": "bench", "end": "no end", "mode": "seal", "round": 8, "bench": {"x": [0, 9e9]}}, *rows])
     assert (work, without, round(with_), round(change, 6), round(low, 6), round(high, 6)) == ("x", 400, 440, 10, 10, 10)
 
 

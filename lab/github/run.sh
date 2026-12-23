@@ -264,7 +264,7 @@ cases() {
     ! grep -q '^SKIPPED' "$W/seal-tests.log" || { echo "+++ FAILED: a test of the seal was skipped"; return 1; }
     step "the stand-in for a broken-into kernel"; "$REPO/lab/kernel-layer/probe/build.sh" "$W/base" "$W/probe"
     step "attacks and ordinary work, without the layer and with it: $rounds rounds"
-    "${run[@]}" --out "$W/layer" --rounds "$rounds" || echo "+++ FAILED: a run that did not start or had no end"
+    "${run[@]}" --out "$W/layer" --rounds "$rounds" || echo "+++ FAILED: a run did not start, had no end, did not do what it tried, or was not stopped where it has to be"
     step "what it costs"; "${run[@]}" --out "$W/layer-cost" --rounds $((rounds * 3)) --limit 300 bench.none bench.seal bench.check
     step "the runs' own words, first round"; tail -v -n +1 "$W"/layer/*.1.txt "$W"/layer/*.writes | grep -vE '^(XMM|YMM|FPR|DR|[CDEFGS]S |LDT|TR |[GI]DT)' | cut -c1-300
     return
