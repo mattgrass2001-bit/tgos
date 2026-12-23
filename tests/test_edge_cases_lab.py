@@ -162,6 +162,8 @@ class Dry(ec.Edge):
                 "for u in app-org.example.Idle-1.scope ": "active\nactive\nactive", "Killed process [0-9]": "Memory cgroup out of memory: Killed process 4711 (python3)", "| xargs echo memory:": "memory: current 5 high max swap.max 0 swap.current 0 current 9 high max swap.max max swap.current 7",
                 "-u systemd-suspend.service | tail": "now 0\ntgos-game-memory: for the sleep, app-steam-app236390-4711.scope may go into the swap",
                 "for u in app-steam-app236390-4711.scope ": "active\nactive\nfailed",
+                "sleep 20; for u in app-steam-app1-1.scope": "app-steam-app1-1.scope active success continue\napp-steam@lab.service active success continue\napp-org.example.Other-1.scope failed oom-kill stop",
+                "ended in a group without memory": "\n".join(f"Memory cgroup out of memory: Killed process {n} (tail)" for n in (7, 8, 9)),
                 "for i in $(seq 25); do case $(systemctl --user is-active tgos-game-memory.service)": "inactive success\na game runs"}
 
     def second(self, name):
@@ -174,7 +176,7 @@ class Dry(ec.Edge):
         """A healthy PC: an update that is asked for is loaded, but on a full disk."""
         self.asked.append(("ssh", command))
         assert not re.search(r"(?<![$%\w])\{[A-Za-z_]+\}", command), f"a name of Python's in the shell's text: {command}"
-        self.beside = "ended beside the big app" if "Big-1.scope" in command else "ended beside a full swap" if "Idle-1.scope" in command else self.beside
+        self.beside = "ended beside the big app" if "Big-1.scope" in command else "ended beside a full swap" if "Idle-1.scope" in command else "ended in a group without memory" if "Other-1.scope" in command else self.beside
         if self.beside and "Killed process [0-9]" in command:
             return 0, self.programs[self.beside]
         if "mask tgos-game-memory.service" in command:
@@ -499,6 +501,9 @@ def test_a_case_that_did_not_happen_does_not_pass(name, words, tmp_path, monkeyp
     ("ended beside the big app", "Out of memory: Killed process 7 (plasmashell)", "nobody was ended"),
     ("ended beside a full swap", "Memory cgroup out of memory: Killed process 7 (frames)", "an app that fits beside a full swap goes on"),
     ("for u in app-org.example.Idle-1.scope ", "active\nactive\nfailed", "an app that fits beside a full swap goes on"),
+    ("sleep 20; for u in app-steam-app1-1.scope", "app-steam-app1-1.scope failed oom-kill stop\napp-steam@lab.service active success continue\napp-org.example.Other-1.scope failed oom-kill stop", "Steam and a game go on"),
+    ("sleep 20; for u in app-steam-app1-1.scope", "app-steam-app1-1.scope active success continue\napp-steam@lab.service active success continue\napp-org.example.Other-1.scope active success continue", "Steam and a game go on"),
+    ("ended in a group without memory", "Memory cgroup out of memory: Killed process 7 (tail)", "Steam and a game go on"), ("ended in a group without memory", "Memory cgroup out of memory: Killed process 7 (bash)\n" * 3, "Steam and a game go on"),
     ("| xargs echo left:", "left: 900 6000 3000\nlate: 9 max\napp-org.example.Late-1.scope has grown by 1500 MiB in 2 s", "the swap was nearly full"),
     ("| xargs echo left:", "left: 2900 6000 400\nlate: 9 max\napp-org.example.Late-1.scope has grown by 1500 MiB in 2 s", "the swap was nearly full"),
     ("| xargs echo left:", "left: 900 6000 400\nlate: 9 max", "the app had a limit on the way"),

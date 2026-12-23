@@ -2371,10 +2371,25 @@ def an_app_that_fits_beside_a_full_swap(v: Edge) -> None:
     v.r.say(v.out(f"grep -h '^[{{l]' {SHORT}/*.txt | tail -40"))
 
 
+def steam_goes_on_without_a_helper(v: Edge) -> None:
+    """The kernel ends one process of a group because the group has no memory left. A game that Steam started and Steam itself go on without it, and any other app ends as a whole, which is what KDE's notice needs (KI-327, D-282)."""
+    helper = "bash -c 'tail /dev/zero & wait; echo the helper is gone; exec sleep 900'"
+    units = {"app-steam-app1-1.scope": "active success continue", "app-steam@lab.service": "active success continue", "app-org.example.Other-1.scope": "failed oom-kill stop"}
+    v.out(f"rm -f {SHORT}/*.txt")
+    for unit in units:
+        limits = "-p MemoryMax=200M -p MemorySwapMax=0"
+        v.out(f"systemd-run --user --quiet --slice=app.slice --unit={unit} {limits} {helper}" if unit.endswith(".service") else IN_A_SCOPE.format(unit, f"{limits} {helper}", unit.split("-")[1]))
+    got = v.out("sleep 20; for u in " + " ".join(units) + "; do echo $u $(systemctl --user show -P ActiveState $u) $(systemctl --user show -P Result $u) $(systemctl --user show -P OOMPolicy $u); done").splitlines()
+    ended = v.out(ENDED_BY).splitlines()
+    v.r.check(got == [f"{unit} {want}" for unit, want in units.items()] and len(ended) == 3 and all("(tail)" in line for line in ended),
+              f"Steam and a game go on when the kernel has ended one of their processes, and another app ends as a whole ({got}, {ended})")
+    v.out("systemctl --user stop " + " ".join(units) + "; systemctl --user reset-failed")
+
+
 @case("KI-325", 80)
 def a_program_takes_all_the_memory(v: Edge):
     """E-560 again, on a PC with 12 GB: a game plays, and a script keeps a journal in memory, 220 MiB more each second. With this version's settings and with those until 0.1.10, --rounds times in turns,
-    every other time at the second start of the game. Then two shortages in which everything fits and nobody may be ended."""
+    every other time at the second start of the game. Then two shortages in which everything fits and nobody may be ended, and an app that has too little memory for all of its processes."""
     conf = v.dir / "vm.conf"
     was = conf.read_text()
     v.off()
@@ -2400,6 +2415,8 @@ def a_program_takes_all_the_memory(v: Edge):
         an_app_that_fits_beside_a_full_swap(v)
         v.restart()
         a_big_app_was_there_first(v)
+        v.restart()
+        steam_goes_on_without_a_helper(v)
         v.out(f"rm -r {SHORT}")
         v.verdict()
         v.off()

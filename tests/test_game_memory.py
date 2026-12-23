@@ -337,6 +337,10 @@ HOG = "app-org.example.Hog-1.scope"
 NEW = "app-new-1.scope"
 
 
+def missed(swap):
+    return sum(swap.missed.values())
+
+
 class Shortage:
     """A PC with a game that is using 2 GiB of files, a browser of 3 GiB and a program of 9 that takes 200 MiB each second. The swap has 1 GiB of 16 left, and half a GiB can
     be had beside these two. Each step is a quarter of a second. What is taken comes from that half GiB first, then from the swap, and after that from the game's files, which must not happen. An app that has all that
@@ -344,6 +348,7 @@ class Shortage:
 
     def __init__(self, pc, swap_free=1.0, spare=0.5, files=2.0, cold=0.0, hog=200, total=32, swap=None, packed=0.0, hog_had=9.0, blind=False, group=GAME):
         self.pc, self.swap, self.total, self.of_swap, self.packed, self.cold = pc, pc.m.Last(), total, total / 2 if swap is None else swap, packed, cold
+        self.was_swapped = 1.0                                                                                                     # the part of an ended program that lay in the swap
         self.left, self.spare, self.files, self.outside = swap_free * GIB, spare * GIB, files * GIB, 0
         self.taken, self.group = 0.0, group                                                                                        # of the game's files, by the kernel; the group that they count for
         self.blind = blind                                                                                                         # once the swap is full the kernel takes the game's files as soon as others
@@ -358,7 +363,8 @@ class Shortage:
             self.sizes[name] += self.grows[name] * seconds; take += self.grows[name] * seconds
             if (self.pc.apps / name).exists() and "max" not in (limits := [self.limit(name), self.limit(name, "memory.swap.max")]) and self.sizes[name] > (
                     int(limits[0]) + min(int(limits[1]), int((self.pc.apps / name / "memory.swap.current").read_text()) + self.left)):
-                self.ended[name] = self.pc.clock; self.left += min(self.sizes.pop(name), 2 * GIB); self.pc.gone(name)
+                self.ended[name] = self.pc.clock; back = min(self.sizes.pop(name), 2 * GIB); self.pc.gone(name)
+                self.left += back * self.was_swapped; self.spare += back * (1 - self.was_swapped)
         if self.blind and self.left < 1:
             self.files -= take / 2; self.taken += take / 2; take /= 2
         self.spare, take = max(self.spare - take, 0), max(take - self.spare, 0)
@@ -428,12 +434,12 @@ def test_files_that_the_game_has_given_back_can_be_had(pc):
 
 
 def test_what_the_kernel_has_taken_is_forgotten_when_the_game_does_not_need_it(pc):
-    s = Shortage(pc, hog=0, files=2.0, spare=0); s.steps(8); assert s.swap.missed == 0
-    s.files = 1.0 * GIB; s.taken += 1.0 * GIB; s.spare = 0; s.steps(8); assert s.swap.missed == pytest.approx(1 * GIB, rel=0.08)
-    s.steps(480); assert s.swap.missed == pytest.approx(0.5 * GIB, rel=0.08)                                                       # after two minutes half of it
-    s.files = 1.25 * GIB; s.steps(8); assert s.swap.missed == pytest.approx(0.25 * GIB, rel=0.25)                                  # what has come back is not missed
-    s.files = 2.0 * GIB; s.steps(8); assert s.swap.missed == 0
-    s.files = 1.0 * GIB; s.taken += 1.0 * GIB; s.steps(8); s.step(played=[]); assert (s.swap.missed, s.swap.files) == (0, {})      # and the next game begins anew
+    s = Shortage(pc, hog=0, files=2.0, spare=0); s.steps(8); assert missed(s.swap) == 0
+    s.files = 1.0 * GIB; s.taken += 1.0 * GIB; s.spare = 0; s.steps(8); assert missed(s.swap) == pytest.approx(1 * GIB, rel=0.08)
+    s.steps(480); assert missed(s.swap) == pytest.approx(0.5 * GIB, rel=0.08)                                                       # after two minutes half of it
+    s.files = 1.25 * GIB; s.steps(8); assert missed(s.swap) == pytest.approx(0.25 * GIB, rel=0.25)                                  # what has come back is not missed
+    s.files = 2.0 * GIB; s.steps(8); assert missed(s.swap) == 0
+    s.files = 1.0 * GIB; s.taken += 1.0 * GIB; s.steps(8); s.step(played=[]); assert (missed(s.swap), s.swap.files) == (0, {})      # and the next game begins anew
 
 
 def test_the_games_files_count_wherever_they_were_read_first(pc):
@@ -453,10 +459,10 @@ def test_the_files_of_the_largest_process_stand_for_the_game(pc):
     """The others map the same ones. A launcher that has ended, or a game that has just begun, gives nothing back and misses nothing."""
     swap, game = pc.m.Last(), [pc.apps / GAME]; pc.group(GAME, pids=(1, 2, 3))
     pc.maps(1, 300 * MIB, 1 * GIB); pc.maps(2, 200 * MIB, 1 * GIB)
-    assert (swap.use(pc.apps, game, 1), swap.missed) == (300 * MIB, 0)
-    pc.maps(2, 900 * MIB, 4 * GIB); assert (swap.use(pc.apps, game, 2), swap.missed) == (900 * MIB, 0)
-    shutil.rmtree(pc.proc / "1"); assert (swap.use(pc.apps, game, 3), swap.missed) == (900 * MIB, 0)
-    pc.maps(3, 300 * MIB, 1 * GIB); pc.maps(2, 100 * MIB, 4 * GIB); pc.takes(800 * MIB); assert swap.use(pc.apps, game, 4) == 300 * MIB and swap.missed == 0   # another one is the largest: what the first has lost is not known to be needed
+    assert (swap.use(pc.apps, game, 1), missed(swap)) == (300 * MIB, 0)
+    pc.maps(2, 900 * MIB, 4 * GIB); assert (swap.use(pc.apps, game, 2), missed(swap)) == (900 * MIB, 0)
+    shutil.rmtree(pc.proc / "1"); assert (swap.use(pc.apps, game, 3), missed(swap)) == (900 * MIB, 0)
+    pc.maps(3, 300 * MIB, 1 * GIB); pc.maps(2, 100 * MIB, 4 * GIB); pc.takes(800 * MIB); assert swap.use(pc.apps, game, 4) == 300 * MIB and missed(swap) == 0   # another one is the largest: what the first has lost is not known to be needed
 
 
 def test_what_two_processes_lose_counts_when_they_are_the_largest_in_turns(pc):
@@ -464,12 +470,11 @@ def test_what_two_processes_lose_counts_when_they_are_the_largest_in_turns(pc):
     swap, game = pc.m.Last(), [pc.apps / GAME]; pc.group(GAME, pids=(1, 2)); size = 2000
     for n in range(20):
         pc.maps(1 + n % 2, size * MIB, 6 * GIB); pc.maps(2 - n % 2, (size - 1) * MIB, 6 * GIB); swap.use(pc.apps, game, n * 0.01); size -= 50; pc.takes(50 * MIB)
-    assert swap.missed / MIB == pytest.approx(950, abs=40)
-    shutil.rmtree(pc.proc / "1"); shutil.rmtree(pc.proc / "2"); swap.use(pc.apps, game, 0.21); missed = swap.missed
-    pc.maps(1, 100 * MIB, 8 * GIB); pc.takes(2000 * MIB); swap.use(pc.apps, game, 0.22)
-    assert swap.missed == pytest.approx(missed, rel=0.01)
-    pc.maps(2, 400 * MIB, 8 * GIB); pc.takes(2000 * MIB); swap.use(pc.apps, game, 0.23)
-    assert swap.missed == pytest.approx(missed, rel=0.01)
+    assert missed(swap) / MIB == pytest.approx(950, abs=40)
+    shutil.rmtree(pc.proc / "1"); swap.use(pc.apps, game, 0.21); assert missed(swap) / MIB == pytest.approx(500, abs=40)           # what the kernel took from a process that has ended nobody needs
+    shutil.rmtree(pc.proc / "2"); swap.use(pc.apps, game, 0.22); assert missed(swap) == 0
+    pc.maps(1, 100 * MIB, 8 * GIB); pc.takes(2000 * MIB); swap.use(pc.apps, game, 0.23); assert missed(swap) == 0
+    pc.maps(2, 400 * MIB, 8 * GIB); pc.takes(2000 * MIB); swap.use(pc.apps, game, 0.24); assert missed(swap) == 0
 
 
 def test_the_files_of_two_games_and_of_kde_add_up(pc):
@@ -478,19 +483,19 @@ def test_the_files_of_two_games_and_of_kde_add_up(pc):
     assert pc.m.Last().use(pc.apps, [pc.apps / GAME, pc.apps / OTHER], 1) == 550 * MIB
 
 
-@pytest.mark.parametrize("change, taken, missed", [
+@pytest.mark.parametrize("change, taken, lost", [
     (dict(), 1024, 1024), (dict(anon=1 * GIB), 1024, 1024), (dict(shmem=1 * GIB), 1024, 1024), (dict(addresses=5 * GIB), 1024, 0), (dict(addresses=5.5 * GIB), 1024, 512), (dict(addresses=9 * GIB), 4000, 1024),
     (dict(), 300, 300), (dict(addresses=5 * GIB, anon=2 * GIB, reserved=3 * GIB), 0, 0), (dict(addresses=6 * GIB), 0, 0), (dict(anon=4 * GIB, reserved=1 * GIB), 1024, 1024)],
     ids=["the kernel, and nothing else happens", "the game frees memory of its own", "or shared memory", "it has given the files back", "a half of them", "and it has mapped new ones", "the kernel has taken less than that",
          "a level ends, and the game keeps the addresses of its own memory", "it maps another file instead", "it fills memory that it had reserved"])
-def test_who_has_taken_the_files(pc, change, taken, missed):
+def test_who_has_taken_the_files(pc, change, taken, lost):
     """Of 2 GiB of files one is gone. When the game gives files back its address space shrinks, and when the kernel takes them it does not. A game can keep the addresses of memory that it has given back (eighth review)."""
     swap, game = pc.m.Last(), [pc.apps / GAME]; pc.group(GAME, pids=(1,)); before = dict(files=2 * GIB, addresses=6 * GIB, anon=3 * GIB, shmem=2 * GIB, reserved=2 * GIB)
     pc.maps(1, **before); swap.use(pc.apps, game, 1); pc.takes(taken * MIB)
     pc.maps(1, **before | dict(files=1 * GIB) | change); swap.use(pc.apps, game, 1.01)
-    assert swap.missed / MIB == pytest.approx(missed, abs=1)
+    assert missed(swap) / MIB == pytest.approx(lost, abs=1)
     pc.maps(1, **before | dict(files=0.9 * GIB, addresses=1 * GIB)); pc.takes(taken * MIB); swap.use(pc.apps, game, 1.02)
-    assert swap.missed / MIB == pytest.approx(missed, abs=1)                                                                       # more than its files goes: what was missed before still is
+    assert missed(swap) / MIB == pytest.approx(lost, abs=1)                                                                       # more than its files goes: what was missed before still is
 
 
 def test_a_process_whose_name_was_cut_in_the_middle_of_a_letter(pc):
@@ -622,7 +627,7 @@ def test_the_next_one_gets_no_limit_in_the_moment_in_which_the_first_one_is_ende
 
 def test_the_half_second_begins_with_the_first_limit(pc):
     """The game misses files before anybody has a limit, for example because of a virtual machine of the system's. Then two apps begin to take memory at once."""
-    s = Shortage(pc, swap_free=0.2, spare=0, hog=0); s.files -= 400 * MIB; s.taken += 400 * MIB; s.left = 0; s.steps(8); assert s.limit(HOG) == s.limit(BROWSER) == "max" and s.swap.missed > 380 * MIB
+    s = Shortage(pc, swap_free=0.2, spare=0, hog=0); s.files -= 400 * MIB; s.taken += 400 * MIB; s.left = 0; s.steps(8); assert s.limit(HOG) == s.limit(BROWSER) == "max" and missed(s.swap) > 380 * MIB
     s.grows[HOG], s.grows[BROWSER] = 250 * MIB, 240 * MIB; assert s.until_a_limit(HOG); s.grows[HOG] = 0
     assert s.limit(BROWSER) == "max"; s.step(); assert s.limit(BROWSER) == "max"; s.step(); assert s.limit(BROWSER) != "max"
 
@@ -637,6 +642,26 @@ def test_the_next_one_gets_no_limit_when_hardly_anything_is_missing(pc):
     """One waits at its limit, and the browser needs 80 MiB more than what is left. That is little, and it may be the last that it takes."""
     s = Shortage(pc); assert s.until_a_limit(HOG); s.grows[HOG] = 0; s.grows[BROWSER] = (s.left + 80 * MIB) / 5; s.steps(20); s.grows[BROWSER] = 0; s.steps(20)
     assert s.limit(BROWSER) == "max" != s.limit(HOG) and s.files == pytest.approx(2 * GIB - 80 * MIB, abs=MIB)
+
+
+def test_each_limit_gets_a_half_second_before_the_next_app_gets_one(pc):
+    """Three apps: the first has all that it wants at its limit, the second runs away, and the third began with it and fits when the second has been ended (last review)."""
+    third = "app-org.example.Third-3.scope"; s = Shortage(pc, swap_free=1.4, hog=3000); assert s.until_a_limit(HOG); s.grows[HOG] = 0
+    s.sizes[NEW], s.grows[NEW] = 500 * MIB, 160 * MIB; s.sizes[third], s.grows[third] = 100 * MIB, 300 * MIB
+    while s.sizes[third] < 800 * MIB:
+        s.step(); assert third not in s.ended
+    s.grows[third] = 0; s.steps(60)
+    assert list(s.ended) == [NEW] and s.files > 1.5 * GIB
+
+
+@pytest.mark.parametrize("rate", [150, 700, 1500])
+def test_an_app_that_was_ended_is_not_the_first_one_any_more(pc, rate):
+    """It lay in the memory and not in the swap, so the swap stays nearly full. The program is started again two seconds later and gets its limit as early as the first one (last review)."""
+    s = Shortage(pc, hog=0, total=16, swap_free=1.9, spare=0.3, hog_had=0.05); s.was_swapped = 0.05; s.steps(16); s.grows[HOG] = rate * MIB
+    while HOG not in s.ended:
+        s.step()
+    s.steps(8); before = s.files; s.sizes[NEW], s.grows[NEW] = 0, rate * MIB; s.steps(100)
+    assert list(s.ended) == [HOG, NEW] and s.files > before - 20 * MIB
 
 
 @pytest.mark.parametrize("name", [HOG, NEW])
