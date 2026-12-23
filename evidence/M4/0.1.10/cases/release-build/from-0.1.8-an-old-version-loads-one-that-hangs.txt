@@ -1,0 +1,17 @@
+an-old-version-loads-one-that-hangs: cases 2.6, 1.1. VIRTUAL. 2026-12-23 05:21:56Z, seed 1798000679, a43f5fa808bea267ec56a76da7a52f54d89f129f
+uupd.service: exit 0
++++ ok: the update "hang" is loaded (+hang | *before | 0.1.8)
++++ ok: OSTREE_VERSION="45.20261207-tgos.0.1.8": the update starts five times in a row, then the older version is chosen (['stopped', 'stopped', 'stopped', 'stopped', 'stopped', 'second entry chosen', 'login'])
++++ ok: back in the older version: no service is started again and again
+back in the older version: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0;
++++ ok: back in the older version (boot menu: *before | hang; check passed: True; grubenv: boot_success=1)
++++ ok: and it stays: no service is started again and again
+and it stays: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0;
++++ ok: and it stays (boot menu: *before | hang; check passed: True; grubenv: boot_success=1)
+uupd.service: exit 0
++++ ok: the update "older" is loaded (+older | *before | hang)
++++ ok: the next version arrives: no service is started again and again
+the next version arrives: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the next version arrives (boot menu: *older | before; check passed: True; grubenv: boot_success=0 greenboot_next_deployment_id=sha256:8af88a2ebe8dfb9499ff34b80a9e7334f31ff39b873f18634f4bd7f49466d258 boot_counter=4 tgos_counted=running:sha256:8af88a2ebe8dfb9499ff34b80a9e7334f31ff39b873f18634f4bd7f49466d258)
++++ ok: tgos status: exit 3
+RESULT: PASS (10 checks passed, 0 failed)

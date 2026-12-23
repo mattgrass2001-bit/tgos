@@ -1,0 +1,7 @@
+PASS  bootc container lint: /work/tgos/evidence/M4/0.1.10/nvidia-open/bootc-lint.txt
+PASS  kernel, shim, GRUB and modules unchanged from Bazzite: no change below the boot payload paths; the initramfs is TGOS's, as the build recorded it (D-115); bootupd's records name the image's shim and GRUB (D-230)
+PASS  shim and GRUB builds are in the reference lists: /work/tgos/evidence/M4/0.1.10/nvidia-open/boot-path-refcheck.txt
+PASS  the list of published boot files names the image's kernel and initramfs (K-10): read them from a build with this version number, which the initramfs holds (docs/build-and-test.md, Publishing a version)
+PASS  bootupd's records name the image's shim and GRUB (D-230): grub2 1:2.12-84.fc45, shim 16.1-7
+PASS  every program with root's rights was read (D-231): root-programs: 38 programs run with more rights than the person who starts them (14 with file capabilities), and all of them were read
+RESULT: PASS (6/6 facts)

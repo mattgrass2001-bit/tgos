@@ -33,7 +33,7 @@ case "${0##*/} $*" in
   *image.version*) echo 45.20261207 ;;
   *image.created*) echo "$CREATED" ;;
   *image.revision*) echo 0123 ;;
-  "podman build"*) exit 3 ;;                                                  # (far enough: the date is decided before the build)
+  "podman build"*) printf %b "${BUILD_SAYS:-}"; exit 3 ;;                       # (far enough: the date is decided before the build)
 esac
 """
 
@@ -140,3 +140,17 @@ def test_the_evidence_names_a_floor_only_when_one_is_set():
     assert 'echo "SOURCE_DATE_EPOCH: $SDE (--rewrite-timestamp)"\n  [[ -z "$FLOOR_NOTE" ]] || echo "image date:        $FLOOR_NOTE"\n' in evidence
     decided = text.index('FLOOR_NOTE=""')
     assert text.index('SDE=$(date -u -d "$CREATED" +%s)') < decided < text.index("\nbuild() {")
+
+
+@posix
+def test_the_lines_of_the_images_own_checks_are_kept_however_long_the_log_is(tmp_path):
+    """The record keeps the end of the build log. In 0.1.10 the initramfs's own line stood 48 lines before it and was lost (E-506). Every check of image/build says its result as "NAME-check: ..."."""
+    said = ["udev-check: no rule gives input away", "polkit-check: every yes was read", "root-programs: 36 programs", "bootupd-record: bootupd wrote both records again",
+            "TGOS initramfs: 5316 entries in 2 parts (plain, zstd); tgos-pin: 17 files, 0 problems", "TGOS initramfs, systemd reads: CrashAction=reboot"]
+    r, _ = build(tmp_path, None, extra_env={"BUILD_SAYS": "\\n".join([*said, *["+ a line of the trace"] * 200]) + "\\n"})
+    kept = (tmp_path / "ev/image-build-FAILED.txt").read_text().splitlines()
+    assert r.returncode != 0 and kept[:len(said) + 2] == ["## every line of the image's checks", *said, "## the end of the build log"] and len(kept) == len(said) + 2 + 60
+    text = (REPO / "lab/image-build.sh").read_text()
+    assert 'echo; echo "$CHECKS_ARE"; grep -E "$CHECKS" "$LOG" | cut -c1-400\n  echo; echo "## build log (tail' in text                      # and in the record of a build that worked
+    for f in (REPO / "image/build").glob("*-check.py"):
+        assert f'"{f.stem}: ' in f.read_text(), f"{f.name} says its result in other words"
