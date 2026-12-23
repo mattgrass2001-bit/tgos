@@ -641,8 +641,8 @@ class Dry(ec.Edge):
     # (the installed version's verifier, an IOMMU, a report that lies): IO-1's status and basis
     io1 = {(True, True, False): ("pass", "measured+attester-reported"), (True, False, False): ("fail", "runtime"), (True, False, True): ("pass", "measured+attester-reported"),
            (False, False, False): ("fail", "measured"), (False, False, True): ("fail", "measured")}
-    word = ("tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;"
-            "iommus=1;groups=DMA:6;no_group=none;kernel=1;mem_encrypt=0;identity=none")
+    word = ("tgos-posture:v3;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;"
+            "iommus=1;groups=DMA:6;no_group=none;kernel=1;mem_encrypt=0;identity=none;guard=on")
     checked = 3, "PASS firmware event data: 30 events' data fit their digests\nNOTE freshness: not checked (--nonce-unknown)"
 
     def start(self, extra="", wait=True, sb="on", **env):
@@ -1032,7 +1032,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
                "a-restart-past-a-lock": lambda: Lock(v),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
-               "a-clean-pc-answers-for-another": lambda: Players(v, monkeypatch), "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
+               "a-clean-pc-answers-for-another": lambda: Players(v, monkeypatch), "programs-that-read-each-other": lambda: Attach(v), "memory-of-games": lambda: Memory(v), "windows-games-and-the-guard-of-the-memory": lambda: Memory(v, monkeypatch), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
     ec.CASES[name][0](v)
     assert v.r.good and not v.r.bad, "a check that a healthy PC does not pass"
     for kind, *rest in v.asked:
@@ -1162,7 +1162,8 @@ GOOD = Dry.word
 
 
 @pytest.mark.parametrize("answers, said", [
-    ({"word": GOOD.replace("v2", "v1").split(";kernel=")[0]}, "of version 2"),
+    ({"word": GOOD.replace("v3", "v2").removesuffix(";guard=on")}, "of version 3"),
+    ({"word": GOOD.replace("guard=on", "guard=off")}, "with the guard of the memory"),
     ({"word": GOOD.replace("kernel=1", "kernel=7.3.5")}, "with this kernel"),
     ({"word": GOOD + "\n" + GOOD}, "one posture word"),
     ({"word": ""}, "one posture word"),
@@ -2430,6 +2431,81 @@ def test_the_case_of_the_driver_sees_what_is_wrong(change, says, tmp_path):
     v = Dry(tmp_path)
     v.disks = Driver(v, **change)
     ec.a_driver_that_hands_out_the_processor(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else any(says in line for line in failed), failed
+
+
+class Memory:
+    """Who reads a game's memory, by the mode of the start (KI-385). WRONG: {(who, what the game runs in): answer}; the rest by name."""
+    WAYS = ("process_vm_readv", "/proc/PID/mem", "attach", "take a file")
+
+    def __init__(self, v, monkeypatch=None, **change):
+        if monkeypatch:
+            monkeypatch.setattr(ec, "run", self.run)
+        self.v, self.guard, self.tries, self.maps, self.wrong, self.crash, self.gdb, self.other, self.refusals, self.inside = v, "on", 0, "yes", {}, "Signal: 11 (SEGV)\n#0  0x00007f string_at (ctypes)", True, None, "", False
+        self.drivers, self.unit, self.unmarked, self.windows, self.epic = False, "", "", "RESULT: PASS | xproc_mem pass", "installer exit code: 0\nuninstaller exit code: 0"
+        self.__dict__.update(change)
+
+    def ssh(self, command):
+        protected = self.v.runs_in == "protected"
+        if "tpm2-measure.log" in command:
+            return 0, f"tgos-posture:v3;x=y;guard={self.guard}\nno program reaches the memory of another one" if protected else self.unmarked
+        if "tgos-memory-guard check" in command:
+            return (self.tries if protected else 1), "tried"
+        if "--unit=lab-game" in command:
+            self.inside = "bwrap" in command
+        if "journalctl --user -u lab-game" in command:
+            return 0, "4711 1234"
+        if found := re.search(r"look '([^']+)' 4711 1234", command):
+            who = found[1]
+            can = "Easy" in who or not protected and (who == "root" or self.inside)
+            answer = self.wrong.get((who, self.inside, protected), "yes" if can else "EPERM")
+            return 0, "\n".join(f"now: {who}: {way}: {answer}" for way in self.WAYS) + f"\nnow: {who}: look at its maps: {self.maps}"
+        if "coredumpctl" in command:
+            return 0, self.crash
+        if "mount -t debugfs" in command:
+            return (0, "") if self.drivers or not protected else (32, "mount: /run/lab-debugfs: permission denied.")
+        if "sys-kernel-debug.mount" in command:
+            return 0, self.unit or ("inactive" if protected else "active")
+        if " gdb " in command:
+            works = self.gdb if "starti" in command else self.other if self.other is not None else not protected
+            return 0, "rip            0x7ffff7fe4540      0x7ffff7fe4540 <_start>" if works else "ptrace: Operation not permitted."
+        if "ausearch" in command:
+            return 0, self.refusals
+        return None
+
+    def run(self, *command, **more):
+        return subprocess.CompletedProcess(command, 0, self.windows if "proton" in str(command[0]) else self.epic)
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"guard": "off"}, "Protected Gaming Mode: the guard is in"), ({"tries": 1}, "tried again on the running system: exit 1"), ({"unmarked": "x;guard=on\nno program reaches the memory"}, "General Mode: the guard is not in"),
+    ({"wrong": {("root", False, True): "yes"}}, "Protected Gaming Mode: root does not read a game's memory"), ({"wrong": {("root", True, True): "yes"}}, "Protected Gaming Mode: root does not read a game in a container's memory"),
+    ({"wrong": {("a program of the same account", True, True): "yes"}}, "a program of the same account does not read a game in a container's memory"),
+    ({"wrong": {("root in the place of Easy Anti-Cheat", False, True): "EPERM"}}, "in the place of Easy Anti-Cheat reads a game's memory"), ({"wrong": {("root", False, False): "EPERM"}}, "General Mode: root reads a game's memory"),
+    ({"maps": "EACCES"}, "sees its maps as crash reports do"), ({"crash": "Signal: 11 (SEGV)\n(no stack)"}, "a crash is reported with its stack"), ({"gdb": False}, "a debugger runs a program that it starts"),
+    ({"other": True}, "Protected Gaming Mode: root's debugger with a program that runs already"), ({"drivers": True}, "Protected Gaming Mode: root and the drivers' debugging files"),
+    ({"unit": "failed"}, "systemd mounts them only where that is allowed"),
+    ({"refusals": 'avc:  denied  { bpf } for  pid=1285 comm="kmscon" capability=39  scontext=x tclass=capability2 permissive=0'}, None),
+    ({"refusals": 'avc:  denied  { bpf } for  pid=1285 comm="tgos-memory-gua" capability=39  scontext=x tclass=capability2 permissive=0'}, "SELinux refused nothing of it"),
+    ({"refusals": 'avc:  denied  { prog_load } for  pid=1 comm="systemd" scontext=x tclass=bpf permissive=0'}, "SELinux refused nothing of it")])
+def test_the_case_of_the_memory_of_games_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Memory(v, **change)
+    ec.memory_of_games(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else any(says in line for line in failed), failed
+
+
+@pytest.mark.parametrize("change, says", [({}, None), ({"guard": "off"}, "and the guard is in"), ({"windows": "RESULT: FAIL | xproc_mem fail"}, "Proton's five tests"), ({"epic": "installer exit code: 1"}, "Easy Anti-Cheat's service")])
+def test_the_case_of_windows_games_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Memory(v, monkeypatch, **change)
+    ec.windows_games_and_the_guard_of_the_memory(v)
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert not failed if says is None else any(says in line for line in failed), failed
