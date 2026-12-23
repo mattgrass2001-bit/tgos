@@ -304,10 +304,10 @@ class DeadScreen:
 class StoppedWalk:
     """A PC whose update has files without fs-verity (KI-232). REQUIRES: whether its start asks for it, by what the mark is. AS_IT_CAME: where the walk is held, if not where the case holds it."""
     MARK = base64.b64encode(ec.AS_A_STOPPED_WALK_LEFT_IT.encode()).decode()
-    NAMES = "b52405aa", "a8cf13aa", "c5f16593"
+    NAMES = "b5240572", "a8cf130c", "ed248c6c", "c5f16593"
 
     def __init__(self, **change):
-        self.requires, self.as_it_came, self.waits, self.swap, self.there = (lambda mark: mark == "marked"), "", True, "/dev/zram0 partition 3014652 0 100", [True] * 3
+        self.requires, self.as_it_came, self.waits, self.swap, self.there = (lambda mark: mark == "marked"), "", True, "/dev/zram0 partition 3014652 0 100", [True] * 4
         self.asks, self.held = False, ""
         vars(self).update(change)
 
@@ -320,15 +320,15 @@ class StoppedWalk:
         if upto == "pause":
             self.held = self.as_it_came or f"{int(float(how) * 65536):04x}"
         self.there = [name < (self.held if upto in ("pause", "as-it-is") else upto) for name in self.NAMES]
-        if files:
-            self.there[2] = how == "with"
+        for f in files:
+            self.there[{ec.FOR_UDEVD: 2, ec.FOR_SYSTEMD: 3}[f]] = how == "with"
         self.asks = self.requires(mark)
         return 0, "; ".join(f"/usr/lib/x is {name}, {'has fs-verity' if there else 'has none'}" for name, there in zip(self.NAMES, self.there))
 
     def watched(self):
         if self.asks and not self.there[0]:
             return "Kernel panic after 5 s; waited for: no device"
-        waits = self.asks and self.there == [True, True, False] and self.waits
+        waits = self.asks and all(self.there[:2]) and not all(self.there[2:]) and self.waits
         return "login after 20 s; waited for: " + ("dev-ttyS0.device 6 s, dev-zram0.device 88 s" if waits else "dev-zram0.device 7 s")
 
 
@@ -2679,13 +2679,13 @@ def test_a_restart_after_a_hanging_report_that_is_taken_for_a_crash_does_not_pas
 
 @pytest.mark.parametrize("name, change, bad", [
     ("a-start-whose-files-have-no-fs-verity-yet", {}, 0),
-    ("a-start-whose-files-have-no-fs-verity-yet", {"waits": False}, 4),                       # nobody waits: the file alone, b8, c0 and c5f1
+    ("a-start-whose-files-have-no-fs-verity-yet", {"waits": False}, 7),                       # nobody waits: c0 (twice), e0, b8, d0, and each of the two files alone
     ("a-start-after-a-walk-that-stopped", {"requires": lambda mark: True}, 2),                # as before D-214
     ("a-start-after-a-walk-that-stopped", {"swap": ""}, 2),
     ("an-update-during-the-first-walk", {}, 0),
-    ("an-update-during-the-first-walk", {"requires": lambda mark: True}, 12),                 # all but the two rounds at 90 %, whose three files have it
+    ("an-update-during-the-first-walk", {"requires": lambda mark: True}, 14),
     ("an-update-during-the-first-walk", {"requires": lambda mark: True, "as_it_came": "80"}, 14),
-    ("an-update-during-the-first-walk", {"requires": lambda mark: True, "as_it_came": "c8"}, 0)])
+    ("an-update-during-the-first-walk", {"requires": lambda mark: True, "as_it_came": "f0"}, 0)])
 def test_the_cases_of_the_stopped_walk_see_a_start_that_waits(name, change, bad, tmp_path):
     v = Dry(tmp_path)
     v.disks, v.rounds = StoppedWalk(**change), 14
@@ -2723,9 +2723,9 @@ def test_the_console_says_how_a_start_went(console, came, waited, long, tmp_path
     assert said.startswith(came + " after ") and said.endswith("waited for: " + waited) and ec.waits(said) == long
 
 
-def test_a_pc_that_says_nothing_of_the_three_files_ends_the_case(tmp_path):
+def test_a_pc_that_says_nothing_of_the_four_files_ends_the_case(tmp_path):
     v = Dry(tmp_path)
-    with pytest.raises(ec.Failed, match="no answer about the three files"):
+    with pytest.raises(ec.Failed, match="no answer about the four files"):
         ec.CASES["a-start-whose-files-have-no-fs-verity-yet"][0](v)
 
 
@@ -2770,34 +2770,35 @@ def test_an_update_gets_the_state_of_a_stopped_walk(tmp_path):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(name)
     (tmp_path / "verity").write_text("")
-    paths = "usr/lib64/libgcc_s.so.1", "usr/lib/systemd/system-generators/zram-generator", ec.FOR_SYSTEMD[1:]
-    three = [next(n for n in sorted(names) if n > least) for least in ("20", "40", "c0")]
+    paths = "usr/lib64/libgcc_s.so.1", "usr/lib/systemd/system-generators/zram-generator", ec.FOR_UDEVD[1:], ec.FOR_SYSTEMD[1:]
+    four = [next(n for n in sorted(names) if n > least) for least in ("20", "40", "e0", "c0")]
     old, new = (tmp_path / "deploy" / f"{c * 64}.0" for c in "ab")
     for d in (old, new):
-        for path, name in zip(paths, three):
+        for path, name in zip(paths, four):
             (d / path).parent.mkdir(parents=True, exist_ok=True)
             os.link(file[name], d / path)
         (d / ".ostree.cfs").write_text("")
         time.sleep(0.02)
     os.chmod(new / ".ostree.cfs", 0o644)                   # the newest
-    says = lambda *there: "; ".join(f"/{p} is {n[:8]}, {'has fs-verity' if t else 'has none'}" for p, n, t in zip(paths, three, there))      # noqa: E731
+    says = lambda *there: "; ".join(f"/{p} is {n[:8]}, {'has fs-verity' if t else 'has none'}" for p, n, t in zip(paths, four, there))      # noqa: E731
     said = stopped_walk(tmp_path, "80", "with", "not-marked")
     left = sorted(n for n in names if n >= "80")
-    assert says(True, True, False) in said and f"{len(left)} of 400 files, the first {left[0][:8]}" in said and "not possible: []" in said and ec.would_wait(said)
+    assert says(True, True, False, False) in said and f"{len(left)} of 400 files, the first {left[0][:8]}" in said and "not possible: []" in said and ec.would_wait(said)
     assert not os.stat(new / ".ostree.cfs").st_mode & 0o1000
     said = stopped_walk(tmp_path, "as-it-is", "with", "not-marked")
-    assert f"{len(left)} of 400 files, the first {left[0][:8]}" in said and says(True, True, False) in said and "systemctl" not in said
+    assert f"{len(left)} of 400 files, the first {left[0][:8]}" in said and says(True, True, False, False) in said and "systemctl" not in said
     said = stopped_walk(tmp_path, "pause", "0.6", "not-marked")
     assert "systemctl kill --signal=SIGSTOP" in said and "without fs-verity: 161 of 400 files" in said                  # it looks at every second file
     left = sorted(names)[239:]
     said = stopped_walk(tmp_path, "80", "with", "marked", ec.FOR_SYSTEMD)
-    assert says(True, True, True) in said and f"{len(left) - 1} of 400 files" in said and not ec.would_wait(said)
+    assert says(True, True, False, True) in said and f"{len(left) - 1} of 400 files" in said and ec.would_wait(said)      # systemd-udevd does not start
     assert os.stat(new / ".ostree.cfs").st_mode & 0o1000 and not os.stat(old / ".ostree.cfs").st_mode & 0o1000
 
 
-def test_one_file_alone_can_lose_its_fs_verity(tmp_path):
+@pytest.mark.parametrize("file, begins", [(ec.FOR_SYSTEMD, "c"), (ec.FOR_UDEVD, "e")])
+def test_one_file_alone_can_lose_its_fs_verity(file, begins, tmp_path):
     test_an_update_gets_the_state_of_a_stopped_walk(tmp_path)
     assert not ec.would_wait(stopped_walk(tmp_path, "g", "with", "marked"))
     assert "without fs-verity: 0 of 400 files, the first -;" in stopped_walk(tmp_path, "as-it-is", "with", "not-marked")
-    said = stopped_walk(tmp_path, "g", "without", "marked", ec.FOR_SYSTEMD)
-    assert "1 of 400 files, the first c" in said and ec.would_wait(said)
+    said = stopped_walk(tmp_path, "g", "without", "marked", file)
+    assert f"1 of 400 files, the first {begins}" in said and ec.would_wait(said)

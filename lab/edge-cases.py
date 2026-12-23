@@ -2130,16 +2130,18 @@ for name in map(named, files):
         os.rename(at(name) + ".lab", at(name))
 if mark == "marked":
     os.chmod(image, os.stat(image).st_mode | 0o1000)
-print("; ".join(f"{path} is {named(path)[:8]}, {'has fs-verity' if has(named(path)) else 'has none'}" for path in ("/usr/lib64/libgcc_s.so.1", "/usr/lib/systemd/system-generators/zram-generator", "/usr/lib/udev/rules.d/99-systemd.rules")))
+print("; ".join(f"{path} is {named(path)[:8]}, {'has fs-verity' if has(named(path)) else 'has none'}" for path in ("/usr/lib64/libgcc_s.so.1", "/usr/lib/systemd/system-generators/zram-generator", "/usr/lib64/libblkid.so.1", "/usr/lib/udev/rules.d/99-systemd.rules")))
 without = [n for n, _ in objects if not has(n)]
 print(f"without fs-verity: {len(without)} of {len(objects)} files, the first {min(without, default='-')[:8]}; the update's image: {walk.verity_state(image)}, {mark}; not possible: {sorted(said)}")
 if not looks:
     subprocess.run(["sync"])
 """
-FOR_SYSTEMD = "/usr/lib/udev/rules.d/99-systemd.rules"      # udev's rules that tell systemd of a device
-# What the walk had reached, and the file that is given or taken fs-verity. In the builds in which KI-232 was seen the names of the three files that decide are b524..., a8cf... and c5f1....
-STOPPED_WALKS = (("c0", "with"), ("c0", "with", FOR_SYSTEMD), ("g", "without", FOR_SYSTEMD), ("g", "with"), ("b8", "with"), ("b0", "with"), ("d0", "with"), ("c5f1", "with"), ("c5f2", "with"), ("80", "with"), ("a0", "with"),
-                 ("e0", "with"), ("f0", "with"), ("fe", "with"))
+# A start gets as far as the unit for /dev/zram0 with the first two of those files: PID 1 needs libgcc_s, and zram-generator makes the unit. Then udev has to tell systemd of the device. systemd-udevd
+# is not even started without libblkid, because systemd needs libmount for its mount namespace, and libmount needs libblkid; and udev's own rules say which devices systemd is told of.
+FOR_UDEVD, FOR_SYSTEMD = "/usr/lib64/libblkid.so.1", "/usr/lib/udev/rules.d/99-systemd.rules"
+# What the walk had reached, and the files that are given or taken fs-verity. In the builds in which KI-232 was seen the names of the four files are b524..., a8cf..., ed24... and c5f1....
+STOPPED_WALKS = (("c0", "with"), ("g", "without", FOR_SYSTEMD), ("g", "without", FOR_UDEVD), ("g", "with"), ("e0", "with"), ("f0", "with"), ("b8", "with"), ("b0", "with"), ("d0", "with"), ("c0", "with", FOR_SYSTEMD),
+                 ("80", "with"), ("fe", "with"))
 PAUSED_WALKS = 0.75, 0.4, 0.72, 0.9, 0.76, 0.6
 
 
@@ -2153,11 +2155,11 @@ def waits(said: str, least: int = 60) -> bool:
 
 
 def would_wait(files: str) -> bool:
-    """From what in_the_pc says of the three files: a start that requires fs-verity comes as far as the unit for /dev/zram0, and nobody tells systemd of the device."""
+    """From what in_the_pc says of the four files: a start that requires fs-verity comes as far as the unit for /dev/zram0, and nobody tells systemd of the device."""
     found = re.findall(r" is [0-9a-f]{8}, (has fs-verity|has none)", files)
-    if len(found) != 3:
-        raise Failed(f"no answer about the three files: {files[-600:]}")
-    return found == ["has fs-verity", "has fs-verity", "has none"]
+    if len(found) != 4:
+        raise Failed(f"no answer about the four files: {files[-600:]}")
+    return found[:2] == ["has fs-verity"] * 2 and "has none" in found[2:]
 
 
 def before_any_walk(v: Edge) -> None:
@@ -2178,13 +2180,16 @@ def loaded(v: Edge) -> None:
 def stopped_walk(v: Edge, upto: str, how: str, mark: str, files: list[str]) -> tuple[str, str, bool]:
     """The first update is loaded with its files in the state of AS_A_STOPPED_WALK_LEFT_IT, and started: the state's name, what the console said of the start, and whether a wait was to be expected."""
     before_any_walk(v)
-    v.out("sudo systemctl stop tgos-verity-migrate.timer tgos-verity-migrate.path tgos-verity-migrate.service 2>&1; sudo ostree config --repo=/sysroot/ostree/repo set ex-integrity.fsverity maybe")
+    # one by one: asked for several units, systemd 262's systemctl stops none when it does not know one, and the older builds have no path unit
+    said = v.out("for u in timer path service; do sudo systemctl stop tgos-verity-migrate.$u; done 2>&1; systemctl is-active tgos-verity-migrate.timer tgos-verity-migrate.service; "
+                 "sudo ostree config --repo=/sysroot/ostree/repo set ex-integrity.fsverity maybe")
+    v.r.check(not {"active", "activating"} & set(said.split()), f"no walk goes on beside the case: {' '.join(said.split())[:300]}")
     loaded(v)
     what = f"the walk stopped at {upto}" + (f", {how} {' '.join(files)}" if files else "")
     state = in_the_pc(v, upto, how, mark, *files)
     v.r.say(f"=== {what}\n{state}")
-    said = v.restart_and_watch(200)
-    v.r.say("--- the console:\n" + v.console(60))
+    said = v.restart_and_watch(330)
+    v.r.say("--- the console:\n" + v.console(120))
     return what, said, would_wait(state)
 
 
@@ -2207,7 +2212,7 @@ def a_start_whose_files_have_no_fs_verity_yet(v: Edge):
 @case("KI-232", 25)
 def a_start_after_a_walk_that_stopped(v: Edge):
     """Two of the same places without the mark, as a PC has them since D-214: the start requires no fs-verity, waits for no device and has its compressed memory."""
-    for upto, how, *files in (STOPPED_WALKS[0], STOPPED_WALKS[2]):
+    for upto, how, *files in STOPPED_WALKS[:2]:
         what, said, would = stopped_walk(v, upto, how, "not-marked", files)
         v.r.check(would and said.startswith("login") and not waits(said), f"{what}, and nothing requires fs-verity: {said}")
         v.up()
@@ -2225,7 +2230,7 @@ def an_update_during_the_first_walk(v: Edge):
         loaded(v)
         state = in_the_pc(v, "as-it-is", "with", "not-marked")
         v.r.say("when the update is loaded:\n" + state)
-        said = v.restart_and_watch(200)
+        said = v.restart_and_watch(330)
         if not v.r.check(said.startswith("login") and not waits(said), f"round {n}, where a start that requires fs-verity {'waits' if would_wait(state) else 'does not wait'} for the compressed memory: {said}"):
             v.r.say("--- the console:\n" + v.console(60))
             what_the_pc_says_of_it(v)
