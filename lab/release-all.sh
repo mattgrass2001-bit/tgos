@@ -161,7 +161,7 @@ shots general
 "$L/vm-stop.sh" "$VM" 2>&1 | tail -1
 for m in protected general; do
   n=$(find "$REPO/evidence/dashboard/screens/tgos-$VER-$m" -name '*.png' | wc -l)
-  (( n == 16 )) || die "dashboard pictures in $m mode: $n, expected 16"
+  (( n == 24 )) || die "dashboard pictures in $m mode: $n, expected 24"
   python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["ok"] and d["mode"]==sys.argv[2], (d["mode"], d["ok"])' \
     "$REPO/evidence/M7/proton-tgos-$VER/$m.json" "$m" || die "the Proton test did not pass in $m mode"
 done

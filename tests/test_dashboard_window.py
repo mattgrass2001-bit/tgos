@@ -5,12 +5,14 @@ question is open and which handlers belong to the buttons. How the window looks 
 (evidence/fixes/updates-page/README.md)."""
 from __future__ import annotations
 
+import html
 import importlib
 import json
 import re
 import sys
 import types
 from pathlib import Path
+from xml.etree import ElementTree
 
 import pytest
 
@@ -59,7 +61,7 @@ class Thing(metaclass=Meta):
 
         def call(*args):
             self.calls.append((name, args))
-            if name in ("append", "add", "add_row", "set_child", "set_content"):
+            if name in ("append", "add", "add_row", "add_prefix", "add_suffix", "set_child", "set_content"):
                 self.children = [args[0]] if name.startswith("set_") else [*self.children, args[0]]
             elif name == "connect":
                 self.handlers[args[0]] = args[1]
@@ -72,8 +74,18 @@ class Thing(metaclass=Meta):
             return None
         return call
 
+    def reads_markup(self, call):
+        """Does GTK read the text of this call as markup? Then a person sees neither its tags nor its &amp; signs; without markup both stand on the page."""
+        return call == "set_markup" or type(self).__name__ == "PreferencesGroup" or [a for n, a in self.calls if n == "set_use_markup"][-1:] == [(True,)]
+
     def text(self):
-        said = [a for n, args in self.calls if n in ("set_title", "set_subtitle", "set_description") for a in args]
+        """What a person reads on the widget and in it, from top to bottom."""
+        def read(call, t):
+            if self.reads_markup(call):
+                ElementTree.fromstring(f"<x>{t}</x>")                              # a text that was not escaped is not shown at all
+                return html.unescape(re.sub(r"</?(?:tt|a)\b[^>]*>", "", t))
+            return t
+        said = [read(n, args[0]) for n, args in self.calls if n in ("set_title", "set_subtitle", "set_description", "set_markup") and args[0]]
         return [t for t in (self.props.get("label"), *said) if t] + [t for c in self.children if isinstance(c, Thing) for t in c.text()]
 
     def buttons(self):
@@ -100,6 +112,28 @@ class Stack(Thing):
             self.handlers["notify::visible-child-name"]()
 
 
+    def add_titled_with_icon(self, child, name, title, icon):
+        page = Thing()
+        self.__dict__.setdefault("pages", {})[name] = page
+        return page
+
+    def visible(self):
+        """The pages that the switcher offers."""
+        return [n for n, p in self.pages.items() if [a for call, a in p.calls if call == "set_visible"][-1:] != [(False,)]]
+
+
+class Switch(Thing):
+    active = False
+
+    def get_active(self):
+        return self.active
+
+    def set_active(self, on):
+        changed, self.active = self.active != on, on
+        if changed and "notify::active" in self.handlers:
+            self.handlers["notify::active"]()
+
+
 class Dialog(Thing):
     """Adw.AlertDialog.new(heading, body)."""
     def present(self, window):
@@ -123,7 +157,7 @@ class Dialog(Thing):
 @pytest.fixture(scope="module")
 def app():
     made = {"ApplicationWindow": Meta("ApplicationWindow", (Window,), {}), "ViewStack": Meta("ViewStack", (Stack,), {}),
-            "AlertDialog": Meta("AlertDialog", (Dialog,), {})}
+            "AlertDialog": Meta("AlertDialog", (Dialog,), {}), "Switch": Meta("Switch", (Switch,), {})}
     names = ("Adw", "Gdk", "Gio", "GLib", "Graphene", "Gtk", "Pango")
 
     def namespace(name):
@@ -134,7 +168,7 @@ def app():
     gi.require_version, gi.repository = (lambda *a: None), repo
     for n in names:
         setattr(repo, n, namespace(n))
-    repo.GLib.markup_escape_text = lambda t, *a: t
+    repo.GLib.markup_escape_text = lambda t, *a: html.escape(t)
     repo.GLib.Error = type("Error", (Exception,), {"message": "x"})
     saved = {k: sys.modules.get(k) for k in ("gi", "gi.repository", "tgos.dashboard.app")}
     sys.modules.update({"gi": gi, "gi.repository": repo})
@@ -192,7 +226,10 @@ class Screen:
 
 
 @pytest.fixture
-def screen(app, monkeypatch):
+def screen(app, monkeypatch, tmp_path, request):
+    if "home" not in request.fixturenames:
+        monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "settings"))          # never the choices of the person who runs the tests
+
     def make(*argv, **doc):
         s = Screen(app, monkeypatch, *argv, doc=DOC | doc)
         if s.running:
@@ -368,9 +405,11 @@ def test_a_status_file_is_not_this_machine(screen, tmp_path):
 
 
 def test_the_release_run_gets_the_number_of_pictures_it_counts():
-    """lab/release-all.sh stops at another number: two pictures of each page, in the light and in the dark colours."""
+    """lab/release-all.sh stops at another number: two pictures of each page that lab/dashboard-shots.sh asks for, in the light and in the dark colours, in both views."""
+    runs = [dash_main.parse_args(x.replace("~", "").split()) for x in re.findall(r"-- tgos-dashboard (.*?) 2>&1", (REPO / "lab/dashboard-shots.sh").read_text())]
+    assert sorted((a.view, a.dark) for a in runs) == [("advanced", False), ("advanced", True), ("simple", False), ("simple", True)] and len({a.screenshot for a in runs}) == 4
     counted = re.findall(r"\(\( n == (\d+) \)\) \|\| die \"dashboard pictures", (REPO / "lab/release-all.sh").read_text())
-    assert counted == [str(4 * len(dash_main.parse_args([]).pages.split(",")))]
+    assert counted == [str(sum(2 * len(a.pages.split(",")) for a in runs))]
 
 
 @pytest.mark.parametrize("missing", ["the answer", "the layout"])
@@ -453,9 +492,14 @@ def test_a_second_start_hands_its_page_to_the_open_window(app, screen, monkeypat
     s = screen("--page", "games")
     a = app.DashboardApp(s.win.args)
     a.win = s.win
-    (action,), = [args for name, args in a.calls if name == "add_action"]
-    action.handlers["activate"](action, types.SimpleNamespace(get_string=lambda: "updates"))
+    page, view = [args[0] for name, args in a.calls if name == "add_action"]
+    assert (page.args[0], view.args[0]) == ("page", "view")
+    page.handlers["activate"](page, types.SimpleNamespace(get_string=lambda: "updates"))
     assert s.ran == [upd.STATUS_COMMAND]
+    for name in ("advanced", "advanced", "simple"):
+        view.handlers["activate"](view, types.SimpleNamespace(get_string=lambda name=name: name))
+        assert s.win.advanced == (name == "advanced") == app.DashboardWindow(Thing(), dash_main.parse_args(["--no-library", "--view", name])).advanced
+    assert not app.simple.advanced_on(Path.home())                                                          # asked for this once: the saved choice stays
     sent = []
     monkeypatch.setattr(app.DashboardApp, "register", lambda self, _c: True, raising=False)
     monkeypatch.setattr(app.DashboardApp, "get_is_remote", lambda self: True, raising=False)
@@ -463,6 +507,7 @@ def test_a_second_start_hands_its_page_to_the_open_window(app, screen, monkeypat
     monkeypatch.setattr(app.DashboardApp, "run", lambda self, argv: 0, raising=False)
     assert app.run(dash_main.parse_args(["--page", "updates"])) == 0 and sent == [("page", "s", "updates")]
     assert app.run(dash_main.parse_args([])) == 0 and len(sent) == 1
+    assert app.run(dash_main.parse_args(["--page", "checks", "--view", "advanced"])) == 0 and sent[1:] == [("view", "s", "advanced"), ("page", "s", "checks")]
 
 
 # --- the page Problems (tgos.problems; E-530, D-255) -------------------------------------------------------------------------------------
@@ -530,10 +575,397 @@ def test_a_page_problems_that_fails_leaves_the_other_pages_open(screen, home, mo
     s.win.show_page("problems")
     assert "The saved reports could not be shown. The other pages are not affected." in problems_text(s) and "surprise" in capsys.readouterr().err
     monkeypatch.setattr(s.win, "build_overview", broken)
-    with pytest.raises(RuntimeError):                              # any other page says so aloud: a security page that is missing must not look calm
-        s.win.render_page("overview")
+    monkeypatch.setattr(s.win, "build_simple_overview", broken)
+    for advanced in (False, True):
+        s.win.advanced = advanced
+        with pytest.raises(RuntimeError):                          # any other page says so aloud: a security page that is missing must not look calm
+            s.win.render_page("overview")
 
 
 def test_the_page_problems_reads_nothing_beside_test_data(screen, home, tmp_path):
     s = screen("--page", "problems", "--status-file", str(tmp_path / "status.json"))
     assert "Showing a status file, not this machine" in problems_text(s) and s.win.page_content["problems"].buttons() == []
+
+
+# --- the simple view and the switch "Advanced" (D-325) ------------------------------------------------------------------------------------------
+
+SIMPLE, ALL = ["overview", "games", "updates", "problems"], ["overview", "checks", "games", "updates", "problems", "attestation"]
+
+
+@pytest.fixture
+def measured(app, monkeypatch):
+    """The window shows this PC in the state `measured.now`, one of the states of test_dashboard_simple.py."""
+    import test_dashboard_simple as T
+    from tgos.dashboard.sources import load_games
+    games = load_games(str(REPO / "data/games/games.yaml"))[0]
+    state = types.SimpleNamespace(now="met", age=20)
+    monkeypatch.setattr(app, "build_model", lambda inp: T.model(T.MADE[state.now] if state.now else None, "helper" if state.now else "none", age=state.age, games=games, games_path="games.yaml"))
+    return state
+
+
+def page(s, name="overview"):
+    return " | ".join(s.win.page_content[name].text())
+
+
+def test_the_window_opens_in_the_simple_view(screen, measured):
+    s = screen("--page", "overview")
+    assert s.win.stack.visible() == SIMPLE and not s.win.view_switch.get_active() and sorted(s.win.page_content) == sorted(SIMPLE)
+    assert "This PC meets the security requirements" in page(s) and "PCR" not in page(s) and "How to read the badges" not in page(s)
+    menus = [a[0] for n, a in s.win.menu_btn.calls if n == "set_menu_model"]
+    assert [a[0] for n, a in menus[-1].calls if n == "append"] == ["Restart into Protected Gaming Mode", "Restart into General mode", "About"]
+
+
+def test_the_switch_shows_everything_and_is_remembered(app, screen, measured):
+    s = screen("--page", "overview")
+    s.win.view_switch.set_active(True)                               # a click on it
+    assert s.win.stack.visible() == ALL and sorted(s.win.page_content) == sorted(ALL) and "MET" in page(s) and "How to read the badges" in page(s) and "PCR" in page(s, "checks")
+    again = screen("--page", "overview")
+    assert again.win.view_switch.get_active() and again.win.stack.visible() == ALL                      # the next start
+    again.win.show_page("checks")
+    again.win.view_switch.set_active(False)
+    assert again.win.stack.get_visible_child_name() == "overview" and again.win.stack.visible() == SIMPLE and sorted(again.win.page_content) == sorted(SIMPLE)
+    assert screen("--page", "overview").win.stack.visible() == SIMPLE
+
+
+def test_a_choice_that_cannot_be_saved_still_counts_for_this_window(app, screen, measured, monkeypatch):
+    def full(*a, **k):
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(app.simple, "set_advanced", full)
+    s = screen("--page", "overview")
+    s.win.view_switch.set_active(True)
+    assert s.win.stack.visible() == ALL and s.toasts == ["The choice could not be saved for the next start: No space left on device"]
+
+
+@pytest.mark.parametrize("name", ["checks", "attestation"])
+def test_a_page_that_only_the_advanced_view_has_opens_it_for_this_window(screen, measured, name):
+    s = screen("--page", name)
+    assert s.win.stack.get_visible_child_name() == name and s.win.view_switch.get_active() and s.win.stack.visible() == ALL
+    s = screen("--page", "games")
+    assert s.win.stack.visible() == SIMPLE                           # the choice was not saved
+    s.win.show_page(name)                                            # a second start hands its page over
+    assert s.win.stack.get_visible_child_name() == name and s.win.stack.visible() == ALL
+    assert screen("--page", "games").win.stack.visible() == SIMPLE
+
+
+def test_the_view_can_be_named_at_the_start(app, screen, measured, monkeypatch):
+    assert screen("--view", "advanced", "--page", "overview").win.stack.visible() == ALL
+    s = screen("--page", "overview")
+    assert s.win.stack.visible() == SIMPLE
+    s.win.view_switch.set_active(True)
+    s = screen("--view", "simple", "--page", "overview")
+    assert s.win.stack.visible() == SIMPLE and screen("--page", "overview").win.stack.visible() == ALL
+    assert dash_main.parse_args(["--screenshot", "x"]).view == "advanced" and dash_main.parse_args([]).view is None                 # the pictures of a release stay comparable
+    assert dash_main.parse_args(["--screenshot", "x", "--view", "simple", "--pages", "overview,games"]).view == "simple" and dash_main.SIMPLE_PAGES == app.simple.PAGES
+    for wrong in (["--view", "simple", "--page", "checks"], ["--view", "simple", "--screenshot", "x"], ["--view", "other"]):
+        with pytest.raises(SystemExit):
+            dash_main.parse_args(wrong)
+
+
+def test_what_is_wrong_and_what_to_do_stand_on_the_simple_page(screen, measured):
+    measured.now = "Secure Boot and the IOMMU are off"
+    s = screen("--page", "overview")
+    text = page(s)
+    assert "This PC does not meet the security requirements" in text and "Secure Boot is off or not set up" in text and "Good to know" in text
+    said = " ".join(a[0] for w in labels(s.win.page_content["overview"]) for n, a in w.calls if n == "set_markup")
+    assert "<tt>ujust enroll-secure-boot-key</tt>" in said and "BitLocker recovery key" in said and "`" not in said
+    again, = s.win.page_content["overview"].buttons()
+    assert again.props["label"] == "Check now"
+    again.handlers["clicked"](again)
+    assert len(s.ran) == 1 and s.win.busy and not s.win.page_content["overview"].buttons()[0].sensitive
+    s.finish(1, err="broken")
+    assert s.dialog.said()[0] == "This PC could not be checked" and "broken" in s.dialog.said()[1]
+    s.dialog.answer("close")
+    s.win.page_content["overview"].buttons()[0].handlers["clicked"](None)
+    measured.now = "met"
+    s.finish(0, out=json.dumps({"checks": [], "verdict": {"state": "met"}, "meta": {}}))
+    assert s.toasts == ["This PC was checked again."] and "This PC meets the security requirements" in page(s) and not s.win.page_content["overview"].buttons()
+
+
+def labels(w):
+    return [w] + [x for c in w.children if isinstance(c, Thing) for x in labels(c)]
+
+
+def test_general_mode_offers_the_way_back(app, screen, measured):
+    measured.now = "General mode"
+    s = screen("--page", "overview")
+    b, = s.win.page_content["overview"].buttons()
+    assert b.props["label"] == "Restart into Protected Gaming Mode..." and "This PC is in General mode" in page(s)
+    b.handlers["clicked"](b)
+    heading, body = s.dialog.said()
+    assert heading == "Restart into Protected Gaming Mode?" and "restarts immediately" in body and "one-shot" not in body and s.ran == []
+    s.dialog.answer("cancel")
+    assert s.ran == []
+    b.handlers["clicked"](b)
+    s.dialog.answer("restart")
+    assert len(s.ran) == 1 and "protected" in s.ran[0]
+    measured.now = "met"
+    s = screen("--page", "overview")
+    s.win.on_mode("general")
+    assert s.dialog.said()[0] == "Restart into General mode?" and "It lasts for one start" in s.dialog.said()[1]
+
+
+def test_the_age_goes_on_in_both_views(app, screen, measured, monkeypatch):
+    """Pages that this view does not have are not there: the watch must not look for them (KI-205)."""
+    monkeypatch.setattr(app, "outdated", lambda *a: False)
+    s = screen("--page", "overview")
+    s.win.get_mapped = lambda: True
+    (_seconds, watch), = s.watches
+    for advanced, start in ((False, "Last checked "), (True, "Source: "), (False, "Last checked ")):
+        s.win.view_switch.set_active(advanced)
+        assert watch() is True and [a[0] for n, a in s.win.source_label.calls if n == "set_text"][-1].startswith(start)
+        assert (s.win.lifetime_row is None) or advanced
+
+
+def test_the_lines_above_the_page_in_a_virtual_machine_and_with_an_old_result(screen, measured):
+    def shown(banner):
+        last = {n: a[0] for n, a in banner.calls if n in ("set_title", "set_revealed")}
+        return last["set_title"] if last["set_revealed"] else ""
+    measured.now, measured.age = "a virtual machine", 4000
+    s = screen("--page", "overview")
+    assert shown(s.win.virtual_banner).startswith("This is a virtual machine.") and shown(s.win.stale_banner) == ""            # the page says it itself, with the same button
+    assert "The last security check is old." in page(s) and "66 min" not in page(s).split("Last checked")[0] and [b.props["label"] for b in s.win.page_content["overview"].buttons()] == ["Check now"]
+    for name in ("games", "updates", "problems"):
+        s.win.show_page(name)
+        assert shown(s.win.stale_banner) == "The last security check is old."                            # true on every page: Updates and Problems were read just now
+    said = [a for n, a in s.win.stale_banner.calls if n == "set_button_label"]
+    assert said[-1] == ("Check now",)
+    s.win.show_page("overview")
+    assert shown(s.win.stale_banner) == ""
+    assert s.win.virtual_banner.props == s.win.stale_banner.props == {"use_markup": False}             # a quotation mark is not to stand there as &quot;
+    s.win.view_switch.set_active(True)
+    assert shown(s.win.virtual_banner).startswith("VIRTUAL MACHINE") and shown(s.win.stale_banner).startswith("The snapshot is")
+    assert [a for n, a in s.win.stale_banner.calls if n == "set_button_label"][-1] == ("Refresh",)
+    measured.now = None
+    s = screen("--page", "overview")
+    assert shown(s.win.stale_banner) == "No platform status yet: measure this machine with Refresh."             # the choice of before: advanced
+    s.win.view_switch.set_active(False)
+    assert "This PC has not been checked yet" in page(s) and shown(s.win.stale_banner) == "" and shown(s.win.virtual_banner) == ""
+    s.win.show_page("games")
+    assert shown(s.win.stale_banner) == "This PC has not been checked yet."
+
+
+def sign(app, w) -> str:
+    """The look of the first icon on a widget."""
+    icon = next((x.args[0] for x in labels(w) if type(x).__name__ == "Image"), None)
+    return next(look for look, name in app.STATUS_ICON.items() if name == icon) if icon else ""
+
+
+def rows(w) -> dict[str, Thing]:
+    """The rows on a page, by their title."""
+    return {[t for t in Thing.text(x) if t][0]: x for x in labels(w) if type(x).__name__ in ("ActionRow", "PreferencesRow", "ExpanderRow")}
+
+
+def test_the_simple_page_shows_all_that_simple_py_says(app, screen, measured, monkeypatch):
+    """Each line with its sign, its words and what to do: nothing that simple.py found gets lost on the way to the screen."""
+    import test_dashboard_simple as T
+    s = screen("--page", "overview")
+    monkeypatch.setattr(s.win, "build_simple_games", lambda _box: None)                                           # the longest page, and not the one that is read here
+    for name, age in [(n, 20) for n in [*T.CASES, None]] + [("met", 4000), ("General mode", 4000)]:
+        measured.now, measured.age = name, age
+        s.win.reload()
+        v, box = app.simple.build(s.win.model), s.win.page_content["overview"]
+        said, there = box.text(), rows(box)
+        assert v.title in said and v.text in said and sign(app, box) == ("unknown" if v.look not in app.STATUS_ICON else v.look), name
+        (top,) = [x for x in labels(box) if x.props.get("label") == v.title]                                       # green and red are for the two clear results only
+        assert {c for n, a in top.calls if n == "add_css_class" for c in a if c in app.STATUS_CSS.values()} == ({app.STATUS_CSS[v.look]} if v.look in ("pass", "fail") else set()), (name, v.look)
+        assert not v.notes or any(t.startswith("This does not change the result at the top of this page.") for t in said)
+        assert "Advanced view: use the switch at the top right" in said[-1]
+        lines = [*v.attention, *v.parts, *v.notes]
+        for x in lines:
+            row = there[x.title]
+            told = row.text()
+            assert sign(app, row) == x.look and (x.said.replace("`", "") in "\n".join(told)) and (not x.code or x.code in told), (name, x, told)
+            read = any(n == "add_css_class" and a == ("tgos-read",) for n, a in row.calls) or type(row).__name__ == "PreferencesRow"
+            assert read or "What to do" not in x.said, x.title                                                    # as easy to read as the rest
+        for what, how in v.help:
+            assert how in there[what].text()
+        assert len(there) == len({x.title for x in lines}) + len(v.help)
+        assert [b.props["label"] for b in box.buttons()] == {"": [], "refresh": ["Check now"], "protected": ["Restart into Protected Gaming Mode..."]}[v.button]
+        for x in v.attention:                                                                                     # a screen reader finds the line by its title
+            (_props, value), = [a for n, a in there[x.title].calls if n == "update_property"]
+            assert value == [x.title]
+
+
+def test_the_simple_page_games_lists_every_game_once(app, screen, measured):
+    for measured.now, measured.age in (("met", 20), ("General mode", 20), ("Secure Boot is off", 4000)):
+        s = screen("--page", "games")
+        text = page(s, "games")
+        assert "All games on TGOS's list" in text and "Fortnite" in text and "ujust" not in text and "Requirement profile" not in text
+        there = rows(s.win.page_content["games"])
+        for head, those in app.simple.all_games(s.win.model.games.items, app.simple.build(s.win.model)):
+            assert sign(app, there[head.title]) == head.look and head.text in there[head.title].text()
+            assert all(x.text in there[x.title].text() and there[x.title] in labels(there[head.title]) for x in those)
+        assert len(there) == len(s.win.model.games.items) + 5
+
+
+def test_your_own_games_on_the_simple_page(app, screen, measured, monkeypatch):
+    """Everything that the page says about a library in the Advanced view is here too: how a game is installed, what is not known, and what could not be read."""
+    build, untrusted = app.build_model, []
+
+    def with_a_library(inp):
+        m = build(inp)
+        g = m.games
+        g.library = type(g.library)(read=True, message="2 of your games are on the list.", not_listed=["My Game"], unsure=["Half Name"], problems=["the file x is broken"])
+        g.untrusted = untrusted[0] if untrusted else ""
+        first, second = (next(x for x in g.items if x.advice_kind == k) for k in ("verified", "pending"))
+        first.on_this_pc, first.installed_as, first.whole = True, "Heroic", False
+        second.on_this_pc, second.played_through = True, "Other Game"
+        return m
+    monkeypatch.setattr(app, "build_model", with_a_library)
+    s = screen("--page", "games")
+    there = rows(s.win.page_content["games"])
+    mine = {t: x for t, x in there.items() if "(" in t and ": " in t and any(h in t for h in app.simple.HEADLINES.values())}
+    (a, first), (b, second) = [(t, x) for t, x in mine.items() if "Heroic" in t or "Other Game" in t]
+    assert "Heroic" in a and app._games.NOT_WHOLE in a and a.endswith("Played on TGOS") and sign(app, first) == "pass" and "played through Other Game" in b and sign(app, second) == "fail"
+    assert "Half Name" in there[app._games.UNSURE].text() and "TGOS knows nothing about these: My Game" in there["Not on TGOS's list"].text() and "the file x is broken" in there["Could not read"].text()
+    untrusted.append("--games")
+    text = page(screen("--page", "games"), "games")
+    assert "This list of games is not TGOS's own: it was chosen with --games. Do not rely on this page." in text and "All games on this list" in text
+
+
+def test_what_is_wrong_with_the_list_of_games_is_said(app, screen, measured, monkeypatch):
+    """A list that the user chose (KI-106, INV-18), one that is missing, and one with mistakes in it: from what was read to the page."""
+    import test_dashboard_simple as T
+    games = T.load_games(str(REPO / "data/games/games.yaml"))[0]
+
+    def shown(**inputs):
+        monkeypatch.setattr(app, "build_model", lambda _inp: T.model(T.MADE["met"], **inputs))
+        return page(screen("--page", "games"), "games")
+    whole = shown(games=games, games_path="games.yaml")
+    assert "not TGOS's own" not in whole and "Game list problem" not in whole and "Fortnite" in whole
+    assert "This list of games is not TGOS's own: it was chosen with --games. Do not rely on this page." in shown(games=games, games_path="x.yaml", games_untrusted="--games")
+    assert shown(games=None, games_error="Game list not installed.").endswith("Game list not installed.")
+    assert "Game list problem: Game entry #1 has no id/title; ignored." in shown(games={**games, "games": [{"id": "x"}, *games["games"]]}, games_path="games.yaml")
+
+
+def test_a_check_that_did_not_finish_leaves_the_right_age_and_says_what_to_do(app, screen, measured, monkeypatch):
+    s = screen("--page", "overview")
+    at = s.win.model.source.generated_at
+    monkeypatch.setattr(app.time, "time", lambda: at + 720)
+    s.win.on_refresh()
+    monkeypatch.setattr(app.act, "unit_startable", lambda _unit: True)                                               # as on TGOS: the check runs through the trigger
+    s.finish(126)
+    s.dialog.answer("ok")
+    s.win.on_refresh()
+    for rc, err, first in ((1, "Job for tgos-status.service failed", app.simple.DID_NOT_WORK["check"]), (127, "Not authorized", app.simple.WHY_NOT["not here"]), (126, "", app.simple.WHY_NOT["cancelled"])):
+        assert [a[0] for n, a in s.win.source_label.calls if n == "set_text"][-1] == "Last checked 12 min ago."          # the page is drawn again for the button, and not read again
+        s.finish(rc, err=err)
+        heading, body = s.dialog.said()
+        assert heading == "This PC could not be checked" and body.startswith(first) and ("In technical words: " in body) == (rc != 126)
+        assert [a[0] for n, a in s.win.source_label.calls if n == "set_text"][-1] == "Last checked 12 min ago."
+        s.dialog.answer("ok")
+        s.win.on_refresh()
+    s.finish(1, err="x")
+    s.dialog.answer("ok")
+    s.win.on_refresh(interactive=False)
+    s.finish(127, err="Not authorized")
+    assert s.dialog is None                                                                                          # nobody asked for that check
+    s.win.view_switch.set_active(True)
+    s.win.on_refresh()
+    s.finish(1, err="broken")
+    assert s.dialog.said()[0] == "Refresh failed" and "technical words" not in s.dialog.said()[1]
+    measured.age = 4000                                                                                              # an old result has its age too
+    s = screen("--page", "overview", "--view", "simple")
+    monkeypatch.setattr(app.time, "time", lambda: s.win.model.source.generated_at + 7200)
+    s.win.set_busy(True)
+    assert [a[0] for n, a in s.win.source_label.calls if n == "set_text"][-1] == "Last checked 2 h 0 min ago."
+
+
+def test_a_change_of_the_mode_that_did_not_work(app, screen, measured):
+    s = screen("--page", "overview")
+    for advanced, target, rc, heading, first in ((False, "general", 1, "The mode was not changed", app.simple.DID_NOT_WORK["general"]), (False, "protected", 126, "The mode was not changed", app.simple.WHY_NOT["cancelled"]),
+                                                 (False, "protected", 1, "The mode was not changed", app.simple.DID_NOT_WORK["protected"]),
+                                                 (True, "general", 1, "Boot mode not changed", "Switching to General")):
+        s.win.view_switch.set_active(advanced)
+        s.win._run_mode(target)
+        s.finish(rc, err="grubenv is read-only")
+        assert s.dialog.said()[0] == heading and s.dialog.said()[1].startswith(first), s.dialog.said()
+        s.dialog.answer("ok")
+    s.win.view_switch.set_active(False)
+    s.win._run_mode("general")
+    s.finish(0)
+    assert s.toasts == ["The PC restarts now."]
+
+
+def test_after_the_switch_the_pages_start_at_their_top_and_the_age_is_todays(app, screen, measured, monkeypatch):
+    moved, at = [], {}
+    monkeypatch.setattr(app.GLib, "idle_add", lambda fn, *args: moved.append((fn, args)), raising=False)
+    s = screen("--page", "overview")
+    s.win.built_at = 0.0                                                                                          # an old window
+    monkeypatch.setattr(s.win, "pages", {n: types.SimpleNamespace(get_vadjustment=lambda n=n: types.SimpleNamespace(set_value=lambda v: at.update({n: v})), set_child=lambda _c: None) for n in s.win.pages})
+    monkeypatch.setattr(app.time, "time", lambda: s.win.model.source.generated_at + 3000)
+    s.win.view_switch.set_active(True)
+    assert "50 min ago" in [a[0] for n, a in s.win.source_label.calls if n == "set_text"][-1]
+    for fn, args in moved:
+        fn(*args)
+    assert at["overview"] == at["games"] == 0.0 and "updates" not in at
+
+
+@pytest.mark.parametrize("view, words", [("simple", "Last checked 10 min ago."), ("advanced", "(10 min ago)")])
+def test_the_age_moves_on_in_a_window_that_stays_open(app, screen, measured, monkeypatch, view, words):
+    s = screen("--page", "overview", "--view", view)
+    monkeypatch.setattr(s.win, "get_mapped", lambda: True)
+    monkeypatch.setattr(app, "outdated", lambda *_a: False)
+    monkeypatch.setattr(app.time, "time", lambda: s.win.model.source.generated_at + 600)
+    assert s.win.watch() is True
+    assert words in [a[0] for n, a in s.win.source_label.calls if n == "set_text"][-1]
+
+
+def test_the_remaining_time_of_an_attestation_moves_on(app, screen, measured, monkeypatch):
+    """The row of the page Attestation counts down while the window stands open, and says so when the result has expired."""
+    s = screen("--page", "attestation")
+    said = []
+    a = s.win.model.attestation
+    a.lifetime, a.issued_at, a.expires_at = "valid", 100, 400
+    monkeypatch.setattr(s.win, "lifetime_row", types.SimpleNamespace(set_subtitle=said.append))
+    for now in (200.0, 500.0):
+        s.win.tell_ages(now)
+    assert said == [app.lifetime_now(a, now) for now in (200.0, 500.0)] and "EXPIRED" in said[1] and "EXPIRED" not in said[0]
+
+
+def test_a_narrow_window_shows_the_pages_at_its_lower_edge(app, screen, measured, monkeypatch):
+    monkeypatch.setattr(app.Adw, "BreakpointCondition", types.SimpleNamespace(parse=lambda text: text), raising=False)
+    s = screen("--page", "overview")
+    assert [a for n, a in s.win.narrow.calls if n == "set_condition"][-1] == ("max-width: 880sp",)
+    setters = [a for n, a in s.win.narrow.calls if n == "add_setter"]
+    assert [(what, on) for _w, what, on in setters] == [("show-title", False), ("reveal", True)] and any(a == (s.win.narrow,) for n, a in s.win.calls if n == "add_breakpoint")
+    for advanced in (True, False):
+        s.win.view_switch.set_active(advanced)
+        assert [a for n, a in s.win.calls if n == "set_size_request"][-1] == (app.SMALLEST[advanced], 360)
+        assert [a for n, a in s.win.narrow.calls if n == "set_condition"][-1] == (app.NARROW[advanced],) == (f"max-width: {1080 if advanced else 880}sp",)
+
+
+def test_a_saved_report_on_the_page_problems_is_in_plain_words_in_the_simple_view(screen, home):
+    from tgos import problems
+    from tgos.policy.checks import REMEDIATION
+    odd = "12:00 a line of a log (x) with `backticks` & <b>signs</b>"
+    for n in (0, 1):                                                 # the newest stands open, the other one below "Earlier"
+        problems.save(problems.Problem("game_quit", problems.make_id("game/x", 1797397424 + n), problems.utc(1797397424 + n), f"X{n} closed", "In short.",
+                                       [problems.Section("What you can do <now>", [f"Memory: {REMEDIATION['iommu_fw']}", f"Keys: {REMEDIATION['secureboot']}", odd])]), problems.user_dir(home, {}))
+    s = screen("--page", "problems")
+    text = problems_text(s)
+    assert "Turn on the memory protection in the BIOS settings" in text and REMEDIATION["iommu_fw"] not in text and text.count(odd) == 2
+    assert text.count("Memory: ") == text.count("Keys: ") == 2                                                       # which check it is about
+    lines = [w for w in labels(s.win.page_content["problems"]) if any(n == "set_markup" for n, _a in w.calls)]
+    assert len(lines) == 3 and all(("set_selectable", (True,)) in w.calls for w in lines)
+    (below,) = [a[0] for w in labels(s.win.page_content["problems"]) for n, a in w.calls if n == "set_subtitle" and "Memory: " in a[0]]
+    assert below.count("\n") == 2 and '<a href="https://aka.ms/myrecoverykey">' in below
+    assert text.count("In Konsole, run ujust enroll-secure-boot-key. Restart") == 2 and text.count("`") == 4 and text.count("What you can do <now>") == 2     # a command is marked, not in `...`: it is copied
+    s = screen("--page", "problems", "--view", "advanced")
+    assert problems_text(s).count(REMEDIATION["iommu_fw"]) == 2 and problems_text(s).count(odd) == 2
+
+
+def test_a_command_in_a_text_is_marked_and_the_rest_is_plain_text(app):
+    assert app.marked("run `a --b=<c>` & `x`, not `\n`") == "run <tt>a --b=&lt;c&gt;</tt> &amp; <tt>x</tt>, not `\n`"
+    for there in ("https://aka.ms/myrecoverykey", f"{app.simple.GUIDE}#73-removing"):                              # a link ends before the sentence does
+        assert app.marked(f"(at {there}).") == f'(at <a href="{there}">{there}</a>).'
+    # a saved report can hold any address, also behind a sentence that TGOS knows
+    for other in ("https://example.com/x", "https://aka.ms.example.com/x", "https://aka.ms/other", "https://aka.ms/myrecoverykey/../other", "https://aka.ms/myrecoverykey?x", f"{app.simple.GUIDE}/../../x",
+                  f"{app.simple.GUIDE}#a/../x", f"{app.upd.PROJECT}/../../evil/x", f"{app.upd.PROJECT}/issues"):
+        assert "<a" not in app.marked(f"see {other} now"), other
+
+
+def test_signs_in_a_title_are_text(app, screen, measured):
+    s = screen("--page", "overview")
+    for made in (s.win.item_row, s.win.finding_row):
+        assert made(app.simple.Item("warn", "A < B & C", "`x` & <y>")).text()[:2] == ["A < B & C", "A < B & C" if made == s.win.finding_row else "x & <y>"]
