@@ -217,6 +217,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-260](#d-260) | Only root and the group `kvm` open the kernel's helpers for virtual machines, and no program makes the kernel load their sockets | accepted for the version after 0.1.10; VIRTUAL | 2026-12-22 |
 | [D-262](#d-262) | On a Wi-Fi network without a password the firewall lets nobody in to games and programs | accepted for the version after 0.1.10; @@LEVEL262@@ | 2026-12-22 |
 | [D-263](#d-263) | Only root asks systemd's services for containers, virtual machines, images and disks, and every open socket among the base's units is on a list that was read | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-22 |
+| [D-264](#d-264) | Performance counters, the kernel's encryption service, multipath TCP, and network tools in user namespaces are closed to programs without root, by small guards in the kernel | accepted for the version after 0.1.10; @@LEVEL264S@@ | 2026-12-23 |
+| [D-266](#d-266) | systemd's home areas and the helper for Kerberos networks start only on a PC that uses them | accepted for the version after 0.1.10; @@LEVEL266S@@ | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -6620,7 +6622,7 @@ does (2026-12-22)**
 
 **A small guard in the kernel leaves Android's driver `binder` to root and Waydroid (2026-12-22)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-383). VIRTUAL; **[UNTESTED]** on a PC.
+- **Status:** accepted, for the version after 0.1.10 (E-383). VIRTUAL; **[UNTESTED]** on a PC. *Later (E-542):* the unit and the program are called `tgos-kernel-guards` now and guard four more parts of the kernel ([D-264](#d-264)).
 - **Context:** Fedora's kernel has the driver built in, and every program can reach it by mounting `binderfs` in a user namespace of its own. 26 CVE records name the driver since 2021. On a gaming PC only Waydroid needs it. It is no module, so
   the way of [D-220](#d-220) does not reach it ([KI-268](known-issues.md), [record](../evidence/fixes/android-driver/README.md)).
 - **Decision:** `tgos-android-driver.service` puts a BPF LSM program of 11 instructions into the kernel at each start, before `systemd-logind`. It refuses `binderfs` in a user namespace other than the PC's own and nothing else. The program that does it
@@ -6756,6 +6758,46 @@ does (2026-12-22)**
   5. Leave `systemd-nsresourced` open, for containers without root. Podman, Distrobox and Flatpak do not use it; `systemd-nspawn` without root does, and since [D-236](#d-236) that did not work any more anyway.
 - **Consequences:** `machinectl`, `importctl`, `portablectl`, `updatectl` and `storagectl` need `sudo`, and so do `ssh .host` and `ssh machine/NAME`. `systemd-nspawn`, `systemd-vmspawn` and services with `PrivateUsers=managed` do not run without root. A new base with a new open socket stops the build until somebody has read it. A refused call on the bus still starts the service: the bus wakes it before it looks at its rules, and the service never sees the call (seen in a VM, `systemd-machined`). While `systemd-machined` runs, it opens two more sockets itself, for looking up the accounts and addresses of machines, and those two answer every program.
 - **Evidence:** E-540, [record](../evidence/fixes/container-services/README.md), `tests/test_sockets_check.py`, `tests/test_open_services.py`, the VM case `systemds-services-for-containers`.
+
+### D-264
+
+**Performance counters, the kernel's encryption service, multipath TCP, and network tools in user namespaces are closed to programs without root, by small guards in the kernel (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-542). @@LEVEL264@@
+- **Context:** these parts are built into Fedora's kernel. The lists of closed modules ([D-220](#d-220), [D-221](#d-221)) do not reach them, and the kernel has no switch that leaves them to root. Every program reaches them, some of them because it is its own administrator in a user namespace. The kernel project's records of 2026 name them often:
+  54 flaws in the performance counters, 50 in multipath TCP, 119 in traffic control, 200 in the firewall's code, 37 in the sockets for packets by hand, about 12 in the encryption service. 7.3.9, the kernel of 0.1.10, still has 24 of all these by the records ([KI-313](known-issues.md), [record](../evidence/fixes/kernel-guards/README.md)). No game that was looked at needs one of them.
+- **Decision:**
+  1. `tgos-kernel-guards` replaces `tgos-android-driver` ([D-241](#d-241)) and works the same way: BPF LSM programs, written and loaded by a Python program without further libraries, before `systemd-logind`. They refuse a program without root: the opening of a performance counter without the right to them (`CAP_PERFMON`); a socket of the encryption service (`AF_ALG`); a socket of multipath TCP, for everybody, with the
+     answer that programs take as "this kernel has none"; and, in a user namespace of its own, sockets for packets by hand (`AF_PACKET`, `AF_XDP`) and changes of traffic control.
+  2. In Protected Gaming Mode also the firewall's rules in a user namespace. In General Mode they stay open, because containers without root with a network of their own use them.
+  3. Each part has its own way back: an empty file, `/etc/tgos/programs-may-use-NAME`, and a restart of the service. So whoever needs one opens one.
+  4. When a guard cannot be put in, the others are, the unit stands as failed with the reason, and the PC starts as usual. The build stops at a kernel that lacks what the guards need.
+- **Rejected alternatives and why:**
+  1. `kernel.perf_event_paranoid=3` or higher. Bazzite's kernel does not know the value (4 changed nothing in the small VM): it is a patch of Debian's and Android's.
+  2. `net.mptcp.enabled=0`. It holds for one network, and a program that makes a network of its own has it on again (seen in the small VM).
+  3. No user namespaces, or none with a network. Flatpak, Steam's runtime and browsers need them.
+  4. Seccomp for the person's session. A filter cannot look at the parts of a message, and one on the session's manager would reach every game, with a cost at each system call.
+  5. A kernel of TGOS's own without these parts. The project builds none.
+  6. The firewall's rules closed in both modes. Podman's own networks would stop without root, in the mode that promises an open PC.
+  7. The questions about traffic control closed too. Programs without root ask such things to show the network, and the changes are where the flaws are.
+- **Consequences:** profilers (`perf`, `rr`, Tracy's samples) need `sudo` or the file; `curl --mptcp` and Go programs that listen take plain TCP; DHCP clients, `tcpdump` and `tc` inside containers without root do not work, and in Protected Gaming Mode podman's own networks (`podman network create`) do not either. Containers with podman's usual network, Flatpak, Steam and Bluetooth go on. The guards are not measured, and no check of a verifier looks at them. Root can
+  take them out.
+- **Evidence:** E-542, [record](../evidence/fixes/kernel-guards/README.md), `tests/test_kernel_guards.py`, `lab/small-kernel-vm.py`, the VM cases `kernel-parts-that-no-game-needs` and `androids-driver-and-programs`.
+
+### D-266
+
+**systemd's home areas and the helper for Kerberos networks start only on a PC that uses them (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-544). @@LEVEL266@@
+- **Context:** the VM case for [D-263](#d-263)'s sockets was extended to list every local socket of root that a program without root can connect to on a running PC. There were 32, and each was read. Most are the desktop's own. Four belong to two services that run as root from the start on every PC and that a gaming PC does not need: `systemd-homed`, which keeps accounts in home areas that move from PC to PC (`homectl`), and
+  `gssproxy`, which holds the keys of company networks with Kerberos ([KI-312](known-issues.md), [record](../evidence/fixes/services-when-used/README.md)).
+- **Decision:** a drop-in for each, `50-tgos-when-used.conf`, with conditions of which one must hold. `systemd-homed` and its two helpers start when a home area is there (`/var/lib/systemd/home/*.identity`, `/home/*.homedir`, `/home/*.home`) or the file `/etc/tgos/home-areas`; `gssproxy` starts when `/etc/krb5.keytab` is there or `/var/lib/gssproxy/clients` holds something. The VM case fails when an open socket of root is not among those that were read.
+- **Rejected alternatives and why:**
+  1. Mask both. A PC with a home area would lose its accounts at the update, and one with Kerberos its network drives. The conditions leave such PCs as they are.
+  2. Close their sockets with a mode, as in [D-263](#d-263). `systemd-homed`'s sockets are its own and not a unit's, and the services would go on running.
+  3. Remove the packages. `systemd-homed` is in a package of the base with others, and `gssproxy` belongs to the NFS client.
+- **Consequences:** the first home area needs one more command before it ([the page for players](when-something-goes-wrong.md)). Where `systemd-homed` does not run, the bus still tries to start it for each new session, because `pam_systemd_home` asks it; systemd passes the start over and the answer is no. The VM case measures how long that takes and fails over 10 s. Drives over NFS with a password-less login of a company need the keytab, which such a PC has.
+- **Evidence:** E-544, [record](../evidence/fixes/services-when-used/README.md), `tests/test_when_used.py`, the VM case `sockets-of-root-that-any-program-reaches`.
 
 ### D-225
 

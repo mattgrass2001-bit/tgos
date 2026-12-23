@@ -1,0 +1,834 @@
+=== Protected Gaming Mode: all 382 answers are the expected ones
+kernel 7.3.9-ogc1.1.fc45.x86_64 security modules lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm lockdown none [integrity] confidentiality
+before program: performance counters: yes
+before program: packets by hand: EPERM
+before program: packets by hand, the old way: EPERM
+before program: packets by hand, XDP: EPERM
+before program: the kernel's encryption: yes
+before program: multipath TCP: yes
+before program: multipath TCP, IPv6: yes
+before program: the firewall: yes
+before program: TCP: yes
+before program: TCP, IPv6: yes
+before program: UDP: yes
+before program: a local socket: yes
+before program: the network's administration: yes
+before program: the list of sockets: yes
+before program: news of devices: yes
+before program: a question about the network: told
+before program: the network's own loop switched on: the kernel says EPERM
+before program: 100 messages at once: told
+before program: a question about traffic control: told
+before program: traffic control: a queue: the kernel says EPERM
+before program: traffic control: a queue behind three questions: told
+before program: traffic control: a queue behind an odd length: told
+before program: traffic control: a queue behind 200 messages: told
+before program: traffic control: a filter: the kernel says EPERM
+before program: traffic control: a chain: the kernel says EPERM
+before program: a child's network: a question: told
+before program: a child's network: a queue: done
+before namespace: performance counters: yes
+before namespace: packets by hand: yes
+before namespace: packets by hand, the old way: yes
+before namespace: packets by hand, XDP: yes
+before namespace: the kernel's encryption: yes
+before namespace: multipath TCP: yes
+before namespace: multipath TCP, IPv6: yes
+before namespace: the firewall: yes
+before namespace: TCP: yes
+before namespace: TCP, IPv6: yes
+before namespace: UDP: yes
+before namespace: a local socket: yes
+before namespace: the network's administration: yes
+before namespace: the list of sockets: yes
+before namespace: news of devices: yes
+before namespace: a question about the network: told
+before namespace: the network's own loop switched on: done
+before namespace: 100 messages at once: told
+before namespace: a question about traffic control: told
+before namespace: traffic control: a queue: done
+before namespace: traffic control: a queue behind three questions: told
+before namespace: traffic control: a queue behind an odd length: told
+before namespace: traffic control: a queue behind 200 messages: told
+before namespace: traffic control: a filter: the kernel says EINVAL
+before namespace: traffic control: a chain: the kernel says EINVAL
+before namespace: a file system in memory: yes
+before namespace: Android's driver: yes
+before root: performance counters: yes
+before root: packets by hand: yes
+before root: packets by hand, the old way: yes
+before root: packets by hand, XDP: yes
+before root: the kernel's encryption: yes
+before root: multipath TCP: yes
+before root: multipath TCP, IPv6: yes
+before root: the firewall: yes
+before root: TCP: yes
+before root: TCP, IPv6: yes
+before root: UDP: yes
+before root: a local socket: yes
+before root: the network's administration: yes
+before root: the list of sockets: yes
+before root: news of devices: yes
+before root: a question about the network: told
+before root: the network's own loop switched on: done
+before root: 100 messages at once: told
+before root: a question about traffic control: told
+before root: traffic control: a queue: done
+before root: traffic control: a queue behind three questions: told
+before root: traffic control: a queue behind an odd length: told
+before root: traffic control: a queue behind 200 messages: told
+before root: traffic control: a filter: the kernel says EINVAL
+before root: traffic control: a chain: the kernel says EINVAL
+before root: a file system in memory: yes
+before root: Android's driver: yes
+before root: a child's network: a question: told
+before root: a child's network: a queue: done
+before root's namespace: performance counters: yes
+before root's namespace: packets by hand: yes
+before root's namespace: packets by hand, the old way: yes
+before root's namespace: packets by hand, XDP: yes
+before root's namespace: the kernel's encryption: yes
+before root's namespace: multipath TCP: yes
+before root's namespace: multipath TCP, IPv6: yes
+before root's namespace: the firewall: yes
+before root's namespace: TCP: yes
+before root's namespace: TCP, IPv6: yes
+before root's namespace: UDP: yes
+before root's namespace: a local socket: yes
+before root's namespace: the network's administration: yes
+before root's namespace: the list of sockets: yes
+before root's namespace: news of devices: yes
+before root's namespace: a question about the network: told
+before root's namespace: the network's own loop switched on: done
+before root's namespace: 100 messages at once: told
+before root's namespace: a question about traffic control: told
+before root's namespace: traffic control: a queue: done
+before root's namespace: traffic control: a queue behind three questions: told
+before root's namespace: traffic control: a queue behind an odd length: told
+before root's namespace: traffic control: a queue behind 200 messages: told
+before root's namespace: traffic control: a filter: the kernel says EINVAL
+before root's namespace: traffic control: a chain: the kernel says EINVAL
+before root's namespace: a file system in memory: yes
+before root's namespace: Android's driver: yes
+--- the guards
+tgos-kernel-guards: binderfs: closed for programs without root: android-driver
+tgos-kernel-guards: perf: closed for programs without root: perf
+tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, firewall, mptcp, network-tools
+tgos-kernel-guards: traffic: closed for programs without root: network-tools
+exit 0 files tgos-guard-binderfs tgos-guard-perf tgos-guard-sockets tgos-guard-traffic
+after program: performance counters: EACCES
+after program: packets by hand: EPERM
+after program: packets by hand, the old way: EPERM
+after program: packets by hand, XDP: EPERM
+after program: the kernel's encryption: EAFNOSUPPORT
+after program: multipath TCP: EPROTONOSUPPORT
+after program: multipath TCP, IPv6: EPROTONOSUPPORT
+after program: the firewall: yes
+after program: TCP: yes
+after program: TCP, IPv6: yes
+after program: UDP: yes
+after program: a local socket: yes
+after program: the network's administration: yes
+after program: the list of sockets: yes
+after program: news of devices: yes
+after program: a question about the network: told
+after program: the network's own loop switched on: the kernel says EPERM
+after program: 100 messages at once: told
+after program: a question about traffic control: told
+after program: traffic control: a queue: the kernel says EPERM
+after program: traffic control: a queue behind three questions: told
+after program: traffic control: a queue behind an odd length: told
+after program: traffic control: a queue behind 200 messages: told
+after program: traffic control: a filter: the kernel says EPERM
+after program: traffic control: a chain: the kernel says EPERM
+after program: a child's network: a question: told
+after program: a child's network: a queue: EPERM
+after namespace: performance counters: EACCES
+after namespace: packets by hand: EPERM
+after namespace: packets by hand, the old way: EPERM
+after namespace: packets by hand, XDP: EPERM
+after namespace: the kernel's encryption: EAFNOSUPPORT
+after namespace: multipath TCP: EPROTONOSUPPORT
+after namespace: multipath TCP, IPv6: EPROTONOSUPPORT
+after namespace: the firewall: EPERM
+after namespace: TCP: yes
+after namespace: TCP, IPv6: yes
+after namespace: UDP: yes
+after namespace: a local socket: yes
+after namespace: the network's administration: yes
+after namespace: the list of sockets: yes
+after namespace: news of devices: yes
+after namespace: a question about the network: told
+after namespace: the network's own loop switched on: done
+after namespace: 100 messages at once: told
+after namespace: a question about traffic control: told
+after namespace: traffic control: a queue: EPERM
+after namespace: traffic control: a queue behind three questions: EPERM
+after namespace: traffic control: a queue behind an odd length: EPERM
+after namespace: traffic control: a queue behind 200 messages: EPERM
+after namespace: traffic control: a filter: EPERM
+after namespace: traffic control: a chain: EPERM
+after namespace: a file system in memory: yes
+after namespace: Android's driver: EPERM
+after root: performance counters: yes
+after root: packets by hand: yes
+after root: packets by hand, the old way: yes
+after root: packets by hand, XDP: yes
+after root: the kernel's encryption: yes
+after root: multipath TCP: EPROTONOSUPPORT
+after root: multipath TCP, IPv6: EPROTONOSUPPORT
+after root: the firewall: yes
+after root: TCP: yes
+after root: TCP, IPv6: yes
+after root: UDP: yes
+after root: a local socket: yes
+after root: the network's administration: yes
+after root: the list of sockets: yes
+after root: news of devices: yes
+after root: a question about the network: told
+after root: the network's own loop switched on: done
+after root: 100 messages at once: told
+after root: a question about traffic control: told
+after root: traffic control: a queue: done
+after root: traffic control: a queue behind three questions: told
+after root: traffic control: a queue behind an odd length: told
+after root: traffic control: a queue behind 200 messages: told
+after root: traffic control: a filter: the kernel says EINVAL
+after root: traffic control: a chain: the kernel says EINVAL
+after root: a file system in memory: yes
+after root: Android's driver: yes
+after root: a child's network: a question: told
+after root: a child's network: a queue: done
+after root's namespace: performance counters: EACCES
+after root's namespace: packets by hand: EPERM
+after root's namespace: packets by hand, the old way: EPERM
+after root's namespace: packets by hand, XDP: EPERM
+after root's namespace: the kernel's encryption: EAFNOSUPPORT
+after root's namespace: multipath TCP: EPROTONOSUPPORT
+after root's namespace: multipath TCP, IPv6: EPROTONOSUPPORT
+after root's namespace: the firewall: EPERM
+after root's namespace: TCP: yes
+after root's namespace: TCP, IPv6: yes
+after root's namespace: UDP: yes
+after root's namespace: a local socket: yes
+after root's namespace: the network's administration: yes
+after root's namespace: the list of sockets: yes
+after root's namespace: news of devices: yes
+after root's namespace: a question about the network: told
+after root's namespace: the network's own loop switched on: done
+after root's namespace: 100 messages at once: told
+after root's namespace: a question about traffic control: told
+after root's namespace: traffic control: a queue: EPERM
+after root's namespace: traffic control: a queue behind three questions: EPERM
+after root's namespace: traffic control: a queue behind an odd length: EPERM
+after root's namespace: traffic control: a queue behind 200 messages: EPERM
+after root's namespace: traffic control: a filter: EPERM
+after root's namespace: traffic control: a chain: EPERM
+after root's namespace: a file system in memory: yes
+after root's namespace: Android's driver: EPERM
+--- everything opened again
+tgos-kernel-guards: binderfs: left open, as /etc/tgos says
+tgos-kernel-guards: perf: left open, as /etc/tgos says
+tgos-kernel-guards: sockets: left open, as /etc/tgos says
+tgos-kernel-guards: traffic: left open, as /etc/tgos says
+exit 0 files 
+opened program: performance counters: yes
+opened program: packets by hand: EPERM
+opened program: packets by hand, the old way: EPERM
+opened program: packets by hand, XDP: EPERM
+opened program: the kernel's encryption: yes
+opened program: multipath TCP: yes
+opened program: multipath TCP, IPv6: yes
+opened program: the firewall: yes
+opened program: TCP: yes
+opened program: TCP, IPv6: yes
+opened program: UDP: yes
+opened program: a local socket: yes
+opened program: the network's administration: yes
+opened program: the list of sockets: yes
+opened program: news of devices: yes
+opened program: a question about the network: told
+opened program: the network's own loop switched on: the kernel says EPERM
+opened program: 100 messages at once: told
+opened program: a question about traffic control: told
+opened program: traffic control: a queue: the kernel says EPERM
+opened program: traffic control: a queue behind three questions: told
+opened program: traffic control: a queue behind an odd length: told
+opened program: traffic control: a queue behind 200 messages: told
+opened program: traffic control: a filter: the kernel says EPERM
+opened program: traffic control: a chain: the kernel says EPERM
+opened program: a child's network: a question: told
+opened program: a child's network: a queue: done
+opened namespace: performance counters: yes
+opened namespace: packets by hand: yes
+opened namespace: packets by hand, the old way: yes
+opened namespace: packets by hand, XDP: yes
+opened namespace: the kernel's encryption: yes
+opened namespace: multipath TCP: yes
+opened namespace: multipath TCP, IPv6: yes
+opened namespace: the firewall: yes
+opened namespace: TCP: yes
+opened namespace: TCP, IPv6: yes
+opened namespace: UDP: yes
+opened namespace: a local socket: yes
+opened namespace: the network's administration: yes
+opened namespace: the list of sockets: yes
+opened namespace: news of devices: yes
+opened namespace: a question about the network: told
+opened namespace: the network's own loop switched on: done
+opened namespace: 100 messages at once: told
+opened namespace: a question about traffic control: told
+opened namespace: traffic control: a queue: done
+opened namespace: traffic control: a queue behind three questions: told
+opened namespace: traffic control: a queue behind an odd length: told
+opened namespace: traffic control: a queue behind 200 messages: told
+opened namespace: traffic control: a filter: the kernel says EINVAL
+opened namespace: traffic control: a chain: the kernel says EINVAL
+opened namespace: a file system in memory: yes
+opened namespace: Android's driver: yes
+--- only the network tools stay open
+tgos-kernel-guards: binderfs: closed for programs without root: android-driver
+tgos-kernel-guards: perf: closed for programs without root: perf
+tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, mptcp
+tgos-kernel-guards: traffic: left open, as /etc/tgos says
+exit 0 files tgos-guard-binderfs tgos-guard-perf tgos-guard-sockets
+half program: performance counters: EACCES
+half program: packets by hand: EPERM
+half program: packets by hand, the old way: EPERM
+half program: packets by hand, XDP: EPERM
+half program: the kernel's encryption: EAFNOSUPPORT
+half program: multipath TCP: EPROTONOSUPPORT
+half program: multipath TCP, IPv6: EPROTONOSUPPORT
+half program: the firewall: yes
+half program: TCP: yes
+half program: TCP, IPv6: yes
+half program: UDP: yes
+half program: a local socket: yes
+half program: the network's administration: yes
+half program: the list of sockets: yes
+half program: news of devices: yes
+half program: a question about the network: told
+half program: the network's own loop switched on: the kernel says EPERM
+half program: 100 messages at once: told
+half program: a question about traffic control: told
+half program: traffic control: a queue: the kernel says EPERM
+half program: traffic control: a queue behind three questions: told
+half program: traffic control: a queue behind an odd length: told
+half program: traffic control: a queue behind 200 messages: told
+half program: traffic control: a filter: the kernel says EPERM
+half program: traffic control: a chain: the kernel says EPERM
+half program: a child's network: a question: told
+half program: a child's network: a queue: done
+half namespace: performance counters: EACCES
+half namespace: packets by hand: yes
+half namespace: packets by hand, the old way: yes
+half namespace: packets by hand, XDP: yes
+half namespace: the kernel's encryption: EAFNOSUPPORT
+half namespace: multipath TCP: EPROTONOSUPPORT
+half namespace: multipath TCP, IPv6: EPROTONOSUPPORT
+half namespace: the firewall: yes
+half namespace: TCP: yes
+half namespace: TCP, IPv6: yes
+half namespace: UDP: yes
+half namespace: a local socket: yes
+half namespace: the network's administration: yes
+half namespace: the list of sockets: yes
+half namespace: news of devices: yes
+half namespace: a question about the network: told
+half namespace: the network's own loop switched on: done
+half namespace: 100 messages at once: told
+half namespace: a question about traffic control: told
+half namespace: traffic control: a queue: done
+half namespace: traffic control: a queue behind three questions: told
+half namespace: traffic control: a queue behind an odd length: told
+half namespace: traffic control: a queue behind 200 messages: told
+half namespace: traffic control: a filter: the kernel says EINVAL
+half namespace: traffic control: a chain: the kernel says EINVAL
+half namespace: a file system in memory: yes
+half namespace: Android's driver: EPERM
+--- closed again
+tgos-kernel-guards: binderfs: closed for programs without root: android-driver
+tgos-kernel-guards: perf: closed for programs without root: perf
+tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, firewall, mptcp, network-tools
+tgos-kernel-guards: traffic: closed for programs without root: network-tools
+exit 0 files tgos-guard-binderfs tgos-guard-perf tgos-guard-sockets tgos-guard-traffic
+--- and once more
+tgos-kernel-guards: binderfs: closed for programs without root: android-driver
+tgos-kernel-guards: perf: closed for programs without root: perf
+tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, firewall, mptcp, network-tools
+tgos-kernel-guards: traffic: closed for programs without root: network-tools
+exit 0 files tgos-guard-binderfs tgos-guard-perf tgos-guard-sockets tgos-guard-traffic
+again program: performance counters: EACCES
+again program: packets by hand: EPERM
+again program: packets by hand, the old way: EPERM
+again program: packets by hand, XDP: EPERM
+again program: the kernel's encryption: EAFNOSUPPORT
+again program: multipath TCP: EPROTONOSUPPORT
+again program: multipath TCP, IPv6: EPROTONOSUPPORT
+again program: the firewall: yes
+again program: TCP: yes
+again program: TCP, IPv6: yes
+again program: UDP: yes
+again program: a local socket: yes
+again program: the network's administration: yes
+again program: the list of sockets: yes
+again program: news of devices: yes
+again program: a question about the network: told
+again program: the network's own loop switched on: the kernel says EPERM
+again program: 100 messages at once: told
+again program: a question about traffic control: told
+again program: traffic control: a queue: the kernel says EPERM
+again program: traffic control: a queue behind three questions: told
+again program: traffic control: a queue behind an odd length: told
+again program: traffic control: a queue behind 200 messages: told
+again program: traffic control: a filter: the kernel says EPERM
+again program: traffic control: a chain: the kernel says EPERM
+again program: a child's network: a question: told
+again program: a child's network: a queue: EPERM
+again namespace: performance counters: EACCES
+again namespace: packets by hand: EPERM
+again namespace: packets by hand, the old way: EPERM
+again namespace: packets by hand, XDP: EPERM
+again namespace: the kernel's encryption: EAFNOSUPPORT
+again namespace: multipath TCP: EPROTONOSUPPORT
+again namespace: multipath TCP, IPv6: EPROTONOSUPPORT
+again namespace: the firewall: EPERM
+again namespace: TCP: yes
+again namespace: TCP, IPv6: yes
+again namespace: UDP: yes
+again namespace: a local socket: yes
+again namespace: the network's administration: yes
+again namespace: the list of sockets: yes
+again namespace: news of devices: yes
+again namespace: a question about the network: told
+again namespace: the network's own loop switched on: done
+again namespace: 100 messages at once: told
+again namespace: a question about traffic control: told
+again namespace: traffic control: a queue: EPERM
+again namespace: traffic control: a queue behind three questions: EPERM
+again namespace: traffic control: a queue behind an odd length: EPERM
+again namespace: traffic control: a queue behind 200 messages: EPERM
+again namespace: traffic control: a filter: EPERM
+again namespace: traffic control: a chain: EPERM
+again namespace: a file system in memory: yes
+again namespace: Android's driver: EPERM
+THE END
+[   51.368569] reboot: Power down
+
+=== General Mode: all 382 answers are the expected ones
+kernel 7.3.9-ogc1.1.fc45.x86_64 security modules lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm lockdown [none] integrity confidentiality
+before program: performance counters: yes
+before program: packets by hand: EPERM
+before program: packets by hand, the old way: EPERM
+before program: packets by hand, XDP: EPERM
+before program: the kernel's encryption: yes
+before program: multipath TCP: yes
+before program: multipath TCP, IPv6: yes
+before program: the firewall: yes
+before program: TCP: yes
+before program: TCP, IPv6: yes
+before program: UDP: yes
+before program: a local socket: yes
+before program: the network's administration: yes
+before program: the list of sockets: yes
+before program: news of devices: yes
+before program: a question about the network: told
+before program: the network's own loop switched on: the kernel says EPERM
+before program: 100 messages at once: told
+before program: a question about traffic control: told
+before program: traffic control: a queue: the kernel says EPERM
+before program: traffic control: a queue behind three questions: told
+before program: traffic control: a queue behind an odd length: told
+before program: traffic control: a queue behind 200 messages: told
+before program: traffic control: a filter: the kernel says EPERM
+before program: traffic control: a chain: the kernel says EPERM
+before program: a child's network: a question: told
+before program: a child's network: a queue: done
+before namespace: performance counters: yes
+before namespace: packets by hand: yes
+before namespace: packets by hand, the old way: yes
+before namespace: packets by hand, XDP: yes
+before namespace: the kernel's encryption: yes
+before namespace: multipath TCP: yes
+before namespace: multipath TCP, IPv6: yes
+before namespace: the firewall: yes
+before namespace: TCP: yes
+before namespace: TCP, IPv6: yes
+before namespace: UDP: yes
+before namespace: a local socket: yes
+before namespace: the network's administration: yes
+before namespace: the list of sockets: yes
+before namespace: news of devices: yes
+before namespace: a question about the network: told
+before namespace: the network's own loop switched on: done
+before namespace: 100 messages at once: told
+before namespace: a question about traffic control: told
+before namespace: traffic control: a queue: done
+before namespace: traffic control: a queue behind three questions: told
+before namespace: traffic control: a queue behind an odd length: told
+before namespace: traffic control: a queue behind 200 messages: told
+before namespace: traffic control: a filter: the kernel says EINVAL
+before namespace: traffic control: a chain: the kernel says EINVAL
+before namespace: a file system in memory: yes
+before namespace: Android's driver: yes
+before root: performance counters: yes
+before root: packets by hand: yes
+before root: packets by hand, the old way: yes
+before root: packets by hand, XDP: yes
+before root: the kernel's encryption: yes
+before root: multipath TCP: yes
+before root: multipath TCP, IPv6: yes
+before root: the firewall: yes
+before root: TCP: yes
+before root: TCP, IPv6: yes
+before root: UDP: yes
+before root: a local socket: yes
+before root: the network's administration: yes
+before root: the list of sockets: yes
+before root: news of devices: yes
+before root: a question about the network: told
+before root: the network's own loop switched on: done
+before root: 100 messages at once: told
+before root: a question about traffic control: told
+before root: traffic control: a queue: done
+before root: traffic control: a queue behind three questions: told
+before root: traffic control: a queue behind an odd length: told
+before root: traffic control: a queue behind 200 messages: told
+before root: traffic control: a filter: the kernel says EINVAL
+before root: traffic control: a chain: the kernel says EINVAL
+before root: a file system in memory: yes
+before root: Android's driver: yes
+before root: a child's network: a question: told
+before root: a child's network: a queue: done
+before root's namespace: performance counters: yes
+before root's namespace: packets by hand: yes
+before root's namespace: packets by hand, the old way: yes
+before root's namespace: packets by hand, XDP: yes
+before root's namespace: the kernel's encryption: yes
+before root's namespace: multipath TCP: yes
+before root's namespace: multipath TCP, IPv6: yes
+before root's namespace: the firewall: yes
+before root's namespace: TCP: yes
+before root's namespace: TCP, IPv6: yes
+before root's namespace: UDP: yes
+before root's namespace: a local socket: yes
+before root's namespace: the network's administration: yes
+before root's namespace: the list of sockets: yes
+before root's namespace: news of devices: yes
+before root's namespace: a question about the network: told
+before root's namespace: the network's own loop switched on: done
+before root's namespace: 100 messages at once: told
+before root's namespace: a question about traffic control: told
+before root's namespace: traffic control: a queue: done
+before root's namespace: traffic control: a queue behind three questions: told
+before root's namespace: traffic control: a queue behind an odd length: told
+before root's namespace: traffic control: a queue behind 200 messages: told
+before root's namespace: traffic control: a filter: the kernel says EINVAL
+before root's namespace: traffic control: a chain: the kernel says EINVAL
+before root's namespace: a file system in memory: yes
+before root's namespace: Android's driver: yes
+--- the guards
+tgos-kernel-guards: binderfs: closed for programs without root: android-driver
+tgos-kernel-guards: perf: closed for programs without root: perf
+tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, mptcp, network-tools
+tgos-kernel-guards: traffic: closed for programs without root: network-tools
+exit 0 files tgos-guard-binderfs tgos-guard-perf tgos-guard-sockets tgos-guard-traffic
+after program: performance counters: EACCES
+after program: packets by hand: EPERM
+after program: packets by hand, the old way: EPERM
+after program: packets by hand, XDP: EPERM
+after program: the kernel's encryption: EAFNOSUPPORT
+after program: multipath TCP: EPROTONOSUPPORT
+after program: multipath TCP, IPv6: EPROTONOSUPPORT
+after program: the firewall: yes
+after program: TCP: yes
+after program: TCP, IPv6: yes
+after program: UDP: yes
+after program: a local socket: yes
+after program: the network's administration: yes
+after program: the list of sockets: yes
+after program: news of devices: yes
+after program: a question about the network: told
+after program: the network's own loop switched on: the kernel says EPERM
+after program: 100 messages at once: told
+after program: a question about traffic control: told
+after program: traffic control: a queue: the kernel says EPERM
+after program: traffic control: a queue behind three questions: told
+after program: traffic control: a queue behind an odd length: told
+after program: traffic control: a queue behind 200 messages: told
+after program: traffic control: a filter: the kernel says EPERM
+after program: traffic control: a chain: the kernel says EPERM
+after program: a child's network: a question: told
+after program: a child's network: a queue: EPERM
+after namespace: performance counters: EACCES
+after namespace: packets by hand: EPERM
+after namespace: packets by hand, the old way: EPERM
+after namespace: packets by hand, XDP: EPERM
+after namespace: the kernel's encryption: EAFNOSUPPORT
+after namespace: multipath TCP: EPROTONOSUPPORT
+after namespace: multipath TCP, IPv6: EPROTONOSUPPORT
+after namespace: the firewall: yes
+after namespace: TCP: yes
+after namespace: TCP, IPv6: yes
+after namespace: UDP: yes
+after namespace: a local socket: yes
+after namespace: the network's administration: yes
+after namespace: the list of sockets: yes
+after namespace: news of devices: yes
+after namespace: a question about the network: told
+after namespace: the network's own loop switched on: done
+after namespace: 100 messages at once: told
+after namespace: a question about traffic control: told
+after namespace: traffic control: a queue: EPERM
+after namespace: traffic control: a queue behind three questions: EPERM
+after namespace: traffic control: a queue behind an odd length: EPERM
+after namespace: traffic control: a queue behind 200 messages: EPERM
+after namespace: traffic control: a filter: EPERM
+after namespace: traffic control: a chain: EPERM
+after namespace: a file system in memory: yes
+after namespace: Android's driver: EPERM
+after root: performance counters: yes
+after root: packets by hand: yes
+after root: packets by hand, the old way: yes
+after root: packets by hand, XDP: yes
+after root: the kernel's encryption: yes
+after root: multipath TCP: EPROTONOSUPPORT
+after root: multipath TCP, IPv6: EPROTONOSUPPORT
+after root: the firewall: yes
+after root: TCP: yes
+after root: TCP, IPv6: yes
+after root: UDP: yes
+after root: a local socket: yes
+after root: the network's administration: yes
+after root: the list of sockets: yes
+after root: news of devices: yes
+after root: a question about the network: told
+after root: the network's own loop switched on: done
+after root: 100 messages at once: told
+after root: a question about traffic control: told
+after root: traffic control: a queue: done
+after root: traffic control: a queue behind three questions: told
+after root: traffic control: a queue behind an odd length: told
+after root: traffic control: a queue behind 200 messages: told
+after root: traffic control: a filter: the kernel says EINVAL
+after root: traffic control: a chain: the kernel says EINVAL
+after root: a file system in memory: yes
+after root: Android's driver: yes
+after root: a child's network: a question: told
+after root: a child's network: a queue: done
+after root's namespace: performance counters: EACCES
+after root's namespace: packets by hand: EPERM
+after root's namespace: packets by hand, the old way: EPERM
+after root's namespace: packets by hand, XDP: EPERM
+after root's namespace: the kernel's encryption: EAFNOSUPPORT
+after root's namespace: multipath TCP: EPROTONOSUPPORT
+after root's namespace: multipath TCP, IPv6: EPROTONOSUPPORT
+after root's namespace: the firewall: yes
+after root's namespace: TCP: yes
+after root's namespace: TCP, IPv6: yes
+after root's namespace: UDP: yes
+after root's namespace: a local socket: yes
+after root's namespace: the network's administration: yes
+after root's namespace: the list of sockets: yes
+after root's namespace: news of devices: yes
+after root's namespace: a question about the network: told
+after root's namespace: the network's own loop switched on: done
+after root's namespace: 100 messages at once: told
+after root's namespace: a question about traffic control: told
+after root's namespace: traffic control: a queue: EPERM
+after root's namespace: traffic control: a queue behind three questions: EPERM
+after root's namespace: traffic control: a queue behind an odd length: EPERM
+after root's namespace: traffic control: a queue behind 200 messages: EPERM
+after root's namespace: traffic control: a filter: EPERM
+after root's namespace: traffic control: a chain: EPERM
+after root's namespace: a file system in memory: yes
+after root's namespace: Android's driver: EPERM
+--- everything opened again
+tgos-kernel-guards: binderfs: left open, as /etc/tgos says
+tgos-kernel-guards: perf: left open, as /etc/tgos says
+tgos-kernel-guards: sockets: left open, as /etc/tgos says
+tgos-kernel-guards: traffic: left open, as /etc/tgos says
+exit 0 files 
+opened program: performance counters: yes
+opened program: packets by hand: EPERM
+opened program: packets by hand, the old way: EPERM
+opened program: packets by hand, XDP: EPERM
+opened program: the kernel's encryption: yes
+opened program: multipath TCP: yes
+opened program: multipath TCP, IPv6: yes
+opened program: the firewall: yes
+opened program: TCP: yes
+opened program: TCP, IPv6: yes
+opened program: UDP: yes
+opened program: a local socket: yes
+opened program: the network's administration: yes
+opened program: the list of sockets: yes
+opened program: news of devices: yes
+opened program: a question about the network: told
+opened program: the network's own loop switched on: the kernel says EPERM
+opened program: 100 messages at once: told
+opened program: a question about traffic control: told
+opened program: traffic control: a queue: the kernel says EPERM
+opened program: traffic control: a queue behind three questions: told
+opened program: traffic control: a queue behind an odd length: told
+opened program: traffic control: a queue behind 200 messages: told
+opened program: traffic control: a filter: the kernel says EPERM
+opened program: traffic control: a chain: the kernel says EPERM
+opened program: a child's network: a question: told
+opened program: a child's network: a queue: done
+opened namespace: performance counters: yes
+opened namespace: packets by hand: yes
+opened namespace: packets by hand, the old way: yes
+opened namespace: packets by hand, XDP: yes
+opened namespace: the kernel's encryption: yes
+opened namespace: multipath TCP: yes
+opened namespace: multipath TCP, IPv6: yes
+opened namespace: the firewall: yes
+opened namespace: TCP: yes
+opened namespace: TCP, IPv6: yes
+opened namespace: UDP: yes
+opened namespace: a local socket: yes
+opened namespace: the network's administration: yes
+opened namespace: the list of sockets: yes
+opened namespace: news of devices: yes
+opened namespace: a question about the network: told
+opened namespace: the network's own loop switched on: done
+opened namespace: 100 messages at once: told
+opened namespace: a question about traffic control: told
+opened namespace: traffic control: a queue: done
+opened namespace: traffic control: a queue behind three questions: told
+opened namespace: traffic control: a queue behind an odd length: told
+opened namespace: traffic control: a queue behind 200 messages: told
+opened namespace: traffic control: a filter: the kernel says EINVAL
+opened namespace: traffic control: a chain: the kernel says EINVAL
+opened namespace: a file system in memory: yes
+opened namespace: Android's driver: yes
+--- only the network tools stay open
+tgos-kernel-guards: binderfs: closed for programs without root: android-driver
+tgos-kernel-guards: perf: closed for programs without root: perf
+tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, mptcp
+tgos-kernel-guards: traffic: left open, as /etc/tgos says
+exit 0 files tgos-guard-binderfs tgos-guard-perf tgos-guard-sockets
+half program: performance counters: EACCES
+half program: packets by hand: EPERM
+half program: packets by hand, the old way: EPERM
+half program: packets by hand, XDP: EPERM
+half program: the kernel's encryption: EAFNOSUPPORT
+half program: multipath TCP: EPROTONOSUPPORT
+half program: multipath TCP, IPv6: EPROTONOSUPPORT
+half program: the firewall: yes
+half program: TCP: yes
+half program: TCP, IPv6: yes
+half program: UDP: yes
+half program: a local socket: yes
+half program: the network's administration: yes
+half program: the list of sockets: yes
+half program: news of devices: yes
+half program: a question about the network: told
+half program: the network's own loop switched on: the kernel says EPERM
+half program: 100 messages at once: told
+half program: a question about traffic control: told
+half program: traffic control: a queue: the kernel says EPERM
+half program: traffic control: a queue behind three questions: told
+half program: traffic control: a queue behind an odd length: told
+half program: traffic control: a queue behind 200 messages: told
+half program: traffic control: a filter: the kernel says EPERM
+half program: traffic control: a chain: the kernel says EPERM
+half program: a child's network: a question: told
+half program: a child's network: a queue: done
+half namespace: performance counters: EACCES
+half namespace: packets by hand: yes
+half namespace: packets by hand, the old way: yes
+half namespace: packets by hand, XDP: yes
+half namespace: the kernel's encryption: EAFNOSUPPORT
+half namespace: multipath TCP: EPROTONOSUPPORT
+half namespace: multipath TCP, IPv6: EPROTONOSUPPORT
+half namespace: the firewall: yes
+half namespace: TCP: yes
+half namespace: TCP, IPv6: yes
+half namespace: UDP: yes
+half namespace: a local socket: yes
+half namespace: the network's administration: yes
+half namespace: the list of sockets: yes
+half namespace: news of devices: yes
+half namespace: a question about the network: told
+half namespace: the network's own loop switched on: done
+half namespace: 100 messages at once: told
+half namespace: a question about traffic control: told
+half namespace: traffic control: a queue: done
+half namespace: traffic control: a queue behind three questions: told
+half namespace: traffic control: a queue behind an odd length: told
+half namespace: traffic control: a queue behind 200 messages: told
+half namespace: traffic control: a filter: the kernel says EINVAL
+half namespace: traffic control: a chain: the kernel says EINVAL
+half namespace: a file system in memory: yes
+half namespace: Android's driver: EPERM
+--- closed again
+tgos-kernel-guards: binderfs: closed for programs without root: android-driver
+tgos-kernel-guards: perf: closed for programs without root: perf
+tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, mptcp, network-tools
+tgos-kernel-guards: traffic: closed for programs without root: network-tools
+exit 0 files tgos-guard-binderfs tgos-guard-perf tgos-guard-sockets tgos-guard-traffic
+--- and once more
+tgos-kernel-guards: binderfs: closed for programs without root: android-driver
+tgos-kernel-guards: perf: closed for programs without root: perf
+tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, mptcp, network-tools
+tgos-kernel-guards: traffic: closed for programs without root: network-tools
+exit 0 files tgos-guard-binderfs tgos-guard-perf tgos-guard-sockets tgos-guard-traffic
+again program: performance counters: EACCES
+again program: packets by hand: EPERM
+again program: packets by hand, the old way: EPERM
+again program: packets by hand, XDP: EPERM
+again program: the kernel's encryption: EAFNOSUPPORT
+again program: multipath TCP: EPROTONOSUPPORT
+again program: multipath TCP, IPv6: EPROTONOSUPPORT
+again program: the firewall: yes
+again program: TCP: yes
+again program: TCP, IPv6: yes
+again program: UDP: yes
+again program: a local socket: yes
+again program: the network's administration: yes
+again program: the list of sockets: yes
+again program: news of devices: yes
+again program: a question about the network: told
+again program: the network's own loop switched on: the kernel says EPERM
+again program: 100 messages at once: told
+again program: a question about traffic control: told
+again program: traffic control: a queue: the kernel says EPERM
+again program: traffic control: a queue behind three questions: told
+again program: traffic control: a queue behind an odd length: told
+again program: traffic control: a queue behind 200 messages: told
+again program: traffic control: a filter: the kernel says EPERM
+again program: traffic control: a chain: the kernel says EPERM
+again program: a child's network: a question: told
+again program: a child's network: a queue: EPERM
+again namespace: performance counters: EACCES
+again namespace: packets by hand: EPERM
+again namespace: packets by hand, the old way: EPERM
+again namespace: packets by hand, XDP: EPERM
+again namespace: the kernel's encryption: EAFNOSUPPORT
+again namespace: multipath TCP: EPROTONOSUPPORT
+again namespace: multipath TCP, IPv6: EPROTONOSUPPORT
+again namespace: the firewall: yes
+again namespace: TCP: yes
+again namespace: TCP, IPv6: yes
+again namespace: UDP: yes
+again namespace: a local socket: yes
+again namespace: the network's administration: yes
+again namespace: the list of sockets: yes
+again namespace: news of devices: yes
+again namespace: a question about the network: told
+again namespace: the network's own loop switched on: done
+again namespace: 100 messages at once: told
+again namespace: a question about traffic control: told
+again namespace: traffic control: a queue: EPERM
+again namespace: traffic control: a queue behind three questions: EPERM
+again namespace: traffic control: a queue behind an odd length: EPERM
+again namespace: traffic control: a queue behind 200 messages: EPERM
+again namespace: traffic control: a filter: EPERM
+again namespace: traffic control: a chain: EPERM
+again namespace: a file system in memory: yes
+again namespace: Android's driver: EPERM
+THE END
+[   49.426333] reboot: Power down
+
