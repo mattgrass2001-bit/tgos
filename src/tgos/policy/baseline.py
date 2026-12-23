@@ -26,7 +26,7 @@ Version 1 asks more than the EAC v2 verdict on one start:
   attester's word means the attester says it runs under a hypervisor. Such a check that is absent or unknown does not
   count against the baseline. K-9 is not one of them: it also warns when a value is not reported, and on a protected
   start every value it reads is a measured sysctl, whose change PM-2 already fails on.
-What version 1 leaves out, and why, is in D-215: the checks that are shown and not counted (K-11, K-12, K-13, SB-5).
+What version 1 leaves out, and why, is in D-215: the checks that are shown and not counted (K-11, K-12, K-13, K-14, SB-5).
 
 This module imports nothing beyond the standard library, so `tgos verify-result` stays light.
 """

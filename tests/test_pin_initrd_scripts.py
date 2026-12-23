@@ -25,6 +25,8 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 PIN = ROOT / "image/files/usr/lib/dracut/modules.d/99tgos-pin"
 PROTECTED = (ROOT / "data/protected-kargs.conf").read_text()
+KINDS = ("services", "dropins", "switches", "loader", "kernel", "devices", "rights", "scripts", "programs", "extensions", "mounts", "other")
+HEALTHY_SETTINGS = "tgos-settings:v1" + "".join(f";{k}=0" for k in KINDS)      # E-650: nothing differs
 
 
 CLEAR = "000001fffffdffff"                 # every capability but CAP_SYS_RAWIO (bit 17)
@@ -166,12 +168,14 @@ def add_device(sys_: Path, group: int, dev: dict) -> Path:
 
 def run(tmp_path: Path, script: str, cmdline: str, tpm2: bool, rc: int = 0, shell: str | None = None,
         proc: Path | None = None, sysroot: Path | None = None, sys_: Path | None = None,
-        keep_posture: bool = False, change: tuple[str, str] | None = None) -> tuple[int, list[str]]:
+        keep_posture: bool = False, change: tuple[str, str] | None = None,
+        settings: str = f"echo '{HEALTHY_SETTINGS}'", keep_settings: bool = False) -> tuple[int, list[str]]:
     """Run a copy of the script whose fixed paths point into tmp_path; return its exit code and pcrextend's arguments.
     The shell is the script's own (its #! line) unless the test names one. The measuring script's /sysroot and
     /proc/self/mountinfo are a system root the test made (fake_sysroot), or a healthy one made here; its /sys is one the
     test made (fake_sys) or a healthy one. E-377: the measuring script measures the posture word first, every time; it
-    is checked here and left out of the list (written to posture.txt) unless the test keeps it."""
+    is checked here and left out of the list (written to posture.txt) unless the test keeps it. E-650: the settings word that
+    follows it is checked and left out (written to settings.txt) unless the test keeps that one; `settings` is the shell line that stands in for tgos-read-settings (tests/test_settings.py runs the real one)."""
     log = tmp_path / "pcrextend.log"
     fake = tmp_path / "pcrextend"
     fake.write_text(f'#!/bin/sh\necho "$*" >> "{log}"\necho "${{SYSTEMD_FORCE_MEASURE-unset}}" >> "{log}.env"\nexit {rc}\n')
@@ -189,6 +193,12 @@ def run(tmp_path: Path, script: str, cmdline: str, tpm2: bool, rc: int = 0, shel
         assert old in text, old
         text = text.replace(old, new)
     text = text.replace("> /dev/kmsg", f"> {tmp_path / 'kmsg'}")          # the kernel's log: a file of the test's own
+    if script == "tgos-measure-deployment.sh":
+        reader = tmp_path / "read-settings"
+        reader.write_text(f"#!/bin/bash\n{settings}\n")
+        reader.chmod(0o755)
+        assert text.count("/usr/libexec/tgos-read-settings)") == 1 and text.count("umount /run/") == 1
+        text = text.replace("/usr/libexec/tgos-read-settings", str(reader)).replace("umount /run/", f"umount {tmp_path}/run/")
     if script == "tgos-measure-deployment.sh":                       # D-129's check reads a /proc of the test's own,
         assert "\nPROC=/proc\n" in text                                 # never the host's (review RL-6)
         text = text.replace("\nPROC=/proc\n", f"\nPROC={proc or fake_proc(tmp_path)}\n")
@@ -208,6 +218,12 @@ def run(tmp_path: Path, script: str, cmdline: str, tpm2: bool, rc: int = 0, shel
     r = subprocess.run([shell, str(copy)], capture_output=True, text=True, env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")}, timeout=120)
     (tmp_path / "output.txt").write_text(r.stdout + r.stderr)
     calls = log.read_text().splitlines() if log.exists() else []
+    if script == "tgos-measure-deployment.sh" and not keep_settings:
+        for i, c in enumerate(calls):
+            if c.removeprefix("--graceful ").startswith("tgos-settings:"):
+                assert i == 1 and calls[0].removeprefix("--graceful ").startswith("tgos-posture:"), calls
+                (tmp_path / "settings.txt").write_text(c)
+        calls = [c for c in calls if "tgos-settings:" not in c]
     if script == "tgos-measure-deployment.sh" and not keep_posture:
         if calls and calls[0].removeprefix("--graceful ").startswith("tgos-posture:v2;"):
             (tmp_path / "posture.txt").write_text(calls[0])
@@ -622,7 +638,8 @@ def test_no_pin_script_reads_a_changing_file_line_by_line():
         for no, line in enumerate(script.read_text().splitlines(), 1):
             code = line.split("#", 1)[0]
             if re.match(r"\s*done\b", code) and "<" in code:
-                assert "<<<" in code or re.search(r"<\s*/proc/cmdline\s*$", code), f"{script.name}:{no}: {line}"
+                still = r"<\s*(/proc/cmdline|tree\.(was|is)|\"\$SYSROOT/etc/(passwd|fstab)\"( \|\|.*)?)\s*$"      # E-650: files at rest
+                assert "<<<" in code or re.search(still, code), f"{script.name}:{no}: {line}"
 
 
 def test_a_mount_table_that_cannot_be_read_is_not_pinned(tmp_path):

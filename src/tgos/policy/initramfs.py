@@ -21,7 +21,7 @@ from typing import BinaryIO, Callable
 
 MODULE = "usr/lib/dracut/modules.d/99tgos-pin"          # the module's own files, in the image
 UNITS = "usr/lib/systemd/system"
-_SCRIPTS = ("measure-deployment", "pin-config", "pcr-cap", "rawio-lock", "initrd-smart", "panic-restart")
+_SCRIPTS = ("measure-deployment", "pin-config", "pcr-cap", "rawio-lock", "initrd-smart", "panic-restart", "read-settings")
 _SERVICES = ("measure-deployment", "pin-config", "rawio-lock", "initrd-smart", "panic-restart")
 
 # What module-setup.sh's install() puts into the initramfs: path in the initramfs -> (the module's file, mode or None).
@@ -55,9 +55,10 @@ BASE_WANTS: tuple[tuple[str, str], ...] = (
 # The targets that start them, kept like the base's units (second review, "not covered").
 TARGETS = tuple(sorted({t for t, _ in WANTS + BASE_WANTS}))
 # The programs the module's scripts run (its check() and inst_multiple); their interpreters are read from the scripts.
-PROGRAMS = ("sha256sum", "readlink", "lsattr", "sleep", "systemctl", "smartctl", "systemd-pcrextend")
+PROGRAMS = ("sha256sum", "readlink", "lsattr", "sleep", "systemctl", "smartctl", "find", "timeout", "mount", "umount",
+            "systemd-pcrextend")
 # Programs the scripts run that the module leaves to dracut's base modules (review RI8-6).
-BASE_PROGRAMS = ("mkdir", "cat", "mv")
+BASE_PROGRAMS = ("mkdir", "cat", "mv", "rm")
 _PROGRAM_DIRS = ("usr/bin", "usr/sbin", "bin", "sbin", "usr/lib/systemd")
 # The base's /etc copy would win over the initrd's usr/lib file, and install() removes it.
 ABSENT = ("etc/ostree/prepare-root.conf",)

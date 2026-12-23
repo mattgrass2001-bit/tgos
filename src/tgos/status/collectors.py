@@ -418,6 +418,8 @@ def collect_local_measured_boot(eventlog_path: str = EVENTLOG, ima_path: str | N
     out.context.pcr11 = out.pcrs.get(11)
     out.context.pcr11_detail = "" if out.context.pcr11 is not None else "PCR 11 could not be read from the TPM"
     out.context.pcr11_log = systemd_log.read()
+    from ..policy import settings
+    out.context.changed_settings = settings.names()                       # K-14 (D-335): only here, never sent
     bound = {p for p in FIRMWARE_PCRS if p in out.pcrs and replayed.get(p) == out.pcrs[p]}
     out.measured = mbmod.interpret(log, bound_pcrs=bound)
     mismatched = [p for p in FIRMWARE_PCRS if p in out.pcrs and replayed.get(p) != out.pcrs[p]]
