@@ -240,7 +240,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-303](#d-303) | A keyboard that was plugged in while the PC was locked is named in a message after the unlocking | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-304](#d-304) | An older version does not come by itself as an update; a bad version is taken back by a new one with a higher number | accepted for the version after 0.1.10, changes [D-028](#d-028); shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-305](#d-305) | TGOS asks what the address names before an update, and downloads nothing that it would remove again | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
-| [D-306](#d-306) | `wpa_supplicant` and `avahi-daemon`, which read what strangers send, keep only the rights they use | accepted for the version after 0.1.10 | 2026-12-23 |
+| [D-306](#d-306) | `wpa_supplicant` and `avahi-daemon`, which read what strangers send, keep only the rights they use | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -7314,7 +7314,7 @@ does (2026-12-22)**
 
 **wpa_supplicant and avahi-daemon keep only the rights they use (2026-12-23)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-607). @@LEVEL607@@
+- **Status:** accepted, for the version after 0.1.10 (E-607). Shown in a small VM and in a VM with the whole image, where SELinux runs too (31 of 31 checks, VIRTUAL); **[UNTESTED]** with a real Wi-Fi card.
 - **Context:** both run at every start and read what strangers send: `wpa_supplicant` the frames of every radio nearby, before any password was checked, and `avahi-daemon` the questions and answers of every computer of the network. The base starts both as root without any
   limit but SELinux's ([KI-352](known-issues.md)). `NetworkManager` and `bluetoothd` have limits from their makers. The NixOS distribution limits these two in the same way ([wpa_supplicant](https://github.com/NixOS/nixpkgs/blob/master/nixos/modules/services/networking/wpa_supplicant.nix),
   [avahi-daemon](https://github.com/NixOS/nixpkgs/blob/master/nixos/modules/services/networking/avahi-daemon.nix)), so there is experience with it.

@@ -21,7 +21,7 @@ A file `20-tgos-sandbox.conf` beside each unit. What each program needs was read
 |---|---|---|
 | The PC joins Wi-Fi networks: without a password, WPA2, WPA3, encryption without a password (OWE), and a company's (PEAP, TTLS, and TLS with a key in a home folder that only its person may read). It is a hotspot. It joins without NetworkManager, with `wpa_cli` and a list that it saves itself (without SELinux; see below). The radio goes off and on. Another computer finds the PC by its name, and the PC finds another computer and its service; files in `/etc/avahi/services`, programs that announce something, and a restart of the service work | VIRTUAL, in a [small VM](small-vm/run.py) with the base's own kernel, systemd and programs, and the kernel's two simulated radios. All 33 checks passed with the limits, and the 25 that apply passed without them | [with the limits](small-vm/tgos.txt), [without](small-vm/plain.txt) |
 | What a program in the place of each may still do | the same VM; the table below | the same |
-| The same with the whole image, where SELinux runs too | @@VM607@@ | |
+| The same with the whole image, where SELinux runs too | VIRTUAL, on a PC with KVM: all 31 checks passed. The published 0.1.9 joins the same networks and fails exactly the four checks that ask for limits. | [this build](vm/this-build.txt), [0.1.9](vm/0.1.9.txt). 28 of the 31 checks are the test's own. The build was `dev` at `825197ae` with this change and others that were not on `dev` yet |
 | The files and the build's check | UNIT, 80 tests. All 73 planted faults are noticed | `tests/test_network_services.py` |
 
 **[UNTESTED]** on a PC, with a real Wi-Fi card, with several of them, with a smart card, with Hotspot 2.0, and after a sleep of the PC.
