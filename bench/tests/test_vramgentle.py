@@ -1203,6 +1203,14 @@ def test_a_scope_that_stays_after_its_turn_is_stopped_and_one_that_cannot_be_sto
     assert [p.name for p in sorted((tmp_path / "out2").glob("0*"))] == ["00-vsync-B"] and pc.low(pc.session) == 0
 
 
+def wait_until(what, words):
+    """For the driver's own process, at a place where a test makes it wait for another one. Not a time that is measured: 30 s are the end of a test that hangs."""
+    give_up = time.monotonic() + 30
+    while not what():
+        assert time.monotonic() < give_up, f"30 s are over, and still not: {words}"
+        time.sleep(0.005)
+
+
 def handed_over(world):
     """Wait until a line of the journal is in the driver's queue, where the driver's next look finds it. Only the driver's own thread takes lines out, and that waits here."""
     follower, give_up = world.kids["journal"], time.monotonic() + 30
@@ -1894,14 +1902,40 @@ def test_the_report_counts_a_turn_only_if_it_tested_something(tmp_path):
 
 
 def test_only_what_kwin_refused_during_the_squeeze_counts(pc, root, monkeypatch, tmp_path):
-    """The line comes while the window is up and the balloon is not: with setting A it would have confirmed the claim, with setting B refuted it."""
+    """The line comes while the window is up and the balloon is not: with setting A it would have confirmed the claim, with setting B refuted it.
+    A turn with setting B counts only if the balloon filled the card (so no sign may stop it earlier) and a torn picture was shown in its hold. So this test's driver waits
+    for the line before the balloon and for a picture in the hold, and a child that stands still is no sign and no alarm here: other tests are about that."""
+    def patient():
+        for name in ("SIGN_STILL", "ALARM_STILL", "BALLOON_SILENT"):
+            monkeypatch.setattr(vramgentle, name, 60)
     world = install(monkeypatch, World(pc, root))
+    patient()
     assert line_before_the_balloon(pc, root, monkeypatch, world, INVALID) == []
-    assert vramgentle.run(pc, tmp_path / "out", options(plan="tearing:B", hold=0.2)) == 0
+    holds = []                                                                # when the driver's looks that read "hold" were over; the hold begins after the first one
+
+    def second_look_in_the_hold(watch):
+        if watch.row is not None and watch.row["phase"] == "hold":
+            holds.append(time.monotonic())
+        return len(holds) == 2
+    shown = tmp_path / "out/00-tearing-B/shown.csv"
+    stand_still_after_a_look(monkeypatch, second_look_in_the_hold, until=lambda noted: vramfull.read_shown(shown)[0][-1] > holds[1])
+    # 0.6 s: there is no second look in the hold if the driver stands still for the whole hold after the first one. The window shows its pictures in that time then.
+    assert vramgentle.run(pc, tmp_path / "out", options(plan="tearing:B", hold=0.6)) == 0
     r = result(tmp_path / "out", "00-tearing-B")
+    assert (r["first_sign"], r["signs_without_balloon"], r["seen_live"]["commit_failed"]) == (None, 1, 1)          # the driver read the line, and before the balloon
     assert (r["counts"]["commit_invalid"], r["invalid_while_squeezed"]) == (1, 0) and "Every tearing:B and vsync turn that counts (1) had none." in vramgentle.report(tmp_path / "out")
     assert r["card"] == {"total_mib": FULL >> 20, "most_used_mib": 2331361280 >> 20}
-    install(monkeypatch, World(pc, root, at=claim(root)))
+    world = install(monkeypatch, World(pc, root, at=claim(root)))
+    patient()
+    look = vramgentle.Watch.look
+
+    def reads_the_line(self, now):
+        """The balloon has KWin's line written right after its own line of that level. From there on the driver waits until the line is in its follower's queue, so its next
+        look reads it, at the latest the one after the hold."""
+        look(self, now)
+        if self.row is not None and self.row["asked_mib"] >= FREE + 200 and not self.seen["commit_failed"]:
+            wait_until(self.follower.queue.qsize, "KWin's line is in the follower's queue")
+    monkeypatch.setattr(vramgentle.Watch, "look", reads_the_line)
     assert vramgentle.run(pc, tmp_path / "out2", options()) == 0 and result(tmp_path / "out2")["invalid_while_squeezed"] == 1
 
 
