@@ -36,6 +36,10 @@ def program(root: Path, name: str, mode: int) -> Path:
 
 GROUPS = {0: "root", 54: "lock", 22: "utmp", 81: "dbus", 993: "sssd"}
 CAPS = {n: caps for n, (_, caps, _, _) in rp.READ.items() if caps}
+# What the packages give to the programs that TGOS takes it from (rpm's own words, as in the list of what stays).
+GIVEN = {**dict.fromkeys(rp.TAKEN, 0o4755), "usr/bin/chfn": 0o4711, "usr/libexec/dbus-1/dbus-daemon-launch-helper": 0o4750, "usr/bin/arping": 0o755, "usr/bin/clockdiff": 0o755,
+         "usr/libexec/gstreamer-1.0/gst-ptp-helper": 0o755}
+GIVEN_CAPS = {"usr/bin/arping": "p=2000 i=0", "usr/bin/clockdiff": "p=2000 i=0", "usr/libexec/gstreamer-1.0/gst-ptp-helper": "p=801400 i=0 e"}
 
 
 @pytest.fixture
@@ -47,13 +51,13 @@ def image(tmp_path, monkeypatch):
                                ("usr/lib", "group", "".join(f"{n}:x:{g}:\n" for g, n in GROUPS.items())), ("etc", "group", "root:x:0:\nplayer:x:1000:\n")):
         (root / folder).mkdir(parents=True, exist_ok=True)
         (root / folder / kind).write_text(text)
-    owner, caps = {}, dict(CAPS)
+    owner, caps = {"usr/libexec/dbus-1/dbus-daemon-launch-helper": (0, 81)}, {**CAPS, **GIVEN_CAPS}
     for name, (right, _, _, _) in rp.READ.items():
         mode, who = right.split()
         program(root, name, int(mode, 8))
         owner[name] = (0, next(g for g, n in GROUPS.items() if n == who.split(":")[1]))
     for name in rp.TAKEN:
-        program(root, name, 0o4755)
+        program(root, name, GIVEN[name])
     program(root, "usr/bin/bash", 0o755)
     real = Path.lstat
 
@@ -63,6 +67,12 @@ def image(tmp_path, monkeypatch):
 
     monkeypatch.setattr(Path, "lstat", lstat)
     monkeypatch.setattr(rp, "capabilities", lambda f: caps.get(os.path.relpath(f, root), ""))
+
+    def removexattr(path, name, *, follow_symlinks=True):
+        assert name == "security.capability" and not follow_symlinks
+        del caps[os.path.relpath(path, root)]
+
+    monkeypatch.setattr(os, "removexattr", removexattr)
     return SimpleNamespace(root=root, owner=owner, caps=caps)
 
 
@@ -76,14 +86,21 @@ def run(image, monkeypatch, capsys):
     return go
 
 
-def test_the_two_new_programs_lose_the_bit_and_the_rest_stays(image, run):
-    assert set(rp.TAKEN) == {"usr/libexec/spice-gtk-x86_64/spice-client-glib-usb-acl-helper", "usr/bin/ksu"}
+def test_the_taken_programs_lose_their_rights_and_the_rest_stays(image, run):
+    assert {n.rsplit("/", 1)[1] for n in rp.TAKEN} == {"spice-client-glib-usb-acl-helper", "ksu", "chage", "chfn", "gpasswd", "grub2-set-bootflag", "pam_timestamp_check", "vmware-user-suid-wrapper", "Xorg.wrap",
+                                                       "dbus-daemon-launch-helper", "lxc-user-nic", "arping", "clockdiff", "gst-ptp-helper"}
     done = run()
     assert done.returncode == 0, done.stderr
     for name in rp.TAKEN:
-        assert (image.root / name).stat().st_mode & 0o7777 == 0o755 and f"/{name} no longer runs as root" in done.stdout
-    assert (image.root / "usr/bin/sudo").stat().st_mode & 0o4000 and (image.root / "usr/bin/lockdev").stat().st_mode & 0o2000
+        assert (image.root / name).stat().st_mode & 0o7777 == GIVEN[name] & 0o777 and name not in image.caps and f"/{name} no longer runs as root" in done.stdout
+    assert (image.root / "usr/bin/sudo").stat().st_mode & 0o4000 and (image.root / "usr/bin/lockdev").stat().st_mode & 0o2000 and image.caps == CAPS
     assert f"{len(rp.READ)} programs run with more rights than the person who starts them ({len(CAPS)} with file capabilities), and all of them were read" in done.stdout
+
+
+def test_what_runs_as_root_for_everybody_is_a_short_list():
+    """Every one of these is a way to root for any program if it has a flaw (D-268). A new name here needs a reason that a person gave."""
+    anybody = {n.rsplit("/", 1)[1] for n, (right, _, _, _) in rp.READ.items() if int(right.split()[0], 8) & 0o4000 and int(right.split()[0], 8) & 0o001}
+    assert anybody == {"fusermount", "fusermount3", "mount", "mount.nfs", "newgrp", "nvidia-modprobe", "passwd", "pkexec", "polkit-agent-helper-1", "su", "sudo", "umount", "unix_chkpwd"}
 
 
 @pytest.mark.parametrize("mode", [0o6755, 0o2755])
@@ -112,7 +129,7 @@ def test_a_base_without_them_is_no_fault(image, run):
     ("usr/bin/sudo", 0o6111, "6111 root:root, setuid, setgid; the list says 4111 root:root, setuid"),
     # who may start or change it is part of what was read
     ("usr/bin/sudo", 0o4777, "4777 root:root, setuid; the list says 4111 root:root"),
-    ("usr/libexec/dbus-1/dbus-daemon-launch-helper", 0o4755, "4755 root:dbus, setuid; the list says 4750 root:dbus"),
+    ("usr/libexec/utempter/utempter", 0o2755, "2755 root:utmp, setgid; the list says 2711 root:utmp"),
     ("usr/libexec/sssd/krb5_child", 0o755, "0755 root:sssd, capabilities p=c4 i=0; the list says 0750 root:sssd"),
 ])
 def test_any_other_one_stops_the_build(image, run, name, mode, said):
@@ -180,15 +197,14 @@ def test_the_check_of_the_finished_image_changes_nothing_and_sees_the_hidden_fol
 def test_the_list_says_what_the_packages_say():
     """rpm's FILEMODES, FILEUSERNAME, FILEGROUPNAME and FILECAPS of the desktop base 45.20261221 (E-500), so that a slip in the list is seen before a build. What stands here was read:
     a new name belongs into the record of the base too (docs/decisions.md, D-231)."""
-    special = {"usr/bin/chfn": "4711 root:root", "usr/bin/lockdev": "2711 root:lock", "usr/bin/sudo": "4111 root:root", "usr/libexec/utempter/utempter": "2711 root:utmp",
-               "usr/libexec/dbus-1/dbus-daemon-launch-helper": "4750 root:dbus", **{f"usr/libexec/sssd/{n}": "0750 root:sssd" for n in ("krb5_child", "ldap_child", "sssd_pam")}}
+    special = {"usr/bin/lockdev": "2711 root:lock", "usr/bin/sudo": "4111 root:root", "usr/libexec/utempter/utempter": "2711 root:utmp",
+               **{f"usr/libexec/sssd/{n}": "0750 root:sssd" for n in ("krb5_child", "ldap_child", "sssd_pam")}}
     assert {n: v[0] for n, v in rp.READ.items() if v[0] not in ("4755 root:root", "0755 root:root")} == special
     plain = sorted(n.rsplit("/", 1)[1] for n, v in rp.READ.items() if v[0] == "4755 root:root")
-    assert plain == ["Xorg.wrap", "chage", "fusermount", "fusermount3", "gpasswd", "grub2-set-bootflag", "lxc-user-nic", "mount", "mount.nfs", "newgrp", "nvidia-modprobe",
-                     "pam_timestamp_check", "passwd", "pkexec", "polkit-agent-helper-1", "su", "umount", "unix_chkpwd", "vmware-user-suid-wrapper"]
+    assert plain == ["fusermount", "fusermount3", "mount", "mount.nfs", "newgrp", "nvidia-modprobe", "passwd", "pkexec", "polkit-agent-helper-1", "su", "umount", "unix_chkpwd"]
     assert {n.rsplit("/", 1)[1]: c for n, c in CAPS.items()} == {
-        "arping": "p=2000 i=0", "clockdiff": "p=2000 i=0", "gamescope": "p=800000 i=800000 e", "kwin_wayland": "p=800000 i=0 e", "mtr-packet": "p=2000 i=0 e",
-        "newgidmap": "p=40 i=0 e", "newuidmap": "p=80 i=0 e", "gst-ptp-helper": "p=801400 i=0 e", "ksgrd_network_helper": "p=2000 i=0 e",
+        "gamescope": "p=800000 i=800000 e", "kwin_wayland": "p=800000 i=0 e", "mtr-packet": "p=2000 i=0 e",
+        "newgidmap": "p=40 i=0 e", "newuidmap": "p=80 i=0 e", "ksgrd_network_helper": "p=2000 i=0 e",
         "ksystemstats_intel_helper": "p=4000000000 i=0 e", "ksystemstats_xe_helper": "p=4000000000 i=0 e", "krb5_child": "p=c4 i=0", "ldap_child": "p=4 i=0", "sssd_pam": "p=4 i=0"}
     assert len(rp.READ) == len(special) + len(plain) + len(CAPS) - 3 and not set(rp.READ) & set(rp.TAKEN)
 
@@ -215,8 +231,8 @@ def test_capabilities_are_read_as_the_kernel_stores_them(monkeypatch, tmp_path):
     stored["kwin_wayland"] = raw(1 << CAP_SYS_NICE)
     stored["gamescope"] = raw(1 << CAP_SYS_NICE, 1 << CAP_SYS_NICE)
     stored["ksystemstats_intel_helper"] = raw(1 << CAP_PERFMON)
-    stored["arping"] = raw(1 << 13, effective=False)
-    for name in ("usr/bin/kwin_wayland", "usr/bin/gamescope", "usr/libexec/ksystemstats_intel_helper", "usr/bin/arping"):
+    stored["ldap_child"] = raw(1 << 2, effective=False)
+    for name in ("usr/bin/kwin_wayland", "usr/bin/gamescope", "usr/libexec/ksystemstats_intel_helper", "usr/libexec/sssd/ldap_child"):
         program(tmp_path, name, 0o755)
         assert rp.READ[name][1] == rp.capabilities(tmp_path / name), name
     program(tmp_path, "usr/bin/new", 0o755)
@@ -225,8 +241,17 @@ def test_capabilities_are_read_as_the_kernel_stores_them(monkeypatch, tmp_path):
     assert rp.privileged(tmp_path)["usr/bin/new"][1] == f"p={1 << CAP_SYS_ADMIN:x} i=0 e"
     stored["new"] = b"\x01"
     assert "does not know (01)" in rp.privileged(tmp_path)["usr/bin/new"][1]
-    stored["arping"] = raw(1 << 13)                                    # in force at once, which is not what the list says
-    assert rp.privileged(tmp_path)["usr/bin/arping"][1] != rp.READ["usr/bin/arping"][1]
+    stored["ldap_child"] = raw(1 << 2)                                 # in force at once, which is not what the list says
+    assert rp.privileged(tmp_path)["usr/libexec/sssd/ldap_child"][1] != rp.READ["usr/libexec/sssd/ldap_child"][1]
+
+
+@pytest.mark.skipif(os.geteuid() != 0, reason="only root may give a file capabilities")
+def test_the_capabilities_are_really_gone(tmp_path, monkeypatch, capsys):
+    f = program(tmp_path, "usr/bin/arping", 0o755)
+    program(tmp_path, "usr/bin/su", 0o4755)
+    os.setxattr(f, "security.capability", raw(1 << 13, effective=False))
+    monkeypatch.setattr(sys, "argv", ["root-programs.py", "--root", str(tmp_path)])
+    assert rp.capabilities(f) == "p=2000 i=0" and rp.main() == 0 and rp.capabilities(f) == ""
 
 
 @pytest.mark.parametrize("error", [errno.EOPNOTSUPP, errno.EACCES, errno.EIO])

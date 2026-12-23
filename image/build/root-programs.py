@@ -4,7 +4,7 @@
 A setuid or setgid program, or one with file capabilities, runs as root (or with a part of root's rights) for every program on the PC. A new
 base can bring one, and no other check of the build looks for it: Bazzite 45.20261221 brought two. This program
 
-  * takes the setuid bit from the ones in TAKEN,
+  * takes the setuid and setgid bits and the capabilities from the ones in TAKEN (D-231, D-268),
   * and stops the build at any other one that is not in READ, or whose mode, owner, group or capabilities are not what READ says, also when a
     right is gone. A person then reads what it does and who may start it, and changes one of the two lists.
 
@@ -21,52 +21,56 @@ import struct
 import sys
 from pathlib import Path
 
-# path -> why it needs no such right here. Without the bit it runs as the person who starts it.
+# path -> why it needs no such right here. Without it the program runs as the person who starts it; `sudo` in front gives root's rights, after the password.
 TAKEN = {
     "usr/libexec/spice-gtk-x86_64/spice-client-glib-usb-acl-helper":
         "spice-glib, which krdc needs since 26.12. It gives the person who calls it read and write access to any USB device that it is told, "
         "after a polkit question whose answer is `yes` for the person at the screen: keyboards, disks and security keys too. That is what "
         "72-tgos-input-access.rules takes away (KI-83, D-075). Without the bit a remote desktop over SPICE cannot pass a USB device on",
     "usr/bin/ksu": "krb5-workstation, which only fedora-packager-kerberos needs: `su` with a Kerberos ticket. sudo, su and pkexec are there",
+    # D-268: programs that were on the list because they had always been there, and that no program of the image needs with more rights.
+    "usr/bin/chage": "shadow-utils: a person reads the age of the own password (`chage -l`). root, `sudo` and AccountsService change it as before",
+    "usr/bin/chfn": "util-linux: a person changes the own full name in a terminal. System Settings does it through AccountsService, which asks polkit",
+    "usr/bin/gpasswd": "shadow-utils: a group's administrator, whom /etc/gshadow names, changes the group. No group has one; `sudo gpasswd` works as before",
+    "usr/bin/grub2-set-bootflag": "grub2-tools-minimal: writes boot_success=1 into GRUB's environment for anybody, and so ends the count of starts that brings the version before back when "
+        "an update does not work. Only greenboot's check may say that (KI-117, D-113); its unit in the image is skipped, but any program could run this directly",
+    "usr/bin/pam_timestamp_check": "pam: whether a password for one of Fedora's config-util programs is still remembered. The base has no program that uses /etc/pam.d/config-util",
+    "usr/bin/vmware-user-suid-wrapper": "open-vm-tools-desktop: in a VMware guest it opens VMware's block device and /dev/uinput and hands both to a program of the person. TGOS is made for real PCs; "
+        "its autostart entry runs it at every login",
+    "usr/libexec/Xorg.wrap": "xorg-x11-server-Xorg, NVIDIA edition: starts an X server as root where the graphics driver cannot set the mode in the kernel, and as the person otherwise. "
+        "The desktop and the game mode use Wayland, and NVIDIA's driver sets the mode in the kernel",
+    "usr/libexec/dbus-1/dbus-daemon-launch-helper": "dbus-daemon: starts system services on demand for dbus-daemon, which does not run here (dbus.service is dbus-broker). Only the group dbus could start it",
+    "usr/libexec/lxc/lxc-user-nic": "lxc-libs: network cards for containers without root, as /etc/lxc/lxc-usernet allows; the base has no such file. Waydroid starts its container as root and does not need it",
+    "usr/bin/arping": "iputils, cap_net_raw: asks for a network card by address. `sudo arping` works as before",
+    "usr/bin/clockdiff": "iputils, cap_net_raw: compares two computers' clocks. `sudo clockdiff` works as before",
+    "usr/libexec/gstreamer-1.0/gst-ptp-helper": "gstreamer1, cap_net_admin, cap_net_bind_service and cap_sys_nice: the network clock PTP of sound studios. No program of the image asks for it",
 }
 
 SETUID, SETGID = 0o4000, 0o2000
 PLAIN = "4755 root:root"
 # path -> (mode, owner and group, capabilities as hex or "", package, why it is there). The first two are the packages' own (rpm's FILEMODES, FILEUSERNAME, FILEGROUPNAME and FILECAPS).
 READ = {
-    "usr/bin/chage": (PLAIN, "", "shadow-utils", "a person reads the age of the own password"),
-    "usr/bin/chfn": ("4711 root:root", "", "util-linux", "a person changes the own full name"),
     "usr/bin/fusermount": (PLAIN, "", "fuse", "a person mounts a FUSE file system (AppImages, rclone)"),
     "usr/bin/fusermount3": (PLAIN, "", "fuse3", "the same with FUSE 3 (Flatpak's document portal)"),
-    "usr/bin/gpasswd": (PLAIN, "", "shadow-utils", "a group's administrator changes the group"),
-    "usr/bin/grub2-set-bootflag": (PLAIN, "", "grub2-tools-minimal", "Fedora's boot_success and menu_show_once in GRUB's environment, and nothing else"),
     "usr/bin/lockdev": ("2711 root:lock", "", "lockdev", "group lock: lock files of serial ports"),
     "usr/bin/mount": (PLAIN, "", "util-linux-core", "mounts that /etc/fstab allows to everybody"),
-    "usr/bin/mount.nfs": (PLAIN, "", "nfs-common-utils", "the same for NFS"),
-    "usr/bin/newgrp": (PLAIN, "", "shadow-utils", "a person changes to another own group"),
+    "usr/bin/mount.nfs": (PLAIN, "", "nfs-common-utils", "the same for NFS: a network drive that /etc/fstab allows to everybody, which the file manager opens with a click"),
+    "usr/bin/newgrp": (PLAIN, "", "shadow-utils", "a person changes to another own group; guides for Docker and others name it after `usermod -aG`"),
     "usr/bin/nvidia-modprobe": (PLAIN, "", "nvidia-modprobe", "NVIDIA edition: loads NVIDIA's modules and makes their device files"),
-    "usr/bin/pam_timestamp_check": (PLAIN, "", "pam", "whether a password that a person gave for one of Fedora's config-util programs is still remembered (/etc/pam.d/config-util); sudo and pkexec do not use it"),
     "usr/bin/passwd": (PLAIN, "", "shadow-utils", "a person changes the own password"),
     "usr/bin/pkexec": (PLAIN, "", "polkit", "runs a program as root after polkit's question"),
     "usr/bin/su": (PLAIN, "", "util-linux", "another account with its password"),
     "usr/bin/sudo": ("4111 root:root", "", "sudo", "root for the group wheel with a password"),
     "usr/bin/umount": (PLAIN, "", "util-linux-core", "the other half of mount"),
     "usr/bin/unix_chkpwd": (PLAIN, "", "pam", "checks the own password, for the lock screen"),
-    "usr/bin/vmware-user-suid-wrapper": (PLAIN, "", "open-vm-tools-desktop", "in a VMware guest: opens VMware's block device and /dev/uinput and hands both to vmtoolsd, which runs as the person; anywhere else it stops"),
     "usr/lib/polkit-1/polkit-agent-helper-1": (PLAIN, "", "polkit", "checks the password that polkit's window asks for"),
-    "usr/libexec/Xorg.wrap": (PLAIN, "", "xorg-x11-server-Xorg", "NVIDIA edition: starts an X server for the person at the screen; it gives root back where the card's driver sets the mode in the kernel"),
-    "usr/libexec/dbus-1/dbus-daemon-launch-helper": ("4750 root:dbus", "", "dbus-daemon", "only the group dbus may start it: system services on demand for dbus-daemon, which does not run here (dbus.service is dbus-broker)"),
-    "usr/libexec/lxc/lxc-user-nic": (PLAIN, "", "lxc-libs", "network cards for containers without root, as /etc/lxc/lxc-usernet allows; the base has no such file, so nobody gets one. Waydroid starts its container as root and does not need it"),
     "usr/libexec/utempter/utempter": ("2711 root:utmp", "", "libutempter", "group utmp: terminals write who is logged in"),
     # File capabilities, as the packages name them (rpm -qa --qf '[%{FILENAMES} %{FILECAPS}\n]').
-    "usr/bin/arping": ("0755 root:root", "p=2000 i=0", "iputils", "cap_net_raw, to be taken by the program itself"),
-    "usr/bin/clockdiff": ("0755 root:root", "p=2000 i=0", "iputils", "the same"),
     "usr/bin/gamescope": ("0755 root:root", "p=800000 i=800000 e", "terra-gamescope", "cap_sys_nice: a high priority on the graphics card and the processor"),
     "usr/bin/kwin_wayland": ("0755 root:root", "p=800000 i=0 e", "kwin", "cap_sys_nice, as gamescope"),
     "usr/bin/mtr-packet": ("0755 root:root", "p=2000 i=0 e", "mtr", "cap_net_raw: sends and reads probe packets"),
     "usr/bin/newgidmap": ("0755 root:root", "p=40 i=0 e", "shadow-utils", "cap_setgid: the groups of /etc/subgid for containers without root"),
     "usr/bin/newuidmap": ("0755 root:root", "p=80 i=0 e", "shadow-utils", "cap_setuid: the accounts of /etc/subuid for containers without root"),
-    "usr/libexec/gstreamer-1.0/gst-ptp-helper": ("0755 root:root", "p=801400 i=0 e", "gstreamer1", "cap_net_bind_service, cap_net_admin, cap_sys_nice: the network clock PTP"),
     "usr/libexec/ksysguard/ksgrd_network_helper": ("0755 root:root", "p=2000 i=0 e", "libksysguard", "cap_net_raw: network use of each program in KDE's monitor"),
     "usr/libexec/ksystemstats_intel_helper": ("0755 root:root", "p=4000000000 i=0 e", "ksystemstats", "cap_perfmon: load of an Intel graphics card"),
     "usr/libexec/ksystemstats_xe_helper": ("0755 root:root", "p=4000000000 i=0 e", "ksystemstats", "the same for Intel's newer driver"),
@@ -151,6 +155,8 @@ def main() -> int:
             f = args.root / name
             if f.is_file() and not f.is_symlink():
                 f.chmod(stat.S_IMODE(f.stat().st_mode) & ~(SETUID | SETGID))
+                if capabilities(f):
+                    os.removexattr(f, "security.capability", follow_symlinks=False)
                 print(f"root-programs: /{name} no longer runs as root")
         found = privileged(args.root, KERNELS if args.check else OUTSIDE)
         said = problems(args.root, found)

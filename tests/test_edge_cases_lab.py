@@ -4,6 +4,7 @@ import calendar
 import importlib.util
 import inspect
 import json
+import os
 import random
 import re
 import subprocess
@@ -366,7 +367,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
         v.now = v.next = v.last = "before"
     v.disks = {"disks-that-a-person-or-a-program-brings": Disks, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
-               "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors}.get(name, lambda: None)()
+               "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: None)()
     ec.CASES[name][0](v)
     assert v.r.good and not v.r.bad, "a check that a healthy PC does not pass"
     for kind, *rest in v.asked:
@@ -1248,6 +1249,52 @@ def test_the_case_of_the_open_ports_sees_what_is_wrong(change, says, tmp_path):
     assert not failed if says is None else len(failed) == 1 and says in failed[0], failed
     assert "cupsd" not in said and "waits for other computers: kdeconnectd: tcp 1716" in said and "waits for other computers: avahi-daemon: udp 5353" in said
     assert ("another computer reaches over TCP: " + ("nothing" if "knock" in change else "sshd at 22, kdeconnectd at 1716")) in said
+
+
+class AsRoot:
+    """Programs that run as root whoever starts them (D-268). `flag`: whether a program without root may write to GRUB's environment."""
+
+    def __init__(self, **change):
+        self.said, self.flag, self.value, self.behind, self.arping, self.rest, self.failed = "27 programs", False, "1", "Last password change : never\nAdding user tgos to group labgroup\nRemoving user tgos from group labgroup", "Received 1 response(s)", "0\nfuse.portal", ""
+        self.__dict__.update(change)
+
+    def ssh(self, command):
+        if match := re.search(r"grub2-editenv - set boot_success=(\d)", command):
+            self.value = match[1]
+        if command.startswith("/usr/bin/grub2-set-bootflag"):
+            self.value = "1" if self.flag else self.value
+            return 0, "ended 0" if self.flag else "Error reading /boot/grub2/grubenv: Permission denied\nended 1"
+        for words, answer in (("base64 -d | sudo python3 -I -", self.said), ("grub2-editenv - list", f"boot_success={self.value}"), ("chage -l", "chage: Permission denied.\n" + self.behind),
+                              ("sudo arping", "arping: socket: Operation not permitted\n" + self.arping), ("podman unshare", self.rest), ("list-units --failed", self.failed)):
+            if words in command:
+                return 0, answer
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"said": "/usr/bin/chage has 4755 root:root, setuid: read it\n28 programs"}, "1 are not"), ({"said": ""}, "as the list says"), ({"said": "Traceback"}, "as the list says"), ({"said": "0 programs"}, "as the list says"),
+    ({"flag": True}, "that this start went well"), ({"behind": "chage: Permission denied.\nx\ny"}, "behind sudo they work"), ({"arping": "Received 0 response(s)"}, "arping without sudo"),
+    ({"rest": "\ncannot clone"}, "containers without root"), ({"failed": "grub-boot-success.service loaded failed failed Mark boot as successful"}, "neither GRUB's"),
+    ({"failed": "app-vmware\\x2duser@autostart.service loaded failed failed VMware User Agent"}, "neither GRUB's"), ({"failed": "other.service loaded failed failed x"}, None),
+], ids=["healthy", "one more", "no answer", "an error", "none at all", "GRUB's flag", "not behind sudo", "no answer from the network", "no containers", "GRUB's service failed", "VMware's failed", "another one failed"])
+def test_the_case_of_the_programs_that_run_as_root_sees_what_is_wrong(change, says, tmp_path):
+    v = Dry(tmp_path)
+    v.disks = AsRoot(**change)
+    ec.programs_that_run_as_root_for_anybody(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else len(failed) == 1 and says in failed[0], failed
+
+
+def test_the_program_that_asks_the_pc_reads_the_folders_with_programs(tmp_path):
+    """It runs here as it runs on the PC, with this machine's own root folder: it finds a program, and none in a folder that it leaves out."""
+    code = ec.AS_ROOT.replace("/tmp/root-programs.py", str(REPO / "image/build/root-programs.py"))
+    done = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, timeout=60)
+    if os.geteuid() == 0:
+        assert done.returncode == 0 and re.fullmatch(r"\d+ programs", done.stdout.splitlines()[-1]), done.stderr
+        assert not re.search(r"^/(?:tmp|root|home|var/lib|proc)/", done.stdout, re.M)
+    else:
+        assert "Error" in done.stderr or re.search(r"\d+ programs", done.stdout)
 
 
 class Radio:

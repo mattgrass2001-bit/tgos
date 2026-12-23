@@ -26,6 +26,7 @@ from __future__ import annotations
 import argparse
 import base64
 import functools
+import gzip
 import http.server
 import importlib.util
 import io
@@ -2172,6 +2173,44 @@ def what_another_computer_reaches(v: Edge):
     v.out("sudo ip link del lab0; sudo ip netns del lab")
     more = sorted(set(found) - set(WAITS))
     v.r.check(not more, f"nothing waits for other computers but {', '.join(WAITS)}{': ' + ', '.join(more) if more else ''}")
+    v.verdict()
+
+
+# image/build/root-programs.py asks the PC itself, in the folders that hold programs: what is not as its list says, and how many programs there are.
+AS_ROOT = """import importlib.util, pathlib
+spec = importlib.util.spec_from_file_location('root_programs', '/tmp/root-programs.py'); rp = importlib.util.module_from_spec(spec); spec.loader.exec_module(rp)
+root = pathlib.Path('/'); found = rp.privileged(root, {f.name for f in root.iterdir()} - {'usr', 'etc', 'opt', 'var'} | {'var/' + f.name for f in pathlib.Path('/var').iterdir()} - {'var/usrlocal', 'var/opt'})
+print(*rp.problems(root, found), f'{len(found)} programs', sep='\\n')"""
+
+
+@case("D-268", 15)
+def programs_that_run_as_root_for_anybody(v: Edge):
+    """Which programs of a running PC have more rights than the person who starts them: those of the list that was read (image/build/root-programs.py) and no other. The one that says to GRUB that a
+    start went well says nothing for a program without root (KI-117), the others work behind sudo, and the login of a desktop has no service that failed for want of a right."""
+    v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    v.restart()
+    v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0, "the desktop is open")
+    v.out(f"echo {base64.b64encode(gzip.compress((REPO / 'image/build/root-programs.py').read_bytes(), mtime=0)).decode()} | base64 -d | gunzip >/tmp/root-programs.py")
+    *more, count = v.out(f"echo {base64.b64encode(AS_ROOT.encode()).decode()} | base64 -d | sudo python3 -I - 2>&1").splitlines() or ["nothing"]
+    for line in more:
+        v.r.say(line)
+    v.r.check(not more and bool(re.fullmatch(r"[1-9]\d* programs", count)), f"every program with more rights than its caller is as the list says: {count}, {len(more)} are not")
+    flag = "sudo grub2-editenv - list | grep '^boot_success='"
+    v.out("sudo mount -o remount,rw /boot; sudo grub2-editenv - set boot_success=0")
+    before, said, after = v.out(flag).strip(), v.out("/usr/bin/grub2-set-bootflag boot_success 2>&1; echo ended $?").split("\n"), v.out(flag).strip()
+    v.r.check(before == after == "boot_success=0" and "ended 0" not in said, f"a program without root cannot say that this start went well: {before}, {' '.join(said).strip()}, {after}")
+    v.out("sudo grub2-editenv - set boot_success=1")
+    said = v.out("LC_ALL=C chage -l $USER 2>&1 | tail -1; LC_ALL=C sudo chage -l $USER 2>&1 | head -1; sudo groupadd labgroup; sudo gpasswd -a $USER labgroup 2>&1; sudo gpasswd -d $USER labgroup 2>&1; sudo groupdel labgroup").splitlines()
+    v.r.say(f"without sudo: {said[0] if said else 'nothing'}")
+    v.r.check(len(said) == 4 and said[1].startswith("Last password change") and said[2].startswith("Adding user") and said[3].startswith("Removing user"), f"behind sudo they work: {said[1:]}")
+    gate = "$(ip -4 route show default | awk '{print $3; exit}')"
+    said = v.out(f"arping -c 1 -w 3 {gate} 2>&1 | tail -1; sudo arping -c 1 -w 3 {gate} 2>&1 | tail -1").splitlines()
+    v.r.check(len(said) == 2 and "Received 1 response" in said[1], f"arping without sudo and behind it: {said}")
+    said = v.out("podman unshare id -u; findmnt -no FSTYPE /run/user/$(id -u)/doc").splitlines()
+    v.r.check(said[:1] == ["0"] and said[1:2] == ["fuse.portal"], f"containers without root and the files that Flatpaks are given go on: {said}")
+    v.out("for i in $(seq 200); do test $(( $(date +%s) - $(stat -c %Y /proc/$(pgrep -u $USER -x plasmashell | head -1)) )) -gt 150 && break; sleep 1; done")
+    left = [line.split()[0] for line in v.out("systemctl --user list-units --failed --plain --no-legend").splitlines() if line.strip()]
+    v.r.check(not [u for u in left if re.search("grub|vmware", u)], f"two and a half minutes after the login neither GRUB's service nor VMware's has failed; what has: {', '.join(left) or 'nothing'}")
     v.verdict()
 
 
