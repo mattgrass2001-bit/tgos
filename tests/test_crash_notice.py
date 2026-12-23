@@ -131,6 +131,18 @@ def test_where_this_systems_own_setting_restarts_the_pc_nothing_else_is_said(tmp
     assert notice.stays_stopped(tmp_path / "allow", tmp_path / "panic") is stopped
 
 
+@pytest.mark.parametrize("value, early, stopped", [("30\n", "30\n", True), ("5\n", "30\n", False), ("30\n", None, False)])
+def test_a_login_before_the_health_check_is_told_the_same(tmp_path, value, early, stopped):
+    """Until the check has passed kernel.panic is TGOS's own 30, noted in /run/tgos-panic-restart. Then tgos-panic-restart-end sets it to 0 and arms nothing."""
+    (tmp_path / "allow").write_text("no: 3 starts in a row ended without a shutdown\n")
+    (tmp_path / "panic").write_text(value)
+    if early:
+        (tmp_path / "early").write_text(early)
+    assert notice.stays_stopped(tmp_path / "allow", tmp_path / "panic", tmp_path / "early") is stopped
+    initramfs = (REPO / "image/files/usr/lib/dracut/modules.d/99tgos-pin/tgos-panic-restart.sh").read_text()
+    assert f"MARK={notice.EARLY_PANIC}\n" in initramfs and "WAIT=30\n" in initramfs
+
+
 def test_it_is_the_collectors_own_answer(pc):
     pc.before("open", 2)
     pc.collect()
@@ -147,7 +159,7 @@ def test_the_whole_way_from_the_reports_to_the_words(pc, tmp_path, monkeypatch, 
     folder, sent = pc.root / "var/lib/tgos/problems", []
     folder.chmod(0o755)
     monkeypatch.setattr(notice.crashes, "__defaults__", (folder, read))
-    monkeypatch.setattr(notice.stays_stopped, "__defaults__", (pc.root / "run/tgos-crash/allow", pc.root / "panic"))
+    monkeypatch.setattr(notice.stays_stopped, "__defaults__", (pc.root / "run/tgos-crash/allow", pc.root / "panic", pc.root / "early"))
     monkeypatch.setattr(notice.running_version, "__defaults__", (pc.root / "etc/os-release",))
     assert notice.crash_main(tmp_path, {}, now=lambda: pc.clock, show=lambda n, **k: sent.append(n) or True) == 0
     assert [(n.title, n.page) for n in sent] == [("This PC crashed and had to restart", "problems")]

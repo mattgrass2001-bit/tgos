@@ -92,9 +92,10 @@ def on_the_disk(fd: int, patience: float | None) -> bool:
     return not waiter.is_alive()
 
 
-def put(path: Path, data: bytes, mode: int, group: str = "", patience: float | None = None) -> None:
+def put(path: Path, data: bytes, mode: int, group: str = "", patience: float | None = None) -> bool:
     """Write a whole file so that it is on the disk, under its name, when this returns. The mode is set here: the unit's UMask= is 0077. With `patience`
-    the name does not wait longer than that: if the unit's time limit then ends this program, the file is there all the same, and the end of /var writes it."""
+    the name does not wait longer than that, and False says so: if the unit's time limit then ends this program, the file is there all the same, and the end
+    of /var writes it."""
     new = path.with_name(f"{path.name}.new")
     fd = os.open(new, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
     try:
@@ -110,12 +111,13 @@ def put(path: Path, data: bytes, mode: int, group: str = "", patience: float | N
             done = on_the_disk(f.fileno(), patience)
             os.rename(new, path)
         if not done:
-            return
+            return False
         folder = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
         try:
             os.fsync(folder)
         finally:
             os.close(folder)
+        return True
     except OSError:
         new.unlink(missing_ok=True)
         raise
@@ -690,7 +692,9 @@ def collect() -> int:
     armed = text_of("/var/lib/tgos/crash/armed", 100)
     watched = bool(armed) and armed == before.get("boot_id")                # the store was on in the start before this one
     crashed = before if watched else before.get("crashed", {})              # the start that a dump is about, if TGOS knows it
-    dump = waiting()
+    if again and watched:                                    # an error that the kernel survived: it goes on running, so that was no sudden end
+        crashed = {**before, "state": "stopping"}
+    dump = waiting() or again and watched                    # efivarfs does not list what the kernel wrote after the start
     mine = {"boot_id": boot, "version": version_here(), "kernel": os.uname().release, "started": utc(now),
             "state": "open", "open_ends": ends}
     try:
@@ -707,6 +711,8 @@ def collect() -> int:
         why = "no: the system was started again without the kernel"
         at("/var/lib/tgos/crash/armed").unlink(missing_ok=True)
     if dump:
+        if again:
+            switch(False)                                    # the store is still on, and shows what it holds only when it is switched on
         switch(True)
         if dump := bool(stored()):
             kept = keep_dump(crashed, ends, now)
@@ -745,8 +751,8 @@ def stop() -> int:
     if now.get("boot_id") != text_of("/proc/sys/kernel/random/boot_id", 100):
         return 0                                             # the note could not be written at this start; it is still about an earlier one
     try:
-        put(session_file(), json.dumps({**now, "state": "stopping", "stopped": utc(time.time())}).encode(), 0o600, patience=PATIENCE)
-        print("tgos-crash-report: noted that a shutdown began", flush=True)
+        done = put(session_file(), json.dumps({**now, "state": "stopping", "stopped": utc(time.time())}).encode(), 0o600, patience=PATIENCE)
+        print("tgos-crash-report: noted that a shutdown began" + ("" if done else "; the disk is busy and writes the note later"), flush=True)
     except OSError as exc:                                   # a full disk: without the note the next start counts nothing and reports no sudden end
         print(f"tgos-crash-report: the shutdown could not be noted ({exc}); the note about this start is deleted", flush=True)
         session_file().unlink(missing_ok=True)

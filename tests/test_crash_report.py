@@ -57,7 +57,7 @@ class PC:
     """A root directory, the firmware's crash variables, and the kernel's switch for its store."""
 
     def __init__(self, tmp: Path, monkeypatch):
-        self.root, self.firmware, self.said = tmp, {}, []
+        self.root, self.firmware, self.shown, self.said = tmp, {}, set(), []
         spec = importlib.util.spec_from_loader("crash_report", importlib.machinery.SourceFileLoader("crash_report", str(PROGRAM)))
         monkeypatch.setattr(sys, "dont_write_bytecode", True)
         self.prog = importlib.util.module_from_spec(spec)
@@ -107,8 +107,9 @@ class PC:
         store, name = self.root / "sys/fs/pstore", self.root / "sys/module/pstore/parameters/backend"
         if on and name.read_text() == "(null)\n":
             name.write_text("efi_pstore\n")
-            for n, data in self.firmware.items():
+            for n, data in self.firmware.items():                                # only now: what the kernel writes later is not shown
                 (store / n).write_bytes(data)
+            self.shown = set(self.firmware)
         elif not on and name.read_text() == "efi_pstore\n":
             self.look()
             for f in store.iterdir():
@@ -118,7 +119,7 @@ class PC:
 
     def look(self):
         """What was deleted in the store is gone from the firmware."""
-        self.firmware = {n: d for n, d in self.firmware.items() if (self.root / "sys/fs/pstore" / n).exists()}
+        self.firmware = {n: d for n, d in self.firmware.items() if n not in self.shown or (self.root / "sys/fs/pstore" / n).exists()}
 
     @property
     def store_on(self) -> bool:
@@ -167,10 +168,10 @@ def test_three_starts_in_a_row_without_a_shutdown_end_the_restarts(pc, state, en
     assert pc.session.stat().st_mode & 0o777 == 0o600 and (pc.root / "run/tgos-crash/allow").stat().st_mode & 0o777 == 0o644
 
 
-def test_a_shutdown_ends_the_count(pc):
+def test_a_shutdown_ends_the_count(pc, capsys):
     pc.before("open", 2)
     pc.collect()
-    assert pc.prog.main(["stop"]) == 0
+    assert pc.prog.main(["stop"]) == 0 and capsys.readouterr().out.endswith("noted that a shutdown began\n")
     s = json.loads(pc.session.read_text())
     assert s["state"] == "stopping" and s["open_ends"] == 3 and s["stopped"] == "2026-12-22T21:38:54Z"
     pc.boot("33333333-3333-4333-8333-333333333333")
@@ -224,7 +225,31 @@ def test_a_restart_of_the_system_without_the_kernel_ends_the_automatic_restart(p
     assert "TGOS could not keep a crash report at that time" in said(pc.report("unclean-end")) and pc.allow == "yes"
 
 
-def test_a_slow_disk_does_not_keep_the_note_about_the_shutdown_from_its_name(pc):
+@pytest.mark.parametrize("full", [False, True], ids=["", "on a full disk"])
+def test_an_error_before_a_restart_without_the_kernel_keeps_its_version(pc, full):
+    """Seen in QEMU (VIRTUAL): efivarfs does not list a dump that the kernel wrote after the start, so the second run under one kernel looks into the store itself."""
+    pc.collect()
+    (pc.root / "var/lib/tgos/crash/armed").write_text(NEW + "\n")
+    pc.switch(True)                                                              # as tgos-panic-restart-end does
+    pc.firmware.update(panic(*NULL, kind="Oops"))
+    pc.prog.main(["stop"])
+    (pc.root / "etc/os-release").write_text('NAME="TGOS"\nTGOS_VERSION="0.1.12"\n')
+    with pc.mp.context() as m:
+        if full:
+            m.setattr(pc.prog, "save", lambda *a: (_ for _ in ()).throw(OSError(errno.ENOSPC, "No space left on device")))
+        pc.collect()
+    assert not pc.store_on and pc.allow == ("no: disk" if full else "no: the system was started again without the kernel")
+    assert bool(pc.firmware) is full and bool(pc.files()) is not full
+    if full:
+        pc.crashed(pc.firmware)
+    pc.boot("33333333-3333-4333-8333-333333333333")
+    pc.collect()                                                                 # the session after the restart ended suddenly
+    r = pc.report()
+    assert r["title"] == "The system reported an internal error" and r["crash"]["version"] == "0.1.11" and not r["crash"]["notice"]
+    assert "TGOS could not keep a crash report at that time" in said(pc.report("unclean-end")) and not pc.firmware
+
+
+def test_a_slow_disk_does_not_keep_the_note_about_the_shutdown_from_its_name(pc, capsys):
     """Seen in QEMU (VIRTUAL): behind 290 MB that were still to be written the note took longer than the unit's time limit."""
     import threading
     pc.collect()
@@ -234,6 +259,7 @@ def test_a_slow_disk_does_not_keep_the_note_about_the_shutdown_from_its_name(pc)
     assert pc.prog.main(["stop"]) == 0
     s = json.loads(pc.session.read_text())
     assert s["state"] == "stopping" and synced == [] and not list(pc.session.parent.glob("*.new"))
+    assert "noted that a shutdown began; the disk is busy" in capsys.readouterr().out
     slow.set()
 
 

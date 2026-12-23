@@ -6683,7 +6683,7 @@ does (2026-12-22)**
 - **Decision:**
   1. **Two things together or not at all.** When greenboot's check has passed, `tgos-panic-restart-end` switches on the kernel's store and sets `kernel.panic` to 10. If one of the two cannot be had, both stay off, and a panic stops the PC as before. The
      reasons are in the journal: another store or a setting of the owner (`pstore.`, `efi_pstore.`, `kernel.panic` in sysctl.d), less than 16 KB free in the firmware, no UEFI services, a full disk, and a restart of the system without the kernel (`systemctl soft-reboot`), after
-     which nothing is armed until the next real start.
+     which nothing is armed until the next real start. An error that the kernel reported before such a restart becomes a report right after it.
   2. **Not before the check.** A dump needs the firmware's `SetVariable` inside a panic. If a firmware fails there, the PC stops. The way back to the older version ([D-135](#d-135)) must not depend on that, so nothing changes until the check has passed.
   3. **At most three times.** Each start notes on the disk that it began, and that its shutdown began. The second note has a small unit of its own, `tgos-crash-shutdown.service`, which stops before everything else, also where the
      collector failed: from the collector's own unit it came after all services had stopped, and a crash before that was told as a crash in a game. After three starts in a row that ended without a shutdown, the next one arms nothing. A power cut and a held power button count like a crash. No clock and no
@@ -6716,7 +6716,7 @@ does (2026-12-22)**
 - **Decision:**
   1. **One notice for each crash and user.** The user unit `tgos-crash-notice.service` reads the saved reports after the login, also days later, and shows the newest crash that this user has not been told about, up to seven days old. It stays until it is closed,
      with ordinary urgency, so it does not cover a game in full screen. A click opens the page Problems ([D-255](#d-255)) as a unit of its own, because systemd ends everything in the notice's unit when its program ends. A second and later crash of the running version is told with their number, and what to look at.
-     That the next crash will stop the PC is said only while it is so: after three starts in a row without a shutdown, and not where the system's own `kernel.panic` restarts the PC.
+     That the next crash will stop the PC is said after three starts in a row without a shutdown, and not where the system's own `kernel.panic` restarts the PC. A login before the health check has passed is told the same, because it holds from the check on.
   2. **No notice** for an error that the kernel survived when the PC was shut down normally afterwards, for a crash during the shutdown, and for a start that ended without a trace. The page Problems lists them.
   3. **The report for everyone** (`.json`, 0644) holds sentences written in TGOS and names that were checked against the list of this kernel's modules. Never a sentence of the kernel, a program's name, a number of a process, an address or the PC's name.
      A program can put its own lines into some of the kernel's messages, through line ends in a file name. All lines of one message have one level and one time, so lines of one level and time count only if every one of them has a shape that the

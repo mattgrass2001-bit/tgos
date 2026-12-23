@@ -6,6 +6,7 @@
 # "compare-bases 0.1.8" for the Bazzite bases of that version against this branch's, without a PC,
 # "from-0.1.6" or "from-nvidia" for a PC that has that version or edition before and gets today's build (the cases marked --before).
 # "sweep DIGEST intel|amd I N" for part I of N of a kernel's parameter sweep (docs/build-and-test.md, "Changing the base").
+# "memory SCENARIO.SETTING..." for a small VM that runs out of memory while a game's stand-in plays (bench/memshort/run.py), without a PC.
 # A push that changes this file starts them; an empty list starts nothing.
 told on-this-checkout a-crash-is-kept-and-told
 row on-this-checkout crashes-in-a-row a-crash-before-the-health-check a-crash-while-it-shuts-down

@@ -7,10 +7,11 @@
 #
 # CASE   loop      a panic 5 s after each healthy start, until the PC no longer restarts by itself; then a normal restart; then power off
 #        shutdown  a panic while an ordinary service stops at the shutdown; then a start by hand
-#        full      a panic, then /var is full at the next start, then there is room again
-#        busy      no panic: the PC is switched off while a download of 700 MB still waits for a disk that writes 20 MB/s; then an ordinary start
-#        hang      no panic: the collector notes the start and then never ends; the PC is switched off as usual; then an ordinary start
-#        soft      a panic; in the next start `systemctl soft-reboot`, which starts the system again without the kernel; then an ordinary start
+#        full      a panic, then /var has room for a small note and not for a report at the next start, then there is room again
+#        busy      no panic: the PC is switched off while more than 100 MB of a download still wait for a disk that writes 5 MB/s; then an ordinary start
+#        hang      no panic: the collector notes the start and then never ends (a line put into it for this case); the PC is switched off as usual; then an ordinary start
+#        soft      a panic; in the next start an error that the kernel survives (its own test module), then `systemctl soft-reboot`, which starts the system
+#                  again without the kernel; then an ordinary start
 # Each start prints lines that begin with LAB to WORK/CASE.log. The last lines say what the case had to show; the exit code is 1 if it did not. The small
 # system is made anew each time, from this checkout.
 set -euo pipefail
@@ -26,6 +27,7 @@ take() {  # a program of the base and the libraries it names
   for l in $(chroot "$base" /usr/bin/bash -c "LD_TRACE_LOADED_OBJECTS=1 /usr/lib64/ld-linux-x86-64.so.2 '/$f'" 2>/dev/null | grep -oE '/[^ ]+\.so[^ ]*'); do
     [[ -e $r/usr/lib64/$(basename "$l") ]] || cp -L "$base/$l" "$r/usr/lib64/"; done; }
 for f in bash cat chmod cp date dd df echo find grep head id journalctl ls mkdir mount mv od rm sleep stat sync systemctl true umount; do take usr/bin/$f; done
+take usr/bin/insmod; cp "$base/usr/lib/modules/$kernel/kernel/lib/test_lockup.ko" "$r/usr/lib/"
 for f in systemd systemd-executor systemd-journald systemd-pstore systemd-shutdown systemd-sysctl; do take usr/lib/systemd/$f; done
 cp -L "$base"/usr/lib64/ld-linux-x86-64.so.2 "$r/usr/lib64/"; ln -sf bash "$r/usr/bin/sh"
 py=$(cd "$base/usr/bin" && ls python3.* | grep -xE 'python3\.[0-9]+' | head -1); take usr/bin/$py; ln -sf "$py" "$r/usr/bin/python3"
@@ -54,7 +56,10 @@ unit greenboot-success.target '[Unit]\nRequires=greenboot-healthcheck.service\nA
 unit lab.service '[Unit]\nAfter=tgos-panic-restart-end.service greenboot-success.target\n[Service]\nExecStart=/usr/bin/lab\nStandardOutput=tty\nStandardError=tty\nTTYPath=/dev/ttyS0\n'
 # An ordinary service, which stops while a shutdown goes on, after the restart was switched off
 unit lab-late.service '[Unit]\nBefore=tgos-panic-restart-end.service\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/usr/bin/true\nExecStop=/usr/bin/lab late\nStandardOutput=tty\nTTYPath=/dev/ttyS0\n'
-mkdir -p "$sys/tgos-crash-report.service.d"; printf '[Service]\nExecStart=/usr/bin/lab hang\n' >"$sys/tgos-crash-report.service.d/hang.conf"
+if [[ $case == hang ]]; then      # just before its answer, the last thing it does
+  sed -i 's|^    answer(why or "yes")$|    __import__("subprocess").run(["/usr/bin/lab", "hang"])\n&|' "$r/usr/libexec/tgos/tgos-crash-report"
+  [[ $(grep -c '"/usr/bin/lab", "hang"' "$r/usr/libexec/tgos/tgos-crash-report") == 1 ]] || { echo "the program has no such line any more" >&2; exit 2; }
+fi
 for u in tgos-crash-report tgos-crash-shutdown tgos-panic-restart-end; do mkdir -p "$sys/$u.service.d"; printf '[Service]\nStandardOutput=tty\nStandardError=tty\nTTYPath=/dev/ttyS0\n' >"$sys/$u.service.d/lab.conf"; done
 for t in sysinit.target:systemd-journald.service sysinit.target:systemd-pstore.service sysinit.target:tgos-crash-report.service sysinit.target:tgos-crash-shutdown.service sysinit.target:tgos-panic-restart.service multi-user.target:lab-late.service \
          local-fs.target:lab-var.service greenboot-success.target:tgos-panic-restart-end.service multi-user.target:greenboot-success.target multi-user.target:lab.service; do
@@ -67,12 +72,12 @@ say() { echo "LAB $(cut -d' ' -f1 /proc/uptime 2>/dev/null || head -c 6 /proc/up
 n=$(od -An -tu1 -N1 /dev/vdb); n=$((n))
 crash() { say "start $n: panic"; echo 1 >/proc/sys/kernel/sysrq; echo c >/proc/sysrq-trigger; }
 if [[ ${1:-} == hang ]]; then
-  [[ $name == hang && $n == 0 ]] && { say "start 1: the collector hangs"; sleep infinity; }
+  [[ $n == 0 ]] && { say "start 1: the collector hangs"; sleep infinity; }
   exit 0
 fi
 if [[ ${1:-} == late ]]; then
   sleep 5                                                   # the emulated processor needs 2 s for the note
-  [[ $name == busy ]] && sleep 10                           # and a busy disk 5 s more
+  [[ $name == busy ]] && sleep 12                           # and with a busy disk up to 15 s, the unit's limit
   say "start $n: shutdown, kernel.panic=$(cat /proc/sys/kernel/panic) store=$(cat /sys/module/pstore/parameters/backend) $(cat /var/lib/tgos/crash/session.json)"
   [[ $name == shutdown && $n == 1 ]] && crash
   exit 0
@@ -90,18 +95,19 @@ case $name:$n in
   loop:4) say "start 4: a normal restart"; systemctl reboot ;;
   shutdown:1) systemctl poweroff ;;
   soft:1) crash ;;
-  soft:2) say "start 2: a restart without the kernel"; systemctl soft-reboot ;;
+  soft:2) at=$(grep ' linux_banner$' /proc/kallsyms); say "start 2: an error of the kernel"; insmod /usr/lib/test_lockup.ko time_secs=0 lock_spinlock_ptr=0x${at%% *}
+          sleep 3; say "start 2: still running; a restart without the kernel"; systemctl soft-reboot ;;
   soft:3) say "start 3: a normal restart"; systemctl reboot ;;
-  full:1) dd if=/dev/urandom of=/var/fill bs=1M status=none; dd if=/dev/urandom of=/var/fill2 bs=4k status=none; sync; df /var | while read -r x; do say "start 1: $x"; done; crash ;;
+  full:1) dd if=/dev/urandom of=/var/8k bs=4k count=2 status=none; sync; dd if=/dev/urandom of=/var/fill bs=1M status=none; dd if=/dev/urandom of=/var/fill2 bs=4k status=none; rm /var/8k; sync; df /var | while read -r x; do say "start 1: $x"; done; crash ;;
   full:2) rm -f /var/fill /var/fill2; sync; systemctl reboot ;;
-  busy:1) dd if=/dev/zero of=/var/download bs=1M count=700 status=none; say "start 1: $(grep Dirty /proc/meminfo)"; systemctl poweroff ;;
+  busy:1) dd if=/dev/zero of=/var/download bs=1M count=300 status=none; say "start 1: $(grep Dirty /proc/meminfo)"; systemctl poweroff ;;
   *) say "start $n: power off"; systemctl poweroff ;;
 esac
 LAB
 sed -i 's/cut -d. . -f1 \/proc\/uptime 2>\/dev\/null || //' "$r/usr/bin/lab"; chmod 755 "$r/usr/bin/lab"
 (cd "$r" && find . -print0 | cpio -0o -H newc --quiet) | gzip -1 >ird.gz
 cp /usr/share/OVMF/OVMF_VARS_4M.fd "$case.vars"; rm -f "$case.disk" "$case.log"
-size=300M speed=; [[ $case != busy ]] || { size=3G speed=,throttling.bps-write=20000000; }
+size=300M speed=; [[ $case != busy ]] || { size=3G speed=,throttling.bps-write=5000000; }
 truncate -s $size "$case.disk"; mkfs.btrfs -q -f "$case.disk"; truncate -s 1M "$case.count"; printf '\0' | dd of="$case.count" conv=notrunc bs=1 status=none
 run() {  # SECONDS: until the machine switches itself off, or is taken for stopped
   local rc
@@ -129,16 +135,19 @@ armed="allow='yes' kernel.panic=10 store=efi_pstore" off="kernel.panic=0 store=\
     must "the next start calls it that" '"title": "This PC crashed while it was shutting down"'; must "without a notice" '"notice": false'; must "and is armed" "start 2: $armed" ;;
   full)
     must "the disk was full" 'start 1: /dev/vda .* 100%'; must "start 2 keeps the dump in the firmware" "start 2: allow='no: disk' $off"
-    must "start 3 has the report" '"title": "This PC crashed and had to restart"'; must "with a notice" '"notice": true'; must "and is armed" "start 3: $armed" ;;
+    must "and notes which start it is about" '"crashed": \{"state": "open", "version": "0\.1\.99"'
+    must "start 3 has the report" '"title": "This PC crashed and had to restart"'; must "with the version that crashed" '^ +"version": "0\.1\.99"'
+    must "with a notice" '"notice": true'; must "and is armed" "start 3: $armed" ;;
   busy)
-    must "much was still to be written" 'start 1: Dirty: +[0-9]{6}'; must "the shutdown was noted" 'start 1: shutdown, .*"state": "stopping"'
-    must "the next start is armed" "start 2: $armed"; never "and has no report" '"format": "tgos-problem' ;;
+    must "much was still to be written" 'start 1: Dirty: +[0-9]{6}'; must "the note did not wait for all of it" 'noted that a shutdown began; the disk is busy'
+    must "the shutdown was noted" 'start 1: shutdown, .*"state": "stopping"'; must "the next start is armed" "start 2: $armed"; never "and has no report" '"format": "tgos-problem' ;;
   hang)
-    must "the collector hung" 'start 1: the collector hangs'; must "nothing was armed" "start 1: allow='[^']*' $off"; must "the shutdown was noted" 'start 1: shutdown, .*"state": "stopping"'
+    must "the collector hung" 'start 1: the collector hangs'; must "nothing was armed" "start 1: allow='no: the crash of an earlier start could not be read' $off"; must "the shutdown was noted" 'start 1: shutdown, .*"state": "stopping"'
     must "the next start is armed" "start 2: $armed"; never "and has no report" '"format": "tgos-problem' ;;
   soft)
     must "start 2 has the report" '"title": "This PC crashed and had to restart"'; must "and is armed" "start 2: $armed"
     must "start 3, under the same kernel: nothing is armed, and it says so" "start 3: allow='no: the system was started again without the kernel' $off"
-    must "start 4 is armed" "start 4: $armed" ;;
+    must "the error before the restart is in a report" '"title": "The system reported an internal error"'; never "nothing lost its version" '^ +"version": ""'
+    must "start 4 is armed" "start 4: $armed"; never "and nothing ended suddenly" '"id": "unclean-end' ;;
 esac; } | tee -a "$case.log"
 ! grep -qa '^FAILED' "$case.log"
