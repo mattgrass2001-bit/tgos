@@ -16,7 +16,7 @@ TGOS 0.1.10 is a research prototype: a Linux gaming system built on Bazzite, mad
 - **The BIOS:** a newer one helped on two of these boards, but on one of them the kernel of 0.1.8 and 0.1.9 then no longer started. So do not update the BIOS while you stay on 0.1.9.
 - A later version is to have the repaired kernel, as soon as a stable Bazzite has one. `ujust tgos-updates` then follows the updates again.
 
-**What was tested.** The results of 0.1.10's release run in lab VMs with a virtual TPM (VIRTUAL) are in its summary (RELEASE-RUN-SUMMARY-LINK). What is shown, and at which level, is in [docs/status.md](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/status.md). The known issues are in [docs/known-issues.md](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/known-issues.md).
+**What was tested.** 0.1.10 passed every step of its release run in lab VMs with a virtual TPM (VIRTUAL; [judged results](https://github.com/mattgrass2001-bit/tgos/blob/main/evidence/M5/0.1.10/judged-stages.txt), [E-506 in the log of experiments](https://github.com/mattgrass2001-bit/tgos/blob/main/DEVELOPMENT.md)). ISO-INSTALLED PC-START What is shown, and at which level, is in [docs/status.md](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/status.md). The known issues are in [docs/known-issues.md](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/known-issues.md).
 
 **What changed since 0.1.9.** The level after each point says how far it was tried. UNIT: tests and build checks only, nothing booted. VIRTUAL: seen in a VM. PHYSICAL: seen on one real PC, the development PC. **[UNTESTED]**: nobody has tried it.
 
@@ -45,6 +45,32 @@ TGOS 0.1.10 is a research prototype: a Linux gaming system built on Bazzite, mad
 - As on 0.1.9, `tgos status` shows check K-11 as failed and K-13 as unknown, because the list they compare with is inside the image and cannot name the image that it is in. Neither changes the verdict.
 - **On a completely full disk the login screen comes up at every start.** On 0.1.9 it stayed away in about one start in fifteen. With less than 64 MB free, the system's log of that start now stays in memory and is gone after a restart, unless you make room and run `sudo systemctl start systemd-journal-flush` (KI-235, D-198; VIRTUAL: 120 of 120 starts, on the base of 0.1.9).
 - When a later update fails and the PC goes back to 0.1.10, with the power cut in between, the first login no longer waits up to a minute for the cleaning up (KI-281, D-234; VIRTUAL). Going back to 0.1.9 still takes that long.
+- **Seen once, and not explained:** in one VM an update that was loaded right after the installation was gone after the restart. The PC started the version that it had before, with every file in place. REPEATS (KI-284; VIRTUAL). If `ujust tgos-updates status` still names the old version after an update and a restart, the next daily update loads it again.
 - Lines "fs-verity ... FILE CORRUPTED!" in the kernel's log of 0.1.8 and 0.1.9 were false alarms where the hash was that of an empty block and no program got a read error. If you see one now, test the disk (KI-279; VIRTUAL: none with the new kernel, where the old one wrote 41).
 
-**The installer ISO.** ISO-LINES (as in the notes of 0.1.9)
+**The installer ISO comes in four parts**, because GitHub takes no file of 2 GiB or more. The ISO is 6.91 GB. Download `tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part1`, `.part2`, `.part3` and `.part4` into one folder. Joining needs about 14 GB of free space; delete the parts afterwards. Join them in order and check the result against the ISO's SHA-256, `d80dbdb2ce5f44e6b2793adb16c1e2719a8bad4f562ff9017483268db69b8144`:
+
+- **Windows** (PowerShell in that folder; tried on GitHub's Windows Server 2025 machine, not yet on a Windows 10 or 11 PC):
+  ```powershell
+  cmd /c copy /b tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part1 + tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part2 + tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part3 + tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part4 tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso
+  (Get-FileHash tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso).Hash -eq 'd80dbdb2ce5f44e6b2793adb16c1e2719a8bad4f562ff9017483268db69b8144'
+  ```
+  The second line must print `True`.
+- **Linux:**
+  ```sh
+  cat tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part1 tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part2 tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part3 tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part4 > tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso
+  echo "d80dbdb2ce5f44e6b2793adb16c1e2719a8bad4f562ff9017483268db69b8144  tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso" | sha256sum -c
+  ```
+  The second line must print `tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso: OK`.
+
+If the check fails, download the parts again and do not use the file. `SHA256SUMS` lists the ISO's and the parts' checksums, to find a part whose download broke off; the ISO's SHA-256 above, written on this page, is the one that counts. It has been in the repository since the release run ([build record](https://github.com/mattgrass2001-bit/tgos/blob/main/evidence/M4/0.1.10/iso/artifacts.txt)).
+
+**GitHub's signature.** After publication, on ISO-SIGNED, the project's workflow `iso.yml` joined the parts that this page serves, compared them with that SHA-256 and with the build record, and had GitHub sign the result ([D-100](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/decisions.md#d-100)). With GitHub's command line tool `gh`, signed in to any GitHub account, check it:
+
+```sh
+gh attestation verify tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso --repo mattgrass2001-bit/tgos --signer-workflow mattgrass2001-bit/tgos/.github/workflows/iso.yml --source-ref refs/heads/main --predicate-type https://github.com/mattgrass2001-bit/tgos/blob/main/docs/decisions.md#d-100
+```
+
+Then write the ISO to a USB stick, boot it in UEFI mode with Secure Boot on, and follow [the guide's section 2](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/install-and-recovery.md#2-install-from-the-iso). At the first start a blue screen (MokManager) asks you to enroll the Universal Blue kernel key; the guide shows which fingerprint to compare.
+
+An installed TGOS updates itself once a day from `ghcr.io/mattgrass2001-bit/tgos:stable`, and only with the project's signature.
