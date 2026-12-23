@@ -230,7 +230,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-273](#d-273) | A USB device that is plugged in while the PC is locked waits until it is unlocked, except keyboards, mice and hubs | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-274](#d-274) | PCI Express and Thunderbolt devices that are plugged in while the PC is locked wait too, except bridges and USB controllers | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-275](#d-275) | SD cards, devices in the card slot, memory sticks and FireWire devices that are plugged in while the PC is locked wait too | accepted for the version after 0.1.10; @@LEVEL554S@@ | 2026-12-23 |
-| [D-276](#d-276) | While the PC is locked the kernel does not ask card readers and DVD drives for a new card or disc | accepted for the version after 0.1.10; @@LEVEL555S@@ | 2026-12-23 |
+| [D-276](#d-276) | While the PC is locked the kernel asks no empty card reader or DVD drive for a new card or disc | accepted for the version after 0.1.10; @@LEVEL555S@@ | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -7123,17 +7123,23 @@ does (2026-12-22)**
 
 ### D-276
 
-**While the PC is locked the kernel does not ask card readers and DVD drives for a new card or disc (2026-12-23)**
+**While the PC is locked the kernel asks no empty card reader or DVD drive for a new card or disc (2026-12-23)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-555). @@LEVEL555@@; **[UNTESTED]** on a PC and with a DVD drive.
 - **Context:** many card readers, also built-in ones, are USB disks to the kernel. The reader itself was there before the PC was locked, so [D-273](#d-273) lets it go on, and [D-275](#d-275) only knows cards in a slot of their own. The kernel asks such a reader every two seconds whether its card has changed. When it has, `udev` opens the
-  disk, and the kernel reads the new card's partition table ([KI-323](known-issues.md)).
-- **Decision:** `tgos-devices-while-locked.service` sets the kernel's `block.events_dfl_poll_msecs` to 0 when the PC is locked, and back to what it was at the unlocking. The kernel then asks at once. If somebody sets it while the PC is locked, as `udev` does at the start of the PC, that value is kept for the unlocking and the question
-  is switched off again.
+  disk, and the kernel reads the new card's partition table ([KI-323](known-issues.md)). Of a disc in a DVD drive the kernel reads no partition table, but `udev` looks at what is on it, as root.
+- **Decision:** `tgos-devices-while-locked.service` does three things when the PC is locked.
+  1. A reader or drive that is not empty gets an interval of its own (`events_poll_msecs`): twice a second for a card reader, every two seconds for a DVD drive. So the kernel, and with it every program that uses the card, still hears at once when somebody takes it out.
+  2. For all others the kernel's `block.events_dfl_poll_msecs` becomes 0. An empty reader is not asked.
+  3. When the kernel says that what was in a reader is gone, its own interval ends, too. The next card waits.
+
+  At the unlocking everything is as before, and the kernel asks at once. If somebody sets another value while the PC is locked, as `udev` does at the start of the PC, that one is kept for the unlocking.
 - **Rejected alternatives and why:**
-  1. To take the disk's driver away, as for a USB device that waits. The card that is in the reader would be lost to programs that use it.
-  2. A rule for `udev` that leaves a new card alone while the PC is locked. It would have to stand before the base's own rules and follow each change in them, and the kernel's question would go on for nothing.
-- **Consequences:** a card that is taken out while the PC is locked is noticed at the unlocking. If a program still uses it, the kernel refuses to read or write once another card is in its place (`scsi_lib.c`, UNIT ATTENTION), so nothing gets onto the wrong card. The button of a DVD drive whose disc is mounted does nothing until then.
+  1. To ask no reader at all. That was the first version. An independent review showed what it breaks: when a card in use is swapped, the kernel sees at the unlocking only that there is a card, as before. The folder of the first card stays, and what a program writes there lands on the other card and damages it.
+  2. To take the disk's driver away, as for a USB device that waits. The card that is in the reader would be lost to programs that use it.
+  3. To ask only for cards whose folder is open. A card can be in use in other ways (encryption, a virtual machine, a disk image), and one that is missed is damaged.
+  4. A rule for `udev` that leaves a new card alone while the PC is locked. It would have to stand before the base's own rules and follow each change in them.
+- **Consequences:** a card that was in the reader, was taken out and is put back is there again only after the unlocking. Who swaps the card in a reader in less than half a second still gets the new one read, and in a DVD drive in less than two.
 - **Evidence:** E-555, [record](../evidence/fixes/cards-while-locked/README.md#card-readers-at-usb-and-dvd-drives-e-555), `tests/test_devices_while_locked.py`, the VM case `a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked`.
 
 ### D-225
