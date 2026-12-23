@@ -2297,7 +2297,8 @@ def test_both_updaters_run_it_before_and_after_and_it_never_fails_them(dropin):
     lines = [ln for ln in dropin.read_text().splitlines() if ln and not ln.startswith("#")]
     assert lines == ["[Unit]", "After=greenboot-healthcheck.service", "After=rpm-ostreed.service", "[Service]",
                      "ExecStartPre=-/usr/libexec/tgos/tgos-failed-updates before %N",
-                     "ExecStopPost=-/usr/libexec/tgos/tgos-failed-updates after %N", "TimeoutStopSec=180"]
+                     "ExecStopPost=-/usr/libexec/tgos/tgos-failed-updates after %N", "Environment=UUPD_BOOTC_BINARY=/usr/libexec/tgos/tgos-ask-first-bootc",
+                     "Environment=UUPD_RPMOSTREE_BINARY=/usr/libexec/tgos/tgos-ask-first-rpm-ostree", "TimeoutStopSec=180"]
 
 
 def test_the_build_checks_the_script_and_the_greenboot_it_was_read_for():

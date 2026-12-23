@@ -672,8 +672,8 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   hold and follow the newest version: go back from a failed NVIDIA image there with `ujust tgos-updates hold` in the previous
   entry instead of `desktop`.
 - **An older version does not come by itself** (from the version after 0.1.10 on; [D-304](decisions.md#d-304)). Its signature stays good for
-  ever, so somebody who can change what the address names could otherwise bring back a version whose flaws are known. If an
-  update brings one, TGOS removes it, tells you at the next login, and `ujust tgos-updates status` names it. If the version you run was taken
+  ever, so somebody who can change what the address names could otherwise bring back a version whose flaws are known. If the
+  address names one, TGOS does not load it, tells you at the next login, and `ujust tgos-updates status` names it. If the version you run was taken
   back, [the page for releases](https://github.com/mattgrass2001-bit/tgos/releases) says so. A new version with a higher number then comes like every
   update. A PC that has loaded the bad version but not started it yet starts it at the next
   restart; `sudo rpm-ostree cleanup -p` before the restart avoids that. You need not wait for the new version: `ujust tgos-updates back`, or `sudo bootc upgrade` and a restart if the older version is no longer on the PC.
@@ -714,7 +714,7 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   version that came back and restart. If the updater has already loaded the failing version again, hold names it and asks:
   answer yes there, because the version you run is the good one. **Since 0.1.8** (E-087: UNIT; in a lab VM on `dev`, case 8 of
   E-170's run, and on 0.1.8 with a layered package, E-202 and E-203 steps 2 and 3; KI-55): TGOS notes a version that greenboot took back after failed health checks, and the daily update and
-  the updater app do not load it again. Then you need not hold; the next version that is published is loaded as usual
+  the updater app do not load it again. Up to 0.1.10 they load it each day and TGOS removes it again; the version after it asks first and loads nothing (E-606). Then you need not hold; the next version that is published is loaded as usual
   **[UNTESTED]**. One exception: on 0.1.8 with local rpm-ostree changes, a shutdown while the daily update loads that version
   again can make it the default again (KI-116, E-202); then use the way out for 0.1.8 in the bullet above (E-203, VIRTUAL). Since 0.1.9 a notice at the login says that TGOS went back and names both versions (E-222, D-110, UNIT); without it,
   greenboot says so only in a terminal ("FALLBACK BOOT DETECTED!"). A version that you left by choosing an older entry in the boot

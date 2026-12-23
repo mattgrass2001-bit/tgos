@@ -236,6 +236,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-279](#d-279) | The daily update leaves Homebrew's programs to a service that is never root | accepted for 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-301](#d-301) | Sunshine's virtual display gets a network that leads nowhere | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-304](#d-304) | An older version does not come by itself as an update; a bad version is taken back by a new one with a higher number | accepted for the version after 0.1.10, changes [D-028](#d-028); @@LEVEL605S@@ | 2026-12-23 |
+| [D-305](#d-305) | TGOS asks what the address names before an update, and downloads nothing that it would remove again | accepted for the version after 0.1.10; @@LEVEL606S@@ | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -7230,9 +7231,24 @@ does (2026-12-22)**
   4. A bad version is taken back by publishing the older content under a higher number. Moving `stable` back still helps at once: it keeps the bad version from the PCs that do not have it yet. The run says both.
 - **What it costs:** a PC that already runs the bad version does not go back the next day by itself. It waits for the new number, which needs a build and a release run, some hours. The daily update looks once a day, so for most PCs that is the same day or one later. Until then nothing tells such a PC that its version was taken back, except the page for releases: the message at the login comes after a restart and names the page Updates, which shows how to go back. A PC that has loaded the bad version and not started it yet starts it at the next restart, as before, and now stays on it.
 - **Rejected:** (1) A second signature that says "this older version may replace that newer one". It would keep the quick way, but the job that moves `stable` would need the signing key, which is kept to one job, and each PC would need a reader of its own for such statements. (2) To compare dates, as rpm-ostree does: TGOS's images carry the date of their Bazzite base, and a later version may have
-  an older base (D-088). (3) A lowest version that is stored on the PC. It would also hold after a person has gone back, and would then refuse the updates in between; the running version is what a person chose. (4) To stop the update before it loads anything: that needs a question of our own to the registry before each update, and a way to switch off one part of `uupd` for one run. It would save the download that is thrown away, also for a version that failed here, and can come later.
+  an older base (D-088). (3) A lowest version that is stored on the PC. It would also hold after a person has gone back, and would then refuse the updates in between; the running version is what a person chose. (4) To stop the update before it loads anything, instead of looking at what it loaded: the address can name something else a moment later. It was added on top the same day ([D-305](#d-305)).
 - **Consequences:** the threat model's row is **[PARTIAL]** now, no longer open. What stays is in the [record](../evidence/fixes/older-update/README.md#what-stays). The most important: whoever changes what the address names can still withhold newer versions, and nothing tells the PC.
 - **Evidence:** E-605, [record](../evidence/fixes/older-update/README.md), `tests/test_older_update.py`, the VM case `an-older-version-does-not-come-by-itself`.
+
+### D-305
+
+**TGOS asks what the address names before an update, and downloads nothing that it would remove again (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-606). It adds to [D-036](#d-036) and [D-304](#d-304). @@LEVEL606@@; **[UNTESTED]** on a PC and with GitHub's registry on a whole system.
+- **Context:** `tgos-failed-updates` removed a version that failed here, that a person left, or that is older than the running one after the daily update had loaded it. That cost what a person had loaded for the next start, and a download of up to 3 GB each day when the version was not on the PC any more. An older version could also start after a shutdown in the middle of the update.
+- **Decision:**
+  1. `uupd` starts `bootc` and `rpm-ostree` through two small programs, which it is told by the environment. Before an upgrade they ask the registry for the digest and the version that the address names.
+  2. If that version would have to be removed again, the upgrade is left out, and the journal says why. The rest of `uupd`'s work goes on.
+  3. Without an answer the upgrade goes on. The look afterwards stays, because the address may name something else a moment later.
+  4. The image build stops when `uupd` no longer takes its tools from the environment, and when one of the two programs does not hand on to its tool.
+- **Rejected:** (1) To switch off `uupd`'s system part for one run, by a configuration file or by its command line: the question would come before `uupd` has looked at the network and the battery, and the command of the unit would have to be repeated in TGOS's drop-in. (2) To replace `/usr/bin/bootc`: a person's own command would be changed too. (3) `bootc upgrade --check` or `rpm-ostree upgrade --check`: two answers in two forms, written for people to read, and `bootc` updates no PC with added packages. (4) To ask only when the list is not empty: an older version would still be loaded once. (5) To check the signature of the answer: it decides only that nothing is installed.
+- **Consequences:** each daily update sends one request more, of some kilobytes. With an error in the two programs `uupd` could not update the system at all; they do nothing but ask and hand on, and the build tries both.
+- **Evidence:** E-606, [record](../evidence/fixes/ask-before-the-update/README.md), `tests/test_ask_first.py`, the VM case `an-older-version-does-not-come-by-itself`.
 
 ### D-225
 
