@@ -1065,7 +1065,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 **A first-hand report without a record is listed apart from runs and has no level**
 
 - **Status:** accepted.
-- **Decided:** 2026-12-15 (a first-hand report on Fortnite, [record](../evidence/owner-reports/fortnite-2026-12-15.md)).
+- **Decided:** 2026-12-15 (a first-hand report on Fortnite, [record](../evidence/first-hand-reports/fortnite-2026-12-15.md)).
 - **Context:** A first-hand report said that Fortnite runs on TGOS and can be played fully, with no version, mode, machine, match
   or log. The `runs` list of the game matrix needs a place (`PHYSICAL` or `VIRTUAL`) and an evidence file, and it feeds the
   "titles have been run" count. `fully_verified` needs a whole match with saved evidence ([D-033](#d-033)).
@@ -1082,7 +1082,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   turns the report into a run and, if the match was whole, into the first `fully_verified` row (roadmap task 5).
   *(Updated on 2026-12-15: the PC's own logs were read afterwards and recorded the runs; E-122 made Fortnite
   `fully_verified`. The report itself still counts for nothing.)*
-- **Evidence:** [the report](../evidence/owner-reports/fortnite-2026-12-15.md);
+- **Evidence:** [the report](../evidence/first-hand-reports/fortnite-2026-12-15.md);
   [bench/gen_game_matrix.py](../bench/gen_game_matrix.py); `test_reports_are_shown_apart_and_change_nothing` in
   [bench/tests/test_bench.py](../bench/tests/test_bench.py).
 
@@ -1182,7 +1182,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 - **Considered and not changed:** `emergency`, `rescue`, `single`, `s`, `S`, `1`, `-b`, `systemd.unit=emergency.target`
   and `systemd.unit=rescue.target` still count only on the protected entry (IMG-1, [D-009](#d-009)). On a General-mode
   line they give a root shell at boot: the root account is locked, and `coreos-sulogin-force-generator` opens sulogin for
-  exactly these words. But the owner already has root on their own PC, and those modes do not start the normal session, so
+  exactly these words. But the PC's owner already has root on it, and those modes do not start the normal session, so
   they are no way to a game with a hidden change. A distribution may also boot with `systemd.unit=` of its own. The other
   unit-control words (`systemd.mask=`, `systemd.run=`, `systemd.setenv=` and the rest of `UNIT_CONTROL`) and
   `systemd.wants=` of any other unit stay uncounted off the protected entry: the generator's whole source was not read,
@@ -1542,7 +1542,7 @@ Open decisions that only the maintainer can take are not recorded here until the
      the broken ATPX method at every runtime suspend and resume (read in the kernel's source). Upstream #6221 says the
      card then comes back, with the ACPI errors at every power-down; it was never tried on this PC. It would also apply to
      laptops, where it replaces a way that works. The program leaves a forced way alone when a user chooses it.
-  3. Telling owners to switch the processor's graphics off in the firmware: it is the owner's setting, costs Quick Sync
+  3. Telling owners to switch the processor's graphics off in the firmware: it is each person's own setting, costs Quick Sync
      and a second set of outputs, and was not tried.
   4. Keeping every desktop's AMD card powered: simpler and independent of the kernel's words, but it takes runtime power
      management from desktops where it works (a monitor on the processor's graphics, games offloaded to the card), and
@@ -4048,7 +4048,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   1. Reading the PCR 9 labels to find which code read the file: they are not covered by the digests.
   2. Refusing only `terminal_output gfxterm`: `insmod gfxterm`, `--append` and rescue mode show that the word, not the
      command, is what can be checked.
-  3. Evidence from the initrd itself, measured before the owner's code runs (a TGOS initramfs that extends PCR 11, as
+  3. Evidence from the initrd itself, measured before any code of the PC's owner runs (a TGOS initramfs that extends PCR 11, as
      D-115 plans for the deployment): it would not depend on GRUB's paths at all, but it needs a TGOS-built initramfs,
      which no release has. It stays the long-term answer.
 - **Consequences:** a PC whose GRUB configuration selects `gfxterm` (for example in its `console.cfg`, `user.cfg` or
@@ -4466,8 +4466,8 @@ Open decisions that only the maintainer can take are not recorded here until the
     setting again (`systemd-sysctl --prefix=kernel.panic`). A value that something else set since is left alone.
 - **Why:**
   - A panic before the check is a start that failed, and only a restart lets the count end it.
-  - After a passed check, a panic is the owner's to read. Bazzite's default stops on it, and its `ujust` ramoops recipe
-    (which keeps the message in pstore) sets `kernel.panic = 5` only when the owner asks for it.
+  - After a passed check, a panic is there for the person at the PC to read. Bazzite's default stops on it, and its `ujust` ramoops recipe
+    (which keeps the message in pstore) sets `kernel.panic = 5` only when the person at the PC asks for it.
   - The initramfs is TGOS's own on every start (K-10 identifies it). Nothing in the real root's `/etc` has to be right
     for the restart to work.
 - **Rejected alternatives:**
@@ -4487,7 +4487,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   - Where the end unit never runs, a panic restarts the PC for the whole session. That is a PC whose greenboot check
     fails or never runs (greenboot masked), or one whose `/run` note was changed by hand (the unit fails and says so).
   - A `kernel.panic` line in the real root's sysctl.d wins from `systemd-sysctl.service` at sysinit on. With 0 there, the
-    restarts end before the check: the owner's setting.
+    restarts end before the check: that is the person's own setting.
   - Where kdump has a crash kernel loaded (General mode only; Protected Gaming Mode forbids kexec), the crash kernel runs
     first.
   - The SATA health reading in the initramfs ([D-129](#d-129)'s consequence) now asks `smartctl -n standby`. A disk that
@@ -4647,7 +4647,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   recorded boots used the base's initramfs. Lab case G ran on a build with TGOS's own initramfs, and every module file in IMA's
   list was a listed one (VIRTUAL); which of them the initramfs loaded was not recorded.
   With part 3 the kernel also records SELinux's state and each device-mapper mapping's name and UUID (an encrypted
-  volume's LUKS UUID, LVM names the owner chose, disks unlocked later) in plain text, and `tgos attest` sends them with
+  volume's LUKS UUID, LVM names that somebody chose, disks unlocked later) in plain text, and `tgos attest` sends them with
   the IMA list: no key material, and the EK and `root=UUID=` already identify the PC to a verifier
   ([threat model §4.7](threat-model.md#47-privacy-a6)). An IMA list from a real PC with the word must be read for these
   before it is committed under `evidence/`.
@@ -4782,7 +4782,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 - **Consequences:**
   - The chip draws power on mains power all the time. How much was not measured. It is not a change to make games faster, so [D-054](#d-054)'s rule does not ask for a measurement, and no gain in speed is claimed.
   - The gaps are in [KI-170](known-issues.md): "Power Saver", other kinds of sound chips, "Performance" on a PC that is unplugged or plugged in later, a chip that appears late.
-  - Nothing in `/etc` changes. A `ppd.conf` or a TuneD profile that the owner made keeps working; the fix is there whenever one of the two profiles runs, also when it was chosen with `tuned-adm`.
+  - Nothing in `/etc` changes. A `ppd.conf` or a TuneD profile that somebody made keeps working; the fix is there whenever one of the two profiles runs, also when it was chosen with `tuned-adm`.
   - TGOS never gives TuneD a profile name of its own that the desktop could choose ([tests/test_everyday_sound.py](../tests/test_everyday_sound.py) checks it).
 - **Evidence:** E-290, [tests/test_everyday_sound.py](../tests/test_everyday_sound.py), [record](../evidence/fixes/everyday-sound/README.md) with the [review](../evidence/fixes/everyday-sound/review.md).
 
@@ -5945,7 +5945,7 @@ names it (2026-12-22).**
   2. Adding the entry to any `fallback` that is set. An owner's own `fallback` can be a title with spaces, and GRUB would then find neither.
   3. Leaving it to the entry's title in the menu, as before. A person who has just seen "bad shim signature" twice does not look at the last line.
 - **Consequences:** an ordinary start measures the same commands as before. A start with an update pending measures `[ 1 = 1 ]` and `set fallback=1
-  tgos-enroll-key` in PCR 8, and no check changes its result for that (`test_the_new_lines_change_no_verdict`). With a `fallback` of the owner's own the
+  tgos-enroll-key` in PCR 8, and no check changes its result for that (`test_the_new_lines_change_no_verdict`). With a `fallback` of the person's own the
   entry does not open by itself, as before.
 - **Not solved:** the starts without the key are counted as starts of the update. After four of them the PC runs the version before once the key is enrolled, and updates
   skip the new version, "did not finish starting here", until a newer one comes or `sudo bootc upgrade` loads it. The count cannot tell why a kernel did not start,
