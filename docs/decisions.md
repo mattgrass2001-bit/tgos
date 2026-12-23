@@ -6728,7 +6728,7 @@ does (2026-12-22)**
 **A protected layer under the kernel, like Windows' memory integrity: wait for upstream (2026-12-23)**
 
 - **Status:** accepted. Nothing of it is in the image or planned for 1.0. The trial behind it ran in throw-away VMs only (VIRTUAL).
-- **Context:** the owner asked how big a task such a layer would be. On Windows a small hypervisor (VBS) keeps the kernel's code from being changed even after the kernel itself is broken into; several anti-cheats ask for it (`WIN-7`, `WIN-8`,
+- **Context:** the question was how big a task such a layer would be. On Windows a small hypervisor (VBS) keeps the kernel's code from being changed even after the kernel itself is broken into; several anti-cheats ask for it (`WIN-7`, `WIN-8`,
   `VAN-2`, `FCT-3`). TGOS's protections (lockdown, signed modules, the BPF policy) are all part of the kernel, so whoever controls the kernel can turn them off.
 - **Decision:** wait. TGOS writes no hypervisor, carries no patches for one, and claims nothing like it. The question opens again when one of these happens:
   1. The Linux kernel (not a branch) has KVM's no-write and no-execute attributes for guest pages **and** VM planes, and a series for *Linux* guests uses them to protect kernel code.
@@ -6743,11 +6743,11 @@ does (2026-12-22)**
      KVM's maintainer, November 2026).
   4. **Anti-cheats refuse virtual machines** (Riot in writing; EA names them as a way to cheat), and those that ask for VBS mean Microsoft's. TGOS never hides that it runs on a hypervisor, so such a PC would read as a VM. TGOS's own local verdict
      would be `met_on_virtual_tpm` at best.
-- **What it would cost (the owner's question):** the layer itself, small next to the rest. For the one that only locks memory no loss of speed was seen in a VM (E-573; up to about 4 % would have stayed hidden). The rest is the work: a hypervisor of its own that starts before Linux and is measured, the check of every change of kernel code, sleep, and
+- **What it would cost:** the layer itself, small next to the rest. For the one that only locks memory no loss of speed was seen in a VM (E-573; up to about 4 % would have stayed hidden). The rest is the work: a hypervisor of its own that starts before Linux and is measured, the check of every change of kernel code, sleep, and
   graphics drivers. That is years of work for a team, a guess from the size of the public projects (BlueRock's patch for one kernel version has 42,635 lines), not a measurement.
 - **Rejected alternatives and why:**
   1. *Write a hypervisor.* See above; and a fault in it would be worse than its absence, because it stands above everything.
-  2. *Take Microsoft's VBS on KVM.* An unmerged proposal, for guests, and its seal does nothing yet. It was read, not run: the working session's own safety check refused to build its QEMU, and that was accepted.
+  2. *Take Microsoft's VBS on KVM.* An unmerged proposal, for guests, and its seal does nothing yet. It was read, not run: an automatic safety check of our tools refused to build its QEMU, and we left it at that.
   3. *Take pKVM for x86.* The best one to watch: it keeps the devices, and it is part of the signed kernel. But it is out of tree, for Intel only, off by default, and it leaves the host kernel's code writable.
   4. *Xen or Qubes.* Xen trusts the system that owns the devices, so it does not solve this problem.
   5. *BlueRock's patches on NOVA.* They do lock Linux's code. They are for Linux 6.12.52 and do without kprobes, ftrace and loading modules later in their strict setting. A design to learn from.

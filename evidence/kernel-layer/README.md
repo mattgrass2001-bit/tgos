@@ -7,16 +7,16 @@ The question was whether a layer made of parts that exist would help, and what i
 
 ## What exists (E-570)
 
-[survey.md](survey.md) has the list with sources: four readers, then a second reader for each part who opened the sources again. In short: nothing is ready for a gaming PC. The upstream work protects guests on somebody else's hypervisor, and it is not merged.
+[survey.md](survey.md) has the list with sources, each opened again in a second reading. In short: nothing is ready for a gaming PC. The upstream work protects guests on somebody else's hypervisor, and it is not merged.
 
 The nearest public code is Microsoft's "VBS/VSM on KVM" (August 2026, [github.com/safe-tee](https://github.com/safe-tee)). Its newest branch with a
-part for Linux guests that seals code (`kvm-planes-v7.2-rc5`, commit `bf6ed39a4e`, July 2026) was read, and a second reader checked every point against the source and corrected three:
+part for Linux guests that seals code (`kvm-planes-v7.2-rc5`, commit `bf6ed39a4e`, July 2026) was read, and a second reading checked every point against the source and corrected three:
 
 | Read in that code | Where |
 |---|---|
 | The guest's kernel asks the secure part to seal its code and constants, before drivers and programs start, and logs "kernel sealed successfully" | `security/vbs/core.c`, 170 to 205 |
 | The secure part answers every request, this one too, with a no-op: "No handlers are plumbed in yet: acknowledge the call as a no-op". No other path in that tree seals. **So nothing is sealed.** | `drivers/virt/secure_monitor.c`, 187 to 195 |
-| KVM has no-read, no-write and no-execute rights for each side. The secure part uses them only to hide its own memory. Whether they hold was not shown; the reader saw gaps, for example with large pages | `arch/x86/kvm/mmu/mmu.c`, 4712 to 4738; `secure_monitor.c`, 135 |
+| KVM has no-read, no-write and no-execute rights for each side. The secure part uses them only to hide its own memory. Whether they hold was not shown; we saw gaps, for example with large pages | `arch/x86/kvm/mmu/mmu.c`, 4712 to 4738; `secure_monitor.c`, 135 |
 | The kernel's own changes of its code (static keys, ftrace) have no way through the secure part | no caller in `arch/x86/kernel` |
 | A module that the secure part refuses is loaded all the same, and the secure part checks nothing; the kernel's ordinary signature check still runs | `kernel/module/main.c`, 3448 and 3493 |
 | The normal kernel loads the secure kernel from its root file system, with no check of a signature | `init/vm_planes.c`, 397 to 545 |
@@ -24,7 +24,7 @@ part for Linux guests that seals code (`kvm-planes-v7.2-rc5`, commit `bf6ed39a4e
 
 The branch of October 2026 (`kvm-planes-v7.3`, `2067423a5b`) has none of the sealing code any more.
 
-It was read and not run. The working session's own safety check refused twice to build its QEMU, also with the owner's general permission attached, and it was left at that. So whether that code starts at all was not seen.
+It was read and not run. We did not get to build its QEMU: an automatic safety check of our tools refused it twice, and we left it at that. So whether that code starts at all was not seen.
 
 ## The trial (E-571)
 

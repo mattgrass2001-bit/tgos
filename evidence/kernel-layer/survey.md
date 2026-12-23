@@ -1,7 +1,7 @@
 # What exists for a protected layer under the Linux kernel (survey, 2026-12-23)
 
-Four readers each took one part and noted what they found with its source; a second reader then opened the sources again and corrected the list. This is the corrected list. Nothing here was built or run.
-"read" in the last column: the second reader read the source itself. "second hand": a summary of it, or a page about it. "inferred": a conclusion from the sources. lore.kernel.org did not open for programs, so mailing lists
+The search had four parts. Each finding was noted with its source, and a second reading opened the sources again and corrected the list. This is the corrected list. Nothing here was built or run.
+"read" in the last column: the second reading had the source itself. "second hand": a summary of it, or a page about it. "inferred": a conclusion from the sources. lore.kernel.org did not open for programs, so mailing lists
 were read in mirrors, and a newer posting may have been missed. The conclusions are in [D-285](../../docs/decisions.md#d-285).
 
 
@@ -33,11 +33,11 @@ were read in mirrors, and a newer posting may have been missed. The conclusions 
 Not found or not shown:
 
 - That no newer planes, VSM or memory-attribute version exists. lore was not used, and git.infradead.org (Woodhouse's newer 'vsm3w' tree) shows an anti-bot page, so it was not read.
-- Whether v4 of the memory attributes was posted to the list; I saw only the branch.
-- Any target release. The 7.5 merge window opened 12-20; I found no KVM 7.5 pull request, and did not check linux-next (403).
+- Whether v4 of the memory attributes was posted to the list; we saw only the branch.
+- Any target release. The 7.5 merge window opened 12-20; we found no KVM 7.5 pull request, and did not check linux-next (403).
 - Replies to the August v2 VBS series; LWN's view shows only the author.
 - Nambakam and Bottomley's KVM Forum slides (not read). A keyword search of the Linux Plumbers 2026 contribution list (5-7 October) found no planes or VSM talk; that does not rule one out.
-- A successor to HEKI v3: patchew flags 'a newer version', which I could not trace.
+- A successor to HEKI v3: patchew flags 'a newer version', which we could not trace.
 - Speed of a Linux guest with sealed kernel text, or games in one: no figures found.
 - Host sleep, or GPU passthrough together with planes: no test report found. The hibernate result concerns the Windows guest only.
 
@@ -77,8 +77,8 @@ Not found or not shown:
 - Whether LiteBox or the LVBS RFC boots on Woodhouse's KVM VSM. He names only Windows guests.
 - Whether HVCI runs on Woodhouse's series: not stated.
 - Whether LVBS runs in Azure production.
-- Nambakam's and Bottomley's KVM Forum slides (2026-11-13): the PDF is rights-protected, so I did not read them.
-- No anti-cheat statement about any of these layers was among the claims, and I did not search for one.
+- Nambakam's and Bottomley's KVM Forum slides (2026-11-13): the PDF is rights-protected, so we did not read them.
+- No anti-cheat statement about any of these layers was among the claims, and we did not search for one.
 
 ## Projects for a PC without a cloud under it
 
@@ -91,7 +91,7 @@ Not found or not shown:
 | On the IOMMU: v7.3 has no pKVM IOMMU files, but pkvm-v6.18 and Android 17's 6.18 do (drivers/iommu/intel/pkvm/). The newest branch is therefore not the most complete one. | pKVM-IA pkvm-v6.18 @b65042534287, pkvm-v7.3; kernel/common android17-6.18 @cd982930c83c | 2026-12-22 | read |
 | Android 17's 6.18 x86 gki_defconfig sets CONFIG_PKVM_INTEL=y. Its Kconfig says 'By default pKVM is disabled'; it needs kvm_intel.pkvm=1. | kernel/common android17-6.18 @cd982930c83c arch/x86/configs/gki_defconfig, arch/x86/kvm/Kconfig | 2026-12-21 | read |
 | Googlebook laptops with Intel Core Ultra Series 3 launched 2026-09-21; press says they run Android 17. They are the likeliest first product for x86 pKVM. Intel's page does not mention pKVM or virtualization. | intel.com newsroom 'Googlebook launches with Intel Core Ultra Series 3 processors'; notebookcheck.net search result | 2026-09-21 | second hand |
-| Android's page says AVF on x86_64 is 'for testing purposes' with non-protected VMs. After deprivileging, the kernel is no longer trusted by the hypervisor. I saw no promise of runtime host-kernel integrity. | https://source.android.com/docs/core/virtualization/architecture (WebFetch) | page updated 2026-12-16 | second hand |
+| Android's page says AVF on x86_64 is 'for testing purposes' with non-protected VMs. After deprivileging, the kernel is no longer trusted by the hypervisor. We saw no promise of runtime host-kernel integrity. | https://source.android.com/docs/core/virtualization/architecture (WebFetch) | page updated 2026-12-16 | second hand |
 | KSPP issue 75 is open. The 2026-10-19 comment (AI-assisted, author-reviewed) says vbh is archived, only guest-only RFCs exist, and optionally ask whether arm64 pKVM could protect the host kernel. | https://api.github.com/repos/KSPP/linux/issues/75/comments (WebFetch summary) | 2026-10-19 | second hand |
 | intel/vbh: a module that turns the running host into a guest; Intel only, proof of concept, discontinued. Source for its kernel-code protection 'not published'. | github.com/intel/vbh @9f5692e31d84 README.md | 2024-04-08 | read |
 | Bitdefender HVMI and Napoca (Apache-2.0 per Napoca's LICENSE) are marked ARCHIVED, 'must not be used in production'. Napoca lists two CVEs that will not be fixed. | github.com/bitdefender/hvmi @26ab9ff649f7; github.com/bitdefender/napoca @c3b195a4e7e6 | 2026-06-02 | read |
