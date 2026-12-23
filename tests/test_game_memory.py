@@ -439,7 +439,7 @@ def test_what_the_kernel_has_taken_is_forgotten_when_the_game_does_not_need_it(p
     s.steps(480); assert missed(s.swap) == pytest.approx(0.5 * GIB, rel=0.08)                                                       # after two minutes half of it
     s.files = 1.25 * GIB; s.steps(8); assert missed(s.swap) == pytest.approx(0.25 * GIB, rel=0.25)                                  # what has come back is not missed
     s.files = 2.0 * GIB; s.steps(8); assert missed(s.swap) == 0
-    s.files = 1.0 * GIB; s.taken += 1.0 * GIB; s.steps(8); s.step(played=[]); assert (missed(s.swap), s.swap.files) == (0, {})      # and the next game begins anew
+    s.files = 1.0 * GIB; s.taken += 1.0 * GIB; s.steps(8); s.step(played=[]); assert (missed(s.swap), s.swap.missing, s.swap.files) == (0, {}, {})      # and the next game begins anew
 
 
 def test_the_games_files_count_wherever_they_were_read_first(pc):
