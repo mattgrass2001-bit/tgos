@@ -901,6 +901,16 @@ def test_after_the_switch_the_pages_start_at_their_top_and_the_age_is_todays(app
     assert at["overview"] == at["games"] == 0.0 and "updates" not in at
 
 
+@pytest.mark.parametrize("view, words", [("simple", "Last checked 10 min ago."), ("advanced", "(10 min ago)")])
+def test_the_age_moves_on_in_a_window_that_stays_open(app, screen, measured, monkeypatch, view, words):
+    s = screen("--page", "overview", "--view", view)
+    monkeypatch.setattr(s.win, "get_mapped", lambda: True)
+    monkeypatch.setattr(app, "outdated", lambda *_a: False)
+    monkeypatch.setattr(app.time, "time", lambda: s.win.model.source.generated_at + 600)
+    assert s.win.watch() is True
+    assert words in [a[0] for n, a in s.win.source_label.calls if n == "set_text"][-1]
+
+
 def test_the_remaining_time_of_an_attestation_moves_on(app, screen, measured, monkeypatch):
     """The row of the page Attestation counts down while the window stands open, and says so when the result has expired."""
     s = screen("--page", "attestation")
