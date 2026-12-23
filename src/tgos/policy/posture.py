@@ -102,7 +102,7 @@ UNGROUPED_ACCEPTED = {"0806": "the IOMMU itself", "0600": "host bridge"}
 # and the pinned words, say that the lock held. The ones before (cmdline, rawio, rawio-holder) come without a posture
 # word; an unknown reason (another initrd version) proves nothing either (tests/test_posture.py reads the script's order).
 AFTER_LOCK = ("no-ostree", "ostree-path", "composefs-karg", "no-deployment", "deployment-path", "no-composefs-image",
-              "not-composefs", "init", "digest")
+              "not-composefs", "usr-covered", "init", "digest")
 LOCK_MISSING = ("rawio", "rawio-holder")          # D-129's check found a process that has or can get CAP_SYS_RAWIO
 
 

@@ -180,7 +180,7 @@ def test_the_unit_says_exactly_this():
 def test_the_build_links_and_checks_it():
     lines = BUILD.read_text().splitlines()
     assert "ln -sfn ../tgos-desktop-vram.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-desktop-vram.service" in lines
-    at = next(i for i, x in enumerate(lines) if x.startswith("for f in ") and "/usr/libexec/tgos/tgos-desktop-vram;" in x)
+    at = next(i for i, x in enumerate(lines) if x.startswith("for f in ") and "/usr/libexec/tgos/tgos-desktop-vram" in x.rstrip("; do").split())
     assert "python3 -I -c 'import ast" in lines[at + 1]
 
 
