@@ -398,7 +398,7 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
     - `ptrace_scope=2` breaks Wine's cross-process memory APIs, so TGOS uses 1 (tested:
       [performance.md](performance.md) F1). 1 holds neither root nor, for a game in a container, the player's other programs
       ([KI-385](known-issues.md)). For the version after 0.1.10 a BPF LSM guard from the measured initrd applies the same rule to both, and lets a
-      root service with the name `easyanticheat_eos.service` through ([D-345](decisions.md#d-345), [D-346](decisions.md#d-346), VIRTUAL).
+      root service with the name `easyanticheat_eos.service` through ([D-345](decisions.md#d-345), [D-346](decisions.md#d-346), VIRTUAL). `met` alone does not say that it is in; the fact `memory_guard` of K-13 does.
     - `lockdown=confidentiality` removes `bpf_probe_read_kernel`, which libbpf CO-RE programs use, so integrity is the
       right level (from the kernel source). The check in Epic's own launcher does not accept `confidentiality` either
       ([record](../evidence/M7/eac/launcher-check/README.md), E-068).

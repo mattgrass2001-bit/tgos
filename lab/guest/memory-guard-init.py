@@ -280,6 +280,7 @@ def main():
     everybody("ptrace_scope 0")
     print("tgos-kernel-guards:", subprocess.run(["/usr/bin/python3", "-I", "/tgos-kernel-guards"], timeout=300).returncode, flush=True)
     own_code()
+    print("root: the file system with the drivers' debugging files:", said(not libc.mount(b"none", b"/tmp", b"debugfs", 0, None)), flush=True)
     print("umount:", said(not libc.umount2(b"/sys/fs/cgroup", 2)), flush=True)
     as_somebody(0, lambda: tries("without the file system of the groups", "root", alone, at))
     print("THE END", flush=True)

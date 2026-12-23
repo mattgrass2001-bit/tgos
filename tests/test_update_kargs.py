@@ -42,10 +42,10 @@ PROTECTED = ["lockdown=integrity", "module.sig_enforce=1", "sysctl.kernel.kexec_
              "amd_iommu=force_isolation", "iommu.passthrough=0", "iommu.strict=1", "efi=disable_early_pci_dma", LSM_OLD,
              "sysctl.kernel.yama.ptrace_scope=1", "sysctl.kernel.kptr_restrict=1", "sysctl.kernel.dmesg_restrict=1",
              "sysctl.kernel.unprivileged_bpf_disabled=1", "sysctl.kernel.perf_event_paranoid=2", "proc_mem.force_override=ptrace",
-             "systemd.import_credentials=no",
+             "debugfs=off", "systemd.import_credentials=no",
              "ima_policy=critical_data", "module_blacklist=ryzen_smu", "tgos.mode=protected"]
 NEW_IN_0_1_9 = ["systemd.import_credentials=no", "ima_policy=critical_data"]      # D-122, D-133 part 3
-NEW_LATER = ["module_blacklist=ryzen_smu", "proc_mem.force_override=ptrace"]     # D-243, D-347
+NEW_LATER = ["module_blacklist=ryzen_smu", "proc_mem.force_override=ptrace", "debugfs=off"]     # D-243, D-347, D-348
 PROTECTED_0_1_8 = [w for w in PROTECTED if w not in NEW_IN_0_1_9 + NEW_LATER]
 ROOT = ["root=UUID=0f0e0d0c-0b0a-4909-8807-060504030201", "rootflags=subvol=root", "rw"]
 

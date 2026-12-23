@@ -1,4 +1,4 @@
-=== all 257 answers are the expected ones
+=== all 258 answers are the expected ones
 kernel 7.3.9-ogc1.1.fc45.x86_64 security modules lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm lockdown none [integrity] confidentiality ptrace_scope 1
 before: a program of the same account: process_vm_readv: EPERM
 before: a program of the same account: /proc/PID/mem: EACCES
@@ -73,7 +73,7 @@ before: root, everybody named: look at its maps: yes
 before: root: attach to the first process: yes
 before: root: the kernel's own view of all memory: Operation not permitted
 tgos-memory-guard: no program reaches the memory of another one that it did not start, root's neither, until the PC goes off
-the guard: exit 0, 1.33 s
+the guard: exit 0, 1.15 s
 after: a program of the same account: process_vm_readv: EPERM
 after: a program of the same account: /proc/PID/mem: EACCES
 after: a program of the same account: attach: EPERM
@@ -265,6 +265,7 @@ tgos-kernel-guards: traffic: closed for programs without root: network-tools
 tgos-kernel-guards: 0
 read-only memory: a debugger writes to the program that it follows: yes
 read-only memory: a program writes to its own: EIO
+root: the file system with the drivers' debugging files: ENODEV
 umount: yes
 without the file system of the groups: root: process_vm_readv: EPERM
 without the file system of the groups: root: /proc/PID/mem: EACCES
@@ -272,4 +273,4 @@ without the file system of the groups: root: attach: EPERM
 without the file system of the groups: root: take a file: EPERM
 without the file system of the groups: root: look at its maps: yes
 THE END
-[   25.690014] reboot: Power down
+[   23.461673] reboot: Power down

@@ -38,7 +38,7 @@ word, between systemd's `enter-initrd` and `leave-initrd`:
 - guard (v3, E-670, D-345, KI-385): on when no program reached the memory of another one that it did not start, root's
   neither, and nobody could take that guard out of the kernel again (image/build/memory-guard.c tries both just before). It
   is no request on the command line: the initrd of version 3 always asks for it. `off` fails PM-2 (the runtime enforcement
-  that Protected Gaming Mode promises), also where boot-files.json does not mark the initrd: a bad fact needs no proof.
+  that Protected Gaming Mode promises) where K-13 reads the word, which it does for the initrds that boot-files.json marks.
 A field the initrd could not read is `?`, and so is one whose directory is missing. The initrd writes `?` too for more
 than six classes without a group, more than two devices in identity groups, a count over 9999, a list of security
 modules over 96 characters and a kernel release over 48, so that the word stays under the 512 characters that the

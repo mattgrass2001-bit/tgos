@@ -799,6 +799,10 @@ def pinned(v: Edge):
     v.r.check("tgos-deployment:composefs-verity:" in how, f"this start is pinned: {how}")
 
 
+# D-270: for each filter that a program puts on its own socket (kmscon with libudev's) the kernel asks whether it has the right CAP_BPF, to write the machine code in the plainer way. A no refuses nothing.
+A_FILTER_OF_ITS_OWN = re.compile(r'\{ bpf \} for .* comm="(?!tgos-).* tclass=capability2')
+
+
 def refused_by_selinux(v: Edge) -> str:
     """The denials of this start, from auditd's log and from the journal. Through ssh ausearch reads its input, which is empty, unless it is told to read the logs. On a full
     disk auditd may write nothing, so how much each of the two holds is said too."""
@@ -2158,7 +2162,7 @@ def kernel_parts_that_no_game_needs(v: Edge):
     v.out("cd /etc/tgos && sudo rm programs-may-use-*")
     v.r.say(v.out(guards))
     ask("again", "without them", False, ("program", "namespace"))
-    refused = [x for x in refused_by_selinux(v).splitlines() if "tgos-kernel-guards" in x or "bpf" in x]
+    refused = [x for x in refused_by_selinux(v).splitlines() if "tgos-kernel-guards" in x or "bpf" in x and not A_FILTER_OF_ITS_OWN.search(x)]
     v.r.check(not refused, "SELinux refused nothing of it" + (": " + refused[0][:600] if refused else ""))
     v.restart()                                                                # General Mode was for one start
     v.verdict()
@@ -2197,9 +2201,11 @@ def memory_of_games(v: Edge):
         v.r.check("Signal: 11 (SEGV)" in said and re.search(r"#[0-9]+ +0x\w+ \S+", said) is not None, f"{mode}: a crash is reported with its stack: {' '.join(said.split())[-300:]}")
         said = v.out("env -u DEBUGINFOD_URLS gdb -nx -batch -ex starti -ex 'info registers rip' /usr/bin/true </dev/null 2>&1 | tail -3", 120)
         v.r.check("rip " in said, f"{mode}: a debugger runs a program that it starts: {said}")
+        rc, said = v.ssh("sudo mkdir -p /run/lab-debugfs && sudo mount -t debugfs none /run/lab-debugfs 2>&1 && sudo umount /run/lab-debugfs")
+        v.r.check((rc == 0) != protected and (rc == 0 or "unknown filesystem type" in said), f"{mode}: root and the drivers' debugging files, which show the graphics card's memory (D-348): {said.strip()[-200:] or 'they are there'}")
         said = v.out("sleep 60 & sudo env -u DEBUGINFOD_URLS gdb -nx -batch -p $! -ex 'info registers rip' </dev/null 2>&1 | tail -3; kill $!", 120)
         v.r.check(("rip " in said) != protected, f"{mode}: root's debugger with a program that runs already: {' '.join(said.split())[-200:]}")
-        refused = [x for x in refused_by_selinux(v).splitlines() if "tgos-memory-guard" in x or "bpf" in x]
+        refused = [x for x in refused_by_selinux(v).splitlines() if "tgos-memory-guard" in x or "bpf" in x and not A_FILTER_OF_ITS_OWN.search(x)]
         v.r.check(not refused, f"{mode}: SELinux refused nothing of it" + (": " + refused[0][:600] if refused else ""))
         if protected:
             v.r.say(v.out("systemd-analyze; sudo tgos status --json | python3 -c 'import json, sys; [print(c[\"id\"], c[\"status\"], c[\"detail\"][:300]) for c in json.load(sys.stdin)[\"checks\"] if c[\"id\"] in (\"PM-2\", \"K-13\")]'"))
