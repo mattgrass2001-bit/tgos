@@ -46,6 +46,8 @@ reasons: [Updates](install-and-recovery.md#6-updates).
 2. There, open the dashboard's page **Updates** (as above) and press **Keep TGOS ...** **[UNTESTED]**, or run
    `ujust tgos-updates back` in a terminal **[UNTESTED]**. It keeps this version. No second restart is needed.
    If that version is 0.1.8, it has neither: follow [Still on 0.1.8?](#still-on-018).
+   **If 0.1.10 stops with a dark screen right after the boot menu and the PC has an ASUS board for AMD Ryzen (AM4),** run `ujust tgos-updates hold` instead and restart:
+   the next version may have the same kernel ([KI-276](known-issues.md)).
 
 By itself, after four starts that do not finish, the fifth runs the previous version **[UNTESTED]** (not after the update from
 0.1.8, which does not start this count). A black screen on a system
@@ -247,7 +249,7 @@ after some hours; until then a new one cannot be set.
 A click on the notice opens the dashboard's page **Updates**.
 
 - **"TGOS was updated to ..."**: nothing to do. If something stopped working since then, go back as described above.
-  After the update to 0.1.9 the PC can be slow for some minutes, once: 35 seconds on a PC with an NVMe SSD, 2 to 13 minutes in VMs. Wait with
+  After an update from 0.1.8, and after a new installation, the PC can be slow for some minutes, once (measured on 0.1.9: 35 seconds on a PC with an NVMe SSD, 2 to 13 minutes in VMs). Wait with
   a game until `systemctl status tgos-verity-migrate` says "inactive (dead)"; look from the third minute on, because before it begins it says the same ([KI-270](known-issues.md)).
 - **"TGOS went back to the previous version"** and it says **"Updates skip"**: nothing to do **[UNTESTED]**. If it names a package that you
   added, that is gone too: add it again if you need it (`sudo rpm-ostree install NAME`, then restart). Up to 0.1.10 the message does not name it.

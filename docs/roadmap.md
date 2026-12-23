@@ -216,6 +216,8 @@ Done when each is either in a version, with a record, or rejected in one.
 K-1 can refuse GRUB 2.12-81 and 2.12-83 from a day on ([D-332](decisions.md#d-332), [KI-372](known-issues.md)). 0.1.10 is the first stable version with GRUB 2.12-84, since
 2026-12-23, so the day is **2027-01-22**. It is in the list on `dev` since then (`tools/refvalues.py grub-refuse --release 0.1.10 --stable-since 2026-12-23`), and the next version
 carries it. **The notes of that version must name the day.**
+To be decided for the same version: whether the kernels 7.3.5 and 7.3.6, which have the flaw of [KI-261](known-issues.md), are withdrawn from the lists too
+([changing the base](build-and-test.md#changing-the-base), last paragraph). A withdrawn kernel gives `not_met` to every PC that has not updated.
 Done when they do, a test start with GRUB 2.12-83 fails K-1 with the judge's day set after it, and SB-5 on a PC names the day before.
 
 ### 15. The TPM's own word about its key: on a real chip, and against the second flaw
