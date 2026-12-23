@@ -1,8 +1,7 @@
 #!/usr/bin/sh
 # Is Homebrew's folder this account's own? 0 when it is. Shells ask before they run anything out of it (KI-324, D-278).
 export LC_ALL=C
-# The base puts Homebrew into /home/linuxbrew, which belongs to the first account, and had every shell at login run a program out of it, also of root and of other people. Whoever can change
-# a file there could so act as them. The upper folder counts too: who owns it can put another folder in the place of the lower one at any moment. /home itself belongs to root.
+# The base puts Homebrew into /home/linuxbrew, which belongs to the first account. The upper folder counts too.
 # Another account that trusts the first one's programs adds them with a line in its own ~/.bashrc: eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
 me=$(/usr/bin/id -u) && [ "$me" != 0 ] || exit 1
 # shellcheck disable=SC2046 # two numbers

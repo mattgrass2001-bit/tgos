@@ -124,13 +124,15 @@ ln -sfn ../tgos-controller-activity.service /usr/lib/systemd/user/graphical-sess
 ln -sfn ../tgos-desktop-vram.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-desktop-vram.service
 ln -sfn ../tgos-game-watch.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-game-watch.service
 ln -sfn ../tgos-crash-notice.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-crash-notice.service
+ln -sfn ../tgos-keyboard-notice.path /usr/lib/systemd/user/graphical-session.target.wants/tgos-keyboard-notice.path
+ln -sfn ../tgos-keyboard-notice.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-keyboard-notice.service
 # Unit syntax check: fail only on diagnostics about our own unit files. (/run is a tmpfs during this RUN step, so
 # the state systemd-analyze leaves in /run never reaches the image; bootc lint: nonempty-run-tmp.)
 systemd-analyze verify --man=no /usr/lib/systemd/system/tgos-*.service /usr/lib/systemd/system/tgos-*.{timer,path} >"$REPORT_DIR/systemd-analyze-verify.txt" 2>&1 \
   || echo "systemd-analyze verify exit $? (see report)" >>"$REPORT_DIR/systemd-analyze-verify.txt"
 cat "$REPORT_DIR/systemd-analyze-verify.txt"
 # --user needs a runtime directory, which a build step does not have; without one it checks nothing ("Failed to initialize manager").
-XDG_RUNTIME_DIR=$(mktemp -d) systemd-analyze verify --user --man=no /usr/lib/systemd/user/tgos-*.service >>"$REPORT_DIR/systemd-analyze-verify.txt" 2>&1 \
+XDG_RUNTIME_DIR=$(mktemp -d) systemd-analyze verify --user --man=no /usr/lib/systemd/user/tgos-*.service /usr/lib/systemd/user/tgos-*.path >>"$REPORT_DIR/systemd-analyze-verify.txt" 2>&1 \
   || echo "systemd-analyze verify --user exit $? (see report)" >>"$REPORT_DIR/systemd-analyze-verify.txt"
 if grep -E 'Failed to initialize manager' "$REPORT_DIR/systemd-analyze-verify.txt"; then
   echo "systemd-analyze could not check the TGOS units" >&2; exit 1
@@ -201,20 +203,37 @@ python3 "$CTX/image/build/rollback-check.py"
 # then keeps the mode that the driver gives it, 0644, and the wheel's other settings stay open. udev-check.py stops the build if one of the rules still names it.
 horis_rule=/usr/lib/udev/rules.d/99-hori-wheel.rules
 if [[ -f $horis_rule ]]; then sed -i -e "s|, RUN+=\"/bin/sh -c 'cd /sys%p && chmod 666 keymap'\"||" -e "/chmod 666 /s/ keymap\b//" "$horis_rule"; fi
+# Some SanDisk SD cards show up as "SD032" with 30.6 MB, until the reader is started again. The base has a program for that, but its rule names a folder that is not there (KI-346).
+rescan_rule=/usr/lib/udev/rules.d/99-sdcard-rescan.rules
+if [[ -f $rescan_rule && -x /usr/libexec/hwsupport/sdcard-rescan.sh ]]; then sed -i 's|/usr/lib/hwsupport/sdcard-rescan|/usr/libexec/hwsupport/sdcard-rescan|' "$rescan_rule"; fi
 # The base has root mount an SD card, and a disk with the name "steamgames", as soon as it is plugged in. They wait until the PC is unlocked (KI-318, D-271).
 python3 "$CTX/image/build/card-wait.py"
-# input-remapper's helper of root opened whatever lay in a folder that any program of the person can fill. It opens only pipes that belong to the person now, and writes no file (KI-110, D-277).
+# input-remapper's helper of root opens only pipes that belong to the person, and writes no file (KI-110, D-277).
 python3 "$CTX/image/build/remapper-pipes.py"
-# Shells ran `brew` out of the first account's folder for everybody who logs in, also for root, and sudo looked there too. Now only for the folder's owner (KI-324, D-278). The daily update,
-# which is root, leaves Homebrew to a service that is not (D-279); uupd itself is asked whether it understood that.
+# What lies in Homebrew's folder runs by itself only for the folder's owner (KI-324, D-278). The daily update leaves Homebrew to a service that is never root (D-279); uupd itself is asked
+# whether it understood that.
 python3 "$CTX/image/build/homebrew-owner.py"
 visudo -cf /etc/sudoers
 sh -n /usr/libexec/tgos/tgos-own-homebrew; bash -n /usr/libexec/tgos/tgos-homebrew-update
 [[ $(uupd config-dump | jq .modules.brew.disable) == true ]] || { echo "uupd still updates Homebrew as root: read how it is told what to update now (KI-324)" >&2; exit 1; }
+# uupd starts bootc and rpm-ostree through two programs that ask first which version the address names (KI-351, D-305). A uupd that takes the names of its tools from elsewhere would
+# download a version that is removed again right after, each day; and one of the two that cannot run would end the updates. (The question comes only before the word `upgrade`, which
+# uupd 1.5.10 uses with both. After another word, such as `update`, the version would be loaded and removed, as before D-305.)
+for t in bootc rpm-ostree; do
+  f=/usr/libexec/tgos/tgos-ask-first-$t; bash -n "$f"
+  [[ -x $f && "$("$f" --version)" == "$("/usr/bin/$t" --version)" ]] || { echo "$f does not hand on to $t" >&2; exit 1; }
+  grep -qx "Environment=UUPD_[A-Z]*_BINARY=$f" /usr/lib/systemd/system/uupd.service.d/20-tgos-failed-updates.conf
+done
+[[ $(env $(sed -n 's/^Environment=\(UUPD_.*\)/\1/p' /usr/lib/systemd/system/uupd-manual.service.d/20-tgos-failed-updates.conf) uupd config-dump | jq -r '.modules.system | .["bootc-binary"], .["rpm-ostree-binary"]' | xargs) == \
+   "/usr/libexec/tgos/tgos-ask-first-bootc /usr/libexec/tgos/tgos-ask-first-rpm-ostree" ]] || { echo "uupd no longer takes its tools from UUPD_BOOTC_BINARY and UUPD_RPMOSTREE_BINARY: read it again (KI-351)" >&2; exit 1; }
+type skopeo systemd-cat timeout >/dev/null
 bash -n /usr/libexec/tgos/tgos-screen-open; bash -n /usr/libexec/tgos/tgos-wait-for-unlock; bash -n /usr/libexec/hwsupport/block-device-event.sh; type loginctl pgrep gdbus >/dev/null
-# The base's virtual display for Sunshine was also offered to every computer in the network, with the same password on every PC. Nothing uses that (KI-347, D-301).
+# The base's virtual display for Sunshine stays off the network (KI-347, D-301).
 python3 "$CTX/image/build/virtual-monitor.py"
 bash -n /usr/libexec/sunshine-start-vmon; bash -n /usr/libexec/sunshine-stop-vmon; type unshare krfb-virtualmonitor >/dev/null
+# After the mount the same script of the base makes Steam's folders on the card. TGOS's program does that in its place (KI-345, D-300).
+python3 "$CTX/image/build/card-folders.py"
+bash -n /usr/libexec/hwsupport/steamos-automount.sh; python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' /usr/libexec/tgos/tgos-card-folders
 # No udev rule may give input devices to everybody, or run a program as root for a device that any program can make up (Bazzite 45.20261207 opened /dev/uhid).
 python3 "$CTX/image/build/udev-check.py"
 # 72-tgos-input-access.rules takes the tag "uaccess" from keyboards and mice. udev 260 and older still find a tag that a rule took away when the device has no database entry
@@ -230,6 +249,8 @@ python3 "$CTX/image/build/dbus-check.py"
 python3 "$CTX/image/build/polkit-check.py"
 # Only root may ask systemd's services for containers, virtual machines, images and disks (KI-264, D-236; KI-311, D-263) and sshd's local door, and no other socket unit of the image may be open to programs that nobody has read.
 python3 "$CTX/image/build/sockets-check.py"
+# The limits of wpa_supplicant and avahi-daemon (KI-352, D-306): the build stops when the base starts them in another way, or with a setting that would keep them in systemd's own SELinux domain.
+python3 "$CTX/image/build/network-services.py"
 # No program may make the kernel load the modules that TGOS closes: `tls`, whose flaw in kernel 7.3.6 makes any program root (CVE-2026-145930), and four protocols that no game
 # uses (KI-261, D-220).
 python3 "$CTX/image/build/modules-check.py"

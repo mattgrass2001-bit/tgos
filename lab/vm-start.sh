@@ -118,7 +118,8 @@ fi
 if [[ -n "${SEED_ISO:-}" && -f "${SEED_ISO:-}" ]]; then
   args+=(-drive "file=$SEED_ISO,if=none,id=seed,media=cdrom,readonly=on" -device ide-cd,drive=seed,bus=ide.1)
 fi
-args+=(-netdev "user,id=n0,hostfwd=tcp:127.0.0.1:$SSH_PORT-:22" -device "${LAB_NIC:-virtio-net-pci$iop},netdev=n0")
+# LAB_NET: more for the VM's network, for example "restrict=on": it leads nowhere, and only the lab's ssh still gets in.
+args+=(-netdev "user,id=n0${LAB_NET:+,$LAB_NET},hostfwd=tcp:127.0.0.1:$SSH_PORT-:22" -device "${LAB_NIC:-virtio-net-pci$iop},netdev=n0")
 args+=(-device "virtio-rng-pci$iop" -device virtio-vga)
 if [[ "$GUI" == 1 ]]; then args+=(-display gtk); else args+=(-display none); fi
 args+=(-chardev "socket,id=ser0,path=$RUN_DIR/serial.sock,server=on,wait=off,logfile=$LOG_DIR/serial.log,logappend=on" -serial chardev:ser0)

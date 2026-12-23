@@ -32,6 +32,11 @@ unauthenticated result 5.
    setup. (The project's GitHub account name is public: it is part of every installed system's update address.) Scan every diff before you push. For example:
    `git diff origin/main... | grep -nE "/home/|/var/home|@[a-z0-9.-]+\.(com|org|net)|([0-9a-f]{2}:){5}|ata-|wwn-|BEGIN CERTIFICATE"`.
    GitHub's push protection catches secrets, not personal data.
+   **No links to chats either:** no file, commit message, pull request, comment or release text links to a chat with an AI tool or carries
+   its id. Leave out the `Claude-Session:` line, the link below "Generated with" and the link to a project's thread, also where a tool adds
+   them by itself; the note that names the tool stays. Nobody but the chat's owner can open such a link, and a commit message cannot be
+   changed any more once it is on `dev` or `main`. `python3 -I tools/chatlinks.py files .` finds them in files, and
+   `git log --format=%B origin/dev.. | python3 -I tools/chatlinks.py text` in your commits.
 5. **The development PC is a private PC in everyday use.** It runs TGOS next to Windows, and games with anti-cheat are played on
    it. Never clear the TPM, never create persistent TPM handles, never cause a TPM lockout (Windows uses the same TPM). Never
    touch the Windows partitions. Never restart the PC, and never close a program that you did not start: only the maintainer
@@ -54,7 +59,8 @@ Each fact has one home. Link to it, and do not copy it.
 |---|---|
 | Where does everything stand? What is proven, and how well? | [docs/status.md](docs/status.md) |
 | What comes next, and when is it done? | [docs/roadmap.md](docs/roadmap.md) |
-| What must hold before version 1.0: the edge cases, with the state of each, and the release criteria | [docs/release-criteria-1.0.md](docs/release-criteria-1.0.md) |
+| What must hold before version 0.9: the edge cases, with the state of each, the release criteria, and when testing ends | [docs/release-criteria-0.9.md](docs/release-criteria-0.9.md) |
+| What is left for version 1.0, because it needs real graphics cards, games, accounts or more PCs | [docs/release-criteria-1.0.md](docs/release-criteria-1.0.md) |
 | What is broken or unsolved? | [docs/known-issues.md](docs/known-issues.md) |
 | Why is it built this way? What was rejected (for example Keylime, D-004, and a signed UKI, D-019)? | [docs/decisions.md](docs/decisions.md) |
 | What must the code always keep true? | [docs/security-invariants.md](docs/security-invariants.md) |

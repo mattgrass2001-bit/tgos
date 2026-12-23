@@ -7,6 +7,7 @@
 #
 # TAKEBACK (KI-09, D-088): a tag of the lab registry that holds a take-back image dated no earlier than VERSION, such as 0.1.7-floor from lab/takeback-image.sh. After the
 # refused step, `stable` goes to it, uupd runs once more as its timer starts it, and the VM restarts into it if it was loaded. It ran once in the lab on 2026-12-15 (E-200, VIRTUAL: the take-back was loaded and started).
+# Only for VERSION up to 0.1.10: a later one removes a take-back image with a lower number than its own (D-304), as takeback-image.sh makes them. A real take-back has a higher number.
 #
 # The 0.1.7 image is the lab's own build of v0.1.7 (localhost/tgos:dev); it is pushed signed as registry tgos:0.1.7. The timer is moved by a runtime drop-in
 # (/run, gone at the next start; OnActiveSec=30s, RandomizedDelaySec=0) so that it fires 30 s later: uupd.service then runs exactly as its timer starts it. Evidence: evidence/M5/VERSION/layered-update/, with TAKEBACK evidence/M5/VERSION/layered-update-TAKEBACK/.
@@ -55,6 +56,7 @@ skopeo copy --quiet --dest-tls-verify=false --dest-compress-format zstd --dest-c
 stable_to 0.1.7
 skopeo inspect --tls-verify=false "docker://$REG/tgos:$VER" >/dev/null || die "no tgos:$VER in the lab registry (lab/release-build.sh publishes it)"
 if [[ -n "$TAKEBACK" ]]; then
+  [[ "$(printf '%s\n' "$VER" 0.1.10 | sort -V | tail -1)" == 0.1.10 ]] || die "$VER takes no version with a lower number by itself (D-304), so $TAKEBACK would not stay"
   skopeo inspect --tls-verify=false "docker://$REG/tgos:$TAKEBACK" >/dev/null || die "no tgos:$TAKEBACK in the lab registry (lab/takeback-image.sh makes it)"
   for t in 0.1.7 "$VER" "$TAKEBACK"; do echo "tgos:$t dated $(skopeo inspect --tls-verify=false --format '{{.Created.UTC.Format "2006-01-02T15:04:05Z"}}' "docker://$REG/tgos:$t")"; done
 fi

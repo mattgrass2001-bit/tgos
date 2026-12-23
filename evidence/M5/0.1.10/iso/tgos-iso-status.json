@@ -278,13 +278,13 @@
         "words": [
           "enter-initrd",
           "tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,y...",
-          "tgos-deployment:composefs:cfs-sha256:88def4c4fdb260c0f1edb81...",
+          "tgos-deployment:composefs:cfs-sha256:74ad452c56f0a7cb955e632...",
           "leave-initrd",
           "sysinit",
           "ready"
         ],
         "mode": "composefs",
-        "cfs_sha256": "88def4c4fdb260c0f1edb81138b86b75d171d7a03d9696847f441181d9c28285",
+        "cfs_sha256": "74ad452c56f0a7cb955e632a6a51c29958f2f06285ffa32c9bb8b38288f4002b",
         "matched": null
       }
     },
@@ -293,7 +293,7 @@
       "title": "Kernel modules are a release's own (shown, not counted)",
       "status": "pass",
       "basis": "measured",
-      "detail": "Of the 92 IMA entries after boot_aggregate that the TPM binds, 88 are module files and 0 modules loaded from memory that TGOS published for 7.3.9-ogc1.1.fc45.x86_64, and no entry is of another module. The start measured critical data (entry 1 is the kernel's version), so modules loaded from memory left entries too, under the kernel's own IMA rules. An entry means a module was read for loading; a module loaded before IMA started is not recorded, and nor is one loaded after a signed IMA policy replaced those rules without recording itself (D-133). Read from this PC's own lists, which root can change, as every local check trusts root. Shown, not counted (D-133).",
+      "detail": "Of the 93 IMA entries after boot_aggregate that the TPM binds, 89 are module files and 0 modules loaded from memory that TGOS published for 7.3.9-ogc1.1.fc45.x86_64, and no entry is of another module. The start measured critical data (entry 1 is the kernel's version), so modules loaded from memory left entries too, under the kernel's own IMA rules. An entry means a module was read for loading; a module loaded before IMA started is not recorded, and nor is one loaded after a signed IMA policy replaced those rules without recording itself (D-133). Read from this PC's own lists, which root can change, as every local check trusts root. Shown, not counted (D-133).",
       "remediation": "",
       "requirement": "TGOS-IMA-1",
       "evidence": {
@@ -304,8 +304,8 @@
         "skipped": [],
         "problems": [],
         "list": "7.3.9-ogc1.1.fc45.x86_64 (tgos, tgos-nvidia; 0.1.10; 5139 module files)",
-        "judged": 92,
-        "files_known": 88,
+        "judged": 93,
+        "files_known": 89,
         "buffers_known": 0,
         "unknown": [],
         "unknown_count": 0,

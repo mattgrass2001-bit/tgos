@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Changes of the update keys on a whole PC (edge cases 9.4 to 9.8, docs/release-criteria-1.0.md; D-177), in a lab VM.
+"""Changes of the update keys on a whole PC (edge cases 9.4 to 9.8, docs/release-criteria-0.9.md; D-177), in a lab VM.
 
   lab/key-cases.py make STORE ROOT                    versions of the image "pc" of STORE (lab/cloud/images.py), unpacked at ROOT, with keys made here
   lab/key-cases.py run STORE [--from SNAPSHOT] CASE... | all
@@ -165,8 +165,8 @@ def the_registry_answers_with_old_or_wrong_data(v: Pc):
     v.refuses("unsigned", "a version without a signature")
     v.refuses("mixed-up", "a version that has another version's signature")
     v.takes("six", ": the right answer again")
-    v.r.say("--- stable leads to \"four\" again, an older version signed with a key that the PC trusts: KI-11, it is accepted")
-    v.update("four")
+    v.r.say("--- stable leads to \"four\" again, an older version signed with a key that the PC trusts: it does not come by itself (KI-350, D-304)")
+    v.update("four", arrives=False)
     v.verdict()
 
 

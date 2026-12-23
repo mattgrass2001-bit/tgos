@@ -1,12 +1,12 @@
-PASS  the build of 0.1.10 has a time: 2026-12-23T06:30:41+00:00
-PASS  stage update: refusals: RESULT: PASS (6/6 facts), run that ended 2026-12-23T07:35:32+00:00
-PASS  stage update: update and rollback: RESULT: PASS (12/12 facts), run that ended 2026-12-23T07:35:32+00:00
-PASS  stage update: deployment read: RESULT: PASS (2/2 facts), run that ended 2026-12-23T07:35:32+00:00
-PASS  stage fallback: back by itself: RESULT: PASS (6/6 facts), run that ended 2026-12-23T07:35:32+00:00
-PASS  stage runtime: no restarting service: RESULT: PASS (4/4 facts), run that ended 2026-12-23T07:35:32+00:00
-PASS  stage runtime: enforcement: RESULT: PASS (every runtime check), run that ended 2026-12-23T07:35:32+00:00
-PASS  stage suite: security suite: RESULT: PASS (3/3 facts), run that ended 2026-12-23T07:35:32+00:00
-PASS  stage leave: leaving TGOS: RESULT: PASS (10/10 facts), run that ended 2026-12-23T07:35:32+00:00
-PASS  stage nvidia: NVIDIA-open image: RESULT: PASS (6/6 facts), run that ended 2026-12-23T07:35:32+00:00
-PASS  stage nvidia: deployment read: RESULT: PASS (2/2 facts), run that ended 2026-12-23T07:35:32+00:00
+PASS  the build of 0.1.10 has a time: 2026-12-23T15:29:34+00:00
+PASS  stage update: refusals: RESULT: PASS (6/6 facts), run that ended 2026-12-23T17:00:27+00:00
+PASS  stage update: update and rollback: RESULT: PASS (12/12 facts), run that ended 2026-12-23T17:00:27+00:00
+PASS  stage update: deployment read: RESULT: PASS (2/2 facts), run that ended 2026-12-23T17:00:27+00:00
+PASS  stage fallback: back by itself: RESULT: PASS (6/6 facts), run that ended 2026-12-23T17:00:27+00:00
+PASS  stage runtime: no restarting service: RESULT: PASS (4/4 facts), run that ended 2026-12-23T17:00:27+00:00
+PASS  stage runtime: enforcement: RESULT: PASS (every runtime check), run that ended 2026-12-23T17:00:27+00:00
+PASS  stage suite: security suite: RESULT: PASS (3/3 facts), run that ended 2026-12-23T17:00:27+00:00
+PASS  stage leave: leaving TGOS: RESULT: PASS (10/10 facts), run that ended 2026-12-23T17:00:27+00:00
+PASS  stage nvidia: NVIDIA-open image: RESULT: PASS (6/6 facts), run that ended 2026-12-23T17:00:27+00:00
+PASS  stage nvidia: deployment read: RESULT: PASS (2/2 facts), run that ended 2026-12-23T17:00:27+00:00
 RESULT: PASS (11/11 facts)

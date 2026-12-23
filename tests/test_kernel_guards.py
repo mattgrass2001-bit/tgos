@@ -297,6 +297,9 @@ def test_every_choice_of_parts_makes_a_guard_without_a_dead_end(g):
             assert reached == set(range(len(lines))), (name, chosen)
 
 
+MADE_UP = 1 << 20                                                                # above every number that an open file of this process can have: such a file must really be closed
+
+
 def kernel(g, monkeypatch, tmp_path, blob=None, refuses=(), words="quiet tgos.mode=protected", active="lockdown,capability,yama,selinux,bpf,landlock"):
     """The program with stand-ins for the kernel's description, for bpf(2), and for /sys/fs/bpf and /etc/tgos."""
     calls = []
@@ -317,7 +320,7 @@ def kernel(g, monkeypatch, tmp_path, blob=None, refuses=(), words="quiet tgos.mo
             asked = {"kind": attr[0], "code": ctypes.string_at(place(attr, 8), count * 8), "licence": ctypes.string_at(place(attr, 16)), "log": (level, size, bool(place(attr, 32))), "name": attr[48:64].rstrip(b"\0").decode(),
                      "attach": attr[68], "hook": struct.unpack_from("<I", attr, 108)[0], "length": len(attr)}
         elif command == 6:
-            asked = {"path": ctypes.string_at(place(attr, 0)).decode(), "fd": attr[8], "length": len(attr)}
+            asked = {"path": ctypes.string_at(place(attr, 0)).decode(), "fd": struct.unpack_from("<I", attr, 8)[0], "length": len(attr)}
             assert not Path(asked["path"]).exists() and "." not in Path(asked["path"]).name      # the kernel puts nothing in a place that is taken, and takes no name with a dot
         else:
             asked = {"attr": attr}
@@ -328,10 +331,10 @@ def kernel(g, monkeypatch, tmp_path, blob=None, refuses=(), words="quiet tgos.mo
             raise OSError(errno.EPERM, "Operation not permitted")
         if command == 6:
             Path(asked["path"]).touch()
-        return 100 + command
+        return MADE_UP + command
     monkeypatch.setattr(g, "bpf", bpf)
     close = g.os.close
-    monkeypatch.setattr(g.os, "close", lambda fd: calls.append(("close", fd)) if fd >= 100 else close(fd))      # (os is everybody's here)
+    monkeypatch.setattr(g.os, "close", lambda fd: calls.append(("close", fd)) if fd >= MADE_UP else close(fd))      # (os is everybody's here)
     return calls
 
 
@@ -349,7 +352,7 @@ def test_what_the_kernel_is_asked(g, monkeypatch, tmp_path, capsys):
     for i, name in enumerate(ALL):
         load, link, closed, pin = calls[4 * i:4 * i + 4]
         assert load == (5, {"kind": 29, "code": guard(g, name), "licence": b"Dual MIT/GPL", "log": (0, 0, False), "name": f"tgos_{name}", "attach": 27, "hook": FIRST_HOOK + 2 * i, "length": 112})
-        assert link == (28, {"attr": struct.pack("<IIII", 105, 0, 27, 0)}) and closed == ("close", 105) and pin == (6, {"path": str(tmp_path / "pins" / PINS[i]) + "-new", "fd": 128, "length": 16})
+        assert link == (28, {"attr": struct.pack("<IIII", MADE_UP + 5, 0, 27, 0)}) and closed == ("close", MADE_UP + 5) and pin == (6, {"path": str(tmp_path / "pins" / PINS[i]) + "-new", "fd": MADE_UP + 28, "length": 16})
 
 
 @pytest.mark.parametrize("words, firewall", [("tgos.mode=protected", True), ("quiet tgos.mode=protected rhgb", True), ("quiet", False), ("tgos.mode=general", False), ("xtgos.mode=protected", False), ("tgos.mode=protected2", False)])
