@@ -36,6 +36,8 @@ SCENARIOS = {
     "level":    ((0.100, 0.080, 0.070, 0.050), (0.008, 0.006, 0.010, 0.016), 0.00, 0.06, (250, 9, 1), dict(game_more=(0.20, 60))),
     # a game that reads much of its files again and again, as program code and as data
     "files":    ((0.060, 0.080, 0.060, 0.200), (0.008, 0.006, 0.010, 0.016), 0.00, 0.06, (250, 9, 1)),
+    # the same at the second start of the game: its files are in the memory already, and count for its group of the first start, which is gone
+    "second":   ((0.060, 0.080, 0.060, 0.200), (0.008, 0.006, 0.010, 0.016), 0.00, 0.06, (250, 9, 1), dict(second=1)),
     # nothing runs away: a game, a browser with a video that was there first and opens more pages after 20 seconds, and nearly no memory left. Late frames of the browser count too.
     "evening":  ((0.150, 0.200, 0.080, 0.050), (0.008, 0.006, 0.010, 0.016), 0.00, 0.05, (250, 0.005, 0), dict(web=(0.040, 0.080, 0.160), web_more=(0.100, 20))),
     # games near the bound up to which tgos-game-memory keeps them out of the swap (here about 60 % of the memory): one below it, one above, and one that crosses it while the memory is short
@@ -102,6 +104,8 @@ SETTINGS = {
     "limit-128": dict(program="limit-128"),
     # the second one: what is left, but counted once, and with the kernel's "active" files as the ones that the game is using
     "limit-once": dict(program="limit-once"),
+    # the third one: counted again four times a second, with the files that are mapped in the game's own group at that moment
+    "limit-renewed": dict(program="limit-renewed"),
     "plain-ttl": dict(program="plain", ttl=1000),
     "plain-oomd": dict(program="plain", oomd=2),
     # limits for every other app, tried and left out (D-280): the second and the third version, and the third without its look at the files that the game uses
@@ -139,7 +143,7 @@ def initramfs(kernel: Path, work: Path) -> Path:
         shutil.copy(kernel / module, root)
     python3(kernel.parents[3], root)
     shutil.copy(HERE.parents[1] / "image/files/usr/libexec/tgos/tgos-game-memory", root / "tgos")
-    for name in ("limits-2", "limits-3", "plain", "limit-128", "limit-once"):
+    for name in ("limits-2", "limits-3", "plain", "limit-128", "limit-once", "limit-renewed"):
         shutil.copy(HERE.parents[1] / f"evidence/fixes/memory-shortage/tried/{name}.py", root / name)
     shutil.copy(HERE / "init", root / "init")
     (root / "init").chmod(0o755)
@@ -156,8 +160,8 @@ def words(scenario: str, setting: str, mem: int, seconds: int) -> str:
     values = {k: mib(v) if k.startswith(("low_", "min_", "hog_")) and v < 1 else v for k, v in s.items()}
     values |= {"vm": mib(vm), "idle": mib(idle), "seconds": seconds}
     several = {"game": " ".join(str(mib(x)) for x in game[:3]), "desk": " ".join(str(mib(x)) for x in desk[:3]), "hog": f"{rate} {mib(limit)} {again}"}
-    x = {"game_more": (0, 0), "web": (0, 0, 0), "web_more": (0, 0), "driver": 0, "busy": 5, "old": 0, "read": 0, "stream": 0, "again": 0, "pushed": 0, "zram": 0.5, "pages": (0, 0, 0)} | (extra[0] if extra else {})
-    values |= {"driver": mib(x["driver"]), "busy": x["busy"], "idle_after": 300 if x["busy"] else 20, "old": mib(x["old"]), "read": mib(x["read"]), "zram": mib(x["zram"]), "pushed": int(x["pushed"] * mib(x["zram"])), "stream": x["stream"], "again": x["again"]}
+    x = {"game_more": (0, 0), "web": (0, 0, 0), "web_more": (0, 0), "driver": 0, "busy": 5, "old": 0, "read": 0, "stream": 0, "again": 0, "second": 0, "pushed": 0, "zram": 0.5, "pages": (0, 0, 0)} | (extra[0] if extra else {})
+    values |= {"driver": mib(x["driver"]), "busy": x["busy"], "idle_after": 300 if x["busy"] else 20, "old": mib(x["old"]), "read": mib(x["read"]), "zram": mib(x["zram"]), "pushed": int(x["pushed"] * mib(x["zram"])), "stream": x["stream"], "second": x["second"], "again": x["again"]}
     several |= {"game_more": f"{mib(x['game_more'][0])} {x['game_more'][1]}", "web": " ".join(str(mib(v)) for v in x["web"]), "web_more": f"{mib(x['web_more'][0])} {x['web_more'][1]}",
                 "pages": f"{x['pages'][0]} {mib(x['pages'][1])} {x['pages'][2]}"}
     return "memshort=" + "/".join([f"t_{k}={v}" for k, v in values.items()] + [f't_{k}={v.replace(" ", ",")}' for k, v in several.items()])      # one word: the kernel takes 32 at most
@@ -213,7 +217,7 @@ def judge(text: str, setting: str = "as-it-is", scenario: str = "pc") -> dict:
     fault = any(w in x for x in said for w in ("Traceback", "Error", "is not kept out"))
     r["capped"] = [m[1] for x in said if (m := re.search(r"^(?:app-)?(\w+)\S* has grown by ", x))]
     # What the run was meant to show has to be there: the program at work, its scores, the changes of the window, and the end of a program that takes memory without a limit.
-    ours = s["program"] in ("tgos", "plain", "limit-128", "limit-once")
+    ours = s["program"] in ("tgos", "plain", "limit-128", "limit-once", "limit-renewed")
     r["program_ok"] = (s["program"] == "no" or any("a game runs" in x for x in said) and not fault) and (not ours or "\nscores: game 100, desktop 100\n" in text)
     windows = int((re.findall(r"^window changes: (\d+)$", text, re.M) or [0])[0])
     ran_out = SCENARIOS[scenario][4][1] < 1 or r["hog"] == "killed"

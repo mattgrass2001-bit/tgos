@@ -68,6 +68,11 @@ class Pc:
     def score(self, pid):
         return (self.proc / str(pid) / "oom_score_adj").read_text().strip()
 
+    def total(self, mapped=0, taken=0):
+        """What app.slice says of all its groups together, and of those that are gone (`mapped`, `taken`)."""
+        stats = [self.m.numbers(g / "memory.stat") for g in self.apps.iterdir() if g.is_dir()]
+        (self.apps / "memory.stat").write_text(f"file_mapped {mapped + sum(x.get('file_mapped', 0) for x in stats)}\npgsteal {taken + sum(x.get('pgsteal', 0) for x in stats)}\n")
+
     def gone(self, name):
         for file in (self.apps / name).iterdir():
             file.unlink()
@@ -332,9 +337,10 @@ class Shortage:
     be had beside these two. Each step is a quarter of a second. What is taken comes from that half GiB first, then from the swap, and after that from the game's files, which must not happen. An app that has all that
     its limit allows is ended, as the kernel does it."""
 
-    def __init__(self, pc, swap_free=1.0, spare=0.5, files=2.0, cold=0.0, hog=200, total=32, swap=None, packed=0.0, hog_had=9.0, blind=False):
+    def __init__(self, pc, swap_free=1.0, spare=0.5, files=2.0, cold=0.0, hog=200, total=32, swap=None, packed=0.0, hog_had=9.0, blind=False, charged=GAME):
         self.pc, self.swap, self.total, self.of_swap, self.packed, self.cold = pc, pc.m.Last(), total, total / 2 if swap is None else swap, packed, cold
         self.left, self.spare, self.files, self.outside = swap_free * GIB, spare * GIB, files * GIB, 0
+        self.taken, self.charged = 0.0, charged                                                                                    # of the game's files, by the kernel; the group that they count for
         self.blind = blind                                                                                                         # once the swap is full the kernel takes the game's files as soon as others
         self.sizes, self.grows, self.ended = {BROWSER: 3 * GIB, HOG: hog_had * GIB}, {BROWSER: 0, HOG: hog * MIB}, {}
         self.played = [pc.apps / GAME]
@@ -349,10 +355,10 @@ class Shortage:
                     int(limits[0]) + min(int(limits[1]), int((self.pc.apps / name / "memory.swap.current").read_text()) + self.left)):
                 self.ended[name] = self.pc.clock; self.left += min(self.sizes.pop(name), 2 * GIB); self.pc.gone(name)
         if self.blind and self.left < 1:
-            self.files -= take / 2; take /= 2
+            self.files -= take / 2; self.taken += take / 2; take /= 2
         self.spare, take = max(self.spare - take, 0), max(take - self.spare, 0)
         self.left, take = max(self.left - take / (1 - self.packed), 0), max(take - self.left * (1 - self.packed), 0)
-        self.files = max(self.files - take, 0)
+        self.taken += min(take, self.files); self.files = max(self.files - take, 0)
         for name, size in self.sizes.items():
             kept = {f: self.limit(name, f) for f in ("memory.max", "memory.swap.max")} if (self.pc.apps / name).exists() else {}
             swapped = int(size) // 4 // 4096 * 4096
@@ -364,9 +370,18 @@ class Shortage:
 
     def meminfo(self):
         self.pc.group(GAME, 6 * GIB, files=int(self.files), swap="0")
-        stat = self.pc.apps / GAME / "memory.stat"
-        stat.write_text(f"anon {6 * GIB}\nfile {int(self.files + self.cold * GIB)}\nshmem 0\nfile_mapped {int(self.files)}\nactive_file {int(self.files / 5)}\ninactive_file {int(self.files * 1.8 + self.cold * GIB)}\n")
+        if self.charged is None:                                                                                                   # a group that is gone: only app.slice still knows them
+            (self.pc.apps / GAME / "memory.stat").write_text(f"anon {6 * GIB}\nshmem 0\nfile_mapped 0\n"); self.pc.total(int(self.files), int(self.taken) // 4096)
+        else:
+            self.of_files()
         self.pc.memory(self.total, 2, zram=(self.of_swap - self.left / GIB) * self.packed, swap_free=self.left / GIB, available=(self.spare + self.files) / GIB + self.cold, swap=self.of_swap)
+
+    def of_files(self):
+        if self.charged != GAME:
+            self.pc.group(self.charged); (self.pc.apps / GAME / "memory.stat").write_text(f"anon {6 * GIB}\nshmem 0\nfile_mapped 0\n")
+        stat = self.pc.apps / self.charged / "memory.stat"
+        stat.write_text(f"anon {6 * GIB if self.charged == GAME else 0}\nfile {int(self.files + self.cold * GIB)}\nshmem 0\nfile_mapped {int(self.files)}\nactive_file {int(self.files / 5)}\ninactive_file {int(self.files * 1.8 + self.cold * GIB)}\npgsteal {int(self.taken) // 4096}\n")
+        self.pc.total()
 
     def steps(self, n):
         for _ in range(n):
@@ -408,13 +423,35 @@ def test_files_that_the_kernel_has_taken_from_the_game_are_not_what_is_left(pc):
     assert list(s.ended) == [HOG] and s.spare + s.files > 0.75 * GIB and s.files > 0.3 * GIB
 
 
-def test_a_game_that_needs_fewer_files_than_before_gives_the_others_back_in_time(pc):
-    s = Shortage(pc, hog=0, files=2.0, spare=0); group = pc.apps / GAME
-    assert s.swap.files[group] == 2 * GIB
-    s.files = 1.0 * GIB; s.spare = 1.0 * GIB; s.steps(1); assert 1.99 * GIB < s.swap.files[group] < 2 * GIB
-    s.steps(1439); assert s.swap.files[group] == pytest.approx(1 * GIB, rel=0.001)                                                 # after six minutes half of the number, which is what the game uses
-    s.files = 3.0 * GIB; s.steps(1); assert s.swap.files[group] == 3 * GIB                                                         # more is seen at once
-    s.step(played=[]); assert s.swap.files == {}                                                                                   # and the next game begins anew
+def test_files_that_the_game_has_given_back_can_be_had(pc):
+    """A new level: the game no longer maps 1.5 GiB of its files. A browser that needs 1.2 of them lives (sixth review)."""
+    s = Shortage(pc, swap_free=0.4, spare=0, hog=0, files=2.5, total=16); s.steps(40)
+    s.files = 1.0 * GIB; s.spare = 1.5 * GIB; s.steps(80)
+    s.grows[BROWSER] = 150 * MIB; s.steps(32); s.grows[BROWSER] = 0; s.steps(40)
+    assert s.ended == {} and s.files == 1 * GIB
+
+
+def test_what_the_kernel_has_taken_is_forgotten_when_the_game_does_not_need_it(pc):
+    s = Shortage(pc, hog=0, files=2.0, spare=0); s.steps(8); assert s.swap.missed == 0
+    s.files = 1.0 * GIB; s.taken += 1.0 * GIB; s.spare = 0; s.steps(8); assert s.swap.missed == pytest.approx(1 * GIB, rel=0.08)
+    s.steps(480); assert s.swap.missed == pytest.approx(0.5 * GIB, rel=0.08)                                                       # after two minutes half of it
+    s.files = 1.25 * GIB; s.steps(8); assert s.swap.missed == pytest.approx(0.25 * GIB, rel=0.25)                                  # what has come back is not missed
+    s.files = 2.0 * GIB; s.steps(8); assert s.swap.missed == 0
+    s.files = 1.0 * GIB; s.taken += 1.0 * GIB; s.steps(8); s.step(played=[]); assert (s.swap.missed, s.swap.files) == (0, None)    # and the next game begins anew
+
+
+@pytest.mark.parametrize("group", [None, "app-steam@1.service", r"app-bazzite\x2dsteam\x2dbpm@1.service"], ids=["the game was started before", "Steam", "Steam from Bazzite's entry"])
+def test_the_games_files_count_wherever_they_were_read_first(pc, group):
+    """The kernel counts a file for the group that read it first. At the second start of a game that is a group that is gone, and after an update it is Steam's. The game's own number is 0 then."""
+    s = Shortage(pc, charged=group, spare=0.4, blind=True); s.steps(80)
+    assert list(s.ended) == [HOG] and s.files > 1.7 * GIB
+
+
+def test_the_files_of_another_app_are_not_the_games(pc):
+    s = Shortage(pc, charged=NEW, hog=0, spare=0, files=2.0); s.steps(2)
+    assert s.swap.files[1:] == (0, 0)
+    pc.group(OTHER, files=3 * GIB); s.steps(8)                                                                                     # nor those of a game that nobody plays
+    assert s.swap.files[1:] == (0, 0)
 
 
 def test_what_can_be_had_beside_the_games_files_is_part_of_what_is_left(pc):
@@ -445,13 +482,13 @@ def test_a_slower_one_is_stopped_later(pc):
     assert s.until_a_limit() == pytest.approx(76, abs=2) and s.left / MIB == pytest.approx(220, abs=30)
 
 
-@pytest.mark.parametrize("hog, total", [(4, 32), (9, 64), (2, 16)])
-def test_a_leak_gets_a_limit_when_nothing_is_left(pc, hog, total):
+@pytest.mark.parametrize("hog, total", [(4, 32), (2, 32), (3, 32), (9, 64), (5, 64), (2, 16), (1.2, 16)])
+def test_a_leak_gets_a_limit_when_nothing_is_left(pc, capsys, hog, total):
     """240 MiB in a minute. It fills the swap in an hour, and then it takes the game's files bit by bit."""
     s = Shortage(pc, swap_free=0.2, spare=0, hog=hog, total=total); s.until_a_limit()
     assert HOG not in s.ended and s.left < 150 * MIB
-    s.steps(200)
-    assert list(s.ended) == [HOG] and s.files > 1.9 * GIB
+    s.steps(260)
+    assert list(s.ended) == [HOG] and s.files > 1.8 * GIB and len(capsys.readouterr().out.splitlines()) < 5                        # not one limit after the other
 
 
 @pytest.mark.parametrize("change", [dict(spare=2), dict(files=0, spare=2.5), dict(hog=1)], ids=["other files can go first", "the game has no files", "it grows slowly"])
@@ -481,8 +518,39 @@ def test_a_browser_that_opens_pages_is_not_taken_for_the_program_that_fills_the_
         s.step(1)
     s.grows[BROWSER] = 120 * MIB; s.steps(24); s.grows[BROWSER] = 0
     while not s.ended:
-        s.step(); assert s.limit(BROWSER) == "max"
-    assert list(s.ended) == [HOG]
+        s.step(); assert leak < 30 or s.limit(BROWSER) == "max"                                                                    # a slow one takes too little: at the end the browser gets one too, and needs no more
+    assert list(s.ended) == [HOG] and s.files > 1.7 * GIB
+
+
+@pytest.mark.parametrize("browser, runaway, total", [(40, 300, 32), (60, 300, 32), (120, 300, 32), (60, 150, 32), (40, 300, 16), (60, 300, 16)])
+def test_an_app_that_takes_a_little_does_not_hide_the_one_that_runs_away(pc, browser, runaway, total):
+    """The browser has taken 5 GiB since the swap was half full and opens pages again. Beside it a program takes all that is left."""
+    s = Shortage(pc, swap_free=total / 5, spare=0, hog=0, total=total); s.sizes[BROWSER] += 5 * GIB; s.left = 0.09 * total / 2 * GIB; s.spare = 1 * GIB; s.steps(80)
+    s.grows[BROWSER] = browser * MIB; s.steps(12); s.sizes[NEW], s.grows[NEW] = 0, runaway * MIB
+    while NEW not in s.ended:
+        s.step(); assert pc.clock < 86600
+    assert s.files > 1.75 * GIB and (list(s.ended) == [NEW] or browser > 100)                                                      # one that takes more than a quarter of it can go first
+
+
+@pytest.mark.parametrize("runaway", [300, 700])
+def test_an_app_with_a_limit_does_not_hide_the_next_one(pc, runaway):
+    s = Shortage(pc, swap_free=1.0, spare=0.8, hog=0); s.steps(40); s.grows[BROWSER] = 164 * MIB; assert s.until_a_limit(BROWSER); s.steps(2); s.grows[BROWSER] = 0
+    s.sizes[NEW], s.grows[NEW] = 0, runaway * MIB; s.steps(40)
+    assert list(s.ended) == [NEW] and s.files > 1.5 * GIB
+
+
+@pytest.mark.parametrize("name", [HOG, NEW])
+def test_the_next_one_after_an_end_is_seen_at_once(pc, name):
+    """The program was started again, or another one begins. What the first one has given back is no reason to wait until that is gone."""
+    s = Shortage(pc, hog=700, total=16, swap_free=0.7); s.steps(16); assert list(s.ended) == [HOG]; before = s.files; s.left = min(s.left, 0.7 * GIB)
+    s.sizes[name], s.grows[name] = 0, 700 * MIB; s.ended.clear(); s.steps(16)
+    assert list(s.ended) == [name] and s.files > before - 0.15 * GIB
+
+
+def test_the_files_that_the_game_misses_are_not_left_in_the_swap(pc):
+    """The kernel has taken 1 GiB of them before the last tenth of the swap began. The game reads them again, so that much of the swap is not for the app that grows."""
+    s = Shortage(pc, swap_free=2.0, spare=0, hog=300); s.steps(4); s.taken += 1 * GIB; s.files -= 1 * GIB; s.left = 1.5 * GIB; s.steps(12)
+    assert list(s.ended) == [HOG] or int(s.limit(HOG)) + int(s.limit(HOG, "memory.swap.max")) - s.sizes[HOG] < 0.5 * GIB
 
 
 def test_an_app_that_grew_long_ago_does_not_hide_the_one_that_runs_away(pc):
@@ -586,11 +654,22 @@ def test_what_the_swap_takes_from_the_memory_itself_is_not_left(pc):
     assert HOG in s.ended and s.files > 1.9 * GIB
 
 
-@pytest.mark.parametrize("stat, used", [(dict(file_mapped=5, active_file=1, inactive_file=9), 5), (dict(file_mapped=5, active_file=1, inactive_file=2), 3), ({}, 0)],
-                         ids=["not what was only read", "shared memory is mapped too, but it is no file", "the group is gone"])
-def test_the_files_in_use_are_the_mapped_ones(pc, stat, used):
-    pc.group(GAME); (pc.apps / GAME / "memory.stat").write_text("".join(f"{k} {v}\n" for k, v in stat.items()))
-    assert pc.m.in_use(pc.apps / GAME) == used
+def test_shared_memory_is_mapped_too_but_it_is_no_file(pc):
+    """An emulator keeps the memory of its guest there. What a graphics driver keeps there without mapping it (Intel's) takes nothing off."""
+    pc.group(GAME, files=7 * MIB, shmem=5 * MIB, pids=(11, 12, 13)); pc.total()
+    for pid, kb in ((11, 1024), (12, 3072)):
+        (pc.proc / str(pid)).mkdir(); (pc.proc / str(pid) / "status").write_text(f"Name:\tgame\nVmRSS:\t   90000 kB\nRssFile:\t   70000 kB\nRssShmem:\t    {kb} kB\nThreads:\t3\n")
+    assert (pc.m.shared(pc.apps / GAME), pc.m.in_use(pc.apps, [pc.apps / GAME])) == (3 * MIB, (7 * MIB, 0))                        # two processes with the same memory; the third has just ended
+    pc.group(GAME, files=7 * MIB, shmem=2 * MIB, pids=(11, 12)); assert pc.m.shared(pc.apps / GAME) == 2 * MIB                     # another group's
+    swap = pc.m.Last(); swap.shared = 3 * MIB; assert swap.use(pc.apps, [pc.apps / GAME], 1.0) == 4 * MIB
+    swap.shared = 9 * MIB; assert swap.use(pc.apps, [pc.apps / GAME], 1.0) == 0
+
+
+def test_kdes_files_count_without_its_shared_memory(pc):
+    desk = pc.apps.parent / "session.slice"; desk.mkdir(); pc.group(GAME); pc.total()
+    for mapped, shmem, used in ((9, 2, 7), (2, 9, 0)):
+        (desk / "memory.stat").write_text(f"file_mapped {mapped}\nshmem {shmem}\npgsteal 5\n")
+        assert pc.m.in_use(pc.apps, [pc.apps / GAME]) == (used, 5 * 4096)
 
 
 def test_a_limit_is_whole_pages(pc):
@@ -723,12 +802,12 @@ def test_an_app_that_cannot_be_marked_gets_no_limit(pc, monkeypatch, capsys):
 
 @pytest.mark.parametrize("fault, said", [(errno.ENODEV, 0), (errno.EPERM, 1)])
 def test_an_app_that_ends_while_it_gets_its_limit_is_no_error(pc, monkeypatch, capsys, fault, said):
-    s = Shortage(pc); write = Path.write_text
-    def gone(self, text, *a, **k):
-        if self.name == "memory.max" and self.parent.name == HOG and pc.m.CAPPED in os.listxattr(self.parent) and text != "max\n":
+    s = Shortage(pc); real = os.open
+    def gone(path, *a, **k):
+        if Path(path).name == "memory.max" and Path(path).parent.name == HOG:
             raise OSError(fault, "x")
-        return write(self, text, *a, **k)
-    monkeypatch.setattr(Path, "write_text", gone)
+        return real(path, *a, **k)
+    monkeypatch.setattr(os, "open", gone)
     s.steps(40)
     assert s.limit(HOG) == s.limit(HOG, "memory.swap.max") == "max" and not s.marked(HOG) and capsys.readouterr().out.count("gets no limit") == said
 
@@ -739,6 +818,8 @@ def test_the_mark_is_there_before_the_limit_and_goes_after_it(pc, monkeypatch):
     for name in ("setxattr", "removexattr"):
         monkeypatch.setattr(os, name, lambda *a, name=name, real=getattr(os, name): order.append(name) or real(*a))
     monkeypatch.setattr(Path, "write_text", lambda self, text, *a, **k: (order.append(self.name) if self.name in ("memory.max", "memory.swap.max") and not text.endswith("\n") else None) or write(self, text, *a, **k))
+    real = os.open
+    monkeypatch.setattr(os, "open", lambda path, flags, *a, **k: (order.append(Path(path).name) if Path(path).name == "memory.max" and flags & os.O_NONBLOCK else None) or real(path, flags, *a, **k))
     s.until_a_limit(); s.grows[HOG] = 0; s.step(played=[])
     assert order == ["setxattr", "memory.swap.max", "memory.max", "memory.max", "memory.swap.max", "removexattr"]
 

@@ -14,10 +14,11 @@ The other programs give up memory first, and one that never stops is ended by th
 person's other programs have 200 (KDE's window manager and panel get 100 from their own units). `off` puts the setting for the swap back.
 
 The end of a shortage. Once the swap is full the kernel can only take the files that the programs read, among them the game's, and for some seconds it takes them again and again before it ends
-a program: the picture stands still then too. So when less than a tenth of the swap is free, this program looks at the apps that are growing, and among them at the one that has grown most since the
-swap was half full. If it has grown by more in about ten seconds than what is left, it may take what is left and no more. What is left is the free swap, for what it holds packed, and the memory
-that can be had without the files that are mapped into the memory of the game and of KDE, as their code is. The limit follows when more or less is left for another reason. An app that stops before
-that lives on; one that goes on is ended by the kernel at this limit, while the game still has most of its files. The limit goes away after a minute, when there is room again, and with the game.
+a program: the picture stands still then too. So when less than a tenth of the swap is free, this program looks for the app that fills the memory: one that is growing now and has grown since the swap
+was half full. If it has grown by more in about ten seconds than what is left, it may take what is left and no more. What is left is the free swap, for what it holds packed, and the memory that can be
+had without the files that are mapped into the memory of the game and of KDE, as their code is. The ones that the kernel has just taken from them count as well, or the limit would grow with each of
+them. The limit follows when more or less is left for another reason. An app that stops before that lives on; one that goes on is ended by the kernel at this limit, while the game still has most of its
+files. The limit goes away when there is room again, after a minute at the latest, and with the game. If the memory still runs out then, the app that fills it gets a new one.
 
 Before the PC sleeps the graphics driver moves the card's memory into the main memory, so everything may go into the swap then: /usr/lib/systemd/system-sleep/tgos-game-memory.
 
@@ -46,10 +47,11 @@ GRACE = 10               # seconds without a game before the program ends
 PLAYED = 0.2             # of one processor core
 IDLE = 300               # seconds with less than that: the game is only left open
 LAST = 10                # seconds back that an app's growth is looked at when the swap is nearly full
-FADES = 0.5 ** (EVERY / TIMES / 360)      # from one look to the next: half of a number is gone after six minutes
-MINUTE = 60              # seconds that a limit lasts
+MISSED = 120             # seconds until half of the files that the kernel has taken from the game are forgotten
+MINUTE = 60              # seconds that a limit lasts at most
 CAPPED = "user.tgos.capped"                                                                                                 # the mark of a group with a limit from here
 GAME = re.compile(r"app-steam-app[^/]*\.scope")
+STEAM = re.compile(r"app-(bazzite\\x2d)?steam(\\x2dbpm)?@[^/]*\.service")
 told: set[str] = set()
 
 
@@ -145,15 +147,24 @@ def look(apps: Path, seen: dict[Path, tuple[int, float, float]]) -> list[Path]:
     return list(need) if fit else []
 
 
-def in_use(group: Path) -> int:
-    """The files that are mapped into these programs' memory, as their own code is: when one of them is taken, the program stops until it has been read again. The kernel's "active" files are not
-    these: in a shortage it calls most of them inactive although they were read a second ago (E-561)."""
-    stat = numbers(group / "memory.stat")
-    return min(stat.get("file_mapped", 0), stat.get("active_file", 0) + stat.get("inactive_file", 0))                       # the first one also counts shared memory, which is no file
-
-
 def others(apps: Path) -> list[Path]:
     return [group for group in apps.iterdir() if group.is_dir() and not GAME.fullmatch(group.name)]
+
+
+def shared(game: Path) -> int:
+    """The shared memory that a game has mapped. The kernel counts it as a mapped file, but it cannot be read again."""
+    parts = [re.search(r"^RssShmem:\s*(\d+) kB$", read(PROC / pid / "status"), re.M) for pid in read(game / "cgroup.procs").split()]
+    return min(max((int(part[1]) * 1024 for part in parts if part), default=0), numbers(game / "memory.stat").get("shmem", 0))
+
+
+def in_use(apps: Path, played: list[Path]) -> tuple[int, int]:
+    """The files that are mapped into the memory of the played games and of KDE, as their own code is: when one of them is taken, the program stops until it has been read again. And all that the kernel
+    has ever taken there. A file counts for the group that read it first. For a game that can be its group of an earlier start, which is gone, or Steam's, so this is what is left without the other apps.
+    The kernel's "active" files are not the ones in use: in a shortage it calls most of them inactive although they were read a second ago (E-561)."""
+    all_apps, desktop = numbers(apps / "memory.stat"), numbers(apps.parent / "session.slice/memory.stat")                   # KDE's own programs are in session.slice
+    rest = [numbers(app / "memory.stat") for app in apps.iterdir() if app.is_dir() and app not in played and not STEAM.fullmatch(app.name)]
+    mapped, taken = ((all_apps.get(x, 0) - sum(app.get(x, 0) for app in rest)) for x in ("file_mapped", "pgsteal"))
+    return max(mapped, 0) + max(desktop.get("file_mapped", 0) - desktop.get("shmem", 0), 0), (taken + desktop.get("pgsteal", 0)) * 4096
 
 
 def uncap(app: Path) -> None:
@@ -173,7 +184,8 @@ def cap(app: Path, memory: int, swap: int) -> list[int]:
     try:
         os.setxattr(app, CAPPED, " ".join(map(str, values)).encode())
         (app / "memory.swap.max").write_text(str(values[1]))
-        (app / "memory.max").write_text(str(values[0]))
+        with open(os.open(app / "memory.max", os.O_WRONLY | os.O_TRUNC | os.O_NONBLOCK), "w") as file:                      # the kernel answers at once: when the app has grown past this meanwhile, the app waits and not this program
+            file.write(str(values[0]))
         return values
     except OSError as e:
         uncap(app)
@@ -188,7 +200,8 @@ class Last:
     def __init__(self) -> None:
         self.half: dict[Path, int] | None = None                                                                            # the size of each app when half of the swap was used
         self.looks: list[tuple[float, float, dict[Path, int]]] = []                                                         # every two seconds for ten seconds: when, what was left, and the size of each app
-        self.files: dict[Path, float] = {}                                                                                  # the files that each game and KDE use
+        self.files: tuple[float, int, int] | None = None                                                                    # when they were last looked at: the files in use, and all that was ever taken there
+        self.missed, self.shared = 0.0, 0                                                                                   # the files that the kernel has taken from the games and KDE lately; the games' shared memory
         self.capped: dict[Path, tuple[float, int, list[int]]] = {}                                                          # the apps with a limit: since when, how much each had grown, and the limit
 
     def lift(self, app: Path, why: str) -> None:
@@ -209,43 +222,55 @@ class Last:
             if values := cap(app, left - into_swap, into_swap):
                 self.capped[app] = since, grown, values
 
+    def use(self, apps: Path, played: list[Path], now: float) -> int:
+        """The files that the games and KDE use. Those that the kernel has just taken still count: it does not take others first. The ones that are needed come back when they can, and the rest is forgotten."""
+        used, taken = in_use(apps, played)
+        used = max(used - self.shared, 0)
+        at, before, then = self.files or (now, used, taken)
+        self.files = now, used, taken
+        self.missed = max(self.missed * 0.5 ** ((now - at) / MISSED) + min(before - used, max(taken - then, 0)), 0)         # a file that the game itself has given back can be had
+        return used
+
     def look(self, apps: Path, played: list[Path]) -> None:
         m, now = {name: size * 1024 for name, size in numbers(PROC / "meminfo").items()}, time.monotonic()
         free, swap, much = m["SwapFree"], m["SwapTotal"], m["MemTotal"] // 512
         if not played or free * 2 > swap:
-            self.half, self.files = None, {}
+            self.half = None
+        elif self.half is None:
+            self.half = {app: needs(app) for app in others(apps)}
+        if not played or free * 4 > swap:
+            self.looks, self.files, self.missed = [], None, 0
             for app in list(self.capped):
                 self.lift(app, "the swap has room again" if played else "no game is played")
             return
         packed = min(4096 * numbers(PROC / "vmstat").get("nr_zspages", 0) / max(swap - free, 1), 1)                         # the memory that a byte in zram takes
-        memory = m["MemAvailable"] + m.get("GPUReclaim", 0) - free * packed
-        rest = memory + free
-        # Those that the kernel has just taken are missed, so they still count. (KDE's own programs are in session.slice.)
-        self.files = {group: max(in_use(group), self.files.get(group, 0) * FADES) for group in (*played, apps.parent / "session.slice")}
-        memory -= min(sum(self.files.values()), m["MemAvailable"])
-        left = max(int(memory + free), much)
-        into_swap = min(free, left - much)
-        if self.half is None:
-            self.half = {app: needs(app) for app in others(apps)}
-        if free * 4 > swap:
-            self.looks = []
-        elif not self.looks or now - self.looks[-1][0] >= EVERY:
+        rest = m["MemAvailable"] + m.get("GPUReclaim", 0) + free * (1 - packed)
+        if due := not self.looks or now - self.looks[-1][0] >= EVERY:
             self.looks = [x for x in self.looks if now - x[0] <= LAST] + [(now, rest, {app: needs(app) for app in others(apps)})]
+            self.shared = sum(shared(game) for game in played)
+        taken = max(look[1] for look in self.looks) - rest
+        if not due and not self.capped and taken < much // 4:                                                               # mostly this: nobody took much
+            return
+        exactly = rest - min(self.use(apps, played, now), m["MemAvailable"]) - self.missed
+        left = max(int(exactly), much)
+        into_swap = min(free, left - much)
         for app, (since, grown, _) in list(self.capped.items()):
-            if why := "the swap has room again" if free * 8 > swap else "a minute is over" if now - since > MINUTE else "there is room again" if left > 2 * grown else "":
+            if why := "the swap has room again" if free * 8 > swap else "a minute is over" if now - since > MINUTE else "there is room again" if left > 2 * max(grown, much) else "":
                 self.lift(app, why)
             else:
                 self.renew(app, left, into_swap, much)
-        if not self.looks or free * 10 > swap or (taken := self.looks[0][1] - rest) < much // 4:                            # mostly this: nobody took much
+        if free * 10 > swap or taken < much // 4:
             return
-        (since, _, sizes), half = self.looks[0], self.half
-        grew = {app: needs(app) - sizes.get(app, 0) for app in others(apps)}
-        growing = [app for app in grew if grew[app] > taken / 8]
-        most = max(growing, key=lambda app: sizes.get(app, 0) + grew[app] - half.get(app, 0), default=None)                 # the one that fills the memory, not one that takes a little beside it
-        if most and grew[most] > max(memory + free, taken / 2) and read(most / "memory.max") == read(most / "memory.swap.max") == "max":
+        sizes = {app: needs(app) for app in others(apps) if app not in self.capped}
+        grew = {app: size - min(look[2].get(app, 0) for look in self.looks) for app, size in sizes.items()}
+        # Who fills the memory: the app that grows now and has grown since half of the swap was used. As long as something is left it also has to be the one that takes most of it, and at the end a quarter.
+        # A second app gets a limit when the first one has its own and the kernel takes the files of the game all the same.
+        end = left <= 2 * much
+        most = max((app for app in grew if not end or grew[app] > taken / 4), key=lambda app: grew[app] ** 2 * max(sizes[app] - self.half.get(app, 0), grew[app]), default=None)
+        if most and grew[most] > exactly and (end or grew[most] > taken / 2) and (not self.capped or exactly < -2 * much) and read(most / "memory.max") == read(most / "memory.swap.max") == "max":
             if values := cap(most, left - into_swap, into_swap):
                 self.capped[most] = now, grew[most], values
-                print(f"{most.name} has grown by {grew[most] // MIB} MiB in {now - since:.0f} s, and {left // MIB} MiB are left: it may take that and no more", flush=True)
+                print(f"{most.name} has grown by {grew[most] // MIB} MiB in {now - self.looks[0][0]:.0f} s, and {left // MIB} MiB are left: it may take that and no more", flush=True)
 
 
 def on() -> int:

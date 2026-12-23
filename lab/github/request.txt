@@ -8,9 +8,9 @@
 # "sweep DIGEST intel|amd I N" for part I of N of a kernel's parameter sweep (docs/build-and-test.md, "Changing the base").
 # "memory SCENARIO.SETTING..." for a small VM that runs out of memory while a game's stand-in plays (bench/memshort/run.py), without a PC.
 # A push that changes this file starts them; an empty list starts nothing.
-whole-pc-12 on-this-checkout a-program-takes-all-the-memory --rounds 5
-last-1 memory --rounds 5 pc.as-it-is pc.tgos big-game.as-it-is big-game.tgos files.as-it-is files.tgos level.as-it-is level.tgos
-last-3 memory --rounds 5 --seconds 120 pages.as-it-is pages.tgos reads.as-it-is reads.tgos leak.as-it-is leak.tgos no-swap.tgos
-last-2 memory --rounds 5 evening.as-it-is evening.tgos tight.as-it-is tight.tgos crossing.as-it-is crossing.tgos huge-game.as-it-is huge-game.tgos
-last-4 memory --rounds 5 too-large.as-it-is too-large.tgos shared.as-it-is shared.tgos paused.as-it-is paused.tgos pc.tgos-focus big-game.tgos-focus
-last-5 memory --rounds 3 --seconds 260 hog-slow.as-it-is hog-slow.tgos
+whole-pc-13 on-this-checkout a-program-takes-all-the-memory --rounds 6
+final-1 memory --rounds 5 second.as-it-is second.limit-renewed second.tgos files.as-it-is files.tgos pc.as-it-is pc.tgos level.as-it-is level.tgos
+final-2 memory --rounds 5 big-game.as-it-is big-game.tgos crossing.as-it-is crossing.tgos huge-game.as-it-is huge-game.tgos evening.tgos tight.tgos pc.tgos-focus big-game.tgos-focus
+final-3 memory --rounds 5 --seconds 120 pages.as-it-is pages.tgos reads.as-it-is reads.tgos leak.as-it-is leak.tgos no-swap.tgos
+final-4 memory --rounds 5 --seconds 260 hog-slow.as-it-is hog-slow.tgos
+final-5 memory --rounds 2 --seconds 900 crawl.as-it-is crawl.tgos
