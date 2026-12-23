@@ -55,6 +55,7 @@ CRASH = re.compile(r"system-crash-[0-9]{8}T[0-9]{6}Z")    # tgos-crash-report na
 CRASH_DAYS = 7                    # an older crash is not news any more; the page Problems still lists it
 CRASH_WAIT = 12 * 60 * 60         # how long a click on that notice can open the dashboard
 CRASH_ANSWER = Path("/run/tgos-crash/allow")              # tgos-crash-report's answer for this start: does a crash restart this PC?
+KERNEL_PANIC = Path("/proc/sys/kernel/panic")              # seconds until the kernel restarts the PC after a crash; 0 means never
 CRASHES_IN_A_ROW = re.compile(r"no: [0-9]+ starts in a row ended without a shutdown\n?")
 TOLD_KEPT = 20                    # ids of reports in a user's crash-told
 
@@ -331,11 +332,11 @@ def on_the_clock(when: float, day_only: bool = False) -> str:
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 
 
-def stays_stopped(path: Path = CRASH_ANSWER) -> bool:
-    """Would a crash in this start stop the PC, because the starts before it ended one after the other without a shutdown?"""
+def stays_stopped(answer: Path = CRASH_ANSWER, setting: Path = KERNEL_PANIC) -> bool:
+    """Would a crash in this start stop the PC, because the starts before it ended one after the other without a shutdown? Not where this system's own
+    setting restarts it."""
     try:
-        with open(path, encoding="ascii", errors="replace") as f:
-            return bool(CRASHES_IN_A_ROW.fullmatch(f.read(200)))
+        return bool(CRASHES_IN_A_ROW.fullmatch(answer.read_text("ascii", "replace"))) and setting.read_text("ascii", "replace").strip() == "0"
     except OSError:
         return False
 

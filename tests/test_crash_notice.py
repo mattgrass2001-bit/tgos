@@ -116,15 +116,46 @@ def test_that_the_next_crash_stops_the_pc_is_said_only_while_it_is_so(pc):
 @pytest.mark.parametrize("answer, stopped", [("no: 3 starts in a row ended without a shutdown\n", True), ("no: 12 starts in a row ended without a shutdown\n", True), ("yes\n", False), ("no: disk\n", False),
                                              ("no: the note about the last start was damaged\n", False), ("", False), (None, False)])
 def test_the_answer_for_this_start_is_read(tmp_path, answer, stopped):
+    (tmp_path / "panic").write_text("0\n")
     if answer is not None:
         (tmp_path / "allow").write_text(answer)
-    assert notice.stays_stopped(tmp_path / "allow") is stopped
+    assert notice.stays_stopped(tmp_path / "allow", tmp_path / "panic") is stopped
+
+
+@pytest.mark.parametrize("value, stopped", [("0\n", True), ("5\n", False), ("30\n", False), ("-1\n", False), (None, False)])
+def test_where_this_systems_own_setting_restarts_the_pc_nothing_else_is_said(tmp_path, value, stopped):
+    """kernel.panic = 5 in sysctl.d, for example: tgos-panic-restart-end leaves it alone."""
+    (tmp_path / "allow").write_text("no: 3 starts in a row ended without a shutdown\n")
+    if value is not None:
+        (tmp_path / "panic").write_text(value)
+    assert notice.stays_stopped(tmp_path / "allow", tmp_path / "panic") is stopped
 
 
 def test_it_is_the_collectors_own_answer(pc):
     pc.before("open", 2)
     pc.collect()
-    assert notice.stays_stopped(pc.root / "run/tgos-crash/allow") and str(notice.CRASH_ANSWER) == "/run/tgos-crash/allow"
+    (pc.root / "panic").write_text("0\n")
+    assert notice.stays_stopped(pc.root / "run/tgos-crash/allow", pc.root / "panic")
+    assert (str(notice.CRASH_ANSWER), str(notice.KERNEL_PANIC)) == ("/run/tgos-crash/allow", "/proc/sys/kernel/panic")
+
+
+@pytest.mark.parametrize("ends", [0, 2])
+def test_the_whole_way_from_the_reports_to_the_words(pc, tmp_path, monkeypatch, ends):
+    """With the program's own places, on this made-up PC: only the clock and what puts the notice on the screen are stand-ins."""
+    crash(pc, ends=ends)
+    (pc.root / "panic").write_text("0\n")
+    folder, sent = pc.root / "var/lib/tgos/problems", []
+    folder.chmod(0o755)
+    monkeypatch.setattr(notice.crashes, "__defaults__", (folder, read))
+    monkeypatch.setattr(notice.stays_stopped, "__defaults__", (pc.root / "run/tgos-crash/allow", pc.root / "panic"))
+    monkeypatch.setattr(notice.running_version, "__defaults__", (pc.root / "etc/os-release",))
+    assert notice.crash_main(tmp_path, {}, now=lambda: pc.clock, show=lambda n, **k: sent.append(n) or True) == 0
+    assert [(n.title, n.page) for n in sent] == [("This PC crashed and had to restart", "problems")]
+    assert sent[0].body.endswith(" If it crashes again before a normal shutdown, it will not restart by itself.") is (ends == 2)
+    crash(pc, at=DAY, version="0.1.11")
+    crash(pc, at=2 * DAY, version="0.1.11")
+    notice.crash_main(tmp_path, {}, now=lambda: pc.clock, show=lambda n, **k: sent.append(n) or True)
+    assert sent[1].title == "This PC has crashed 2 times since 23 December" and "TGOS 0.1.11 was running" in sent[1].body
 
 
 @pytest.mark.parametrize("how", [{"state": "stopping"}, {"armed": False}, {"kind": "Oops", "state": "stopping"}], ids=str)

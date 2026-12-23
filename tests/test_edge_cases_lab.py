@@ -184,7 +184,7 @@ class Crashes:
 
     def ssh(self, command):
         if self.LOOK in command:
-            files = {f"system-crash-{n}.{kind}": mode for n, r in enumerate(self.reports) if "crash" in r
+            files = {f"{r['id']}.{kind}": mode for r in self.reports if "crash" in r
                      for kind, mode in (("json", "644 root root"), ("txt", "640 root wheel"), ("raw", "600 root root"))}
             return 0, json.dumps({"kernel.panic": "10" if self.on else "0", "store": "efi_pstore" if self.on else "(null)", "allow": self.allow, "room": 9000 if self.fills else 90000,
                                   "dumps": {"dump-type0-1": "600 root root"} if self.dumps else {}, "files": files, "archived by systemd": {str(n): "" for n in range(self.archived)}, "reports": self.reports})
@@ -994,6 +994,24 @@ def test_a_pc_that_keeps_no_crash_does_not_pass(name, tmp_path, monkeypatch):
     with contextlib.suppress(ec.Failed):
         ec.CASES[name][0](v)
     assert v.r.bad
+
+
+@pytest.mark.parametrize("kind", ["raw", "txt"])
+def test_a_report_without_one_of_its_files_does_not_pass(kind, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    real = v.crashes.ssh
+
+    def loses(command):
+        said = real(command)
+        if v.crashes.LOOK not in command:
+            return said
+        state = json.loads(said[1])
+        state["files"] = {n: m for n, m in state["files"].items() if not n.endswith(kind)}
+        return 0, json.dumps(state)
+    monkeypatch.setattr(v.crashes, "ssh", loses)
+    ec.CASES["a-crash-is-kept-and-told"][0](v)
+    assert v.r.bad == 3 and "wrong: {'system-crash-1." + kind + "': 'missing'}" in (tmp_path / "case.txt").read_text()
 
 
 def test_a_dashboard_that_ends_with_the_notice_does_not_pass(tmp_path, monkeypatch):

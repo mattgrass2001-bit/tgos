@@ -29,6 +29,7 @@ import json
 import os
 import re
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -37,6 +38,7 @@ KEEP, KEEP_DAYS = 10, 90             # reports of each kind that stay
 MAX_ENDS = 3                         # starts without a shutdown in a row, after which the PC no longer restarts by itself
 MAX_FILES, MAX_FILE, MAX_ALL = 256, 64 * 1024, 1024 * 1024     # what is read of the store: a crash is 7 to 9 records of about 2 KB (E-520)
 MAX_LINE, MAX_TEXT = 1100, 400       # characters of a line (1024 of the kernel's own, its level and its time), lines of the text
+PATIENCE = 5.0                       # seconds that the note about a shutdown waits for the disk before it gets its name
 GUID = "cfc8fc79-be2e-4ddc-97f0-9f98bfe298a0"                  # the kernel's own for its crash variables (LINUX_EFI_CRASH_GUID)
 UNFINISHED = "no: the crash of an earlier start could not be read"
 OTHER_STORE = "no: other store"      # tgos-panic-restart-end knows these words: somebody else's setup, which TGOS does not touch
@@ -70,8 +72,29 @@ def text_of(path: str, limit: int = 1024 * 1024) -> str:
         return ""
 
 
-def put(path: Path, data: bytes, mode: int, group: str = "") -> None:
-    """Write a whole file so that it is on the disk, under its name, when this returns. The mode is set here: the unit's UMask= is 0077."""
+def on_the_disk(fd: int, patience: float | None) -> bool:
+    """Wait until a file is on the disk, but not longer than `patience` seconds. A disk with much still to write lets this one wait behind all of it."""
+    if patience is None:
+        os.fsync(fd)
+        return True
+    failed: list[OSError] = []
+
+    def wait():
+        try:
+            os.fsync(fd)
+        except OSError as exc:
+            failed.append(exc)
+    waiter = threading.Thread(target=wait, daemon=True)
+    waiter.start()
+    waiter.join(patience)
+    if failed:
+        raise failed[0]
+    return not waiter.is_alive()
+
+
+def put(path: Path, data: bytes, mode: int, group: str = "", patience: float | None = None) -> None:
+    """Write a whole file so that it is on the disk, under its name, when this returns. The mode is set here: the unit's UMask= is 0077. With `patience`
+    the name does not wait longer than that: if the unit's time limit then ends this program, the file is there all the same, and the end of /var writes it."""
     new = path.with_name(f"{path.name}.new")
     fd = os.open(new, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
     try:
@@ -84,8 +107,10 @@ def put(path: Path, data: bytes, mode: int, group: str = "") -> None:
                 except (KeyError, OSError):
                     mode &= ~0o070                            # no such group: root's only
             os.fchmod(f.fileno(), mode)
-            os.fsync(f.fileno())
-        os.rename(new, path)
+            done = on_the_disk(f.fileno(), patience)
+            os.rename(new, path)
+        if not done:
+            return
         folder = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
         try:
             os.fsync(folder)
@@ -122,9 +147,13 @@ def read_session() -> dict:
     ends = data.get("open_ends")
     if type(ends) is not int or not 0 <= ends < 10 ** 6:
         raise Damaged("it has no count")
-    for key in ("version", "kernel", "started", "stopped"):
-        if not isinstance(data.get(key), str):
-            data[key] = ""
+    crashed = data.pop("crashed", None)                      # an earlier start still, whose dump did not fit on the disk
+    if isinstance(crashed, dict) and crashed.get("state") in ("open", "stopping"):
+        data["crashed"] = crashed
+    for start in (data, data.get("crashed", {})):
+        for key in ("version", "kernel", "started", "stopped"):
+            if not isinstance(start.get(key), str):
+                start[key] = ""
     return data
 
 
@@ -495,18 +524,17 @@ def lasted(seconds: int) -> str:
     return f"about {round(minutes / 60)} hours"
 
 
-def in_the_shutdown(when: float, before: dict) -> bool:
+def in_the_shutdown(when: float, crashed: dict) -> bool:
     try:
-        return before.get("state") == "stopping" and when >= time_of(before.get("stopped", ""))
+        return crashed.get("state") == "stopping" and when >= time_of(crashed.get("stopped", ""))
     except ValueError:
         return False
 
 
-def crash_report(f: dict, when: float, before: dict, watched: bool, last_restart: bool) -> dict:
-    """The public part: it can be read by every user of the PC. `watched`: the store was on in the start before this one, so its facts are the crash's."""
-    late = watched and in_the_shutdown(when, before)
-    state = before.get("state") if watched else ""           # else the note is about a later start than the crash: a full disk kept the dump waiting
-    version, kernel = (before.get("version", ""), before.get("kernel", "")) if watched else ("", "")
+def crash_report(f: dict, when: float, crashed: dict, last_restart: bool) -> dict:
+    """The public part: it can be read by every user of the PC. `crashed`: the note about the start that the dump is about; {} where TGOS does not know it."""
+    late, state = in_the_shutdown(when, crashed), crashed.get("state", "")
+    version, kernel = crashed.get("version", ""), crashed.get("kernel", "")
     if f["panic"] and state == "stopping":
         title, summary = "This PC crashed while it was shutting down", "The core of the system (the kernel) stopped with an error during the shutdown."
     elif f["panic"]:
@@ -529,7 +557,7 @@ def crash_report(f: dict, when: float, before: dict, watched: bool, last_restart
     if f["errors_before"]:
         known.append(f"The system had reported {f['errors_before']} internal {'error' if f['errors_before'] == 1 else 'errors'} before that.")
     known.append(f"The PC had been running for {lasted(f['uptime'])}, sleep not counted." if f["uptime"] else "How long the PC had been running is not known.")
-    known.append(f"TGOS {version or '(version not known)'} was running{f' with kernel {kernel}' if kernel else ''}." if watched else
+    known.append(f"TGOS {version or '(version not known)'} was running{f' with kernel {kernel}' if kernel else ''}." if crashed else
                  "Which version of TGOS was running is not known.")
     if f["panic"] or state == "open":
         todo = [HARDWARE_HELP if f["reason"] == "machine_check" else SOFTWARE_HELP,
@@ -538,7 +566,7 @@ def crash_report(f: dict, when: float, before: dict, watched: bool, last_restart
         todo = ["One such error needs nothing from you. If the PC did not switch itself off at that time, this can be why." if late else
                 "Nothing needs to be done. If games or the picture misbehaved at that time, this can be why."]
     if last_restart and f["reason"] != "machine_check":      # after a hardware error the kernel restarts the PC in any case
-        todo.append("At that time this PC had ended several times in a row without a normal shutdown. A crash then stops the PC and does not restart it, until a "
+        todo.append("At that time this PC had ended several times in a row without a normal shutdown. TGOS then does not restart the PC after a crash, until a "
                     "normal shutdown or restart.")
     todo.append("The technical log is for people who look for the cause. TGOS takes out names of programs and people, but read it before you post it.")
     return {"format": "tgos-problem/1", "kind": "system_crash", "id": f"system-crash-{stamp(when)}", "time": utc(when), "boot_id": "", "title": title, "summary": summary,
@@ -612,7 +640,7 @@ def version_here() -> str:
     return m[1] if m else ""
 
 
-def keep_dump(before: dict, watched: bool, ends: int, now: float) -> str:
+def keep_dump(crashed: dict, ends: int, now: float) -> str:
     """Make a report of what is in the store, and empty it. Returns "" when nothing is left in it, else why the PC may not restart by itself."""
     found = records()
     if found:
@@ -624,7 +652,7 @@ def keep_dump(before: dict, watched: bool, ends: int, now: float) -> str:
         except Exception as exc:  # noqa: BLE001 - a log that breaks the reading is still kept, and the PC still starts
             print(f"tgos-crash-report: the dump could not be read in full ({type(exc).__name__}); it is kept whole", flush=True)
             f, log = {"panic": any(r.kind == "Panic" for r in found), "reason": "other", "module": "", "trace": [], "uptime": 0, "errors_before": 0}, []
-        report = crash_report(f, when, before, watched, ends >= MAX_ENDS)
+        report = crash_report(f, when, crashed, ends >= MAX_ENDS)
         raw = b"".join(b"== %s ==\n%s\n" % (r.name.encode(), r.data) for r in found)
         try:
             if not (at("/var/lib/tgos/problems") / f"{report['id']}.json").exists():
@@ -656,39 +684,49 @@ def collect() -> int:
         print(f"tgos-crash-report: the note about the last start is damaged ({exc})", flush=True)
         before, damaged = {}, True
     boot = text_of("/proc/sys/kernel/random/boot_id", 100)
-    ended = before.get("state") == "open" and before["boot_id"] != boot      # the same: this program ran twice in one start
+    again = before.get("boot_id") == boot                    # a second run under one kernel: a restart of the system without the kernel
+    ended = before.get("state") == "open" and not again
     ends = before["open_ends"] + ended if before.get("state") == "open" else 0
     armed = text_of("/var/lib/tgos/crash/armed", 100)
     watched = bool(armed) and armed == before.get("boot_id")                # the store was on in the start before this one
+    crashed = before if watched else before.get("crashed", {})              # the start that a dump is about, if TGOS knows it
+    dump = waiting()
     mine = {"boot_id": boot, "version": version_here(), "kernel": os.uname().release, "started": utc(now),
             "state": "open", "open_ends": ends}
     try:
         put(session_file(), json.dumps(mine).encode(), 0o600)
     except OSError as exc:                                   # without this note the starts cannot be counted, so nothing may restart by itself
         print(f"tgos-crash-report: this start cannot be noted: {exc}", flush=True)
-        waiting()                                            # the dumps, if any, still become root's only
         answer("no: disk")
         return 1
     if somebody_elses():
         answer(OTHER_STORE)
         return 0
-    why, dump = "", waiting()
+    why = ""
+    if again:                                                # tgos-panic-restart-end ran in this start already, and does not switch anything on again
+        why = "no: the system was started again without the kernel"
+        at("/var/lib/tgos/crash/armed").unlink(missing_ok=True)
     if dump:
         switch(True)
         if dump := bool(stored()):
-            why = keep_dump(before, watched, ends, now)
-        else:
+            kept = keep_dump(crashed, ends, now)
+            if kept == "no: disk" and crashed:               # the start that can save it knows then whose it is
+                try:
+                    put(session_file(), json.dumps({**mine, "crashed": {k: crashed[k] for k in ("state", "version", "kernel", "started", "stopped")}}).encode(), 0o600)
+                except OSError as exc:
+                    print(f"tgos-crash-report: which start crashed cannot be noted: {exc}", flush=True)
+            why = kept or why
+        elif not again:                                      # else it was deleted, and efivarfs still lists it
             print("tgos-crash-report: the firmware lists a crash dump that the kernel's store does not show; it stays where it is", flush=True)
             why = "no: a crash dump in the firmware cannot be read"
-    if not dump:
-        if backend():
-            switch(False)                                    # also still on after a restart of the system without the kernel
-        if ended and (report := unclean_end(before, watched)):
-            try:
-                save(report, [], None)
-                tidy(now, report["id"])
-            except OSError as exc:
-                print(f"tgos-crash-report: {report['id']} could not be saved: {exc}", flush=True)
+    if not dump and backend():
+        switch(False)                                        # also still on after a restart of the system without the kernel
+    if ended and not (dump and watched) and (report := unclean_end(before, watched)):
+        try:
+            save(report, [], None)
+            tidy(now, report["id"])
+        except OSError as exc:
+            print(f"tgos-crash-report: {report['id']} could not be saved: {exc}", flush=True)
     if damaged:
         why = why or "no: the note about the last start was damaged"
     if ends >= MAX_ENDS:
@@ -707,7 +745,8 @@ def stop() -> int:
     if now.get("boot_id") != text_of("/proc/sys/kernel/random/boot_id", 100):
         return 0                                             # the note could not be written at this start; it is still about an earlier one
     try:
-        put(session_file(), json.dumps({**now, "state": "stopping", "stopped": utc(time.time())}).encode(), 0o600)
+        put(session_file(), json.dumps({**now, "state": "stopping", "stopped": utc(time.time())}).encode(), 0o600, patience=PATIENCE)
+        print("tgos-crash-report: noted that a shutdown began", flush=True)
     except OSError as exc:                                   # a full disk: without the note the next start counts nothing and reports no sudden end
         print(f"tgos-crash-report: the shutdown could not be noted ({exc}); the note about this start is deleted", flush=True)
         session_file().unlink(missing_ok=True)

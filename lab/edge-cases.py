@@ -2268,7 +2268,10 @@ def report_of(v: Edge, state: dict, number: int, title: str, notice: bool = True
     v.r.say(json.dumps(last, indent=1))
     told = last.get("crash", {}).get("notice", False)
     v.r.check(last["title"] == title and told is notice, f"the newest: \"{last['title']}\", {'with' if told else 'without'} a notice")
-    wrong = {n: m for n, m in state["files"].items() if m != {"json": "644 root root", "txt": "640 root wheel", "raw": "600 root root"}[n.rsplit(".", 1)[1]] and n.startswith("system-crash")}
+    modes = {"json": "644 root root", "txt": "640 root wheel", "raw": "600 root root"}
+    wrong = {n: m for n, m in state["files"].items() if n.startswith("system-crash") and m != modes[n.rsplit(".", 1)[1]]}
+    if "crash" in last:
+        wrong |= {n: "missing" for kind in modes if (n := f"{last['id']}.{kind}") not in state["files"]}
     v.r.check(not wrong, f"who may read them: {state['files']}" + (f"; wrong: {wrong}" if wrong else ""))
     return last
 

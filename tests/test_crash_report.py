@@ -205,11 +205,55 @@ def test_a_second_run_in_the_same_start_counts_nothing(pc):
     assert [f for f in pc.files() if f.endswith(".json")] == ["unclean-end-20261222T200000Z.json"]
 
 
-def test_a_shutdown_on_a_full_disk_does_not_look_like_a_sudden_end(pc):
+def test_a_restart_of_the_system_without_the_kernel_ends_the_automatic_restart(pc, capsys):
+    """`systemctl soft-reboot` (seen in QEMU, VIRTUAL): tgos-panic-restart-end does not run again, and efivarfs still lists the dump that the first run deleted."""
+    pc.before("open")
+    pc.crashed(panic(*NULL, *FATAL))
     pc.collect()
-    pc.mp.setattr(pc.prog.os, "fsync", lambda fd: (_ for _ in ()).throw(OSError(errno.ENOSPC, "No space left on device")))
+    armed = pc.root / "var/lib/tgos/crash/armed"
+    assert pc.allow == "yes"
+    armed.write_text(NEW + "\n")
+    pc.prog.main(["stop"])
+    pc.collect()
+    assert pc.allow == "no: the system was started again without the kernel" and not armed.exists() and not pc.store_on
+    assert "does not show" not in capsys.readouterr().out and len(pc.files()) == 3
+    pc.boot("33333333-3333-4333-8333-333333333333")
+    for f in (pc.root / "sys/firmware/efi/efivars").iterdir():
+        f.unlink()
+    pc.collect()                                                                 # and that start ended suddenly
+    assert "TGOS could not keep a crash report at that time" in said(pc.report("unclean-end")) and pc.allow == "yes"
+
+
+def test_a_slow_disk_does_not_keep_the_note_about_the_shutdown_from_its_name(pc):
+    """Seen in QEMU (VIRTUAL): behind 290 MB that were still to be written the note took longer than the unit's time limit."""
+    import threading
+    pc.collect()
+    synced, slow = [], threading.Event()
+    pc.mp.setattr(pc.prog, "PATIENCE", 0.05)
+    pc.mp.setattr(pc.prog.os, "fsync", lambda fd: (slow.wait(2), synced.append(fd)))
     assert pc.prog.main(["stop"]) == 0
-    assert not pc.session.exists()
+    s = json.loads(pc.session.read_text())
+    assert s["state"] == "stopping" and synced == [] and not list(pc.session.parent.glob("*.new"))
+    slow.set()
+
+
+def test_at_the_start_the_note_waits_for_the_disk_however_long_it_takes(pc):
+    import time
+    slept = []
+    pc.mp.setattr(pc.prog, "PATIENCE", 0.0)
+    pc.mp.setattr(pc.prog.os, "fsync", lambda fd: (time.sleep(0.05), slept.append(os.readlink(f"/proc/self/fd/{fd}"))))
+    pc.collect()
+    assert [Path(p).name for p in slept] == ["session.json.new", "crash"]
+
+
+def test_a_shutdown_on_a_full_disk_does_not_look_like_a_sudden_end(pc):
+    def fsync(fd):                                                               # btrfs can find out this late that there is no room
+        if os.readlink(f"/proc/self/fd/{fd}").endswith(".new"):
+            raise OSError(errno.ENOSPC, "No space left on device")
+    pc.collect()
+    pc.mp.setattr(pc.prog.os, "fsync", fsync)
+    assert pc.prog.main(["stop"]) == 0
+    assert not pc.session.exists() and not list(pc.session.parent.glob("*.new"))
 
 
 def test_a_note_about_an_earlier_start_is_not_closed_by_this_one(pc):
@@ -402,6 +446,22 @@ def test_the_time_and_the_length_of_the_session_are_those_of_the_last_line(pc):
     pc.collect()
     r = pc.report()
     assert r["id"] == "system-crash-20261222T213754Z" and "about 10 hours" in said(r) and "1 internal error before" in said(r)
+
+
+def test_the_length_of_the_session_is_not_that_of_the_first_line(pc):
+    pc.before("open")
+    pc.crashed({n: b"Panic#1 Part1\n<6>[   60.000000] amdgpu 0000:03:00.0: ready\n" + data.split(b"\n", 1)[1] for n, data in panic(*NULL, *FATAL).items()})
+    pc.collect()
+    assert "The PC had been running for about 2 hours, sleep not counted." in said(pc.report())
+
+
+def test_a_place_in_the_kernel_that_found_an_error_is_named_in_the_text(pc):
+    """BUG() in the kernel's code: the file and the line are the first thing that a developer asks for."""
+    pc.before("open")
+    pc.crashed(panic("2 ------------[ cut here ]------------", "2 kernel BUG at mm/slub.c:553!", "4 Oops: invalid opcode: 0000 [#1] SMP NOPTI", *NULL[3:], *FATAL))
+    pc.collect()
+    r = pc.report()
+    assert "kernel BUG at mm/slub.c:553!" in pc.text() and r["crash"]["reason"] == "oops" and "module amdgpu." in said(r) and "before that" not in said(r)
 
 
 def test_what_other_cores_say_after_the_panic_is_not_its_reason(pc):
@@ -634,6 +694,65 @@ def test_an_end_that_cannot_be_noted_as_a_report_ends_nothing(pc, capsys):
     assert "could not be saved" in capsys.readouterr().out and pc.allow == "yes"
 
 
+def full_disk(pc, collect=True):
+    """The next start finds room for the small note, but not for the report."""
+    real = os.open
+    with pc.mp.context() as m:
+        m.setattr(pc.prog.os, "open", lambda path, *a, **k: (_ for _ in ()).throw(OSError(errno.ENOSPC, "No space left on device")) if "tgos/problems/" in str(path) else real(path, *a, **k))
+        assert pc.collect() == 0
+    assert pc.allow == "no: disk" and pc.files() == [] and len(pc.firmware) == 1 and not pc.store_on
+
+
+@pytest.mark.parametrize("more", [0, 1])
+@pytest.mark.parametrize("state, notice, title", [("open", True, "This PC crashed and had to restart"), ("stopping", False, "This PC crashed while it was shutting down")])
+def test_a_crash_that_had_to_wait_for_room_is_told_as_what_it_was(pc, state, notice, title, more):
+    pc.before(state)
+    pc.crashed(panic(*NULL, *FATAL))
+    full_disk(pc)
+    pc.prog.main(["stop"])
+    for n in range(more):
+        pc.boot(f"4444444{n}-4444-4444-8444-444444444444")
+        full_disk(pc)
+        pc.prog.main(["stop"])
+    pc.boot("33333333-3333-4333-8333-333333333333")
+    (pc.root / "etc/os-release").write_text('TGOS_VERSION="0.1.12"\n')
+    pc.collect()
+    r = pc.report()
+    assert (r["title"], r["crash"]["notice"], r["crash"]["version"]) == (title, notice, "0.1.10") and "kernel 7.3.9-ogc1.1.fc45.x86_64" in said(r) and pc.firmware == {}
+    assert "crashed" not in json.loads(pc.session.read_text()) and len(pc.files()) == 3 and pc.allow == "yes"
+
+
+def test_a_start_that_ends_suddenly_while_an_older_crash_waits_is_noted_too(pc):
+    pc.before("open")
+    pc.crashed(panic(*NULL, *FATAL))
+    full_disk(pc)
+    pc.clock += 600
+    pc.boot("33333333-3333-4333-8333-333333333333")
+    pc.collect()
+    assert pc.report()["crash"]["notice"] and pc.report("unclean-end")["time"] == "2026-12-22T21:38:54Z" and json.loads(pc.session.read_text())["open_ends"] == 2
+
+
+def test_the_note_about_a_crash_that_waited_is_for_no_later_one(pc):
+    pc.before("open")
+    pc.crashed(panic(*NULL, *FATAL))
+    full_disk(pc)
+    s = json.loads(pc.session.read_text())
+    assert s["crashed"] == {"state": "open", "version": "0.1.10", "kernel": "7.3.9-ogc1.1.fc45.x86_64", "started": "2026-12-22T20:00:00Z", "stopped": ""}
+    (pc.root / "var/lib/tgos/crash/armed").write_text(NEW + "\n")                 # made up: this start was armed, so the dump is its own
+    pc.boot("33333333-3333-4333-8333-333333333333")
+    pc.collect()
+    assert pc.report()["crash"]["version"] == "0.1.11"
+
+
+@pytest.mark.parametrize("crashed", [1, [], {}, {"state": "x"}, {"state": ["open"], "version": "9"}])
+def test_a_damaged_note_about_a_crash_that_waited_names_nothing(pc, crashed):
+    pc.before("open", armed=False)
+    pc.session.write_text(json.dumps({**json.loads(pc.session.read_text()), "crashed": crashed}))
+    pc.crashed(panic(*NULL, *FATAL))
+    assert pc.collect() == 0
+    assert "Which version of TGOS was running is not known." in said(pc.report()) and not pc.report()["crash"]["notice"]
+
+
 def test_the_json_file_comes_last(pc):
     order = []
     real = os.rename
@@ -768,10 +887,10 @@ def test_a_forged_error_lends_nothing_to_a_real_one(pc):
 def test_the_kernels_own_lines_of_one_time_stay(pc):
     """A fast PC writes several lines of a trace in one microsecond."""
     pc.before("open")
-    pc.crashed(panic(*NULL[:3], "=4 CPU: 3 UID: 1000 PID: 4321 Comm: Game Thread Tainted: G        W  OE       7.3.9-ogc1.1.fc45.x86_64 #1 PREEMPT(lazy) ",
+    pc.crashed(panic(NULL[0], f"={NULL[1]}", NULL[2], "=4 CPU: 3 UID: 1000 PID: 4321 Comm: Game Thread Tainted: G        W  OE       7.3.9-ogc1.1.fc45.x86_64 #1 PREEMPT(lazy) ",
                      *(f"={x}" for x in NULL[4:6]), "=4 Code: 0f 0b 48 <8b> 40", "=4 RSP: 0018:ff7cf76d8030bb80 EFLAGS: 00010246", "=4 RAX: ffffffffffffffda RBX: 0000000000000001 RCX: 0000000000464314",
                      "=4 FS:  00000000148473c0(0000) GS:ff2d98d5ffc0e000(0000) knlGS:0000000000000000", "=4 CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033", "=4 PKRU: 55555554",
-                     *(f"={x}" for x in NULL[8:]), *FATAL))
+                     *(f"={x}" for x in NULL[8:]), FATAL[0], f"={FATAL[1]}"))
     pc.collect()
     r = pc.report()
     assert r["crash"]["reason"] == "null_pointer" and "module amdgpu." in said(r) and "gpu_sched" in said(r) and "RIP: 0010:amdgpu_vm_update" in pc.text()
@@ -807,15 +926,15 @@ def test_a_hardware_error_that_the_firmware_reports_stays_in_the_text(pc):
 
 def test_a_long_list_of_modules_is_one_line(pc):
     """The kernel ends a line after 1024 characters (kernel/printk/printk.c, PRINTKRB_RECORD_MAX) and goes on in another."""
-    names = [f"some_module_{n:03}" for n in range(60)]
+    names = [f"some_module_{n:03}" for n in range(62)]
     first = "4 Modules linked in: " + " ".join(names)
-    assert 960 < len(first) - 2 <= 1024
+    assert 1024 - len("<4>[ 7200.019000] ") < len(first) - 2 <= 1024
     pc.before("open")
-    pc.crashed(panic(*NULL[:5], "4 RIP: 0010:f+0x1c/0x40 [late_module]", *NULL[6:15], first, "4  other_module nvidia(OE) late_module(E+) [last unloaded: gone]", NULL[16], *FATAL))
+    pc.crashed(panic(*NULL[:5], "4 RIP: 0010:f+0x1c/0x40 [late_module]", *NULL[6:15], first, "=4  other_module nvidia(OE) late_module(E+) [last unloaded: gone]", NULL[16], *FATAL))
     pc.collect()
     line = next(x for x in pc.text().splitlines() if "Modules linked in" in x)
-    assert "some_module_059 other_module nvidia(OE) late_module(E+) [last unloaded: gone]" in line and "in the module late_module." in said(pc.report())
-    assert "[2 lines left out]" in pc.text() and "[3 lines left out]" not in pc.text()                 # Code: and RSP: alone
+    assert "some_module_061 other_module nvidia(OE) late_module(E+) [last unloaded: gone]" in line and "in the module late_module." in said(pc.report())
+    assert pc.text().count("left out]") == 1 and "[2 lines left out]" in pc.text()                     # Code: and RSP:
 
 
 def test_a_line_that_looks_like_a_list_of_modules_goes_with_no_other_line(pc):
@@ -866,7 +985,9 @@ PRIVATE = [  # line, what must not be in the public file or in the text for admi
     ("4 nvme nvme1: Duplicate cntlid 1 with nvme0, subsys nqn.2014.08.org.nvmexpress:144d144dS4EWNX0N123456A     Samsung SSD 970 EVO Plus 1TB, rejecting", "S4EWNX0N123456A"),
     ("0 [Hardware Error]:   serial number: 0x1a2b, 0x3c4d", "3c4d"), ("6 nvme nvme0: namespace eui.0025385b21404321 found", "0025385b21"),
     # names of programs, by the kernel's words around them: a program can choose any 15 characters
-    ("6 i915 0000:00:02.0: [drm] SecretGame.exe[4321] context reset due to GPU hang", "SecretGame"), ("6 i915 0000:00:02.0: [drm] Se]c: ret Game[4321] context reset due to GPU hang", "ret Game"),
+    ("4 nvme nvme0: something of bo", "of bo"), ("4 nvme nvme0: Samsung SSD S/N S4EWNX0N123456A", "S4EWNX0N"), ("4 nvme nvme0: SN: S4EWNX0N123456A", "S4EWNX0N"),
+    ("4 nvme nvme0: namespace uuid.6f1c1a2b-1111", "6f1c1a2b"), ("4 nvme nvme0: namespace naa.5002538", "5002538"), ("4 nvme nvme0: wwid.5002538 t10.ATA", "5002538"), ("4 nvme nvme0: t10.ATA_Samsung", "ATA_Samsung"),
+    ("6 i915 0000:00:02.0: [drm] SecretGame.exe[4321] context reset due to GPU hang", "SecretGame"), ("6 i915 0000:00:02.0: [drm] Se]c: ret Game[4321] context reset due to GPU hang", "Se]c"), ("6 i915 0000:00:02.0: [drm] Se]c: ret Game[4321] context reset due to GPU hang", "ret Game"),
     ("6 i915 0000:00:02.0: [drm] GPU HANG: ecode 12:1:85dffffb, in [vkps] Secret [4321]", "Secret"), ("3 NVRM: API mismatch: the client 'SecretGame.exe' (pid 4321)", "SecretGame"),
     ("3 NVRM: Xid (PCI:0000:01:00): 31, pid=4321, name=a, SecretGame, Ch 00000008, intr 00000000", "SecretGame"),
     ("4 amdgpu 0000:03:00.0: amdgpu: VM memory stats for proc SecretGame.exe(4321) task SecretGame:cs0(4400) is non-zero when fini", "SecretGame"),
@@ -911,7 +1032,9 @@ def test_the_text_keeps_what_says_which_part_it_was(pc):
     pc.before("open")
     keep = ("pcieport 0000:00:01.1:   device [1022:1483] error status/mask=00001000/00006000", "amdgpu 0000:03:00.0: amdgpu: [gfxhub] page fault (src_id:0 ring:24 vmid:3)",
             "mce: [Hardware Error]: CPU 3: Machine Check: 0 Bank 5: bea0000000000108", "nvme nvme0: I/O tag 123 (a07b) opcode 0x2 (I/O Cmd) QID 5 timeout, aborting",
-            "amdgpu 0000:03:00.0: VCN[1] is not responding, trying to reset the VCPU!!!", "amdgpu 0000:03:00.0: amdgpu: JPEG dec: vcn enc ring[2] may not be empty")
+            "NVRM: Xid (PCI:0000:01:00): 79, GPU has fallen off the bus.", "nvidia-modeset: ERROR: GPU:0: Idling display engine timed out", "i915 0000:00:02.0: GPU recovery timed out",
+            "xe 0000:03:00.0: GuC reset done", "[drm:amdgpu_job_timedout [amdgpu]] *ERROR* ring sdma0 timeout", "[Hardware Error]: Corrected error, no action required.",
+            "thermal thermal_zone0: critical temperature reached", "ACPI: thermal: Critical trip point", "amdgpu 0000:03:00.0: VCN[1] is not responding, trying to reset the VCPU!!!", "amdgpu 0000:03:00.0: amdgpu: JPEG dec: vcn enc ring[2] may not be empty")
     pc.crashed(panic(*(f"4 {x}" for x in keep), NULL[0], "4 Workqueue: gfx_0.0.0 drm_sched_run_job_work [gpu_sched]", *NULL[1:], *FATAL))
     pc.collect()
     for line in (*keep, "Workqueue: gfx_0.0.0 drm_sched_run_job_work [gpu_sched]"):
@@ -974,7 +1097,7 @@ def test_the_shutdown_is_noted_first_also_where_the_collector_failed():
     collector hung, and not within 5 s while a slow disk still wrote a download."""
     s = lines_of(AT_SHUTDOWN)
     assert sorted(s) == sorted((*BOX, "ExecStart=/usr/bin/true", "ExecStop=/usr/libexec/tgos/tgos-crash-report stop", "After=tgos-crash-report.service", "Before=shutdown.target",
-                                "TimeoutStopSec=90", "StateDirectory=tgos/crash"))
+                                "TimeoutStopSec=15", "StateDirectory=tgos/crash"))
     # Whatever is ordered after it would stop before it.
     others = [u for u in UNIT.parent.glob("*.service") if u != AT_SHUTDOWN and any(x.startswith("After=") and AT_SHUTDOWN.name in x for x in lines_of(u))]
     assert not others

@@ -8,57 +8,58 @@
 # CASE   loop      a panic 5 s after each healthy start, until the PC no longer restarts by itself; then a normal restart; then power off
 #        shutdown  a panic while an ordinary service stops at the shutdown; then a start by hand
 #        full      a panic, then /var is full at the next start, then there is room again
-#        busy      no panic: the PC is switched off while 700 MB of a download still wait for a disk that writes 100 MB/s; then an ordinary start
+#        busy      no panic: the PC is switched off while a download of 700 MB still waits for a disk that writes 20 MB/s; then an ordinary start
 #        hang      no panic: the collector notes the start and then never ends; the PC is switched off as usual; then an ordinary start
-# Each start prints lines that begin with LAB to WORK/CASE.log.
+#        soft      a panic; in the next start `systemctl soft-reboot`, which starts the system again without the kernel; then an ordinary start
+# Each start prints lines that begin with LAB to WORK/CASE.log. The last lines say what the case had to show; the exit code is 1 if it did not. The small
+# system is made anew each time, from this checkout.
 set -euo pipefail
 base=$(realpath "$1") work=$2 case=$3
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 mkdir -p "$work"; cd "$work"
 kernel=$(basename "$(echo "$base"/usr/lib/modules/*)")
 r=$PWD/root
-if [[ ! -e ird.gz || -n ${REBUILD:-} ]]; then
-  rm -rf "$r"; mkdir -p "$r"/{dev,etc/systemd,proc,root,run,sys,tmp,var,usr/{bin,lib64,libexec/tgos,lib/{systemd/system,sysctl.d}}}
-  ln -s usr/bin "$r/bin"; ln -s usr/bin "$r/sbin"; ln -s usr/lib "$r/lib"; ln -s usr/lib64 "$r/lib64"; ln -s usr/lib/systemd/systemd "$r/init"
-  take() {  # a program of the base and the libraries it names
-    local f=$1 l; install -D "$base/$f" "$r/$f"
-    for l in $(chroot "$base" /usr/bin/bash -c "LD_TRACE_LOADED_OBJECTS=1 /usr/lib64/ld-linux-x86-64.so.2 '/$f'" 2>/dev/null | grep -oE '/[^ ]+\.so[^ ]*'); do
-      [[ -e $r/usr/lib64/$(basename "$l") ]] || cp -L "$base/$l" "$r/usr/lib64/"; done; }
-  for f in bash cat chmod cp date dd df echo find grep head id journalctl ls mkdir mount mv od rm sleep stat sync systemctl true umount; do take usr/bin/$f; done
-  for f in systemd systemd-executor systemd-journald systemd-pstore systemd-shutdown systemd-sysctl; do take usr/lib/systemd/$f; done
-  cp -L "$base"/usr/lib64/ld-linux-x86-64.so.2 "$r/usr/lib64/"; ln -sf bash "$r/usr/bin/sh"
-  py=$(cd "$base/usr/bin" && ls python3.* | grep -xE 'python3\.[0-9]+' | head -1); take usr/bin/$py; ln -sf "$py" "$r/usr/bin/python3"
-  mkdir -p "$r/usr/lib64/$py"; (cd "$base/usr/lib64/$py" && find . -name __pycache__ -prune -o \( -name test -o -name idlelib -o -name ensurepip -o -name site-packages \) -prune -o -type f -print0 | cpio -0pdm --quiet "$r/usr/lib64/$py")
-  for l in "$r/usr/lib64/$py"/lib-dynload/*.so; do :; done
-  cp -L "$base"/usr/lib64/{libz.so.1,libcrypto.so.*,libexpat.so.1,libseccomp.so.2} "$r/usr/lib64/" 2>/dev/null || true
-  for u in basic.target emergency.target final.target local-fs-pre.target local-fs.target modprobe@.service multi-user.target paths.target poweroff.target reboot.target rescue.target \
-           shutdown.target slices.target sockets.target swap.target sysinit.target timers.target umount.target systemd-journald{.service,.socket,-dev-log.socket} systemd-poweroff.service \
-           systemd-reboot.service systemd-pstore.service; do cp "$base/usr/lib/systemd/system/$u" "$r/usr/lib/systemd/system/"; done
-  ln -s multi-user.target "$r/usr/lib/systemd/system/default.target"
-  install -D -m 0644 "$base/usr/lib/modules/$kernel/modules.dep" "$r/usr/lib/modules/$kernel/modules.dep"
-  printf 'NAME="TGOS"\nTGOS_VERSION="0.1.99"\n' >"$r/etc/os-release"; echo 0123456789abcdef0123456789abcdef >"$r/etc/machine-id"; echo annas-pc >"$r/etc/hostname"
-  printf 'root:x:0:0::/root:/usr/bin/bash\nanna:x:1000:1000:Anna:/home/anna:/usr/bin/bash\n' >"$r/etc/passwd"; printf 'root:x:0:\nwheel:x:10:anna\nanna:x:1000:\n' >"$r/etc/group"
+rm -rf "$r"; mkdir -p "$r"/{dev,etc/systemd,proc,root,run,sys,tmp,var,usr/{bin,lib64,libexec/tgos,lib/{systemd/system,sysctl.d}}}
+ln -s usr/bin "$r/bin"; ln -s usr/bin "$r/sbin"; ln -s usr/lib "$r/lib"; ln -s usr/lib64 "$r/lib64"; ln -s usr/lib/systemd/systemd "$r/init"
+take() {  # a program of the base and the libraries it names
+  local f=$1 l; install -D "$base/$f" "$r/$f"
+  for l in $(chroot "$base" /usr/bin/bash -c "LD_TRACE_LOADED_OBJECTS=1 /usr/lib64/ld-linux-x86-64.so.2 '/$f'" 2>/dev/null | grep -oE '/[^ ]+\.so[^ ]*'); do
+    [[ -e $r/usr/lib64/$(basename "$l") ]] || cp -L "$base/$l" "$r/usr/lib64/"; done; }
+for f in bash cat chmod cp date dd df echo find grep head id journalctl ls mkdir mount mv od rm sleep stat sync systemctl true umount; do take usr/bin/$f; done
+for f in systemd systemd-executor systemd-journald systemd-pstore systemd-shutdown systemd-sysctl; do take usr/lib/systemd/$f; done
+cp -L "$base"/usr/lib64/ld-linux-x86-64.so.2 "$r/usr/lib64/"; ln -sf bash "$r/usr/bin/sh"
+py=$(cd "$base/usr/bin" && ls python3.* | grep -xE 'python3\.[0-9]+' | head -1); take usr/bin/$py; ln -sf "$py" "$r/usr/bin/python3"
+mkdir -p "$r/usr/lib64/$py"; (cd "$base/usr/lib64/$py" && find . -name __pycache__ -prune -o \( -name test -o -name idlelib -o -name ensurepip -o -name site-packages \) -prune -o -type f -print0 | cpio -0pdm --quiet "$r/usr/lib64/$py")
+for l in "$r/usr/lib64/$py"/lib-dynload/*.so; do :; done
+cp -L "$base"/usr/lib64/{libz.so.1,libcrypto.so.*,libexpat.so.1,libseccomp.so.2} "$r/usr/lib64/" 2>/dev/null || true
+for u in basic.target emergency.target final.target local-fs-pre.target local-fs.target modprobe@.service multi-user.target paths.target poweroff.target reboot.target rescue.target \
+         shutdown.target slices.target sockets.target swap.target sysinit.target timers.target umount.target systemd-journald{.service,.socket,-dev-log.socket} systemd-poweroff.service \
+         systemd-reboot.service systemd-pstore.service; do cp "$base/usr/lib/systemd/system/$u" "$r/usr/lib/systemd/system/"; done
+ln -s multi-user.target "$r/usr/lib/systemd/system/default.target"
+install -D -m 0644 "$base/usr/lib/modules/$kernel/modules.dep" "$r/usr/lib/modules/$kernel/modules.dep"
+printf 'NAME="TGOS"\nTGOS_VERSION="0.1.99"\n' >"$r/etc/os-release"; echo 0123456789abcdef0123456789abcdef >"$r/etc/machine-id"; echo annas-pc >"$r/etc/hostname"
+printf 'root:x:0:0::/root:/usr/bin/bash\nanna:x:1000:1000:Anna:/home/anna:/usr/bin/bash\n' >"$r/etc/passwd"; printf 'root:x:0:\nwheel:x:10:anna\nanna:x:1000:\n' >"$r/etc/group"
 
-  # TGOS's own files, as they are in this checkout
-  install -m 0755 "$repo"/image/files/usr/libexec/tgos/{tgos-crash-report,tgos-panic-restart-end} "$r/usr/libexec/tgos/"
-  install -m 0644 "$repo"/image/files/usr/lib/systemd/system/{tgos-crash-report,tgos-crash-shutdown,tgos-panic-restart-end}.service "$r/usr/lib/systemd/system/"
-  install -m 0755 "$repo/image/files/usr/lib/dracut/modules.d/99tgos-pin/tgos-panic-restart.sh" "$r/usr/libexec/tgos-panic-restart"
-  sys=$r/usr/lib/systemd/system
-  unit() { printf '%b' "$2" >"$sys/$1"; }
-  unit tgos-panic-restart.service '[Unit]\nDefaultDependencies=no\nBefore=sysinit.target\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/usr/libexec/tgos-panic-restart\n'
-  # Not a mount unit: it would wait for udev, which is not here.
-  unit lab-var.service '[Unit]\nDefaultDependencies=no\nBefore=local-fs.target tgos-crash-report.service systemd-pstore.service\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/usr/bin/mount -t btrfs /dev/vda /var\n'
-  unit greenboot-healthcheck.service '[Unit]\nBefore=greenboot-success.target\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/usr/bin/sleep 1\n'
-  unit greenboot-success.target '[Unit]\nRequires=greenboot-healthcheck.service\nAfter=greenboot-healthcheck.service\n'
-  unit lab.service '[Unit]\nAfter=tgos-panic-restart-end.service greenboot-success.target\n[Service]\nExecStart=/usr/bin/lab\nStandardOutput=tty\nStandardError=tty\nTTYPath=/dev/ttyS0\n'
-  # An ordinary service, which stops while a shutdown goes on, after the restart was switched off
-  unit lab-late.service '[Unit]\nBefore=tgos-panic-restart-end.service\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/usr/bin/true\nExecStop=/usr/bin/lab late\nStandardOutput=tty\nTTYPath=/dev/ttyS0\n'
-  mkdir -p "$sys/tgos-crash-report.service.d"; printf '[Service]\nExecStart=/usr/bin/lab hang\n' >"$sys/tgos-crash-report.service.d/hang.conf"
-  for u in tgos-crash-report tgos-crash-shutdown tgos-panic-restart-end; do mkdir -p "$sys/$u.service.d"; printf '[Service]\nStandardOutput=tty\nStandardError=tty\nTTYPath=/dev/ttyS0\n' >"$sys/$u.service.d/lab.conf"; done
-  for t in sysinit.target:systemd-journald.service sysinit.target:systemd-pstore.service sysinit.target:tgos-crash-report.service sysinit.target:tgos-crash-shutdown.service sysinit.target:tgos-panic-restart.service multi-user.target:lab-late.service \
-           local-fs.target:lab-var.service greenboot-success.target:tgos-panic-restart-end.service multi-user.target:greenboot-success.target multi-user.target:lab.service; do
-    mkdir -p "$sys/${t%%:*}.wants"; ln -sf "../${t#*:}" "$sys/${t%%:*}.wants/"; done
-  cat >"$r/usr/bin/lab" <<'LAB'
+# TGOS's own files, as they are in this checkout
+install -m 0755 "$repo"/image/files/usr/libexec/tgos/{tgos-crash-report,tgos-panic-restart-end} "$r/usr/libexec/tgos/"
+install -m 0644 "$repo"/image/files/usr/lib/systemd/system/{tgos-crash-report,tgos-crash-shutdown,tgos-panic-restart-end}.service "$r/usr/lib/systemd/system/"
+install -m 0755 "$repo/image/files/usr/lib/dracut/modules.d/99tgos-pin/tgos-panic-restart.sh" "$r/usr/libexec/tgos-panic-restart"
+sys=$r/usr/lib/systemd/system
+unit() { printf '%b' "$2" >"$sys/$1"; }
+unit tgos-panic-restart.service '[Unit]\nDefaultDependencies=no\nBefore=sysinit.target\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/usr/libexec/tgos-panic-restart\n'
+# Not a mount unit: it would wait for udev, which is not here.
+unit lab-var.service '[Unit]\nDefaultDependencies=no\nConflicts=shutdown.target\nBefore=local-fs.target tgos-crash-report.service systemd-pstore.service\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/usr/bin/mount -t btrfs /dev/vda /var\n'
+unit greenboot-healthcheck.service '[Unit]\nBefore=greenboot-success.target\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/usr/bin/sleep 1\n'
+unit greenboot-success.target '[Unit]\nRequires=greenboot-healthcheck.service\nAfter=greenboot-healthcheck.service\n'
+unit lab.service '[Unit]\nAfter=tgos-panic-restart-end.service greenboot-success.target\n[Service]\nExecStart=/usr/bin/lab\nStandardOutput=tty\nStandardError=tty\nTTYPath=/dev/ttyS0\n'
+# An ordinary service, which stops while a shutdown goes on, after the restart was switched off
+unit lab-late.service '[Unit]\nBefore=tgos-panic-restart-end.service\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/usr/bin/true\nExecStop=/usr/bin/lab late\nStandardOutput=tty\nTTYPath=/dev/ttyS0\n'
+mkdir -p "$sys/tgos-crash-report.service.d"; printf '[Service]\nExecStart=/usr/bin/lab hang\n' >"$sys/tgos-crash-report.service.d/hang.conf"
+for u in tgos-crash-report tgos-crash-shutdown tgos-panic-restart-end; do mkdir -p "$sys/$u.service.d"; printf '[Service]\nStandardOutput=tty\nStandardError=tty\nTTYPath=/dev/ttyS0\n' >"$sys/$u.service.d/lab.conf"; done
+for t in sysinit.target:systemd-journald.service sysinit.target:systemd-pstore.service sysinit.target:tgos-crash-report.service sysinit.target:tgos-crash-shutdown.service sysinit.target:tgos-panic-restart.service multi-user.target:lab-late.service \
+         local-fs.target:lab-var.service greenboot-success.target:tgos-panic-restart-end.service multi-user.target:greenboot-success.target multi-user.target:lab.service; do
+  mkdir -p "$sys/${t%%:*}.wants"; ln -sf "../${t#*:}" "$sys/${t%%:*}.wants/"; done
+cat >"$r/usr/bin/lab" <<'LAB'
 #!/usr/bin/bash
 # What this start does. /dev/vdb's first byte counts the starts.
 name=$(grep -oE 'lab=[a-z]+' /proc/cmdline); name=${name#lab=}
@@ -71,6 +72,7 @@ if [[ ${1:-} == hang ]]; then
 fi
 if [[ ${1:-} == late ]]; then
   sleep 5                                                   # the emulated processor needs 2 s for the note
+  [[ $name == busy ]] && sleep 10                           # and a busy disk 5 s more
   say "start $n: shutdown, kernel.panic=$(cat /proc/sys/kernel/panic) store=$(cat /sys/module/pstore/parameters/backend) $(cat /var/lib/tgos/crash/session.json)"
   [[ $name == shutdown && $n == 1 ]] && crash
   exit 0
@@ -87,17 +89,19 @@ case $name:$n in
   loop:[123]) crash ;;
   loop:4) say "start 4: a normal restart"; systemctl reboot ;;
   shutdown:1) systemctl poweroff ;;
-  full:1) dd if=/dev/urandom of=/var/fill bs=1M status=none; dd if=/dev/urandom of=/var/fill2 bs=4k status=none; sync; df /var | while read -r x; do say "$x"; done; crash ;;
+  soft:1) crash ;;
+  soft:2) say "start 2: a restart without the kernel"; systemctl soft-reboot ;;
+  soft:3) say "start 3: a normal restart"; systemctl reboot ;;
+  full:1) dd if=/dev/urandom of=/var/fill bs=1M status=none; dd if=/dev/urandom of=/var/fill2 bs=4k status=none; sync; df /var | while read -r x; do say "start 1: $x"; done; crash ;;
   full:2) rm -f /var/fill /var/fill2; sync; systemctl reboot ;;
-  busy:1) dd if=/dev/zero of=/var/download bs=1M count=700 status=none; say "$(grep Dirty /proc/meminfo)"; systemctl poweroff ;;
+  busy:1) dd if=/dev/zero of=/var/download bs=1M count=700 status=none; say "start 1: $(grep Dirty /proc/meminfo)"; systemctl poweroff ;;
   *) say "start $n: power off"; systemctl poweroff ;;
 esac
 LAB
-  sed -i 's/cut -d. . -f1 \/proc\/uptime 2>\/dev\/null || //' "$r/usr/bin/lab"; chmod 755 "$r/usr/bin/lab"
-  (cd "$r" && find . -print0 | cpio -0o -H newc --quiet) | gzip -1 >ird.gz
-fi
+sed -i 's/cut -d. . -f1 \/proc\/uptime 2>\/dev\/null || //' "$r/usr/bin/lab"; chmod 755 "$r/usr/bin/lab"
+(cd "$r" && find . -print0 | cpio -0o -H newc --quiet) | gzip -1 >ird.gz
 cp /usr/share/OVMF/OVMF_VARS_4M.fd "$case.vars"; rm -f "$case.disk" "$case.log"
-size=300M speed=; [[ $case != busy ]] || { size=3G speed=,throttling.bps-write=100000000; }
+size=300M speed=; [[ $case != busy ]] || { size=3G speed=,throttling.bps-write=20000000; }
 truncate -s $size "$case.disk"; mkfs.btrfs -q -f "$case.disk"; truncate -s 1M "$case.count"; printf '\0' | dd of="$case.count" conv=notrunc bs=1 status=none
 run() {  # SECONDS: until the machine switches itself off, or is taken for stopped
   timeout "$1" qemu-system-x86_64 -machine q35 -accel tcg -cpu max -m 1900 -nographic -nodefaults -serial "file:$case.part" -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
@@ -107,3 +111,32 @@ run() {  # SECONDS: until the machine switches itself off, or is taken for stopp
 run "${SECONDS_MAX:-400}"
 [[ $case != @(shutdown|busy|hang) ]] || run 200
 grep -a 'LAB' "$case.log"
+
+# A check that only looks for what must not be there would also pass where nothing happened, so each case shows first that it did its own part.
+must() { if grep -qaE -- "$2" "$case.log"; then echo "ok: $1"; else echo "FAILED: $1"; fi; }
+never() { if grep -qaE -- "$2" "$case.log"; then echo "FAILED: $1"; else echo "ok: $1"; fi; }
+armed="allow='yes' kernel.panic=10 store=efi_pstore" off="kernel.panic=0 store=\(null\)"
+{ case $case in
+  loop)
+    for n in 1 2 3; do must "start $n: a panic will be kept and restart the PC" "start $n: $armed"; must "start $n: the panic" "start $n: panic"; done
+    must "start 4: nothing is armed after three ends in a row" "start 4: allow='no: 3 starts in a row ended without a shutdown' $off"
+    [[ $(grep -ac 'tgos-crash-report: saved system-crash-' "$case.log") == 3 ]] && echo "ok: three reports" || echo "FAILED: not three reports"
+    must "start 5, after a normal restart: armed again" "start 5: $armed" ;;
+  shutdown)
+    must "the panic came while a service stopped, when kernel.panic was 0 again" 'start 1: shutdown, kernel.panic=0 .*"state": "stopping"'; must "the panic" 'start 1: panic'
+    must "the next start calls it that" '"title": "This PC crashed while it was shutting down"'; must "without a notice" '"notice": false'; must "and is armed" "start 2: $armed" ;;
+  full)
+    must "the disk was full" 'start 1: /dev/vda .* 100%'; must "start 2 keeps the dump in the firmware" "start 2: allow='no: disk' $off"
+    must "start 3 has the report" '"title": "This PC crashed and had to restart"'; must "with a notice" '"notice": true'; must "and is armed" "start 3: $armed" ;;
+  busy)
+    must "much was still to be written" 'start 1: Dirty: +[0-9]{6}'; must "the shutdown was noted" 'start 1: shutdown, .*"state": "stopping"'
+    must "the next start is armed" "start 2: $armed"; never "and has no report" '"format": "tgos-problem' ;;
+  hang)
+    must "the collector hung" 'start 1: the collector hangs'; must "nothing was armed" "start 1: allow='[^']*' $off"; must "the shutdown was noted" 'start 1: shutdown, .*"state": "stopping"'
+    must "the next start is armed" "start 2: $armed"; never "and has no report" '"format": "tgos-problem' ;;
+  soft)
+    must "start 2 has the report" '"title": "This PC crashed and had to restart"'; must "and is armed" "start 2: $armed"
+    must "start 3, under the same kernel: nothing is armed, and it says so" "start 3: allow='no: the system was started again without the kernel' $off"
+    must "start 4 is armed" "start 4: $armed" ;;
+esac; } | tee -a "$case.log"
+! grep -qa '^FAILED' "$case.log"
