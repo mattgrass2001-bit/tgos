@@ -980,29 +980,44 @@ def n09h(ctx: Ctx) -> Result:
     return r
 
 
-def after_kexec_problems(log_there: bool, local: dict, remote: dict, attest_output: str) -> list[str]:
-    """N-06: what is wrong with the two answers after a kexec out of the general boot, from their summaries.
+LOG_LEFT_OUT_SINCE = (7, 3, 8)          # "efi/tpm: Allocate the event log from EFI loader data again": a kernel started by kexec ignores the start's event log
 
-    With the event log (kernels before 7.3.8) the measured general command line fails K-3, K-4 and IO-1. Without it there is no
-    measured line at all: the agent must refuse for exactly that reason, and locally MB-1 fails with everything that needs the
-    line. IO-1 may pass locally then, because it judges the running IOMMU and says so."""
-    if log_there and remote.get("verdict") is None:
-        probs = [f"remote attestation failed unexpectedly: {attest_output[-300:]}"]
-    elif log_there:
-        probs = expect(remote, ("not_met",), fail=("MB-3", "K-3", "K-4", "IO-1"))
-    elif remote.get("verdict") is not None:
-        probs = [f"an attestation without an event log: verdict {remote['verdict']!r}"]
+
+def after_kexec_problems(kernel: str, before: dict, after: dict, local: dict, remote: dict, attest_output: str) -> list[str]:
+    """N-06: what is wrong with the answers after a kexec out of the general boot. KERNEL: the file that was started. BEFORE, AFTER: the probe's
+    states. LOCAL, REMOTE: the summaries of the two answers.
+
+    PCR 8 must be the general boot's in every case: it is what the attack would have to change. With the event log (kernels before 7.3.8) the
+    measured general line fails K-3, K-4 and IO-1. Without it there is no measured line at all: the agent must refuse for exactly that reason,
+    and locally MB-1 fails with everything that needs the line. IO-1 may pass locally then, because it judges the running IOMMU and says so."""
+    probs = []
+    was, now = (state.get("pcr_sha256", {}).get("8") for state in (before, after))
+    if not was or was != now:
+        probs.append(f"PCR 8 is not the general boot's any more: {was} before the kexec, {now} after it")
+    if not before.get("eventlog_present"):
+        probs.append("the general boot had no event log before the kexec, so nothing is shown about the kexec")
+    if after.get("eventlog_present"):
+        needed = ("K-3", "K-4", "IO-1")
+        if remote.get("verdict") is None:
+            probs.append(f"remote attestation failed unexpectedly: {attest_output[-300:]}")
+        else:
+            probs += expect(remote, ("not_met",), fail=("MB-3", "K-3", "K-4", "IO-1"))
     else:
-        probs = [] if "cannot read the firmware's event log" in attest_output else [
-            f"the attestation failed for another reason than the missing event log: {attest_output[-300:]}"]
-    return probs + [f"local: {p}" for p in expect(
-        local, ("not_met",), fail=("K-3", "K-4", "IO-1") if log_there else ("MB-1", "K-2", "K-3", "K-4"))]
+        needed = ("MB-1", "K-2", "K-3", "K-4")
+        version = re.search(r"(\d+)\.(\d+)\.(\d+)", kernel or "")
+        if not version or tuple(int(n) for n in version.groups()) < LOG_LEFT_OUT_SINCE:
+            probs.append(f"the event log is gone after the kexec, and this kernel does not leave it out on purpose: {kernel}")
+        if remote.get("verdict") is not None:
+            probs.append(f"an attestation without an event log: verdict {remote['verdict']!r}")
+        elif "attestation failed: cannot read the firmware's event log" not in attest_output:
+            probs.append(f"the attestation failed for another reason than the missing event log: {attest_output[-300:]}")
+    return probs + [f"local: {p}" for p in expect(local, ("not_met",), fail=needed)]
 
 
 @test("N-06", "Transition attack: kexec from the general boot into the same kernel with the protected command line", "negative",
       "EAC v2 req. 7 (kexec) / 4 (measured boot) - MB-3, K-3, K-4, IO-1",
       "General boot: kexec_file_load(the running distribution-signed kernel + initramfs, protected command line) and systemctl kexec; after the new kernel is up: compare PCR 8 / event log with the pre-kexec values, then tgos status + tgos attest",
-      "the kexec'd kernel runs with the protected command line, but PCR 8 still describes the general boot: remote not_met with MB-3, K-3, K-4, IO-1 failing. A kernel since 7.3.8 has no event log after a kexec: then no attestation is possible, and local not_met with MB-1, K-2, K-3, K-4 failing")
+      "the kexec'd kernel runs with the protected command line, but PCR 8 still describes the general boot: remote not_met with MB-3, K-3, K-4, IO-1 failing. A kernel since 7.3.8 that is started by kexec ignores the event log: then no attestation is possible, and local not_met with MB-1, K-2, K-3, K-4 failing")
 def n06(ctx: Ctx) -> Result:
     r = new(n06, ctx)
     pre = ctx.probe("state")
@@ -1024,7 +1039,7 @@ def n06(ctx: Ctx) -> Result:
     r.evidence.append(ctx.write(r.id, "state-after-kexec.json", post))
     serial = ctx.lab.serial_since(max(0, ctx.lab.serial_offset() - 60000), 120)
     r.evidence.append(ctx.write(r.id, "serial-tail.txt", serial))
-    obs = {"ssh_went_down": down, "came_back": up,
+    obs = {"kernel": prep.get("kernel"), "ssh_went_down": down, "came_back": up,
            "boot_id_changed": pre.get("boot_id") != post.get("boot_id"),
            "cmdline_after": post.get("cmdline"), "protected_cmdline_active": cmd.split()[-1] in (post.get("cmdline") or ""),
            "pcr8_before": pre.get("pcr_sha256", {}).get("8"), "pcr8_after": post.get("pcr_sha256", {}).get("8"),
@@ -1048,8 +1063,8 @@ def n06(ctx: Ctx) -> Result:
          "line, and MB-3 flags the /proc/cmdline mismatch reported by the honest agent (a lying attester avoids MB-3 but not "
          "K-3/K-4/IO-1 - see N-09g, whose TPM-bound evidence is the same)." if obs["eventlog_available_after_kexec"] else
          "but without the log nothing says what was started, so the agent has nothing to send and locally MB-1, K-2, K-3 and K-4 fail. "
-         "Since 7.3.8 the kernel leaves the log out after a kexec on purpose (\"efi/tpm: Allocate the event log from EFI loader data "
-         "again\"). Whoever saved the log before the kexec sends N-09g's evidence: PCR 8 still holds the general boot."))
+         "Since 7.3.8 a kernel that is started by kexec ignores the log on purpose (\"efi/tpm: Allocate the event log from EFI loader data "
+         "again\"). A log saved before the kexec is N-09g's evidence, and does not help while PCR 8 holds the general boot."))
     doc, raw = ctx.status()
     r.evidence.append(ctx.write(r.id, "local-status.json", doc if doc else raw))
     sl = summarize(doc)
@@ -1058,7 +1073,7 @@ def n06(ctx: Ctx) -> Result:
     sr = summarize(rdoc)
     if rdoc and "result" in rdoc:
         sr["signature"] = ctx.verify_sig(rdoc)
-    probs += after_kexec_problems(bool(obs["eventlog_available_after_kexec"]), sl, sr, rraw)
+    probs += after_kexec_problems(obs["kernel"], pre, post, sl, sr, rraw)
     obs.update({"local": sl, "remote": sr})
     r.observed = obs
     r.notes += probs
