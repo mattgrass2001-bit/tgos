@@ -465,7 +465,7 @@ published, and the workflow has no secrets and read access only. The PC in the V
 
 ### The release run on GitHub's machines
 
-**[UNTESTED]** as a whole; the first trials run since 2026-12-22.
+Used for 0.1.10: the third candidate passed every step on 2026-12-23, in 2 hours and 25 minutes (E-506). The first two candidates stopped, one at a fault in a lab test (E-502) and one at a wrong entry in a list (E-505).
 
 [.github/workflows/lab-release.yml](../.github/workflows/lab-release.yml) makes [the whole release run](#a-release) on one of these machines, in the
 same container that the lab has on a PC (`lab/host-container.sh`), so nobody's PC is needed for it. One line with the version before in
