@@ -1,0 +1,14 @@
+a-keyboard-at-a-locked-pc-is-named-after-the-unlocking: cases KI-349. VIRTUAL. 2026-12-23 13:33:26Z, seed 1798032767, fcc24a5c8da85675d16b243cbbc122e78dae3b18
++++ ok: somebody has logged in: Class=user LockedHint=no
++++ ok: nothing is said about the keyboard that is there from the start: [''] cat: /run/tgos-devices/keyboards: No such file or directory
++++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
++++ ok: nothing is said while the screen is locked: ['']
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
+picture: the-message-about-the-keyboard.png
++++ FAILED: after the unlocking a message names the new keyboard, once: ['']
++++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
++++ ok: the keyboard of the PC comes back at another port (1-2), and nothing new is said: ['']
+Failed to add filter for units: No data available
++++ ok: tgos status: exit 3
+RESULT: FAIL (9 checks passed, 1 failed)
