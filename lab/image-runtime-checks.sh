@@ -33,7 +33,7 @@ need python3 curl
 VM="${1:-}"; URL="${2:-}"; KEY="${3:-}"
 [[ -n "$VM" && -n "$URL" && -n "$KEY" ]] || { sed -n '2,30p' "$0"; exit 2; }
 case "$VM" in tgos-dev|tgos-iso|bench-fc45|dash-fc45|fc45-generic|fc45-uki)
-  [[ "${ALLOW_LEAD_VM:-}" == yes ]] || die "$VM is one of the lead's VMs: set ALLOW_LEAD_VM=yes if you are the lead" ;;
+  [[ "${ALLOW_LEAD_VM:-}" == yes ]] || die "$VM is one of the lab's shared VMs: set ALLOW_LEAD_VM=yes if nobody else uses it now" ;;
 esac
 load_vm "$VM"                                  # dies if the VM does not exist
 OUT="${OUT:-$REPO/evidence/runtime-checks/$VM-$(date -u +%Y%m%dT%H%M%SZ)}"

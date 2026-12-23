@@ -7,7 +7,8 @@
 #   lab/github/run.sh ready TAG CASE...    what these cases need: pc or installer
 #   lab/github/run.sh cases CASE...        lab/edge-cases.py run --installed on the PC. With the word "updates" in front: the cases that load updates, which are made
 #                                          from the image and served by a registry on this machine. With "installs" in front: lab/install-cases.py with the installer;
-#                                          with "installs-0.1.8", with the published installer of that version. "on-0.1.8" in front: on a PC with that version;
+#                                          with "installs-0.1.8", with the published installer of that version, or with "installs-0.1.10-of-run-ID", before it is published, with
+#                                          the one that release run ID made (needs $GH_TOKEN). "on-0.1.8" in front: on a PC with that version;
 #                                          "on-dev-COMMIT": with the developer build of that commit ("g" and 7 digits); "on-this-checkout": with today's developer
 #                                          build and this checkout's files over it (lab/github/this-checkout.sh), for a change that has no build yet;
 #                                          "on-this-build": with the whole image built here on the Bazzite base of lab/bases.sh, for a new base;
@@ -22,11 +23,13 @@
 #                                          "compare-bases VERSION": the Bazzite bases of that version against those of this checkout (lab/compare-bases/), packed in the log too
 #                                          "memory SCENARIO.SETTING...": a small VM with the base's kernel that runs out of memory while a game's stand-in plays
 #                                          (bench/memshort/run.py); no TGOS PC either
+#                                          "kernel-layer [ROUNDS]": a small VM with the base's kernel whose code is sealed from outside while a stand-in for a broken-into kernel tries to
+#                                          change it (lab/kernel-layer/run.py); "kernel-layer-whole [audit|seal]": the same seal under the TGOS PC (lab/kernel-layer/whole.py)
 #   lab/github/run.sh part KEPT KIND HOURS ALL_HOURS [MINUTES]    one part of a run that is longer than a job may be (.github/workflows/lab-long.yml). KIND: "pc", a PC
 #                                          that is not restarted (lab/long-run.py), or "prompt", the disk's password prompt that nobody answers. What the next part
 #                                          needs is left in the folder KEPT: kept.tar, and from the first part of "pc" base.tar.zst, the disk as installed
 #
-# The PC is made by lab/cloud/install-disk.sh, as on a cloud machine; its first starts are here. Nothing is uploaded, signed or published, and no secret is used.
+# The PC is made by lab/cloud/install-disk.sh, as on a cloud machine; its first starts are here. Nothing is uploaded, signed or published, and no secret is used but the job's own token, which can only read ($GH_TOKEN, above).
 set -euo pipefail
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 # the bigger one of the machine's two disks, chosen once
@@ -125,15 +128,29 @@ pc() {  # pc TAG [keys]: with "keys", version "one" of lab/key-cases.py, whose k
   "$REPO/lab/vm-snapshot.sh" tgos-dev create installed
 }
 
+# The installer of VERSION as people get it, in one file and with the SHA-256 that release/ has for it: from its release page, or, before it is published, from the release run ID.
+finished_installer() {  # finished_installer VERSION [ID]
+  local name part out api=https://api.github.com/repos/mattgrass2001-bit/tgos/actions
+  name=$(cd "$REPO/release"; ls tgos-*-tgos."$1"-x86_64-installer.iso.sha256); mkdir -p "$LAB_ROOT/images/tgos"; out=$LAB_ROOT/images/tgos/${name%.sha256}
+  if [[ -n ${2:-} ]]; then
+    part=$(curl -fsSL --retry 5 -H "Authorization: Bearer $GH_TOKEN" "$api/runs/$2/artifacts" | jq -r '.artifacts[] | select(.name == "installer") | .id')
+    curl -fsSL --retry 5 -H "Authorization: Bearer $GH_TOKEN" -o "$W/installer.zip" "$api/artifacts/$part/zip"      # curl keeps the token from the other host that this leads to
+    python3 -I -c 'import shutil, sys, zipfile; z = zipfile.ZipFile(sys.argv[1])
+for n in sorted(n for n in z.namelist() if n.startswith(sys.argv[2])): shutil.copyfileobj(z.open(n), sys.stdout.buffer, 1 << 20)' "$W/installer.zip" "${name%.sha256}.part" >"$out"
+    rm "$W/installer.zip"
+  else
+    for part in 1 2 3 4 5 6 7 8 9; do curl -fsSL --retry 5 "https://github.com/mattgrass2001-bit/tgos/releases/download/v$1/${name%.sha256}.part$part" || break; done >"$out"
+  fi
+  (cd "${out%/*}"; sha256sum -c "$REPO/release/$name")
+}
 installer() {
-  local root name part tools=$W/tools; image "$1"
-  if [[ $1 != latest ]]; then
-    step "the published installer of $1"
-    name=$(cd "$REPO/release"; ls tgos-*-tgos."$1"-x86_64-installer.iso.sha256); mkdir -p "$LAB_ROOT/images/tgos"
-    for part in 1 2 3; do curl -fsSL --retry 5 "https://github.com/mattgrass2001-bit/tgos/releases/download/v$1/${name%.sha256}.part$part"; done >"$LAB_ROOT/images/tgos/${name%.sha256}"
-    (cd "$LAB_ROOT/images/tgos"; sha256sum -c "$REPO/release/$name")
+  local root name tools=$W/tools
+  if [[ $1 == *-of-run-* ]]; then
+    image latest; step "the installer of ${1%-of-run-*} that release run ${1##*-} made"; finished_installer "${1%-of-run-*}" "${1##*-}"
     return
   fi
+  image "$1"
+  if [[ $1 != latest ]]; then step "the published installer of $1"; finished_installer "$1"; return; fi
   step "what lab/image-iso.sh needs"
   # It checks every package of the installer with rpmkeys and reads what a new version of it says. Ubuntu's is too old: TGOS's own runs in TGOS's files.
   mkdir -p "$tools" "$W/tools-changes/upper" "$W/tools-changes/work" /usr/share/pki/rpm-gpg
@@ -165,7 +182,7 @@ ready() {
     installs-*) installer "${2#installs-}" ;;
     on-*) pc "${2#on-}" ;;
     keys) pc "$1" keys ;;
-    memory) step "the base's kernel"; apt-get install -y -qq --no-install-recommends busybox-static gcc libc6-dev >/dev/null; python3 -I "$REPO/tools/unpack-base.py" "$W/base" | tail -1 ;;
+    memory | kernel-layer) step "the base's kernel"; apt-get install -y -qq --no-install-recommends busybox-static gcc libc6-dev python3-pytest >/dev/null; python3 -I "$REPO/tools/unpack-base.py" "$W/base" | tail -1 ;;
     sweep | compare-bases) ;;      # no TGOS PC: a kernel from the base image and a VM of its own for each word, or files only
     *) pc "$1" ;;
   esac
@@ -238,6 +255,23 @@ cases() {
     shift; step "a memory shortage: $*"
     python3 "$REPO/bench/memshort/run.py" --kernel "$W"/base/usr/lib/modules/*/ --out "$W/memory" "$@"
     tail -v -n +1 "$W"/memory/*.txt | grep -vE '^(events|workingset)' | cut -c1-1500
+    return
+  fi
+  if [[ $1 == kernel-layer ]]; then
+    local rounds=${2:-3} run=("$REPO/lab/kernel-layer/run.py" --kernel "$W"/base/usr/lib/modules/*/ --probe "$W/probe/layer_probe.ko")
+    # the unit tests' container may not use userfaultfd, so the seal's audit is tested here, and nothing may skip itself
+    step "the seal's own tests"; python3 -m pytest -q -rs -p no:cacheprovider --noconftest "$REPO/tests/test_kernel_layer.py" | tee "$W/seal-tests.log" || { echo "+++ FAILED: the seal's own tests"; return 1; }
+    ! grep -q '^SKIPPED' "$W/seal-tests.log" || { echo "+++ FAILED: a test of the seal was skipped"; return 1; }
+    step "the stand-in for a broken-into kernel"; "$REPO/lab/kernel-layer/probe/build.sh" "$W/base" "$W/probe"
+    step "attacks and ordinary work, without the layer and with it: $rounds rounds"
+    "${run[@]}" --out "$W/layer" --rounds "$rounds" || echo "+++ FAILED: a run that did not start or had no end"
+    step "what it costs"; "${run[@]}" --out "$W/layer-cost" --rounds $((rounds * 3)) --limit 300 bench.none bench.seal
+    step "the runs' own words, first round"; tail -v -n +1 "$W"/layer/*.1.txt "$W"/layer/*.writes | grep -vE '^(XMM|YMM|FPR|DR|[CDEFGS]S |LDT|TR |[GI]DT)' | cut -c1-300
+    return
+  fi
+  if [[ $1 == kernel-layer-whole ]]; then
+    shift; step "a whole TGOS whose kernel is watched, then sealed"; python3 "$REPO/lab/kernel-layer/whole.py" --out "$W/layer-whole" "$@"
+    tail -v -n +1 "$W"/layer-whole/*.json
     return
   fi
   [[ $1 != on-* ]] || shift

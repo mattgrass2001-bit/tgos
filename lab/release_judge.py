@@ -13,7 +13,7 @@ fact that cannot be found is a FAIL, never a skip.
                                                             rollback from there brings back TGOS, protected
   release_judge.py nvidia   LOG --to 0.1.2                  NVIDIA image boots protected, its modules' signature is accepted
   release_judge.py suite    security-report.json            the whole suite ran, nothing failed, only X-* not executable
-  release_judge.py build    DIR [--repro]                   image-build.sh evidence: lint, boot payload, reference check
+  release_judge.py build    DIR [--repro] [--release]       image-build.sh evidence: lint, boot payload, reference check; --release: K-10's list too
   release_judge.py deployments --to 0.1.2 [--need IMAGE=N] FILE...
                                                             K-11's reference values (D-115, E-259, E-284): each FILE is the
                                                             output of `tools/deployments.py read` on a VM of the release run;
@@ -288,14 +288,14 @@ _PAYLOAD = re.compile(r"^(?:[ACD] /(?:usr/lib/(?:modules|efi|bootupd|ostree-boot
 
 def listed_boot_files(log: str) -> bool:
     """K-10: the repository's list already names this image's kernel and initramfs. The build adds an entry of its own when it does not, and with that entry a
-    PC vouches for itself while every other verifier says not_met: the release test of 0.1.10 found it only after two and a half hours (E-505). Read from the end
+    PC vouches for itself while every other verifier says not_met: the release run of 0.1.10 noticed it only in the release test (E-505). Read from the end
     of the build log: the step that adds an entry, then the count of the finished list."""
     step = log.rfind("\n+ TGOS_IMAGE_VERSION=")
     return step >= 0 and "the image's own list gets" not in log[step:] and bool(
         re.search(r"^\d+ entries in /usr/lib/tgos/data/reference/boot-files\.json; 0 problems$", log[step:], re.M))
 
 
-def judge_build(d: Path, repro: bool) -> Judge:
+def judge_build(d: Path, repro: bool, release: bool = False) -> Judge:
     j = Judge()
 
     def read(name: str) -> str:
@@ -318,8 +318,10 @@ def judge_build(d: Path, repro: bool) -> Judge:
                                     if whole else "the difference is missing, or not whole"))
     j.check("shim and GRUB builds are in the reference lists", re.search(r"^missing: 0$", read("boot-path-refcheck.txt"), re.M),
             str(d / "boot-path-refcheck.txt"))
-    j.check("the list of published boot files names the image's kernel and initramfs (K-10)", listed_boot_files(read("image-build.txt")),
-            "read them from a build with this version number, which the initramfs holds (docs/build-and-test.md, Publishing a version)")
+    if release:                                                # between two releases the initramfs changes, and the list names only releases
+        listed = listed_boot_files(read("image-build.txt"))
+        j.check("the list of published boot files names the image's kernel and initramfs (K-10)", listed,
+                "no entry of the build's own" if listed else "the build added its own entry, or its log is not whole: docs/build-and-test.md, Publishing a version")
     # Without these two the records in the image could be as wrong as the base's (KI-275), or a program could run as root that nobody read, and the image would pass.
     j.check("bootupd's records name the image's shim and GRUB (D-230)", bool(versions), ", ".join(f"{k} {v}" for k, v in versions.items()) or str(d / "bootupd-record.txt"))
     programs = [ln for ln in read("root-programs.txt").splitlines() if "root-programs" in ln]
@@ -514,6 +516,7 @@ def main(argv: list[str] | None = None) -> int:
             p.add_argument("--to", dest="new", required=True)
         if name == "build":
             p.add_argument("--repro", action="store_true")
+            p.add_argument("--release", action="store_true", help="the image of a version that is to be published")
         if name == "suite":
             p.add_argument("--min-total", type=int, default=SUITE_TESTS)
     p = sub.add_parser("deployments")
@@ -529,7 +532,7 @@ def main(argv: list[str] | None = None) -> int:
         if a.stage == "deployments":
             j = judge_deployments(a.files, a.new, dict(a.need))
         elif a.stage == "build":
-            j = judge_build(a.path, a.repro)
+            j = judge_build(a.path, a.repro, a.release)
         elif a.stage == "stages":
             j = judge_stages(a.path.read_text(encoding="utf-8"), a.build.read_text(encoding="utf-8"), a.new)
         else:
