@@ -663,7 +663,7 @@ class Desk:
 
     def __init__(self, v, monkeypatch, *lacks):
         self.v, self.lacks, self.monitor, self.at_the_seat, self.who, self.second, self.desktop = v, lacks, "connected", "tgos", "tgos", False, 100
-        self.reports, self.sound, self.recording = 0, True, 0
+        self.reports, self.sound, self.recording, self.locked = 0, True, 0, False
         monkeypatch.setattr(ec, "Monitor", lambda path: self)
         monkeypatch.setattr(ec, "at_the_blue_screen", lambda v: self)
         self.s = self
@@ -688,7 +688,7 @@ class Desk:
     def key(self, key):
         self.second = self.second or self.at_the_seat == "plasmalogin"
         if key == "ret":
-            self.at_the_seat = self.who
+            self.at_the_seat, self.locked = self.who, "a lock that opens" in self.lacks and self.locked
 
     def ssh(self, command):
         if "xargs" in command and "/sys/class/drm/card*-*/status" in command:
@@ -699,10 +699,17 @@ class Desk:
             self.who = found[1]
         if "SwitchToGreeter" in command:
             self.at_the_seat = "plasmalogin"
+        self.locked = self.locked or command.startswith("loginctl lock-session")
+        if command.endswith("-p Class -p LockedHint"):
+            return 0, f"LockedHint={'yes' if self.locked else 'no'}\nClass=user"
+        if "NRestarts plasmalogin.service" in command:
+            return 0, "7" if "a login screen that waits" in self.lacks else "0"
+        if "coredumpctl" in command:
+            return 0, ""
         if "loginctl show-session $(" in command:
             return 0, self.at_the_seat
         if command.startswith("sudo -u lab-second"):
-            self.second, self.at_the_seat = False, "plasmalogin"
+            self.second, self.at_the_seat = False, "tgos"
             self.reports = 0 if "a program that goes on" in self.lacks else self.reports
         if command == "pgrep -u lab-second -x plasmashell":
             return int(not self.second), ""
@@ -729,7 +736,7 @@ class Desk:
         if "wineserver" in command:
             return 0, "\n".join(f"/x/{p}/files/bin/wineserver" for p in ("GE", "UMU")[:1 if "a Proton of its own" in self.lacks else 2])
         if "said.txt" in command:
-            return 0, "60"
+            return 0, "120"
         return None
 
 
@@ -739,8 +746,10 @@ DESKS = ("a-start-without-a-monitor", "two-protons-at-once", "another-person-at-
 @pytest.mark.parametrize("name, lacks, said", [
     ("a-start-without-a-monitor", "a monitor that comes late", "the monitor is connected: disconnected"),
     ("a-start-without-a-monitor", "a desktop that stays", "and the desktop is the same one"),
+    ("a-start-without-a-monitor", "a login screen that waits", "the login screen's programs waited quietly (started again 7 times"),
     ("two-protons-at-once", "a Proton of its own", "each with a Wine of its own"),
     ("another-person-at-the-screen", "a program that goes on", "and the program goes on drawing"),
+    ("another-person-at-the-screen", "a lock that opens", "the first person is at the screen again, in the same desktop: Class=user LockedHint=yes"),
     ("the-sound-devices-go", "programs without sound", "both programs still run without one"),
     ("the-sound-devices-go", "devices that come back", "the devices are back"),
     ("hours-at-the-screen-for-the-key", "a screen that waits", "nobody has pressed a key"),
@@ -791,35 +800,41 @@ def test_the_monitor_speaks_to_qemus_vnc_server(tmp_path):
     assert {got[4][n] for n in (0, 24, 48)} == {251}
 
 
-@pytest.mark.parametrize("online", [False, True])
-def test_the_first_week_without_the_internet_is_one(online, tmp_path, monkeypatch):
-    """The installation and seven days later each start are without a way out, each a day further; only the last start is not. A PC that reaches the internet does not pass."""
+@pytest.mark.parametrize("wrong, bad", [("", 0), ("online", 7), ("the clock stands still", 7), ("another service fails", 2), ("it does not switch off", 7)])
+def test_the_first_week_without_the_internet_is_one(wrong, bad, tmp_path, monkeypatch):
+    """The installation and seven days later each start are without a way out, each a day further; only the last start has one."""
     monkeypatch.setattr(ic.time, "sleep", lambda s: None)
     monkeypatch.setattr(ic.Pc, "answers", lambda self, partitions: tmp_path / "oemdrv.iso")
-    v, started, asked = ic.Pc(ec.Report(tmp_path / "case.txt"), tmp_path / "x.iso"), [], []
+    v, started, asked, on = ic.Pc(ec.Report(tmp_path / "case.txt"), tmp_path / "x.iso"), [], [], []
     v.dir = tmp_path
     (tmp_path / "logs").mkdir()
 
     def start(extra="", wait=True, **env):
         started.append((re.search(r"base=(\S+?)T", extra), env))
-        if "x.iso" in extra:
+        on[:] = [calendar.timegm(time.strptime(re.search(r"base=(\S+)", extra)[1], "%Y-%m-%dT%H:%M:%S"))]
+        if "x.iso" in extra:                                                      # the installer switches the PC off
             (tmp_path / "logs/serial.log").write_text(ic.DONE)
+            on.clear()
 
     def ssh(command, timeout=900):
         assert subprocess.run(["bash", "-n", "-c", command], capture_output=True).returncode == 0, command
         if command != ec.AGAIN:
             asked.append(command)
-        for ask, answer in (("/dev/tcp/1.1.1.1", (0 if online else 1, "")), ("start uupd.service", (0, "exit 1")), ("bootc upgrade --check", (0, "exit 0")), ("--failed", (0, "")), (ec.AGAIN, (0, "")),
+        if "systemctl poweroff" in command and wrong != "it does not switch off":
+            on.clear()
+        broken = "uupd.service other.service" if wrong == "another service fails" and "start uupd.service" in " ".join(asked[-2:-1]) else ""
+        for ask, answer in (("/dev/tcp/1.1.1.1", (0 if wrong == "online" else 1, "")), ("start uupd.service", (0, "exit 1")), ("bootc upgrade --check", (0, "exit 0")), ("systemctl --failed", (0, broken)),
+                            ("date +%s", (0, str(int(time.time()) if wrong == "the clock stands still" else on and on[0] + 90))), ("--failed", (0, "")), (ec.AGAIN, (0, "")),
                             ("sudo tgos status", (3, "")), ("/etc/subuid", (0, "tgos:100000:65536\ntgos:100000:65536")), ("-x plasmashell", (0, "100"))):
             if ask in command:
                 return answer
         return 0, ""
-    v.start, v.ssh, v.up, v.off, v.picture, v.running, v.qmp = start, ssh, lambda *a: "", lambda: None, lambda name: None, lambda: False, lambda *a, **kw: {}
+    v.start, v.ssh, v.up, v.off, v.picture, v.running, v.qmp = start, ssh, lambda *a: "", on.clear, lambda name: None, lambda: bool(on), lambda *a, **kw: {}
     ic.CASES["the-first-week-without-the-internet"][0](v)
-    assert v.r.bad == (7 if online else 0)
+    assert v.r.bad == bad
     assert [env.get("LAB_NET") for _, env in started] == ["restrict=on"] * 8 + [None]
-    days = [calendar.timegm(time.strptime(base[1], "%Y-%m-%d")) for base, _ in started[:8]]
-    assert [b - a for a, b in zip(days, days[1:])] == [86400] * 7 and started[8][0] is None
+    days = [calendar.timegm(time.strptime(base[1], "%Y-%m-%d")) for base, _ in started]
+    assert [b - a for a, b in zip(days, days[1:])] == [86400] * 8
     assert sum("start uupd.service" in c for c in asked) == 2 and "bootc upgrade --check" in asked[-1]
     assert "${LAB_NET:+,$LAB_NET}" in (REPO / "lab/vm-start.sh").read_text()
 

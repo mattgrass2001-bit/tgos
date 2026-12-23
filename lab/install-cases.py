@@ -408,7 +408,7 @@ def a_german_keyboard_and_an_encrypted_disk(v: Pc):
 
 @case("5.12")
 def the_first_week_without_the_internet(v: Pc):
-    """Installed without the internet, and switched on once a day for seven days without it. Then it is there for the first time."""
+    """Installed without the internet, and switched on once a day for seven days without it. Then it is there for the first time. The PC's clock is its own: no server sets it back to today."""
     def day(n: int) -> str:
         return time.strftime("-rtc base=%Y-%m-%dT%H:%M:%S", time.gmtime(began + n * 86400))
 
@@ -418,10 +418,14 @@ def the_first_week_without_the_internet(v: Pc):
         v.start(day(n), **alone)
         time.sleep(60)
         v.up()
-        v.r.check(v.ssh("timeout 10 bash -c '</dev/tcp/1.1.1.1/443'")[0] != 0, f"day {n}: {v.out('date +%F')}, and no way to the internet")
+        now = v.out("date +%s")
+        v.r.check(now.isdigit() and 0 <= int(now) - began - n * 86400 < 3600, f"day {n}: the PC says {v.out('date -u')}")
+        v.r.check(v.ssh("timeout 10 bash -c '</dev/tcp/1.1.1.1/443'")[0] != 0, f"day {n}: there is no way to the internet")
         v.healthy(f"day {n}")
         if n in (1, 7):
-            v.r.say(f"day {n}, the daily update: " + v.out("sudo timeout 1200 systemctl start uupd.service; echo exit $?; systemctl --failed --plain --no-legend | cut -d' ' -f1 | xargs", 1500))
+            update = v.out("sudo timeout 1200 systemctl start uupd.service; echo exit $?", 1500).splitlines()[-1]
+            failed = v.out("systemctl --failed --plain --no-legend | cut -d' ' -f1 | xargs")
+            v.r.check(update != "exit 124" and set(failed.split()) <= {"uupd.service"}, f"day {n}: the daily update gives up by itself, and nothing else fails with it ({update}; failed: {failed or 'none'})")
             v.out(f"echo \"$USER:{edge.PASSWORD}\" | sudo chpasswd")
             v.r.check(v.ssh(edge.OPENS.format("plasmalogin", "plasma-login-greeter"))[0] == 0, f"day {n}: the login screen is there")
             edge.type_the_password(v)
@@ -429,8 +433,14 @@ def the_first_week_without_the_internet(v: Pc):
             time.sleep(60)                                 # a welcome window and messages come a little later
             v.picture(f"without-the-internet-day-{n}")
             v.r.check(not (failed := v.out("systemctl --user --failed --plain --no-legend | cut -d' ' -f1 | xargs")), f"day {n}: nothing of the person's has failed{': ' + failed if failed else ''}")
+        v.ssh(f"{'sudo systemctl disable chronyd; ' if n == 7 else ''}sudo systemctl poweroff", 60)         # and not the power button: an open desktop asks a question then
+        for _ in range(60):
+            if not v.running():
+                break
+            time.sleep(2)
+        v.r.check(not v.running(), f"day {n}: the PC has switched itself off")
         v.off()
-    v.start()
+    v.start(day(8))
     v.healthy("the first day with the internet")
     said = v.out("sudo timeout 600 bootc upgrade --check 2>&1; echo exit $?", 900)
     v.r.check(said.endswith("exit 0"), f"it finds the server of the updates: {said[-300:]}")

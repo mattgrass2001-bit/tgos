@@ -1,7 +1,8 @@
 # What TGOS 0.9 has to pass
 
 0.9 is the version after 0.1.10; where a document says "the version after 0.1.10", it means this one. It is released when everything that the project can test by itself
-is tested and passes: every case below is **shown**, and the [release criteria](#release-criteria) hold on the version that is released.
+is tested and passes: every case below is **shown**, and the [release criteria](#release-criteria) hold on the version that is released. Only the seven days without a restart are
+measured once, before it, and not repeated ([rule 5](#when-testing-ends)).
 
 The list was set on 2026-12-22 for version 1.0, together with one principle: **test combinations of failures**. A PC may survive a network outage, a full disk and a
 failed update one at a time and be beyond recovery when all three happen together. On 2026-12-23 it was divided ([D-199](decisions.md#d-199)). What can be tried in a VM or
@@ -63,6 +64,8 @@ E- numbers are rows of [DEVELOPMENT.md](../DEVELOPMENT.md) section 4, KI- number
 | 1.9 | P1 | The PC starts without a monitor, which is connected five minutes later | V | **to run**. A VM can take its monitor away and give it back; how a real graphics card notices a monitor is not in it |
 | 1.10 | P1 | The clock chip's battery dies and the clock says 2001 | U, V | **shown** (UNIT for the attestation, E-350). In a VM the clock chip said 2001 and then 2035, and nothing set the clock: both starts passed their check, and `tgos status` and the next update worked (VIRTUAL, E-453, [output](../evidence/update-recovery-edges/out/vm/wrong-clocks.txt)) |
 | 1.12 | P2 | The power button at every stage of the start | V | **shown** (UNIT with the image's real programs, E-450): a power-off at nine moments of an update's first start; the next start is an ordinary one. After four such starts in a row the version before runs, as D-112 says. The button itself, pressed at nine moments of a start (VIRTUAL, E-453, [output](../evidence/update-recovery-edges/out/vm/power-button-at-every-stage.txt)): in the first 25 s nothing listens to it yet, and the PC goes on; later it shuts down. The next start was an ordinary one each time |
+
+1.11 needs real firmware ([1.0](release-criteria-1.0.md#cases)).
 
 ## 2. Updates and packages
 
@@ -180,6 +183,8 @@ The other cases of this section need a graphics card ([1.0](release-criteria-1.0
 | 8.10 | P1 | The revocation data grows old during an outage | the documented rule | U | **shown** (UNIT, E-237: the list is part of the version, and its date is told; D-119) |
 | 8.11 | P1 | Agent and verifier of different versions | they agree, or refuse clearly | U | **shown** (UNIT, E-350: 0.1.6, 0.1.7, 0.1.8 and `dev` in all pairs) |
 
+8.12, many real PCs at once, is a limit that 0.9 names ([1.0](release-criteria-1.0.md#limits-that-09-names)).
+
 ## 9. Supply chain and releases
 
 | No. | Case | Run | State |
@@ -230,10 +235,10 @@ What was added for 0.9, and what can go wrong with it. The hardening of 0.9 has 
 | 12.2 | P1 | The graphics card stops during a game and comes back, or the screen stays dead | V | **shown** but for the card (VIRTUAL, E-582, [record](../evidence/fixes/graphics-hangs/README.md#in-a-whole-virtual-pc-e-582-virtual)): with the driver's lines written by hand the messages come, and three keys restart the PC in order. A card that really hangs: 1.0 |
 | 12.3 | P0 | Another program takes all the memory while a game runs | V | **open**, KI-325: the game and the desktop stand still for a while. Settings against it are compared in a small VM ([bench/memshort](../bench/memshort/run.py)); then the same on a whole PC |
 | 12.4 | P0 | A device is plugged in while the PC is locked: USB, SD card, card reader, PCI Express | V | **shown** (VIRTUAL, E-550, E-552 to E-555, [USB](../evidence/fixes/usb-while-locked/README.md), [PCI](../evidence/fixes/pci-while-locked/README.md), [cards](../evidence/fixes/cards-while-locked/README.md)): it waits until somebody unlocks the PC, also after a sleep, and works then. Keyboards and mice work at once |
-| 12.5 | P0 | The PC is restarted or shut down while an update is being loaded, or while the system's files get their checksums (fs-verity) | V | **partly**: power cuts are shown (1.1, 1.7, 2.2). An ordinary restart lost a loaded update in a few of more than a hundred (KI-284); the repair is in work |
+| 12.5 | P0 | The PC is restarted or shut down while an update is being loaded, or while the system's files get their checksums (fs-verity) | V | **partly**: power cuts are shown (1.1, 1.7, 2.2). An ordinary restart can lose the update that was loaded (KI-284, seen in VMs); the repair is in work |
 | 12.6 | P1 | The dashboard's simple view says the same as its detailed view, also when a check fails or gives no answer | U | **to run**: the simple view is being built |
-| 12.7 | P1 | A game closes at its start: TGOS says why, and blames no check wrongly | U | **shown** (UNIT, E-530, [record](../evidence/why-game-quit/README.md)), and read-only over the 83 starts in the development PC's logs. A start that an anti-cheat really refused: 1.0 (KI-307) |
-| 12.8 | P1 | Programs still work with every part of the kernel closed that no game needs: Steam, Windows programs, Flatpak, containers, shared networks | V | **shown** (VIRTUAL, E-542, [programs](../evidence/fixes/kernel-surface/README.md), [networks](../evidence/fixes/closed-modules/firewall/README.md), [guards](../evidence/fixes/kernel-guards/README.md)). Nobody signed in to Steam, and no game was started |
+| 12.7 | P1 | A game closes at its start: TGOS says why, and blames no check wrongly | U | **shown** (UNIT, E-530, [record](../evidence/why-game-quit/README.md)). Its second version also ran read-only over the 83 starts in the development PC's logs: it blamed no check wrongly, but seven of its sentences were wrong or misleading. They were repaired, each with a test, and it did not run over those logs again. A start that an anti-cheat really refused: 1.0 (KI-307) |
+| 12.8 | P1 | Programs still work with every part of the kernel closed that no game needs: Steam, Windows programs, Flatpak's sandbox, containers, shared networks | V | **shown** (VIRTUAL, E-542, [programs](../evidence/fixes/kernel-surface/README.md), [networks](../evidence/fixes/closed-modules/firewall/README.md), [guards](../evidence/fixes/kernel-guards/README.md)). Nobody signed in to Steam, and no game and no app from Flatpak was started |
 
 ## Release criteria
 
@@ -241,11 +246,11 @@ Engineering targets of 2026-12-22, not official certification standards. The two
 
 | Requirement | Target | State |
 |---|---|---|
-| Confirmed P0 defects | 0 unresolved | Open: 12.3 (KI-325) and 12.5 (KI-284). Every other P0 case above is shown, most of them only in a VM |
+| Confirmed P0 defects | 0 unresolved | Open: 12.3 (KI-325) and 12.5 (KI-284). Every other P0 case above is shown, most of them only in a VM. One known half of a P0 case does not hold 0.9: in a VM that hides itself, `tgos status` can say `met` (6.7, KI-42). No program on the PC itself can rule that out, a remote verdict does, and 0.9 names it ([1.0](release-criteria-1.0.md#limits-that-09-names)) |
 | Starts in a row without a fault | 50 | **shown** (VIRTUAL, E-364, [output](../evidence/edge-cases-1.0/vm/fifty-starts.txt)): 50 of 50 protected starts, 36 minutes, each with the expected verdict and no failed unit. Two more VMs did 383 and 381 starts in a row, and none waited or failed (E-421; the verdict was not read there). No real PC did 50 in a row |
 | Cycles of update and way back | 10 | **shown** (VIRTUAL, E-453, [output](../evidence/update-recovery-edges/out/vm/ten-updates-and-ways-back.txt)): ten of ten, each update by `bootc upgrade` and each way back by `ujust tgos-updates back`, with a passed check after all 20 restarts. Also with the image's real programs (UNIT, E-450) |
 | Cycles of sleep and wake-up | 50 | **shown** (VIRTUAL, E-414, [output](../evidence/edge-cases-1.0/vm/fifty-sleeps.txt)): 50 of 50 without a restart between them, each with the expected verdict. A VM has no graphics card and no S3 sleep; the development PC did five of five (PHYSICAL, E-340) |
-| Days without a restart | 7 | Five hours in a VM (VIRTUAL, E-422). Seven days run since 2026-12-22 in a VM that moves from machine to machine ([D-197](decisions.md#d-197)) |
+| Days without a restart | 7 | Five hours in a VM (VIRTUAL, E-422). Seven days run since 2026-12-22 in a VM that moves from machine to machine ([D-197](decisions.md#d-197)). Not repeated on the version itself, which runs for five hours ([rule 5](#when-testing-ends)) |
 | Unexplained false passes of a security check | 0 | None known. Every one that was found is explained and closed ([known-issues.md](known-issues.md)) |
 | Supported ways of recovery that fail for good | 0 | None known since D-176 (UNIT, E-352, E-450; VIRTUAL for the cases of section 1, E-453, and for a forgotten key, E-451) |
 | An independent build with the same image digest | equal | Shown for each release: the lab's and GitHub's digests are equal, or nothing is published (E-055, E-059, [reproducibility](../evidence/M4/reproducibility.txt)). ISOs are not reproducible (KI-40) |
@@ -256,10 +261,11 @@ A VM can be tried for ever, and at some point the next run only looks for ghosts
 
 1. **Freeze.** When the table [What is left](#what-is-left) needs no change to the image any more, 0.9 takes repairs only. No new case is added for it after that, except for a fault
    that somebody saw.
-2. **One pass on the version itself.** On the image that is to be released, once each: the unit tests, every case marked V, the release run
-   ([build-and-test.md](build-and-test.md)), and 200 restarts for the rare faults: 100 ordinary ones (`fifty-starts --rounds 100`), and 100 into an update or right after it
-   (`an-ordinary-restart-right-after-the-first-update --rounds 50`), because the faults that cost something so far were there. The cases take about 40 hours of machine time, which is
-   a night on six machines.
+2. **One pass on the version itself.** On the image that is to be released, once each: the unit tests, everything that the [three programs](#what-the-lab-has-to-run) list (so the 50 starts,
+   the 50 sleeps and the ten updates with their ways back too), the release run ([build-and-test.md](build-and-test.md)), and 200 restarts for the rare faults: 100 ordinary ones
+   (`fifty-starts --rounds 100`), and 100 into an update or right after it (`an-ordinary-restart-right-after-the-first-update`, five times with `--rounds 10`, because a job on GitHub's
+   machines ends after 355 minutes), because the faults that cost something so far were there. `lab/edge-cases.py list` adds up to about 40 hours of machine time, the restarts to 11 more,
+   and the installations, the keys and the release run come on top: about twelve hours on six machines.
 3. **After a repair** only the cases that it touches run again, and the release run. The 200 restarts run again when it touches how the PC starts, stops or updates.
 4. **A fault that was seen once** is looked for in those 200 restarts, and in 20 more runs of its own case. If it does not come back, it goes into [known-issues.md](known-issues.md) with what was seen, and
    the release goes on. Three kinds hold the release until the cause is known: data can be lost, the PC does not start any more, or a security check passes wrongly.
@@ -276,7 +282,7 @@ Three programs run the cases, each on a VM that is put back to the same state be
 | Program | Cases |
 |---|---|
 | [lab/edge-cases.py](../lab/edge-cases.py) | on an installed PC: power cuts at random moments, full disks, a network that goes at 99 %, wrong clocks, the power button at nine moments, devices that go or come late, other hardware, sleep, 50 starts, 50 sleeps, ten updates with their ways back, the combinations 11.2, 11.4, 11.6 and 11.8 |
-| [lab/install-cases.py](../lab/install-cases.py) | with the installer's own ISO on a USB stick: 3.1, 3.2, 3.3, 3.5, 5.3, 9.12 and 11.10 |
+| [lab/install-cases.py](../lab/install-cases.py) | with the installer's own ISO on a USB stick: 3.1, 3.2, 3.3, 3.5, 5.3, 5.12, 9.12 and 11.10 |
 | [lab/key-cases.py](../lab/key-cases.py) | changes of the update keys, with keys made for it: 9.4 to 9.8, 9.1 |
 
 Each has a `list`. They run on GitHub's machines, without anyone's PC: one line in a file starts them

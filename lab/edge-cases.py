@@ -4637,7 +4637,9 @@ def a_start_without_a_monitor(v: Edge):
     v.verdict()
     time.sleep(300)
     v.r.check((now := v.out(there)) == "disconnected", f"five minutes later there is still none: {now}")
-    v.r.say(v.out("systemctl show -p ActiveState,NRestarts plasmalogin.service; ps -o pid,etimes,args -u plasmalogin | cut -c1-150; coredumpctl --no-pager --no-legend 2>&1 | tail -5"))
+    v.r.say(v.out("ps -o pid,etimes,args -u plasmalogin | cut -c1-150"))
+    again, crashed = v.out("systemctl show -P NRestarts plasmalogin.service"), v.out("sudo coredumpctl -q --no-pager --no-legend list | grep -E 'kwin|plasma' | tail -5")
+    v.r.check(again == "0" and not crashed, "the login screen's programs waited quietly" + (f" (started again {again} times; crashed: {crashed})" if again != "0" or crashed else ""))
     monitor.size(1920, 1080)
     modes = "cat /sys/class/drm/card*-*/modes | head -1"   # empty until a program has asked for them
     came = v.out(f"for i in $(seq 30); do [ \"$({modes})\" = 1920x1080 ] && break; sleep 1; done; {there}; {modes}").split()
@@ -4662,7 +4664,7 @@ def a_start_without_a_monitor(v: Edge):
 def two_protons_at_once(v: Edge):
     """Two Windows programs at the same time, each with a Windows folder of its own and another Proton: the newest of UMU and the newest of GE, which umu-run fetches. They draw nothing. Needs the internet."""
     v.out("sudo loginctl enable-linger $USER")
-    here, turns = {"one": "UMU-Proton", "two": "GE-Proton"}, 60
+    here, turns = {"one": "UMU-Proton", "two": "GE-Proton"}, 120
     umu = "env WINEPREFIX=$HOME/lab-{0} PROTONPATH={1} GAMEID=umu-default " + SCREEN + " cage -- umu-run"
     batch = (f"for /L %%i in (1,1,{turns}) do (\r\ncopy /b /y C:\\in.bin C:\\out.bin > nul\r\nping -n 2 127.0.0.1 > nul\r\necho %%i >> C:\\said.txt\r\n)\r\n")
     for name, proton in here.items():
@@ -4672,8 +4674,8 @@ def two_protons_at_once(v: Edge):
         v.out(f"cd ~/lab-{name}/drive_c && head -c 50000000 /dev/urandom >in.bin; echo {base64.b64encode(batch.encode()).decode()} | base64 -d >lab.bat")
     for name, proton in here.items():
         v.out(f"systemd-run --user --unit=lab-{name} --working-directory=$HOME {umu.format(name, proton)} cmd.exe /c 'C:\\lab.bat'")
-    wait(60)
-    servers = v.out("ls -l /proc/[0-9]*/exe 2>/dev/null | grep -oE '/[^ ]*wineserver[^ ]*' | sort -u").splitlines()
+    seen = "ls -l /proc/[0-9]*/exe 2>/dev/null | grep -oE '/[^ ]*wineserver[^ ]*' | sort -u"
+    servers = v.out(f"for i in $(seq 90); do [ $({seen} | wc -l) = 2 ] && break; sleep 1; done; sleep 5; {seen}").splitlines()
     v.r.check(len(servers) == 2 and v.ssh("systemctl --user is-active -q lab-one && systemctl --user is-active -q lab-two")[0] == 0,
               "both run at the same moment, each with a Wine of its own: " + ", ".join(servers))
     v.out("for i in $(seq 600); do [ \"$(systemctl --user is-active lab-one lab-two | sort -u)\" = inactive ] && break; sleep 1; done", 1000)
@@ -4686,13 +4688,17 @@ def two_protons_at_once(v: Edge):
 
 @case("5.6", 25)
 def another_person_at_the_screen(v: Edge):
-    """A program in full screen runs in the desktop of the first person. A second one logs in at the same screen ("Switch user"), logs out again, and the first one goes on where they were."""
+    """A program in full screen runs in the desktop of the first person. "Switch user", which locks that desktop and opens the login screen: a second one logs in there and out again, and
+    the first one's password brings them back to where they were."""
     def preselect(who: str) -> None:
         v.out(f"printf '[Greeter]\nPreselectedUser={who}\n' | sudo tee /etc/plasmalogin.conf.d/91-lab-who.conf")
 
-    v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf; "
-          f"sudo useradd -m lab-second; printf '%s:{PASSWORD}\n' $USER lab-second | sudo chpasswd")
+    login = OPENS.format("plasmalogin", "plasma-login-greeter")
+    v.out(f"sudo systemctl unmask plasmalogin.service; sudo useradd -m lab-second; printf '%s:{PASSWORD}\n' $USER lab-second | sudo chpasswd")
+    preselect("tgos")
     v.restart()
+    v.r.check(v.ssh(login)[0] == 0, "the login screen is there")
+    type_the_password(v)
     desktop = desktops_of(v, "tgos")
     v.r.check(len(desktop) == 1, "the first person's desktop is open")
     v.out("systemd-run --user --unit=lab-game glxgears -fullscreen")
@@ -4702,7 +4708,9 @@ def another_person_at_the_screen(v: Edge):
     v.picture("switch-1-the-program")
     preselect("lab-second")
     seat = "sudo busctl call org.freedesktop.DisplayManager /org/freedesktop/DisplayManager/Seat0 org.freedesktop.DisplayManager.Seat SwitchToGreeter"
-    v.r.check(v.ssh(seat)[0] == 0 and v.ssh(OPENS.format("plasmalogin", "plasma-login-greeter"))[0] == 0, "the login screen is there for the second person")
+    v.out("loginctl lock-session $(loginctl show-seat seat0 -P ActiveSession); sleep 5")
+    v.r.check(shown(v) == "Class=user LockedHint=yes", f"the first person's desktop is locked: {shown(v)}")
+    v.r.check(v.ssh(seat)[0] == 0 and v.ssh(login)[0] == 0, "the login screen is there for the second person")
     v.picture("switch-2-the-login-screen")
     type_the_password(v)
     second = desktops_of(v, "lab-second")
@@ -4717,12 +4725,12 @@ def another_person_at_the_screen(v: Edge):
           "qdbus-qt6 org.kde.Shutdown /Shutdown org.kde.Shutdown.logout; for i in $(seq 90); do pgrep -u lab-second -x plasmashell >/dev/null || break; sleep 1; done; sleep 10")
     v.r.check(v.ssh("pgrep -u lab-second -x plasmashell")[0] != 0, "the second person has logged out")
     v.picture("switch-4-after-the-second-one-has-logged-out")
-    if v.out(front) != "tgos":                             # the login screen, and not the first one's desktop
-        v.ssh(OPENS.format("plasmalogin", "plasma-login-greeter"))
-        type_the_password(v)
-        wait(20)
+    if v.out(front) != "tgos":                             # the login screen, and not the first one's locked desktop
+        v.ssh(login)
+    type_the_password(v)
+    wait(20)
     v.picture("switch-5-the-first-one-is-back")
-    v.r.check(v.out(front) == "tgos" and desktops_of(v, "tgos") == desktop, "the first person is at the screen again, in the same desktop")
+    v.r.check(v.out(front) == "tgos" and shown(v) == "Class=user LockedHint=no" and desktops_of(v, "tgos") == desktop, f"the first person is at the screen again, in the same desktop: {shown(v)}")
     then = int(v.out(frames) or 0)
     wait(20)
     v.r.check(v.ssh("systemctl --user is-active -q lab-game")[0] == 0 and int(v.out(frames) or 0) > then, "and the program goes on drawing")
@@ -4737,7 +4745,7 @@ QUIET = "audiodev=quiet"
 def the_sound_devices_go(v: Edge):
     """A headset and speakers at USB and a sound chip, all pulled out while one program plays and one records, as in a call. Half a minute later they are back."""
     def devices(kind: str) -> list[str]:
-        return [name for line in v.out(f"pactl list short {kind}").splitlines() if (name := line.split("\t")[1]).startswith("alsa_") and not name.endswith(".monitor")]
+        return [name for name in re.findall(r"^\d+\t(alsa_\S+)", v.out(f"pactl list short {kind}"), re.M) if not name.endswith(".monitor")]
 
     def recorded() -> int:
         return int(v.out("stat -c %s ~/lab-recording.raw 2>/dev/null") or 0)

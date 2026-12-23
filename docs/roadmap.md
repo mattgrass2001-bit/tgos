@@ -212,7 +212,7 @@ What 0.9 still needs is in one table there, [What is left](release-criteria-0.9.
 3. the freeze, one pass of everything on the version itself, and the release. [When testing ends](release-criteria-0.9.md#when-testing-ends) says how much is tested then, and which
    faults hold the release.
 
-Done when: every case of 0.9's page says **shown**, its release criteria hold on the version that is released, and the notes name what only 1.0 can show.
+Done when: every case of 0.9's page says **shown**, its release criteria hold on the version that is released (the seven days without a restart are not repeated on it), and the notes name what only 1.0 can show.
 
 ## Housekeeping
 

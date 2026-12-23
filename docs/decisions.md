@@ -5894,7 +5894,7 @@ patched packages (2026-12-22).**
   2. "Well enough" is about the part that is TGOS's or the system's. Where a VM shows that part and only a real card or game shows the rest, the case is in both lists, each with its part.
      So four cases that were left out are in 0.9 now (1.9, 4.10, 5.6, 5.10).
   3. After the freeze there is one pass of everything on the version itself, with 200 restarts for the rare faults, and after a repair only what it touches
-     ([When testing ends](release-criteria-0.9.md#when-testing-ends)).
+     ([When testing ends](release-criteria-0.9.md#when-testing-ends)). The seven days without a restart are measured once, before it.
   4. A fault that was seen once and does not come back within that does not hold the release, unless it can lose data, stop a PC from starting or let a security check pass wrongly.
 - **Why 200 restarts:** none in 100 means, with 95 % confidence, that the fault comes in fewer than about 3 of 100; one that comes in 1 of 70 is still seen three times in
   four. Half of the 200 go into an update or right after one: KI-284 lost an update there, and ordinary restarts would not have shown it.
@@ -5903,7 +5903,8 @@ patched packages (2026-12-22).**
   2. The seven days without a restart again on the version itself. They would hold each candidate for a week; five hours with the same measurements show whether something grows faster.
   3. No limit for the rare faults. A fault in one of a thousand restarts needs about 3000 restarts to be ruled out, and there is always a rarer one.
 - **Consequences:** 0.9 can be released with a rare fault that nobody has seen, or that was seen once and is written down. The verdict in a VM that hides itself (KI-42) and a verifier for the
-  public (KI-31) are limits that 0.9 names.
+  public (KI-31) are limits that 0.9 names. "Twelve hours at every prompt" (11.7) is twelve at the disk password and five at the others, because one job on GitHub's machines ends after
+  355 minutes.
 - **Evidence:** the counts are those of E-364, E-421, E-424 and the records of KI-284.
 
 ### D-200
