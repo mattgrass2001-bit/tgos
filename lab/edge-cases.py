@@ -3955,15 +3955,19 @@ sys.exit(main())"""
 
 def own_verifier(v: Edge, measures: bool = False, whole: bool = False, of_the_version: bool = False):
     """A verifier for this case alone, with the lists of the version that runs, as it gets them with each release. What comes back attests a PC to it and gives the
-    subject of the signed result, or the WHOLE result; with SHOW the report gets those checks too. K-11 and K-13 judge nothing until boot-files.json says that a lab run showed the
-    initrd measuring them (`pins_deployment`, set by hand). MEASURES says so in this verifier's copy, for the build's own initrd, in a case that shows it.
+    subject of the signed result, or the WHOLE result; with SHOW the report gets those checks too. K-11 judges nothing until boot-files.json says that a lab run showed the
+    initrd measuring it (`pins_deployment`, set by hand). MEASURES says so in this verifier's copy, for the build's own initrd, in a case that shows it.
     OF_THE_VERSION: the verifier's code is the installed version's too, not this checkout's. Another call puts its verifier in the place of the one before."""
     data = v.dir / "edge-verifier-data"
     with tarfile.open(fileobj=io.BytesIO(base64.b64decode(v.out("tar -C /usr/lib/tgos/data -c . | base64 -w0")))) as t:
         t.extractall(data, filter="data")
+    path = data / "reference/boot-files.json"
+    listed = json.loads(path.read_text())
+    if not of_the_version:              # what this checkout knows of a published initrd (records_state, D-331) is not in the older version's own list
+        known = {i["sha256"]: e for e in json.loads((REPO / "data/reference/boot-files.json").read_text())["entries"] for i in e["initrd"]}
+        listed["entries"] = [next((known[i["sha256"]] for i in e["initrd"] if i["sha256"] in known), e) for e in listed["entries"]]
+        path.write_text(json.dumps(listed))
     if measures:
-        path = data / "reference/boot-files.json"
-        listed = json.loads(path.read_text())
         # A developer build adds an entry for its initrd ("image build ..."), unless a release's entry has the same file already.
         initrd = v.out("sudo sha256sum /usr/lib/modules/$(uname -r)/initramfs.img").split()[0]
         own = [e for e in listed["entries"] if any(i["sha256"] == initrd for i in e["initrd"])]
