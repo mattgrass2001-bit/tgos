@@ -1,0 +1,13 @@
+a-virtual-display-is-not-on-the-network: cases KI-347. VIRTUAL. 2026-12-23 13:11:57Z, seed 1798031477, fb22c8c99e5989f392f6cf3d000b41c21188a95c
++++ ok: somebody has logged in: Class=user LockedHint=no
+displays before: ['Virtual-1 true']
++++ ok: the stream has a display of its own, and the others are off: ['Virtual-sunshine-vmon null', 'Virtual-1 false']
++++ ok: the program runs, and Sunshine is told which display to take: ['1', 'output_name = Virtual-sunshine-vmon']
++++ FAILED: it listens in a network of its own: ['1']
++++ FAILED: nobody can reach it over the network: at 10.0.2.15
+RFBLISTEN 0      32     0.0.0.0:5905 0.0.0.0:*
+LISTEN 0      32        [::]:5905    [::]:*
++++ ok: the stream ends: its display is gone, and the PC's own is on again: ['Virtual-1 true']
++++ ok: and the program has ended: 0
++++ ok: tgos status: exit 3
+RESULT: FAIL (6 checks passed, 2 failed)
