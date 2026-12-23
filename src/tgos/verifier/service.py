@@ -49,9 +49,9 @@ DISCLAIMER = ("Result of the TGOS DEVELOPMENT verifier. It checks published plat
               "other anti-cheat vendor, whose services make their own decisions.")
 SESSION_TTL = 120                    # seconds a session is kept at most (its answer may wait for an appraisal slot)
 # Seconds from the challenges to the last byte of the answer (KI-405, D-366). CVE-2026-6727 lets a PC's administrator
-# open an RSA challenge by timing many decryptions of its TPM; the TCG (VRT0011) asks a verifier for a strict limit, about
-# one RSA private-key operation per bit of the key (its example: 100 s for a TPM that needs 100 ms for one), and for several
-# challenges at once. A session has 1 + keyproof.KEYS of them, each to be opened on its own.
+# open an RSA challenge by timing decryptions of its TPM, about one for each bit; the TCG (VRT0011) asks a verifier for a
+# strict limit and for several challenges at once. A session has the credential and keyproof.KEYS keys, each to be opened on
+# its own; the keys alone take 3 x 2048 decryptions. In 30 s that needs a TPM that does one in 5 ms.
 ANSWER_LIMIT = 30
 # Request bodies are limited PER ENDPOINT, and the endpoint is known before a byte of the body is read (review PROTO-1:
 # json.loads used to run on up to 32 MiB of any POST before routing, ~45x memory amplification). Sizes derived from the

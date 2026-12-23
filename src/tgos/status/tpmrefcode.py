@@ -7,8 +7,9 @@ imports tpminfo.py, which imports this.
 
 What the makers name as the repair, read on 2026-12-23:
 
-  AMD       AMD-SB-7064 (2026-08-25), for its fTPM and for Pluton in its processors: AGESA versions only, the oldest released to the board makers on 2026-05-08. No source says which
-            version number the fTPM then reports. So a BIOS dated before that day cannot have the repair, and nothing more can be said.
+  AMD       AMD-SB-7064 (2026-08-25), for its fTPM and for Pluton in its processors: AGESA versions only, the oldest released to
+            the board makers on 2026-05-08. No source says which version number the fTPM then reports. So a BIOS dated before that
+            day cannot have the repair, and nothing more can be said.
   Intel     INTEL-SA-01372 (CVE-2026-6726) and INTEL-SA-01371 (CVE-2026-6727), revised 2026-09-09: versions of the Management Engine
             (CSME). Linux shows the running one in /sys/class/mei/mei*/fw_ver. No version of the TPM itself is given.
   Nuvoton   SA-006 and SA-007, NPCT7xx: versions as the TPM reports them.
@@ -17,7 +18,7 @@ What the makers name as the repair, read on 2026-12-23:
   Infineon  and the others: no statement was found.
 
 "Unknown" is not "affected" and leads to nothing but a line of text. TGOS's verifier does not need to know: it asks every TPM for a proof that
-also holds on one with the first flaw (tpm/keyproof.py, D-365), within a time limit that the second one does not fit into (D-366)."""
+also holds on one with the first flaw (tpm/keyproof.py, D-365), within a time limit chosen against the second one (D-366)."""
 from __future__ import annotations
 
 import glob

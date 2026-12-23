@@ -1,0 +1,29 @@
+CAUGHT | the HMAC is not checked | test_one_wrong_answer_of_three_is_never_accepted[another hmac key-enforce]
+CAUGHT | the signature's algorithm is not checked | test_one_wrong_answer_of_three_is_never_accepted[the wrong signature algorithm-enforce]
+CAUGHT | the type of the statement is not checked | test_one_wrong_answer_of_three_is_never_accepted[a creation statement-enforce]
+CAUGHT | the magic is not checked | test_one_wrong_answer_of_three_is_never_accepted[not from a tpm-enforce]
+CAUGHT | the signer is not checked | test_one_wrong_answer_of_three_is_never_accepted[another signer-enforce]
+CAUGHT | the key's name is not checked | test_one_wrong_answer_of_three_is_never_accepted[neither name-enforce]
+CAUGHT | the qualified name is not checked | test_one_wrong_answer_of_three_is_never_accepted[no qualified name-enforce]
+CAUGHT | the number of answers is not checked | test_every_challenge_needs_its_own_answer[one missing]
+CAUGHT | only the first answer is judged | test_one_wrong_answer_of_three_is_never_accepted[qualified name = name-enforce]
+CAUGHT | one key for all challenges | test_every_challenge_needs_its_own_answer[another order]
+CAUGHT | the HMAC key is not restricted | test_a_tpm_that_certifies_its_key_is_accepted
+CAUGHT | the key proof does not count in ak_bound | test_without_a_key_proof_nothing_is_accepted
+CAUGHT | the key proof does not count in the trust | test_without_a_key_proof_nothing_is_accepted
+CAUGHT | the pseudonym counts as bound | test_without_a_key_proof_nothing_is_accepted
+CAUGHT | a bad proof is accepted in report mode | test_one_wrong_answer_of_three_is_never_accepted[qualified name = name-report]
+CAUGHT | a missing proof is accepted | test_without_a_key_proof_nothing_is_accepted
+CAUGHT | tgos verifier does not enforce | test_the_command_enforces_both_by_default
+CAUGHT | no answer limit | test_an_answer_after_the_limit_is_refused
+CAUGHT | the wait for a slot counts | test_over_http_the_limit_ends_with_the_last_byte_of_the_answer
+CAUGHT | the limit ends with the request's first byte | test_over_http_the_limit_ends_with_the_last_byte_of_the_answer
+CAUGHT | a waiting session is dropped | test_waiting_for_the_verifier_is_not_counted_against_the_pc
+CAUGHT | the agent hides the failure | test_a_tpm_that_cannot_do_it_is_reported_not_hidden
+CAUGHT | the agent does not send the proof | test_unpinned_attest_is_never_authoritative
+CAUGHT | no advice for a missing proof | test_without_a_key_proof_nothing_is_accepted
+CAUGHT | TPM-2 calls an unknown version repaired | test_tpm_2_from_the_quotes_firmware_version[physical-AMD\x00-parts3-unknown]
+CAUGHT | Nuvoton 7.2.5.0 counts as repaired | test_what_the_makers_say_about_a_tpms_version[NTC-parts4-affected-clear]
+CAUGHT | 16.1.38 to .41 count as affected | test_intels_list_of_management_engine_versions[me13-unknown-clear]
+CAUGHT | AMD's day itself counts as before | test_an_amd_bios_from_before_amds_first_repair_cannot_have_it[2026-05-08-unknown]
+28 of 28 caught

@@ -210,6 +210,14 @@ None of these is an open hole that is known. They make a flaw that somebody may 
 
 Done when each is either in a version, with a record, or rejected in one.
 
+### 15. The TPM's own word about its key: on a real chip, and against the second flaw
+
+For 0.9 the verifier asks the TPM to certify its attestation key ([D-365](decisions.md#d-365), [KI-405](known-issues.md)). That ran with a software TPM only.
+
+- **Before `stable` moves to 0.9:** `sudo tgos attest` twice on the development PC, with 0.9 and a verifier of 0.9. It makes no change in the TPM. Done when both signed results say `"attestation_key": {"proof": "certified"}`, and the verifier's
+  `answer_seconds` (in `audit.jsonl`) are recorded. If they are far below 30, [D-366](decisions.md#d-366)'s limit can go down. If the TPM does not do one of the steps, `stable` waits.
+- **After 0.9:** an elliptic-curve endorsement key against CVE-2026-6727, without giving one TPM two names ([D-123](decisions.md#d-123)). Done when a decision record says how, or why not.
+
 ## What version 0.9 needs, and what is left for 1.0
 
 0.9 is the version after 0.1.10. A list of about 145 edge cases and ten release criteria was set on 2026-12-22 for 1.0, and divided on 2026-12-23

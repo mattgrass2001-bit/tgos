@@ -481,10 +481,10 @@ def cmd_verify_result(args) -> int:
                 "for the TPM (add --require-met)") if ((require_pass or args.require_min_release) and not args.require_met
                                                        and verdicts.get("hardware_trust") != "physical") else ""
     # Review RA4-5 (fourth audit, D-123): a verifier in 'report' mode marks a pseudonym that the quote's qualifiedSigner
-    # did not tie to the AK. The key behind it is still in the attesting TPM (it activated the credential), so a match
-    # still names that key; but the same TPM can have another pseudonym, so a ban list by pseudonym is not complete.
-    unbound = ("; note: subject.ek_pseudonym_bound is false (a verifier in 'report' mode could not tie this pseudonym "
-               "to the AK; the same TPM can have another pseudonym)") if subject.get("ek_pseudonym_bound") is False else ""
+    # did not tie to the AK: the same TPM can have another pseudonym, so a ban list by pseudonym is not complete. False
+    # also when the TPM did not certify the AK (D-365): then nothing shows that the AK is in the TPM with this pseudonym.
+    unbound = ("; note: subject.ek_pseudonym_bound is false (the verifier could not tie this pseudonym to the AK; the same "
+               "TPM can have another pseudonym, or the AK is not shown to be in it)") if subject.get("ek_pseudonym_bound") is False else ""
     print("signature valid (pinned verifier key)" + (f"; {', '.join(checked)} as expected" if checked else "")
           + (f"; required: {', '.join(required)}" if required else "")
           + f"; {lifetime_text}{unbound}{tpm_note}; {_signed_verdict(r)}")
