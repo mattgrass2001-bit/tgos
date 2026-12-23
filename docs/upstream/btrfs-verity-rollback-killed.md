@@ -39,7 +39,16 @@ BTRFS error (device vda3 state E): failed to rollback verity items: -EINTR
 fs-verity (vda3, inode 608510): btrfs_end_enable_verity() failed with err -4
 ```
 
-UPSTREAMSEEN
+VIRTUAL, E-620, the same kernel, without the trial patch below. Whole PCs in VMs with a btrfs of 44 GB, on which the real programs load an update of the system (`bootc upgrade`, `rpm-ostree`, and `uupd`, which starts `bootc`). Each was ended while the kernel built the Merkle tree of a
+file of 1 GB, by `systemctl stop`, as Ctrl+C does it, or by a restart, while three other programs made and removed small files. With about 60 MB of room for metadata, the global reserve not counted, the file system went read-only in 23 of 24 tries. With 1.3 GB: in none of 50.
+The little room was made on purpose, by filling the disk once and then writing some 200,000 small files or more ([record](../../evidence/fixes/update-stopped/README.md), [output](../../evidence/fixes/update-stopped/before-little-room.txt)):
+
+```text
+fs-verity (vda3, inode 2041663): Error -4 writing Merkle tree block 137
+fs-verity (vda3, inode 2041663): Error -4 building Merkle tree
+BTRFS: error (device vda3) in rollback_verity:467: errno=-4 unknown (failed to drop verity items in rollback 2041663)
+BTRFS info (device vda3 state E): forced readonly
+```
 
 The next mount cleans up: `btrfs_orphan_cleanup()` removes the half-done file's items.
 

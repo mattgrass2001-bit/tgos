@@ -7340,7 +7340,7 @@ does (2026-12-22)**
 
 ### D-320
 **Only `tgos-verity-migrate` switches fs-verity on; the programs that load an update do not any more (2026-12-23).**
-- **Status:** accepted; for 0.9. LEVELTEXT. It changes steps of [D-115](#d-115) and carries out what [D-214](#d-214) had put off for 0.1.10.
+- **Status:** accepted; for 0.9. VIRTUAL (E-620): whole PCs in VMs, where an update was stopped or the PC restarted at the worst moment, before the change and with it; no real PC. It changes steps of [D-115](#d-115) and carries out what [D-214](#d-214) had put off for 0.1.10.
 - **Situation:** since 0.1.9 the repository's setting `ex-integrity.fsverity = maybe` had ostree switch fs-verity on, the kernel's checksums of a file, for each file of an update while it loaded it. `bootc` and ostree
   die at once at SIGTERM or Ctrl+C. When that happens while the kernel is at a file, and btrfs has hardly any room left for its own records (its metadata), the kernel makes the whole file system read-only
   ([KI-285](known-issues.md), [KI-284](known-issues.md)). Every PC loads an update for some minutes on many days. How many PCs have so little room was not measured; a disk that was full once is not enough for it.
