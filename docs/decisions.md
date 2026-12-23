@@ -3342,7 +3342,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   - A PC with an initramfs built on it fails in Protected Gaming Mode: `rpm-ostree initramfs --enable`,
     `rpm-ostree initramfs-etc --track`, and a TPM disk unlock set up with `ujust setup-luks-tpm-unlock` (KI-135). This
     fails closed (`not_met`, never a false `met`).
-    *(Later: from the version after 0.1.10 on the recipe builds no initramfs, [D-269](#d-269).)*
+    *(Corrected in E-547: the recipe has lines that would build one, but they never run here, [D-269](#d-269).)*
   - A verifier must know the PC's release: a verifier older than the release, and a release verifier judging a developer
     build on a newer base, give `not_met`. So a base change adds the base's entries first ([build-and-test.md, "Changing
     the base"](build-and-test.md#changing-the-base)), and a release publishes the list with its images.
@@ -6894,22 +6894,23 @@ does (2026-12-22)**
 **The TPM opens an encrypted disk with a PIN, and no initramfs is built on the PC for it (2026-12-23)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-547). @@LEVEL547@@; **[UNTESTED]** on a PC.
-- **Context:** Bazzite's `ujust setup-luks-tpm-unlock` lets the TPM hold a key for the encrypted disk. Its usual answers make a key without a PIN, bound to the PCRs 7 and 14, and every system that the same Secure Boot keys allow gets it from the TPM ([KI-316](known-issues.md)). It also has the PC build an
-  initramfs of its own, which the image does not need, and which ends the verdict of Protected Gaming Mode and the updates by `bootc` ([KI-135](known-issues.md)). A person who wants both the protected disk and the protected mode had to choose.
+- **Context:** Bazzite's `ujust setup-luks-tpm-unlock` lets the TPM hold a key for the encrypted disk. Its usual answers make a key without a PIN, bound to the PCRs 7 and 14, and every system that starts through the same certificates gets it from the TPM ([KI-316](known-issues.md)). The recipe also has lines that let the PC build an
+  initramfs of its own. They would end the verdict of Protected Gaming Mode and the updates by `bootc`. They do not run here, because a second fault in the script hides the first ([record](../evidence/fixes/disk-unlock/README.md)). Our records had said that they run ([KI-135](known-issues.md)).
 - **Decision:**
-  1. TGOS brings a program of its own at the recipe's place, `/usr/libexec/luks-enable-tpm2-autounlock`. The recipe and its name stay, and so does Bazzite's `ujust remove-luks-tpm-unlock`.
-  2. It makes a key with a PIN. A key without one needs `WITHOUT PIN` typed out, after the text has said what that gives up.
-  3. It builds no initramfs, and offers to go back to the image's where an earlier run had one built. The build of the image stops when its initramfs lacks what the TPM's key needs.
-  4. The key stays bound to the PCRs 7 and 14, as in Bazzite's program and by systemd's usual choice of PCR 7.
+  1. TGOS brings programs of its own at the recipes' places, `/usr/libexec/luks-enable-tpm2-autounlock` and `luks-disable-tpm2-autounlock`. The recipes and their names stay.
+  2. The first makes a key with a PIN. A key without one needs `WITHOUT PIN` typed out, after the text has said what that gives up.
+  3. It builds no initramfs, and offers to go back to the image's where the PC has one that was built for the TPM. The build of the image stops when its initramfs lacks what the TPM's key needs.
+  4. The key stays bound to the PCRs 7 and 14, as in Bazzite's program; systemd's own default is PCR 7.
+  5. Bazzite's warning about AMD's older processors stays in another form: it is shown on those only, and it says what it means for the PIN.
 - **Rejected alternatives and why:**
   1. Take the recipe out. The start then asks for the passphrase each time, which is safe. But a short PIN that the TPM protects against guessing is easier to live with than a long passphrase, and people who type less are more likely to encrypt at all.
   2. No way without a PIN. Some PCs must start by themselves, and `systemd-cryptenroll` would do it anyway, without the explanation.
-  3. Bind the key to more: the kernel and its command line (PCRs 4, 8, 9), or the deployment that D-115 measures into PCR 11. Each update would end it, and the passphrase would be asked for after each one. systemd's way around this, a policy that the maker of the image signs or one that is computed before each
+  3. Bind the key to more: the kernel and its command line (PCRs 4, 8, 9), or the deployment that [D-115](#d-115) measures into PCR 11. Each update would end it, and the passphrase would be asked for after each one. systemd's way around this, a policy that the maker of the image signs or one that is computed before each
      update, needs a unified kernel image or a GRUB that measures in a way systemd can compute beforehand; TGOS has neither ([D-019](#d-019)).
-  4. Report the inverted test in Bazzite's recipe and wait. The report is worth making, and the recipe would still ask for no PIN.
-- **Consequences:** the PIN is asked for at each start in place of the passphrase. Wrong PINs count in the TPM, also for Windows on the same PC. After a change of Secure Boot's keys or its switch the start asks for the passphrase again, and the recipe has to run again. A key that was made without a PIN stays
-  until then. Whoever forgot the PIN gets to the passphrase with a word on the kernel's line ([help](when-something-goes-wrong.md)). `systemd-cryptenroll` keeps the TPM's storage key at the usual place (`0x81000001`) if none is there, as Windows does. The lab's rule stays that the
-  program is never run on the development PC.
+  4. Report the recipe's two faults and wait. The report is worth making, and the recipe would still ask for no PIN.
+- **Consequences:** the PIN is asked for at each start in place of the passphrase. Wrong PINs count in the TPM, also for Windows on the same PC. After a change of Secure Boot's keys or lists, which Windows updates bring too, the start asks for the passphrase after the PIN, and the recipe has to run again. A key that was made
+  without a PIN stays until then. Whoever forgot the PIN gets to the passphrase with a word on the kernel's line, and that one start fails the check K-6 ([help](when-something-goes-wrong.md)). `systemd-cryptenroll` keeps the TPM's storage key at the usual place (`0x81000001`) if none is there, as Windows does. The lab's rule
+  stays that such a program is never run on the development PC.
 - **Evidence:** E-547, [record](../evidence/fixes/disk-unlock/README.md), `tests/test_disk_unlock.py`, the VM case `an-encrypted-disk-and-the-security-chip`.
 
 ### D-225

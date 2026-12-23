@@ -2221,8 +2221,8 @@ WITHOUT_THE_CHIP = "systemd.setenv=SYSTEMD_CRYPTSETUP_USE_TOKEN_MODULE=0"      #
 @case("KI-135", 35)
 def an_encrypted_disk_and_the_security_chip(v: Edge):
     """A second disk, encrypted, that the start opens. `ujust setup-luks-tpm-unlock` gives a key for it to the TPM (D-269): then the start asks for the PIN and not for the passphrase, a wrong PIN opens
-    nothing and the chip counts it, no initramfs is built on the PC, and the verdict stays. Without a PIN the disk opens by itself, with a changed line in the boot menu too (KI-316), and not where Secure
-    Boot is off. Only digits are typed: a start that is still at the boot menu does nothing with them."""
+    nothing and the chip counts it, no initramfs is built on the PC, and the verdict stays. With Secure Boot off the start asks for the passphrase after the PIN. Without a PIN the disk opens by itself,
+    with a changed line in the boot menu too (KI-316). Only digits are typed: a start that is still at the boot menu does nothing with them."""
     passphrase, pin, name = "1357924680", "246810", v.dir / "edge-secret.qcow2"
     disk, device = "/dev/disk/by-id/virtio-labsecret", f"-drive file={name},if=none,id=secret,format=qcow2 -device virtio-blk-pci,drive=secret,serial=labsecret"
     run("qemu-img", "create", "-q", "-f", "qcow2", name, "1G", check=True)
@@ -2249,10 +2249,10 @@ def an_encrypted_disk_and_the_security_chip(v: Edge):
             if re.search("(?i)passphrase|token PIN", v.console()):
                 break
         wait(5)
-        run(REPO / "lab/vm-display.py", v.name, "shot", OUT / f"disk-question-{len(questions)}.png", env={**os.environ, "LAB_ROOT": str(LAB)})
-        questions.append((re.findall("(?i)[^\n]*(?:passphrase|token PIN)[^\n]*", v.console()) or ["nothing on the console"])[-1].strip())
-        v.r.say(f"the start asks: {questions[-1]}")
         for n, answer in enumerate([*answers, answers[-1], answers[-1], answers[-1]]):
+            run(REPO / "lab/vm-display.py", v.name, "shot", OUT / f"disk-question-{len(questions)}.png", env={**os.environ, "LAB_ROOT": str(LAB)})
+            questions.append((re.findall("(?i)[^\n]*(?:passphrase|token PIN)[^\n]*", v.console()) or ["nothing on the console"])[-1].strip())
+            v.r.say(f"the start asks: {questions[-1]}")
             types(answer, way := ways[n % len(ways)])
             for _ in range(8):
                 wait(3)
@@ -2262,6 +2262,13 @@ def an_encrypted_disk_and_the_security_chip(v: Edge):
                     return v.up()
         v.r.say(v.console()[-3000:])
         raise Failed("the disk did not open")
+
+    def other_secure_boot(sb: str, *answers: str) -> None:
+        old = v.out(BOOT_ID)
+        v.off()
+        v.console_from = v.console_length()
+        v.start(device, wait=False, sb=sb)
+        asked(old, *answers)
 
     def again(*answers: str) -> None:
         old = v.out(BOOT_ID)
@@ -2283,19 +2290,28 @@ def an_encrypted_disk_and_the_security_chip(v: Edge):
     v.verdict()
 
     bazzites = "bash" in v.out("head -1 /usr/libexec/luks-enable-tpm2-autounlock")
-    said = sets_up("yy" if bazzites else "\\n")          # with a PIN; Bazzite's own program asks two questions, with one letter each
+    said = sets_up("y\\n" if bazzites else "\\n")        # the Enter key at every question; Bazzite's own program wants a "y" before it begins
     v.r.check("ended 0" in said.splitlines(), f"the chip gets a key for the disk: {said[-700:]}")
+    asks = v.out(f"sudo cryptsetup luksDump --dump-json-metadata {disk} | jq -c '[.tokens[].\"tpm2-pin\"]'").strip()
+    v.r.check(asks == "[true]", f"with the usual answers the key asks for a PIN: {asks}")
+    built = "rpm-ostree status --json | jq '.deployments[0].\"regenerate-initramfs\"'"
+    if bazzites:
+        v.restart()
+        v.r.say(f"the disk is {'open' if is_open() else 'closed'} after a start at which nothing was typed; the PC builds an initramfs of its own: {v.out(built).strip()}")
+        return v.verdict()
+
     before = wrong_pins()
     again("999999", pin)
     v.r.check(is_open() and "token PIN" in questions[-1] and wrong_pins() > before, f"the start asks for the PIN; a wrong one opens nothing, and the chip counts it ({before}, then {wrong_pins()}); the right one opens the disk")
-    own = v.out("rpm-ostree status --json | jq '.deployments[0].\"regenerate-initramfs\"'").strip()
+    own = v.out(built).strip()
     v.r.check(own == "false", f"no initramfs was built on the PC: {own}")
     v.verdict()
-    if bazzites:
-        return
+
+    other_secure_boot("off", pin, passphrase)
+    v.r.check(is_open() and "token PIN" in questions[-2] and "passphrase" in questions[-1] and "disabled" in v.out("mokutil --sb-state"), "with Secure Boot off the PIN is not enough: the start asks for the passphrase after it")
 
     v.r.say(v.out(f"sudo rpm-ostree kargs --append={WITHOUT_THE_CHIP} 2>&1 | tail -2"))
-    again(passphrase)
+    other_secure_boot("on", passphrase)
     v.r.check(is_open() and "passphrase" in questions[-1], "whoever forgot the PIN adds the help page's words to the kernel's line, and the start asks for the passphrase")
     v.r.say(v.out(f"sudo rpm-ostree kargs --delete={WITHOUT_THE_CHIP} 2>&1 | tail -2"))
 
@@ -2304,16 +2320,11 @@ def an_encrypted_disk_and_the_security_chip(v: Edge):
     v.r.say(v.out("sudo rpm-ostree kargs --append=lab.changed=1 2>&1 | tail -2"))
     v.restart()
     v.r.check(is_open() and "lab.changed=1" in v.out("cat /proc/cmdline").split(), "then the disk opens by itself, although the line in the boot menu has changed (KI-316)")
-    old = v.out(BOOT_ID)
-    v.off()
-    v.console_from = v.console_length()
-    v.start(device, wait=False, sb="off")
-    asked(old, passphrase)
-    v.r.check(is_open() and "passphrase" in questions[-1] and "disabled" in v.out("mokutil --sb-state"), "with Secure Boot off the chip gives nothing, and the passphrase opens the disk")
-    v.off()
-    v.start(device)
-    v.r.check(is_open(), "with Secure Boot on again it opens by itself")
     v.verdict()
+
+    said = v.out("printf 'y\\n' | sudo /usr/libexec/luks-disable-tpm2-autounlock 2>&1; echo ended $?")
+    again(passphrase)
+    v.r.check(is_open() and "ended 0" in said.splitlines() and "passphrase" in questions[-1], f"`ujust remove-luks-tpm-unlock` takes the key away, and the start asks for the passphrase: {said[-300:]}")
 
 
 # Every unix socket that a program of root holds, as "TYPE NAME<tab>who holds it"; run as root. An abstract name begins with @.

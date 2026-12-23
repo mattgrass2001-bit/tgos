@@ -1,14 +1,15 @@
 #!/usr/bin/python3 -I
-"""Opens the encrypted disk at the start with this PC's security chip (TPM) and a PIN. `ujust setup-luks-tpm-unlock` runs it (KI-135, KI-316, D-269).
+"""Opens the encrypted disk at the start with this PC's security chip (TPM) and a PIN. `ujust setup-luks-tpm-unlock` runs it, and `ujust remove-luks-tpm-unlock` with --remove (KI-135, KI-316, D-269).
 
-It stands in the place of Bazzite's program of the same name, which differs in two ways:
+It stands in the place of Bazzite's program of the same name, which differs in these ways:
 
-  * Bazzite's asks for no PIN unless one is wanted. Without a PIN the chip gives the disk's key to every system that starts with the same Secure Boot keys, also to one from a USB stick
-    or with a changed line in the boot menu. So whoever has the PC has the files. Here the PIN is the usual way, and the other way has to be typed out.
-  * Bazzite's always builds a new initramfs on the PC, although the image's own has what is needed. Protected Gaming Mode refuses such an initramfs (K-10), and bootc no longer updates the PC. This
-    one builds nothing, and offers to take back what an earlier run built.
+  * Bazzite's asks for no PIN unless one is wanted. Without a PIN the chip gives the disk's key to every system that starts through the same certificates: this one with a changed line in the
+    boot menu, or a Bazzite from a USB stick. So whoever has the PC has the files. Here the PIN is the usual way, and the other way has to be typed out.
+  * Bazzite's has a branch that builds a new initramfs on the PC. Protected Gaming Mode refuses such an initramfs (K-10), and bootc no longer updates the PC. The image's own has what is needed, and
+    its build makes sure of it. This one builds nothing, and offers to take back what an earlier version built.
+  * Bazzite's knows one disk, named by rd.luks.uuid. This one takes every disk that the start opens.
 
-The passphrase stays as it is and opens the disk too. `ujust remove-luks-tpm-unlock` (Bazzite's) takes the chip's key away again.
+The passphrase stays as it is and opens the disk too.
 """
 import json
 import os
@@ -18,7 +19,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path("/")
-# PCR 7: Secure Boot's keys and what they let start. PCR 14: the keys that the owner enrolled (MOK). As in Bazzite's program.
+# PCR 7: Secure Boot's keys and lists, and the certificates that verified shim, GRUB and the kernel. PCR 14: the keys that were enrolled on this PC (MOK). As in Bazzite's program.
 PCRS = "7+14"
 WITHOUT = "WITHOUT PIN"
 
@@ -67,6 +68,13 @@ def keys(disk: str) -> list[bool]:
     return [bool(t.get("tpm2-pin")) for t in tokens.values() if t.get("type") == "systemd-tpm2"]
 
 
+def readable_chip() -> bool:
+    """Whether the processor is one of AMD's whose built-in TPM can be read by somebody with the PC and the tools (faulTPM; Bazzite's program warned of it too): Ryzen up to the 8000 series."""
+    words = dict(line.split(":", 1) for line in (ROOT / "proc/cpuinfo").read_text().split("\n\n")[0].splitlines() if ":" in line)
+    words = {k.strip(): v.strip() for k, v in words.items()}
+    return words.get("vendor_id") == "AuthenticAMD" and words.get("cpu family") in ("23", "25")
+
+
 def ask(question: str) -> str:
     try:
         return input(question).strip()
@@ -82,11 +90,17 @@ def yes(question: str, usual: bool) -> bool:
 def with_pin() -> bool:
     print("""
 With a PIN: at each start you type the PIN in place of the disk's passphrase. It opens
-the disk on this PC only, and the chip makes whoever guesses wait. Six digits or more.
+the disk on this PC only, and the chip makes whoever guesses wait. Six digits or more;
+letters work too.
 
 Without a PIN: the disk opens by itself. Then the encryption protects a disk that is
-taken out of the PC, but NOT a PC that is stolen or left alone: whoever has it can start
-another system from a USB stick, and the chip opens the disk for that one too.
+taken out of the PC, but NOT a PC that is stolen or left alone: whoever has it can change
+the start or bring a system on a USB stick, and the chip opens the disk for that too.
+""")
+    if readable_chip():
+        print("""This PC has an AMD processor of a kind whose chip somebody with the PC, the tools and
+some hours can read. Then a short PIN is guessed quickly. If that worries you, take a long
+PIN with letters, or keep the passphrase and stop here (Ctrl+C).
 """)
     if yes("Use a PIN?", True):
         return True
@@ -104,15 +118,38 @@ def own_initramfs() -> bool:
     return bool(first.get("regenerate-initramfs")) and any("tpm2-tss" in x for x in first.get("initramfs-args") or [])
 
 
-def main() -> int:
-    if os.geteuid() != 0:
-        print("Run it with: ujust setup-luks-tpm-unlock", file=sys.stderr)
+def back_to_the_images() -> None:
+    if own_initramfs():
+        print("\nAn earlier setup built a start-up file (initramfs) on this PC. It is not needed any more,\nand Protected Gaming Mode does not accept it.")
+        if yes("Go back to the one of TGOS?", True) and subprocess.run(["rpm-ostree", "initramfs", "--disable"]).returncode:
+            print("That did not work. Later: sudo rpm-ostree initramfs --disable", file=sys.stderr)
+
+
+def remove() -> int:
+    todo = [(disk, keys(disk)) for disk in disks()]
+    if not any(have for _, have in todo):
+        print("The chip has no key for this PC's encrypted disk.")
+    elif not yes("Take the chip's key away? From the next start on only the passphrase opens the disk. Do you have it?", False):
+        raise Stop("you said no")
+    for disk, have in todo:
+        if have and subprocess.run(["systemd-cryptenroll", "--wipe-slot=tpm2", disk]).returncode:
+            raise Stop(f"systemd-cryptenroll could not take the key of {disk} away. What it says is above")
+    back_to_the_images()
+    print("\nDone. The start asks for the passphrase.")
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    if os.geteuid() != 0 or argv not in ([], ["--remove"]):
+        print("Run it with: ujust setup-luks-tpm-unlock (or ujust remove-luks-tpm-unlock)", file=sys.stderr)
         return 1
     try:
+        if argv:
+            return remove()
         chip()
         todo = [(disk, keys(disk)) for disk in disks()]
-        print("Opens this PC's encrypted disk with the security chip (TPM) at the start.\nYour passphrase keeps working. Keep it in a safe place: after a change of the firmware,\n"
-              "of Secure Boot or of the mainboard, the start asks for it again.")
+        print("Opens this PC's encrypted disk with the security chip (TPM) at the start.\nYour passphrase keeps working. Keep it in a safe place: after a change of Secure Boot's keys or lists\n"
+              "(Windows updates bring some too) or of the mainboard, the start asks for it again.")
         old = [pin for _, have in todo for pin in have]
         if old:
             print(f"\nThe chip has a key for this disk already, {'with' if all(old) else 'WITHOUT'} a PIN. The new one takes its place.")
@@ -123,17 +160,18 @@ def main() -> int:
             print(f"\n{disk}: first the passphrase of the disk" + (", then the new PIN, twice." if pin else "."), flush=True)
             done = subprocess.run(["systemd-cryptenroll", "--tpm2-device=auto", f"--tpm2-pcrs={PCRS}", f"--tpm2-with-pin={'yes' if pin else 'no'}", *(["--wipe-slot=tpm2"] if have else []), disk])
             if done.returncode:
-                raise Stop(f"systemd-cryptenroll could not write the key for {disk}. What it says is above; your passphrase works as before")
-        if own_initramfs():
-            print("\nAn earlier setup built a start-up file (initramfs) on this PC. It is not needed any more,\nand Protected Gaming Mode does not accept it.")
-            if yes("Go back to the one of TGOS?", True) and subprocess.run(["rpm-ostree", "initramfs", "--disable"]).returncode:
-                print("That did not work. Later: sudo rpm-ostree initramfs --disable", file=sys.stderr)
+                raise Stop(f"systemd-cryptenroll could not write the key for {disk}. What it says is above; your passphrase works as before.\n"
+                           "If it says \"No locks available\", the chip waits because of wrong PINs: try again some hours later")
+        back_to_the_images()
     except Stop as exc:
         print(f"\nNothing more was done: {exc}", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print("\nStopped. Your passphrase works as before.", file=sys.stderr)
         return 1
     print("\nDone. " + ("From the next start on, type the PIN when the start asks for the \"LUKS2 token PIN\"." if pin else "From the next start on, the disk opens by itself."))
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(main(sys.argv[1:]))

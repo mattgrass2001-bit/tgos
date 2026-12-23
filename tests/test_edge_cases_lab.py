@@ -1667,7 +1667,7 @@ class Secret:
         self.v, self.asks, self.here, self.sealed, self.own, self.wrong, self.sb, self.typed, self.start_no, self.words = v, False, False, None, False, 0, "on", "", 1, ""
         self.open = True                                                          # what is on now has started
         # what may be wrong
-        self.keyboard = self.counts = self.pin_kept = self.bound = True
+        self.keyboard = self.counts = self.pin_kept = self.bound = self.goes = True
         self.builds = self.any_pin = self.bazzites = self.refuses = self.by_line = self.deaf = False
         self.__dict__.update(change)
         (v.dir / "run").mkdir(exist_ok=True)
@@ -1677,12 +1677,18 @@ class Secret:
 
     def begins(self):
         self.start_no, self.typed = self.start_no + 1, ""
-        chip = self.sealed if (self.sb == "on" or not self.bound) and not (self.by_line and "lab.changed" in self.words) else None
+        chip = self.sealed if self.sb == "on" or not self.bound or self.sealed == "pin" else None
+        chip = None if self.by_line and "lab.changed" in self.words else chip
         chip = None if ec.WITHOUT_THE_CHIP in self.words and not self.deaf else chip
         self.open = not self.asks or chip == "without"
-        self.question = "Please enter LUKS2 token PIN:" if chip == "pin" else "Please enter passphrase for disk labsecret:"
+        self.says("Starting...")
+        if not self.open:
+            self.says("Please enter LUKS2 token PIN:" if chip == "pin" else "Please enter passphrase for disk labsecret:")
+
+    def says(self, line):
+        self.question = line
         with (self.v.dir / "logs/serial.log").open("a") as f:
-            f.write("Starting...\n" + ("" if self.open else self.question + "\n"))
+            f.write(line + "\n")
 
     def restarted(self):
         self.begins()
@@ -1700,8 +1706,11 @@ class Secret:
         if self.open:
             return
         if "PIN" in self.question:
-            self.open = self.any_pin or answer == "246810"
-            self.wrong += self.counts and not self.open
+            right = self.any_pin or answer == "246810"
+            self.wrong += self.counts and not right
+            self.open = right and (self.sb == "on" or not self.bound)
+            if right and not self.open:
+                self.says("Please enter passphrase for disk labsecret:")
         else:
             self.open = answer == "1357924680"
 
@@ -1729,10 +1738,15 @@ class Secret:
             return 0, "#!/usr/bin/bash" if self.bazzites else "#!/usr/bin/python3 -I"
         elif "/usr/libexec/luks-enable-tpm2-autounlock 2>&1" in command:
             answers = re.match("printf '?(.*?)'? \\|", command)[1].split("\\n")
-            assert answers[:1] == ["yy"] if self.bazzites else answers in (["", ""], ["", "n", "WITHOUT PIN", ""])
-            self.sealed = "without" if "WITHOUT PIN" in answers else "pin" if self.pin_kept else "without"
-            self.own = self.builds or self.bazzites
+            assert answers == ["y", ""] if self.bazzites else answers in (["", ""], ["", "n", "WITHOUT PIN", ""])
+            self.sealed = "without" if "WITHOUT PIN" in answers or self.bazzites or not self.pin_kept else "pin"
+            self.own = self.builds
             return 0, "Nothing more was done\nended 1" if self.refuses else "Done.\nended 0"
+        elif "/usr/libexec/luks-disable-tpm2-autounlock 2>&1" in command:
+            self.sealed = None if self.goes else self.sealed
+            return 0, "Done.\nended 0"
+        elif '"tpm2-pin"' in command:
+            return 0, "[true]\n" if self.sealed == "pin" else "[false]\n"
         elif "LOCKOUT_COUNTER" in command:
             return 0, f"TPM2_PT_LOCKOUT_COUNTER: {self.wrong:#x}"
         elif "regenerate-initramfs" in command:
@@ -1748,10 +1762,10 @@ class Secret:
 
 @pytest.mark.parametrize("change, says", [
     ({}, None), ({"keyboard": False}, None), ({"refuses": True}, "the chip gets a key for the disk: Nothing more was done"), ({"counts": False}, "the start asks for the PIN; a wrong one opens nothing"),
-    ({"any_pin": True}, "the start asks for the PIN; a wrong one opens nothing"), ({"pin_kept": False}, "the start asks for the PIN"), ({"builds": True}, "no initramfs was built on the PC: true"),
-    ({"bazzites": True}, "no initramfs was built on the PC: true"), ({"bazzites": True}, "tgos status: exit 1"), ({"by_line": True}, "then the disk opens by itself"), ({"bound": False}, "with Secure Boot off the chip gives nothing"),
+    ({"any_pin": True}, "the start asks for the PIN; a wrong one opens nothing"), ({"pin_kept": False}, "with the usual answers the key asks for a PIN: [false]"), ({"builds": True}, "no initramfs was built on the PC: true"),
+    ({"bazzites": True}, "with the usual answers the key asks for a PIN: [false]"), ({"bazzites": True, "builds": True}, "tgos status: exit 1"), ({"by_line": True}, "then the disk opens by itself"), ({"bound": False}, "with Secure Boot off the PIN is not enough"), ({"goes": False}, "takes the key away, and the start asks for the passphrase"),
     ({"deaf": True}, "the disk did not open"),
-], ids=["healthy", "asks at the serial console only", "refused", "the chip counts nothing", "any PIN opens", "no PIN", "an initramfs of its own", "Bazzite's program", "and its verdict", "bound to the line", "not bound to Secure Boot", "no way past a forgotten PIN"])
+], ids=["healthy", "asks at the serial console only", "refused", "the chip counts nothing", "any PIN opens", "no PIN", "an initramfs of its own", "Bazzite's program", "and one that builds", "bound to the line", "not bound to Secure Boot", "the key stays", "no way past a forgotten PIN"])
 def test_the_case_of_the_encrypted_disk_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     monkeypatch.setattr(ec, "run", lambda *a, **kw: subprocess.CompletedProcess(a, 0, ""))

@@ -144,22 +144,26 @@ From the version after 0.1.10 on, TGOS treats a Wi-Fi network without a password
 Is it your own network? Give it a password; that is the better way. Or say that you trust it: System Settings, Wi-Fi & Networking, your network, "Firewall zone": `FedoraWorkstation`. Or in a terminal, with the network's name:
 `nmcli connection modify "NAME" connection.zone FedoraWorkstation`. Then connect again. TGOS leaves a zone alone that you chose yourself (seen in a VM).
 
-## "The start asks for a PIN, and I forgot it" or asks for the disk's passphrase again
+## "The start asks for a PIN, and I forgot it", or it wants the disk's passphrase again
 
-This is about a PC with an encrypted disk on which you ran `ujust setup-luks-tpm-unlock` (with a PIN from the version after 0.1.10 on).
+This is about a PC with an encrypted disk on which you ran `ujust setup-luks-tpm-unlock` (from the version after 0.1.10 on it gives you a PIN).
+Your passphrase is the one that you chose when you installed the PC. It always opens the disk. (@@HELP547@@)
 
-**It asks for the passphrase again.** That is right after a change in the firmware settings, a firmware update or a new Secure Boot key: the security chip then keeps the disk's key to itself. Type the passphrase that you chose when you installed TGOS.
-To use the PIN again, run `ujust setup-luks-tpm-unlock` once more.
+**It takes your PIN and then asks for the passphrase.** The PC's security chip (TPM) no longer knows this PC, so it keeps the disk's key to itself. That happens
+after a Windows update that changes Secure Boot's lists, after a change of Secure Boot in the firmware settings, or with another mainboard. Type the passphrase. To use the PIN
+again, run `ujust setup-luks-tpm-unlock` once more. If it happens and you have changed nothing and installed no update, ask somebody before you go on: somebody else may have.
 
-**You forgot the PIN.** Your passphrase still opens the disk. (@@HELP547@@)
+**It asks for the passphrase and not for the PIN.** After many wrong PINs the chip makes everybody wait, Windows on the same PC too. Type the passphrase. The PIN works again
+after some hours; until then a new one cannot be set.
 
-1. Restart. In the boot menu, stay on the entry you want and press `e`.
-2. Find the line that begins with `linux`. At its end add a space and
-   `systemd.setenv=SYSTEMD_CRYPTSETUP_USE_TOKEN_MODULE=0`. The keyboard is an American one here.
-3. Press Ctrl and X. The start asks for the passphrase. The change is gone at the next start.
-4. Run `ujust setup-luks-tpm-unlock` and choose a new PIN.
+**You forgot the PIN.**
 
-**You typed many wrong PINs.** The chip then makes everybody wait, Windows on the same PC too. The passphrase still works (steps 1 to 3).
+1. Restart. In the boot menu, stay on the entry that you want and press `e`.
+2. Go to the line that begins with `linux` and press the End key. Type a space and then
+   `systemd.setenv=SYSTEMD_CRYPTSETUP_USE_TOKEN_MODULE=0`. The keyboard is an American one here: on a German keyboard `_` is Shift and `ß`, and `=` is the
+   key to the right of `ß`.
+3. Press Ctrl and X together. The start asks for the passphrase.
+4. Run `ujust setup-luks-tpm-unlock` and choose a new PIN. Then restart: until then TGOS says NOT MET (check K-6), because of the word that you typed.
 
 **You have neither the PIN nor the passphrase.** Then nobody can open the disk, and TGOS cannot either.
 

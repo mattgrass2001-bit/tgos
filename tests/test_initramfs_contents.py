@@ -57,7 +57,7 @@ def good_tree() -> dict[str, tuple[int, bytes]]:
         t[f"{ir.UNITS}/{unit}"] = (FILE | 0o644, b"[Unit]\nDescription=the base's unit\n")
     for target, unit in ir.BASE_WANTS:
         t[f"{ir.UNITS}/{target}.wants/{unit}"] = (LINK | 0o777, f"../{unit}".encode())
-    for part in ir.DISK_UNLOCK:
+    for part, *_ in ir.DISK_UNLOCK:
         t[part] = (FILE | 0o755, b"\x7fELF part of the disk unlock")
     t["usr/bin/bash"] = (FILE | 0o755, b"\x7fELF bash")
     for prog in ir.BASE_PROGRAMS:
