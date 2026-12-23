@@ -346,7 +346,7 @@ def test_k9_passes_at_ptrace_scope_1_and_says_why_2_is_not_required():
     _, c, _ = cs.appraise(PROTECTED_ARGV, "local")
     k9 = c["K-9"]
     assert k9.status == PASS, k9.detail
-    for s in ("ptrace_scope=1", "Scope 2 (CAP_SYS_PTRACE for every attach) is not required", "PR_SET_PTRACER",
+    for s in ("ptrace_scope=1", "ptrace_scope 1 is enough", "which scope 2 ignores", "PR_SET_PTRACER",
               "D-006", "sysctl.kernel.yama.ptrace_scope=1", "Running values (runtime)"):
         assert s in k9.detail, (s, k9.detail)
     # runtime facts never pass remotely (round 4: with every K-9 value reported; an older agent's report lacks
