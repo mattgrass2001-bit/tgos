@@ -317,9 +317,11 @@ def judge(p: Posture, rawio_locked: bool, force_isolation: bool = True,
         f.not_read("the IOMMUs", "IO-1")
     elif p.iommus == 0:
         f.falls_short(NO_IOMMU, "IO-1")
+        f.short.setdefault("IO-2", []).append(NO_IOMMU)      # nothing flushes strictly there either
     if p.groups is None:
         f.not_read("the IOMMU groups", "IO-1", "IO-2")
     else:
+        f.facts["group_types_known"] = all(k in SAFE_GROUPS + LAZY_GROUPS + ("identity",) for k, n in p.groups.items() if n)
         lazy = {k: n for k, n in sorted(p.groups.items()) if k in LAZY_GROUPS and n}
         loose = {k: n for k, n in sorted(p.groups.items()) if k not in SAFE_GROUPS + LAZY_GROUPS and n}
         taken = _identity(p, f, force_isolation, mem_encrypt_requested)

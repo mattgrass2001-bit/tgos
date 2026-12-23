@@ -147,7 +147,7 @@ What needs your attention
       What to do: If Windows is on this PC, its BitLocker recovery key comes first here too. Turn on the TPM 2.0 in the BIOS settings. It is also called Intel PTT or AMD fTPM.
   ✘ Devices could read the PC's memory freely (IO-1)
       What to do: If Windows is on this PC, its BitLocker recovery key comes first here too. Turn on the memory protection in the BIOS settings: it is called VT-d, AMD-Vi or IOMMU. Then restart. TGOS can check this only when the security chip (TPM) works.
-  ? 9 more checks have no proof yet
+  ? 10 more checks have no proof yet
       The reason: without the security chip (TPM) nothing can prove it. Solve that first, then check again. The Advanced view names them.
 
 How to do it
@@ -287,7 +287,7 @@ The Advanced view says: NOT MET.
 
 ```
 ✘ This PC does not meet the security requirements
-4 things need your attention: see below. Until then, games that check this may refuse to start.
+5 things need your attention: see below. Until then, games that check this may refuse to start.
 [Check now]
 Last checked 20 s ago.
 
@@ -299,6 +299,8 @@ What needs your attention
   ✘ The start options do not lock the kernel against changes (K-3)
       What to do: the same step as above.
   ✘ The start options do not forbid swapping the kernel while the PC runs (K-4)
+      What to do: the same step as above.
+  ? Could not be checked: "The system's start files are those of a published TGOS version" (K-10)
       What to do: the same step as above.
 
 How to do it
@@ -709,7 +711,7 @@ What needs your attention
       What to do: If Windows is on this PC, first get its BitLocker recovery key (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Turn on the TPM 2.0 in the BIOS settings. It is also called Intel PTT or AMD fTPM.
   ✘ A driver without a valid signature was loaded (K-2)
       What to do: A driver without a valid signature was loaded since the PC started. Think of what you installed last that brings a driver of its own. In Konsole, `grep -l E /sys/module/*/taint` names such a driver while it is loaded. Remove it, or the program that loads it. Then restart. TGOS can check this only when the security chip (TPM) works.
-  ? 8 more checks have no proof yet
+  ? 9 more checks have no proof yet
       The reason: without the security chip (TPM) nothing can prove it. Solve that first, then check again. The Advanced view names them.
 
 How to do it
@@ -958,7 +960,7 @@ Last checked 20 s ago.
 What needs your attention
   ✘ The record of the PC's start has gaps (MB-2)
       What to do: Restart the PC in the normal way. If this comes back, TGOS cannot rule out that a program changed the record after the start. Report it to TGOS. Add what `sudo tgos status --json` prints in Konsole.
-  ? 8 more checks have no proof yet
+  ? 7 more checks have no proof yet
       The reason: the record of the start has gaps, so it proves nothing. Solve that first, then check again. The Advanced view names them.
 
 How to do it

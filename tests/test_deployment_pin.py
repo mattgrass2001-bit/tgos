@@ -93,20 +93,22 @@ def listing(*entries: dp.Deployment) -> dp.DeploymentList:
 LISTED = listing(dp.Deployment("tgos", CFS, ("0.2.0",)))
 
 
-def pinning_initrds(pins: bool = True):
+def pinning_initrds(pins: bool = True, **entry):
     """The Fedora vectors' kernel and initrd (tests/conftest.py), marked as an initrd that a lab run showed to measure the
-    deployment (boot-files.json 'pins_deployment'), as an explicit list."""
+    deployment (boot-files.json 'pins_deployment'), as an explicit list. `pins` False: the initrd of an older release, which records
+    nothing and whose PCs' own report still counts (D-331). `entry` sets other fields."""
     import dataclasses
+    entry = {"pins_deployment": pins, **({"report_refusal": None} if pins else {}), **entry}
     from conftest import FEDORA_VECTOR_KERNELS
     from tgos.policy import bootfiles
-    return bootfiles.BootFilesList([dataclasses.replace(e, pins_deployment=pins) for e in FEDORA_VECTOR_KERNELS.entries],
+    return bootfiles.BootFilesList([dataclasses.replace(e, **entry) for e in FEDORA_VECTOR_KERNELS.entries],
                                    "the Fedora test vectors, pinning (test only)")
 
 
-def keys(reference=LISTED, pins: bool = True) -> WellKnownKeys:
+def keys(reference=LISTED, pins: bool = True, **entry) -> WellKnownKeys:
     wk = WellKnownKeys.load()
     wk.deployments = reference
-    wk.bootfiles = pinning_initrds(pins)
+    wk.bootfiles = pinning_initrds(pins, **entry)
     return wk
 
 
@@ -396,8 +398,8 @@ def test_local_appraisal_adds_every_installed_deployments_list(tmp_path, monkeyp
 
 # === 5. K-11 in the appraisal ========================================================================================
 def appraise(argv=ARGV, mode="remote", words=BOOT, *, pcr11="replay", log="words", reference=LISTED, log_bound=True,
-             pins=True, rt=None, **context):
-    wk = keys(reference, pins)
+             pins=True, rt=None, entry=None, **context):
+    wk = keys(reference, pins, **(entry or {}))
     parsed = tcg.parse(cs.log_for(argv))
     mb = measured.interpret(parsed, bound_pcrs=set(REQUIRED_BOUND_PCRS))
     common = dict(log_bound=log_bound, mok_binding=measured.bind_mok_variables(mb, cs.MOK), mok_variables=cs.MOK,

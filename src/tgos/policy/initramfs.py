@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import lzma
 import os
+import re
 import subprocess
 import zlib
 from dataclasses import dataclass
@@ -428,6 +429,25 @@ DISK_UNLOCK = (("usr/lib/systemd/systemd-cryptsetup",), ("usr/lib/systemd/system
 def disk_unlock_problems(entries: dict[str, Entry]) -> list[str]:
     """What the initramfs lacks to open an encrypted disk with the TPM: `ujust setup-luks-tpm-unlock` counts on it and builds no initramfs of its own (D-269)."""
     return [f"/{' or /'.join(group)} is missing: an encrypted disk would not open with the TPM (D-269)" for group in DISK_UNLOCK if not any(_program(entries, path) for path in group)]
+
+
+_MEASURE = "tgos-measure-deployment"
+_STATE_WORD = re.compile(rb'^[^#]*"tgos-posture:v(?:[2-9]|[1-9][0-9]);lockdown=', re.M)      # a line that writes the word, no comment
+
+
+def records_state(entries: dict[str, Entry]) -> bool:
+    """Whether this initramfs holds TGOS's program that measures the PC's security state into PCR 11 (the posture word, version 2 or
+    later, posture.py), and starts it. The base's own initramfs, which every release up to 0.1.8 booted, does not (D-331)."""
+    program = entries.get(f"usr/libexec/{_MEASURE}")
+    return (program is not None and program.kind == "file" and program.data is not None
+            and _STATE_WORD.search(program.data) is not None
+            and _start_link_problem(entries, "initrd.target", f"{_MEASURE}.service") is None)
+
+
+def file_records_state(path: Path) -> bool:
+    """records_state() of the initramfs at `path`. ValueError or OSError when this machine cannot read it: an error, not a no, because a
+    list that says "records nothing" of a release's initrd refuses every PC that starts with it."""
+    return records_state(read(path)[0])
 
 
 def pin_problems(entries: dict[str, Entry], module: Path) -> list[str]:

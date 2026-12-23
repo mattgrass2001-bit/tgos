@@ -209,14 +209,15 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   A module that a release withdrew (`withdrawn_modules`) fails K-12 by the rule of an unknown module, and a withdrawal in any
   list wins ([D-134](decisions.md#d-134); `tests/test_module_withdrawal.py`).
 - **K-13** (since 0.1.9, not counted in the verdict; its states decide six other checks, last sentence) judges the initrd's posture word only where K-11's words prove something
-  (`pcr11_reading()` in `checks.py`: K-10 matched a `pins_deployment` initrd, K-6 passes, systemd's own reading holds
+  (`pcr11_reading()` in `checks.py`: K-10 matched an initrd that writes the record, `records_state` ([D-331](decisions.md#d-331)), K-6 passes, systemd's own reading holds
   `tgos.mode=protected`, PCR 11 is TPM-bound and its log replays), only in the place right after `enter-initrd`, and
   proves the IOMMU groups' types only with a deployment word measured after D-129's check (`posture.AFTER_LOCK`). The
   initrd measures the word only after that check ([D-180](decisions.md#d-180); `tests/test_posture.py`, for example
-  `::test_k13_needs_k11s_preconditions`, `::test_a_posture_proves_the_lock_only_with_a_word_from_after_the_check`,
+  `::test_k13_needs_a_record_and_k11s_other_preconditions`, `::test_a_posture_proves_the_lock_only_with_a_word_from_after_the_check`,
   `::test_the_lock_words_after_the_posture_are_the_verifiers_list`). K-2 to K-5, IO-1 and IO-2 take its states only after
   the downgrades of this rule, and only while K-10 still passes ([D-219](decisions.md#d-219);
-  `tests/test_measured_state.py::test_a_word_that_rests_on_an_unverified_k10_decides_nothing`).
+  `tests/test_measured_state.py::test_a_word_that_rests_on_an_unverified_k10_decides_nothing`). A remote pass of IO-1 or K-5
+  needs them, on a line with `systemd.import_credentials=no`: the attester's report alone leaves the check unknown ([D-331](decisions.md#d-331); `tests/test_own_report.py`).
 - **K-14** (for the version after 0.1.10, not counted in the verdict) judges the initrd's settings word only where K-11's words prove something, as K-13 does, and only in the place right after the posture word. It passes only
   when every kind was read and is zero and a list names the measured version, because the comparison is with that version's own files. The word holds numbers: no name, content or digest of a setting is in the evidence or in a
   verifier's result ([D-335](decisions.md#d-335); `tests/test_settings.py`, for example `::test_what_is_not_shown_is_unknown_and_never_a_pass`, `::test_the_agent_sends_no_name_and_no_list`,
