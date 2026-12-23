@@ -1,4 +1,4 @@
-"""lab/edge-cases.py without a lab: it covers what docs/release-criteria-1.0.md says is left for a VM, and its cases hold together."""
+"""lab/edge-cases.py without a lab: it covers what docs/release-criteria-0.9.md says is left for a VM, and its cases hold together."""
 import base64
 import calendar
 import contextlib
@@ -38,7 +38,7 @@ IMAGES = {n: "sha256:" + str(i) * 64 for i, n in enumerate(("older", "good", "ha
 
 def rows():
     """(number, where it runs, state) of each case in the page."""
-    for line in (REPO / "docs/release-criteria-1.0.md").read_text().split("\n"):
+    for line in (REPO / "docs/release-criteria-0.9.md").read_text().split("\n"):
         cells = [c.strip() for c in line.strip().strip("|").split(" | ")]
         if re.fullmatch(r"\d+\.\d+", cells[0]) and re.fullmatch(r"U|V|U, V", cells[-2]):
             yield cells[0], cells[-2], cells[-1]
@@ -52,6 +52,13 @@ def test_every_case_that_the_page_leaves_to_a_vm_has_a_place():
     assert not here & set(ec.BY_HAND)
     left = {no for no, (where, state) in page.items() if "V" in where and not state.startswith(("**shown**", "**open**"))}
     assert left - here - set(ec.BY_HAND) == set()
+
+
+def test_the_table_of_what_is_left_names_exactly_the_cases_that_are_not_shown():
+    text = (REPO / "docs/release-criteria-0.9.md").read_text()
+    table = text.split("## What is left\n")[1].split("\n## ")[0]
+    named = [no for line in table.split("\n") if re.match(r"\| \d", line) for no in re.findall(r"\d+\.\d+", line.split("|")[1])]
+    assert sorted(named) == sorted(no for no, _, state in rows() if not state.startswith("**shown**"))
 
 
 class Modules:

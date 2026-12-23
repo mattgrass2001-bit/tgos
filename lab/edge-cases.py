@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The edge cases for 1.0 that need a VM (docs/release-criteria-1.0.md). [UNTESTED]: written without a lab, not run yet.
+"""The edge cases for 0.9 that need a VM (docs/release-criteria-0.9.md). [UNTESTED]: written without a lab, not run yet.
 
   lab/edge-cases.py list
   lab/edge-cases.py run --from SNAPSHOT [--image IMAGE [--before IMAGE] | --installed] [--rounds N] [--hours H] [--seed N] CASE... | p0 | all
@@ -753,7 +753,7 @@ def an_update_while_the_files_get_fs_verity(v: Edge):
     v.r.check(not denied, f"SELinux refused the mark nowhere: {denied}")
 
 
-@case("1.7", 60)
+@case("1.7 12.5", 60)
 def an_ordinary_restart_right_after_the_first_update(v: Edge):
     """--rounds times from the state right after the installation: the first update is loaded while tgos-verity-migrate goes through the files, and the PC is restarted as a person does
     it. In every other round the update is loaded at once, so that the restart comes in the first minute or two of that walk, as in the start that lost it; otherwise near its end. The update runs then, a file that was written before the restart is there, and the journal of the shutdown is whole (KI-284). The kernel tells the console everything, and names the
@@ -1715,7 +1715,7 @@ def what_a_program_can_make_the_kernel_load(v: Edge):
 SCREEN = "WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 LIBGL_ALWAYS_SOFTWARE=1"      # cage, the image's own small compositor, without a screen
 
 
-@case("KI-261", 40)
+@case("12.8 KI-261", 40)
 def steam_and_a_windows_program_start(v: Edge):
     """What closed modules, a closed io_uring and long addresses (D-221, D-222) do to the programs that this PC is for. Steam starts as far as it goes without an account. Two Windows
     programs run with the Proton that the image's umu-run fetches without one. A container of Podman runs. The kernel says who asked for io_uring and what it answered. Needs the internet."""
@@ -1985,7 +1985,7 @@ def what_root_does_without_a_password(v: Edge):
     v.verdict()
 
 
-@case("KI-261", 15)
+@case("12.8 KI-261", 15)
 def networks_that_people_use(v: Edge):
     """Closed modules (D-220 to D-224) must not stop the networks of containers, VPN programs, Waydroid and common firewall scripts. Needs the internet for one small container. In Protected Gaming Mode
     the kernel guards (D-264) refuse a container without root a network that podman made, until whoever needs it opens the part."""
@@ -2119,7 +2119,7 @@ kernel_doors = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(kernel_doors)
 
 
-@case("KI-313", 20)
+@case("12.8 KI-313", 20)
 def kernel_parts_that_no_game_needs(v: Edge):
     """Performance counters, the kernel's encryption, multipath TCP, and network tools in user namespaces (D-264): what programs get from them on a whole PC, in both modes, and what goes on. The same
     questions as in lab/small-kernel-vm.py, with the same answers; here systemd, SELinux and the image's own settings are around the kernel."""
@@ -2229,7 +2229,7 @@ def screen(v: Edge, command: str, wanted: str) -> None:
     v.r.check(now == wanted, f"`loginctl {command}`: {now} {said}")
 
 
-@case("KI-318", 25)
+@case("12.4 KI-318", 25)
 def a_card_waits_until_the_pc_is_unlocked(v: Edge):
     """An SD card that is in at the start, and a disk with the name "steamgames" that is plugged in while the PC runs: the base has root check and mount both at once, also at the login screen and while the screen is locked.
     Now they wait until somebody has logged in or unlocked the screen (D-271), and are mounted then without a question. With the screen open nothing changes."""
@@ -2310,7 +2310,7 @@ def a_card_waits_until_the_pc_is_unlocked(v: Edge):
 
 
 
-@case("KI-320", 30)
+@case("12.4 KI-320", 30)
 def a_usb_device_waits_until_the_pc_is_unlocked(v: Edge):
     """New USB devices, plugged in at the login screen and while the screen is locked: the kernel gives them to no driver (D-273). A keyboard works, and so does a disk that was at the same port when the
     screen was locked. When somebody unlocks the PC the others start to work. The way back in the help does it too."""
@@ -2459,7 +2459,7 @@ sudo udevadm control --reload; sudo systemd-run -q --unit=lab-phone /usr/bin/pyt
     v.start()
 
 
-@case("KI-322", 15)
+@case("12.4 KI-322", 15)
 def a_new_sd_card_waits_until_the_pc_is_unlocked(v: Edge):
     """An SD card that is put into the PC's slot while the screen is locked: the kernel makes no disk of it, so it reads nothing (D-275). The one that was there when the screen was locked works again. When somebody unlocks the PC the
     new one works, and is mounted."""
@@ -2738,7 +2738,7 @@ def a_keyboard_at_a_locked_pc_is_named_after_the_unlocking(v: Edge):
     v.verdict()
 
 
-@case("KI-323", 20)
+@case("12.4 KI-323", 20)
 def a_card_in_a_usb_reader_waits_until_the_pc_is_unlocked(v: Edge):
     """A card reader that is a USB disk to the PC, as many built-in ones are (D-276). A card is in use when the screen is locked. Somebody takes it out: the kernel sees that, and udisks takes its folder away. Then they put another one in, and
     the kernel reads nothing of it. When the PC is unlocked the other card is there, and holds what it held before. After that the screen is locked with an empty reader, and the kernel reads nothing of a new card either. The reader has two DVD drives beside it, one of them with a disc: only that one is asked while the PC is locked."""
@@ -2826,7 +2826,7 @@ def a_card_in_a_usb_reader_waits_until_the_pc_is_unlocked(v: Edge):
     v.start()
 
 
-@case("KI-321", 20)
+@case("12.4 KI-321", 20)
 def a_pci_device_waits_until_the_pc_is_unlocked(v: Edge):
     """New devices in slots of PCI Express, which is what a Thunderbolt or USB4 cable carries, plugged in while the screen is locked: the kernel gives them to no driver (D-274). A USB controller works, as a dock has one for its
     keyboard, and so does what was there before. When somebody unlocks the PC the others start to work."""
@@ -4258,7 +4258,7 @@ def click_on_the_notice(v: Edge, name: str) -> None:
               f"a click on it opened the dashboard, which stays: {there or 'no dashboard'}\n" + v.out("journalctl --user -b -o cat --no-pager -u tgos-crash-notice.service | tail -5"))
 
 
-@case("D-250 D-251", 25)
+@case("12.1 D-250 D-251", 25)
 def a_crash_is_kept_and_told(v: Edge):
     """First with nobody logged in, and a day later somebody logs in; then on an open desktop, in Protected Gaming Mode and in General mode."""
     crash_state(v, True, "after the health check")
@@ -4291,7 +4291,7 @@ def a_crash_is_kept_and_told(v: Edge):
         v.verdict()
 
 
-@case("D-250", 15)
+@case("12.1 D-250", 15)
 def crashes_in_a_row(v: Edge):
     """Five seconds after each health check. After the third the PC stays stopped, as before D-250, until a start has ended with a shutdown."""
     for n in (1, 2, 3):
@@ -4311,7 +4311,7 @@ def crashes_in_a_row(v: Edge):
     v.verdict()
 
 
-@case("D-250", 8)
+@case("12.1 D-250", 8)
 def a_crash_before_the_health_check(v: Edge):
     """As D-130 has it: the PC restarts after 30 seconds, for GRUB's count of starts. Nothing is written into the firmware, so there is no dump."""
     unit = "\n".join(("[Unit]", "ConditionPathExists=/var/tgos-lab-early", "Before=greenboot-healthcheck.service", "After=tgos-crash-report.service", "[Service]", "Type=oneshot",
@@ -4334,7 +4334,7 @@ def a_crash_before_the_health_check(v: Edge):
     v.verdict()
 
 
-@case("D-250", 12)
+@case("12.1 D-250", 12)
 def a_crash_on_a_full_disk(v: Edge):
     """Not one block is free when TGOS reads the crash: the dump stays in the firmware, for root only, until there is room."""
     v.fill_to_the_last_block("tgos-crash-report.service")
@@ -4353,7 +4353,7 @@ def a_crash_on_a_full_disk(v: Edge):
     v.verdict()
 
 
-@case("D-250", 10)
+@case("12.1 D-250", 10)
 def a_firmware_without_room(v: Edge):
     """Its variables take all but 16 KB; then the kernel may not ask the firmware at all (efi=noruntime). In both a panic stops the PC, as before."""
     fill = ("import os\ne = '/sys/firmware/efi/efivars'\nfor n in range(400):\n    if (s := os.statvfs(e)).f_bavail * s.f_bsize < 16384: break\n"
@@ -4379,7 +4379,7 @@ def a_firmware_without_room(v: Edge):
     v.verdict()
 
 
-@case("D-250", 10)
+@case("12.1 D-250", 10)
 def the_report_of_a_crash_hangs(v: Edge):
     """The program that reads the crash never ends. The PC starts all the same, no panic restarts it, and the dump waits for a start in which the program works.
     Then it hangs only while it reads the kernel's store, which it has switched on: systemd-pstore keeps the dump, and the shutdown after it is still noted."""
@@ -4407,7 +4407,7 @@ def the_report_of_a_crash_hangs(v: Edge):
     v.verdict()
 
 
-@case("D-250", 8)
+@case("12.1 D-250", 8)
 def a_crash_while_it_shuts_down(v: Edge):
     """While an ordinary service still stops. Whoever switched the PC off does not want it on again: the crash screen stays. The next start says what happened."""
     v.out("printf '[Unit]\nBefore=tgos-panic-restart-end.service\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/usr/bin/true\n"
@@ -4422,7 +4422,7 @@ def a_crash_while_it_shuts_down(v: Edge):
     v.verdict()
 
 
-@case("D-250", 10)
+@case("12.1 D-250", 10)
 def an_error_that_the_kernel_survives(v: Edge):
     """An oops, made with the kernel's own test module: listed after an ordinary restart, and told after a reset. Then a sleep, and a panic after it."""
     oops = ("sudo insmod /usr/lib/modules/$(uname -r)/kernel/lib/test_lockup.ko time_secs=0 lock_spinlock_ptr=0x$(sudo awk '$3 == \"linux_banner\" {print $1}' /proc/kallsyms); "
@@ -4445,7 +4445,7 @@ def an_error_that_the_kernel_survives(v: Edge):
     v.verdict()
 
 
-@case("D-250", 15)
+@case("12.1 D-250", 15)
 def a_crash_with_an_update(v: Edge):
     """An update is loaded and waits for a restart; the crash counts nothing against it. Then a crash five seconds after its first health check: it stays."""
     v.update("good")
@@ -4507,7 +4507,7 @@ def desktop_is_open(v: Edge) -> None:
     wait(25)
 
 
-@case("D-290 D-291", 25)
+@case("12.2 D-290 D-291", 25)
 def a_dead_screen_and_three_keys(v: Edge):
     """A game runs while the card stops and comes back: a message, and the reason once the game has closed. Then the card stops for good and the desktop draws nothing more: the power button does nothing, the three keys
     restart the PC in order, and the next login says why. Last, the keys while a program forbids a shutdown: they do nothing once, and then restart it at once."""

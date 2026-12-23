@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The edge cases for 1.0 that need an installation (docs/release-criteria-1.0.md), in a lab VM of its own (tgos-install).
+"""The edge cases for 0.9 that need an installation (docs/release-criteria-0.9.md), in a lab VM of its own (tgos-install).
 
   lab/install-cases.py list
   lab/install-cases.py run [--iso FILE] CASE... | all
