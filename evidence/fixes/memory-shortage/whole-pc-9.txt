@@ -1,0 +1,931 @@
+a-program-takes-all-the-memory: cases KI-325. VIRTUAL. 2026-12-23 09:24:41Z, seed 1798017843, cc1f4104fd07c04c8374ec60d047df18c6f1d04c
++++ ok: the desktop is open
+at the start: MemAvailable: 10137 MB; Slab: 153 MB; open files: 2441; processes: 265; plasmashell: 361844 kB; Archived and active journals take up 32M in the file system.; failed: 0
+round 1, until-0.1.10: Id=app-steam-app236390-4711.scope ActiveState=active OOMPolicy=stop Id=app-org.example.Browser-1.scope ActiveState=active OOMPolicy=stop Id=tgos-game-memory.service ActiveState=inactive OOMPolicy=
+max max max max
+Mem: 11924 4112 6133 45 2191 7811 Swap: 5961 0 5961
+ActiveState=inactive ExecMainStartTimestampMonotonic=0 MemoryPeak=[not set] CPUUsageNSec=[not set]
+257.74
+18
+round 1, until-0.1.10: {"browser": {"start": 57.108, "seconds": 208.0, "frames": 2076, "over_50ms": 14, "longest_ms": 282, "longest_at_s": 75.0, "lost_s": 0.45}, "game": {"start": 57.568, "seconds": 207.6, "frames": 11941, "over_50ms": 68, "longest_ms": 463, "longest_at_s": 197.9, "lost_s": 8.08}, "kwin": {"asked": 2053, "longest_ms": 131, "longest_at_s": 77.7, "lost_s": 0.43, "errors": []}, "plasmashell": {"asked": 2015, "longest_ms": 2952, "longest_at_s": 202.3, "lost_s": 4.03, "errors": []}, "alive": {"game": "active", "browser": "active", "hog": "failed"}, "same_desktop": true, "last": "end 255.46 most 757", "ended_by": "Out of memory: Killed process 2654 (python3)", "scores": "200 200 100 100", "weight_and_swap_max": ["1234", "max"], "most": 757}
+67.17 free 7469 swap 5961 game 0
+72.32 free 6534 swap 5961 game 0
+77.50 free 5795 swap 5961 game 0
+82.72 free 5161 swap 5961 game 0
+87.88 free 4500 swap 5961 game 0
+93.17 free 3614 swap 5961 game 0
+98.32 free 3006 swap 5961 game 0
+103.52 free 2353 swap 5961 game 0
+108.72 free 1283 swap 5961 game 0
+114.10 free 758 swap 5661 game 3
+119.52 free 751 swap 4852 game 246
+125.52 free 923 swap 3999 game 495
+131.05 free 947 swap 3972 game 477
+137.35 free 1015 swap 3317 game 610
+142.87 free 1073 swap 2546 game 530
+148.42 free 889 swap 1993 game 490
+153.86 free 857 swap 1465 game 513
+159.37 free 914 swap 1393 game 612
+165.03 free 869 swap 1498 game 738
+170.51 free 940 swap 1514 game 679
+176.82 free 914 swap 1544 game 711
+182.63 free 941 swap 1278 game 684
+188.55 free 1275 swap 954 game 590
+193.99 free 1161 swap 1082 game 513
+199.82 free 1006 swap 1473 game 476
+205.46 free 1082 swap 1398 game 476
+211.07 free 1008 swap 1493 game 527
+216.41 free 895 swap 1626 game 523
+222.01 free 849 swap 1694 game 482
+227.70 free 1017 swap 1454 game 510
+233.37 free 1105 swap 1263 game 488
+239.03 free 876 swap 1666 game 484
+244.44 free 1171 swap 671 game 488
+245.02 free 1185 swap 598 game 481
+245.58 free 1189 swap 548 game 478
+246.10 free 1179 swap 419 game 478
+246.63 free 1161 swap 335 game 478
+247.16 free 1181 swap 203 game 478
+247.69 free 1192 swap 71 game 478
+248.22 free 1245 swap 1 game 478
+248.74 free 1125 swap 0 game 477
+249.27 free 999 swap 1 game 478
+249.79 free 878 swap 3 game 478
+250.41 free 780 swap 0 game 478
+251.40 free 577 swap 0 game 478
+251.98 free 476 swap 0 game 481
+252.57 free 399 swap 0 game 482
+253.13 free 325 swap 0 game 482
+253.76 free 262 swap 0 game 484
+254.51 free 194 swap 0 game 485
+255.40 free 652 swap 22 game 486
+end 255.46 most 757
+==> ~/lab-short/browser.txt <==
+browser ready
+late 71549 58
+late 75012 282
+late 107594 60
+late 116203 108
+late 116515 229
+late 116744 81
+late 128346 109
+late 130355 184
+late 132139 55
+late 140242 137
+late 146579 67
+late 156987 51
+late 161980 78
+late 197282 59
+{"name": "browser", "start": 57.108, "seconds": 208.0, "frames": 2076, "over_50ms": 14, "longest_ms": 282, "longest_at_s": 75.0, "lost_s": 0.45}
+
+==> ~/lab-short/game.txt <==
+game ready
+late 30333 85
+late 46610 110
+late 71022 67
+late 74657 118
+late 74775 65
+late 75766 88
+late 107135 62
+late 107263 71
+late 112332 58
+late 115692 260
+late 115952 52
+late 116052 118
+late 116169 98
+late 116300 109
+late 124024 117
+late 127830 162
+late 129924 112
+late 139790 70
+late 156505 62
+late 169183 76
+late 174444 60
+late 175580 59
+late 192944 298
+late 193651 67
+late 193913 71
+late 194096 52
+late 194304 53
+late 194442 58
+late 194528 59
+late 194586 53
+late 194639 65
+late 194754 53
+late 194920 50
+late 194970 56
+late 195314 105
+late 195419 103
+late 195597 82
+late 195807 106
+late 195912 62
+late 196024 69
+late 196261 53
+late 196313 113
+late 196834 54
+late 196961 78
+late 197171 81
+late 197339 57
+late 197396 89
+late 197485 79
+late 197564 76
+late 197734 73
+late 197843 73
+late 197916 463
+late 198397 92
+late 198489 105
+late 198594 140
+late 198745 125
+late 198900 95
+late 198995 67
+late 199142 101
+late 199259 72
+late 199355 63
+late 199483 57
+late 199540 50
+late 199999 113
+late 200154 113
+late 200326 103
+late 200429 115
+late 200545 52
+{"name": "game", "start": 57.568, "seconds": 207.6, "frames": 11941, "over_50ms": 68, "longest_ms": 463, "longest_at_s": 197.9, "lost_s": 8.08}
+
+==> ~/lab-short/hog.txt <==
+
+==> ~/lab-short/probe.txt <==
+probe ready
+late kwin 18630 122
+late kwin 77707 131
+late kwin 127186 110
+late kwin 201990 110
+{"name": "kwin", "asked": 2053, "longest_ms": 131, "longest_at_s": 77.7, "lost_s": 0.43, "errors": []}
+late plasmashell 66615 219
+late plasmashell 77716 121
+late plasmashell 200591 486
+late plasmashell 201580 119
+late plasmashell 202330 2952
+late plasmashell 205381 232
+{"name": "plasmashell", "asked": 2015, "longest_ms": 2952, "longest_at_s": 202.3, "lost_s": 4.03, "errors": []}
++++ ok: round 1, until-0.1.10: the memory ran out, and 757 MiB of the game went into the swap (Out of memory: Killed process 2654 (python3))
+round 1, shipped: Id=app-steam-app236390-4711.scope ActiveState=active OOMPolicy=continue Id=app-org.example.Browser-1.scope ActiveState=active OOMPolicy=stop Id=tgos-game-memory.service ActiveState=active OOMPolicy=stop
+max 0 max max
+Mem: 11924 4117 6082 49 2243 7807 Swap: 5961 0 5961
+ActiveState=active ExecMainStartTimestampMonotonic=48918191 MemoryPeak=6934528 CPUUsageNSec=204094000
+121.90
+19
+round 1, shipped: {"browser": {"start": 50.456, "seconds": 78.8, "frames": 785, "over_50ms": 4, "longest_ms": 419, "longest_at_s": 65.2, "lost_s": 0.32}, "game": {"start": 51.827, "seconds": 77.4, "frames": 4643, "over_50ms": 0, "longest_ms": 32, "longest_at_s": 69.8, "lost_s": 0.02}, "kwin": {"asked": 794, "longest_ms": 245, "longest_at_s": 74.4, "lost_s": 0.2, "errors": []}, "plasmashell": {"asked": 762, "longest_ms": 1751, "longest_at_s": 72.7, "lost_s": 3.11, "errors": []}, "alive": {"game": "active", "browser": "active", "hog": "failed"}, "same_desktop": true, "last": "end 120.99 most 0", "ended_by": "Out of memory: Killed process 2719 (python3)", "scores": "100 200 100 100", "weight_and_swap_max": ["1234", "0"], "most": 0}
+60.90 free 7415 swap 5961 game 0
+66.05 free 6268 swap 5961 game 0
+71.20 free 5468 swap 5961 game 0
+76.35 free 4606 swap 5961 game 0
+81.49 free 3631 swap 5961 game 0
+86.64 free 2741 swap 5961 game 0
+91.79 free 1899 swap 5961 game 0
+96.99 free 840 swap 5935 game 0
+102.60 free 692 swap 5037 game 0
+108.14 free 687 swap 4363 game 0
+113.43 free 676 swap 4373 game 0
+119.38 free 706 swap 4392 game 0
+end 120.99 most 0
+==> ~/lab-short/browser.txt <==
+browser ready
+late 65100 79
+late 65200 419
+late 67519 103
+late 70123 63
+{"name": "browser", "start": 50.456, "seconds": 78.8, "frames": 785, "over_50ms": 4, "longest_ms": 419, "longest_at_s": 65.2, "lost_s": 0.32}
+
+==> ~/lab-short/game.txt <==
+game ready
+{"name": "game", "start": 51.827, "seconds": 77.4, "frames": 4643, "over_50ms": 0, "longest_ms": 32, "longest_at_s": 69.8, "lost_s": 0.02}
+
+==> ~/lab-short/hog.txt <==
+
+==> ~/lab-short/probe.txt <==
+probe ready
+late kwin 74419 245
+{"name": "kwin", "asked": 794, "longest_ms": 245, "longest_at_s": 74.4, "lost_s": 0.2, "errors": []}
+late plasmashell 66098 395
+late plasmashell 66735 370
+late plasmashell 72666 1751
+late plasmashell 74726 727
+{"name": "plasmashell", "asked": 762, "longest_ms": 1751, "longest_at_s": 72.7, "lost_s": 3.11, "errors": []}
++++ ok: round 1, shipped: the kernel ended the program that took the memory, and only that (Out of memory: Killed process 2719 (python3))
++++ FAILED: round 1, shipped: it was ended at a limit of its own, not because the PC had nothing left (Out of memory: Killed process 2719 (python3))
++++ ok: round 1, shipped: at most 100 MiB of the game went into the swap, although systemd wrote its settings again every three seconds (0 MiB)
++++ ok: round 1, shipped: a second after such a change the setting is there again (['1234', '0'])
++++ ok: round 1, shipped: the longest frame of the game took 32 ms
++++ ok: round 1, shipped: the window manager answered within 245 ms
++++ ok: round 1, shipped: the game, the window manager and the panel are not the kernel's first choice (scores of game, browser, KWin, plasmashell: 100 200 100 100)
++++ ok: round 1, shipped: the game and the browser did not end ({'game': 'active', 'browser': 'active', 'hog': 'failed'})
++++ ok: round 1, shipped: the desktop is the same as before
+round 1, shipped: inactive success
+Starting tgos-game-memory.service - TGOS: the running game stays out of the swap...
+Started tgos-game-memory.service - TGOS: the running game stays out of the swap.
+a game runs: it stays out of the swap while it needs 9088 MiB at most
++++ ok: round 1, shipped: the unit ran, some seconds after the last game it has ended, and no app has a limit
+round 2, until-0.1.10: Id=app-steam-app236390-4711.scope ActiveState=active OOMPolicy=stop Id=app-org.example.Browser-1.scope ActiveState=active OOMPolicy=stop Id=tgos-game-memory.service ActiveState=inactive OOMPolicy=
+max max max max
+Mem: 11924 4110 6093 45 2235 7814 Swap: 5961 0 5961
+ActiveState=inactive ExecMainStartTimestampMonotonic=0 MemoryPeak=[not set] CPUUsageNSec=[not set]
+220.71
+18
+round 2, until-0.1.10: {"browser": {"start": 50.084, "seconds": 177.9, "frames": 1777, "over_50ms": 3, "longest_ms": 70, "longest_at_s": 168.2, "lost_s": 0.0}, "game": {"start": 51.369, "seconds": 176.6, "frames": 10442, "over_50ms": 13, "longest_ms": 710, "longest_at_s": 166.8, "lost_s": 2.42}, "kwin": {"asked": 1760, "longest_ms": 718, "longest_at_s": 169.7, "lost_s": 0.67, "errors": []}, "plasmashell": {"asked": 1730, "longest_ms": 1937, "longest_at_s": 171.2, "lost_s": 3.34, "errors": []}, "alive": {"game": "active", "browser": "active", "hog": "failed"}, "same_desktop": true, "last": "end 219.19 most 634", "ended_by": "Out of memory: Killed process 2687 (python3)", "scores": "200 200 100 100", "weight_and_swap_max": ["1234", "max"], "most": 634}
+60.34 free 7404 swap 5961 game 0
+65.49 free 6269 swap 5961 game 0
+70.63 free 5467 swap 5961 game 0
+75.77 free 4610 swap 5961 game 0
+80.91 free 3625 swap 5961 game 0
+86.06 free 2752 swap 5961 game 0
+91.22 free 1913 swap 5961 game 0
+96.40 free 903 swap 5932 game 0
+101.88 free 887 swap 5138 game 438
+107.39 free 877 swap 4219 game 508
+112.91 free 808 swap 3868 game 476
+118.20 free 803 swap 2997 game 529
+123.41 free 804 swap 2131 game 488
+128.99 free 898 swap 1559 game 523
+134.68 free 942 swap 1521 game 560
+140.27 free 856 swap 1625 game 611
+146.38 free 893 swap 1582 game 547
+151.92 free 949 swap 1495 game 548
+157.39 free 1048 swap 1373 game 478
+163.24 free 1104 swap 1219 game 476
+168.91 free 1098 swap 1243 game 476
+174.60 free 1078 swap 1388 game 476
+180.00 free 997 swap 1519 game 479
+185.49 free 1036 swap 1492 game 513
+191.19 free 1031 swap 1482 game 483
+196.82 free 1055 swap 1445 game 476
+202.57 free 1105 swap 1369 game 476
+207.92 free 1003 swap 1083 game 476
+210.57 free 882 swap 632 game 476
+211.09 free 891 swap 501 game 476
+211.61 free 899 swap 375 game 476
+212.14 free 907 swap 265 game 476
+212.67 free 922 swap 143 game 476
+213.18 free 934 swap 22 game 476
+213.73 free 885 swap 0 game 477
+214.43 free 741 swap 1 game 478
+215.04 free 630 swap 0 game 479
+215.87 free 489 swap 0 game 480
+216.52 free 378 swap 1 game 481
+217.32 free 253 swap 0 game 482
+219.13 free 1139 swap 41 game 483
+end 219.19 most 634
+==> ~/lab-short/browser.txt <==
+browser ready
+late 95101 50
+late 139901 60
+late 168245 70
+{"name": "browser", "start": 50.084, "seconds": 177.9, "frames": 1777, "over_50ms": 3, "longest_ms": 70, "longest_at_s": 168.2, "lost_s": 0.00}
+
+==> ~/lab-short/game.txt <==
+game ready
+late 62009 140
+late 62149 74
+late 62223 64
+late 75767 52
+late 163732 61
+late 163793 102
+late 163995 60
+late 164744 54
+late 165586 54
+late 165640 50
+late 166016 57
+late 166838 710
+late 168314 75
+{"name": "game", "start": 51.369, "seconds": 176.6, "frames": 10442, "over_50ms": 13, "longest_ms": 710, "longest_at_s": 166.8, "lost_s": 2.42}
+
+==> ~/lab-short/hog.txt <==
+
+==> ~/lab-short/probe.txt <==
+probe ready
+late kwin 169651 718
+{"name": "kwin", "asked": 1760, "longest_ms": 718, "longest_at_s": 169.7, "lost_s": 0.67, "errors": []}
+late plasmashell 48498 104
+late plasmashell 166438 309
+late plasmashell 167462 178
+late plasmashell 169642 727
+late plasmashell 171213 1937
+late plasmashell 173250 351
+{"name": "plasmashell", "asked": 1730, "longest_ms": 1937, "longest_at_s": 171.2, "lost_s": 3.34, "errors": []}
++++ ok: round 2, until-0.1.10: the memory ran out, and 634 MiB of the game went into the swap (Out of memory: Killed process 2687 (python3))
+round 2, shipped: Id=app-steam-app236390-4711.scope ActiveState=active OOMPolicy=continue Id=app-org.example.Browser-1.scope ActiveState=active OOMPolicy=stop Id=tgos-game-memory.service ActiveState=active OOMPolicy=stop
+max 0 max max
+Mem: 11924 4103 6087 45 2247 7820 Swap: 5961 0 5961
+ActiveState=active ExecMainStartTimestampMonotonic=48679098 MemoryPeak=7200768 CPUUsageNSec=845486000
+219.32
+19
+round 2, shipped: {"browser": {"start": 50.143, "seconds": 176.6, "frames": 1766, "over_50ms": 8, "longest_ms": 87, "longest_at_s": 166.0, "lost_s": 0.0}, "game": {"start": 51.604, "seconds": 175.1, "frames": 10497, "over_50ms": 1, "longest_ms": 69, "longest_at_s": 166.2, "lost_s": 0.09}, "kwin": {"asked": 1754, "longest_ms": 85, "longest_at_s": 100.3, "lost_s": 0.03, "errors": []}, "plasmashell": {"asked": 1718, "longest_ms": 2260, "longest_at_s": 169.6, "lost_s": 3.47, "errors": []}, "alive": {"game": "active", "browser": "active", "hog": "failed"}, "same_desktop": true, "last": "end 218.17 most 0", "ended_by": "Memory cgroup out of memory: Killed process 2667 (python3)", "scores": "100 200 100 100", "weight_and_swap_max": ["1234", "0"], "most": 0}
+60.55 free 7425 swap 5961 game 0
+65.70 free 6286 swap 5961 game 0
+70.85 free 5493 swap 5961 game 0
+75.99 free 4646 swap 5961 game 0
+81.14 free 3637 swap 5961 game 0
+86.28 free 2717 swap 5961 game 0
+91.43 free 1897 swap 5961 game 0
+96.64 free 859 swap 5922 game 0
+102.20 free 727 swap 5118 game 0
+107.67 free 720 swap 4314 game 0
+113.51 free 679 swap 4408 game 0
+118.79 free 673 swap 4074 game 0
+124.04 free 659 swap 3084 game 0
+129.31 free 654 swap 2243 game 0
+134.96 free 771 swap 1850 game 0
+140.66 free 863 swap 1632 game 0
+146.29 free 936 swap 1522 game 0
+152.10 free 1028 swap 1493 game 0
+157.68 free 1064 swap 1436 game 0
+163.34 free 1130 swap 1345 game 0
+168.88 free 1195 swap 1157 game 0
+174.41 free 802 swap 1852 game 0
+180.14 free 819 swap 1670 game 0
+185.69 free 789 swap 1850 game 0
+191.42 free 950 swap 1591 game 0
+196.87 free 749 swap 1882 game 0
+202.48 free 913 swap 1559 game 0
+207.83 free 802 swap 1302 game 0
+212.07 free 765 swap 606 game 0
+212.64 free 777 swap 500 game 0
+213.21 free 751 swap 454 game 0
+213.82 free 793 swap 373 game 0
+214.41 free 802 swap 285 game 0
+214.96 free 782 swap 232 game 0
+215.56 free 744 swap 184 game 0
+216.18 free 764 swap 98 game 0
+216.71 free 768 swap 38 game 0
+217.40 free 671 swap 0 game 0
+218.10 free 1884 swap 352 game 0
+end 218.17 most 0
+==> ~/lab-short/browser.txt <==
+browser ready
+late 60300 82
+late 61200 50
+late 102900 72
+late 122501 55
+late 123906 65
+late 140603 56
+late 149702 56
+late 166000 87
+{"name": "browser", "start": 50.143, "seconds": 176.6, "frames": 1766, "over_50ms": 8, "longest_ms": 87, "longest_at_s": 166.0, "lost_s": 0.00}
+
+==> ~/lab-short/game.txt <==
+game ready
+late 166224 69
+{"name": "game", "start": 51.604, "seconds": 175.1, "frames": 10497, "over_50ms": 1, "longest_ms": 69, "longest_at_s": 166.2, "lost_s": 0.09}
+
+==> ~/lab-short/hog.txt <==
+
+==> ~/lab-short/probe.txt <==
+probe ready
+{"name": "kwin", "asked": 1754, "longest_ms": 85, "longest_at_s": 100.3, "lost_s": 0.03, "errors": []}
+late plasmashell 99239 583
+late plasmashell 99923 243
+late plasmashell 169577 2260
+late plasmashell 171937 557
+{"name": "plasmashell", "asked": 1718, "longest_ms": 2260, "longest_at_s": 169.6, "lost_s": 3.47, "errors": []}
++++ ok: round 2, shipped: the kernel ended the program that took the memory, and only that (Memory cgroup out of memory: Killed process 2667 (python3))
++++ ok: round 2, shipped: it was ended at a limit of its own, not because the PC had nothing left (Memory cgroup out of memory: Killed process 2667 (python3))
++++ ok: round 2, shipped: at most 100 MiB of the game went into the swap, although systemd wrote its settings again every three seconds (0 MiB)
++++ ok: round 2, shipped: a second after such a change the setting is there again (['1234', '0'])
++++ ok: round 2, shipped: the longest frame of the game took 69 ms
++++ ok: round 2, shipped: the window manager answered within 85 ms
++++ ok: round 2, shipped: the game, the window manager and the panel are not the kernel's first choice (scores of game, browser, KWin, plasmashell: 100 200 100 100)
++++ ok: round 2, shipped: the game and the browser did not end ({'game': 'active', 'browser': 'active', 'hog': 'failed'})
++++ ok: round 2, shipped: the desktop is the same as before
+round 2, shipped: inactive success
+Starting tgos-game-memory.service - TGOS: the running game stays out of the swap...
+Started tgos-game-memory.service - TGOS: the running game stays out of the swap.
+a game runs: it stays out of the swap while it needs 9109 MiB at most
+app-org.example.Hog-1.scope has grown by 806 MiB in 5 s, and 618 MiB are left: it may take that and no more
++++ ok: round 2, shipped: the unit ran, some seconds after the last game it has ended, and no app has a limit
+round 3, until-0.1.10: Id=app-steam-app236390-4711.scope ActiveState=active OOMPolicy=stop Id=app-org.example.Browser-1.scope ActiveState=active OOMPolicy=stop Id=tgos-game-memory.service ActiveState=inactive OOMPolicy=
+max max max max
+Mem: 11924 4109 6074 45 2255 7815 Swap: 5961 0 5961
+ActiveState=inactive ExecMainStartTimestampMonotonic=0 MemoryPeak=[not set] CPUUsageNSec=[not set]
+219.63
+18
+round 3, until-0.1.10: {"browser": {"start": 50.59, "seconds": 176.2, "frames": 1755, "over_50ms": 9, "longest_ms": 737, "longest_at_s": 165.5, "lost_s": 0.68}, "game": {"start": 52.065, "seconds": 174.8, "frames": 10134, "over_50ms": 42, "longest_ms": 1050, "longest_at_s": 163.7, "lost_s": 5.7}, "kwin": {"asked": 1736, "longest_ms": 1168, "longest_at_s": 166.7, "lost_s": 1.22, "errors": []}, "plasmashell": {"asked": 1690, "longest_ms": 2935, "longest_at_s": 168.7, "lost_s": 5.75, "errors": []}, "alive": {"game": "active", "browser": "active", "hog": "failed"}, "same_desktop": true, "last": "end 217.26 most 756", "ended_by": "Out of memory: Killed process 2678 (python3)", "scores": "200 200 100 100", "weight_and_swap_max": ["1234", "max"], "most": 756}
+61.11 free 7411 swap 5961 game 0
+66.25 free 6288 swap 5961 game 0
+71.39 free 5475 swap 5961 game 0
+76.54 free 4587 swap 5961 game 0
+81.69 free 3600 swap 5961 game 0
+86.83 free 2594 swap 5961 game 0
+91.99 free 1720 swap 5961 game 0
+97.29 free 848 swap 5796 game 0
+102.72 free 785 swap 4980 game 473
+108.13 free 808 swap 4170 game 485
+113.54 free 693 swap 3881 game 475
+118.77 free 676 swap 3040 game 474
+124.20 free 686 swap 2204 game 485
+129.52 free 674 swap 1913 game 483
+135.45 free 792 swap 1762 game 564
+141.43 free 931 swap 1557 game 476
+146.96 free 1010 swap 1434 game 476
+152.50 free 1072 swap 1247 game 476
+158.17 free 1080 swap 1247 game 476
+163.55 free 1158 swap 1112 game 483
+169.16 free 1217 swap 981 game 538
+174.52 free 1020 swap 1432 game 532
+179.85 free 968 swap 1400 game 551
+185.34 free 984 swap 1368 game 491
+190.71 free 965 swap 1397 game 521
+196.29 free 799 swap 1659 game 582
+201.98 free 766 swap 1671 game 756
+207.34 free 889 swap 629 game 659
+207.87 free 895 swap 519 game 650
+208.39 free 909 swap 395 game 640
+208.93 free 920 swap 303 game 631
+209.46 free 938 swap 170 game 621
+209.99 free 952 swap 53 game 612
+210.51 free 899 swap 5 game 602
+211.05 free 815 swap 2 game 593
+212.39 free 498 swap 1 game 579
+212.92 free 407 swap 0 game 580
+213.46 free 306 swap 0 game 579
+214.17 free 210 swap 1 game 575
+214.82 free 121 swap 0 game 576
+217.18 free 56 swap 0 game 573
+end 217.26 most 756
+==> ~/lab-short/browser.txt <==
+browser ready
+late 69600 68
+late 69802 65
+late 81503 64
+late 100601 72
+late 126701 82
+late 143409 55
+late 148200 139
+late 149546 70
+late 165506 737
+{"name": "browser", "start": 50.590, "seconds": 176.2, "frames": 1755, "over_50ms": 9, "longest_ms": 737, "longest_at_s": 165.5, "lost_s": 0.68}
+
+==> ~/lab-short/game.txt <==
+game ready
+late 68296 58
+late 82375 52
+late 84181 66
+late 125177 119
+late 141933 58
+late 145040 67
+late 145293 54
+late 146730 136
+late 146882 51
+late 147572 59
+late 147856 69
+late 147947 65
+late 148013 54
+late 159643 568
+late 161288 80
+late 161636 60
+late 161697 53
+late 162207 57
+late 162302 58
+late 162360 73
+late 162668 61
+late 162788 68
+late 162885 63
+late 162948 55
+late 163024 53
+late 163076 88
+late 163208 67
+late 163303 78
+late 163419 122
+late 163541 200
+late 163741 1050
+late 165364 101
+late 165932 83
+late 166015 186
+late 166201 227
+late 166428 126
+late 166555 197
+late 166788 186
+late 166974 97
+late 167071 59
+late 167179 58
+late 167315 69
+{"name": "game", "start": 52.065, "seconds": 174.8, "frames": 10134, "over_50ms": 42, "longest_ms": 1050, "longest_at_s": 163.7, "lost_s": 5.70}
+
+==> ~/lab-short/hog.txt <==
+
+==> ~/lab-short/probe.txt <==
+probe ready
+late kwin 166332 132
+late kwin 166667 1168
+{"name": "kwin", "asked": 1736, "longest_ms": 1168, "longest_at_s": 166.7, "lost_s": 1.22, "errors": []}
+late plasmashell 84663 351
+late plasmashell 85116 206
+late plasmashell 166302 112
+late plasmashell 166616 1954
+late plasmashell 168671 2935
+late plasmashell 171710 489
+{"name": "plasmashell", "asked": 1690, "longest_ms": 2935, "longest_at_s": 168.7, "lost_s": 5.75, "errors": []}
++++ ok: round 3, until-0.1.10: the memory ran out, and 756 MiB of the game went into the swap (Out of memory: Killed process 2678 (python3))
+round 3, shipped: Id=app-steam-app236390-4711.scope ActiveState=active OOMPolicy=continue Id=app-org.example.Browser-1.scope ActiveState=active OOMPolicy=stop Id=tgos-game-memory.service ActiveState=active OOMPolicy=stop
+max 0 max max
+Mem: 11924 4130 6038 45 2269 7793 Swap: 5961 0 5961
+ActiveState=active ExecMainStartTimestampMonotonic=48327381 MemoryPeak=7634944 CPUUsageNSec=1027517000
+237.75
+19
+round 3, shipped: {"browser": {"start": 49.769, "seconds": 195.2, "frames": 1951, "over_50ms": 9, "longest_ms": 205, "longest_at_s": 94.0, "lost_s": 0.11}, "game": {"start": 51.086, "seconds": 193.9, "frames": 11259, "over_50ms": 50, "longest_ms": 312, "longest_at_s": 182.8, "lost_s": 6.1}, "kwin": {"asked": 1934, "longest_ms": 201, "longest_at_s": 185.7, "lost_s": 0.15, "errors": []}, "plasmashell": {"asked": 1893, "longest_ms": 3283, "longest_at_s": 186.7, "lost_s": 4.3, "errors": []}, "alive": {"game": "active", "browser": "active", "hog": "failed"}, "same_desktop": true, "last": "end 234.65 most 1", "ended_by": "Memory cgroup out of memory: Killed process 2694 (python3)", "scores": "100 200 100 100", "weight_and_swap_max": ["1234", "0"], "most": 1}
+60.28 free 7408 swap 5961 game 0
+65.42 free 6268 swap 5961 game 0
+70.56 free 5473 swap 5961 game 0
+75.72 free 4606 swap 5961 game 0
+80.86 free 3595 swap 5961 game 0
+86.01 free 2672 swap 5961 game 0
+91.15 free 1839 swap 5961 game 0
+96.37 free 848 swap 5886 game 0
+101.72 free 768 swap 5081 game 0
+107.19 free 759 swap 4256 game 0
+112.47 free 748 swap 4295 game 0
+117.88 free 754 swap 4319 game 0
+123.48 free 689 swap 4401 game 0
+128.81 free 824 swap 3675 game 0
+134.17 free 922 swap 2574 game 0
+139.45 free 1046 swap 1681 game 0
+144.77 free 1132 swap 1336 game 0
+150.28 free 1179 swap 1361 game 0
+155.94 free 1149 swap 1173 game 0
+161.41 free 1151 swap 1188 game 0
+166.91 free 1152 swap 1150 game 0
+172.40 free 1221 swap 1097 game 0
+177.72 free 1193 swap 1292 game 0
+183.01 free 1173 swap 1370 game 0
+188.40 free 1175 swap 1359 game 0
+193.79 free 1165 swap 1360 game 0
+199.41 free 944 swap 1623 game 0
+204.84 free 996 swap 1545 game 0
+210.60 free 875 swap 1728 game 0
+216.01 free 823 swap 1610 game 0
+221.54 free 788 swap 717 game 0
+222.12 free 789 swap 661 game 0
+222.66 free 800 swap 531 game 0
+223.20 free 781 swap 505 game 0
+223.73 free 794 swap 421 game 0
+224.31 free 792 swap 372 game 0
+224.87 free 784 swap 320 game 0
+225.43 free 799 swap 241 game 0
+225.98 free 777 swap 203 game 0
+226.54 free 790 swap 128 game 0
+227.09 free 797 swap 53 game 0
+227.63 free 771 swap 0 game 0
+228.19 free 685 swap 0 game 0
+228.73 free 593 swap 2 game 0
+229.28 free 522 swap 0 game 0
+229.80 free 450 swap 1 game 1
+230.35 free 401 swap 0 game 1
+230.95 free 350 swap 0 game 1
+231.51 free 294 swap 1 game 1
+232.10 free 241 swap 0 game 1
+232.69 free 195 swap 0 game 1
+233.31 free 145 swap 0 game 1
+234.59 free 1259 swap 47 game 1
+end 234.65 most 1
+==> ~/lab-short/browser.txt <==
+browser ready
+late 57200 58
+late 69700 54
+late 94002 205
+late 101608 74
+late 101708 89
+late 115410 69
+late 146608 57
+late 168710 56
+late 184210 66
+{"name": "browser", "start": 49.769, "seconds": 195.2, "frames": 1951, "over_50ms": 9, "longest_ms": 205, "longest_at_s": 94.0, "lost_s": 0.11}
+
+==> ~/lab-short/game.txt <==
+game ready
+late 177058 55
+late 177717 67
+late 178327 101
+late 179099 122
+late 179575 51
+late 179626 50
+late 179721 53
+late 179775 96
+late 179911 64
+late 180310 53
+late 180382 58
+late 180440 78
+late 180719 51
+late 180844 50
+late 180895 102
+late 180997 65
+late 181096 52
+late 181185 75
+late 181297 105
+late 181510 56
+late 181566 50
+late 181694 64
+late 181793 94
+late 181911 110
+late 182022 100
+late 182122 149
+late 182318 85
+late 182403 80
+late 182483 106
+late 182589 51
+late 182640 101
+late 182749 58
+late 182807 312
+late 183119 147
+late 183596 53
+late 183913 93
+late 184005 236
+late 184241 129
+late 184370 258
+late 184628 148
+late 184776 240
+late 185016 97
+late 185140 99
+late 185239 113
+late 185352 129
+late 185481 121
+late 185603 184
+late 185893 165
+late 186059 189
+late 186248 100
+{"name": "game", "start": 51.086, "seconds": 193.9, "frames": 11259, "over_50ms": 50, "longest_ms": 312, "longest_at_s": 182.8, "lost_s": 6.10}
+
+==> ~/lab-short/hog.txt <==
+
+==> ~/lab-short/probe.txt <==
+probe ready
+late kwin 185658 201
+{"name": "kwin", "asked": 1934, "longest_ms": 201, "longest_at_s": 185.7, "lost_s": 0.15, "errors": []}
+late plasmashell 77608 143
+late plasmashell 185660 744
+late plasmashell 186722 3283
+late plasmashell 190105 299
+{"name": "plasmashell", "asked": 1893, "longest_ms": 3283, "longest_at_s": 186.7, "lost_s": 4.3, "errors": []}
++++ ok: round 3, shipped: the kernel ended the program that took the memory, and only that (Memory cgroup out of memory: Killed process 2694 (python3))
++++ ok: round 3, shipped: it was ended at a limit of its own, not because the PC had nothing left (Memory cgroup out of memory: Killed process 2694 (python3))
++++ ok: round 3, shipped: at most 100 MiB of the game went into the swap, although systemd wrote its settings again every three seconds (1 MiB)
++++ ok: round 3, shipped: a second after such a change the setting is there again (['1234', '0'])
++++ ok: round 3, shipped: the longest frame of the game took 312 ms
++++ ok: round 3, shipped: the window manager answered within 201 ms
++++ ok: round 3, shipped: the game, the window manager and the panel are not the kernel's first choice (scores of game, browser, KWin, plasmashell: 100 200 100 100)
++++ ok: round 3, shipped: the game and the browser did not end ({'game': 'active', 'browser': 'active', 'hog': 'failed'})
++++ ok: round 3, shipped: the desktop is the same as before
+round 3, shipped: inactive success
+Starting tgos-game-memory.service - TGOS: the running game stays out of the swap...
+Started tgos-game-memory.service - TGOS: the running game stays out of the swap.
+a game runs: it stays out of the swap while it needs 9102 MiB at most
+app-org.example.Hog-1.scope has grown by 836 MiB in 6 s, and 599 MiB are left: it may take that and no more
+tgos-game-memory.service: Consumed 1.124s CPU time over 3min 26.011s wall clock time, 11.2M memory peak.
++++ ok: round 3, shipped: the unit ran, some seconds after the last game it has ended, and no app has a limit
+round 4, until-0.1.10: Id=app-steam-app236390-4711.scope ActiveState=active OOMPolicy=stop Id=app-org.example.Browser-1.scope ActiveState=active OOMPolicy=stop Id=tgos-game-memory.service ActiveState=inactive OOMPolicy=
+max max max max
+Mem: 11924 4108 6059 45 2271 7816 Swap: 5961 0 5961
+ActiveState=inactive ExecMainStartTimestampMonotonic=0 MemoryPeak=[not set] CPUUsageNSec=[not set]
+203.28
+18
+round 4, until-0.1.10: {"browser": {"start": 49.884, "seconds": 161.0, "frames": 1608, "over_50ms": 14, "longest_ms": 200, "longest_at_s": 112.1, "lost_s": 0.24}, "game": {"start": 51.078, "seconds": 159.8, "frames": 9385, "over_50ms": 26, "longest_ms": 189, "longest_at_s": 111.8, "lost_s": 3.21}, "kwin": {"asked": 1602, "longest_ms": 85, "longest_at_s": 152.8, "lost_s": 0.04, "errors": []}, "plasmashell": {"asked": 1560, "longest_ms": 2687, "longest_at_s": 154.0, "lost_s": 4.05, "errors": []}, "alive": {"game": "active", "browser": "active", "hog": "failed"}, "same_desktop": true, "last": "end 201.57 most 800", "ended_by": "Out of memory: Killed process 2710 (python3)", "scores": "200 200 100 100", "weight_and_swap_max": ["1234", "max"], "most": 800}
+60.22 free 7412 swap 5961 game 0
+65.35 free 6291 swap 5961 game 0
+70.50 free 5481 swap 5961 game 0
+75.64 free 4626 swap 5961 game 0
+80.77 free 3614 swap 5961 game 0
+85.92 free 2703 swap 5961 game 0
+91.07 free 1897 swap 5961 game 0
+96.29 free 878 swap 5919 game 0
+101.76 free 766 swap 5131 game 331
+107.23 free 762 swap 4245 game 517
+112.65 free 734 swap 3898 game 518
+117.99 free 702 swap 3071 game 504
+123.25 free 684 swap 2215 game 552
+128.57 free 701 swap 1862 game 492
+134.30 free 762 swap 1729 game 479
+139.77 free 831 swap 1659 game 477
+145.35 free 886 swap 1599 game 528
+151.15 free 846 swap 1652 game 512
+156.87 free 770 swap 1733 game 563
+162.84 free 736 swap 1702 game 791
+168.71 free 805 swap 1645 game 726
+174.53 free 877 swap 1415 game 627
+179.92 free 872 swap 1429 game 570
+185.32 free 925 swap 1355 game 486
+190.12 free 1060 swap 643 game 478
+190.73 free 1070 swap 580 game 476
+191.30 free 1083 swap 490 game 476
+191.86 free 1095 swap 406 game 476
+192.43 free 1104 swap 320 game 476
+192.98 free 1114 swap 232 game 476
+193.55 free 1123 swap 151 game 476
+194.09 free 1139 swap 48 game 476
+194.65 free 1103 swap 0 game 476
+195.17 free 1104 swap 1 game 476
+195.77 free 986 swap 0 game 476
+196.33 free 874 swap 0 game 476
+196.93 free 742 swap 0 game 476
+197.49 free 649 swap 0 game 476
+198.14 free 540 swap 0 game 477
+198.71 free 418 swap 0 game 477
+199.40 free 313 swap 0 game 478
+200.19 free 198 swap 0 game 479
+201.29 free 65 swap 0 game 481
+end 201.57 most 800
+==> ~/lab-short/browser.txt <==
+browser ready
+late 81002 58
+late 103200 59
+late 108400 87
+late 109501 67
+late 112101 200
+late 112301 66
+late 112701 68
+late 113002 188
+late 113391 85
+late 113789 151
+late 114241 50
+late 120942 106
+late 121649 76
+late 124052 54
+{"name": "browser", "start": 49.884, "seconds": 161.0, "frames": 1608, "over_50ms": 14, "longest_ms": 200, "longest_at_s": 112.1, "lost_s": 0.24}
+
+==> ~/lab-short/game.txt <==
+game ready
+late 79214 55
+late 95978 62
+late 108245 129
+late 109061 58
+late 110899 186
+late 111119 50
+late 111807 189
+late 112598 152
+late 112750 56
+late 119761 62
+late 121210 84
+late 146894 87
+late 147972 88
+late 148060 65
+late 148226 56
+late 148343 57
+late 148752 66
+late 148924 51
+late 149201 78
+late 150066 58
+late 150171 51
+late 150763 90
+late 150854 51
+late 151522 55
+late 151577 124
+late 151701 176
+{"name": "game", "start": 51.078, "seconds": 159.8, "frames": 9385, "over_50ms": 26, "longest_ms": 189, "longest_at_s": 111.8, "lost_s": 3.21}
+
+==> ~/lab-short/hog.txt <==
+
+==> ~/lab-short/probe.txt <==
+probe ready
+{"name": "kwin", "asked": 1602, "longest_ms": 85, "longest_at_s": 152.8, "lost_s": 0.04, "errors": []}
+late plasmashell 104628 145
+late plasmashell 151441 400
+late plasmashell 152458 130
+late plasmashell 153390 104
+late plasmashell 154023 2687
+late plasmashell 156810 808
+{"name": "plasmashell", "asked": 1560, "longest_ms": 2687, "longest_at_s": 154.0, "lost_s": 4.05, "errors": []}
++++ ok: round 4, until-0.1.10: the memory ran out, and 800 MiB of the game went into the swap (Out of memory: Killed process 2710 (python3))
+round 4, shipped: Id=app-steam-app236390-4711.scope ActiveState=active OOMPolicy=continue Id=app-org.example.Browser-1.scope ActiveState=active OOMPolicy=stop Id=tgos-game-memory.service ActiveState=active OOMPolicy=stop
+max 0 max max
+Mem: 11924 4104 6062 45 2272 7820 Swap: 5961 0 5961
+ActiveState=active ExecMainStartTimestampMonotonic=45821227 MemoryPeak=7196672 CPUUsageNSec=940968000
+220.68
+19
+round 4, shipped: {"browser": {"start": 47.141, "seconds": 181.0, "frames": 1810, "over_50ms": 4, "longest_ms": 128, "longest_at_s": 65.4, "lost_s": 0.04}, "game": {"start": 48.504, "seconds": 179.7, "frames": 10604, "over_50ms": 21, "longest_ms": 289, "longest_at_s": 170.9, "lost_s": 2.87}, "kwin": {"asked": 1797, "longest_ms": 33, "longest_at_s": 173.9, "lost_s": 0, "errors": []}, "plasmashell": {"asked": 1762, "longest_ms": 2565, "longest_at_s": 173.6, "lost_s": 3.4, "errors": []}, "alive": {"game": "active", "browser": "active", "hog": "failed"}, "same_desktop": true, "last": "end 218.40 most 0", "ended_by": "Memory cgroup out of memory: Killed process 2695 (python3)", "scores": "100 200 100 100", "weight_and_swap_max": ["1234", "0"], "most": 0}
+57.81 free 7422 swap 5961 game 0
+62.95 free 6293 swap 5961 game 0
+68.08 free 5443 swap 5961 game 0
+73.23 free 4553 swap 5961 game 0
+78.37 free 3592 swap 5961 game 0
+83.52 free 2509 swap 5961 game 0
+88.67 free 1523 swap 5961 game 0
+93.90 free 743 swap 5771 game 0
+99.40 free 717 swap 4883 game 0
+104.95 free 776 swap 4275 game 0
+110.25 free 747 swap 4329 game 0
+115.88 free 746 swap 3951 game 0
+121.09 free 747 swap 2945 game 0
+126.33 free 773 swap 1929 game 0
+131.88 free 821 swap 1870 game 0
+137.45 free 844 swap 1731 game 0
+143.14 free 915 swap 1663 game 0
+148.82 free 981 swap 1439 game 0
+154.46 free 1065 swap 1484 game 0
+160.11 free 1147 swap 1245 game 0
+165.73 free 1020 swap 1402 game 0
+171.06 free 1005 swap 1386 game 0
+176.39 free 1026 swap 1371 game 0
+181.86 free 1049 swap 1357 game 0
+187.33 free 939 swap 1482 game 0
+192.87 free 989 swap 1448 game 0
+198.47 free 1017 swap 1409 game 0
+203.90 free 1094 swap 1304 game 0
+209.21 free 1217 swap 818 game 0
+209.74 free 1235 swap 686 game 0
+210.27 free 1241 swap 549 game 0
+210.79 free 1247 swap 417 game 0
+211.31 free 1243 swap 288 game 0
+211.84 free 1247 swap 177 game 0
+212.37 free 1252 swap 54 game 0
+212.94 free 1189 swap 0 game 0
+213.47 free 1101 swap 1 game 0
+214.00 free 966 swap 3 game 0
+214.52 free 839 swap 0 game 0
+215.15 free 731 swap 0 game 0
+215.73 free 610 swap 1 game 0
+216.35 free 518 swap 0 game 0
+217.07 free 399 swap 0 game 0
+217.72 free 326 swap 0 game 0
+218.33 free 881 swap 42 game 0
+end 218.40 most 0
+==> ~/lab-short/browser.txt <==
+browser ready
+late 65000 58
+late 65400 128
+late 92531 51
+late 117932 109
+{"name": "browser", "start": 47.141, "seconds": 181.0, "frames": 1810, "over_50ms": 4, "longest_ms": 128, "longest_at_s": 65.4, "lost_s": 0.04}
+
+==> ~/lab-short/game.txt <==
+game ready
+late 164342 95
+late 166815 69
+late 169162 80
+late 169794 95
+late 170202 51
+late 170478 110
+late 170589 61
+late 170650 144
+late 170793 106
+late 170899 289
+late 171188 52
+late 171240 123
+late 171363 101
+late 171464 165
+late 171663 148
+late 171859 69
+late 171976 145
+late 172138 189
+late 172327 127
+late 172455 98
+late 172553 73
+{"name": "game", "start": 48.504, "seconds": 179.7, "frames": 10604, "over_50ms": 21, "longest_ms": 289, "longest_at_s": 170.9, "lost_s": 2.87}
+
+==> ~/lab-short/hog.txt <==
+
+==> ~/lab-short/probe.txt <==
+probe ready
+{"name": "kwin", "asked": 1797, "longest_ms": 33, "longest_at_s": 173.9, "lost_s": 0, "errors": []}
+late plasmashell 53003 245
+late plasmashell 173043 175
+late plasmashell 173319 186
+late plasmashell 173617 2565
+late plasmashell 176283 390
+late plasmashell 176773 109
+{"name": "plasmashell", "asked": 1762, "longest_ms": 2565, "longest_at_s": 173.6, "lost_s": 3.4, "errors": []}
++++ ok: round 4, shipped: the kernel ended the program that took the memory, and only that (Memory cgroup out of memory: Killed process 2695 (python3))
++++ ok: round 4, shipped: it was ended at a limit of its own, not because the PC had nothing left (Memory cgroup out of memory: Killed process 2695 (python3))
++++ ok: round 4, shipped: at most 100 MiB of the game went into the swap, although systemd wrote its settings again every three seconds (0 MiB)
++++ ok: round 4, shipped: a second after such a change the setting is there again (['1234', '0'])
++++ ok: round 4, shipped: the longest frame of the game took 289 ms
++++ ok: round 4, shipped: the window manager answered within 33 ms
++++ ok: round 4, shipped: the game, the window manager and the panel are not the kernel's first choice (scores of game, browser, KWin, plasmashell: 100 200 100 100)
++++ ok: round 4, shipped: the game and the browser did not end ({'game': 'active', 'browser': 'active', 'hog': 'failed'})
++++ ok: round 4, shipped: the desktop is the same as before
+round 4, shipped: inactive success
+Starting tgos-game-memory.service - TGOS: the running game stays out of the swap...
+Started tgos-game-memory.service - TGOS: the running game stays out of the swap.
+a game runs: it stays out of the swap while it needs 9093 MiB at most
+app-org.example.Hog-1.scope has grown by 900 MiB in 9 s, and 823 MiB are left: it may take that and no more
+tgos-game-memory.service: Consumed 1.048s CPU time over 3min 11.740s wall clock time, 12.4M memory peak, 2M memory swap peak.
++++ ok: round 4, shipped: the unit ran, some seconds after the last game it has ended, and no app has a limit
+total used free shared buff/cache available Mem: 11924 8977 1805 45 1447 2946 Swap: 5961 0 5961
+memory: current 3756634112 high max swap.max 0 swap.current 0 current 6755303424 high max swap.max max swap.current 1062617088
+total used free shared buff/cache available Mem: 11924 11629 143 35 445 295 Swap: 5961 1134 4827
++++ ok: nothing of the game went into the swap
++++ ok: for the sleep the game may go into the swap, and after it no more: now 0
+Starting systemd-suspend.service - System Suspend...
+Successfully froze unit 'user.slice'.
+tgos-game-memory: for the sleep, app-steam-app236390-4711.scope may go into the swap
+Performing sleep operation 'suspend'...
+System returned from sleep operation 'suspend'.
+Successfully thawed unit 'user.slice'.
+systemd-suspend.service: Deactivated successfully.
+Finished systemd-suspend.service - System Suspend.
+late 95951 56
+{"name": "big", "start": 35.548, "seconds": 103.3, "frames": 784, "over_50ms": 1, "longest_ms": 56, "longest_at_s": 96.0, "lost_s": 0.00}
+{"name": "game", "start": 45.759, "seconds": 93.1, "frames": 4075, "over_50ms": 0, "longest_ms": 32, "longest_at_s": 85.8, "lost_s": 0.05}
++++ ok: an app that had most of the memory before the game started goes on, and so does the game
++++ ok: nobody was ended, and the desktop is the same as before (nobody)
+after that game: inactive success
+Starting tgos-game-memory.service - TGOS: the running game stays out of the swap...
+Started tgos-game-memory.service - TGOS: the running game stays out of the swap.
+a game runs: it stays out of the swap while it needs 8992 MiB at most
++++ ok: after that game: the unit ran, some seconds after the last game it has ended, and no app has a limit
++++ ok: tgos status: exit 3
+RESULT: FAIL (50 checks passed, 1 failed)

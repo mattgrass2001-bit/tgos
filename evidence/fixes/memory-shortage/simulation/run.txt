@@ -1,0 +1,107 @@
+== a change of level (levels.py): the game gives back memory and files / maps other files instead / the same while it reads 300 MiB of new files each second
+files-by-process.py: of 100 changes of each kind the browser was ended in 10, 25, 24
+before-the-last-check.py: of 100 changes of each kind the browser was ended in 0, 0, 20
+tgos-game-memory: of 100 changes of each kind the browser was ended in 0, 0, 20
+without the program: of 100 changes of each kind the browser was ended in 0, 0, 0
+
+== a program runs away, is ended, and is started again some seconds later (again.py)
+before-the-last-check.py: runs 80 first one still in capped 65; second time: under half of the files 4.7 s, over 1 s 0; least part of files, mean 0.72, where stale 0.65
+     0.21 0.5 67 16384 rate 1500 gap 30 share 0.3 blind 1 ['app-hog-1.scope'] {'hog-1.scope': (10.85, 'own limit'), 'hog-2.scope': (42.3, 'own limit')}
+     0.24 0.7 1 16384 rate 1500 gap 30 share 0.1 blind 0.3 ['app-hog-1.scope'] {'hog-1.scope': (11.8, 'own limit'), 'hog-2.scope': (43.55, 'own limit')}
+     0.24 0.7 28 16384 rate 1500 gap 30 share 0.1 blind 0.1 ['app-hog-1.scope'] {'hog-1.scope': (11.55, 'own limit'), 'hog-2.scope': (43.3, 'own limit')}
+tgos-game-memory: runs 80 first one still in capped 0; second time: under half of the files 0.0 s, over 1 s 0; least part of files, mean 0.98, where stale 0.00
+     0.79 0 28 16384 rate 1500 gap 30 share 0.1 blind 0.1 [] {'hog-1.scope': (11.55, 'own limit'), 'hog-2.scope': (42.75, 'own limit')}
+     0.83 0 45 32768 rate 1500 gap 2 share 0.1 blind 0.1 [] {'hog-1.scope': (11.2, 'own limit'), 'hog-2.scope': (14.5, 'own limit')}
+     0.91 0 16 32768 rate 700 gap 5 share 0.1 blind 0.3 [] {'hog-1.scope': (12.55, 'own limit'), 'hog-2.scope': (20.2, 'own limit')}
+
+== a launcher is open beside the game, the kernel has taken its files, and a browser needs a part of what is left (launcher.py)
+before-the-last-check.py browser ended in 0 of 300
+repairs-of-the-last-check.py browser ended in 15 of 300
+    (29, {'left': 1549, 'needs': 1449, 'missed': {'KDE': 0, 'launcher': 393, 'pp10-1.scope': 0}}, (16384, 546, 20, 4), (46.7, 'own limit'))
+    (33, {'left': 1579, 'needs': 1451, 'missed': {'KDE': 0, 'launcher': 309, 'pp10-1.scope': 0}}, (16384, 536, 60, 15), (97.95, 'own limit'))
+    (48, {'left': 2622, 'needs': 2442, 'missed': {'KDE': 0, 'launcher': 395, 'pp10-1.scope': 0}}, (32768, 499, 5, 4), (31.95, 'own limit'))
+    (51, {'left': 1579, 'needs': 1472, 'missed': {'KDE': 0, 'launcher': 319, 'pp10-1.scope': 0}}, (16384, 443, 20, 15), (57.55, 'own limit'))
+tgos-game-memory browser ended in 0 of 300
+None browser ended in 0 of 300
+
+== a helper maps the files of the game and does not read them again; later the game gives files back, and a browser needs a part of what is left (helper.py)
+before-the-last-check.py browser ended in 0 of 300 ; game under half of its files for 381.0 s in all
+repairs-of-the-last-check.py browser ended in 4 of 300 ; game under half of its files for 381.0 s in all
+    (82, {'left': 1597, 'needs': 1151, 'hot': 378, 'want': 378, 'helper': 210, 'missed': 821}, (16384, 1286, 908, 0.99, 20, 8), (52.0, 'own limit'))
+    (237, {'left': 2862, 'needs': 2101, 'hot': 539, 'want': 539, 'helper': 901, 'missed': 1590}, (32768, 2794, 2254, 0.99, 5, 15), (43.65, 'own limit'))
+    (291, {'left': 2399, 'needs': 1728, 'hot': 1375, 'want': 1375, 'helper': 717, 'missed': 1508}, (32768, 2513, 1138, 0.99, 5, 8), (36.75, 'own limit'))
+    (297, {'left': 1684, 'needs': 1555, 'hot': 1332, 'want': 1332, 'helper': 1077, 'missed': 1121}, (32768, 2537, 1205, 0.99, 20, 15), (56.6, 'own limit'))
+as-measured-last.py browser ended in 18 of 300 ; game under half of its files for 381.0 s in all
+    (22, {'left': 1282, 'needs': 1201, 'hot': 208, 'want': 208, 'helper': 258, 'missed': 394}, (16384, 854, 646, 0.81, 5, 8), (37.2, 'own limit'))
+    (52, {'left': 2647, 'needs': 2464, 'hot': 261, 'want': 261, 'helper': 240, 'missed': 813}, (32768, 1400, 1139, 0.86, 20, 4), (48.0, 'own limit'))
+    (57, {'left': 1312, 'needs': 1150, 'hot': 150, 'want': 150, 'helper': 154, 'missed': 515}, (16384, 957, 806, 0.8, 20, 4), (48.7, 'own limit'))
+    (68, {'left': 2801, 'needs': 2621, 'hot': 1157, 'want': 1157, 'helper': 600, 'missed': 1587}, (32768, 2852, 1695, 0.87, 20, 8), (51.7, 'own limit'))
+tgos-game-memory browser ended in 0 of 300 ; game under half of its files for 381.0 s in all
+None browser ended in 0 of 300 ; game under half of its files for 380.8 s in all
+
+== made-up PCs and shortages (search.py)
+tgos-game-memory runs 400 seeds 5000 5399 58s {'browser ended beside a hog': 6, 'GAME WITHOUT FILES': 7, 'LINES': 1, 'RENEWED OFTEN': 1, 'GAME ENDED': 1}
+-- browser ended beside a hog
+    5004 ('app-cc-1.scope', (18.6, 'own limit', {'debt': 0.0, 'left': -5.476751821195506, 'wants': 9197.874049897924}), {'app-idle0-1.scope': (33.35, 'global'), 'app-hog0-1.scope': (36.35, 'global')}) ['16384 zram pack 0.33 share 0.3 blind 0.3 hot 1093 swapfree 442 avail 202', 'hog+browser', 'app-cc-1.scope +283 at 17 in 3', 'app-vm-1.scope +30 at 50 in 6', 'app-hog0-1.scope 1000/s from 32', 'reads 100/s from 16']
+    5069 ('app-editor-1.scope', (43.0, 'own limit', {'debt': 0.0, 'left': -54.62226110799716, 'wants': 166.33811561319445}), {'app-idle0-1.scope': (71.35, 'global')}) ['32768 zram pack 0.41 share 0.5 blind 1 hot 1347 swapfree 3957 avail 754', 'hog+browser', 'app-firefox@1.service +675 at 73 in 6', 'app-editor-1.scope +287 at 30 in 30', 'app-editor-1.scope +1482 at 37 in 6', 'app-hog0-1.scope 60/s from 27']
+    5077 ('app-cc-1.scope', (126.3, 'own limit', {'debt': 0.0, 'left': 12.027460011772462, 'wants': 1414.3786020654688}), {}) ['32768 zram pack 0.38 share 0.9 blind 1 hot 720 swapfree 3239 avail 753', 'hog+browser', 'app-editor-1.scope +427 at 24 in 12', 'app-firefox@1.service +138 at 47 in 3', 'app-cc-1.scope +486 at 57 in 1', 'app-hog0-1.scope 20/s from 59', 'reads 300/s from 90']
+    5313 ('app-editor-1.scope', (101.3, 'own limit', {'debt': 0.0, 'left': -5.014639288346245, 'wants': 77.18147864916514}), {'app-idle0-1.scope': (55.75, 'global'), 'app-hog0-1.scope': (67.5, 'global')}) ['32768 tiny pack 0.35 share 0.1 blind 0 hot 978 swapfree 287 avail 799', 'hog+browser', 'app-vm-1.scope +187 at 63 in 3', 'app-editor-1.scope +295 at 92 in 12', 'app-firefox@1.service +207 at 48 in 12', 'app-editor-1.scope +202 at 38 in 12', 'app-hog0-1.scope 400/s from 54', 'reads 30/s from 10']
+    5324 ('app-cc-1.scope', (113.75, 'own limit', {'debt': 0.0, 'left': -34.158579435687386, 'wants': 4308.667633347034}), {}) ['32768 zram pack 0.34 share 0.5 blind 0.3 hot 1639 swapfree 4136 avail 411', 'hog+browser', 'app-cc-1.scope +756 at 93 in 12', 'app-cc-1.scope +524 at 98 in 30', 'app-firefox@1.service +567 at 93 in 3', 'app-hog0-1.scope 20/s from 47', 'level at 50: hot 1374', 'reads 30/s from 87']
+    5342 ('app-cc-1.scope', (50.8, 'own limit', {'debt': 0.0, 'left': -118.78673346895027, 'wants': 56091.642324089094}), {'app-idle0-1.scope': (60.1, 'global'), 'app-hog0-1.scope': (85.9, 'global')}) ['65536 none pack 0.32 share 0.3 blind 0.1 hot 3000 swapfree 0 avail 3870', 'hog+browser', 'app-cc-1.scope +2332 at 10 in 3', 'app-hog0-1.scope 400/s from 50']
+-- GAME WITHOUT FILES
+    5063 (5.3, 'without the program', 15.0) ['65536 zram pack 0.43 share 0.1 blind 0.3 hot 3000 swapfree 9512 avail 3329', 'hog', 'app-hog0-1.scope 150/s from 35', 'level at 7: hot 1541', 'reads 300/s from 79']
+    5064 (1.1, 'without the program', 2.4) ['32768 zram pack 0.43 share 0.1 blind 0.3 hot 1018 swapfree 5569 avail 1276', 'hog+browser', 'app-cc-1.scope +1310 at 92 in 6', 'app-vm-1.scope +1326 at 76 in 3', 'app-hog0-1.scope 1000/s from 22', 'level at 10: hot 389']
+    5214 (1.9, 'without the program', 2.2) ['16384 zram pack 0.29 share 0.1 blind 1 hot 594 swapfree 3633 avail 406', 'two hogs', 'app-hog0-1.scope 400/s from 15', 'app-hog1-1.scope 20/s from 8', 'level at 33: hot 221', 'reads 100/s from 77']
+    5238 (3.1, 'without the program', 25.0) ['16384 zram pack 0.35 share 0.1 blind 0.3 hot 1217 swapfree 4377 avail 303', 'two hogs', 'app-hog0-1.scope 60/s from 45', 'app-hog1-1.scope 150/s from 36', 'reads 100/s from 55']
+    5315 (1.8, 'without the program', 18.4) ['32768 tiny pack 0.25 share 0.5 blind 1 hot 1584 swapfree 51 avail 332', 'two hogs', 'app-hog0-1.scope 60/s from 27', 'app-hog1-1.scope 20/s from 49']
+    5316 (3.2, 'without the program', 4.8) ['32768 zram pack 0.30 share 0.1 blind 1 hot 2454 swapfree 7495 avail 592', 'hog', 'app-hog0-1.scope 400/s from 21']
+    5374 (2.1, 'without the program', 8.9) ['32768 zram pack 0.37 share 0.3 blind 1 hot 1547 swapfree 8131 avail 508', 'two hogs', 'app-hog0-1.scope 60/s from 20', 'app-hog1-1.scope 400/s from 15', 'reads 30/s from 95']
+-- LINES
+    5077 (13,) ['32768 zram pack 0.38 share 0.9 blind 1 hot 720 swapfree 3239 avail 753', 'hog+browser', 'app-editor-1.scope +427 at 24 in 12', 'app-firefox@1.service +138 at 47 in 3', 'app-cc-1.scope +486 at 57 in 1', 'app-hog0-1.scope 20/s from 59', 'reads 300/s from 90']
+-- RENEWED OFTEN
+    5157 (9,) ['16384 zram pack 0.34 share 0.1 blind 0.1 hot 821 swapfree 564 avail 146', 'finite', 'app-cc-1.scope +146 at 23 in 30', 'app-editor-1.scope +291 at 30 in 6', 'reads 30/s from 26']
+-- GAME ENDED
+    5211 ((36.7, 'global', {'debt': 0.0, 'left': 75.08349176495456, 'wants': 0.0}), 'without', (36.7, 'global', {'debt': 0.0, 'left': 75.08349176495456, 'wants': 0.0})) ['8192 tiny pack 0.47 share 0.1 blind 0 hot 190 swapfree 269 avail 173', 'hog+browser', 'app-firefox@1.service +348 at 56 in 1', 'app-hog0-1.scope 60/s from 32', 'reads 300/s from 5']
+tgos-game-memory runs 400 seeds 7000 7399 53s {'RENEWED OFTEN': 3, 'GAME ENDED': 3, 'browser ended beside a hog': 8, 'GAME WITHOUT FILES': 4}
+-- RENEWED OFTEN
+    7029 (9,) ['16384 none pack 0.38 share 0.3 blind 0 hot 352 swapfree 0 avail 903', 'hog+browser', 'app-editor-1.scope +305 at 80 in 3', 'app-cc-1.scope +176 at 56 in 12', 'app-cc-1.scope +232 at 56 in 12', 'app-hog0-1.scope 1000/s from 48']
+    7181 (9,) ['16384 disk pack 0.44 share 0.3 blind 0 hot 1376 swapfree 583 avail 731', 'finite', 'app-firefox@1.service +435 at 106 in 6', 'app-firefox@1.service +152 at 89 in 1', 'app-cc-1.scope +369 at 25 in 6']
+    7327 (9,) ['32768 zram pack 0.42 share 0.3 blind 0.3 hot 3000 swapfree 1088 avail 1221', 'finite', 'app-cc-1.scope +576 at 61 in 6', 'app-editor-1.scope +441 at 77 in 3', 'app-firefox@1.service +521 at 91 in 6', 'reads 100/s from 36']
+-- GAME ENDED
+    7062 ((53.5, 'global', {'debt': 0.0, 'left': 83.38501089854715, 'wants': 0.0}), 'without', (53.5, 'global', {'debt': 0.0, 'left': 83.38501089854715, 'wants': 0.0})) ['8192 zram pack 0.45 share 0.1 blind 0 hot 213 swapfree 1692 avail 250', 'two hogs', 'app-hog0-1.scope 60/s from 48', 'app-hog1-1.scope 150/s from 48', 'level at 30: hot 133']
+    7293 ((55.8, 'global', {'debt': 0.0, 'left': -109.42112948393867, 'wants': 0.0}), 'without', (55.8, 'global', {'debt': 0.0, 'left': -109.42112948393867, 'wants': 0.0})) ['8192 tiny pack 0.25 share 0.3 blind 0 hot 491 swapfree 136 avail 152', 'two hogs', 'app-hog0-1.scope 400/s from 56', 'app-hog1-1.scope 60/s from 56', 'reads 100/s from 64']
+    7336 ((9.75, 'global', {'debt': 0.0, 'left': -256.9344212835819, 'wants': 0.0}), 'without', (9.75, 'global', {'debt': 0.0, 'left': -256.9344212835819, 'wants': 0.0})) ['32768 tiny pack 0.49 share 0.3 blind 0 hot 1679 swapfree 115 avail 971', 'two hogs', 'app-hog0-1.scope 400/s from 14', 'app-hog1-1.scope 60/s from 10', 'reads 100/s from 39']
+-- browser ended beside a hog
+    7104 ('app-vm-1.scope', (88.6, 'own limit', {'debt': 0.0, 'left': -49.35079904791522, 'wants': 82.22796964111642}), {}) ['32768 zram pack 0.34 share 0.5 blind 1 hot 3000 swapfree 3832 avail 350', 'hog+browser', 'app-vm-1.scope +498 at 64 in 30', 'app-vm-1.scope +1119 at 59 in 6', 'app-hog0-1.scope 20/s from 23']
+    7116 ('app-cc-1.scope', (107.7, 'own limit', {'debt': 0.0, 'left': -553.0735560069654, 'wants': 14712.466141123401}), {'app-idle0-1.scope': (132.7, 'global')}) ['65536 zram pack 0.48 share 0.1 blind 0.3 hot 3000 swapfree 3255 avail 3724', 'hog+browser', 'app-cc-1.scope +2028 at 105 in 3', 'app-hog0-1.scope 60/s from 18', 'level at 17: hot 1206']
+    7125 ('app-cc-1.scope', (83.95, 'own limit', {'debt': 0.0, 'left': 6.6665739156846655, 'wants': 14523.290263301022}), {}) ['16384 disk pack 0.25 share 0.5 blind 1 hot 858 swapfree 896 avail 935', 'hog+browser', 'app-cc-1.scope +952 at 69 in 1', 'app-hog0-1.scope 20/s from 35']
+    7194 ('app-cc-1.scope', (96.85, 'own limit', {'debt': 0.0, 'left': -46.25993000553996, 'wants': 12868.961220616384}), {}) ['32768 zram pack 0.32 share 0.3 blind 1 hot 2185 swapfree 1602 avail 1456', 'hog+browser', 'app-cc-1.scope +1233 at 70 in 6', 'app-hog0-1.scope 20/s from 30']
+    7214 ('app-cc-1.scope', (57.15, 'own limit', {'debt': 0.0, 'left': -9.489745690303067, 'wants': 5615.574146623306}), {'app-idle0-1.scope': (98.55, 'global')}) ['16384 disk pack 0.39 share 0.1 blind 0.1 hot 525 swapfree 404 avail 766', 'hog+browser', 'app-editor-1.scope +385 at 37 in 6', 'app-cc-1.scope +288 at 26 in 30', 'app-hog0-1.scope 20/s from 33']
+    7323 ('app-editor-1.scope', (102.65, 'own limit', {'debt': 0.0, 'left': -368.86972641024016, 'wants': 382.5148022494445}), {}) ['32768 zram pack 0.45 share 0.1 blind 0.3 hot 1892 swapfree 1098 avail 1306', 'hog+browser', 'app-editor-1.scope +666 at 100 in 6', 'app-vm-1.scope +428 at 97 in 1', 'app-vm-1.scope +529 at 22 in 3', 'app-hog0-1.scope 20/s from 58']
+    7342 ('app-cc-1.scope', (91.15, 'own limit', {'debt': 0.0, 'left': -216.04015689773607, 'wants': 13987.083135839639}), {'app-idle0-1.scope': (94.3, 'global')}) ['65536 zram pack 0.39 share 0.9 blind 0 hot 3000 swapfree 1615 avail 3132', 'hog+browser', 'app-cc-1.scope +807 at 86 in 12', 'app-cc-1.scope +400 at 40 in 1', 'app-vm-1.scope +772 at 67 in 6', 'app-editor-1.scope +411 at 67 in 30', 'app-hog0-1.scope 20/s from 50', 'reads 300/s from 97']
+    7398 ('app-cc-1.scope', (94.5, 'own limit', {'debt': 0.0, 'left': -20.745513651530246, 'wants': 9653.964029752475}), {}) ['32768 zram pack 0.48 share 0.9 blind 1 hot 834 swapfree 1456 avail 1170', 'hog+browser', 'app-cc-1.scope +163 at 52 in 3', 'app-vm-1.scope +116 at 57 in 1', 'app-cc-1.scope +153 at 27 in 1', 'app-cc-1.scope +453 at 46 in 30', 'app-hog0-1.scope 20/s from 43', 'level at 57: hot 505', 'reads 30/s from 98']
+-- GAME WITHOUT FILES
+    7107 (2.2, 'without the program', 8.3) ['8192 disk pack 0.46 share 0.1 blind 0.1 hot 776 swapfree 1656 avail 83', 'hog', 'app-hog0-1.scope 150/s from 51']
+    7229 (2.5, 'without the program', 8.7) ['65536 zram pack 0.37 share 0.1 blind 0.3 hot 1658 swapfree 4898 avail 1554', 'hog+browser', 'app-vm-1.scope +371 at 69 in 6', 'app-editor-1.scope +538 at 92 in 12', 'app-vm-1.scope +300 at 17 in 12', 'app-firefox@1.service +489 at 98 in 12', 'app-hog0-1.scope 400/s from 56']
+    7258 (1.5, 'without the program', 3.7) ['32768 zram pack 0.48 share 0.1 blind 0.3 hot 1457 swapfree 6725 avail 384', 'two hogs', 'app-hog0-1.scope 1000/s from 11', 'app-hog1-1.scope 1000/s from 48']
+    7272 (2.1, 'without the program', 3.7) ['32768 zram pack 0.43 share 0.3 blind 0.3 hot 2110 swapfree 6515 avail 1761', 'hog+browser', 'app-vm-1.scope +297 at 42 in 3', 'app-cc-1.scope +609 at 50 in 6', 'app-firefox@1.service +908 at 12 in 3', 'app-vm-1.scope +240 at 77 in 3', 'app-hog0-1.scope 1000/s from 34', 'reads 300/s from 73']
+tgos-game-memory runs 400 seeds 8000 8399 60s {'GAME WITHOUT FILES': 4, 'browser ended beside a hog': 8, 'GAME ENDED': 4}
+-- GAME WITHOUT FILES
+    8035 (1.3, 'without the program', 8.8) ['16384 zram pack 0.26 share 0.1 blind 0.3 hot 1144 swapfree 2349 avail 149', 'two hogs', 'app-hog0-1.scope 400/s from 28', 'app-hog1-1.scope 400/s from 59']
+    8246 (2.4, 'without the program', 5.0) ['32768 zram pack 0.38 share 0.1 blind 0.3 hot 3000 swapfree 2532 avail 952', 'two hogs', 'app-hog0-1.scope 20/s from 36', 'app-hog1-1.scope 1000/s from 27', 'reads 300/s from 64']
+    8353 (3.0, 'without the program', 4.4) ['32768 zram pack 0.35 share 0.1 blind 0.3 hot 2760 swapfree 8557 avail 892', 'hog+browser', 'app-firefox@1.service +2650 at 92 in 30', 'app-hog0-1.scope 400/s from 17', 'level at 19: hot 2183', 'reads 300/s from 85']
+    8371 (2.2, 'without the program', 4.3) ['16384 none pack 0.33 share 0.9 blind 0.1 hot 333 swapfree 0 avail 210', 'two hogs', 'app-hog0-1.scope 400/s from 13', 'app-hog1-1.scope 20/s from 9']
+-- browser ended beside a hog
+    8099 ('app-editor-1.scope', (5.6, 'own limit', {'debt': 0.0, 'left': -294.00050951467017, 'wants': 254.03728866439542}), {'app-steam-app10-1.scope': (91.75, 'global')}) ['32768 none pack 0.39 share 0.5 blind 1 hot 3000 swapfree 0 avail 750', 'hog+browser', 'app-editor-1.scope +129 at 49 in 3', 'app-editor-1.scope +221 at 5 in 1', 'app-vm-1.scope +149 at 79 in 12', 'app-cc-1.scope +27 at 33 in 3', 'app-hog0-1.scope 60/s from 44', 'reads 30/s from 78']
+    8101 ('app-firefox@1.service', (76.3, 'own limit', {'debt': 0.0, 'left': -198.06959039609376, 'wants': 8.702583140002979}), {'app-idle0-1.scope': (132.15, 'global')}) ['16384 zram pack 0.29 share 0.9 blind 0.1 hot 913 swapfree 584 avail 647', 'hog+browser', 'app-firefox@1.service +633 at 64 in 12', 'app-hog0-1.scope 20/s from 57']
+    8127 ('app-cc-1.scope', (73.25, 'own limit', {'debt': 0.0, 'left': -69.32302912490769, 'wants': 24155.988374289795}), {'app-idle0-1.scope': (94.15, 'global')}) ['32768 zram pack 0.32 share 0.1 blind 0.3 hot 3000 swapfree 1863 avail 1677', 'hog+browser', 'app-vm-1.scope +660 at 67 in 1', 'app-cc-1.scope +1410 at 38 in 30', 'app-hog0-1.scope 60/s from 26', 'level at 11: hot 1153']
+    8156 ('app-firefox@1.service', (18.65, 'own limit', {'debt': 0.0, 'left': -145.50123459339318, 'wants': 229.5000979869708}), {'app-idle0-1.scope': (48.5, 'global'), 'app-hog0-1.scope': (59.4, 'global')}) ['65536 tiny pack 0.34 share 0.9 blind 0 hot 2186 swapfree 110 avail 2303', 'hog+browser', 'app-firefox@1.service +1925 at 8 in 12', 'app-hog0-1.scope 1000/s from 48']
+    8206 ('app-cc-1.scope', (108.55, 'own limit', {'debt': 0.0, 'left': -112.95653804784496, 'wants': 14175.781795304612}), {'app-idle0-1.scope': (108.55, 'global')}) ['32768 disk pack 0.28 share 0.9 blind 0 hot 1100 swapfree 1626 avail 1294', 'hog+browser', 'app-vm-1.scope +405 at 68 in 3', 'app-cc-1.scope +2033 at 108 in 1', 'app-hog0-1.scope 20/s from 28']
+    8288 ('app-cc-1.scope', (19.8, 'own limit', {'debt': 0.0, 'left': -0.7975646283006199, 'wants': 20794.944160329684}), {'app-idle0-1.scope': (109.35, 'global')}) ['65536 none pack 0.39 share 0.5 blind 0.3 hot 2914 swapfree 0 avail 2167', 'hog+browser', 'app-cc-1.scope +341 at 97 in 3', 'app-vm-1.scope +372 at 38 in 6', 'app-cc-1.scope +538 at 17 in 6', 'app-hog0-1.scope 60/s from 58', 'level at 26: hot 1144']
+    8323 ('app-cc-1.scope', (82.5, 'own limit', {'debt': 0.0, 'left': -55.32207983139352, 'wants': 22090.55327845508}), {}) ['65536 disk pack 0.45 share 0.5 blind 0.1 hot 3000 swapfree 5022 avail 589', 'hog+browser', 'app-firefox@1.service +1234 at 80 in 3', 'app-cc-1.scope +1720 at 29 in 6', 'app-vm-1.scope +1758 at 11 in 30', 'app-hog0-1.scope 20/s from 13', 'level at 58: hot 2157']
+    8350 ('app-cc-1.scope', (46.85, 'own limit', {'debt': 0.0, 'left': -30.622876809229354, 'wants': 36957.538200280505}), {'app-idle0-1.scope': (64.1, 'global')}) ['32768 zram pack 0.38 share 0.9 blind 0.1 hot 1111 swapfree 754 avail 1387', 'hog+browser', 'app-cc-1.scope +1460 at 44 in 1', 'app-hog0-1.scope 60/s from 34']
+-- GAME ENDED
+    8163 ((28.05, 'global', {'debt': 0.0, 'left': -518.6354910225267, 'wants': 0.0}), 'without', (28.05, 'global', {'debt': 0.0, 'left': -518.6354910225267, 'wants': 0.0})) ['65536 none pack 0.25 share 0.3 blind 0 hot 3000 swapfree 0 avail 600', 'hog+browser', 'app-firefox@1.service +205 at 86 in 1', 'app-hog0-1.scope 1000/s from 28', 'reads 300/s from 39']
+    8260 ((28.55, 'global', {'debt': 0.0, 'left': -507.9955661220698, 'wants': 0.0}), 'without', (28.55, 'global', {'debt': 0.0, 'left': -507.9955661220698, 'wants': 0.0})) ['32768 tiny pack 0.45 share 0.3 blind 0 hot 1899 swapfree 97 avail 983', 'two hogs', 'app-hog0-1.scope 150/s from 29', 'app-hog1-1.scope 60/s from 45', 'reads 300/s from 84']
+    8266 ((27.5, 'global', {'debt': 0.0, 'left': 73.87215077418757, 'wants': 0.0}), 'without', (27.5, 'global', {'debt': 0.0, 'left': 73.87215077418757, 'wants': 0.0})) ['8192 none pack 0.45 share 0.9 blind 0 hot 509 swapfree 0 avail 266', 'hog+browser', 'app-firefox@1.service +115 at 36 in 30', 'app-firefox@1.service +94 at 27 in 12', 'app-hog0-1.scope 20/s from 13', 'level at 34: hot 447', 'reads 30/s from 57']
+    8314 ((8.15, 'global', {'debt': 0.0, 'left': 74.65486755053014, 'wants': 0.0}), 'without', (8.15, 'global', {'debt': 0.0, 'left': 74.65486755053014, 'wants': 0.0})) ['8192 none pack 0.38 share 0.5 blind 0 hot 552 swapfree 0 avail 217', 'hog', 'app-hog0-1.scope 60/s from 8']

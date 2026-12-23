@@ -344,7 +344,18 @@ class Dry(ec.Edge):
 
     programs = {"xwininfo -root -tree": '0x20000a "Sign in to Steam": ("steamwebhelper" "steam")', "pgrep -c steamwebhelper": "7",
                 "cat $HOME/lab-prefix/drive_c/said.txt": "Microsoft Windows 10.0.19045", "podman run --rm quay.io/podman/hello": "!... Hello Podman World ...!",
-                "firewall-cmd --state": "running\nsuccess", "lab quay.io/prometheus/busybox:latest true": (126, "nftables error: Operation not permitted"), "curl -s -m 20": "lab-page", "wget -T 20": "lab-page", "modprobe xt_TEE": "", "-j TEE": (1, "Extension TEE revision 0 not supported"), "nmcli con up lab1": "table ip nm-shared-lab1 masquerade", "ip -br link": "waydroid0 UP"}
+                "firewall-cmd --state": "running\nsuccess", "lab quay.io/prometheus/busybox:latest true": (126, "nftables error: Operation not permitted"), "curl -s -m 20": "lab-page", "wget -T 20": "lab-page", "modprobe xt_TEE": "", "-j TEE": (1, "Extension TEE revision 0 not supported"), "nmcli con up lab1": "table ip nm-shared-lab1 masquerade", "ip -br link": "waydroid0 UP",
+                "pgrep -u tgos -x plasmashell; pgrep": "1200\n1100\n0", "| xargs echo scores:": "scores: 100 200 100 100",
+                "systemctl --user show -P CPUWeight app-steam-app236390-4711.scope": "1234\n0",
+                "tail -n +1 ~/lab-short/*.txt": '{"name": "game", "longest_ms": 34, "lost_s": 0.1}\n{"name": "kwin", "longest_ms": 80}',
+                "ended beside the big app": "", "ended beside a full swap": "", "| xargs echo left:": "left: 900 6000 400\nlate: 9 max\napp-org.example.Late-1.scope has grown by 1500 MiB in 2 s",
+                "awk '/^file_mapped / {print": "596 600", "at the second start": "2 600", "grep -cE 'Traceback": "0", "awk '/^MemAvailable/ {print": "3000",
+                "for u in app-org.example.Idle-1.scope ": "active\nactive\nactive", "Killed process [0-9]": "Memory cgroup out of memory: Killed process 4711 (python3)", "| xargs echo memory:": "memory: current 5 high max swap.max 0 swap.current 0 current 9 high max swap.max max swap.current 7",
+                "-u systemd-suspend.service | tail": "now 0\ntgos-game-memory: for the sleep, app-steam-app236390-4711.scope may go into the swap",
+                "for u in app-steam-app236390-4711.scope ": "active\nactive\nfailed",
+                "sleep 20; for u in app-steam-app1-1.scope": "app-steam-app1-1.scope active success continue\napp-steam@lab.service active success continue\napp-org.example.Other-1.scope failed oom-kill stop",
+                "ended in a group without memory": "\n".join(f"Memory cgroup out of memory: Killed process {n} (tail)" for n in (7, 8, 9)),
+                "for i in $(seq 25); do case $(systemctl --user is-active tgos-game-memory.service)": "inactive success\na game runs"}
 
     def second(self, name):
         (self.dir / name).mkdir()
@@ -355,8 +366,20 @@ class Dry(ec.Edge):
     def ssh(self, command, timeout=900):
         """A healthy PC: an update that is asked for is loaded, but on a full disk."""
         self.asked.append(("ssh", command))
+        assert not re.search(r"(?<![$%\w])\{[A-Za-z_]+\}", command), f"a name of Python's in the shell's text: {command}"
+        self.beside = "ended beside the big app" if "Big-1.scope" in command else "ended beside a full swap" if "Idle-1.scope" in command else "ended in a group without memory" if "Other-1.scope" in command else self.beside
+        if self.beside and "Killed process [0-9]" in command:
+            return 0, self.programs[self.beside]
+        if "mask tgos-game-memory.service" in command:
+            self.old_settings = "unmask" not in command
+        if "for i in $(seq 900); do [" in command:
+            return 0, "100.1 free 5000 swap 0 game 0\nend 200.2 most " + ("700" if self.old_settings else "0")
+        if "for i in $(seq 90); do [" in command:
+            self.first = "unit=app-steam-app236390-1.scope" not in command
         for ask, answer in self.programs.items():
             if ask in command:
+                if ask.startswith("awk '/^file_mapped") and not self.first:
+                    answer = self.programs["at the second start"]
                 return answer if isinstance(answer, tuple) else (0, answer)
         for part in filter(None, (self.disks, self.modules, self.walk, self.crashes)):
             if (answer := part.ssh(command)) is not None:
@@ -530,7 +553,7 @@ class Dry(ec.Edge):
         lines = "Stopped ostree-finalize-staged.service - OSTree Finalize.\nStopped target basic.target - Basic System.\n" * 2
         return subprocess.run(["bash", "-c", pipe], input=lines, capture_output=True, text=True).stdout.strip() == "2"
 
-    clock, again, awake, efi_full = 0.0, "", True, False
+    clock, again, awake, efi_full, old_settings, beside = 0.0, "", True, False, False, ""
     hung, at_the_shutdown, removes_it, shutdown_lines, keeps = False, False, True, "", True
     asks, removed, lock_is_met, wrong, switched = False, False, True, "", False
     service, had_service, stays = True, True, False
@@ -652,6 +675,7 @@ def without_a_vm(tmp_path, monkeypatch):
             Path(a[-1]).mkdir()
         return subprocess.CompletedProcess(a, 0, layers)
     monkeypatch.setattr(ec, "run", run)
+    monkeypatch.setattr(ec, "compiled", lambda name: b"a program")
     (tmp_path / "ca/state").mkdir(parents=True)
     for pem in ("swtpm-localca-rootca-cert.pem", "issuercert.pem"):
         (tmp_path / "ca/state" / pem).write_text("")
@@ -1052,6 +1076,14 @@ class Idle(Dry):
             return 0, ""
         if command.startswith("df --output=avail -B1M /boot/efi") or command == "systemctl show -P Result bootloader-update.service":
             return 0, "exit-code"                                                      # bootupd ran, and failed
+        if "for i in $(seq 900); do [" in command:                                      # the program that takes the memory ended at once
+            return 0, "end 200.2 most 0"
+        if "| xargs echo left:" in command:                                                # the swap is empty, and the app that would fit never started
+            return 0, "left: 3000 6000 6000\nlate:"
+        if "awk '/^file_mapped / {print" in command:
+            return 0, "590 600"
+        if "tail -n +1 ~/lab-short/*.txt" in command or "Killed process [0-9]" in command or "for i in $(seq 25); do case $(systemctl --user is-active" in command:
+            return 0, "inactive success"[:16 * ("seq 25" in command)]
         rc, text = super().ssh(command, timeout)
         if command == "systemctl show -P SubState lab-flatpak":
             return 0, "exited"
@@ -1101,18 +1133,89 @@ class Idle(Dry):
     ("a-device-after-the-check", ["one more PCI device: none"]),
     ("a-disk-with-read-errors", ["the kernel saw read errors: 0"]), ("a-usb-hub-goes", ["all four are gone"]), ("another-language", ["the system's language: 0"]),
     ("two-controllers-with-the-same-ids", ["only one of the two reports the button"]), ("the-dashboard-ends", ["the dashboard has ended"]),
-    ("general-mode-chosen-and-taken-back", ["General mode is chosen"]), ("a-firmware-update-that-loses-the-settings", ["Secure Boot is named"]), ("the-worst-possible-tuesday", ["while the update came"])])
+    ("general-mode-chosen-and-taken-back", ["General mode is chosen"]), ("a-firmware-update-that-loses-the-settings", ["Secure Boot is named"]), ("the-worst-possible-tuesday", ["while the update came"]),
+    ("a-program-takes-all-the-memory", ["the memory ran out, and 0 MiB of the game", "the kernel ended the program that took the memory", "the longest frame of the game took None ms", "for the sleep the game may", "the swap was nearly full, and the app took", "the limit ended the program in 0 of 1 rounds",
+                                        "round 1, shipped: the unit ran"])])
 def test_a_case_that_did_not_happen_does_not_pass(name, words, tmp_path, monkeypatch):
     """Second review of D-176, 6: a check of the end alone is content when nothing was cut off, chosen, filled or put to sleep."""
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     monkeypatch.setattr(ec, "disk", lambda v, name, size: tmp_path / name)                 # no qemu-img needed
     monkeypatch.setattr(ec, "run", lambda *a, **kw: subprocess.CompletedProcess(a, 0, ""))                    # and no virt-fw-vars
+    monkeypatch.setattr(ec, "compiled", lambda name: b"a program")
     (tmp_path / "stick").write_text("")
     v = Idle(tmp_path)
     ec.CASES[name][0](v)
     failed = [line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED")]
     for w in words:
         assert any(w in line for line in failed), failed
+
+
+@pytest.mark.parametrize("asked, answer, said", [
+    ("tail -n +1 ~/lab-short/*.txt", '{"name": "game", "longest_ms": 38000, "lost_s": 150}\n{"name": "kwin", "longest_ms": 80}', "took 38000 ms"),
+    ("tail -n +1 ~/lab-short/*.txt", '{"name": "game", "longest_ms": 34, "lost_s": 0.1}\n{"name": "kwin", "longest_ms": 3800}', "the window manager answered within 3800 ms"),
+    ("for i in $(seq 25); do case $(systemctl --user is-active", "inactive success", "the unit ran"),
+    ("pgrep -u tgos -x plasmashell; pgrep", "0", "the desktop is the same"),
+    ("| xargs echo scores:", "scores: 100 200 200 200", "not the kernel's first choice"),
+    ("Killed process [0-9]", "Out of memory: Killed process 9 (kwin_wayland)\nMemory cgroup out of memory: Killed process 4711 (python3)", "and only that"),
+    ("Killed process [0-9]", "Out of memory: Killed process 4711 (python3)", "at a limit of its own|the limit ended the program in 0 of 1 rounds"),
+    ("ended beside the big app", "Out of memory: Killed process 7 (plasmashell)", "nobody was ended"),
+    ("ended beside a full swap", "Memory cgroup out of memory: Killed process 7 (frames)", "an app that fits beside a full swap goes on"),
+    ("for u in app-org.example.Idle-1.scope ", "active\nactive\nfailed", "an app that fits beside a full swap goes on"),
+    ("sleep 20; for u in app-steam-app1-1.scope", "app-steam-app1-1.scope failed oom-kill stop\napp-steam@lab.service active success continue\napp-org.example.Other-1.scope failed oom-kill stop", "Steam and a game go on"),
+    ("sleep 20; for u in app-steam-app1-1.scope", "app-steam-app1-1.scope active success continue\napp-steam@lab.service active success continue\napp-org.example.Other-1.scope active success continue", "Steam and a game go on"),
+    ("ended in a group without memory", "Memory cgroup out of memory: Killed process 7 (tail)", "Steam and a game go on"), ("ended in a group without memory", "Memory cgroup out of memory: Killed process 7 (bash)\n" * 3, "Steam and a game go on"),
+    ("| xargs echo left:", "left: 900 6000 3000\nlate: 9 max\napp-org.example.Late-1.scope has grown by 1500 MiB in 2 s", "the swap was nearly full"),
+    ("| xargs echo left:", "left: 2900 6000 400\nlate: 9 max\napp-org.example.Late-1.scope has grown by 1500 MiB in 2 s", "the swap was nearly full"),
+    ("| xargs echo left:", "left: 900 6000 400\nlate: 9 max", "the app had a limit on the way"),
+    ("grep -cE 'Traceback", "2", "has not failed in between"), ("grep -cE 'Traceback", "", "has not failed in between"),
+    ("systemctl --user show -P CPUWeight app-steam", "1234\nmax", "the setting is there again"),
+    ("tail -n +1 ~/lab-short/*.txt", '{"name": "game", "longest_ms": 312, "lost_s": 6.1}\n{"name": "kwin", "longest_ms": 80}', "and it lost 6.1 s in all"),
+    ("for i in $(seq 25); do case $(systemctl --user is-active", "inactive success\n/sys/fs/cgroup/x/app-org.example.Late-1.scope/memory.max\na game runs", "no app has a limit"),
+    ("for i in $(seq 25); do case $(systemctl --user is-active", "inactive success\nnothing said", "the unit ran"),
+    ("awk '/^file_mapped / {print", "2 600", "the game has its files in the memory"), ("awk '/^file_mapped / {print", "", "the game has its files in the memory"),
+    ("systemctl --user show -P CPUWeight app-steam", "240\n0", "the setting is there again"),
+    ("| xargs echo memory:", "memory: current 5 high max swap.max 0 swap.current 3000000000 current 9 high max swap.max max swap.current 7", "nothing of the game went into the swap"),
+    ("-u systemd-suspend.service | tail", "now max\nfor the sleep, app-steam-app236390-4711.scope may go into the swap", "for the sleep the game may")])
+def test_the_case_of_a_memory_shortage_notices_each_fault(asked, answer, said, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None); monkeypatch.setattr(ec, "compiled", lambda name: b"a program")
+    v = Dry(tmp_path)
+    assert [ask for ask in v.programs if asked in ask or ask in asked], "the dry PC has no answer for this"
+    v.programs = {asked: answer} | {k: x for k, x in v.programs.items() if k != asked}
+    ec.CASES["a-program-takes-all-the-memory"][0](v)
+    failed = [line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED")]
+    assert failed and all(any(x in line for x in said.split("|")) for line in failed), failed
+
+
+@pytest.mark.parametrize("kills, passes", [("LLLLL", True), ("LELLL", True), ("LEELL", False), ("LELLEL", True), ("EEEEE", False), ("LTLLL", False), ("LNLLL", False), ("LHLLL", False), ("LELELL", False)])
+def test_the_kernel_may_end_the_program_before_it_has_a_limit_but_not_often(kills, passes, tmp_path, monkeypatch):
+    """It sometimes does so in the first moment in which it takes memory back, with most of the swap free (E): the right program too, and no fault of the limit (L). At the end of the swap (T) it is one,
+    and so is a limit that ends a program with most of the swap free (N), or an end with a third of the swap free (H). Too many of them must not be second starts."""
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None); monkeypatch.setattr(ec, "compiled", lambda name: b"a program")
+    v = Dry(tmp_path); ssh = v.ssh; v.rounds = len(kills)
+    v.programs = {k: x for k, x in v.programs.items() if k != "Killed process [0-9]"}
+    turn = iter(kills)
+
+    def answer(command, timeout=900):
+        if "for i in $(seq 900); do [ 1 ]" in command and not v.old_settings:
+            v.kill = next(turn)
+        if "Killed process [0-9]" in command and not v.beside:
+            return 0, ("Out" if not v.old_settings and v.kill in "ETH" else "Memory cgroup out") + " of memory: Killed process 4711 (python3)"
+        code, text = ssh(command, timeout)
+        return code, text.replace("100.1 free 5000 swap 0 game 0", "99 free 5000 swap 4392 game 0\n100 free 9000 swap 5391 game 0" if v.kill in "EN" else "99 free 5000 swap 2000 game 0\n100 free 9000 swap 5391 game 0" if v.kill == "H" else "99 free 5000 swap 9 game 0\n100 free 9000 swap 5391 game 0") if "for i in $(seq 900); do [ 1 ]" in command and not v.old_settings else text
+
+    v.ssh = answer
+    ec.CASES["a-program-takes-all-the-memory"][0](v)
+    text = (tmp_path / "case.txt").read_text()
+    assert ("FAILED" not in text) == passes and next(turn, None) is None
+    assert sum("unit=app-steam-app236390-1.scope" in a[1] for a in v.asked if a[0] == "ssh") == 2 * (len(kills) // 2), "every other round is a second start"
+
+
+def test_a_second_start_whose_files_count_for_itself_shows_nothing(tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None); monkeypatch.setattr(ec, "compiled", lambda name: b"a program")
+    v = Dry(tmp_path); v.rounds = 2; v.programs = v.programs | {"at the second start": "596 596"}
+    ec.CASES["a-program-takes-all-the-memory"][0](v)
+    failed = [line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED")]
+    assert len(failed) == 2 and all("round 2" in x and "count for the group of its first start (596 of 596 MiB" in x for x in failed), failed
 
 
 def test_a_vm_of_the_installer_has_all_that_a_restart_needs():
