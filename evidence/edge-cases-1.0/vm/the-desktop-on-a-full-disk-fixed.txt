@@ -1,0 +1,118 @@
+the-desktop-on-a-full-disk: cases 5.8. VIRTUAL. 2026-12-22 22:41:29Z, seed 1797979216, 09f8b552278defd38e2a6ed55f792739ae9d3e05
++++ ok: with room the login screen opens
++++ ok: /var is full but for 184320 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 52 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: with no free block the login screen opens
+Enforcing
+---------------C------ /var/lib/plasmalogin/.cache
+Journal file /var/log/journal/48ddf865d0cc4059aae607f3b545f435/system@00000000000000000000000000000000-0000000000000000-0000000000000000.journal corrupted, ignoring file.
+audit records of this start: 0 in auditd's log, 585 in the journal
++++ ok: SELinux refused none of the login screen's steps; what it refused in this start:
+Journal file /var/log/journal/48ddf865d0cc4059aae607f3b545f435/system@00000000000000000000000000000000-0000000000000000-0000000000000000.journal corrupted, ignoring file.
+AVC avc:  denied  { mac_admin } for  pid=1676 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1678 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1727 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1732 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
++++ ok: with room the desktop opens
++++ ok: /var is full but for 1581056 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 88 s, the end of the first login screen 1 s, filling the disk and the start of the second 6 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
+Startup finished in 1.023s (kernel) + 3.590s (initrd) + 12.041s (userspace) = 16.655s
+graphical.target reached after 11.739s in userspace.
+5.485s systemd-resolved.service
+5.470s sys-devices-platform-MSFT0101:00-tpm-tpm0.device
+5.467s dev-tpm0.device
+5.361s systemd-nsresourced.service
+4.747s systemd-oomd.service
+4.737s dev-disk-by\x2dpath-pci\x2d0000:00:1f.2\x2data\x2d3.0.device
+4.737s dev-disk-by\x2ddiskseq-3.device
+4.737s dev-sr0.device
+4.737s dev-disk-by\x2dpath-pci\x2d0000:00:1f.2\x2data\x2d3.device
+4.737s dev-cdrom.device
+4.737s sys-devices-pci0000:00-0000:00:1f.2-ata3-host2-target2:0:0-2:0:0:0-block-sr0.device
+4.737s dev-disk-by\x2did-ata\x2dQEMU_DVD\x2dROM_QM00005.device
+bootc-update-ca-trust.service        loaded failed failed Regenerate CA certificate trust store
+bootc-update-crypto-policies.service loaded failed failed Regenerate crypto-policies backend configuration
+systemd-random-seed.service          loaded failed failed Load/Save OS Random Seed
+systemd-update-utmp.service          loaded failed failed Record System Boot/Shutdown in UTMP
+No jobs running.
+--- what waited or gave up
+[    2.279865] kernel: NMI watchdog: Perf NMI watchdog permanently disabled
+[    7.934440] systemd-random-seed[878]: Failed to write new random seed file: No space left on device
+[    7.934141] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-random-seed comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=failed'
+[    7.935533] systemd[1]: systemd-random-seed.service: Failed with result 'exit-code'.
+[    7.935781] systemd[1]: Failed to start systemd-random-seed.service - Load/Save OS Random Seed.
+[    8.124331] (udev-worker)[835]: sr0: Process '/usr/sbin/pktsetup -i -d 11:0' failed with exit code 1.
+[    8.978319] systemd-tmpfiles[942]: fchmod() of / failed: Read-only file system
+[    9.282142] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=bootc-update-crypto-policies comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=failed'
+[    9.283300] systemd[1]: bootc-update-crypto-policies.service: Failed with result 'exit-code'.
+[    9.283647] systemd[1]: Failed to start bootc-update-crypto-policies.service - Regenerate crypto-policies backend configuration.
+[    9.311266] auditd[1129]: Audit daemon has no space left on logging partition
+[    9.311307] auditd[1129]: Audit daemon is suspending logging due to no space left on logging partition.
+[    9.430805] systemd-update-utmp[1138]: Failed to write utmp record: No space left on device
+[    9.432945] systemd[1]: systemd-update-utmp.service: Failed with result 'exit-code'.
+[    9.433531] systemd[1]: Failed to start systemd-update-utmp.service - Record System Boot/Shutdown in UTMP.
+[    9.432142] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-update-utmp comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=failed'
+[    9.784689] systemd[1]: bootc-update-ca-trust.service: Failed with result 'exit-code'.
+[    9.785119] systemd[1]: Failed to start bootc-update-ca-trust.service - Regenerate CA certificate trust store.
+[    9.784141] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=bootc-update-ca-trust comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=failed'
+[   10.436391] (udev-worker)[838]: event3: Process '/bin/input-remapper-control --command autoload --device /dev/input/event3' failed with exit code 1.
+[   10.476666] (udev-worker)[854]: event0: Process '/bin/input-remapper-control --command autoload --device /dev/input/event0' failed with exit code 1.
+[   10.501772] (udev-worker)[853]: event2: Process '/bin/input-remapper-control --command autoload --device /dev/input/event2' failed with exit code 1.
+[   10.511090] (udev-worker)[844]: event1: Process '/bin/input-remapper-control --command autoload --device /dev/input/event1' failed with exit code 1.
+[   10.511926] (udev-worker)[840]: event4: Process '/bin/input-remapper-control --command autoload --device /dev/input/event4' failed with exit code 1.
+[   14.390406] NetworkManager[1429]: <info>  [1797979615.4772] dhcp4 (enp0s2): activation: beginning transaction (timeout in 45 seconds)
+[   14.641281] cardwired[1258]: MESA: error: vdrm_device_connect failed
+[   14.641281] cardwired[1258]: radv/amdgpu: failed to initialize device.
+[   14.757069] cardwired[1258]: [WARN ] Virtio 1.0 GPU: EGL discrete check failed: EGL driver found the device but doesn't support querying GPU type
+[   14.792890] NetworkManager[1429]: <warn>  [1797979615.8797] dhcp4 (enp0s2): error saving lease to /var/lib/NetworkManager/internal-c0530d3f-8a81-37aa-8abe-cd3f0e085bfb-enp0s2.lease: Failed to write file “/var/lib/NetworkManager/internal-c0530d3f-8a81-37aa-8abe-cd3f0e085bfb-enp0s2.lease.QPWC03”: write() failed: No space left on device
+[   14.933440] tuned[1497]: OSError: [Errno 28] No space left on device
+[   14.939181] tuned[1497]: OSError: [Errno 28] No space left on device
+[   15.027598] tuned[1497]: OSError: [Errno 28] No space left on device
+[   15.036516] tuned[1497]: OSError: [Errno 28] No space left on device
+[   15.053827] tuned[1497]: OSError: [Errno 28] No space left on device
+[   15.076112] cardwired[1258]: [WARN ] Failed to load sys_exit_getdents64. Lockdown status: true
+[   15.119182] cardwired[1258]:     Verification failed: Policy: Operation is not allowed
+[   15.119182] cardwired[1258]:               |     ^-- error: policy check failed for helper bpf_probe_write_user#36
+[   15.119182] cardwired[1258]: [ERROR] (ignoring) failed to get inode for hwmon 0000:00:04.0: IO Error: No such file or directory (os error 2)
+[   15.394715] tuned-ppd[1600]: OSError: [Errno 28] No space left on device
+[   15.424753] tuned[1497]: OSError: [Errno 28] No space left on device
+[   15.594889] tuned-ppd[1600]: OSError: [Errno 28] No space left on device
+[   15.594889] tuned-ppd[1600]: OSError: [Errno 28] No space left on device
+[   15.595455] tuned-ppd[1600]: OSError: [Errno 28] No space left on device
+[   15.595455] tuned-ppd[1600]: Message: "Writing to file '/etc/tuned/ppd_base_profile' error: '[Errno 28] No space left on device'"
+[   15.660501] greenboot[1607]:  INFO  greenboot::greenboot > running required check /usr/lib/greenboot/check/required.d/02_watchdog.sh
+[   15.842141] audit[1671]: CRED_ACQ pid=1671 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='op=PAM:setcred grantors=? acct="tgos" exe="/usr/lib/systemd/systemd-executor" hostname=? addr=? terminal=? res=failed'
+[   15.860679] (udev-worker)[1455]: sr0: Process '/usr/sbin/pktsetup -i -d 11:0' failed with exit code 1.
+[   15.883221] greenboot[1607]:  INFO  greenboot::greenboot > required script /usr/lib/greenboot/check/required.d/02_watchdog.sh success!
+[   15.883221] greenboot[1607]:  INFO  greenboot::greenboot > Device:        /dev/watchdog0
+[   15.883221] greenboot[1607]: Timeout:       30 seconds
+[   15.883221] greenboot[1607]: SETTIMEOUT     Set timeout (in seconds)       0           0
+[   15.883647] greenboot[1607]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+[   16.056403] greenboot[1607]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+[   16.597353] tgos-failed-updates[1778]: sha256:3c5294bd13e4 is the only deployment: its next starts are not counted. At the end of a count GRUB starts the boot menu's second entry, which is "UEFI Firmware Settings" here (KI-209, D-176)
+[   17.089141] audit[1889]: USER_LOGIN pid=1889 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:sshd_session_t:s0-s0:c0.c1023 msg='op=login acct="(unknown)" exe="/usr/libexec/openssh/sshd-session" hostname=? addr=10.0.2.2 terminal=ssh res=failed'
+[   17.487372] kwin_wayland_wrapper[1874]: MESA: error: vdrm_device_connect failed
+[   17.487372] kwin_wayland_wrapper[1874]: radv/amdgpu: failed to initialize device.
+[   17.572889] kwin_wayland_wrapper[1874]: MESA: error: vdrm_device_connect failed
+[   17.572889] kwin_wayland_wrapper[1874]: radv/amdgpu: failed to initialize device.
+[   18.049141] audit[1952]: USER_LOGIN pid=1952 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:sshd_session_t:s0-s0:c0.c1023 msg='op=login acct="(unknown)" exe="/usr/libexec/openssh/sshd-session" hostname=? addr=10.0.2.2 terminal=ssh res=failed'
+--- the journal service, every three seconds
+cat: /run/lab-journald.txt: No such file or directory
++++ ok: with no free block the desktop opens
+---------------C------ /var/home/tgos/.cache
+Tue 2026-12-22 22:47:02 UTC 2387 1000 1000 SIGABRT missing /usr/bin/ksecretd                            -
+Tue 2026-12-22 22:47:02 UTC 2405 1000 1000 SIGABRT missing /usr/libexec/kf6/baloo_idle_monitor          -
+Tue 2026-12-22 22:47:08 UTC 2623 1000 1000 SIGABRT none    /usr/libexec/plasma-fallback-session-restore -
+Tue 2026-12-22 22:47:08 UTC 2634 1000 1000 SIGABRT none    /usr/bin/ksplashqml                          -
+audit records of this start: 0 in auditd's log, 642 in the journal
++++ ok: SELinux refused none of the desktop's steps; what it refused in this start:
+AVC avc:  denied  { mac_admin } for  pid=1806 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1807 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
++++ ok: with room again: no service is started again and again
++++ ok: with room again (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
+RESULT: PASS (15 checks passed, 0 failed)
