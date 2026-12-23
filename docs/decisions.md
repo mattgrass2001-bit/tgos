@@ -213,6 +213,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-234](#d-234) | greenboot's health check starts after TuneD, so that TuneD does not wait for the lock of greenboot's way back | accepted, for the version after 0.1.9 | 2026-12-22 |
 | [D-281](#d-281) | Work on a PC that people use has a memory limit that the kernel enforces: `tools/capped.sh` for commands, 7 GiB for the lab, no lab during a game, and the project's programs go first | accepted | 2026-12-22 |
 | [D-238](#d-238) | The walk that gives files fs-verity goes by inode, rests after each sync and fits its portions to the disk | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
+| [D-278](#d-278) | Shells run Homebrew's programs only for the account that Homebrew's folder belongs to, and `sudo` does not look for programs there | accepted for 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
+| [D-279](#d-279) | The daily update leaves Homebrew's programs to a service that is never root | accepted for 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 
 ## Records
 
@@ -6696,6 +6698,37 @@ does (2026-12-22)**
   5. Walk only while nobody uses the PC. A gaming PC may have no such time, and its protected starts would stay unpinned.
 - **Consequences:** the walk keeps the names and inodes of all files in memory while it runs, about 53 MiB for 200,000 files; the unit's `MemoryHigh` is 512 MiB. Until it is done a protected start is not pinned (K-11), as before.
 - **Evidence:** E-487, [record](../evidence/fixes/verity-pacing/rests/README.md), `tests/test_verity_migrate.py`, the VM case `others-while-the-files-get-fs-verity`.
+
+### D-278
+
+**Shells run Homebrew's programs only for the account that Homebrew's folder belongs to**
+
+- **Status:** accepted, for 0.1.10 (E-558). Shown in a VM with the whole image (10 of 10 checks) and with the base's own shells; **[UNTESTED]** on a PC.
+- **Context:** at the first start the base unpacks Homebrew into `/home/linuxbrew` and gives the folder to the account with the number 1000, the first one. Three of the base's files then have each shell run something out of it: `brew.sh` and `brew-bash-completion.sh` in `/etc/profile.d`, and a file for `fish`. The first is read when a desktop starts, too. So
+  every account that logs in runs files that the first account can change, and so does a shell of root (`sudo -i`, `su -`, the emergency shell). `sudo` also looks there for a program that the system does not have. A harmful program of the first account could so act as another person of the PC, or as root ([KI-324](known-issues.md)).
+- **Decision:** the three files ask `/usr/libexec/tgos/tgos-own-homebrew` first. It says yes to the account that owns the folder, never to root. The upper folder, `/home/linuxbrew`, has to belong to the same account or to root, because its owner can put something else in the place of the folder at any moment. The build takes the folder out of `secure_path` in
+  `/etc/sudoers`. `image/build/homebrew-owner.py` makes the changes, and stops the build when one of the three files is not the one that was read, or when a file for logins, services, the menu or `ujust` names the folder in a new way.
+- **Rejected:** (1) No Homebrew: people use it, and `ujust` installs programs with it. (2) A yes for every account but root: another person, perhaps an administrator, would still run the first account's files by logging in. Homebrew itself is made for one account. (3) A yes when nobody but the owner can write there, whoever asks: the owner is the one it is about.
+  (4) Asking only for shells that are interactive: a desktop's start is not, and it is the one that everybody passes.
+- **Consequences:** a second account does not find programs that the first one installed with Homebrew. Whoever trusts them adds one line to their own `~/.bashrc`: `eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"`. `sudo NAME` does not find a program of Homebrew; `sudo "$(command -v NAME)"` does. `ujust setup-sunshine` has root look for the program that Homebrew installed, to give it the right to see the screen. That script (`/usr/libexec/sunshine-postinst`) now names Homebrew's folder itself, so this still works, and that file is the one thing of the first account that root still
+  trusts when somebody asks for it. A click in the Bazzite Portal or in the shop, and `ujust`, start `brew` for whoever asks, also for a second account. Whoever changed `/etc/sudoers` or one of the two files in
+  `/etc/profile.d` keeps the old text, as with every file in `/etc`. This does not protect an administrator from the programs of their own account: those can change `~/.bashrc`, and wait for the next `sudo`. It protects the other accounts, and root's own shells.
+- **Evidence:** E-558, [record](../evidence/fixes/homebrew-owner/README.md), `tests/test_homebrew_owner.py`, the VM case `homebrews-folder-is-run-only-for-its-owner`.
+
+### D-279
+
+**The daily update leaves Homebrew's programs to a service that is never root**
+
+- **Status:** accepted, for 0.1.10 (E-559). Shown in a VM with the whole image and the real Homebrew; **[UNTESTED]** on a PC.
+- **Context:** `uupd` updates the system, the programs from Flathub and those of Homebrew, once a day and whenever somebody asks for it. It runs as root, and its part for Homebrew trusts something that the first account controls ([KI-324](known-issues.md)). This was read in the source of `uupd`; its makers get the
+  details before anybody else.
+- **Decision:** `/usr/lib/uupd/config.json` switches that part off (`modules.brew.disable`). `tgos-homebrew-update.service` does the same work, `brew update` and `brew upgrade`, after each successful update of the system. It starts as the account with the number 1000 (`User=`), to which the base gives Homebrew's folder, and cannot get more rights (`NoNewPrivileges=`). The build asks
+  `uupd config-dump` whether the setting arrived, and stops when it did not.
+- **Rejected:** (1) To keep `uupd`'s part and guard it from outside: nothing that was thought of closes it for certain. (2) To repair `uupd` here: it is a compiled program of another project, and gets a report. (3) The base's own `brew-update.timer` and `brew-upgrade.timer`, which also work as account 1000: they run every six and eight hours, also in the middle of a
+  game.
+- **Consequences:** Homebrew's programs are updated after the system and no longer when the system's update failed; the next successful one brings them. `ujust update` ends before they are done, and does not show their lines: `journalctl -u tgos-homebrew-update` does. The message that a program needs `sudo` for its update is in that journal too, no longer on the screen. Where Homebrew belongs to another
+  account than number 1000, nothing updates it, and its owner runs `brew upgrade`. A file `/etc/uupd/config.json` replaces the whole setting: whoever makes one has to put `"brew": {"disable": true}` into it.
+- **Evidence:** E-559, [record](../evidence/fixes/homebrew-owner/README.md), `tests/test_homebrew_owner.py`, the VM case `homebrews-folder-is-run-only-for-its-owner`.
 
 ### D-281
 
