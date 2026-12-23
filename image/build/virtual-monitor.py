@@ -3,10 +3,9 @@
 
 usage: virtual-monitor.py [ROOT]
 
-`ujust setup-sunshine` can give a stream a display of its own. The base's /usr/libexec/sunshine-start-vmon makes it with krfb-virtualmonitor, which is made for another purpose: it also
-shows the display to every computer that can reach the PC, over VNC. Sunshine takes the picture from the desktop and does not need that. So the program gets a network of its own that
-leads nowhere. Where the PC does not allow that, a new password at each start still stands in the way of other computers. Other accounts of the same PC can read it (/proc/PID/cmdline).
-The file with the program's number moves from /tmp, where another account can put one first, to the person's own folder in /run.
+`ujust setup-sunshine` can give a stream a display of its own. The base's /usr/libexec/sunshine-start-vmon makes it with krfb-virtualmonitor, which is made for
+another purpose. Sunshine takes the picture from the desktop and needs no network for it, so the program gets a network of its own that leads nowhere. Where the PC does not allow that, a
+new password at each start still stands in the way of other computers. The file with the program's number moves from /tmp to the person's own folder in /run.
 The build stops when one of the base's two files is no longer the one that was read (AS_READ), or when another file starts krfb-virtualmonitor.
 """
 import hashlib

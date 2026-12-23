@@ -1,0 +1,14 @@
+hours-at-the-boot-menu: cases 11.7. VIRTUAL. 2026-12-23 10:33:17Z, seed 1798020996, 53e135dcc51b3d2d8a463f4eaf4c7db4b45aa110
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.10)
++++ ok: the next start shows its menu (menu_show_once_timeout=60)
++++ ok: the PC is still at its boot menu after 5 hours
+picture: the-boot-menu-after-these-hours.png
++++ ok: the update, started from the menu after these hours: no service is started again and again
+the update, started from the menu after these hours: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the update, started from the menu after these hours (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:89c36044d0905afd6918257d7d01561b9593fb28f6ed5535a938814f7d4fb4b9 greenboot_next_deployment_id=sha256:89c36044d0905afd6918257d7d01561b9593fb28f6ed5535a938814f7d4fb4b9 boot_counter=4)
++++ ok: tgos status: exit 3
++++ ok: and it stays: no service is started again and again
+and it stays: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: and it stays (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:89c36044d0905afd6918257d7d01561b9593fb28f6ed5535a938814f7d4fb4b9 greenboot_next_deployment_id=sha256:89c36044d0905afd6918257d7d01561b9593fb28f6ed5535a938814f7d4fb4b9 boot_counter=4)
+RESULT: PASS (8 checks passed, 0 failed)

@@ -83,7 +83,7 @@ BY_HAND = {
     "5.1": "as 1.2", "5.5": "needs a desktop",
     "5.9": "needs a desktop",
     "9.9": "lab/github-scripts-test.sh", "9.10": "as 9.9",
-    "11.7": "as 1.2", "11.9": "back to Bazzite: lab/image-leave-test.sh",
+    "11.9": "back to Bazzite: lab/image-leave-test.sh",
 }
 
 
@@ -2619,8 +2619,7 @@ def homebrews_folder_is_run_only_for_its_owner(v: Edge):
 
 @case("KI-347", 12)
 def a_virtual_display_is_not_on_the_network(v: Edge):
-    """The base gives a stream of Sunshine a display of its own with a program that also shows it to every computer in the network, with the same password on every PC. Now that program has a network that
-    leads nowhere (D-301), and the display is there as before. Sunshine itself is not in the image; the base's two scripts run as it would start them."""
+    """The base gives a stream of Sunshine a display of its own with a program that has a network of its own, which leads nowhere (D-301), and the display is there as before. Sunshine itself is not in the image; the base's two scripts run as it would start them."""
     v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
     v.restart()
     v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0 and shown(v) == "Class=user LockedHint=no", f"somebody has logged in: {shown(v)}")
@@ -2641,6 +2640,106 @@ def a_virtual_display_is_not_on_the_network(v: Edge):
     now = screens()
     v.r.check(not [s for s in now if "sunshine" in s] and any(s.endswith(" true") for s in now), f"the stream ends: its display is gone, and the PC's own is on again: {now}")
     v.r.check((said := v.out("pgrep -c -x krfb-virtualmon").strip()) == "0", f"and the program has ended: {said}")
+    v.verdict()
+
+
+@case("KI-345", 15)
+def steams_folders_are_made_on_an_sd_card(v: Edge):
+    """An SD card with btrfs, the file system that Bazzite gives a card for games. When it is mounted, root makes two folders for Steam on it. TGOS does that with a program of its own, which follows no link (D-300), and this is the check that
+    nothing was lost: the published 0.1.9 passes too. The same for Proton's folder on a FAT card, which an administrator can turn on."""
+    v.off()
+    path = v.dir / "edge-steamcard.raw"
+    with path.open("wb") as f:
+        f.truncate(256 << 20)
+    v.start(f"-device sdhci-pci -drive if=none,id=slot -device sd-card,id=card,drive=slot -blockdev driver=raw,node-name=steamcard,file.driver=file,file.filename={path}")
+
+    def put_in() -> None:
+        v.qmp("blockdev-insert-medium", id="card", **{"node-name": "steamcard"})
+
+    def take_out(first: str = "sudo umount /dev/mmcblk0") -> None:
+        v.out(f"{first}; sync")
+        v.qmp("blockdev-remove-medium", id="card")
+        v.out("for i in $(seq 20); do [ -e /sys/block/mmcblk0 ] || break; sleep 1; done")
+
+    def mounted(label: str) -> str:
+        """Where the card is mounted, as soon as the base's program is done with it."""
+        return v.out(f"for i in $(seq 60); do at=$(findmnt -nro TARGET -S LABEL={label}) && ! pgrep -f 'steamos-automount[.]sh' >/dev/null && break; sleep 1; done; echo \"$at\"").strip()
+    v.out("sudo systemctl unmask plasmalogin.service")
+    v.out("printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    v.restart()
+    v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0 and shown(v) == "Class=user LockedHint=no", f"somebody has logged in: {shown(v)}")
+    put_in()
+    said = v.out("for i in $(seq 20); do [ -b /dev/mmcblk0 ] && break; sleep 1; done; sudo mkfs.btrfs -q -f -L labbtrfs /dev/mmcblk0; sudo blkid -p -o value -s TYPE /dev/mmcblk0").strip()
+    v.r.check(said.endswith("btrfs"), f"an empty card is given btrfs: {said}")
+    take_out("true")
+    put_in()
+    v.r.check(bool(at := mounted("labbtrfs")), f"it is put in again, and is mounted: {at or 'no'}")
+    said = v.out(f"cd '{at or '/nowhere'}' && stat -c '%n %i %u' steamapps/*; stat -c '%n %u' steamapps; lsattr -d steamapps/* | grep -c '^[^ ]*C'").split("\n")
+    v.r.check(said[:4] == ["steamapps/downloading 256 1000", "steamapps/temp 256 1000", "steamapps 1000", "2"], f"Steam's two folders are subvolumes of the first account, without copy-on-write: {said}")
+    said = v.out(f"echo game >'{at}/steamapps/downloading/half' && echo written").strip()
+    v.r.check(said == "written", f"the person writes there: {said}")
+    take_out()
+    put_in()
+    said = v.out(f"cat '{mounted('labbtrfs')}/steamapps/downloading/half'").strip()
+    v.r.check(said == "game", f"out and in again: what lay there is still there: {said}")
+
+    proton = "$HOME/.local/share/Steam/steamapps/compatdata"
+    v.out("sudo umount /dev/mmcblk0; sudo wipefs -qa /dev/mmcblk0; sudo mkfs.vfat -I -n LABFAT /dev/mmcblk0; sudo sed -i 's/COMPATDATA_BIND_MOUNT=\"0\"/COMPATDATA_BIND_MOUNT=\"1\"/' /etc/default/steamos-btrfs")
+    take_out("true")
+    put_in()
+    v.r.check(bool(at := mounted("LABFAT")), f"a card with FAT is mounted: {at or 'no'}")
+    said = v.out(f"echo prefix >\"{proton}/lab-prefix\"; cat '{at}/steamapps/compatdata/lab-prefix'; stat -c %u \"$HOME/.local\" \"{proton}\" | sort -u").split()
+    v.r.check(said == ["prefix", "1000"], f"with the administrator's setting Proton's folder in the home shows up on it: {said}")
+    # What the base's rule starts when a card goes. By then the disk is gone, and udisks may have taken the folder away with everything in it, so it is started here while the card is still in.
+    said = v.out(f"part=$(findmnt -nro SOURCE '{at}'); sudo /usr/libexec/hwsupport/steamos-automount.sh remove ${{part#/dev/}}; grep -c compatdata /proc/self/mountinfo; findmnt -nro FSTYPE '{at}'; cat \"{proton}/lab-prefix\"").split()
+    v.r.check(said == ["0", "vfat", "prefix"], f"before a card goes Proton's folder is taken off it, and the folder in the home is whole: {said}")
+    take_out("true")
+    said = v.out("for i in $(seq 30); do findmnt -n -S LABEL=LABFAT >/dev/null || break; sleep 1; done; findmnt -nro TARGET -S LABEL=LABFAT").strip()
+    v.r.check(not said, f"the card is pulled out, and its folder goes{': ' + said if said else ''}")
+    said = v.out("journalctl -b --no-pager -o cat | grep -E \"Steam's folders on|tgos-card-folders\"").strip()
+    v.r.check(not said, f"the program refused nothing and did not fail{': ' + said if said else ''}")
+    v.r.say(v.out("journalctl -b --no-pager -o cat | grep -F '**** Mounted'; grep -c tgos-card-folders /usr/libexec/hwsupport/steamos-automount.sh"))
+    v.verdict()
+    v.off()
+    path.unlink()
+    v.start()
+
+
+@case("KI-349", 20)
+def a_keyboard_at_a_locked_pc_is_named_after_the_unlocking(v: Edge):
+    """A keyboard works at the lock screen, and nobody sees who plugs it in. After the unlocking a message names one that came while the PC was locked (D-303). A mouse is not named, nor a keyboard that was there before
+    and comes back at another port."""
+    v.off()
+    v.start("-device qemu-xhci,id=xhci,p2=8,p3=8 -device usb-kbd,id=house,bus=xhci.0,port=1,serial=HOUSE")
+    v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    v.restart()
+    v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0 and shown(v) == "Class=user LockedHint=no", f"somebody has logged in: {shown(v)}")
+    v.out(f"systemd-run --user --quiet --unit=lab-notices dbus-monitor --session \"{NOTICES}\"; sleep 20")
+    named = lambda: v.out("journalctl --user -b -u lab-notices -o cat --no-pager | grep -A1 'A keyboard was plugged in while the PC was locked' | grep -o 'It calls itself .*[.] If that was you'; true").strip().split("\n")
+    n, f = named(), v.out("cat /run/tgos-devices/keyboards 2>&1; true").strip()
+    v.r.check(n == [""] and f.endswith("No such file or directory"), f"nothing is said about the keyboard that is there from the start: {n} {f}")
+    screen(v, "lock-sessions", "Class=user LockedHint=yes")
+    wait(3)
+    v.qmp("device_add", driver="usb-kbd", id="stranger", bus="xhci.0", port="4", serial="STRANGER")
+    v.qmp("device_add", driver="usb-mouse", id="mouse", bus="xhci.0", port="3")
+    wait(10)
+    v.r.check((n := named()) == [""], f"nothing is said while the screen is locked: {n}")
+    screen(v, "unlock-sessions", "Class=user LockedHint=no")
+    wait(10)
+    v.picture("the-message-about-the-keyboard")
+    v.r.check((n := named()) == ['It calls itself "QEMU USB Keyboard". If that was you'], f"after the unlocking a message names the new keyboard, once: {n}")
+    screen(v, "lock-sessions", "Class=user LockedHint=yes")
+    wait(3)
+    v.qmp("device_del", id="house")
+    wait(4)
+    v.qmp("device_add", driver="usb-kbd", id="house", bus="xhci.0", port="2", serial="HOUSE")
+    wait(8)
+    screen(v, "unlock-sessions", "Class=user LockedHint=no")
+    wait(10)
+    there = v.out("grep -lx HOUSE /sys/bus/usb/devices/*/serial | xargs -r dirname | xargs -r -n1 basename; true").strip()
+    n = named()
+    v.r.check(there.endswith("-2") and len(n) == 1, f"the keyboard of the PC comes back at another port ({there}), and nothing new is said: {n}")
+    v.r.say(v.out("journalctl -b -u tgos-devices-while-locked.service --no-pager -o cat | tail -12; journalctl --user -b -u 'tgos-keyboard-notice*' --no-pager -o cat | tail -8"))
     v.verdict()
 
 
@@ -4547,6 +4646,58 @@ def days_without_a_restart(v: Edge):
     after_the_days(v)
 
 
+@case("11.7", 0)
+def hours_at_the_boot_menu(v: Edge):
+    """Somebody opens the boot menu in the first start of an update and comes back after --hours. That is one start for the count, and the update stays."""
+    v.update("good")
+    # bootupd's 14_menu_show_once.cfg reads this once: a menu for a minute and not for a second. /boot is mounted read-only (E-207).
+    shown = v.out(f"{WRITABLE.format('/boot')}; sudo grub2-editenv - set menu_show_once_timeout=60; {AS_BEFORE.format('/boot')}; sudo grub2-editenv - list | grep menu_show_once_timeout")
+    v.r.check(shown == "menu_show_once_timeout=60", f"the next start shows its menu ({shown})")
+    old = v.out(BOOT_ID)
+    v.console_from = v.console_length()
+    v.ssh("sudo systemctl reboot", 60)
+    for _ in range(240):
+        if "GRUB version" in v.console(100000):
+            break
+        time.sleep(0.5)
+    else:
+        v.picture("no-boot-menu")
+        raise Failed("no boot menu on the console")
+    v.type("\x1b[B\x1b[A")                                 # down and up again: the countdown ends, and the first entry is the chosen one
+    for _ in range(int(v.hours * 6)):
+        time.sleep(600)
+        v.qmp("query-status")                              # an error when QEMU has ended
+    since_then = v.console(100000).split("GRUB version")[-1]
+    v.r.check(v.ssh("true", 15)[0] != 0 and not re.search("Booting `|EFI stub|Linux version|Reached target", since_then), f"the PC is still at its boot menu after {v.hours:g} hours")
+    v.picture("the-boot-menu-after-these-hours")
+    v.type("\r")
+    v.another_start(old)
+    v.runs("good", "the update, started from the menu after these hours")
+    v.verdict()
+    v.restart()
+    v.runs("good", "and it stays")
+
+
+@case("11.7", 0)
+def hours_at_the_login_screen(v: Edge):
+    """Nobody logs in for --hours. Then a person types the password, and the desktop opens."""
+    screen, word = OPENS.format("plasmalogin", "plasma-login-greeter"), "1357924680"
+    v.out(f"echo \"$USER:{word}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service")
+    v.restart()
+    v.r.check(v.ssh(screen)[0] == 0, "the login screen opens")
+    v.r.say("at the start: " + v.out(GROWS))
+    since = {"boot": v.out(BOOT_ID), "hours": 0}
+    for _ in range(int(v.hours)):
+        time.sleep(3600)
+        hour_without_a_restart(v, since)
+    v.r.check(v.ssh(screen)[0] == 0, "the login screen is still there")
+    for key in ("shift", *word, "ret"):                    # the first key wakes the picture
+        v.qmp("send-key", keys=[{"type": "qcode", "data": key}])
+        time.sleep(5 if key == "shift" else 0.3)
+    v.r.check(v.ssh("for i in $(seq 180); do pgrep -u tgos -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0, "the password is typed, and the desktop opens")
+    v.runs("older", "after these hours")
+
+
 # --- the run --------------------------------------------------------------------------------------------------------------------------
 
 KINDS = {"older": "", "good": "", "hang": "RUN printf 'kargs = [\"systemd.unit=emergency.target\"]\\n' > /usr/lib/bootc/kargs.d/99-tgos-lab-edge.toml",
@@ -4630,7 +4781,7 @@ def main(argv: list[str]) -> int:
         for name, (f, numbers, p0, minutes, before) in CASES.items():
             print(f"{name:52} {'P0' if p0 else '  '} {', '.join(numbers) or 'criterion':15} about {minutes or '?'} min{', --before' if before else ''}")
         return 0
-    names = [n for n, c in CASES.items() if n in a.cases or c[4] == bool(a.before) and ("p0" in a.cases and c[2] or "all" in a.cases and n != "days-without-a-restart")]
+    names = [n for n, c in CASES.items() if n in a.cases or c[4] == bool(a.before) and ("p0" in a.cases and c[2] or "all" in a.cases and c[3])]
     if unknown := set(a.cases) - set(CASES) - {"p0", "all"}:
         raise SystemExit(f"no such case: {', '.join(sorted(unknown))} (lab/edge-cases.py list)")
     if other := [n for n in names if CASES[n][4] != bool(a.before)]:
