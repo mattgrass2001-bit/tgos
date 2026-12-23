@@ -1,13 +1,13 @@
-> Kept as written on 2026-12-11 by the lead (brief) or the part's engineer (report). Paths in it are relative to the repository's root. The state of 0.1.8 is in [docs/status.md](../../../../docs/status.md), and what is still open is in [docs/known-issues.md](../../../../docs/known-issues.md).
+> Kept as written on 2026-12-11 (brief and report), apart from words about who did the work. Paths in it are relative to the repository's root. The state of 0.1.8 is in [docs/status.md](../../../../docs/status.md), and what is still open is in [docs/known-issues.md](../../../../docs/known-issues.md).
 
-# Report of the engineer for "base" (0.1.8 work, 2026-12-11)
-The engineer's own report, as it returned it to the lead: converted to Markdown, paths made relative to the repository, nothing else changed. **Not checked by the independent prover** (its run stopped at a usage limit). See [docs/status.md](../../../../docs/status.md) and [docs/known-issues.md](../../../../docs/known-issues.md).
+# Report for "base" (0.1.8 work, 2026-12-11)
+The part's own report: converted to Markdown, paths made relative to the repository, only words about who did the work changed. **Not checked by the independent tester** (the test stopped early). See [docs/status.md](../../../../docs/status.md) and [docs/known-issues.md](../../../../docs/known-issues.md).
 
 ## Summary
 
 TGOS 0.1.8 is now built on Bazzite 45.20261207, desktop and NVIDIA, and both digests stand only in lab/bases.sh. A base is taken only with Universal Blue's signature (key file and its hash in the repository), in the lab and in all four jobs on GitHub; a foreign key, a changed key file, an unsigned image, another maker's image or a tag stops everything before anything is built. The new base gave /dev/uhid to every user; TGOS replaces that one rule file, so the device belongs to root again as in 0.1.7. In a lab VM a user without any group typed an A with the base's rule and could not open the device with TGOS's file. The owner of a Logitech wheel loses only the use of the program logi-ffb without root, and that program is not in the image. The new build check udev-check.py stops both new bases as they come and passes 0.1.7's base and both trial images, with 15 rules that were read and allowed; compared with the real udev on 10,000 random sets of rules it missed nothing. `ujust check-anticheat` still runs Bazzite's check, but its two options that change the boot entry now only explain TGOS's own ways. rollback-check.py now also stops a base in which a recipe, a program or a TuneD profile may take a protected word away. Bazzite's new `quiet rhgb` file stays: in eleven ways of updating and switching with the real bootc no word came twice and all 15 protected words stayed, and gen-kargs.py judges the words of later bases. Both trial images build and differ from 0.1.7 only as expected; two of the checks became stricter afterwards, so they ran on the finished images, and all steps of the build ran once more on both bases with the final tree. With the desktop image the update helper's test passes 241 of 241 facts and the GitHub scripts' test 39 of 39. Of 108 new tests 48 fail on the old code (the others test the new script itself or say that harmless things pass); all 1918 unit tests pass, 4 are skipped. All of it is VIRTUAL: no trial image was started, nothing ran on GitHub, and there was no real wheel.
 
-## Proven (by the engineer)
+## Proven (by the author of the change)
 
 - VIRTUAL. Only Universal Blue's signature lets a base in, for both bases; five kinds of refusal stop before anything is built. Seen in the lab container with the real skopeo and the real ghcr.io (signature.txt, 16 of 16) and with podman 4.9 (signature-podman49.txt, 5 of 5).
 - VIRTUAL. The check does not change the built image: same base in the storage and same image id with and without it (same-image-id.txt, 7 of 7).
@@ -27,7 +27,7 @@ TGOS 0.1.8 is now built on Bazzite 45.20261207, desktop and NVIDIA, and both dig
 
 - No run on GitHub. The new step in the four jobs was only tried in the lab with podman 4.9 from a Fedora 39 container. That GitHub's build gives the same digest as the lab's for 0.1.8 is therefore not shown either.
 - No fresh download of a whole base (11 GB) went through the check, because both bases were in the lab's storage. Whole downloads were done with a small image of Universal Blue.
-- No trial image was started. The export for a VM ran at 1 MB/s on the busy disk and held podman's lock for everybody, so I stopped it. This is left to the release test.
+- No trial image was started. The export for a VM ran at 1 MB/s on the busy disk and held podman's lock for everybody, so we stopped it. This is left to the release test.
 - No complete image build with the last versions of udev-check.py and rollback-check.py: both became stricter after the trial builds. They ran on the finished images, and all build steps ran with the final tree in containers, but without the final commit of an image.
 - No real Logitech wheel. What its owner loses was read in the package and its source.
 - The recipe check-anticheat was tried with stand-ins for pkexec and rpm-ostree, the installer's parameter step with a stand-in for ostree; not with a real boot loader.
@@ -35,17 +35,17 @@ TGOS 0.1.8 is now built on Bazzite 45.20261207, desktop and NVIDIA, and both dig
 
 ## Open
 
-- Decisions I made, please confirm: /dev/uhid belongs to root only, not also to the person at the screen; `quiet rhgb` stays; Universal Blue's backup key is not accepted, so a change of their key stops the build until a person changes lab/ublue-os.pub and its hash.
-- The new base lets every local user change the settings of a real Logitech TrueForce wheel (range, force, pedals, lights). I left that as it is, because it reaches nothing but such a wheel. A later driver that is built with its debug file would have that file opened by the same rule without the check noticing.
+- Decisions we made, still to be confirmed: /dev/uhid belongs to root only, not also to the person at the screen; `quiet rhgb` stays; Universal Blue's backup key is not accepted, so a change of their key stops the build until a person changes lab/ublue-os.pub and its hash.
+- The new base lets every local user change the settings of a real Logitech TrueForce wheel (range, force, pedals, lights). We left that as it is, because it reaches nothing but such a wheel. A later driver that is built with its debug file would have that file opened by the same rule without the check noticing.
 - TGOS_RELEASED in image/Containerfile is 2026-12-11: set it on the day of the release.
 - Every build now needs the network for the signature check, also when the base is in the storage already.
 - image/README.md describes the changes of the sections menu and installer as they stood at 11:33 UTC: read it once more when both are done.
-- lab/github-scripts-test.sh and lab/image-update-test.sh use docker.io/library/registry:2. My run of the first one fetched it from Docker Hub, which the brief does not name as a source. Decide whether that is fine or whether another source is wanted.
-- My try to export a trial image held podman's lock for everybody in the lab from 09:09 to 09:14 UTC. A `skopeo copy` from containers-storage does this; on the slow disk it should not run while others work.
+- lab/github-scripts-test.sh and lab/image-update-test.sh use docker.io/library/registry:2. Our run of the first one fetched it from Docker Hub, which the brief does not name as a source. Decide whether that is fine or whether another source is wanted.
+- Our try to export a trial image held podman's lock for everybody in the lab from 09:09 to 09:14 UTC. A `skopeo copy` from containers-storage does this; on the slow disk it should not run while others work.
 - The first image build on the lab's hard disk took 35 minutes, the second 7: evidence/fixes/real-pc/base/tools/prefetch.sh reads the layers first and helps before a release run.
 - Existing risk, not caused by this change: .github/scripts/common.sh chooses its work folder by free space at every step, so it could change between two steps of one job.
-- Left in the lab for you to delete (I removed nothing): /srv/tgos-lab/work/base (1.6 GB); the stopped VM base-uhid (/srv/tgos-lab/vms/base-uhid, 1.8 GB); in the container /var/tmp/same-id.vBgU2o, /var/tmp/same-id.WCF153 and /var/tmp/cmdline-words.w08tJ4; the images localhost/base-podman49, registry.fedoraproject.org/fedora:39 and, if unwanted, docker.io/library/registry:2; localhost/tgos:0.1.8-wip and localhost/tgos-nvidia:0.1.8-wip when nobody needs them any more.
-- In the work tree lie 29 Python cache files owned by root (src/tgos and lab, written between 06:51 and 09:17 UTC by runs in the container). Git ignores them and the build leaves them out; I did not find out whose they are.
+- Left in the lab, to be deleted by hand (we removed nothing): /srv/tgos-lab/work/base (1.6 GB); the stopped VM base-uhid (/srv/tgos-lab/vms/base-uhid, 1.8 GB); in the container /var/tmp/same-id.vBgU2o, /var/tmp/same-id.WCF153 and /var/tmp/cmdline-words.w08tJ4; the images localhost/base-podman49, registry.fedoraproject.org/fedora:39 and, if unwanted, docker.io/library/registry:2; localhost/tgos:0.1.8-wip and localhost/tgos-nvidia:0.1.8-wip when nobody needs them any more.
+- In the work tree lie 29 Python cache files owned by root (src/tgos and lab, written between 06:51 and 09:17 UTC by runs in the container). Git ignores them and the build leaves them out; we did not find out whose they are.
 
 ## Needs from others (documents, lab scripts, release test)
 

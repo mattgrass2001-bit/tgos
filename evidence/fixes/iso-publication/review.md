@@ -1,6 +1,6 @@
 # Independent review of the ISO publication change (2026-12-15)
 
-A reviewer who did not write the change (a separate Claude session, read-only) read the first version (commit `c496670` on a
+A reviewer who did not write the change (read-only) read the first version (commit `c496670` on a
 `claude/main-iso-publish-...` branch), ran its tests, planted faults of its own on a copy, simulated the guide's Linux commands on
 small files, read `actions/attest` v4.2.2's `action.yml` at the pinned commit and checked the pins with `git ls-remote`.
 
@@ -16,7 +16,7 @@ get a wrong digest attested. The documents said things that had not happened.
 | 5 | Medium | Old wording elsewhere (KI-05, guide §2.1, final-report) and no experiment row. | E-209's row added. KI-05 and §2.1 change with the published wording; final-report.md is a report of 2026-12-11 that says it is not updated. |
 | 6 | Low | The stand-in `gh` ignored `--jq`, so two wrong filters passed all tests. | The stand-in now answers with JSON shaped like GitHub's and applies the real `jq`; both faults are among the 13 caught. |
 | 7 | Low | `printf \| grep -q` and `awk ... exit` could fail by SIGPIPE under `pipefail` (a false failure); a `jq` or `mktemp` failure exited without a message. | A loop instead of `grep`; `awk` reads to the end; both failures now end with a message. A record with Windows line ends is read too (a new test). |
-| 8 | Low | GitHub's immutable releases would keep the parts from being replaced after the check. | Named in D-100's consequences: a setting of the owner's. |
+| 8 | Low | GitHub's immutable releases would keep the parts from being replaced after the check. | Named in D-100's consequences: a setting for the maintainer. |
 
 Checked and found sound by the reviewer: every failure exits 1 with a message before any output is written; exactly parts 1 to N
 are joined in numeric order; `gh release download --pattern X --output -` is a real combination and the name has no glob

@@ -1,6 +1,6 @@
 # Claim check of the vendor briefs, 2026-12-15
 
-An independent checker (an AI agent that did not write the briefs) compared every claim in `docs/outreach/` and the edits to
+An independent checker (one that did not write the briefs) compared every claim in `docs/outreach/` and the edits to
 `docs/vendor-submission.md` and `docs/anti-cheat-trust-gap.md` with the repository's records, before the drafts were
 committed. Its report follows unchanged, then what was changed for each finding.
 

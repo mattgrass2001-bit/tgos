@@ -98,7 +98,7 @@ def test_no_failure_stops_the_login(pc, broken):
 
 
 def test_where_the_attribute_cannot_be_set_no_cache_is_thrown_away_at_every_login(pc):
-    """The release thread's review of PR 235: KDE would make each file again without the attribute."""
+    """The release review of PR 235: KDE would make each file again without the attribute."""
     pc.cache.mkdir()
     (pc.cache / "kwinsession.kcache").write_text("copy on write")
     pc.program("chattr", "exit 1")

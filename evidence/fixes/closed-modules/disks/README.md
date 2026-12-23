@@ -20,7 +20,7 @@ What then reads such a disk with root's rights: `udev` looks for a file system, 
 
 This is not a flaw that makes a program root by itself. It brings every flaw in the reading of a crafted disk within reach of every program. CDEmu is not in the image.
 
-**What was done.** `tgos-closed-virtual-drives.conf` closes `vhba`. Bazzite's line stays: `systemd` passes over a module that a `blacklist` line names, and the owner's empty file `/etc/modprobe.d/tgos-closed-virtual-drives.conf` is then enough
+**What was done.** `tgos-closed-virtual-drives.conf` closes `vhba`. Bazzite's line stays: `systemd` passes over a module that a `blacklist` line names, and the PC owner's empty file `/etc/modprobe.d/tgos-closed-virtual-drives.conf` is then enough
 to have the virtual drives back after a restart.
 
 ## systemd's image mounter (KI-264)
@@ -108,7 +108,7 @@ On 2026-12-22, on GitHub's machines with KVM, each with the case's own output:
 | the case that asks for every closed module | the image with all 155 | passed ([output](vm/modules-155.txt)) |
 
 - `vhba` is not loaded at the start, and drives with ext4, btrfs, xfs, f2fs, FAT, exFAT, NTFS, HFS+, JFS and UDF open. On 0.1.8 `vhba` is loaded.
-- With the owner's empty file `vhba` is loaded at the start again. A program without root then showed a disk of its own, and `udisks2` mounted it without a password (read-only, `nosuid`, `nodev`).
+- With the PC owner's empty file `vhba` is loaded at the start again. A program without root then showed a disk of its own, and `udisks2` mounted it without a password (read-only, `nosuid`, `nodev`).
 - `nilfs2` and `minix`, as two of the twelve, are refused until root loads them by name. On 0.1.8 both mount.
 - A program that asks the image mounter is not let in ("Failed to connect"). On 0.1.8 it is let in, and SELinux refuses the service its file and `/dev/loop-control`.
 - No request is known that brings 10 of the 155 modules, `vhba` among them; the other 145 came when asked for with the lines taken away, and none with the lines in place.

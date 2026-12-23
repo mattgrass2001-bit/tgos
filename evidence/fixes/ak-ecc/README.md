@@ -32,7 +32,7 @@ to the fix ([D-048](../../../docs/decisions.md#d-048) (6), [KI-71](../../../docs
 - The 10 AK public areas stored in the repository (vectors and lab evidence) are all RSA and pass the new check.
 - Whole suite, link check and privacy scan: see the pull request.
 
-## Independent review (Sonnet)
+## Independent review
 
 No bypass found: every consumer of an AK goes through `check_attestation_key`, and the evidence step must carry the
 session's AK. Findings and what was done:

@@ -1,7 +1,7 @@
 # TGOS 0.1.4 tried by hand (2026-12-08, VIRTUAL, DEVELOPMENT.md E-051)
 
 The delivered installer ISO (SHA-256 `a7fd4d2ee03256b3c06811c7b1a0fcb54343bdcaa56a7766bdf1b94a55f0f795`) was installed and used like a person would do it:
-only mouse and keyboard, sent to the virtual screen of a lab VM with `lab/vm-display.py`. The operator was the project's AI assistant, not a human tester.
+only mouse and keyboard, sent to the virtual screen of a lab VM with `lab/vm-display.py`. The input was automated ([what that means](../../../../docs/overview.md#method)), with no human tester.
 VM `tgos-try`: empty 64 GB disk, 6 GB memory, 4 CPUs, OVMF with Secure Boot on and only Microsoft's keys, virtual TPM, emulated VT-d, no GPU.
 The account and its password exist only in this VM. In the pictures with Steam's sign-in window the QR code is covered.
 

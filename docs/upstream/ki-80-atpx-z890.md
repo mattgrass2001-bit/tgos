@@ -1,6 +1,6 @@
 # Draft: a desktop Z890 BIOS offers ATPX, and the card never powers back on (KI-80)
 
-**Status: draft, not filed.** For the owner to file, or not. See [README.md](README.md).
+**Status: draft, not filed.** Whether to file it is not decided. See [README.md](README.md).
 
 ## Where it goes
 
@@ -106,7 +106,7 @@ Fill in the angle brackets only in the vendor's form, never in this repository.
 > https://gitlab.freedesktop.org/drm/amd/-/work_items/6221.
 > An AMD Linux driver developer described it there as a BIOS bug.
 >
-> Contact: <the owner's choice>.
+> Contact: <the sender's choice>.
 
 ## What the drafts claim, and how well
 

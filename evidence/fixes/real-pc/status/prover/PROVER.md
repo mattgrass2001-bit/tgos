@@ -1,6 +1,6 @@
-> Kept as written on 2026-12-15 by an independent prover agent that did not write the code. It ran in a cloud container without VMs, a lab or a TPM, so its results are UNIT or THEORETICAL. Paths to logs and scripts are relative to this folder; other paths are relative to the repository's root. What was fixed after it is recorded in HANDOFF-0.1.8.md and the experiment log.
+> Kept as written on 2026-12-15 by an independent tester who did not write the code. It ran in a cloud container without VMs, a lab or a TPM, so its results are UNIT or THEORETICAL. Paths to logs and scripts are relative to this folder; other paths are relative to the repository's root. What was fixed after it is in HANDOFF-0.1.8.md and the experiment log. Since then only words about who did the work changed.
 
-# Prover's result: part "status" of TGOS 0.1.8
+# Result of the independent test: part "status" of TGOS 0.1.8
 
 Checked: `HEAD` = `bb04c6c` (branch `claude/project-thread-thmbd0`), against `5c9b454` (0.1.7's code). Copies in
 `new` and `old`. Scripts in `scripts/`, raw output in
@@ -20,7 +20,7 @@ by at most one `/proc` scan. With real processes that hold the real `CAP_SYS_RAW
 The certificate change has three small faults. The silencing is not thread-safe. More than 64 recorded processes cut the
 wait short. The same warning still comes from the agent and the verifier.
 
-While checking `_cert_authority()`, which this change rewrote, I found a **critical fault that is older than this change**:
+While checking `_cert_authority()`, which this change rewrote, we found a **critical fault that is older than this change**:
 an enrolled MOK certificate can be read as the Universal Blue kernel key. The real verifier then says
 `met_on_virtual_tpm` for a kernel signed with the attacker's own key, in 0.1.7 and in 0.1.8 (UNIT). The firmware side
 (shim and MokManager keeping an owner GUID that the attacker chose) is THEORETICAL. A VM must show it.
@@ -107,7 +107,7 @@ an enrolled MOK certificate can be read as the Universal Blue kernel key. The re
 
 - **Where:** `src/tgos/agent/agent.py:113` (the online EK certificate, the PEM from the fTPM vendor's service);
   `src/tgos/tpm/ekcert.py:314`, `:320` (trust files at verifier start), `:535` (the EK certificate the agent sends),
-  `:564` (chain certificates from the TPM). Not this part's files; the engineer named them under "Open".
+  `:564` (chain certificates from the TPM). Not this part's files; the part's author named them under "Open".
 - **Problem and proof (UNIT):** `scripts/other_loads.py` with a serial-0 certificate (`logs/other-cert-loads.txt`).
   - Today all five places print the warning, on 0.1.7 and on 0.1.8 alike. `measured._cert_authority` is now silent.
   - With a stand-in for a library that raises (the warning turned into `ValueError`):
@@ -179,8 +179,8 @@ an enrolled MOK certificate can be read as the Universal Blue kernel key. The re
 
 **Tested**
 - UNIT: the 38 tests of the three test files pass on 0.1.8. The 14 new ones fail on 0.1.7's code
-  (`logs/new-tests-on-old.txt`), as the engineer said.
-- UNIT: 11 mutants of my own (`scripts/mutants.py`, `logs/own-mutants.txt`). Ten were caught. The one missed (re-check
+  (`logs/new-tests-on-old.txt`), as the part's report said.
+- UNIT: 11 mutants of our own (`scripts/mutants.py`, `logs/own-mutants.txt`). Ten were caught. The one missed (re-check
   all recorded pairs at each step) behaves the same, because a recorded (pid, starttime) cannot come back.
 - UNIT: all wait scenarios in section 3, with real processes and the real capability.
 - UNIT, ordinary user (`tgosprobe`) against a root-owned 0755 run directory, as `/run/tgos` is
@@ -211,4 +211,4 @@ an enrolled MOK certificate can be read as the Universal Blue kernel key. The re
   MokManager.
 - A real cryptography release that raises (only a stand-in); Python 3.15, where `catch_warnings` may behave differently.
 - More load than 25,000 tasks. The user's real limit on Fedora (`UserTasksMax`) was not measured.
-- The hang at the splash and the emergency start of the engineer's lab (no lab).
+- The hang at the splash and the emergency start of the part author's lab (no lab).

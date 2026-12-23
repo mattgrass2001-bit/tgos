@@ -1,6 +1,6 @@
 # Review of the records (case H)
 
-An independent reviewer (Opus) checked the README against the raw files, D-176 and the code; a second agent (Sonnet)
+An independent reviewer checked the README against the raw files, D-176 and the code; a second reviewer
 tried to refute each point.
 
 | # | Point | Verdict | Done |

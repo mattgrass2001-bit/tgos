@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install TGOS into free space NEXT TO WINDOWS ON THE SAME DISK, sharing Windows' EFI partition (VIRTUAL lab). The project lead's first
+# Install TGOS into free space NEXT TO WINDOWS ON THE SAME DISK, sharing Windows' EFI partition (VIRTUAL lab). Our first
 # installation on real hardware (2026-12-10) failed there: the EFI partition still held \EFI\fedora\grub.cfg of an older Linux, so ostree took
 # GRUB for the active boot loader and ran grub2-mkconfig, which cannot work in the installer (DEVELOPMENT.md E-062).
 #

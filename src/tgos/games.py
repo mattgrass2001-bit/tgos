@@ -915,7 +915,7 @@ def advice(entry: dict, mode: str | None = None) -> Advice:
             text = "The publisher opened a Linux path for this game's anti-cheat; the game runs through Proton."
     elif kind == "pending" and isinstance(entry.get("steamos_only"), dict):
         # Launch options and Proton builds that name the system "SteamOS" exist. They tell the anti-cheat something false, so TGOS does not
-        # ship or recommend them, and this text does not mention them (CLAUDE.md, rule 1; D-150).
+        # ship or recommend them, and this text does not mention them (CONTRIBUTING.md, rule 1; D-150).
         return Advice(kind, STEAMOS_ONLY, f"On Linux, {ac} was seen to let this game run only on Valve's SteamOS (Steam Deck, Steam Machine). TGOS is not "
                                           "SteamOS and does not say it is; only the publisher can open the game for other Linux systems. "
                                           "Play it on Windows.")

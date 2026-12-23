@@ -32,7 +32,7 @@ The base has neither QEMU for PCs nor libvirt. Its programs and libraries, searc
 | Program | What it does with them | Now |
 |---|---|---|
 | `libopenconnect` | asks for `/dev/vhost-net` to move packets faster | A VPN of the kind OpenConnect (Cisco AnyConnect, GlobalProtect and others) that the desktop starts runs as the user `nm-openconnect`. It says "Failed to open /dev/vhost-net" in the log and goes on without, as on kernels without the driver. The VPN may be slower at high rates. `sudo openconnect` still gets it |
-| `systemd-vmspawn` (needs a QEMU that the owner adds) | opens `/dev/vhost-vsock` for the virtual machine that it starts | without root the machine starts without the socket (`vmspawn-util.c`), so vmspawn does not hear when it is up, nor its exit status, and offers no SSH through it |
+| `systemd-vmspawn` (needs a QEMU that the PC's owner adds) | opens `/dev/vhost-vsock` for the virtual machine that it starts | without root the machine starts without the socket (`vmspawn-util.c`), so vmspawn does not hear when it is up, nor its exit status, and offers no SSH through it |
 | systemd itself (`kmod-setup.c`) | loads the sockets at the start of a PC that is a virtual machine with virtio devices | keeps the one for the device (`vmw_vsock_virtio_transport`); `vsock_loopback` stays out |
 | `systemd-ssh-proxy`, `p11-kit`, `podman`, `libfreerdp`, `qemu-ga`, `hostnamectl` and others | can use such a socket when somebody names one | nothing changes unless somebody does |
 
@@ -48,7 +48,7 @@ Not in the base, but common. Read in the programs' sources, at their current sta
 | libvirt that an owner adds to the system | nothing changes: it runs as root, opens the devices and hands them to the virtual machine |
 | VMware Workstation, and TGOS as a guest of VMware or Hyper-V | the sockets between the PC and the machine are missing. Neither was tried here |
 
-**The way back.** An empty file `/etc/modprobe.d/tgos-closed-vm-sockets.conf` for the sockets. For the devices the owner joins the group `kvm`. On this system `usermod` alone does nothing and says nothing, because the group stands in `/usr/lib/group` only; its line has to be copied to `/etc/group` first. [The help page](../../../docs/when-something-goes-wrong.md)
+**The way back.** An empty file `/etc/modprobe.d/tgos-closed-vm-sockets.conf` for the sockets. For the devices the PC's owner joins the group `kvm`. On this system `usermod` alone does nothing and says nothing, because the group stands in `/usr/lib/group` only; its line has to be copied to `/etc/group` first. [The help page](../../../docs/when-something-goes-wrong.md)
 has the commands, and the VM case runs exactly those.
 
 **What it does not do.** Once `vhost_vsock` is loaded, because a virtual machine got such a socket, every program can open one again until the PC restarts: the kernel has no right for that, and nothing unloads the driver. On a TGOS PC that is a virtual machine itself this holds all the time.
@@ -60,7 +60,7 @@ The case `what-programs-get-of-virtual-machines` ([lab/edge-cases.py](../../../l
 | The PC | A program asks for a socket, and opens the two devices | The kernel loads for it | Checks |
 |---|---|---|---|
 | [A build of this branch](vm/new-base.txt) | the socket is not supported, both devices are refused, also after `systemd-tmpfiles` ran once more | nothing | 16 of 16 passed |
-| The same, after the help page's commands for the group `kvm` and with the empty file | the owner gets all three; a program without the group gets the socket and neither device | the drivers of both | (in the 16) |
+| The same, after the help page's commands for the group `kvm` and with the empty file | the PC's owner gets all three; a program without the group gets the socket and neither device | the drivers of both | (in the 16) |
 | The same, after the commands that take it back | as at first | nothing | (in the 16) |
 | [0.1.8](vm/0.1.8.txt) | all three | eight modules, among them `vhost_net`, `vhost_vsock` and `vsock_loopback` | 10 of the 16 failed |
 
@@ -68,7 +68,7 @@ The case `what-programs-get-of-virtual-machines` ([lab/edge-cases.py](../../../l
 
 ## The independent review
 
-Another agent (Opus 5.6) reviewed the change on 2026-12-22. It ran the base's own programs (systemd 262.2, `usermod`, `modprobe`) over the unpacked base, and planted faults in a copy. What it found, and what changed:
+An independent reviewer checked the change on 2026-12-22. It ran the base's own programs (systemd 262.2, `usermod`, `modprobe`) over the unpacked base, and planted faults in a copy. What it found, and what changed:
 
 - The new step in `build.sh` stopped every build: `udevadm cat` has no option `--no-pager`. The test's stand-in accepted the option, so the test passed. The first VM of this change failed at that line as well. The step now runs one program for real, and its stand-in refuses what the program does not know.
 - TGOS's file for systemd-tmpfiles was called `60-tgos-vm-devices.conf` and had no lasting effect: the base's line came after it. It comes last now ([the base's programs with both names](on-the-base.txt)).

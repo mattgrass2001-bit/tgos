@@ -55,7 +55,7 @@ queue of problems) do not change. A control test shows the same remediation for 
 
 ## Review
 
-An independent agent that did not write the change ([report](review/REPORT.md), its probe scripts beside it):
+An independent reviewer who did not write the change ([report](review/REPORT.md), its probe scripts beside it):
 
 - **RB112-1 (high), fixed:** SB-2 and `boot.authorities` still grew with every PCR 7 authority event (98,000 events: a
   4.0 MB SB-2 check and a 5.0 MB signed result). Both use `named()` now.

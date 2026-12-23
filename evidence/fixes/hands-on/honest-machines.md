@@ -1,11 +1,11 @@
 # Ordinary honest machines: which of them would TGOS judge or treat wrongly? (2026-12-08)
 
-Generated from the workflow journal (`wf_08505544-501`): five AI reviewers looked for ordinary configurations that differ from the lab VM, one angle each, and a skeptic per angle tried to refute every scenario. The occasion was the
+Generated from the workflow journal (`wf_08505544-501`): five reviewers looked for ordinary configurations that differ from the lab VM, one angle each, and a skeptic per angle tried to refute every scenario. The occasion was the
 hand test that found every non-English system NOT MET ([E-051](../../M5/0.1.4/by-hand/README.md)). "Done" says what 0.1.5 does about it.
 
 ## environment
 
-I found no second case like the German one: in this angle, no ordinary language, character set, time zone or user environment makes TGOS 0.1.5 say NOT MET wrongly or makes a TGOS service fail. There are three smaller findings, all outside the verdict.
+We found no second case like the German one: in this angle, no ordinary language, character set, time zone or user environment makes TGOS 0.1.5 say NOT MET wrongly or makes a TGOS service fail. There are three smaller findings, all outside the verdict.
 
 1. **ENV-1 (occasional):** with a login shell from Homebrew that is not in /etc/shells, pkexec refuses before it asks for a password. The dashboard's restart buttons, `ujust tgos-mode` and `ujust tgos-status` then do not work, and the dashboard's message starts with the wrong cause. `sudo tgos ...` still works. The refusal was shown with the image's own pkexec.
 2. **ENV-2 (common setup, low harm):** on a dual-boot PC whose hardware clock is in local time, east of Greenwich, the dashboard can show an hours-old snapshot as '0 s ago' and does not measure again by itself. Shown with the real model code. That the snapshot comes before the clock correction depends on the PC's network.

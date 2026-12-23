@@ -38,7 +38,7 @@ A VM from the 0.1.7 LAB image, then updated with `bootc` to the same image with 
 | [7](pictures/7-yes.png) | "Enroll the key(s)?": No, Yes | No | Down, Enter |
 | [8](pictures/8-reboot.png) | "Perform MOK management": Reboot, Enroll key from disk, Enroll hash from disk | Reboot | Enter |
 
-*Added on 2026-12-15:* since the prover's F1 the text asks for "View key 0" on screen 6 first: it should show `[Subject]`
+*Added on 2026-12-15:* since the test's F1 the text asks for "View key 0" on screen 6 first: it should show `[Subject]`
 `CN=ublue kernel, O=Universal Blue` and `[Fingerprint]` `2b e9 91 e3 b1 b5 40 70 f4 3d` / `80 bb 13 eb c6 57 e5 a3 78 0d` (read in
 shim's source, not seen: [FIXES.md](FIXES.md)).
 
@@ -82,7 +82,7 @@ always ends in a restart, so it never reaches TGOS.
 The real unit on the real EFI partition ([log](update-and-key-file.txt), second half): another content is replaced; read-only, full, and no EFI partition each give one line in the journal or none, the unit
 succeeds, an old file stays as it was, nothing lands in `/boot`, and no other file changes. Deleted before a shutdown: the shutdown writes it again.
 
-*Added on 2026-12-15:* since the prover's F3 and F4: one run at a time, a random temporary name, only a regular file is read, and a different file on a full
+*Added on 2026-12-15:* since the test's F3 and F4: one run at a time, a random temporary name, only a regular file is read, and a different file on a full
 partition is removed; `tgos bootentries status` exits 1 for a wrong key file ([FIXES.md](FIXES.md), UNIT).
 
 ## Different from the plan

@@ -19,7 +19,7 @@ tgos-protected-hardening) this unit
    is empty). Every value stands there twice. The line with sysctl.d's '-' prefix lets a value that can no longer be
    set (a ptrace_scope raised to 3 is locked) be logged and skipped instead of failing systemd-sysctl.service, which
    takes two lines with the same value as one. TuneD does not know the prefix and reads the plain line: without it, a
-   lower value in the owner's /etc/sysctl.d came back with the profiles Performance and Power Saver (D-244). An administrator's file that
+   lower value in the PC owner's /etc/sysctl.d came back with the profiles Performance and Power Saver (D-244). An administrator's file that
    sorts later, or /etc/sysctl.conf under `sysctl --system` (procps applies it last), still wins: that is drift after
    boot, which `tgos status` reports. /run is per boot, so a General mode boot never sees this file;
 3. runs again whenever systemd-sysctl.service is restarted (PartOf= in the unit), repeating 1 and 2.

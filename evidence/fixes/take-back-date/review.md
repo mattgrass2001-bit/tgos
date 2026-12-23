@@ -1,6 +1,6 @@
 # Review of the image date floor (KI-09, D-088, E-176)
 
-(Copied from the reviewer's report. Only the working tree's path and three quoted links were changed into plain text. The points were handled as the [README](README.md) and D-088 say.)
+(Copied from the reviewer's report. Only the working tree's path and three quoted links were changed into plain text, and later words about who did the work. The points were handled as the [README](README.md) and D-088 say.)
 
 Reviewer: independent reviewer (did not write the change). Date: 2026-12-15. Working tree: <repo> (not changed).
 Method: read the diff, ran the tests, ran planted faults in copies under /tmp, read primary sources.
@@ -221,7 +221,7 @@ Tests as delivered: `PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tes
 
 ## Verdict
 
-**Not ready.** The unset case meets the release owner's three conditions as far as can be shown without GitHub (F4 lists the missing
+**Not ready.** The unset case meets the three conditions set for the release as far as can be shown without GitHub (F4 lists the missing
 GitHub proof). But the change does not yet do what it is for: the documented procedure leaves NVIDIA PCs on the bad version (F1, high),
 and the new test fails the moment the floor is used, which would stop the take-back's release run at its first step (F2, high). D-088 links
 to a record that does not exist and claims GitHub digests not yet built (F4, medium), and the tests miss the NVIDIA case and do not pin

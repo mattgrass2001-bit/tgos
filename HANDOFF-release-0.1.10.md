@@ -16,7 +16,7 @@ It should follow 0.1.9 soon, so nothing goes into it that does not need to be th
 
 ## Where it stands
 
-- **The base is on `dev`** since 2026-12-22, 22:34 UTC (pull request 260, `6294a11e`). 0.1.9 is released (`stable` moved the same day at 22:05 UTC), and its thread needs nothing more from
+- **The base is on `dev`** since 2026-12-22, 22:34 UTC (pull request 260, `6294a11e`). 0.1.9 is released (`stable` moved the same day at 22:05 UTC), and the work on it needs nothing more from
   `dev` on the old base.
 - **Branches in it:** `wip/base-45.20261221` (E-479) and `wip/closed-rare-modules` (E-480, D-221, and E-481, D-222: `io_uring` only for root; Steam and Windows programs through a Proton were
   seen to run with it in a VM).
@@ -47,7 +47,7 @@ It should follow 0.1.9 soon, so nothing goes into it that does not need to be th
    build then adds no entry of its own, and K-10 passes.
 7. **The release run**, from the snapshot of 0.1.9, on GitHub's machines: a line `0.1.9` in `lab/github/release.txt` on the candidate's branch
    ([how](docs/build-and-test.md#the-release-run-on-githubs-machines)). It makes the run and, on a second machine, the three tests below, so it needs no hours on
-   the owner's PC. If that does not work, in the lab: `bash lab/release-all.sh --from m6-protected-0.1.9`. Plan about four hours: 0.1.9's took 3 h 15 min of work. 0.1.9 goes through all its files
+   the development PC. If that does not work, in the lab: `bash lab/release-all.sh --from m6-protected-0.1.9`. Plan about four hours: 0.1.9's took 3 h 15 min of work. 0.1.9 goes through all its files
    two minutes after each start until it is done (KI-270), so if a login or an attestation is slow in the update or the fallback stage, look first at `tgos-verity-migrate` in the VM's journal.
 
    In the lab, **after the whole run**, one after the other and never beside it, because they revert `tgos-dev` too: greenboot is a new version (0.16.7), and the way back was seen only with builds of the

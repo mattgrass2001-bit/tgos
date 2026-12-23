@@ -2,7 +2,7 @@
 
 **Level: PHYSICAL for what the logs say; the cause is an inference.** Read on 2026-12-15 from the development PC's journal
 and from Fortnite's own log, without root, after the event. TGOS 0.1.7 in Protected Gaming Mode, kernel
-`7.3.5-ogc3.1.fc45`, Radeon RX 9070 XT. Names of programs that the owner uses are given by kind; player names, ids and
+`7.3.5-ogc3.1.fc45`, Radeon RX 9070 XT. Names of programs in use on the PC are given by kind; player names, ids and
 addresses are left out. The game sessions are in [fortnite-2026-12-13-and-14.md](fortnite-2026-12-13-and-14.md).
 
 ## Timeline (CST)

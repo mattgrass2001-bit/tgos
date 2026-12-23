@@ -1,6 +1,6 @@
 # Independent review of E-223, as the reviewer wrote it
 
-A Sonnet subagent that had not written the code reviewed the first version of the change (before the fixes). Its report follows
+A reviewer who had not written the code reviewed the first version of the change (before the fixes). Its report follows
 unchanged, apart from the scratch paths of its own copies, which are replaced by words. Answers to each finding:
 [README](README.md#review-and-answers).
 

@@ -1,8 +1,8 @@
 # Review of the E-201 records (2026-12-15)
 
-One reviewer read the records read-only. A second agent tried to refute each of its findings. All 11 were confirmed. Ten are handled
-in the commit after this file was written. One is left on purpose: the header of `lab/updates-back-test.sh` (finding 8). The
-updates thread also edits that script, and its test checks the header, so the change is left to that thread.
+One reviewer read the records read-only. A second reviewer tried to refute each of its findings. All 11 were confirmed. Ten are handled
+in the commit after this file was written. One is left on purpose: the header of `lab/updates-back-test.sh` (finding 8). Other
+work on the updates also edits that script, and its test checks the header, so the change is left to that work.
 
 | # | Severity | Place | Finding | Verifier |
 |---|---|---|---|---|

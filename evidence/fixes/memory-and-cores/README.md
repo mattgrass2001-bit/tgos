@@ -41,7 +41,7 @@ Rerun: `evidence/fixes/memory-and-cores/run.sh` from the repository's root.
 
 ## The independent review
 
-Another agent, told to break the change, found no blocker and these faults, which are corrected: the journal text "Core file was truncated" is not written with the default `Compress=yes`; "at most 2 GiB of writing" was too low (the compressed copy is written besides, and a cut core is still read for a stack trace);
+An independent reviewer, asked to break the change, found no blocker and these faults, which are corrected: the journal text "Core file was truncated" is not written with the default `Compress=yes`; "at most 2 GiB of writing" was too low (the compressed copy is written besides, and a cut core is still read for a stack trace);
 the cost was understated (a cut core loses its stacks: it ran the experiment above); a quoted number or claim went beyond its page in several places (a game in a thread about Brave and Kodi; 10 to 30 GiB and "a few hundred MiB" without a source; "audit records" for console lines; "maintainers refuse a swap file";
 an upstream issue called open without reading it); and the first test file passed five files that systemd would not read as intended (text after the section header, the keys in `[DEFAULT]`, a no-break space after a value, a digit of another script, an override in `/etc`), because Python's `configparser` accepts them. The test file now judges the bytes strictly and asks `systemd-analyze` about the whole tree; `run.sh` has a mutant for each.
 It also ran the file as root with a root-only `TMPDIR` and as an unprivileged user: 7 passed each time.

@@ -1,4 +1,4 @@
-"""Round 4c, fix engineer: the work list of evidence/fixes/round4c/lead-brief.md - D4BP-1..7, S4B-1 and COVER.
+"""Round 4c: the work list of evidence/fixes/round4c/lead-brief.md - D4BP-1..7, S4B-1 and COVER.
 
 Genuine data and method as in round 4b: the real TGOS 0.1.1 Protected Gaming Mode vector (tests/vectors/tgos-dev-protected,
 OVMF Secure Boot + swtpm => VIRTUAL) and, review RV18-5, the real TGOS 0.1.8 one (tests/vectors/tgos-0.1.8-protected; the three

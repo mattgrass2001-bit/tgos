@@ -16,16 +16,16 @@ details instead of repeating them.
   2026-12-14 word for word. Only their relative links were changed, so that they resolve from `docs/`. Each got a short
   header with its status, the date it was decided and the experiments that support or changed it. Their corrections
   ("Corrected on 2026-12-08: ...") are part of the original text.
-- **D-010 onward** were written down on 2026-12-14 from older records: the experiment log, review records, lead
+- **D-010 onward** were written down on 2026-12-14 from older records: the experiment log, review records, round
   briefs, the threat model and the code. Each record names its sources in its last line; line numbers there refer to
   commit `5c9b454`, the state of `main` the records were written from. Where the sources give no date or no reason,
   the record says so.
 
 ## How to add a record
 
-1. Take the next number of the block that the coordinator gave your thread ([CLAUDE.md](../CLAUDE.md), "Record it"), so
+1. Take the next number of the block that was given to your line of work ([CONTRIBUTING.md](../CONTRIBUTING.md), "Record it"), so
    the index may have gaps. Never renumber a record, never reuse a number, and never delete a record.
-2. Write these fields: **Status** (accepted; working default, which the owner has not answered and can overrule; superseded by D-0xx; partly superseded by D-0xx), **Decided** (the date,
+2. Write these fields: **Status** (accepted; working default, which is still to be confirmed and can be overruled; superseded by D-0xx; partly superseded by D-0xx), **Decided** (the date,
    and where it comes from), **Context**, **Decision**, **Rejected alternatives and why**, **Consequences**,
    **Evidence** (relative links). A record written down after the decision ends with "Written down on DATE from:
    SOURCES". The heading is `### D-0xx` alone, so that links to `#d-0xx` work here, on GitHub and in
@@ -34,10 +34,10 @@ details instead of repeating them.
 4. When a new decision replaces an old one, write a new record and change only the old one's status to "superseded by
    D-0xx" or "partly superseded by D-0xx". A wrong fact in a record is corrected in place, with "Corrected on DATE:",
    as D-002 to D-005 and D-009 do.
-5. A change that weakens a security invariant needs a record and a test ([CLAUDE.md](../CLAUDE.md), rule 3).
+5. A change that weakens a security invariant needs a record and a test ([CONTRIBUTING.md](../CONTRIBUTING.md), rule 3).
 
-Open decisions that only the project's owner can take are not recorded here until they are taken. They are listed in
-[roadmap.md](roadmap.md#waiting-for-the-owner).
+Open decisions that only the maintainer can take are not recorded here until they are taken. They are listed in
+[roadmap.md](roadmap.md#what-has-to-be-done-by-hand).
 
 ## Index
 
@@ -58,7 +58,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-013](#d-013) | Image changes land on `dev` first; `main` gets released versions | accepted | 2026-12-09 |
 | [D-014](#d-014) | The image's label carries TGOS's release date; its own date field stays the Bazzite base's | accepted | 2026-12-08 and 10 |
 | [D-015](#d-015) | The IOMMU domain-type lock drops `CAP_SYS_RAWIO`; no SELinux lock | accepted | 2026-12-02 |
-| [D-016](#d-016) | On the owner's PC: no change to the TPM, and N-08a only right before a restart | accepted | 2026-12-11 |
+| [D-016](#d-016) | On the development PC: no change to the TPM, and N-08a only right before a restart | accepted | 2026-12-11 |
 | [D-017](#d-017) | TGOS's own hardening is reported, not counted in the verdict | accepted | 2026-12-04 |
 | [D-018](#d-018) | The vendor submission stays an unsent draft | accepted | not recorded |
 | [D-019](#d-019) | The boot path is shim → GRUB → kernel with `kargs.d`, not a signed UKI | accepted | 2026-12-01 |
@@ -76,7 +76,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-031](#d-031) | Tests record facts, judge them separately, and use the real programs | accepted | 2026-12-03 to 11 |
 | [D-032](#d-032) | Device-unique data of real PCs stays out of the public repository | accepted | 2026-12-02 and 08 |
 | [D-033](#d-033) | A title is `fully_verified` only after a whole match | accepted | 2026-12-11 |
-| [D-034](#d-034) | An owner's report without a record is listed apart from runs and has no level | accepted | 2026-12-15 |
+| [D-034](#d-034) | A first-hand report without a record is listed apart from runs and has no level | accepted | 2026-12-15 |
 | [D-036](#d-036) | The automatic updates skip a version that greenboot took back on this PC | accepted | 2026-12-15 |
 | [D-040](#d-040) | K-6 judges the measured line as the kernel, systemd, dracut and kmod read it | accepted (amends D-009); UNIT, THEORETICAL for the ports | 2026-12-15 |
 | [D-041](#d-041) | The EK pseudonym is computed over the key, version 2 | accepted | 2026-12-15 |
@@ -87,14 +87,14 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-046](#d-046) | `tgos games` reads Epic games from Heroic and legendary; the Windows pre-check names the games to keep on Windows | accepted | 2026-12-15 |
 | [D-047](#d-047) | This PC's TPM and faulty TPM firmware are shown, not judged | accepted | 2026-12-15 |
 | [D-048](#d-048) | Known firmware flaws of the board and the TPM are shown, not judged, and only as far as a source states them | accepted | 2026-12-15 |
-| [D-049](#d-049) | Vendors get short briefs; the long submission is their annex, and nothing is sent without the owner | accepted (drafts) | 2026-12-15 |
+| [D-049](#d-049) | Vendors get short briefs; the long submission is their annex, and nothing is sent without a separate decision | accepted (drafts) | 2026-12-15 |
 | [D-050](#d-050) | A fix that gives something up is an opt-in file in the person's settings, not a default of the image | accepted | 2026-12-15 |
 | [D-051](#d-051) | The check of the game drives is read-only and does not set up mounts | accepted | 2026-12-15 |
 | [D-052](#d-052) | One core dump is cut at 2 GiB; nothing is changed for memory pressure or the DualSense touchpad | accepted | 2026-12-15 |
 | [D-053](#d-053) | `game-performance`, a command from CachyOS guides, is a stand-in that starts the game and does not switch a power profile | accepted | 2026-12-15 |
 | [D-054](#d-054) | No tuning change without a measurement; the measuring tool decides the level and refuses what it cannot compare | accepted | 2026-12-15 |
-| [D-090](#d-090) | No SELinux policy module for old Source engine games; the image keeps the base's SELinux as it is | working default; the owner has not answered | 2026-12-15 |
-| [D-091](#d-091) | The `game-performance` stand-in, three defaults that give something up, no DualSense rule and no NVIDIA cleanup variable stay as they are | working default; the owner has not answered | 2026-12-15 |
+| [D-090](#d-090) | No SELinux policy module for old Source engine games; the image keeps the base's SELinux as it is | working default; not confirmed yet | 2026-12-15 |
+| [D-091](#d-091) | The `game-performance` stand-in, three defaults that give something up, no DualSense rule and no NVIDIA cleanup variable stay as they are | working default; not confirmed yet | 2026-12-15 |
 | [D-055](#d-055) | An AMD card that amdgpu would power down through ATPX on a desktop stays powered (udev rule) | accepted | 2026-12-15 |
 | [D-056](#d-056) | The health of SATA disks is read once at each start of Protected Gaming Mode, before the capability lock | accepted | 2026-12-15 |
 | [D-057](#d-057) | Game controller input counts as desktop activity, through a small user service, not KWin's own plugin | accepted | 2026-12-15 |
@@ -123,7 +123,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-095](#d-095) | What publishers say about Secure Boot, a TPM or attestation is recorded per title, with its source, and changes no status | accepted | 2026-12-15 |
 | [D-096](#d-096) | `tgos games` shows the publishers' statements and points to `tgos status`; the dashboard puts this PC's checks next to each, never green unless measured here on a physical PC | accepted | 2026-12-15 |
 | [D-097](#d-097) | The upstream proposals of roadmap task 8 are RFC kernel patches: a lockdown gate on switching IOMMU groups to identity, and an IMA record of the IOMMU state, after a fix for a crash that their tests found | accepted | 2026-12-15 |
-| [D-098](#d-098) | The repository is under the Apache License 2.0, copyright "The TGOS Authors"; other people's files keep their own terms | accepted (the owner's choice) | 2026-12-15 |
+| [D-098](#d-098) | The repository is under the Apache License 2.0, copyright "The TGOS Authors"; other people's files keep their own terms | accepted | 2026-12-15 |
 | [D-100](#d-100) | The installer ISO that the release run of 0.1.8 recorded is published on GitHub in parts, and GitHub's attestation signs that the joined parts are that file | accepted | 2026-12-15 |
 | [D-105](#d-105) | A CA that carries DICE evidence issues EK certificates only with the EK purpose, or under Intel's own anchors | accepted (narrows D-042's accepted risk 1); UNIT | 2026-12-15 |
 | [D-106](#d-106) | The verdict counts K-10 on TGOS protected boots: the kernel and the initrd of a published release, by PCR 4 and PCR 9 digests | accepted; UNIT and VIRTUAL vectors | 2026-12-15 |
@@ -176,12 +176,12 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-177](#d-177) | A new pair of update keys comes with a version that a key of the pair before signs; an old key that is not stolen signs along; version tags stay | accepted; VIRTUAL with test keys; no real key was changed | 2026-12-22 |
 | [D-178](#d-178) | KDE's cache folder gets btrfs's attribute C (changed in place), so that the desktop opens on a full disk | accepted; UNIT with the image's own Plasma | 2026-12-22 |
 | [D-179](#d-179) | TGOS writes boot files to a shared EFI partition only when they fit: the installer asks for 30 MB there, and an update of the boot loader is put off without room | accepted; VIRTUAL | 2026-12-22 |
-| [D-180](#d-180) | TGOS's initrd measures the start's security state into PCR 11 (lockdown, security modules, module signatures, the kexec latch, the IOMMU groups' types, PCI devices without a group), once no process can hold CAP_SYS_RAWIO; check K-13 shows it, not counted (`TGOS-MB-4`) | accepted; UNIT; no start has measured it | 2026-12-22 |
+| [D-180](#d-180) | TGOS's initrd measures the start's security state into PCR 11 (lockdown, security modules, module signatures, the kexec latch, the IOMMU groups' types, PCI devices without a group), once no process can hold CAP_SYS_RAWIO; check K-13 shows it, not counted (`TGOS-MB-4`) | accepted; VIRTUAL; no PC has measured it | 2026-12-22 |
 | [D-181](#d-181) | `tgos attest` sends the firmware's events that name the PC without their data (GPT, boot entries, handoff tables, PCR 1, 3, 5 and 6), and an image's device path only as far as the checks show it; signed results hide the file-system identifiers of GRUB's text (`TGOS-PRIV-1`) | accepted; 0.1.9 | 2026-12-22 |
 | [D-182](#d-182) | `tgos attest` keeps one attestation key per verifier, so the results of two verifiers name two AKs (`TGOS-PRIV-1`) | accepted; 0.1.9 | 2026-12-22 |
 | [D-183](#d-183) | A listed GRUB build that lacks published security fixes stays accepted by K-1; SB-5 shows what it lacks, not counted | accepted; 0.1.9 | 2026-12-22 |
 | [D-184](#d-184) | A signed result carries no TPM clock or counter, no digest over PCR 0 to 9 and no subject of the EK certificate or of a CA that the TPM supplied; the verifier's audit log keeps the clock and the seal (`TGOS-PRIV-1`) | accepted; 0.1.9 | 2026-12-22 |
-| [D-190](#d-190) | No made-up microphone in the image for games that crash without one | working default; the owner has not answered | 2026-12-22 |
+| [D-190](#d-190) | No made-up microphone in the image for games that crash without one | working default; not confirmed yet | 2026-12-22 |
 | [D-195](#d-195) | A copy of the system's disk that is connected too is told at each login; TGOS does not choose between the two | accepted; UNIT | 2026-12-22 |
 | [D-196](#d-196) | An old installation's boot loader (KI-233) waits for the base's newer bootupd; TGOS does not move the menu itself | accepted; VIRTUAL | 2026-12-22 |
 | [D-197](#d-197) | Runs of days in a VM that moves between GitHub's machines: the hours in which it runs count for the 1.0 criteria | accepted | 2026-12-22 |
@@ -190,7 +190,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-201](#d-201) | A launcher's database is read from a copy, all launchers together get a time limit, and Steam's games never wait for them | accepted | 2026-12-22 |
 | [D-205](#d-205) | The image leaves the desktop without a share of the graphics card's memory until a test on a real card has shown what a share does | done: the test ran (E-444), and D-206 follows from it | 2026-12-22 |
 | [D-206](#d-206) | The desktop gets the same right to the graphics card's memory as the games: a user service writes the whole card into `session.slice/dmem.low` at each login | accepted | 2026-12-22 |
-| [D-207](#d-207) | On the owner's PC the heavy test of a full card is not repeated while other work runs there; the test with tearing uses a gentle filler in a slice of its own | accepted; the gentle test ran (E-446) | 2026-12-22 |
+| [D-207](#d-207) | On the development PC the heavy test of a full card is not repeated while other work runs there; the test with tearing uses a gentle filler in a slice of its own | accepted; the gentle test ran (E-446) | 2026-12-22 |
 | [D-208](#d-208) | TGOS leaves KWin's screen tearing on and prepares no change for KWin | accepted; checked again after the test with tearing (E-446), no change | 2026-12-22 |
 | [D-210](#d-210) | An update that did not get into the boot menu is told at the login, on the Updates page and in `status`, with the reason | accepted | 2026-12-22 |
 | [D-211](#d-211) | The help screen for the kernel's key opens by itself also while an update is pending: it is GRUB's second fallback, after the other version | accepted | 2026-12-22 |
@@ -201,6 +201,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-216](#d-216) | Version 2 of the initrd's posture word names the devices of identity groups, and K-13 exempts an AMD APU's GPU as IO-1 does, once its driver has registered a card | accepted | 2026-12-22 |
 | [D-217](#d-217) | The boot loader is updated where db lacks Microsoft UEFI CA 2023 when the update changes no file the firmware checks: bootupd's check is skipped only when every file but GRUB is on the EFI partition already, byte for byte | accepted | 2026-12-22 |
 | [D-218](#d-218) | TGOS's evidence goes to other verifiers as tpm2-tools' files, checked by a tool without TGOS's code; a withheld firmware event keeps an empty header that tpm2-tools reads | accepted; UNIT | 2026-12-22 |
+| [D-219](#d-219) | The state that the published initrd measured into PCR 11 decides K-2 to K-5, IO-1 and IO-2: one that contradicts a check fails it whatever is reported, one that meets it takes the attester's report out of a remote pass | accepted; UNIT | 2026-12-22 |
 | [D-220](#d-220) | TGOS's image keeps programs from making the kernel load `tls` (CVE-2026-145930, "Dirty Wrap") and the protocols SCTP, RDS, RxRPC and PF_KEY: `blacklist` lines, a check in the build, and `tls.ko` of 7.3.6 withdrawn; a network bond stops working | accepted; VIRTUAL | 2026-12-22 |
 | [D-221](#d-221) | No program without root brings one of 89 rarely used modules into the kernel, and TLS and bonding stay closed with the fixed kernel too | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
 | [D-222](#d-222) | Only root may use io_uring, and memory addresses are drawn from the largest range | accepted, for the version after 0.1.9; VIRTUAL on the base with kernel 7.3.9, Steam's start and a Proton among it | 2026-12-22 |
@@ -208,9 +209,9 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-224](#d-224) | No program without root brings the firewall's rarely used parts into the kernel | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-22 |
 | [D-235](#d-235) | The driver of CDEmu's virtual drives, with which any program could make up a disk, and 12 rare file systems stay out of the kernel | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-22 |
 | [D-236](#d-236) | Only root asks systemd's image mounter | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-22 |
-| [D-237](#d-237) | The mainboard's I2C and SMBus buses belong to root, until the owner opens them or has OpenRGB | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-22 |
+| [D-237](#d-237) | The mainboard's I2C and SMBus buses belong to root, until the PC's owner opens them or has OpenRGB | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-22 |
 | [D-239](#d-239) | An administrator's password before root opens USB devices, changes the firewall, or stops the daily update for a program | accepted, for the version after 0.1.10; VIRTUAL for the whole PC, UNIT for the rules | 2026-12-22 |
-| [D-240](#d-240) | Waydroid's service of root waits until the owner has set Waydroid up, only root and `wheel` call `ratbagd` or change something at `cardwired`, and the build stops at a service on the bus that nobody has read | accepted, for the version after 0.1.10; VIRTUAL (10 of 10 checks in a VM; with 0.1.8 four of them fail) | 2026-12-22 |
+| [D-240](#d-240) | Waydroid's service of root waits until the PC's owner has set Waydroid up, only root and `wheel` call `ratbagd` or change something at `cardwired`, and the build stops at a service on the bus that nobody has read | accepted, for the version after 0.1.10; VIRTUAL (10 of 10 checks in a VM; with 0.1.8 four of them fail) | 2026-12-22 |
 | [D-241](#d-241) | A small guard in the kernel leaves Android's driver `binder` to root and Waydroid | accepted for the version after 0.1.10 |
 | [D-242](#d-242) | No program shares files with the other computers of a network by itself: Passim is off and fwupd does not ask for it | accepted for the version after 0.1.10 |
 | [D-243](#d-243) | Protected Gaming Mode refuses `ryzen_smu`, a signed driver that hands root the processor's registers, by a measured word; nothing loads it by itself any more | accepted for the version after 0.1.10 |
@@ -220,6 +221,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-263](#d-263) | Only root asks systemd's services for containers, virtual machines, images and disks, and every open socket among the base's units is on a list that was read | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-22 |
 | [D-264](#d-264) | Performance counters, the kernel's encryption service, multipath TCP, and network tools in user namespaces are closed to programs without root, by small guards in the kernel | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
 | [D-266](#d-266) | systemd's home areas and the helper for Kerberos networks start only on a PC that uses them | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
+| [D-267](#d-267) | `systemd-resolved` does not ask every computer of a network for a name | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
+| [D-268](#d-268) | Twelve programs more lose rights of root that no program of the image needs | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -241,7 +244,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 ### D-001
 
-**VM platform: WSL2 + QEMU/KVM + OVMF (Secure Boot) + swtpm** *(user-approved 2026-12-01)*
+**VM platform: WSL2 + QEMU/KVM + OVMF (Secure Boot) + swtpm** *(approved 2026-12-01)*
 
 > - **Status:** partly superseded by [D-010](#d-010): the lab no longer runs in WSL2 on Windows. QEMU/KVM, OVMF with
 >   Secure Boot and swtpm are still the lab's VM platform.
@@ -347,8 +350,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 **ptrace_scope=1 in Protected Gaming Mode; handhelds are not a protected-by-default target yet**
 
-> - **Status:** accepted. Whether TGOS's own hardening should count in the verdict is open for the owner
->   ([roadmap.md](roadmap.md#waiting-for-the-owner)); today it does not ([D-017](#d-017)).
+> - **Status:** accepted. Whether TGOS's own hardening should count in the verdict is still open
+>   ([roadmap.md](roadmap.md#what-has-to-be-done-by-hand)); today it does not ([D-017](#d-017)).
 > - **Decided:** the record gives no date: 2026-12-02 or 2026-12-03. The security suite of 2026-12-02 was written while
 >   the prototype still measured scope 2 (E-021, E-038). Scope 2 was tested with Wine on 2026-12-02
 >   ([log](../evidence/M7/compat/ptrace-scope-wine-xproc-ab.txt)), and the image was rebuilt with `ptrace_scope=1` on
@@ -418,7 +421,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 **The verdict counts Epic's list, measured command-line integrity and runtime enforcement (2026-12-04)**
 
 > - **Status:** accepted; amended by [D-040](#d-040) on 2026-12-15 (what K-6 reads, not what the verdict counts).
-> - **Decided:** 2026-12-04 (in the heading); drafted on 2026-12-03 as "D-008" in the round-4 lead brief.
+> - **Decided:** 2026-12-04 (in the heading); drafted on 2026-12-03 as "D-008" in the round-4 brief.
 > - **Related:** E-036 (the round-3 review that found the bypass), E-042, E-043, E-044, E-045, E-058; [D-017](#d-017),
 >   [D-023](#d-023), [D-024](#d-024).
 
@@ -504,7 +507,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 **Updates come from GitHub's registry, signed with TGOS's own two update keys**
 
 - **Status:** accepted.
-- **Decided:** 2026-12-08: updates from GitHub were the project lead's decision of that day (DEVELOPMENT.md section 5,
+- **Decided:** 2026-12-08: updates from GitHub were decided on that day (DEVELOPMENT.md section 5,
   "Updates from GitHub"). The design below came from the reviews of 2026-12-08 and 2026-12-09 and was built into 0.1.6
   (E-054).
 - **Context:** The brief asks for reliable and secure operating system updates ([project-brief.md](project-brief.md)).
@@ -539,7 +542,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   must never be renamed or deleted, because its name is in the origin of every installed system
   ([data/update-source.json](../data/update-source.json)). The first change from 0.1.5 to the published address is
   protected by HTTPS only. An older signed version is accepted ([D-028](#d-028)). Where the private keys are kept is an
-  open item for the owner ([roadmap.md](roadmap.md#waiting-for-the-owner)). Shown: a real update from GitHub's registry
+  open item ([roadmap.md](roadmap.md#what-has-to-be-done-by-hand)). Shown: a real update from GitHub's registry
   and a new version found by the daily update, VIRTUAL (E-056, E-059); on the real PC the daily update, started by its
   timer, asked `stable` and found nothing newer, PHYSICAL (E-069). No real PC has changed version yet.
 - **Evidence:** E-054 to E-059, E-069; [reviews of the update path](../evidence/fixes/updates/review-0.1.6.md);
@@ -560,17 +563,17 @@ Open decisions that only the project's owner can take are not recorded here unti
   follows them (`ujust tgos-updates dev`). `main` gets what passed a release run in the lab, and a tag `vX.Y.Z`, which
   starts the signing of the tested digests. Documents and evidence about a released version go to `main`. DEVELOPMENT.md
   section 5a says "directly"; since 2026-12-11 such changes reached `main` through pull requests (#1 to #3 in the
-  history of `main`), and [CLAUDE.md](../CLAUDE.md) asks for that.
+  history of `main`), and [CONTRIBUTING.md](../CONTRIBUTING.md) asks for that.
 - **Rejected alternatives and why:** none recorded.
 - **Consequences:** each push to `dev` costs about 45 minutes of GitHub's machines and reaches at once everybody who
   follows the developer builds. A push to `dev` runs `.github/scripts/dev.sh` from the pushed commit with the signing
-  key, so a stolen push token is a stolen update key (DEVELOPMENT.md section 6; the owner's open item about a GitHub
-  environment, [roadmap.md](roadmap.md#waiting-for-the-owner)). Bringing `dev` up to `main` is a housekeeping item
+  key, so a stolen push token is a stolen update key (DEVELOPMENT.md section 6; the open item about a GitHub
+  environment, [roadmap.md](roadmap.md#what-has-to-be-done-by-hand)). Bringing `dev` up to `main` is a housekeeping item
   before the next push to `dev` ([roadmap.md](roadmap.md#housekeeping)).
 - **Evidence:** E-054; [image.yml](../.github/workflows/image.yml), header; [threat-model.md](threat-model.md) §4.6.
 - Written down on 2026-12-14 from: DEVELOPMENT.md section 5a ("Developer branch `dev`") and section 6 ("The signing key
   on GitHub"), E-054; .github/workflows/image.yml lines 1-14; `git log` of `main` (merges #1 to #3, 2026-12-11 and
-  2026-12-14); CLAUDE.md ("Branches").
+  2026-12-14); CONTRIBUTING.md ("Branches").
 
 ### D-014
 
@@ -591,7 +594,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   over a month (PC-3). TGOS's release date in the date field: a PC with local rpm-ostree changes could then never follow
   a version that is taken back without `--allow-downgrade`; with the base's date it follows within one base.
 - **Consequences:** Bazzite's updater app shows the base's date as "Last Update" and calls the image "bazzite:stable";
-  the name belongs to the owner's open item about Fedora's and Bazzite's names. Across a change of the Bazzite base,
+  the name belongs to the open item about Fedora's and Bazzite's names. Across a change of the Bazzite base,
   such a PC still needs `sudo rpm-ostree upgrade --allow-downgrade`, or the boot menu and `ujust tgos-updates hold`.
   Shown in a container with the real bootc, ostree and rpm-ostree and test images, not on a PC (E-055).
 - **Evidence:** [taken-back record](../evidence/fixes/updates/taken-back/README.md); E-055; [review
@@ -631,12 +634,12 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 ### D-016
 
-**On the owner's PC: no change to the TPM, and N-08a only right before a restart**
+**On the development PC: no change to the TPM, and N-08a only right before a restart**
 
 - **Status:** accepted.
 - **Decided:** 2026-12-11, when the security suite's attacks were first run on the real PC (E-067).
-- **Context:** The development PC is the owner's. It runs TGOS next to Windows, Windows uses the same TPM, and the owner
-  plays games with anti-cheat on it ([CLAUDE.md](../CLAUDE.md), rule 5). Test N-08a tries to load kernel modules that
+- **Context:** The development PC is a private PC in everyday use. It runs TGOS next to Windows, Windows uses the same TPM, and
+  games with anti-cheat are played on it ([CONTRIBUTING.md](../CONTRIBUTING.md), rule 5). Test N-08a tries to load kernel modules that
   the kernel must refuse, to write to `/dev/mem` and to a CPU register, and to use kexec. The kernel enters the refused
   modules into its list of measured files (IMA, PCR 10) and into its log until the next restart, and every attestation
   until then sends that list.
@@ -653,16 +656,16 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Evidence:** E-067; [record](../evidence/physical/security-2026-12-11.md);
   [lab/suite/physical.py](../lab/suite/physical.py) (module docstring).
 - Written down on 2026-12-14 from: DEVELOPMENT.md E-067; lab/suite/physical.py lines 1-22;
-  evidence/physical/security-2026-12-11.md lines 20-35; docs/physical-validation.md lines 110-125; CLAUDE.md rule 5.
+  evidence/physical/security-2026-12-11.md lines 20-35; docs/physical-validation.md lines 110-125; CONTRIBUTING.md rule 5.
 
 ### D-017
 
 **TGOS's own hardening is reported, not counted in the verdict**
 
-- **Status:** accepted. Whether it should count is a question for the owner
-  ([roadmap.md](roadmap.md#waiting-for-the-owner)).
-- **Decided:** 2026-12-04: the lead's decision on review finding DV-R01 in round 4b
-  ([brief](../evidence/fixes/round4b/lead-brief.md), "Lead decisions"). It rests on D-006 and D-009.
+- **Status:** accepted. Whether it should count is still to be decided
+  ([roadmap.md](roadmap.md#what-has-to-be-done-by-hand)).
+- **Decided:** 2026-12-04, on review finding DV-R01 in round 4b
+  ([brief](../evidence/fixes/round4b/lead-brief.md), "Decisions"). It rests on D-006 and D-009.
 - **Context:** Protected Gaming Mode measures hardening that Epic does not ask for: Yama's `ptrace_scope=1`,
   `kptr_restrict=1`, `dmesg_restrict=1`, `unprivileged_bpf_disabled=1` and `perf_event_paranoid=2`
   ([data/protected-kargs.conf](../data/protected-kargs.conf), TGOS-K-9). These sysctls and the LSMs Yama, SELinux,
@@ -688,13 +691,13 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 **The vendor submission stays an unsent draft**
 
-- **Status:** accepted. Whether to send it is open for the owner ([roadmap.md](roadmap.md#waiting-for-the-owner)).
-- **Decided:** not recorded. DEVELOPMENT.md milestone M8 calls "not sent" the project lead's decision; the current draft
+- **Status:** accepted. Whether to send it is still open ([roadmap.md](roadmap.md#what-has-to-be-done-by-hand)).
+- **Decided:** not recorded. DEVELOPMENT.md milestone M8 says "not sent"; the current draft
   is dated 2026-12-11.
 - **Context:** [vendor-submission.md](vendor-submission.md) is a technical submission to Epic's EAC Linux v2 team, with
   sections for other anti-cheat vendors, that links into this repository.
-- **Decision:** it stays a draft for the project lead to review and send. Nothing has been sent to any vendor. Two
-  decisions come first, and both are the lead's: a licence for the repository, which has none, and whether to send.
+- **Decision:** it stays a draft for the maintainer to review and send. Nothing has been sent to any vendor. Two
+  decisions come first: a licence for the repository, which has none, and whether to send.
 - **Rejected alternatives and why:** none recorded.
 - **Consequences:** no vendor has accepted or reviewed TGOS (the submission's header says so). TGOS's results come from
   its own development verifier and say that they are not an anti-cheat vendor's decision (D-004).
@@ -829,6 +832,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   the running command line differs from the measured one, never that it matches ([architecture.md](architecture.md)
   §4.1). Handhelds are never exempted in remote attestation ([threat-model.md](threat-model.md) R12). A virtual TPM
   never gives `met` (D-004).
+- *Later (E-476, [D-219](#d-219)):* where the published initrd measured a state into PCR 11, the state is measured, not
+  reported, and it decides K-2 to K-5, IO-1 and IO-2. This record stands for everything the attester reports.
 - **Evidence:** E-021; [security report](../evidence/M6/security-report.md) (FIX-5, FIX-6);
   [checks.py](../src/tgos/policy/checks.py) (module docstring and IO-1).
 - Written down on 2026-12-14 from: DEVELOPMENT.md E-021, D-009; evidence/M6/security-report.md lines 102-103;
@@ -839,8 +844,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 **K-6: an explicit measured weakening counts even when it is the default; unreviewed words pass**
 
 - **Status:** accepted.
-- **Decided:** 2026-12-04 (lead decisions in the [round-4b brief](../evidence/fixes/round4b/lead-brief.md)).
-- **Context:** D-009 made K-6 count in the verdict. Round 4's verdict engineer reviewed which K-6 findings may stay
+- **Decided:** 2026-12-04 (in the [round-4b brief](../evidence/fixes/round4b/lead-brief.md)).
+- **Context:** D-009 made K-6 count in the verdict. Round 4 reviewed which K-6 findings may stay
   advisory. Two words that K-6 counts, `proc_mem.force_override=always` and `debugfs=on`, are this kernel's defaults
   anyway.
 - **Decision:** the advisory set of D-009 (`vfio_pci.ids`, `ima_appraise=`, `selinux=0`, `enforcing=0`) is accepted,
@@ -865,9 +870,9 @@ Open decisions that only the project's owner can take are not recorded here unti
 **Round 4c: the code frozen for 0.1.2, four verifier limits documented instead of fixed**
 
 - **Status:** accepted. The four limits still stand.
-- **Decided:** 2026-12-07 (the lead's [round-4c brief](../evidence/fixes/round4c/lead-brief.md)).
+- **Decided:** 2026-12-07 ([round-4c brief](../evidence/fixes/round4c/lead-brief.md)).
 - **Context:** Round 4b closed its 18 items, and its two reviewers still found gaps.
-- **Decision:** the round closes exactly its list, with one engineer and one prover, and then the code is frozen for
+- **Decision:** the round closes exactly its list, with one independent test, and then the code is frozen for
   0.1.2. New findings are written down with a severity. Only a critical one stops the release: `met` or
   `met_on_virtual_tpm` reachable with protection weakened by one measured word, or a common honest machine rejected.
   Four limits of the development verifier are documented, not fixed: it keeps every appraised evidence body (disk
@@ -1001,7 +1006,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 **0.1.6 was published with known issues**
 
 - **Status:** accepted. A decision for one release; 0.1.7 fixed the issues.
-- **Decided:** 2026-12-09, after the fourth review of the update path, by the project lead's assistant.
+- **Decided:** 2026-12-09, after the fourth review of the update path.
 - **Context:** The fourth review of 0.1.6 found faults in the helper `ujust tgos-updates`: `hold` in the newest version
   asked nothing, `nvidia` and `desktop` ended a hold, and one piece of advice was wrong in a rare state. The fifth
   review found one more that 0.1.6 has too (E-055).
@@ -1040,7 +1045,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Consequences:** every release run records facts and judges them with `lab/release_judge.py`, installs in German, and
   runs the helper and the signing scripts against the real programs (E-045, E-052, E-057). The plan for 0.1.8 runs the
   sweep on the real line again for its new kernel (DEVELOPMENT.md section 5a). A new test is shown to fail on the old
-  code ([CLAUDE.md](../CLAUDE.md), "Prove, then claim").
+  code ([CONTRIBUTING.md](../CONTRIBUTING.md), "Prove, then claim").
 - **Evidence:** E-037, E-038, E-044, E-045, E-051, E-054, E-057, E-058, E-067; [physical security
   record](../evidence/physical/security-2026-12-11.md).
 - Written down on 2026-12-14 from: DEVELOPMENT.md E-037, E-038, E-044, E-045, E-051, E-054, E-057, E-058, E-067;
@@ -1068,8 +1073,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   ([attestation-protocol.md](attestation-protocol.md) §12).
 - **Consequences:** the real PC's certificate and firmware log cannot be checked again from the repository; the records
   give the results and say what was cut. Personal data that is already in the public history (E-061) can only be removed
-  by rewriting that history, which is the owner's decision ([roadmap.md](roadmap.md#waiting-for-the-owner)).
-  [CLAUDE.md](../CLAUDE.md) rule 4 makes this a check before every push.
+  by rewriting that history, which is still to be decided ([roadmap.md](roadmap.md#what-has-to-be-done-by-hand)).
+  [CONTRIBUTING.md](../CONTRIBUTING.md) rule 4 makes this a check before every push.
 - **Evidence:** [evidence/README.md](../evidence/README.md); E-015, E-053, E-061, E-067.
 - Written down on 2026-12-14 from: DEVELOPMENT.md E-015, E-053, E-061 and section 6 ("Personal data in the public
   history"); evidence/README.md lines 43-55; lab/suite/physical.py lines 21-22; docs/attestation-protocol.md §12.
@@ -1097,27 +1102,27 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 ### D-034
 
-**An owner's report without a record is listed apart from runs and has no level**
+**A first-hand report without a record is listed apart from runs and has no level**
 
 - **Status:** accepted.
-- **Decided:** 2026-12-15 (the owner's report on Fortnite, [record](../evidence/owner-reports/fortnite-2026-12-15.md)).
-- **Context:** The owner wrote that Fortnite runs on TGOS and can be played fully, with no version, mode, machine, match or log.
-  The `runs` list of the game matrix needs a place (`PHYSICAL` or `VIRTUAL`) and an evidence file, and it feeds the
+- **Decided:** 2026-12-15 (a first-hand report on Fortnite, [record](../evidence/first-hand-reports/fortnite-2026-12-15.md)).
+- **Context:** A first-hand report said that Fortnite runs on TGOS and can be played fully, with no version, mode, machine, match
+  or log. The `runs` list of the game matrix needs a place (`PHYSICAL` or `VIRTUAL`) and an evidence file, and it feeds the
   "titles have been run" count. `fully_verified` needs a whole match with saved evidence ([D-033](#d-033)).
 - **Decision:** a new optional field `reports` in `data/games/games.yaml` (date, by, result, an evidence file under
   `evidence/` that says what is missing). `bench/gen_game_matrix.py` validates it and renders it in its own section,
   "Reported, not recorded". A report is not a run: it adds no row to "Run on TGOS", changes no count and no status.
   A statement without linked evidence has no verification level ([status.md](status.md#verification-levels)).
 - **Rejected alternatives and why:** (1) a `runs` entry marked PHYSICAL: the machine and the version are not known, and
-  that would be the overclaim that [CLAUDE.md](../CLAUDE.md) rule 2 forbids. (2) A new verification level such as
+  that would be the overclaim that [CONTRIBUTING.md](../CONTRIBUTING.md) rule 2 forbids. (2) A new verification level such as
   "OWNER-REPORTED": a level would suggest a ranking between a report and a log, and every later report would need a
-  place in it. (3) Leaving it out of the matrix: the documents said "Fortnite has not been started", which the owner's
-  words now contradict, so silence would make them wrong in the other direction.
+  place in it. (3) Leaving it out of the matrix: the documents said "Fortnite has not been started", which the
+  report now contradicts, so silence would make them wrong in the other direction.
 - **Consequences:** Fortnite stays `platform_requirements_satisfied`. One recorded match, with the list in the report,
   turns the report into a run and, if the match was whole, into the first `fully_verified` row (roadmap task 5).
   *(Updated on 2026-12-15: the PC's own logs were read afterwards and recorded the runs; E-122 made Fortnite
   `fully_verified`. The report itself still counts for nothing.)*
-- **Evidence:** [owner's report](../evidence/owner-reports/fortnite-2026-12-15.md);
+- **Evidence:** [the report](../evidence/first-hand-reports/fortnite-2026-12-15.md);
   [bench/gen_game_matrix.py](../bench/gen_game_matrix.py); `test_reports_are_shown_apart_and_change_nothing` in
   [bench/tests/test_bench.py](../bench/tests/test_bench.py).
 
@@ -1217,7 +1222,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Considered and not changed:** `emergency`, `rescue`, `single`, `s`, `S`, `1`, `-b`, `systemd.unit=emergency.target`
   and `systemd.unit=rescue.target` still count only on the protected entry (IMG-1, [D-009](#d-009)). On a General-mode
   line they give a root shell at boot: the root account is locked, and `coreos-sulogin-force-generator` opens sulogin for
-  exactly these words. But the owner already has root on their own PC, and those modes do not start the normal session, so
+  exactly these words. But the PC's owner already has root on it, and those modes do not start the normal session, so
   they are no way to a game with a hidden change. A distribution may also boot with `systemd.unit=` of its own. The other
   unit-control words (`systemd.mask=`, `systemd.run=`, `systemd.setenv=` and the rest of `UNIT_CONTROL`) and
   `systemd.wants=` of any other unit stay uncounted off the protected entry: the generator's whole source was not read,
@@ -1427,7 +1432,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Consequences:** The dashboard reads paths that the user controls for the first time. It does so in a separate thread with a 3 s
   limit, so a sleeping or missing disk cannot hold up the window. The output of `tgos games --json` and of the dashboard's
   `--dump-model` contains the player's game names; `--no-library` leaves the library out of the dashboard's.
-- **Evidence:** E-100; [prover's report](../evidence/games/prover/PROVER.md), [fixes](../evidence/games/FIXES.md),
+- **Evidence:** E-100; [independent tester's report](../evidence/games/prover/PROVER.md), [fixes](../evidence/games/FIXES.md),
   [tests](../evidence/games/unit-tests.txt); `tests/test_games_library.py`.
 
 ### D-046
@@ -1455,7 +1460,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   (physical-validation.md step 0), and the names say what a person plays.
 - **Consequences:** `launcher_ids` is checked like `steam_appid` (`bench/gen_game_matrix.py --check`, `test_launcher_ids_are_checked`).
   The pre-check needs the folder `data` and PyYAML for the game part; without them it says so and checks the firmware as before.
-- **Evidence:** E-101; [the second prover's findings and their fixes](../evidence/games/prover-2/FIXES.md),
+- **Evidence:** E-101; [the second independent test's findings and their fixes](../evidence/games/prover-2/FIXES.md),
   [tests](../evidence/games/prover-2/unit-tests.txt); `tests/test_games_library.py`.
 
 ### D-047
@@ -1484,7 +1489,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   poll and close wait for the command anyway; the read waits like the PCR reads of the same command.
 - **Consequences:** `tgos status` sends one more TPM command; it reads no secret, needs no authorization (it cannot count towards a
   lockout) and creates no handle. Its output names the TPM's maker and firmware version, which are model-level facts, not identifiers.
-- **Evidence:** E-102; [prover's report](../evidence/tpm/prover/REPORT.md), [fixes and sources](../evidence/tpm/FIXES.md),
+- **Evidence:** E-102; [independent tester's report](../evidence/tpm/prover/REPORT.md), [fixes and sources](../evidence/tpm/FIXES.md),
   [tests](../evidence/tpm/unit-tests.txt); `tests/test_tpm_info.py`.
 
 ### D-048
@@ -1515,21 +1520,21 @@ Open decisions that only the project's owner can take are not recorded here unti
   (TPMA_NV_AUTHREAD and TPMA_NV_NO_DA), so a refusal can never count towards a lockout. (6) Detecting TPM-Fail on Intel PTT: Intel lists
   fixed versions of its Management Engine, not of the TPM's reported firmware, and no source maps one to the other. (Since
   E-238, [D-120](#d-120), the verifier refuses every elliptic-curve AK, the key that TPM-Fail would give away.) (7) Rejecting a ROCA
-  key in the verifier: that belongs to the EK checks, which another thread is changing; it is proposed there. (Done in
+  key in the verifier: that belongs to the EK checks, which are being changed in parallel; it is proposed there. (Done in
   E-236, [D-118](#d-118).)
 - **Consequences:** `tgos status` reads `/sys/class/dmi/id` (four values, never a serial number or UUID), the PCI ids of ISA bridges,
   the first bytes of the DMAR and IVRS tables, `/proc/cpuinfo`, and on an Infineon TPM up to 4 KB of its endorsement certificate, which
   is tested and never printed or kept. The Windows pre-check reads the same through the registry, `GetSystemFirmwareTable` and Windows'
   TPM Base Services. What is not covered is in KI-72.
-- **Evidence:** E-103; [prover's report](../evidence/firmware-flaws/prover/REPORT.md), [fixes and sources](../evidence/firmware-flaws/FIXES.md),
+- **Evidence:** E-103; [independent tester's report](../evidence/firmware-flaws/prover/REPORT.md), [fixes and sources](../evidence/firmware-flaws/FIXES.md),
   [tests](../evidence/firmware-flaws/unit-tests.txt); `tests/test_firmware_flaws.py`.
 
 ### D-049
 
-**Vendors get short briefs; the long submission is their annex, and nothing is sent without the owner**
+**Vendors get short briefs; the long submission is their annex, and nothing is sent without a separate decision**
 
-- **Status:** accepted (drafts). Sending stays the owner's decision (D-018, KI-17). The licence it waited for was chosen on 2026-12-15 ([D-098](#d-098)).
-- **Decided:** 2026-12-15, on the coordinator's request for a vendor-engagement packet.
+- **Status:** accepted (drafts). Sending needs a separate decision (D-018, KI-17). The licence it waited for was chosen on 2026-12-15 ([D-098](#d-098)).
+- **Decided:** 2026-12-15.
 - **Context:** [vendor-submission.md](vendor-submission.md) (2026-12-11) is a long technical document for Epic, with a short
   section for other vendors. Since then Fortnite became `fully_verified` (E-122), and an audit found faults in the released
   version (KI-47, KI-60 to KI-69). A vendor or publisher reading it first would meet 500 lines before the asks.
@@ -1577,7 +1582,7 @@ Open decisions that only the project's owner can take are not recorded here unti
      the broken ATPX method at every runtime suspend and resume (read in the kernel's source). Upstream #6221 says the
      card then comes back, with the ACPI errors at every power-down; it was never tried on this PC. It would also apply to
      laptops, where it replaces a way that works. The program leaves a forced way alone when a user chooses it.
-  3. Telling owners to switch the processor's graphics off in the firmware: it is the owner's setting, costs Quick Sync
+  3. Telling owners to switch the processor's graphics off in the firmware: it is each person's own setting, costs Quick Sync
      and a second set of outputs, and was not tried.
   4. Keeping every desktop's AMD card powered: simpler and independent of the kernel's words, but it takes runtime power
      management from desktops where it works (a monitor on the processor's graphics, games offloaded to the card), and
@@ -1853,7 +1858,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 **A fix that gives something up is an opt-in file in the person's settings, not a default of the image**
 
 - **Status:** accepted.
-- **Decided:** 2026-12-15 (the everyday-annoyances thread; [E-110](../DEVELOPMENT.md)).
+- **Decided:** 2026-12-15 (the work on everyday annoyances; [E-110](../DEVELOPMENT.md)).
 - **Context:** Five everyday fixes became image defaults ([E-086](../DEVELOPMENT.md)): each costs little and helps nearly everybody who has the complaint. Three more do not fit that: a Bluetooth headset that stays in
   music quality loses its own microphone; sound devices that never sleep use more power and stay busy; a software cursor may use more power and helps only some graphics cards.
 - **Decision:** those three are files that `ujust tgos-tweaks NAME on` writes into the person's own settings folder (`$XDG_CONFIG_HOME` or `~/.config`), and `off` removes. The helper writes no file below `/usr` or `/etc`, asks for
@@ -1869,10 +1874,10 @@ Open decisions that only the project's owner can take are not recorded here unti
 **A release candidate is pinned on a branch `release/...` and built there, not as a build of `dev`**
 
 - **Status:** accepted. It adds to [D-013](#d-013) and changes nothing that a PC receives.
-- **Decided:** 2026-12-15, by the coordinator of the 0.1.8 work, after the release run had to wait for a passing GitHub build.
+- **Decided:** 2026-12-15, during the 0.1.8 work, after the release run had to wait for a passing GitHub build.
 - **Context:** before the lab's release run, the commit to be released needs a GitHub build of both images that passes every
   check of the image build (step 7 of the 0.1.8 hand-off file, deleted at the release). Only pushes to `dev` built a commit of `dev`, and a newer push to `dev`
-  cancels the running dev build (one group, D-013). On 2026-12-15 several threads merged into `dev` within minutes, and most
+  cancels the running dev build (one group, D-013). On 2026-12-15 several lines of work merged into `dev` within minutes, and most
   dev builds of that day were cancelled: those of `c8e5306`, `9f72edd` and `a0a9663` before either image was built, that of
   `38401b7` after one image, those of `da185ea` and `c710df5` after both images, while publishing. Merges into `dev` had to be
   held still for a quarter of an hour before the build jobs of `da185ea` could pass.
@@ -1881,7 +1886,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   build id of a release (`DEV=0`), read access only, no secret, nothing uploaded, in a group of its own for each branch. A push
   to `dev` cannot cancel it.
 - **Rejected alternatives and why:**
-  1. Holding merges into `dev` while the candidate's dev build runs: it worked once, but it stops every other thread for 30 to
+  1. Holding merges into `dev` while the candidate's dev build runs: it worked once, but it stops all other work on the image for 30 to
      45 minutes per candidate, and one forgotten merge starts the wait again.
   2. A dev build that a newer push does not cancel: the dev builds publish `tgos-dev:latest`, and an older build that ends last
      would publish an older image as the latest.
@@ -1930,7 +1935,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   suggested leaving it out until one is seen; kept for that reason). Accepted residual (THEORETICAL, as in 0.1.7): TGOS
   does not read the CSME security version in the on-die CAs' names ("SVN 01"). Intel recovers from a leaked CSME key by
   raising it, so a chain from a known-compromised version would still pass; no ODCA platform is known to be affected.
-- **Review:** the audit's thread, adversarially, at `40c0e2c`: good, no blocking finding; the three remarks above.
+- **Review:** the security audit, adversarially, at `40c0e2c`: good, no blocking finding; the three remarks above.
 - **Evidence:** [record](../evidence/fixes/ki90/README.md), [the PHYSICAL check](../evidence/physical/ek-rules-2026-12-15.md);
   `tests/test_audit_ekcert.py`, section KI-90.
 ### D-063
@@ -2141,12 +2146,12 @@ Open decisions that only the project's owner can take are not recorded here unti
 **The check of the game drives is read-only and does not set up mounts**
 
 - **Status:** accepted.
-- **Decided:** 2026-12-15 (the everyday-annoyances thread; [E-111](../DEVELOPMENT.md)).
+- **Decided:** 2026-12-15 (the work on everyday annoyances; [E-111](../DEVELOPMENT.md)).
 - **Context:** Games on a second drive fail in several ways: the drive is not mounted at login, it is NTFS, it is read-only, it belongs to root, or it was mounted with `noexec`. A cure would mean writing `/etc/fstab` or a mount unit, or changing
   an owner, for a drive that a program cannot identify in a cloud container and that may hold Windows' data.
 - **Decision:** `ujust check-game-drives` only reads Steam's list of libraries and the table of mounts, and prints what is wrong and the command to run (`chown`, an `/etc/fstab` entry with `nofail`). It changes nothing, starts nothing and asks
   for no password; a test runs it, over runs that reach every branch, under an audit hook that fails on any write, rename, removal or started program.
-- **Rejected alternatives and why:** (1) A recipe that mounts the drive at every start (an `/etc/fstab` line or a unit): a wrong line can stop a start, the drive may be a Windows drive that must not be touched (CLAUDE.md rule 5), and nobody
+- **Rejected alternatives and why:** (1) A recipe that mounts the drive at every start (an `/etc/fstab` line or a unit): a wrong line can stop a start, the drive may be a Windows drive that must not be touched (CONTRIBUTING.md rule 5), and nobody
   has tried it on a TGOS PC. (2) A recipe that changes the owner of the library: on a drive that holds other things it changes more than the games. (3) No check, only a paragraph: the causes look alike to the person (Steam shows "not installed" for most of them).
 - **Consequences:** The person runs the printed command. The recipe is useful only where Steam's list exists. Whether the messages are right on a PC is [UNTESTED] (KI-76).
 - **Evidence:** [docs/linux-annoyances.md](linux-annoyances.md), `tests/test_game_drives.py`, [record](../evidence/fixes/everyday-tweaks/README.md).
@@ -2187,8 +2192,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Rejected alternatives and why:**
   - Leaving the base's rule and documenting it: a silent rollback to an older version that still gets `met`, or a daily
     `cleanup -p`, needs no privilege at all. A password for commands that an owner rarely types costs little.
-  - `polkit.Result.NO` for these actions: going back must stay possible from the desktop ([D-028](#d-028); the
-    coordinator's constraint). With `NO`, a desktop user would need a terminal and `sudo`.
+  - `polkit.Result.NO` for these actions: going back must stay possible from the desktop ([D-028](#d-028); a
+    constraint of this work). With `NO`, a desktop user would need a terminal and `sudo`.
   - Replacing or editing the base's file (the same name in `/usr` or `/etc`): a file in `/usr` would hide every later
     change of the base's rule, and a file in `/etc` survives updates, so a change of TGOS's would never arrive (the
     problem of KI-101). A separate file read first changes only the 13 actions.
@@ -2248,7 +2253,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   writes the image's bytes if the file differs, is missing or is a link. It logs each one, says "signed" only if nothing
   was put back, and fails the unit if a copy cannot be read or written. The unit may write `/etc/pki/containers`.
 - **Rejected alternatives and why:**
-  - Option A, key paths in `/usr` (`/usr/etc/pki/containers/...` or `/usr/share/tgos/keys/...`), as the auditor
+  - Option A, key paths in `/usr` (`/usr/etc/pki/containers/...` or `/usr/share/tgos/keys/...`), as the audit
     suggested. It is the cleaner end state, but not now:
     - the `/etc` path is the one shown PHYSICAL to accept updates (E-064, E-069); a `/usr` path is shown with no real
       bootc, rpm-ostree and SELinux;
@@ -2311,10 +2316,10 @@ Open decisions that only the project's owner can take are not recorded here unti
      directly.
   3. A D-Bus or socket-activated service of TGOS's own that starts the units: more code running as root and a new interface
      to secure, for two words.
-  4. Let the dashboard ask for an administrator's password for Refresh: the auditor's and the user's aim was that these
+  4. Let the dashboard ask for an administrator's password for Refresh: the aim was that these
      two stay without a password, and the boot snapshot is often stale after a login (KI-01).
   5. `--job-mode=replace` in the trigger (systemctl's default, what the dashboard's `systemctl start` used before, and the
-     auditor's suggestion): it reverses jobs that are already queued and not irreversible, for the unit and for what its
+     audit's suggestion): it reverses jobs that are already queued and not irreversible, for the unit and for what its
      transaction pulls in (`network-online.target` and what that wants for `tgos-attest.service`, `sysinit.target`, and a
      stop of `shutdown.target` by the default `Conflicts=`), for example while root isolates to `rescue.target`. `fail`
      refuses such a start instead, and still joins a start job of the unit that is already queued (the boot snapshot), so
@@ -2469,7 +2474,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 **One core dump is cut at 2 GiB; nothing is changed for memory pressure or the DualSense touchpad**
 
 - **Status:** accepted.
-- **Decided:** 2026-12-15 (the everyday-annoyances thread; [E-112](../DEVELOPMENT.md)).
+- **Decided:** 2026-12-15 (the work on everyday annoyances; [E-112](../DEVELOPMENT.md)).
 - **Context:** Three complaints were looked at: a system that freezes when memory runs out, a desktop that stands still while `systemd-coredump` handles a crashed program, and a PlayStation controller's touchpad that moves the pointer.
   Bazzite ships `systemd-oomd` with Fedora's configuration, swap on zram, and `ds-inhibit` for the DualSense (E-112). systemd copies up to 32 GiB of a crashed program's memory to disk, compresses it and reads it for a stack trace, when the program's core size limit allows it (not checked for Steam games), and a game under Proton may hold far more than 2 GiB (an estimate, not measured).
   No source gives a confirmed cure for the freeze at full memory; the thread about the core dump freeze did not find its cause.
@@ -2487,7 +2492,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 **`game-performance`, a command from CachyOS guides, is a stand-in that starts the game and does not switch a power profile**
 
 - **Status:** accepted.
-- **Decided:** 2026-12-15 (the everyday-annoyances thread; [E-113](../DEVELOPMENT.md)).
+- **Decided:** 2026-12-15 (the work on everyday annoyances; [E-113](../DEVELOPMENT.md)).
 - **Context:** CachyOS guides tell people to put `game-performance %command%` in a game's launch options. Bazzite has no such program, and a launch line with a missing command stops the game from starting (Bazzite's
   page for `gamemoderun`; one forum thread in which a mistyped copy of the line stopped a game). CachyOS's script holds the `performance` profile of power-profiles-daemon through `powerprofilesctl launch` and wraps the game in
   `systemd-inhibit`. On this base the profile daemon is tuned-ppd (E-125: the image's default is `balanced`, a profile chosen after installation stays across starts); the read of the PC lists no `powerprofilesctl`, and
@@ -2507,7 +2512,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 **No tuning change without a measurement; the measuring tool decides the level and refuses what it cannot compare**
 
 - **Status:** accepted.
-- **Decided:** 2026-12-15 (the everyday-annoyances thread, at the coordinator's request; [E-114](../DEVELOPMENT.md)).
+- **Decided:** 2026-12-15 (the work on everyday annoyances; [E-114](../DEVELOPMENT.md)).
 - **Context:** The everyday defaults in [linux-annoyances.md](linux-annoyances.md) (shader-cache sizes, Wi-Fi power saving and the others) were chosen from guides, bug reports and kernel or driver sources. None was measured, and nobody can say whether one of them helps a game. The M7 bench ([performance.md](performance.md)) compares TGOS's two modes in lab VMs; it cannot drive a real game, read MangoHud's frame-time log or make a cold shader cache. By hand, a person compares one run with one run, with a cache, a scene or a driver state that differs each time, and MangoHud's summary file means different things in different versions (a mean of rates in 0.6.9.1, 1000 divided by a mean frame time in 0.7.2, a rank of the sorted frame times in 0.8.x).
 - **Decision:** (1) A change that is made to improve how games run lands on `dev` only with a measurement record: one question and one variable; at least 5 runs of each group, alternating, in one sitting; a verdict from `gameperf.py compare` (`better` on a headline metric and `worse` on none; `no difference found` is a result and is recorded); the level as the harness prints it, PHYSICAL and not software-rendered for any claim that players benefit; and what was not shown. A change that is not meant to speed anything up needs the measurement only to show that it does not slow games down. (2) The tool is `bench/gameperf.py`. It reads MangoHud's log by column name and computes the frame metrics itself (average = frames over time, lows from percentiles of the frame times, hitch events by a written-down rule of its own). It judges a difference with an exact permutation test on the difference of the means, corrected for the number of headline metrics, and only when the change is larger than the larger run-to-run coefficient of variation and 2 %. It refuses to judge groups that differ in a fact that was not declared as the variable (setup, kernel parameters, command, driver, scene, settings), leaves out runs that are not per-frame logs or are too short, and does not call a run cold when the cache directories stayed empty. It decides the level itself (a person cannot choose it), refuses to run without an 8 GB memory cap that it has read back from the kernel (`--memory-max none` is the person's explicit choice and is written into the record), stops only the process group it started, and deletes only cache directories that it made. (3) Records go under `evidence/perf/`.
 - **Rejected alternatives and why:** (1) MangoHud's own `_summary.csv` as the number: its definitions change between versions, and its average is a mean of rates in the version that was checked (3.1 % above frames over time). (2) The M7 bench's Welch t-test per metric: five runs are too few to trust an assumption about the shape of the data, hitch counts are small skewed integers, and four metrics tested at 0.05 show a false difference in about one comparison of five. (3) A fixed threshold (for example "more than 5 % is better"): it hides how noisy the machine is; here the measured noise decides, and in the evidence run two identical groups differed by 5 to 8 %. (4) Shipping the harness in the image or as a `ujust` recipe: it is a tool for the people who change TGOS, it needs a checkout and MangoHud, and an image change would have to ride a release. (5) A hand-written measurement in each record, without a tool: nobody can check it, and the same mistakes (a warm cache in one group, a different scene, a different driver) would return.
@@ -2519,8 +2524,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 **No SELinux policy module for old Source engine games; the image keeps the base's SELinux as it is**
 
-- **Status:** working default. The everyday-annoyances thread recommended it and the project's coordinator told the thread to go with it (relayed in the thread, not in this repository). **The owner has not answered this question** and can overrule it; nothing is lost by waiting, because it changes no file of the image. It is listed in [roadmap.md](roadmap.md#waiting-for-the-owner).
-- **Decided:** recommended and set as the working default on 2026-12-15 (the everyday-annoyances thread; [E-115](../DEVELOPMENT.md)).
+- **Status:** working default, recommended by the work on everyday annoyances. **It is still to be confirmed** and can be overruled; nothing is lost by waiting, because it changes no file of the image. It is listed in [roadmap.md](roadmap.md#what-has-to-be-done-by-hand).
+- **Decided:** recommended and set as the working default on 2026-12-15 (the work on everyday annoyances; [E-115](../DEVELOPMENT.md)).
 - **Context:** Bazzite's page of common gaming issues tells people whose old Source engine games (it names Left 4 Dead 2) have no sound or miss custom maps on community servers to build an SELinux module from the audit log
   (`ausearch -c 'hl2_linux' --raw | audit2allow -M my-hl2linux`, then `semodule -X 300 -i`); as a summarising tool reported the page, it warns that this is for advanced users and can break other components. One post says the denial is `execheap`; that MP3 decoding is the cause was not shown. A Copr project `kylegospo/hl2linux-selinux` (2023) packaged such a module for `hl2_linux`; its page was refused and its source was not read.
   In Fedora's policy a program in the person's own (unconfined) domain gets `execheap` only under the boolean `selinuxuser_execheap`. SELinux names domains, not programs, and the game runs in that domain, so a module built from its denial is
@@ -2531,17 +2536,17 @@ Open decisions that only the project's owner can take are not recorded here unti
   may not be a safe selector. SELinux stays enforcing and as the base has it (TGOS-K-7 reports the mode only, not modules or booleans, so a module that a person adds is invisible to TGOS's checks). Bazzite's recipe is **[UNTESTED]** on TGOS: whether a local module survives an update was not looked at.
 - **Rejected alternatives and why:** (1) A module in the image: every TGOS PC would probably allow `execheap` for the person's programs (the inference above), for the sound of old games (Bazzite's page names one); what exactly to allow could be seen only with the denial on a PC. (2) An opt-in `ujust` recipe
   that installs a fixed, reviewed module (not built from the log): installing a module writes below `/etc/selinux` as root, which D-050 refused for a trade-off of one person, and the person who opts in would probably still get the wide grant. (3) The boolean
-  `selinuxuser_execheap` on by default: the same loosening, for everybody. (4) A module that grants `execheap` only to a type given to the game's files: narrower than the boolean in principle, but it needs a file-label rule for each library folder and a transition rule, and nobody has tried it here; it is the first thing to look at if the owner wants these games supported.
+  `selinuxuser_execheap` on by default: the same loosening, for everybody. (4) A module that grants `execheap` only to a type given to the game's files: narrower than the boolean in principle, but it needs a file-label rule for each library folder and a transition rule, and nobody has tried it here; it is the first thing to look at if these games are to be supported.
 - **Consequences:** On a TGOS PC those games may have no sound or custom maps on community servers (per Bazzite's page; that they otherwise start and play was not shown; KI-120). Nothing was run on a PC. **What would change it:** a PC run that keeps the `ausearch` and `audit2allow`
-  output and shows a rule that is narrower than the boolean, and the owner wanting these games supported. Then option 2 or 4, with a new record and an independent review first.
+  output and shows a rule that is narrower than the boolean, and a decision to support these games. Then option 2 or 4, with a new record and an independent review first.
 - **Evidence:** [record](../evidence/fixes/everyday-decisions/README.md), [docs/linux-annoyances.md](linux-annoyances.md) (section C).
 
 ### D-091
 
 **The `game-performance` stand-in, three defaults that give something up, no DualSense rule and no NVIDIA cleanup variable stay as they are**
 
-- **Status:** working default. The everyday-annoyances thread recommended it and the project's coordinator told the thread to go with the recommendations (relayed in the thread, not in this repository). **The owner has not answered these questions** and can overrule each point; a point that is overruled gets its own new record and this one becomes partly superseded. It confirms [D-052](#d-052) and [D-053](#d-053) and adds no file to the image. It is listed in [roadmap.md](roadmap.md#waiting-for-the-owner).
-- **Decided:** recommended and set as the working default on 2026-12-15 (the everyday-annoyances thread; [E-115](../DEVELOPMENT.md)).
+- **Status:** working default, recommended by the work on everyday annoyances. **These points are still to be confirmed** and each can be overruled; a point that is overruled gets its own new record and this one becomes partly superseded. It confirms [D-052](#d-052) and [D-053](#d-053) and adds no file to the image. It is listed in [roadmap.md](roadmap.md#what-has-to-be-done-by-hand).
+- **Decided:** recommended and set as the working default on 2026-12-15 (the work on everyday annoyances; [E-115](../DEVELOPMENT.md)).
 - **Context:** D-050 says a default is for a complaint where the cost is small and the same for everybody. Three defaults of the image give up a function or information (the larger shader cache, item 3, costs disk space and is not counted here): Wi-Fi power saving off (a laptop on battery uses a little more power; [E-086](../DEVELOPMENT.md), item 4),
   `hostname-mode=none` (the router no longer names the PC, and two TGOS PCs on one network share the name `tgos` until one is renamed; item 5), and the core dump cut at 2 GiB (a crash of a program over 2 GiB has no stack trace; D-052).
   The `game-performance` stand-in (D-053) rests on one forum thread in which a mistyped copy of the line stopped a game; no report of the CachyOS line itself failing on Bazzite was found. No udev rule keeps the DualSense touchpad from moving the pointer
@@ -2769,7 +2774,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 **A take-back version gets a date no older than the bad version's, through a date floor in `lab/bases.sh`**
 
 - **Status:** accepted.
-- **Decided:** 2026-12-15 ([E-176](../DEVELOPMENT.md)), for KI-09. The release thread agreed to the change in `lab/image-build.sh` on the
+- **Decided:** 2026-12-15 ([E-176](../DEVELOPMENT.md)), for KI-09. The change in `lab/image-build.sh` was accepted for the release on the
   condition that a build without the floor stays byte-identical.
 - **Context:** A PC with local rpm-ostree changes is updated by rpm-ostree, which refuses an image whose date is older than the one it
   runs ("chronologically older"; E-055, and for 0.1.8 E-145). That date is the image's `created` field (ostree-ext takes the manifest's
@@ -2930,7 +2935,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Rejected alternatives and why:**
   1. Bare `ujust tgos-updates` first shows the state and then asks: it would change what the guide and D-085's tests
      describe, and a PC in the middle of a bad update needs the plain command to keep working as it does.
-  2. A part of `tgos status`: that command gives the platform's verdict, with exit codes that scripts read (CLAUDE.md).
+  2. A part of `tgos status`: that command gives the platform's verdict, with exit codes that scripts read (CONTRIBUTING.md).
      Updates are another question.
   3. Reading the skip list through `pkexec`: a password prompt for a question that changes nothing. The output names the
      `sudo` command instead.
@@ -3020,7 +3025,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Decision:**
   - A drop-in of the user unit, `/usr/lib/systemd/user/grub-boot-success.service.d/20-tgos-greenboot.conf`, adds
     `ConditionPathExists=!/usr/libexec/greenboot/greenboot`. Where greenboot's program is installed, systemd skips Fedora's service.
-    Without greenboot it runs as Fedora wrote it.
+    Without greenboot it runs as Fedora wrote it. (Later: from the version after 0.1.10 on it has no effect there either, because its program has no right to write, [D-268](#d-268).)
   - The build fails if greenboot's program is not executable there, if greenboot's health check is not enabled, if a file under
     `/usr/lib/systemd`, `/usr/local/lib/systemd` or `/etc/systemd` other than Fedora's unit names `grub2-set-bootflag` on a line that is
     not a comment, or if another drop-in for that unit is in the image.
@@ -3069,7 +3074,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   belong to titles, and a separate file would repeat titles, ids and sources that can drift apart. (3) Only the "said missing on Linux"
   kind: the Windows requirements show where TGOS already has the same firmware features and only the vendor's Linux client or verifier is
   missing, which is the other half of the question. (4) Reading the signal from the text by a program: the statements use different
-  words (EA names none of the three), so the reading is a person's, written down and reviewed.
+  words (EA names none of the three), so the reading is ours, written down and reviewed.
 - **Consequences:** `tgos games` and the dashboard ignored the field at first; since [D-096](#d-096) they show it, still without changing
   advice, a status or the verdict. A statement is a dated quote: it must be read again when a list
   refresh touches its title, and a newer statement is added, not written over. The kinds do not say how hard a gap is to close; that is
@@ -3117,7 +3122,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 **The upstream proposals of roadmap task 8 are RFC kernel patches: a lockdown gate on switching IOMMU groups to identity, and an IMA record of the IOMMU state, after a fix for a crash that their tests found**
 
-- **Status:** accepted (drafts; sending is the owner's decision).
+- **Status:** accepted (drafts; sending is a separate decision).
 - **Decided:** 2026-12-15 (E-109).
 - **Context:** Roadmap task 8 asks for two proposals: a lockdown gate for changing IOMMU domain types (threat-model R2) and a
   measured event that says the IOMMU is active (KI-30: run-time states are reported by the attester, not measured). TGOS
@@ -3137,7 +3142,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   group, and each IOMMU registered or unregistered. Each record has a sequence number, because IMA drops a record equal
   to an earlier one; a write that does not change the type adds no record. A short record with another event name
   stands in for one that does not fit or cannot be allocated. The patches carry no `Signed-off-by`: the kernel's rules
-  let only a person certify the DCO, and the owner sends them or not. Each changelog and the cover letter say that an AI
+  let only a person certify the DCO, and sending them is a separate decision. Each changelog and the cover letter say that an AI
   assistant wrote them.
 - **Rejected alternatives and why:** (1) Refusing every write to the type file under lockdown: `DMA` makes a group
   safer, and `DMA-FQ` is x86's default, so maintainers would have no reason to accept it. Whether `DMA-FQ` should be
@@ -3158,15 +3163,15 @@ Open decisions that only the project's owner can take are not recorded here unti
   `CAP_SYS_RAWIO`. The drop stays needed: VFIO's no-IOMMU mode works under lockdown and needs only that capability (run L
   of E-109); patch 3 records it, patch 2 does not refuse it. The verifier could judge IO-1 and `TGOS-IO-3` from the
   record. The record does not follow domains that drivers attach (VFIO, iommufd), devices on other buses, or per-IOMMU
-  settings; the cover letter says so. Sending is in the owner's table of [roadmap.md](roadmap.md#waiting-for-the-owner).
+  settings; the cover letter says so. Sending waits for a decision, listed in [roadmap.md](roadmap.md#what-has-to-be-done-by-hand).
 - **Evidence:** [record](../evidence/upstream-iommu-2026-12-15/README.md), [patches](upstream/patches/iommu-2026-12-15/).
 
 ### D-098
 
 **The repository is under the Apache License 2.0, copyright "The TGOS Authors"; other people's files keep their own terms**
 
-- **Status:** accepted. The owner chose it.
-- **Decided:** 2026-12-15, by the owner, after a comparison of the options (an engineering reading of the licence texts, not
+- **Status:** accepted.
+- **Decided:** 2026-12-15, after a comparison of the options (an engineering reading of the licence texts, not
   legal advice).
 - **Context:** The repository has been public since 2026-12-10 without a licence, so nobody could reuse its code, and the vendor
   briefs waited for one ([D-049](#d-049), KI-16). The comparison weighed four licences against what TGOS is: a derivative of Bazzite
@@ -3191,7 +3196,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   published images owe as source for the GPL software in them; whether text and code written with AI assistants carry copyright
   at all (the US Copyright Office's report of 2025-01-29 says purely AI-generated material does not), which affects how much of the
   repository the licence can grant, not whether it may be used.
-- **Evidence:** [LICENSE](../LICENSE), [NOTICE](../NOTICE); the owner's answer of 2026-12-15 is outside the repository.
+- **Evidence:** [LICENSE](../LICENSE), [NOTICE](../NOTICE); the record of the choice of 2026-12-15 is outside the repository.
 
 ### D-100
 
@@ -3201,7 +3206,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   the upload and the attestation (E-209). It changes [D-027](#d-027)'s "The installer ISO is not published". *Later:* all three
   done; the release `v0.1.8` has been public since 2026-12-16 00:57 UTC, and GitHub's attestation of the joined parts verifies
   ([record](../evidence/fixes/iso-publication/README.md#publication-e-209)).
-- **Decided:** 2026-12-15, by the owner ("publish the ISO", in the project's chat), after the install work named the unpublished
+- **Decided:** 2026-12-15, after the install work named the unpublished
   ISO as the first place where a newcomer gets stuck ([newcomer's reading](../evidence/fixes/first-boot/README.md), row 1).
 - **Context:** without a published ISO a player cannot install TGOS ([D-063](#d-063)'s context). The release run of 0.1.8 built
   and recorded the interactive ISO `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso` (6,214,385,664 bytes, SHA-256 `84d49995...`,
@@ -3227,18 +3232,18 @@ Open decisions that only the project's owner can take are not recorded here unti
      and macOS machines when a pull request into `main` changes the step (E-271). `gh attestation verify` checks the signature; it must name the workflow and `main` (`--signer-workflow`,
      `--source-ref`), because the predicate type is only a name that any workflow of the repository could use.
 - **Rejected alternatives and why:**
-  1. One file on another host (a download service, SourceForge, the project's own storage): each needs an account of the
-     owner's, and agents create none (CLAUDE.md rule 6). It stays a follow-up: one file is easier for players than three.
+  1. One file on another host (a download service, SourceForge, the project's own storage): each needs an account,
+     which only the maintainer may create (CONTRIBUTING.md rule 6). It stays a follow-up: one file is easier for players than three.
   2. A new ISO built for the upload: it would not be the recorded file (KI-40).
   3. A small network installer that loads the image during the installation: not built and not tested.
   4. Signing the ISO with the update-signing key: that key signs only update images, in the job `sign` of `image.yml`, and is the
-     owner's; a second use would widen what a stolen key could sign.
+     maintainer's; a second use would widen what a stolen key could sign.
   5. Only the checksum: a person can check the file with it, but nothing shows that the parts on GitHub are the recorded file
      without trusting the page they came from; the attestation is made by GitHub's machine from the parts that GitHub serves.
 - **Consequences:** once it is published, players can install TGOS without building it, but must join three parts (about
   12.5 GB of free space for a moment). The ISO is the release run's, with 0.1.8's known issues of the installer (KI-50, KI-51,
   KI-52 in [known-issues.md](known-issues.md)); no real PC has been installed from it. Each later version's ISO needs the same
-  steps: installed by hand in a VM, uploaded in parts, then `iso.yml`. GitHub's immutable releases, a setting of the owner's,
+  steps: installed by hand in a VM, uploaded in parts, then `iso.yml`. GitHub's immutable releases, a setting of the maintainer's,
   would keep the parts from being replaced after the check. The guide's join lines ran on GitHub's Windows Server, Ubuntu and
   macOS machines (E-271); no person has joined the parts on a Windows 10 or 11 PC or on a Mac yet.
 - **Evidence:** `tests/test_iso_check.py` (25 tests; 24 fail without the script, [output](../evidence/fixes/iso-publication/old-code.txt);
@@ -3285,7 +3290,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   01"). **Still open (accepted, THEORETICAL):** a CA with neither an EKU nor DICE evidence looks like any EK issuing CA
   and issues; a DeviceID key holder can sign the next layer's CA certificate without evidence, and layers marked only by
   name or by DMTF SPDM OIDs are not detected.
-- **Review:** an independent agent at `af9327a`: good, with small fixes (RK-1 to RK-6), all taken up; 29 of 29 planted
+- **Review:** an independent reviewer at `af9327a`: good, with small fixes (RK-1 to RK-6), all taken up; 29 of 29 planted
   faults are caught after the fixes.
 - **Evidence:** [record](../evidence/fixes/ki62-dice-layer-ca/README.md), [review](../evidence/fixes/ki62-dice-layer-ca/review/REPORT.md);
   `tests/test_audit_ekcert.py`, section KI-62.
@@ -3349,7 +3354,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   - The NVIDIA image's entries were read from the registry only; no NVIDIA boot was measured. K-10 has never run on a
     physical boot. *Later:* it has once, and passed (E-282, PHYSICAL: `dev`'s agent and verifier judging the development PC's
     installed 0.1.8); a failing case on real hardware, an installed 0.1.9 and an NVIDIA boot are still open.
-- **Review:** an independent agent at `85b48a2`: no forged log got past the rule; 13 findings (RB-1 to RB-13). Fixed:
+- **Review:** an independent reviewer at `85b48a2`: no forged log got past the rule; 13 findings (RB-1 to RB-13). Fixed:
   RB-2, RB-4 to RB-7, RB-11 to RB-13; recorded: RB-1 (this decision), RB-3 (§4.4), RB-8 (KI-135), RB-9 (consequences
   above), RB-10 (tests added; 23 of 25 planted faults caught, the other two cannot change a result).
 - **Evidence:** [record](../evidence/fixes/boot-files/README.md), [review](../evidence/fixes/boot-files/review/REPORT.md);
@@ -3409,7 +3414,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   - Remotely the log is the attester's: MB-1 says that who left the events out cannot be shown.
   - Every gap tested is made by removing events from the genuine lab boot (UNIT). No PC with a SHA-256 log that does not
     replay has been seen; a log from one is still wanted (KI-18).
-- **Review:** an independent agent: one medium (RG-1, MB-2 and K-1 could pass across a gap) and five lows. Fixed: RG-1,
+- **Review:** an independent reviewer: one medium (RG-1, MB-2 and K-1 could pass across a gap) and five lows. Fixed: RG-1,
   RG-2 (wording), RG-3 (tests that never reached the second try), RG-4 (seal fields); RG-5 is this record; RG-6 is
   recorded above and tested. 20 of 22 planted faults caught; the other two cannot change a result.
 - **Evidence:** [record](../evidence/fixes/firmware-log-gap/README.md), [review](../evidence/fixes/firmware-log-gap/review/REPORT.md);
@@ -3458,7 +3463,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   - A full disk is still possible from outside the verifier (other programs, files added to the state directory while it
     runs). A write that fails then answers `500` and the session is already used up, as before (review RD-6).
   - The disk bound adds no limit on CPU or memory; those are the limits of [attestation-protocol.md](attestation-protocol.md#21-limits).
-- **Review:** an independent agent: five lows (RD-1 audit fields not cut, RD-2 the audit said evidence was kept after its
+- **Review:** an independent reviewer: five lows (RD-1 audit fields not cut, RD-2 the audit said evidence was kept after its
   own result pushed it out, RD-3 a file that cannot be removed, RD-4 a bad `--store-limit` gave a traceback, RD-5 a result
   larger than the limit was not recorded) and RD-6 (recorded above, not changed). All five fixed and tested; 23 of 23
   planted faults caught.
@@ -3520,7 +3525,7 @@ Open decisions that only the project's owner can take are not recorded here unti
     experimental in image-builder; if a later version ignores it, the build stops at the missing log line or the firmware check.
   - The firmware comes from Fedora 45's repositories like the rest of the installer and is checked against Fedora's key by the
     existing step of `lab/image-iso.sh`.
-- **Review:** an independent agent (Opus): "not ready", 3 medium (records missing and one statement not marked THEORETICAL; the
+- **Review:** an independent reviewer: "not ready", 3 medium (records missing and one statement not marked THEORETICAL; the
   evidence left out the code that bootc-image-builder runs for an ISO, `bib_legacy.go`; nothing tied the folder to the pinned
   digest) and 8 low; all answered in E-270.
 - **Evidence:** [record](../evidence/fixes/installer-firmware/README.md); `tests/test_installer_firmware.py`.
@@ -3541,7 +3546,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   commits differed in metadata: so K-11 keys on the `.ostree.cfs`
   digest, one per image. Not shown: a physical PC, GitHub's runners building the same initramfs. K-11 stays
   shown and not counted ([D-121](#d-121)), and `pins_deployment` stays false until a lab run of a release build.
-- **Decided:** 2026-12-15 (E-230), after the owner asked for a way around the upstream gaps of R10.
+- **Decided:** 2026-12-15 (E-230), to find a way around the upstream gaps of R10.
 - **Context:** K-10 pins the kernel and the initrd on TGOS protected boots ([D-106](#d-106)), but not what the initrd
   mounts. The 0.1.8 initrd mounts composefs without fs-verity, and the command line cannot switch verity on
   ([note](../research/deployment-pinning.md), [evidence](../evidence/pinning/README.md)).
@@ -3574,10 +3579,10 @@ Open decisions that only the project's owner can take are not recorded here unti
   - dracut logs a file it cannot install and goes on. So the build reads the new initramfs back and stops when part of
     `tgos-pin` is missing or changed, or when another unit, drop-in or setting would undo it (E-268, UNIT;
     `src/tgos/policy/initramfs.py`; the published dev build `g866747a` passes, 0.1.8 fails).
-  - **systemd's measured-OS mode stays off** (review B1 by the release thread). With `systemd.tpm2_measured_os=1`,
+  - **systemd's measured-OS mode stays off** (release review, B1). With `systemd.tpm2_measured_os=1`,
     systemd v262 also starts `systemd-tpm2-setup-early` and `systemd-tpm2-setup`. They make an SRK (0x81000001) and an EK
     (0x81010001) persistent in the TPM when none is there, and allocate NV indexes for NvPCRs. That happens on a TPM that
-    Windows shares, which [CLAUDE.md](../CLAUDE.md) rule 5 forbids. The units ran on E-231's protected starts (VIRTUAL,
+    Windows shares, which [CONTRIBUTING.md](../CONTRIBUTING.md) rule 5 forbids. The units ran on E-231's protected starts (VIRTUAL,
     software TPM; whether that TPM gained handles is the lab's step 8). The mode would also start `systemd-pcrproduct`
     (an NvPCR), and `systemd-pcrosseparator` (PCRs 0-7, 9 and 12-14) if an initrd carried it. Instead, TGOS's drop-ins
     give `systemd-pcrphase-initrd`, `systemd-pcrphase-sysinit` and `systemd-pcrphase` the condition
@@ -3619,8 +3624,8 @@ Open decisions that only the project's owner can take are not recorded here unti
     a hard reset 35 s in kept none of its work (no object had fs-verity afterwards), and in both cases the next start came
     up unpinned and migrated again.
     Nothing runs at a start whose greenboot check failed: greenboot rolls back or restarts inside its check (greenboot
-    0.16.7), and a failed check that leaves the PC running waits for the owner (review RE263-3). If post-copy ends without giving the image
-    fs-verity, the unit writes the deployment down and leaves it until the next deployment (review RP-3); a filesystem
+    0.16.7), and a failed check that leaves the PC running waits for the PC's owner (review RE263-3). If post-copy ends without giving
+    the image fs-verity, the unit writes the deployment down and leaves it until the next deployment (review RP-3); a filesystem
     without fs-verity (ext4 without its feature, xfs) answers so at once, and nothing runs. In a lab VM the first run took
     2 minutes and 27.8 s of CPU, with a memory peak of 2.4 GB as the unit's cgroup counts it, page cache included (E-231
     step 8b). It runs at `Nice=19` with idle I/O priority and `MemoryHigh=512M`: above 512 MB the kernel reclaims the
@@ -3688,14 +3693,14 @@ Open decisions that only the project's owner can take are not recorded here unti
   - A fresh install of a D-115 image needs a filesystem with fs-verity. bootc 1.17.1 calls `ensure_verity` whenever
     the image's `prepare-root.conf` says `enabled = verity` (`crates/lib/src/install.rs`, `ostree_prepareroot.rs`). That
     gives every object fs-verity and sets `ex-integrity.fsverity` to `true`, so `bootc install` (and the disk images
-    built with it) fails on xfs, or on ext4 without its `verity` feature. This was read in source by the release thread,
+    built with it) fails on xfs, or on ext4 without its `verity` feature. This was read in source for the release,
     not run. btrfs, Bazzite's default, has fs-verity. Updates are not affected (E-231 B3), and whether the installer
     ISO's path goes through it is not known **[UNTESTED]**.
   - K-10 still accepts the base's initramfs, which measures nothing, for a listed kernel; K-11 shows such a boot as not
     pinned. Only counting K-11 closes that.
   - `/etc`, `/var` and runtime root stay open (R10).
-  - Whether a PC with layered packages may use Protected Gaming Mode is the owner's decision.
-- **Review:** an independent agent read the note against the sources and the 0.1.8 initrd. It confirmed the facts about
+  - Whether a PC with layered packages may use Protected Gaming Mode is still to be decided.
+- **Review:** an independent reviewer read the note against the sources and the 0.1.8 initrd. It confirmed the facts about
   the command line, the config order and the password-less shell. It found 14 points (PF-1 to PF-14), all folded into
   the note:
   - verity mode does not check the composefs image itself;
@@ -3723,7 +3728,7 @@ Open decisions that only the project's owner can take are not recorded here unti
      IMA seal).
   3. The signing key's tie to the EK is an optional voucher of no fixed format, not credential activation.
   4. If the TPM has no persistent EK, the first signature makes one persistent. On the development PC that breaks rule 5
-     of [CLAUDE.md](../CLAUDE.md), so `--sign=tpm2` is never run there.
+     of [CONTRIBUTING.md](../CONTRIBUTING.md), so `--sign=tpm2` is never run there.
 - **Rejected alternatives:**
   1. Accept the report as is: it would give up freshness and the key binding that every check rests on.
   2. Build TGOS's evidence on systemd's format now: the format is marked experimental and has no verifier.
@@ -4085,7 +4090,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   1. Reading the PCR 9 labels to find which code read the file: they are not covered by the digests.
   2. Refusing only `terminal_output gfxterm`: `insmod gfxterm`, `--append` and rescue mode show that the word, not the
      command, is what can be checked.
-  3. Evidence from the initrd itself, measured before the owner's code runs (a TGOS initramfs that extends PCR 11, as
+  3. Evidence from the initrd itself, measured before any code of the PC's owner runs (a TGOS initramfs that extends PCR 11, as
      D-115 plans for the deployment): it would not depend on GRUB's paths at all, but it needs a TGOS-built initramfs,
      which no release has. It stays the long-term answer.
 - **Consequences:** a PC whose GRUB configuration selects `gfxterm` (for example in its `console.cfg`, `user.cfg` or
@@ -4286,7 +4291,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   checks each ending in the previous version, and a menu choice kept for one start when both entries have this code. With 0.1.8 as
   the second entry, a choice of it in the boot menu during a count makes 0.1.8 the default (its greenboot takes the count for GRUB's
   fallback). On a PC it is **[UNTESTED]**. It widens [D-112](#d-112) from an update's first starts to every version's next starts.
-- **Decided:** 2026-12-16 (E-273), after the coordinator gave [KI-151](known-issues.md) to the install thread and the audit thread
+- **Decided:** 2026-12-16 (E-273), for [KI-151](known-issues.md), after the security audit had
   agreed.
 - **Context:** since [D-115](#d-115) (`dev`, E-258) a Protected Gaming Mode start that cannot check or measure the system's files
   stops in the initrd: systemd freezes, or the measuring unit restarts the PC. Examples are a changed composefs image, files whose
@@ -4306,7 +4311,7 @@ Open decisions that only the project's owner can take are not recorded here unti
     - bootc's status says which deployment is the boot menu's first entry, the next start. That is the running one, or bootc's entry
       of the previous deployment when it sorts ahead (`rollbackQueued`): the running one was chosen in the boot menu, or
       `ujust tgos-updates back` made the other one the next start. Counting the first entry then too keeps a choice in the menu from
-      ending the protection against the loop (the release thread's review). Nothing is counted when a deployment of another
+      ending the protection against the loop (the release review). Nothing is counted when a deployment of another
       stateroot exists, because bootc's status does not say where it sorts.
   - It names the version from bootc's status alone, as greenboot does: bootc's image digest, or the deployment's checksum where bootc
     names no image (local rpm-ostree changes). rpm-ostree's service cannot be started during a shutdown. The two checksums are the same
@@ -4346,15 +4351,15 @@ Open decisions that only the project's owner can take are not recorded here unti
     pass through GRUB and is not counted (**[UNTESTED]**: `boot-windows` itself is untested on TGOS,
     [install-and-recovery.md](install-and-recovery.md)). The person is told at the login.
   - Counted starts measure more GRUB commands into PCR 8 (`decrement boot_counter`, `save_env boot_counter`, the expanded
-    `[ -n 4 -a 0 = 0 ]`), all before the kernel load. K-10 and MB-2 do not count them (the audit thread read `_pcr8_grammar`). That a
+    `[ -n 4 -a 0 = 0 ]`), all before the kernel load. K-10 and MB-2 do not count them (the security audit read `_pcr8_grammar`). That a
     counted protected start still gives K-10's PASS and the verdict `met` had to be shown before a release carried this change,
     because from then on every protected start is a counted one. A VM can only give `met_on_virtual_tpm`; how a release meets
     this is [D-140](#d-140). Shown for 0.1.9 on the development PC (E-492, PHYSICAL, one start).
   - greenboot's way back after four failed health checks now also works for a version that is not a new update, because its trigger is
     set. Before, greenboot stopped at "Boot counter exhausted but no rollback trigger set - manual intervention required" and stayed on
     the failing version. Such a version is told and not listed (above).
-  - A freeze ends the start only when someone presses the power button, until the initramfs restarts instead of freezing. The audit
-    thread adds `CrashAction=reboot` to 99tgos-pin on top of this (D-115). *Later:* done on `dev` (E-262, UNIT): the initrd restarts,
+  - A freeze ends the start only when someone presses the power button, until the initramfs restarts instead of freezing.
+    `CrashAction=reboot` is added to 99tgos-pin on top of this (D-115). *Later:* done on `dev` (E-262, UNIT): the initrd restarts,
     and the restart is counted.
   - Not covered, and still loops: the first start after an install (nothing counted it yet), a PC whose greenboot check never passes,
     and a fault that the previous version shares (a TPM that refuses every extension, ostree objects without fs-verity that both versions
@@ -4443,7 +4448,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   - The health of SATA disks ([D-056](#d-056)) can no longer be read in the real root: `tgos-disk-health` there has no
     capability either. So the initrd reads it just before the lock (`tgos-initrd-smart.service`, the same `smartctl`
     command, limits and sandbox as D-056's unit), its answers go to `/run/tgos-initrd-smart`, and `tgos-disk-health` in
-    the real root judges them and writes the same result file (found in the release thread's review of PR 178). The disks
+    the real root judges them and writes the same result file (found in the release review of PR 178). The disks
     are there before udev: `ahci`, `libata` and `sd_mod` are built into the kernel, and the kernel ends its asynchronous
     probing before it runs the initrd's init. A disk behind a controller that only udev loads is not read ("unknown"). The
     reads delay udev and the boot splash, at most about 12.5 s when disks do not answer. A `smartctl` left waiting in the
@@ -4456,7 +4461,7 @@ Open decisions that only the project's owner can take are not recorded here unti
     kept: under `lockdown=integrity` debugfs already refuses every file that can be written or has `ioctl` or `mmap`
     (`LOCKDOWN_DEBUGFS` is an integrity reason), so what is lost is its read-only files and configfs (USB gadgets, storage
     targets), all root's. No game or gaming tool known to TGOS needs them; LACT, CoreCtrl and MangoHud were not checked
-    **[UNTESTED]**. They stay in General mode. The release thread keeps a line for the 0.1.9 release notes.
+    **[UNTESTED]**. They stay in General mode. A line is kept for the 0.1.9 release notes.
   - tracefs is mounted again since E-358 (KI-228): `sys-kernel-tracing.mount.d/20-tgos-protected.conf` asks for
     `CAP_SYS_ADMIN` instead, which is what the mount itself needs. Without tracefs Bazzite's graphics card manager
     (`cardwired.service`) ended at every try and was started again every few seconds. This gives root nothing: only root can enter the
@@ -4481,7 +4486,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Context:** GRUB counts every start, and after four counted starts that do not pass greenboot's check it starts the
   previous version ([D-135](#d-135)). A count goes on only when the PC starts again. A start that ends in a kernel panic
   stays on the panic: the kernel's default `kernel.panic` is 0, which means "wait for ever", and neither the base nor
-  TGOS sets another value (E-265, read from the published 0.1.8 image). The release thread's review of PR 178 found such a
+  TGOS sets another value (E-265, read from the published 0.1.8 image). The release review of PR 178 found such a
   case. The system's init opens, but an object behind one of its libraries is missing (Linux 7.3.6's overlayfs answers
   `ENOENT`, [KI-152](known-issues.md)). The new PID 1 then ends at once, and the kernel panics ("Attempted to kill init!").
   The initramfs's `CrashAction=reboot` ([D-115](#d-115)) does not cover this, because the initramfs's systemd has
@@ -4492,7 +4497,7 @@ Open decisions that only the project's owner can take are not recorded here unti
     drivers.
   - Where `kernel.panic` is 0, it sets it to 30 and notes that in `/run/tgos-panic-restart`. `/run` goes along into the
     real root. A panic from then on restarts the PC after 30 s. That is long enough to scan the kernel's panic screen
-    with a phone, because nothing keeps the panic's text after the restart (release thread's review). Four counted
+    with a phone, because nothing keeps the panic's text after the restart (release review). Four counted
     starts then take about two minutes longer than with systemd's 10 s.
   - A value set before TGOS is left as it is. That covers `panic=`, the kernel's `sysctl.kernel.panic=` on the command
     line (the unit's conditions, even when the value is 0) and a kernel built with another default.
@@ -4504,8 +4509,8 @@ Open decisions that only the project's owner can take are not recorded here unti
     setting again (`systemd-sysctl --prefix=kernel.panic`). A value that something else set since is left alone.
 - **Why:**
   - A panic before the check is a start that failed, and only a restart lets the count end it.
-  - After a passed check, a panic is the owner's to read. Bazzite's default stops on it, and its `ujust` ramoops recipe
-    (which keeps the message in pstore) sets `kernel.panic = 5` only when the owner asks for it.
+  - After a passed check, a panic is there for the person at the PC to read. Bazzite's default stops on it, and its `ujust` ramoops recipe
+    (which keeps the message in pstore) sets `kernel.panic = 5` only when the person at the PC asks for it.
   - The initramfs is TGOS's own on every start (K-10 identifies it). Nothing in the real root's `/etc` has to be right
     for the restart to work.
 - **Rejected alternatives:**
@@ -4525,13 +4530,13 @@ Open decisions that only the project's owner can take are not recorded here unti
   - Where the end unit never runs, a panic restarts the PC for the whole session. That is a PC whose greenboot check
     fails or never runs (greenboot masked), or one whose `/run` note was changed by hand (the unit fails and says so).
   - A `kernel.panic` line in the real root's sysctl.d wins from `systemd-sysctl.service` at sysinit on. With 0 there, the
-    restarts end before the check: the owner's setting.
+    restarts end before the check: that is the person's own setting.
   - Where kdump has a crash kernel loaded (General mode only; Protected Gaming Mode forbids kexec), the crash kernel runs
     first.
   - The SATA health reading in the initramfs ([D-129](#d-129)'s consequence) now asks `smartctl -n standby`. A disk that
     the firmware left asleep is not woken. Waking can take longer than its 8 s limit, and a `smartctl` killed while waiting
     in the kernel would still hold `CAP_SYS_RAWIO` when the deployment is measured. Such a disk answers exit status 2 at
-    once and reads "unknown ... or found it asleep" for this start (release thread's review of PR 178).
+    once and reads "unknown ... or found it asleep" for this start (release review of PR 178).
 - **Evidence:** E-265, [tests/test_panic_restart.py](../tests/test_panic_restart.py),
   [record](../evidence/fixes/panic-restart/README.md).
 
@@ -4685,7 +4690,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   recorded boots used the base's initramfs. Lab case G ran on a build with TGOS's own initramfs, and every module file in IMA's
   list was a listed one (VIRTUAL); which of them the initramfs loaded was not recorded.
   With part 3 the kernel also records SELinux's state and each device-mapper mapping's name and UUID (an encrypted
-  volume's LUKS UUID, LVM names the owner chose, disks unlocked later) in plain text, and `tgos attest` sends them with
+  volume's LUKS UUID, LVM names that somebody chose, disks unlocked later) in plain text, and `tgos attest` sends them with
   the IMA list: no key material, and the EK and `root=UUID=` already identify the PC to a verifier
   ([threat model §4.7](threat-model.md#47-privacy-a6)). An IMA list from a real PC with the word must be read for these
   before it is committed under `evidence/`.
@@ -4759,8 +4764,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 **A release meets D-135's condition in two steps: in the lab before the tag, and on the development PC before `stable` moves**
 
 - **Status:** accepted. First used for 0.1.9: step 1 VIRTUAL (E-286), step 2 PHYSICAL (E-492).
-- **Decided:** 2026-12-22 by the release thread. The coordinator knew of nothing from the owner against it. The owner had asked on
-  2026-12-22 not to be asked for input; tagging and moving `stable` still wait for the owner's word, because moving `stable` reaches
+- **Decided:** 2026-12-22. Tagging and moving `stable` still wait
+  for the maintainer's word, because moving `stable` reaches
   every installed PC.
 - **Context:** [D-135](#d-135) says that a counted protected start must still give K-10's PASS and the verdict `met` before a release
   carries the counting, because from then on every protected start is a counted one. Its lab case gave K-10's pass and
@@ -4770,12 +4775,12 @@ Open decisions that only the project's owner can take are not recorded here unti
   commands that GRUB measures since.
 - **Decision:**
   1. **Before the tag**, in the release run: step 1 of the counting case
-     ([lab case](../evidence/fixes/count-next-starts/README.md#lab-case-for-the-release-thread-e-273-lab-virtual)) on the release
+     ([lab case](../evidence/fixes/count-next-starts/README.md#lab-case-for-the-release-work-e-273-lab-virtual)) on the release
      build. The start must be counted (grubenv and PCR 8's log show the count), and `tgos attest` must give K-10's pass and
      `met_on_virtual_tpm`. Its records go with the release run's.
   2. **Before `stable` moves**, at step 5 of [Publishing a version](build-and-test.md#publishing-a-version): the development PC runs
      the published version, and on a counted protected start (any protected start after one whose check passed, D-176) `tgos attest`
-     gives K-10's pass and `met` (PHYSICAL). The restart is the owner's.
+     gives K-10's pass and `met` (PHYSICAL). Only the maintainer restarts the PC.
   3. If either fails, `stable` does not move. A failure in step 2 after the tag needs a new version, because a tag is not moved
      (Publishing a version, step 3).
 - **Rejected alternatives and why:**
@@ -4785,7 +4790,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   3. Wait with the tag until the PC has checked a lab build. A lab build is not the published image; the PC would have to run an
      image that no PC is meant to keep, and the check would have to be done again on the release.
 - **Consequences:**
-  - A release takes one restart of the development PC by the owner between the tag and the move of `stable`.
+  - A release takes one restart of the development PC by the maintainer between the tag and the move of `stable`.
   - The PC is checked with its own state, for example its added packages. On such a PC `bootc switch` drops the added packages (E-203, VIRTUAL; corrected on 2026-12-22, this record said
     that it refuses, but that is `bootc upgrade`, KI-08), and the daily update still follows `stable`, which gives the older version until step 6. There the switch is
     `sudo rpm-ostree rebase ostree-image-signed:docker://ghcr.io/OWNER/tgos:VERSION`, and after step 6 the same command with
@@ -4820,7 +4825,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Consequences:**
   - The chip draws power on mains power all the time. How much was not measured. It is not a change to make games faster, so [D-054](#d-054)'s rule does not ask for a measurement, and no gain in speed is claimed.
   - The gaps are in [KI-170](known-issues.md): "Power Saver", other kinds of sound chips, "Performance" on a PC that is unplugged or plugged in later, a chip that appears late.
-  - Nothing in `/etc` changes. A `ppd.conf` or a TuneD profile that the owner made keeps working; the fix is there whenever one of the two profiles runs, also when it was chosen with `tuned-adm`.
+  - Nothing in `/etc` changes. A `ppd.conf` or a TuneD profile that somebody made keeps working; the fix is there whenever one of the two profiles runs, also when it was chosen with `tuned-adm`.
   - TGOS never gives TuneD a profile name of its own that the desktop could choose ([tests/test_everyday_sound.py](../tests/test_everyday_sound.py) checks it).
   - *Later (E-500):* the base of 0.1.10 keeps the HDMI and DisplayPort outputs awake by a rule for WirePlumber. This decision still leaves their chips alone; that rule stays as Bazzite has it ([D-232](#d-232)).
 - **Evidence:** E-290, [tests/test_everyday_sound.py](../tests/test_everyday_sound.py), [record](../evidence/fixes/everyday-sound/README.md) with the [review](../evidence/fixes/everyday-sound/review.md).
@@ -4876,7 +4881,7 @@ Open decisions that only the project's owner can take are not recorded here unti
      `steamos_only`: what was seen, by whom, when, and the source. The status's definition says so.
   2. The matrix lists these titles in a section of their own. `tgos games` and the dashboard say "SteamOS only".
   3. TGOS is not SteamOS. No variable, launch option or Proton build that claims SteamOS or a Steam Deck is set, shipped or
-     recommended by TGOS (CLAUDE.md, rule 1: never deceive an anti-cheat). The list says that such settings exist where they are the
+     recommended by TGOS (CONTRIBUTING.md, rule 1: never deceive an anti-cheat). The list says that such settings exist where they are the
      reason for a status, because the trackers count them as "works". It never spells one out. A test searches the advice, the fields
      `blocker` and `seen`, and the matrix without its addresses for the known settings. A cited page may contain one (Wuthering Waves).
 - **Rejected alternatives and why:** (1) `platform_requirements_satisfied` because Valve rates it Playable: the anti-cheat refuses this very
@@ -5074,8 +5079,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   timeout without a value of its own, and this wait takes it too; systemd's own default is 90 s. udev, which finds the disks,
   starts in a Protected Gaming Mode start only after `tgos-protected-hardening.service`. In one lab VM with an overloaded disk
   that service took 26 s, the wait for `/boot` ended 10 s after udev was started, and the start ended in emergency mode (KI-22,
-  VIRTUAL, E-073). The longer limit was left to the owner. The owner asked on 2026-12-21 for a stable TGOS without questions
-  about single changes, and this one is a line that is easy to take back.
+  VIRTUAL, E-073). The longer limit was left undecided then. Since 2026-12-21 the aim is a stable TGOS without a separate question
+  for each single change, and this one is a line that is easy to take back.
 - **Decision:** `DefaultDeviceTimeoutSec=90s` in `/usr/lib/systemd/system.conf.d/90-tgos-device-timeout.conf`. Only the wait
   for devices changes.
 - **Why:** nothing is lost on a healthy PC, where the disks appear within a second or two. A start that gives up 45 s early
@@ -5204,7 +5209,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 ### D-165
 **Faults of other projects are fixed as patches for those projects, in the form their rules allow; TGOS does not carry the
 patched packages (2026-12-22).**
-- **Situation:** the owner asked to fix general Linux faults too, not only TGOS's own (2026-12-21). E-330 to E-332 found
+- **Situation:** general Linux faults are to be fixed too, not only TGOS's own (since 2026-12-21). E-330 to E-332 found
   three and wrote a fix for each: Mesa, KWin, the kernel. Mesa and KWin do not accept text written by an AI, and none of
   the three accepts a submission by one ([rules](upstream/README.md#what-each-project-says-about-ai)).
 - **Decision:** each fix is kept in `docs/upstream/patches/` with a page that says what was tested. For Mesa and KWin it is
@@ -5213,13 +5218,13 @@ patched packages (2026-12-22).**
 - **Why:** a fix upstream reaches every Linux gamer and needs no upkeep here. None of the three has run on a real card, a
   real monitor or a real gamepad, and a graphics driver that nobody has tried on hardware does not belong in an image.
 - **Rejected alternatives:**
-  1. A patched Mesa in the image, because KI-82 ended a game on the owner's PC. TGOS would have to rebuild Mesa for every
+  1. A patched Mesa in the image, because KI-82 ended a game on the development PC. TGOS would have to rebuild Mesa for every
      update of the base, and it is not shown that the change would have saved that session. It can be looked at again after
      a run on the development PC.
-  2. Ready-made texts for Mesa and KDE. They would break those projects' rules, and it is the owner's name on them.
+  2. Ready-made texts for Mesa and KDE. They would break those projects' rules, and they would carry the maintainer's name.
   3. Only bug reports. The faults are known upstream already (Mesa #16098, KDE bug 530267); what was missing is the cause
      and a fix.
-- **Consequences:** the owner has to write the text for Mesa and KDE. The drafts from E-126 for Mesa become material, not
+- **Consequences:** the text for Mesa and KDE must be written by a person, by hand. The drafts from E-126 for Mesa become material, not
   text to paste. The patches age: test them again on the then current source before sending.
 - **Evidence:** E-330, E-331, E-332, E-333, [record](../evidence/upstream-bugs-2026-12-21/README.md).
 
@@ -5229,8 +5234,8 @@ patched packages (2026-12-22).**
 
 - **Status:** accepted. UNIT (E-350, [record](../evidence/edge-cases-1.0/README.md)), with the real programs, the real verifier over
   HTTP and software TPMs.
-- **Decided:** 2026-12-22 (E-350), from the owner's list of edge cases for 1.0 ([release-criteria-1.0.md](release-criteria-1.0.md), 6.12,
-  8.2, 8.5, 8.7, 11.1, 11.5), and agreed with the audit thread, which owns the verifier.
+- **Decided:** 2026-12-22 (E-350), from the list of edge cases for 1.0 ([release-criteria-1.0.md](release-criteria-1.0.md), 6.12,
+  8.2, 8.5, 8.7, 11.1, 11.5), and agreed with the security audit, which covers the verifier.
 - **Context:** a result carries `issued_at` and `expires_at`, both by the verifier's clock and both signed. The reader compared only
   `expires_at` with its own clock. A PC whose clock chip had gone back to 2001 called every old result of that start valid, and a verifier
   whose clock ran ten years ahead gave results that stayed valid for ten years (KI-200). The verifier counted the age of a session by the
@@ -5266,7 +5271,7 @@ patched packages (2026-12-22).**
   greenboot's way back followed a failed count, and a single failing version came to rest at `boot_counter=-2`. Not run: both
   entries with D-176's code (E-273's step 4b). Not shown: a PC, power cuts (every restart was clean), a count with `tgos_left`,
   `rest` not written in the failed start (as after a power cut), the count's PCR 8 events, what a version at rest shows on the desktop. It amends [D-112](#d-112) and [D-135](#d-135).
-- **Decided:** 2026-12-22 (E-352), from the owner's list ([release-criteria-1.0.md](release-criteria-1.0.md), section 1) and its principle to
+- **Decided:** 2026-12-22 (E-352), from the list of edge cases ([release-criteria-1.0.md](release-criteria-1.0.md), section 1) and its principle to
   test combinations of failures. Two independent reviews found seven faults in the first version and five in
   the second; each is handled ([review](../evidence/edge-cases-1.0/review.md)). **Amended** on the same day (E-356): the PC comes to rest with a count of
   -2 instead of `boot_success=1`, also with a single version, and an update that is loaded after a failed check is counted. **Amended** once
@@ -5348,7 +5353,7 @@ patched packages (2026-12-22).**
   bootc's own code for signed addresses. VIRTUAL (E-412, [outputs](../evidence/edge-cases-1.0/vm/README.md)): a PC in a VM went through the same changes by its daily
   update. No key of TGOS was ever changed. It adds
   to [D-028](#d-028) and to the steps in `.github/workflows/image.yml`; risk R8 in [threat-model.md](threat-model.md).
-- **Decided:** 2026-12-22, from the owner's cases 9.4 to 9.8 ([release-criteria-1.0.md](release-criteria-1.0.md)).
+- **Decided:** 2026-12-22, from the edge cases 9.4 to 9.8 ([release-criteria-1.0.md](release-criteria-1.0.md)).
 - **Context:** each version ships two public keys, the main one and the spare, and a PC accepts an update signed with one of the two that its
   running version ships. With the pairs AB, BC, CD in a row, each version can follow the one before. A PC that was switched off during two changes
   knows A and B, and the newest version is signed with C: it refuses every update from then on, and the updater only says "Some System
@@ -5381,7 +5386,7 @@ patched packages (2026-12-22).**
 
 - **Status:** accepted. UNIT (E-360): the image's own systemd, Plasma and login screen on a real btrfs, no screen, no PC, and SELinux only
   read (the image's policy allows it to `xdm_t` and `unconfined_t`).
-- **Decided:** 2026-12-22, from the owner's case 5.8 ([release-criteria-1.0.md](release-criteria-1.0.md)).
+- **Decided:** 2026-12-22, from edge case 5.8 ([release-criteria-1.0.md](release-criteria-1.0.md)).
 - **Context:** KDE keeps pictures in files that KWin and the panel map into memory (`~/.cache/*.kcache`, KDE's `KSharedDataCache`). btrfs writes a
   change to a new place. With no free block left it cannot, and a write to mapped memory has no way to report that: the kernel ends the program
   with SIGBUS. So on a full disk KWin crashed eleven times in two seconds and gave up, and the person saw no desktop, or not even the login screen ([KI-229](known-issues.md)).
@@ -5408,7 +5413,7 @@ patched packages (2026-12-22).**
 **Boot files go to a shared EFI partition only when they fit (2026-12-22)**
 
 - **Status:** accepted. VIRTUAL: the installer's part with real ISOs (E-365), the update's part on a PC in a VM (E-368).
-- **Decided:** 2026-12-22, from the owner's case 3.2 ([release-criteria-1.0.md](release-criteria-1.0.md)).
+- **Decided:** 2026-12-22, from edge case 3.2 ([release-criteria-1.0.md](release-criteria-1.0.md)).
 - **Context:** an installation next to Windows on the same disk uses the EFI partition that Windows made, often 100 MB. TGOS's boot files take 14 MB
   there. Neither Anaconda nor bootupd, which copies them at the very end, looks whether they fit. With 3 MB free the ISO of 0.1.8 worked for nine minutes and
   then stopped with "failed to write boot loader configuration"; two of its files stayed on the full partition, Windows' files were as before.
@@ -5445,8 +5450,8 @@ patched packages (2026-12-22).**
 
 - **Status:** accepted and built (E-377, UNIT). A lab VM's protected start measured it (VIRTUAL, `c49ddf4`, one run,
   [records](../evidence/posture/e377/vm/README.md)), with an emulated IOMMU (`iommus=1;groups=DMA:6`) and without one (`iommus=0`). K-13 said `unknown` in
-  both, because the published initrd that K-10 matched has no `pins_deployment: true`, so its own verdict is **[UNTESTED]**.
-  No PC has measured it. K-13 is shown and not counted.
+  both, because the published initrd that K-10 matched has no `pins_deployment: true`. With that mark set for a developer build's initrd in the verifier's copy of the list,
+  K-13 said `pass` with the IOMMU and `fail` without one (VIRTUAL, version 2 of the word, [E-475](../evidence/posture/e475/README.md)). No PC has measured it. K-13 is shown and not counted.
 - **Context:** Epic asks for an IOMMU, the BPF LSM, enforced module signatures, lockdown and no kexec (EAC v2), and
   Vanguard and FACEIT ask for an IOMMU. TGOS proved only what the measured command line asked for (K-3, K-4, K-5, IO-1).
   Whether the kernel did it came from the attester's report, which can add a failure but never prove a pass (KI-30,
@@ -5462,7 +5467,7 @@ patched packages (2026-12-22).**
     It reads the lockdown level and the running security modules from securityfs, `sig_enforce`, the kexec latch from
     `/proc/sys`, the IOMMUs, each IOMMU group's default type, and the PCI devices without a group by the class they
     report. A part it cannot read is `?`, a missing directory too. A word the script could not make at all is measured
-    as `tgos-posture:unreadable`, so that a fault in it does not restart every start (the release thread's review). A
+    as `tgos-posture:unreadable`, so that a fault in it does not restart every start (the release review). A
     failed measurement stops the start, as a failed deployment word does.
   - The words that D-129's check and the check before it measure (`unpinned:cmdline`, `unpinned:rawio`,
     `unpinned:rawio-holder`) come without a posture word.
@@ -5477,7 +5482,7 @@ patched packages (2026-12-22).**
     `?` makes it `unknown`; a state that falls short makes it `fail`. `unpinned:rawio` and `unpinned:rawio-holder` fail it.
     A `DMA-FQ` group falls short: the kernel picks it only when `iommu.strict` is off (`iommu_subsys_init`), and the
     protected entry sets `iommu.strict=1`, so it shows lazy flushing, in which a device can reach memory freed a moment
-    ago (the release thread's review).
+    ago (the release review).
   - The states hold for the rest of the start (Linux v7.3): lockdown only rises (`lock_kernel_down`), the list of
     security modules is fixed at boot, `sig_enforce` and `kexec_load_disabled` only switch on, and a group's type
     changes only with `CAP_SYS_ADMIN` and `CAP_SYS_RAWIO` (`iommu_group_store_type`), which D-129's lock takes from
@@ -5491,7 +5496,7 @@ patched packages (2026-12-22).**
   4. Count every PCI device without a group as bad. On AMD PCs the IOMMU's own function and often the host bridge have
      no group, so K-13 would fail on healthy PCs (review RP77-1).
   5. Systemd's measured-OS mode or an NvPCR. Measured-OS mode starts `systemd-tpm2-setup`, which makes keys persistent
-     in a TPM that Windows shares (D-115, review B1, CLAUDE.md rule 5).
+     in a TPM that Windows shares (D-115, review B1, CONTRIBUTING.md rule 5).
   6. Count K-13 in the verdict now. It has not run on a start; [D-121](#d-121)'s reason for K-11 applies.
 - **Consequences:**
   - A verifier from before E-377 reads an E-377 initrd's PCR 11 as "an initrd without TGOS's module": K-11 fails there.
@@ -5507,7 +5512,7 @@ patched packages (2026-12-22).**
   - The word does not say whether the kernel has `CONFIG_BPF_LSM`: the list of running modules shows whether bpf runs,
     which is the state K-5 asks for.
   - Later, after a start has measured it, IO-1, K-3, K-4 and K-5 could take the word as proof on the remote path. That
-    needs its own decision, because it changes [D-023](#d-023).
+    needs its own decision, because it changes [D-023](#d-023). *Later (E-476):* [D-219](#d-219) is that decision.
 - **Evidence:** E-377, [record](../evidence/posture/e377/README.md), `tests/test_posture.py`, `tests/test_pin_initrd_scripts.py`;
   the Linux v7.3 source lines in the record.
 
@@ -5736,7 +5741,7 @@ patched packages (2026-12-22).**
 
 ### D-190
 **TGOS ships no made-up microphone for games that crash without one (2026-12-22).**
-- **Status:** working default; the owner has not answered.
+- **Status:** working default; not confirmed yet.
 - **Situation:** PipeWire 1.6.12, which 0.1.8's base has, no longer names an output's monitor as the default microphone. By one
   report, a Linux game with the FMOD sound library then crashes at start on a PC without a microphone (KI-220). A silent virtual source, set up in
   the image for everybody, would probably avoid that.
@@ -5758,7 +5763,7 @@ patched packages (2026-12-22).**
 **A copy of the system's disk is told at each login (2026-12-22)**
 
 - **Status:** accepted. UNIT.
-- **Decided:** 2026-12-22, from the owner's case 3.6 ([release-criteria-1.0.md](release-criteria-1.0.md)).
+- **Decided:** 2026-12-22, from edge case 3.6 ([release-criteria-1.0.md](release-criteria-1.0.md)).
 - **Context:** people move to a larger disk by copying the old one block by block, and leave both in the PC. Every UUID then exists twice: the EFI
   partition's, `/boot`'s, the system's. In a VM the running system came from the one disk and `/boot` from the other (E-410, KI-231).
 - **Decision:** the user unit `tgos-twin-disk.service` runs at the start of the desktop session. When `/boot`'s UUID is on more than one disk it shows a
@@ -5796,8 +5801,8 @@ patched packages (2026-12-22).**
 **Runs of days are done in a VM that moves between GitHub's machines, and its running hours count (2026-12-22)**
 
 - **Status:** accepted.
-- **Decided:** 2026-12-22, from the owner's cases 1.2, 5.13 and 11.7 and the criterion of seven days without a restart ([release-criteria-1.0.md](release-criteria-1.0.md)).
-- **Context:** no machine of the project stays on for a week. The owner's PC is theirs and is not to be asked for, a cloud container ends when nobody
+- **Decided:** 2026-12-22, from the edge cases 1.2, 5.13 and 11.7 and the criterion of seven days without a restart ([release-criteria-1.0.md](release-criteria-1.0.md)).
+- **Context:** no machine of the project stays on for a week. The development PC is a private PC in everyday use and is not available for such a run, a cloud container ends when nobody
   works in it (that ended the first try of twelve hours at the password prompt), and GitHub ends a job after six hours.
 - **Decision:** at the end of a job QEMU stops the VM and writes its memory into a file; the next job goes on with it on another machine
   ([.github/workflows/lab-long.yml](../.github/workflows/lab-long.yml), `lab/long-run.py`). The kernel, the services and the desktop in the VM stay the same start: its
@@ -5806,7 +5811,7 @@ patched packages (2026-12-22).**
   1. A clock in the VM that runs faster. QEMU's `-icount` was tried in five runs for the password prompt, and none was usable; and memory that a service loses
      grows with the work done, not with the clock.
   2. Several runs of five hours, added up. A fault that needs a day to grow would never show.
-  3. A week on the owner's PC. They said that tests they would have to run are left out.
+  3. A week on the development PC. Tests that a person would have to run are left out ([Left out](release-criteria-1.0.md#left-out-nobody-is-asked)).
 - **Consequences:**
   - The states of the VM are artifacts of a public workflow run for a day, the disk as installed for ten. They hold the published developer build and keys made for this one VM.
   - Each move is a pause of about ten minutes that the VM's clock does not see. The lab sets the time of day afterwards, so a fault that comes from a wrong clock would be the lab's.
@@ -5818,7 +5823,7 @@ patched packages (2026-12-22).**
 **With a full disk the journal of a start stays in memory (2026-12-22)**
 
 - **Status:** accepted. VIRTUAL (E-426); the parts with the image's own systemd on a btrfs, UNIT. On `dev`, unreleased.
-- **Decided:** 2026-12-22, from the owner's case 5.8 ([release-criteria-1.0.md](release-criteria-1.0.md)).
+- **Decided:** 2026-12-22, from edge case 5.8 ([release-criteria-1.0.md](release-criteria-1.0.md)).
 - **Context:** at each start `systemd-journal-flush.service` lets the journal service move its files from memory to `/var/log/journal`. The service writes the new file
   through a memory mapping, and it does nothing else until the move is done. On a btrfs without a free block the kernel looks for room at each page's first
   write, also in a file that keeps its place (attribute C) and whose room is reserved (`btrfs_page_mkwrite`, seen in the kernel's stack 44 times in a row). When
@@ -5899,7 +5904,7 @@ names it (2026-12-22).**
 ### D-205
 **The image does not give KWin a protected share of the graphics card's memory until a test on a real card has shown what that does
 (2026-12-22).**
-- **Status:** done. The owner allowed the test, it ran on the same day (E-444), and [D-206](#d-206) follows from it.
+- **Status:** done. The test ran on the same day (E-444), and [D-206](#d-206) follows from it.
 - **Situation:** on the development PC the picture stood still twice because the kernel could not place it on the card (KI-82). Bazzite's
   base protects the memory of the program with the focus and of `app.slice`, but not of `session.slice`, where KWin and Xwayland run
   (KI-245). Since Linux 7.3 a game that fills the card may therefore push out the desktop's pictures before its own memory goes to the
@@ -5959,21 +5964,21 @@ names it (2026-12-22).**
   Not seen yet: the installed service at a real login, a full card with it on, and a real game.
 
 ### D-207
-**On the owner's PC the heavy test of a full graphics card is not repeated while other work runs there; the test with tearing uses a gentle filler (2026-12-22).**
+**On the development PC the heavy test of a full graphics card is not repeated while other work runs there; the test with tearing uses a gentle filler (2026-12-22).**
 - **Status:** accepted. The gentle test ran on 2026-12-22, after this was written (E-446): one turn by hand, then the whole plan twice. The first run ended by itself after 9 turns, the second was ended by an alarm in its turn 6 of 9.
 - **Situation:** the reading of E-447 says why KWin's pictures are refused with "Invalid argument" when a game uses tearing (KI-247). Only a full card with a tearing window can show whether that is so. The test that
-  filled the card in the night, `bench/vramfull.py run` (E-444), also hit the programs that happened to be open: 10 graphics resets of KWin with the trial, and another program's graphics process crashed 6 times. The owner's programs and
+  filled the card in the night, `bench/vramfull.py run` (E-444), also hit the programs that happened to be open: 10 graphics resets of KWin with the trial, and another program's graphics process crashed 6 times. Everyday programs and
   other work of the project run on the same PC.
 - **Decision:** `vramfull.py run` is not started there while other work depends on running programs. The test with tearing fills the card with discardable buffers from a program that never submits work to the card. It runs in a slice of its own,
   beside `app.slice` and not in it ([its tools](../evidence/fixes/vram-full/tearing/README.md)).
 - **Why:**
   - A program that submits nothing holds no lock during a submission, so it does not cause the refusals of KI-248 itself (read and UNIT, E-448). Discardable buffers are dropped when they have to go, and need no room in the PC's memory.
-  - In `app.slice` the filler would be a neighbour of the owner's programs, and they have no protection of their own against a neighbour (KI-249). Seen from another slice, `app.slice` has the whole card as its `dmem.low`
+  - In `app.slice` the filler would be a neighbour of the PC's other programs, and they have no protection of their own against a neighbour (KI-249). Seen from another slice, `app.slice` has the whole card as its `dmem.low`
     and hands it down. `session.slice` has 0, so the desktop stands to the filler as it does to a game today. This is read in the kernel's source.
 - **Rejected alternatives:**
   1. The heavy test again, with a tearing window. It is closer to a game, but its harm to other programs is known.
   2. No test. The explanation would stay read only, and the patch for the kernel (E-449) without any sign from a card.
-  3. The filler in `app.slice`, as in E-444. It would push the owner's other programs off the card.
+  3. The filler in `app.slice`, as in E-444. It would push the PC's other programs off the card.
 - **Consequences:** the filler is not a game. It stands for "a protected program has filled the card" and for nothing more: not for a busy game's locks, so not for the failed pins and refused submissions of KI-82.
   *Since E-446 (PHYSICAL):*
   - **Other programs were left alone, as far as the files can show.** After each of the two runs all 9 programs that held graphics buffers still ran with the same process id. `kwin_wayland` and `Xwayland` kept theirs in all 16 turns. No refused
@@ -5983,7 +5988,7 @@ names it (2026-12-22).**
   - **The plan reaches the refusal seldom:** in 1 of 6 tearing turns without a share for the desktop. The other five were NOT REACHED, which is not "no refusal". For the same reason two steps never began: more pressure after a first
     refusal, and the kernel's debug lines during one. So the test says nothing about refusals that repeat under lasting pressure.
   - The PC ran the tools of commit `480e0558`. Later changes to them are **[UNTESTED]** on the PC, and a changed filler needs a review before it runs there.
-- **What would change it:** the owner allows the heavy test at a time when nothing else runs on the PC, or a second PC with a Radeon.
+- **What would change it:** the heavy test is allowed at a time when nothing else runs on the PC, or a second PC with a Radeon.
 - **Evidence:** E-446 ([record](../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/README.md)), E-444, E-447, E-448, [the run of the night](../evidence/fixes/vram-full/README.md#5-the-run-on-the-development-pc-e-444-physical), [readings](../evidence/physical/ki-82-readings-2026-12-22.md#4-which-group-had-a-right-to-the-card).
 
 ### D-208
@@ -5997,7 +6002,7 @@ names it (2026-12-22).**
     In E-446 no buffer was moved off the card in the 7 traced turns with it, 5 of them with tearing (PHYSICAL).
   - Tearing is a player's choice: it shortens the delay, and a game has to ask for it.
   - The fault is the kernel's, and a patch for it is prepared ([draft](upstream/amdgpu-async-flip-full-card.md)).
-  - KWin takes no text that an AI wrote ([rules](upstream/README.md#what-each-project-says-about-ai)), so the owner would have to write and defend a change that he did not ask for. KWin's development version has moved the fallbacks since 6.8.4, so a change
+  - KWin takes no text that an AI wrote ([rules](upstream/README.md#what-each-project-says-about-ai)), so a person would have to write and defend, by hand, a change that was not asked for. KWin's development version has moved the fallbacks since 6.8.4, so a change
     would have to be made and tried there, not on the version in the image.
 - **Rejected alternatives:**
   1. `AllowTearing` off by default. By the reading it avoids "Invalid argument", but every player would lose tearing for a fault that D-206 takes the occasion from. The failed pins of KI-82 would remain without D-206.
@@ -6054,7 +6059,7 @@ names it (2026-12-22).**
   2. Adding the entry to any `fallback` that is set. An owner's own `fallback` can be a title with spaces, and GRUB would then find neither.
   3. Leaving it to the entry's title in the menu, as before. A person who has just seen "bad shim signature" twice does not look at the last line.
 - **Consequences:** an ordinary start measures the same commands as before. A start with an update pending measures `[ 1 = 1 ]` and `set fallback=1
-  tgos-enroll-key` in PCR 8, and no check changes its result for that (`test_the_new_lines_change_no_verdict`). With a `fallback` of the owner's own the
+  tgos-enroll-key` in PCR 8, and no check changes its result for that (`test_the_new_lines_change_no_verdict`). With a `fallback` of the person's own the
   entry does not open by itself, as before.
 - **Not solved:** the starts without the key are counted as starts of the update. After four of them the PC runs the version before once the key is enrolled, and updates
   skip the new version, "did not finish starting here", until a newer one comes or `sudo bootc upgrade` loads it. The count cannot tell why a kernel did not start,
@@ -6103,7 +6108,7 @@ names it (2026-12-22).**
 
 ### D-214
 **A protected start requires fs-verity only for a deployment that carries a mark: `tgos-verity-migrate` has seen every file of it with fs-verity (2026-12-22).**
-- **Status:** accepted; 0.1.9. It amends [D-115](#d-115). Reviewed by the audit thread and the release thread (PR 249).
+- **Status:** accepted; 0.1.9. It amends [D-115](#d-115). Reviewed in the security audit and in the release review (PR 249).
 - **Situation:** `tgos-pin-config` required fs-verity as soon as the deployment's composefs image, `.ostree.cfs`, had it. D-115 took that as the sign that the
   migration had finished, because `ostree admin post-copy` gives it to the images last. But the migration begins with ostree's setting
   (`ex-integrity.fsverity = maybe`), and from then on ostree writes the image of every new deployment with fs-verity. An update that was loaded while the walk still ran,
@@ -6123,8 +6128,8 @@ names it (2026-12-22).**
 - **Why this weakens nothing:** the mark is not evidence and is not measured. `tgos-measure-deployment` still reads what was mounted. A mark that root sets by hand can only stop a start; one
   that root takes away gives a start that is measured as not pinned, as removing ostree's setting always did.
 - **Rejected alternatives:**
-  1. One file for the whole system that says "the migration has finished" (this thread's first plan). It would be stale for a deployment that came from a program with the old setting
-     (the audit thread's review).
+  1. One file for the whole system that says "the migration has finished" (the first plan). It would be stale for a deployment that came from a program with the old setting
+     (the security audit's review).
   2. Setting `maybe` only after the walk. Files that ostree writes during the walk would have no fs-verity, and post-copy would have to do them under the sysroot lock.
   3. Looking at a deployment's files in the initramfs. There are about 200,000, before the first program of the system runs.
   4. No updates while the walk runs. A restart in the middle would still leave the setting without the files.
@@ -6136,7 +6141,7 @@ names it (2026-12-22).**
   - When post-copy says that all is well but gives the image of a deployment that does not run no fs-verity, each start walks and runs post-copy again. The note that prevents this
     (review RP-3) covers the running deployment only. It has not been seen.
   - A person who has ostree delete and fetch damaged files again (`ostree fsck --delete`, then a pull) on a disk that is full at that moment can get a file without fs-verity into
-    a marked deployment; a protected start then cannot read that file. The next update's walk repairs it, and General mode does not require fs-verity (the audit thread's review; THEORETICAL).
+    a marked deployment; a protected start then cannot read that file. The next update's walk repairs it, and General mode does not require fs-verity (the security audit's review; THEORETICAL).
 - **Evidence:** E-455 (VIRTUAL, before and with the change), [record](../evidence/fixes/verity-mark/README.md); `tests/test_verity_migrate.py` (200 random histories of updates, removals and restarts during the walk),
   `tests/test_pin_initrd_scripts.py`.
 
@@ -6212,7 +6217,7 @@ names it (2026-12-22).**
 **Version 2 of the initrd's posture word names the devices of identity groups, and K-13 exempts an AMD APU's GPU as IO-1
 does (2026-12-22)**
 
-- **Status:** accepted and built (E-471, UNIT). No start has measured version 2: not a lab VM, not a PC. K-13 stays shown
+- **Status:** accepted and built (E-471, UNIT). A lab VM's protected start measured version 2 (VIRTUAL, [E-475](../evidence/posture/e475/README.md)), without an `identity` group; no PC has. K-13 stays shown
   and not counted ([D-180](#d-180)). The exemption has not met a real AMD APU on Linux 7.4 **[UNTESTED]**, and whether
   its GPU driver has registered the card when the initrd reads the state, or within the wait below, is not known
   **[UNTESTED]**: where it has not, K-13 says `unknown` on that PC.
@@ -6245,7 +6250,7 @@ does (2026-12-22)**
     exempt. Where such a device is in an identity group, the script waits for its card before it reads the state, at most
     five seconds (`GPU_WAIT`, review RV471-2); every other PC reads at once. A device with no driver at all counts as
     waiting, so on Linux 7.4 and later an APU's PC that starts with `nomodeset`, or whose `amdgpu` refuses the GPU or is
-    missing, waits the full five seconds at every protected start, and K-13 says `unknown` (the release thread's review).
+    missing, waits the full five seconds at every protected start, and K-13 says `unknown` (the release review).
     Linux 7.3 translates the APU's GPU under `amd_iommu=force_isolation` (KI-210), so the script does not wait there.
     An unread kernel release or unread encryption flags leave K-13 `unknown` where the exemption could apply. With more
     identity devices than the word names, one group is `unknown` and the others fail: a PC has one integrated GPU, and a
@@ -6280,6 +6285,7 @@ does (2026-12-22)**
   - On an AMD APU PC with Linux 7.4 whose GPU driver is slow, a protected start can take up to five seconds longer.
 - **Not solved:** an Intel or other GPU that a future kernel puts into an identity domain; the word names it, and K-13
   fails it. A device that appears later is still not covered (D-180).
+- *Later (E-476, [D-219](#d-219)):* K-2 to K-5, IO-1 and IO-2 take a version 2 word's states; K-13 stays shown.
 - **Evidence:** E-471, [record](../evidence/posture/e471/README.md), `tests/test_posture.py` (section 4, and the same
   decision as IO-1 on the same `/sys`), `tests/test_pin_initrd_scripts.py`; review RV471-1 to RV471-6 in the record.
 
@@ -6362,7 +6368,8 @@ does (2026-12-22)**
 **TGOS's evidence goes to other verifiers as the files of tpm2-tools, checked by a tool without TGOS's code; a withheld firmware event keeps an empty header (2026-12-22)**
 
 - **Status:** accepted and built (E-473, UNIT). Checked on the eight genuine lab vectors (made in lab VMs with swtpm, so
-  VIRTUAL by origin) and on the bundle of the real agent with a software TPM. No vendor has used it.
+  VIRTUAL by origin) and on the bundle of the real agent with a software TPM. Run once in a lab VM's TGOS on that
+  PC's own evidence, with tpm2-tools 5.8 (VIRTUAL, [E-475](../evidence/posture/e475/README.md)). No vendor has used it.
 - **Context:** the protocol said that another verifier can appraise the standard parts of TGOS's evidence (the quote, the
   TCG log, IMA's list, the EK certificate), but that the JSON around them is TGOS's own: "another verifier needs a
   converter; none has been written or tested" ([protocol §13](attestation-protocol.md#13-how-a-commercial-vendor-could-consume-or-replace-this)).
@@ -6433,6 +6440,65 @@ does (2026-12-22)**
   - No vendor has said that it will read these files.
 - **Evidence:** E-473, [record](../evidence/attestation/e473/README.md), `tests/test_evidence_files.py`,
   `tests/test_firmware_log_privacy.py`; the independent review RE-1 to RE-9 in the record.
+
+### D-219
+
+**The state that the initrd measured decides the checks that ask for it: K-2 to K-5, IO-1 and IO-2 (2026-12-22)**
+
+- **Status:** accepted and built (E-476, UNIT; in a VM E-477, VIRTUAL), for the version after 0.1.10. It reaches no released PC yet: it needs a
+  word of version 2 ([D-216](#d-216)) from an initrd that `boot-files.json` marks `pins_deployment`, and no release's
+  initrd is marked.
+- **Context:** a remote pass of IO-1 or K-5 proved what the measured command line asked for. Whether the kernel did it
+  came from the attester's report, which root writes (KI-30, [D-023](#d-023)). K-2, K-3 and K-4 rest on the line alone. So
+  a PC whose IOMMU was off, with a report that says it was on, passed IO-1. Since [D-180](#d-180) the published initrd
+  measures the states themselves into PCR 11, after [D-129](#d-129)'s check and before any program of the installed
+  system runs. K-13 showed them and nothing else read them. D-180 left the use of the word as proof to a decision of its
+  own, after a start had measured it. Lab VMs have (VIRTUAL): version 1 in E-377, version 2 in E-475.
+- **Decision:**
+  1. `count_measured_state()` in `checks.py` runs at the end of the evaluation. It acts only where K-13 read a word of
+     version 2, K-10 still passes and K-6 passes or warns. Nothing changes anywhere else: older initrds, version 1, a word
+     in the wrong place, a PCR 11 that the quote does not cover, a log that does not replay.
+  2. **A measured state that contradicts a check fails it**, locally and remotely, whatever the attester reports, and the
+     check says so. Then the basis is `measured`. The states: no lockdown (K-3), no lockdown and unenforced signatures
+     (K-2), kexec not disabled (K-4), no BPF LSM (K-5), no IOMMU, IOMMUs without a group, or an `identity` group that is
+     not an AMD APU's GPU (IO-1). A group that flushes lazily (`DMA-FQ`) gives IO-2 its own warning: IO-1 asks for
+     translation, and EAC v2 does not name `iommu.strict`.
+  3. **A measured state that meets a check takes the attester's report out of a remote pass.** The basis becomes
+     `measured` instead of `measured+attester-reported`, and the check no longer says that the state is not proven.
+  4. **It never turns a fail, a warning or an unknown into a pass.** The measured command line must still ask for the
+     state, and a failure that the attester reports still counts.
+  5. A state that the word leaves open decides nothing: a field read as `?`, lockdown `confidentiality` for K-3 (which
+     asks for `integrity`), a device without a group or an unknown kind of group for IO-1, a deployment word that does not
+     show D-129's lock for IO-1 and IO-2.
+  6. IO-1's pass says what the word cannot cover: devices that appear after the initrd looked.
+  7. A handheld that the verifier's own policy exempts from the IOMMU rule stays exempted, and the text names the
+     measured state.
+  8. K-13 itself is still shown and not counted. It also fails on things that no counted check asks for.
+- **Why this does not break [D-023](#d-023):** the word is not a report. It is a measurement made by a program whose digest
+  K-10 found in a release's list, at a point where nothing of the installed system has run. D-023 stands for everything the
+  attester reports.
+- **Rejected alternatives and why:**
+  1. Count K-13 in the verdict. A device without a group or a lazily flushing one would then refuse a PC that meets every
+     requirement Epic publishes, and the player would read one failed row for five different causes.
+  2. Let the measured state alone give a pass, without the request on the command line. The line is what the firmware's
+     and GRUB's log proves for every start, and a kernel default can change with an update.
+  3. Read version 1 too. It names no device of an `identity` group, so an AMD APU on Linux 7.4 would fail ([D-216](#d-216)).
+  4. Fail IO-1 on lazy flushing. The device is still translated; TGOS baseline 1 asks for IO-2 and so refuses it.
+  5. Decide while the rows are made. The rules at the end of `evaluate()` can still take K-10 back (an unbound log, a
+     broken seal), and PCR 11 proves nothing without K-10 (review RS476-1).
+- **Consequences:**
+  - A root that starts an older published kernel and initrd, which measure version 1 or nothing, still passes IO-1 and
+    K-5 on its report, with the basis `measured+attester-reported`. A relying party closes this by reading the basis or
+    with `tgos verify-result --require-min-release` (review RS476-9). TGOS baseline 1 accepts both bases
+    ([D-215](#d-215)) and does not change; a baseline 2 can ask for `measured`.
+  - A PC where the state in the initrd differs from the state later can lose a `met`: another driver holds an APU's GPU
+    in the initrd, or an IOMMU whose groups appear later. The review built both by hand and knows no PC that does
+    either.
+  - What it does not cover stays with the report: devices that appear later, a device that gives a false class to hide
+    without a group ([D-180](#d-180)), and K-8's `randomize_va_space`.
+- **Evidence:** E-476, [record](../evidence/posture/e476/README.md), `tests/test_measured_state.py`; the independent
+  review RS476-1 to RS476-10 in the record. E-477, [record](../evidence/posture/e477/README.md) (VIRTUAL): a VM without an
+  IOMMU whose report says that it has one gets `met_on_virtual_tpm` from 0.1.9's verifier and fails IO-1 with this change.
 
 ### D-220
 
@@ -6600,12 +6666,12 @@ does (2026-12-22)**
 
 ### D-237
 
-**The mainboard's I2C and SMBus buses belong to root, until the owner opens them or has OpenRGB (2026-12-22)**
+**The mainboard's I2C and SMBus buses belong to root, until the PC's owner opens them or has OpenRGB (2026-12-22)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-486). VIRTUAL; **[UNTESTED]** on a PC.
 - **Context:** `openrgb-udev-rules` gives every I2C bus to every program of the person at the screen, and the kernel asks for nothing more. The memory modules' descriptions, voltage regulators and fan chips are on such buses, and a wrong write
   there can break a PC for good ([KI-265](known-issues.md), [record](../evidence/fixes/mainboard-bus/README.md)). OpenRGB is not in the image.
-- **Decision:** `72-tgos-mainboard-bus.rules` takes the tag `uaccess` from these nodes, except on graphics cards, DisplayLink docks and USB devices (but not Intel's USB bridges inside laptops). The owner's file `/etc/tgos/programs-may-use-the-mainboard-bus` gives it back, and
+- **Decision:** `72-tgos-mainboard-bus.rules` takes the tag `uaccess` from these nodes, except on graphics cards, DisplayLink docks and USB devices (but not Intel's USB bridges inside laptops). The PC owner's file `/etc/tgos/programs-may-use-the-mainboard-bus` gives it back, and
   `ujust tgos-mainboard-bus on|off` writes and removes it. At the first start with this rule a service writes it by itself where it finds OpenRGB.
 - **Rejected alternatives and why:**
   1. Leave it, because OpenRGB is popular. Most PCs do not have it, and the access goes to every program, a game's or a browser extension's helper too.
@@ -6628,7 +6694,7 @@ does (2026-12-22)**
   check's list of rules files, by their text.
 - **Rejected alternatives and why:**
   1. Remove the base's files. The one for `uupd` also lets the updater app start an update, and a file that is gone in one version comes back in the next without a word.
-  2. Say no instead of asking. The owner may want each of these.
+  2. Say no instead of asking. The PC's owner may want each of these.
   3. Take the setuid bit from the USB helper instead. A program that needs it would fail without saying why. ([D-231](#d-231), decided the same day beside this one, takes the bit as well: no program of the image needs the helper. The question stays as a second
      lock, for a base that brings the bit back.)
   4. Take over openSUSE's whole list. It would also ask for Wi-Fi hotspots, programs from Flathub and their updates, which a gaming PC's owner does every day.
@@ -6640,7 +6706,7 @@ does (2026-12-22)**
 
 ### D-240
 
-**Waydroid's service of root waits until the owner has set Waydroid up, and only root and `wheel` call `ratbagd` or change something at `cardwired` (2026-12-22)**
+**Waydroid's service of root waits until the PC's owner has set Waydroid up, and only root and `wheel` call `ratbagd` or change something at `cardwired` (2026-12-22)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-489). VIRTUAL (10 of 10 checks in a VM; with 0.1.8 four of them fail); **[UNTESTED]** on a PC.
 - **Context:** three services of root on the base's system bus answer every program of every account and ask nobody for a password. Waydroid's loads Android's images and builds a container from what the caller tells it, also on a PC on which
@@ -6728,14 +6794,14 @@ does (2026-12-22)**
   [record](../evidence/fixes/reading-other-programs/README.md)). 1 is the kernel's own default, and Fedora's since Fedora 45. Nothing in the base but debuggers and tools of that kind attaches to a program that it did not start.
 - **Decision:**
   1. `/usr/lib/sysctl.d/60-tgos-attach.conf` sets `kernel.yama.ptrace_scope = 1` in every mode. A file of the same name in `/etc/sysctl.d` with 0 gives Bazzite's value back in General Mode.
-  2. In Protected Gaming Mode the measured value stays, also after TuneD has applied the owner's files again: `tgos-protected-sysctl` writes each value once with systemd's `-` and once without, for TuneD.
+  2. In Protected Gaming Mode the measured value stays, also after TuneD has applied the PC owner's files again: `tgos-protected-sysctl` writes each value once with systemd's `-` and once without, for TuneD.
   3. `image/build/sysctl-check.py` stops a build in which a later file sets one of TGOS's kernel settings again.
 - **Rejected alternatives and why:**
   1. 2 (only root attaches). It breaks Wine ([D-006](#d-006)).
   2. Leave General Mode as Bazzite has it. That is where unknown programs are tried out.
-  3. Take the package `yama-ptrace-enable` out of the image. The value would be the same, but the next package that recommends it would bring it back without a word, and the owner would have no file that says how to change it.
+  3. Take the package `yama-ptrace-enable` out of the image. The value would be the same, but the next package that recommends it would bring it back without a word, and the PC's owner would have no file that says how to change it.
   4. SELinux's switch `deny_ptrace`. It also refuses a debugger the program that it started, and breaks more.
-- **Consequences:** `gdb -p` and "attach" in an editor need `sudo` in both modes. Programs that read a running game (LibreSplit, tosu, Dolphin Memory Engine, Mumble's positional audio) need the owner's file in General Mode. A verifier does not see the setting in General Mode, where the verdict is `not_met` anyway.
+- **Consequences:** `gdb -p` and "attach" in an editor need `sudo` in both modes. Programs that read a running game (LibreSplit, tosu, Dolphin Memory Engine, Mumble's positional audio) need the PC owner's file in General Mode. A verifier does not see the setting in General Mode, where the verdict is `not_met` anyway.
 - **Evidence:** E-386, [record](../evidence/fixes/reading-other-programs/README.md), `tests/test_closed_modules.py`, `tests/test_sysctl_check.py`, `tests/test_image_runtime.py`, the VM case `programs-that-read-each-other`.
 
 ### D-260
@@ -6747,7 +6813,7 @@ does (2026-12-22)**
   sockets let an ordinary account become root in the last years. All three are repaired in every kernel that TGOS has released since 0.1.8. Two others, whose use to a program is not known here, are open in the kernel 7.3.9 of 0.1.10.
 - **Decision:**
   1. `tgos-closed-vm-sockets.conf` closes `vsock_loopback`, `vmw_vsock_vmci_transport`, `hv_sock` and `vsock_diag`, in the way of [D-221](#d-221). An empty file of that name in `/etc/modprobe.d` opens them.
-  2. `/dev/vhost-net` and `/dev/vhost-vsock` get mode 0660 and the group `kvm`, by a rule of udev and a line for systemd-tmpfiles in a file whose name comes last. The owner opens them to an account by adding it to the group, with the commands of [the help page](when-something-goes-wrong.md). `image/build/udev-check.py` stops a build in
+  2. `/dev/vhost-net` and `/dev/vhost-vsock` get mode 0660 and the group `kvm`, by a rule of udev and a line for systemd-tmpfiles in a file whose name comes last. The PC's owner opens them to an account by adding it to the group, with the commands of [the help page](when-something-goes-wrong.md). `image/build/udev-check.py` stops a build in
      which a file of the base gives them to anybody else, and `build.sh` tries the lines with the base's systemd-tmpfiles.
   3. `/dev/kvm` stays open to every program.
 - **Rejected alternatives and why:**
@@ -6765,15 +6831,15 @@ does (2026-12-22)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-389). VIRTUAL (developer build); **[UNTESTED]** on a PC.
 - **Context:** the firewall's usual zone, Fedora's `FedoraWorkstation`, lets every other computer in from port 1025 up, on every network. At home that is wanted: people host games, stream from one PC to another and pair their phone. In a hotel or a café the same ports are open to
-  strangers ([KI-310](known-issues.md), [record](../evidence/fixes/open-wifi/README.md)). [D-242](#d-242) closed the one program of the base that answered them; what the owner starts still does.
+  strangers ([KI-310](known-issues.md), [record](../evidence/fixes/open-wifi/README.md)). [D-242](#d-242) closed the one program of the base that answered them; what the PC's owner starts still does.
 - **Decision:** a script of NetworkManager (`pre-up.d/90-tgos-open-wifi`) puts a Wi-Fi network that needs no password into firewalld's own zone `public`, before NetworkManager calls the network ready. "No password" means no key at all, or the newer encryption without one (OWE, "Enhanced
-  Open"). It leaves alone: a network with a password, one that has a zone of its own in its settings, the PC as a hotspot, and a firewall whose usual zone the owner has changed. The change is not written into the network's settings; NetworkManager keeps it for as long as the PC is connected, also when firewalld loads its settings again. The build stops when the base has another usual zone.
+  Open"). It leaves alone: a network with a password, one that has a zone of its own in its settings, the PC as a hotspot, and a firewall whose usual zone the PC's owner has changed. The change is not written into the network's settings; NetworkManager keeps it for as long as the PC is connected, also when firewalld loads its settings again. The build stops when the base has another usual zone.
 - **Rejected alternatives and why:**
   1. `public` as the usual zone everywhere, as Fedora Server and other distributions have it. Games hosted at home, Remote Play and KDE Connect would stop without saying why ([D-242](#d-242), point 4).
   2. Ask at each new network, as Windows does ("public or private"). People do not know what the question means, and a notice at the wrong moment is one more annoyance. A network without a password is the case where the answer is clear.
-  3. Write the zone into the network's settings. Then the PC could not tell TGOS's choice from the owner's, and the zone would stay if TGOS changed its mind.
+  3. Write the zone into the network's settings. Then the PC could not tell TGOS's choice from the PC owner's, and the zone would stay if TGOS changed its mind.
   4. Go by the Wi-Fi's name, or by a sign-in page (captive portal). Hotels with a password have such pages too, but the PC finds out only after it is connected, and the page's operator decides what the PC sees.
-- **Consequences:** at a home whose Wi-Fi has no password, other devices do not find games and programs of the PC until the owner sets the network's zone ([how](when-something-goes-wrong.md)). Connections that the PC makes itself, and so online games, are not touched. If the script fails, the
+- **Consequences:** at a home whose Wi-Fi has no password, other devices do not find games and programs of the PC until the PC's owner sets the network's zone ([how](when-something-goes-wrong.md)). Connections that the PC makes itself, and so online games, are not touched. If the script fails, the
   network works with the usual zone, and the journal says why. A Wi-Fi with one password for all guests keeps the usual zone.
 - **Evidence:** E-389, [record](../evidence/fixes/open-wifi/README.md), `tests/test_open_wifi.py`, the VM case `a-wifi-network-without-a-password`.
 
@@ -6788,7 +6854,7 @@ does (2026-12-22)**
   One more open socket stands in no file of the base: `systemd-ssh-generator` writes `sshd-unix-local.socket` at each start, for `ssh .host`, and behind it `sshd` runs as root for any program, also while `sshd.service` is off.
 - **Decision:**
   1. The same drop-in, `50-tgos-root-only.conf` with `SocketMode=0600`, for `systemd-machined`, `systemd-nsresourced`, `systemd-importd`, `systemd-sysinstall`, `systemd-storage-block`, `systemd-storage-fs`, `systemd-sysext` and `systemd-sysupdate`, and for `sshd-unix-local.socket`. An empty file of the same name in `/etc` takes it back, for each of them.
-  2. TGOS replaces the files of `systemd-machined`, `-importd`, `-portabled` and `-sysupdated` for the system bus. Only root may call them, not the group `wheel` either: the owner belongs to it, and so do the owner's programs.
+  2. TGOS replaces the files of `systemd-machined`, `-importd`, `-portabled` and `-sysupdated` for the system bus. Only root may call them, not the group `wheel` either: the PC's owner belongs to it, and so do the PC owner's programs.
   3. `image/build/sockets-check.py` stops a build in which one of the ten is open again or listens elsewhere, or in which another socket unit of the image is open to programs and does not stand in `open-sockets.txt`, which says for each what answers there. The VM case compares the list with what is open on a running PC.
 - **Rejected alternatives and why:**
   1. Switch the services off. Root's tools (`machinectl`, `systemd-nspawn`, libvirt) use some of them, and systemd's presets would bring the units back.
@@ -6841,6 +6907,53 @@ does (2026-12-22)**
 - **Consequences:** the first home area needs one more command before it ([the page for players](when-something-goes-wrong.md)), and so does an area that comes from another PC without its key. `gssproxy` with settings of one's own and a key in another place than `/etc/krb5.keytab` stays off until an empty drop-in of the same name in `/etc` switches it on. When something asks for `systemd-homed` on the bus (the session of an account's services and `run0` do, over
   `pam_systemd_home`), systemd passes the start over and the answer is no; the VM case measures how long that takes and fails over 3 s.
 - **Evidence:** E-544, [record](../evidence/fixes/services-when-used/README.md), `tests/test_when_used.py`, the VM case `sockets-of-root-that-any-program-reaches`.
+
+### D-267
+
+**`systemd-resolved` does not ask every computer of a network for a name (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-545). VIRTUAL: 7 of 7 checks with a developer build; the published 0.1.9 fails 2 of them; **[UNTESTED]** on a PC.
+- **Context:** `systemd-resolved` asks all computers of a network for a name without a dot (LLMNR), believes the first answer, and waits on port 5355 for others ([KI-315](known-issues.md), [record](../evidence/fixes/open-ports/README.md#e-545-names-that-every-computer-may-answer)). [D-242](#d-242) had
+  left it on, so that a PC finds a Windows PC by its bare name. [Microsoft](https://techcommunity.microsoft.com/blog/networkingblog/aligning-on-mdns-ramping-down-netbios-name-resolution-and-llmnr/3290816) announced in 2022 that it wants to switch LLMNR off by default in favour of mDNS, the way behind names that end in `.local`. A [proposal](https://fedoraproject.org/wiki/Changes/Disable_LLMNR_name_resolution) to switch it off in Fedora was announced and not decided; its page was last changed in 2024.
+- **Decision:** `/usr/lib/systemd/resolved.conf.d/90-tgos-no-llmnr.conf` sets `LLMNR=no`. The setting holds for every network: systemd takes the stricter one of this value and the one of a connection.
+- **Rejected alternatives and why:**
+  1. Leave it as it is, because `LLMNR=resolve` answers no questions. The danger is in the answers that the PC believes, not in the ones that it gives.
+  2. Off only on public networks. NetworkManager can say it for each connection, but a hostile device at home, a hacked camera for example, can answer as well, and the gain of LLMNR at home is small.
+  3. Close Samba's own way too. A program that opens a network drive by a bare name asks all computers by NetBIOS when nothing else knows the name (`name resolve order` in `smb.conf`, by its default). That happens only when a person opens a drive by such a name, and for older network drives it is the way that
+     works. It stays open and is listed in KI-315.
+  4. Switch Avahi off too. Printers, streaming between PCs and KDE's lists need it, and its names are at least asked for on purpose, by their ending.
+- **Consequences:** where the router does not give the network's domain, a computer is found as `NAME.local` or by its address, and not as `NAME` any more, except by Samba. How to bring it back is in the [player's help](when-something-goes-wrong.md).
+- **Evidence:** E-545, [record](../evidence/fixes/open-ports/README.md#e-545-names-that-every-computer-may-answer), `tests/test_bare_names.py`, the VM case `what-another-computer-reaches`.
+
+### D-268
+
+**Twelve programs more lose rights of root that no program of the image needs (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-546). VIRTUAL: 7 of 7 checks with a developer build of the desktop edition; the published 0.1.9 fails 2 of them; **[UNTESTED]** on a PC, and of the NVIDIA edition's program only the manual was read.
+- **Context:** a setuid program runs as root whoever starts it, so a flaw in one makes any program root. [D-231](#d-231) put all of them on a list and took the right from the two that the new base had brought. The others had stayed because they had always been there. Every program could start 19 of them,
+  and 21 on the NVIDIA edition. One hands out more than it should without any flaw: `grub2-set-bootflag boot_success` tells GRUB that this start went well, and GRUB does not count the next one. [D-113](#d-113) keeps Fedora's service from saying so before greenboot's check, but any program could say
+  it directly. One that did so at each start, on a PC where `/boot` is writable and the start gets as far as a login, kept the version before from coming back when an update does not work ([KI-117](known-issues.md)).
+- **Decision:** `image/build/root-programs.py` takes the setuid bit or the file capabilities from these, and the check of the finished image refuses them afterwards:
+
+  | Program | What it is for | Why it needs no right here |
+  |---|---|---|
+  | `grub2-set-bootflag` | tells GRUB that a start went well | only greenboot's check may say that, and it runs as root |
+  | `chage`, `chfn`, `gpasswd` | the age of the own password, the own full name, a group with an administrator of its own | behind `sudo` they work as before. `chfn` refused everybody but root already (`login.defs` has no `CHFN_RESTRICT`), and System Settings uses AccountsService |
+  | `pam_timestamp_check` | passwords that Fedora's old configuration programs remember | the base has none of those programs |
+  | `vmware-user-suid-wrapper` | copy and paste in a VMware guest | TGOS is made for real PCs |
+  | `lxc-user-nic` | network cards for LXC containers without root | the base allows nobody one; Waydroid starts its container as root |
+  | `Xorg.wrap` (NVIDIA edition) | an X server as root, where the graphics driver cannot set the mode in the kernel ([manual](https://man.archlinux.org/man/Xorg.wrap.1)) | the desktop and the game mode use Wayland |
+  | `dbus-daemon-launch-helper` | starts services for `dbus-daemon` | the system bus is `dbus-broker` |
+  | `arping`, `clockdiff`, GStreamer's `gst-ptp-helper` (capabilities) | network tools, and the clock of sound studios | `sudo`, or nobody |
+
+- **What keeps the right, and why:** `sudo`, `su`, `pkexec` and polkit's helper; `passwd` and `unix_chkpwd` (the lock screen); `mount`, `umount` and `mount.nfs`, because the file manager opens a network drive that `/etc/fstab` allows to everybody; `fusermount` and `fusermount3` (AppImages, Flatpak's files);
+  `newgrp`, which many guides name after `usermod -aG`; and NVIDIA's `nvidia-modprobe`. These are 13, one of them on the NVIDIA edition only.
+- **Rejected alternatives and why:**
+  1. Take the packages out. Others need them, and a base that brings one back would bring the right back too.
+  2. Take the right from `mount` and `mount.nfs` as well. People who keep games or films on a network drive would get an error at a click.
+  3. Replace `sudo` by `run0`, which has no setuid bit. Every guide for Bazzite says `sudo`; that is a decision of its own.
+- **Consequences:** `chage -l`, `chfn`, `gpasswd` and `arping` need `sudo` in front. In a VMware guest copy and paste with the host may stop. A script that calls one of them as an ordinary account gets an error, except from `grub2-set-bootflag`, which says that it does nothing and ends without one.
+- **Evidence:** E-546, [record](../evidence/fixes/root-programs/README.md), `tests/test_root_programs.py`, the VM case `programs-that-run-as-root-for-anybody`.
 
 ### D-225
 
@@ -7099,7 +7212,7 @@ does (2026-12-22)**
 **One saved format and one page of the dashboard, Problems, for everything that went wrong (2026-12-22)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-530). UNIT.
-- **Context:** the owner asked for a plain-English log and pop-up when a game closes because of a security check, and, on the same day, for a saved report after a crash of the whole PC. Two programs find these out, one as the player and
+- **Context:** two things were wanted: a plain-English log and pop-up when a game closes because of a security check, and a saved report after a crash of the whole PC. Two programs find these out, one as the player and
   one as root. A player should not have to look in two places.
 - **Decision:** both write the format `tgos-problem/1` (`src/tgos/problems.py`): one JSON file with a title, a summary and sections of plain lines, and the same as text beside it. The player's reports lie in `~/.local/state/tgos/problems` (the newest
   50, readable by the player alone), root's in `/var/lib/tgos/problems`. Each folder takes only its own writer's kind (a game that quit, a crash of the PC), with a time between 2020 and tomorrow, and the page names the writer. The dashboard's page Problems and `tgos why --list` show both, newest first. A report of root counts only if the folder and the file belong to root and nobody else can
@@ -7136,7 +7249,7 @@ does (2026-12-22)**
 **The explanation says how it knows (2026-12-22)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-530). UNIT.
-- **Context:** the owner's example is Call of Duty, which closes on Linux without a word. The game makes its own checks and tells nobody their results. TGOS has a list of its own checks. Put side by side without a word, a player would read them as the
+- **Context:** the example that the work began with is Call of Duty, which closes on Linux without a word. The game makes its own checks and tells nobody their results. TGOS has a list of its own checks. Put side by side without a word, a player would read them as the
   game's, and a failed one as the reason.
 - **Decision:** every report has one reason, and names its source: **written down** (the anti-cheat's or the game's own words, quoted), **found** (Epic's launcher wrote what Easy Anti-Cheat misses on this PC; that the game closed because of it is
   likely), **known** (the game list says that the game has no Linux path), **likely** (something that Epic publishes for Easy Anti-Cheat on Linux is missing here), **recorded** (systemd has a crash of the game, or the launcher
@@ -7160,7 +7273,7 @@ does (2026-12-22)**
      written before the clock was corrected. A crash counts by the time of the crash, not by that of its record, which comes later. If a process crashed well before the end of a short start, the report says both and that TGOS cannot tell whether the crash ended the game.
 - **Rejected alternatives and why:**
   1. Name the failed checks as the reason whenever one fails. For a game that runs on Windows only it would send the player into the firmware for nothing.
-  2. Stay silent unless the reason is proven. For Call of Duty nothing is ever written down, so the owner's own example would get no answer.
+  2. Stay silent unless the reason is proven. For Call of Duty nothing is ever written down, so the example that this began with would get no answer.
   3. Notices for every game that closes early. Most of those are closed by the player.
 - **Consequences:** a wrong entry in the game list gives a wrong likely reason; the report says when the entry was last checked. `ujust tgos-why notices-off` or the page's button stops the notices; the reports stay.
 - **Evidence:** E-530, `tests/test_why_game.py`, [every sentence in examples](../evidence/why-game-quit/examples.md).
@@ -7170,7 +7283,7 @@ does (2026-12-22)**
 **Checks that do not count, and a PC without a verifier, are shown in plain words (2026-12-22)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-531). UNIT; the three pages were drawn with real GTK 4.14 in a container, with made-up results.
-- **Context:** the owner sent two pictures of 0.1.9's dashboard without a word: K-11 as a red FAIL, K-13 UNKNOWN and SB-5 WARNING, each "shown, not counted", and the page Attestation with a large yellow "UNAUTHENTICATED" on a PC that never had a
+- **Context:** two pictures of 0.1.9's dashboard on the development PC show K-11 as a red FAIL, K-13 UNKNOWN and SB-5 WARNING, each "shown, not counted", and the page Attestation with a large yellow "UNAUTHENTICATED" on a PC that never had a
   verifier. A player reads both as a fault of the PC.
 - **Decision:**
   1. K-11, K-12, K-13 and SB-5 start with a title and a text in plain words: what the check is, that it does not change the PC's result, and what to do. They carry DOES NOT COUNT. The check's own title, status, text and basis are one click below. The
@@ -7181,8 +7294,8 @@ does (2026-12-22)**
   4. With no `VERIFIER_URL`, no `VERIFIER_PUBLIC_KEY` and no fault in `attestation.conf`, the page Attestation says in grey that no remote check is set up and that this is normal. A saved result that nobody can authenticate is called unused, and its verdict
      is not shown. Once either value is set, UNAUTHENTICATED stays as it was, and a result with a broken signature is a failure on every PC.
 - **What does not change:** the status of every check, the verdict, the exit codes of `tgos`, and what a verifier counts. `tgos status --json` and a verifier's result get two new keys in the evidence of K-11 and one in K-13's.
-- **Rejected:** hiding the four checks (SB-5 is a real gap, and K-11 is how a tester sees that pinning works). Grey for every K-11 failure on a version without the mark: another problem beside it, such as a PCR 11 log that does not fit, would be hidden (the
-  audit thread's review).
+- **Rejected:** hiding the four checks (SB-5 is a real gap, and K-11 is how a tester sees that pinning works). Grey for every K-11 failure on a version without the mark: another problem beside it, such as a PCR 11 log that does not fit, would be hidden (found by
+  the review of the first wording).
 - **Evidence:** E-531, `tests/test_dashboard_plain.py`.
 
 ### D-281
@@ -7190,21 +7303,21 @@ does (2026-12-22)**
 **Work on a PC that people use has a memory limit that the kernel enforces (2026-12-22)**
 
 - **Status:** accepted, in use for the work on the development PC. UNIT: with stand-ins for systemd, podman and QEMU.
-- **Context:** the owner's rule since 2026-12-15 is 8 GB for all of the project's work on that PC. On 2026-12-22 a script of ours, which only read the journal, took 27 GiB during a game (E-560, KI-326). The lab kept to its limit, but its VM
-  held 6 GiB at that moment, and the scripts gave every VM `oom_score_adj` -900, so the kernel would have ended the owner's programs before it.
+- **Context:** the rule since 2026-12-15 is 8 GB for all of the project's work on that PC. On 2026-12-22 a script of ours, which only read the journal, took 27 GiB during a game (E-560, KI-326). The lab kept to its limit, but its VM
+  held 6 GiB at that moment, and the scripts gave every VM `oom_score_adj` -900, so the kernel would have ended the programs of the person at the PC before it.
 - **Decision:**
   1. Every command there that could hold more than about 200 MB runs through [tools/capped.sh](../tools/capped.sh): 1 GiB unless told otherwise, 4 GiB at most, no swap, in a systemd scope of its own. The limits of all
      that run add up to 8 GiB at most, the lab's included, and to 1 GiB while a game runs; a command that does not fit any more is refused. Their common group, `tgoswork.slice`, has that limit too. The scope reads both limits back from the
      kernel before the command starts, and does not start it without them.
   2. The lab gets 7 GiB (or 70 % of the memory when that is less) without swap, where it had 70 %; that leaves the 1 GiB for commands. `build`, `start`, `again` and `run` refuse while a game runs, and the first three while commands of `tools/capped.sh` hold too much.
-  3. A VM waits there until a quarter of the PC's memory stays free beside it. It waits and does not shrink: a VM whose size follows from the owner's open programs would make two runs of a test incomparable.
+  3. A VM waits there until a quarter of the PC's memory stays free beside it. It waits and does not shrink: a VM whose size follows from the programs that are open on the PC would make two runs of a test incomparable.
   4. When memory runs out, the project's programs go first: `oom_score_adj` is 1000 for commands and for the lab, and 600 for its VM. A person's programs have 200, some pages of a browser 300.
      When only the lab reaches its own limit, the VM is its biggest program and goes first, whatever these numbers say.
      On machines that are the lab's own (GitHub's) the VM stays at -900, because there the VM is the test.
 - **Rejected alternatives and why:**
-  1. A sentence in CLAUDE.md alone. That is what the rule was.
-  2. A limit on the Claude app's own scope on that PC. It would hold for whatever a session starts there, which `tools/capped.sh` cannot do for a command that forgets it. It is a setting in the owner's own account, so it is the owner's to make. It was offered.
-  3. No work on that PC at all. Some tests need its TPM, its graphics card or its boot. The owner said on the same day that the PC may still be used.
+  1. A sentence in the rules alone (at that time in CLAUDE.md, now in CONTRIBUTING.md). That is what the rule was.
+  2. A limit on the whole scope of the app from which the project's commands are started there (the Claude app). It would also hold for a command that forgets `tools/capped.sh`. It is a setting in a personal account, so it can only be made by hand, and this decision does not rely on it.
+  3. No work on that PC at all. Some tests need its TPM, its graphics card or its boot. It was decided on the same day that the PC may still be used.
 - **Consequences:** a second VM beside one of 6 GiB waits. The release run of 0.1.8 used 6.2 GiB at most in a lab of 8 GiB; no release run with 7 GiB is on record yet. Release runs need the PC without a game, or GitHub's machines. A command that forgets `tools/capped.sh` has no limit, and a program that systemd or podman starts for a command
   (a new unit, a container) has its own group and not this limit. A lab or a command that is running when a game starts goes on; the rule to stop it is still a sentence.
 - **Evidence:** E-560, [record](../evidence/physical/memory-shortage-2026-12-22.md); `tests/test_shared_pc_memory.py` (planted faults, all noticed). An independent reviewer broke the first version in eight places and the second in four: among them `systemd-run` replaced `$1`

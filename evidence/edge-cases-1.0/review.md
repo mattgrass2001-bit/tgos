@@ -1,6 +1,6 @@
 # Independent reviews of D-176
 
-Both on 2026-12-22, by separate agents that had not written the change.
+Both on 2026-12-22, by independent reviewers that had not written the change.
 
 ## First review
 
@@ -39,7 +39,7 @@ real words in the journal. Verdict: "ready after fixes". Handled before the pull
 The simulation has two deployments of one image, `back` and greenboot's real words now. The reviewer also noted two rare ways to the version that
 does not start which need restarts before the check has passed and a choice in the boot menu that is cut off; they are as before D-176.
 
-## The release thread's review of pull request 216
+## The release review of pull request 216
 
 It read the change to the image, ran the tests and added walks with a second update of each kind. "OK to merge", with one finding that did not stop it:
 
@@ -47,7 +47,7 @@ It read the change to the image, ran the tests and added walks with a second upd
 |---|---|---|
 | W-1 | A version that a person chose in the boot menu fails the check, and the next update never starts: the older version is gone, and the PC does not come to rest in the one that can be used | The walk now knows PCs on which no version passes, and asks for rest there. That showed KI-227, which needs no power cut: greenboot's own count of a single version that fails the check ends in the firmware's settings. Both are fixed. Tests: `test_an_update_that_turns_bad_and_another_one_after_it`, `test_an_installed_pc_whose_check_fails_from_the_start_can_always_be_used`, `test_two_versions_that_fail_the_check_and_an_update` |
 
-## The release thread's review of pull request 219
+## The release review of pull request 219
 
 That is the change for W-1 and KI-227. It wrote tests and walks of its own again. Two findings and a remark, and two more faults that turned up while they
 were handled (E-357):

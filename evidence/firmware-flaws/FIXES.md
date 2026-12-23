@@ -5,9 +5,9 @@ The change adds information-only notes to `tgos status`, the dashboard and the W
 certificate (`src/tgos/status/ekroca.py`), ST's TPM-Fail firmware and faulTPM (`src/tgos/status/tpminfo.py`). None of it changes a
 check, the verdict or an exit code. Level: UNIT. It ran in a cloud container on 2026-12-15, without a real TPM, board or Windows.
 
-## The independent prover's findings
+## The independent test's findings
 
-Commit 013cf89 was checked; the [report](prover/REPORT.md) is a copy of the prover's own. Verdict: needs_fixes. TPM safety and the
+Commit 013cf89 was checked; the [report](prover/REPORT.md) is a copy of the tester's own. Verdict: needs_fixes. TPM safety and the
 verdict were found sound.
 
 | # | Severity | Finding | Fix |

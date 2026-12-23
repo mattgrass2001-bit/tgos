@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# The hand-off setup (tools/set-up-this-pc.sh) on an installed TGOS, the way the project lead runs it on the new PC (VIRTUAL lab):
+# The hand-off setup (tools/set-up-this-pc.sh) on an installed TGOS, the way a person runs it on the new PC (VIRTUAL lab):
 # the USB stick's data partition attached as a USB stick and mounted the way the desktop mounts it, the script run as the normal
 # user, then what it left (Claude Code verified against Anthropic's signature and waiting for the sign-in, a browser, the project,
 # Claude's notes, the launcher and its first-start logic, gh, TGOS's own check), a second run, that the system itself and the stick
-# are unchanged, and at the end the questions answered by hand with a sudo that asks for a password, as on the lead's PC.
+# are unchanged, and at the end the questions answered by hand with a sudo that asks for a password, as on the development PC.
 #
 #   lab/handoff-setup-test.sh DATA_DIR [VM]      DATA_DIR: a copy of the stick's TGOS-DATA partition; VM default tgos-iso
 #
@@ -212,7 +212,7 @@ expect "$o" "stick: checksums ok, $(( $(wc -l <"$DATA/SHA256SUMS") + 1 )) files"
 after=$(system_state); echo "$after"
 if [[ "$before" == "$after" ]]; then echo "+++ ok: verdict, /etc (the same files, the same contents), packages, booted image and system Flatpaks are as before the setup"; else echo "+++ FAILED: the system changed (before: $before)"; fi
 
-step "the questions answered through a terminal, with a sudo that asks for a password (as on the lead's PC; review CL-04)"
+step "the questions answered through a terminal, with a sudo that asks for a password (as on the development PC; review CL-04)"
 PW="lab-$(head -c 12 /dev/urandom | base64 | tr -dc A-Za-z0-9)"
 gssh 'umask 077; cat > /tmp/pw' <<<"$PW"
 o=$(gssh 'set +e

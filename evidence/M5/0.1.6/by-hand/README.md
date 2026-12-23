@@ -1,7 +1,7 @@
 # TGOS 0.1.6 installed by hand from the delivered ISO (2026-12-10, VIRTUAL, DEVELOPMENT.md E-055)
 
 The delivered installer ISO of 0.1.6 (SHA-256 `50fd4453b49b577116db5f3612c9ce3222694be1d8744c7699a020445cccd1af`, the file in `release/`, checked before the start) was installed and
-used like a person would do it: only mouse and keyboard, sent to the virtual screen with `lab/vm-display.py`. The operator was the project's AI assistant, not a human tester.
+used like a person would do it: only mouse and keyboard, sent to the virtual screen with `lab/vm-display.py`. This was automated input, no human tester ([what that means](../../../../docs/overview.md#method)).
 VM `tgos-try`: 6 GB memory, 4 CPUs, OVMF with Secure Boot on and only Microsoft's keys, virtual TPM, emulated VT-d, no GPU, the ISO attached as a USB stick.
 Local time 00:16 to 00:55 (CST). A virtual PC proves nothing about a real one.
 
@@ -9,7 +9,7 @@ Local time 00:16 to 00:55 (CST). A virtual PC proves nothing about a real one.
 software), which must stay as it is. English system, US keyboard, encrypted disk. The account, its password and the passphrase exist only in this VM.
 
 **When:** GitHub signed 0.1.6 while this installation was running (00:34, [record](../../../M4/0.1.6/github-publish.txt)), but the packages were still private and the tag `stable` did not
-exist. So this session shows the installer, the first start and what TGOS does with Bazzite's own tools. It does not show an update.
+exist. So this run shows the installer, the first start and what TGOS does with Bazzite's own tools. It does not show an update.
 
 | Picture | Step | Result |
 |---|---|---|
@@ -36,7 +36,7 @@ exist. So this session shows the installer, the first start and what TGOS does w
 | [26](26-updater-app-names-bazzite-and-the-base-date.png) | The updater's page "Other Utilities" | **Finding 3:** it calls the image "bazzite:stable" and gives "25 November, 2026" as the last update. Both come from Bazzite: its description file, and the date of the Bazzite base that the image's own date field still carries. `rpm-ostree status` shows the same date |
 | | After the first start and a quarter of an hour of use: SHA-256 of the whole 32 GB disk again | **Still unchanged** |
 
-**Not done in this session:** an update, a successful `hold`, the updater's "Start update", General mode, the rescue entry of the stick, another keyboard layout, the dashboard by hand. The
+**Not done in this run:** an update, a successful `hold`, the updater's "Start update", General mode, the rescue entry of the stick, another keyboard layout, the dashboard by hand. The
 0.1.5 record has the rescue entry and the German layout; the update and `hold` wait for the publication (DEVELOPMENT.md section 5a).
 
 **The three findings** change nothing about what is installed or what an update must carry. They are wrong or unclear words on the screen. The greeting and the message are fixed for 0.1.7; the date stays the Bazzite base's on purpose (DEVELOPMENT.md section 5a), and the name "bazzite:stable" belongs to the open item about Fedora's and Bazzite's names. The VM was

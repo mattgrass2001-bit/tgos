@@ -50,7 +50,7 @@ Nothing in TGOS touches the game or its anti-cheat, and nothing should.
 ## Looked at and explained
 
 - The journal shows the monitor gone from DisplayPort for about a second (once 4.4 s) eleven times between 2026-12-18 and
-  2026-12-22. The owner says that this was the monitor being switched to another input (owner report, 2026-12-22). Not a
+  2026-12-22. By a first-hand report without a log (2026-12-22), this was the monitor being switched to another input. Not a
   fault.
 - At all five wake-ups the firmware's method `\RPTS` misses an object (`DTFS`), and the memory's temperature sensors
   (`spd5118`) fail to resume with error -6. No effect was seen.

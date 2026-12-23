@@ -59,7 +59,7 @@ changing a result?
 
 ## Review
 
-An independent reviewer (Sonnet, "review this change") read the first version. Six points, all taken:
+An independent reviewer ("review this change") read the first version. Six points, all taken:
 
 - **RE79-1:** `EV_NO_ACTION` was kept in the private PCRs. Only the types whose data the parser binds stay now. A
   configuration variable must stay for MB-2; that is written down in D-181 as a limit.

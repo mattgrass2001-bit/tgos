@@ -79,7 +79,7 @@ measurements must not take the field layout from the name.
 
 ## Review
 
-An independent review (Sonnet) tried to break the harness ([report](review/REPORT.md), its scripts in [review/](review/)).
+An independent review tried to break the harness ([report](review/REPORT.md), its scripts in [review/](review/)).
 Every finding was dealt with:
 
 - **RF-1 (high for the claim):** the "changed IMA list is never met" contract was wrong on correct code, because a

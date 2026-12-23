@@ -1,6 +1,6 @@
 # Universal Blue: bootupd's record can name an older GRUB than the image has
 
-**Status: a draft, not filed.** For [ublue-os/main](https://github.com/ublue-os/main), the images below Bazzite, Bluefin and Aurora. The owner decides whether and from which account. No rule about texts made with an AI
+**Status: a draft, not filed.** For [ublue-os/main](https://github.com/ublue-os/main), the images below Bazzite, Bluefin and Aurora. The maintainer decides whether and from which account. No rule about texts made with an AI
 was found in its `CONTRIBUTING.md` (read on 2026-12-22); read it again before filing, and say that an AI helped.
 
 TGOS record: [KI-275](../known-issues.md), [D-230](../decisions.md#d-230), [E-500](../../evidence/M4/0.1.10/base/reviews.md), [output](../../evidence/M4/0.1.10/base/bootupd-record.txt).

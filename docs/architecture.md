@@ -52,7 +52,7 @@ its hands. A machine whose verdict is `met` (§9) is *configured and measured* t
 requirements; it is **not** "EAC-approved" — Epic's service makes its own decision
 ([research/R9 §G](../research/R9-attestation-prior-art.md)).
 
-### 1.2 Hard constraints (from the project owner)
+### 1.2 Hard constraints
 
 - Never circumvent, patch out, deceive or disable anti-cheat; never fabricate attestation; never hide
   virtualization from software.
@@ -237,7 +237,7 @@ Switching modes is **reboot-only**. There is no in-place transition into a prote
   The two services also keep `/boot/efi/TGOS-KERNEL-KEY.cer` equal to the certificate in the image that starts next. A
   normal start measures four more commands in PCR 8; a start that opened the key screen ends in a restart and never
   reaches TGOS **[VERIFIED, virtual]** (E-072, [record](../evidence/fixes/real-pc/menu/README.md)). The key check and the
-  safer writing of the key file came after an independent prover and are UNIT only (E-076,
+  safer writing of the key file came after an independent test and are UNIT only (E-076,
   [record](../evidence/fixes/real-pc/menu/FIXES.md)). The automatic opening rests on Fedora's GRUB, which takes an entry's
   name as `fallback` ([known-issues.md](known-issues.md), KI-46).
 - On the TGOS image `tgos mode general --reboot` boots General once (K-3, K-4 and IO-1 then fail, PM-1 shows `general`),
@@ -296,7 +296,8 @@ On one physical PC the collectors, the agent, the verifier and the runtime units
 
 The verifier and dashboard run the **same** `policy/checks.py`, so local self-check and remote attestation agree
 on what each requirement means; only the *basis* differs. Locally the running system may confirm what was measured.
-Remotely such facts are attester-reported: they can add a failure, and a pass that uses them says so. The verifier is
+Remotely such facts are attester-reported: they can add a failure, and a pass that uses them says so. The states that
+TGOS's initrd measures into PCR 11 are not such facts ([D-219](decisions.md#d-219), for the version after 0.1.10). The verifier is
 pure Python (with the `cryptography` package) and needs no tpm2-tools, so an anti-cheat vendor can audit it (decision
 **D-004**, [research/R9 §I](../research/R9-attestation-prior-art.md)). With the policy, TPM and event-log modules it is
 about 10,900 lines since 0.1.9, comments included; most of that is policy. It is a development tool, not a public service: it
@@ -410,11 +411,11 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   the PC follow `tgos:0.1.6`, and, run again in the held version after a `bootc rollback`, it made the running version the
   next start; the plain helper ended the hold; and Bazzite's updater, started by hand (`uupd-manual.service`), asked
   `tgos:stable`, found nothing new, and its own `bootc upgrade` accepted the image under the rule. After that test, a second
-  session by hand on the system installed from the delivered ISO of 0.1.6 used `hold`, its end and the updater app's "Start update"
+  hands-on run on the system installed from the delivered ISO of 0.1.6 used `hold`, its end and the updater app's "Start update"
   in the desktop **[VERIFIED, virtual]** (E-056, [record](../evidence/M5/0.1.6/by-hand-public/README.md)). `hold` asked for
   the password in the desktop's password window and made the PC follow `tgos:0.1.6`; the plain helper asked the same way and
-  made it follow `tgos:stable` again. "Start update" needed no password; the updater's system part asked `tgos:stable` and
-  found nothing new, and the run ended with exit code 0. The operator was the project's AI assistant, not a human tester.
+  made it follow `tgos:stable` again. "Start update" needed no password; the updater's system part asked `tgos:stable` and found
+  nothing new, and the run ended with exit code 0. This was automated input ([what that means](overview.md#method)), no human tester.
   The test in which 0.1.7 came by itself ("Publication" below) ran the same steps on 0.1.7, as root over ssh
   **[VERIFIED, virtual]** (E-059, [log](../evidence/M5/0.1.7/github-update.txt)): `hold` named both versions and asked, and
   the answer no changed nothing; `hold` made the PC follow `tgos:0.1.7`, and in the held version after a `bootc rollback` it
@@ -476,7 +477,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   branch (`dev`, not part of 0.1.6 but of 0.1.7) adds a job that builds every push and publishes it signed but untested, under
   repositories of its own (`tgos-dev`, `tgos-nvidia-dev`). The key is the same; a signature names its repository, and
   `matchRepository` accepts it only there, so a PC that follows the tested versions does not accept a developer build
-  (DEVELOPMENT.md section 5a). Later on 2026-12-10 the project lead made the four packages public, and GitHub's manual run
+  (DEVELOPMENT.md section 5a). Later on 2026-12-10 the four packages were made public, and GitHub's manual run
   48566458043 checked both images like a PC (readable without a login, the digest that passed the release test, a signature
   accepted with the keys of 0.1.6) before it set `stable` to 0.1.6 ([record](../evidence/M4/0.1.6/github-publish.txt), last
   section). **The first real update from GitHub's registry then passed** **[VERIFIED, virtual]** (E-056,
@@ -520,7 +521,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   `sudo tgos status` said `met_on_virtual_tpm`, the update source is `ghcr.io/mattgrass2001-bit/tgos:stable`, and the installed
   image has the digest that GitHub signed **[VERIFIED, virtual]** (E-055, [record](../evidence/M5/0.1.6/by-hand/README.md)).
   The 0.1.7 ISO is built the same way ([artifacts](../evidence/M4/0.1.7/iso/artifacts.txt),
-  [finishing step](../evidence/M4/0.1.7/iso/iso-interactive-finish.txt)). The project lead installed it by hand on a physical
+  [finishing step](../evidence/M4/0.1.7/iso/iso-interactive-finish.txt)). A person installed it by hand on a physical
   PC, next to Windows, from a USB stick ([log](../evidence/physical/usb-stick-0.1.7.txt)). The first try stopped at an old
   Linux's GRUB file on the EFI partition that TGOS shares with Windows (E-062,
   [record](../evidence/physical/first-install-2026-12-10.md)); the fix, `image/installer/shared-efi.ks`, is not in the 0.1.7
@@ -536,7 +537,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   The lab installed the unattended variant of 0.1.7 without a person, in German and with the real MokManager step:
   `met_on_virtual_tpm` locally and remotely **[VERIFIED, virtual]** (E-057,
   [judgement](../evidence/M5/0.1.7/iso/judged-install.txt), [log](../evidence/M5/0.1.7/iso/tgos-iso-install.txt)). Both
-  hands-on sessions (0.1.5 and 0.1.6) were run by the project's AI assistant with mouse and keyboard, not by a human tester.
+  hands-on sessions (0.1.5 and 0.1.6) were automated input with mouse and keyboard, no human tester.
 - **Tested on 0.1.7** **[VERIFIED, virtual]** (E-057, [summary](../evidence/M5/0.1.7/summary.txt)), with the lab's own
   registry and key: signed update from 0.1.6, rollback and roll-forward, each boot attested `met_on_virtual_tpm`
   ([12 facts](../evidence/M5/0.1.7/judged-update.txt)); both bad images refused, by the 0.1.6 system before the update
@@ -553,7 +554,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   images and a test registry, not on a whole PC ([outputs](../evidence/fixes/updates/taken-back/), E-055; the test images have
   no `/usr/bin/true`, so rpm-ostree's last check ends with an error after the version is loaded). A PC that has already
   loaded a bad version starts it once. Both private keys are still on the development PC; the spare belongs offline, which
-  is the project lead's step ([threat-model.md](threat-model.md) §4.6 and R8 also say what a stolen key can do). The
+  is the maintainer's step ([threat-model.md](threat-model.md) §4.6 and R8 also say what a stolen key can do). The
   repository has been public since 2026-12-10. Its history holds no private key
   ([check](../evidence/M4/0.1.6/public-repository-check.txt)), but the signing key on GitHub is a repository secret that any
   workflow added by someone with push rights can read: an open item (DEVELOPMENT.md section 6). GitHub's protections for the
@@ -670,7 +671,8 @@ well. It does not change the verdict or the exit codes.
 All other checks (MB-3, SB-4, K-7, K-8, K-9, IO-2, CPU-1, PM-1, VIRT-1, and since 0.1.9 K-11, the deployment in PCR 11,
 [D-121](decisions.md#d-121), K-12, the kernel modules in IMA's list, [D-133](decisions.md#d-133), K-13, the security
 state the initrd measured, [D-180](decisions.md#d-180), and SB-5, the published fixes the boot path's GRUB build lacks,
-[D-183](decisions.md#d-183)) are informational.
+[D-183](decisions.md#d-183)) are informational. For the version after 0.1.10 the states behind K-13 also decide K-2 to K-5, IO-1
+and IO-2 ([D-219](decisions.md#d-219), E-476).
 
 | EAC req | TGOS checks | Basis | Status on the protected boot |
 |---|---|---|---|

@@ -796,7 +796,7 @@ UB_CN, UB_ROW1, UB_ROW2 = "CN=ublue kernel", "2b e9 91 e3 b1 b5 40 70 f4 3d", "8
 
 
 def test_key_text_asks_to_check_the_key_as_mokmanager_shows_it(system, esp):
-    """Prover's F1: MokManager warns "Remember to make sure it is a genuine key before Enrolling it", and the EFI partition can be
+    """Tester's F1: MokManager warns "Remember to make sure it is a genuine key before Enrolling it", and the EFI partition can be
     written from Windows. The steps send the person to "View key 0" and name what it must show, and how to say no there: Esc at
     "Enroll the key(s)?" counts as yes in MokManager (console_yes_no returns -1, and only 0 is no)."""
     regen(system)
@@ -929,7 +929,7 @@ def test_key_entry_and_fallback_only_where_they_help(system, esp, env, gone, off
     ("0 1 1 1 0", "", ["sleep 1", "sleep 3600", "sleep 1", "sleep 1", "sleep 1", "chainloader", "boot", "reboot"]),  # impatient fingers
     ("0 1 0", "chainloader", ["sleep 1", "sleep 3600", "sleep 1", "chainloader"]),          # the error stays readable
     ("0 1 0", "boot", ["sleep 1", "sleep 3600", "sleep 1", "chainloader", "boot"]),
-    # prover's F2: Esc twice at "Press any key to continue", or once during "Falling back": the keys still wait when the entry
+    # tester's F2: Esc twice at "Press any key to continue", or once during "Falling back": the keys still wait when the entry
     # starts. They are used up first, so the text stays until somebody presses Esc again (here: nobody, so the menu comes back).
     ("1 1 0 0", "", ["sleep 1", "sleep 1", "sleep 1", "sleep 3600"]),
     ("1 0 1 0", "", ["sleep 1", "sleep 1", "sleep 3600", "sleep 1", "chainloader", "boot", "reboot"]),
@@ -1014,7 +1014,7 @@ def _damaged(system, esp, monkeypatch):
             raise OSError(errno.EIO, "Input/output error")
         return real_open(path, *args, **kw)
 
-    def read_bytes(self):                                      # the same for the code of 0.1.8 before the provers
+    def read_bytes(self):                                      # the same for the code of 0.1.8 before the testers
         if self.name == KEY_FILE:
             raise OSError(errno.EIO, "Input/output error")
         return real_read_bytes(self)
@@ -1036,7 +1036,7 @@ def _no_certificate(system, esp, monkeypatch):
 def test_a_key_file_that_cannot_be_written_never_fails_the_service(system, esp, monkeypatch, capsys, trouble, says, older):
     """The units run `tgos bootentries regenerate --quiet`: exit 0, General entries written, the journal says why, and the
     EFI partition is exactly as it was (no half-written or temporary file next to Windows' own). Only a full partition with a
-    different old file loses that file: a wrong key file is worse than none (prover's F3)."""
+    different old file loses that file: a wrong key file is worse than none (tester's F3)."""
     boot, sysroot, _ = system
     if older:
         (esp / KEY_FILE).write_bytes(OTHER_CERT)
@@ -1067,7 +1067,7 @@ def test_key_file_in_the_journal_status_and_dry_run(system, esp, monkeypatch, ca
     out = capsys.readouterr().out
     assert f"  {KEY_ID}: " in out and f"{esp / KEY_FILE}: up to date" in out
     # a missing or other file is not a stale block, and the General entries stay the only General entries; but `status` exits 1
-    # for it, so that the release test sees it (prover's F3: "nobody notices")
+    # for it, so that the release test sees it (tester's F3: "nobody notices")
     (esp / KEY_FILE).write_bytes(OTHER_CERT)
     assert be.main(["status", *where]) == 1
     assert f"{esp / KEY_FILE}: DIFFERENT from the image's key - 'sudo tgos bootentries regenerate' writes it" in capsys.readouterr().out
@@ -1079,7 +1079,7 @@ def test_key_file_in_the_journal_status_and_dry_run(system, esp, monkeypatch, ca
     assert json.loads(capsys.readouterr().out)["key_file"]["state"] == "written"
 
 
-# --- prover's F3 and F4: what lies at the file's names, a full partition, and runs at the same time -----------------------------
+# --- tester's F3 and F4: what lies at the file's names, a full partition, and runs at the same time -----------------------------
 def test_status_exit_code_follows_the_key_file(system, esp, monkeypatch, capsys):
     """Exit 1 for a key file that is missing, different or unusable; 0 when it is right, when there is no EFI partition, and when
     this user cannot read it. The units never run `status`, so a start never fails for it."""
@@ -1101,7 +1101,7 @@ def test_status_exit_code_follows_the_key_file(system, esp, monkeypatch, capsys)
 
 def test_nothing_at_the_temporary_names_is_followed_or_used(system, esp, tmp_path):
     """A link at the temporary name made the first 0.1.8 code write the certificate into the file it pointed to and then rename
-    the link itself to the key file's name; a directory there stopped every later write (prover's logs/keyfile-cases.txt)."""
+    the link itself to the key file's name; a directory there stopped every later write (tester's logs/keyfile-cases.txt)."""
     victim = tmp_path / "victim.txt"
     victim.write_bytes(b"precious data\n")
     (esp / KEY_FILE).write_bytes(OTHER_CERT)
@@ -1162,7 +1162,7 @@ def test_something_else_at_the_key_files_name_is_reported_at_once(system, esp, t
 
 
 def test_runs_at_the_same_time_never_show_a_wrong_key_file(system, esp):
-    """Prover's F4: three runs at once (the units, `tgos mode general`, a run by hand) and one that deletes the file, for 1.5 s.
+    """Tester's F4: three runs at once (the units, `tgos mode general`, a run by hand) and one that deletes the file, for 1.5 s.
     The first 0.1.8 code showed an empty key file under its final name 347 times in 20 s and failed 2524 runs. Now the runs take
     turns (flock), and a reader sees the certificate or no file, never anything else."""
     boot, sysroot, root = system

@@ -396,17 +396,17 @@ def test_local_appraisal_adds_every_installed_deployments_list(tmp_path, monkeyp
 
 # === 5. K-11 in the appraisal ========================================================================================
 def appraise(argv=ARGV, mode="remote", words=BOOT, *, pcr11="replay", log="words", reference=LISTED, log_bound=True,
-             pins=True):
+             pins=True, rt=None, **context):
     wk = keys(reference, pins)
     parsed = tcg.parse(cs.log_for(argv))
     mb = measured.interpret(parsed, bound_pcrs=set(REQUIRED_BOUND_PCRS))
     common = dict(log_bound=log_bound, mok_binding=measured.bind_mok_variables(mb, cs.MOK), mok_variables=cs.MOK,
                   boot_seal="ok", pcr11=pcr11_of(words) if pcr11 == "replay" else pcr11,
-                  pcr11_log=log_of(words) if log == "words" else log)
+                  pcr11_log=log_of(words) if log == "words" else log, **context)
     ctx = (EvalContext(mode="remote", tpm_trust="physical", ek_ok=True, ak_bound=True, quote_ok=True, **common)
            if mode == "remote" else EvalContext(mode="local", **common))
     facts = enforcement_ok(mb.kernel_cmdline.raw) if mode == "local" else {}
-    checks = evaluate(mb, RuntimeState(**dict(cs.CLEAN_RUNTIME, **facts)), wk, ctx)
+    checks = evaluate(mb, RuntimeState(**dict(cs.CLEAN_RUNTIME, **facts, **(rt or {}))), wk, ctx)
     by = {c.id: c for c in checks}
     return by, eac_v2_verdict(checks)
 
@@ -472,7 +472,7 @@ def test_the_word_must_stand_in_both_of_systemds_readings(keep):
 
 def test_the_protected_entry_never_switches_systemds_measured_os_mode_on():
     """Review B1: with systemd.tpm2_measured_os on, systemd v262 starts systemd-tpm2-setup(-early), which makes an SRK and
-    an EK persistent and allocates NV indexes on a TPM that Windows shares (CLAUDE.md rule 5)."""
+    an EK persistent and allocates NV indexes on a TPM that Windows shares (CONTRIBUTING.md rule 5)."""
     text = (ROOT / "data/protected-kargs.conf").read_text()
     assert "tpm2_measured_os" not in text and "SYSTEMD_FORCE_MEASURE" not in text
     assert not any("tpm2_measured_os" in w or "tpm2-measured-os" in w for w in cs.PROTECTED)

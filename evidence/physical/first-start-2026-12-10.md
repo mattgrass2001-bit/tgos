@@ -1,7 +1,7 @@
 # TGOS runs on a real PC and meets the requirements there (PHYSICAL, 2026-12-10 and 11)
 
-The project lead's PC (Gigabyte Z890 EAGLE WIFI7, Core Ultra 7 270K Plus, Radeon RX 9070 XT and Intel graphics, Intel PTT, Secure Boot on) started the 0.1.7 that was installed next to Windows
-([E-062 and E-063](first-install-2026-12-10.md)) at 23:30 CST, after the lead had confirmed the kernel key at the blue screen. Source: the PC itself. The project's AI assistant, running on the
+The development PC (Gigabyte Z890 EAGLE WIFI7, Core Ultra 7 270K Plus, Radeon RX 9070 XT and Intel graphics, Intel PTT, Secure Boot on) started the 0.1.7 that was installed next to Windows
+([E-062 and E-063](first-install-2026-12-10.md)) at 23:30 CST, after the kernel key had been confirmed at the blue screen. Source: the PC itself. Automated work, running on the
 installed TGOS, read its journal, its state files and the installer's log, and ran the checks below. Everything here is from that one start.
 
 ## The result

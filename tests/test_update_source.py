@@ -909,7 +909,7 @@ def test_the_first_stable_compares_no_dates(tmp_path):
 
 # --- the developer builds --------------------------------------------------------------------------------------------------------------------------------------------------------
 def test_developer_builds_come_only_from_the_dev_branch_and_tested_versions_only_from_a_tag():
-    """The developer branch gets every build, before any test (the project lead's wish of 2026-12-09). The key is the same as for the tested versions, so everything rests on
+    """The developer branch gets every build, before any test (decided on 2026-12-09). The key is the same as for the tested versions, so everything rests on
     the names: the job "dev" writes only to repositories that end in -dev, and a push to the branch can reach neither the job that signs releases nor the one that moves stable."""
     is_dev = "github.event_name == 'push' && github.ref == 'refs/heads/dev'"
     assert JOBS["dev"]["if"] == is_dev and JOBS["dev"]["needs"] == "build" and "refs/heads" not in JOBS["sign"]["if"] + JOBS["stable"]["if"]

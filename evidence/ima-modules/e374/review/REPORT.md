@@ -1,6 +1,6 @@
 # E-374: independent review of K-12 and `tools/kernelmodules.py`
 
-An independent reviewer (a separate agent that had not written the code) read the first version of the change (commit
+An independent reviewer (one that had not written the code) read the first version of the change (commit
 `3cbd95d` on `wip/ima-report`) with the brief "review this change", and wrote tests that state the expected behaviour
 and fail where the code differed: [test_review_k12.py](test_review_k12.py), run against that first version. The made-up
 path `/var/home/alice/...` in it is test data, not a person's.

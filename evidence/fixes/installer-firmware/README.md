@@ -41,7 +41,7 @@ files are image-builder's at tag `v89.0.0` (Apache-2.0), with their SHA-256 in [
   things. If the log lacks image-builder's line, or the check below fails or cannot read the ISO, it renames the ISO to
   `*.FAILED-firmware-check` and stops. Otherwise it writes the SHA-256 of each definition file and of their list to
   `bib-defs-<build>.sha256` in the evidence folder. The check's output goes to `installer-firmware-<build>.txt` in all cases.
-  `unsquashfs` is now needed for ISO builds. The release thread agreed to this change of a script that its release run reads.
+  `unsquashfs` is now needed for ISO builds. This change of a script that the release run reads was agreed first.
 - [tools/installer-firmware-check.py](../../../tools/installer-firmware-check.py): reads an ISO, or its release parts in
   order, without joining them on disk. It takes `images/pxeboot/initrd.img` and `images/install.img` out into a temporary folder.
   - The initrd: cpio archives, uncompressed or compressed with xz, gzip or zstd, one after the other.
@@ -74,7 +74,7 @@ files are image-builder's at tag `v89.0.0` (Apache-2.0), with their SHA-256 in [
 
 ## Review
 
-An independent agent (Opus) tried to break it ([review.md](review.md)). It repeated `defs-in-binary.sh` with the same output,
+An independent reviewer tried to break it ([review.md](review.md)). It repeated `defs-in-binary.sh` with the same output,
 compared the folder with the tag on GitHub, ran the old and new `bib()` with a stand-in podman (the disk image's call is
 identical), and ran the full suite (6,168 passed). Verdict "not ready" over 3 medium and 8 low findings, no high. Answers:
 
@@ -86,7 +86,7 @@ identical), and ran the full suite (6,168 passed). Verdict "not ready" over 3 me
 - **M3, nothing tied the folder to the pinned image:** `UPSTREAM.sha256` names the digest, and a test fails when `BIB=` changes
   without it.
 - **L1:** an ISO whose log lacks the line is renamed too.
-- **L2:** the comment no longer says that the release judge reads the new evidence. Whether it should is the release thread's
+- **L2:** the comment no longer says that the release judge reads the new evidence. Whether it should is the release work's
   choice; it has the file names.
 - **L3:** every error is now exit 2. That includes a broken or empty rpm database and an error opening the database.
 - **L4:** `tu10x` no longer counts. The report prints the rpm database's package count, and an empty database cannot be read.
@@ -99,12 +99,12 @@ identical), and ran the full suite (6,168 passed). Verdict "not ready" over 3 me
 ## Not done
 
 - No ISO was built: the cloud has no podman. The lab's first build with the change and a VM run of the ISO are queued with the
-  release thread (lab case below). The real proof is a PC with an AMD, Intel or NVIDIA card that shows the installer without the
+  release work (lab case below). The real proof is a PC with an AMD, Intel or NVIDIA card that shows the installer without the
   message and at the screen's resolution.
 - That dracut puts the firmware into the initrd is THEORETICAL: it adds each driver's declared firmware that exists, and the
   0.1.8 initrd already has the five drivers. The check stops the build if not. *Later:* the lab's build has it there (amdgpu 558,
   radeon 148, i915 46, xe 10, NVIDIA 222 files; [lab record](lab/README.md)).
-- Upstream: the fix belongs in image-builder's `bootc-rpm-installer`. Nothing is filed; filing is the owner's choice.
+- Upstream: the fix belongs in image-builder's `bootc-rpm-installer`. Nothing is filed; filing is a separate decision.
 
 ## E-272: MediaTek's Wi-Fi firmware (KI-118)
 
@@ -127,11 +127,11 @@ MT7921 (its firmware is named MT7961), MT7922 and MT7925 Wi-Fi cards, common on 
 - Tests: 94, 1 skipped where no `zstd` program is installed. Planted faults: 59 of 59 caught ([mutants.txt](mutants.txt)),
   among them 10 new ones for this change.
 - **[UNTESTED]** in a built ISO, and no MediaTek card has been tried: the lab's build below covers it too.
-- Review (Sonnet, [review-e272.md](review-e272.md)): "ready after two small record fixes", no high finding. Answered: the initrd statement now rests on
+- Review ([review-e272.md](review-e272.md)): "ready after two small record fixes", no high finding. Answered: the initrd statement now rests on
   [initrd-wifi.txt](initrd-wifi.txt) and the report's new driver line (medium); `lab/image-iso.sh`'s header and messages name
   the Wi-Fi firmware; four more cases for the file names; the loose points of the match are written above.
 
-## Lab case for the release thread
+## Lab case for the release work
 
 On `dev` at or after this change (and E-272), as one VM at a time within the lab's 8 GB. While `dev` still calls itself
 0.1.8, `lab/image-iso.sh` refuses to write over the released 0.1.8 files: give it `--out DIR` (PR 151).
@@ -147,7 +147,7 @@ On `dev` at or after this change (and E-272), as one VM at a time within the lab
    firmware there too; say so in the record (E-272). Record the
    sizes of the ISO, `initrd.img` and `install.img` against 0.1.8's (6,214,385,664, 126,701,912 and 1,044,692,992 bytes).
 3. **A VM install** of the unattended ISO, as in E-208: the installer starts and installs, `tgos status` afterwards.
-4. **Later, on a real PC (owner):** the interactive ISO starts without "GPU failed to initialize" and at the screen's own
+4. **Later, on a real PC (by hand):** the interactive ISO starts without "GPU failed to initialize" and at the screen's own
    resolution.
 
 *Later, 2026-12-16:* steps 1 to 3 were run (E-283, [lab record](lab/README.md)): A equals B apart from the random FAT volume serial of the

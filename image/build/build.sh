@@ -182,7 +182,7 @@ gtk-update-icon-cache --force --quiet /usr/share/icons/hicolor
 grep -aqF org.tgos.Dashboard /usr/share/icons/hicolor/icon-theme.cache || { echo "TGOS's icon is not in the list of icons" >&2; exit 1; }
 python3 -m compileall -q -j0 --invalidation-mode checked-hash /usr/lib/tgos/src
 
-# --- 7b. checks of the whole image, after the packaging hooks: what they install is judged too (prover of 0.1.8, F3) ------
+# --- 7b. checks of the whole image, after the packaging hooks: what they install is judged too (tester of 0.1.8, F3) ------
 # Nothing but TGOS's helper may take a PC back or over to another image: the Bazzite Portal, brh and bruh reach TGOS's replacement
 # (image/files/usr/bin/bazzite-rollback-helper), and a base in which anything else rolls back, rebases or switches stops the build
 # (third review of 0.1.6, F1 and F2; fourth review, BUILD-CHECK-NARROW).
@@ -229,7 +229,7 @@ for c in /usr/lib/modules/*/config; do
   grep -qx 'CONFIG_BPF_LSM=y' "$c" && grep -qx 'CONFIG_DEBUG_INFO_BTF=y' "$c" && grep -qE '^CONFIG_LSM="([a-z]+,)*bpf[,"]' "$c" ||
     { echo "$c: tgos-kernel-guards cannot work with this kernel (KI-313): CONFIG_BPF_LSM, CONFIG_DEBUG_INFO_BTF, bpf in CONFIG_LSM" >&2; exit 1; }
 done
-# Two programs of the base lose the right to run as root for everybody, and the build stops at any other one that nobody has read (D-231).
+# Programs of the base that need no right of root here lose it (D-231, D-268), and the build stops at any other one that nobody has read.
 python3 "$CTX/image/build/root-programs.py"
 
 # No start may hold an ordering cycle. systemd breaks one by leaving jobs out of the start, says so only in the journal, and chooses the jobs itself: with one wrong

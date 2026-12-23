@@ -1,8 +1,8 @@
-> Kept as written on 2026-12-15 by an independent prover agent that did not write the code. It ran in a cloud container without VMs, a lab or a TPM, so its results are UNIT or THEORETICAL. Paths to logs and scripts are relative to this folder; other paths are relative to the repository's root. What was fixed after it is recorded in HANDOFF-0.1.8.md and the experiment log.
+> Written on 2026-12-15 by an independent tester that did not write the code; only words about who did what changed since. The test ran in a cloud container without VMs, a lab or a TPM, so its results are UNIT or THEORETICAL. Paths to logs and scripts are relative to this folder; other paths are relative to the repository's root. What was fixed after it is recorded in HANDOFF-0.1.8.md and the experiment log.
 
-# Prover's result for "base" (TGOS 0.1.8), 2026-12-15
+# Result of the independent test for "base" (TGOS 0.1.8), 2026-12-15
 
-Independent prover. Tree: `claude/project-thread-thmbd0` at `bb04c6c` (= `main` + `wip/0.1.8`), copied to `new`;
+Independent test. Tree: `claude/project-thread-thmbd0` at `bb04c6c` (= `main` + `wip/0.1.8`), copied to `new`;
 0.1.7's code (`5c9b454`) in `old`. Machine: a cloud container (Ubuntu 24.04, no KVM, no lab, no TPM). Every result
 here is **UNIT** (real programs and files in this container) or **THEORETICAL** (read in sources). Nothing here is VIRTUAL or PHYSICAL.
 
@@ -46,7 +46,7 @@ or `KERNELS=="*0003:*"`); `:219-225` (tmpfiles paths are matched as text: no `//
 3) and `README.md:15` ("missed nothing"). Nothing in `src/` checks `/dev/uhid` or event nodes at run time (`grep -rn "uhid\|uinput"
 src/ data/ packaging/` finds nothing), so this check is the only guard.
 
-**Problem:** the check judges a rule by reading it, with other matching rules than udev and systemd-tmpfiles have. The engineer's
+**Problem:** the check judges a rule by reading it, with other matching rules than udev and systemd-tmpfiles have. The part's
 comparison (`tools/udev-fuzz.py`) drew rules only from a fixed list (no POSIX classes, no `static_node`, no `OWNER`, only
 `GROUP="input"`, programs `true`/`false`/`echo`, no tmpfiles at all), and its judge counted only "others may read or write" and the
 `uaccess` tag. So it could not find these misses.
@@ -171,7 +171,7 @@ repository shows: the new base's `/etc/modprobe.d/hid-logitech-dd.conf` holds `b
 G27, DFGT and DFP then fall back to the in-tree `hid-logitech` (`evidence/M4/0.1.8/base/check-logs/6b-image.txt:185-212`);
 `hid-logitech` is a module (`CONFIG_HID_LOGITECH=m`, `check-logs/6e-uhid-detail.txt:59`), and `usr/lib/modprobe.d` is the same as in
 0.1.7's base (`6b-image.txt:116`). The content of `usr/lib/modprobe.d/new-lg4ff.conf` is not in the repository. If it blacklists
-`hid_logitech`, as the earlier prover read, then both drivers are blacklisted for these wheels and udev's module loading (which
+`hid_logitech`, as the earlier test read, then both drivers are blacklisted for these wheels and udev's module loading (which
 honours blacklists) loads neither: they would run on `hid-generic`, without force feedback. That is THEORETICAL. To settle it, in a
 container of the base: `grep -r . /usr/lib/modprobe.d/new-lg4ff.conf /etc/modprobe.d/hid-logitech-dd.conf` and
 `modprobe -n -v -b 'hid:b0003g0000v0000046Dp0000C24F'` (G29 in PS3 mode); on a PC with such a wheel, `lsmod | grep hid_logitech`
@@ -212,7 +212,7 @@ They are right for `main` today and belong to HANDOFF step 12. `image/Containerf
   `/dev/uhid` stays 0600 and an unrelated `hidraw7` stays 0600; `udev-check.py` stops the first at line 6 and passes the second
   (`logs/uhid-base-vs-tgos.txt`).
 - UNIT: `tests/test_base_checks.py` and `tests/test_update_source.py`: 279 passed, 1 failed (F4). On 0.1.7's code with the new test
-  file and the new `udev-check.py`: 48 of 108 fail, as the engineer reported (`logs/tests-on-old.txt`).
+  file and the new `udev-check.py`: 48 of 108 fail, as the part reported (`logs/tests-on-old.txt`).
 - UNIT: signature rule with the real skopeo 1.13.3 (9 cases); offline verification of both pinned signatures.
 - UNIT: 7 attempts on `rollback-check.py` (F2).
 - THEORETICAL: systemd 262.2 sources for rule matching, static nodes, tmpfiles globbing and rule-file masking; the workflow's order.

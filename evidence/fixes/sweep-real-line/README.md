@@ -32,5 +32,5 @@ in `trial/`.
   are listed in `compare.txt`; none of them is `met` while losing a protection of Epic's list.
 
 **Not done here:** the test fixture still comes from E-044; it is to be made from this run with the next kernel (0.1.8, kernel
-7.3.6), together with the tables of that kernel. Whether TGOS's own hardening should count in the verdict is the project lead's
-decision (DEVELOPMENT.md section 6).
+7.3.6), together with the tables of that kernel. Whether TGOS's own hardening should count in the verdict is not decided yet
+(DEVELOPMENT.md section 6).

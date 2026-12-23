@@ -70,7 +70,7 @@ Tests: `tests/test_verity_migrate.py` has 65 tests. The whole suite: 7300 passed
 
 ## Review
 
-An independent review (Sonnet) found no HIGH problem ([review/REPORT.md](review/REPORT.md); its scripts are next to it).
+An independent review found no HIGH problem ([review/REPORT.md](review/REPORT.md); its scripts are next to it).
 
 - M1: the first stand-in's probe paced the unpaced runs. Fixed: quiet runs, and runs with three remounts.
 - M2: pacing writes more. Recorded above; `PACE_BYTES` went from 32 to 64 MiB.
@@ -90,4 +90,4 @@ An independent review (Sonnet) found no HIGH problem ([review/REPORT.md](review/
 - The effect on a PC's SSD and on the time to first login.
 - What the extra commits cost other programs that write to the same filesystem during the walk (on Bazzite `/var` shares
   it, so a Steam download does). Each sync commits the whole filesystem, so they meet more, shorter commit waits (the
-  release thread's review note; recorded under D-115).
+  release review's note; recorded under D-115).

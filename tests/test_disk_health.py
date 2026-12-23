@@ -433,7 +433,7 @@ def collect(tmp_path: Path, sys_root: Path, bin_dir: Path, per_disk_us: int = 1_
 
 
 def test_the_initramfs_reads_the_sata_disks_and_the_real_root_judges_them(tmp_path, monkeypatch, capsys):
-    """E-264's review (release thread): with the lock in the initrd no process in the real root can read SATA SMART. The initrd
+    """The release review of E-264: with the lock in the initrd no process in the real root can read SATA SMART. The initrd
     reads it first; tgos-disk-health judges the answers with the same rules and writes the same file."""
     root = sysfs(tmp_path / "sys", {"sda": SATA, "sdc": SATA2,
                                     "sdb": "pci0000:00/0000:00:14.0/usb2/2-1/2-1:1.0/host8/target8:0:0/8:0:0:0",
@@ -492,7 +492,7 @@ def test_a_usb_disk_is_not_read_even_behind_an_ata_port(tmp_path):
 
 
 def test_a_disk_asleep_at_the_start_is_not_woken_and_reads_unknown(tmp_path, monkeypatch):
-    """`-n standby` (release thread's review of PR 178): a disk the firmware left asleep answers exit status 2 at once
+    """`-n standby` (release review of PR 178): a disk the firmware left asleep answers exit status 2 at once
     (smartctl(8): bit 1 includes "device is in a low-power mode"), instead of being woken, which can take longer than its limit and
     leave a killed smartctl holding CAP_SYS_RAWIO. The real root calls it unknown, never ok, and says why."""
     root = sysfs(tmp_path / "sys", {"sda": SATA})
