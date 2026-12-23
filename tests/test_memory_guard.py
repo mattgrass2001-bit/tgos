@@ -265,7 +265,7 @@ def packed(types: bytes, section=b".BTF") -> bytes:
     try:
         from compression.zstd import compress
     except ImportError:
-        compress = pytest.importorskip("zstandard").ZstdCompressor().compress
+        compress = pytest.importorskip("backports.zstd").compress
     names = b"\0.text\0" + section + b"\0.shstrtab\0"
     kernel = bytearray(64) + types + names
     table = [(0, 0), (1, 64), (7, 64), (12, 64 + len(types))]

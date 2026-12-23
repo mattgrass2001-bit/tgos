@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 """Start the base's own kernel in a small VM and see who can read whose memory, before the memory guard is in and after (KI-385, D-345). It takes about half a minute, and it needs neither KVM nor
-root nor an installed system: only QEMU (`qemu-system-x86_64`), gcc with the kernel's headers, Python's module `zstandard` before Python 3.14, 2 GB of memory and a base unpacked by
+root nor an installed system: only QEMU (`qemu-system-x86_64`), gcc with the kernel's headers, Python's module `backports.zstd` before Python 3.14, 2 GB of memory and a base unpacked by
 tools/unpack-base.py. The guard is built here for that kernel, as image/build/build-initramfs.sh builds it for the image.
 
     python3 lab/memory-guard-vm.py BASE [OUTPUT]     exit 0: every answer is the expected one. OUTPUT keeps what the VM said

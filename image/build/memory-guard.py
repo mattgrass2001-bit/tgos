@@ -108,10 +108,9 @@ def types_of(vmlinuz: bytes) -> bytes:
         raise ValueError("the kernel is not packed with zstd")
     try:
         from compression.zstd import ZstdDecompressor
-        kernel = ZstdDecompressor().decompress(packed)
-    except ImportError:                                                        # Python before 3.14, outside of the image
-        import zstandard
-        kernel = zstandard.ZstdDecompressor().decompressobj().decompress(packed)
+    except ImportError:                                                        # Python 3.13, outside of the image
+        from backports.zstd import ZstdDecompressor
+    kernel = ZstdDecompressor().decompress(packed)
     sections, entry, count, names = struct.unpack_from("<Q", kernel, 0x28)[0], *struct.unpack_from("<HHH", kernel, 0x3A)
     table = [struct.unpack_from("<IIQQQQ", kernel, sections + i * entry) for i in range(count)]
     for name, _, _, _, at, size in table:
