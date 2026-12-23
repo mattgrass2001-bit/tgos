@@ -1,35 +1,103 @@
 #!/bin/bash
-# TGOS (D-130): this start's health check (greenboot) has passed, so a kernel panic need not restart the PC any more.
-# The initramfs's tgos-panic-restart set kernel.panic and noted its value in /run/tgos-panic-restart. Where kernel.panic
-# still has that value, it goes back to 0 (the kernel's own default) and then to whatever the system's sysctl.d files say
-# (`systemd-sysctl --prefix=kernel.panic`, for example Bazzite's ramoops recipe writes kernel.panic = 5). Where something
-# else changed it since, it stays as it is. The real root's systemd-sysctl.service applies the sysctl.d files at sysinit,
-# long before greenboot's check: a kernel.panic line there wins from then on, and `kernel.panic = 0` there ends the
-# restarts at sysinit (the owner's setting; review RP-1).
+# TGOS (D-130, D-250): this start's health check (greenboot) has passed. From the initramfs until now a kernel panic restarted the PC so that GRUB's
+# count of starts goes on. From here on a panic restarts the PC only if a report of it will be kept.
+#
+# First the system's own setting comes back. The initramfs's tgos-panic-restart set kernel.panic and noted its value in /run/tgos-panic-restart. Where
+# kernel.panic still has that value, it goes back to 0 (the kernel's own default) and then to whatever the system's sysctl.d files say
+# (`systemd-sysctl --prefix=kernel.panic`, for example Bazzite's ramoops recipe writes kernel.panic = 5). Where something else changed it since, it
+# stays as it is. The real root's systemd-sysctl.service applies the sysctl.d files at sysinit, long before greenboot's check: a kernel.panic line there
+# wins from then on, and `kernel.panic = 0` there ends the restarts at sysinit (this PC's own setting).
+#
+# Then, if that left 0, the two parts of D-250 are switched on together or not at all: the kernel's store in the firmware (efi_pstore), and the restart
+# WAIT seconds after a panic. Not without the answer "yes" of tgos-crash-report (it says no after three starts in a row without a shutdown), not over
+# another store, and not where the firmware has too little room. Then a panic stops the PC, as before D-250.
+#
+# `stop` runs when a shutdown begins: a panic while the PC switches off must not switch it on again. The store stays on, so that its report is kept.
 # The value tests compare ASCII digits only (review RP-9).
 export LC_ALL=C
 set -u
 PANIC=/proc/sys/kernel/panic
 MARK=/run/tgos-panic-restart
 SYSCTL=/usr/lib/systemd/systemd-sysctl
+ALLOW=/run/tgos-crash/allow
+OURS=/run/tgos-crash/restart
+ARMED=/var/lib/tgos/crash/armed
+BOOT_ID=/proc/sys/kernel/random/boot_id
+DISABLE=/sys/module/efi_pstore/parameters/pstore_disable
+BACKEND=/sys/module/pstore/parameters/backend
+PSTORE=/sys/fs/pstore
+EFIVARS=/sys/firmware/efi/efivars
+WAIT=10                 # seconds; the panic screen is drawn first
+KMSG_BYTES=4096         # of a dump, compressed: the last 12 to 15 KB of the log, 7 to 9 variables of the firmware (E-520)
+ROOM=16384              # bytes; a dump took 5 to 9 KB, and the kernel's own reserve of 5 KB is not counted as free
 
-[ -f "$MARK" ] || exit 0
-noted=
-read -r noted < "$MARK" || true             # a note without a line end still counts (review RP-3)
-if ! [[ $noted =~ ^[1-9][0-9]{0,3}$ ]]; then
-    echo "tgos-panic-restart-end: $MARK holds no value TGOS writes; kernel.panic left as it is"
-    exit 1
-fi
-now=
-read -r now < "$PANIC" || now=
-if [ "$now" != "$noted" ]; then
-    echo "tgos-panic-restart-end: kernel.panic is '$now', changed since the initramfs; left as it is"
-    rm -f "$MARK"
+say() { echo "tgos-panic-restart-end: $*"; }
+value() { local v=; [ -r "$1" ] && read -r v < "$1"; echo "$v"; }
+
+own_setting() {         # kernel.panic as the kernel and the sysctl.d files have it
+    echo 0 > "$PANIC" || return 1
+    "$SYSCTL" --prefix=kernel.panic || say "systemd-sysctl failed; kernel.panic is 0"
+}
+
+store_off() {           # only a store that TGOS switched on: tgos-crash-report has run, and found nobody else's
+    local allow; allow=$(value "$ALLOW")
+    case $allow in ''|'no: other store') return 0 ;; esac
+    [ "$(value "$BACKEND")" != efi_pstore ] || echo Y > "$DISABLE" || say "the kernel's store could not be switched off"
+}
+
+room() {                # bytes that the firmware has free for a dump; 0 where it does not say, or without efivarfs
+    local blocks size
+    read -r blocks size < <(stat -f -c '%a %S' "$EFIVARS" 2>/dev/null) || true
+    [[ ${blocks:-} =~ ^[0-9]{1,12}$ && ${size:-} =~ ^[0-9]{1,6}$ ]] && echo $((blocks * size)) || echo 0
+}
+
+arm() {                 # says why, and returns 1, where a panic is to stop the PC as before
+    local allow now free
+    allow=$(value "$ALLOW")
+    [ "$allow" = yes ] || { say "no automatic restart after a crash: ${allow:-no answer from tgos-crash-report}"; return 1; }
+    now=$(value "$PANIC")
+    [ "$now" = 0 ] || { say "no saved report after a crash: kernel.panic is '$now', set by this system's sysctl.d files"; return 1; }
+    now=$(value "$BACKEND")
+    case $now in '(null)'|efi_pstore) ;; *) say "no automatic restart after a crash: the kernel's store is '$now'"; return 1 ;; esac
+    free=$(room)
+    [ "$free" -ge "$ROOM" ] || { say "no automatic restart after a crash: the firmware has $free bytes free, too few to keep a report"; return 1; }
+    # The note first: a report found at the next start belongs to this start only if its id stands here.
+    cat "$BOOT_ID" > "$ARMED.new" && chmod 600 "$ARMED.new" && sync "$ARMED.new" && mv -f "$ARMED.new" "$ARMED" && sync "${ARMED%/*}" ||
+        { say "no automatic restart after a crash: $ARMED cannot be written"; rm -f "$ARMED.new"; return 1; }
+    mount -o "remount,kmsg_bytes=$KMSG_BYTES" "$PSTORE" || { say "no automatic restart after a crash: the size of a report could not be set"; return 1; }
+    # Off and on again puts the store behind the graphics driver in the kernel's list, so the panic screen comes first, whatever the firmware does.
+    echo Y > "$DISABLE" && echo N > "$DISABLE" && [ "$(value "$BACKEND")" = efi_pstore ] ||
+        { say "no automatic restart after a crash: the kernel's store could not be switched on"; return 1; }
+    echo "$WAIT" > "$OURS" && echo "$WAIT" > "$PANIC" && [ "$(value "$PANIC")" = "$WAIT" ] ||
+        { say "no automatic restart after a crash: kernel.panic could not be set"; rm -f "$OURS"; return 1; }
+    say "a kernel panic is kept in the firmware ($free bytes free) and restarts the PC after $WAIT s"
+}
+
+if [ "${1:-}" = stop ]; then
+    ours=$(value "$OURS")
+    rm -f "$OURS"
+    [[ $ours =~ ^[1-9][0-9]{0,3}$ && $(value "$PANIC") == "$ours" ]] || exit 0
+    own_setting || exit 1
+    say "the shutdown has begun: a kernel panic does not restart the PC any more"
     exit 0
 fi
-echo 0 > "$PANIC" || { echo "tgos-panic-restart-end: kernel.panic could not be set back"; exit 1; }
-"$SYSCTL" --prefix=kernel.panic || echo "tgos-panic-restart-end: systemd-sysctl failed; kernel.panic is 0"
+
+[ -f "$MARK" ] || exit 0
+noted=$(value "$MARK")
+if ! [[ $noted =~ ^[1-9][0-9]{0,3}$ ]]; then
+    say "$MARK holds no value TGOS writes; kernel.panic left as it is"
+    store_off
+    exit 1
+fi
+now=$(value "$PANIC")
+if [ "$now" != "$noted" ]; then
+    say "kernel.panic is '$now', changed since the initramfs; left as it is"
+    rm -f "$MARK"
+    store_off
+    exit 0
+fi
+own_setting || { say "kernel.panic could not be set back"; store_off; exit 1; }
 rm -f "$MARK"
-read -r now < "$PANIC" || now=
-echo "tgos-panic-restart-end: the health check passed; kernel.panic is '$now' again (the system's own setting)"
+say "the health check passed; kernel.panic is '$(value "$PANIC")' again (the system's own setting)"
+arm || store_off
 exit 0

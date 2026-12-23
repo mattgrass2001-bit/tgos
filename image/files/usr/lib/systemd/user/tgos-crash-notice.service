@@ -1,0 +1,14 @@
+[Unit]
+Description=TGOS: tell the person at the screen, once, that the PC crashed
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# E-520, D-251. Reads the reports that tgos-crash-report.service saved, and shows one desktop notice about the newest crash that this user has not been told
+# about yet, also some days and starts later. It stays on the screen until it is closed; a click opens the dashboard's page Problems.
+# Static user unit: pulled in by /usr/lib/systemd/user/graphical-session.target.wants/ (part of the immutable image).
+ConditionPathExistsGlob=/var/lib/tgos/problems/system-crash-*.json
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+# simple, not oneshot: the program waits for the click, and nothing may wait for it.
+Type=simple
+ExecStart=/usr/bin/tgos-dashboard --crash-notice

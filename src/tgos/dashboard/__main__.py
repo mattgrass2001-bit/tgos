@@ -47,6 +47,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                    help="show one desktop notice if this is the first start of a newer TGOS version, if greenboot took an update back "
                         "at this start, or if GRUB started the previous version instead of it, then exit (run at the login by "
                         "org.tgos.UpdateNotice.desktop)")
+    p.add_argument("--crash-notice", action="store_true",
+                   help="show one desktop notice if the whole PC crashed and this user has not been told yet, then exit "
+                        "(run at the login by tgos-crash-notice.service)")
     args = p.parse_args(argv)
     # RD-2: --now moves the clock the model measures ages and lifetimes against. With root's own files that would make an
     # expired result "current" and a three-day-old snapshot "fresh", labelled "Root status helper", and a ~/.local/share/applications
@@ -78,6 +81,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.update_notice:
         from .notice import update_main as update_notice
         return update_notice()
+    if args.crash_notice:
+        from .notice import crash_main as crash_notice
+        return crash_notice()
     if args.dump_model:
         return dump_model(args)
     if os.geteuid() == 0:

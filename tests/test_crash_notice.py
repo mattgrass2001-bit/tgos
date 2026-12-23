@@ -1,0 +1,339 @@
+"""E-520, D-251: `tgos-dashboard --crash-notice` tells each person once, in plain words, that the whole PC crashed.
+
+The reports here come from the program that writes them (tgos-crash-report), run on made-up dumps as in test_crash_report.py, or are changed copies."""
+from __future__ import annotations
+
+import json
+import os
+import re
+import sys
+import time
+from pathlib import Path
+
+import pytest
+
+from test_crash_report import FATAL, NOW, NULL, PC, REPO, lines_of, panic
+from tgos import problems
+from tgos.dashboard import notice
+from tgos.dashboard.__main__ import main, parse_args
+
+DAY = 86400
+HARDWARE = ("0 Kernel panic - not syncing: Fatal machine check", FATAL[1])
+
+
+@pytest.fixture
+def pc(tmp_path, monkeypatch):
+    monkeypatch.setenv("TZ", "America/Chicago")
+    time.tzset()
+    (tmp_path / "pc").mkdir()
+    yield PC(tmp_path / "pc", monkeypatch)
+    monkeypatch.undo()
+    time.tzset()
+
+
+def read(path: Path):
+    """sources.read_root_json without its test of the owner (these files are the test's own)."""
+    return json.loads(path.read_text()), "", ""
+
+
+def crash(pc, *lines, at=0, kind="Panic", state="open", ends=0, version="0.1.10", armed=True):
+    """One crash `at` seconds after the first, and the start after it."""
+    pc.clock = NOW + at
+    pc.session.unlink(missing_ok=True)
+    (pc.root / "var/lib/tgos/crash/armed").unlink(missing_ok=True)
+    pc.before(state, ends, armed=armed, version=version)
+    pc.crashed(panic(*(lines or (*NULL, *FATAL)), kind=kind, at=int(NOW) - 60 + at))
+    pc.collect()
+
+
+def found(pc):
+    return notice.crashes(pc.root / "var/lib/tgos/problems", read)
+
+
+def say(pc, version="0.1.10", now=NOW, stopped=False):
+    got = notice.crash_notice_for(found(pc), version, now, stopped=stopped)
+    return got and (got[0].title, got[0].body)
+
+
+def test_a_panic(pc):
+    crash(pc)
+    assert say(pc) == ("This PC crashed and had to restart",
+                       "The core of the system (the kernel) stopped with an error on 22 December at 15:37. Anything that was not saved is lost. Click to see the report.")
+    n, report = notice.crash_notice_for(found(pc), "0.1.10", NOW)
+    assert n.page == "problems" and n.on_screen == notice.STAYS and report == "system-crash-20261222T213754Z"
+
+
+def test_an_error_and_then_no_shutdown(pc):
+    crash(pc, *NULL, kind="Oops")
+    assert say(pc) == ("This PC stopped without being shut down",
+                       "Before that, on 22 December at 15:37, the system reported an internal error. TGOS cannot tell whether the two belong together. Click to see the report.")
+
+
+def test_crashes_of_one_version_are_counted_and_name_the_way_back(pc):
+    crash(pc)
+    crash(pc, at=DAY)
+    crash(pc, at=2 * DAY, version="0.1.9")
+    crash(pc, at=3 * DAY)
+    title, body = say(pc, now=NOW + 3 * DAY)
+    assert title == "This PC has crashed 3 times since 22 December"
+    assert body.startswith("Each time TGOS 0.1.10 was running. If this began with that version, the page Updates says whether this PC can go back.")
+    assert say(pc, version="0.1.11", now=NOW + 3 * DAY)[0] == "This PC crashed and had to restart"        # another version runs now: no word about going back
+
+
+def test_only_crashes_of_the_running_version_are_counted_and_none_of_a_shutdown(pc):
+    crash(pc)
+    crash(pc, at=DAY)
+    crash(pc, at=2 * DAY, state="stopping")
+    crash(pc, at=3 * DAY)
+    assert say(pc, now=NOW + 3 * DAY)[0] == "This PC has crashed 3 times since 22 December"
+    crash(pc, at=4 * DAY, version="0.1.9")
+    assert say(pc, now=NOW + 4 * DAY)[0] == "This PC crashed and had to restart"
+
+
+def test_a_hardware_error_wins_over_the_count(pc):
+    crash(pc)
+    crash(pc, *HARDWARE, at=DAY)
+    title, body = say(pc, now=NOW + DAY)
+    assert title == "The processor reported a hardware error" and "Switch overclocks off first." in body and "23 December at 15:37" in body and "Updates" not in body
+
+
+def test_an_error_that_stopped_nothing_is_not_counted_as_a_crash(pc):
+    crash(pc)
+    crash(pc, *NULL, kind="Oops", at=DAY)
+    assert say(pc, now=NOW + DAY)[0] == "This PC stopped without being shut down"
+    crash(pc, at=2 * DAY)
+    assert say(pc, now=NOW + 2 * DAY)[0] == "This PC has crashed 2 times since 22 December"
+
+
+def test_that_the_next_crash_stops_the_pc_is_said_only_while_it_is_so(pc):
+    """The person may log in days and shutdowns after the third crash."""
+    crash(pc, ends=2)
+    line = " If it crashes again before a normal shutdown, it will not restart by itself."
+    assert say(pc, stopped=True)[1].endswith(line) and line not in say(pc)[1]
+    crash(pc, *HARDWARE, at=DAY, ends=2)
+    assert line not in say(pc, now=NOW + DAY, stopped=True)[1]                    # the kernel restarts the PC after a hardware error in any case
+
+
+@pytest.mark.parametrize("answer, stopped", [("no: 3 starts in a row ended without a shutdown\n", True), ("no: 12 starts in a row ended without a shutdown\n", True), ("yes\n", False), ("no: disk\n", False),
+                                             ("no: the note about the last start was damaged\n", False), ("", False), (None, False)])
+def test_the_answer_for_this_start_is_read(tmp_path, answer, stopped):
+    (tmp_path / "panic").write_text("0\n")
+    if answer is not None:
+        (tmp_path / "allow").write_text(answer)
+    assert notice.stays_stopped(tmp_path / "allow", tmp_path / "panic") is stopped
+
+
+@pytest.mark.parametrize("value, stopped", [("0\n", True), ("5\n", False), ("30\n", False), ("-1\n", False), (None, False)])
+def test_where_this_systems_own_setting_restarts_the_pc_nothing_else_is_said(tmp_path, value, stopped):
+    """kernel.panic = 5 in sysctl.d, for example: tgos-panic-restart-end leaves it alone."""
+    (tmp_path / "allow").write_text("no: 3 starts in a row ended without a shutdown\n")
+    if value is not None:
+        (tmp_path / "panic").write_text(value)
+    assert notice.stays_stopped(tmp_path / "allow", tmp_path / "panic") is stopped
+
+
+@pytest.mark.parametrize("ends_after, then, stopped", [(3, "0\n", True), (3, "30\n", False), (3, "5\n", False), (None, None, False)])
+def test_a_login_before_the_health_check_waits_for_its_end(tmp_path, ends_after, then, stopped):
+    """Until the check has passed kernel.panic is TGOS's own 30, noted in /run/tgos-panic-restart. Then tgos-panic-restart-end puts the system's own setting back and
+    deletes the note. After a failed check it never does (D-135), and a crash goes on restarting the PC."""
+    (tmp_path / "allow").write_text("no: 3 starts in a row ended without a shutdown\n")
+    for name in ("panic", "early"):
+        (tmp_path / name).write_text("30\n")
+    slept = []
+
+    def sleep(seconds):
+        slept.append(seconds)
+        if len(slept) == ends_after:
+            (tmp_path / "panic").write_text(then)
+            (tmp_path / "early").unlink()
+    assert notice.stays_stopped(tmp_path / "allow", tmp_path / "panic", tmp_path / "early", sleep) is stopped
+    assert sum(slept) == (ends_after or 120)
+    initramfs = (REPO / "image/files/usr/lib/dracut/modules.d/99tgos-pin/tgos-panic-restart.sh").read_text()
+    assert f"MARK={notice.EARLY_PANIC}\n" in initramfs and "WAIT=30\n" in initramfs
+
+
+def test_it_is_the_collectors_own_answer(pc):
+    pc.before("open", 2)
+    pc.collect()
+    (pc.root / "panic").write_text("0\n")
+    assert notice.stays_stopped(pc.root / "run/tgos-crash/allow", pc.root / "panic")
+    assert (str(notice.CRASH_ANSWER), str(notice.KERNEL_PANIC)) == ("/run/tgos-crash/allow", "/proc/sys/kernel/panic")
+
+
+@pytest.mark.parametrize("ends", [0, 2])
+def test_the_whole_way_from_the_reports_to_the_words(pc, tmp_path, monkeypatch, capsys, ends):
+    """With the program's own places, on this made-up PC: only the clock and what puts the notice on the screen are stand-ins."""
+    crash(pc, ends=ends)
+    (pc.root / "panic").write_text("0\n")
+    folder, sent = pc.root / "var/lib/tgos/problems", []
+    folder.chmod(0o755)
+    monkeypatch.setattr(notice.crashes, "__defaults__", (folder, read))
+    monkeypatch.setattr(notice.stays_stopped, "__defaults__", (pc.root / "run/tgos-crash/allow", pc.root / "panic", pc.root / "early", None))
+    monkeypatch.setattr(notice.running_version, "__defaults__", (pc.root / "etc/os-release",))
+    assert notice.crash_main(tmp_path, {}, now=lambda: pc.clock, show=lambda n, **k: sent.append(n) or True) == 0
+    assert [(n.title, n.page) for n in sent] == [("This PC crashed and had to restart", "problems")]
+    assert sent[0].body.endswith(" If it crashes again before a normal shutdown, it will not restart by itself.") is (ends == 2)
+    crash(pc, at=DAY, version="0.1.11")
+    crash(pc, at=2 * DAY, version="0.1.11")
+    notice.crash_main(tmp_path, {}, now=lambda: pc.clock, show=lambda n, **k: sent.append(n) or True)
+    assert sent[1].title == "This PC has crashed 2 times since 23 December" and "TGOS 0.1.11 was running" in sent[1].body
+    # and the program with which lab/edge-cases.py asks for the words on a whole PC
+    of_the_lab = re.search(r'^WHAT_THE_NOTICE_SAYS = """(.+?)^"""', (REPO / "lab/edge-cases.py").read_text(encoding="utf-8"), re.M | re.S)[1]
+    monkeypatch.setattr(notice, "crash_main", lambda home, env, show, real=notice.crash_main: real(home, env, now=lambda: pc.clock, show=show))
+    monkeypatch.setattr("sys.path", [*sys.path])
+    exec(of_the_lab, {})
+    assert capsys.readouterr().out.splitlines()[-1] == sent[1].body
+
+
+@pytest.mark.parametrize("how", [{"state": "stopping"}, {"armed": False}, {"kind": "Oops", "state": "stopping"}], ids=str)
+def test_what_did_not_end_a_session_gives_no_notice(pc, how):
+    crash(pc, *(NULL if how.get("kind") else ()), **how)
+    assert len(found(pc)) == 1 and say(pc) is None
+
+
+def test_a_start_that_ended_without_a_report_gives_no_notice(pc):
+    pc.before("open")
+    pc.collect()
+    assert pc.report("unclean-end") and found(pc) == [] and say(pc) is None
+
+
+@pytest.mark.parametrize("later, tells", [(-3600, True), (6.9 * DAY, True), (7.1 * DAY, False), (-2 * DAY, False)])
+def test_only_a_crash_of_the_last_week_is_news(pc, later, tells):
+    crash(pc)
+    assert (say(pc, now=NOW - 60 + later) is not None) is tells
+
+
+@pytest.mark.parametrize("change", [{"format": "x"}, {"id": "system-crash-20260101T000000Z"}, {"crash": None}, {"crash": []}, {"crash": {"notice": 1}}, {"title": ""}, {"time": "2099-01-01T00:00:00Z"}], ids=str)
+def test_a_report_of_another_shape_says_nothing(pc, change):
+    crash(pc)
+    f = next((pc.root / "var/lib/tgos/problems").glob("system-crash-*.json"))
+    f.write_text(json.dumps({**json.loads(f.read_text()), **change}))
+    assert say(pc) is None
+
+
+def test_values_of_another_type_name_nothing(pc):
+    crash(pc)
+    f = next((pc.root / "var/lib/tgos/problems").glob("system-crash-*.json"))
+    d = json.loads(f.read_text())
+    f.write_text(json.dumps({**d, "crash": {"notice": True, "panic": True, "reason": ["machine_check"], "version": "a\nb", "last_restart": "yes"}}))
+    assert say(pc)[0] == "This PC crashed and had to restart" and not found(pc)[0]["last_restart"] and found(pc)[0]["version"] == ""
+
+
+@pytest.mark.skipif(os.geteuid() != 0, reason="needs root to make a file of another user")
+def test_a_file_that_is_not_roots_is_not_used(pc, capsys):
+    crash(pc)
+    folder = pc.root / "var/lib/tgos/problems"
+    folder.chmod(0o755)
+    f = next(folder.glob("system-crash-*.json"))
+    assert notice.crashes(folder)
+    os.chown(f, 1000, 1000)
+    assert notice.crashes(folder) == [] and "not root" in capsys.readouterr().err
+    os.chown(f, 0, 0)
+    f.chmod(0o666)
+    assert notice.crashes(folder) == []
+
+
+# --- once per crash and person ---------------------------------------------------------------------------------------------------------------
+def run(pc, home: Path, shows=(True,), now=NOW, click=False, sleep=lambda s: None):
+    sent, answers = [], iter(shows)
+
+    def show(n, seconds, on_sent, on_open):
+        assert seconds == 12 * 60 * 60
+        ok = next(answers)
+        if ok:
+            on_sent()
+            sent.append(n.title)
+            if click:
+                on_open()
+        return ok
+    home.mkdir(exist_ok=True)
+    assert notice.crash_main(home, {}, sleep, lambda: now, lambda: found(pc), lambda: "0.1.10", show, lambda: False) == 0
+    return sent
+
+
+def test_each_person_is_told_once_also_days_later(pc, tmp_path):
+    crash(pc)
+    anna, bo = tmp_path / "anna", tmp_path / "bo"
+    assert run(pc, anna) and not run(pc, anna) and not run(pc, anna, now=NOW + DAY)
+    assert run(pc, bo, now=NOW + 3 * DAY) and not run(pc, bo, now=NOW + 3 * DAY)
+    assert (anna / ".local/state/tgos/crash-told").read_text() == "system-crash-20261222T213754Z\n"
+    crash(pc, at=4 * DAY)
+    assert run(pc, anna, now=NOW + 4 * DAY) and not run(pc, anna, now=NOW + 4 * DAY)
+
+
+def test_a_crash_told_while_the_clock_was_ahead_hides_no_later_one(pc, tmp_path):
+    crash(pc, at=5 * DAY)
+    assert run(pc, tmp_path / "anna", now=NOW + 5 * DAY)
+    crash(pc)                                                                    # the clock is right again: five days earlier
+    assert run(pc, tmp_path / "anna", now=NOW + 60) and not run(pc, tmp_path / "anna", now=NOW + 60) and not run(pc, tmp_path / "anna", now=NOW + 5 * DAY)
+
+
+def test_older_crashes_are_not_told_one_by_one_after_the_newest(pc, tmp_path):
+    for day in range(3):
+        crash(pc, at=day * DAY)
+    assert len(run(pc, tmp_path / "anna", now=NOW + 2 * DAY)) == 1 and not run(pc, tmp_path / "anna", now=NOW + 2 * DAY)
+    assert (tmp_path / "anna/.local/state/tgos/crash-told").read_text().split() == [f"system-crash-202612{d}T213754Z" for d in (22, 23, 24)]
+
+
+def test_the_list_of_told_crashes_stays_short_and_holds_only_names_of_reports(pc, tmp_path):
+    crash(pc)
+    told = tmp_path / "anna/.local/state/tgos/crash-told"
+    told.parent.mkdir(parents=True)
+    told.write_text("".join(f"system-crash-20260101T0000{n:02d}Z\n" for n in range(40)) + "x\n../..\n\xff")
+    assert run(pc, tmp_path / "anna")
+    assert len(told.read_text().split()) == notice.TOLD_KEPT and told.read_text().endswith("system-crash-20261222T213754Z\n") and "x\n" not in told.read_text()
+
+
+def test_a_click_opens_the_page_outside_the_unit_of_the_notice(pc, tmp_path, monkeypatch):
+    """systemd ends all that is left of tgos-crash-notice.service when its program ends, and it ends right after the click."""
+    crash(pc)
+    started = []
+    monkeypatch.setattr("subprocess.run", lambda argv, **k: started.append(argv))
+    from tgos import whygame
+    monkeypatch.setattr(whygame, "open_page", lambda real=whygame.open_page: real(lambda argv, **k: started.append(argv)))
+    assert run(pc, tmp_path / "anna", click=True)
+    assert started == [["systemd-run", "--user", "--collect", "--quiet", "--", "/usr/bin/tgos-dashboard", "--page", "problems"]]
+
+
+def test_a_notice_that_could_not_be_shown_is_tried_again_and_then_kept_for_the_next_login(pc, tmp_path):
+    crash(pc)
+    waited = []
+    assert run(pc, tmp_path / "anna", shows=[False] * notice.TRIES, sleep=waited.append) == [] and not (tmp_path / "anna/.local").exists()
+    assert waited == [10] * 6                                                     # the desktop's service comes some time after the login
+    assert run(pc, tmp_path / "anna", shows=[False, False, True])
+
+
+def test_a_home_that_is_full_does_not_stop_the_notice(pc, tmp_path, capsys):
+    crash(pc)
+    (tmp_path / "anna").mkdir()
+    (tmp_path / "anna/.local").write_text("not a folder")
+    assert run(pc, tmp_path / "anna") and "not noted" in capsys.readouterr().err
+
+
+def test_the_version_comes_from_os_release(tmp_path):
+    f = tmp_path / "os-release"
+    f.write_text('NAME="TGOS"\nTGOS_VERSION="0.1.11"\n')
+    assert notice.running_version(f) == "0.1.11" and notice.running_version(tmp_path / "none") == ""
+    assert "\"TGOS_VERSION\": a.tgos_version" in (REPO / "image/build/branding.py").read_text()
+
+
+# --- how it starts -----------------------------------------------------------------------------------------------------------------------------
+def test_the_unit_runs_it_in_the_desktop_session_only_where_there_is_a_report(monkeypatch):
+    assert lines_of(REPO / "image/files/usr/lib/systemd/user/tgos-crash-notice.service") == [
+        "[Unit]", "ConditionPathExistsGlob=/var/lib/tgos/problems/system-crash-*.json", "PartOf=graphical-session.target", "After=graphical-session.target",
+        "[Service]", "Type=simple", "ExecStart=/usr/bin/tgos-dashboard --crash-notice"]
+    assert parse_args(["--crash-notice"]).crash_notice
+    monkeypatch.setattr(notice, "crash_main", lambda: 42)
+    assert main(["--crash-notice"]) == 42
+    build = (REPO / "image/build/build.sh").read_text()
+    assert "ln -sfn ../tgos-crash-notice.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-crash-notice.service" in build
+
+
+def test_the_page_that_a_click_opens_exists():
+    assert parse_args(["--page", "problems"]).page == "problems"
+
+
+def test_the_names_are_those_that_the_collector_gives():
+    text = (REPO / "image/files/usr/libexec/tgos/tgos-crash-report").read_text()
+    assert 'f"system-crash-{stamp(when)}"' in text and notice.CRASH.fullmatch("system-crash-20261222T213754Z") and not notice.CRASH.fullmatch("unclean-end-20261222T213754Z")
+    assert re.search(r'at\("/var/lib/tgos/problems"\)', text) and str(problems.SYSTEM_DIR) == "/var/lib/tgos/problems"

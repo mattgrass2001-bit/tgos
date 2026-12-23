@@ -1,12 +1,15 @@
 """lab/edge-cases.py without a lab: it covers what docs/release-criteria-1.0.md says is left for a VM, and its cases hold together."""
 import base64
 import calendar
+import contextlib
 import importlib.util
 import inspect
+import io
 import json
 import os
 import random
 import re
+import shlex
 import socket
 import subprocess
 import sys
@@ -42,7 +45,7 @@ def rows():
 def test_every_case_that_the_page_leaves_to_a_vm_has_a_place():
     page = {no: (where, state) for no, where, state in rows()}
     assert len(page) > 90
-    here = {no for _, numbers, *_ in [*ec.CASES.values(), *ic.CASES.values(), *kc.CASES.values()] for no in numbers if not no.startswith("KI-")}
+    here = {no for _, numbers, *_ in [*ec.CASES.values(), *ic.CASES.values(), *kc.CASES.values()] for no in numbers if not no.startswith(("KI-", "D-"))}
     assert here <= set(page) and set(ec.BY_HAND) <= set(page), "a number that the page does not have"
     assert not here & set(ec.BY_HAND)
     left = {no for no, (where, state) in page.items() if "V" in where and not state.startswith(("**shown**", "**open**"))}
@@ -57,6 +60,7 @@ class Modules:
 
     def __init__(self):
         self.files, self.empty, self.loaded, self.at_start = {f: set(m) for f, m in self.FILES.items()}, set(), set(), set()
+        self.guard, self.guard_works, self.guard_stays = True, True, False      # the kernel guard for network tools (D-264)
         self.user, self.asked, self.ldisc, self.way_back_works, self.by_name, self.left_behind = 1000, 198, "0", True, True, False
         self.ring, self.bits, self.sysctl, self.now, self.sysctl_works, self.settings_stay = ("1", "ring"), "32", {}, {}, True, False
         self.aliases = sorted(set().union(*self.FILES.values()) | {"wireguard", "xt-u32"})
@@ -67,9 +71,13 @@ class Modules:
             return 0, "\n".join(sorted(self.loaded | self.at_start | {"amdgpu"}))
         if self.MARK in command:
             closed = set().union(*(m for f, m in self.files.items() if f not in self.empty), set())
-            new = set().union(*(b for m, b in self.BRINGS.items() if m not in closed)) - self.loaded
+            refused = {"sch_htb", "sch_hfsc", "act_meta_mark"} if self.guard and self.guard_works else set()
+            new = set().union(*(b for m, b in self.BRINGS.items() if m not in closed | refused)) - self.loaded
             self.loaded |= new
             return 0, f"user {0 if '| sudo python3' in command else self.user} asks for what x lists\ncannot ask for: {self.cannot}\nasked {self.asked} aliases; came in all: {' '.join(sorted(new))}"
+        if command in (ec.OPEN_NETWORK_TOOLS, ec.CLOSE_NETWORK_TOOLS):
+            self.guard = command == ec.CLOSE_NETWORK_TOOLS or self.guard_stays
+            return 0, ""
         if command.startswith("ls /usr/lib/modprobe.d/"):
             return 0, "\n".join(self.files)
         if command.startswith("cat /usr/lib/modprobe.d/tgos-closed-"):
@@ -130,6 +138,105 @@ class Walk:
         return None
 
 
+class Crashes:
+    """D-250 on a PC as it should be: what a start says, by how the one before it ended. `here` is False for a PC without D-250."""
+    LOOK, WORDS = (base64.b64encode(program.encode()).decode() for program in (ec.AFTER_A_CRASH, ec.WHAT_THE_NOTICE_SAYS))
+
+    def __init__(self, folder):
+        self.folder, self.here, self.ended, self.stopping, self.early, self.late, self.hangs, self.full, self.fills = folder, True, "shutdown", False, False, False, False, False, False
+        self.oops, self.dumps, self.open, self.reports, self.told, self.on, self.shown, self.page = 0, 0, 0, [], 0, False, False, False
+        self.runtime, self.next_runtime, self.archived = True, True, 0
+        self.begin()
+
+    def begin(self):
+        how, was_on = self.ended, self.on
+        self.ended, self.on, self.shown, self.page, self.allow = "shutdown", False, False, False, "yes"
+        if not self.here:
+            self.allow = "No such file or directory"
+            return
+        if self.oops and was_on:
+            self.dumps, self.why = self.dumps or 1, "oops"
+        self.oops, self.runtime = 0, self.next_runtime
+        if self.hangs == "it reads":                            # the start is noted, and systemd-pstore takes the dump
+            self.allow, self.archived, self.dumps = "no: the crash of an earlier start could not be read", self.archived + self.dumps, 0
+            return
+        if self.hangs:
+            self.allow = "No such file or directory"
+            return
+        if self.full:
+            self.allow = "no: disk"
+            return
+        self.open = self.open + 1 if how != "shutdown" else 0
+        if self.dumps:
+            title = {"panic": ec.HAD_TO_RESTART, "late": ec.WHILE_SHUTTING_DOWN, "oops": ec.NOT_SHUT_DOWN if how != "shutdown" else "The system reported an internal error"}[self.why]
+            self.report(title, self.why != "late" and (self.why == "panic" or how != "shutdown"))
+        elif how != "shutdown":
+            self.report(ec.NOT_SHUT_DOWN, None)
+        self.dumps = 0
+        if self.open >= 3:
+            self.allow = f"no: {self.open} starts in a row ended without a shutdown"
+        self.on = self.allow == "yes" and not self.fills and self.runtime
+
+    def report(self, title, notice):
+        self.reports.append({"id": f"system-crash-{len(self.reports) + 1}", "title": title, "time": f"2026-12-22T10:{len(self.reports):02d}:00Z", **({} if notice is None else {"crash": {"notice": notice}})})
+
+    def click(self):
+        self.shown, self.page = False, self.shown
+
+    def dies(self, how, restarts):
+        """The PC has crashed: what the console says of it."""
+        if self.on:
+            self.dumps, self.why = 1, how
+        self.ended = "panic"
+        with (self.folder / "logs/serial.log").open("a") as f:
+            f.write("Kernel panic - not syncing: sysrq triggered crash\n" + (f"Rebooting in {restarts} seconds..\n" if restarts else ""))
+
+    def ssh(self, command):
+        if self.LOOK in command:
+            files = {f"{r['id']}.{kind}": mode for r in self.reports if "crash" in r
+                     for kind, mode in (("json", "644 root root"), ("txt", "640 root wheel"), ("raw", "600 root root"))}
+            return 0, json.dumps({"kernel.panic": "10" if self.on else "0", "store": "efi_pstore" if self.on else "(null)", "allow": self.allow, "room": 9000 if self.fills else 90000,
+                                  "dumps": {"dump-type0-1": "600 root root"} if self.dumps else {}, "files": files, "archived by systemd": {str(n): "" for n in range(self.archived)}, "reports": self.reports})
+        if self.WORDS in command:
+            return 0, f"Each time TGOS 0.1.11 was running. {ec.STAYS_OFF if self.open >= 3 and not self.on else ''}" if self.reports else ""
+        if "--unit=lab-crash " in command:
+            self.dies("panic", 10 if self.on else 0)
+        elif command == "sudo systemctl poweroff" and self.late:
+            self.dies("late", 0)
+        elif command == "sudo systemctl reboot" and self.early:
+            self.begin()
+            self.on = False
+            self.dies("panic", 30)
+            self.begin()
+        elif "insmod" in command:
+            self.oops = 1
+            return 0, "BUG: unable to handle page fault for address: ffffffff"
+        elif command.startswith("cat /sys/firmware/efi/efivars/dump-type") or "problems/system-crash-*.raw" in command:
+            return 1, ""
+        elif command.endswith("tail -1 ~/.local/state/tgos/crash-told"):
+            self.shown = self.shown or self.told != len(self.reports)
+            self.told = len(self.reports)
+            return 0, f"system-crash-{self.told}" if self.told else ""
+        elif command == "pgrep -u tgos -f '[t]gos-dashboard --crash-notice'":
+            return (0 if self.shown else 1), ""
+        elif command == "pgrep -u tgos -a -f '[t]gos-dashboard --page problems'":
+            return (0, "4321 /usr/bin/python3 /usr/bin/tgos-dashboard --page problems") if self.page else (1, "")
+        elif command.startswith("echo $(($(stat -f"):
+            return 0, "9000" if self.fills else "90000"
+        elif command == "true" and self.ended in ("panic", "late"):
+            return 255, ""
+        else:
+            self.early = self.early or "touch /var/tgos-lab-early" in command
+            self.late = self.late or "start tgos-lab-late.service" in command
+            if "/tgos-crash-report.service.d" in command:
+                self.hangs = "" if "rm -r" in command else "it reads" if "tgos-lab-hang.py" in command else "it starts"
+            self.full = (self.full or "add-wants tgos-crash-report.service tgos-lab-full" in command) and "rm -f /var/tgos-lab-full*" not in command
+            self.fills = "rm /sys" not in command if "TgosLab" in command else self.fills
+            self.next_runtime = "--delete" in command if "efi=noruntime" in command else self.next_runtime
+            return None
+        return 0, ""
+
+
 class Dry(ec.Edge):
     """No VM: the commands are kept, and the answers are those of a healthy PC."""
 
@@ -139,24 +246,34 @@ class Dry(ec.Edge):
         self.served, self.full, self.mode, self.runs_in = "older", False, "protected", "protected"
         self.slept, self.devices, self.stopped, self.year = 0, ["0000:00:00.0"], [], "2026"
         self.due_in, self.modules, self.disks, self.walk = 40000, Modules(), None, Walk()
+        (tmp / "logs").mkdir()
+        self.crashes = Crashes(tmp)
         self.failing = []
         self.refused = 'avc:  denied  { read } for comm="other" name="x"'
         self.usb, self.lang, self.window, self.sb, self.package = 0, "en_US.UTF-8", False, "on", False
         self.older_grub, self.old_menu, self.spaced, self.words, self.grub = False, False, False, "1", "a"
         (tmp / "vm.conf").write_text("NAME=x\nMEM=6144\nCPUS=4\n")
         (tmp / "disk.qcow2").write_text("")
-        (tmp / "logs").mkdir()
 
     order = "12000000\n12000001\n60000000\n13000000"                             # TuneD up, greenboot's check begun and ended, logins allowed
 
     def lab(self, script, *args, **kw):
         assert (REPO / "lab" / script).exists()
         self.asked.append((script, *args))
+        if script == "vm-start.sh":
+            self.iommu = "off" not in args[-2:]
+        if script == "verifier-start.sh":
+            self.old_verifier = "VERIFIER_SRC" in kw
+        if script == "verifier-start.sh" and "VERIFIER_DATA" in kw:
+            self.pinned = [e["releases"] for e in json.loads((Path(kw["VERIFIER_DATA"]) / "reference/boot-files.json").read_text())["entries"] if e["pins_deployment"]]
+        if script == "verifier-start.sh" and "VERIFIER_STATE" in kw:                   # the evidence that it will keep
+            (Path(kw["VERIFIER_STATE"]) / "results").mkdir(parents=True, exist_ok=True)
+            (Path(kw["VERIFIER_STATE"]) / "results" / "evidence-0.json").write_text("{}")
         return 'Running\n{"public_key": "x"}\n' if script == "verifier-start.sh" else ""
 
     programs = {"xwininfo -root -tree": '0x20000a "Sign in to Steam": ("steamwebhelper" "steam")', "pgrep -c steamwebhelper": "7",
                 "cat $HOME/lab-prefix/drive_c/said.txt": "Microsoft Windows 10.0.19045", "podman run --rm quay.io/podman/hello": "!... Hello Podman World ...!",
-                "firewall-cmd --state": "running\nsuccess", "curl -s -m 20": "lab-page", "wget -T 20": "lab-page", "modprobe xt_TEE": "", "-j TEE": (1, "Extension TEE revision 0 not supported"), "nmcli con up lab1": "table ip nm-shared-lab1 masquerade", "ip -br link": "waydroid0 UP"}
+                "firewall-cmd --state": "running\nsuccess", "lab quay.io/prometheus/busybox:latest true": (126, "nftables error: Operation not permitted"), "curl -s -m 20": "lab-page", "wget -T 20": "lab-page", "modprobe xt_TEE": "", "-j TEE": (1, "Extension TEE revision 0 not supported"), "nmcli con up lab1": "table ip nm-shared-lab1 masquerade", "ip -br link": "waydroid0 UP"}
 
     def second(self, name):
         (self.dir / name).mkdir()
@@ -170,7 +287,7 @@ class Dry(ec.Edge):
         for ask, answer in self.programs.items():
             if ask in command:
                 return answer if isinstance(answer, tuple) else (0, answer)
-        for part in filter(None, (self.disks, self.modules, self.walk)):
+        for part in filter(None, (self.disks, self.modules, self.walk, self.crashes)):
             if (answer := part.ssh(command)) is not None:
                 return answer
         if command == "rpm-ostree status --json":
@@ -188,9 +305,19 @@ class Dry(ec.Edge):
             self.awake = False
         if command.endswith("tgos-failed-updates status"):
             return 0, "The last update ended with an error"
-        if "tgos attest" in command:
-            verdict = {"eac_linux_v2_platform_requirements": {"failing": self.failing}}
-            return 1 if self.failing else 3, json.dumps({"result": {"subject": {"ak_name": self.name, "ek_pseudonym": self.name}, "verdicts": verdict}})
+        if " attest --verifier " in command:
+            rc, status, detail = self.judged[self.iommu]
+            lies = "rt.iommu_groups" in command
+            assert shlex.split(command)[:2] == ["sudo", "tgos"] or lies and shlex.split(command)[:5] == ["sudo", "python3", "-I", "-c", ec.LIAR]
+            io1 = self.io1.get((self.old_verifier, self.iommu, lies), ("pass", "measured"))
+            failing = self.failing or (["IO-1"] if io1[0] == "fail" else [])
+            return 1 if failing else 3 if lies else rc, json.dumps({"result": {
+                "subject": {"ak_name": self.name, "ek_pseudonym": self.name}, "verdicts": {"eac_linux_v2_platform_requirements": {"failing": failing}},
+                "checks": [{"id": "K-13", "status": status, "basis": "measured", "detail": detail}, {"id": "IO-1", "status": io1[0], "basis": io1[1], "detail": "x"}]}})
+        if "tpm2-measure.log" in command:
+            return 0, self.word
+        if "check.py files" in command:
+            return self.checked
         if "/etc/motd.d/boot-status" in command:
             return 0, "Enforcing\nlrwxrwxrwx. 1 root root system_u:object_r:etc_t:s0 23 /etc/motd.d/boot-status -> /run/motd.d/boot-status\nGreenboot healthcheck passed - status is GREEN."
         if f"test -e {ec.FLUSHED}" in command:
@@ -273,8 +400,18 @@ class Dry(ec.Edge):
             return 0, f"quiet {self.words}"
         if command == ec.MENU:
             return 0, "unset ../loader/grub.cfg" if self.old_menu else "none file"
+        if command == "tar -C /usr/lib/tgos/data -c . | base64 -w0":
+            with tarfile.open(fileobj=(data := io.BytesIO()), mode="w") as t:
+                text = json.dumps({"entries": [{"releases": [r], "initrd": [{"sha256": digest}], "pins_deployment": False} for r, digest in self.listed.items()]}).encode()
+                (member := tarfile.TarInfo("./reference/boot-files.json")).size = len(text)
+                t.addfile(member, io.BytesIO(text))
+            return 0, base64.b64encode(data.getvalue()).decode()
         if command.endswith("base64 -w0"):
             return 0, base64.b64encode(b"\0" * 10240).decode()                      # an empty folder
+        if command.startswith("grep -q '^def count_measured_state' /usr/lib/tgos/src/"):
+            return int(not self.knows), ""
+        if command.startswith("sudo sha256sum /usr/lib/modules/"):
+            return 0, f"{self.initrd}  /usr/lib/modules/x/initramfs.img"
         if command == "ls /sys/bus/pci/devices":
             return 0, "\n".join(self.devices)
         if command.startswith("sudo systemctl stop systemd-journald"):
@@ -296,6 +433,15 @@ class Dry(ec.Edge):
         return (3 if "tgos status" in command else 0), "1"
 
     clock, again, awake, efi_full = 0.0, "", True, False
+    old_verifier, initrd, knows = False, "bb", False
+    iommu, listed = True, {"0.1.8": "aa", "image build 45-tgos.0.1.9": "bb"}
+    judged = {True: (3, "pass", "all measured"), False: (1, "fail", "no IOMMU was running")}
+    # (the installed version's verifier, an IOMMU, a report that lies): IO-1's status and basis
+    io1 = {(True, True, False): ("pass", "measured+attester-reported"), (True, False, False): ("fail", "runtime"), (True, False, True): ("pass", "measured+attester-reported"),
+           (False, False, False): ("fail", "measured"), (False, False, True): ("fail", "measured")}
+    word = ("tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;"
+            "iommus=1;groups=DMA:6;no_group=none;kernel=1;mem_encrypt=0;identity=none")
+    checked = 3, "PASS firmware event data: 30 events' data fit their digests\nNOTE freshness: not checked (--nonce-unknown)"
 
     def start(self, extra="", wait=True, sb="on", **env):
         super().start(extra, wait, sb, **env)
@@ -309,9 +455,18 @@ class Dry(ec.Edge):
     def up(self, limit=600):
         return ""
 
+    def picture(self, name):
+        self.asked.append(("picture", name))
+
+    def click(self, x, y):
+        self.crashes.click()
+
     updates_its_boot_loader = True
 
     def restart(self):
+        if self.crashes.ended != "shutdown":
+            self.next = self.now                                                 # only a shutdown writes a loaded update into the menu
+        self.crashes.begin()
         if self.updates_its_boot_loader:
             self.older_grub = self.old_menu = False
         self.modules.loaded, self.modules.now = set(), dict(self.modules.sysctl) if self.modules.sysctl_works else {}
@@ -351,6 +506,8 @@ class Dry(ec.Edge):
         self.awake = self.awake or command in ("send-key", "set_link")
         if hasattr(self.disks, "key"):
             self.disks.key(arguments["keys"][0]["data"])
+        if command == "system_reset" and self.crashes.ended == "shutdown":
+            self.crashes.ended = "reset"
         if command == "device_add":
             self.devices.append("0000:09:00.0")
         if command == "device_del" and arguments == {"id": "hub"}:
@@ -362,11 +519,27 @@ class Dry(ec.Edge):
         return IMAGES[name]
 
 
-@pytest.mark.parametrize("name", ec.CASES)
-def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, tmp_path, monkeypatch):
+def without_a_vm(tmp_path, monkeypatch):
+    """What a case asks of the lab's own machine: images have sizes, the lab's TPM CA has its files, and the tools write theirs."""
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     layers = json.dumps({"layers": [{"size": 5}, {"size": 1 << 30}, {"size": 34}]})
-    monkeypatch.setattr(ec, "run", lambda *a, **kw: (Path(a[5]).write_text("") if a[0] == "qemu-img" else None) or subprocess.CompletedProcess(a, 0, layers))
+
+    def run(*a, **kw):
+        if a[0] == "qemu-img":
+            Path(a[5]).write_text("")
+        if a[:3] == ("python3", "-I", REPO / "tools/evidence-files.py"):
+            Path(a[-1]).mkdir()
+        return subprocess.CompletedProcess(a, 0, layers)
+    monkeypatch.setattr(ec, "run", run)
+    (tmp_path / "ca/state").mkdir(parents=True)
+    for pem in ("swtpm-localca-rootca-cert.pem", "issuercert.pem"):
+        (tmp_path / "ca/state" / pem).write_text("")
+    monkeypatch.setenv("LAB_CA", str(tmp_path / "ca"))
+
+
+@pytest.mark.parametrize("name", ec.CASES)
+def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
     v = Dry(tmp_path)
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
@@ -392,6 +565,75 @@ def test_the_lab_notices_a_tuned_that_waited_for_the_way_back(order, tmp_path, m
     v.order = order
     ec.CASES["cuts-with-a-broken-update"][0](v)
     assert v.r.bad == 1 and "FAILED: round 1, the start that made the way back permanent: TuneD was up before greenboot's check began" in (tmp_path / "case.txt").read_text()
+
+
+GOOD = Dry.word
+
+
+@pytest.mark.parametrize("answers, said", [
+    ({"word": GOOD.replace("v2", "v1").split(";kernel=")[0]}, "of version 2"),
+    ({"word": GOOD.replace("kernel=1", "kernel=7.3.5")}, "with this kernel"),
+    ({"word": GOOD + "\n" + GOOD}, "one posture word"),
+    ({"word": ""}, "one posture word"),
+    ({"judged": {**Dry.judged, True: (3, "unknown", "")}}, "a start with an IOMMU: K-13 says unknown"),
+    ({"judged": {**Dry.judged, False: (3, "pass", "")}}, "a start without an IOMMU: K-13 says pass"),
+    ({"judged": {**Dry.judged, False: (1, "fail", "a group was identity")}}, "and it says why"),
+    ({"listed": {"0.1.8": "aa"}}, "own list names its initrd"),
+    ({"checked": (1, Dry.checked[1] + "\nFAIL signature: not the AK's")}, "nothing failed"),
+    ({"checked": (3, Dry.checked[1] + "\nFAIL signature: not the AK's")}, "nothing failed"),
+    ({"checked": (2, "tpm2_checkquote is missing")}, "nothing failed"),
+    ({"checked": (3, "NOTE freshness: not checked (--nonce-unknown)")}, "the data of the firmware's events"),
+])
+def test_an_answer_that_falls_short_fails_the_case_of_two_verifiers(answers, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    for name, answer in answers.items():
+        setattr(v, name, answer)
+    ec.CASES["a-protected-start-judged-by-two-verifiers"][0](v)
+    v.r.file.flush()
+    assert any(said in line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED"))
+
+
+@pytest.mark.parametrize("which, answer, said", [
+    ((False, False, True), ("pass", "measured+attester-reported"), "this checkout's verifier, a report that lies"),       # it believes the report
+    ((False, False, True), ("fail", "runtime"), "this checkout's verifier, a report that lies"),                         # it fails for another reason
+    ((False, True, False), ("pass", "measured+attester-reported"), "this checkout's verifier, an honest report"),
+    ((False, True, False), ("fail", "measured"), "this checkout's verifier, an honest report"),
+    ((True, False, True), ("fail", "runtime"), "the version's own verifier, a report that lies"),                        # the lie did not work: nothing is shown
+])
+def test_an_answer_that_falls_short_fails_the_case_of_the_report_that_lies(which, answer, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.io1 = {**Dry.io1, which: answer}
+    ec.CASES["a-report-that-hides-an-iommu-that-is-off"][0](v)
+    v.r.file.flush()
+    assert any(said in line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED"))
+
+
+@pytest.mark.parametrize("change, wrong", [
+    ({}, []), ({(True, False, True): ("pass", "measured+attester-reported")}, ["a report that lies"]), ({(True, True, False): ("pass", "measured+attester-reported")}, ["an honest report"])])
+def test_a_version_that_has_the_newer_verifier_must_see_the_lie_too(change, wrong, tmp_path, monkeypatch):
+    """The first run on a build with D-219 said FAILED three times although both verifiers were right (E-479)."""
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.knows = True
+    v.io1 = {**Dry.io1, **{(True, iommu, lies): ("pass", "measured") if iommu else ("fail", "measured") for iommu, lies in ((True, False), (False, False), (False, True))}, **change}
+    ec.CASES["a-report-that-hides-an-iommu-that-is-off"][0](v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED: the version's own verifier")]
+    assert len(failed) == len(wrong) and all(w in line for w, line in zip(wrong, failed))
+
+
+def test_only_the_case_that_shows_what_the_initrd_measures_marks_it_and_only_its_own(tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    ec.own_verifier(v)
+    assert v.pinned == []
+    ec.own_verifier(v, measures=True)
+    assert v.pinned == [["image build 45-tgos.0.1.9"]]
+    v.initrd = "aa"                                                                     # a build whose initrd a release has already adds no entry of its own
+    ec.own_verifier(v, measures=True)
+    assert v.pinned == [["0.1.8"]]
 
 
 class Idle(Dry):
@@ -819,11 +1061,13 @@ def test_an_image_that_has_only_one_layer_more_shares_all_the_others():
 @pytest.mark.parametrize("change, says", [
     (lambda m: None, None),
     (lambda m: m.files.clear(), "the image closes 0 modules"),
-    (lambda m: m.BRINGS.update(gone={"rds"}), "none of the closed modules came, and 3 others did: rds"),
+    (lambda m: m.BRINGS.update(gone={"rds"}), "none of the closed modules came, and 2 others did: rds"),
     (lambda m: setattr(m, "user", 0), "without root: a program without root asked 198 times"),
     (lambda m: setattr(m, "asked", 20), "a program without root asked 20 times"),
     (lambda m: m.BRINGS.pop("wireguard"), "modules that are not closed came"),
     (lambda m: m.at_start.add("sch_hfsc"), "the start itself loads none of them: sch_hfsc"),
+    (lambda m: setattr(m, "guard_works", False), "a program does not get a queue for a network of its own"),
+    (lambda m: setattr(m, "guard_stays", True), "with network tools opened to every program, without root: a program without root asked 198 times"),
     (lambda m: setattr(m, "ldisc", "1"), "dev.tty.ldisc_autoload = 1"),
     (lambda m: setattr(m, "ring", ("ring", "ring")), "FAILED: without root io_uring says ring, with root ring"),
     (lambda m: setattr(m, "ring", ("1", "1")), "FAILED: without root io_uring says 1, with root 1"),
@@ -839,7 +1083,7 @@ def test_an_image_that_has_only_one_layer_more_shares_all_the_others():
     (lambda m: setattr(m, "copy_opens", {"sctp", "rds"}), "and the other lines of the copy still hold"),
     (lambda m: setattr(m, "cannot", "9pnet"), "asked for and not here: act_meta_mark"),
     (lambda m: (setattr(m, "cannot", "9pnet"), m.aliases.remove("act_meta_mark")), None),                             # a module without any alias, like tipc
-], ids=["healthy", "no files", "another way in", "asked as root", "hardly asked", "no control", "loaded at the start", "line disciplines", "io_uring for all", "io_uring for nobody", "few places", "no way back for the settings", "settings stay open", "not by name", "no way back", "left open", "a bond", "no way back for one", "an SCTP socket", "a copy that opens all", "an unknown request", "no alias at all"])
+], ids=["healthy", "no files", "another way in", "asked as root", "hardly asked", "no control", "loaded at the start", "no guard", "the guard cannot be opened", "line disciplines", "io_uring for all", "io_uring for nobody", "few places", "no way back for the settings", "settings stay open", "not by name", "no way back", "left open", "a bond", "no way back for one", "an SCTP socket", "a copy that opens all", "an unknown request", "no alias at all"])
 def test_the_case_of_closed_modules_sees_a_module_that_comes(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     v = Dry(tmp_path)
@@ -1786,6 +2030,7 @@ b64 = lambda text: base64.b64encode(text.encode()).decode()
 @pytest.mark.parametrize("ask, answer, says", [
     ("nothing", "", None),
     ("firewall-cmd --state", "not running", "firewalld runs"),
+    ("lab quay.io/prometheus/busybox:latest true", "", "a container of the user gets no network of its own, but it did"),
     ("curl -s -m 20", "", "a container of root in a network of its own answers"),
     ("wget -T 20", "wget: bad address 'lab'", "a container of the user in a network of its own answers"),
     (b64("set -e\n" + ec.RULES["nftables"]), (1, "Error: Could not process rule"), "rules of nftables can be set: Error: Could not process rule"),
@@ -1796,7 +2041,7 @@ b64 = lambda text: base64.b64encode(text.encode()).decode()
     ("wg-quick up", (1, "Error"), "WireGuard takes the whole traffic, with its firewall rules: Error"),
     ("ip -br link", "lo UNKNOWN", "Waydroid's network starts"),
     ("--unshare-net", (1, "bwrap: loopback: Failed RTM_NEWADDR"), "a sandbox without network"),
-], ids=["healthy", "no firewall", "no port", "no name", "no nftables", "no ebtables", "nothing is closed", "no way back", "no hotspot", "no WireGuard", "no Waydroid", "no sandbox"])
+], ids=["healthy", "no firewall", "no guard", "no port", "no name", "no nftables", "no ebtables", "nothing is closed", "no way back", "no hotspot", "no WireGuard", "no Waydroid", "no sandbox"])
 def test_the_case_of_the_networks_sees_one_that_does_not_work(ask, answer, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     v = Dry(tmp_path)
@@ -1829,3 +2074,75 @@ def test_the_case_of_the_walk_ends_when_nothing_was_measured(change, says, tmp_p
     vars(v.walk).update(change)
     with pytest.raises(ec.Failed, match=says):
         ec.others_while_the_files_get_fs_verity(v)
+
+
+@pytest.mark.parametrize("name", [n for n, c in ec.CASES.items() if "D-250" in c[1]])
+def test_a_pc_that_keeps_no_crash_does_not_pass(name, tmp_path, monkeypatch):
+    """0.1.10 and before: a panic after the health check stops the PC, and nothing says so afterwards."""
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.crashes.here = v.crashes.on = False
+    with contextlib.suppress(ec.Failed):
+        ec.CASES[name][0](v)
+    assert v.r.bad
+
+
+@pytest.mark.parametrize("kind", ["raw", "txt"])
+def test_a_report_without_one_of_its_files_does_not_pass(kind, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    real = v.crashes.ssh
+
+    def loses(command):
+        said = real(command)
+        if v.crashes.LOOK not in command:
+            return said
+        state = json.loads(said[1])
+        state["files"] = {n: m for n, m in state["files"].items() if not n.endswith(kind)}
+        return 0, json.dumps(state)
+    monkeypatch.setattr(v.crashes, "ssh", loses)
+    ec.CASES["a-crash-is-kept-and-told"][0](v)
+    assert v.r.bad == 3 and "wrong: {'system-crash-1." + kind + "': 'missing'}" in (tmp_path / "case.txt").read_text()
+
+
+def test_a_dashboard_that_ends_with_the_notice_does_not_pass(tmp_path, monkeypatch):
+    """systemd ends what a unit started when the unit ends: the click opened a window that was gone at once."""
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    monkeypatch.setattr(v.crashes, "click", lambda: vars(v.crashes).update(shown=False))
+    ec.CASES["a-crash-is-kept-and-told"][0](v)
+    assert v.r.bad == 1
+
+
+@pytest.mark.parametrize("says, bad", [("", 1), (ec.STAYS_OFF, 1), (None, 2)])
+def test_a_notice_that_is_wrong_about_the_next_crash_does_not_pass(says, bad, tmp_path, monkeypatch):
+    """It never says that the PC stays off, it always says so, or it says nothing at all."""
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    real = v.crashes.ssh
+    monkeypatch.setattr(v.crashes, "ssh", lambda c: (0, "" if says is None else f"Each time TGOS 0.1.11 was running. {says}") if v.crashes.WORDS in c else real(c))
+    ec.CASES["crashes-in-a-row"][0](v)
+    assert v.r.bad == bad
+
+
+def test_a_notice_about_an_older_crash_does_not_pass(tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    real = v.crashes.ssh
+    monkeypatch.setattr(v.crashes, "ssh", lambda c: (0, "system-crash-1") if c.endswith("tail -1 ~/.local/state/tgos/crash-told") and not vars(v.crashes).update(shown=True) else real(c))
+    ec.CASES["a-crash-is-kept-and-told"][0](v)
+    assert v.r.bad >= 2
+
+
+def test_a_restart_after_a_hanging_report_that_is_taken_for_a_crash_does_not_pass(tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    begin = v.crashes.begin
+
+    def forgets():
+        if v.crashes.archived and not v.crashes.hangs:
+            v.crashes.ended = "not noted"
+        begin()
+    monkeypatch.setattr(v.crashes, "begin", forgets)
+    ec.CASES["the-report-of-a-crash-hangs"][0](v)
+    assert v.r.bad == 1
