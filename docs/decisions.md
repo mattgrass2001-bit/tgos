@@ -235,7 +235,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-278](#d-278) | Shells run Homebrew's programs only for the account that Homebrew's folder belongs to, and `sudo` does not look for programs there | accepted for 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-279](#d-279) | The daily update leaves Homebrew's programs to a service that is never root | accepted for 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-301](#d-301) | Sunshine's virtual display gets a network that leads nowhere | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
-| [D-302](#d-302) | "Boot Windows" in Steam may choose the next start without a password, and nothing else | accepted for the version after 0.1.10; @@LEVEL603S@@ | 2026-12-23 |
+| [D-302](#d-302) | "Boot Windows" in Steam may choose the next start without a password, and nothing else | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -7220,7 +7220,7 @@ does (2026-12-22)**
 
 **"Boot Windows" in Steam may choose the next start without a password, and nothing else (2026-12-23)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-603). @@LEVEL603@@; **[UNTESTED]** on a PC.
+- **Status:** accepted, for the version after 0.1.10 (E-603). Shown in a VM with the whole image (8 of 8 checks, VIRTUAL); **[UNTESTED]** on a PC.
 - **Context:** the base's `ujust setup-boot-windows-steam` puts the program `boot-windows` into Steam. It sets the firmware's choice for the next start to Windows, and restarts. Only root may set that, and Steam cannot ask for a password in Game Mode, so the recipe writes a rule for `sudo`. That rule gave more than the recipe needs ([KI-348](known-issues.md)). The makers of the base get the details first; they are added here afterwards.
 - **Decision:**
   1. The recipe writes a rule for `efibootmgr -n` with four hexadecimal digits, and nothing before or after them. That is the one command that `boot-windows` runs as root.

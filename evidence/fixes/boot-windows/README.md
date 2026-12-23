@@ -18,7 +18,7 @@ the details first. They are added here afterwards.
 |---|---|---|
 | The changed recipe; the build stops at seven other forms of the base's two files, and at two of TGOS's own program; the program changes the old rule, and leaves five other contents and a link alone; a rule that `visudo` refuses never gets there | UNIT, 24 tests. All 30 planted faults are noticed | `tests/test_boot_windows.py` |
 | The base's own `sudo` 1.9.17p2 with a second administrator account. With the new rule only `efibootmgr -n 0003` ran without a password | UNIT, in a layer over the unpacked base 45.20261221, in a cloud container, with a stand-in for `efibootmgr` | [output](on-the-base.txt), [program](on-the-base.sh) |
-| @@SEEN603@@ |
+| The case `boot-windows-in-steam-may-only-choose-the-next-start` with the whole image and an entry named Windows in the VM's firmware: after the recipe `boot-windows` chooses it for the next start without a password; a second administrator needs the password for everything else; both hold after a restart too | VIRTUAL, on a PC with KVM: 8 of 8 | the output is added with the details |
 
 **[UNTESTED]** on a PC with Windows, and in Steam itself.
 
