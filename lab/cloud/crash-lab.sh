@@ -104,9 +104,11 @@ cp /usr/share/OVMF/OVMF_VARS_4M.fd "$case.vars"; rm -f "$case.disk" "$case.log"
 size=300M speed=; [[ $case != busy ]] || { size=3G speed=,throttling.bps-write=20000000; }
 truncate -s $size "$case.disk"; mkfs.btrfs -q -f "$case.disk"; truncate -s 1M "$case.count"; printf '\0' | dd of="$case.count" conv=notrunc bs=1 status=none
 run() {  # SECONDS: until the machine switches itself off, or is taken for stopped
+  local rc
   timeout "$1" qemu-system-x86_64 -machine q35 -accel tcg -cpu max -m 1900 -nographic -nodefaults -serial "file:$case.part" -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
     -drive if=pflash,format=raw,file="$case.vars" -drive if=virtio,format=raw,file="$case.disk"$speed -drive if=virtio,format=raw,file="$case.count" -kernel "$base/usr/lib/modules/$kernel/vmlinuz" \
-    -initrd ird.gz -append "console=ttyS0 loglevel=4 selinux=0 systemd.show_status=0 lab=$case" && echo "LAB the machine is off" >>"$case.part" || echo "LAB still not off after $1 s" >>"$case.part"
+    -initrd ird.gz -append "console=ttyS0 loglevel=4 selinux=0 systemd.show_status=0 lab=$case" && rc=0 || rc=$?
+  case $rc in 0) echo "LAB the machine is off" ;; 124) echo "LAB still not off after $1 s" ;; *) echo "LAB QEMU did not run ($rc)" ;; esac >>"$case.part"
   tr -d '\r' <"$case.part" >>"$case.log"; rm "$case.part"; }
 run "${SECONDS_MAX:-400}"
 [[ $case != @(shutdown|busy|hang) ]] || run 200

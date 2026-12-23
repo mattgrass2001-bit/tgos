@@ -1,0 +1,88 @@
+[    0.643664] virt/tdx: TDX not supported by the host platform
+[   17.624274] systemd[1]: Failed to initialize kmod context: Operation not supported
+tgos-crash-report: automatic restart after a crash of this start: no: the crash of an earlier start could not be read
+tgos-crash-report: automatic restart after a crash of this start: yes
+tgos-panic-restart-end: the health check passed; kernel.panic is '0' again (the system's own setting)
+tgos-panic-restart-end: a kernel panic is kept in the firmware (242008 bytes free) and restarts the PC after 10 s
+LAB 52.92  start 1: tgos-crash-report active success 0
+LAB 54.43  start 1: tgos-crash-shutdown active success 0
+LAB 55.60  start 1: systemd-pstore inactive success 0
+LAB 57.24  start 1: tgos-panic-restart-end active success 0
+LAB 58.52  start 1: allow='yes' kernel.panic=10 store=efi_pstore kmsg_bytes=4096 room=242008*1
+LAB 58.91    /run/tgos-crash:
+LAB 59.14    total 8
+LAB 59.35    drwxr-xr-x 2 root root  80 Dec 22 23:36 .
+LAB 59.56    drwxr-xr-x 7 root root 140 Dec 22 23:36 ..
+LAB 59.71    -rw-r--r-- 1 root root   4 Dec 22 23:36 allow
+LAB 59.85    -rw-r--r-- 1 root root   3 Dec 22 23:36 restart
+LAB 59.99
+LAB 60.14    /var/lib/tgos:
+LAB 60.38    total 0
+LAB 60.67    drwxr-xr-x 1 root root 26 Dec 22 23:35 .
+LAB 60.77    drwxr-xr-x 1 root root  8 Dec 22 23:35 ..
+LAB 60.91    drwxr-xr-x 1 root root 34 Dec 22 23:36 crash
+LAB 61.06    drwxr-xr-x 1 root root  0 Dec 22 23:35 problems
+LAB 61.37
+LAB 61.53    /var/lib/tgos/crash:
+LAB 61.66    total 8
+LAB 61.87    drwxr-xr-x 1 root root  34 Dec 22 23:36 .
+LAB 62.09    drwxr-xr-x 1 root root  26 Dec 22 23:35 ..
+LAB 62.29    -rw------- 1 root root  37 Dec 22 23:36 armed
+LAB 62.42    -rw------- 1 root root 178 Dec 22 23:36 session.json
+LAB 62.58
+LAB 62.74    /var/lib/tgos/problems:
+LAB 62.87    total 0
+LAB 63.01    drwxr-xr-x 1 root root  0 Dec 22 23:35 .
+LAB 63.12    drwxr-xr-x 1 root root 26 Dec 22 23:35 ..
+{"boot_id": "77f967c0-4171-4ff1-8a23-6a9c4ea578e6", "version": "0.1.99", "kernel": "7.3.6-ogc4.1.fc45.x86_64", "started": "2026-12-22T23:36:11Z", "state": "open", "open_ends": 0}
+LAB 91.56  Dirty:            278528 kB
+Failed to connect to system scope bus via local transport: No such file or directory
+Failed to connect to system scope bus via local transport: No such file or directory
+tgos-panic-restart-end: the shutdown has begun: a kernel panic does not restart the PC any more
+LAB 111.83 start 1: shutdown, kernel.panic=0 store=efi_pstore {"boot_id": "77f967c0-4171-4ff1-8a23-6a9c4ea578e6", "version": "0.1.99", "kernel": "7.3.6-ogc4.1.fc45.x86_64", "started": "2026-12-22T23:36:11Z", "state": "open", "open_ends": 0}
+[  119.513389] reboot: Power down
+LAB the machine is off
+[    0.960578] virt/tdx: TDX not supported by the host platform
+[   24.582028] systemd[1]: Failed to initialize kmod context: Operation not supported
+tgos-crash-report: automatic restart after a crash of this start: no: the crash of an earlier start could not be read
+tgos-crash-report: automatic restart after a crash of this start: yes
+tgos-panic-restart-end: the health check passed; kernel.panic is '0' again (the system's own setting)
+tgos-panic-restart-end: a kernel panic is kept in the firmware (238624 bytes free) and restarts the PC after 10 s
+LAB 72.12  start 2: tgos-crash-report active success 0
+LAB 72.94  start 2: tgos-crash-shutdown active success 0
+LAB 73.66  start 2: systemd-pstore inactive success 0
+LAB 74.88  start 2: tgos-panic-restart-end active success 0
+LAB 76.20  start 2: allow='yes' kernel.panic=10 store=efi_pstore kmsg_bytes=4096 room=238624*1
+LAB 76.75    /run/tgos-crash:
+LAB 76.91    total 8
+LAB 76.98    drwxr-xr-x 2 root root  80 Dec 22 23:38 .
+LAB 77.08    drwxr-xr-x 7 root root 140 Dec 22 23:38 ..
+LAB 77.18    -rw-r--r-- 1 root root   4 Dec 22 23:38 allow
+LAB 77.39    -rw-r--r-- 1 root root   3 Dec 22 23:38 restart
+LAB 77.52
+LAB 77.68    /var/lib/tgos:
+LAB 77.90    total 0
+LAB 78.15    drwxr-xr-x 1 root root 26 Dec 22 23:35 .
+LAB 78.44    drwxr-xr-x 1 root root  8 Dec 22 23:35 ..
+LAB 78.71    drwxr-xr-x 1 root root 34 Dec 22 23:38 crash
+LAB 78.96    drwxr-xr-x 1 root root  0 Dec 22 23:35 problems
+LAB 79.08
+LAB 79.19    /var/lib/tgos/crash:
+LAB 79.29    total 8
+LAB 79.48    drwxr-xr-x 1 root root  34 Dec 22 23:38 .
+LAB 79.63    drwxr-xr-x 1 root root  26 Dec 22 23:35 ..
+LAB 79.81    -rw------- 1 root root  37 Dec 22 23:38 armed
+LAB 80.06    -rw------- 1 root root 178 Dec 22 23:38 session.json
+LAB 80.23
+LAB 80.44    /var/lib/tgos/problems:
+LAB 80.50    total 0
+LAB 80.61    drwxr-xr-x 1 root root  0 Dec 22 23:35 .
+LAB 80.89    drwxr-xr-x 1 root root 26 Dec 22 23:35 ..
+{"boot_id": "dfae6c6a-11c7-411a-a427-589126cafa53", "version": "0.1.99", "kernel": "7.3.6-ogc4.1.fc45.x86_64", "started": "2026-12-22T23:38:34Z", "state": "open", "open_ends": 0}
+LAB 84.48  start 2: power off
+Failed to connect to system scope bus via local transport: No such file or directory
+Failed to connect to system scope bus via local transport: No such file or directory
+tgos-panic-restart-end: the shutdown has begun: a kernel panic does not restart the PC any more
+LAB 96.44  start 2: shutdown, kernel.panic=0 store=efi_pstore {"boot_id": "dfae6c6a-11c7-411a-a427-589126cafa53", "version": "0.1.99", "kernel": "7.3.6-ogc4.1.fc45.x86_64", "started": "2026-12-22T23:38:34Z", "state": "stopping", "open_ends": 0, "stopped": "2026-12-22T23:39:16Z"}
+[   97.297821] reboot: Power down
+LAB the machine is off
