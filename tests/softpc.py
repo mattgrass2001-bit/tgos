@@ -39,10 +39,12 @@ def missing_programs() -> list[str]:
     return [p for p in PROGRAMS if shutil.which(p) is None]
 
 
-def free_port() -> int:
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
+def hold_port(port: int = 0) -> socket.socket:
+    """A port of this machine for one test. A server of the test can listen there; while none does, a client is refused, and no other test that runs beside it gets the port."""
+    s = socket.socket()
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    s.bind(("127.0.0.1", port))
+    return s
 
 
 class Maker:
@@ -154,7 +156,8 @@ class SoftPC:
 
     # --- the programs -------------------------------------------------------------------------------------------------
     def config(self, url: str | None = None, key: str | None = None, extra: str = "") -> None:
-        conf = self.disk / "attestation.conf"
+        """The administrator's settings. Without root the verifier here belongs to the person who runs the tests, and the agent sends to such a one only when it is allowed to (audit L-1)."""
+        conf, extra = self.disk / "attestation.conf", extra + ("ALLOW_INSECURE_HTTP=yes\n" if os.geteuid() else "")
         conf.write_text((f"VERIFIER_URL={url}\n" if url else "") + (f"VERIFIER_PUBLIC_KEY={key}\n" if key else "") + extra)
 
     def state_file(self) -> Path:
@@ -200,7 +203,8 @@ class SoftVerifier:
     def __init__(self, base: Path, maker: Maker, *options: str, src: Path = SRC):
         self.base, self.maker, self.options, self.src = base, maker, options, src
         self.state = base / "state"
-        self.port, self.time_offset, self.proc, self.today = free_port(), 0.0, None, TODAY
+        self.place, self.time_offset, self.proc, self.today = hold_port(), 0.0, None, TODAY
+        self.port = self.place.getsockname()[1]
         base.mkdir(parents=True, exist_ok=True)
         self.log = base / "log.txt"
 

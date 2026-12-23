@@ -331,10 +331,12 @@ def test_the_page_in_place_of_an_answer_is_no_answer(pc, verifier, place, path):
 def take_away(net) -> None:  # noqa: F811
     net.server.shutdown()
     net.server.server_close()
+    net.place = softpc.hold_port(net.server.server_port)
 
 
 def bring_back(net) -> None:  # noqa: F811
     net.server = http.server.ThreadingHTTPServer(("127.0.0.1", net.server.server_port), net.server.RequestHandlerClass)
+    net.place.close()
     threading.Thread(target=net.server.serve_forever, daemon=True).start()
 
 

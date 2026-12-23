@@ -27,7 +27,7 @@ needs_a_tpm = pytest.mark.skipif(bool(softpc.missing_programs()), reason=f"not i
 
 WATCHED = """
 import json, os, sys
-source, out, seen, vector = sys.argv[1:]
+source, out, seen, vector, line = sys.argv[1:]
 sys.path.insert(0, source)
 did = []
 CHANGES = {"os.rename", "os.remove", "os.mkdir", "os.rmdir", "os.link", "os.symlink", "os.truncate", "os.utime", "os.chmod", "os.chown", "os.setxattr", "os.kill", "os.system", "os.exec", "os.posix_spawn", "socket.connect"}
@@ -35,13 +35,17 @@ def look(event, a):
     if event == "open" and isinstance(a[0], (str, bytes)) and (a[2] or 0) & (os.O_ACCMODE | os.O_CREAT | os.O_TRUNC):
         did.append(["writes", os.fsdecode(a[0])])
     elif event == "subprocess.Popen":
-        did.append(["starts", os.path.basename(str(a[0]))])
+        did.append(["starts", " ".join([os.path.basename(str(a[0])), *a[1][1:2]])])
     elif event in CHANGES:
         did.append([event, str(a[0])])
 sys.addaudithook(look)
 from tgos.dashboard import helper
 from tgos.status import collectors
 collectors.collect_local_measured_boot.__defaults__ = (vector + "/eventlog.bin", vector + "/ima.bin")
+read = collectors._read                      # a start in Protected Gaming Mode, whatever the machine that runs the test was started with
+collectors._read = lambda path, **how: read(line if path == "/proc/cmdline" else path, **how)
+helper.recorded_holders = dict               # and none of that machine's processes is waited for
+os.geteuid = lambda: 0
 rc = helper.main(["--allow-unprivileged", "status", "--output", out])
 done = json.dumps(did)                       # before this program itself writes something
 with open(seen, "w") as f:
@@ -51,23 +55,25 @@ sys.exit(rc)
 
 
 def test_a_refresh_measures_and_does_nothing_else(tmp_path):
-    """INV-18: the person at the screen starts a check as root without a password. Whatever waits for the restart beside it (an update, a planned restart, GRUB's memory) stays what it is, because the check starts two programs
-    that only read, opens no connection, and writes nothing but its own file. The real collectors look at the machine that runs the test and at the recorded log of a start; what they do is written down by Python, not by the check. Twice: the
-    second refresh finds a result."""
+    """INV-18: the person at the screen starts a check as root without a password. Whatever waits for the restart beside it (an update, a planned restart, GRUB's memory) stays what it is, because the check starts three programs
+    that only read, opens no connection, and writes nothing but its own file. The real collectors look at the machine that runs the test and at the recorded log and command line of a start in Protected Gaming Mode; what they do is written down
+    by Python, not by the check. Twice: the second refresh finds a result."""
     tools, out = tmp_path / "tools", tmp_path / "run/status.json"
     tools.mkdir()
     for name in ("rpm-ostree", "bootc", "ostree", "systemctl", "grub2-editenv", "tpm2_readclock"):     # they are there, as on a TGOS PC, so a check that asks for one of them finds it
         (tools / name).write_text(f"#!/bin/sh\necho {name} >>{tmp_path}/called\nexit 1\n")
         (tools / name).chmod(0o755)
+    start, line = softpc.VEC / "tgos-0.1.8-protected", tmp_path / "cmdline"
+    line.write_text((start / "runtime.txt").read_text().splitlines()[1] + "\n")
     for _ in range(2):
-        ran = subprocess.run([sys.executable, "-I", "-B", "-c", WATCHED, str(SRC), str(out), str(tmp_path / "seen"), str(softpc.VEC / "tgos-0.1.8-protected")], env={**os.environ, "PATH": f"{tools}:{os.environ['PATH']}"}, capture_output=True, text=True, timeout=60)
+        ran = subprocess.run([sys.executable, "-I", "-B", "-c", WATCHED, *map(str, (SRC, out, tmp_path / "seen", start, line))], env={**os.environ, "PATH": f"{tools}:{os.environ['PATH']}", "TGOS_STATE": str(tmp_path / "var")}, capture_output=True, text=True, timeout=60)
         assert ran.returncode == 0, ran.stderr
         snap = json.loads(out.read_text())                                               # the control: it did measure
         assert {"TPM-1", "SB-1", "K-10", "IO-1", "PM-2"} <= {c["id"] for c in snap["checks"]} and snap["meta"]["error"] == ""
         did = [tuple(x) for x in json.loads((tmp_path / "seen").read_text())]
-        assert {what for how, what in did if how == "starts"} == {"systemd-detect-virt", "tpm2_readclock"}
+        assert {what for how, what in did if how == "starts"} == {"systemd-detect-virt", "tpm2_readclock", "systemctl show"}
         assert not {(how, what) for how, what in did if how != "starts" and what != "/dev/tpmrm0" and Path(what).parent != out.parent and what != str(out.parent)}
-        assert set((tmp_path / "called").read_text().split()) == {"tpm2_readclock"}
+        assert set((tmp_path / "called").read_text().split()) == {"tpm2_readclock", "systemctl"}
 
 
 WRITER = """
