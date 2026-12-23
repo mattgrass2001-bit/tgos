@@ -2093,7 +2093,12 @@ def what_another_computer_reaches(v: Edge):
 
 # A Wi-Fi network's access point in a network namespace of its own, so that the PC meets it only over the (simulated) radio.
 WIFI = {"a password": ('key_mgmt=WPA-PSK proto=RSN pairwise=CCMP psk="lab-password"', "wifi-sec.key-mgmt wpa-psk wifi-sec.psk lab-password"), "no password": ("key_mgmt=NONE", ""),
-        "encryption without a password": ("key_mgmt=OWE proto=RSN pairwise=CCMP ieee80211w=2", "wifi-sec.key-mgmt owe")}
+        "encryption without a password": ("wpa=2 wpa_key_mgmt=OWE rsn_pairwise=CCMP ieee80211w=2", "wifi-sec.key-mgmt owe")}
+# The image's wpa_supplicant can be the other side of the first two networks. Of the third it does not say that it protects management frames, which that kind of network needs, so no PC joins it
+# (seen in its log, E-389). Fedora's hostapd does; the image does not have it.
+HOSTAPD = "https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Everything/x86_64/os/Packages/h/hostapd-2.11-7.fc45.x86_64.rpm"
+GET_HOSTAPD = (f"mkdir -p /var/tmp/lab-hostapd && cd /var/tmp/lab-hostapd && curl -sSLf --retry 5 -o it.rpm {HOSTAPD} && "
+               "echo '027498363e341fc8466e1502bed84fb004ce5c77908b21bc690ad395f95791c8  it.rpm' | sha256sum -c && rpm2cpio it.rpm | cpio -idm --quiet && ls usr/bin/hostapd")
 RADIOS = r"""set -e
 modprobe mac80211_hwsim radios=2; sleep 3
 own=$(ls -d /sys/class/net/*/phy80211 | head -1 | cut -d/ -f5); other=$(ls -d /sys/class/net/*/phy80211 | sed -n 2p | cut -d/ -f5)
@@ -2122,8 +2127,14 @@ def a_wifi_network_without_a_password(v: Edge):
     usual, public = ("FedoraWorkstation", ["22 open", "5000 open"]), ("public", ["22 open", "5000 closed"])
     for number, (kind, (there, here)) in enumerate(WIFI.items()):
         name = f"lab{number}"
-        v.out(f"{encoded(chr(10).join(['network={', f'ssid={chr(34)}{name}{chr(34)}', 'mode=2', 'frequency=2412', *there.split(' '), '}', '']))} >/tmp/{name}.conf; "
-              f"sudo ip netns exec lab wpa_supplicant -B -D nl80211 -i {other} -c /tmp/{name}.conf -P /run/lab-ap.pid -f /run/lab-ap.log; sleep 3")
+        if there.startswith("wpa="):
+            v.out(GET_HOSTAPD, 300)
+            about = [f"interface={other}", "driver=nl80211", f"ssid={name}", "hw_mode=g", "channel=1", *there.split(" "), ""]
+            program = f"/var/tmp/lab-hostapd/usr/bin/hostapd -B -P /run/lab-ap.pid -f /run/lab-ap.log /tmp/{name}.conf"
+        else:
+            about = ["network={", f'ssid="{name}"', "mode=2", "frequency=2412", *there.split(" "), "}", ""]
+            program = f"wpa_supplicant -B -D nl80211 -i {other} -c /tmp/{name}.conf -P /run/lab-ap.pid -f /run/lab-ap.log"
+        v.out(f"{encoded(chr(10).join(about))} >/tmp/{name}.conf; sudo ip netns exec lab {program}; sleep 3")
         added = v.out(f"sudo nmcli con add type wifi ifname {own} con-name {name} ssid {name} autoconnect no ipv4.method manual ipv4.addresses 10.88.0.1/24 ipv6.method disabled {here}")
         code, said = v.ssh(f"for i in 1 2 3 4 5; do sudo nmcli dev wifi rescan ifname {own} ssid {name}; sleep 3; sudo nmcli --wait 40 con up {name} 2>&1 && exit 0; done; exit 1")
         v.r.check(code == 0, f"the PC joins a Wi-Fi network with {kind}" + ("" if code == 0 else f": {added[-300:]} {said[-800:]}"))
