@@ -149,6 +149,28 @@ class Walk:
         return None
 
 
+class Stops:
+    """A PC whose update is stopped while it is loaded (KI-285): what lab/stop-an-update.py says there."""
+
+    def __init__(self):
+        self.who = {"tgos-verity-mig": 9}
+        self.did = {kind: {"switch": 0, "switched": 0, "written": 2, "ended": 0, "too late": 0, "read-only": "", "room": 60} for kind in ("uupd", "bootc", "rpm-ostree")}
+        self.room, self.console = 61, ""
+        self.walk, self.when = {"when": "switch", "took": 0.4, "finished": True, "read-only": ""}, "written"
+        self.kept, self.loses, self.unmarked = "", False, 0
+
+    def ssh(self, command):
+        for ask, said in (("lab-stop.py who", json.dumps(self.who)), ("lab-stop.py tight", "9 files\n" + json.dumps({"room": self.room})),
+                          *((f"lab-stop.py rounds 2 {kind}", "round 1\n" + json.dumps(did)) for kind, did in self.did.items()), ("cat /var/tmp/lab-walk.json", json.dumps(self.walk)),
+                          ("sudo python3 -I -", f"the image has fs-verity: True, the mark: {not self.unmarked}")):
+            if ask in command:
+                return 0, said
+        if found := re.search(r"lab-stop.py restart (\d+) (uupd|bootc|rpm-ostree)$", command):
+            self.kept = self.kept if self.loses else "kept-" + found[1]
+            return 255, f"{self.when}\nConnection to 127.0.0.1 closed by remote host."
+        return (0, self.kept or "gone") if command.startswith("sudo cat /var/lab-just-before") else None
+
+
 class Crashes:
     """D-250 on a PC as it should be: what a start says, by how the one before it ended. `here` is False for a PC without D-250."""
     LOOK, WORDS = (base64.b64encode(program.encode()).decode() for program in (ec.AFTER_A_CRASH, ec.WHAT_THE_NOTICE_SAYS))
@@ -419,6 +441,7 @@ class Dry(ec.Edge):
         (tmp / "vm.conf").write_text("NAME=x\nMEM=6144\nCPUS=4\nSSH_PORT=2222\n")
         (tmp / "disk.qcow2").write_text("")
 
+    asked_by, start_sets = {}, True                                              # who had fs-verity switched on, and whether a start sets ostree right
     order = "12000000\n12000001\n60000000\n13000000"                             # TuneD up, greenboot's check begun and ended, logins allowed
 
     def lab(self, script, *args, **kw):
@@ -501,7 +524,11 @@ class Dry(ec.Edge):
         if command == "cat /run/tgos-lab-full-said":
             return 0, "no room for one line"
         if "sudo python3 -I -" in command and "https://" not in command:
-            return 0, "3 of 9 files of the repository have no fs-verity; ostree's setting: maybe"
+            return 0, "3 of 9 files of the repository have no fs-verity; ostree's setting: no"
+        if "-u tgos-ostree-setting.service" in command:
+            return 0, "tgos-verity-migrate: ex-integrity.fsverity = no (was maybe): only this program" if self.start_sets else ""
+        if "lab-stop.py who" in command:
+            return 0, json.dumps(self.asked_by)
         if "tgos-measure-deployment.service" in command:
             return 0, "tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:00' into PCR 11"
         if "NextElapseUSecRealtime uupd.timer" in command:
@@ -707,7 +734,9 @@ class Dry(ec.Edge):
             self.next = self.now
         return said
 
-    def restart_and_look(self, old):
+    def restart_and_look(self, old, how=""):
+        if how:
+            self.said = self.ssh(how)[1]
         self.lines, self.switched = "2" if self.switched else "1", False         # ostree's own unit stops only when an update is loaded
         self.restart()
         return 9.0, self.wrong
@@ -1042,6 +1071,7 @@ def healthy(name, tmp_path, monkeypatch):
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
                "a-restart-past-a-lock": lambda: Lock(v),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
+               "an-update-is-stopped-while-it-is-loaded": Stops,
                "a-clean-pc-answers-for-another": lambda: Players(v, monkeypatch), "programs-that-read-each-other": lambda: Attach(v), "memory-of-games": lambda: Memory(v), "windows-games-and-the-guard-of-the-memory": lambda: Memory(v, monkeypatch), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
     return v
 
@@ -1212,6 +1242,47 @@ def test_the_lab_notices_a_restart_that_lost_something(what, tmp_path, monkeypat
     vars(v).update(what)
     ec.CASES["an-ordinary-restart-right-after-the-first-update"][0](v)
     assert v.r.bad >= 1 and "--- the console since the restart:" in (tmp_path / "case.txt").read_text()
+
+
+@pytest.mark.parametrize("change, says", [
+    (lambda s: s.who.update({"tokio-rt-worker": 40}), "only TGOS's own program"),
+    (lambda s: s.who.clear(), "only TGOS's own program"),
+    (lambda s: setattr(s, "room", 600), "the disk's metadata has little room"),
+    (lambda s: s.did["bootc"].update({"room": 600}), "bootc: no stop made the file system read-only"),
+    *((lambda s, kind=kind: s.did[kind].update({"read-only": kind}), f"{kind}: no stop made the file system read-only") for kind in ("uupd", "bootc", "rpm-ostree")),
+    (lambda s: s.did["uupd"].update({"written": 1, "ended": 1}), "uupd did not ask for the switch, and most stops came"),
+    (lambda s: s.did["rpm-ostree"].update({"written": 2, "switch": 1}), "rpm-ostree did not ask for the switch, and most stops came"),
+    (lambda s: s.did["bootc"].update({"written": 2, "switched": 1}), "bootc did not ask for the switch, and most stops came"),
+    (lambda s: setattr(s, "loses", True), "what was saved right before the restart: gone"),
+    (lambda s: setattr(s, "console", "[   40.1] lab-stop: an updater asked for the switch after all"), "restart 1, while bootc loads the update"),
+    (lambda s: setattr(s, "console", "[   40.1] BTRFS info (device vda3 state E): forced readonly"), "restart 1, while bootc loads the update"),
+    *((lambda s, when=when: setattr(s, "when", when), "restart 1, while bootc loads the update") for when in ("switch", "ended", "too late", "", "Traceback\nOSError: no")),
+    (lambda s: s.walk.update({"when": "switched"}), "TGOS's own program was stopped"),
+    (lambda s: s.walk.update({"finished": False}), "TGOS's own program was stopped"),
+    (lambda s: s.walk.update({"when": "too late"}), "TGOS's own program was stopped"),
+    (lambda s: s.walk.update({"read-only": "Read-only file system"}), "TGOS's own program was stopped"),
+    (lambda s: setattr(s, "unmarked", 1), "every version has its mark")])
+def test_the_case_of_the_stopped_update_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Stops()
+    change(v.disks)
+    if v.disks.console:
+        v.console = lambda most=150: v.disks.console
+    ec.CASES["an-update-is-stopped-while-it-is-loaded"][0](v)
+    failed = [x for x in (tmp_path / "case.txt").read_text().splitlines() if x.startswith("+++ FAILED")]
+    assert len(failed) == v.r.bad == 1 and says in failed[0], failed
+
+
+@pytest.mark.parametrize("what, says", [({"asked_by": {"ostree": 40}}, "the daily update switched"), ({"asked_by": {"tgos-verity-mig": 1}}, "the daily update switched"),
+                                        ({"start_sets": False}, "the start set ostree right")], ids=str)
+def test_the_lab_notices_a_start_that_does_not_set_ostree_right(what, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    vars(v).update(what)
+    ec.CASES["an-update-while-the-files-get-fs-verity"][0](v)
+    failed = [x for x in (tmp_path / "case.txt").read_text().splitlines() if x.startswith("+++ FAILED")]
+    assert len(failed) == v.r.bad == 1 and says in failed[0], failed
 
 
 @pytest.mark.parametrize("order", ["0\n12000001\n80000000\n75000000", "42000000\n12000001\n60000000\n43000000"], ids=["TuneD gave up", "TuneD waited"])
