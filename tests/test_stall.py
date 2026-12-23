@@ -1,7 +1,8 @@
 """tools/stall.py: it stops the processes of a test run at random and continues them, to find tests that depend on timing.
 
 These tests must not depend on timing themselves. A process counts its own continues (the kernel hands SIGCONT to its handler each time), and a standstill is
-checked only as "at least so long", which a busy machine cannot make shorter."""
+checked only as "at least so long": the tool counts a stall from the stop itself, so a busy machine can make it longer and not shorter. Where a test needs
+a signal at one exact place of the tool, the tool runs inside the test's process and the test calls the tool's own handler at that place."""
 from __future__ import annotations
 
 import os
@@ -10,6 +11,8 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+
+from types import SimpleNamespace
 
 import pytest
 
@@ -33,6 +36,31 @@ open(sys.argv[2], "w").write(f"{len(continued)} {longest:.3f}")
 """
 
 
+def in_process(monkeypatch) -> tuple:
+    """The tool as a module, to run its main() inside this process: (the module, what was noted). Noted are the processes it starts (`started`) and the signal
+    handlers it asks for (`handlers`), which are kept away from pytest's own process: the test calls them where it wants the signal to arrive."""
+    sys.path.insert(0, str(TOOL.parent))
+    try:
+        import stall as tool
+    finally:
+        sys.path.pop(0)
+    popen, noted = subprocess.Popen, SimpleNamespace(started=[], handlers={})
+
+    def start(*args, **more):
+        noted.started.append(popen(*args, **more))
+        return noted.started[-1]
+    monkeypatch.setattr(tool.subprocess, "Popen", start)
+    monkeypatch.setattr(tool.signal, "signal", lambda number, handler: noted.handlers.__setitem__(number, handler))
+    return tool, noted
+
+
+def end_all(started) -> None:
+    for child in started:
+        if child.poll() is None:
+            child.kill()
+            child.wait()
+
+
 def stall(*args: str, timeout: float = 120) -> subprocess.CompletedProcess:
     return subprocess.run([sys.executable, "-I", str(TOOL), *args], capture_output=True, text=True, timeout=timeout)
 
@@ -52,6 +80,39 @@ def state(pid: int) -> str | None:
 def test_the_exit_code_is_the_command_s_and_the_stalls_are_counted():
     done = stall("--", sys.executable, "-c", "import sys; sys.exit(7)")
     assert done.returncode == 7 and done.stderr.startswith("stall.py: ") and " stalls of 0.05 to 0.3 s, exit code 7" in done.stderr
+
+
+def test_a_command_that_dies_of_a_signal_does_not_read_as_failed_tests():
+    """pytest's exit code 1 means that tests failed. A command that was killed gives 128 + the signal's number, as a shell does."""
+    done = stall("--", sys.executable, "-c", "import os, signal; os.kill(os.getpid(), signal.SIGKILL)")
+    assert done.returncode == 128 + signal.SIGKILL and " stalls of 0.05 to 0.3 s, exit code -9" in done.stderr
+
+
+def test_a_run_that_was_broken_off_never_reads_as_passed(tmp_path):
+    """The command answers SIGTERM with exit code 0, as a well-behaved program may. The tool was told to end, so its own exit code says that, not 0."""
+    ready = tmp_path / "ready"
+    command = ("import signal, sys, time\n"
+               "signal.signal(signal.SIGTERM, lambda *x: sys.exit(0))\n"
+               f"open({str(ready)!r}, 'w').close()\n"
+               "while True: time.sleep(0.01)\n")
+    tool = subprocess.Popen([sys.executable, "-I", str(TOOL), "--stall", "0.01,0.01", "--every", "0.05", "--", sys.executable, "-c", command], stderr=subprocess.PIPE, text=True)
+    try:
+        assert wait_for(lambda: ready.exists() or tool.poll() is not None) and tool.poll() is None          # its handler is in place
+        tool.send_signal(signal.SIGTERM)
+        assert tool.wait(60) == 128 + signal.SIGTERM and " s, exit code 0" in tool.stderr.read()
+    finally:
+        if tool.poll() is None:
+            for pid in children(tool.pid):
+                os.kill(pid, signal.SIGKILL)
+            tool.kill()
+
+
+def test_a_stall_ends_when_its_time_is_over_and_not_at_the_next_draw():
+    """With --every 60 the first draw stops the command for 0.1 s, and the next draw is a minute away. A tool that continues a process only when it draws
+    again keeps it stopped for that minute. The limit of 30 s is far from both, so a busy machine does not decide this."""
+    began = time.monotonic()
+    done = stall("--stall", "0.1,0.1", "--every", "60", "--", sys.executable, "-c", "pass")
+    assert done.returncode == 0 and "stall.py: 1 stalls of 0.1 to 0.1 s, exit code 0" in done.stderr and time.monotonic() - began < 30
 
 
 def test_the_command_is_stopped_for_at_least_the_time_asked_and_continued(tmp_path):
@@ -84,6 +145,11 @@ def test_the_family_of_a_process_is_all_its_descendants_that_run():
         found = tool.family(os.getpid())
         grandchildren = [pid for pid in found if pid != child.pid and fields(pid)[1:2] == [str(child.pid).encode()]]
         assert child.pid in found and len(grandchildren) == 1 and os.getpid() not in found
+        os.kill(child.pid, signal.SIGSTOP)                  # what runs below a stopped process is still found, and only the stopped one is left out
+        assert wait_for(lambda: state(child.pid) == "T")
+        below = tool.family(os.getpid())
+        os.kill(child.pid, signal.SIGCONT)
+        assert child.pid not in below and grandchildren[0] in below
         os.kill(grandchildren[0], signal.SIGSTOP)           # one that somebody else stopped is left out: the tool would continue it
         deadline = time.monotonic() + 30
         while state(grandchildren[0]) != "T" and time.monotonic() < deadline:
@@ -112,16 +178,18 @@ def wait_for(what, seconds: float = 60):
 LOOP = "import time\nwhile True: time.sleep(0.01)"
 
 
-def test_a_stopped_command_is_continued_before_the_tool_ends_it():
-    """The stalls are 10 s long here, the longest that the tool takes, so the command is stopped soon and stays so. Then the tool gets SIGTERM. A stopped process takes SIGTERM only when it is continued:
-    a tool that did not continue it first would wait its 30 s and then kill it."""
+@pytest.mark.parametrize("told", [signal.SIGTERM, signal.SIGHUP])
+def test_a_stopped_command_is_continued_before_the_tool_ends_it(told):
+    """The stalls are 10 s long here, the longest that the tool takes, so the command is stopped soon and stays so. Then the tool gets SIGTERM, or SIGHUP as
+    from a terminal that is closed. A stopped process takes SIGTERM only when it is continued: a tool that did not continue it first would wait its 30 s and
+    then kill it."""
     tool = subprocess.Popen([sys.executable, "-I", str(TOOL), "--stall", "10,10", "--every", "0.02", "--rest", "0", "--", sys.executable, "-c", LOOP],
                             stderr=subprocess.PIPE, text=True)
     try:
         [command] = wait_for(lambda: children(tool.pid) or tool.poll() is not None)
         assert wait_for(lambda: state(command) == "T")       # it stands still, for 10 s if nobody continues it
-        tool.send_signal(signal.SIGTERM)
-        assert tool.wait(20) != 0 and "stall.py: 1 stalls of 10 to 10 s" in tool.stderr.read()
+        tool.send_signal(told)
+        assert tool.wait(20) == 128 + told and "stall.py: 1 stalls of 10 to 10 s, exit code -15" in tool.stderr.read()
         assert state(command) is None                       # continued, ended by SIGTERM, and waited for
     finally:
         if tool.poll() is None:
@@ -146,7 +214,7 @@ def test_no_descendant_stays_stopped_when_the_tool_is_ended(tmp_path):
         grandchild = int(pids.read_text())
         assert wait_for(lambda: state(grandchild) == "T")
         tool.send_signal(signal.SIGTERM)
-        assert tool.wait(20) != 0 and "stall.py: 1 stalls of 10 to 10 s" in (tmp_path / "said").read_text()
+        assert tool.wait(20) == 128 + signal.SIGTERM and "stall.py: 1 stalls of 10 to 10 s" in (tmp_path / "said").read_text()
         assert state(grandchild) not in (None, "T", "t")     # it runs on: continued, and not the tool's to end
     finally:
         if tool.poll() is None:
@@ -180,36 +248,64 @@ def test_a_process_whose_name_is_no_text_does_not_break_the_tool(tmp_path):
 def test_a_fault_of_the_tool_ends_the_command_and_leaves_nothing_stopped(monkeypatch):
     """The tool's second look at the processes fails. By then it has stopped the command for 10 s. It must continue it, end it and wait for it before it gives up:
     a command that runs on without the tool is a test run that nobody watches (seen on 2026-12-23: eight of them at once)."""
-    sys.path.insert(0, str(TOOL.parent))
-    try:
-        import stall as tool
-    finally:
-        sys.path.pop(0)
-    family, popen, started, looks = tool.family, subprocess.Popen, [], []
-
-    def start(*args, **more):
-        started.append(popen(*args, **more))
-        return started[-1]
+    tool, noted = in_process(monkeypatch)
+    family, looks = tool.family, []
 
     def fails_the_second_time(root):
-        if looks and state(started[0].pid) != "T":          # until the first stop has arrived: a look that finds nobody to stop
+        if looks and state(noted.started[0].pid) != "T":    # until the first stop has arrived: a look that finds nobody to stop
             return []
         looks.append(1)
         if len(looks) > 1:
             raise RuntimeError("a fault of the tool")
         return family(root)
     monkeypatch.setattr(tool, "family", fails_the_second_time)
-    monkeypatch.setattr(tool.subprocess, "Popen", start)
-    monkeypatch.setattr(tool.signal, "signal", lambda *x: None)          # the tool's handler for SIGTERM is not for the test's own process
     try:
         with pytest.raises(RuntimeError, match="a fault of the tool"):
             tool.main(["--stall", "10,10", "--every", "0.01", "--rest", "0", "--", sys.executable, "-c", LOOP])
-        assert len(started) == 1 and len(looks) == 2 and started[0].poll() == -signal.SIGTERM          # continued, ended and waited for
+        assert len(noted.started) == 1 and len(looks) == 2 and noted.started[0].poll() == -signal.SIGTERM          # continued, ended and waited for
     finally:
-        for child in started:
-            if child.poll() is None:
-                child.kill()
-                child.wait()
+        end_all(noted.started)
+
+
+def signal_right_after_the_first_stop(monkeypatch, tool, noted, number, also=lambda pid: None) -> list[int]:
+    """The tool's handler for `number` runs between the tool's first SIGSTOP and the next line of its code, as the kernel may run it there. Returns the list
+    that will hold the stopped process."""
+    kill, hit = os.kill, []
+
+    def kill_and_signal(pid, what):
+        kill(pid, what)
+        if what == signal.SIGSTOP and not hit:
+            hit.append(pid)
+            also(pid)
+            noted.handlers[number](number, None)
+    monkeypatch.setattr(tool.os, "kill", kill_and_signal)
+    return hit
+
+
+def test_a_signal_between_a_stop_and_the_tool_s_note_of_it_leaves_nothing_stopped(monkeypatch):
+    """A tool that stops a process first and writes it down second, and is ended by an exception from its handler in between, never continues that process:
+    it stays stopped for good, and SIGTERM does not reach it. The stall is 10 s here, so only the tool's end can have continued the command."""
+    tool, noted = in_process(monkeypatch)
+    hit = signal_right_after_the_first_stop(monkeypatch, tool, noted, signal.SIGTERM)
+    try:
+        assert tool.main(["--stall", "10,10", "--every", "0.01", "--rest", "0", "--", sys.executable, "-c", LOOP]) == 128 + signal.SIGTERM
+        assert hit == [noted.started[0].pid] and noted.started[0].poll() == -signal.SIGTERM          # continued, ended by SIGTERM and waited for
+    finally:
+        end_all(noted.started)
+
+
+@pytest.mark.parametrize("command_gets_it_too", [True, False])
+def test_after_ctrl_c_the_command_gets_time_to_end_in_its_own_way(monkeypatch, command_gets_it_too):
+    """Ctrl+C in a terminal goes to the tool and to the command. The tool must not send SIGTERM on top of it at once: a test runner that is cleaning up after
+    Ctrl+C would be killed in the middle. A command that did not get the signal (it went to the tool alone) is ended by the tool when the time is over."""
+    tool, noted = in_process(monkeypatch)
+    monkeypatch.setattr(tool, "GRACE", 60 if command_gets_it_too else 0.3)
+    hit = signal_right_after_the_first_stop(monkeypatch, tool, noted, signal.SIGINT, also=lambda pid: command_gets_it_too and os.kill(pid, signal.SIGINT))
+    try:
+        assert tool.main(["--stall", "10,10", "--every", "0.01", "--rest", "0", "--", sys.executable, "-c", LOOP]) == 128 + signal.SIGINT
+        assert hit == [noted.started[0].pid] and noted.started[0].poll() == (-signal.SIGINT if command_gets_it_too else -signal.SIGTERM)
+    finally:
+        end_all(noted.started)
 
 
 @pytest.mark.parametrize("args", [["--stall", "0.3", "--", "true"], ["--stall", "0.3,0.1", "--", "true"], ["--every", "0", "--", "true"], ["--"], []])

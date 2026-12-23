@@ -72,9 +72,12 @@ result.json, every field. Times named ..._monotonic are seconds of CLOCK_MONOTON
                         then (asked for, and really on the card), from the last line of its log at that moment. It is not exactly the level at which the sign
                         came. The balloon takes the blocks of one tick and then writes its line, on a busy PC some time later, so the blocks that caused the
                         sign can be in the line after this one. And this program reads the journal's line later than it was written, so the level can be newer
-                        too (on the PC in E-446: 16022 MiB written down, 15974 MiB in the log when KWin's line came)}
+                        too (on the PC in E-446: 16022 MiB written down, 15974 MiB in the log when KWin's line came)}. A sign can be written down only when
+                        the balloon is being ended: when only the last look saw it, or when the pass that saw it also had an alarm or a request to stop. Its
+                        monotonic is then not before times.balloon.end_monotonic, nobody was told, no command was started, and squeeze_and_hold does not begin with it
   after_sign_mib        the option --after-sign-mib
-  asked_mib_at_signal   what the balloon had asked for when it was told to stop growing; null: there was no sign, or only the look at the balloon's end saw it, so it was not told
+  asked_mib_at_signal   what the balloon had asked for when it was told to stop growing; null: it was not told. There was no sign, or the sign was written down
+                        only when the balloon was being ended (see first_sign), or an alarm or a request to stop came before it was told
   alarm                 null, or what the alarm was, in words; "after the turn: ..." if it was found only after the last turn
   saturated_at_mib      null, or the level at which a new block got no room on the card
   hold_s                the option --hold
@@ -84,14 +87,15 @@ result.json, every field. Times named ..._monotonic are seconds of CLOCK_MONOTON
                         was not started. Only these count for the report's verdict
   card                  {total_mib, most_used_mib}: the card's size, and the most of it that all programs together used while the balloon was there
   void                  null, or why KWin did not tear (then the balloon was not started)
-  stopped               null, or "somebody ended the test"
+  stopped               null, or "somebody ended the test". What ends the test ends its programs too, so a program's end or silence that was noticed at that
+                        moment is not called an alarm then, also if it had another cause; balloon.exit_code says how the balloon ended
   note                  null, or something unusual that is no alarm
   first_eviction        null, or {monotonic, seconds_after_balloon_start, asked_mib, session_mib}: the first sample in which session.slice held 8 MiB less than at the
                         start. session_mib is that sample's. monotonic and asked_mib are as for first_sign: when this program wrote it down, and the balloon's level
                         in the last line of its log at that moment, which this program reads anew then
   pictures              before, squeeze_and_hold, after: null or {begin_monotonic, end_monotonic, begin_utc, end_utc, pictures, pictures_per_s, longest_gap_s,
                         without_vsync: how many pictures were shown with tearing}; squeeze_and_hold_begins_with: null, "the first eviction", "the first sign" or
-                        "the balloon's hold"
+                        "the balloon's hold" (a sign that was written down only at the balloon's end begins nothing)
   memory                session and kwin, each {start_mib, least_mib, after_mib}: what session.slice and KWin held of the card at the balloon's start, at the least, and at the
                         end of the 3 s after it
   app_slice_mib         {start, least, end}: the same three for app.slice, which holds the owner's programs
@@ -105,7 +109,8 @@ result.json, every field. Times named ..._monotonic are seconds of CLOCK_MONOTON
                         only after the balloon's first line counts as first_sign and stops the balloon: the cautious side. The few MiB and the short time
                         in first_sign show such a case
   window_activated      whether the test's window was the active one at the end; null: not known
-  at_first_sign         null, or {started_monotonic, exit_code, still_running, error} of --at-first-sign's command
+  at_first_sign         null, or {started_monotonic, exit_code, still_running, error} of --at-first-sign's command; null also when the first sign was written
+                        down only at the balloon's end
 
 The screen has to be on and unlocked. It needs no root and installs nothing. It never runs beside a game, vramfull.py or another vramgentle.py.
 """
@@ -983,7 +988,8 @@ def turn(pc: Pc, n: int, mode: str, arm: str, folder: Path, o: argparse.Namespac
                 sample_due = 0.0
                 sample(marks["balloon"][1], csv)                          # once more, so that nothing that happened since the last sample is missed
                 watch.look(time.monotonic())                              # and since the last look
-                if first_sign is None and watch.sign:                     # no pass wrote it down. The balloon is ended now, so nobody is signalled and no command is started
+                if first_sign is None and watch.sign:                     # no pass wrote it down: only this look saw it, or the pass that saw it left the loop for an alarm
+                                                                          # or a request to stop. The balloon is ended now, so nobody is signalled and no command is started
                     first_sign, sign_at_end = sign_seen(), True
                 watch.balloon = None                                      # from here on its end is this program's doing
                 end_balloon(kids["balloon"])
@@ -1023,7 +1029,7 @@ def turn(pc: Pc, n: int, mode: str, arm: str, folder: Path, o: argparse.Namespac
                 "without_vsync": vramfull.tearing_pictures(pictures, begin, until)}
 
     # squeeze_and_hold begins with the first eviction or the first sign, whichever came first; without both, with the hold of a balloon that is at its level
-    # (a sign that only the look at the balloon's end saw is later than these seconds, and nothing begins with it)
+    # (a sign that was written down only at the balloon's end is later than these seconds, and nothing begins with it)
     begin_sign = None if sign_at_end else first_sign
     squeeze = [x["monotonic"] for x in (first_eviction, begin_sign) if x] or ([round(hold_at, 3)] if hold_at else [])
     begins_with = (None if not squeeze else "the balloon's hold" if not (first_eviction or begin_sign) else

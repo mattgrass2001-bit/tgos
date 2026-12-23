@@ -1030,6 +1030,35 @@ def test_a_sign_that_only_the_look_at_the_balloon_s_end_sees_is_written_down(pc,
     put_back_in_order(world, "B")
 
 
+@pytest.mark.parametrize("what, code", [("alarm", 3), ("stop", 130)])
+def test_a_sign_in_the_same_pass_as_an_alarm_or_a_request_to_stop_is_written_down_and_nothing_is_started(pc, root, monkeypatch, tmp_path, what, code):
+    """KWin's line is read by the look of a pass that leaves the loop at once: the same look reads an alarm's line too, or somebody ends the test right after the
+    look. No pass writes the sign down then. It is written down when the balloon is ended, and then nobody is told and no command is started."""
+    world = install(monkeypatch, World(pc, root, speed=2))
+    monkeypatch.setattr(vramgentle, "SIGN_STILL", 60)
+    monkeypatch.setattr(vramgentle, "ALARM_STILL", 60)
+    look, lines, seen = vramgentle.Watch.look, [INVALID, DUMP] if what == "alarm" else [INVALID], []
+
+    def one_look(self, now):
+        if seen or self.row is None or self.row["phase"] != "squeeze":        # the one look after the first that read "squeeze": the balloon is on the card and grows
+            return look(self, now)
+        seen.append(1)
+        for line in lines:
+            log_line(root, line)
+        assert vramfull.comes_true(lambda: self.follower.queue.qsize() >= len(lines), 30)          # all of them wait for this look
+        look(self, now)
+        if what == "stop":
+            vramfull.Asked.stop = True                                        # what the handler of Ctrl+C does, right after the look
+    monkeypatch.setattr(vramgentle.Watch, "look", one_look)
+    assert vramgentle.run(pc, tmp_path / "out", options(plan="tearing:B", hold=30, at_first_sign="true")) == code
+    r = result(tmp_path / "out", "00-tearing-B")
+    assert seen and r["first_sign"]["kind"] == "commit_failed" and r["seen_live"]["commit_failed"] == 1 and r["first_sign"]["monotonic"] >= r["times"]["balloon"]["end_monotonic"]
+    assert (r["alarm"], r["stopped"]) == (("the journal has a line of the kind dumped_core", None) if what == "alarm" else (None, "somebody ended the test"))
+    assert r["asked_mib_at_signal"] is None and r["at_first_sign"] is None and r["pictures"]["squeeze_and_hold_begins_with"] != "the first sign"
+    assert "# signal" not in (tmp_path / "out/00-tearing-B/balloon.csv").read_text() and not (tmp_path / "out/00-tearing-B/at-first-sign.log").exists()
+    put_back_in_order(world, "B")
+
+
 ALARMS = [
     ({"journal": {"SYSLOG_IDENTIFIER": "systemd-coredump", "MESSAGE": "Process 4321 (another-program) of user 1000 dumped core."}}, "the journal has a line of the kind dumped_core"),
     ({"rm": "proc/77/comm"}, "kwin_wayland's process is gone or another one"),

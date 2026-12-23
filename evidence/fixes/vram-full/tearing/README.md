@@ -132,8 +132,10 @@ driver's own clock and with the order of the driver's steps. Seven faults were t
    where the turn should have said that somebody ended the test. The look asks again before it believes that a child ended by itself. Everything was put back either way.
 5. A wait of both tools (`vramfull.comes_true`) did not ask once more when its time was over, so what came true while the program stood still past the limit was lost.
 6. When the hold is over, the driver looks once more while the balloon is still on the card. A sign that only this look saw was counted (`seen_live`) and never written
-   down: `first_sign` was null, which reads as "no sign", and the cap for the later turns did not learn from it. It is written down now. Nobody is signalled and the command
-   of `--at-first-sign` is not started, because the balloon is ended at that moment, and `squeeze_and_hold` does not begin with such a sign. On the PC, from the published
+   down: `first_sign` was null, which reads as "no sign". The same happened to a sign in a pass that left the loop at once, because its look also read an alarm or
+   somebody ended the test. It is written down now. Nobody is signalled and the command of `--at-first-sign` is not started, because the balloon is ended at that
+   moment, and `squeeze_and_hold` does not begin with such a sign. `vramgentle.py cap`, which names the level for a later run from the highest level of a first sign,
+   sees such a sign now, so the level it prints can be higher than before (never above what the card and `--reserve-mib` allow). On the PC, from the published
    files: in the 16 turns every line that was seen (`seen_live`) is one of those counted in `signs_without_balloon`, or the turn has a `first_sign`. None was lost this way.
 7. The driver reads the names of all processes of the PC, before the test and every second while the balloon is on the card: is KWin still the same process, did Wine
    start. It read them as text. The kernel keeps 15 bytes of a program's name and cuts in the middle of a letter too, so a name need not be UTF-8. One such process
@@ -146,7 +148,10 @@ Each has a unit test that fails without it. Not changed, and now said in the dri
 driver reads it and not by when it was written. A line from just before the balloon that is read only after the balloon's first line counts as the balloon's first sign and
 stops it. That is the cautious side, and a unit test holds it. Also not changed: a second signal that reaches the driver in its very last moments, when everything is put
 back and Python is ending, ends it with that signal's exit code (-15 for SIGTERM) and not with 130. The printed text and the files are complete then, so an exit code other
-than 130 does not by itself say that something was not put back; the driver's last lines say what was.
+than 130 does not by itself say that something was not put back; the driver's last lines say what was. Two more things the review of these changes found and that
+stay as they are. An eviction that only the sample at the balloon's end sees is too late to begin `squeeze_and_hold`, which is then null although the balloon was
+held: such a turn is not counted (it was so before too). And since correction 4, a program's end or silence that a look notices at the moment somebody ends the
+test is not called an alarm, also if it had another cause; `balloon.exit_code` still says how the balloon ended, and everything is put back the same way.
 
 ### First, one turn by hand
 
