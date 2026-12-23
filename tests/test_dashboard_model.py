@@ -287,7 +287,7 @@ def test_games_platform_readiness_is_separate_from_publisher_status():
     # PROTO-2: the genuine 0.1.0 result has no expires_at, so it never feeds the attested readiness
     m = make(st, source="helper", meta={"tpm_clock": {"reset_count": reset}}, cfg=pinned())
     assert game(m, "fixture-arena").attested is None and m.attestation.lifetime == "invalid"
-    m = make(with_lifetime(st), source="helper", meta={"tpm_clock": {"reset_count": reset}}, cfg=pinned_test_key())
+    m = make(with_lifetime(st), source="helper", meta={"generated_at": NOW - 10, "tpm_clock": {"reset_count": reset}}, cfg=pinned_test_key())
     g = game(m, "fixture-arena")
     assert g.platform.state == "satisfied" and g.platform.label == "Platform requirements satisfied (locally verified)"
     assert g.platform.basis == "local"
@@ -354,6 +354,23 @@ def test_helper_snapshot_staleness():
     assert m.source.stale and "different boot" in m.source.stale_reason
     m = make(st, source="helper", meta={"generated_at": 1796300000 - 10, "boot_id": "b1"}, local_boot_id="b1")
     assert not m.source.stale and m.source.age_seconds == 10
+
+
+@pytest.mark.parametrize("source", ["helper", "pkexec"])
+def test_an_old_check_makes_nothing_green(source):
+    """KI-205, KI-414: neither the verdict nor a tile, a game or the mode, whichever way root made the check. A failure is no better for its age."""
+    def shown(name, age):
+        return make(status(name), source=source, meta={"generated_at": NOW - age, "boot_id": "b"}, local_boot_id="b")
+    now, old = shown("dash-fc45-protected-attested", 10), shown("dash-fc45-protected-attested", 3600)
+    green = [t.key for t in now.summary if t.status == "pass"]
+    assert {"boot_mode", "secure_boot", "tpm", "lockdown"} <= set(green) and game(now, "fixture-arena").platform.status == now.mode.status == "pass"
+    assert old.source.stale and [t.key for t in old.summary if t.status == "pass"] == [] and old.mode.status == "warn"
+    assert all(tile(old, k).status == "warn" and (k == "boot_mode" or tile(old, k).text == tile(now, k).text + M.WHEN) for k in green)
+    arena = game(old, "fixture-arena").platform
+    assert (arena.state, arena.status, arena.label) == ("satisfied", "warn", M.PLATFORM_LOCAL_OK + M.WHEN)
+    now, old = shown("fc45-generic-general", 10), shown("fc45-generic-general", 3600)
+    failed = [t.key for t in now.summary if t.status == "fail"]
+    assert "lockdown" in failed and [t.key for t in old.summary if t.status == "fail"] == failed and game(old, "fixture-arena").platform.status == "fail"
 
 
 def test_no_status_data_is_explicit():
@@ -442,7 +459,7 @@ def test_real_snapshot_written_by_tgos_status_service():
 
 def test_fc45_generic_both_boots():
     """fc45-generic (security-suite agent's VM, read only): default boot and a Protected Gaming Mode boot."""
-    gen, prot = make(status("fc45-generic-general")), make(status("fc45-generic-protected"), source="helper", cfg=pinned())
+    gen, prot = make(status("fc45-generic-general")), make(status("fc45-generic-protected"), source="helper", meta={"generated_at": NOW - 10}, cfg=pinned())
     assert (gen.verdict.state, gen.mode.current) == ("not_met", "unmarked")
     assert (prot.verdict.state, prot.mode.current) == ("met", "protected")
     assert prot.attestation.usable and prot.attestation.mode_matches is True

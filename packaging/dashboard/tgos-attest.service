@@ -3,8 +3,8 @@ Description=TGOS remote attestation to the administrator-configured verifier
 Documentation=file:///usr/share/doc/tgos-dashboard/README.md
 # On demand only (no [Install]). The verifier URL comes from /etc/tgos/attestation.conf (root-owned),
 # never from the caller. Result: /var/lib/tgos/attestation/latest.json, run record: /run/tgos/attest-last.json.
-Wants=network-online.target
-After=network-online.target tpm2.target
+# No wait for the network (KI-415): systemd would keep the request after the program that asked has ended, and send the attestation later.
+After=tpm2.target
 StartLimitIntervalSec=300
 StartLimitBurst=5
 
@@ -23,6 +23,7 @@ RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 PrivateTmp=yes
 ProtectHome=yes
 ProtectSystem=strict
+ReadOnlyPaths=/run
 ProtectKernelModules=yes
 ProtectKernelTunables=yes
 ProtectControlGroups=yes

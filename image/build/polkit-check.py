@@ -13,6 +13,8 @@ build stops when
     be read again;
   * a .policy file answers yes to an action, or to somebody, or is content with somebody's own password, and that does not stand in
     polkit-asks-nobody.txt. An action that another one brings along counts like that one, also when a rules file says yes to the other;
+  * an action of TGOS itself keeps a yes (KI-415): the same program would have it for some minutes more, whatever it asks for then and
+    whoever sits at the PC;
   * a rules file that decides on systemd's units (manage-units) names one that the image does not have. polkitd sees only a unit's name,
     and a program can ask systemd for a new unit under a name that is free, with a command of its own.
 
@@ -89,6 +91,8 @@ def answers(root: Path, by_rule: set[str]) -> tuple[dict[str, set[str]], list[st
         for a in actions:
             name = a.get("id", "")
             said = {w: (a.findtext(f"defaults/allow_{w}") or "").strip() for w in WHO[:3]}
+            if name.startswith("org.tgos.") and any(s.endswith("_keep") for s in said.values()):
+                bad.append(f"{name} keeps a yes for the program that asked: use auth_admin, which asks each time")
             who.setdefault(name, set()).update({w for w in said if said[w] == "yes"} | ({"self"} if any(s.startswith("auth_self") for s in said.values()) else set()))
             for note in a.iter("annotate"):
                 if note.get("key") == IMPLY:

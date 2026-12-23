@@ -156,9 +156,11 @@ YES = "polkit.addRule(function(action, subject) { if (action.id == '%s') { retur
     (A + "new.policy", policy(("org.freedesktop.login1.power-off", "yes:auth_admin_keep:yes", "")), ["org.freedesktop.login1.power-off asks nobody for an administrator's password (any)"]),
     (A + "new.policy", policy(("org.freedesktop.login1.power-off", "no:no:yes", "org.example.b\n   org.example.c")), ["org.example.b asks nobody for an administrator's password (active)", "org.example.c asks nobody"]),
     ("etc/polkit-1/actions/new.policy", policy(("org.example.a", ":yes:", "")), ["org.example.a asks nobody for an administrator's password (inactive)"]),
+    (A + "org.tgos.new.policy", policy(("org.tgos.new", "auth_admin:auth_admin:auth_admin", "")), []),
+    (A + "org.tgos.new.policy", policy(("org.tgos.new", "auth_admin:auth_admin:auth_admin_keep", "")), ["org.tgos.new keeps a yes for the program that asked"]),
     (A + "new.policy", "<policyconfig>", ["usr/share/polkit-1/actions/new.policy cannot be read"]),
 ], ids=["as it is", "no rule", "a rule before it", "one about the update's timer", "a rule after it", "a new yes", "a new yes between two comments", "a yes between quotes", "other administrators", "a unit from a template", "no template of that name", "a new yes in other words", "a yes in a comment", "an old yes for others", "an old yes with a comment", "an old yes in /etc",
-        "no unit of that name", "a new action", "a new action with a password", "with one's own password", "one that a rules file brings along", "an old action for more people", "an action that brings others", "an action in /etc", "a broken file"])
+        "no unit of that name", "a new action", "a new action with a password", "with one's own password", "one that a rules file brings along", "an old action for more people", "an action that brings others", "an action in /etc", "an action of TGOS", "one that keeps the yes", "a broken file"])
 def test_the_build_stops_at_a_yes_that_nobody_has_read(pc, root, path, text, says):
     if path and text is None:
         (root / path).unlink()
@@ -177,6 +179,18 @@ def test_the_list_of_what_was_read(pc):
     assert sorted(line.split()[0] for line in asked) == sorted([SPICE, LIST, ENTRY])
     ours = (RULES / "49-tgos-ask-first.rules").read_text()
     assert all(f'"{a}"' in ours for a in (SPICE, LIST, ENTRY)) and not any(f'"{line.split()[0]}"' in ours for line in lines if line not in asked)
+
+
+def test_who_gets_what_from_tgoss_own_actions(pc, tmp_path):
+    """KI-415: a yes to a change of the mode is for one change, and the question says which. pkexec puts the whole command line in the place of $(command_line)."""
+    d = tmp_path / A
+    d.mkdir(parents=True)
+    for f in [*(REPO / "image/files" / A).glob("org.tgos.*.policy"), *(REPO / "packaging").glob("*/org.tgos.*.policy")]:
+        shutil.copy(f, d)
+    who, bad = pc.answers(tmp_path, set())
+    assert bad == [] and {"org.tgos.mode.switch", "org.tgos.dashboard.run-tgos"} < set(who) and {a: w for a, w in who.items() if w} == {"org.tgos.dashboard.trigger": {"active"}}
+    mode, = [a for a in pc.ET.parse(d / "org.tgos.mode.policy").getroot().iter("action")]
+    assert mode.findtext("message").endswith(": $(command_line)") and [mode.findtext(f"defaults/allow_{w}") for w in pc.WHO[:3]] == ["auth_admin"] * 3
 
 
 def test_the_files_that_the_check_has_read_are_the_bases(pc):
