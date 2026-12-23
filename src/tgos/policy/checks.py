@@ -934,8 +934,8 @@ LSM_REQUEST_ONLY = ("A measured lsm= proves the request only: the kernel enables
 # What a remote pass that rests on the request says it cannot show. Where the initrd measured the state, it is not said (D-219).
 NOT_PROVEN = {
     "K-5": " - the attester's report is not proof that this kernel was built with CONFIG_BPF_LSM. " + LSM_REQUEST_ONLY,
-    "IO-1": (" Not provable remotely: that the hardware IOMMU is active - only firmware that implements Microsoft's Kernel "
-             "DMA Protection requirement logs that PCR 7 event, and no TPM measurement records the IOMMU state."),
+    "IO-1": (" Not proven by this: that the hardware IOMMU is active - only firmware that implements Microsoft's Kernel "
+             "DMA Protection requirement logs that PCR 7 event, and only the record of TGOS's initrd (K-13) holds the IOMMU's state."),
 }
 STATE_NOT_IN_EFFECT = ("The measured command line asks for this state, and the kernel did not have it when TGOS's initrd "
                        "looked. No setting of yours does that: restart, and report it to TGOS if it stays.")
@@ -1850,6 +1850,9 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
         if st in (PASS, NA) and cmd is None and remote:
             st = UNKNOWN  # no measured command line: only attester-reported IOMMU state remains
             reasons.append("no measured kernel command line; IOMMU state is attester-reported only")
+        if st == PASS and not remote and rt.iommu_groups is None:
+            st = UNKNOWN  # the line only asks for it
+            reasons.append("this PC's IOMMU groups could not be read, so nothing shows that the IOMMU runs")
         if reasons and claimed_handheld and not handheld:
             reasons.append("handheld exemption not applied: the chassis type is attester-reported, not TPM-bound")
         hw_reported = rt.iommu_groups is not None or rt.dmar_or_ivrs_present is not None

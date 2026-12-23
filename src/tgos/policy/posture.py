@@ -317,6 +317,7 @@ def judge(p: Posture, rawio_locked: bool, force_isolation: bool = True,
         f.not_read("the IOMMUs", "IO-1")
     elif p.iommus == 0:
         f.falls_short(NO_IOMMU, "IO-1")
+        f.short.setdefault("IO-2", []).append(NO_IOMMU)      # nothing flushes strictly there either
     if p.groups is None:
         f.not_read("the IOMMU groups", "IO-1", "IO-2")
     else:

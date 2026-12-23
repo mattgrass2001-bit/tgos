@@ -7892,6 +7892,8 @@ does (2026-12-22)**
      points keep the pass of D-219, with the basis `measured+attester-reported`, and IO-1 names them: a PCI device without an IOMMU group, because the firmware of an honest PC can leave one out of its table and nobody knows how many do, and
      an AMD APU's GPU whose driver was not ready.
   7. `tgos status` on the PC itself asks its own kernel. Without a record nothing changes there. A record that contradicts a check fails it, as before.
+     When the kernel's IOMMU groups cannot be read, IO-1 is unknown there too: the command line only asks for the IOMMU (E-646).
+  8. A record that no IOMMU ran is a warning in IO-2 as well: without an IOMMU nothing is flushed strictly (E-646).
 - **Rejected alternatives and why:**
   1. Wait for `pins_deployment`. It waits for a review that has no date, and it proves something else.
   2. Refuse the report of 0.1.6 to 0.1.8 at once. Every PC that has not updated for a day would lose its `met`, with no warning.
