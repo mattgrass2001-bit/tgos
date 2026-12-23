@@ -6,6 +6,7 @@ import json
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -39,6 +40,65 @@ def test_real_update_passes_and_wrong_versions_fail():
 def test_update_needs_an_authenticated_protected_met_attestation_after_every_boot(old, new, label):
     j = rj.judge_update(text("update-0.1.0-to-0.1.1.txt").replace(old, new), "0.1.0", "0.1.1")
     assert [n for n in failed(j) if label in n] == [f"{s}: attestation" for s in ("before", "after update", "rolled back", "rolled forward")]
+
+
+NEW = " | key proof: certified | failing: none"
+OLD = "--- attestation: not_met | trust: untrusted | authenticated: authenticated | measured mode: protected | seal: ok | key proof: missing | failing: TPM-1"
+
+
+def judged_by_0_9(name: str, old: str, new: str, changes: dict[int, tuple[str, str]] = {}) -> str:
+    """The log of `name` as a verifier of 0.9 would have it: the attestations of the older version have no key proof (D-365).
+    `changes`: in the attestation with that number, one text in place of another."""
+    out, n, version = [], -1, None
+    log = FALLBACK if name == "fallback" else text(name)
+    for line in re.sub(r"\b0\.1\.([0145])\b", lambda m: old if m[1] in "04" else new, log).splitlines():
+        if line.startswith("booted "):
+            version = old if line.split()[2].endswith(f"-tgos.{old}") else new
+        if line.startswith("--- attestation:"):
+            n += 1
+            line = OLD if version == old else line + NEW
+            line = line.replace(*changes.get(n, ("", "")))
+        out.append(line)
+    return "\n".join(out)
+
+
+def rule_in_force(log: str) -> str:
+    return re.sub(r"^(booted .*)$", r"\1\n--- update rule: in force", log, flags=re.M)
+
+
+def test_a_verifier_of_0_9_says_not_met_for_the_older_version_and_that_is_what_the_update_needs():
+    """D-365: without this, the release run of 0.9 would stop at its second step, although nothing is wrong."""
+    log = rule_in_force(judged_by_0_9("update-0.1.0-to-0.1.1.txt", "0.1.10", "0.9.0"))
+    assert log.count(OLD) == 2 and failed(rj.judge_update(log, "0.1.10", "0.9.0")) == []
+    assert failed(rj.judge_fallback(judged_by_0_9("fallback", "0.1.10", "0.9.0"), "0.1.10", "0.9.0")) == []
+
+
+@pytest.mark.parametrize("n,change,label", [
+    (0, ("failing: TPM-1", "failing: SB-1,TPM-1"), "before"),                             # something else is wrong with the older version too
+    (0, ("seal: ok", "seal: mismatch"), "before"),
+    (0, (OLD, "--- attestation: met_on_virtual_tpm | trust: virtual | authenticated: authenticated | measured mode: protected | seal: ok | key proof: missing | failing: none"), "before"),  # the verifier does not insist
+    (1, ("key proof: certified", "key proof: missing"), "after update"),                  # the new version proves nothing, and nobody minds
+    (1, (NEW, ""), "after update"),                                                       # the verifier is an old one
+    (3, ("failing: none", "failing: K-10"), "rolled forward"),
+])
+def test_what_a_verifier_of_0_9_says_must_be_exactly_that(n, change, label):
+    log = rule_in_force(judged_by_0_9("update-0.1.0-to-0.1.1.txt", "0.1.10", "0.9.0", {n: change}))
+    assert failed(rj.judge_update(log, "0.1.10", "0.9.0")) == [f"{label}: attestation"]
+
+
+def test_the_lab_prints_the_lines_that_the_judge_reads():
+    """The line comes from the two scripts' own Python, run on the verifier's answers."""
+    met = {"verdicts": {"eac_linux_v2_platform_requirements": {"state": "met_on_virtual_tpm", "failing": []}, "hardware_trust": "virtual"},
+           "boot": {"mode": "protected", "boot_seal": {"state": "ok"}}, "checks": [], "attestation_key": {"proof": "certified"}}
+    old = {**met, "verdicts": {"eac_linux_v2_platform_requirements": {"state": "not_met", "failing": ["TPM-1"]}, "hardware_trust": "untrusted"}, "attestation_key": {"proof": "missing"}}
+    before = {k: v for k, v in met.items() if k != "attestation_key"}
+    for script in ("image-update-test.sh", "image-nvidia-test.sh"):
+        before_it, after_it = (REPO / "lab" / script).read_text(encoding="utf-8").split("--- attestation:", 1)
+        code = before_it.rsplit("<<'EOF'\n", 1)[1] + "--- attestation:" + after_it.split("\nEOF\n", 1)[0]
+        for result, proof, failing in ((met, "certified", "none"), (old, "missing", "TPM-1"), (before, "none", "none")):
+            done = subprocess.run([sys.executable, "-I", "-c", code.replace("open(sys.argv[1]).read()", "sys.stdin.read()"), "unused"],
+                                  input=json.dumps({"result": result, "agent_check": "authenticated"}), capture_output=True, text=True, check=True)
+            assert rj.ATTEST.search(done.stdout).groups()[5:] == (proof, failing), (script, done.stdout)
 
 
 def test_update_log_that_stops_early_fails():

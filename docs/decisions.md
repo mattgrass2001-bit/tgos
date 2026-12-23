@@ -181,6 +181,9 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-182](#d-182) | `tgos attest` keeps one attestation key per verifier, so the results of two verifiers name two AKs (`TGOS-PRIV-1`) | accepted; 0.1.9 | 2026-12-22 |
 | [D-183](#d-183) | A listed GRUB build that lacks published security fixes stays accepted by K-1; SB-5 shows what it lacks, not counted | accepted; 0.1.9 | 2026-12-22 |
 | [D-184](#d-184) | A signed result carries no TPM clock or counter, no digest over PCR 0 to 9 and no subject of the EK certificate or of a CA that the TPM supplied; the verifier's audit log keeps the clock and the seal (`TGOS-PRIV-1`) | accepted; 0.1.9 | 2026-12-22 |
+| [D-365](#d-365) | The TPM itself certifies the attestation key with three one-time keys of the verifier, because the credential alone proves nothing on a TPM with CVE-2026-6726 (key proof) | accepted, for 0.9; UNIT | 2026-12-23 |
+| [D-366](#d-366) | An answer to the verifier has 30 seconds instead of 120, against CVE-2026-6727 | accepted, for 0.9; UNIT | 2026-12-23 |
+| [D-367](#d-367) | Which TPM firmware has the flaws of August 2026 is told in words and never decides; a version nobody names leads to nothing else | accepted, for 0.9; UNIT | 2026-12-23 |
 | [D-190](#d-190) | No made-up microphone in the image for games that crash without one | working default; not confirmed yet | 2026-12-22 |
 | [D-195](#d-195) | A copy of the system's disk that is connected too is told at each login; TGOS does not choose between the two | accepted; UNIT | 2026-12-22 |
 | [D-196](#d-196) | An old installation's boot loader (KI-233) waits for the base's newer bootupd; TGOS does not move the menu itself | accepted; VIRTUAL | 2026-12-22 |
@@ -5709,6 +5712,79 @@ patched packages (2026-12-22).**
   - Somebody must add the field when Fedora publishes the next GRUB fix; nothing does it by itself.
 - **Evidence:** E-381, [record](../evidence/boot-loaders/e381/README.md), `tests/test_grub_fixes.py`; review RG81-1 to
   RG81-9 in the record.
+
+### D-365
+
+**The TPM certifies the attestation key with keys that only this session's verifier and this TPM know (2026-12-23)**
+
+- **Status:** accepted and built for 0.9 (E-710, UNIT with a software TPM). Not run on a physical TPM **[UNTESTED]**.
+- **Context:** the verifier has to know that the key which signs a quote (the AK) is inside the TPM whose maker's certificate it has checked. Until now one step said so: the TPM releases a secret only for a key that it holds
+  (`TPM2_ActivateCredential`). CVE-2026-6726, public since 2026-08-11, breaks that step on many TPMs without their maker's newest firmware: an administrator of the PC can make the TPM release the secret for a key of which it has only the
+  public half (KI-405). The private half is then a file, and signs a quote about any start that its owner likes.
+- **Decision:**
+  1. For each session the verifier makes three fresh HMAC keys and wraps each for the TPM's endorsement key. The TPM takes them in (`TPM2_Import`) and certifies the AK with each (`TPM2_Certify`). This is the TCG's "EK-based key attestation".
+  2. The verifier checks each statement: the HMAC; that it is one of `TPM2_Certify`; that this session's key under this EK signed it; the AK's Name; and the AK's Qualified Name as a child of the EK. The last one is the TCG's own remedy: a TPM with the
+     flaw can be made to certify an outside key too, but then its Qualified Name equals its Name, "if (and only if)" the key is not inside.
+  3. TPM-1, `hardware_trust` and `subject.ek_pseudonym_bound` need the proof. `tgos verifier` enforces it. With `--key-proof-check report` an operator accepts a *missing* proof, for PCs that cannot be updated yet. The signed result then says `missing`, and
+     `ek_pseudonym_bound` stays false. A proof that is there and does not hold fails always. The operator's choice is not the reader's: `tgos verify-result` names every result whose proof is not `certified`, also one of a verifier before 0.9, and refuses it with
+     `--require-met` and `--require-baseline`, because both ask for a physical TPM.
+  4. The credential stays. It still carries the secret of the nonce, and with it a client has two different proofs to break.
+  5. The agent lets its TPM use only a key of exactly this kind. The verifier's answer is not signed, and with another kind of key (without `noDA`) whoever sent it could make the TPM count wrong tries, up to a lockout, which Windows' BitLocker with a PIN feels too.
+- **Why it does not lock out good PCs:** it needs no list of good firmware, so a TPM of an unknown version is treated like every other. The TCG's profile for PCs makes both commands and HMAC keys mandatory
+  ([version 1.06](https://cdn.trustedcomputinggroup.org/production/PC_Client_Specific_Platform_TPM_Profile_for_TPM_2p0_Version_1p06_pub_dfe1482304.pdf), and 1.04 and 1.05 before it). If a TPM does not do a step all the same, the agent says which one, the result says `failed`, and the operator can see it.
+- **Old and new versions together** (tried with the real 0.1.9 on both sides, [runs](../evidence/tpm-reference-code/runs/old-and-new.txt)): a PC with 0.1.9 gets `not_met` from a new verifier, with the advice to update TGOS. A new PC works with a verifier of 0.1.9. No
+  waiting time before the new verifier insists: the attack leaves out the proof just as an old agent does, so a grace period would be the hole itself. TGOS's verifier is a development verifier, and no game relies on it today.
+- **Rejected alternatives and why:**
+  1. *Refuse TPMs whose firmware is on a list.* AMD and Intel do not say which TPM version is repaired ([D-367](#d-367)), so the list would refuse good PCs or miss bad ones.
+  2. *`TPM2_CertifyCreation` with the same one-time keys.* The TCG offers it beside `TPM2_Certify`, and the flaw does not touch it. It needs the AK's creation data, which exists only from the moment the AK is made. The PCs that have an AK have not kept it, so each would need a
+     new AK. For `TPM2_Certify` the TCG says that the comparison of the names is enough.
+  3. *A quote signed with the one-time key itself, in place of the AK's.* Nobody but the verifier could check such a quote later. The statements of `TPM2_Certify` carry the firmware version as well, so that is no reason for it; TGOS does not use the version there, because it decides nothing
+     ([D-367](#d-367)).
+  4. *Drop the credential and use only the new proof.* One round trip and one change of the protocol more, for no gain that we know of.
+  5. *The credential under the TCG's new label "IDENTITY2".* The TCG's advisory offers it, but only a repaired TPM opens such a credential. It would shut out every PC whose maker has no update yet.
+- **Consequences:** an attestation is about half a second longer with a software TPM (0.6 s instead of 0.1 s between challenge and answer). On a chip it adds three RSA decryptions and about 120 short commands (27 runs of tpm2-tools; counted with swtpm), and how long that takes is not measured. `tgos session` ([D-350](#d-350)) does all of it again for each question during a game: 0.8 s instead of 0.2 s with a software TPM. Once would be enough for one attestation key, if a verifier remembered it; that waits for a measurement on a real chip (roadmap, task 15). An operator who made results with a verifier before 0.9
+  does not know whether the AK in them was in the TPM. The TCG recommends new attestation keys after a repair. TGOS needs no step for that: nobody certifies its AK for later, and every session proves it anew. Whoever saved an `ak_name` or a pseudonym from an
+  older result to compare with should take it again from a result with `"proof": "certified"`.
+- **Evidence:** E-710, [record](../evidence/tpm-reference-code/README.md); [attestation-protocol.md §7](attestation-protocol.md#7-cryptographic-bindings-the-core-of-the-protocol); [INV-09](security-invariants.md#inv-09).
+
+### D-366
+
+**An answer has 30 seconds, not 120 (2026-12-23)**
+
+- **Status:** accepted and built for 0.9 (E-710, UNIT).
+- **Context:** on a TPM with CVE-2026-6727 the time of each RSA decryption tells a little about its content. By the TCG's guidance an attack needs about one decryption for each bit of what it wants to read, and a verifier should set a strict time limit
+  and give several challenges at once, because a TPM does one thing at a time. ST writes that the average number of decryptions takes about two hours on its chips.
+- **Decision:** the last byte of the answer must arrive within 30 s of the challenges (`tgos verifier --answer-limit`, 1 to 60). The time that a complete answer waits for one of the verifier's two appraisal slots does not count, because that is not the PC's doing. After 60 s of waiting the verifier answers `503`, and the PC starts again with a new session. A session has four
+  challenges: the credential and the three keys of [D-365](#d-365). An attack needs at least the three keys.
+- **What the number means:** three keys of 2,048 bits are about 6,100 decryptions. In 30 s that needs a TPM that does one in 5 ms. We know of no measurement of a flawed TPM's time, so this is arithmetic, not a proof. An honest PC needs a small part of the time: 0.6 s with a software TPM, and
+  all attestations in the lab took 0 or 1 s before the key proof was added.
+- **Rejected alternatives and why:**
+  1. *An endorsement key on an elliptic curve*, which the flaw does not touch. It is the better remedy, and the TCG names it first. But a TPM that may use either key has two names, which [D-123](#d-123) ended on purpose, and the verifier cannot tell from the certificates that both are one TPM.
+     A change to that key for every PC would give each a new pseudonym, and a PC whose TPM has no certificate for it could not take part. It stays open for a version after 0.9 (roadmap).
+  2. *10 s.* A slow chip with a long start-up log on a slow line could miss it. No physical TPM's time with the key proof is known yet; when it is, the limit can go down.
+  3. *More keys.* Each costs an honest slow chip time as well. The option to change is `KEYS` in `src/tgos/tpm/keyproof.py`.
+- **Consequences:** a PC that is stopped in the middle of an attestation (asleep, or a very slow line) gets a refusal that says why, and has to try again. The lab's case P-04 hands evidence in 5 s after the limit and needs the refusal that names it; before, it waited for the end of the session. It has not run since.
+- **Evidence:** E-710, [record](../evidence/tpm-reference-code/README.md); [INV-07](security-invariants.md#inv-07).
+
+### D-367
+
+**Which TPM firmware has the flaws is told, and never decides (2026-12-23)**
+
+- **Status:** accepted and built for 0.9 (E-710, UNIT). It continues [D-047](#d-047).
+- **Context:** the makers say in different ways which firmware is repaired. Nuvoton and ST name versions that the TPM itself reports. Intel names versions of its Management Engine, which the Windows pre-check cannot read. AMD names versions of AGESA, a part of the BIOS that Linux does not show. Others say nothing that we found.
+- **Decision:**
+  1. `tgos status`, the dashboard and the Windows pre-check show a note. It is a warning only when the maker's list names this very version: by the TPM's own version (Nuvoton, ST), by the Management Engine's, which Linux shows (Intel), or, for AMD, by a BIOS older than
+     2026-05-08, the day AMD gave the first repair to the board makers. It names where the maker's repair comes from (the BIOS for AMD, the Management Engine's own update for Intel, the TPM's firmware for a separate chip) and says to have the BitLocker key ready.
+     Where the maker names no update at all (ST33TPHF2E and ST33TPHF20), it is an information that says so.
+  2. When nobody says, it is an information in plain words, not a warning. It names what to compare.
+  3. A remote result has check **TPM-2** with the version in the quote. So it can judge only Nuvoton's and ST's chips; AMD's and Intel's firmware TPMs are always `unknown` there. It says `pass` only when the TPM certified the key that signed the version. It is shown and not counted, and it is no part of TGOS baseline 1.
+  4. **An unknown version leads to nothing else.** The verdict does not change. What the flaw would allow is met by [D-365](#d-365) and [D-366](#d-366), which are the same for every TPM.
+- **Rejected alternatives and why:**
+  1. *Count it.* Every AMD and Intel firmware TPM would be `unknown`, and an unknown counted check means `not_met`: nearly every gaming PC would be refused, the repaired ones too.
+  2. *Take the TPM's version of a known repaired PC for the line.* We have no such PC, and AMD's notice gives no TPM version. A wrong line would be a false claim about somebody's PC.
+  3. *A warning for every PC with an AMD BIOS after 2026-05-08.* The board makers brought the repair later than AMD; which BIOS has it cannot be read. A warning that is mostly wrong teaches people to ignore warnings.
+- **Consequences:** the lists are dated (2026-12-23) and need care when a maker changes its notice (`src/tgos/status/tpmrefcode.py`).
+- **Evidence:** E-710, [record](../evidence/tpm-reference-code/README.md).
 
 ### D-184
 

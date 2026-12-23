@@ -1,0 +1,19 @@
+With the key proof:
+question 1: 2.02 s, key proof: certified
+question 2: 0.77 s, key proof: certified
+question 3: 0.81 s, key proof: certified
+question 4: 0.76 s, key proof: certified
+question 5: 0.75 s, key proof: certified
+question 6: 0.77 s, key proof: certified
+question 7: 0.75 s, key proof: certified
+question 8: 0.74 s, key proof: certified
+
+dev before it (a49f9f27):
+question 1: 0.82 s, key proof: not asked for
+question 2: 0.17 s, key proof: not asked for
+question 3: 0.16 s, key proof: not asked for
+question 4: 0.16 s, key proof: not asked for
+question 5: 0.16 s, key proof: not asked for
+question 6: 0.15 s, key proof: not asked for
+question 7: 0.14 s, key proof: not asked for
+question 8: 0.16 s, key proof: not asked for
