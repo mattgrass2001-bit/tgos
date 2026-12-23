@@ -25,3 +25,16 @@ Before that, the network case ran in its first form, with the limits as they wer
 - `prepare.txt` in each folder is the start of the same run: which image it was, and that it was healthy before the case began.
 - D-304, D-305 and D-306 are decision records of changes that are not merged yet, so `docs/decisions.md` does not have them on this branch.
 - The commits that the first lines name (`7cdd75a5`, `40ed8a4d`, `6c656381`, `4bff8f8b`) are not in this repository.
+
+## Repairs of the lab scripts
+
+`lab-repairs.patch` holds what these runs needed in `lab/pc-day.sh` and `lab/host-container.sh`. It is for commit `3392658f` of the branch `wip/pc-tests-1223` and has no context lines: `git apply --unidiff-zero pc-day/lab-repairs.patch`.
+The choice of cases of that day is left out. The watcher was tried by hand on a throwaway container, without a log, so that is reported, not recorded.
+
+- **The watcher** (`pc-day.sh`): it also hears the desktop say that input has begun again, because on a PC whose screen never goes off and never locks nothing else shows that somebody is back. However it ends, the lab ends with it, and an
+  error of podman no longer counts as "the lab is gone".
+- **Results** (`pc-day.sh`): a lab that was stopped gives "No result" instead of a failed case; `keep` saves everything that the run wrote, with its log; nothing starts while `evidence/` holds an earlier run's changes. In `host-container.sh`, git
+  works in the lab from a worktree too, so a result can name its commit.
+- **Labs side by side** (`pc-day.sh`): name and memory can be set, and a command acts only on the lab of its own checkout. On btrfs the VMs' folders are made without copy on write (a disk had 163,000 pieces), and an existing VM is moved aside.
+- **Left:** `tools/capped.sh` counts only the lab with the name `tgos-lab`, so the memory limit for all work together is not kept when two run. A lab that starts while another one holds loop devices can be refused those numbers
+  later, when they are free again.
