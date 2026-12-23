@@ -159,10 +159,22 @@ def test_each_start_sets_ostree_right_before_anything_loads_an_update():
     before = next(x for x in unit if x.startswith("Before="))[len("Before="):].split()
     assert before == ["uupd.service", "uupd-manual.service", "rpm-ostreed.service", "bootc-fetch-apply-updates.service"]
     assert [x for x in unit if x.startswith("After=")] == ["After=local-fs.target"]      # and nothing that comes late in the start
-    assert "TimeoutStartSec=60" in unit                                    # a oneshot has none of its own, and updates wait for this one
+    assert "TimeoutStartSec=20" in unit and "TimeoutStopSec=5" in unit     # a oneshot has no limit of its own for its start, and updates wait for this one
+    assert not [x for x in unit if x.startswith("RemainAfterExit")]        # or it would not run again before an updater
     assert not [x for x in unit if x.startswith(("CapabilityBoundingSet", "RestrictNamespaces", "ProtectSystem", "[Install]"))]     # ostree remounts /sysroot in a namespace of its own
-    links = next(ln for ln in (FILES.parents[0] / "build/build.sh").read_text().splitlines() if ln.startswith("for u in tgos-") and " tgos-bootentries.service " in ln)
+    build = (FILES.parents[0] / "build/build.sh").read_text()
+    links = next(ln for ln in build.splitlines() if ln.startswith("for u in tgos-") and " tgos-bootentries.service " in ln)
     assert " tgos-ostree-setting.service " in links
+
+
+def test_each_updater_sets_ostree_right_once_more(tmp_path):
+    """A start on a full disk cannot write the setting, and room can be made in the same session: the lines of build.sh, run here."""
+    build = (FILES.parents[0] / "build/build.sh").read_text()
+    lines = re.search(r"^for u in uupd .*?done$", build, re.M | re.S)[0].replace("/usr/lib", f"{tmp_path}/usr/lib")
+    subprocess.run(["bash", "-euc", lines], check=True)
+    links = {p.parent.name.removesuffix(".wants"): os.readlink(p) for p in tmp_path.glob("usr/lib/systemd/system/*.wants/*")}
+    before = next(x for x in _unit("tgos-ostree-setting.service") if x.startswith("Before="))[len("Before="):].split()
+    assert links == dict.fromkeys(before, "../tgos-ostree-setting.service")
 
 
 @pytest.mark.parametrize("only_setting", [False, True])

@@ -22,7 +22,8 @@ import sys
 import time
 
 BIG, WHOLE, LAST = 100 << 20, 1 << 30, 32 << 20            # a file of this size is a big one; the update's has 1 GB; so much of it may be written between two looks
-TRACING, REPO, JUST_BEFORE = "/sys/kernel/tracing", "/sysroot/ostree/repo", "/var/lab-just-before"
+TRACING, REPO, JUST_BEFORE, LAYERS = "/sys/kernel/tracing", "/sysroot/ostree/repo", "/var/lab-just-before", "/var/lab-layers"
+FILL, LEFT = "/var/lab-fill", 64 << 20                   # the disk is filled there; so much room for metadata stays: the update itself needs some
 COUNT = TRACING + "/events/fsverity/fsverity_enable"
 OURS, UPDATERS = "tgos-verity-migrate", ("bootc", "ostree", "rpm-ostree", "uupd", "skopeo")
 
@@ -46,11 +47,11 @@ def programs(names):
 
 
 def big_files(p):
-    """The big files of an ostree repository that P has open: {descriptor: how far P has read or written it}."""
+    """The big files that P writes into an ostree repository: {descriptor: how far}. ostree writes them below tmp/; a file in objects/ is one that it only reads, for its digest."""
     found = {}
     try:
         for n in os.listdir(f"/proc/{p}/fd"):
-            if "/repo/" in os.readlink(f"/proc/{p}/fd/{n}") and os.stat(f"/proc/{p}/fd/{n}").st_size >= BIG:
+            if "/repo/tmp/" in os.readlink(f"/proc/{p}/fd/{n}") and os.stat(f"/proc/{p}/fd/{n}").st_size >= BIG:
                 found[int(n)] = int(open(f"/proc/{p}/fdinfo/{n}").readline().split()[1])
     except OSError:
         pass
@@ -111,9 +112,18 @@ def moment(kernel, goes_on, limit, ours=False):
     return "too late"
 
 
-def nothing_half_done():
-    """What a stopped update left goes, so that the next one has the big file before it again. The old programs find a file that they had finished, and ask for nothing any more."""
-    sh(f"unshare -m sh -c 'mount -o remount,rw /sysroot; rm -rf {REPO}/tmp/staging-*'")
+def layers():
+    return set(sh(f"ostree refs --repo={REPO} --list ostree/container").split())
+
+
+def nothing_is_there_yet():
+    """What a stopped update left goes, so that the next one has to load the big file again: one that was stopped a moment too late has the whole file already, or all of its layer."""
+    if os.path.exists("/run/ostree/staged-deployment"):
+        sh("ostree admin undeploy 0")
+    new = "".join(f"ostree refs --repo={REPO} --delete {ref}; " for ref in layers() - set(open(LAYERS).read().split()))
+    sh(f"unshare -m sh -c 'mount -o remount,rw /sysroot; {new}rm -rf {REPO}/tmp/staging-*; find {REPO}/objects -name \"*.file\" -size {WHOLE >> 20}M -delete'")
+    if left := sh(f"find {REPO}/objects {REPO}/tmp -size {WHOLE >> 20}M"):
+        raise SystemExit("the big file is there before the update is loaded: " + left)
 
 
 def read_only():
@@ -126,19 +136,38 @@ def read_only():
     return ""
 
 
+def room():
+    """The bytes that are left for metadata: what its block groups have free, without what the kernel keeps for itself."""
+    said = sh("btrfs filesystem usage -b /sysroot")
+    size, used = map(int, re.search(r"Metadata,\w+: *Size:(\d+), *Used:(\d+)", said).groups())
+    return size - used - int(re.search(r"Global reserve:\s*(\d+)", said)[1])
+
+
 def tight():
-    """Every block group is given out and none is empty again, so the metadata gets no more room: as on a disk that was full once."""
-    os.makedirs("/var/lab-fill", exist_ok=True)
+    """Every block group is given out and none is empty again, so the metadata gets no more room: as on a disk that was full once. Then small files, which btrfs keeps in its metadata, take
+    most of what is left there."""
+    with open(LAYERS, "w") as f:
+        f.write(" ".join(layers()))
+    os.makedirs(FILL, exist_ok=True)
     n = 0
-    while not subprocess.run(["fallocate", "-l", "32M", f"/var/lab-fill/{n}"], capture_output=True).returncode:
+    while not subprocess.run(["fallocate", "-l", "32M", f"{FILL}/{n}"], capture_output=True).returncode:
         n += 1
     for k in range(n + 1):
-        if k % 3 and os.path.exists(f"/var/lab-fill/{k}"):
-            os.unlink(f"/var/lab-fill/{k}")
+        if k % 3 and os.path.exists(f"{FILL}/{k}"):
+            os.unlink(f"{FILL}/{k}")
         if k % 30 == 0:
             os.sync()
     os.sync()
-    print(n, "files of 32 MB filled the disk, and a third of them stays:", sh("btrfs filesystem usage -b /sysroot | grep -E 'unallocated|Free|Metadata,|Data,' | tr -s ' \t' ' ' | xargs"))
+    before, small = room(), 0
+    while room() > LEFT and small < 1000000:
+        os.makedirs(f"{FILL}/small-{small}")
+        for i in range(2000):
+            with open(f"{FILL}/small-{small}/{i}", "wb") as f:
+                f.write(os.urandom(1900))
+        small += 2000
+        os.sync()
+    print(f"{n} files of 32 MB filled the disk, and a third of them stays; {small} small files; room for metadata: {before >> 20} MB, then {room() >> 20} MB:",
+          sh("btrfs filesystem usage -b /sysroot | grep -E 'unallocated|Free|Metadata,|Data,|reserve' | tr -s ' \t' ' ' | xargs"))
 
 
 def writer():
@@ -186,7 +215,7 @@ def rounds(many):
     others, most = busy(), 0.4
     for n in range(many):
         kind = ("uupd.service", "bootc upgrade")[n % 2]
-        nothing_half_done()
+        nothing_is_there_yet()
         began, kernel = time.time(), Kernel(False)
         p, goes_on = load(kind)
         when = moment(kernel, goes_on, 240)
@@ -221,7 +250,7 @@ def rounds(many):
     for pid in others:
         os.kill(pid, signal.SIGKILL)
     if not said["read-only"]:
-        nothing_half_done()
+        nothing_is_there_yet()
         sh("rm -rf /var/lab-writers; sync")
     print(json.dumps(said))
 
@@ -232,7 +261,7 @@ def main(what, *words):
     elif what == "rounds":
         rounds(int(words[0]))
     elif what == "restart":                                  # the PC restarts while the update is loaded
-        nothing_half_done()
+        nothing_is_there_yet()
         busy()
         kernel = Kernel(False)
         _, goes_on = load("uupd.service")
@@ -241,6 +270,14 @@ def main(what, *words):
             f.write(words[0])
         print(when, flush=True)
         sh("systemctl reboot")
+        while when != "switch":                              # until this program is ended too: an updater may still ask for the switch before it is
+            kernel.look()
+            if kernel.asked:
+                when = "switch"
+                print(when, flush=True)
+                with open("/dev/kmsg", "w") as f:            # the connection may be gone, the console is not
+                    f.write("lab-stop: an updater asked for the switch after all")
+            time.sleep(0.003)
     elif what == "walk":                                     # TGOS's own program is stopped in the middle of the big file, and finishes it
         kernel = Kernel(True)
         when = moment(kernel, lambda: True, 600, ours=True)

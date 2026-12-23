@@ -87,6 +87,10 @@ python3 "$CTX/image/build/gen-kargs.py" --conf /usr/lib/tgos/data/protected-karg
 install -d -m 0755 /usr/lib/systemd/system/multi-user.target.wants /usr/lib/systemd/system/sysinit.target.wants
 for u in tgos-bootentries.service tgos-bootentries-finalize.service tgos-count-next-starts.service tgos-keep-version.service tgos-kernel-guards.service tgos-mainboard-bus.service tgos-mok-check.service tgos-ostree-setting.service tgos-update-rule.service; do
   ln -sfn "../$u" "/usr/lib/systemd/system/multi-user.target.wants/$u"; done
+# It runs again before each program that can load an update, for a start that could not write the setting: on a full disk (D-320).
+for u in uupd uupd-manual rpm-ostreed bootc-fetch-apply-updates; do
+  install -d -m 0755 "/usr/lib/systemd/system/$u.service.wants"
+  ln -sfn ../tgos-ostree-setting.service "/usr/lib/systemd/system/$u.service.wants/tgos-ostree-setting.service"; done
 # The fs-verity migration starts two minutes into the start, after greenboot's check (E-263), by its timer, and again when an
 # update is loaded, by its path unit, so that the update's first start is pinned already (D-214).
 install -d -m 0755 /usr/lib/systemd/system/timers.target.wants /usr/lib/systemd/system/paths.target.wants

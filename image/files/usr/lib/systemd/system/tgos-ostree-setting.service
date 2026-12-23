@@ -1,10 +1,10 @@
 [Unit]
 Description=TGOS: ostree and bootc leave fs-verity to tgos-verity-migrate.service (D-320)
 Documentation=file:///usr/share/doc/tgos/image-README.md
-# Static unit: pulled in by /usr/lib/systemd/system/multi-user.target.wants/ (part of the immutable image).
+# Static unit: pulled in by /usr/lib/systemd/system/multi-user.target.wants/ (part of the immutable image), and again by each unit of Before=.
 # An update that has the kernel switch fs-verity on while it is loaded can make the whole disk read-only when a restart kills it (KI-285).
 # TGOS 0.1.9 and 0.1.10 told ostree to do that, and the setting stays on the disk through an update and a way back. So each start sets it
-# right before anything can load an update. It takes no lock of ostree's, and changes nothing when the setting is right.
+# right, and so does each updater before it begins. It takes no lock of ostree's, and writes nothing when the setting is right.
 ConditionPathExists=/run/ostree-booted
 After=local-fs.target
 Before=uupd.service uupd-manual.service rpm-ostreed.service bootc-fetch-apply-updates.service
@@ -13,8 +13,10 @@ Before=uupd.service uupd-manual.service rpm-ostreed.service bootc-fetch-apply-up
 Type=oneshot
 # "-": tgos-verity-migrate.service does the same two minutes later, and says it as a failed unit when it cannot (a full disk).
 ExecStart=-/usr/libexec/tgos/tgos-verity-migrate setting
-# Updates wait for this unit. The program takes well under a second; if it ever hangs, they go on after a minute.
-TimeoutStartSec=60
+# Updates wait for this unit. The program takes well under a second; if it ever hangs, it is killed after 25 s, and they go on. A kill leaves the
+# setting as it was: ostree writes a new file and renames it.
+TimeoutStartSec=20
+TimeoutStopSec=5
 PrivateNetwork=yes
 PrivateTmp=yes
 ProtectHome=yes

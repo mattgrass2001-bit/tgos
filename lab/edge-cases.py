@@ -848,7 +848,8 @@ def an_update_is_stopped_while_it_is_loaded(v: Edge):
     """A restart, the end of uupd.service, or Ctrl+C in `bootc upgrade`, at the worst moment of the loading: when the kernel would switch fs-verity on for the update's biggest file. A program
     that is killed there can make the whole btrfs read-only, when its metadata has little room (lab/stop-an-update.py). The disk was full once, and three other programs write small files.
     --rounds times a restart, and four times as many stops without one. Then the update arrives, and TGOS's own program is stopped in the middle of the same file, which it finishes first
-    (KI-285, D-320). On a version from before D-320 the case fails: there an updater asks for the switch, and is killed in the middle of it."""
+    (KI-285, D-320). On a version from before D-320 the case fails: there an updater asks for the switch, and is killed in the middle of it. That is the check that tells the versions apart.
+    Whether such a stop also makes the file system read-only is a matter of chance, so "it stayed writable" alone would say little."""
     copy_lab_stop(v)
     v.out("sudo systemctl stop uupd.timer tgos-update-retry.timer 2>&1")
     v.r.say(by_itself(v))
@@ -876,10 +877,11 @@ def an_update_is_stopped_while_it_is_loaded(v: Edge):
         old = v.out(f"{TELL_THE_CONSOLE} >/dev/null; {BOOT_ID}")
         took, wrong = v.restart_and_look(old, f"sudo python3 -I /var/tmp/lab-stop.py restart kept-{n}")
         kept, now, when = v.out("sudo cat /var/lab-just-before"), v.names(), (re.findall("^(switch|written|ended|too late)$", v.said, re.M) or ["it said nothing"])[-1]
-        broken = [x for x in v.console(100000).splitlines() if re.search(r"building Merkle tree|rollback_verity|forced readonly|BTRFS (error|critical)", x)]
+        broken = [x for x in v.console(100000).splitlines() if re.search(r"lab-stop:|building Merkle tree|rollback_verity|forced readonly|BTRFS (error|critical)", x)]
         wrong = "; ".join(filter(None, [wrong, *broken[:4]]))
         v.r.check(when == "written" and now.startswith("*good") and kept == f"kept-{n}" and not wrong, f"restart {n}, when the big file had just been written ({when}), took {took:.0f} s"
                   f"{', ' + wrong if wrong else ''}; the version from before runs ({now}), what was written right before the restart is there ({kept or 'gone'})")
+    v.out("sudo rm -rf /var/lab-fill/small-*")             # this update arrives whole, and its new version needs room for metadata
     v.out("sudo systemctl stop tgos-verity-migrate.timer; sudo systemd-run --unit=lab-walk --collect sh -c 'exec python3 -I /var/tmp/lab-stop.py walk >/var/tmp/lab-walk.json'")
     v.update("big")
     v.out("for i in $(seq 300); do systemctl is-active -q lab-walk.service || break; sleep 2; done")
