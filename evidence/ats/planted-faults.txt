@@ -1,0 +1,7 @@
+Faults put into IO-1's new rule (src/tgos/policy/checks.py), one at a time, with tests/test_ats.py. 2026-12-23, UNIT.
+
+PASSES: the code as it is  17 passed in 23.89s
+CAUGHT: the word is not asked for  FAILED tests/test_ats.py::test_a_line_without_the_word_fails_unless_a_pc_judges_itself_and_has_an_intel_processor[vendor0-remote-False]
+CAUGHT: a remote PC's word about its processor counts  FAILED tests/test_ats.py::test_a_line_without_the_word_fails_unless_a_pc_judges_itself_and_has_an_intel_processor[vendor1-remote-False]
+CAUGHT: a PC with an Intel processor needs the word for itself too  FAILED tests/test_ats.py::test_a_line_without_the_word_fails_unless_a_pc_judges_itself_and_has_an_intel_processor[vendor5-local-True]
+CAUGHT: the open gap is not named  FAILED tests/test_ats.py::test_the_protected_line_passes_and_says_what_it_leaves_open[vendor0-remote-True]

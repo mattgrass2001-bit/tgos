@@ -332,6 +332,10 @@ IOMMU translating (IO-1) closes device→RAM DMA for devices the IOMMU covers, b
 with `intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma`; the
 residual (internal-slot DMA card) is a hardware/firmware limit.
 
+A card can also claim ATS and then send ready-made addresses, which the IOMMU passes on unchecked. On AMD PCs
+`amd_iommu=force_isolation` refuses that, and from the version after 0.1.10 on IO-1 asks for the word. On Intel PCs whose
+firmware lists the slot for ATS it stays possible ([D-333](decisions.md#d-333), [KI-374](known-issues.md), E-645).
+
 The AMD IOMMU driver can give an APU's integrated GPU an identity (untranslated) domain. Up to Linux 7.3 it does so only
 without `amd_iommu=force_isolation`, which TGOS sets. From Linux 7.4 on it does so even with that parameter (DV-R08). IO-1
 exempts exactly that group, and only if it holds nothing but the APU's GPU, bound to its GPU driver. Any other identity

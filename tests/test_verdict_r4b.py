@@ -478,7 +478,7 @@ def test_dv_r08_with_force_isolation_the_exemption_follows_the_kernel(mode, rele
 @pytest.mark.parametrize("release", ["7.3.5-ogc3.1.fc45.x86_64", "7.3.6-ogc4.1.fc45.x86_64", "7.4.0-200.fc45.x86_64"])
 def test_dv_r08_without_force_isolation_the_exemption_stays_and_names_the_real_mechanism(release):
     _, c, v = cs.appraise(NO_ISOLATION, "remote", **dict(cs.amd_runtime(cs._igpu()), kernel_release=release))
-    assert c["IO-1"].status == PASS and v["state"] == "met"
+    assert c["IO-1"].detail.count("[") == c["IO-1"].detail.count("[measured] amd_iommu=force_isolation missing") == 1      # D-333, nothing else
     assert "PASID-capable" in c["IO-1"].detail and "amd_iommu_def_domain_type" in c["IO-1"].detail, c["IO-1"].detail
     assert "quirks_force_identity_mapping" not in c["IO-1"].detail                  # does not exist in the TGOS kernel
 

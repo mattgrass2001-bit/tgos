@@ -35,7 +35,7 @@ own `CONFIG_LSM` list, with `lockdown` and `bpf` added if they are missing.
 | `module.sig_enforce=1` | EAC-1 / **K-2** | Rejects unsigned modules and modules signed with an unknown key. Can only be switched on. With Secure Boot on, this kernel does it anyway; the parameter makes it part of the measurement. | PCR 8 |
 | `sysctl.kernel.kexec_load_disabled=1` | EAC-7 / **K-4** | Disables `kexec_load` **and** `kexec_file_load` (and kdump) from before init runs; one-way. Stops booting a different kernel while the PCRs still describe this one. | PCR 8 |
 | `intel_iommu=on` | EAC-5 / **IO-1** | Turns on Intel VT-d (Fedora-config kernels leave it **off** by default, [R6 §F9](../research/R6-kernel-security.md)). No effect on AMD. | PCR 8 |
-| `amd_iommu=force_isolation` | EAC-5 / **IO-1** | Forces per-device isolation on AMD even for devices that report they don't need it. No effect on Intel. | PCR 8 |
+| `amd_iommu=force_isolation` | EAC-5 / **IO-1** | Forces per-device isolation on AMD even for devices that report they don't need it, and refuses ATS, with which a card sends ready-made addresses that the IOMMU does not check ([D-333](decisions.md#d-333)). No effect on Intel. IO-1 asks for it from the version after 0.1.10 on. | PCR 8 |
 | `iommu.passthrough=0` | EAC-5 / **IO-1** | Makes a **translated** (DMA) domain the default, never identity/passthrough: every device reaches only the memory its driver mapped. | PCR 8 |
 | `iommu.strict=1` | TGOS **IO-2** | Strict IOTLB invalidation; removes the lazy-flush window where a stale DMA mapping lingers. | PCR 8 |
 | `efi=disable_early_pci_dma` | EAC-5 (hardening) | Clears PCI-bridge bus-master bits in the EFI stub, closing the early-boot DMA window before the IOMMU is up. | PCR 8 |

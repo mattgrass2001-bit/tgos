@@ -223,6 +223,12 @@ python3 -I tools/refvalues.py verify-grub
 The first command refuses a day that is too early. The change is data alone; it lands on `dev`, and the next version carries it. The notes of that version name the day.
 Done when the list carries the day, a test start with GRUB 2.12-83 fails K-1 with the judge's day set after it, and SB-5 on a PC names the day before.
 
+### 16. Intel PCs whose firmware lets a card send its own addresses
+
+On an Intel PC whose firmware lists its slots for ATS, a card can send ready-made addresses past the IOMMU ([KI-374](known-issues.md), [D-333](decisions.md#d-333)). The firmware's table DMAR says which PCs these are.
+After 0.9: let the initrd write into its record whether the table lists slots (ATSR), so that IO-1 can tell the PCs apart; then find out what those PCs can do, for example `pci=noats` where no device inside the processor needs ATS (SATC).
+Look also whether Linux has the repair for `pci=noats` on such PCs. Done when IO-1 fails or passes such a PC for a stated reason, seen on a real one.
+
 ## What version 0.9 needs, and what is left for 1.0
 
 0.9 is the version after 0.1.10. A list of about 145 edge cases and ten release criteria was set on 2026-12-22 for 1.0, and divided on 2026-12-23

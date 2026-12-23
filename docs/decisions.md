@@ -261,6 +261,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-330](#d-330) | A start without TGOS's mark on the measured line is no longer `met`: nothing then says which kernel and initrd ran, so K-10 is unknown there, on every system | accepted, for the version after 0.1.10; amends D-009 and D-106; UNIT | 2026-12-23 |
 | [D-331](#d-331) | A PC's own report of its IOMMU and BPF LSM no longer makes a pass: the record that the initrd of 0.1.9 and later writes decides, and 0.1.6 to 0.1.8 are believed until 2027-01-21 | accepted, for the version after 0.1.10; amends D-219 and D-121; UNIT | 2026-12-23 |
 | [D-332](#d-332) | A listed GRUB with published flaws can be refused from a day on, at the earliest 30 days after a stable version that brings a repaired one; no day is set yet | accepted, for the version after 0.1.10; amends D-183; UNIT | 2026-12-23 |
+| [D-333](#d-333) | IO-1 asks for `amd_iommu=force_isolation`, which keeps cards in AMD PCs from sending ready-made addresses past the IOMMU; `pci=noats` stays off the line, because some Intel graphics need what it switches off | accepted, for the version after 0.1.10; UNIT, VIRTUAL | 2026-12-23 |
 | [D-290](#d-290) | The left Ctrl, the left Alt and Delete, held for five seconds, restart a PC whose screen is dead: the kernel's own key combination, switched on by TGOS | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-23 |
 | [D-291](#d-291) | TGOS tells the player that the graphics card stopped answering: during the game, as the reason when the game closes, and at the next login; by the kernel's log alone | accepted, for the version after 0.1.10; UNIT, VIRTUAL with written lines | 2026-12-23 |
 | [D-292](#d-292) | TGOS restarts nothing by itself after a hang of the graphics card, ends no program for it, and changes no setting of the drivers | accepted, for the version after 0.1.10 | 2026-12-23 |
@@ -7925,3 +7926,26 @@ does (2026-12-22)**
     K-1's text says what else helps. How many PCs that are is not known.
   - Fedora PCs are judged by the same day.
 - **Evidence:** E-642, [record](../evidence/judge-strictness/README.md), `tests/test_refusal_dates.py`, `tests/test_grub_fixes.py`.
+
+### D-333
+
+**IO-1 asks for the word that keeps cards from sending ready-made addresses on AMD PCs; `pci=noats` stays off the line (2026-12-23)**
+
+- **Status:** accepted and built (E-645: the judge UNIT, the kernel's part VIRTUAL and read in the source), for the version after 0.1.10.
+- **Context:** the IOMMU keeps a card from the memory of a game. With ATS (Address Translation Services, a part of PCI Express) a card asks the IOMMU for an address once and then sends ready-made addresses, which the IOMMU passes on
+  without a check. A card made for cheating can claim ATS. On AMD PCs `amd_iommu=force_isolation`, which our line has, makes the driver ignore the claim, but IO-1 did not ask for the word. On Intel PCs the driver allows ATS to a card
+  in a slot only where the firmware lists the slot (table ATSR).
+- **Decision:**
+  1. IO-1 fails a line without `amd_iommu=force_isolation`. Every version since 0.1.6 has the word, so there is no day to wait for.
+  2. A remote PC's word about its processor counts for nothing here, as for `intel_iommu=on`. A PC that judges itself and has an Intel processor does not need the word.
+  3. The line of Protected Gaming Mode stays as it is. `pci=noats` would refuse ATS on Intel PCs too, but devices inside some Intel processors need it, and their firmware says so. Intel's maintainer of the driver wrote that such a PC can then fail to
+     start, above all because of its graphics; the repair that was proposed is in neither Linux 7.3 nor 7.4. The development PC lists such a device.
+  4. Intel PCs whose firmware lists their slots stay an open gap ([KI-374](known-issues.md)). IO-1 passes there and says so.
+- **Why in IO-1:** Epic's text asks for an IOMMU without passthrough and does not name ATS. A card that hands in its own addresses has a passthrough of its own, which is what the requirement is there to prevent. The check's text calls ATS by its name,
+  so that nobody takes it for Epic's wording.
+- **Rejected alternatives and why:**
+  1. `pci=noats` together with `intel_iommu=sm_off`, the mode in which the hardware gives ATS to such devices by itself. It is what the proposed repair does. But it changes how the IOMMU works on every newer Intel PC, and nobody here can try that on more than one.
+  2. Refuse ATS at the slots alone (`pci=config_acs=`). An honest card that uses ATS would then send addresses that are refused, and would fail.
+  3. Fail Intel PCs whose firmware lists their slots. The record of the start does not say which PCs these are, and their owners could do nothing.
+- **Consequences:** whoever took `amd_iommu=force_isolation` off the line of a TGOS PC by hand is not met any more; `ujust tgos-restore-parameters` puts it back. The exemption for an AMD processor's built-in graphics stays (DV-R08).
+- **Evidence:** E-645, [record](../evidence/ats/README.md), `tests/test_ats.py`.

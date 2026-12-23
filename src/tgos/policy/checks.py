@@ -1090,7 +1090,7 @@ def count_measured_state(checks: list[Check], ctx: EvalContext) -> None:
         problems = k13.evidence.get("problems", [])
         c.status, c.evidence["measured_state"] = UNKNOWN, "no record"
         c.remediation = REMEDIATION["no_import_word" if IMPORTS_UNITS in problems else "no_record"]
-        c.detail += " Not counted (D-331): this is the PC's own report, and the TPM's proof does not hold it. " + (
+        c.detail = c.detail.replace(NOT_PROVEN[name] if record else "", "") + " Not counted (D-331): this is the PC's own report, and the TPM's proof does not hold it. " + (
             f"The initrd of this release writes the state into PCR 11, and its record does not show it: {why}." if record else
             "The initrd of this release writes the state into PCR 11, and no such record could be read: "
             + "; ".join(problems) + "." if records else
@@ -1803,6 +1803,15 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
             if not kcmd.passthrough_disabled(cmd):
                 iommu_missing.append("iommu.passthrough=0")
                 measured_r.append("passthrough not explicitly disabled (iommu.passthrough=0) on measured command line")
+            # D-333: with ATS a card sends ready-made addresses, which the IOMMU does not check. On AMD this word refuses it, and every
+            # version of TGOS has it. Which processor a remote PC has is only its own word. Intel's half stays open (KI-374).
+            if (vendor != "GenuineIntel" or remote) and not kcmd.amd_force_isolation(cmd):
+                iommu_missing.append("amd_iommu=force_isolation")
+                measured_r.append("amd_iommu=force_isolation missing from measured command line: on an AMD PC a card may then send "
+                                  "ready-made addresses, which the IOMMU does not check (ATS)")
+            elif vendor != "AuthenticAMD" or remote:
+                notes.append("Not shown: that a card in an Intel PC sends no ready-made addresses, which the IOMMU does not check (ATS). "
+                             "TGOS refuses them on AMD PCs alone (KI-374).")
             # Review DV-R02 (case pci_iommu_init): the request alone is no pass when the same line keeps the IOMMU from starting
             measured_r += kcmd.iommu_prevented(cmd)
         if rt.iommu_groups is not None:

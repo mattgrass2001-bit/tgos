@@ -102,6 +102,7 @@ def test_a_record_that_does_not_show_the_translation_is_not_filled_up_by_the_rep
     c, v = judge(boot(changed(**fields)), RECORDS)
     assert (v["state"], v["failing"], v["unverified"]) == ("not_met", [], ["IO-1"])
     assert "its record does not show it: " in c["IO-1"].detail and why in c["IO-1"].detail
+    assert "no TPM measurement records the IOMMU state" not in c["IO-1"].detail                 # it did, and says something else
     assert judge(boot(changed(**fields)), RECORDS, "local")[1]["state"] == "met"
 
 
