@@ -68,7 +68,7 @@ Not shown: a real Wi-Fi network with somebody hostile in it, a network with a se
 - **`kernel.kptr_restrict` in General Mode.** The kernel prints hashed addresses anyway; only root's programs would see less.
 - **`dmesg_restrict` and `unprivileged_bpf_disabled`.** On by the kernel's configuration. `perf_event_paranoid` is 2 by the kernel's code, which leaves a program its own counters; the guards of [D-264](../../../docs/decisions.md#d-264) close those.
 - **Zeroed registers and a shuffled layout of structures** (`ZERO_CALL_USED_REGS`, `RANDSTRUCT`). They need a kernel built differently, and TGOS takes the base's signed kernel.
-- **`proc_mem.force_override=ptrace`.** Still open from E-481: whether Wine always writes as the tracer was not checked.
+- **`proc_mem.force_override=ptrace`.** Still open from E-481: whether Wine always writes as the tracer was not checked. *(Answered in E-578 from the source, not run: Wine and Proton 11 first write in another way. Only when that is refused do they attach as the tracer and use this file, and when that write fails they write as the tracer directly.)*
 
 ## Review
 
