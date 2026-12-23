@@ -1219,6 +1219,27 @@ def a_release_during_a_download(v: Edge):
     v.runs("good", "the newest release runs")
 
 
+@case("KI-286", 10)
+def a_restart_past_a_lock(v: Edge):
+    """What the restart tests on a real PC (lab/suite/physical_restarts.py) do when a program holds a lock against restarts: root may not ignore the lock any more (UPower 1.91.6),
+    so they ask systemd for the restart itself."""
+    old = v.out(BOOT_ID)
+    v.out("sudo systemd-run --quiet --unit=lab-lock --property=RemainAfterExit=yes systemd-inhibit --what=shutdown --mode=block --who=lab --why='the case' sleep 3600; sleep 2")
+    v.r.check("lab" in v.out("systemd-inhibit --list --no-pager | grep shutdown"), "a program holds a lock against restarts")
+    # As a service without a terminal, like the tests: nobody can be asked for a password there.
+    asks = "sudo systemd-run --quiet --wait --pipe --collect --setenv=SYSTEMCTL_SKIP_AUTO_SOFT_REBOOT=1 --setenv=SYSTEMCTL_SKIP_AUTO_KEXEC=1 {} 2>&1"
+    for command, words in (("systemctl reboot", "inhibit"), ("systemctl reboot --check-inhibitors=no", "polkit")):
+        rc, said = v.ssh(asks.format(command), 60)
+        if not v.r.check(rc != 0 and words in said and v.out("sleep 5; " + BOOT_ID) == old, f"`{command}` as root is refused ({rc}): {said[-300:]}"):
+            return                                             # that restart may be under way, and what follows would not say which one it saw
+    v.console_from = v.console_length()
+    rc, said = v.ssh(asks.format("systemctl start --no-block --job-mode=replace-irreversibly reboot.target"), 60)
+    v.r.say(f"--- `systemctl start reboot.target` ended with {rc}: {said[-300:]}")
+    v.another_start(old)
+    v.r.check(v.out(BOOT_ID) != old, "`systemctl start --job-mode=replace-irreversibly reboot.target` restarts the PC all the same")
+    v.r.check("reboot: Restarting system" in v.console(200000), "it was a full restart, by the kernel")
+
+
 # --- 3: hardware ----------------------------------------------------------------------------------------------------------------------
 
 def disk(v: Edge, name: str, size: str) -> Path:
@@ -3932,11 +3953,16 @@ from tgos.cli import main
 sys.exit(main())"""
 
 
+def proves_its_key(v: Edge) -> bool:
+    return v.ssh("grep -q '^def prove_key(' /usr/lib/tgos/src/tgos/agent/agent.py")[0] == 0
+
+
 def own_verifier(v: Edge, measures: bool = False, whole: bool = False, of_the_version: bool = False):
     """A verifier for this case alone, with the lists of the version that runs, as it gets them with each release. What comes back attests a PC to it and gives the
-    subject of the signed result, or the WHOLE result; with SHOW the report gets those checks too. K-11 judges nothing until boot-files.json says that a lab run showed the
-    initrd measuring it (`pins_deployment`, set by hand). MEASURES says so in this verifier's copy, for the build's own initrd, in a case that shows it.
-    OF_THE_VERSION: the verifier's code is the installed version's too, not this checkout's. Another call puts its verifier in the place of the one before."""
+    subject of the signed result, or the WHOLE result; with SHOW the report gets those checks too. K-11 and K-13 judge nothing until boot-files.json says that a lab run showed the
+    initrd measuring them (`pins_deployment`, set by hand). MEASURES says so in this verifier's copy, for the build's own initrd, in a case that shows it.
+    OF_THE_VERSION: the verifier's code is the installed version's too, not this checkout's. Another call puts its verifier in the place of the one before.
+    This checkout's verifier takes a PC from before 0.9 too, which has no key proof (D-365), and each answer must then say what the PC's version can do."""
     data = v.dir / "edge-verifier-data"
     with tarfile.open(fileobj=io.BytesIO(base64.b64decode(v.out("tar -C /usr/lib/tgos/data -c . | base64 -w0")))) as t:
         t.extractall(data, filter="data")
@@ -3959,6 +3985,8 @@ def own_verifier(v: Edge, measures: bool = False, whole: bool = False, of_the_ve
         with tarfile.open(fileobj=io.BytesIO(base64.b64decode(v.out("tar -C /usr/lib/tgos --exclude=__pycache__ -c src | base64 -w0")))) as t:
             t.extractall(v.dir / "edge-verifier-src", filter="data")
         source = {"VERIFIER_SRC": str(v.dir / "edge-verifier-src/src")}
+    elif not proves_its_key(v):
+        source = {"VERIFIER_KEY_PROOF": "report"}
     said = v.lab("verifier-start.sh", "8089", VERIFIER_UNIT="tgos-verifier-edge", VERIFIER_STATE=str(v.dir / "edge-verifier"), VERIFIER_DATA=str(data), **source).splitlines()
     key = json.loads([line for line in said if line.startswith("{")][-1])["public_key"]
 
@@ -3966,6 +3994,9 @@ def own_verifier(v: Edge, measures: bool = False, whole: bool = False, of_the_ve
         rc, text = pc.ssh(f"sudo {agent} attest --verifier http://10.0.2.2:8089 --verifier-key {key} --allow-insecure-http --json")
         v.r.check(rc == want, f"{pc.name}: tgos attest: exit {rc}" + ("" if rc == want else "\n" + text[-1500:]))
         result = json.loads(text[text.index("{"):])["result"] if "{" in text else {}
+        if result and not of_the_version:
+            proof = result.get("attestation_key", {}).get("proof")
+            v.r.check(proof == ("certified" if proves_its_key(pc) else "missing"), f"{pc.name}: the key proof is {proof}")
         for c in result.get("checks", []):
             if c["id"] in show:
                 v.r.say(f"{c['id']} {c['status']} ({c['basis']}): {c['detail']}")

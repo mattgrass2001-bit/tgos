@@ -76,7 +76,7 @@ tgos session --verifier https://verifier.example --verifier-key <the verifier's 
 ([attestation-protocol.md §7c](attestation-protocol.md#7c-tied-to-a-players-connection)). So an answer to `tgos attest --challenge` never counts for
 a connection, whatever version of TGOS gave it. The verifier learns neither the account nor anything about the connection.
 
-Each answer is a whole new proof: a new quote, new logs, a new judgement. The keys stay prepared between two questions, also while the verifier is away, so the TPM makes no new key during play unless the TPM or a tool for it failed.
+Each answer is a whole new proof: a new quote, new logs, a new judgement. The keys stay prepared between two questions, also while the verifier is away, so the TPM makes no new attestation key during play (it takes in three small keys of the verifier for each answer, and keeps none) unless the TPM or a tool for it failed.
 `tgos session` gives up a verifier that is silent for 20 seconds, so within 60 seconds there is time to try the same question again.
 
 ## What this stops, and what it does not
@@ -121,7 +121,7 @@ signature takes one TPM 48 ms and another 680 ms ([ten TPMs compared](https://st
   (`give_time`), up to a limit, and let nobody new in. A PC may try the same question again until its time is up.
 - **Sleep.** A PC that slept behind a living connection looks like one that restarted. A new connection and a new proof mend it.
 - **The reasons** that `PlayerSessions` gives are for your log. None of them is a proof of cheating, and they can hold the text of an error in your own rules. A player needs other words, as the example's server has them.
-- **The rules are yours.** `strict_rules()` is where to start: the verdict `met` on a physical TPM and [TGOS baseline 1](attestation-protocol.md#52-response--the-signed-attestation-result), a fixed list of protections that a PC must have started with. You hand it to `PlayerSessions` yourself. It takes
+- **The rules are yours.** `strict_rules()` is where to start: the verdict `met` on a physical TPM, a key that this TPM certified ([D-365](decisions.md#d-365)) and [TGOS baseline 1](attestation-protocol.md#52-response--the-signed-attestation-result), a fixed list of protections that a PC must have started with. You hand it to `PlayerSessions` yourself. It takes
   the oldest release you accept (`min_release`) and further checks (`require_pass`), which are off unless you name them. A maker who wants only TPMs inside processors
   can look at `platform.tpm_manufacturer`, which the TPM's certificate proves; that also refuses honest PCs with a separate chip. Rules that fail with an error let nobody play.
 
@@ -157,7 +157,7 @@ All on 2026-12-23.
   play under `strict_rules`; the visitor of another server; the helper that is turned off or restarted; one clean PC for two accounts; and the helper who stays for the whole match, which passes, as said.
 - **With the rules of the game server alone, and results made up for the test:** a saved result, another player's result, a late answer, a banned PC, more time while the verifier is down, rules that are slow or fail, several connections of one account.
 - **The exported value** was compared with OpenSSL's own client and with the standard's formula.
-- **How long a proof takes:** 0.7 to 1.1 seconds with a TPM in software. A physical TPM is slower (above) and was not measured.
+- **How long a proof takes:** 0.7 to 1.1 seconds with a TPM in software, before the TPM had to certify its key as well ([D-365](decisions.md#d-365)). That adds about 0.6 seconds to each answer ([E-710](../evidence/tpm-reference-code/README.md)). A physical TPM is slower (above) and was not measured.
 - **Not shown:** a physical TPM; a real game or anti-cheat; a program without administrator rights that tries to get a proof; a PC that slept; UDP; a load balancer; several verifiers; many players. We did not measure whether a proof during play makes a game stutter. On some AMD systems the
   firmware's TPM can pause the whole PC for a moment until its BIOS is updated ([AMD](https://www.amd.com/en/resources/support-articles/faqs/PA-410.html), which does not say whether a quote can cause it). A question
   while a level loads (`ask_now`) puts the next one off.

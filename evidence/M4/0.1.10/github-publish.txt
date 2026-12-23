@@ -1,0 +1,35 @@
+# TGOS 0.1.10 on GitHub: what the workflow .github/workflows/image.yml built, compared and signed for the tag v0.1.10 (2026-12-23)
+# Lines taken from the job logs of the run (gh api .../actions/jobs/ID/logs), with their times (UTC). Nothing was typed in by hand.
+# The tag was pushed at 18:42 UTC, after the release run (E-509). The job that moves stable runs by hand, after the start on the development PC (D-140).
+
+## Run 51409818988: tag v0.1.10 at commit 2da81dac (https://github.com/mattgrass2001-bit/tgos/actions/runs/51409818988), conclusion: success
+
+job 'build tgos':
+2026-12-23T18:55:08.580Z  a foreign key is refused: Error: Source image rejected: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature
+2026-12-23T18:55:08.594Z  this machine loads only images that Universal Blue has signed
+2026-12-23T19:01:52.204Z  - built on GitHub: `sha256:221fb451b233c1b4900556e849d68af84f3297f3976f57afcf1e1df5e10b4319`
+2026-12-23T19:01:52.204Z  - tested in the lab: `sha256:221fb451b233c1b4900556e849d68af84f3297f3976f57afcf1e1df5e10b4319`
+2026-12-23T19:01:52.205Z  - **identical**
+2026-12-23T19:09:55.930Z  uploaded ghcr.io/mattgrass2001-bit/tgos:build-51409818988
+
+job 'build tgos-nvidia':
+2026-12-23T18:52:55.723Z  a foreign key is refused: Error: Source image rejected: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature
+2026-12-23T18:52:55.736Z  this machine loads only images that Universal Blue has signed
+2026-12-23T18:58:18.307Z  - built on GitHub: `sha256:e07207a3777448271fd3c37f17aeac7e45574dd7b1fa9346562b003456a90ebf`
+2026-12-23T18:58:18.307Z  - tested in the lab: `sha256:e07207a3777448271fd3c37f17aeac7e45574dd7b1fa9346562b003456a90ebf`
+2026-12-23T18:58:18.308Z  - **identical**
+2026-12-23T19:06:08.058Z  uploaded ghcr.io/mattgrass2001-bit/tgos-nvidia:build-51409818988
+
+job 'sign and publish':
+2026-12-23T19:16:56.674Z  a foreign key is refused: Error: Source image rejected: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature
+2026-12-23T19:16:56.691Z  this machine loads only images that Universal Blue has signed
+2026-12-23T19:18:53.622Z  ghcr.io/mattgrass2001-bit/tgos:0.1.10 signed (sha256:221fb451b233c1b4900556e849d68af84f3297f3976f57afcf1e1df5e10b4319)
+2026-12-23T19:19:30.218Z  ghcr.io/mattgrass2001-bit/tgos:0.1.10 is accepted by a PC with 0.1.10
+2026-12-23T19:19:30.870Z  ghcr.io/mattgrass2001-bit/tgos:0.1.10 is accepted by a PC with 0.1.9
+2026-12-23T19:19:31.390Z  ghcr.io/mattgrass2001-bit/tgos:0.1.10 is refused with another key
+2026-12-23T19:19:39.738Z  ghcr.io/mattgrass2001-bit/tgos-nvidia:0.1.10 signed (sha256:e07207a3777448271fd3c37f17aeac7e45574dd7b1fa9346562b003456a90ebf)
+2026-12-23T19:19:56.787Z  ghcr.io/mattgrass2001-bit/tgos-nvidia:0.1.10 is accepted by a PC with 0.1.10
+2026-12-23T19:19:57.457Z  ghcr.io/mattgrass2001-bit/tgos-nvidia:0.1.10 is accepted by a PC with 0.1.9
+2026-12-23T19:19:58.075Z  ghcr.io/mattgrass2001-bit/tgos-nvidia:0.1.10 is refused with another key
+
+job 'give ${{ inputs.version }} to all PCs': skipped (it runs only when the workflow is started by hand with a version)

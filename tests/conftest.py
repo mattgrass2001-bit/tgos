@@ -9,6 +9,10 @@ exception for the PC's own report (D-331, `report_refusal`), with a day that no 
 The tests of K-10 itself (tests/test_boot_files.py) use the real list only: they carry the mark `real_boot_files`. Every
 test runs as if the machine were no ostree system, so a TGOS PC's installed lists never count, and as if today were
 TODAY, so that no result depends on the day of the run (refusal.py). A test of another day sets `EvalContext.today`.
+
+The vectors were all recorded in virtual machines, and their logs say so: the firmware names itself (VIRT-1, D-355). Most verdict
+tests use them in place of a real PC's log, so the second fixture turns that one sign off. The tests of the sign itself
+(tests/test_virtual_signs.py) carry the mark `real_firmware_signs`.
 """
 from __future__ import annotations
 
@@ -19,7 +23,7 @@ from pathlib import Path
 import pytest
 
 from tgos.eventlog import tcg
-from tgos.policy import bootfiles, measured, refusal
+from tgos.policy import bootfiles, measured, refusal, virtual
 
 TODAY = datetime.date(2026, 12, 23)
 NEVER_REFUSED = refusal.Refusal(datetime.date(2999, 1, 1), "0.1.9", datetime.date(2026, 12, 22))
@@ -55,6 +59,13 @@ def _umask_ends_with_the_test():
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "real_boot_files: K-10 reads only data/reference/boot-files.json")
+    config.addinivalue_line("markers", "real_firmware_signs: a log of virtual firmware counts as one, also a test vector's (D-355)")
+
+
+@pytest.fixture(autouse=True)
+def _vector_logs_stand_for_real_pcs(request, monkeypatch):
+    if not request.node.get_closest_marker("real_firmware_signs"):
+        monkeypatch.setattr(virtual, "firmware", lambda log: "")
 
 
 @pytest.fixture(autouse=True)

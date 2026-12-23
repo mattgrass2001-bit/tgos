@@ -411,10 +411,18 @@ def fresh_run_problems(runs: list[dict]) -> list[str]:
     return []
 
 
+def answer_limit(prepared: dict) -> tuple[int, str]:
+    """From `prepare-session`: the seconds that the verifier gives for an answer, and its words for one that comes later. Up to 0.1.10 the limit is the
+    whole session (120 s). Since then there is one of its own (D-366), and only its words show that it was not the end of the session."""
+    given = [s["expires_in"] for s in prepared.get("steps") or [] if s.get("expires_in")]
+    limit = int(given[-1]) if given else 120
+    return limit, f"its answer had to be here within {limit} s" if limit < 120 else "expired or already used session"
+
+
 @test("P-04", "Quote freshness: every attestation uses a new session nonce; stale sessions are refused", "positive",
       "D-004 (nonce = SHA-256('tgos-attest-v1'||session||activated secret)); replay resistance",
-      "Two consecutive honest attestations; then correct evidence for a new session is built at once but submitted 125 s later (measured on the verifier's clock), i.e. after the 120 s session lifetime",
-      "both fresh attestations verified (met_on_virtual_tpm) with distinct sessions and quote clocks increasing within one TPM reset; the late submission is refused (HTTP 400)")
+      "Two consecutive honest attestations; then correct evidence for a new session is built at once but submitted 5 s after the time in which an answer has to arrive (30 s, 120 s up to version 0.1.10; measured on the verifier's clock)",
+      "both fresh attestations verified (met_on_virtual_tpm) with distinct sessions and quote clocks increasing within one TPM reset; the late submission is refused (HTTP 400) because of that limit")
 def p04(ctx: Ctx) -> Result:
     r = new(p04, ctx)
     runs, probs = [], []
@@ -431,15 +439,16 @@ def p04(ctx: Ctx) -> Result:
             runs.append({"verdict": None, "raw": raw[-400:]})
         time.sleep(2)
     probs += fresh_run_problems(runs)
-    # Stale session: correct evidence is built at once but submitted only after the 120 s session lifetime. The wait is
+    # Stale session: correct evidence is built at once but submitted only after its time (30 s; 120 s up to 0.1.10). The wait is
     # measured on the lab clock (= the verifier's clock): the nested guest's monotonic clock does not run at the same
-    # rate (measured below), so a guest-side sleep would not be a reliable 125 s for the verifier.
+    # rate (measured below), so a guest-side sleep would not be a reliable one for the verifier.
     prep = ctx.tamper("prepare-session", "--save", f"{GUEST_OUT}/late-evidence.json")
+    limit, words = answer_limit(prep)
     t_ready = time.monotonic()
     g0 = float(ctx.lab.ssh("cut -d' ' -f1 /proc/uptime")[1].strip() or 0)
     h0 = time.monotonic()
-    log("P-04: waiting 125 s of verifier (lab) time before submitting the prepared evidence")
-    time.sleep(max(0.0, 125 - (time.monotonic() - t_ready)))
+    log(f"P-04: waiting {limit + 5} s of verifier (lab) time before submitting the prepared evidence")
+    time.sleep(max(0.0, limit + 5 - (time.monotonic() - t_ready)))
     g1 = float(ctx.lab.ssh("cut -d' ' -f1 /proc/uptime")[1].strip() or 0)
     h1 = time.monotonic()
     late = ctx.tamper("submit", "--body", f"{GUEST_OUT}/late-evidence.json")
@@ -448,8 +457,8 @@ def p04(ctx: Ctx) -> Result:
     r.evidence.append(ctx.write(r.id, "stale-session.json", {"prepare": prep, "lab_seconds_between_prepare_and_submit": waited,
                                                               "guest_clock_rate_vs_lab_clock": rate, "submit": late}))
     step = [s for s in late.get("steps", []) if s["step"] == "submit saved evidence"]
-    if not step or step[0]["http_status"] != 400:
-        probs.append(f"late evidence was not refused: {[step_summary(s) for s in step] or late}")
+    if not step or step[0]["http_status"] != 400 or words not in str((step[0].get("response") or {}).get("error")):
+        probs.append(f"late evidence was not refused with \"{words}\": {[step_summary(s) for s in step] or late}")
     r.observed = {"fresh_runs": runs, "late_submission": step_summary(step[0]) if step else late,
                   "lab_seconds_between_prepare_and_submit": waited, "guest_clock_rate_vs_lab_clock": rate}
     if rate and abs(rate - 1) > 0.02:

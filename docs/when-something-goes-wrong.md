@@ -143,6 +143,21 @@ do stands under "Failed and warning checks". The three usual causes:
 
 Other failed checks: [the table of checks](install-and-recovery.md#7-recovery).
 
+## "The security chip is missing a security fix"
+
+From version 0.9 on, TGOS can say this in the dashboard or in `sudo tgos status`. In August 2026 two flaws in the program of many security chips (TPMs) became public. Your PC and your games
+go on as before. But somebody with administrator rights on a PC could use such a chip to give false answers to an anti-cheat, so a game may one day ask for the repair.
+
+1. **If Windows is on this PC, first get its BitLocker recovery key**, usually at [aka.ms/myrecoverykey](https://aka.ms/myrecoverykey). If TGOS opens an encrypted disk by itself or with a PIN, have the disk's passphrase ready too.
+2. Look on the support page of the PC's or mainboard's maker, and install what you find there the way the maker describes **[UNTESTED]**:
+   - on a PC with an AMD processor, the newest BIOS;
+   - on a PC with an Intel processor, the newest BIOS, and an update called "Intel ME" or "CSME" firmware if there is one. It is often a program for Windows;
+   - on a PC with a security chip of its own (the message then speaks of the TPM's firmware), the update for the TPM's firmware.
+3. Start TGOS and look again. On an Intel PC the warning goes away when the repair is there. On an AMD PC it goes away with a BIOS from 8 May 2026 or later. TGOS cannot read there whether that BIOS really has the repair; the maker's list of
+   changes may say so.
+
+No update yet? Then there is nothing to do but wait for one. TGOS's own result does not change because of this message.
+
 ## "A VPN, a network bond, an old disk or a special program stopped working"
 
 From version 0.1.9 on, TGOS keeps programs away from parts of the kernel that games do not need and that attacks have used (bonds and some protocols first, the rest in the version after it). A few uncommon programs need one of them. Open only what you need: write the file, then restart the PC. **[UNTESTED]** on a PC.

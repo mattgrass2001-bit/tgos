@@ -20,7 +20,7 @@ Engineering targets of 2026-12-22, not official certification standards. The oth
 
 | No. | Pri. | Case | What 0.9 has | What is missing |
 |---|---|---|---|---|
-| 6.7 | P0 | A virtual TPM that behaves like a real one, judged by the PC alone | A remote verdict tells them apart by the TPM's certificate (shown). `tgos status` finds the VM instead | In a VM that hides itself, `tgos status` can say `met` (KI-42, THEORETICAL). A program on the PC has nothing else to go by, so only a remote verdict is proof |
+| 6.7 | P0 | A virtual TPM that behaves like a real one, judged by the PC alone; and a real security chip in a VM | A remote verdict tells a virtual TPM by its certificate (shown). `tgos status` finds the VM by systemd's word, or by its signs when systemd's answer is replaced by "none" (VIRTUAL, E-691). A real chip in a VM with one of the signs gives no `met` (UNIT, E-690) | A run with a real chip that is handed to a VM, on a PC that is not in use. A VM that shows no sign can get `met` from `tgos status` (KI-42), and with a real chip to itself from a verifier too, also when it only leaves the signs out of its report (KI-395): what the PC's maker or the game service could add makes that harder and does not close it ([record](../evidence/virtual-signs/README.md#what-stays-open)) |
 | 8.12 | P1 | Many real PCs at once for a long time | Bounded on one machine (UNIT, E-350) | The development verifier is not made for a public network (KI-31) |
 
 ## Cases
