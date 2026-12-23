@@ -157,7 +157,7 @@ Each `results/<ID>.json` is merged into `security-report.json` with these fields
 reason that the test is about. **ERROR** means that nothing was shown: the attack was not made, or something else stopped it (a
 verifier that was restarted in between refuses every session). Such a note begins with "not tested:"
 ([D-370](../../docs/decisions.md#d-370)). The cases that only ask for a verdict (N-01 to N-05, N-07, N-12) are a FAIL when none comes.
-P-04 needs the verifier as `lab/verifier-start.sh` starts it, because it asks systemd whether it is still the same process. N-08b is an ERROR too when the general boot refuses what N-08a claims for Protected Gaming Mode.
+N-08b is an ERROR too when the general boot refuses what N-08a claims for Protected Gaming Mode.
 
 The report also has a coverage table that lists which check or component caught which manipulation.
 

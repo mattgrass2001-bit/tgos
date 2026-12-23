@@ -377,7 +377,7 @@ def test_questions_are_spread():
 def test_the_strict_rules_refuse_a_virtual_tpm_and_a_result_without_the_baseline():
     result = {"verdicts": {"eac_linux_v2_platform_requirements": {"state": "met_on_virtual_tpm"}, "hardware_trust": "virtual"}, "checks": []}
     problems = " ".join(session.strict_rules(min_release="0.1.9", require_pass=("K-12",))(result))
-    assert all(word in problems for word in ("physical", "TGOS baseline 1", "0.1.9", "K-10", "K-12"))
+    assert all(word in problems for word in ("physical", "TGOS baseline 1", "0.1.9", "K-10", "K-12", "a key that the TPM certified"))
 
 
 @pytest.mark.parametrize("wrong", [{"require_pass": "K-12"}, {"require_pass": ("K-12", "secure boot")}, {"require_pass": (7,)}, {"min_release": "0.1"},

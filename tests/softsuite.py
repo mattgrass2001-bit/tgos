@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -56,6 +57,7 @@ def on_soft_pc(out: Path, pc, verifier, protected: str):
 
 
 def main(state: str, *argv: str) -> int:
+    os.environ["TGOS_STATE"] = json.loads(Path(state).read_text())["tgos_state"]        # before the imports: the agent reads it once, and would otherwise use this machine's own folder
     import softpc
     from tgos import cli
     spec = importlib.util.spec_from_file_location("tamper_agent", AGENT)

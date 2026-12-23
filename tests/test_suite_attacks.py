@@ -37,7 +37,7 @@ def suite(tmp_path, maker):
         pc.runtime = runtime or {}
         pc.power_on(firmware=line and (lambda log: with_line(log, line)))
         ctx = on_soft_pc(tmp_path / "out", pc, verifier, PROTECTED)
-        ctx.verifier = verifier
+        ctx.verifier, ctx.pc = verifier, pc
         return ctx
     yield new
     for pc in pcs:
@@ -74,6 +74,7 @@ def test_the_attacks_from_a_protected_start(suite):
         (ctx.out / name).write_bytes(data)
     passes(ctx, "p03", "n09a", "n09d", "n09e", "n09f", "n10")
     assert ctx.tamper("honest")["steps"][-1]["verdict"]["state"] == "met_on_virtual_tpm"          # and the PC attests as before
+    assert list(ctx.pc.disk.rglob("ak.priv")), "the agent kept its key outside the made-up PC, in a folder that all tests share"
 
 
 def test_the_attacks_from_general_mode_and_a_verifier_that_forgot_the_session(suite):
@@ -89,16 +90,18 @@ def test_the_attacks_from_general_mode_and_a_verifier_that_forgot_the_session(su
     passes(ctx, "n09b")
 
 
-def test_a_verifier_that_was_started_again_shows_nothing_about_late_evidence(suite, monkeypatch):
-    """The verifier has one sentence for a late, a used and an unknown session, so P-04 also asks whether it is the same process."""
+@pytest.mark.parametrize("again", [False, True])
+def test_late_evidence_and_a_verifier_that_was_started_again_in_the_meantime(suite, monkeypatch, again):
+    """The second one knows no session. It refuses too, in words that are not about the time, and P-04 has shown nothing."""
     ctx, sleep = suite("tgos-0.1.8-protected"), time.sleep
     monkeypatch.setattr(cases, "fresh_run_problems", lambda runs: [])
-    monkeypatch.setattr(cases, "verifier_process", lambda: str(ctx.verifier.proc.pid))
-    monkeypatch.setattr(cases.time, "sleep", lambda s: (ctx.verifier.kill(), ctx.verifier.start()) if s > 100 else sleep(min(s, 0.1)))
+    monkeypatch.setattr(cases.time, "sleep", lambda s: sleep(min(s, 0.1)) if s < 20 else (ctx.verifier.kill(), ctx.verifier.start()) if again else sleep(s))
     ctx.attest = lambda: (None, "")
     r = cases.p04(ctx)
-    assert r.outcome == "ERROR" and len(r.notes) == 1 and "same verifier" in r.notes[0], (r.outcome, r.notes)
-    assert r.caught_by == ["verifier refused: unknown, expired or already used session"]
+    if again:
+        assert r.outcome == "ERROR" and len(r.notes) == 1 and "refused for another reason: unknown, expired or already used session" in r.notes[0] and not r.caught_by, (r.outcome, r.notes)
+    else:
+        assert r.outcome == "PASS" and "its answer had to be here within 30 s" in r.caught_by[0], (r.outcome, r.notes)
 
 
 @pytest.mark.parametrize("name, line, runtime", [
