@@ -841,7 +841,10 @@ and `main`: a verifier acts on it once its own list has it, and a PC's `tgos sta
 8. Bring `main` to the released commit. For 0.1.7, `main` was merged into the developer line and then moved forward to it
    ([branches](#branches)).
 
-An installed PC looks at `stable` once a day. A run by hand with an older version takes every PC back, except two kinds of
+An installed PC looks at `stable` once a day. **To take a bad version back, publish the older content as a new version with a
+higher number.** Since the version after 0.1.10 a PC does not take a version with a lower number by itself
+([D-304](decisions.md#d-304)). A run by hand with an older version still helps at once: it keeps the bad version from the PCs that do
+not have it yet. It also takes PCs with 0.1.10 or an earlier version back, except two kinds of
 PC that the workflow's header and [install-and-recovery.md §6](install-and-recovery.md#6-updates) name. On GitHub this has
 never been done **[UNTESTED]**; it was shown with the real programs against a test registry (E-055,
 [record](../evidence/fixes/updates/taken-back/README.md)).

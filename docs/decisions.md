@@ -70,7 +70,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-025](#d-025) | Round 4c: the code frozen for 0.1.2, four verifier limits documented instead of fixed | accepted | 2026-12-07 |
 | [D-026](#d-026) | The firmware-log rules stay strict; a relaxation for incomplete logs waits for real logs | accepted; decided further by D-107 | 2026-12-08 |
 | [D-027](#d-027) | The installer: Anaconda ISO with the image inside; the kickstart writes the protected parameters | accepted | 2026-12-03 and 08 |
-| [D-028](#d-028) | An older signed version is accepted: it is the way to take a bad version back | accepted | 2026-12-08 |
+| [D-028](#d-028) | An older signed version is accepted: it is the way to take a bad version back | changed by [D-304](#d-304) for the version after 0.1.10; accepted before | 2026-12-08 |
 | [D-029](#d-029) | Going back: `hold`, Bazzite's rollback tools closed, no health check of TGOS's own | accepted | 2026-12-08 to 10 |
 | [D-030](#d-030) | 0.1.6 was published with known issues | accepted | 2026-12-09 |
 | [D-031](#d-031) | Tests record facts, judge them separately, and use the real programs | accepted | 2026-12-03 to 11 |
@@ -234,6 +234,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-277](#d-277) | input-remapper's helper of root opens only pipes that belong to the person, and writes no file; `pkexec` runs only the two commands that the window needs | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-278](#d-278) | Shells run Homebrew's programs only for the account that Homebrew's folder belongs to, and `sudo` does not look for programs there | accepted for 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-279](#d-279) | The daily update leaves Homebrew's programs to a service that is never root | accepted for 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
+| [D-304](#d-304) | An older version does not come by itself as an update; a bad version is taken back by a new one with a higher number | accepted for the version after 0.1.10, changes [D-028](#d-028); @@LEVEL605S@@ | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -964,7 +965,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 
 **An older signed version is accepted: it is the way to take a bad version back**
 
-- **Status:** accepted. The risk stays open on purpose.
+- **Status:** accepted. The risk stays open on purpose. *Changed on 2026-12-23 by [D-304](#d-304), for the version after 0.1.10:* an older version does not come by itself any more, and a bad one is taken back by a new version with a higher number.
 - **Decided:** 2026-12-08 (first review of the update path, UY-6).
 - **Context:** bootc compares only digests, and a signature names the repository but neither the tag nor a date. So a PC
   accepts any signed TGOS image under the rule ([D-012](#d-012)), an older one too.
@@ -7196,6 +7197,24 @@ does (2026-12-22)**
 - **Consequences:** Homebrew's programs are updated after the system and no longer when the system's update failed; the next successful one brings them. `ujust update` ends before they are done, and does not show their lines: `journalctl -u tgos-homebrew-update` does. The message that a program needs `sudo` for its update is in that journal too, no longer on the screen. Where Homebrew belongs to another
   account than number 1000, nothing updates it, and its owner runs `brew upgrade`. A file `/etc/uupd/config.json` replaces the whole setting: whoever makes one has to put `"brew": {"disable": true}` into it.
 - **Evidence:** E-559, [record](../evidence/fixes/homebrew-owner/README.md), `tests/test_homebrew_owner.py`, the VM case `homebrews-folder-is-run-only-for-its-owner`.
+
+### D-304
+
+**An older version does not come by itself as an update; a bad version is taken back by a new one with a higher number (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-605). It changes [D-028](#d-028). @@LEVEL605@@; **[UNTESTED]** on a PC and with GitHub's registry.
+- **Context:** D-028 left the risk of an old signed version open on purpose, because moving `stable` back was the way to take a bad version back. Two things have changed since. [D-088](#d-088) says that a take-back is a new version with its own number and its own release run, since only that reaches PCs with added packages. And the list of repaired flaws has grown: each one
+  that a release repairs would come back with an older version.
+- **Decision:**
+  1. After each update `tgos-failed-updates` compares the number of the version that was loaded with the running one's. At the same address a lower number is removed again, in the way that [D-036](#d-036) removes a version that failed here.
+  2. The person is told once at the next login, and `ujust tgos-updates status` and the page Updates name the version and the reason.
+  3. What a person does by hand counts: `ujust tgos-updates back`, a version loaded with `sudo bootc upgrade`, and a change of the address.
+  4. A bad version is taken back by publishing the older content under a higher number. Moving `stable` back still helps at once: it keeps the bad version from the PCs that do not have it yet. The run says both.
+- **What it costs:** a PC that already runs the bad version does not go back the next day by itself. It waits for the new number, which needs a build and a release run, some hours. The daily update looks once a day, so for most PCs that is the same day or one later. Until then the message at the login tells how to go back with one command.
+- **Rejected:** (1) A second signature that says "this older version may replace that newer one". It would keep the quick way, but the job that moves `stable` would need the signing key, which is kept to one job, and each PC would need a reader of its own for such statements. (2) To compare dates, as rpm-ostree does: TGOS's images carry the date of their Bazzite base, and a later version may have
+  an older base (D-088). (3) A lowest version that is stored on the PC. It would also hold after a person has gone back, and would then refuse the updates in between; the running version is what a person chose. (4) To stop the update before it loads anything: that needs a question of our own to the registry before each update, and a way to switch off one part of `uupd` for one run. It would save the download that is thrown away, also for a version that failed here, and can come later.
+- **Consequences:** the threat model's row is **[PARTIAL]** now, no longer open. What stays is in the [record](../evidence/fixes/older-update/README.md#what-stays). The most important: whoever changes what the address names can still withhold newer versions, and nothing tells the PC.
+- **Evidence:** E-605, [record](../evidence/fixes/older-update/README.md), `tests/test_older_update.py`, the VM case `an-older-version-does-not-come-by-itself`.
 
 ### D-225
 

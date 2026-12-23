@@ -868,7 +868,7 @@ def test_stable_warns_but_moves_when_the_new_version_is_dated_before_the_current
     every PC except those. The move goes on (it is right for every other PC), but the run says so, and names the date floor (D-088) that would take those PCs back too."""
     r, log = stable(tmp_path, NOW_STABLE="0.1.8", NEW_DATE=new, STABLE_DATE=now)
     assert r.returncode == 0, r.stderr
-    warnings = [line for line in r.stdout.splitlines() if line.startswith("::warning::")]
+    warnings = [line for line in r.stdout.splitlines() if line.startswith("::warning::") and "(D-304)" not in line]
     assert len(warnings) == (2 if warned else 0)                                                                         # once for each image
     if warned:
         assert all(f"is dated {new.split()[1]}, before 0.1.8 ({now.split()[1]})" in w and "KI-09" in w and "IMAGE_DATE_FLOOR" in w for w in warnings)
@@ -886,7 +886,7 @@ def test_each_image_is_compared_with_its_own_date(tmp_path, floor, warned):
     PCs with the NVIDIA image and added packages would still refuse it, and the run must say so for that image only."""
     r, _ = stable(tmp_path, NOW_STABLE="0.1.8", NEW_DATE=floor, STABLE_DATE=DEC07, STABLE_DATE_NVIDIA="1796618642 2026-12-07T04:44:02Z")
     assert r.returncode == 0, r.stderr
-    assert [w.split("::warning::ghcr.io/somebody/")[1].split(":")[0] for w in r.stdout.splitlines() if w.startswith("::warning::")] == warned
+    assert [w.split("::warning::ghcr.io/somebody/")[1].split(":")[0] for w in r.stdout.splitlines() if w.startswith("::warning::") and "(D-304)" not in w] == warned
     assert "tgos-nvidia: image date of 0.1.7 %s, of 0.1.8 2026-12-07T04:44:02Z" % floor.split()[1] in r.stdout
 
 
@@ -895,9 +895,20 @@ def test_each_image_is_compared_with_its_own_date(tmp_path, floor, warned):
 def test_stable_warns_but_moves_when_the_dates_cannot_be_read(tmp_path, new, now):
     r, log = stable(tmp_path, NOW_STABLE="0.1.8", NEW_DATE=new, STABLE_DATE=now)
     assert r.returncode == 0, r.stderr
-    assert [line for line in r.stdout.splitlines() if line.startswith("::warning::")] == \
+    assert [line for line in r.stdout.splitlines() if line.startswith("::warning::") and "(D-304)" not in line] == \
         [f"::warning::The image dates of ghcr.io/somebody/{n}:0.1.7 and ghcr.io/somebody/{n}:stable could not be read, so it is not known whether PCs with added packages "
          "take 0.1.7 (KI-09)." for n in ("tgos", "tgos-nvidia")]
+    assert [c for c in log if c.startswith("copy") and c.endswith(":stable")] == [log[-2], log[-1]]
+
+
+@linux
+@pytest.mark.parametrize("now, version, warned", [("0.1.8", "0.1.7", True), ("0.1.10", "0.1.9", True), ("0.1.9", "0.1.10", False), ("0.1.7", "0.1.7", False), ("", "0.1.7", False)])
+def test_stable_says_that_an_older_version_does_not_come_by_itself(tmp_path, now, version, warned):
+    """KI-350, D-304. The move goes on: it keeps the bad version from the PCs that do not have it yet. Numbers, not letters: 0.1.10 is newer than 0.1.9."""
+    r, log = stable(tmp_path, NOW_STABLE=now, VERSION=version, KEYS=json.dumps({v: ["k"] for v in (now, version)}))
+    assert r.returncode == 0, r.stderr
+    said = [line for line in r.stdout.splitlines() if line.startswith("::warning::") and "(D-304)" in line]
+    assert len(said) == (2 if warned else 0) and all(f":{version} has a lower number than {now}." in line and "a new version with a higher number (D-088)" in line for line in said)
     assert [c for c in log if c.startswith("copy") and c.endswith(":stable")] == [log[-2], log[-1]]
 
 

@@ -24,6 +24,7 @@ check() {  # check NAME DIGEST: can a PC load this version from the registry, wi
   if [[ -n "$now" ]]; then
     accepts "$(keys "$now")" "$1:$VERSION" || { echo "PCs with $now would refuse $ref:$VERSION" >&2; return 1; }
     older "$ref" "$now"
+    [[ "$(printf '%s\n' "$now" "$VERSION" | sort -V | tail -1)" == "$VERSION" ]] || echo "::warning::$1:$VERSION has a lower number than $now. It stops $now from spreading, but a PC that already runs $now or a later version keeps it: since the version after 0.1.10 an older version does not come by itself (D-304). To take those PCs back, publish the older content as a new version with a higher number (D-088)."
   fi
   echo "$ref: ${now:-nothing} -> $VERSION is possible"
 }

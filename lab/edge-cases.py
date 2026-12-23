@@ -2571,6 +2571,32 @@ def input_remappers_window_and_its_helper_of_root(v: Edge):
 
 
 
+@case("KI-350", 25)
+def an_older_version_does_not_come_by_itself(v: Edge):
+    """The PC runs the newer of two versions, and its address goes back to the older one, whose signature is as good. The daily update loads that one, and TGOS removes it and says so at the
+    next start. When a person loads it by hand, the update leaves it, and it starts."""
+    v.update("good")
+    v.restart()
+    v.runs("good", "the newer version")
+    v.update("older", arrives=False)
+    said = v.out("sudo journalctl -b -u uupd.service -o cat --no-pager | grep 'the update loaded version' | tail -1 | cut -c1-700")
+    v.r.check("is older than the running version" in said and "It was removed again" in said, f"the update brought it, and TGOS removed it: {said}")
+    listed = v.out("ujust tgos-updates status 2>&1 | grep -A2 'Versions that updates skip'")
+    v.r.check(", older than " in listed, f"`ujust tgos-updates status` says why: {listed}")
+    v.restart()
+    v.runs("good", "the next start")
+    told = v.out("jq -r '.kind, .left, .now' /run/tgos/update-notice.json | xargs")
+    v.r.check(told.startswith("older_offered "), f"the person is told at the login: {told}")
+    v.r.say(v.out("sudo bootc upgrade 2>&1 | tail -3", 1800))
+    v.r.check(v.names().startswith("+older"), f"by hand bootc takes the older version, as it would by itself ({v.names()})")
+    v.update("older")                                      # the daily update leaves what a person loaded
+    v.restart()
+    v.runs("older", "the version that was loaded by hand")
+    left = v.out("sudo jq '.entries | length' /var/lib/tgos/failed-updates.json")
+    v.r.check(left == "0", f"it is on the list no more ({left} left)")
+    v.verdict()
+
+
 @case("KI-324", 15)
 def homebrews_folder_is_run_only_for_its_owner(v: Edge):
     """Homebrew's folder belongs to the first account. A shell runs `brew` out of it for that account alone (D-278): not for root, not for a second account, and not when the second one's desktop starts. The daily update, which is root, leaves it to a service that works as the

@@ -671,7 +671,12 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   stays on that version of the other image ([log](../evidence/M4/0.1.7/helper.txt), scenario images). In 0.1.6 they end the
   hold and follow the newest version: go back from a failed NVIDIA image there with `ujust tgos-updates hold` in the previous
   entry instead of `desktop`.
-- **When the project gives an older version back to all PCs**, because a new one was bad, it arrives the next day like an
+- **An older version does not come by itself** (from the version after 0.1.10 on; [D-304](decisions.md#d-304)). Its signature stays good for
+  ever, so somebody who can change what the address names could otherwise bring back a version whose flaws are known. If an
+  update brings one, TGOS removes it, tells you at the next login, and `ujust tgos-updates status` names it. If the version you run was taken
+  back, [the page for releases](https://github.com/mattgrass2001-bit/tgos/releases) says so. A new version with a higher number then comes like every
+  update. You need not wait for it: `ujust tgos-updates back`, or `sudo bootc upgrade` and a restart if the older version is no longer on the PC.
+- **When the project gives an older version back to all PCs**, because a new one was bad, a PC with 0.1.10 or an earlier version gets it the next day like an
   update. Two kinds of PC need a hand. One that has already loaded the bad version but not restarted starts it once; run
   `sudo rpm-ostree cleanup -p` before restarting, which removes the loaded update. One with local rpm-ostree changes (see
   below) gets the older version only if both have the same Bazzite base; otherwise it stays on the bad version until a newer

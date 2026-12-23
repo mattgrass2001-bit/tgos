@@ -645,7 +645,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
     v = Dry(tmp_path)
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
-    v.disks = {"input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
+    v.disks = {"an-older-version-does-not-come-by-itself": lambda: OlderUpdate(v), "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
                "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: None)()
     ec.CASES[name][0](v)
@@ -2502,6 +2502,43 @@ def test_the_case_of_input_remappers_helper_sees_what_is_wrong(change, says, tmp
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert not failed if says is None else failed and says in failed[0], failed
+
+
+class OlderUpdate:
+    """A PC whose updates go to an older version (KI-350): "removes" and "leaves" are what TGOS does with it when the update, or a person, has loaded it."""
+
+    def __init__(self, v, removes=True, says=True, tells=True, leaves=True, forgets=True):
+        self.v, self.removes, self.says, self.tells, self.leaves, self.forgets, self.by_hand = v, removes, says, tells, leaves, forgets, False
+
+    def ssh(self, command):
+        v = self.v
+        if "bootc upgrade" in command:
+            self.by_hand = True
+        elif "start uupd.service" in command and v.now == "good" and v.served == "older":
+            v.next = "older" if self.by_hand and self.leaves or not self.by_hand and not self.removes else "good"
+            return 0, "exit 0"
+        if "the update loaded version" in command:
+            return 0, "the update loaded version 0.1.9, which is older than the running version, 0.1.10. It was removed again; an older version" if self.removes else ""
+        if "tgos-updates status" in command:
+            return 0, "Versions that updates skip:\n  - 0.1.9 (0123456789ab), older than 0.1.10, which ran here" if self.says else "Versions that updates skip: none."
+        if "/run/tgos/update-notice.json" in command:
+            return 0, "older_offered 0.1.9 0.1.10" if self.tells else "none 0.1.10"
+        if "'.entries | length'" in command:
+            return 0, "0" if self.forgets else "1"
+        return None
+
+
+@pytest.mark.parametrize("change, says", [({}, ()), ({"removes": False}, ('the update "older" is not loaded', "TGOS removed it", "the next start", "as it would by itself", 'the update "older" is loaded')), ({"says": False}, ("says why",)), ({"tells": False}, ("is told at the login",)),
+                                          ({"leaves": False}, ('the update "older" is loaded', "loaded by hand")), ({"forgets": False}, ("on the list no more",))],
+                         ids=["healthy", "as before", "status", "no notice", "takes it from the person", "stays on the list"])
+def test_the_case_of_an_older_version_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.disks = OlderUpdate(v, **change)
+    ec.an_older_version_does_not_come_by_itself(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert len(failed) == len(says) and all(any(s in line for line in failed) for s in says), failed
 
 
 class Homebrew:
