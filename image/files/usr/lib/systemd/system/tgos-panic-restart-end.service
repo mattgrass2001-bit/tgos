@@ -1,19 +1,26 @@
 [Unit]
-Description=TGOS: a kernel panic stops the PC again once this start's health check has passed (D-130)
+Description=TGOS: after this start's health check, a kernel panic restarts the PC only if a report of it is kept (D-130, D-250)
 Documentation=file:///usr/share/doc/tgos/image-README.md
 # Static unit, linked into greenboot-success.target.wants by the image build. greenboot-success.target is reached only when
 # greenboot's check passed (greenboot 0.16.7: the check is RequiredBy= it and ordered before it); Requisite= keeps this
 # unit from running after a failed check, where the PC should go on restarting on a panic until the count ends (D-135).
+# After tgos-crash-report.service, which writes the answer this program asks for. Not Requires=: without an answer it does what it did before D-250.
 ConditionPathExists=/run/tgos-panic-restart
 Requisite=greenboot-success.target
-After=greenboot-success.target
+After=greenboot-success.target tgos-crash-report.service
 
 [Service]
 Type=oneshot
+RemainAfterExit=yes
 ExecStart=/usr/libexec/tgos/tgos-panic-restart-end
+ExecStop=/usr/libexec/tgos/tgos-panic-restart-end stop
+TimeoutStartSec=20
+TimeoutStopSec=20
 ProtectSystem=strict
-ReadWritePaths=/run
+ReadWritePaths=/run -/var/lib/tgos/crash
 ProtectHome=yes
 PrivateTmp=yes
 PrivateNetwork=yes
 NoNewPrivileges=yes
+# Only `mount -o remount` of the kernel's store needs one. No ProtectKernelTunables=: it writes /proc/sys/kernel/panic and /sys/module/efi_pstore.
+CapabilityBoundingSet=CAP_SYS_ADMIN

@@ -230,7 +230,10 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-233](#d-233) | 0.1.10 is made on Bazzite 45.20261221 with kernel 7.3.9 now: without the driver for Fanatec wheels, and with a freeze on some ASUS boards named at the top of its notes | accepted | 2026-12-22 |
 | [D-234](#d-234) | greenboot's health check starts after TuneD, so that TuneD does not wait for the lock of greenboot's way back | accepted, for the version after 0.1.9 | 2026-12-22 |
 | [D-281](#d-281) | Work on a PC that people use has a memory limit that the kernel enforces: `tools/capped.sh` for commands, 7 GiB for the lab, no lab during a game, and the project's programs go first | accepted | 2026-12-22 |
+| [D-285](#d-285) | A protected layer under the kernel, like Windows' memory integrity: TGOS waits for upstream and builds none of its own; three events reopen the question | accepted; a trial in VMs only | 2026-12-23 |
 | [D-238](#d-238) | The walk that gives files fs-verity goes by inode, rests after each sync and fits its portions to the disk | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
+| [D-250](#d-250) | After the health check a kernel panic restarts the PC after 10 s, and the end of its log is kept in the firmware and becomes a report; both or neither, and at most three times without a shutdown in between | accepted, for the version after 0.1.10; UNIT, VIRTUAL | 2026-12-22 |
+| [D-251](#d-251) | One notice after the login says what happened, once for each crash and user; a report for everyone holds fixed words, the log is for administrators | accepted, for the version after 0.1.10; UNIT, VIRTUAL | 2026-12-22 |
 | [D-255](#d-255) | One saved format and one page of the dashboard, Problems, for everything that went wrong: a game that closed, a crash of the PC | accepted, for the version after 0.1.10; UNIT | 2026-12-22 |
 | [D-256](#d-256) | Why a game closed is read from log files after its end; no process of a game or an anti-cheat is opened, watched or changed | accepted, for the version after 0.1.10; UNIT | 2026-12-22 |
 | [D-257](#d-257) | The explanation says how it knows: written down, known about the game, likely, or not known; TGOS's checks are never shown as the game's, and a likely reason gets a notice only in the first two minutes | accepted, for the version after 0.1.10; UNIT | 2026-12-22 |
@@ -4512,7 +4515,7 @@ Open decisions that only the project's owner can take are not recorded here unti
      word that K-6 reads on protected entries; a `kargs.d` change reaches PCs with layered packages only through
      `tgos-update-kargs` ([KI-08](known-issues.md)); and it holds for the whole session.
   2. `kernel.panic` for the whole session, without the end unit. A panic in a game would restart the PC after 30 s and
-     take its message with it, unlike Bazzite.
+     take its message with it, unlike Bazzite. ([D-250](#d-250) keeps the message, so this reason fell. Until the check nothing changed.)
   3. `CrashAction=reboot` in the real root as well. A crash of the system's PID 1 during a game would restart the PC.
   4. Checking every library of the system's init in the initramfs, as for the init itself (KI-152). The list is a dozen
      libraries that changes with systemd, and it would cover no other panic.
@@ -6654,6 +6657,7 @@ does (2026-12-22)**
   4. A question from polkit. None of the services can ask one, and patches to them would be lost with every update of the base.
   5. Let the menu entry set Waydroid up itself. A click that loads a gigabyte and asks for the password says less than the command, and Bazzite's guide names the command.
 - **Consequences:** Waydroid is set up in a terminal only. A second account needs `wheel` for Piper and for switching graphics cards. A new base with a new open service, or with another Waydroid, stops the build until somebody has read it.
+  The NVIDIA edition has one name more, `nvidia.powerd.server`, which shares a laptop's power between processor and graphics card. NVIDIA's graphics driver calls it from inside each game, so it stays open; its code is not public, and only its strings and its manual were read.
 - **Evidence:** E-489, [record](../evidence/fixes/open-services/README.md), `tests/test_open_services.py`, the VM case `services-of-root-that-ask-nobody`.
 
 ### D-241
@@ -7083,6 +7087,62 @@ does (2026-12-22)**
 - **Consequences:** the walk keeps the names and inodes of all files in memory while it runs, about 53 MiB for 200,000 files; the unit's `MemoryHigh` is 512 MiB. Until it is done a protected start is not pinned (K-11), as before.
 - **Evidence:** E-487, [record](../evidence/fixes/verity-pacing/rests/README.md), `tests/test_verity_migrate.py`, the VM case `others-while-the-files-get-fs-verity`.
 
+### D-250
+
+**A crash while the PC is used restarts it, and a report of it is kept (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-520). UNIT (`tests/test_crash_report.py`, `tests/test_panic_restart.py`), VIRTUAL ([record](../evidence/fixes/mid-game-crashes/README.md)). Not on a PC **[UNTESTED]**.
+  It changes what [D-130](#d-130) does after greenboot's check, and nothing before it.
+- **Context:** after a healthy start a kernel panic left the PC on the crash screen until somebody held the power button, and nothing of it was kept. The kernel can write the end of its log into the firmware's variables (`efi_pstore`). Fedora builds
+  that in and leaves it switched off (`CONFIG_EFI_VARS_PSTORE_DEFAULT_DISABLE=y`). systemd-pstore, which Fedora enables, copies such a dump at the next start and deletes it before the copy is safely on the disk (`pstore.c` of systemd 262, no fsync).
+- **Decision:**
+  1. **Two things together or not at all.** When greenboot's check has passed, `tgos-panic-restart-end` switches on the kernel's store and sets `kernel.panic` to 10. If one of the two cannot be had, both stay off, and a panic stops the PC as before. The
+     reasons are in the journal: another store or a setting made on this PC (`pstore.`, `efi_pstore.`, `kernel.panic` in sysctl.d), less than 16 KB free in the firmware, no UEFI services, a full disk, and a restart of the system without the kernel (`systemctl soft-reboot`), after
+     which nothing is armed until the next real start. An error that the kernel reported before such a restart becomes a report right after it.
+  2. **Not before the check.** A dump needs the firmware's `SetVariable` inside a panic. If a firmware fails there, the PC stops. The way back to the older version ([D-135](#d-135)) must not depend on that, so nothing changes until the check has passed.
+  3. **At most three times.** Each start notes on the disk that it began, and that its shutdown began. The second note has a small unit of its own, `tgos-crash-shutdown.service`, which stops before everything else, also where the
+     collector failed: from the collector's own unit it came after all services had stopped, and a crash before that was told as a crash in a game. After three starts in a row that ended without a shutdown, the next one arms nothing. A power cut and a held power button count like a crash. No clock and no
+     report is needed for the count. One normal shutdown or restart sets it back. The note about the shutdown is an empty file, whose name says which start and whose time says when. Behind a large download on a slow disk a new
+     version of the first note missed the unit's time limit, because btrfs does not rename a file that it still writes, and an orderly shutdown counted as a crash.
+  4. **The next start makes the report**, in `tgos-crash-report.service`, before systemd-pstore. It makes the dump readable for root only (efivarfs shows it to every user), writes the report with fsync, and only then deletes the dump. On a full disk the
+     dump stays in the firmware for a later start, which still tells it as what it was, with the version that ran. A program that hangs is ended after 20 s; the PC starts all the same. A dump that the firmware lists and the kernel cannot read ends the automatic restarts, because the next one could be lost too.
+  5. **A panic during the shutdown does not switch the PC on again.** The restart is taken back when the shutdown begins; the store stays on. In the first fraction of a second, before the note is on the disk, such a crash is told like any other.
+  6. **GRUB's count is not touched.** A crash after a passed check counts nothing against a version, as before (D-135, [D-176](#d-176)). A loaded update that waits for a restart is lost with a crash; the daily update loads it again.
+- **Wear and room of the firmware:** nothing is written unless the kernel crashes. A dump is the last 12 to 15 KB of the log, packed into 7 to 9 variables, 5 to 9 KB. It is deleted at the next start. The kernel keeps 5 KB of the firmware free by itself, and TGOS asks for 16 KB more.
+- **Protected Gaming Mode:** kexec stays off, no kernel parameter changes, the kernel is the base's. The verdict does not look at `kernel.panic` or at the store.
+- **Rejected alternatives and why:**
+  1. kdump. It needs kexec, a second kernel and reserved memory. Protected Gaming Mode turns kexec off.
+  2. ramoops. It needs an address in memory that survives a restart, which differs from board to board.
+  3. The store on from the first moment of the start. See 2 above.
+  4. The dump left to systemd-pstore. It can lose the dump, and its copy is a raw log that no player reads.
+  5. `panic_on_oops` and `softlockup_panic`. The kernel survives many of these errors, and a match would end for nothing. An oops is kept and listed.
+  6. `hardlockup_panic`. The lab's virtual machines have no such detector to try it with. It needs a trial on a PC first.
+  7. Going back a version after repeated panics at the login. It changes what D-176 counts and needs a decision of its own ([KI-302](known-issues.md)).
+  8. Repairing a running kernel in memory. Dropped on 2026-12-22: it would be an unmeasured change of the kernel that anti-cheats rely on.
+- **Consequences:** a freeze, a hang of the graphics card and a power cut leave no dump. The next start then lists "This PC stopped without being shut down". Known limits: [KI-300 to KI-304](known-issues.md).
+- **Evidence:** E-520, E-521, [record](../evidence/fixes/mid-game-crashes/README.md).
+
+### D-251
+
+**What a player is told after a crash, and who may read what (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-520). UNIT (`tests/test_crash_notice.py`, `tests/test_crash_report.py`), VIRTUAL.
+- **Context:** the end of a kernel log can hold names of programs and people, folder names, network addresses and serial numbers, and a program can write lines into it that look like the kernel's.
+- **Decision:**
+  1. **One notice for each crash and user.** The user unit `tgos-crash-notice.service` reads the saved reports after the login, also days later, and shows the newest crash that this user has not been told about, up to seven days old. It stays until it is closed,
+     with ordinary urgency, so it does not cover a game in full screen. A click opens the page Problems ([D-255](#d-255)) as a unit of its own, because systemd ends everything in the notice's unit when its program ends. A second and later crash of the running version is told with their number, and what to look at.
+     That the next crash will stop the PC is said after three starts in a row without a shutdown, and not where the system's own `kernel.panic` restarts the PC. After a login before the health check has passed, the notice waits for its end, two minutes at most: where the check fails, a crash restarts the PC.
+  2. **No notice** for an error that the kernel survived when the PC was shut down normally afterwards, for a crash during the shutdown, and for a start that ended without a trace. The page Problems lists them.
+  3. **The report for everyone** (`.json`, 0644) holds sentences written in TGOS and names that were checked against the list of this kernel's modules. Never a sentence of the kernel, a program's name, a number of a process, an address or the PC's name.
+     A program can put its own lines into some of the kernel's messages, through line ends in a file name. All lines of one message have one level and one time, so lines of one level and time count only if every one of them has a shape that the
+     kernel's reports of errors or its hardware drivers have; the first or last line of such a message never does. Messages that begin with a program's name are left out by their words.
+  4. **The log for administrators** (`.txt`, 0640 root:wheel) is made from a list of allowed kinds of lines: the error, its trace, and what graphics, disk, PCIe, heat and firmware drivers said before it. Then names, serial numbers, addresses and folders are taken out once more, by the kernel's words around them, because a program can choose any name of 15 characters. **The raw log**
+     (`.raw`, 0600) is for root.
+  5. **No cause is claimed.** The report says what the kernel said ("the error came up in the module amdgpu") and that this does not prove the cause.
+  6. The newest ten reports are kept, for 90 days at most.
+- **Rejected:** taking names out of the whole log and showing the rest. A list of what to remove is never complete; the reviews found lines with Bluetooth names, hex-coded paths and program names that such a list missed. Sending a report anywhere: nothing leaves the PC.
+- **Evidence:** E-520, [record](../evidence/fixes/mid-game-crashes/README.md).
+
 ### D-255
 
 **One saved format and one page of the dashboard, Problems, for everything that went wrong (2026-12-22)**
@@ -7198,3 +7258,39 @@ does (2026-12-22)**
   (a new unit, a container) has its own group and not this limit. A lab or a command that is running when a game starts goes on; the rule to stop it is still a sentence.
 - **Evidence:** E-560, [record](../evidence/physical/memory-shortage-2026-12-22.md); `tests/test_shared_pc_memory.py` (planted faults, all noticed). An independent reviewer broke the first version in eight places and the second in four: among them `systemd-run` replaced `$1`
   and `${d}` in the command's words, which would have made `rm -rf "${d}"/*` into `rm -rf /*`.
+
+### D-285
+
+**A protected layer under the kernel, like Windows' memory integrity: wait for upstream (2026-12-23)**
+
+- **Status:** accepted. Nothing of it is in the image or planned for 1.0. The trial behind it ran in throw-away VMs only (VIRTUAL).
+- **Context:** the question was how big a task such a layer would be. On Windows a small hypervisor (VBS) keeps the kernel's code from being changed even after the kernel itself is broken into; several anti-cheats ask for it (`WIN-7`, `WIN-8`,
+  `VAN-2`, `FCT-3`). TGOS's protections (lockdown, signed modules, the BPF policy) are all part of the kernel, so whoever controls the kernel can turn them off.
+- **Decision:** wait. TGOS writes no hypervisor, carries no patches for one, and claims nothing like it. The question opens again when one of these happens:
+  1. The Linux kernel (not a branch) has KVM's no-write and no-execute attributes for guest pages **and** VM planes, and a series for *Linux* guests uses them to protect kernel code.
+  2. A layer that keeps the PC's devices with the running Linux, as pKVM for x86 does, protects the host kernel's code too, on Intel and AMD.
+  3. An anti-cheat vendor says in writing that it accepts a named Linux layer. Without that, the main use of it for TGOS is missing.
+- **Why, in the order of weight:**
+  1. **A layer that only locks memory is not enough.** With one made of the unchanged KVM and QEMU, a stand-in for a broken-into kernel could no longer change the bytes of the kernel's code or constants. It still ran changed code, by pointing the page
+     tables at a copy; it still ran new code from a data page; and it still switched a security setting off (E-571). A real layer must also decide what the processor may *execute* and watch the page tables. KVM gives user space no such control today.
+     Settings that lie in data stay open with any layer that guards code only.
+  2. **The kernel changes its own code again and again in ordinary use.** A whole TGOS with a sealed kernel stopped in both runs: each time when it went to sleep, and also when a scheduler of `sched_ext` was loaded, when the desktop started, and twice during an ordinary command that changed no code itself when it was watched (E-572). None of that was an attack. A layer must let these changes through and check each one. Microsoft's patches name such a check for Linux, but in the public code for KVM it is empty (E-570).
+  3. **A gaming PC would have to become a guest.** All upstream work protects a guest from itself, with a trusted Linux below. The graphics card would be passed through, and its DMA is outside the protection ("Upstream work not planned for now",
+     KVM's maintainer, November 2026).
+  4. **Anti-cheats refuse virtual machines** (Riot in writing; EA names them as a way to cheat), and those that ask for VBS mean Microsoft's. TGOS never hides that it runs on a hypervisor, so such a PC would read as a VM. TGOS's own local verdict
+     would be `met_on_virtual_tpm` at best.
+- **What it would cost:** the layer itself, small next to the rest. For the one that only locks memory no loss of speed was seen in a VM (E-573; up to about 4 % would have stayed hidden). The rest is the work: a hypervisor of its own that starts before Linux and is measured, the check of every change of kernel code, sleep, and
+  graphics drivers. That is years of work for a team, a guess from the size of the public projects (BlueRock's patch for one kernel version has 42,635 lines), not a measurement.
+- **Rejected alternatives and why:**
+  1. *Write a hypervisor.* See above; and a fault in it would be worse than its absence, because it stands above everything.
+  2. *Take Microsoft's VBS on KVM.* An unmerged proposal, for guests, and its seal does nothing yet. It was read, not run: an automatic safety check of our tools refused to build its QEMU, and we left it at that.
+  3. *Take pKVM for x86.* The best one to watch: it keeps the devices, and it is part of the signed kernel. But it is out of tree, for Intel only, off by default, and it leaves the host kernel's code writable.
+  4. *Xen or Qubes.* Xen trusts the system that owns the devices, so it does not solve this problem.
+  5. *BlueRock's patches on NOVA.* They do lock Linux's code. They are for Linux 6.12.52 and do without kprobes, ftrace and loading modules later in their strict setting. A design to learn from.
+  6. *Microsoft's own hypervisor under Linux.* Its licence asks for an Azure agreement.
+  7. *Drop the idea for good.* Upstream moves: KVM's maintainer presented a way to merge the parts in November 2026.
+- **Questions that were asked, and what is known:** Secure Boot and trust: a layer loaded before Linux would need its own signature and its own place in the measured boot; today's check MB-2 would refuse it (inferred from the code), and it would not notice one that Linux
+  starts itself. Game speed: no measurement of any such layer under Linux exists; tests of Windows' layer on processors with hardware help show about 2 to 6 % lower average frame rates, and about 10 % in the worst game of one test with VBS on, which does not say whether memory integrity was on (other people's figures, [survey](../evidence/kernel-layer/survey.md)).
+  Sleep: a sealed TGOS in a VM stopped both times when it went to sleep (E-572); on a real PC nothing was tried, and reports from Xen are mixed. Graphics: amdgpu behaves differently as soon as the processor reports a hypervisor.
+- **Consequences:** [architecture.md §8.1](architecture.md#81-the-structural-gap-no-hypervisor-enforced-kernel-integrity-on-bare-metal-linux) stays true. What TGOS can do meanwhile is what it does: keep the kernel from being broken into (current kernels, the short list of modules, lockdown), and say plainly what a vendor does not get.
+- **Evidence:** E-570 (the public code, read), E-571 (the trial), E-572 (a whole TGOS), E-573 (the cost), [record](../evidence/kernel-layer/README.md), [survey](../evidence/kernel-layer/survey.md).

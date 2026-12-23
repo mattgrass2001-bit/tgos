@@ -1,0 +1,1129 @@
+== dmesg-efi_pstore-179797624001001 ==
+Oops#1 Part1
+<4>[   12.511589]  test_lockuA+0x64/0x2d0 [test_lockuA]
+<4>[   12.511681]  test_lockuA_init+0x567/0xff0 [test_lockuA]
+<4>[   12.511817]  ? __pfx_init_module+0x10/0x10 [test_lockuA]
+<4>[   12.511934]  do_one_initcall+0x89/0x3d0
+<4>[   12.512083]  do_init_module+0x8e/0x2b0
+<4>[   12.512158]  init_module_from_file+0xc8/0x180
+<4>[   12.512236]  idempotent_init_module+0x23e/0x360
+<4>[   12.512307]  __x64_sys_finit_module+0x7f/0x110
+<4>[   12.512453]  do_syscall_64+0xc2/0x4a0
+<4>[   12.512523]  ? handle_mm_fault+0x1e0/0x370
+<4>[   12.512585]  ? do_user_addr_fault+0x2c7/0x850
+<4>[   12.512725]  ? irqentry_exit+0x45/0x740
+<4>[   12.512783]  ? do_syscall_64+0x37/0x4a0
+<4>[   12.512837]  entry_SYSCALL_64_after_hwframe+0x76/0x7e
+<4>[   12.513009] RIP: 0033:0x46716d
+<4>[   12.513432] Code: ff c3 66 2e 0f 1f 84 00 00 00 00 00 90 f3 0f 1e fa 48 89 f8 48 89 f7 48 89 d6 48 89 ca 4d 89 c2 4d 89 c8 4c 8b 4c 24 08 0f 05 <48> 3d 01 f0 ff ff 73 01 c3 48 c7 c1 e0 ff ff ff f7 d8 64 89 01 48
+<4>[   12.513646] RSP: 002b:00007ffea5d92188 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+<4>[   12.513784] RAX: ffffffffffffffda RBX: 000000001484bc60 RCX: 000000000046716d
+<4>[   12.513874] RDX: 0000000000000000 RSI: 000000001484bc60 RDI: 0000000000000003
+<4>[   12.513952] RBP: 00007ffea5d921c0 R08: 0000000000000000 R09: 0000000000000004
+<4>[   12.514097] R10: 0000000000000073 R11: 0000000000000246 R12: 0000000000000003
+<4>[   12.514227] R13: 000000001484b9f8 R14: 000000001484ba78 R15: 0000000000000000
+<4>[   12.514455]  </TASK>
+<4>[   12.514651] Modules linked in: test_lockuA(E+)
+<4>[   12.515254] CR2: ffffffff99947960
+<4>[   12.515643] ---[ end trace 0000000000000000 ]---
+== dmesg-efi_pstore-179797624002001 ==
+Oops#1 Part2
+<1>[   12.505625] #PF: error_code(0x0003) - permissions violation
+<6>[   12.505853] PGD 5302e067 P4D 5302f067 PUD 53030063 PMD 8000000051e001a1 
+<4>[   12.506383] Oops: Oops: 0003 [#1] SMP NOPTI
+<4>[   12.507101] CPU: 0 UID: 0 PID: 194 Comm: insmod Tainted: G     U      E       7.3.6-ogc4.1.fc45.x86_64 #1 PREEMPT(lazy) 
+<4>[   12.507546] Tainted: [U]=USER, [E]=UNSIGNED_MODULE
+<4>[   12.507679] Hardware name: QEMU Standard PC (Q35 + ICH9, 2009), BIOS 2024.02-2ubuntu0.10 09/23/2026
+<4>[   12.508117] RIP: 0010:_raw_spin_lock+0x18/0x30
+<4>[   12.508392] Code: 00 00 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 f3 0f 1e fa 0f 1f 44 00 00 65 48 ff 05 27 84 57 02 31 c0 ba 01 00 00 00 <f0> 0f b1 17 75 05 c3 cc cc cc cc 89 c6 e9 76 01 00 00 66 0f 1f 44
+<4>[   12.508695] RSP: 0018:ff7cf76d8030bb80 EFLAGS: 00000246
+<4>[   12.508803] RAX: 0000000000000000 RBX: 0000000000000001 RCX: 0000000000000000
+<4>[   12.508925] RDX: 0000000000000001 RSI: 0000000000000000 RDI: ffffffff99947960
+<4>[   12.509011] RBP: 0000000000000000 R08: 0000000000000000 R09: ffffffff9ab6c150
+<4>[   12.509174] R10: 3fffffffffffdfff R11: ff7cf76d8030b978 R12: 0000000000000001
+<4>[   12.509315] R13: 00000002e9250bf7 R14: 0000000000000001 R15: 00000002e9312a74
+<4>[   12.509542] FS:  00000000148473c0(0000) GS:ff2d98d5ffc0e000(0000) knlGS:0000000000000000
+<4>[   12.509645] CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+<4>[   12.509719] CR2: ffffffff99947960 CR3: 000000005e8ff000 CR4: 0000000000751ef0
+<4>[   12.510005] PKRU: 55555554
+<4>[   12.510216] Call Trace:
+<4>[   12.510455]  <TASK>
+<4>[   12.510721]  test_lock.cold+0x71/0x402 [test_lockuA]
+== dmesg-efi_pstore-179797624003001 ==
+Oops#1 Part3
+<6>[    4.260183] alg: No test for mldsa44 (mldsa44-lib)
+<6>[    4.417141] PM:   Magic number: 6:707:854
+<6>[    4.433422] RAS: Correctable Errors collector initialized.
+<6>[    4.478848] clk: Disabling unused clocks
+<6>[    4.479565] PM: genpd: Disabling unused power domains
+<6>[    4.753530] Freeing unused decrypted memory: 2028K
+<6>[    5.730083] Freeing unused kernel image (initmem) memory: 5432K
+<6>[    5.731459] Write protecting the kernel read-only data: 47104k
+<6>[    5.743344] Freeing unused kernel image (text/rodata gap) memory: 1420K
+<6>[    5.748195] Freeing unused kernel image (rodata/data gap) memory: 1020K
+<6>[    5.924893] x86/mm: Checked W+X mappings: passed, no W+X pages found.
+<6>[    5.925406] Run /init as init process
+<7>[    5.925797]   with arguments:
+<7>[    5.925842]     /init
+<7>[    5.925862]   with environment:
+<7>[    5.925876]     HOME=/
+<7>[    5.925888]     TERM=linux
+<6>[    6.501281] pstore: Using crash dump compression: deflate
+<6>[    6.511159] pstore: Registered efi_pstore as persistent store backend
+<6>[    7.071149] clocksource: Watchdog remote CPU 1 read timed out
+<5>[   12.474244] test_lockuA: module verification failed: signature and/or required key missing - tainting kernel
+<5>[   12.495706] Setting dangerous option lock_spinlock_ptr - tainting kernel
+<5>[   12.502096] test_lockuA: START pid=194 time=0 +0 ns cooldown=0 +0 ns iterations=1 state=R 
+<5>[   12.502257] test_lockuA: Start on CPU0
+<5>[   12.502433] test_lockuA: lock spinlock linux_banner
+<1>[   12.504721] BUG: unable to handle page fault for address: ffffffff99947960
+<1>[   12.505476] #PF: supervisor write access in kernel mode
+== dmesg-efi_pstore-179797624104001 ==
+Oops#1 Part4
+<6>[    3.644314] alg: No test for mldsa87 (mldsa87-lib)
+<7>[    3.654535] sr 2:0:0:0: Attached scsi CD-ROM sr0
+<5>[    3.673156] Loaded X.509 cert 'Build time autogenerated kernel key: fd87f4bba8f96fc7f32c62b298905ad7a2de23a7'
+<5>[    3.675371] sr 2:0:0:0: Attached scsi generic sg0 type 5
+<6>[    3.816889] Demotion targets for Node 0: null
+<6>[    3.818222] page_owner is disabled
+<5>[    3.821124] Key type .fscrypt registered
+<5>[    3.821256] Key type fscrypt-provisioning registered
+<6>[    3.847368] Btrfs loaded, zoned=yes, fsverity=yes
+<5>[    3.854184] Key type big_key registered
+<5>[    3.878568] Key type encrypted registered
+<6>[    3.883836] ima: No TPM chip found, activating TPM-bypass!
+<5>[    3.884106] Loading compiled-in module X.509 certificates
+<5>[    3.897374] Loaded X.509 cert 'Build time autogenerated kernel key: fd87f4bba8f96fc7f32c62b298905ad7a2de23a7'
+<6>[    3.907255] ima: Allocated hash algorithm: sha256
+<6>[    3.922967] input: ImExPS/2 Generic Explorer Mouse as /devices/platform/i8042/serio1/input/input3
+<6>[    3.936177] ima: No architecture policies found
+<6>[    3.938485] evm: Initialising EVM extended attributes:
+<6>[    3.938554] evm: security.selinux
+<6>[    3.939113] evm: security.SMACK64 (disabled)
+<6>[    3.939148] evm: security.SMACK64EXEC (disabled)
+<6>[    3.939154] evm: security.SMACK64TRANSMUTE (disabled)
+<6>[    3.939158] evm: security.SMACK64MMAP (disabled)
+<6>[    3.939163] evm: security.apparmor
+<6>[    3.939166] evm: security.ima
+<6>[    3.939170] evm: security.capability
+<6>[    3.939202] evm: HMAC attrs: 0x1
+<6>[    4.010134] alg: No test for 842 (842-scomp)
+<6>[    4.259484] alg: No test for mldsa65 (mldsa65-lib)
+== dmesg-efi_pstore-179797624105001 ==
+Oops#1 Part5
+<6>[    3.209250] tsc: Refined TSC clocksource calibration: 2300.001 MHz
+<6>[    3.216346] clocksource: tsc: mask: 0xffffffffffffffff max_cycles: 0x212735f0517, max_idle_ns: 440795237604 ns
+<6>[    3.247109] clocksource: Switched to clocksource tsc
+<6>[    3.284440] ata2: SATA link down (SStatus 0 SControl 300)
+<6>[    3.294835] ata1: SATA link down (SStatus 0 SControl 300)
+<6>[    3.295702] ata3: SATA link up 1.5 Gbps (SStatus 113 SControl 300)
+<6>[    3.302258] ata3.00: ATAPI: QEMU DVD-ROM, 2.5+, max UDMA/100
+<6>[    3.302527] ata3.00: applying bridge limits
+<6>[    3.309847] ata3.00: configured for UDMA/100
+<6>[    3.324283] ata4: SATA link down (SStatus 0 SControl 300)
+<6>[    3.326208] ata5: SATA link down (SStatus 0 SControl 300)
+<6>[    3.330404] Segment Routing with IPv6
+<6>[    3.330496] RPL Segment Routing with IPv6
+<6>[    3.332281] In-situ OAM (IOAM) with IPv6
+<6>[    3.335200] mip6: Mobile IPv6
+<6>[    3.337851] NET: Registered PF_PACKET protocol family
+<6>[    3.337851] can: controller area network core
+<6>[    3.343186] NET: Registered PF_CAN protocol family
+<6>[    3.354302] ata6: SATA link down (SStatus 0 SControl 300)
+<5>[    3.397788] scsi 2:0:0:0: CD-ROM            QEMU     QEMU DVD-ROM     2.5+ PQ: 0 ANSI: 5
+<6>[    3.409738] IPI shorthand broadcast: enabled
+<6>[    3.514971] sr 2:0:0:0: [sr0] scsi3-mmc drive: 4x/4x cd/rw xa/form2 tray
+<6>[    3.532613] sched_clock: Marking stable (3558430388, -26460772)->(3861281513, -329311897)
+<6>[    3.560639] cdrom: Uniform CD-ROM driver Revision: 3.20
+<6>[    3.583176] registered taskstats version 1
+<5>[    3.623336] Loading compiled-in X.509 certificates
+== dmesg-efi_pstore-179797624106001 ==
+Oops#1 Part6
+<6>[    2.937256] CAN device driver interface
+<6>[    2.978722] usbcore: registered new interface driver usb-storage
+<6>[    2.992033] usbcore: registered new interface driver usbserial_generic
+<6>[    2.993347] usbserial: USB Serial support registered for generic
+<6>[    3.000541] i8042: PNP: PS/2 Controller [PNP0303:KBD,PNP0f13:MOU] at 0x60,0x64 irq 1,12
+<6>[    3.031013] serio: i8042 KBD port at 0x60,0x64 irq 1
+<6>[    3.033204] serio: i8042 AUX port at 0x60,0x64 irq 12
+<6>[    3.044214] mousedev: PS/2 mouse device common for all mice
+<6>[    3.057449] rtc_cmos PNP0B00:00: RTC can wake from S4
+<6>[    3.084029] input: AT Translated Set 2 keyboard as /devices/platform/i8042/serio0/input/input1
+<6>[    3.100378] rtc_cmos PNP0B00:00: registered as rtc0
+<6>[    3.103130] rtc_cmos PNP0B00:00: setting system clock to 2026-12-22T21:50:31 UTC (1797976231)
+<6>[    3.111173] rtc_cmos PNP0B00:00: alarms up to one day, y3k, 242 bytes nvram
+<6>[    3.112855] device-mapper: core: CONFIG_IMA_DISABLE_HTABLE is disabled. Duplicate IMA measurements will not be recorded in the IMA log.
+<6>[    3.112952] device-mapper: uevent: version 1.0.3
+<6>[    3.121622] device-mapper: ioctl: 4.50.0-ioctl (2025-04-28) initialised: dm-devel@lists.linux.dev
+<6>[    3.135434] hid: raw HID events driver (C) Jiri Kosina
+<6>[    3.139706] usbcore: registered new interface driver usbhid
+<6>[    3.139893] usbhid: USB HID core driver
+<6>[    3.148199] drop_monitor: Initializing network drop monitor service
+<6>[    3.155139] Initializing XFRM netlink socket
+<6>[    3.157513] NET: Registered PF_INET6 protocol family
+== dmesg-efi_pstore-179797624601002 ==
+Oops#2 Part1
+<4>[   17.897817]  test_lockuB+0x64/0x2d0 [test_lockuB]
+<4>[   17.897906]  test_lockuB_init+0x567/0xff0 [test_lockuB]
+<4>[   17.897997]  ? __pfx_init_module+0x10/0x10 [test_lockuB]
+<4>[   17.898111]  do_one_initcall+0x89/0x3d0
+<4>[   17.898196]  do_init_module+0x8e/0x2b0
+<4>[   17.898265]  init_module_from_file+0xc8/0x180
+<4>[   17.898350]  idempotent_init_module+0x23e/0x360
+<4>[   17.898429]  __x64_sys_finit_module+0x7f/0x110
+<4>[   17.898501]  do_syscall_64+0xc2/0x4a0
+<4>[   17.898565]  ? do_user_addr_fault+0x2c7/0x850
+<4>[   17.898684]  ? irqentry_exit+0x45/0x740
+<4>[   17.898750]  ? do_syscall_64+0x37/0x4a0
+<4>[   17.898812]  ? __irq_exit_rcu+0x4c/0x110
+<4>[   17.898878]  entry_SYSCALL_64_after_hwframe+0x76/0x7e
+<4>[   17.898961] RIP: 0033:0x46716d
+<4>[   17.899054] Code: ff c3 66 2e 0f 1f 84 00 00 00 00 00 90 f3 0f 1e fa 48 89 f8 48 89 f7 48 89 d6 48 89 ca 4d 89 c2 4d 89 c8 4c 8b 4c 24 08 0f 05 <48> 3d 01 f0 ff ff 73 01 c3 48 c7 c1 e0 ff ff ff f7 d8 64 89 01 48
+<4>[   17.899267] RSP: 002b:00007ffea5d92188 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+<4>[   17.899374] RAX: ffffffffffffffda RBX: 000000001484bcf0 RCX: 000000000046716d
+<4>[   17.899461] RDX: 0000000000000000 RSI: 000000001484bcf0 RDI: 0000000000000003
+<4>[   17.899543] RBP: 00007ffea5d921c0 R08: 0000000000000000 R09: 0000000000000004
+<4>[   17.899660] R10: 0000000000000073 R11: 0000000000000246 R12: 0000000000000003
+<4>[   17.899750] R13: 000000001484b9f8 R14: 000000001484ba78 R15: 0000000000000000
+<4>[   17.899860]  </TASK>
+<4>[   17.899903] Modules linked in: test_lockuB(E+) test_lockuA(E+)
+<4>[   17.900091] CR2: ffffffff99947960
+<4>[   17.900184] ---[ end trace 0000000000000000 ]---
+== dmesg-efi_pstore-179797624602002 ==
+Oops#2 Part2
+<1>[   17.895509] #PF: error_code(0x0003) - permissions violation
+<6>[   17.895586] PGD 5302e067 P4D 5302f067 PUD 53030063 PMD 8000000051e001a1 
+<4>[   17.895773] Oops: Oops: 0003 [#2] SMP NOPTI
+<4>[   17.895872] CPU: 0 UID: 0 PID: 200 Comm: insmod Tainted: G     UD     E       7.3.6-ogc4.1.fc45.x86_64 #1 PREEMPT(lazy) 
+<4>[   17.896059] Tainted: [U]=USER, [D]=DIE, [E]=UNSIGNED_MODULE
+<4>[   17.896134] Hardware name: QEMU Standard PC (Q35 + ICH9, 2009), BIOS 2024.02-2ubuntu0.10 09/23/2026
+<4>[   17.896245] RIP: 0010:_raw_spin_lock+0x18/0x30
+<4>[   17.896334] Code: 00 00 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 f3 0f 1e fa 0f 1f 44 00 00 65 48 ff 05 27 84 57 02 31 c0 ba 01 00 00 00 <f0> 0f b1 17 75 05 c3 cc cc cc cc 89 c6 e9 76 01 00 00 66 0f 1f 44
+<4>[   17.896708] RSP: 0018:ff7cf76d803bfbe0 EFLAGS: 00000246
+<4>[   17.896788] RAX: 0000000000000000 RBX: 0000000000000001 RCX: 0000000000000000
+<4>[   17.896874] RDX: 0000000000000001 RSI: 0000000000000000 RDI: ffffffff99947960
+<4>[   17.896961] RBP: 0000000000000000 R08: 0000000000000000 R09: ffffffff9ab6c150
+<4>[   17.897070] R10: 3fffffffffffdfff R11: ff7cf76d803bf9d8 R12: 0000000000000001
+<4>[   17.897159] R13: 000000042a8f5822 R14: 0000000000000001 R15: 000000042a985fb7
+<4>[   17.897255] FS:  00000000148473c0(0000) GS:ff2d98d5ffc0e000(0000) knlGS:0000000000000000
+<4>[   17.897353] CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+<4>[   17.897425] CR2: ffffffff99947960 CR3: 000000005e91d000 CR4: 0000000000751ef0
+<4>[   17.897517] PKRU: 55555554
+<4>[   17.897559] Call Trace:
+<4>[   17.897626]  <TASK>
+<4>[   17.897682]  test_lock.cold+0x71/0x402 [test_lockuB]
+== dmesg-efi_pstore-179797624603002 ==
+Oops#2 Part3
+<4>[   12.515254] CR2: ffffffff99947960
+<4>[   12.515643] ---[ end trace 0000000000000000 ]---
+<4>[   12.660833] RIP: 0010:_raw_spin_lock+0x18/0x30
+<4>[   12.661103] Code: 00 00 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 f3 0f 1e fa 0f 1f 44 00 00 65 48 ff 05 27 84 57 02 31 c0 ba 01 00 00 00 <f0> 0f b1 17 75 05 c3 cc cc cc cc 89 c6 e9 76 01 00 00 66 0f 1f 44
+<4>[   12.661140] RSP: 0018:ff7cf76d8030bb80 EFLAGS: 00000246
+<4>[   12.661206] RAX: 0000000000000000 RBX: 0000000000000001 RCX: 0000000000000000
+<4>[   12.661223] RDX: 0000000000000001 RSI: 0000000000000000 RDI: ffffffff99947960
+<4>[   12.661238] RBP: 0000000000000000 R08: 0000000000000000 R09: ffffffff9ab6c150
+<4>[   12.661251] R10: 3fffffffffffdfff R11: ff7cf76d8030b978 R12: 0000000000000001
+<4>[   12.661263] R13: 00000002e9250bf7 R14: 0000000000000001 R15: 00000002e9312a74
+<4>[   12.661282] FS:  00000000148473c0(0000) GS:ff2d98d5ffc0e000(0000) knlGS:0000000000000000
+<4>[   12.661292] CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+<4>[   12.661299] CR2: ffffffff99947960 CR3: 000000005e8ff000 CR4: 0000000000751ef0
+<4>[   12.661314] PKRU: 55555554
+<6>[   12.661442] note: insmod[194] exited with irqs disabled
+<6>[   12.662568] note: insmod[194] exited with preempt_count 1
+<5>[   17.891982] Setting dangerous option lock_spinlock_ptr - tainting kernel
+<5>[   17.894342] test_lockuB: START pid=200 time=0 +0 ns cooldown=0 +0 ns iterations=1 state=R 
+<5>[   17.894510] test_lockuB: Start on CPU0
+<5>[   17.894631] test_lockuB: lock spinlock linux_banner
+<1>[   17.895018] BUG: unable to handle page fault for address: ffffffff99947960
+<1>[   17.895438] #PF: supervisor write access in kernel mode
+== dmesg-efi_pstore-179797624604002 ==
+Oops#2 Part4
+<4>[   12.510216] Call Trace:
+<4>[   12.510455]  <TASK>
+<4>[   12.510721]  test_lock.cold+0x71/0x402 [test_lockuA]
+<4>[   12.511589]  test_lockuA+0x64/0x2d0 [test_lockuA]
+<4>[   12.511681]  test_lockuA_init+0x567/0xff0 [test_lockuA]
+<4>[   12.511817]  ? __pfx_init_module+0x10/0x10 [test_lockuA]
+<4>[   12.511934]  do_one_initcall+0x89/0x3d0
+<4>[   12.512083]  do_init_module+0x8e/0x2b0
+<4>[   12.512158]  init_module_from_file+0xc8/0x180
+<4>[   12.512236]  idempotent_init_module+0x23e/0x360
+<4>[   12.512307]  __x64_sys_finit_module+0x7f/0x110
+<4>[   12.512453]  do_syscall_64+0xc2/0x4a0
+<4>[   12.512523]  ? handle_mm_fault+0x1e0/0x370
+<4>[   12.512585]  ? do_user_addr_fault+0x2c7/0x850
+<4>[   12.512725]  ? irqentry_exit+0x45/0x740
+<4>[   12.512783]  ? do_syscall_64+0x37/0x4a0
+<4>[   12.512837]  entry_SYSCALL_64_after_hwframe+0x76/0x7e
+<4>[   12.513009] RIP: 0033:0x46716d
+<4>[   12.513432] Code: ff c3 66 2e 0f 1f 84 00 00 00 00 00 90 f3 0f 1e fa 48 89 f8 48 89 f7 48 89 d6 48 89 ca 4d 89 c2 4d 89 c8 4c 8b 4c 24 08 0f 05 <48> 3d 01 f0 ff ff 73 01 c3 48 c7 c1 e0 ff ff ff f7 d8 64 89 01 48
+<4>[   12.513646] RSP: 002b:00007ffea5d92188 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+<4>[   12.513784] RAX: ffffffffffffffda RBX: 000000001484bc60 RCX: 000000000046716d
+<4>[   12.513874] RDX: 0000000000000000 RSI: 000000001484bc60 RDI: 0000000000000003
+<4>[   12.513952] RBP: 00007ffea5d921c0 R08: 0000000000000000 R09: 0000000000000004
+<4>[   12.514097] R10: 0000000000000073 R11: 0000000000000246 R12: 0000000000000003
+<4>[   12.514227] R13: 000000001484b9f8 R14: 000000001484ba78 R15: 0000000000000000
+<4>[   12.514455]  </TASK>
+<4>[   12.514651] Modules linked in: test_lockuA(E+)
+== dmesg-efi_pstore-179797624605002 ==
+Oops#2 Part5
+<1>[   12.504721] BUG: unable to handle page fault for address: ffffffff99947960
+<1>[   12.505476] #PF: supervisor write access in kernel mode
+<1>[   12.505625] #PF: error_code(0x0003) - permissions violation
+<6>[   12.505853] PGD 5302e067 P4D 5302f067 PUD 53030063 PMD 8000000051e001a1 
+<4>[   12.506383] Oops: Oops: 0003 [#1] SMP NOPTI
+<4>[   12.507101] CPU: 0 UID: 0 PID: 194 Comm: insmod Tainted: G     U      E       7.3.6-ogc4.1.fc45.x86_64 #1 PREEMPT(lazy) 
+<4>[   12.507546] Tainted: [U]=USER, [E]=UNSIGNED_MODULE
+<4>[   12.507679] Hardware name: QEMU Standard PC (Q35 + ICH9, 2009), BIOS 2024.02-2ubuntu0.10 09/23/2026
+<4>[   12.508117] RIP: 0010:_raw_spin_lock+0x18/0x30
+<4>[   12.508392] Code: 00 00 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 f3 0f 1e fa 0f 1f 44 00 00 65 48 ff 05 27 84 57 02 31 c0 ba 01 00 00 00 <f0> 0f b1 17 75 05 c3 cc cc cc cc 89 c6 e9 76 01 00 00 66 0f 1f 44
+<4>[   12.508695] RSP: 0018:ff7cf76d8030bb80 EFLAGS: 00000246
+<4>[   12.508803] RAX: 0000000000000000 RBX: 0000000000000001 RCX: 0000000000000000
+<4>[   12.508925] RDX: 0000000000000001 RSI: 0000000000000000 RDI: ffffffff99947960
+<4>[   12.509011] RBP: 0000000000000000 R08: 0000000000000000 R09: ffffffff9ab6c150
+<4>[   12.509174] R10: 3fffffffffffdfff R11: ff7cf76d8030b978 R12: 0000000000000001
+<4>[   12.509315] R13: 00000002e9250bf7 R14: 0000000000000001 R15: 00000002e9312a74
+<4>[   12.509542] FS:  00000000148473c0(0000) GS:ff2d98d5ffc0e000(0000) knlGS:0000000000000000
+<4>[   12.509645] CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+<4>[   12.509719] CR2: ffffffff99947960 CR3: 000000005e8ff000 CR4: 0000000000751ef0
+<4>[   12.510005] PKRU: 55555554
+== dmesg-efi_pstore-179797624606002 ==
+Oops#2 Part6
+<6>[    3.939202] evm: HMAC attrs: 0x1
+<6>[    4.010134] alg: No test for 842 (842-scomp)
+<6>[    4.259484] alg: No test for mldsa65 (mldsa65-lib)
+<6>[    4.260183] alg: No test for mldsa44 (mldsa44-lib)
+<6>[    4.417141] PM:   Magic number: 6:707:854
+<6>[    4.433422] RAS: Correctable Errors collector initialized.
+<6>[    4.478848] clk: Disabling unused clocks
+<6>[    4.479565] PM: genpd: Disabling unused power domains
+<6>[    4.753530] Freeing unused decrypted memory: 2028K
+<6>[    5.730083] Freeing unused kernel image (initmem) memory: 5432K
+<6>[    5.731459] Write protecting the kernel read-only data: 47104k
+<6>[    5.743344] Freeing unused kernel image (text/rodata gap) memory: 1420K
+<6>[    5.748195] Freeing unused kernel image (rodata/data gap) memory: 1020K
+<6>[    5.924893] x86/mm: Checked W+X mappings: passed, no W+X pages found.
+<6>[    5.925406] Run /init as init process
+<7>[    5.925797]   with arguments:
+<7>[    5.925842]     /init
+<7>[    5.925862]   with environment:
+<7>[    5.925876]     HOME=/
+<7>[    5.925888]     TERM=linux
+<6>[    6.501281] pstore: Using crash dump compression: deflate
+<6>[    6.511159] pstore: Registered efi_pstore as persistent store backend
+<6>[    7.071149] clocksource: Watchdog remote CPU 1 read timed out
+<5>[   12.474244] test_lockuA: module verification failed: signature and/or required key missing - tainting kernel
+<5>[   12.495706] Setting dangerous option lock_spinlock_ptr - tainting kernel
+<5>[   12.502096] test_lockuA: START pid=194 time=0 +0 ns cooldown=0 +0 ns iterations=1 state=R 
+<5>[   12.502257] test_lockuA: Start on CPU0
+<5>[   12.502433] test_lockuA: lock spinlock linux_banner
+== dmesg-efi_pstore-179797625101003 ==
+Oops#3 Part1
+<4>[   23.220139]  ? do_sys_openat2+0x9c/0xe0
+<4>[   23.220203]  ? __x64_sys_openat+0x61/0xa0
+<4>[   23.220261]  ? do_syscall_64+0xff/0x4a0
+<4>[   23.220340]  ? do_read_fault+0x149/0x240
+<4>[   23.220401]  ? pte_offset_map_rw_nolock+0x1f/0x90
+<4>[   23.220467]  ? do_fault+0x1fc/0x380
+<4>[   23.220520]  ? __handle_mm_fault+0x47c/0x6e0
+<4>[   23.220583]  ? count_memcg_events+0xdb/0x210
+<4>[   23.220646]  ? handle_mm_fault+0x1e0/0x370
+<4>[   23.220706]  ? do_user_addr_fault+0x2c7/0x850
+<4>[   23.220773]  ? irqentry_exit+0x45/0x740
+<4>[   23.220829]  ? do_syscall_64+0x37/0x4a0
+<4>[   23.220882]  ? __irq_exit_rcu+0x4c/0x110
+<4>[   23.220941]  entry_SYSCALL_64_after_hwframe+0x76/0x7e
+<4>[   23.221013] RIP: 0033:0x46716d
+<4>[   23.221111] Code: ff c3 66 2e 0f 1f 84 00 00 00 00 00 90 f3 0f 1e fa 48 89 f8 48 89 f7 48 89 d6 48 89 ca 4d 89 c2 4d 89 c8 4c 8b 4c 24 08 0f 05 <48> 3d 01 f0 ff ff 73 01 c3 48 c7 c1 e0 ff ff ff f7 d8 64 89 01 48
+<4>[   23.221299] RSP: 002b:00007ffea5d92188 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+<4>[   23.221396] RAX: ffffffffffffffda RBX: 000000001484bcf0 RCX: 000000000046716d
+<4>[   23.221477] RDX: 0000000000000000 RSI: 000000001484bcf0 RDI: 0000000000000003
+<4>[   23.221558] RBP: 00007ffea5d921c0 R08: 0000000000000000 R09: 0000000000000004
+<4>[   23.221634] R10: 0000000000000073 R11: 0000000000000246 R12: 0000000000000003
+<4>[   23.221712] R13: 000000001484b9f8 R14: 000000001484ba78 R15: 0000000000000000
+<4>[   23.221810]  </TASK>
+<4>[   23.221844] Modules linked in: test_lockuC(E+) test_lockuB(E+) test_lockuA(E+)
+<4>[   23.221960] CR2: ffffffff99947960
+<4>[   23.222015] ---[ end trace 0000000000000000 ]---
+== dmesg-efi_pstore-179797625102003 ==
+Oops#3 Part2
+<4>[   23.218165] RIP: 0010:_raw_spin_lock+0x18/0x30
+<4>[   23.218262] Code: 00 00 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 f3 0f 1e fa 0f 1f 44 00 00 65 48 ff 05 27 84 57 02 31 c0 ba 01 00 00 00 <f0> 0f b1 17 75 05 c3 cc cc cc cc 89 c6 e9 76 01 00 00 66 0f 1f 44
+<4>[   23.218457] RSP: 0018:ff7cf76d8031b8e0 EFLAGS: 00000246
+<4>[   23.218521] RAX: 0000000000000000 RBX: 0000000000000001 RCX: 0000000000000027
+<4>[   23.218617] RDX: 0000000000000001 RSI: 0000000000000000 RDI: ffffffff99947960
+<4>[   23.218698] RBP: 0000000000000000 R08: 0000000000000000 R09: ffffffff9ab6c150
+<4>[   23.218774] R10: 3fffffffffffdfff R11: ff7cf76d8031b6d8 R12: 0000000000000001
+<4>[   23.218853] R13: 0000000567d17ff3 R14: 0000000000000001 R15: 0000000567d8897c
+<4>[   23.218940] FS:  00000000148473c0(0000) GS:ff2d98d5ffc0e000(0000) knlGS:0000000000000000
+<4>[   23.219064] CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+<4>[   23.219136] CR2: ffffffff99947960 CR3: 000000005e55f000 CR4: 0000000000751ef0
+<4>[   23.219224] PKRU: 55555554
+<4>[   23.219262] Call Trace:
+<4>[   23.219322]  <TASK>
+<4>[   23.219370]  test_lock.cold+0x71/0x402 [test_lockuC]
+<4>[   23.219489]  test_lockuC+0x64/0x2d0 [test_lockuC]
+<4>[   23.219567]  test_lockuC_init+0x567/0xff0 [test_lockuC]
+<4>[   23.219642]  ? __pfx_init_module+0x10/0x10 [test_lockuC]
+<4>[   23.219702]  do_one_initcall+0x89/0x3d0
+<4>[   23.219777]  do_init_module+0x8e/0x2b0
+<4>[   23.219836]  init_module_from_file+0xc8/0x180
+<4>[   23.219907]  idempotent_init_module+0x23e/0x360
+<4>[   23.219977]  __x64_sys_finit_module+0x7f/0x110
+<4>[   23.220064]  do_syscall_64+0xc2/0x4a0
+== dmesg-efi_pstore-179797625103003 ==
+Oops#3 Part3
+<4>[   18.060982] RDX: 0000000000000001 RSI: 0000000000000000 RDI: ffffffff99947960
+<4>[   18.060986] RBP: 0000000000000000 R08: 0000000000000000 R09: ffffffff9ab6c150
+<4>[   18.060990] R10: 3fffffffffffdfff R11: ff7cf76d8030b978 R12: 0000000000000001
+<4>[   18.060995] R13: 00000002e9250bf7 R14: 0000000000000001 R15: 00000002e9312a74
+<4>[   18.061007] FS:  00000000148473c0(0000) GS:ff2d98d5ffc0e000(0000) knlGS:0000000000000000
+<4>[   18.061014] CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+<4>[   18.061078] CR2: ffffffff99947960 CR3: 000000005e91d000 CR4: 0000000000751ef0
+<4>[   18.061089] PKRU: 55555554
+<6>[   18.061097] note: insmod[200] exited with irqs disabled
+<6>[   18.062342] note: insmod[200] exited with preempt_count 1
+<5>[   23.215222] Setting dangerous option lock_spinlock_ptr - tainting kernel
+<5>[   23.216962] test_lockuC: START pid=206 time=0 +0 ns cooldown=0 +0 ns iterations=1 state=R 
+<5>[   23.217090] test_lockuC: Start on CPU0
+<5>[   23.217157] test_lockuC: lock spinlock linux_banner
+<1>[   23.217236] BUG: unable to handle page fault for address: ffffffff99947960
+<1>[   23.217484] #PF: supervisor write access in kernel mode
+<1>[   23.217529] #PF: error_code(0x0003) - permissions violation
+<6>[   23.217632] PGD 5302e067 P4D 5302f067 PUD 53030063 PMD 8000000051e001a1 
+<4>[   23.217760] Oops: Oops: 0003 [#3] SMP NOPTI
+<4>[   23.217845] CPU: 0 UID: 0 PID: 206 Comm: insmod Tainted: G     UD     E       7.3.6-ogc4.1.fc45.x86_64 #1 PREEMPT(lazy) 
+<4>[   23.217975] Tainted: [U]=USER, [D]=DIE, [E]=UNSIGNED_MODULE
+<4>[   23.218071] Hardware name: QEMU Standard PC (Q35 + ICH9, 2009), BIOS 2024.02-2ubuntu0.10 09/23/2026
+== dmesg-efi_pstore-179797625104003 ==
+Oops#3 Part4
+<4>[   17.898501]  do_syscall_64+0xc2/0x4a0
+<4>[   17.898565]  ? do_user_addr_fault+0x2c7/0x850
+<4>[   17.898684]  ? irqentry_exit+0x45/0x740
+<4>[   17.898750]  ? do_syscall_64+0x37/0x4a0
+<4>[   17.898812]  ? __irq_exit_rcu+0x4c/0x110
+<4>[   17.898878]  entry_SYSCALL_64_after_hwframe+0x76/0x7e
+<4>[   17.898961] RIP: 0033:0x46716d
+<4>[   17.899054] Code: ff c3 66 2e 0f 1f 84 00 00 00 00 00 90 f3 0f 1e fa 48 89 f8 48 89 f7 48 89 d6 48 89 ca 4d 89 c2 4d 89 c8 4c 8b 4c 24 08 0f 05 <48> 3d 01 f0 ff ff 73 01 c3 48 c7 c1 e0 ff ff ff f7 d8 64 89 01 48
+<4>[   17.899267] RSP: 002b:00007ffea5d92188 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+<4>[   17.899374] RAX: ffffffffffffffda RBX: 000000001484bcf0 RCX: 000000000046716d
+<4>[   17.899461] RDX: 0000000000000000 RSI: 000000001484bcf0 RDI: 0000000000000003
+<4>[   17.899543] RBP: 00007ffea5d921c0 R08: 0000000000000000 R09: 0000000000000004
+<4>[   17.899660] R10: 0000000000000073 R11: 0000000000000246 R12: 0000000000000003
+<4>[   17.899750] R13: 000000001484b9f8 R14: 000000001484ba78 R15: 0000000000000000
+<4>[   17.899860]  </TASK>
+<4>[   17.899903] Modules linked in: test_lockuB(E+) test_lockuA(E+)
+<4>[   17.900091] CR2: ffffffff99947960
+<4>[   17.900184] ---[ end trace 0000000000000000 ]---
+<4>[   18.060814] RIP: 0010:_raw_spin_lock+0x18/0x30
+<4>[   18.060935] Code: 00 00 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 f3 0f 1e fa 0f 1f 44 00 00 65 48 ff 05 27 84 57 02 31 c0 ba 01 00 00 00 <f0> 0f b1 17 75 05 c3 cc cc cc cc 89 c6 e9 76 01 00 00 66 0f 1f 44
+<4>[   18.060948] RSP: 0018:ff7cf76d8030bb80 EFLAGS: 00000246
+<4>[   18.060976] RAX: 0000000000000000 RBX: 0000000000000001 RCX: 0000000000000000
+== dmesg-efi_pstore-179797625105003 ==
+Oops#3 Part5
+<4>[   17.896134] Hardware name: QEMU Standard PC (Q35 + ICH9, 2009), BIOS 2024.02-2ubuntu0.10 09/23/2026
+<4>[   17.896245] RIP: 0010:_raw_spin_lock+0x18/0x30
+<4>[   17.896334] Code: 00 00 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 f3 0f 1e fa 0f 1f 44 00 00 65 48 ff 05 27 84 57 02 31 c0 ba 01 00 00 00 <f0> 0f b1 17 75 05 c3 cc cc cc cc 89 c6 e9 76 01 00 00 66 0f 1f 44
+<4>[   17.896708] RSP: 0018:ff7cf76d803bfbe0 EFLAGS: 00000246
+<4>[   17.896788] RAX: 0000000000000000 RBX: 0000000000000001 RCX: 0000000000000000
+<4>[   17.896874] RDX: 0000000000000001 RSI: 0000000000000000 RDI: ffffffff99947960
+<4>[   17.896961] RBP: 0000000000000000 R08: 0000000000000000 R09: ffffffff9ab6c150
+<4>[   17.897070] R10: 3fffffffffffdfff R11: ff7cf76d803bf9d8 R12: 0000000000000001
+<4>[   17.897159] R13: 000000042a8f5822 R14: 0000000000000001 R15: 000000042a985fb7
+<4>[   17.897255] FS:  00000000148473c0(0000) GS:ff2d98d5ffc0e000(0000) knlGS:0000000000000000
+<4>[   17.897353] CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+<4>[   17.897425] CR2: ffffffff99947960 CR3: 000000005e91d000 CR4: 0000000000751ef0
+<4>[   17.897517] PKRU: 55555554
+<4>[   17.897559] Call Trace:
+<4>[   17.897626]  <TASK>
+<4>[   17.897682]  test_lock.cold+0x71/0x402 [test_lockuB]
+<4>[   17.897817]  test_lockuB+0x64/0x2d0 [test_lockuB]
+<4>[   17.897906]  test_lockuB_init+0x567/0xff0 [test_lockuB]
+<4>[   17.897997]  ? __pfx_init_module+0x10/0x10 [test_lockuB]
+<4>[   17.898111]  do_one_initcall+0x89/0x3d0
+<4>[   17.898196]  do_init_module+0x8e/0x2b0
+<4>[   17.898265]  init_module_from_file+0xc8/0x180
+<4>[   17.898350]  idempotent_init_module+0x23e/0x360
+<4>[   17.898429]  __x64_sys_finit_module+0x7f/0x110
+== dmesg-efi_pstore-179797625106003 ==
+Oops#3 Part6
+<4>[   12.661206] RAX: 0000000000000000 RBX: 0000000000000001 RCX: 0000000000000000
+<4>[   12.661223] RDX: 0000000000000001 RSI: 0000000000000000 RDI: ffffffff99947960
+<4>[   12.661238] RBP: 0000000000000000 R08: 0000000000000000 R09: ffffffff9ab6c150
+<4>[   12.661251] R10: 3fffffffffffdfff R11: ff7cf76d8030b978 R12: 0000000000000001
+<4>[   12.661263] R13: 00000002e9250bf7 R14: 0000000000000001 R15: 00000002e9312a74
+<4>[   12.661282] FS:  00000000148473c0(0000) GS:ff2d98d5ffc0e000(0000) knlGS:0000000000000000
+<4>[   12.661292] CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+<4>[   12.661299] CR2: ffffffff99947960 CR3: 000000005e8ff000 CR4: 0000000000751ef0
+<4>[   12.661314] PKRU: 55555554
+<6>[   12.661442] note: insmod[194] exited with irqs disabled
+<6>[   12.662568] note: insmod[194] exited with preempt_count 1
+<5>[   17.891982] Setting dangerous option lock_spinlock_ptr - tainting kernel
+<5>[   17.894342] test_lockuB: START pid=200 time=0 +0 ns cooldown=0 +0 ns iterations=1 state=R 
+<5>[   17.894510] test_lockuB: Start on CPU0
+<5>[   17.894631] test_lockuB: lock spinlock linux_banner
+<1>[   17.895018] BUG: unable to handle page fault for address: ffffffff99947960
+<1>[   17.895438] #PF: supervisor write access in kernel mode
+<1>[   17.895509] #PF: error_code(0x0003) - permissions violation
+<6>[   17.895586] PGD 5302e067 P4D 5302f067 PUD 53030063 PMD 8000000051e001a1 
+<4>[   17.895773] Oops: Oops: 0003 [#2] SMP NOPTI
+<4>[   17.895872] CPU: 0 UID: 0 PID: 200 Comm: insmod Tainted: G     UD     E       7.3.6-ogc4.1.fc45.x86_64 #1 PREEMPT(lazy) 
+<4>[   17.896059] Tainted: [U]=USER, [D]=DIE, [E]=UNSIGNED_MODULE
+== dmesg-efi_pstore-179797625601004 ==
+Oops#4 Part1
+<4>[   28.560990]  test_lockuD_init+0x567/0xff0 [test_lockuD]
+<4>[   28.561068]  ? __pfx_init_module+0x10/0x10 [test_lockuD]
+<4>[   28.561149]  do_one_initcall+0x89/0x3d0
+<4>[   28.561208]  do_init_module+0x8e/0x2b0
+<4>[   28.561254]  init_module_from_file+0xc8/0x180
+<4>[   28.561309]  idempotent_init_module+0x23e/0x360
+<4>[   28.561361]  __x64_sys_finit_module+0x7f/0x110
+<4>[   28.561406]  ? do_user_addr_fault+0x2c7/0x850
+<4>[   28.561453]  do_syscall_64+0xc2/0x4a0
+<4>[   28.561495]  ? irqentry_exit+0x45/0x740
+<4>[   28.561536]  ? do_syscall_64+0x37/0x4a0
+<4>[   28.561575]  ? ret_from_fork+0x5b/0x270
+<4>[   28.561618]  entry_SYSCALL_64_after_hwframe+0x76/0x7e
+<4>[   28.561717] RIP: 0033:0x46716d
+<4>[   28.561787] Code: ff c3 66 2e 0f 1f 84 00 00 00 00 00 90 f3 0f 1e fa 48 89 f8 48 89 f7 48 89 d6 48 89 ca 4d 89 c2 4d 89 c8 4c 8b 4c 24 08 0f 05 <48> 3d 01 f0 ff ff 73 01 c3 48 c7 c1 e0 ff ff ff f7 d8 64 89 01 48
+<4>[   28.561926] RSP: 002b:00007ffea5d92188 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+<4>[   28.562010] RAX: ffffffffffffffda RBX: 000000001484bcf0 RCX: 000000000046716d
+<4>[   28.562097] RDX: 0000000000000000 RSI: 000000001484bcf0 RDI: 0000000000000003
+<4>[   28.562156] RBP: 00007ffea5d921c0 R08: 0000000000000000 R09: 0000000000000004
+<4>[   28.562212] R10: 0000000000000073 R11: 0000000000000246 R12: 0000000000000003
+<4>[   28.562267] R13: 000000001484b9f8 R14: 000000001484ba78 R15: 0000000000000000
+<4>[   28.562334]  </TASK>
+<4>[   28.562359] Modules linked in: test_lockuD(E+) test_lockuC(E+) test_lockuB(E+) test_lockuA(E+)
+<4>[   28.562456] CR2: ffffffff99947960
+<4>[   28.562497] ---[ end trace 0000000000000000 ]---
+== dmesg-efi_pstore-179797625602004 ==
+Oops#4 Part2
+<6>[   28.559385] PGD 5302e067 P4D 5302f067 PUD 53030063 PMD 8000000051e001a1 
+<4>[   28.559472] Oops: Oops: 0003 [#4] SMP NOPTI
+<4>[   28.559536] CPU: 1 UID: 0 PID: 212 Comm: insmod Tainted: G     UD     E       7.3.6-ogc4.1.fc45.x86_64 #1 PREEMPT(lazy) 
+<4>[   28.559748] Tainted: [U]=USER, [D]=DIE, [E]=UNSIGNED_MODULE
+<4>[   28.559814] Hardware name: QEMU Standard PC (Q35 + ICH9, 2009), BIOS 2024.02-2ubuntu0.10 09/23/2026
+<4>[   28.559917] RIP: 0010:_raw_spin_lock+0x18/0x30
+<4>[   28.559980] Code: 00 00 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 f3 0f 1e fa 0f 1f 44 00 00 65 48 ff 05 27 84 57 02 31 c0 ba 01 00 00 00 <f0> 0f b1 17 75 05 c3 cc cc cc cc 89 c6 e9 76 01 00 00 66 0f 1f 44
+<4>[   28.560144] RSP: 0018:ff7cf76d80323c20 EFLAGS: 00000246
+<4>[   28.560199] RAX: 0000000000000000 RBX: 0000000000000001 RCX: 0000000000000027
+<4>[   28.560257] RDX: 0000000000000001 RSI: 0000000000000000 RDI: ffffffff99947960
+<4>[   28.560315] RBP: 0000000000000000 R08: 0000000000000000 R09: ffffffff9ab6c150
+<4>[   28.560383] R10: 3fffffffffffdfff R11: ff7cf76d80323a18 R12: 0000000000000001
+<4>[   28.560441] R13: 00000006a6370389 R14: 0000000000000001 R15: 00000006a63dd95c
+<4>[   28.560505] FS:  00000000148473c0(0000) GS:ff2d98d5ffd0e000(0000) knlGS:0000000000000000
+<4>[   28.560572] CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+<4>[   28.560620] CR2: ffffffff99947960 CR3: 000000005e5bf000 CR4: 0000000000751ef0
+<4>[   28.560737] PKRU: 55555554
+<4>[   28.560769] Call Trace:
+<4>[   28.560812]  <TASK>
+<4>[   28.560848]  test_lock.cold+0x71/0x402 [test_lockuD]
+<4>[   28.560933]  test_lockuD+0x64/0x2d0 [test_lockuD]
+== dmesg-efi_pstore-179797625703004 ==
+Oops#4 Part3
+<4>[   23.311390] RIP: 0010:_raw_spin_lock+0x18/0x30
+<4>[   23.311553] Code: 00 00 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 f3 0f 1e fa 0f 1f 44 00 00 65 48 ff 05 27 84 57 02 31 c0 ba 01 00 00 00 <f0> 0f b1 17 75 05 c3 cc cc cc cc 89 c6 e9 76 01 00 00 66 0f 1f 44
+<4>[   23.311572] RSP: 0018:ff7cf76d8030bb80 EFLAGS: 00000246
+<4>[   23.311610] RAX: 0000000000000000 RBX: 0000000000000001 RCX: 0000000000000000
+<4>[   23.311618] RDX: 0000000000000001 RSI: 0000000000000000 RDI: ffffffff99947960
+<4>[   23.311624] RBP: 0000000000000000 R08: 0000000000000000 R09: ffffffff9ab6c150
+<4>[   23.311630] R10: 3fffffffffffdfff R11: ff7cf76d8030b978 R12: 0000000000000001
+<4>[   23.311637] R13: 00000002e9250bf7 R14: 0000000000000001 R15: 00000002e9312a74
+<4>[   23.311653] FS:  00000000148473c0(0000) GS:ff2d98d5ffc0e000(0000) knlGS:0000000000000000
+<4>[   23.311663] CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+<4>[   23.311670] CR2: ffffffff99947960 CR3: 000000005e55f000 CR4: 0000000000751ef0
+<4>[   23.311685] PKRU: 55555554
+<6>[   23.311694] note: insmod[206] exited with irqs disabled
+<6>[   23.312417] note: insmod[206] exited with preempt_count 1
+<5>[   28.557369] Setting dangerous option lock_spinlock_ptr - tainting kernel
+<5>[   28.558804] test_lockuD: START pid=212 time=0 +0 ns cooldown=0 +0 ns iterations=1 state=R 
+<5>[   28.558883] test_lockuD: Start on CPU1
+<5>[   28.558942] test_lockuD: lock spinlock linux_banner
+<1>[   28.559012] BUG: unable to handle page fault for address: ffffffff99947960
+<1>[   28.559290] #PF: supervisor write access in kernel mode
+<1>[   28.559336] #PF: error_code(0x0003) - permissions violation
+== dmesg-efi_pstore-179797625704004 ==
+Oops#4 Part4
+<4>[   23.220139]  ? do_sys_openat2+0x9c/0xe0
+<4>[   23.220203]  ? __x64_sys_openat+0x61/0xa0
+<4>[   23.220261]  ? do_syscall_64+0xff/0x4a0
+<4>[   23.220340]  ? do_read_fault+0x149/0x240
+<4>[   23.220401]  ? pte_offset_map_rw_nolock+0x1f/0x90
+<4>[   23.220467]  ? do_fault+0x1fc/0x380
+<4>[   23.220520]  ? __handle_mm_fault+0x47c/0x6e0
+<4>[   23.220583]  ? count_memcg_events+0xdb/0x210
+<4>[   23.220646]  ? handle_mm_fault+0x1e0/0x370
+<4>[   23.220706]  ? do_user_addr_fault+0x2c7/0x850
+<4>[   23.220773]  ? irqentry_exit+0x45/0x740
+<4>[   23.220829]  ? do_syscall_64+0x37/0x4a0
+<4>[   23.220882]  ? __irq_exit_rcu+0x4c/0x110
+<4>[   23.220941]  entry_SYSCALL_64_after_hwframe+0x76/0x7e
+<4>[   23.221013] RIP: 0033:0x46716d
+<4>[   23.221111] Code: ff c3 66 2e 0f 1f 84 00 00 00 00 00 90 f3 0f 1e fa 48 89 f8 48 89 f7 48 89 d6 48 89 ca 4d 89 c2 4d 89 c8 4c 8b 4c 24 08 0f 05 <48> 3d 01 f0 ff ff 73 01 c3 48 c7 c1 e0 ff ff ff f7 d8 64 89 01 48
+<4>[   23.221299] RSP: 002b:00007ffea5d92188 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+<4>[   23.221396] RAX: ffffffffffffffda RBX: 000000001484bcf0 RCX: 000000000046716d
+<4>[   23.221477] RDX: 0000000000000000 RSI: 000000001484bcf0 RDI: 0000000000000003
+<4>[   23.221558] RBP: 00007ffea5d921c0 R08: 0000000000000000 R09: 0000000000000004
+<4>[   23.221634] R10: 0000000000000073 R11: 0000000000000246 R12: 0000000000000003
+<4>[   23.221712] R13: 000000001484b9f8 R14: 000000001484ba78 R15: 0000000000000000
+<4>[   23.221810]  </TASK>
+<4>[   23.221844] Modules linked in: test_lockuC(E+) test_lockuB(E+) test_lockuA(E+)
+<4>[   23.221960] CR2: ffffffff99947960
+<4>[   23.222015] ---[ end trace 0000000000000000 ]---
+== dmesg-efi_pstore-179797625705004 ==
+Oops#4 Part5
+<4>[   23.218165] RIP: 0010:_raw_spin_lock+0x18/0x30
+<4>[   23.218262] Code: 00 00 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 f3 0f 1e fa 0f 1f 44 00 00 65 48 ff 05 27 84 57 02 31 c0 ba 01 00 00 00 <f0> 0f b1 17 75 05 c3 cc cc cc cc 89 c6 e9 76 01 00 00 66 0f 1f 44
+<4>[   23.218457] RSP: 0018:ff7cf76d8031b8e0 EFLAGS: 00000246
+<4>[   23.218521] RAX: 0000000000000000 RBX: 0000000000000001 RCX: 0000000000000027
+<4>[   23.218617] RDX: 0000000000000001 RSI: 0000000000000000 RDI: ffffffff99947960
+<4>[   23.218698] RBP: 0000000000000000 R08: 0000000000000000 R09: ffffffff9ab6c150
+<4>[   23.218774] R10: 3fffffffffffdfff R11: ff7cf76d8031b6d8 R12: 0000000000000001
+<4>[   23.218853] R13: 0000000567d17ff3 R14: 0000000000000001 R15: 0000000567d8897c
+<4>[   23.218940] FS:  00000000148473c0(0000) GS:ff2d98d5ffc0e000(0000) knlGS:0000000000000000
+<4>[   23.219064] CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+<4>[   23.219136] CR2: ffffffff99947960 CR3: 000000005e55f000 CR4: 0000000000751ef0
+<4>[   23.219224] PKRU: 55555554
+<4>[   23.219262] Call Trace:
+<4>[   23.219322]  <TASK>
+<4>[   23.219370]  test_lock.cold+0x71/0x402 [test_lockuC]
+<4>[   23.219489]  test_lockuC+0x64/0x2d0 [test_lockuC]
+<4>[   23.219567]  test_lockuC_init+0x567/0xff0 [test_lockuC]
+<4>[   23.219642]  ? __pfx_init_module+0x10/0x10 [test_lockuC]
+<4>[   23.219702]  do_one_initcall+0x89/0x3d0
+<4>[   23.219777]  do_init_module+0x8e/0x2b0
+<4>[   23.219836]  init_module_from_file+0xc8/0x180
+<4>[   23.219907]  idempotent_init_module+0x23e/0x360
+<4>[   23.219977]  __x64_sys_finit_module+0x7f/0x110
+<4>[   23.220064]  do_syscall_64+0xc2/0x4a0
+== dmesg-efi_pstore-179797625706004 ==
+Oops#4 Part6
+<4>[   18.060982] RDX: 0000000000000001 RSI: 0000000000000000 RDI: ffffffff99947960
+<4>[   18.060986] RBP: 0000000000000000 R08: 0000000000000000 R09: ffffffff9ab6c150
+<4>[   18.060990] R10: 3fffffffffffdfff R11: ff7cf76d8030b978 R12: 0000000000000001
+<4>[   18.060995] R13: 00000002e9250bf7 R14: 0000000000000001 R15: 00000002e9312a74
+<4>[   18.061007] FS:  00000000148473c0(0000) GS:ff2d98d5ffc0e000(0000) knlGS:0000000000000000
+<4>[   18.061014] CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+<4>[   18.061078] CR2: ffffffff99947960 CR3: 000000005e91d000 CR4: 0000000000751ef0
+<4>[   18.061089] PKRU: 55555554
+<6>[   18.061097] note: insmod[200] exited with irqs disabled
+<6>[   18.062342] note: insmod[200] exited with preempt_count 1
+<5>[   23.215222] Setting dangerous option lock_spinlock_ptr - tainting kernel
+<5>[   23.216962] test_lockuC: START pid=206 time=0 +0 ns cooldown=0 +0 ns iterations=1 state=R 
+<5>[   23.217090] test_lockuC: Start on CPU0
+<5>[   23.217157] test_lockuC: lock spinlock linux_banner
+<1>[   23.217236] BUG: unable to handle page fault for address: ffffffff99947960
+<1>[   23.217484] #PF: supervisor write access in kernel mode
+<1>[   23.217529] #PF: error_code(0x0003) - permissions violation
+<6>[   23.217632] PGD 5302e067 P4D 5302f067 PUD 53030063 PMD 8000000051e001a1 
+<4>[   23.217760] Oops: Oops: 0003 [#3] SMP NOPTI
+<4>[   23.217845] CPU: 0 UID: 0 PID: 206 Comm: insmod Tainted: G     UD     E       7.3.6-ogc4.1.fc45.x86_64 #1 PREEMPT(lazy) 
+<4>[   23.217975] Tainted: [U]=USER, [D]=DIE, [E]=UNSIGNED_MODULE
+<4>[   23.218071] Hardware name: QEMU Standard PC (Q35 + ICH9, 2009), BIOS 2024.02-2ubuntu0.10 09/23/2026
+== dmesg-efi_pstore-179797626501005 ==
+Oops#5 Part1
+<4>[   37.028164]  do_syscall_64+0xc2/0x4a0
+<4>[   37.028285]  ? ima_file_check+0x71/0xa0
+<4>[   37.028365]  ? security_file_post_open+0x55/0x100
+<4>[   37.028453]  ? dput.part.0+0x27/0x1a0
+<4>[   37.028523]  ? mntput+0x25/0x70
+<4>[   37.028586]  ? terminate_walk+0x3a/0xf0
+<4>[   37.028656]  ? path_openat+0x116/0x2a0
+<4>[   37.028729]  ? do_file_open+0x117/0x1d0
+<4>[   37.028863]  ? do_sys_openat2+0x9c/0xe0
+<4>[   37.028976]  ? __x64_sys_openat+0x61/0xa0
+<4>[   37.029073]  ? do_syscall_64+0xff/0x4a0
+<4>[   37.029201]  ? do_syscall_64+0x37/0x4a0
+<4>[   37.029269]  ? __irq_exit_rcu+0x4c/0x110
+<4>[   37.029348]  entry_SYSCALL_64_after_hwframe+0x76/0x7e
+<4>[   37.029443] RIP: 0033:0x46716d
+<4>[   37.029567] Code: ff c3 66 2e 0f 1f 84 00 00 00 00 00 90 f3 0f 1e fa 48 89 f8 48 89 f7 48 89 d6 48 89 ca 4d 89 c2 4d 89 c8 4c 8b 4c 24 08 0f 05 <48> 3d 01 f0 ff ff 73 01 c3 48 c7 c1 e0 ff ff ff f7 d8 64 89 01 48
+<4>[   37.029893] RSP: 002b:00007ffea5d92188 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+<4>[   37.030103] RAX: ffffffffffffffda RBX: 000000001484bcf0 RCX: 000000000046716d
+<4>[   37.030241] RDX: 0000000000000000 RSI: 000000001484bcf0 RDI: 0000000000000003
+<4>[   37.030337] RBP: 00007ffea5d921c0 R08: 0000000000000000 R09: 0000000000000004
+<4>[   37.030430] R10: 0000000000000073 R11: 0000000000000246 R12: 0000000000000003
+<4>[   37.030592] R13: 000000001484b9f8 R14: 000000001484ba78 R15: 0000000000000000
+<4>[   37.030773]  </TASK>
+<4>[   37.030859] Modules linked in: test_lockuE(E+) test_lockuD(E+) test_lockuC(E+) test_lockuB(E+) test_lockuA(E+)
+<4>[   37.031134] CR2: ffffffff99947960
+<4>[   37.031208] ---[ end trace 0000000000000000 ]---
+== dmesg-efi_pstore-179797626502005 ==
+Oops#5 Part2
+<4>[   37.025335] Hardware name: QEMU Standard PC (Q35 + ICH9, 2009), BIOS 2024.02-2ubuntu0.10 09/23/2026
+<4>[   37.025457] RIP: 0010:_raw_spin_lock+0x18/0x30
+<4>[   37.025643] Code: 00 00 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 f3 0f 1e fa 0f 1f 44 00 00 65 48 ff 05 27 84 57 02 31 c0 ba 01 00 00 00 <f0> 0f b1 17 75 05 c3 cc cc cc cc 89 c6 e9 76 01 00 00 66 0f 1f 44
+<4>[   37.025962] RSP: 0018:ff7cf76d802eb990 EFLAGS: 00000246
+<4>[   37.026103] RAX: 0000000000000000 RBX: 0000000000000001 RCX: 0000000000000003
+<4>[   37.026197] RDX: 0000000000000001 RSI: 0000000000000000 RDI: ffffffff99947960
+<4>[   37.026289] RBP: 0000000000000000 R08: 0000000000000000 R09: ffffffff9ab6c150
+<4>[   37.026374] R10: 3fffffffffffdfff R11: ff7cf76d802eb788 R12: 0000000000000001
+<4>[   37.026450] R13: 000000089ebc8c7c R14: 0000000000000001 R15: 000000089ec55a6c
+<4>[   37.026533] FS:  00000000148473c0(0000) GS:ff2d98d5ffd0e000(0000) knlGS:0000000000000000
+<4>[   37.026685] CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+<4>[   37.026757] CR2: ffffffff99947960 CR3: 000000005e558000 CR4: 0000000000751ef0
+<4>[   37.026919] PKRU: 55555554
+<4>[   37.026974] Call Trace:
+<4>[   37.027124]  <TASK>
+<4>[   37.027200]  test_lock.cold+0x71/0x402 [test_lockuE]
+<4>[   37.027351]  test_lockuE+0x64/0x2d0 [test_lockuE]
+<4>[   37.027450]  test_lockuE_init+0x567/0xff0 [test_lockuE]
+<4>[   37.027549]  ? __pfx_init_module+0x10/0x10 [test_lockuE]
+<4>[   37.027646]  do_one_initcall+0x89/0x3d0
+<4>[   37.027744]  do_init_module+0x8e/0x2b0
+<4>[   37.027820]  init_module_from_file+0xc8/0x180
+<4>[   37.027965]  idempotent_init_module+0x23e/0x360
+<4>[   37.028082]  __x64_sys_finit_module+0x7f/0x110
+== dmesg-efi_pstore-179797626503005 ==
+Oops#5 Part3
+<4>[   28.879744] RAX: 0000000000000000 RBX: 0000000000000001 RCX: 0000000000000000
+<4>[   28.879752] RDX: 0000000000000001 RSI: 0000000000000000 RDI: ffffffff99947960
+<4>[   28.879758] RBP: 0000000000000000 R08: 0000000000000000 R09: ffffffff9ab6c150
+<4>[   28.879765] R10: 3fffffffffffdfff R11: ff7cf76d8030b978 R12: 0000000000000001
+<4>[   28.879770] R13: 00000002e9250bf7 R14: 0000000000000001 R15: 00000002e9312a74
+<4>[   28.879785] FS:  00000000148473c0(0000) GS:ff2d98d5ffd0e000(0000) knlGS:0000000000000000
+<4>[   28.879795] CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+<4>[   28.879802] CR2: ffffffff99947960 CR3: 000000005e5bf000 CR4: 0000000000751ef0
+<4>[   28.879815] PKRU: 55555554
+<6>[   28.879824] note: insmod[212] exited with irqs disabled
+<6>[   28.880553] note: insmod[212] exited with preempt_count 1
+<5>[   37.021221] Setting dangerous option lock_spinlock_ptr - tainting kernel
+<5>[   37.023354] test_lockuE: START pid=218 time=0 +0 ns cooldown=0 +0 ns iterations=1 state=R 
+<5>[   37.023485] test_lockuE: Start on CPU1
+<5>[   37.023735] test_lockuE: lock spinlock linux_banner
+<1>[   37.023927] BUG: unable to handle page fault for address: ffffffff99947960
+<1>[   37.024377] #PF: supervisor write access in kernel mode
+<1>[   37.024465] #PF: error_code(0x0003) - permissions violation
+<6>[   37.024556] PGD 5302e067 P4D 5302f067 PUD 53030063 PMD 8000000051e001a1 
+<4>[   37.024847] Oops: Oops: 0003 [#5] SMP NOPTI
+<4>[   37.024967] CPU: 1 UID: 0 PID: 218 Comm: insmod Tainted: G     UD     E       7.3.6-ogc4.1.fc45.x86_64 #1 PREEMPT(lazy) 
+<4>[   37.025255] Tainted: [U]=USER, [D]=DIE, [E]=UNSIGNED_MODULE
+== dmesg-efi_pstore-179797626504005 ==
+Oops#5 Part4
+<4>[   28.561361]  __x64_sys_finit_module+0x7f/0x110
+<4>[   28.561406]  ? do_user_addr_fault+0x2c7/0x850
+<4>[   28.561453]  do_syscall_64+0xc2/0x4a0
+<4>[   28.561495]  ? irqentry_exit+0x45/0x740
+<4>[   28.561536]  ? do_syscall_64+0x37/0x4a0
+<4>[   28.561575]  ? ret_from_fork+0x5b/0x270
+<4>[   28.561618]  entry_SYSCALL_64_after_hwframe+0x76/0x7e
+<4>[   28.561717] RIP: 0033:0x46716d
+<4>[   28.561787] Code: ff c3 66 2e 0f 1f 84 00 00 00 00 00 90 f3 0f 1e fa 48 89 f8 48 89 f7 48 89 d6 48 89 ca 4d 89 c2 4d 89 c8 4c 8b 4c 24 08 0f 05 <48> 3d 01 f0 ff ff 73 01 c3 48 c7 c1 e0 ff ff ff f7 d8 64 89 01 48
+<4>[   28.561926] RSP: 002b:00007ffea5d92188 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+<4>[   28.562010] RAX: ffffffffffffffda RBX: 000000001484bcf0 RCX: 000000000046716d
+<4>[   28.562097] RDX: 0000000000000000 RSI: 000000001484bcf0 RDI: 0000000000000003
+<4>[   28.562156] RBP: 00007ffea5d921c0 R08: 0000000000000000 R09: 0000000000000004
+<4>[   28.562212] R10: 0000000000000073 R11: 0000000000000246 R12: 0000000000000003
+<4>[   28.562267] R13: 000000001484b9f8 R14: 000000001484ba78 R15: 0000000000000000
+<4>[   28.562334]  </TASK>
+<4>[   28.562359] Modules linked in: test_lockuD(E+) test_lockuC(E+) test_lockuB(E+) test_lockuA(E+)
+<4>[   28.562456] CR2: ffffffff99947960
+<4>[   28.562497] ---[ end trace 0000000000000000 ]---
+<4>[   28.879501] RIP: 0010:_raw_spin_lock+0x18/0x30
+<4>[   28.879688] Code: 00 00 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 f3 0f 1e fa 0f 1f 44 00 00 65 48 ff 05 27 84 57 02 31 c0 ba 01 00 00 00 <f0> 0f b1 17 75 05 c3 cc cc cc cc 89 c6 e9 76 01 00 00 66 0f 1f 44
+<4>[   28.879707] RSP: 0018:ff7cf76d8030bb80 EFLAGS: 00000246
+== dmesg-efi_pstore-179797626505005 ==
+Oops#5 Part5
+<4>[   28.559814] Hardware name: QEMU Standard PC (Q35 + ICH9, 2009), BIOS 2024.02-2ubuntu0.10 09/23/2026
+<4>[   28.559917] RIP: 0010:_raw_spin_lock+0x18/0x30
+<4>[   28.559980] Code: 00 00 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 f3 0f 1e fa 0f 1f 44 00 00 65 48 ff 05 27 84 57 02 31 c0 ba 01 00 00 00 <f0> 0f b1 17 75 05 c3 cc cc cc cc 89 c6 e9 76 01 00 00 66 0f 1f 44
+<4>[   28.560144] RSP: 0018:ff7cf76d80323c20 EFLAGS: 00000246
+<4>[   28.560199] RAX: 0000000000000000 RBX: 0000000000000001 RCX: 0000000000000027
+<4>[   28.560257] RDX: 0000000000000001 RSI: 0000000000000000 RDI: ffffffff99947960
+<4>[   28.560315] RBP: 0000000000000000 R08: 0000000000000000 R09: ffffffff9ab6c150
+<4>[   28.560383] R10: 3fffffffffffdfff R11: ff7cf76d80323a18 R12: 0000000000000001
+<4>[   28.560441] R13: 00000006a6370389 R14: 0000000000000001 R15: 00000006a63dd95c
+<4>[   28.560505] FS:  00000000148473c0(0000) GS:ff2d98d5ffd0e000(0000) knlGS:0000000000000000
+<4>[   28.560572] CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+<4>[   28.560620] CR2: ffffffff99947960 CR3: 000000005e5bf000 CR4: 0000000000751ef0
+<4>[   28.560737] PKRU: 55555554
+<4>[   28.560769] Call Trace:
+<4>[   28.560812]  <TASK>
+<4>[   28.560848]  test_lock.cold+0x71/0x402 [test_lockuD]
+<4>[   28.560933]  test_lockuD+0x64/0x2d0 [test_lockuD]
+<4>[   28.560990]  test_lockuD_init+0x567/0xff0 [test_lockuD]
+<4>[   28.561068]  ? __pfx_init_module+0x10/0x10 [test_lockuD]
+<4>[   28.561149]  do_one_initcall+0x89/0x3d0
+<4>[   28.561208]  do_init_module+0x8e/0x2b0
+<4>[   28.561254]  init_module_from_file+0xc8/0x180
+<4>[   28.561309]  idempotent_init_module+0x23e/0x360
+== dmesg-efi_pstore-179797626506005 ==
+Oops#5 Part6
+<4>[   23.311610] RAX: 0000000000000000 RBX: 0000000000000001 RCX: 0000000000000000
+<4>[   23.311618] RDX: 0000000000000001 RSI: 0000000000000000 RDI: ffffffff99947960
+<4>[   23.311624] RBP: 0000000000000000 R08: 0000000000000000 R09: ffffffff9ab6c150
+<4>[   23.311630] R10: 3fffffffffffdfff R11: ff7cf76d8030b978 R12: 0000000000000001
+<4>[   23.311637] R13: 00000002e9250bf7 R14: 0000000000000001 R15: 00000002e9312a74
+<4>[   23.311653] FS:  00000000148473c0(0000) GS:ff2d98d5ffc0e000(0000) knlGS:0000000000000000
+<4>[   23.311663] CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+<4>[   23.311670] CR2: ffffffff99947960 CR3: 000000005e55f000 CR4: 0000000000751ef0
+<4>[   23.311685] PKRU: 55555554
+<6>[   23.311694] note: insmod[206] exited with irqs disabled
+<6>[   23.312417] note: insmod[206] exited with preempt_count 1
+<5>[   28.557369] Setting dangerous option lock_spinlock_ptr - tainting kernel
+<5>[   28.558804] test_lockuD: START pid=212 time=0 +0 ns cooldown=0 +0 ns iterations=1 state=R 
+<5>[   28.558883] test_lockuD: Start on CPU1
+<5>[   28.558942] test_lockuD: lock spinlock linux_banner
+<1>[   28.559012] BUG: unable to handle page fault for address: ffffffff99947960
+<1>[   28.559290] #PF: supervisor write access in kernel mode
+<1>[   28.559336] #PF: error_code(0x0003) - permissions violation
+<6>[   28.559385] PGD 5302e067 P4D 5302f067 PUD 53030063 PMD 8000000051e001a1 
+<4>[   28.559472] Oops: Oops: 0003 [#4] SMP NOPTI
+<4>[   28.559536] CPU: 1 UID: 0 PID: 212 Comm: insmod Tainted: G     UD     E       7.3.6-ogc4.1.fc45.x86_64 #1 PREEMPT(lazy) 
+<4>[   28.559748] Tainted: [U]=USER, [D]=DIE, [E]=UNSIGNED_MODULE
+== dmesg-efi_pstore-179797627101006 ==
+Oops#6 Part1
+<4>[   42.845147]  init_module_from_file+0xc8/0x180
+<4>[   42.845257]  idempotent_init_module+0x23e/0x360
+<4>[   42.845342]  __x64_sys_finit_module+0x7f/0x110
+<4>[   42.845407]  do_syscall_64+0xc2/0x4a0
+<4>[   42.845496]  ? do_sys_openat2+0x9c/0xe0
+<4>[   42.845564]  ? __x64_sys_openat+0x61/0xa0
+<4>[   42.845625]  ? do_syscall_64+0xff/0x4a0
+<4>[   42.845678]  ? handle_mm_fault+0x1e0/0x370
+<4>[   42.845765]  ? do_user_addr_fault+0x2c7/0x850
+<4>[   42.845851]  ? irqentry_exit+0x45/0x740
+<4>[   42.845924]  ? do_syscall_64+0x37/0x4a0
+<4>[   42.845987]  ? __irq_exit_rcu+0x4c/0x110
+<4>[   42.846127]  entry_SYSCALL_64_after_hwframe+0x76/0x7e
+<4>[   42.846236] RIP: 0033:0x46716d
+<4>[   42.846323] Code: ff c3 66 2e 0f 1f 84 00 00 00 00 00 90 f3 0f 1e fa 48 89 f8 48 89 f7 48 89 d6 48 89 ca 4d 89 c2 4d 89 c8 4c 8b 4c 24 08 0f 05 <48> 3d 01 f0 ff ff 73 01 c3 48 c7 c1 e0 ff ff ff f7 d8 64 89 01 48
+<4>[   42.846550] RSP: 002b:00007ffea5d92188 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+<4>[   42.846770] RAX: ffffffffffffffda RBX: 000000001484bcf0 RCX: 000000000046716d
+<4>[   42.846871] RDX: 0000000000000000 RSI: 000000001484bcf0 RDI: 0000000000000003
+<4>[   42.846962] RBP: 00007ffea5d921c0 R08: 0000000000000000 R09: 0000000000000004
+<4>[   42.847109] R10: 0000000000000073 R11: 0000000000000246 R12: 0000000000000003
+<4>[   42.847208] R13: 000000001484b9f8 R14: 000000001484ba78 R15: 0000000000000000
+<4>[   42.847375]  </TASK>
+<4>[   42.847416] Modules linked in: test_lockuF(E+) test_lockuE(E+) test_lockuD(E+) test_lockuC(E+) test_lockuB(E+) test_lockuA(E+)
+<4>[   42.847605] CR2: ffffffff99947960
+<4>[   42.847659] ---[ end trace 0000000000000000 ]---
+== dmesg-efi_pstore-179797627102006 ==
+Oops#6 Part2
+<4>[   42.842496] Tainted: [U]=USER, [D]=DIE, [E]=UNSIGNED_MODULE
+<4>[   42.842656] Hardware name: QEMU Standard PC (Q35 + ICH9, 2009), BIOS 2024.02-2ubuntu0.10 09/23/2026
+<4>[   42.842790] RIP: 0010:_raw_spin_lock+0x18/0x30
+<4>[   42.842915] Code: 00 00 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 f3 0f 1e fa 0f 1f 44 00 00 65 48 ff 05 27 84 57 02 31 c0 ba 01 00 00 00 <f0> 0f b1 17 75 05 c3 cc cc cc cc 89 c6 e9 76 01 00 00 66 0f 1f 44
+<4>[   42.843225] RSP: 0018:ff7cf76d80303a80 EFLAGS: 00000246
+<4>[   42.843344] RAX: 0000000000000000 RBX: 0000000000000001 RCX: 0000000000000027
+<4>[   42.843429] RDX: 0000000000000001 RSI: 0000000000000000 RDI: ffffffff99947960
+<4>[   42.843522] RBP: 0000000000000000 R08: 0000000000000000 R09: ffffffff9ab6c150
+<4>[   42.843616] R10: 3fffffffffffdfff R11: ff7cf76d80303878 R12: 0000000000000001
+<4>[   42.843703] R13: 00000009f9760224 R14: 0000000000000001 R15: 00000009f985d0bc
+<4>[   42.843803] FS:  00000000148473c0(0000) GS:ff2d98d5ffd0e000(0000) knlGS:0000000000000000
+<4>[   42.843906] CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+<4>[   42.843971] CR2: ffffffff99947960 CR3: 000000005e543000 CR4: 0000000000751ef0
+<4>[   42.844130] PKRU: 55555554
+<4>[   42.844182] Call Trace:
+<4>[   42.844257]  <TASK>
+<4>[   42.844332]  test_lock.cold+0x71/0x402 [test_lockuF]
+<4>[   42.844539]  test_lockuF+0x64/0x2d0 [test_lockuF]
+<4>[   42.844671]  test_lockuF_init+0x567/0xff0 [test_lockuF]
+<4>[   42.844793]  ? __pfx_init_module+0x10/0x10 [test_lockuF]
+<4>[   42.844907]  do_one_initcall+0x89/0x3d0
+<4>[   42.845070]  do_init_module+0x8e/0x2b0
+== dmesg-efi_pstore-179797627103006 ==
+Oops#6 Part3
+<4>[   37.286434] RSP: 0018:ff7cf76d8030bb80 EFLAGS: 00000246
+<4>[   37.286479] RAX: 0000000000000000 RBX: 0000000000000001 RCX: 0000000000000000
+<4>[   37.286488] RDX: 0000000000000001 RSI: 0000000000000000 RDI: ffffffff99947960
+<4>[   37.286496] RBP: 0000000000000000 R08: 0000000000000000 R09: ffffffff9ab6c150
+<4>[   37.286501] R10: 3fffffffffffdfff R11: ff7cf76d8030b978 R12: 0000000000000001
+<4>[   37.286513] R13: 00000002e9250bf7 R14: 0000000000000001 R15: 00000002e9312a74
+<4>[   37.286596] FS:  00000000148473c0(0000) GS:ff2d98d5ffd0e000(0000) knlGS:0000000000000000
+<4>[   37.286610] CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+<4>[   37.286617] CR2: ffffffff99947960 CR3: 000000005e558000 CR4: 0000000000751ef0
+<4>[   37.286630] PKRU: 55555554
+<6>[   37.286640] note: insmod[218] exited with irqs disabled
+<6>[   37.287380] note: insmod[218] exited with preempt_count 1
+<5>[   42.837243] Setting dangerous option lock_spinlock_ptr - tainting kernel
+<5>[   42.840825] test_lockuF: START pid=224 time=0 +0 ns cooldown=0 +0 ns iterations=1 state=R 
+<5>[   42.841064] test_lockuF: Start on CPU1
+<5>[   42.841180] test_lockuF: lock spinlock linux_banner
+<1>[   42.841320] BUG: unable to handle page fault for address: ffffffff99947960
+<1>[   42.841823] #PF: supervisor write access in kernel mode
+<1>[   42.841915] #PF: error_code(0x0003) - permissions violation
+<6>[   42.842006] PGD 5302e067 P4D 5302f067 PUD 53030063 PMD 8000000051e001a1 
+<4>[   42.842234] Oops: Oops: 0003 [#6] SMP NOPTI
+<4>[   42.842348] CPU: 1 UID: 0 PID: 224 Comm: insmod Tainted: G     UD     E       7.3.6-ogc4.1.fc45.x86_64 #1 PREEMPT(lazy) 
+== dmesg-efi_pstore-179797627104006 ==
+Oops#6 Part4
+<4>[   37.028656]  ? path_openat+0x116/0x2a0
+<4>[   37.028729]  ? do_file_open+0x117/0x1d0
+<4>[   37.028863]  ? do_sys_openat2+0x9c/0xe0
+<4>[   37.028976]  ? __x64_sys_openat+0x61/0xa0
+<4>[   37.029073]  ? do_syscall_64+0xff/0x4a0
+<4>[   37.029201]  ? do_syscall_64+0x37/0x4a0
+<4>[   37.029269]  ? __irq_exit_rcu+0x4c/0x110
+<4>[   37.029348]  entry_SYSCALL_64_after_hwframe+0x76/0x7e
+<4>[   37.029443] RIP: 0033:0x46716d
+<4>[   37.029567] Code: ff c3 66 2e 0f 1f 84 00 00 00 00 00 90 f3 0f 1e fa 48 89 f8 48 89 f7 48 89 d6 48 89 ca 4d 89 c2 4d 89 c8 4c 8b 4c 24 08 0f 05 <48> 3d 01 f0 ff ff 73 01 c3 48 c7 c1 e0 ff ff ff f7 d8 64 89 01 48
+<4>[   37.029893] RSP: 002b:00007ffea5d92188 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+<4>[   37.030103] RAX: ffffffffffffffda RBX: 000000001484bcf0 RCX: 000000000046716d
+<4>[   37.030241] RDX: 0000000000000000 RSI: 000000001484bcf0 RDI: 0000000000000003
+<4>[   37.030337] RBP: 00007ffea5d921c0 R08: 0000000000000000 R09: 0000000000000004
+<4>[   37.030430] R10: 0000000000000073 R11: 0000000000000246 R12: 0000000000000003
+<4>[   37.030592] R13: 000000001484b9f8 R14: 000000001484ba78 R15: 0000000000000000
+<4>[   37.030773]  </TASK>
+<4>[   37.030859] Modules linked in: test_lockuE(E+) test_lockuD(E+) test_lockuC(E+) test_lockuB(E+) test_lockuA(E+)
+<4>[   37.031134] CR2: ffffffff99947960
+<4>[   37.031208] ---[ end trace 0000000000000000 ]---
+<4>[   37.286209] RIP: 0010:_raw_spin_lock+0x18/0x30
+<4>[   37.286412] Code: 00 00 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 f3 0f 1e fa 0f 1f 44 00 00 65 48 ff 05 27 84 57 02 31 c0 ba 01 00 00 00 <f0> 0f b1 17 75 05 c3 cc cc cc cc 89 c6 e9 76 01 00 00 66 0f 1f 44
+== dmesg-efi_pstore-179797627105006 ==
+Oops#6 Part5
+<4>[   37.025962] RSP: 0018:ff7cf76d802eb990 EFLAGS: 00000246
+<4>[   37.026103] RAX: 0000000000000000 RBX: 0000000000000001 RCX: 0000000000000003
+<4>[   37.026197] RDX: 0000000000000001 RSI: 0000000000000000 RDI: ffffffff99947960
+<4>[   37.026289] RBP: 0000000000000000 R08: 0000000000000000 R09: ffffffff9ab6c150
+<4>[   37.026374] R10: 3fffffffffffdfff R11: ff7cf76d802eb788 R12: 0000000000000001
+<4>[   37.026450] R13: 000000089ebc8c7c R14: 0000000000000001 R15: 000000089ec55a6c
+<4>[   37.026533] FS:  00000000148473c0(0000) GS:ff2d98d5ffd0e000(0000) knlGS:0000000000000000
+<4>[   37.026685] CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+<4>[   37.026757] CR2: ffffffff99947960 CR3: 000000005e558000 CR4: 0000000000751ef0
+<4>[   37.026919] PKRU: 55555554
+<4>[   37.026974] Call Trace:
+<4>[   37.027124]  <TASK>
+<4>[   37.027200]  test_lock.cold+0x71/0x402 [test_lockuE]
+<4>[   37.027351]  test_lockuE+0x64/0x2d0 [test_lockuE]
+<4>[   37.027450]  test_lockuE_init+0x567/0xff0 [test_lockuE]
+<4>[   37.027549]  ? __pfx_init_module+0x10/0x10 [test_lockuE]
+<4>[   37.027646]  do_one_initcall+0x89/0x3d0
+<4>[   37.027744]  do_init_module+0x8e/0x2b0
+<4>[   37.027820]  init_module_from_file+0xc8/0x180
+<4>[   37.027965]  idempotent_init_module+0x23e/0x360
+<4>[   37.028082]  __x64_sys_finit_module+0x7f/0x110
+<4>[   37.028164]  do_syscall_64+0xc2/0x4a0
+<4>[   37.028285]  ? ima_file_check+0x71/0xa0
+<4>[   37.028365]  ? security_file_post_open+0x55/0x100
+<4>[   37.028453]  ? dput.part.0+0x27/0x1a0
+<4>[   37.028523]  ? mntput+0x25/0x70
+<4>[   37.028586]  ? terminate_walk+0x3a/0xf0
+== dmesg-efi_pstore-179797627106006 ==
+Oops#6 Part6
+<4>[   28.879770] R13: 00000002e9250bf7 R14: 0000000000000001 R15: 00000002e9312a74
+<4>[   28.879785] FS:  00000000148473c0(0000) GS:ff2d98d5ffd0e000(0000) knlGS:0000000000000000
+<4>[   28.879795] CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+<4>[   28.879802] CR2: ffffffff99947960 CR3: 000000005e5bf000 CR4: 0000000000751ef0
+<4>[   28.879815] PKRU: 55555554
+<6>[   28.879824] note: insmod[212] exited with irqs disabled
+<6>[   28.880553] note: insmod[212] exited with preempt_count 1
+<5>[   37.021221] Setting dangerous option lock_spinlock_ptr - tainting kernel
+<5>[   37.023354] test_lockuE: START pid=218 time=0 +0 ns cooldown=0 +0 ns iterations=1 state=R 
+<5>[   37.023485] test_lockuE: Start on CPU1
+<5>[   37.023735] test_lockuE: lock spinlock linux_banner
+<1>[   37.023927] BUG: unable to handle page fault for address: ffffffff99947960
+<1>[   37.024377] #PF: supervisor write access in kernel mode
+<1>[   37.024465] #PF: error_code(0x0003) - permissions violation
+<6>[   37.024556] PGD 5302e067 P4D 5302f067 PUD 53030063 PMD 8000000051e001a1 
+<4>[   37.024847] Oops: Oops: 0003 [#5] SMP NOPTI
+<4>[   37.024967] CPU: 1 UID: 0 PID: 218 Comm: insmod Tainted: G     UD     E       7.3.6-ogc4.1.fc45.x86_64 #1 PREEMPT(lazy) 
+<4>[   37.025255] Tainted: [U]=USER, [D]=DIE, [E]=UNSIGNED_MODULE
+<4>[   37.025335] Hardware name: QEMU Standard PC (Q35 + ICH9, 2009), BIOS 2024.02-2ubuntu0.10 09/23/2026
+<4>[   37.025457] RIP: 0010:_raw_spin_lock+0x18/0x30
+<4>[   37.025643] Code: 00 00 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 f3 0f 1e fa 0f 1f 44 00 00 65 48 ff 05 27 84 57 02 31 c0 ba 01 00 00 00 <f0> 0f b1 17 75 05 c3 cc cc cc cc 89 c6 e9 76 01 00 00 66 0f 1f 44
+== dmesg-efi_pstore-179797627701007 ==
+Oops#7 Part1
+<4>[   48.959184]  ? next_uptodate_folio+0x93/0x320
+<4>[   48.959256]  ? filemap_map_pages+0x2e6/0x480
+<4>[   48.959330]  ? do_read_fault+0x149/0x240
+<4>[   48.959391]  ? pte_offset_map_rw_nolock+0x1f/0x90
+<4>[   48.959460]  ? do_fault+0x1fc/0x380
+<4>[   48.959515]  ? __handle_mm_fault+0x47c/0x6e0
+<4>[   48.959585]  ? count_memcg_events+0xdb/0x210
+<4>[   48.959653]  ? handle_mm_fault+0x1e0/0x370
+<4>[   48.959717]  ? do_user_addr_fault+0x2c7/0x850
+<4>[   48.959785]  ? irqentry_exit+0x45/0x740
+<4>[   48.959846]  ? do_syscall_64+0x37/0x4a0
+<4>[   48.959905]  ? __irq_exit_rcu+0x4c/0x110
+<4>[   48.959968]  entry_SYSCALL_64_after_hwframe+0x76/0x7e
+<4>[   48.960091] RIP: 0033:0x46716d
+<4>[   48.960173] Code: ff c3 66 2e 0f 1f 84 00 00 00 00 00 90 f3 0f 1e fa 48 89 f8 48 89 f7 48 89 d6 48 89 ca 4d 89 c2 4d 89 c8 4c 8b 4c 24 08 0f 05 <48> 3d 01 f0 ff ff 73 01 c3 48 c7 c1 e0 ff ff ff f7 d8 64 89 01 48
+<4>[   48.960369] RSP: 002b:00007ffea5d92188 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+<4>[   48.960476] RAX: ffffffffffffffda RBX: 000000001484bd40 RCX: 000000000046716d
+<4>[   48.960559] RDX: 0000000000000000 RSI: 000000001484bd40 RDI: 0000000000000003
+<4>[   48.960640] RBP: 00007ffea5d921c0 R08: 0000000000000000 R09: 0000000000000004
+<4>[   48.960722] R10: 0000000000000073 R11: 0000000000000246 R12: 0000000000000003
+<4>[   48.960804] R13: 000000001484b9f8 R14: 000000001484ba78 R15: 0000000000000000
+<4>[   48.960905]  </TASK>
+<4>[   48.960941] Modules linked in: test_lockuG(E+) test_lockuF(E+) test_lockuE(E+) test_lockuD(E+) test_lockuC(E+) test_lockuB(E+) test_lockuA(E+)
+<4>[   48.961181] CR2: ffffffff99947960
+<4>[   48.961251] ---[ end trace 0000000000000000 ]---
+== dmesg-efi_pstore-179797627702007 ==
+Oops#7 Part2
+<4>[   48.956919] Code: 00 00 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 f3 0f 1e fa 0f 1f 44 00 00 65 48 ff 05 27 84 57 02 31 c0 ba 01 00 00 00 <f0> 0f b1 17 75 05 c3 cc cc cc cc 89 c6 e9 76 01 00 00 66 0f 1f 44
+<4>[   48.957152] RSP: 0018:ff7cf76d802d3910 EFLAGS: 00000246
+<4>[   48.957230] RAX: 0000000000000000 RBX: 0000000000000001 RCX: 0000000000000003
+<4>[   48.957311] RDX: 0000000000000001 RSI: 0000000000000000 RDI: ffffffff99947960
+<4>[   48.957390] RBP: 0000000000000000 R08: 0000000000000000 R09: ffffffff9ab6c150
+<4>[   48.957470] R10: 3fffffffffffdfff R11: ff7cf76d802d3708 R12: 0000000000000001
+<4>[   48.957550] R13: 0000000b65b0bdb0 R14: 0000000000000001 R15: 0000000b65bd0dc8
+<4>[   48.957642] FS:  00000000148473c0(0000) GS:ff2d98d5ffc0e000(0000) knlGS:0000000000000000
+<4>[   48.957738] CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+<4>[   48.957804] CR2: ffffffff99947960 CR3: 000000005e92e000 CR4: 0000000000751ef0
+<4>[   48.957892] PKRU: 55555554
+<4>[   48.957931] Call Trace:
+<4>[   48.958006]  <TASK>
+<4>[   48.958108]  test_lock.cold+0x71/0x402 [test_lockuG]
+<4>[   48.958253]  test_lockuG+0x64/0x2d0 [test_lockuG]
+<4>[   48.958334]  test_lockuG_init+0x567/0xff0 [test_lockuG]
+<4>[   48.958416]  ? __pfx_init_module+0x10/0x10 [test_lockuG]
+<4>[   48.958498]  do_one_initcall+0x89/0x3d0
+<4>[   48.958638]  do_init_module+0x8e/0x2b0
+<4>[   48.958710]  init_module_from_file+0xc8/0x180
+<4>[   48.958788]  idempotent_init_module+0x23e/0x360
+<4>[   48.958862]  __x64_sys_finit_module+0x7f/0x110
+<4>[   48.958930]  do_syscall_64+0xc2/0x4a0
+<4>[   48.958995]  ? folio_add_file_rmap_ptes+0x57/0x270
+<4>[   48.959101]  ? xas_find+0x83/0x1a0
+== dmesg-efi_pstore-179797627703007 ==
+Oops#7 Part3
+<4>[   42.987418] RBP: 0000000000000000 R08: 0000000000000000 R09: ffffffff9ab6c150
+<4>[   42.987427] R10: 3fffffffffffdfff R11: ff7cf76d8030b978 R12: 0000000000000001
+<4>[   42.987436] R13: 00000002e9250bf7 R14: 0000000000000001 R15: 00000002e9312a74
+<4>[   42.987453] FS:  00000000148473c0(0000) GS:ff2d98d5ffd0e000(0000) knlGS:0000000000000000
+<4>[   42.987465] CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+<4>[   42.987474] CR2: ffffffff99947960 CR3: 000000005e543000 CR4: 0000000000751ef0
+<4>[   42.987492] PKRU: 55555554
+<6>[   42.987505] note: insmod[224] exited with irqs disabled
+<6>[   42.988162] note: insmod[224] exited with preempt_count 1
+<5>[   48.949222] Setting dangerous option lock_spinlock_ptr - tainting kernel
+<5>[   48.951422] test_lockuG: START pid=230 time=0 +0 ns cooldown=0 +0 ns iterations=1 state=R 
+<5>[   48.951539] test_lockuG: Start on CPU0
+<5>[   48.951848] test_lockuG: lock spinlock linux_banner
+<1>[   48.951981] BUG: unable to handle page fault for address: ffffffff99947960
+<1>[   48.955861] #PF: supervisor write access in kernel mode
+<1>[   48.956033] #PF: error_code(0x0003) - permissions violation
+<6>[   48.956120] PGD 5302e067 P4D 5302f067 PUD 53030063 PMD 8000000051e001a1 
+<4>[   48.956251] Oops: Oops: 0003 [#7] SMP NOPTI
+<4>[   48.956347] CPU: 0 UID: 0 PID: 230 Comm: insmod Tainted: G     UD     E       7.3.6-ogc4.1.fc45.x86_64 #1 PREEMPT(lazy) 
+<4>[   48.956488] Tainted: [U]=USER, [D]=DIE, [E]=UNSIGNED_MODULE
+<4>[   48.956553] Hardware name: QEMU Standard PC (Q35 + ICH9, 2009), BIOS 2024.02-2ubuntu0.10 09/23/2026
+<4>[   48.956813] RIP: 0010:_raw_spin_lock+0x18/0x30
+== dmesg-efi_pstore-179797627704007 ==
+Oops#7 Part4
+<4>[   42.845924]  ? do_syscall_64+0x37/0x4a0
+<4>[   42.845987]  ? __irq_exit_rcu+0x4c/0x110
+<4>[   42.846127]  entry_SYSCALL_64_after_hwframe+0x76/0x7e
+<4>[   42.846236] RIP: 0033:0x46716d
+<4>[   42.846323] Code: ff c3 66 2e 0f 1f 84 00 00 00 00 00 90 f3 0f 1e fa 48 89 f8 48 89 f7 48 89 d6 48 89 ca 4d 89 c2 4d 89 c8 4c 8b 4c 24 08 0f 05 <48> 3d 01 f0 ff ff 73 01 c3 48 c7 c1 e0 ff ff ff f7 d8 64 89 01 48
+<4>[   42.846550] RSP: 002b:00007ffea5d92188 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+<4>[   42.846770] RAX: ffffffffffffffda RBX: 000000001484bcf0 RCX: 000000000046716d
+<4>[   42.846871] RDX: 0000000000000000 RSI: 000000001484bcf0 RDI: 0000000000000003
+<4>[   42.846962] RBP: 00007ffea5d921c0 R08: 0000000000000000 R09: 0000000000000004
+<4>[   42.847109] R10: 0000000000000073 R11: 0000000000000246 R12: 0000000000000003
+<4>[   42.847208] R13: 000000001484b9f8 R14: 000000001484ba78 R15: 0000000000000000
+<4>[   42.847375]  </TASK>
+<4>[   42.847416] Modules linked in: test_lockuF(E+) test_lockuE(E+) test_lockuD(E+) test_lockuC(E+) test_lockuB(E+) test_lockuA(E+)
+<4>[   42.847605] CR2: ffffffff99947960
+<4>[   42.847659] ---[ end trace 0000000000000000 ]---
+<4>[   42.987131] RIP: 0010:_raw_spin_lock+0x18/0x30
+<4>[   42.987328] Code: 00 00 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 f3 0f 1e fa 0f 1f 44 00 00 65 48 ff 05 27 84 57 02 31 c0 ba 01 00 00 00 <f0> 0f b1 17 75 05 c3 cc cc cc cc 89 c6 e9 76 01 00 00 66 0f 1f 44
+<4>[   42.987353] RSP: 0018:ff7cf76d8030bb80 EFLAGS: 00000246
+<4>[   42.987400] RAX: 0000000000000000 RBX: 0000000000000001 RCX: 0000000000000000
+<4>[   42.987410] RDX: 0000000000000001 RSI: 0000000000000000 RDI: ffffffff99947960
+== dmesg-efi_pstore-179797627705007 ==
+Oops#7 Part5
+<4>[   42.843225] RSP: 0018:ff7cf76d80303a80 EFLAGS: 00000246
+<4>[   42.843344] RAX: 0000000000000000 RBX: 0000000000000001 RCX: 0000000000000027
+<4>[   42.843429] RDX: 0000000000000001 RSI: 0000000000000000 RDI: ffffffff99947960
+<4>[   42.843522] RBP: 0000000000000000 R08: 0000000000000000 R09: ffffffff9ab6c150
+<4>[   42.843616] R10: 3fffffffffffdfff R11: ff7cf76d80303878 R12: 0000000000000001
+<4>[   42.843703] R13: 00000009f9760224 R14: 0000000000000001 R15: 00000009f985d0bc
+<4>[   42.843803] FS:  00000000148473c0(0000) GS:ff2d98d5ffd0e000(0000) knlGS:0000000000000000
+<4>[   42.843906] CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+<4>[   42.843971] CR2: ffffffff99947960 CR3: 000000005e543000 CR4: 0000000000751ef0
+<4>[   42.844130] PKRU: 55555554
+<4>[   42.844182] Call Trace:
+<4>[   42.844257]  <TASK>
+<4>[   42.844332]  test_lock.cold+0x71/0x402 [test_lockuF]
+<4>[   42.844539]  test_lockuF+0x64/0x2d0 [test_lockuF]
+<4>[   42.844671]  test_lockuF_init+0x567/0xff0 [test_lockuF]
+<4>[   42.844793]  ? __pfx_init_module+0x10/0x10 [test_lockuF]
+<4>[   42.844907]  do_one_initcall+0x89/0x3d0
+<4>[   42.845070]  do_init_module+0x8e/0x2b0
+<4>[   42.845147]  init_module_from_file+0xc8/0x180
+<4>[   42.845257]  idempotent_init_module+0x23e/0x360
+<4>[   42.845342]  __x64_sys_finit_module+0x7f/0x110
+<4>[   42.845407]  do_syscall_64+0xc2/0x4a0
+<4>[   42.845496]  ? do_sys_openat2+0x9c/0xe0
+<4>[   42.845564]  ? __x64_sys_openat+0x61/0xa0
+<4>[   42.845625]  ? do_syscall_64+0xff/0x4a0
+<4>[   42.845678]  ? handle_mm_fault+0x1e0/0x370
+<4>[   42.845765]  ? do_user_addr_fault+0x2c7/0x850
+<4>[   42.845851]  ? irqentry_exit+0x45/0x740
+== dmesg-efi_pstore-179797627706007 ==
+Oops#7 Part6
+<4>[   37.286513] R13: 00000002e9250bf7 R14: 0000000000000001 R15: 00000002e9312a74
+<4>[   37.286596] FS:  00000000148473c0(0000) GS:ff2d98d5ffd0e000(0000) knlGS:0000000000000000
+<4>[   37.286610] CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+<4>[   37.286617] CR2: ffffffff99947960 CR3: 000000005e558000 CR4: 0000000000751ef0
+<4>[   37.286630] PKRU: 55555554
+<6>[   37.286640] note: insmod[218] exited with irqs disabled
+<6>[   37.287380] note: insmod[218] exited with preempt_count 1
+<5>[   42.837243] Setting dangerous option lock_spinlock_ptr - tainting kernel
+<5>[   42.840825] test_lockuF: START pid=224 time=0 +0 ns cooldown=0 +0 ns iterations=1 state=R 
+<5>[   42.841064] test_lockuF: Start on CPU1
+<5>[   42.841180] test_lockuF: lock spinlock linux_banner
+<1>[   42.841320] BUG: unable to handle page fault for address: ffffffff99947960
+<1>[   42.841823] #PF: supervisor write access in kernel mode
+<1>[   42.841915] #PF: error_code(0x0003) - permissions violation
+<6>[   42.842006] PGD 5302e067 P4D 5302f067 PUD 53030063 PMD 8000000051e001a1 
+<4>[   42.842234] Oops: Oops: 0003 [#6] SMP NOPTI
+<4>[   42.842348] CPU: 1 UID: 0 PID: 224 Comm: insmod Tainted: G     UD     E       7.3.6-ogc4.1.fc45.x86_64 #1 PREEMPT(lazy) 
+<4>[   42.842496] Tainted: [U]=USER, [D]=DIE, [E]=UNSIGNED_MODULE
+<4>[   42.842656] Hardware name: QEMU Standard PC (Q35 + ICH9, 2009), BIOS 2024.02-2ubuntu0.10 09/23/2026
+<4>[   42.842790] RIP: 0010:_raw_spin_lock+0x18/0x30
+<4>[   42.842915] Code: 00 00 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 f3 0f 1e fa 0f 1f 44 00 00 65 48 ff 05 27 84 57 02 31 c0 ba 01 00 00 00 <f0> 0f b1 17 75 05 c3 cc cc cc cc 89 c6 e9 76 01 00 00 66 0f 1f 44
+== dmesg-efi_pstore-179797628301008 ==
+Oops#8 Part1
+<4>[   55.286225]  __x64_sys_finit_module+0x7f/0x110
+<4>[   55.286270]  do_syscall_64+0xc2/0x4a0
+<4>[   55.286324]  ? do_sys_openat2+0x9c/0xe0
+<4>[   55.286377]  ? __x64_sys_openat+0x61/0xa0
+<4>[   55.286425]  ? do_syscall_64+0xff/0x4a0
+<4>[   55.286464]  ? __handle_mm_fault+0x47c/0x6e0
+<4>[   55.286532]  ? count_memcg_events+0xdb/0x210
+<4>[   55.286745]  ? handle_mm_fault+0x1e0/0x370
+<4>[   55.286807]  ? do_user_addr_fault+0x2c7/0x850
+<4>[   55.286978]  ? irqentry_exit+0x45/0x740
+<4>[   55.287054]  ? do_syscall_64+0x37/0x4a0
+<4>[   55.287099]  ? ret_from_fork+0x5b/0x270
+<4>[   55.287145]  entry_SYSCALL_64_after_hwframe+0x76/0x7e
+<4>[   55.287201] RIP: 0033:0x46716d
+<4>[   55.287249] Code: ff c3 66 2e 0f 1f 84 00 00 00 00 00 90 f3 0f 1e fa 48 89 f8 48 89 f7 48 89 d6 48 89 ca 4d 89 c2 4d 89 c8 4c 8b 4c 24 08 0f 05 <48> 3d 01 f0 ff ff 73 01 c3 48 c7 c1 e0 ff ff ff f7 d8 64 89 01 48
+<4>[   55.287430] RSP: 002b:00007ffea5d92188 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+<4>[   55.287519] RAX: ffffffffffffffda RBX: 000000001484bd40 RCX: 000000000046716d
+<4>[   55.287580] RDX: 0000000000000000 RSI: 000000001484bd40 RDI: 0000000000000003
+<4>[   55.287634] RBP: 00007ffea5d921c0 R08: 0000000000000000 R09: 0000000000000004
+<4>[   55.287689] R10: 0000000000000073 R11: 0000000000000246 R12: 0000000000000003
+<4>[   55.287745] R13: 000000001484b9f8 R14: 000000001484ba78 R15: 0000000000000000
+<4>[   55.287812]  </TASK>
+<4>[   55.287837] Modules linked in: test_lockuH(E+) test_lockuG(E+) test_lockuF(E+) test_lockuE(E+) test_lockuD(E+) test_lockuC(E+) test_lockuB(E+) test_lockuA(E+)
+<4>[   55.287984] CR2: ffffffff99947960
+<4>[   55.288055] ---[ end trace 0000000000000000 ]---
+== dmesg-efi_pstore-179797628302008 ==
+Oops#8 Part2
+<4>[   55.284692] Hardware name: QEMU Standard PC (Q35 + ICH9, 2009), BIOS 2024.02-2ubuntu0.10 09/23/2026
+<4>[   55.284768] RIP: 0010:_raw_spin_lock+0x18/0x30
+<4>[   55.284831] Code: 00 00 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 f3 0f 1e fa 0f 1f 44 00 00 65 48 ff 05 27 84 57 02 31 c0 ba 01 00 00 00 <f0> 0f b1 17 75 05 c3 cc cc cc cc 89 c6 e9 76 01 00 00 66 0f 1f 44
+<4>[   55.285034] RSP: 0018:ff7cf76d80313940 EFLAGS: 00000246
+<4>[   55.285092] RAX: 0000000000000000 RBX: 0000000000000001 RCX: 0000000000000003
+<4>[   55.285175] RDX: 0000000000000001 RSI: 0000000000000000 RDI: ffffffff99947960
+<4>[   55.285234] RBP: 0000000000000000 R08: 0000000000000000 R09: ffffffff9ab6c150
+<4>[   55.285289] R10: 3fffffffffffdfff R11: ff7cf76d80313738 R12: 0000000000000001
+<4>[   55.285355] R13: 0000000cdf2311fe R14: 0000000000000001 R15: 0000000cdf2b045b
+<4>[   55.285442] FS:  00000000148473c0(0000) GS:ff2d98d5ffd0e000(0000) knlGS:0000000000000000
+<4>[   55.285505] CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+<4>[   55.285552] CR2: ffffffff99947960 CR3: 000000005e5c4000 CR4: 0000000000751ef0
+<4>[   55.285613] PKRU: 55555554
+<4>[   55.285641] Call Trace:
+<4>[   55.285687]  <TASK>
+<4>[   55.285731]  test_lock.cold+0x71/0x402 [test_lockuH]
+<4>[   55.285822]  test_lockuH+0x64/0x2d0 [test_lockuH]
+<4>[   55.285878]  test_lockuH_init+0x567/0xff0 [test_lockuH]
+<4>[   55.285933]  ? __pfx_init_module+0x10/0x10 [test_lockuH]
+<4>[   55.285986]  do_one_initcall+0x89/0x3d0
+<4>[   55.286069]  do_init_module+0x8e/0x2b0
+<4>[   55.286119]  init_module_from_file+0xc8/0x180
+<4>[   55.286175]  idempotent_init_module+0x23e/0x360
