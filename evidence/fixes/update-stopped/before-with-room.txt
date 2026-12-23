@@ -1,0 +1,147 @@
+an-update-is-stopped-while-it-is-loaded: cases KI-285. VIRTUAL. 2026-12-23 15:18:26Z, seed 1798038470, 6776365412c7ab651d5cf431e6b442aa05da92c4
+[   19.598239] systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[   19.616745] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[   59.883026] tgos-verity-migrate[1680]: tgos-verity-migrate: fs-verity switched on for 39755 objects without the sysroot lock (133790 had it, 18854 skipped, 0 left without)
+[   59.883026] tgos-verity-migrate[1680]: tgos-verity-migrate: the walk synced its filesystem 15 times in 5.4 s (14 for its own data in portions of 8 to 8 MiB, 0 for the system's Dirty, 1 at its end), the longest 0.6 s, and rested 5.2 s
+[   59.883026] tgos-verity-migrate[1680]: tgos-verity-migrate: ostree admin post-copy (fs-verity for any object still without it, then for each composefs image)
+[   81.439167] tgos-verity-migrate[1680]: tgos-verity-migrate: every file of 7a40b01bf994 has fs-verity: marked
+[   81.439167] tgos-verity-migrate[1680]: tgos-verity-migrate: every file of eaf761152091 has fs-verity: marked
+[   81.447647] tgos-verity-migrate[1680]: tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+[   81.455094] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[   81.455438] systemd[1]: tgos-verity-migrate.service: Consumed 23.865s CPU time over 1min 1.856s wall clock time, 513.9M memory peak.
+it counts
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.10)
++++ FAILED: only TGOS's own program, which ends between two files, switches fs-verity on (files by program: {'tokio-rt-worker': 2, 'tgos-verity-mig': 173545})
+seconds from the loaded update to its mark: 8.843165584
+[  215.766896] tgos-verity-migrate[2027]: tgos-verity-migrate: the walk synced its filesystem 1 times in 0.1 s (0 for its own data, 0 for the system's Dirty, 1 at its end), the longest 0.1 s, and rested 0.0 s
+[  215.849558] tgos-verity-migrate[2027]: tgos-verity-migrate: every file of c09d75d63de8 has fs-verity: marked
+[  216.045246] tgos-verity-migrate[2027]: tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+[  216.055555] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  216.056214] systemd[1]: tgos-verity-migrate.service: Consumed 2.718s CPU time over 9.030s wall clock time, 107.5M memory peak.
++++ ok: an update that nobody stopped: no service is started again and again
+an update that nobody stopped: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: an update that nobody stopped (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:9b935ddcdcc5c51c501e2848db4adef1ff29188fe9cbc03c9e8eea765832430a greenboot_next_deployment_id=sha256:9b935ddcdcc5c51c501e2848db4adef1ff29188fe9cbc03c9e8eea765832430a boot_counter=4)
++++ ok: this start is pinned: Starting tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode)...
+tgos-pin-config: composefs with fs-verity required on this start
+Finished tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode).
+Starting tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11...
+tgos-measure-deployment: measuring 'tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none' into PCR 11
+Extended PCR index 11 with 'tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none' (banks sha1, sha256).
+tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:420e7ba9e9060da273a4bafa8d6516d857abcd6358f55ded777ed52daf9db768' into PCR 11
+Extended PCR index 11 with 'tgos-deployment:composefs-verity:cfs-sha256:420e7ba9e9060da273a4bafa8d6516d857abcd6358f55ded777ed52daf9db768' (banks sha1, sha256).
+Finished tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+tgos-measure-deployment.service: Deactivated successfully.
+Stopped tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+824 files of 32 MB filled the disk, and a third of them stays: Device unallocated: 1093632 Free (estimated): 18445869056 (min: 18445869056) Free (statfs, df): 18445869056 Data,single: Size:39617232896, Used:21171363840 (53.44%) Metadata,DUP: Size:2415919104, Used:962920448 (39.86%)
+round 1, uupd.service: after 22.2 s: switch; the stop took 0.2 s
+round 2, bootc upgrade: after 13.2 s: switch; the stop took 0.0 s
+round 3, uupd.service: after 19.6 s: switch; the stop took 0.2 s
+round 4, bootc upgrade: after 12.9 s: switch; the stop took 0.0 s
+round 5, uupd.service: after 19.4 s: switch; the stop took 0.3 s
+round 6, bootc upgrade: after 12.6 s: switch; the stop took 0.0 s
+round 7, uupd.service: after 19.6 s: switch; the stop took 0.2 s
+round 8, bootc upgrade: after 13.4 s: switch; the stop took 0.0 s
+round 9, uupd.service: after 19.1 s: switch; the stop took 0.2 s
+round 10, bootc upgrade: after 13.3 s: switch; the stop took 0.0 s
+round 11, uupd.service: after 19.8 s: switch; the stop took 0.2 s
+round 12, bootc upgrade: after 12.8 s: switch; the stop took 0.0 s
+round 13, uupd.service: after 19.5 s: switch; the stop took 0.2 s
+round 14, bootc upgrade: after 12.7 s: switch; the stop took 0.0 s
+round 15, uupd.service: after 19.8 s: switch; the stop took 0.2 s
+round 16, bootc upgrade: after 13.1 s: switch; the stop took 0.0 s
+round 17, uupd.service: after 19.8 s: switch; the stop took 0.2 s
+round 18, bootc upgrade: after 13.4 s: switch; the stop took 0.0 s
+round 19, uupd.service: after 19.8 s: switch; the stop took 0.2 s
+round 20, bootc upgrade: after 13.3 s: switch; the stop took 0.0 s
+round 21, uupd.service: after 19.3 s: switch; the stop took 0.2 s
+round 22, bootc upgrade: after 12.9 s: switch; the stop took 0.0 s
+round 23, uupd.service: after 20.0 s: switch; the stop took 0.2 s
+round 24, bootc upgrade: after 12.6 s: switch; the stop took 0.0 s
+round 25, uupd.service: after 19.9 s: switch; the stop took 0.2 s
+round 26, bootc upgrade: after 13.4 s: switch; the stop took 0.0 s
+round 27, uupd.service: after 19.6 s: switch; the stop took 0.2 s
+round 28, bootc upgrade: after 12.5 s: switch; the stop took 0.0 s
+round 29, uupd.service: after 19.9 s: switch; the stop took 0.2 s
+round 30, bootc upgrade: after 12.7 s: switch; the stop took 0.0 s
+round 31, uupd.service: after 19.6 s: switch; the stop took 0.2 s
+round 32, bootc upgrade: after 12.9 s: switch; the stop took 0.0 s
+round 33, uupd.service: after 18.7 s: switch; the stop took 0.2 s
+round 34, bootc upgrade: after 12.3 s: switch; the stop took 0.0 s
+round 35, uupd.service: after 20.0 s: switch; the stop took 0.2 s
+round 36, bootc upgrade: after 12.7 s: switch; the stop took 0.0 s
+round 37, uupd.service: after 19.6 s: switch; the stop took 0.2 s
+round 38, bootc upgrade: after 12.4 s: switch; the stop took 0.0 s
+round 39, uupd.service: after 19.7 s: switch; the stop took 0.2 s
+round 40, bootc upgrade: after 13.1 s: switch; the stop took 0.0 s
+{"switch": 40, "switched": 0, "written": 0, "ended": 0, "too late": 0, "read-only": ""}
++++ ok: no stop made the file system read-only
++++ FAILED: no updater asked for the switch, and most stops came when the big file had just been written: {'switch': 40, 'switched': 0, 'written': 0, 'ended': 0, 'too late': 0, 'read-only': ''}
+switch
+Connection to 127.0.0.1 closed by remote host.
++++ FAILED: restart 1, when the big file had just been written (switch), took 3 s, [  782.233676] fs-verity (vda3, inode 14389061): Error -4 building Merkle tree; the version from before runs (*good | older), what was written right before the restart is there (kept-1)
+switch
+Connection to 127.0.0.1 closed by remote host.
++++ FAILED: restart 2, when the big file had just been written (switch), took 3 s, [   40.286204] fs-verity (vda3, inode 14783087): Error -4 building Merkle tree; the version from before runs (*good | older), what was written right before the restart is there (kept-2)
+switch
+Connection to 127.0.0.1 closed by remote host.
++++ FAILED: restart 3, when the big file had just been written (switch), took 6 s, [   44.241015] fs-verity (vda3, inode 15184847): Error -4 building Merkle tree; the version from before runs (*good | older), what was written right before the restart is there (kept-3)
+switch
+Connection to 127.0.0.1 closed by remote host.
++++ FAILED: restart 4, when the big file had just been written (switch), took 4 s, [   41.718808] fs-verity (vda3, inode 15607486): Error -4 building Merkle tree; the version from before runs (*good | older), what was written right before the restart is there (kept-4)
+switch
+Connection to 127.0.0.1 closed by remote host.
++++ FAILED: restart 5, when the big file had just been written (switch), took 5 s, [   44.568207] fs-verity (vda3, inode 16042765): Error -4 building Merkle tree; the version from before runs (*good | older), what was written right before the restart is there (kept-5)
+switch
+Connection to 127.0.0.1 closed by remote host.
++++ FAILED: restart 6, when the big file had just been written (switch), took 4 s, [   44.445572] fs-verity (vda3, inode 16437450): Error -4 building Merkle tree; the version from before runs (*good | older), what was written right before the restart is there (kept-6)
+switch
+Connection to 127.0.0.1 closed by remote host.
++++ FAILED: restart 7, when the big file had just been written (switch), took 4 s, [   39.319111] fs-verity (vda3, inode 16859399): Error -4 building Merkle tree; the version from before runs (*good | older), what was written right before the restart is there (kept-7)
+switch
+Connection to 127.0.0.1 closed by remote host.
++++ FAILED: restart 8, when the big file had just been written (switch), took 5 s, [   39.612600] fs-verity (vda3, inode 17272443): Error -4 building Merkle tree; the version from before runs (*good | older), what was written right before the restart is there (kept-8)
+switch
+Connection to 127.0.0.1 closed by remote host.
++++ FAILED: restart 9, when the big file had just been written (switch), took 2 s, [   39.650545] fs-verity (vda3, inode 17670232): Error -4 building Merkle tree; the version from before runs (*good | older), what was written right before the restart is there (kept-9)
+switch
+Connection to 127.0.0.1 closed by remote host.
++++ FAILED: restart 10, when the big file had just been written (switch), took 5 s, [   43.809608] fs-verity (vda3, inode 18076332): Error -4 building Merkle tree; the version from before runs (*good | older), what was written right before the restart is there (kept-10)
+uupd.service: exit 0
++++ ok: the update "big" is loaded (+big | *good | older)
++++ FAILED: TGOS's own program was stopped in the middle of the big file, and finished it first: {'when': 'switch', 'took': 0.0, 'finished': False, 'read-only': ''}
+[  192.846348] systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[  192.912303] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  196.441108] systemd[1]: Stopping tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[  196.445096] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  196.445351] systemd[1]: Stopped tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ ok: the update after all these stops: no service is started again and again
+the update after all these stops: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the update after all these stops (boot menu: *big | good; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:bf8db57fbe7e6e23e0a15c97a04e1946111705de2c8844c77148863045b4a4b1 greenboot_next_deployment_id=sha256:bf8db57fbe7e6e23e0a15c97a04e1946111705de2c8844c77148863045b4a4b1 boot_counter=4)
+[   23.072067] systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[   23.089931] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[   38.986680] tgos-verity-migrate[2832]: tgos-verity-migrate: fs-verity switched on for 0 objects without the sysroot lock (173547 had it, 18854 skipped, 0 left without)
+[   38.986680] tgos-verity-migrate[2832]: tgos-verity-migrate: the walk synced its filesystem 1 times in 0.0 s (0 for its own data, 0 for the system's Dirty, 1 at its end), the longest 0.0 s, and rested 0.0 s
+[   38.987787] tgos-verity-migrate[2832]: tgos-verity-migrate: every file of 67ac461f73e1 has fs-verity: marked
+[   38.993556] tgos-verity-migrate[2832]: tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+[   39.000580] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[   39.001122] systemd[1]: tgos-verity-migrate.service: Consumed 7.684s CPU time over 15.928s wall clock time, 280.7M memory peak.
+--- 0 of 173547 files of the repository have no fs-verity; ostree's setting: maybe
+67ac461f73e1.0: the image has fs-verity: True, the mark: True, files of it without fs-verity: 0 []
+c09d75d63de8.0: the image has fs-verity: True, the mark: True, files of it without fs-verity: 0 []
++++ ok: every version has its mark
++++ ok: the start after that: no service is started again and again
+the start after that: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the start after that (boot menu: *big | good; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:bf8db57fbe7e6e23e0a15c97a04e1946111705de2c8844c77148863045b4a4b1 greenboot_next_deployment_id=sha256:bf8db57fbe7e6e23e0a15c97a04e1946111705de2c8844c77148863045b4a4b1 boot_counter=4)
++++ ok: this start is pinned: Starting tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode)...
+tgos-pin-config: composefs with fs-verity required on this start
+Finished tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode).
+Starting tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11...
+tgos-measure-deployment: measuring 'tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none' into PCR 11
+Extended PCR index 11 with 'tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none' (banks sha1, sha256).
+tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:272d03574413f838e8b315527c5c607290fb578805731cebecb9f787b5608467' into PCR 11
+Extended PCR index 11 with 'tgos-deployment:composefs-verity:cfs-sha256:272d03574413f838e8b315527c5c607290fb578805731cebecb9f787b5608467' (banks sha1, sha256).
+Finished tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+tgos-measure-deployment.service: Deactivated successfully.
+Stopped tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+RESULT: FAIL (12 checks passed, 13 failed)
