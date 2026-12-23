@@ -1,0 +1,54 @@
+a-usb-device-waits-until-the-pc-is-unlocked: cases KI-320. VIRTUAL. 2026-12-23 06:20:23Z, seed 1798006782, 60a29790a3f8f4421f724f11023307741d39ffcc
++++ ok: the login screen is open: Class=greeter LockedHint=no
++++ ok: nobody has logged in: a keyboard works, and a disk waits: keyboard usbhid, disk 2 -
++++ ok: somebody has logged in: Class=user LockedHint=no
++++ ok: with the screen open a disk works as before: disk 1 usb-storage
++++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
++++ ok: with the screen locked a keyboard works, a second disk and a sound card wait, and what was there goes on: keyboard usbhid, disk 2 -, sound card -, disk 1 usb-storage
++++ ok: the kernel has read nothing from the second disk: 0
++++ ok: the keyboard has the plain driver, not the one for its model: hid-generic
++++ ok: the first disk is pulled out
++++ ok: it comes back at its port while the screen is locked, and works: disk 1 usb-storage
+Starting tgos-usb-while-locked.service - Hold new USB devices back while the PC is locked...
+Started tgos-usb-while-locked.service - Hold new USB devices back while the PC is locked.
+New USB devices wait until the PC is unlocked
+2-2:1.0 (kind 08, 46f4:0001) waits until the PC is unlocked
+1-3:1.0 (kind 01, 46f4:0002) waits until the PC is unlocked
+1-3:1.1 (kind 01, 46f4:0002) waits until the PC is unlocked
+here before, and works: 2-1:1.0
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
++++ ok: once the screen is unlocked everything works: disk 2 usb-storage, sound card snd-usb-audio, keyboard usbhid, disk 1 usb-storage
++++ ok: and the second disk is there: 1
++++ FAILED: and udev heard of it once more, for programs that set a device up when it comes: ['cat:', '/run/lab-added:', 'No', 'such', 'file', 'or', 'directory', 'rm:', 'cannot', 'remove', "'/run/udev/rules.d/99-lab.rules':", 'No', 'such', 'file', 'or', 'directory']
++++ ok: and the keyboard has the driver for its model: cherry
++++ ok: with the screen open a program can use the card reader: a program can have it
++++ ok: the PC slept
++++ ok: and its screen is locked: Class=user LockedHint=yes
++++ ok: a keyboard works, a disk and a sound card that lost their power are back, and a disk that was changed for another waits: keyboard usbhid, disk 1 usb-storage, sound card snd-usb-audio, changed disk 2 -
++++ ok: a program can use the card reader, which lost its power too: a program can have it
+Starting tgos-usb-while-locked.service - Hold new USB devices back while the PC is locked...
+Started tgos-usb-while-locked.service - Hold new USB devices back while the PC is locked.
+New USB devices wait until the PC is unlocked
+2-2:1.0 (kind 08, 46f4:0001) waits until the PC is unlocked
+1-3:1.0 (kind 01, 46f4:0002) waits until the PC is unlocked
+1-3:1.1 (kind 01, 46f4:0002) waits until the PC is unlocked
+here before, and works: 2-1:1.0
+The PC is unlocked: new USB devices work at once
+New USB devices wait until the PC is unlocked
+here before, and works: 1-6:1.0
+2-2:1.0 (kind 08, 46f4:0001) waits until the PC is unlocked
+here before, and works: 1-4:1.0
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
++++ ok: once the screen is unlocked the other disk works: changed disk 2 usb-storage
++++ ok: the service did not have to be started again until now
++++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
++++ ok: locked again, the sound card at another port waits: sound card -
++++ ok: the program dies, and systemd starts it again
++++ ok: and the sound card still waits: sound card -
++++ FAILED: it dies again and again, and systemd gives up: ['Failed', 'to', 'kill', 'unit', 'tgos-usb-while-locked.service:', 'No', 'main', 'process', 'to', 'kill', 'Failed', 'to', 'kill', 'unit', 'tgos-usb-while-locked.service:', 'No', 'main', 'process', 'to', 'kill', 'failed', 'Result=success']
++++ ok: then whatever waits is let in: sound card snd-usb-audio
++++ ok: started again, after its minute, the sound card at a third port waits: sound card -
++++ ok: the help's way to switch it off lets it in at once: sound card snd-usb-audio
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
++++ ok: tgos status: exit 3
+RESULT: FAIL (31 checks passed, 2 failed)

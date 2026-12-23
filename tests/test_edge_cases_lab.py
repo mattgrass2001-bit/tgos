@@ -580,7 +580,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
     v = Dry(tmp_path)
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
-    v.disks = {"an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
+    v.disks = {"a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
                "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: None)()
     ec.CASES[name][0](v)
@@ -2141,6 +2141,104 @@ def test_the_case_of_the_card_sees_what_is_wrong(change, says, tmp_path, monkeyp
     v = Dry(tmp_path)
     v.disks = Cards(v, **change)
     ec.a_card_waits_until_the_pc_is_unlocked(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else failed and says in failed[0], failed
+    assert not list(tmp_path.glob("edge-*"))
+
+
+class Usb:
+    """A PC with USB sockets, and the drivers that its devices get (KI-320)."""
+    DRIVERS = {"usb-storage": "usb-storage", "usb-audio": "snd-usb-audio", "usb-kbd": "usbhid", "usb-ccid": "nobody"}                    # but a phone, which is "usb-ccid" too, has "usbfs" once its program has it
+
+    def __init__(self, v, **change):
+        self.v, self.login, self.locked, self.there, self.known, self.masked = v, False, False, {}, set(), False
+        self.at_login = self.while_locked = self.keyboard_waits = self.forgets = self.never = self.no_way_back = self.read = self.falls = self.open_too = self.no_lock = self.swapped = self.no_reader = self.own_at_once = self.plain_for_ever = self.stays_shut = self.crash_opens = self.silent = False
+        self.dead = 0
+        self.__dict__.update(change)
+        v.qmp = self.qmp
+
+    def closed(self):
+        return not self.masked and (not self.login or self.locked)
+
+    def restarted(self):
+        pass
+
+    def qmp(self, command, **a):
+        if command == "send-key":
+            return None
+        if command == "device_del":
+            return self.there.pop(a["id"], None)
+        self.stranger = a.get("serial") == "LAB3"
+        assert a["id"] not in self.there and a["port"] not in [p for p, *_ in self.there.values()], "the port is taken"
+        known = (a["driver"], a["port"]) in self.known and not self.forgets and (not self.stranger or self.swapped) and not (a["driver"] == "usb-ccid" and self.no_reader)
+        waits = self.open_too or self.closed() and not known and (a["driver"] != "usb-kbd" or self.keyboard_waits) and not (self.while_locked if self.login else self.at_login)
+        self.there[a["id"]] = [a["port"], a["driver"], "" if waits else self.DRIVERS[a["driver"]]]
+        if a["id"] == "phone":
+            self.phones += 1
+            self.there["phone"][2] = "usbfs" if not self.closed() or self.phone_at_once else ""
+
+    phones, phone_at_once, phone_lost = 0, False, 0
+
+    def lets_in(self):
+        for name, d in self.there.items():
+            d[2] = self.DRIVERS[d[1]] if name != "phone" else "usbfs" if self.phones != self.phone_lost else ""
+
+    def ssh(self, command):
+        if "90-lab.conf" in command:
+            self.login = True
+        if "loginctl lock-sessions" in command:
+            self.locked, self.known = True, {(kind, port) for port, kind, _ in self.there.values()}
+        if "exec systemctl suspend" in command and not self.no_lock:             # Plasma locks the screen first
+            self.ssh("loginctl lock-sessions")
+        if "loginctl unlock-sessions" in command:
+            self.locked = False
+            self.lets_in() if not self.never else None
+        if "lab-usb-reader.py 'QEMU" in command:
+            return 0, "a program can have it" if self.there["cardreader"][2] else "no program can have it: No such device"
+        if "loginctl show-session" in command:
+            return 0, f"LockedHint={'yes' if self.locked else 'no'}\nClass={'user' if self.login else 'greeter'}"
+        if "mask --now" in command and "unmask" not in command:
+            self.masked = True
+            self.lets_in() if not self.no_way_back else None
+        if "unmask" in command:
+            self.masked = False
+        if "kill -s SEGV" in command:
+            self.dead += command.count("kill -s SEGV")
+            self.lets_in() if self.dead > 5 and not self.stays_shut or self.crash_opens else None
+            if "is-failed" in command:
+                return 0, "failed\nResult=success" if not self.stays_shut else "failed\nResult=exit-code"
+        if "lab-added" in command and command.startswith("cat"):
+            return 0, "0\n1" if not self.silent else "0"
+        if "/sys/bus/hid/devices" in command:
+            return 0, "cherry" if self.own_at_once or not self.locked and not self.plain_for_ever else "hid-generic"
+        if "/dev/disk/by-id" in command:
+            return 0, "1" if self.read or self.there["disk2"][2] else "0"
+        if "/sys/bus/usb/devices/*/serial" in command:
+            what = {"LAB1": "disk1", "LAB2": "disk2", "LAB3": "changeddisk2", "QEMU USB Audio": "soundcard", "QEMU USB Keyboard": "keyboard", "QEMU USB CCID": "phone"}[re.search("grep -lxsF '([^']+)'", command)[1]]
+            return 0, self.there.get(what, ["", "", ""])[2]
+        if "-p NRestarts" in command:
+            return 0, f"NRestarts={int(self.falls) + self.dead}\nActiveState=active"
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"at_login": True}, "nobody has logged in: a keyboard works, and a disk waits: keyboard usbhid, disk 2 usb-storage"), ({"open_too": True}, "a disk waits: keyboard -"),
+    ({"while_locked": True}, "what was there goes on: keyboard usbhid, disk 2 usb-storage, sound card snd-usb-audio"), ({"keyboard_waits": True}, "nobody has logged in: a keyboard works, and a disk waits: keyboard -"),
+    ({"forgets": True}, "it comes back at its port while the screen is locked, and works: disk 1 -"), ({"never": True}, "once the screen is unlocked everything works: disk 2 -"),
+    ({"no_way_back": True}, "the help's way to switch it off lets it in at once: sound card -"), ({"stays_shut": True}, "systemd gives up: ['failed', 'Result=exit-code']"),
+    ({"crash_opens": True}, "and the sound card still waits: sound card snd-usb-audio"), ({"silent": True}, "and udev heard of it once more"), ({"read": True}, "the kernel has read nothing from the second disk: 1"), ({"falls": True}, "the service did not have to be started again until now"),
+    ({"no_lock": True}, "and its screen is locked: Class=user LockedHint=no"), ({"swapped": True}, "a disk that was changed for another waits: keyboard usbhid, disk 1 usb-storage, sound card snd-usb-audio, changed disk 2 usb-storage"),
+    ({"own_at_once": True}, "the keyboard has the plain driver, not the one for its model: cherry"), ({"plain_for_ever": True}, "and the keyboard has the driver for its model: hid-generic"),
+    ({"no_reader": True}, "a program can use the card reader, which lost its power too: no program"), ({"phone_at_once": True}, "its program cannot take it: phone usbfs"),
+    ({"phone_lost": 2}, "once the screen is unlocked it has it: phone -"), ({"phone_lost": 3}, "once the screen is unlocked it has it: phone -"),
+], ids=["healthy", "works at the login screen", "waits always", "works while locked", "no keyboard", "a known disk waits", "never let in", "no way back", "nobody lets in after the last failure", "a crash lets in", "udev hears nothing", "read all the same", "the service falls over",
+        "no lock screen for the sleep", "a changed disk works", "the keyboard's own driver at once", "the plain driver for ever", "the reader waits", "a phone that works while locked", "a phone that came back stays dead", "a new phone stays dead"])
+def test_the_case_of_the_usb_devices_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.disks = Usb(v, **change)
+    ec.a_usb_device_waits_until_the_pc_is_unlocked(v)
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert not failed if says is None else failed and says in failed[0], failed

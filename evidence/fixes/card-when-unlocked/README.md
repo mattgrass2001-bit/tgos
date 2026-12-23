@@ -37,7 +37,7 @@ ready before the login, and now comes after it. A program that starts with the s
 - The step at the build finds a rule by the word "mount". A program with another name that mounts would pass.
 - The kernel still reads the partition table of a disk that is plugged in. udev and udisks read its name and kind in programs, but for btrfs a rule of systemd (`64-btrfs.rules`) has the kernel read the first block of the file
   system, also while the screen is locked. And `mdadm` and LVM still put a disk together that says it is a part of a RAID or a volume group.
-- The drivers for USB devices themselves work while the screen is locked. A keyboard has to.
+- The drivers for USB devices themselves worked while the screen was locked. Since [E-552](../usb-while-locked/README.md) new USB devices wait too, except keyboards, mice and hubs.
 - A card that was put in while the PC was locked and stays in is mounted when its owner comes back. Whoever finds an unknown card in the PC should pull it out before unlocking.
 - Two disks that wait are let go at the same moment. The base's script lets only one work at a time and gives up after 20 seconds, so a long repair of the first can cost the second its mount. It is the same for two disks
   that are plugged in together with the screen open.
