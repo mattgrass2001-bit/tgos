@@ -141,13 +141,13 @@ UPDATERS = ["uupd.service", "uupd-manual.service", "bootc-fetch-apply-updates.se
 # s: how long `after` tries again (a person's `rpm-ostree install` may take minutes). With `settled` and the last questions it ends within 500 s.
 BUSY, BUSY_WAIT = "ransaction in progress", 180
 LOCK = "after.lock"                                       # in BEFORE: one `after` at a time (the daily update and the updater app)
-STILL = "not-removed"                                     # in BEFORE: the digest of a listed version that `after` could not remove in this start
+STILL = "not-removed"                                     # in BEFORE: a listed version that an update loaded, until `after` has removed it (`still`)
 DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
 # ostree's own mark that the loaded deployment is not to be written into the boot menu at the shutdown (ostree-sysroot-private.h,
 # _OSTREE_SYSROOT_RUNSTATE_STAGED_LOCKED). `ostree admin lock-finalization` writes it next to the mark in the loaded deployment's own data.
 LOCKED = Path("/run/ostree/staged-deployment-locked")
 # s: the waits at a shutdown on the bootc path (E-173). With rpm-ostree's status (30 s), systemctl (2 x 10 s), bootc (2 x 30 s) and
-# the lock (2 x 60 s) they end within 230 s, or 350 s where ostree has to name the image (4 x 30 s, `built_on`), inside the updaters' TimeoutStopSec= of 600 s (30-tgos-update-kargs.conf).
+# the lock (2 x 60 s) they end within 230 s, or 410 s where ostree has to name the image (6 x 30 s, `built_on`), inside the updaters' TimeoutStopSec= of 600 s (30-tgos-update-kargs.conf).
 BOOTC_WAIT, LOCK_WAIT = 30, 60
 CHECKSUM = re.compile(r"[0-9a-f]{64}")
 # greenboot 0.16.4 to 0.16.7 (src/lib/grub.rs GRUB_PATH, set_next_deployment_id, set_fallback; src/lib/handler.rs detect_os_deployment):
@@ -681,14 +681,39 @@ def before(unit: str) -> int:
     before_file(unit).unlink(missing_ok=True)
     deps = deployments()
     new = loaded(deps)
-    try:
-        if new is not None and (BEFORE / STILL).read_text().strip() == digest(new):
-            new = None                                      # an update loaded it, not a person, and `after` could not remove it: the next one tries again
-    except OSError:
-        pass
+    if still(new) is not None:
+        new = None                                          # an update loaded it, not a person, and `after` has not removed it (yet)
+    else:
+        forget_still()                                      # it went in another way: who loads that version from now on wants it
     info = loaded_by_hand(new, next((d for d in deps if d.get("booted") is True), None)) if new is not None else None
     before_file(unit).write_text(digest(new) + "\n" + (json.dumps(info) if info else "") + "\n")
     return 0
+
+
+def still(new: dict | None) -> dict | None:
+    """The note about NEW, the loaded deployment, if it is a listed version that an update of this start loaded and that `after` has not removed: it is still
+    at it (up to BUSY_WAIT, and the other updater may start meanwhile), or it could not. Without this note that version would pass for one that a person
+    loaded. {"digest": ..., "info": what the update replaced, "refused": true once the removal failed}; "digest" is "" when `after` could not even ask what
+    was loaded: then it stands for every listed version but "was", the one that was loaded before that update."""
+    try:
+        note = json.loads((BEFORE / STILL).read_text())
+        if new is not None and (note["digest"] == digest(new) or not note["digest"] and digest(new) != note["was"]
+                                and digest(new) in {e["digest"] for e in load(quiet=True)}):
+            return note
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return None
+
+
+def forget_still() -> None:
+    """No listed version is loaded by an update any more. The note for the next start (`unchecked`) goes too if a failed removal wrote it."""
+    try:
+        refused = json.loads((BEFORE / STILL).read_text()).get("refused")
+    except (OSError, ValueError, AttributeError):
+        refused = False
+    (BEFORE / STILL).unlink(missing_ok=True)
+    if refused:
+        unchecked_file().unlink(missing_ok=True)
 
 
 def settled() -> list[dict]:
@@ -757,13 +782,18 @@ def bootc_loaded() -> list[dict] | None:
 
 
 def built_on(checksum: str) -> str:
-    """The digest of the image that a deployment with local rpm-ostree changes was made from. rpm-ostree makes a commit of its own for the changes, whose
-    parent is the image's commit (rpm-ostree 2026.3, rpmostree-sysroot-upgrader.cxx, rpmostree_context_commit), and that one carries the image's digest,
-    where rpm-ostree reads it too (`ostree.manifest-digest`). A ValueError if ostree gives something else."""
+    """The digest of the image that a deployment with local rpm-ostree changes was made from. The image's commit carries it, where rpm-ostree reads it too
+    (`ostree.manifest-digest`). It is the deployment's own commit when the image has all that the person asked for, and otherwise the parent of the commit
+    that rpm-ostree makes for the changes, which has no such key (rpm-ostree 2026.3, rpmostree-sysroot-upgrader.cxx, rpmostree_context_commit). A
+    ValueError if ostree gives something else."""
     if not CHECKSUM.fullmatch(checksum):
         raise ValueError(f"no commit: {checksum!r}")
-    image = run(["ostree", "rev-parse", checksum + "^"], BOOTC_WAIT).strip()
-    said = run(["ostree", "show", "--print-metadata-key=ostree.manifest-digest", image], BOOTC_WAIT).strip().strip("'")
+    show = ["ostree", "show", "--print-metadata-key=ostree.manifest-digest"]
+    try:
+        said = run([*show, checksum], BOOTC_WAIT)
+    except subprocess.CalledProcessError:                   # "No such metadata key"
+        said = run([*show, run(["ostree", "rev-parse", checksum + "^"], BOOTC_WAIT).strip()], BOOTC_WAIT)
+    said = said.strip().strip("'")
     if not DIGEST.fullmatch(said):
         raise ValueError(f"no image digest: {said[:100]!r}")
     return said
@@ -824,10 +854,6 @@ def after(unit: str) -> int:
 
 
 def after_locked(unit: str, entries: dict) -> int:
-    deps = settled()
-    new = loaded(deps)
-    if digest(new) not in entries:
-        return 0
     try:
         note = before_file(unit).read_text().splitlines()
     except OSError:
@@ -837,6 +863,21 @@ def after_locked(unit: str, entries: dict) -> int:
         info = json.loads(note[1]) if len(note) > 1 and note[1].strip() else None
     except ValueError:
         info = None
+    try:
+        deps = settled()
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):      # in a running system, and `main` logs why: what this update loaded is not known
+        unchecked()
+        if not (BEFORE / STILL).exists():
+            (BEFORE / STILL).write_text(json.dumps({"digest": "", "was": was, "info": info, "refused": True}) + "\n")
+        raise
+    new = loaded(deps)
+    if digest(new) not in entries:
+        if deps:                                            # [] at a shutdown: perhaps nobody could be asked
+            forget_still()
+        return 0
+    again = still(new)
+    if again is not None:                                   # an earlier update of this start loaded it; what that one replaced is in its note
+        was, info = "", again.get("info") or (info if was != digest(new) else None)
     if was == digest(new):
         log(5, f"version {name(new)} failed on this PC before, but it was loaded before this update (by hand?): it stays")
         return 0
@@ -855,6 +896,8 @@ def after_locked(unit: str, entries: dict) -> int:
                 "lock-finalization`);")
     else:
         refused, went = "", None
+        kept = {"digest": digest(new), "info": info}
+        (BEFORE / STILL).write_text(json.dumps(kept) + "\n")
         try:
             went = drop_loaded(new)
         except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
@@ -866,10 +909,16 @@ def after_locked(unit: str, entries: dict) -> int:
         if there:
             # A person's entry must not end because this version starts (as in `settled`), and the next update of this start tries again.
             unchecked()
-            (BEFORE / STILL).write_text(digest(new) + "\n")
+            (BEFORE / STILL).write_text(json.dumps(kept | {"refused": True}) + "\n")
             log(3, f"version {name(new)} failed on this PC on {e.get('failed_at')}, but it could not be removed again{refused}: it starts next")
             return 1
-        (BEFORE / STILL).unlink(missing_ok=True)
+        if again is not None and again.get("refused"):
+            (BEFORE / STILL).write_text(json.dumps(again) + "\n")
+        forget_still()
+        if went is None and not refused:
+            log(4, f"the update loaded version {name(new)} again, which failed on this PC on {e.get('failed_at')}. Another program removed or replaced it "
+                   "before TGOS could: nothing was removed here.")
+            return 0
         # What the person added while the update ran goes with it, because it was put on this version (KI-92 for what was added before).
         own = own_changes(went, next((d for d in deps if d.get("booted") is True), None)) if went else ""
         if own and own != (info.get("own") if isinstance(info, dict) else ""):

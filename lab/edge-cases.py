@@ -943,7 +943,7 @@ def a_failed_version_comes_again_at_the_shutdown(v: Edge):
     # The updater stays "at work" after its own command, so that what TGOS does after it happens at the shutdown.
     v.out("printf '[Service]\\nExecStart=\\nExecStart=/bin/sh -c \"/usr/bin/uupd --hw-check=false --log-level=debug --json; exec /usr/bin/sleep 1500\"\\n' "
           "| sudo tee /etc/tgos-lab-uupd.conf; printf 'for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do bootc status --json >/dev/null; done\\n' | sudo tee /etc/tgos-lab-asks.sh")
-    refused = 0
+    refused = locked = 0
     for n in range(1, v.rounds + 1):
         v.out("sudo mkdir -p /run/systemd/system/uupd.service.d; sudo cp /etc/tgos-lab-uupd.conf /run/systemd/system/uupd.service.d/90-lab.conf; sudo systemctl daemon-reload; "
               "sudo systemctl reset-failed uupd.service; sudo systemctl start --no-block uupd.service")
@@ -966,18 +966,20 @@ def a_failed_version_comes_again_at_the_shutdown(v: Edge):
         v.ssh("sudo systemctl reboot --no-block", 60)
         seen = v.until_login()
         journal = f"sudo journalctl _BOOT_ID={old.replace('-', '')} -S @{at} -o short-monotonic --no-hostname --no-pager"
-        said = v.out(f"{journal} | grep -cE 'It was removed again|It does not start: the PC shuts down'")
+        said = v.out(f"{journal} | grep -c 'It was removed again'"), v.out(f"{journal} | grep -c 'It does not start: the PC shuts down'")
+        locked += said[1] == "1"
         named = v.out(f"{journal} | grep -c 'Setting rollback trigger for deployment'")
         # its service says "Loaded sysroot" right before it tries to get the lock, and "Locked sysroot" when it has it (rpmostreed-transaction.cxx)
         tries = [int(x) if x.isdigit() else 0 for x in v.out(f"{journal} -t rpm-ostree >/tmp/lab-tries; grep -c 'Loaded sysroot' /tmp/lab-tries; grep -c 'Locked sysroot' /tmp/lab-tries").split()]
         busy = tries[0] - tries[1] if len(tries) == 2 else 0
         refused += busy
-        if not v.r.check(seen == ["login"] and said == "1", f"round {n}, {how}: TGOS kept it from starting (greenboot had {'' if named != '0' else 'not '}named it as the next start; rpm-ostree was "
+        if not v.r.check(seen == ["login"] and sorted(said) == ["0", "1"], f"round {n}, {how}: TGOS {'removed it' if said[0] == '1' else 'told ostree not to write it into the boot menu' if said[1] == '1' else 'did not keep it from starting'} (greenboot had {'' if named != '0' else 'not '}named it as the next start; rpm-ostree was "
                                                              f"refused ostree's lock {busy} time(s)), and the next start was the version that works ({seen})"):
             v.r.say("--- TGOS, rpm-ostree and greenboot at that shutdown:\n" + v.out(f"{journal} | grep -E 'tgos-failed-updates|rpm-ostree|greenboot|uupd|lab-asks|finalize' | cut -c1-500 | tail -150"))
             v.r.say("--- the end of its journal:\n" + v.out(f"{journal} | cut -c1-300 | grep -v 'audit\\[' | tail -400"))
         v.runs("older", f"round {n}")
     v.r.check(refused > 0, f"rpm-ostree was refused ostree's lock at least once in these rounds ({refused} times), so they tried what KI-283 is about")
+    v.r.check(locked > 0 or v.rounds < 2, f"in {locked} round(s) rpm-ostree's service was gone and ostree itself kept the version out of the boot menu")
 
 
 @case("2.6 11.1", 30, p0=True, before=True)
