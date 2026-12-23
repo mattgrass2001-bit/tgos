@@ -1,0 +1,32 @@
+input-remappers-window-and-its-helper-of-root: cases KI-110. VIRTUAL. 2026-12-23 12:00:44Z, seed 1798027196, d2f63afe547058a909b9e1318e1ce6e520b63a50
++++ ok: somebody has logged in: Class=user LockedHint=no
++++ ok: the window gets the list of keyboards and mice from its helper: received {'type': 'groups', 'message': '["{\\"paths\\": [\\"/dev/input/event1\\"], \\"names\\": [\\"AT Translated Set 2 keyboard\\"], \\"types\\": [\\"keyboard\\"], \\"key\\": \\"AT Translated Set 2 keyboard\\"}", "{\\"paths\\": [\\"/dev/input/event2\\", \\"/dev/input/event3\\"], \\"names\\": [\\"Vi
++++ ok: the helper runs as root: root     /usr/bin/python3 /usr/sbin/input-remapper-reader-service -d
+drwxr-xr-x. 2 tgos tgos 120 Dec 23 12:02 /tmp/input-remapper-/var/home/tgos
+total 0
+lrwxrwxrwx. 1 tgos tgos 16 Dec 23 12:02 reader-commandsr -> /proc/3056/fd/21
+lrwxrwxrwx. 1 tgos tgos 16 Dec 23 12:02 reader-commandsw -> /proc/3056/fd/22
+lrwxrwxrwx. 1 tgos tgos 16 Dec 23 12:02 reader-resultsr -> /proc/3056/fd/17
+lrwxrwxrwx. 1 tgos tgos 16 Dec 23 12:02 reader-resultsw -> /proc/3056/fd/18
++++ FAILED: the helper finds a file of root there, says so, and does not write to it: [1798027344.0140224, {"type": "status", "message": "ready"}]
+[1798027344.051635, {"type": "groups", "message": "[\"{\\\" (ValueError: Pipe transport is for pipes/sockets only.)
++++ FAILED: it finds another account's pipe there, says so, and tells it nothing: [1798027345.2083209, {"type": "status", "message": "ready"}]
+[1798027345.2298913, {"type": "groups", "message": "[\"{\\\ (ValueError: Pipe transport is for pipes/sockets only.)
++++ ok: root can ask `xmodmap` for the names of the keys: xmodmap: 233
+names: 870
++++ FAILED: nor does it write to one that lies where they are saved: {
+    "Escape": 1,
+    "1": 2,
+    "2": 3,
+    "3": 4,
+    "4": 5,
+    "5": 6,
+    "6": 7,
+    "7": 8,
+    "8": 9,
+    "
++++ FAILED: root runs no other command of it for the person: 
++++ FAILED: TGOS's rule lets the command of the window through: [('true', '/usr/bin/input-remapper-control --command start-reader-service -d'), ('true', '/usr/bin/input-remapper-control --symbol-names')] (there is no such rule)
++++ ok: afterwards the window works again: received {'type': 'groups', 'message': '["{\\"paths\\": [\\"/dev/input/event1\\"], \\"names\\": [\\"AT Translated Set 2 
++++ ok: tgos status: exit 3
+RESULT: FAIL (6 checks passed, 5 failed)
