@@ -275,6 +275,17 @@ class Dry(ec.Edge):
             return 0, "unset ../loader/grub.cfg" if self.old_menu else "none file"
         if command.endswith("base64 -w0"):
             return 0, base64.b64encode(b"\0" * 10240).decode()                      # an empty folder
+        if "--unit=lab-asks" in command:
+            self.asks = True
+        if "grep -cE 'It was removed again|It does not start: the PC shuts down'" in command:
+            assert re.search(r"_BOOT_ID=[0-9a-f]+ -S @[0-9]+ ", command), command
+            return 0, str(int(self.removed))
+        if "/tmp/lab-tries" in command:
+            return 0, "3\n1" if self.asks and self.lock_is_met else "1\n1"
+        if command.endswith("|Stopped target basic.target'"):
+            return 0, self.shutdown_lines
+        if command == "cat ~/tgos-lab-kept":
+            return 0, "kept" if self.keeps else ""
         if command == "ls /sys/bus/pci/devices":
             return 0, "\n".join(self.devices)
         if command.startswith("sudo systemctl stop systemd-journald"):
@@ -296,7 +307,8 @@ class Dry(ec.Edge):
         return (3 if "tgos status" in command else 0), "1"
 
     clock, again, awake, efi_full = 0.0, "", True, False
-    hung, at_the_shutdown, removes_it = False, False, True
+    hung, at_the_shutdown, removes_it, shutdown_lines, keeps = False, False, True, "2", True
+    asks, removed, lock_is_met = False, False, True
 
     def start(self, extra="", wait=True, sb="on", **env):
         super().start(extra, wait, sb, **env)
@@ -323,11 +335,16 @@ class Dry(ec.Edge):
     def another_start(self, old, limit=360):
         self.restart()
 
+    def restart_and_look(self, old):
+        self.restart()
+        return 9.0
+
     def off(self):
         self.restart()                                                            # an ordinary shutdown writes a loaded update into the menu
 
     def until_login(self, *a, choose_at=None, **kw):
-        if self.at_the_shutdown and self.removes_it:
+        self.removed = self.at_the_shutdown and self.removes_it
+        if self.removed:
             self.next = self.now
         stops = 4 if self.next == "hang" else 0
         self.hung = self.hung or bool(stops)
@@ -379,13 +396,50 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
     assert "MEM=6144" in (tmp_path / "vm.conf").read_text()                       # what a case changes in the VM's settings goes back
 
 
+COMES_AGAIN = "a-failed-version-comes-again-at-the-shutdown"
+
+
 def test_a_failed_version_that_starts_again_after_the_shutdown_is_a_failure_and_its_journal_is_kept(tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     v = Dry(tmp_path)
     v.removes_it = False
-    ec.CASES["a-failed-version-comes-again-at-the-shutdown"][0](v)
+    ec.CASES[COMES_AGAIN][0](v)
     said = (tmp_path / "case.txt").read_text()
-    assert v.r.bad == 1 and "FAILED: round 1: TGOS removed it at the shutdown" in said and "--- the journal of that shutdown:" in said
+    assert v.r.bad == 1 and "FAILED: round 1, bootc asked all the time" in said and "--- TGOS, rpm-ostree and greenboot at that shutdown:" in said
+
+
+def test_the_rounds_of_a_failed_version_that_comes_again_differ(tmp_path, monkeypatch):
+    """bootc asks, then rpm-ostree's service is gone, then an ordinary restart; and every command is one that the shell can read."""
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.rounds = 3
+    ec.CASES[COMES_AGAIN][0](v)
+    said = (tmp_path / "case.txt").read_text()
+    assert v.r.bad == 0 and all(x in said for x in ("round 1, bootc asked all the time", "round 2, rpm-ostree's service had ended before", "round 3, an ordinary restart"))
+    for command in (x[1] for x in v.asked if x[0] == "ssh"):
+        assert subprocess.run(["bash", "-n", "-c", command], capture_output=True).returncode == 0, command
+
+
+def test_a_run_in_which_nobody_held_ostrees_lock_shows_nothing(tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.lock_is_met = False
+    ec.CASES[COMES_AGAIN][0](v)
+    assert v.r.bad == 1 and "FAILED: rpm-ostree was refused ostree's lock at least once in these rounds (0 times)" in (tmp_path / "case.txt").read_text()
+
+
+def test_the_lab_looks_for_words_that_the_program_says():
+    said = (REPO / "image/files/usr/libexec/tgos/tgos-failed-updates").read_text()
+    assert '"It was removed again;"' in said and '"It does not start: the PC shuts down' in said
+
+
+@pytest.mark.parametrize("what", [{"shutdown_lines": "0"}, {"keeps": False}])
+def test_the_lab_notices_a_restart_that_lost_something(what, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    vars(v).update(what)
+    ec.CASES["an-ordinary-restart-right-after-the-first-update"][0](v)
+    assert v.r.bad == 1 and "--- the console since the restart:" in (tmp_path / "case.txt").read_text()
 
 
 @pytest.mark.parametrize("order", ["0\n12000001\n80000000\n75000000", "42000000\n12000001\n60000000\n43000000"], ids=["TuneD gave up", "TuneD waited"])

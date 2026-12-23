@@ -581,6 +581,75 @@ def test_the_copy_is_removed_once_the_lock_is_free(uk, tmp_path, held, layering)
     assert any("System transaction in progress" in msg and "run: sudo rpm-ostree cleanup --pending" in msg for p, msg in uk.logged if p == 3) == (held == 99)
 
 
+@pytest.mark.parametrize("meanwhile", ["gone", "another version"])
+def test_only_the_copy_of_the_running_version_is_removed(uk, tmp_path, meanwhile, layering):
+    if layering:
+        return
+    pc = pc_with(uk, tmp_path)
+    pc.vanish, pc.held = True, 1
+
+    def then(s):                                            # in the wait before the second try
+        uk.slept.append(s)
+        pc.deps = pc.deps[next(i for i, d in enumerate(pc.deps) if d["booted"]):]
+        if meanwhile == "another version":
+            pc.add("0.2.0", kd(PROTECTED), pc.of(pc.deps[0]), staged=True, checksum="9" * 64)
+    uk.time.sleep = then
+    assert daily(uk, pc, "0.1.9", kd(PROTECTED + ["init_on_free=1"])) == 1
+    assert uk.slept == [10] and sum(c == ["rpm-ostree", "cleanup", "--pending"] for c in pc.calls) == 1
+    assert (pc.staged() is None) == (meanwhile == "gone")
+
+
+@pytest.mark.parametrize("how", ["error", "time limit", "status"])
+def test_another_failure_of_the_cleanup_is_named_and_not_tried_again(uk, tmp_path, layering, how):
+    if layering:
+        return
+    pc = pc_with(uk, tmp_path)
+    pc.vanish = True
+    real, after_kargs = pc.run, []
+
+    def run(cmd, timeout=30):
+        if cmd[1:2] == ["kargs"]:
+            after_kargs.append(cmd)
+        if cmd == ["rpm-ostree", "cleanup", "--pending"]:
+            if how == "time limit":
+                raise subprocess.TimeoutExpired(cmd, timeout)
+            return subprocess.CompletedProcess(cmd, 1, "", "error: No space left on device")
+        if how == "status" and after_kargs and cmd[1:2] == ["status"]:
+            after_kargs.append(cmd)
+            if len(after_kargs) == 3:                       # the first one after the change is `apply`'s own
+                return subprocess.CompletedProcess(cmd, 1, "", "error: the service is gone")
+        return real(cmd, timeout)
+    uk.run = run
+    assert daily(uk, pc, "0.1.9", kd(PROTECTED + ["init_on_free=1"])) == 1 and uk.slept == []
+    why = {"error": "No space left on device", "time limit": "TimeoutExpired", "status": "the service is gone"}[how]
+    assert [m for p, m in uk.logged if p == 3 and why in m and "run: sudo rpm-ostree cleanup --pending" in m]
+
+
+@pytest.mark.parametrize("meanwhile", ["gone", "another version"])
+def test_the_parameters_of_one_version_never_go_to_another(uk, tmp_path, meanwhile):
+    """rpm-ostree changes whatever starts next. While another program held the lock, it loaded another version: the next try would have changed that one."""
+    pc = pc_with(uk, tmp_path)
+    pc.busy, pc.why = 1, HELD
+
+    def then(s):
+        uk.slept.append(s)
+        pc.deps = pc.deps[next(i for i, d in enumerate(pc.deps) if d["booted"]):]
+        if meanwhile == "another version":
+            pc.add("0.2.0", kd(PROTECTED), pc.of(pc.deps[0]), staged=True, checksum="9" * 64)
+    uk.time.sleep = then
+    assert daily(uk, pc, "0.1.9", kd(PROTECTED + ["init_on_free=1"])) == 1
+    assert len(kargs_calls(pc)) == 1 and "init_on_free=1" not in pc.of(pc.deps[0])
+    assert [m for p, m in uk.logged if p == 4 and "went away before its kernel parameters could be changed" in m]
+
+
+def test_no_further_try_begins_while_the_pc_shuts_down(uk, tmp_path):
+    pc = pc_with(uk, tmp_path)
+    pc.busy = 99
+    uk.time.sleep = lambda s: (uk.slept.append(s), setattr(pc, "state", "stopping"))
+    assert daily(uk, pc, "0.1.9", kd(PROTECTED + ["init_on_free=1"])) == 1
+    assert len(kargs_calls(pc)) == 1 and [m for p, m in uk.logged if "Before the restart, run: sudo rpm-ostree kargs" in m]
+
+
 def test_errors_never_stop_an_update(uk):
     def broken(cmd, timeout=30):
         raise subprocess.TimeoutExpired(cmd, timeout)
