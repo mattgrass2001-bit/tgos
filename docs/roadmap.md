@@ -224,6 +224,15 @@ python3 -I tools/refvalues.py verify-grub
 The first command refuses a day that is too early. The change is data alone; it lands on `dev`, and the next version carries it. The notes of that version name the day.
 Done when the list carries the day, a test start with GRUB 2.12-83 fails K-1 with the judge's day set after it, and SB-5 on a PC names the day before.
 
+### 15. The TPM's own word about its key: on a real chip, and against the second flaw
+
+For 0.9 the verifier asks the TPM to certify its attestation key ([D-365](decisions.md#d-365), [KI-405](known-issues.md)). That ran with a software TPM only.
+
+- **Before `stable` moves to 0.9:** `sudo tgos attest` twice on the development PC, with 0.9 and a verifier of 0.9. It makes no change in the TPM. Done when both signed results say `"attestation_key": {"proof": "certified"}`, and the verifier's
+  `answer_seconds` (in `audit.jsonl`) are recorded. If they are far below 30, [D-366](decisions.md#d-366)'s limit can go down. If the TPM does not do one of the steps, `stable` waits.
+- **After 0.9:** if the measured time is long enough to disturb a game, a verifier can remember that an attestation key was certified, so that `tgos session` ([D-350](decisions.md#d-350)) does it once and not for each question.
+- **After 0.9:** an elliptic-curve endorsement key against CVE-2026-6727, without giving one TPM two names ([D-123](decisions.md#d-123)). Done when a decision record says how, or why not.
+
 ### 16. Intel PCs whose firmware lets a card send its own addresses
 
 On an Intel PC whose firmware lists its slots for ATS, a card can send ready-made addresses past the IOMMU ([KI-374](known-issues.md), [D-333](decisions.md#d-333)). The firmware's table DMAR says which PCs these are.
@@ -241,7 +250,8 @@ What 0.9 still needs is in one table there, [What is left](release-criteria-0.9.
 1. the changes to TGOS that a case asks for: a memory shortage in a game (12.3), and a restart while an update is loaded (12.5);
 2. the cases that are left, on GitHub's machines ([how](build-and-test.md#the-lab-on-githubs-machines)); nobody's PC is needed;
 3. the freeze, one pass of everything on the version itself, and the release. [When testing ends](release-criteria-0.9.md#when-testing-ends) says how much is tested then, and which
-   faults hold the release.
+   faults hold the release;
+4. before `stable` moves to 0.9: two attestations on the development PC, which show the TPM's new proof on a real chip (task 15).
 
 Done when: every case of 0.9's page says **shown**, its release criteria hold on the version that is released (the seven days without a restart are not repeated on it), and the notes name what only 1.0 can show.
 

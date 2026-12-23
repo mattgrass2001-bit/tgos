@@ -216,6 +216,8 @@ class Attest:
     firmware_version: int
     pcr_selections: list[PCRSelection] = field(default_factory=list)  # quotes only
     pcr_digest: bytes = b""                                            # quotes only
+    certified_name: bytes = b""                                        # TPM2_Certify only: the object's Name ...
+    certified_qualified_name: bytes = b""                              # ... and its Qualified Name
     raw: bytes = b""
 
     @property
@@ -224,7 +226,8 @@ class Attest:
 
 
 def parse_attest(data: bytes) -> Attest:
-    """Parse a marshalled TPMS_ATTEST (as output by tpm2_quote -m). Accepts a TPM2B_ATTEST wrapper too."""
+    """Parse a marshalled TPMS_ATTEST (as output by tpm2_quote -m and tpm2_certify -o). Accepts a TPM2B_ATTEST wrapper too.
+    The body is read for the two types that TGOS uses, a quote and TPM2_Certify's TPMS_CERTIFY_INFO."""
     data = bytes(data)
     if len(data) >= 6 and struct.unpack(">I", data[:4])[0] != TPM_GENERATED_VALUE:
         size = struct.unpack(">H", data[:2])[0]
@@ -244,6 +247,9 @@ def parse_attest(data: bytes) -> Attest:
         att.pcr_selections = parse_pcr_selection_list(r)
         att.pcr_digest = r.tpm2b()
         r.expect_end()
+    elif typ == TPM_ST_ATTEST_CERTIFY:
+        att.certified_name, att.certified_qualified_name = r.tpm2b(), r.tpm2b()
+        r.expect_end()
     return att
 
 
@@ -255,6 +261,7 @@ class Signature:
     rsa_sig: bytes = b""
     ecc_r: bytes = b""
     ecc_s: bytes = b""
+    hmac: bytes = b""
 
 
 def parse_signature(data: bytes) -> Signature:
@@ -264,6 +271,11 @@ def parse_signature(data: bytes) -> Signature:
         sig = Signature(alg, r.u16(), rsa_sig=r.tpm2b())
     elif alg in (ALG_ECDSA, ALG_ECSCHNORR):
         sig = Signature(alg, r.u16(), ecc_r=r.tpm2b(), ecc_s=r.tpm2b())
+    elif alg == ALG_HMAC:                      # TPMT_HA: the hash algorithm and its digest, without a size
+        hash_alg = r.u16()
+        if hash_alg not in DIGEST_SIZES:
+            raise TPMParseError(f"TPMT_SIGNATURE: unknown hash algorithm 0x{hash_alg:04x}")
+        sig = Signature(alg, hash_alg, hmac=r.take(DIGEST_SIZES[hash_alg]))
     else:
         raise TPMParseError(f"unsupported signature algorithm 0x{alg:04x}")
     r.expect_end()

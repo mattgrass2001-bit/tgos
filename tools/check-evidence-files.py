@@ -13,8 +13,8 @@ Each line says PASS, FAIL, SKIP or NOTE. Exit code: 0 every check passed; 1 a ch
 or a file is missing); 3 nothing failed, but the freshness was not checked (--nonce-unknown).
 
 Every check shows that the files agree with each other. None shows that a TPM made the quote: a software key that signs a
-quote of its own making, under the name of a real EK, passes them all. Only a credential activation in the verifier's own
-session ties the attestation key to the EK's TPM (protocol §4), and only the EK certificate's chain to roots you trust ties
+quote of its own making, under the name of a real EK, passes them all. Only a credential activation and a key proof in the
+verifier's own session tie the attestation key to the EK's TPM (protocol §4; the activation alone does not on a TPM with CVE-2026-6726), and only the EK certificate's chain to roots you trust ties
 the EK to a TPM maker. Also not checked: the data of firmware events whose digest covers something else (a loaded image, or
 data TGOS's agent withholds, D-181), PCRs 12, 13 and 15, which boot files, kernels and settings a policy accepts, and
 attester.json, which the TPM does not bind. The data of the events whose digest covers it (separators, actions, Secure Boot
@@ -587,8 +587,8 @@ def check_files(a, files: dict[str, bytes], refused: list[str], work: Path) -> i
     check_pcr11(files, quoted, r)
     check_ek_certificate(files, a, r, run(["tpm2_print", "-t", "TPM2B_PUBLIC", "ek.pub"], work).stdout, work)
     r.line("NOTE", "limits", "these lines show that the files agree with each other; they cannot show that a TPM made the "
-           "quote, which a software key under a real EK's name would pass too. Only a credential activation in your own session "
-           "(protocol §4) ties the attestation key to the EK's TPM, and only --ek-roots ties the EK to a TPM maker. Not checked: "
+           "quote, which a software key under a real EK's name would pass too. Only a credential activation and a key proof in your "
+           "own session (protocol §4; the activation alone does not on a TPM with CVE-2026-6726) tie the attestation key to the EK's TPM, and only --ek-roots ties the EK to a TPM maker. Not checked: "
            "the data of events whose digest covers something else (images, withheld data, D-181), PCRs 12, 13 and 15, which boot files "
            "and kernels your policy accepts, and attester.json, which the TPM does not bind")
     if r.failed:

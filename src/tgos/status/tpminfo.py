@@ -26,10 +26,13 @@ The list of faulty firmware has only entries whose versions a primary source giv
                           reading AMD meant is not known. TGOS follows the constants, as the kernel did. Only "info": Linux 6.5 and newer
                           does not use an AMD fTPM for random numbers, the use Linux tied to the stutter.
 
-Two more notes do not come from the firmware version (D-048):
+Three more notes do not come from the firmware version alone (D-048):
 
   FAULTPM           info  an AMD fTPM on a processor that the Linux kernel counts as Zen 1, Zen 2 or Zen 3 (arch/x86/kernel/cpu/amd.c,
                           bsp_init_amd): faulTPM (Jacob, Werling, Buhren, Seifert, 2023) reads such an fTPM's secrets with physical access.
+  TPM-REF-CODE      warn  the TPM's firmware has one of the two flaws of the TPM 2.0 reference code published on 2026-08-11 (CVE-2026-6726,
+                          CVE-2026-6727), by the maker's list: AMD from the BIOS's date, Intel from the Management Engine's version, Nuvoton and
+                          ST from the TPM's; info when it cannot be told (tpmrefcode.py, D-367).
   ROCA              warn  an Infineon TPM whose RSA endorsement certificate names a key with ROCA's fingerprint (ekroca.py); info when the
                           key is fine or could not be tested.
 
@@ -366,6 +369,18 @@ def with_roca(info: TpmInfo, send) -> TpmInfo:
     if info.kind == "chip" and info.manufacturer == "IFX":
         from . import ekroca
         info.notes.append(ekroca.note(send))
+    return info
+
+
+def with_reference_code(info: TpmInfo, bios_date: str = "", me: tuple[int, int, int] | None = None, cpu: tuple[str, int, int] | None = None) -> TpmInfo:
+    """Adds the note about the two flaws of the TPM 2.0 reference code (tpmrefcode.py, D-367). `bios_date`: YYYY-MM-DD or ""; `me`: the
+    Management Engine's version on an Intel PC, or None; `cpu`: as for describe()."""
+    from . import tpmrefcode
+    if info.read:
+        found = tpmrefcode.note(info.kind, info.manufacturer, int(info.firmware_raw, 16) if info.firmware_raw else None, bios_date, me,
+                                bool(cpu and cpu[0] == "AuthenticAMD"))
+        if found:
+            info.notes.append(Note(*found))
     return info
 
 

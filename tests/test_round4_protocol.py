@@ -425,9 +425,9 @@ def test_appraisals_are_bounded_and_wait_for_a_slot(tmp_path, monkeypatch):
         good = ph.body(tpm, sid, derive_nonce(sid, secret))
         assert v.appraisal_slots.acquire(blocking=False)                      # another appraisal is running
         code, doc = ph._post(f"http://127.0.0.1:{port}/v1/sessions/{sid}/evidence", good)
-        assert code == 503 and "session stays open" in doc["error"]
+        assert code == 503 and "attest again with a new session" in doc["error"]
         v.appraisal_slots.release()
-        code, doc = ph._post(f"http://127.0.0.1:{port}/v1/sessions/{sid}/evidence", good)   # the same session
+        code, doc = ph._post(f"http://127.0.0.1:{port}/v1/sessions/{sid}/evidence", good)   # nobody can close another's session
         assert code == 200 and doc["result"]["session_id"] == sid
     finally:
         httpd.shutdown()

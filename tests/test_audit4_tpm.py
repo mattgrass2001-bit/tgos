@@ -30,6 +30,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import dsa, ec, rsa
 from cryptography.x509.oid import NameOID
 
+import keyproof_support as kp
 import test_ima_seal as S
 import test_tpm_identity as I
 from tgos.evidence import QUOTE_PCRS, Evidence, derive_nonce
@@ -304,7 +305,13 @@ def h1_area_as_the_tpm_has_it(modulus: bytes) -> s.PublicArea:
     return s.parse_public(I._tpm2b(body))
 
 
-def attest_presenting_signed(v: Verifier, presented_public: bytes, tpm_key: I.Ek, tpm_parent: s.PublicArea) -> dict:
+class _KeyProof:
+    """The TPM's side of the key proof with `tpm_key` as its endorsement key."""
+    def __init__(self, tpm_key: I.Ek, ak_public: bytes):
+        self.ek, self.ek_public, self.ak_public = tpm_key.key, tpm_key.public, ak_public
+
+
+def attest_presenting_signed(v: Verifier, presented_public: bytes, tpm_key: I.Ek, tpm_parent: s.PublicArea, certify: bool = False) -> dict:
     """An honest sealed protected boot. The client presents `presented_public` as its EK; the TPM activates the credential
     with `tpm_key` (its private key) and quotes with an AK created under `tpm_parent` (the TPM's real key)."""
     ak_key = rsa.generate_private_key(65537, 2048)
@@ -321,11 +328,13 @@ def attest_presenting_signed(v: Verifier, presented_public: bytes, tpm_key: I.Ek
                   quoted_pcrs={"sha256": {p: pcrs[p] for p in QUOTE_PCRS}}, event_log=log_bytes,
                   uefi_variables={n: (S.VEC / "fc45-generic" / "mok" / n).read_bytes() for n in S.MOK_NAMES},
                   runtime=dict(S.protected_runtime(body), virtualization="none"), ima_log=ima_bytes)
+    if certify:
+        ev.key_proof = [kp.answer(_KeyProof(tpm_key, ak_public), f) for f in kp.files_of(sess)]
     return v.appraise(sess["session_id"], json.loads(ev.to_json()))
 
 
-def attest_presenting(v: Verifier, presented_public: bytes, tpm_key: I.Ek, tpm_parent: s.PublicArea) -> dict:
-    return attest_presenting_signed(v, presented_public, tpm_key, tpm_parent)["result"]
+def attest_presenting(v: Verifier, presented_public: bytes, tpm_key: I.Ek, tpm_parent: s.PublicArea, certify: bool = False) -> dict:
+    return attest_presenting_signed(v, presented_public, tpm_key, tpm_parent, certify)["result"]
 
 
 @pytest.fixture(scope="module")
@@ -386,7 +395,7 @@ def test_a4_3_report_mode_marks_the_second_pseudonym_unbound(two_rsa_eks, tmp_pa
     FAILS on 5d3df91: the result has no `ek_pseudonym_bound`."""
     trust, l1, h1, h1_tpm = two_rsa_eks
     v = Verifier(trust(), S.WK, tmp_path / "state", qualified_signer="report")
-    first = attest_presenting(v, l1.public, l1, l1.area)
+    first = attest_presenting(v, l1.public, l1, l1.area, certify=True)        # since D-365 the pseudonym needs this proof too
     second = attest_presenting(v, h1.public, h1, h1_tpm)
     assert _summary(first)[2] != _summary(second)[2]
     assert first["subject"].get("ek_pseudonym_bound") is True
@@ -450,7 +459,7 @@ def test_a4_3_verify_result_names_an_unbound_pseudonym(two_rsa_eks, tmp_path, ca
     trust, l1, h1, h1_tpm = two_rsa_eks
     v = Verifier(trust(), S.WK, tmp_path / "state", qualified_signer="report")
     pin = ["--public-key", v.public_key_b64]
-    for name, signed, unbound in (("L-1", attest_presenting_signed(v, l1.public, l1, l1.area), False),
+    for name, signed, unbound in (("L-1", attest_presenting_signed(v, l1.public, l1, l1.area, certify=True), False),
                                   ("H-1 as L-1", attest_presenting_signed(v, h1.public, h1, h1_tpm), True)):
         f = tmp_path / f"{name}.json"
         f.write_text(json.dumps(signed))
