@@ -2,7 +2,7 @@
 
 **Level: PHYSICAL.** Read on 2026-12-15 from the development PC's journal and from Fortnite's own log files, without root,
 after the sessions. Nothing was started for this record. The game was played by hand. This record adds what the PC
-logged to the [first-hand report](../owner-reports/fortnite-2026-12-15.md) and answers most of its open questions (last
+logged to the [first-hand report](../first-hand-reports/fortnite-2026-12-15.md) and answers most of its open questions (last
 section). An independent reviewer checked it against the same logs before Fortnite's status was changed; its corrections
 are in.
 
@@ -70,7 +70,7 @@ logged "Failed to retrieve secure boot information": it cannot read the Secure B
 
 ## The first-hand report, answered
 
-The [first-hand report](../owner-reports/fortnite-2026-12-15.md) of 2026-12-15 asked for five things. Now: (1) the version
+The [first-hand report](../first-hand-reports/fortnite-2026-12-15.md) of 2026-12-15 asked for five things. Now: (1) the version
 and mode are known (0.1.7, Protected Gaming Mode), the verdict at match time is not; (2) the launcher (Epic's AppImage),
 the runtime (`GE-Proton11-14`, 2026-12-14) and the anti-cheat service's installation are known; (3) the kernel log of the
 sessions has no refusal; (4) the anti-cheat service's log and the game's anti-cheat lines are saved; (5) the matches,

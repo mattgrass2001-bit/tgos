@@ -1,6 +1,6 @@
 # R2 - RICOCHET, BattlEye and other kernel-level anti-cheats: platform requirements, Linux posture, and what a Linux platform would have to prove
 
-*TGOS research workstream R2. Compiled 2026-12-01. Every URL below was accessed on 2026-12-01 unless stated otherwise.*
+*TGOS research, part R2. Compiled 2026-12-01. Every URL below was accessed on 2026-12-01 unless stated otherwise.*
 
 **Scope.** Call of Duty RICOCHET Anti-Cheat and BattlEye in depth. Riot Vanguard, FACEIT, EA Javelin and a few others only for their platform requirements (TPM, Secure Boot, VBS/HVCI, IOMMU, attestation) and their Linux stance. Anchor document: Epic's 2026-10-14 announcement of EAC Linux v2 ([Epic](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2)).
 
@@ -306,7 +306,7 @@ Sources: Valve's `ajaxgetdeckappcompatibilityreport` endpoint (see Sources) and 
 ## Requirements discovered
 
 Notes:
-- "Default status" is given only where known. Most distro-default facts were **not** verified in R2; they are labelled and left to the kernel/distro workstreams.
+- "Default status" is given only where known. Most distro-default facts were **not** verified in R2; they are labelled and left to the kernel/distro parts.
 - Verification commands marked (bg) are background knowledge (unverified) and should be confirmed during implementation.
 
 | # | Requirement | Required by (URL) | Category | Windows mechanism | Linux equivalent | Default status: Fedora / Bazzite / Ubuntu (where known) | How to verify independently |

@@ -1,7 +1,7 @@
 # Briefs for anti-cheat vendors and publishers (drafts)
 
-**Status: drafts. Nothing in this folder has been sent to anyone.** Whether to send them, and when, is the project
-lead's decision ([D-018](../decisions.md#d-018), [KI-17](../known-issues.md#open-decisions)). The licence they waited
+**Status: drafts. Nothing in this folder has been sent to anyone.** Whether to send them, and when, is the maintainer's
+decision ([D-018](../decisions.md#d-018), [KI-17](../known-issues.md#open-decisions)). The licence they waited
 for is chosen: Apache-2.0, since 2026-12-15 ([D-098](../decisions.md#d-098)). No vendor or publisher has reviewed or
 accepted TGOS.
 

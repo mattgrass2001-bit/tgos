@@ -97,7 +97,7 @@ verifier that refuses the one real PC it was ever tried on.
   `GetCapability` (twice), `NV_ReadPublic 0x01C00002`, `NV_Read 0x01C00002` with the password handle `TPM_RS_PW` and an empty
   password. All are reads; no object, session or handle is created. `NV_Read` runs only if the index has `TPMA_NV_AUTHREAD` and
   `TPMA_NV_NO_DA`, so a refused read cannot count towards a lockout. `ekroca` runs only for a separate Infineon chip, never on the
-  owner's Intel PTT. The certificate is not stored or printed, and error texts carry no certificate bytes. `boardinfo` reads only
+  development PC's Intel PTT. The certificate is not stored or printed, and error texts carry no certificate bytes. `boardinfo` reads only
   `/sys` files (board maker and model, BIOS version and date, PCI ids, 64 bytes of DMAR/IVRS); no serial, UUID or asset tag. The
   results go to `/run/tgos/status.json` (0644). Nothing is sent, and none of it identifies one PC.
 - **Verdict and exit codes.** `tpminfo` and `boardinfo` are read after the verdict and never change it (`cli.py:99-100`). Both
