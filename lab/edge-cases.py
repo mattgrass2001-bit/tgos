@@ -59,6 +59,9 @@ ROOT_MAY = ("sudo ln -s /usr/share/polkit-1/rules.d/10-systemd-logind-root-ignor
             "for i in $(seq 20); do sudo sh -c 'pkcheck -a org.freedesktop.login1.suspend-ignore-inhibit -p $$' >/dev/null 2>&1 && break; sleep 1; done; ")
 # The kernel writes everything to the console, answers Alt+SysRq, and names a task that waits for more than 20 seconds.
 TELL_THE_CONSOLE = "sudo sysctl -w kernel.sysrq=1 kernel.hung_task_timeout_secs=20 kernel.hung_task_warnings=-1; sudo dmesg -n 8"
+# QEMU's stand-in for the chipset's watchdog runs from the start of the VM on (Linux finds it running and pings it), and resets a PC whose kernel has crashed or hangs
+# for a minute. With this the VM stops there instead, and what the kernel said last is not lost (KI-284).
+KEEP_A_CRASH = "-action watchdog=pause -trace tco_timer_expired -trace watchdog_perform_action"
 LAST_LINES = "sudo journalctl -b -1 -o short-monotonic --no-hostname --no-pager | grep -v 'audit\\[' | tail -150 | cut -c1-300"
 MET_IN_A_VM = 3                                            # `tgos status`: met_on_virtual_tpm
 WRITABLE = "ro=$(findmnt -no OPTIONS {0} | grep -cE '^ro(,|$)'); [ \"$ro\" != 1 ] || sudo mount -o remount,rw {0}"
@@ -206,18 +209,32 @@ class Vm:
         self.ssh("sudo systemctl reboot", 60)
         self.another_start(old)
 
-    def restart_and_look(self, old: str) -> float:
-        """A restart from the start OLD, and the seconds until the kernel ended it. From 25 s on Alt+SysRq+W is pressed now and then: the kernel names the tasks that wait."""
-        self.console_from, since, shown = self.console_length(), time.time(), 0
+    def restart_and_look(self, old: str) -> tuple[float, str]:
+        """A restart from the start OLD: the seconds until the kernel ended it, and "" or what went wrong. While it takes longer than 25 s, Alt+SysRq+W is pressed now and then: the
+        kernel names the tasks that wait. Where the watchdog stopped the VM (KEEP_A_CRASH) the processors' registers are kept, and the VM is reset as the watchdog would have done."""
+        self.console_from, since, shown, wrong = self.console_length(), time.time(), 0, "the kernel did not end it"
         self.ssh("sudo systemctl reboot", 60)
-        while "reboot: Restarting" not in self.console(100000) and time.time() - since < 700 * SLOWER:
+        while time.time() - since < 700 * SLOWER:
+            said = self.console(100000)
+            if "reboot: Restarting" in said:
+                wrong = ""
+                break
+            if "BdsDxe:" in said or "Booting `" in said:
+                wrong = "the PC was reset in the middle of it"
+                break
+            if self.qmp("query-status")["return"]["status"] == "watchdog":
+                wrong = "the kernel did not answer any more, and the watchdog ran out"
+                self.r.say("--- the processors when the watchdog ran out:\n" + self.qmp("human-monitor-command", **{"command-line": "info registers -a"})["return"][:20000])
+                self.qmp("system_reset")
+                self.qmp("cont")
+                break
             if time.time() - since > (25 + 20 * shown) * SLOWER and shown < 5:
                 self.qmp("send-key", keys=[{"type": "qcode", "data": k} for k in ("alt", "sysrq", "w")])
                 shown += 1
             time.sleep(1)
         took = time.time() - since
         self.another_start(old)
-        return took
+        return took, wrong
 
     def another_start(self, old: str, limit: float = 360) -> None:
         """Until a start other than OLD has ended. The console cannot tell: its login prompt comes again whenever an address of the PC changes."""
@@ -740,7 +757,7 @@ def an_ordinary_restart_right_after_the_first_update(v: Edge):
     tasks that wait when the shutdown takes long."""
     for n in range(1, v.rounds + 1):
         v.revert("installed")
-        v.start()
+        v.start(KEEP_A_CRASH)
         v.lab("image-update-test.sh", "guest-trust", VM=v.name)
         v.serve("older")
         v.out(f"sudo systemctl disable --now uupd.timer; {TELL_THE_CONSOLE}; "
@@ -751,16 +768,25 @@ def an_ordinary_restart_right_after_the_first_update(v: Edge):
         v.r.say("before the restart: " + loaded + "\n" + v.out(
             "sudo journalctl -b -o short-monotonic --no-hostname --no-pager -u tgos-verity-migrate.service | tail -5; grep -E 'Dirty|Writeback:' /proc/meminfo; findmnt -no FSTYPE,OPTIONS /sysroot; "
             "sudo journalctl -k -b -o short-monotonic --no-hostname --no-pager -p 4 | tail -5"))
-        took = v.restart_and_look(old)
-        now = v.names()
-        ended = v.out(f"sudo journalctl _BOOT_ID={old.replace('-', '')} -o cat --no-hostname --no-pager | grep -cE 'Stopped ostree-finalize-staged.service|Stopped target basic.target'")
-        kept = v.out("cat ~/tgos-lab-kept")
-        if not v.r.check(now.startswith("*older") and kept == "kept" and ended == "2",
-                         f"round {n}: the restart took {took:.0f} s; the update runs ({now}), the file from before is there ({kept or 'gone'}), the shutdown's journal is whole ({ended} of 2)"):
-            v.r.say("--- the end of the journal of the start before:\n" + v.out(LAST_LINES))
-            v.r.say("--- the console since the restart:\n" + v.console(1500))
-        elif took > 40 * SLOWER:
-            v.r.say("--- a slow shutdown, the console:\n" + v.console(1500))
+        for again in (False, True):
+            if again:                                      # the update's own first start, when its walk has begun
+                v.out("for i in $(seq 300); do [ \"$(systemctl show -P ExecMainStartTimestampMonotonic tgos-verity-migrate.service)\" = 0 ] || break; sleep 1; done; " + TELL_THE_CONSOLE)
+                old = v.out(BOOT_ID)
+            what = f"round {n}, {'the restart after that' if again else 'the restart'}"
+            took, wrong = v.restart_and_look(old)
+            now = v.names()
+            ended = v.out(f"sudo journalctl _BOOT_ID={old.replace('-', '')} -o cat --no-hostname --no-pager | grep -cE 'Stopped ostree-finalize-staged.service|Stopped target basic.target'")
+            kept = v.out("cat ~/tgos-lab-kept")
+            if not v.r.check(now.startswith("*older") and kept == "kept" and ended == ("1" if again else "2") and not wrong,
+                             f"{what} took {took:.0f} s{', ' + wrong if wrong else ''}; the update runs ({now}), the file from before is there ({kept or 'gone'}), the shutdown's journal is "
+                             f"whole ({ended} of {1 if again else 2})"):
+                v.r.say("--- the end of the journal of the start before:\n" + v.out(LAST_LINES))
+                v.r.say("--- the console since the restart:\n" + v.console(1500))
+                v.r.say("--- the watchdog, as this start found it, and what ostree says of the shutdown before:\n" + v.out(
+                    "sudo journalctl -b -o short-monotonic --no-hostname --no-pager | grep -E 'Timeleft|failed on previous boot|trigger|BTRFS' | head -40"))
+                v.r.say("--- QEMU:\n" + (v.dir / "logs/qemu.log").read_text()[-3000:] if (v.dir / "logs/qemu.log").exists() else "--- QEMU said nothing")
+            elif took > 40 * SLOWER:
+                v.r.say("--- a slow shutdown, the console:\n" + v.console(1500))
 
 
 def pinned(v: Edge):
@@ -3496,14 +3522,14 @@ def make_images(image: str, kinds: dict[str, str] = KINDS) -> dict[str, str]:
 def prepare(v: Edge, snapshot: str) -> None:
     runs = "before" if "before" in v.images else "older"
     v.revert(snapshot)
-    v.start()
+    v.start(KEEP_A_CRASH)
     v.lab("image-update-test.sh", "guest-trust", VM=v.name)
     v.serve(runs)
     v.r.say(v.out(f"sudo systemctl disable --now uupd.timer; sudo bootc switch --enforce-container-sigpolicy {ADDRESS} 2>&1 | tail -1", 1800))
     v.out(TELL_THE_CONSOLE)
-    v.restart_and_look(v.out(BOOT_ID))
-    if not v.names().startswith("*" + runs):               # seen once (KI-284)
-        v.r.say("the first restart did not bring it. The end of the journal of the start before:\n" + v.out(LAST_LINES) + "\n--- the console since the restart:\n" + v.console(1500))
+    took, wrong = v.restart_and_look(v.out(BOOT_ID))
+    if wrong or not v.names().startswith("*" + runs):      # seen once (KI-284)
+        v.r.say(f"the first restart did not go as it should ({took:.0f} s{', ' + wrong if wrong else ''}). The end of the journal of the start before:\n" + v.out(LAST_LINES) + "\n--- the console since the restart:\n" + v.console(1500))
     v.restart()                                            # the first start of a version may be another one than the next (fs-verity, D-115)
     if not v.runs(runs, "the version of the cases runs"):
         raise SystemExit("the VM does not run the version that the cases start with")

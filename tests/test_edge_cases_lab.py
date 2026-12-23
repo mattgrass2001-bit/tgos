@@ -289,6 +289,7 @@ class Dry(ec.Edge):
             again = self.package and self.hung and self.served == "hang"
             self.at_the_shutdown = again and "90-lab.conf" in command
             self.next = self.now if again and not self.at_the_shutdown else self.served
+        self.switched = self.switched or "bootc switch" in command
         if "tgos-updates desktop" in command:
             self.next = self.served
         if "nmcli dev disconnect" in command:
@@ -393,7 +394,7 @@ class Dry(ec.Edge):
         if "/tmp/lab-tries" in command:
             return 0, "3\n1" if self.asks and self.lock_is_met else "1\n1"
         if command.endswith("|Stopped target basic.target'"):
-            return 0, self.shutdown_lines
+            return 0, self.shutdown_lines or self.lines
         if command == "cat ~/tgos-lab-kept":
             return 0, "kept" if self.keeps else ""
         if command == "ls /sys/bus/pci/devices":
@@ -417,8 +418,8 @@ class Dry(ec.Edge):
         return (3 if "tgos status" in command else 0), "1"
 
     clock, again, awake, efi_full = 0.0, "", True, False
-    hung, at_the_shutdown, removes_it, shutdown_lines, keeps = False, False, True, "2", True
-    asks, removed, lock_is_met = False, False, True
+    hung, at_the_shutdown, removes_it, shutdown_lines, keeps = False, False, True, "", True
+    asks, removed, lock_is_met, wrong, switched = False, False, True, "", False
     service, had_service, stays = True, True, False
 
     def start(self, extra="", wait=True, sb="on", **env):
@@ -458,8 +459,9 @@ class Dry(ec.Edge):
         self.restart()
 
     def restart_and_look(self, old):
+        self.lines, self.switched = "2" if self.switched else "1", False         # ostree's own unit stops only when an update is loaded
         self.restart()
-        return 9.0
+        return 9.0, self.wrong
 
     def off(self):
         self.restart()                                                            # an ordinary shutdown writes a loaded update into the menu
@@ -568,13 +570,36 @@ def test_the_lab_looks_for_words_that_the_program_says():
     assert '"It was removed again;"' in said and '"It does not start: the PC shuts down' in said
 
 
-@pytest.mark.parametrize("what", [{"shutdown_lines": "0"}, {"keeps": False}])
+@pytest.mark.parametrize("said, status, wrong", [
+    ("[   99.1] reboot: Restarting system", "running", ""),
+    ("[   40.2] systemd[1]: Stopping sshd.service\nBdsDxe: starting Boot0001", "running", "the PC was reset in the middle of it"),
+    ("[   40.2] Kernel panic - not syncing: Fatal exception", "watchdog", "the watchdog ran out"),
+    ("[   40.2] systemd[1]: Stopping sshd.service", "running", "the kernel did not end it")])
+def test_a_restart_that_the_kernel_did_not_end_is_told_apart(said, status, wrong, tmp_path, monkeypatch):
+    """KI-284: after a crash the watchdog resets the PC within a minute or two, and from outside that looks like an ordinary restart."""
+    v, now = Dry(tmp_path), [0.0]
+    monkeypatch.setattr(ec.time, "time", lambda: now[0])
+    monkeypatch.setattr(ec.time, "sleep", lambda s: now.__setitem__(0, now[0] + s))
+    v.console, v.another_start = lambda most=150: said, lambda old: None
+
+    def qmp(command, **arguments):
+        v.asked.append((command, arguments))
+        return {"return": {"status": status} if command == "query-status" else "RIP=0010:"}
+    v.qmp = qmp
+    took, why = ec.Edge.restart_and_look(v, "an-old-start")
+    assert wrong in why and bool(why) is bool(wrong) and (took < 5) is (why != "the kernel did not end it")
+    pressed = [c for c in v.asked if c[0] == "send-key"]
+    assert len(pressed) == (5 if why == "the kernel did not end it" else 0)
+    assert [c[0] for c in v.asked if c[0] in ("system_reset", "cont")] == (["system_reset", "cont"] if status == "watchdog" else [])
+
+
+@pytest.mark.parametrize("what", [{"shutdown_lines": "0"}, {"keeps": False}, {"wrong": "the PC was reset in the middle of it"}])
 def test_the_lab_notices_a_restart_that_lost_something(what, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     v = Dry(tmp_path)
     vars(v).update(what)
     ec.CASES["an-ordinary-restart-right-after-the-first-update"][0](v)
-    assert v.r.bad == 1 and "--- the console since the restart:" in (tmp_path / "case.txt").read_text()
+    assert v.r.bad >= 1 and "--- the console since the restart:" in (tmp_path / "case.txt").read_text()
 
 
 @pytest.mark.parametrize("order", ["0\n12000001\n80000000\n75000000", "42000000\n12000001\n60000000\n43000000"], ids=["TuneD gave up", "TuneD waited"])
