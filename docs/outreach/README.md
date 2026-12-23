@@ -20,7 +20,7 @@ Before they were committed, an independent checker compared every claim with the
 
 - **Every claim links to its evidence** and gives its level (PHYSICAL, VIRTUAL, UNIT, THEORETICAL), as defined in
   [status.md](../status.md#verification-levels). A brief repeats a fact only to make it readable; the fact's home stays
-  where [CLAUDE.md](../../CLAUDE.md#where-things-are) says.
+  where [CONTRIBUTING.md](../../CONTRIBUTING.md#where-things-are) says.
 - **The limits come with the results.** Each brief names what is not shown and the known faults of the released version,
   KI-47 among them.
 - **No request to weaken, skip or trust anything on our word.** TGOS asks vendors for information and for decisions that

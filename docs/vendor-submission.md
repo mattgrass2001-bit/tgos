@@ -508,7 +508,7 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
 ## 10. Reproducing our results
 
 - Source, build scripts and tests: this repository (README.md).
-- The lab is a container with Fedora 45 and needs Linux with `/dev/kvm` and podman; first steps are in [README.md](../README.md#quick-start-lab). The
+- The lab is a container with Fedora 45 and needs Linux with `/dev/kvm` and podman; first steps are in [build-and-test.md](build-and-test.md#quick-start). The
   scripts replace older evidence files, so work on a copy.
 - Image build: `lab/image-build.sh`. The base is pinned by digest and downloaded first if it is missing; the build itself
   has no network. A second build of the 0.1.7 desktop image, from the same files with other file times,
@@ -523,7 +523,7 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
   has repeated it.
 - Whole release: `lab/release-all.sh` (build, release test, ISOs, installation, Proton, then the digests that GitHub may
   sign; lab VMs, lab registry, lab signing key). It starts from a VM with the previous version;
-  [README.md](../README.md#build-a-release-lab) says how to make one.
+  [build-and-test.md](build-and-test.md#a-release) says how to make one.
 - Installer and disk images: `lab/image-iso.sh`. The ISOs are not bit-reproducible.
 - Verifier and test vectors: `tests/` (`PYTHONPATH=src python3 -m pytest tests/ bench/tests/`; 1,717 pass and 1 is skipped
   at the release build of 0.1.7, [output](../evidence/M4/0.1.7/unit-tests.txt)). They include real vTPM quotes and event
