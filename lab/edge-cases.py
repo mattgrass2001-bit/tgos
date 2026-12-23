@@ -3767,6 +3767,7 @@ class Game:
 
     def __init__(self, v: Edge, key: str):
         self.folder, self.log = v.dir / "game", v.dir / "game/server.txt"
+        shutil.rmtree(self.folder, ignore_errors=True)          # of a run that was broken off
         self.folder.mkdir()
         made = run("openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256", "-nodes", "-days", "30", "-subj", "/CN=game", "-addext", "subjectAltName=IP:10.0.2.2",
                    "-keyout", self.folder / "key.pem", "-out", self.folder / "cert.pem")
@@ -3775,6 +3776,10 @@ class Game:
         self.server = subprocess.Popen([sys.executable, "-B", str(GAME / "server.py"), "--port", "7777", "--certificate", str(self.folder / "cert.pem"), "--key", str(self.folder / "key.pem"),
                                         "--verifier-key", key, "--ask-every", str(GAME_ASKS_EVERY * SLOWER), "--answer-within", str(GAME_WAITS * SLOWER), "--lab"],
                                        stdout=self.log.open("w"), stderr=subprocess.STDOUT, env={**os.environ, "PYTHONPATH": str(REPO / "src")})
+        if not self.says("listening on port", 30):
+            said = self.said()
+            self.end()
+            raise Failed(f"the game server did not start: {said[-600:]}")
 
     def files(self) -> bytes:
         """What a player needs, as a tar archive."""
@@ -3817,12 +3822,8 @@ def a_clean_pc_answers_for_another(v: Edge):
     Then the example of docs/one-pc-one-player.md, whose proof belongs to one connection and one account: who still gets in, who does not, and that a clean PC which helps all along still can."""
     attest = own_verifier(v, whole=True)
     ask = f"sudo tgos session --verifier http://10.0.2.2:8089 --verifier-key {attest.key} --allow-insecure-http"
-    game = Game(v, attest.key)
     port = re.search(r"^SSH_PORT=(\d+)$", (v.dir / "vm.conf").read_text(), re.M)[1]
-    v.out("mkdir -p lab-game ~/.ssh && ssh-keygen -q -t ed25519 -N '' -C lab-helper -f ~/.ssh/lab-helper && cat ~/.ssh/lab-helper.pub >> ~/.ssh/authorized_keys; "
-          f"base64 -d <<<{base64.b64encode(game.files()).decode()} | tar -C lab-game -xz; base64 -d <<<{base64.b64encode(ASK_THE_CLEAN_PC.encode()).decode()} > lab-game/ask.sh")
-    v.off()
-    other = v.second("tgos-other-pc")                                                       # with a copy of the disk, so it has the files and the key too
+    game = other = None
 
     def command(account: str, answers: str, moves: int) -> str:
         return (f"cd lab-game && ASK={shlex.quote(ask)} PORT={port} PYTHONPATH=/usr/lib/tgos/src timeout 900 python3 -B player.py --server 10.0.2.2:7777 --trust cert.pem --account {account} "
@@ -3837,6 +3838,11 @@ def a_clean_pc_answers_for_another(v: Edge):
         v.r.check(game.says(f" {account}: ended: {why}", limit), what)
 
     try:
+        game = Game(v, attest.key)
+        v.out("mkdir -p lab-game ~/.ssh && ssh-keygen -q -t ed25519 -N '' -C lab-helper -f ~/.ssh/lab-helper && cat ~/.ssh/lab-helper.pub >> ~/.ssh/authorized_keys; "
+              f"base64 -d <<<{base64.b64encode(game.files()).decode()} | tar -C lab-game -xz; base64 -d <<<{base64.b64encode(ASK_THE_CLEAN_PC.encode()).decode()} > lab-game/ask.sh")
+        v.off()
+        other = v.second("tgos-other-pc")                                                   # with a copy of the disk, so it has the files and the key too
         v.start(wait=False)
         other.start(sb="off")
         v.up()
@@ -3874,10 +3880,12 @@ def a_clean_pc_answers_for_another(v: Edge):
         v.out("sed -i /lab-helper/d ~/.ssh/authorized_keys")
         ends("helped", "no answer within", 2 * GAME_ASKS_EVERY + GAME_WAITS + 60, "the clean PC answers no more, and the other PC's game has ended")
     finally:
-        v.r.say("--- the game server said:\n" + game.said())
-        game.end()
-        other.cut()
-        shutil.rmtree(other.dir)
+        if game:
+            v.r.say("--- the game server said:\n" + game.said())
+            game.end()
+        if other:
+            other.cut()
+            shutil.rmtree(other.dir)
         end_verifier(v)
 
 

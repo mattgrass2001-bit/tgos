@@ -7715,7 +7715,8 @@ does (2026-12-22)**
   1. Both ends of the player's own TLS 1.3 connection take a secret value from it (the exporter of RFC 9846 §7.5) with a new nonce for each question. A hash over the nonce, this value, the account and the number of the question is the *binding*
      (formula and test vector in the page). It is never sent as a value of the connection, and the verifier learns neither account nor connection.
   2. The binding has a field of its own in the request and in the signed result (`session_binding`), and the TPM signs it under a label of its own (`tgos-attest-session-v1`). A request with a challenge and a binding is refused.
-  3. The PC's part is `tgos session`: questions in, signed answers out, one line of JSON each. It opens no socket and no service.
+  3. The PC's part is `tgos session`: questions in, signed answers out, one line of JSON each. It opens no socket and no service. It gives a silent verifier up after 20 seconds, a third of the time that a game server allows for an answer, and it keeps the keys while the verifier is away:
+     else each PC would make them anew every few seconds during an outage, while somebody plays on it.
   4. The judge's part is `tgos.session.PlayerSessions`: signature, binding, the maker's rules, the same TPM and the same start as before, in this order; a new question every few minutes, at a time that differs from player to player; the end of the game when no
      answer comes, also when the server's own loop has died. A game server that has no key of a verifier, or rules that could never be met, does not start; rules that fail with an error let nobody play. `strict_rules` is where to start (`met` on a physical TPM and TGOS
      baseline 1); it is no default, and a maker can ask for more.
@@ -7738,7 +7739,7 @@ does (2026-12-22)**
   answers for one other player during the whole match still passes** (KI-390); so does a game that runs on the clean PC and is steered from another. A cheater then needs one more genuine PC, or TPM, for each account that plays at the same time, and it can be banned. Whether a proof during play makes a game stutter was not measured.
   A verifier older than this ignores the field and refuses the quote, so nothing passes by mistake.
 - **Evidence:** E-680, [record](../evidence/player-session/README.md), `tests/test_player_session.py`. Two readings of the design, one for how a game's operator would use it and one for claims that go too far, changed points 2 and 6, the spread questions, more time while the verifier is down, and the page's
-  sections on several verifiers, bans and load balancers. A third, of the protocol alone, was planned and not done. Two reviews of the finished change found more, and E-682 has what they found and what was repaired. [attestation-protocol.md §7c](attestation-protocol.md#7c-tied-to-a-players-connection).
+  sections on several verifiers, bans and load balancers. A third, of the protocol alone, was planned and not done. Three reviews of the finished change found more, and E-682 has what they found and what was repaired. [attestation-protocol.md §7c](attestation-protocol.md#7c-tied-to-a-players-connection).
 
 ### D-290
 

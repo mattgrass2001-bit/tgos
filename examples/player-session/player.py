@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import contextlib
 import json
 import queue
 import shlex
@@ -70,10 +71,14 @@ def main() -> int:
                 ask()
             if playing and not line:
                 connection.send(json.dumps({"move": moves + 1}))
+    except BrokenPipeError:
+        print("the program that answers has ended", flush=True)
+        return 1
     finally:
-        tgos.stdin.close()
-        tgos.wait(timeout=30)
         connection.close()
+        with contextlib.suppress(OSError, subprocess.TimeoutExpired):       # it ends when its input ends, once its last request to the verifier is over
+            tgos.stdin.close()
+            tgos.wait(timeout=30)
 
 
 if __name__ == "__main__":

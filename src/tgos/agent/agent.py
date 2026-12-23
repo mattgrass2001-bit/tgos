@@ -48,6 +48,10 @@ class AgentError(RuntimeError):
     pass
 
 
+class VerifierAway(AgentError):
+    """The verifier did not answer, broke off, or was at its limit. It says nothing about this PC or its keys: trying again may help."""
+
+
 def _run(args: list[str], cwd: Path, input_: bytes | None = None) -> bytes:
     env = dict(os.environ, TPM2TOOLS_TCTI=os.environ.get("TPM2TOOLS_TCTI", "device:/dev/tpmrm0"))
     limit = TOOL_TIMEOUTS.get(args[0], TOOL_TIMEOUT)
@@ -523,9 +527,12 @@ def _post(url: str, payload: dict, timeout: int = 60, check_listener: bool = Tru
             reason = json.loads(exc.read(MAX_ERROR_BODY)).get("error", "")
         except Exception:  # noqa: BLE001
             reason = ""
-        raise AgentError(f"verifier refused ({exc.code}): {_cut(str(reason or exc.reason))}") from exc
+        kind = VerifierAway if exc.code == 429 or exc.code >= 500 else AgentError
+        raise kind(f"verifier refused ({exc.code}): {_cut(str(reason or exc.reason))}") from exc
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        raise AgentError(f"verifier unreachable: {exc}") from exc
+        raise VerifierAway(f"verifier unreachable: {exc}") from exc
+    except http.client.HTTPException as exc:       # as from a proxy in front of a verifier that starts anew
+        raise VerifierAway(f"verifier broke off its answer: {_cut(repr(exc))}") from exc
     except ValueError as exc:  # not JSON, a key twice, a non-finite number, nested too deeply (audit VER-3, VER-4)
         raise AgentError(f"verifier answer is not usable JSON: {exc}") from exc
 
@@ -588,10 +595,12 @@ def firmware_log_to_send(path: str | None = None) -> bytes:
 
 class Attester:
     """One verifier and the keys this PC uses with it, prepared once for one attestation, or for several in a row (tgos.session). Raises
-    AgentError when the address or the key is refused; nothing has been sent then. Use close() when done: it removes the work directory."""
+    AgentError when the address or the key is refused; nothing has been sent then. Use close() when done: it removes the work directory.
+    `timeout`: the seconds that the verifier may be silent before a request is given up."""
 
-    def __init__(self, verifier: str, pinned_key: str | None = None, allow_insecure_http: bool | None = None):
+    def __init__(self, verifier: str, pinned_key: str | None = None, allow_insecure_http: bool | None = None, timeout: int = 60):
         conf = _config()
+        self.timeout = timeout
         self.verifier = verifier = verifier.rstrip("/")
         if allow_insecure_http is None:
             allow_insecure_http = conf.allow_insecure_http
@@ -624,10 +633,10 @@ class Attester:
         if binding:
             request["session_binding"] = b64(binding)
         try:
-            sess = _post(f"{verifier}/v1/sessions", request, check_listener=self.check_listener)
+            sess = _post(f"{verifier}/v1/sessions", request, timeout=self.timeout, check_listener=self.check_listener)
         except AgentError as exc:
             if self.ek_cert is None and (w / NO_ONLINE_CERT).exists():       # KI-203: say what is missing, and why
-                raise AgentError(f"{exc}. This TPM holds no certificate of its maker, and "
+                raise type(exc)(f"{exc}. This TPM holds no certificate of its maker, and "
                                  f"{(w / NO_ONLINE_CERT).read_text()}") from exc
             raise
         if not isinstance(sess, dict) or "error" in sess:
@@ -656,7 +665,7 @@ class Attester:
                       agent={"name": "tgos-agent", "version": __version__, "time": int(time.time())}, ima_log=ima_log,
                       pcr11_log=pcr11_log)
         result = _post(f"{verifier}/v1/sessions/{sess['session_id']}/evidence", json.loads(ev.to_json()),
-                       check_listener=self.check_listener)
+                       timeout=self.timeout, check_listener=self.check_listener)
         check = check_result(result, sess["session_id"], self.pinned_key)
         check_result_shape(result["result"])
         # Unsigned agent annotations (outside "result"): readers must re-verify with their own pinned key, never trust these.

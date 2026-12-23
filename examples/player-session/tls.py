@@ -83,9 +83,10 @@ class Connection:
                 raise ConnectionError("the other end closed the connection")
             if why not in (WANT_READ, WANT_WRITE):
                 raise ConnectionError(self._reason())
-            wait = ([self._sock], []) if why == WANT_READ else ([], [self._sock])
-            if not any(select.select(*wait, [], max(0.0, end - time.monotonic()))):
-                raise TimeoutError
+            ready = select.poll()               # select.select() takes no socket whose number is over 1023
+            ready.register(self._sock, select.POLLIN if why == WANT_READ else select.POLLOUT)
+            if not ready.poll(1000 * max(0.0, end - time.monotonic())):
+                raise TimeoutError(f"the other end was silent for {patience:.0f} s")
 
     def export(self, nonce: bytes) -> bytes:
         """TLS-Exporter(EXPORTER_LABEL, nonce, 32) of this connection: the same at both ends, and at no end of any other connection."""
@@ -99,13 +100,13 @@ class Connection:
             data = data[self._do(_ssl.SSL_write, data, len(data)):]
 
     def receive(self, patience: float) -> bytes | None:
-        """The next line, or None when none came within `patience` seconds. ConnectionError when the connection has ended."""
-        part = ctypes.create_string_buffer(16384)
+        """The next line, or None when it was not whole within `patience` seconds. ConnectionError when the connection has ended."""
+        part, end = ctypes.create_string_buffer(16384), time.monotonic() + patience
         while b"\n" not in self._buffer:
             if len(self._buffer) > MAX_LINE:
                 raise ConnectionError("a line is too long")
             try:
-                n = self._do(_ssl.SSL_read, part, len(part), patience=patience)
+                n = self._do(_ssl.SSL_read, part, len(part), patience=end - time.monotonic())      # in all: somebody may send a line byte by byte
             except TimeoutError:
                 return None
             self._buffer += part.raw[:n]

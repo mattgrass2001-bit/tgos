@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import base64
 import contextlib
+import fcntl
 import hashlib
 import hmac
+import inspect
 import io
 import json
 import re
+import resource
 import shlex
 import shutil
 import signal
@@ -26,7 +29,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 import softpc
 from test_audit_verifier import _open_session
-from tgos import session
+from tgos import cli, session
 from tgos.agent import agent
 from tgos.evidence import derive_nonce
 from tgos.verifier.service import VerifierError, canonical
@@ -68,6 +71,7 @@ def test_parts_that_are_not_as_described_are_refused(parts):
 # --- the PC's part ----------------------------------------------------------------------------------------------------
 class FakeAttester:
     made: list = []
+    fails: Exception = agent.AgentError("the TPM is gone")          # what the third question of an attester gets
 
     def __init__(self):
         self.asked, self.closed = [], False
@@ -76,7 +80,7 @@ class FakeAttester:
     def attest(self, binding):
         self.asked.append(binding)
         if len(self.asked) == 3:
-            raise agent.AgentError("the TPM is gone")
+            raise self.fails
         return {"result": {"n": len(self.asked)}, "signature": "s", "boot_id": "this names a start"}
 
     def close(self):
@@ -110,6 +114,77 @@ def test_a_wrong_question_gets_an_error_and_the_next_one_an_answer(line):
     wrong, right = answers_to(line + ask_line(2))
     assert "error" in wrong and wrong["sequence"] is None and "answer" in right
     assert len(FakeAttester.made) == 1 and len(FakeAttester.made[0].asked) == 1, "the wrong question reached the TPM"
+
+
+def test_the_keys_stay_prepared_while_the_verifier_is_away_and_after_a_wrong_question(monkeypatch):
+    """Else a PC would make its keys anew every few seconds during an outage, while somebody plays on it."""
+    monkeypatch.setattr(FakeAttester, "fails", agent.VerifierAway("verifier unreachable: timed out"))
+    got = answers_to(ask_line(1) + b"{}\n" + b"".join(ask_line(n) for n in range(2, 5)))
+    assert [("answer" in a, a["sequence"]) for a in got] == [(True, 1), (False, None), (True, 2), (False, 3), (True, 4)]
+    [one] = FakeAttester.made
+    assert one.closed and len(one.asked) == 4, "closed at the end, and only then"
+
+
+@pytest.mark.parametrize("fails, why", [(RuntimeError("no such thing"), "no such thing"), (KeyError(), "KeyError")])
+def test_every_question_gets_a_line_whatever_goes_wrong(monkeypatch, fails, why):
+    monkeypatch.setattr(FakeAttester, "fails", fails)
+    got = answers_to(b"".join(ask_line(n) for n in range(1, 5)))
+    assert got[2] == {"sequence": 3, "error": why} and "answer" in got[3] and len(FakeAttester.made) == 2
+
+
+@contextlib.contextmanager
+def in_the_verifiers_place(answer: bytes | None):
+    """Something that takes connections where the verifier should be, and sends ANSWER, or nothing at all."""
+    with socket.create_server(("127.0.0.1", 0)) as listener:
+        kept = []
+
+        def serve():
+            with contextlib.suppress(OSError):
+                while True:
+                    one, _ = listener.accept()
+                    kept.append(one)
+                    if answer is not None:
+                        one.recv(65536)
+                        one.sendall(answer)
+                        one.close()
+        threading.Thread(target=serve, daemon=True).start()
+        yield f"http://127.0.0.1:{listener.getsockname()[1]}"
+        listener.shutdown(socket.SHUT_RDWR)
+        for one in kept:
+            one.close()
+
+
+@pytest.mark.parametrize("answer, kind", [
+    (b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n400\r\n{", agent.VerifierAway),        # a proxy whose backend starts anew
+    (b"SSH-2.0-OpenSSH\r\n\r\n", agent.VerifierAway), (b"", agent.VerifierAway), (None, agent.VerifierAway),
+    (b"HTTP/1.1 503 Busy\r\nContent-Length: 0\r\n\r\n", agent.VerifierAway), (b"HTTP/1.1 429 Busy\r\nContent-Length: 0\r\n\r\n", agent.VerifierAway),
+    (b"HTTP/1.1 400 No\r\nContent-Length: 0\r\n\r\n", agent.AgentError), (b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nno", agent.AgentError)])
+def test_a_verifier_that_is_away_is_told_from_one_that_refuses(answer, kind):
+    with in_the_verifiers_place(answer) as url, pytest.raises(agent.AgentError, match="verifier ") as failed:
+        agent._post(url + "/v1/sessions", {}, timeout=1)
+    assert type(failed.value) is kind
+
+
+def test_a_request_is_given_up_early_enough_to_try_again(monkeypatch):
+    """As long as one answer may take, `tgos session` can ask a verifier that hangs three times."""
+    made = []
+
+    class Prepared:
+        def __init__(self, *how):
+            made.append(how)
+
+        def attest(self, binding):
+            return {"result": {}}
+
+        def close(self):
+            pass
+    monkeypatch.setattr(agent, "Attester", Prepared)
+    monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(io.BytesIO(ask_line())))
+    monkeypatch.setattr(signal, "signal", lambda *how: None)
+    assert cli.main(["session", "--verifier", "http://127.0.0.1:1", "--verifier-key", base64.b64encode(bytes(32)).decode()]) == 0
+    [(_, _, _, patience)] = made
+    within = inspect.signature(session.PlayerSessions).parameters["answer_within"].default
+    assert 3 * patience <= within
 
 
 def test_an_endless_question_ends_the_program():
@@ -465,9 +540,11 @@ def certificate(tmp_path_factory):
 
 
 @contextlib.contextmanager
-def ends(certificate, **client):
-    """The two ends of one connection."""
+def ends(certificate, high=False, **client):
+    """The two ends of one connection. `high`: with files' numbers over 1023, as in a program with many connections."""
     here, there = socket.socketpair()
+    if high:
+        here, there = (socket.socket(fileno=fcntl.fcntl(one.detach(), fcntl.F_DUPFD, 2000)) for one in (here, there))
     made: list = []
     t = threading.Thread(target=lambda: made.append(tls.Connection(there, certificate=str(certificate / "cert.pem"), key=str(certificate / "key.pem"))))
     t.start()
@@ -485,6 +562,38 @@ def test_both_ends_export_one_value_and_another_connection_another(certificate):
         assert len({server.export(a), server.export(b), server2.export(a), server2.export(b)}) == 4
         player.send("x" * 50000)
         assert server.receive(5) == b"x" * 50000 and server.receive(0.01) is None
+
+
+def test_a_connection_of_a_program_with_many_files_open(certificate):
+    soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+    if hard < 2100:
+        pytest.skip("no more than 2,100 files allowed here")
+    resource.setrlimit(resource.RLIMIT_NOFILE, (max(soft, 2100), hard))
+    try:
+        with ends(certificate, high=True) as (server, player):
+            player.send("hello")
+            assert server._sock.fileno() >= 2000 and server.receive(5) == b"hello" and server.receive(0.01) is None
+    finally:
+        resource.setrlimit(resource.RLIMIT_NOFILE, (soft, hard))
+
+
+def test_a_line_byte_by_byte_holds_up_nobody(certificate):
+    with ends(certificate) as (server, player):
+        stop = threading.Event()
+
+        def drip():
+            for _ in range(200):                    # 4 s
+                if not stop.wait(0.02):
+                    player._do(tls._ssl.SSL_write, b"x", 1)
+        t = threading.Thread(target=drip)
+        t.start()
+        begin = time.monotonic()
+        assert server.receive(0.3) is None and time.monotonic() - begin < 3
+        stop.set()
+        t.join()
+        player.send("y")
+        line = server.receive(5)
+        assert line.strip(b"x") == b"y" and len(line) > 3, "what came before is part of the line"
 
 
 @pytest.mark.parametrize("client", [{"host": "other.example"}, {"trust": "/etc/ssl/openssl.cnf"}])
@@ -575,13 +684,15 @@ class Table:
         self.made.append(pc)
         return pc
 
-    def program(self, name: str, *argv: str, **how) -> subprocess.Popen:
+    def program(self, name: str, *argv: str, files: int = 0, **how) -> subprocess.Popen:
+        if files:
+            how["preexec_fn"] = lambda: resource.setrlimit(resource.RLIMIT_NOFILE, (files, files))
         return subprocess.Popen([sys.executable, "-u", str(EXAMPLE / name), *argv], text=True, env={"PYTHONPATH": str(ROOT / "src"), "PATH": "/usr/bin:/bin"},
                                 **how)
 
-    def serve(self, *options: str) -> None:
+    def serve(self, *options: str, files: int = 0) -> None:
         self.server = self.program("server.py", "--certificate", str(self.certificate / "cert.pem"), "--key", str(self.certificate / "key.pem"),
-                                   "--verifier-key", self.verifier.key, *options, stdout=self.log.open("w"), stderr=subprocess.STDOUT)
+                                   "--verifier-key", self.verifier.key, *options, files=files, stdout=self.log.open("w"), stderr=subprocess.STDOUT)
         self.address = "127.0.0.1:" + self.wait_for(r"listening on port (\d+)")
 
     def wait_for(self, pattern: str, seconds: float = 30) -> str:
@@ -670,10 +781,64 @@ def test_a_name_that_would_forge_a_line_of_the_log_is_refused(table):
 
 
 @whole_pcs
+def test_many_silent_connections_end_nobodys_game(table):
+    """More than the server may have files open: it goes on, and so does the player who is in."""
+    table.serve("--lab", "--ask-every", "1", "--most", "1000", files=60)
+    player = table.play("anna", table.pc())
+    table.wait_for("anna: the PC has proved itself")
+    host, port = table.address.split(":")
+    silent = [socket.create_connection((host, int(port))) for _ in range(80)]
+    table.wait_for("no new connection: .*Too many open files")
+    seen = table.log.read_text().count("anna: the PC has proved itself")
+    table.wait_for(rf"(?s)(?:anna: the PC has proved itself.*){{{seen + 2}}}")
+    assert table.server.poll() is None and player.poll() is None
+    for one in silent:
+        one.close()
+    assert "played 1 moves" in said(table.play("bert", table.pc(), "--moves", "1"))
+
+
+@whole_pcs
+def test_the_server_takes_no_more_connections_than_it_may(table):
+    table.serve("--lab", "--most", "2")
+    host, port = table.address.split(":")
+    first = [socket.create_connection((host, int(port))) for _ in range(2)]
+    third = socket.create_connection((host, int(port)))
+    third.settimeout(10)
+    assert third.recv(1) == b"" and "3: refused: 2 connections are open" in table.wait_for("3: refused.*")
+    for one in (*first, third):
+        one.close()
+
+
+@whole_pcs
+def test_a_program_that_cannot_answer_is_said_in_plain_words(table):
+    table.serve("--lab", "--answer-within", "3")
+    player = table.program("player.py", "--server", table.address, "--trust", str(table.certificate / "cert.pem"), "--account", "anna", "--answer-with", "false",
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    table.made.append(player)
+    out = said(player)
+    assert player.returncode == 1 and "Traceback" not in out and ("the program that answers has ended" in out or "no answer within 3 s" in out), out
+
+
+@whole_pcs
+@pytest.mark.parametrize("stop", [signal.SIGTERM, signal.SIGHUP])
+def test_a_program_that_is_stopped_leaves_no_files(table, tmp_path, stop):
+    """The keys' files are on the PC for as long as somebody plays, and an anti-cheat that is stopped stops this program too."""
+    (work := tmp_path / "work").mkdir()
+    with subprocess.Popen(["env", f"TMPDIR={work}", *shlex.split(table.answers(table.pc()))], stdin=subprocess.PIPE, stdout=subprocess.PIPE) as one:
+        one.stdin.write(ask_line())
+        one.stdin.flush()
+        assert "answer" in json.loads(one.stdout.readline()) and len(list(work.iterdir())) == 1
+        one.send_signal(stop)
+        assert one.wait(20) == 2 and not list(work.iterdir())
+
+
+@whole_pcs
 def test_without_the_lab_switch_a_virtual_tpm_never_plays(table):
     table.serve()
     out = said(table.play("anna", table.pc(), "--moves", "1"))
-    assert "after 0 moves" in out and "'met_on_virtual_tpm'" in out and "physical" in out, out
+    why = table.wait_for("anna: ended: (.*)")
+    assert "after 0 moves" in out and "'met_on_virtual_tpm'" in why and "physical" in why, out + why
+    assert "virtual" not in out and "could not be checked" in out, "the player is told what is meant for the log"
 
 
 @whole_pcs

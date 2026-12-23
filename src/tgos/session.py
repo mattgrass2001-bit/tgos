@@ -35,6 +35,7 @@ LABEL = b"tgos-session-binding-v1\0"
 SIZE = 32                           # bytes of a nonce and of an exported value
 MAX_ACCOUNT = 256                   # bytes of an account's name in UTF-8
 MAX_LINE = 4096                     # bytes of one question to `tgos session`
+VERIFIER_PATIENCE = 20              # seconds of silence after which `tgos session` gives a request up: an answer may take 60, so there is time to try again
 
 
 def binding(nonce: bytes, exported: bytes, account: str, sequence: int) -> bytes:
@@ -57,14 +58,13 @@ def answer_questions(questions, answers, make_attester: Callable) -> None:
     """Answer each question, a line of JSON on `questions`, with a line of JSON on `answers`, until the questions end.
 
     A question: {"nonce": base64, "exported": base64, "account": text, "sequence": number}. An answer: {"sequence": number, "answer": the
-    signed result} or {"sequence": number, "error": why there is none}. `make_attester` gives an agent.Attester; its keys stay prepared
-    from one question to the next, and are prepared anew after an error."""
-    from .agent.agent import AgentError, for_relying_party
+    signed result} or {"sequence": number, "error": why there is none}. Every question gets a line, whatever went wrong. `make_attester` gives an
+    agent.Attester. Its keys stay prepared from one question to the next, also while the verifier is away, and are prepared anew after any other error."""
+    from .agent.agent import VerifierAway, for_relying_party
 
     attester = None
     try:
         while line := questions.readline(MAX_LINE + 1):
-            sequence = None
             try:
                 if len(line) > MAX_LINE:
                     raise ValueError(f"a question has at most {MAX_LINE} bytes")
@@ -73,13 +73,17 @@ def answer_questions(questions, answers, make_attester: Callable) -> None:
                     raise ValueError("a question is a JSON object with nonce, exported, account and sequence")
                 want = binding(strict_b64decode(q["nonce"]), strict_b64decode(q["exported"]), q["account"], q.get("sequence"))
                 sequence = q["sequence"]
-                attester = attester or make_attester()
-                reply = {"sequence": sequence, "answer": for_relying_party(attester.attest(binding=want))}
-            except (AgentError, ValueError, OSError) as exc:
-                if attester is not None:
-                    attester.close()
-                    attester = None
-                reply = {"sequence": sequence, "error": str(exc)}
+            except ValueError as exc:
+                reply = {"sequence": None, "error": str(exc)}
+            else:
+                try:
+                    attester = attester or make_attester()
+                    reply = {"sequence": sequence, "answer": for_relying_party(attester.attest(binding=want))}
+                except Exception as exc:  # noqa: BLE001 - the game waits for a line, and a traceback would be none
+                    if attester is not None and not isinstance(exc, VerifierAway):
+                        attester.close()
+                        attester = None
+                    reply = {"sequence": sequence, "error": str(exc) or type(exc).__name__}
             answers.write(json.dumps(reply) + "\n")
             answers.flush()
             if len(line) > MAX_LINE:            # where the next question begins is not known
@@ -163,7 +167,8 @@ class PlayerSessions:
 
     def ask_now(self, connection: Hashable) -> dict | None:
         """A question for a player who has proved the PC, before tick() would ask: as before a ranked match, or while a level loads. None
-        when no question can go out, because one is open or the connection is not."""
+        when no question can go out, because one is open or the connection is not. may_play() goes on answering for the older proof until
+        the new one is judged: start the match when answer() has taken the new one."""
         with self._lock:
             p = self._players.get(connection)
             return None if p is None or p.nonce is not None or p.judging else self._ask(connection)

@@ -9,10 +9,15 @@ import json
 import queue
 import socket
 import threading
+import time
 
 import tls
 from tgos.evidence import strict_json_loads
 from tgos.session import PlayerSessions, strict_rules
+
+
+# What a player is told. The reason is for the server's log: it can hold the text of an error in the maker's own rules.
+SORRY = "your PC could not be checked. Please connect again"
 
 
 def lab_rules(result: dict) -> list[str]:
@@ -35,7 +40,17 @@ class Server:
         with socket.create_server((self.args.host, self.args.port), family=socket.AF_INET) as listener:
             print(f"listening on port {listener.getsockname()[1]}", flush=True)
             for number in itertools.count(1):
-                sock, _ = listener.accept()
+                try:
+                    sock, _ = listener.accept()
+                except OSError as exc:              # as a rule too many open files: whoever plays goes on playing
+                    print(f"no new connection: {exc}", flush=True)
+                    time.sleep(0.5)
+                    continue
+                if len(self.outbox) >= self.args.most:
+                    print(f"{number}: refused: {self.args.most} connections are open", flush=True)
+                    sock.close()
+                    continue
+                self.outbox[number] = queue.SimpleQueue()
                 threading.Thread(target=self.serve, args=(number, sock), daemon=True).start()
 
     def watch(self) -> None:
@@ -57,8 +72,7 @@ class Server:
             self.post(number, {"end": why})
 
     def serve(self, number: int, sock: socket.socket) -> None:
-        connection = None
-        box = self.outbox[number] = queue.SimpleQueue()
+        connection, box = None, self.outbox[number]
         try:
             connection = tls.Connection(sock, certificate=self.args.certificate, key=self.args.key)
             # A real server checks here who the player is. The example takes the name as given.
@@ -71,10 +85,11 @@ class Server:
             while True:
                 while not box.empty():
                     message = box.get()
-                    connection.send(json.dumps(message))
                     if "end" in message:
                         print(f"{number} {account}: ended: {message['end']}", flush=True)
+                        connection.send(json.dumps(message if self.args.lab else {"end": SORRY}))
                         return
+                    connection.send(json.dumps(message))
                 line = connection.receive(0.1)
                 if line is None:
                     continue
@@ -88,7 +103,7 @@ class Server:
                 elif "move" in message:             # everything that belongs to the game goes over this connection
                     box.put({"moved": message["move"]} if self.sessions.may_play(number) else {"refused": "prove your PC first"})
         except (OSError, ValueError, KeyError, TypeError) as exc:
-            print(f"{number}: gone: {exc or type(exc).__name__}", flush=True)
+            print(f"{number}: gone: {str(exc) or type(exc).__name__}", flush=True)
         finally:
             self.sessions.close(number)
             del self.outbox[number]
@@ -107,7 +122,8 @@ def main() -> None:
     p.add_argument("--min-release", help="the oldest TGOS release that may play, as 0.1.9")
     p.add_argument("--ask-every", type=float, default=300, help="seconds between two questions")
     p.add_argument("--answer-within", type=float, default=60, help="seconds a PC has for an answer")
-    p.add_argument("--lab", action="store_true", help="accept a virtual TPM: for trying this out in virtual machines ONLY, it proves nothing")
+    p.add_argument("--most", type=int, default=500, help="connections at once, each with a thread; one that has not logged in ends after 10 s")
+    p.add_argument("--lab", action="store_true", help="accept a virtual TPM, and tell the player why a game ends: for trying this out in virtual machines ONLY, it proves nothing")
     args = p.parse_args()
     try:
         server = Server(args)

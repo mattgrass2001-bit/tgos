@@ -36,7 +36,7 @@ python3 examples/player-session/player.py --server 127.0.0.1:7777 --trust cert.p
     --answer-with "sudo tgos session --verifier http://127.0.0.1:8080 --verifier-key $KEY"
 ```
 
-In a virtual machine the server ends the game, because a virtual TPM proves nothing about a PC. `--lab` accepts one, for trying this out only.
+In a virtual machine the server ends the game, because a virtual TPM proves nothing about a PC. `--lab` accepts one, and tells the player why a game ends, for trying this out only. Without it the reason is in the server's terminal.
 
 ## What goes over the connection
 
@@ -50,4 +50,4 @@ One line of JSON for each message.
 | server | `{"welcome": "anna"}` | after each good answer; from the first one on moves count |
 | player, server | `{"move": 1}`, `{"moved": 1}` | the game |
 | server | `{"refused": "prove your PC first"}` | in place of `moved`, for a move before the first good answer or when a question is overdue |
-| server | `{"end": "why"}` | and the server closes the connection |
+| server | `{"end": "your PC could not be checked. Please connect again"}` | and the server closes the connection; with `--lab` it says why |

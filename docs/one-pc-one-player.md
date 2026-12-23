@@ -38,7 +38,8 @@ proof by a TPM has it, on Windows too.
 [`tgos.session.PlayerSessions`](../src/tgos/session.py) does 2 to 5 in some 150 lines of Python, and is meant to be read as much as to be used.
 
 **How often to ask decides how long a helper has to stay.** `PlayerSessions` asks again after 240 to 360 seconds and waits 60 seconds for the answer, unless you say otherwise (`ask_every`, `answer_within`). So one good answer
-is worth up to 420 seconds of play, and a match shorter than seven minutes may need no second one. For short matches ask at the start of each (`ask_now`), or more often. If you ask only between rounds, a helper may be away
+is worth up to 420 seconds of play (and the time that your own rules take, up to `answer_within` more), and a match shorter than seven minutes may need no second one. For short matches ask before each (`ask_now`), and start it when the new answer has been
+accepted: until then `may_play` still speaks of the older one. Or ask more often. If you ask only between rounds, a helper may be away
 during the rounds.
 
 ## How the proof is tied
@@ -75,7 +76,8 @@ tgos session --verifier https://verifier.example --verifier-key <the verifier's 
 ([attestation-protocol.md §7c](attestation-protocol.md#7c-tied-to-a-players-connection)). So an answer to `tgos attest --challenge` never counts for
 a connection, whatever version of TGOS gave it. The verifier learns neither the account nor anything about the connection.
 
-Each answer is a whole new proof: a new quote, new logs, a new judgement. The keys stay prepared between two questions, so the TPM makes no new key during play.
+Each answer is a whole new proof: a new quote, new logs, a new judgement. The keys stay prepared between two questions, also while the verifier is away, so the TPM makes no new key during play unless the TPM or a tool for it failed.
+`tgos session` gives up a verifier that is silent for 20 seconds, so within 60 seconds there is time to try the same question again.
 
 ## What this stops, and what it does not
 
@@ -118,7 +120,7 @@ signature takes one TPM 48 ms and another 680 ms ([ten TPMs compared](https://st
 - **An outage of the verifier.** Find out by asking the verifier yourself, never by believing a player's PC, or everybody will say so. Give those who have already proved themselves more time
   (`give_time`), up to a limit, and let nobody new in. A PC may try the same question again until its time is up.
 - **Sleep.** A PC that slept behind a living connection looks like one that restarted. A new connection and a new proof mend it.
-- **The reasons** that `PlayerSessions` gives are for your log. None of them is a proof of cheating, and a player needs other words: "your PC could not be checked, please connect again".
+- **The reasons** that `PlayerSessions` gives are for your log. None of them is a proof of cheating, and they can hold the text of an error in your own rules. A player needs other words, as the example's server has them.
 - **The rules are yours.** `strict_rules()` is where to start: the verdict `met` on a physical TPM and [TGOS baseline 1](attestation-protocol.md#52-response--the-signed-attestation-result), a fixed list of protections that a PC must have started with. You hand it to `PlayerSessions` yourself. It takes
   the oldest release you accept (`min_release`) and further checks (`require_pass`), which are off unless you name them. A maker who wants only TPMs inside processors
   can look at `platform.tpm_manufacturer`, which the TPM's certificate proves; that also refuses honest PCs with a separate chip. Rules that fail with an error let nobody play.
