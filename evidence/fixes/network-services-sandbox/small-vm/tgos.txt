@@ -1,0 +1,289 @@
+### the radio part: run.py BASE HOSTAPD no-network
+
+Could not access KVM kernel module: No such file or directory
+qemu-system-x86_64: -accel kvm: failed to initialize kvm: No such file or directory
+qemu-system-x86_64: falling back to tcg
+c[?7lSeaBIOS (version 1.16.3-debian-1.16.3-2)
+Booting from ROM...
+c[?7lP+q6E616D65\78[!p]104\[?7h]3008;start=af1285269ca64b7881097e3718efea11;user=root;hostname=bazzite;machineid=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa;bootid=6af22d583bda4e2bb32aa077ea5c0e2c;pid=1;pidfdid=1;comm=systemd;type=boot\ok   two simulated radios: ['wlan0', 'wlan1']
+ok   the PC joins a network with no password, and packets come back
+ok   the PC joins a network with a password (WPA2), and packets come back
+ok   the PC joins a network with a password (WPA3), and packets come back
+ok   the PC joins a network with encryption without a password, and packets come back
+ok   the PC joins a network with a company's accounts (PEAP), and packets come back
+ok   the PC joins a network with a company's accounts (TTLS), and packets come back
+ok   the PC joins a network with a certificate from the person's home folder (TLS), and packets come back
+ok   the PC is a hotspot, and another one joins it 
+ok   without NetworkManager: joined from its own file, asked with `wpa_cli`, and the list is saved
+ok   somebody of the group wheel asks it without root: 
+ok   the radio goes off and on again: 20 (unavailable), 30 (disconnected)
+ok   wpa_supplicant runs
+wpa_supplicant: user 0, rights 0000000000003007 of 0000000000003007, system call filters 28, NoNewPrivs 0; → Overall exposure level for wpa_supplicant.service: 3.4 OK :-)
+ok   wpa_supplicant runs without NoNewPrivs, which would keep it from its SELinux domain
+ok   wpa_supplicant has system call filters
+ok   avahi-daemon runs
+avahi-daemon: user 70, rights 0000000000000000 of 00000000000400e3, system call filters 31, NoNewPrivs 0; → Overall exposure level for avahi-daemon.service: 2.9 OK :-)
+ok   avahi-daemon runs without NoNewPrivs, which would keep it from its SELinux domain
+ok   avahi-daemon has system call filters
+JOURNAL Starting avahi-daemon.service - Avahi mDNS/DNS-SD Stack...
+JOURNAL Found user 'avahi' (UID N) and group 'avahi' (GID N).
+JOURNAL Successfully dropped root privileges.
+JOURNAL avahi-daemon N starting up.
+JOURNAL Starting wpa_supplicant.service - WPA supplicant...
+JOURNAL Successfully called chroot().
+JOURNAL Successfully dropped remaining capabilities.
+JOURNAL No service file found in /etc/avahi/services.
+JOURNAL Joining mDNS multicast group on interface lo.IPvN with address ::N.
+JOURNAL New relevant interface lo.IPvN for mDNS.
+JOURNAL Joining mDNS multicast group on interface lo.IPvN with address N.N.
+JOURNAL Network interface enumeration completed.
+JOURNAL Registering new address record for ::N on lo.*.
+JOURNAL Registering new address record for N.N on lo.IPvN.
+JOURNAL Started avahi-daemon.service - Avahi mDNS/DNS-SD Stack.
+JOURNAL Started wpa_supplicant.service - WPA supplicant.
+JOURNAL Successfully initialized wpa_supplicant
+JOURNAL Server startup complete. Host name is bazzite.local. Local service cookie is N.
+JOURNAL wlanN: CTRL-EVENT-DSCP-POLICY clear_all
+JOURNAL nlN: deinit ifname=wlanN disabled_Nb_rates=N
+JOURNAL wlanN: Reject scan trigger since one is already pending
+JOURNAL wlanN: SME: Trying to authenticate with N (SSID='labN' freq=N MHz)
+JOURNAL wlanN: Trying to associate with N (SSID='labN' freq=N MHz)
+JOURNAL wlanN: Associated with N
+JOURNAL wlanN: CTRL-EVENT-CONNECTED - Connection to N completed [id=N id_str=]
+JOURNAL wlanN: CTRL-EVENT-SUBNET-STATUS-UPDATE status=N
+JOURNAL Joining mDNS multicast group on interface wlanN.IPvN with address N.N.
+JOURNAL New relevant interface wlanN.IPvN for mDNS.
+JOURNAL Registering new address record for N.N on wlanN.IPvN.
+JOURNAL wlanN: CTRL-EVENT-DISCONNECTED bssid=N reason=N locally_generated=N
+JOURNAL Interface wlanN.IPvN no longer relevant for mDNS.
+JOURNAL Leaving mDNS multicast group on interface wlanN.IPvN with address N.N.
+JOURNAL Withdrawing address record for N.N on wlanN.
+JOURNAL wlanN: CTRL-EVENT-REGDOM-CHANGE init=CORE type=WORLD
+JOURNAL wlanN: WPA: Key negotiation completed with N [PTK=CCMP GTK=CCMP]
+JOURNAL wlanN: PMKSA-CACHE-ADDED N N
+JOURNAL wlanN: PMKSA-CACHE-REMOVED N N
+JOURNAL wlanN: CTRL-EVENT-EAP-STARTED EAP authentication started
+JOURNAL wlanN: CTRL-EVENT-EAP-PROPOSED-METHOD vendor=N method=N
+JOURNAL wlanN: CTRL-EVENT-EAP-METHOD EAP vendor N method N (PEAP) selected
+JOURNAL wlanN: CTRL-EVENT-EAP-PEER-CERT depth=N subject='/CN=lab-authority' hash=N
+JOURNAL wlanN: CTRL-EVENT-EAP-PEER-CERT depth=N subject='/CN=server.lab' hash=N
+JOURNAL EAP-MSCHAPVN: Authentication succeeded
+JOURNAL wlanN: CTRL-EVENT-EAP-SUCCESS EAP authentication completed successfully
+JOURNAL wlanN: CTRL-EVENT-EAP-PROPOSED-METHOD vendor=N method=N -> NAK
+JOURNAL wlanN: CTRL-EVENT-EAP-METHOD EAP vendor N method N (TTLS) selected
+JOURNAL EAP-TTLS: Phase N MSCHAPVN authentication succeeded
+JOURNAL wlanN: CTRL-EVENT-EAP-METHOD EAP vendor N method N (TLS) selected
+JOURNAL Note: nlN driver interface is not designed to be used with ap_scan=N; this can result in connection failures
+JOURNAL wlanN: interface state UNINITIALIZED->ENABLED
+JOURNAL wlanN: AP-ENABLED
+JOURNAL wlanN: AP-STA-CONNECTED N
+JOURNAL wlanN: EAPOL-NWAY-HS-COMPLETED N
+JOURNAL wlanN: interface state ENABLED->DISABLED
+JOURNAL wlanN: AP-STA-DISCONNECTED N
+JOURNAL wlanN: AP-DISABLED
+JOURNAL pNp-dev-wlanN: CTRL-EVENT-DSCP-POLICY clear_all
+JOURNAL nlN: deinit ifname=pNp-dev-wlanN disabled_Nb_rates=N
+JOURNAL Stopping wpa_supplicant.service - WPA supplicant...
+JOURNAL wpa_supplicant.service: Deactivated successfully.
+JOURNAL Stopped wpa_supplicant.service - WPA supplicant.
+JOURNAL wpa_supplicant.service: Consumed N.Ns CPU time over Nmin N.Ns wall clock time, NM memory peak.
+JOURNAL wlanN: SME: Trying to authenticate with N (SSID='hand' freq=N MHz)
+JOURNAL wlanN: Trying to associate with N (SSID='hand' freq=N MHz)
+JOURNAL pNp-dev-wlanN: CTRL-EVENT-TERMINATING
+JOURNAL rmdir[ctrl_interface=/var/run/wpa_supplicant]: Device or resource busy
+JOURNAL wlanN: CTRL-EVENT-TERMINATING
+JOURNAL rfkill: WLAN soft blocked
+TRIED wpa_supplicant: write in /usr: EROFS
+TRIED wpa_supplicant: write in /etc: EROFS
+TRIED wpa_supplicant: write in /var/lib: EROFS
+TRIED wpa_supplicant: write in a home folder: EROFS
+TRIED wpa_supplicant: read a key that only its person may read: yes
+TRIED wpa_supplicant: change a kernel setting: EROFS
+TRIED wpa_supplicant: change a network card's setting: yes
+TRIED wpa_supplicant: mount a file system: EPERM
+TRIED wpa_supplicant: make a user namespace: EPERM
+TRIED wpa_supplicant: make a mount namespace: EPERM
+TRIED wpa_supplicant: load a kernel module: EPERM
+TRIED wpa_supplicant: load a BPF program: EPERM
+TRIED wpa_supplicant: open performance counters: EPERM
+TRIED wpa_supplicant: use io_uring: EPERM
+TRIED wpa_supplicant: use userfaultfd: EPERM
+TRIED wpa_supplicant: use the kernel's keyring: EPERM
+TRIED wpa_supplicant: open the encryption service: EAFNOSUPPORT
+TRIED wpa_supplicant: open a socket to a virtual machine's host: EAFNOSUPPORT
+TRIED wpa_supplicant: open a packet socket: yes
+TRIED wpa_supplicant: open an internet socket: yes
+TRIED wpa_supplicant: open the kernel's log: EACCES
+TRIED wpa_supplicant: open the keyboard: EPERM
+TRIED wpa_supplicant: open the radio switch: yes
+TRIED wpa_supplicant: make a device: EROFS
+TRIED wpa_supplicant: memory both to write and to run: EACCES
+TRIED wpa_supplicant: stop another program: yes
+TRIED wpa_supplicant: see another program: yes
+TRIED wpa_supplicant: read another program's surroundings: EACCES
+TRIED wpa_supplicant: change the PC's name: EPERM
+TRIED wpa_supplicant: act as another account: EPERM
+TRIED avahi-daemon: write in /usr: EROFS
+TRIED avahi-daemon: write in /etc: EROFS
+TRIED avahi-daemon: write in /var/lib: EROFS
+TRIED avahi-daemon: write in a home folder: ENOENT
+TRIED avahi-daemon: read a key that only its person may read: ENOENT
+TRIED avahi-daemon: change a kernel setting: EROFS
+TRIED avahi-daemon: change a network card's setting: EROFS
+TRIED avahi-daemon: mount a file system: EPERM
+TRIED avahi-daemon: make a user namespace: EPERM
+TRIED avahi-daemon: make a mount namespace: EPERM
+TRIED avahi-daemon: load a kernel module: EPERM
+TRIED avahi-daemon: load a BPF program: EPERM
+TRIED avahi-daemon: open performance counters: EPERM
+TRIED avahi-daemon: use io_uring: EPERM
+TRIED avahi-daemon: use userfaultfd: EPERM
+TRIED avahi-daemon: use the kernel's keyring: EPERM
+TRIED avahi-daemon: open the encryption service: EAFNOSUPPORT
+TRIED avahi-daemon: open a socket to a virtual machine's host: EAFNOSUPPORT
+TRIED avahi-daemon: open a packet socket: EAFNOSUPPORT
+TRIED avahi-daemon: open an internet socket: yes
+TRIED avahi-daemon: open the kernel's log: ENOENT
+TRIED avahi-daemon: open the keyboard: ENOENT
+TRIED avahi-daemon: open the radio switch: ENOENT
+TRIED avahi-daemon: make a device: EPERM
+TRIED avahi-daemon: memory both to write and to run: EACCES
+TRIED avahi-daemon: stop another program: yes
+TRIED avahi-daemon: see another program: yes
+TRIED avahi-daemon: read another program's surroundings: EACCES
+TRIED avahi-daemon: change the PC's name: EPERM
+TRIED avahi-daemon: act as another account: yes
+checks failed: 0
+Powering off.
+[  271.843087] reboot: Power down
+
+### the part with names and services: run.py BASE HOSTAPD no-radio
+
+Could not access KVM kernel module: No such file or directory
+qemu-system-x86_64: -accel kvm: failed to initialize kvm: No such file or directory
+qemu-system-x86_64: falling back to tcg
+c[?7lSeaBIOS (version 1.16.3-debian-1.16.3-2)
+Booting from ROM...
+c[?7lP+q6E616D65\78[!p]104\[?7h]3008;start=05e363bc970c408ea770b9dc32e8b1b2;user=root;hostname=bazzite;machineid=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa;bootid=38f11242049849df810e74f13eee08a4;pid=1;pidfdid=1;comm=systemd;type=boot\ok   two simulated radios: ['wlan0', 'wlan1']
+ok   another computer finds the PC by its name: answered 10.89.0.1
+ok   the PC finds a service and the name of another computer: +;lab-a;IPv4;shelf;_lab._tcp;local
+=;lab-a;IPv4;shelf;_lab._tcp;local;shelf.local;10.89.0.2;4242;
+shelf.local	10.89.0.2
+ok   after `systemctl reload` it announces a service from a new file in /etc/avahi/services: answered 10.89.0.1
+ok   a program announces a service: Established under name 'lab program'
+answered 10.89.0.1
+Got SIGTERM, quitting.
+ok   and after a restart of the service: answered 10.89.0.1 (active)
+ok   wpa_supplicant runs
+wpa_supplicant: user 0, rights 0000000000003007 of 0000000000003007, system call filters 28, NoNewPrivs 0; → Overall exposure level for wpa_supplicant.service: 3.4 OK :-)
+ok   wpa_supplicant runs without NoNewPrivs, which would keep it from its SELinux domain
+ok   wpa_supplicant has system call filters
+ok   avahi-daemon runs
+avahi-daemon: user 70, rights 0000000000000000 of 00000000000400e3, system call filters 31, NoNewPrivs 0; → Overall exposure level for avahi-daemon.service: 2.9 OK :-)
+ok   avahi-daemon runs without NoNewPrivs, which would keep it from its SELinux domain
+ok   avahi-daemon has system call filters
+JOURNAL Starting avahi-daemon.service - Avahi mDNS/DNS-SD Stack...
+JOURNAL Found user 'avahi' (UID N) and group 'avahi' (GID N).
+JOURNAL Successfully dropped root privileges.
+JOURNAL avahi-daemon N starting up.
+JOURNAL Starting wpa_supplicant.service - WPA supplicant...
+JOURNAL Successfully called chroot().
+JOURNAL Successfully dropped remaining capabilities.
+JOURNAL No service file found in /etc/avahi/services.
+JOURNAL Joining mDNS multicast group on interface lo.IPvN with address ::N.
+JOURNAL New relevant interface lo.IPvN for mDNS.
+JOURNAL Joining mDNS multicast group on interface lo.IPvN with address N.N.
+JOURNAL Network interface enumeration completed.
+JOURNAL Registering new address record for ::N on lo.*.
+JOURNAL Registering new address record for N.N on lo.IPvN.
+JOURNAL Started avahi-daemon.service - Avahi mDNS/DNS-SD Stack.
+JOURNAL Server startup complete. Host name is bazzite.local. Local service cookie is N.
+JOURNAL Started wpa_supplicant.service - WPA supplicant.
+JOURNAL Successfully initialized wpa_supplicant
+JOURNAL Joining mDNS multicast group on interface lab-a.IPvN with address N.N.
+JOURNAL New relevant interface lab-a.IPvN for mDNS.
+JOURNAL Registering new address record for N.N on lab-a.IPvN.
+JOURNAL Joining mDNS multicast group on interface lab-a.IPvN with address feN::NeN:Nff:feda:Nebf.
+JOURNAL Registering new address record for feN::NeN:Nff:feda:Nebf on lab-a.*.
+JOURNAL Files changed, reloading.
+JOURNAL Loading service file /services/lab.service.
+JOURNAL Reloading avahi-daemon.service - Avahi mDNS/DNS-SD Stack...
+JOURNAL Got SIGHUP, reloading.
+JOURNAL Reloaded avahi-daemon.service - Avahi mDNS/DNS-SD Stack.
+JOURNAL Service "lab file" (/services/lab.service) successfully established.
+JOURNAL Got SIGTERM, quitting.
+JOURNAL Leaving mDNS multicast group on interface lab-a.IPvN with address feN::NeN:Nff:feda:Nebf.
+JOURNAL Stopping avahi-daemon.service - Avahi mDNS/DNS-SD Stack...
+JOURNAL Leaving mDNS multicast group on interface lab-a.IPvN with address N.N.
+JOURNAL Leaving mDNS multicast group on interface lo.IPvN with address ::N.
+JOURNAL Leaving mDNS multicast group on interface lo.IPvN with address N.N.
+JOURNAL avahi-daemon N exiting.
+JOURNAL avahi-daemon.service: Deactivated successfully.
+JOURNAL Stopped avahi-daemon.service - Avahi mDNS/DNS-SD Stack.
+JOURNAL avahi-daemon.service: Consumed N.Ns CPU time over Nmin N.Ns wall clock time, N.NM memory peak.
+JOURNAL Process N died: No such process; trying to remove PID file. (/run/avahi-daemon//pid)
+TRIED wpa_supplicant: write in /usr: EROFS
+TRIED wpa_supplicant: write in /etc: EROFS
+TRIED wpa_supplicant: write in /var/lib: EROFS
+TRIED wpa_supplicant: write in a home folder: EROFS
+TRIED wpa_supplicant: read a key that only its person may read: yes
+TRIED wpa_supplicant: change a kernel setting: EROFS
+TRIED wpa_supplicant: change a network card's setting: yes
+TRIED wpa_supplicant: mount a file system: EPERM
+TRIED wpa_supplicant: make a user namespace: EPERM
+TRIED wpa_supplicant: make a mount namespace: EPERM
+TRIED wpa_supplicant: load a kernel module: EPERM
+TRIED wpa_supplicant: load a BPF program: EPERM
+TRIED wpa_supplicant: open performance counters: EPERM
+TRIED wpa_supplicant: use io_uring: EPERM
+TRIED wpa_supplicant: use userfaultfd: EPERM
+TRIED wpa_supplicant: use the kernel's keyring: EPERM
+TRIED wpa_supplicant: open the encryption service: EAFNOSUPPORT
+TRIED wpa_supplicant: open a socket to a virtual machine's host: EAFNOSUPPORT
+TRIED wpa_supplicant: open a packet socket: yes
+TRIED wpa_supplicant: open an internet socket: yes
+TRIED wpa_supplicant: open the kernel's log: EACCES
+TRIED wpa_supplicant: open the keyboard: EPERM
+TRIED wpa_supplicant: open the radio switch: yes
+TRIED wpa_supplicant: make a device: EROFS
+TRIED wpa_supplicant: memory both to write and to run: EACCES
+TRIED wpa_supplicant: stop another program: yes
+TRIED wpa_supplicant: see another program: yes
+TRIED wpa_supplicant: read another program's surroundings: EACCES
+TRIED wpa_supplicant: change the PC's name: EPERM
+TRIED wpa_supplicant: act as another account: EPERM
+ok   of 30 things that a program in the place of wpa_supplicant tried, 7 worked, those that it needs: more [], less []
+TRIED avahi-daemon: write in /usr: EROFS
+TRIED avahi-daemon: write in /etc: EROFS
+TRIED avahi-daemon: write in /var/lib: EROFS
+TRIED avahi-daemon: write in a home folder: ENOENT
+TRIED avahi-daemon: read a key that only its person may read: ENOENT
+TRIED avahi-daemon: change a kernel setting: EROFS
+TRIED avahi-daemon: change a network card's setting: EROFS
+TRIED avahi-daemon: mount a file system: EPERM
+TRIED avahi-daemon: make a user namespace: EPERM
+TRIED avahi-daemon: make a mount namespace: EPERM
+TRIED avahi-daemon: load a kernel module: EPERM
+TRIED avahi-daemon: load a BPF program: EPERM
+TRIED avahi-daemon: open performance counters: EPERM
+TRIED avahi-daemon: use io_uring: EPERM
+TRIED avahi-daemon: use userfaultfd: EPERM
+TRIED avahi-daemon: use the kernel's keyring: EPERM
+TRIED avahi-daemon: open the encryption service: EAFNOSUPPORT
+TRIED avahi-daemon: open a socket to a virtual machine's host: EAFNOSUPPORT
+TRIED avahi-daemon: open a packet socket: EAFNOSUPPORT
+TRIED avahi-daemon: open an internet socket: yes
+TRIED avahi-daemon: open the kernel's log: ENOENT
+TRIED avahi-daemon: open the keyboard: ENOENT
+TRIED avahi-daemon: open the radio switch: ENOENT
+TRIED avahi-daemon: make a device: EPERM
+TRIED avahi-daemon: memory both to write and to run: EACCES
+TRIED avahi-daemon: stop another program: yes
+TRIED avahi-daemon: see another program: yes
+TRIED avahi-daemon: read another program's surroundings: EACCES
+TRIED avahi-daemon: change the PC's name: EPERM
+TRIED avahi-daemon: act as another account: yes
+ok   of 30 things that a program in the place of avahi-daemon tried, 4 worked, those that it needs: more [], less []
+checks failed: 0
+Powering off.
+[  191.008542] reboot: Power down
