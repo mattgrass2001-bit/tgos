@@ -763,7 +763,7 @@ def an_ordinary_restart_right_after_the_first_update(v: Edge):
             what = f"round {n}, {'the restart after that' if again else 'the restart'}"
             took, wrong = v.restart_and_look(old)
             now = v.names()
-            ended = v.out(f"sudo journalctl _BOOT_ID={old.replace('-', '')} -o cat --no-hostname --no-pager | grep -cE 'Stopped ostree-finalize-staged.service|Stopped target basic.target'")
+            ended = v.out(f"sudo journalctl _BOOT_ID={old.replace('-', '')} -o cat --no-hostname --no-pager | grep -oE 'Stopped ostree-finalize-staged.service|Stopped target basic.target' | sort -u | wc -l")
             kept = v.out("cat ~/tgos-lab-kept")
             if not v.r.check(now.startswith("*older") and kept == "kept" and ended == ("1" if again else "2") and not wrong,
                              f"{what} took {took:.0f} s{', ' + wrong if wrong else ''}; the update runs ({now}), the file from before is there ({kept or 'gone'}), the shutdown's journal is "
