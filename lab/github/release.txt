@@ -1,3 +1,4 @@
 # The release run on one of GitHub's machines (.github/workflows/lab-release.yml): one line with the version before, for example 0.1.9. The version that is tested is the one of
 # src/tgos/__init__.py on this branch. A push of a branch wip/... or release/... that changes this file starts it. With comments only, no machine for a run is started; before a merge
 # it goes back to that. A new run after a fix needs a change here in the same push, for example in a comment.
+0.1.9
