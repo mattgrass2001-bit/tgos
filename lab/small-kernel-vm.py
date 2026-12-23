@@ -95,7 +95,9 @@ EXPECTED = {
     "a route into other packets, segments": CHANGE("EPERM", "the kernel says EINVAL"),
     "a route into other packets, behind three questions": ("told", "told -> EPERM", "told", "told -> EPERM"),
     "a route into other packets, the last of 30 parts": CHANGE("EPERM", "the kernel says EINVAL"),
-    "a route with several ways": CHANGE("EPERM", "the kernel says ENOTSUP"),
+    "a route into other packets, as the second of two ways": CHANGE("EPERM", "the kernel says ENOTSUP"),
+    "a route into other packets, taken away": CHANGE("EPERM", "the kernel says EINVAL"),
+    **{what: ("the kernel says EPERM", "done", "done", "done") for what in ("a route with several ways", "a route with several ways, taken away")},      # as on a PC with two routers
     "a way for many routes": CHANGE("EPERM", "done"),
     "packets for a program": CHANGE("EPERM", "the kernel says EINVAL"),        # its module is missing in the small VMs
     "a file system in memory": (None, "yes", "yes", "yes"), "Android's driver": (None, "yes -> EPERM", "yes", "yes -> EPERM"),
@@ -103,7 +105,7 @@ EXPECTED = {
 }
 CLOSED = f"{LOOKED} -> its module is not looked for"
 MODULES = {                                                                    # only in the small VMs, which have no module at all
-    **{what: ("the kernel says EPERM", CLOSED, LOOKED, CLOSED) for what in ("a tunnel", "a tunnel, another kind", "a kind of device that nobody knows")},
+    **{what: ("the kernel says EPERM", CLOSED, LOOKED, CLOSED) for what in ("a tunnel", "a tunnel, another kind", "a kind of device that nobody knows", "packets for a program: the kernel's part for them")},
     **{what: ("the kernel says EPERM", LOOKED, LOOKED, LOOKED) for what in ("a pair of cables", "a bridge")},
     **{what: (CLOSED, CLOSED, LOOKED, CLOSED) for what in ("a rare kind of network", "disks over the network")}, "Bluetooth": SAME(LOOKED),
 }

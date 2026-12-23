@@ -2142,12 +2142,16 @@ def kernel_parts_that_no_game_needs(v: Edge):
         said = v.out("systemctl is-active tgos-kernel-guards.service; journalctl -b -o cat -u tgos-kernel-guards.service")
         v.r.check(said.split()[:1] == ["active"], f"{mode}: the guards are in: {said[-900:]}")
         ask("after", f"{mode}, with the guards", protected)
-        said = v.out("unshare -Urn ip link add lab type sit remote 10.9.9.9 2>&1; python3 -c 'import socket; socket.socket(42, 2)' 2>&1 | tail -1; echo loaded $(lsmod | grep -cE '^(sit|qrtr) ')")
+        said = v.out("unshare -Urn ip link add lab type sit remote 10.9.9.9 2>&1; python3 -c 'import socket; socket.socket(24, 1)' 2>&1 | tail -1; echo loaded $(lsmod | grep -cE '^(sit|pppox) ')")
         v.r.check(said.split()[-2:] == ["loaded", "0"], f"{mode}: a program without root does not make the kernel load a tunnel or a rare kind of network: {said[-400:]}")
+        v.r.say("rare kinds of networks that are there already, because something else loaded them: " + " ".join(v.out("sudo dmesg | grep -oE 'NET: Registered PF_.*'; lsmod | grep -E '^(qrtr|vsock|pppox|xfrm_user) '").split()))
+        two_routers = ("c=$(ip -o -4 route show default | head -1 | sed -E 's/.* dev ([^ ]+).*/\\1/'); sudo ip -6 route add default metric 5000 nexthop via fe80::a dev $c nexthop via fe80::b dev $c; "
+                       "pasta --config-net -- ip -6 route 2>&1 | tee /tmp/lab-ways; grep -q 'nexthop via fe80::b' /tmp/lab-ways && podman run --rm --network=pasta quay.io/podman/hello 2>&1; sudo ip -6 route del default metric 5000")
         made = "podman network create lab-net 2>&1; podman run --rm --network=lab-net quay.io/podman/hello 2>&1 | head -4; podman network rm lab-net 2>&1"
         for name, command, wanted in (("the sandbox of Flatpak and Steam, with a network of its own", "bwrap --unshare-all --ro-bind / / --proc /proc --dev /dev --tmpfs /tmp echo inside 2>&1", "inside"),
                                       ("a container without root and its network", "podman run --rm --network=pasta quay.io/podman/hello 2>&1", "Hello Podman World"),
                                       *[("a container on a network that podman made", made, "Hello Podman World")] * (not protected),
+                                      ("a container without root on a PC with two routers", two_routers, "Hello Podman World"),
                                       ("the devices of containers", "unshare -Urn sh -c 'ip link add lab0 type veth peer name lab1 && ip link add lab2 type bridge && ip link add lab3 link lab0 type macvlan && ip link add lab4 type wireguard && echo all made' 2>&1", "all made"),
                                       ("a tunnel that root sets up", "sudo ip link add lab-sit type sit remote 10.9.9.9 2>&1 && sudo ip link del lab-sit && echo it is made", "it is made"),
                                       ("the firewall of the PC", "sudo firewall-cmd --reload 2>&1; sudo nft list ruleset | grep -c 'table inet firewalld'", "success"),
@@ -2164,7 +2168,7 @@ def kernel_parts_that_no_game_needs(v: Edge):
     v.out("cd /etc/tgos && sudo rm programs-may-use-*")
     v.r.say(v.out(guards))
     ask("again", "without them", False, ("program", "namespace"))
-    refused = [x for x in refused_by_selinux(v).splitlines() if "tgos-kernel-guards" in x or "bpf" in x]
+    refused = [x for x in refused_by_selinux(v).splitlines() if "tgos-kernel-gua" in x]        # the kernel keeps 15 letters of a program's name
     v.r.check(not refused, "SELinux refused nothing of it" + (": " + refused[0][:600] if refused else ""))
     v.restart()                                                                # General Mode was for one start
     v.verdict()

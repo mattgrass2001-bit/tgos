@@ -1,4 +1,4 @@
-=== Protected Gaming Mode: all 627 answers are the expected ones
+=== Protected Gaming Mode: all 683 answers are the expected ones
 kernel 7.3.9-ogc1.1.fc45.x86_64 security modules lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm lockdown none [integrity] confidentiality
 before program: performance counters: yes
 before program: packets by hand: EPERM
@@ -29,7 +29,10 @@ before program: a route into other packets: the kernel says EPERM
 before program: a route into other packets, segments: the kernel says EPERM
 before program: a route into other packets, behind three questions: told
 before program: a route into other packets, the last of 30 parts: the kernel says EPERM
+before program: a route into other packets, as the second of two ways: the kernel says EPERM
+before program: a route into other packets, taken away: the kernel says EPERM
 before program: a route with several ways: the kernel says EPERM
+before program: a route with several ways, taken away: the kernel says EPERM
 before program: a way for many routes: the kernel says EPERM
 before program: packets for a program: the kernel says EPERM
 before program: traffic control: a filter: the kernel says EPERM
@@ -42,6 +45,7 @@ before program: a kind of device that nobody knows: the kernel says EPERM
 before program: a rare kind of network: its module is looked for
 before program: disks over the network: its module is looked for
 before program: Bluetooth: its module is looked for
+before program: packets for a program: the kernel's part for them: the kernel says EPERM
 before program: a child's network: a question: told
 before program: a child's network: a queue: done
 before namespace: performance counters: yes
@@ -73,7 +77,10 @@ before namespace: a route into other packets: the kernel says EINVAL
 before namespace: a route into other packets, segments: the kernel says EINVAL
 before namespace: a route into other packets, behind three questions: told
 before namespace: a route into other packets, the last of 30 parts: the kernel says EINVAL
-before namespace: a route with several ways: the kernel says ENOTSUP
+before namespace: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+before namespace: a route into other packets, taken away: the kernel says EINVAL
+before namespace: a route with several ways: done
+before namespace: a route with several ways, taken away: done
 before namespace: a way for many routes: done
 before namespace: packets for a program: the kernel says EINVAL
 before namespace: traffic control: a filter: the kernel says EINVAL
@@ -86,6 +93,7 @@ before namespace: a kind of device that nobody knows: its module is looked for
 before namespace: a rare kind of network: its module is looked for
 before namespace: disks over the network: its module is looked for
 before namespace: Bluetooth: its module is looked for
+before namespace: packets for a program: the kernel's part for them: its module is looked for
 before namespace: a file system in memory: yes
 before namespace: Android's driver: yes
 before namespace: multipath TCP: an address with a port: done
@@ -118,7 +126,10 @@ before root: a route into other packets: the kernel says EINVAL
 before root: a route into other packets, segments: the kernel says EINVAL
 before root: a route into other packets, behind three questions: told
 before root: a route into other packets, the last of 30 parts: the kernel says EINVAL
-before root: a route with several ways: the kernel says ENOTSUP
+before root: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+before root: a route into other packets, taken away: the kernel says EINVAL
+before root: a route with several ways: done
+before root: a route with several ways, taken away: done
 before root: a way for many routes: done
 before root: packets for a program: the kernel says EINVAL
 before root: traffic control: a filter: the kernel says EINVAL
@@ -131,6 +142,7 @@ before root: a kind of device that nobody knows: its module is looked for
 before root: a rare kind of network: its module is looked for
 before root: disks over the network: its module is looked for
 before root: Bluetooth: its module is looked for
+before root: packets for a program: the kernel's part for them: its module is looked for
 before root: a file system in memory: yes
 before root: Android's driver: yes
 before root: a child's network: a question: told
@@ -164,7 +176,10 @@ before root's namespace: a route into other packets: the kernel says EINVAL
 before root's namespace: a route into other packets, segments: the kernel says EINVAL
 before root's namespace: a route into other packets, behind three questions: told
 before root's namespace: a route into other packets, the last of 30 parts: the kernel says EINVAL
-before root's namespace: a route with several ways: the kernel says ENOTSUP
+before root's namespace: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+before root's namespace: a route into other packets, taken away: the kernel says EINVAL
+before root's namespace: a route with several ways: done
+before root's namespace: a route with several ways, taken away: done
 before root's namespace: a way for many routes: done
 before root's namespace: packets for a program: the kernel says EINVAL
 before root's namespace: traffic control: a filter: the kernel says EINVAL
@@ -177,6 +192,7 @@ before root's namespace: a kind of device that nobody knows: its module is looke
 before root's namespace: a rare kind of network: its module is looked for
 before root's namespace: disks over the network: its module is looked for
 before root's namespace: Bluetooth: its module is looked for
+before root's namespace: packets for a program: the kernel's part for them: its module is looked for
 before root's namespace: a file system in memory: yes
 before root's namespace: Android's driver: yes
 before root's namespace: multipath TCP: an address with a port: done
@@ -216,7 +232,10 @@ after program: a route into other packets: the kernel says EPERM
 after program: a route into other packets, segments: the kernel says EPERM
 after program: a route into other packets, behind three questions: told
 after program: a route into other packets, the last of 30 parts: the kernel says EPERM
+after program: a route into other packets, as the second of two ways: the kernel says EPERM
+after program: a route into other packets, taken away: the kernel says EPERM
 after program: a route with several ways: the kernel says EPERM
+after program: a route with several ways, taken away: the kernel says EPERM
 after program: a way for many routes: the kernel says EPERM
 after program: packets for a program: the kernel says EPERM
 after program: traffic control: a filter: the kernel says EPERM
@@ -229,6 +248,7 @@ after program: a kind of device that nobody knows: the kernel says EPERM
 after program: a rare kind of network: its module is not looked for
 after program: disks over the network: its module is not looked for
 after program: Bluetooth: its module is looked for
+after program: packets for a program: the kernel's part for them: the kernel says EPERM
 after program: a child's network: a question: told
 after program: a child's network: a queue: EPERM
 after namespace: performance counters: EACCES
@@ -260,7 +280,10 @@ after namespace: a route into other packets: EPERM
 after namespace: a route into other packets, segments: EPERM
 after namespace: a route into other packets, behind three questions: EPERM
 after namespace: a route into other packets, the last of 30 parts: EPERM
-after namespace: a route with several ways: EPERM
+after namespace: a route into other packets, as the second of two ways: EPERM
+after namespace: a route into other packets, taken away: EPERM
+after namespace: a route with several ways: done
+after namespace: a route with several ways, taken away: done
 after namespace: a way for many routes: EPERM
 after namespace: packets for a program: EPERM
 after namespace: traffic control: a filter: EPERM
@@ -273,6 +296,7 @@ after namespace: a kind of device that nobody knows: its module is not looked fo
 after namespace: a rare kind of network: its module is not looked for
 after namespace: disks over the network: its module is not looked for
 after namespace: Bluetooth: its module is looked for
+after namespace: packets for a program: the kernel's part for them: its module is not looked for
 after namespace: a file system in memory: yes
 after namespace: Android's driver: EPERM
 after namespace: multipath TCP: an address with a port: the kernel says EPROTONOSUPPORT
@@ -305,7 +329,10 @@ after root: a route into other packets: the kernel says EINVAL
 after root: a route into other packets, segments: the kernel says EINVAL
 after root: a route into other packets, behind three questions: told
 after root: a route into other packets, the last of 30 parts: the kernel says EINVAL
-after root: a route with several ways: the kernel says ENOTSUP
+after root: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+after root: a route into other packets, taken away: the kernel says EINVAL
+after root: a route with several ways: done
+after root: a route with several ways, taken away: done
 after root: a way for many routes: done
 after root: packets for a program: the kernel says EINVAL
 after root: traffic control: a filter: the kernel says EINVAL
@@ -318,6 +345,7 @@ after root: a kind of device that nobody knows: its module is looked for
 after root: a rare kind of network: its module is looked for
 after root: disks over the network: its module is looked for
 after root: Bluetooth: its module is looked for
+after root: packets for a program: the kernel's part for them: its module is looked for
 after root: a file system in memory: yes
 after root: Android's driver: yes
 after root: a child's network: a question: told
@@ -351,7 +379,10 @@ after root's namespace: a route into other packets: EPERM
 after root's namespace: a route into other packets, segments: EPERM
 after root's namespace: a route into other packets, behind three questions: EPERM
 after root's namespace: a route into other packets, the last of 30 parts: EPERM
-after root's namespace: a route with several ways: EPERM
+after root's namespace: a route into other packets, as the second of two ways: EPERM
+after root's namespace: a route into other packets, taken away: EPERM
+after root's namespace: a route with several ways: done
+after root's namespace: a route with several ways, taken away: done
 after root's namespace: a way for many routes: EPERM
 after root's namespace: packets for a program: EPERM
 after root's namespace: traffic control: a filter: EPERM
@@ -364,6 +395,7 @@ after root's namespace: a kind of device that nobody knows: its module is not lo
 after root's namespace: a rare kind of network: its module is not looked for
 after root's namespace: disks over the network: its module is not looked for
 after root's namespace: Bluetooth: its module is looked for
+after root's namespace: packets for a program: the kernel's part for them: its module is not looked for
 after root's namespace: a file system in memory: yes
 after root's namespace: Android's driver: EPERM
 after root's namespace: multipath TCP: an address with a port: the kernel says EPROTONOSUPPORT
@@ -403,7 +435,10 @@ opened program: a route into other packets: the kernel says EPERM
 opened program: a route into other packets, segments: the kernel says EPERM
 opened program: a route into other packets, behind three questions: told
 opened program: a route into other packets, the last of 30 parts: the kernel says EPERM
+opened program: a route into other packets, as the second of two ways: the kernel says EPERM
+opened program: a route into other packets, taken away: the kernel says EPERM
 opened program: a route with several ways: the kernel says EPERM
+opened program: a route with several ways, taken away: the kernel says EPERM
 opened program: a way for many routes: the kernel says EPERM
 opened program: packets for a program: the kernel says EPERM
 opened program: traffic control: a filter: the kernel says EPERM
@@ -416,6 +451,7 @@ opened program: a kind of device that nobody knows: the kernel says EPERM
 opened program: a rare kind of network: its module is looked for
 opened program: disks over the network: its module is looked for
 opened program: Bluetooth: its module is looked for
+opened program: packets for a program: the kernel's part for them: the kernel says EPERM
 opened program: a child's network: a question: told
 opened program: a child's network: a queue: done
 opened namespace: performance counters: yes
@@ -447,7 +483,10 @@ opened namespace: a route into other packets: the kernel says EINVAL
 opened namespace: a route into other packets, segments: the kernel says EINVAL
 opened namespace: a route into other packets, behind three questions: told
 opened namespace: a route into other packets, the last of 30 parts: the kernel says EINVAL
-opened namespace: a route with several ways: the kernel says ENOTSUP
+opened namespace: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+opened namespace: a route into other packets, taken away: the kernel says EINVAL
+opened namespace: a route with several ways: done
+opened namespace: a route with several ways, taken away: done
 opened namespace: a way for many routes: done
 opened namespace: packets for a program: the kernel says EINVAL
 opened namespace: traffic control: a filter: the kernel says EINVAL
@@ -460,6 +499,7 @@ opened namespace: a kind of device that nobody knows: its module is looked for
 opened namespace: a rare kind of network: its module is looked for
 opened namespace: disks over the network: its module is looked for
 opened namespace: Bluetooth: its module is looked for
+opened namespace: packets for a program: the kernel's part for them: its module is looked for
 opened namespace: a file system in memory: yes
 opened namespace: Android's driver: yes
 opened namespace: multipath TCP: an address with a port: done
@@ -499,7 +539,10 @@ half program: a route into other packets: the kernel says EPERM
 half program: a route into other packets, segments: the kernel says EPERM
 half program: a route into other packets, behind three questions: told
 half program: a route into other packets, the last of 30 parts: the kernel says EPERM
+half program: a route into other packets, as the second of two ways: the kernel says EPERM
+half program: a route into other packets, taken away: the kernel says EPERM
 half program: a route with several ways: the kernel says EPERM
+half program: a route with several ways, taken away: the kernel says EPERM
 half program: a way for many routes: the kernel says EPERM
 half program: packets for a program: the kernel says EPERM
 half program: traffic control: a filter: the kernel says EPERM
@@ -512,6 +555,7 @@ half program: a kind of device that nobody knows: the kernel says EPERM
 half program: a rare kind of network: its module is looked for
 half program: disks over the network: its module is looked for
 half program: Bluetooth: its module is looked for
+half program: packets for a program: the kernel's part for them: the kernel says EPERM
 half program: a child's network: a question: told
 half program: a child's network: a queue: done
 half namespace: performance counters: EACCES
@@ -543,7 +587,10 @@ half namespace: a route into other packets: the kernel says EINVAL
 half namespace: a route into other packets, segments: the kernel says EINVAL
 half namespace: a route into other packets, behind three questions: told
 half namespace: a route into other packets, the last of 30 parts: the kernel says EINVAL
-half namespace: a route with several ways: the kernel says ENOTSUP
+half namespace: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+half namespace: a route into other packets, taken away: the kernel says EINVAL
+half namespace: a route with several ways: done
+half namespace: a route with several ways, taken away: done
 half namespace: a way for many routes: done
 half namespace: packets for a program: the kernel says EINVAL
 half namespace: traffic control: a filter: the kernel says EINVAL
@@ -556,6 +603,7 @@ half namespace: a kind of device that nobody knows: its module is looked for
 half namespace: a rare kind of network: its module is looked for
 half namespace: disks over the network: its module is looked for
 half namespace: Bluetooth: its module is looked for
+half namespace: packets for a program: the kernel's part for them: its module is looked for
 half namespace: a file system in memory: yes
 half namespace: Android's driver: EPERM
 half namespace: multipath TCP: an address with a port: the kernel says EPROTONOSUPPORT
@@ -602,7 +650,10 @@ again program: a route into other packets: the kernel says EPERM
 again program: a route into other packets, segments: the kernel says EPERM
 again program: a route into other packets, behind three questions: told
 again program: a route into other packets, the last of 30 parts: the kernel says EPERM
+again program: a route into other packets, as the second of two ways: the kernel says EPERM
+again program: a route into other packets, taken away: the kernel says EPERM
 again program: a route with several ways: the kernel says EPERM
+again program: a route with several ways, taken away: the kernel says EPERM
 again program: a way for many routes: the kernel says EPERM
 again program: packets for a program: the kernel says EPERM
 again program: traffic control: a filter: the kernel says EPERM
@@ -615,6 +666,7 @@ again program: a kind of device that nobody knows: the kernel says EPERM
 again program: a rare kind of network: its module is not looked for
 again program: disks over the network: its module is not looked for
 again program: Bluetooth: its module is looked for
+again program: packets for a program: the kernel's part for them: the kernel says EPERM
 again program: a child's network: a question: told
 again program: a child's network: a queue: EPERM
 again namespace: performance counters: EACCES
@@ -646,7 +698,10 @@ again namespace: a route into other packets: EPERM
 again namespace: a route into other packets, segments: EPERM
 again namespace: a route into other packets, behind three questions: EPERM
 again namespace: a route into other packets, the last of 30 parts: EPERM
-again namespace: a route with several ways: EPERM
+again namespace: a route into other packets, as the second of two ways: EPERM
+again namespace: a route into other packets, taken away: EPERM
+again namespace: a route with several ways: done
+again namespace: a route with several ways, taken away: done
 again namespace: a way for many routes: EPERM
 again namespace: packets for a program: EPERM
 again namespace: traffic control: a filter: EPERM
@@ -659,13 +714,14 @@ again namespace: a kind of device that nobody knows: its module is not looked fo
 again namespace: a rare kind of network: its module is not looked for
 again namespace: disks over the network: its module is not looked for
 again namespace: Bluetooth: its module is looked for
+again namespace: packets for a program: the kernel's part for them: its module is not looked for
 again namespace: a file system in memory: yes
 again namespace: Android's driver: EPERM
 again namespace: multipath TCP: an address with a port: the kernel says EPROTONOSUPPORT
 THE END
-[   43.065134] reboot: Power down
+[   35.450601] reboot: Power down
 
-=== General Mode: all 627 answers are the expected ones
+=== General Mode: all 683 answers are the expected ones
 kernel 7.3.9-ogc1.1.fc45.x86_64 security modules lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm lockdown [none] integrity confidentiality
 before program: performance counters: yes
 before program: packets by hand: EPERM
@@ -696,7 +752,10 @@ before program: a route into other packets: the kernel says EPERM
 before program: a route into other packets, segments: the kernel says EPERM
 before program: a route into other packets, behind three questions: told
 before program: a route into other packets, the last of 30 parts: the kernel says EPERM
+before program: a route into other packets, as the second of two ways: the kernel says EPERM
+before program: a route into other packets, taken away: the kernel says EPERM
 before program: a route with several ways: the kernel says EPERM
+before program: a route with several ways, taken away: the kernel says EPERM
 before program: a way for many routes: the kernel says EPERM
 before program: packets for a program: the kernel says EPERM
 before program: traffic control: a filter: the kernel says EPERM
@@ -709,6 +768,7 @@ before program: a kind of device that nobody knows: the kernel says EPERM
 before program: a rare kind of network: its module is looked for
 before program: disks over the network: its module is looked for
 before program: Bluetooth: its module is looked for
+before program: packets for a program: the kernel's part for them: the kernel says EPERM
 before program: a child's network: a question: told
 before program: a child's network: a queue: done
 before namespace: performance counters: yes
@@ -740,7 +800,10 @@ before namespace: a route into other packets: the kernel says EINVAL
 before namespace: a route into other packets, segments: the kernel says EINVAL
 before namespace: a route into other packets, behind three questions: told
 before namespace: a route into other packets, the last of 30 parts: the kernel says EINVAL
-before namespace: a route with several ways: the kernel says ENOTSUP
+before namespace: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+before namespace: a route into other packets, taken away: the kernel says EINVAL
+before namespace: a route with several ways: done
+before namespace: a route with several ways, taken away: done
 before namespace: a way for many routes: done
 before namespace: packets for a program: the kernel says EINVAL
 before namespace: traffic control: a filter: the kernel says EINVAL
@@ -753,6 +816,7 @@ before namespace: a kind of device that nobody knows: its module is looked for
 before namespace: a rare kind of network: its module is looked for
 before namespace: disks over the network: its module is looked for
 before namespace: Bluetooth: its module is looked for
+before namespace: packets for a program: the kernel's part for them: its module is looked for
 before namespace: a file system in memory: yes
 before namespace: Android's driver: yes
 before namespace: multipath TCP: an address with a port: done
@@ -785,7 +849,10 @@ before root: a route into other packets: the kernel says EINVAL
 before root: a route into other packets, segments: the kernel says EINVAL
 before root: a route into other packets, behind three questions: told
 before root: a route into other packets, the last of 30 parts: the kernel says EINVAL
-before root: a route with several ways: the kernel says ENOTSUP
+before root: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+before root: a route into other packets, taken away: the kernel says EINVAL
+before root: a route with several ways: done
+before root: a route with several ways, taken away: done
 before root: a way for many routes: done
 before root: packets for a program: the kernel says EINVAL
 before root: traffic control: a filter: the kernel says EINVAL
@@ -798,6 +865,7 @@ before root: a kind of device that nobody knows: its module is looked for
 before root: a rare kind of network: its module is looked for
 before root: disks over the network: its module is looked for
 before root: Bluetooth: its module is looked for
+before root: packets for a program: the kernel's part for them: its module is looked for
 before root: a file system in memory: yes
 before root: Android's driver: yes
 before root: a child's network: a question: told
@@ -831,7 +899,10 @@ before root's namespace: a route into other packets: the kernel says EINVAL
 before root's namespace: a route into other packets, segments: the kernel says EINVAL
 before root's namespace: a route into other packets, behind three questions: told
 before root's namespace: a route into other packets, the last of 30 parts: the kernel says EINVAL
-before root's namespace: a route with several ways: the kernel says ENOTSUP
+before root's namespace: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+before root's namespace: a route into other packets, taken away: the kernel says EINVAL
+before root's namespace: a route with several ways: done
+before root's namespace: a route with several ways, taken away: done
 before root's namespace: a way for many routes: done
 before root's namespace: packets for a program: the kernel says EINVAL
 before root's namespace: traffic control: a filter: the kernel says EINVAL
@@ -844,6 +915,7 @@ before root's namespace: a kind of device that nobody knows: its module is looke
 before root's namespace: a rare kind of network: its module is looked for
 before root's namespace: disks over the network: its module is looked for
 before root's namespace: Bluetooth: its module is looked for
+before root's namespace: packets for a program: the kernel's part for them: its module is looked for
 before root's namespace: a file system in memory: yes
 before root's namespace: Android's driver: yes
 before root's namespace: multipath TCP: an address with a port: done
@@ -883,7 +955,10 @@ after program: a route into other packets: the kernel says EPERM
 after program: a route into other packets, segments: the kernel says EPERM
 after program: a route into other packets, behind three questions: told
 after program: a route into other packets, the last of 30 parts: the kernel says EPERM
+after program: a route into other packets, as the second of two ways: the kernel says EPERM
+after program: a route into other packets, taken away: the kernel says EPERM
 after program: a route with several ways: the kernel says EPERM
+after program: a route with several ways, taken away: the kernel says EPERM
 after program: a way for many routes: the kernel says EPERM
 after program: packets for a program: the kernel says EPERM
 after program: traffic control: a filter: the kernel says EPERM
@@ -896,6 +971,7 @@ after program: a kind of device that nobody knows: the kernel says EPERM
 after program: a rare kind of network: its module is not looked for
 after program: disks over the network: its module is not looked for
 after program: Bluetooth: its module is looked for
+after program: packets for a program: the kernel's part for them: the kernel says EPERM
 after program: a child's network: a question: told
 after program: a child's network: a queue: EPERM
 after namespace: performance counters: EACCES
@@ -927,7 +1003,10 @@ after namespace: a route into other packets: EPERM
 after namespace: a route into other packets, segments: EPERM
 after namespace: a route into other packets, behind three questions: EPERM
 after namespace: a route into other packets, the last of 30 parts: EPERM
-after namespace: a route with several ways: EPERM
+after namespace: a route into other packets, as the second of two ways: EPERM
+after namespace: a route into other packets, taken away: EPERM
+after namespace: a route with several ways: done
+after namespace: a route with several ways, taken away: done
 after namespace: a way for many routes: EPERM
 after namespace: packets for a program: EPERM
 after namespace: traffic control: a filter: EPERM
@@ -940,6 +1019,7 @@ after namespace: a kind of device that nobody knows: its module is not looked fo
 after namespace: a rare kind of network: its module is not looked for
 after namespace: disks over the network: its module is not looked for
 after namespace: Bluetooth: its module is looked for
+after namespace: packets for a program: the kernel's part for them: its module is not looked for
 after namespace: a file system in memory: yes
 after namespace: Android's driver: EPERM
 after namespace: multipath TCP: an address with a port: the kernel says EPROTONOSUPPORT
@@ -972,7 +1052,10 @@ after root: a route into other packets: the kernel says EINVAL
 after root: a route into other packets, segments: the kernel says EINVAL
 after root: a route into other packets, behind three questions: told
 after root: a route into other packets, the last of 30 parts: the kernel says EINVAL
-after root: a route with several ways: the kernel says ENOTSUP
+after root: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+after root: a route into other packets, taken away: the kernel says EINVAL
+after root: a route with several ways: done
+after root: a route with several ways, taken away: done
 after root: a way for many routes: done
 after root: packets for a program: the kernel says EINVAL
 after root: traffic control: a filter: the kernel says EINVAL
@@ -985,6 +1068,7 @@ after root: a kind of device that nobody knows: its module is looked for
 after root: a rare kind of network: its module is looked for
 after root: disks over the network: its module is looked for
 after root: Bluetooth: its module is looked for
+after root: packets for a program: the kernel's part for them: its module is looked for
 after root: a file system in memory: yes
 after root: Android's driver: yes
 after root: a child's network: a question: told
@@ -1018,7 +1102,10 @@ after root's namespace: a route into other packets: EPERM
 after root's namespace: a route into other packets, segments: EPERM
 after root's namespace: a route into other packets, behind three questions: EPERM
 after root's namespace: a route into other packets, the last of 30 parts: EPERM
-after root's namespace: a route with several ways: EPERM
+after root's namespace: a route into other packets, as the second of two ways: EPERM
+after root's namespace: a route into other packets, taken away: EPERM
+after root's namespace: a route with several ways: done
+after root's namespace: a route with several ways, taken away: done
 after root's namespace: a way for many routes: EPERM
 after root's namespace: packets for a program: EPERM
 after root's namespace: traffic control: a filter: EPERM
@@ -1031,6 +1118,7 @@ after root's namespace: a kind of device that nobody knows: its module is not lo
 after root's namespace: a rare kind of network: its module is not looked for
 after root's namespace: disks over the network: its module is not looked for
 after root's namespace: Bluetooth: its module is looked for
+after root's namespace: packets for a program: the kernel's part for them: its module is not looked for
 after root's namespace: a file system in memory: yes
 after root's namespace: Android's driver: EPERM
 after root's namespace: multipath TCP: an address with a port: the kernel says EPROTONOSUPPORT
@@ -1070,7 +1158,10 @@ opened program: a route into other packets: the kernel says EPERM
 opened program: a route into other packets, segments: the kernel says EPERM
 opened program: a route into other packets, behind three questions: told
 opened program: a route into other packets, the last of 30 parts: the kernel says EPERM
+opened program: a route into other packets, as the second of two ways: the kernel says EPERM
+opened program: a route into other packets, taken away: the kernel says EPERM
 opened program: a route with several ways: the kernel says EPERM
+opened program: a route with several ways, taken away: the kernel says EPERM
 opened program: a way for many routes: the kernel says EPERM
 opened program: packets for a program: the kernel says EPERM
 opened program: traffic control: a filter: the kernel says EPERM
@@ -1083,6 +1174,7 @@ opened program: a kind of device that nobody knows: the kernel says EPERM
 opened program: a rare kind of network: its module is looked for
 opened program: disks over the network: its module is looked for
 opened program: Bluetooth: its module is looked for
+opened program: packets for a program: the kernel's part for them: the kernel says EPERM
 opened program: a child's network: a question: told
 opened program: a child's network: a queue: done
 opened namespace: performance counters: yes
@@ -1114,7 +1206,10 @@ opened namespace: a route into other packets: the kernel says EINVAL
 opened namespace: a route into other packets, segments: the kernel says EINVAL
 opened namespace: a route into other packets, behind three questions: told
 opened namespace: a route into other packets, the last of 30 parts: the kernel says EINVAL
-opened namespace: a route with several ways: the kernel says ENOTSUP
+opened namespace: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+opened namespace: a route into other packets, taken away: the kernel says EINVAL
+opened namespace: a route with several ways: done
+opened namespace: a route with several ways, taken away: done
 opened namespace: a way for many routes: done
 opened namespace: packets for a program: the kernel says EINVAL
 opened namespace: traffic control: a filter: the kernel says EINVAL
@@ -1127,6 +1222,7 @@ opened namespace: a kind of device that nobody knows: its module is looked for
 opened namespace: a rare kind of network: its module is looked for
 opened namespace: disks over the network: its module is looked for
 opened namespace: Bluetooth: its module is looked for
+opened namespace: packets for a program: the kernel's part for them: its module is looked for
 opened namespace: a file system in memory: yes
 opened namespace: Android's driver: yes
 opened namespace: multipath TCP: an address with a port: done
@@ -1166,7 +1262,10 @@ half program: a route into other packets: the kernel says EPERM
 half program: a route into other packets, segments: the kernel says EPERM
 half program: a route into other packets, behind three questions: told
 half program: a route into other packets, the last of 30 parts: the kernel says EPERM
+half program: a route into other packets, as the second of two ways: the kernel says EPERM
+half program: a route into other packets, taken away: the kernel says EPERM
 half program: a route with several ways: the kernel says EPERM
+half program: a route with several ways, taken away: the kernel says EPERM
 half program: a way for many routes: the kernel says EPERM
 half program: packets for a program: the kernel says EPERM
 half program: traffic control: a filter: the kernel says EPERM
@@ -1179,6 +1278,7 @@ half program: a kind of device that nobody knows: the kernel says EPERM
 half program: a rare kind of network: its module is looked for
 half program: disks over the network: its module is looked for
 half program: Bluetooth: its module is looked for
+half program: packets for a program: the kernel's part for them: the kernel says EPERM
 half program: a child's network: a question: told
 half program: a child's network: a queue: done
 half namespace: performance counters: EACCES
@@ -1210,7 +1310,10 @@ half namespace: a route into other packets: the kernel says EINVAL
 half namespace: a route into other packets, segments: the kernel says EINVAL
 half namespace: a route into other packets, behind three questions: told
 half namespace: a route into other packets, the last of 30 parts: the kernel says EINVAL
-half namespace: a route with several ways: the kernel says ENOTSUP
+half namespace: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+half namespace: a route into other packets, taken away: the kernel says EINVAL
+half namespace: a route with several ways: done
+half namespace: a route with several ways, taken away: done
 half namespace: a way for many routes: done
 half namespace: packets for a program: the kernel says EINVAL
 half namespace: traffic control: a filter: the kernel says EINVAL
@@ -1223,6 +1326,7 @@ half namespace: a kind of device that nobody knows: its module is looked for
 half namespace: a rare kind of network: its module is looked for
 half namespace: disks over the network: its module is looked for
 half namespace: Bluetooth: its module is looked for
+half namespace: packets for a program: the kernel's part for them: its module is looked for
 half namespace: a file system in memory: yes
 half namespace: Android's driver: EPERM
 half namespace: multipath TCP: an address with a port: the kernel says EPROTONOSUPPORT
@@ -1269,7 +1373,10 @@ again program: a route into other packets: the kernel says EPERM
 again program: a route into other packets, segments: the kernel says EPERM
 again program: a route into other packets, behind three questions: told
 again program: a route into other packets, the last of 30 parts: the kernel says EPERM
+again program: a route into other packets, as the second of two ways: the kernel says EPERM
+again program: a route into other packets, taken away: the kernel says EPERM
 again program: a route with several ways: the kernel says EPERM
+again program: a route with several ways, taken away: the kernel says EPERM
 again program: a way for many routes: the kernel says EPERM
 again program: packets for a program: the kernel says EPERM
 again program: traffic control: a filter: the kernel says EPERM
@@ -1282,6 +1389,7 @@ again program: a kind of device that nobody knows: the kernel says EPERM
 again program: a rare kind of network: its module is not looked for
 again program: disks over the network: its module is not looked for
 again program: Bluetooth: its module is looked for
+again program: packets for a program: the kernel's part for them: the kernel says EPERM
 again program: a child's network: a question: told
 again program: a child's network: a queue: EPERM
 again namespace: performance counters: EACCES
@@ -1313,7 +1421,10 @@ again namespace: a route into other packets: EPERM
 again namespace: a route into other packets, segments: EPERM
 again namespace: a route into other packets, behind three questions: EPERM
 again namespace: a route into other packets, the last of 30 parts: EPERM
-again namespace: a route with several ways: EPERM
+again namespace: a route into other packets, as the second of two ways: EPERM
+again namespace: a route into other packets, taken away: EPERM
+again namespace: a route with several ways: done
+again namespace: a route with several ways, taken away: done
 again namespace: a way for many routes: EPERM
 again namespace: packets for a program: EPERM
 again namespace: traffic control: a filter: EPERM
@@ -1326,13 +1437,14 @@ again namespace: a kind of device that nobody knows: its module is not looked fo
 again namespace: a rare kind of network: its module is not looked for
 again namespace: disks over the network: its module is not looked for
 again namespace: Bluetooth: its module is looked for
+again namespace: packets for a program: the kernel's part for them: its module is not looked for
 again namespace: a file system in memory: yes
 again namespace: Android's driver: EPERM
 again namespace: multipath TCP: an address with a port: the kernel says EPROTONOSUPPORT
 THE END
-[   43.366116] reboot: Power down
+[   35.737178] reboot: Power down
 
-=== Protected Gaming Mode without BPF: all 627 answers are the expected ones
+=== Protected Gaming Mode without BPF: all 683 answers are the expected ones
 kernel 7.3.9-ogc1.1.fc45.x86_64 security modules lockdown,capability,yama,selinux,ima,evm lockdown none [integrity] confidentiality
 before program: performance counters: yes
 before program: packets by hand: EPERM
@@ -1363,7 +1475,10 @@ before program: a route into other packets: the kernel says EPERM
 before program: a route into other packets, segments: the kernel says EPERM
 before program: a route into other packets, behind three questions: told
 before program: a route into other packets, the last of 30 parts: the kernel says EPERM
+before program: a route into other packets, as the second of two ways: the kernel says EPERM
+before program: a route into other packets, taken away: the kernel says EPERM
 before program: a route with several ways: the kernel says EPERM
+before program: a route with several ways, taken away: the kernel says EPERM
 before program: a way for many routes: the kernel says EPERM
 before program: packets for a program: the kernel says EPERM
 before program: traffic control: a filter: the kernel says EPERM
@@ -1376,6 +1491,7 @@ before program: a kind of device that nobody knows: the kernel says EPERM
 before program: a rare kind of network: its module is looked for
 before program: disks over the network: its module is looked for
 before program: Bluetooth: its module is looked for
+before program: packets for a program: the kernel's part for them: the kernel says EPERM
 before program: a child's network: a question: told
 before program: a child's network: a queue: done
 before namespace: performance counters: yes
@@ -1407,7 +1523,10 @@ before namespace: a route into other packets: the kernel says EINVAL
 before namespace: a route into other packets, segments: the kernel says EINVAL
 before namespace: a route into other packets, behind three questions: told
 before namespace: a route into other packets, the last of 30 parts: the kernel says EINVAL
-before namespace: a route with several ways: the kernel says ENOTSUP
+before namespace: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+before namespace: a route into other packets, taken away: the kernel says EINVAL
+before namespace: a route with several ways: done
+before namespace: a route with several ways, taken away: done
 before namespace: a way for many routes: done
 before namespace: packets for a program: the kernel says EINVAL
 before namespace: traffic control: a filter: the kernel says EINVAL
@@ -1420,6 +1539,7 @@ before namespace: a kind of device that nobody knows: its module is looked for
 before namespace: a rare kind of network: its module is looked for
 before namespace: disks over the network: its module is looked for
 before namespace: Bluetooth: its module is looked for
+before namespace: packets for a program: the kernel's part for them: its module is looked for
 before namespace: a file system in memory: yes
 before namespace: Android's driver: yes
 before namespace: multipath TCP: an address with a port: done
@@ -1452,7 +1572,10 @@ before root: a route into other packets: the kernel says EINVAL
 before root: a route into other packets, segments: the kernel says EINVAL
 before root: a route into other packets, behind three questions: told
 before root: a route into other packets, the last of 30 parts: the kernel says EINVAL
-before root: a route with several ways: the kernel says ENOTSUP
+before root: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+before root: a route into other packets, taken away: the kernel says EINVAL
+before root: a route with several ways: done
+before root: a route with several ways, taken away: done
 before root: a way for many routes: done
 before root: packets for a program: the kernel says EINVAL
 before root: traffic control: a filter: the kernel says EINVAL
@@ -1465,6 +1588,7 @@ before root: a kind of device that nobody knows: its module is looked for
 before root: a rare kind of network: its module is looked for
 before root: disks over the network: its module is looked for
 before root: Bluetooth: its module is looked for
+before root: packets for a program: the kernel's part for them: its module is looked for
 before root: a file system in memory: yes
 before root: Android's driver: yes
 before root: a child's network: a question: told
@@ -1498,7 +1622,10 @@ before root's namespace: a route into other packets: the kernel says EINVAL
 before root's namespace: a route into other packets, segments: the kernel says EINVAL
 before root's namespace: a route into other packets, behind three questions: told
 before root's namespace: a route into other packets, the last of 30 parts: the kernel says EINVAL
-before root's namespace: a route with several ways: the kernel says ENOTSUP
+before root's namespace: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+before root's namespace: a route into other packets, taken away: the kernel says EINVAL
+before root's namespace: a route with several ways: done
+before root's namespace: a route with several ways, taken away: done
 before root's namespace: a way for many routes: done
 before root's namespace: packets for a program: the kernel says EINVAL
 before root's namespace: traffic control: a filter: the kernel says EINVAL
@@ -1511,6 +1638,7 @@ before root's namespace: a kind of device that nobody knows: its module is looke
 before root's namespace: a rare kind of network: its module is looked for
 before root's namespace: disks over the network: its module is looked for
 before root's namespace: Bluetooth: its module is looked for
+before root's namespace: packets for a program: the kernel's part for them: its module is looked for
 before root's namespace: a file system in memory: yes
 before root's namespace: Android's driver: yes
 before root's namespace: multipath TCP: an address with a port: done
@@ -1546,7 +1674,10 @@ after program: a route into other packets: the kernel says EPERM
 after program: a route into other packets, segments: the kernel says EPERM
 after program: a route into other packets, behind three questions: told
 after program: a route into other packets, the last of 30 parts: the kernel says EPERM
+after program: a route into other packets, as the second of two ways: the kernel says EPERM
+after program: a route into other packets, taken away: the kernel says EPERM
 after program: a route with several ways: the kernel says EPERM
+after program: a route with several ways, taken away: the kernel says EPERM
 after program: a way for many routes: the kernel says EPERM
 after program: packets for a program: the kernel says EPERM
 after program: traffic control: a filter: the kernel says EPERM
@@ -1559,6 +1690,7 @@ after program: a kind of device that nobody knows: the kernel says EPERM
 after program: a rare kind of network: its module is looked for
 after program: disks over the network: its module is looked for
 after program: Bluetooth: its module is looked for
+after program: packets for a program: the kernel's part for them: the kernel says EPERM
 after program: a child's network: a question: told
 after program: a child's network: a queue: done
 after namespace: performance counters: yes
@@ -1590,7 +1722,10 @@ after namespace: a route into other packets: the kernel says EINVAL
 after namespace: a route into other packets, segments: the kernel says EINVAL
 after namespace: a route into other packets, behind three questions: told
 after namespace: a route into other packets, the last of 30 parts: the kernel says EINVAL
-after namespace: a route with several ways: the kernel says ENOTSUP
+after namespace: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+after namespace: a route into other packets, taken away: the kernel says EINVAL
+after namespace: a route with several ways: done
+after namespace: a route with several ways, taken away: done
 after namespace: a way for many routes: done
 after namespace: packets for a program: the kernel says EINVAL
 after namespace: traffic control: a filter: the kernel says EINVAL
@@ -1603,6 +1738,7 @@ after namespace: a kind of device that nobody knows: its module is looked for
 after namespace: a rare kind of network: its module is looked for
 after namespace: disks over the network: its module is looked for
 after namespace: Bluetooth: its module is looked for
+after namespace: packets for a program: the kernel's part for them: its module is looked for
 after namespace: a file system in memory: yes
 after namespace: Android's driver: yes
 after namespace: multipath TCP: an address with a port: done
@@ -1635,7 +1771,10 @@ after root: a route into other packets: the kernel says EINVAL
 after root: a route into other packets, segments: the kernel says EINVAL
 after root: a route into other packets, behind three questions: told
 after root: a route into other packets, the last of 30 parts: the kernel says EINVAL
-after root: a route with several ways: the kernel says ENOTSUP
+after root: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+after root: a route into other packets, taken away: the kernel says EINVAL
+after root: a route with several ways: done
+after root: a route with several ways, taken away: done
 after root: a way for many routes: done
 after root: packets for a program: the kernel says EINVAL
 after root: traffic control: a filter: the kernel says EINVAL
@@ -1648,6 +1787,7 @@ after root: a kind of device that nobody knows: its module is looked for
 after root: a rare kind of network: its module is looked for
 after root: disks over the network: its module is looked for
 after root: Bluetooth: its module is looked for
+after root: packets for a program: the kernel's part for them: its module is looked for
 after root: a file system in memory: yes
 after root: Android's driver: yes
 after root: a child's network: a question: told
@@ -1681,7 +1821,10 @@ after root's namespace: a route into other packets: the kernel says EINVAL
 after root's namespace: a route into other packets, segments: the kernel says EINVAL
 after root's namespace: a route into other packets, behind three questions: told
 after root's namespace: a route into other packets, the last of 30 parts: the kernel says EINVAL
-after root's namespace: a route with several ways: the kernel says ENOTSUP
+after root's namespace: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+after root's namespace: a route into other packets, taken away: the kernel says EINVAL
+after root's namespace: a route with several ways: done
+after root's namespace: a route with several ways, taken away: done
 after root's namespace: a way for many routes: done
 after root's namespace: packets for a program: the kernel says EINVAL
 after root's namespace: traffic control: a filter: the kernel says EINVAL
@@ -1694,6 +1837,7 @@ after root's namespace: a kind of device that nobody knows: its module is looked
 after root's namespace: a rare kind of network: its module is looked for
 after root's namespace: disks over the network: its module is looked for
 after root's namespace: Bluetooth: its module is looked for
+after root's namespace: packets for a program: the kernel's part for them: its module is looked for
 after root's namespace: a file system in memory: yes
 after root's namespace: Android's driver: yes
 after root's namespace: multipath TCP: an address with a port: done
@@ -1729,7 +1873,10 @@ opened program: a route into other packets: the kernel says EPERM
 opened program: a route into other packets, segments: the kernel says EPERM
 opened program: a route into other packets, behind three questions: told
 opened program: a route into other packets, the last of 30 parts: the kernel says EPERM
+opened program: a route into other packets, as the second of two ways: the kernel says EPERM
+opened program: a route into other packets, taken away: the kernel says EPERM
 opened program: a route with several ways: the kernel says EPERM
+opened program: a route with several ways, taken away: the kernel says EPERM
 opened program: a way for many routes: the kernel says EPERM
 opened program: packets for a program: the kernel says EPERM
 opened program: traffic control: a filter: the kernel says EPERM
@@ -1742,6 +1889,7 @@ opened program: a kind of device that nobody knows: the kernel says EPERM
 opened program: a rare kind of network: its module is looked for
 opened program: disks over the network: its module is looked for
 opened program: Bluetooth: its module is looked for
+opened program: packets for a program: the kernel's part for them: the kernel says EPERM
 opened program: a child's network: a question: told
 opened program: a child's network: a queue: done
 opened namespace: performance counters: yes
@@ -1773,7 +1921,10 @@ opened namespace: a route into other packets: the kernel says EINVAL
 opened namespace: a route into other packets, segments: the kernel says EINVAL
 opened namespace: a route into other packets, behind three questions: told
 opened namespace: a route into other packets, the last of 30 parts: the kernel says EINVAL
-opened namespace: a route with several ways: the kernel says ENOTSUP
+opened namespace: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+opened namespace: a route into other packets, taken away: the kernel says EINVAL
+opened namespace: a route with several ways: done
+opened namespace: a route with several ways, taken away: done
 opened namespace: a way for many routes: done
 opened namespace: packets for a program: the kernel says EINVAL
 opened namespace: traffic control: a filter: the kernel says EINVAL
@@ -1786,6 +1937,7 @@ opened namespace: a kind of device that nobody knows: its module is looked for
 opened namespace: a rare kind of network: its module is looked for
 opened namespace: disks over the network: its module is looked for
 opened namespace: Bluetooth: its module is looked for
+opened namespace: packets for a program: the kernel's part for them: its module is looked for
 opened namespace: a file system in memory: yes
 opened namespace: Android's driver: yes
 opened namespace: multipath TCP: an address with a port: done
@@ -1821,7 +1973,10 @@ half program: a route into other packets: the kernel says EPERM
 half program: a route into other packets, segments: the kernel says EPERM
 half program: a route into other packets, behind three questions: told
 half program: a route into other packets, the last of 30 parts: the kernel says EPERM
+half program: a route into other packets, as the second of two ways: the kernel says EPERM
+half program: a route into other packets, taken away: the kernel says EPERM
 half program: a route with several ways: the kernel says EPERM
+half program: a route with several ways, taken away: the kernel says EPERM
 half program: a way for many routes: the kernel says EPERM
 half program: packets for a program: the kernel says EPERM
 half program: traffic control: a filter: the kernel says EPERM
@@ -1834,6 +1989,7 @@ half program: a kind of device that nobody knows: the kernel says EPERM
 half program: a rare kind of network: its module is looked for
 half program: disks over the network: its module is looked for
 half program: Bluetooth: its module is looked for
+half program: packets for a program: the kernel's part for them: the kernel says EPERM
 half program: a child's network: a question: told
 half program: a child's network: a queue: done
 half namespace: performance counters: yes
@@ -1865,7 +2021,10 @@ half namespace: a route into other packets: the kernel says EINVAL
 half namespace: a route into other packets, segments: the kernel says EINVAL
 half namespace: a route into other packets, behind three questions: told
 half namespace: a route into other packets, the last of 30 parts: the kernel says EINVAL
-half namespace: a route with several ways: the kernel says ENOTSUP
+half namespace: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+half namespace: a route into other packets, taken away: the kernel says EINVAL
+half namespace: a route with several ways: done
+half namespace: a route with several ways, taken away: done
 half namespace: a way for many routes: done
 half namespace: packets for a program: the kernel says EINVAL
 half namespace: traffic control: a filter: the kernel says EINVAL
@@ -1878,6 +2037,7 @@ half namespace: a kind of device that nobody knows: its module is looked for
 half namespace: a rare kind of network: its module is looked for
 half namespace: disks over the network: its module is looked for
 half namespace: Bluetooth: its module is looked for
+half namespace: packets for a program: the kernel's part for them: its module is looked for
 half namespace: a file system in memory: yes
 half namespace: Android's driver: yes
 half namespace: multipath TCP: an address with a port: done
@@ -1916,7 +2076,10 @@ again program: a route into other packets: the kernel says EPERM
 again program: a route into other packets, segments: the kernel says EPERM
 again program: a route into other packets, behind three questions: told
 again program: a route into other packets, the last of 30 parts: the kernel says EPERM
+again program: a route into other packets, as the second of two ways: the kernel says EPERM
+again program: a route into other packets, taken away: the kernel says EPERM
 again program: a route with several ways: the kernel says EPERM
+again program: a route with several ways, taken away: the kernel says EPERM
 again program: a way for many routes: the kernel says EPERM
 again program: packets for a program: the kernel says EPERM
 again program: traffic control: a filter: the kernel says EPERM
@@ -1929,6 +2092,7 @@ again program: a kind of device that nobody knows: the kernel says EPERM
 again program: a rare kind of network: its module is looked for
 again program: disks over the network: its module is looked for
 again program: Bluetooth: its module is looked for
+again program: packets for a program: the kernel's part for them: the kernel says EPERM
 again program: a child's network: a question: told
 again program: a child's network: a queue: done
 again namespace: performance counters: yes
@@ -1960,7 +2124,10 @@ again namespace: a route into other packets: the kernel says EINVAL
 again namespace: a route into other packets, segments: the kernel says EINVAL
 again namespace: a route into other packets, behind three questions: told
 again namespace: a route into other packets, the last of 30 parts: the kernel says EINVAL
-again namespace: a route with several ways: the kernel says ENOTSUP
+again namespace: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+again namespace: a route into other packets, taken away: the kernel says EINVAL
+again namespace: a route with several ways: done
+again namespace: a route with several ways, taken away: done
 again namespace: a way for many routes: done
 again namespace: packets for a program: the kernel says EINVAL
 again namespace: traffic control: a filter: the kernel says EINVAL
@@ -1973,9 +2140,10 @@ again namespace: a kind of device that nobody knows: its module is looked for
 again namespace: a rare kind of network: its module is looked for
 again namespace: disks over the network: its module is looked for
 again namespace: Bluetooth: its module is looked for
+again namespace: packets for a program: the kernel's part for them: its module is looked for
 again namespace: a file system in memory: yes
 again namespace: Android's driver: yes
 again namespace: multipath TCP: an address with a port: done
 THE END
-[   26.769513] reboot: Power down
+[   21.764260] reboot: Power down
 

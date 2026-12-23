@@ -130,7 +130,10 @@ class Machine:
             op, regs, offset, number = struct.unpack_from("<BBhi", code, at * 8)
             dst, src, wide = regs & 15, regs >> 4, number & full
             at += 1
-            if op in (0x79, 0x61, 0x69):
+            if op == 0x7B:
+                assert r[dst] == base["stack"] and -512 <= offset <= -8 and offset % 8 == 0
+                self.memory[r[dst] + offset:r[dst] + offset + 8] = r[src].to_bytes(8, "little")
+            elif op in (0x79, 0x61, 0x69):
                 assert 0x1000 <= r[src] + offset < 1 << 16, "it reads what is not there"
                 r[dst] = load(r[src] + offset, {0x79: 8, 0x61: 4, 0x69: 2}[op])
             elif op in (0xB7, 0xBF):
@@ -255,7 +258,7 @@ def test_who_changes_traffic_control_where(g, who, network, answer):
     assert {send(g, who, message(kind, bytes(20)), network) for kind in CHANGES} == {answer}
     assert {send(g, who, message(kind, bytes(20)), network) for kind in QUESTIONS + OTHERS} == {0}
     assert {send(g, who, message(kind, bytes(20)), network, protocol) for kind in CHANGES for protocol in (NETFILTER, 16)} == {0}
-    assert {send(g, who, new_route(attribute(kind)), network) for kind in (9, 21, 22)} == {answer} and send(g, who, new_route(PLACE), network) == 0
+    assert {send(g, who, new_route(attribute(kind), about), network) for kind in (21, 22) for about in (24, 25)} == {answer} and send(g, who, new_route(PLACE + WAYS), network) == 0
     assert {send(g, who, message(3 << 8 | kind, bytes(4)), network, NETFILTER) for kind in range(4)} == {answer}
     assert {send(g, who, message(part << 8 | kind, bytes(4)), network, NETFILTER) for part in (0, 1, 2, 4, 5, 10, 11) for kind in (0, 3, 24, 36)} == {0}
 
@@ -269,7 +272,14 @@ def new_route(more=b"", kind=24, length=None):
     return message(kind, bytes((2, 24, 0, 0, 254, 3, 253, 1, 0, 0, 0, 0)) + more, length)
 
 
+def way(more=b"", length=None):
+    """struct rtnexthop, one of a route's several ways: its length, flags, weight and interface, then what else it says."""
+    return struct.pack("<HBBI", 8 + len(more) if length is None else length, 9, 21, 22) + more + bytes(-len(more) % 4)
+
+
 PLACE = attribute(1, bytes(4)) + attribute(4, bytes(4))
+GATEWAY = attribute(5, bytes(4))
+WAYS = attribute(9, way(GATEWAY) + way(GATEWAY))
 ASK, QUEUE = message(18, bytes(16)), message(36, bytes(20))
 
 
@@ -288,20 +298,37 @@ LONG = 1 << 14 | 1 << 15                                                        
 
 
 @pytest.mark.parametrize("what, answer", [
-    (new_route(PLACE), 0), (new_route(PLACE) * 50, 0), (new_route(PLACE + attribute(21, bytes(2))), -1), (new_route(PLACE + attribute(22, bytes(9))), -1), (new_route(attribute(9, bytes(8))), -1), (new_route(attribute(22 | LONG)), -1),
+    (new_route(PLACE), 0), (new_route(PLACE) * 50, 0), (new_route(PLACE + attribute(21, bytes(2))), -1), (new_route(PLACE + attribute(22, bytes(9))), -1), (new_route(attribute(22 | LONG)), -1),
     (new_route(attribute(8, bytes(1)) * 500 + attribute(21)), -1), (new_route(PLACE) * 50 + new_route(attribute(21)), -1), (new_route(attribute(21)) + new_route(PLACE), -1), (ASK + new_route(PLACE) + ASK + QUEUE, -1), (new_route() + QUEUE, -1),
     (new_route(attribute(1, attribute(21) * 3)), 0), (new_route(attribute(8, attribute(1, bytes(1))) + attribute(21)), -1), (new_route(attribute(1, length=3) + attribute(21)), 0), (new_route(attribute(1, length=0) + attribute(21)), 0),
     (new_route(attribute(1, length=13) + attribute(21)), 0), (new_route(attribute(1, length=12) + attribute(21)), 0), (new_route(attribute(1, length=8) + attribute(21) + attribute(22)), -1), (new_route(attribute(21, length=5)), 0), (new_route(attribute(21), length=31) + ASK, 0),
-    (new_route(attribute(21), length=32) + ASK, -1), (message(24, bytes(11)) + QUEUE, -1), (message(24) + QUEUE, -1), (new_route(attribute(21), kind=25), 0), (new_route(attribute(21), kind=26), 0), (new_route(attribute(21, bytes(2)), length=0xFFFFFFF0), 0),
-], ids=["an ordinary one", "many ordinary ones", "the kind of the others", "what the others say", "several ways", "a kind with its two upper bits", "behind 500 parts", "behind 50 routes", "before an ordinary one", "a queue behind a route",
+    (new_route(attribute(21), length=32) + ASK, -1), (message(24, bytes(11)) + QUEUE, -1), (message(24) + QUEUE, -1), (new_route(attribute(21), kind=25), -1), (new_route(PLACE, kind=25) + ASK, 0), (new_route(attribute(21), kind=26), 0), (new_route(attribute(21, bytes(2)), length=0xFFFFFFF0), 0),
+], ids=["an ordinary one", "many ordinary ones", "the kind of the others", "what the others say", "a kind with its two upper bits", "behind 500 parts", "behind 50 routes", "before an ordinary one", "a queue behind a route",
         "a queue behind an empty route", "only inside another part", "behind an odd length", "behind a wrong length", "behind no length", "behind a length that ends in it", "inside a part", "behind that part", "longer than what is there", "cut off", "at the end",
-        "a queue behind half a head", "a queue behind nothing but the head", "taken away", "a question", "a huge length"])
+        "a queue behind half a head", "a queue behind nothing but the head", "taken away", "an ordinary one taken away", "a question", "a huge length"])
 def test_a_route_that_puts_packets_into_others_is_found_wherever_the_kernel_would_read_it(g, what, answer):
     """nlmsg_parse_deprecated() in net/ipv4/fib_frontend.c and net/ipv6/route.c takes one attribute after the other and stops at the first that cannot be one (nla_ok(), nla_next())."""
     assert send(g, INSIDE, what) == answer and send(g, ROOT, what) == 0
 
 
-@pytest.mark.parametrize("what, needs", [(ASK * 5, 5), (new_route(PLACE), 3)], ids=["messages", "the parts of a route"])
+OTHER = way(GATEWAY + attribute(21, bytes(2)))
+
+
+@pytest.mark.parametrize("ways, answer", [
+    (way(GATEWAY) * 2, 0), (way() * 300, 0), (OTHER, -1), (way(GATEWAY) + OTHER, -1), (OTHER + way(GATEWAY), -1), (way(attribute(22, bytes(9)) + GATEWAY), -1), (way(attribute(22 | LONG)), -1), (way(GATEWAY) * 300 + OTHER, -1), (way(attribute(8, bytes(1)) * 300 + attribute(21)), -1),
+    (b"", 0), (bytes(8), 0), (way(attribute(1, attribute(21) * 3)), 0), (way(attribute(8, bytes(1)), 13) + OTHER, -1), (way(attribute(1, length=3) + attribute(21)), 0), (way(attribute(1, length=3)) + OTHER, -1), (way(attribute(1, length=9)) + OTHER, -1),
+    (way(attribute(21), length=11), 0), (way(attribute(21), length=12), -1), (way(length=7) + OTHER, 0), (way(length=0) + OTHER, 0), (way(length=8 + len(OTHER)) + OTHER, 0), (way(length=9 + len(OTHER)) + OTHER, 0), (OTHER[:7], 0), (OTHER[:-1], 0), (way(attribute(9, OTHER)), 0),
+], ids=["ordinary ones", "many ordinary ones", "one", "the second", "the first", "what the others say", "a kind with its two upper bits", "behind 300 ways", "behind 300 parts", "none", "none with its length", "only inside another part", "behind an odd length",
+        "behind a part with a wrong length", "behind a way with such a part", "behind a part that is longer than its way", "a way that is too short", "a way that is just long enough", "behind a way with a wrong length", "behind no length", "inside a way", "a way that is too long",
+        "cut off in the head", "cut off", "ways inside a way"])
+def test_a_route_with_several_ways_is_refused_only_if_one_puts_packets_into_others(g, ways, answer):
+    """A PC with two routers has such a route, and podman's helper pasta copies it into a container's network. rtnh_ok() and rtnh_next() (include/net/nexthop.h) take one way after the other."""
+    what = attribute(9, ways)
+    assert {send(g, INSIDE, new_route(PLACE + what + PLACE, kind)) for kind in (24, 25)} == {send(g, INSIDE, new_route(what) + ASK)} == {answer} and send(g, ROOT, new_route(what)) == 0
+    assert send(g, INSIDE, new_route(what + attribute(21))) == send(g, INSIDE, new_route(what) + QUEUE) == send(g, INSIDE, new_route(what * 3 + attribute(9, OTHER))) == -1      # and what comes after them is read
+
+
+@pytest.mark.parametrize("what, needs", [(ASK * 5, 5), (new_route(PLACE), 3), (new_route(WAYS), 8)], ids=["messages", "the parts of a route", "its ways"])
 def test_what_the_kernel_does_not_let_it_read_to_the_end_is_refused(g, what, needs):
     """The kernel ends a loop after some eight million rounds. More than that is no honest request, and what stands behind it was not read."""
     assert send(g, INSIDE, what, rounds=needs) == 0 and {send(g, INSIDE, what, rounds=n) for n in range(needs)} == {-1}
@@ -320,8 +347,9 @@ USUAL = ["net-pf-31", "net-pf-16-proto-12", "net-pf-16-proto-16-family-nl80211",
          *(f"rtnl-link-{kind}" for kind in ("veth", "bridge", "vlan", "macvlan", "macvtap", "ipvlan", "ipvtap", "vxlan", "wireguard", "dummy", "netkit"))]
 RARE = ["net-pf-15", "net-pf-30", "net-pf-3", "net-pf-310", "net-pf-42", "net-pf-2-proto-132", "net-pf-2-proto-262-type-1", "net-pf-16-proto-8", "net-pf-16-proto-6", "net-pf-16-proto-1", "net-pf-16-proto-120", "net-pf-16-proto-20", "net-pf-16-proto-21", "net-pf-16-proto-4", "net-pf-16-proto-4-type-44", "net-pf-24-proto-0", "net-pf-16-proto-16-family-nl802154",
         "net-pf-16-proto-16-family-nl80211x", "net-pf-16-proto-16-family-tipc", "net-pf-", "net-pf-" + "9" * 48,
+        "nfnetlink-subsys-3",
         *(f"rtnl-link-{kind}" for kind in ("sit", "ipip", "gre", "gretap", "ip6tnl", "ip6gre", "vti", "vrf", "xfrm", "geneve", "hsr", "team", "bond", "netdevsim", "vet", "veth0", "brid", "bridge_slave", "tun", "tunl", "vxcan", "vlan8021q", "wireguardx", "", "dumm"))]
-ELSE = ["fs-tmpfs", "binfmt-464c", "snd-card-0", "char-major-10-229", "tcp_bbr", "nft-expr-1-masq", "nft-chain-2-nat", "ip_tables", "dm-crypt", "tcp-ulp-tls", "crypto-aes", "usb:v046DpC52B", "net-pd-31", "netdev-eth0", "rtnl-lin", "net-p", "n", "", "x-net-pf-3"]
+ELSE = ["fs-tmpfs", "binfmt-464c", "snd-card-0", "char-major-10-229", "tcp_bbr", "nft-expr-1-masq", "nft-chain-2-nat", "ip_tables", "dm-crypt", "tcp-ulp-tls", "crypto-aes", "usb:v046DpC52B", "net-pd-31", "netdev-eth0", "rtnl-lin", "nfnetlink-subsys-10", "nfnetlink-subsys-1", "nfnetlink-subsys-2", "net-p", "n", "", "x-net-pf-3"]
 
 
 @pytest.mark.parametrize("who, rare", [(PLAYER, -1), (INSIDE, -1), (ROOT_INSIDE, -1), ((0, 0, 0), -1), ((0, 1000, ~0 ^ NET_ADMIN ^ SYS_ADMIN), -1), (ROOT, 0), ((0, 999, NET_ADMIN), 0), ((0, 999, SYS_ADMIN), 0)],
@@ -340,7 +368,7 @@ def test_a_name_that_cannot_be_read_is_refused_to_programs_only(g):
 def test_what_may_come_for_a_program(g):
     """The kernel's own spelling, compared with the base of 2026-12-21: modules.alias of 7.3.9-ogc1.1, and modules.builtin.modinfo for nfnetlink (net-pf-16-proto-12) and netkit, which are built in there.
     The lists of sockets that `ss` shows without an option (net-pf-16-proto-4-...) are built in too; those that are not would bring TIPC, SMC, SCTP or VM sockets along."""
-    assert g.KINDS == ("net-pf-", "rtnl-link-") and list(g.COMMON) == USUAL
+    assert g.KINDS == ("net-pf-", "rtnl-link-", "nfnetlink-subsys-3") and list(g.COMMON) == USUAL
     assert all(name.startswith(g.KINDS) and len(name) < 56 for name in g.COMMON)
 
 
@@ -669,4 +697,4 @@ def test_the_questions_ask_for_what_they_name(own, small, monkeypatch, capsys):
     said, vm = small_vm().answers("\n" + capsys.readouterr().out), small_vm()
     assert {what for _, what in said} == {what for what, row in (vm.EXPECTED if small else vm.ON_A_PC).items() if row[int(own)] is not None}
     assert (asked[0] == "own") == own and ("syscall", 298) in asked and sum(a[0] == "socket" for a in asked if a != "own") == 15
-    assert names == ["rtnl-link-sit", "rtnl-link-gretap", "rtnl-link-veth", "rtnl-link-bridge", "rtnl-link-brid", "net-pf-42", "net-pf-16-proto-8", "net-pf-31"] * small
+    assert names == ["rtnl-link-sit", "rtnl-link-gretap", "rtnl-link-veth", "rtnl-link-bridge", "rtnl-link-brid", "net-pf-42", "net-pf-16-proto-8", "net-pf-31", "nfnetlink-subsys-3"] * small

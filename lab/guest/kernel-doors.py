@@ -58,9 +58,9 @@ ODD = message(18, struct.pack("<BxHiII", 0, 0, 1, 0, 0) + attribute(29, bytes(4)
 PLACE = attribute(1, bytes((10, 99, 0, 0))) + attribute(4, struct.pack("<I", 1))      # a route to 10.99.0.0 by the first interface
 
 
-def new_route(more=b"", family=2, bits=16, flags=0x505):
-    """RTM_NEWROUTE; MORE stands before what an ordinary route needs."""
-    return message(24, struct.pack("<BBBBBBBBI", family, bits, 0, 0, 254, 3, 253, 1, 0) + more + PLACE, flags)
+def new_route(more=b"", kind=24, flags=0x505):
+    """RTM_NEWROUTE; MORE stands before what an ordinary route needs. 25 takes such a route away (RTM_DELROUTE)."""
+    return message(kind, struct.pack("<BBBBBBBBI", 2, 16, 0, 0, 254, 3, 253, 1, 0) + more + PLACE, flags)
 
 
 def in_others(kind, inside):
@@ -68,7 +68,11 @@ def in_others(kind, inside):
     return attribute(21, struct.pack("<H", kind)) + attribute(22, inside)
 
 
-ONE_OF_TWO = struct.pack("<HBBI", 8 + len(in_others(200, b"")), 0, 0, 1) + in_others(200, b"")      # struct rtnexthop: the same in a route with several ways
+def way(more=b""):
+    """struct rtnexthop, one of a route's several ways: by the first interface."""
+    return struct.pack("<HBBI", 8 + len(more), 0, 0, 1) + more
+
+
 NEXT_HOP = message(104, struct.pack("<BBBBI", 2, 0, 0, 0, 0) + attribute(1, struct.pack("<I", 7)) + attribute(4, b""), 0x505)      # RTM_NEWNEXTHOP: number 7, which throws everything away
 NOTHING = struct.pack("<IHHII", 16, 1, 1, 1, 0)                                # NLMSG_NOOP: the kernel reads it and says nothing
 
@@ -109,6 +113,12 @@ def module(name, ask):
 def new_device(kind):
     """`ip link add type KIND`"""
     return module(f"rtnl-link-{kind}", lambda: route(message(16, struct.pack("<BxHiII", 0, 0, 0, 0, 0) + attribute(18, attribute(1, kind.encode())), 0x605)))
+
+
+def its_module():
+    """NFNL_MSG_BATCH_BEGIN for the same part of the firewall: the kernel looks for its module before it says that it takes no such list."""
+    with socket.socket(NETLINK, socket.SOCK_RAW, 12) as s:
+        return route(message(16, struct.pack(">BBH", 0, 0, 3)), over=s)
 
 
 def packets_for_a_program():
@@ -156,13 +166,16 @@ def main() -> int:
              ("traffic control: a queue behind an odd length", lambda: route(ODD, tc(36, QUEUE, handle=0x30000))), ("traffic control: a queue behind 200 messages", lambda: route(LINK, *[NOTHING] * 200, tc(36, QUEUE, handle=0x40000))),
              ("an ordinary route", lambda: route(new_route())), ("a route into other packets", lambda: route(new_route(in_others(200, b"")))),
              ("a route into other packets, segments", lambda: route(new_route(in_others(5, attribute(1, bytes(4)))))), ("a route into other packets, behind three questions", lambda: route(LINK, LINK, LINK, new_route(in_others(200, b"")))),
-             ("a route into other packets, the last of 30 parts", lambda: route(new_route(attribute(8, b"") * 30 + in_others(200, b"")))), ("a route with several ways", lambda: route(new_route(attribute(9, ONE_OF_TWO)))),
+             ("a route into other packets, the last of 30 parts", lambda: route(new_route(attribute(8, b"") * 30 + in_others(200, b"")))), ("a route into other packets, as the second of two ways", lambda: route(new_route(attribute(9, way() + way(in_others(200, b"")))))),
+             ("a route into other packets, taken away", lambda: route(new_route(in_others(200, b""), 25, 5))), ("a route with several ways", lambda: route(new_route(attribute(9, way() + way())))),
+             ("a route with several ways, taken away", lambda: route(new_route(attribute(9, way() + way()), 25, 5))),
              ("a way for many routes", lambda: route(NEXT_HOP)), ("packets for a program", packets_for_a_program),
              ("traffic control: a filter", lambda: route(tc(44, attribute(1, b"basic\0")))), ("traffic control: a chain", lambda: route(tc(100)))]
     if os.path.exists("/asked/trace"):                                         # only in lab/small-kernel-vm.py, where no module exists: on a PC the answer depends on what is loaded already
         asks += [("a tunnel", lambda: new_device("sit")), ("a tunnel, another kind", lambda: new_device("gretap")), ("a pair of cables", lambda: new_device("veth")), ("a bridge", lambda: new_device("bridge")),
                  ("a kind of device that nobody knows", lambda: new_device("brid")), ("a rare kind of network", lambda: module("net-pf-42", lambda: a_socket(42, 2, 0))),
-                 ("disks over the network", lambda: module("net-pf-16-proto-8", lambda: a_socket(NETLINK, 3, 8))), ("Bluetooth", lambda: module("net-pf-31", lambda: a_socket(31, 3, 0)))]
+                 ("disks over the network", lambda: module("net-pf-16-proto-8", lambda: a_socket(NETLINK, 3, 8))), ("Bluetooth", lambda: module("net-pf-31", lambda: a_socket(31, 3, 0))),
+                 ("packets for a program: the kernel's part for them", lambda: module("nfnetlink-subsys-3", its_module))]
     if own or os.getuid() == 0:
         asks += [("a file system in memory", lambda: mount(b"tmpfs")), ("Android's driver", lambda: mount(b"binder"))]
     if own:

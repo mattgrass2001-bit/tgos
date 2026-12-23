@@ -38,11 +38,12 @@ BINDERFS, NET_ADMIN, SYS_ADMIN, PERFMON, PERF_OPEN = 0x6C6F6F70, 12, 21, 38, 0
 INET, INET6, NETLINK, PACKET, ALG, XDP, MPTCP, ROUTE, XFRM, NETFILTER = 2, 10, 16, 17, 38, 44, 262, 0, 6, 12
 # RTM_NEWQDISC to RTM_GETACTION, RTM_NEWCHAIN to RTM_GETCHAIN, RTM_NEWNEXTHOP to RTM_GETNEXTHOP and the same for its buckets; the third of each four only asks
 TRAFFIC, CHAINS, NEXT_HOPS, BUCKETS, ASKS = (36, 51), (100, 103), (104, 107), (116, 119), 2
-NEW_ROUTE, ROUTE_HEAD, INSIDE_OTHERS = 24, 28, (9, 21, 22)                     # RTM_NEWROUTE; nlmsghdr and rtmsg; RTA_MULTIPATH (which can hold the next two), RTA_ENCAP_TYPE, RTA_ENCAP
+ROUTES, ROUTE_HEAD, WAYS, INSIDE_OTHERS = (24, 25), 28, 9, (21, 22)            # RTM_NEWROUTE, RTM_DELROUTE; nlmsghdr and rtmsg; RTA_MULTIPATH, whose ways can hold the last two: RTA_ENCAP_TYPE, RTA_ENCAP
 QUEUE = 3                                                                      # NFNL_SUBSYS_QUEUE (linux/netfilter/nfnetlink.h)
 # What the kernel may load for a program without root, of the kinds of names that begin with KINDS: Bluetooth, what the firewall is spoken to with, the administration of Wi-Fi, WireGuard, and the
-# network devices of containers. The names are the kernel's own (net/socket.c, net/netlink/af_netlink.c and genetlink.c, net/core/sock_diag.c, net/core/rtnetlink.c, net/ipv4/af_inet.c).
-KINDS = ("net-pf-", "rtnl-link-")
+# network devices of containers. The names are the kernel's own (net/socket.c, net/netlink/af_netlink.c and genetlink.c, net/core/sock_diag.c, net/core/rtnetlink.c, net/ipv4/af_inet.c,
+# net/netfilter/nfnetlink.c). The last kind is NFQUEUE's.
+KINDS = ("net-pf-", "rtnl-link-", "nfnetlink-subsys-3")
 COMMON = ("net-pf-31", "net-pf-16-proto-12", "net-pf-16-proto-16-family-nl80211", "net-pf-16-proto-16-family-wireguard",
           *(f"rtnl-link-{kind}" for kind in ("veth", "bridge", "vlan", "macvlan", "macvtap", "ipvlan", "ipvtap", "vxlan", "wireguard", "dummy", "netkit")))
 
@@ -88,7 +89,7 @@ class Btf:
 
 
 # The kernel's instructions (Documentation/bpf/standardization/instruction-set.rst). A guard is a list of them: (code, target, source, offset or the label to go to, number), and labels.
-LOAD64, LOAD32, LOAD16, SET, COPY, ADD, ADD_REG, SUB_REG, AND, SHIFT, CALL, EXIT = 0x79, 0x61, 0x69, 0xB7, 0xBF, 0x07, 0x0F, 0x1F, 0x57, 0x77, 0x85, 0x95
+LOAD64, LOAD32, LOAD16, KEEP64, SET, COPY, ADD, ADD_REG, SUB_REG, AND, SHIFT, CALL, EXIT = 0x79, 0x61, 0x69, 0x7B, 0xB7, 0xBF, 0x07, 0x0F, 0x1F, 0x57, 0x77, 0x85, 0x95
 GO, IF, IF_NOT, IF_BIT, IF_LESS, IF_MORE, IF_MORE_REG, IF_NOT_LESS_REG, IF_32, IF_NOT_32, OR_ELSE = 0x05, 0x15, 0x55, 0x45, 0xA5, 0x25, 0x2D, 0x3D, 0x16, 0x56, 0xE5
 # OR_ELSE stands where a loop begins ("may_goto", since Linux 6.9): the kernel counts the rounds itself, and after millions of them, or a quarter of a second, it goes to the label. Without one it
 # refuses a guard with a loop that it cannot follow to its end
@@ -183,6 +184,21 @@ def traffic(btf: Btf, closed: set) -> list:
     sock, skb = btf.structs["sock"], btf.structs["sk_buff"]
     read = lambda to: [(COPY, 1, 10, 0, 0), (ADD, 1, 0, 0, to), (CALL, 0, 0, 0, READ_KERNEL), (IF_NOT, 0, 0, "no", 0)]
     short = lambda register: (AND, register, 0, 0, 0x7FFFFFFF)                 # it is always, but the kernel follows a loop only while each round begins with what the one before could begin with
+
+    def parts(loop: str, end: str, ways: list) -> list:
+        """The parts of a route, or of one of its ways, one after the other: register 9 is the place, 6 how much is left. A struct rtattr has a length (2) and a kind (2); nla_ok() and nla_next()
+        end in the same places."""
+        return [
+            loop, (OR_ELSE, 0, 0, "no", 0), (IF_LESS, 6, 0, end, 4),
+            (SET, 2, 0, 0, 4), (COPY, 3, 9, 0, 0), *read(-16),
+            (LOAD16, 2, 10, -16, 0), (IF_LESS, 2, 0, end, 4), (IF_MORE_REG, 2, 6, end, 0),
+            (LOAD16, 3, 10, -14, 0), (AND, 3, 0, 0, 0x3FFF), *((IF, 3, 0, "no", kind) for kind in INSIDE_OTHERS), *ways,
+            (ADD, 2, 0, 0, 3), (AND, 2, 0, 0, -4), (IF_NOT_LESS_REG, 2, 6, end, 0), (ADD_REG, 9, 2, 0, 0), (SUB_REG, 6, 2, 0, 0), short(6), (GO, 0, 0, loop, 0)]
+
+    def after(left: int, place: int, otherwise: str) -> list:
+        """Keep what comes after the part of register 2's length, for when that part is read to its end: how much is left there, and the place."""
+        return [(ADD, 2, 0, 0, 3), (AND, 2, 0, 0, -4), (SET, 3, 0, 0, 0), (KEEP64, 10, 3, left, 0), (IF_NOT_LESS_REG, 2, 6, otherwise, 0),
+                (COPY, 3, 6, 0, 0), (SUB_REG, 3, 2, 0, 0), (KEEP64, 10, 3, left, 0), otherwise, (ADD_REG, 2, 9, 0, 0), (KEEP64, 10, 2, place, 0)]
     lines = first(2) + [
         (LOAD64, 6, 1, 0, 0), (LOAD64, 7, 1, 8, 0),                            # the socket, what is sent
         (LOAD16, 2, 6, sock["sk_protocol"], 0), (IF, 2, 0, "ours", ROUTE), (IF_NOT, 2, 0, "yes", NETFILTER),
@@ -191,22 +207,26 @@ def traffic(btf: Btf, closed: set) -> list:
         (COPY, 6, 2, 0, 0),                                                    # from here on: which of the two
         *who(btf), (IF_NOT, 9, 0, "look", 0), (LOAD64, 1, 8, btf.structs["cred"]["cap_effective"], 0), (IF_BIT, 1, 0, "yes", 1 << NET_ADMIN),      # root, at work on a container's network
         "look", (LOAD32, 8, 7, skb["len"], 0), (LOAD64, 7, 7, skb["data"], 0),
-        "message", (OR_ELSE, 0, 0, "no", 0), (IF_LESS, 8, 0, "yes", 16),                                 # struct nlmsghdr: length (4), kind (2), ...; netlink_rcv_skb() ends in the same places
+        "message", (OR_ELSE, 0, 0, "no", 0), (IF_LESS, 8, 0, "yes", 16),       # struct nlmsghdr: length (4), kind (2), ...; netlink_rcv_skb() ends in the same places
         (SET, 2, 0, 0, 8), (COPY, 3, 7, 0, 0), *read(-8),
         (LOAD32, 1, 10, -8, 0), (IF_LESS, 1, 0, "yes", 16), (IF_MORE_REG, 1, 8, "yes", 0),
         (LOAD16, 2, 10, -4, 0), (IF, 6, 0, "route", ROUTE),
         (SHIFT, 2, 0, 0, 8), (IF, 2, 0, "no", QUEUE), (GO, 0, 0, "next", 0),
-        "route", (IF, 2, 0, "a new route", NEW_ROUTE), (COPY, 3, 2, 0, 0), (AND, 3, 0, 0, 3), (IF, 3, 0, "next", ASKS)]
+        "route", *((IF, 2, 0, "a route", kind) for kind in ROUTES), (COPY, 3, 2, 0, 0), (AND, 3, 0, 0, 3), (IF, 3, 0, "next", ASKS)]
     for low, high in (TRAFFIC, CHAINS, NEXT_HOPS, BUCKETS):
         lines += [(IF_LESS, 2, 0, "next", low), (IF_LESS, 2, 0, "no", high + 1)]
     return lines + [
         (GO, 0, 0, "next", 0),
-        "a new route", (LOAD32, 6, 10, -8, 0), (IF_LESS, 6, 0, "read", ROUTE_HEAD), (ADD, 6, 0, 0, -ROUTE_HEAD), (COPY, 9, 7, 0, 0), (ADD, 9, 0, 0, ROUTE_HEAD),
-        "part", (OR_ELSE, 0, 0, "no", 0), (IF_LESS, 6, 0, "read", 4),          # struct rtattr: length (2), kind (2); nla_ok() and nla_next() end in the same places
-        (SET, 2, 0, 0, 4), (COPY, 3, 9, 0, 0), *read(-16),
-        (LOAD16, 2, 10, -16, 0), (IF_LESS, 2, 0, "read", 4), (IF_MORE_REG, 2, 6, "read", 0),
-        (LOAD16, 3, 10, -14, 0), (AND, 3, 0, 0, 0x3FFF), *((IF, 3, 0, "no", kind) for kind in INSIDE_OTHERS),
-        (ADD, 2, 0, 0, 3), (AND, 2, 0, 0, -4), (IF_NOT_LESS_REG, 2, 6, "read", 0), (ADD_REG, 9, 2, 0, 0), (SUB_REG, 6, 2, 0, 0), short(6), (GO, 0, 0, "part", 0),
+        "a route", (LOAD32, 6, 10, -8, 0), (IF_LESS, 6, 0, "read", ROUTE_HEAD), (ADD, 6, 0, 0, -ROUTE_HEAD), (COPY, 9, 7, 0, 0), (ADD, 9, 0, 0, ROUTE_HEAD),
+        *parts("part", "read", [(IF, 3, 0, "several ways", WAYS)]),
+        # a route with several ways: one struct rtnexthop for each, with a length (2), then six bytes, then its own parts; rtnh_ok() and rtnh_next() end in the same places
+        "several ways", (LOAD16, 1, 10, -16, 0), *after(-24, -32, "ways"), (COPY, 6, 1, 0, 0), (ADD, 6, 0, 0, -4), (ADD, 9, 0, 0, 4),
+        "way", (OR_ELSE, 0, 0, "no", 0), (IF_LESS, 6, 0, "all ways", 8), (SET, 2, 0, 0, 8), (COPY, 3, 9, 0, 0), *read(-16),
+        (LOAD16, 2, 10, -16, 0), (IF_LESS, 2, 0, "all ways", 8), (IF_MORE_REG, 2, 6, "all ways", 0),
+        (COPY, 1, 2, 0, 0), *after(-40, -48, "one way"), (COPY, 6, 1, 0, 0), (ADD, 6, 0, 0, -8), (ADD, 9, 0, 0, 8),
+        *parts("part of a way", "next way", []),
+        "next way", (LOAD64, 6, 10, -40, 0), short(6), (LOAD64, 9, 10, -48, 0), (GO, 0, 0, "way", 0),
+        "all ways", (LOAD64, 6, 10, -24, 0), short(6), (LOAD64, 9, 10, -32, 0), (GO, 0, 0, "part", 0),
         "read", (SET, 6, 0, 0, ROUTE), (LOAD32, 1, 10, -8, 0),
         "next", (ADD, 1, 0, 0, 3), (AND, 1, 0, 0, -4), (IF_NOT_LESS_REG, 1, 8, "yes", 0), (ADD_REG, 7, 1, 0, 0), (SUB_REG, 8, 1, 0, 0), short(8), (GO, 0, 0, "message", 0),
     ] + last(errno.EPERM)
