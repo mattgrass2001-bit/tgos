@@ -755,15 +755,15 @@ def an_update_while_the_files_get_fs_verity(v: Edge):
 @case("1.7", 60)
 def an_ordinary_restart_right_after_the_first_update(v: Edge):
     """--rounds times from the state right after the installation: the first update is loaded while tgos-verity-migrate goes through the files, and the PC is restarted as a person does
-    it. The update runs then, a file that was written before the restart is there, and the journal of the shutdown is whole (KI-284). The kernel tells the console everything, and names the
+    it. In every other round the update is loaded at once, so that the restart comes in the first minute or two of that walk, as in the start that lost it; otherwise near its end. The update runs then, a file that was written before the restart is there, and the journal of the shutdown is whole (KI-284). The kernel tells the console everything, and names the
     tasks that wait when the shutdown takes long."""
     for n in range(1, v.rounds + 1):
         v.revert("installed")
         v.start(KEEP_A_CRASH)
         v.lab("image-update-test.sh", "guest-trust", VM=v.name)
         v.serve("older")
-        v.out(f"sudo systemctl disable --now uupd.timer; {TELL_THE_CONSOLE}; "
-              "for i in $(seq 300); do systemctl is-active -q tgos-verity-migrate.service && break; sleep 1; done")
+        v.out(f"sudo systemctl disable --now uupd.timer; {TELL_THE_CONSOLE}" + ("" if n % 2 else
+              "; for i in $(seq 300); do systemctl is-active -q tgos-verity-migrate.service && break; sleep 1; done"))
         v.r.say(v.out(f"sudo bootc switch --enforce-container-sigpolicy {ADDRESS} 2>&1 | tail -1; cut -d' ' -f1 /proc/uptime; systemctl is-active tgos-verity-migrate.service", 1800))
         old = v.out(f"echo kept >~/tgos-lab-kept; {BOOT_ID}")
         loaded = v.names()
