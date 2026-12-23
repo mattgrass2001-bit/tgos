@@ -1,0 +1,16 @@
+networks-that-people-use: cases 12.8, KI-261. VIRTUAL. 2026-12-23 19:20:12Z, seed 1798053572, 734ecd94cc8c7c5c35c0072e5510d45527bf42fe
++++ ok: firewalld runs, and reads its rules again
++++ ok: Protected Gaming Mode: a container of the user gets no network of its own
++++ ok: a container of root in a network of its own answers on the PC's port, and by its name: ('lab-page', 'lab-page')
++++ ok: a container of the user in a network of its own answers on the PC's port, and by its name: ('lab-page', 'lab-page')
++++ ok: rules of iptables and ip6tables can be set
++++ ok: rules of ebtables, by the name of a card can be set
++++ ok: rules of nftables can be set
++++ ok: and a rule with a closed part (TEE) is refused, for root too, until root loads the part by its name
++++ ok: NetworkManager shares the internet with another device, as a hotspot does
++++ ok: WireGuard takes the whole traffic, with its firewall rules
++++ ok: Waydroid's network starts
++++ ok: a sandbox without network (as Flatpak makes them) starts
++++ ok: and none of the 160 closed modules was loaded
++++ ok: tgos status: exit 3
+RESULT: PASS (14 checks passed, 0 failed)

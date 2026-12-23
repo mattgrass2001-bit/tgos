@@ -222,7 +222,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-263](#d-263) | Only root asks systemd's services for containers, virtual machines, images and disks, and every open socket among the base's units is on a list that was read | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-22 |
 | [D-264](#d-264) | Performance counters, the kernel's encryption service, multipath TCP, and network tools in user namespaces are closed to programs without root, by small guards in the kernel | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
 | [D-340](#d-340) | A judge sees which published repairs the started kernel lacks: K-15, shown and not counted; `--require-fixes DAYS` is a relying party's own limit | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
-| [D-341](#d-341) | Network parts that programs reach in networks of their own (tunnels in routes, queues of the firewall, more kinds of devices) are closed there by the guards | accepted, for the version after 0.1.10; @@LEVEL@@ | 2026-12-23 |
+| [D-341](#d-341) | Network parts that programs reach in networks of their own (tunnels in routes, queues of the firewall, more kinds of devices) are closed there by the guards | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-23 |
 | [D-342](#d-342) | A newer Bazzite is noticed the same day by a program, put under TGOS in one step, and can be released alone with a short test plan; TGOS builds no kernel of its own | accepted; UNIT | 2026-12-23 |
 | [D-266](#d-266) | systemd's home areas and the helper for Kerberos networks start only on a PC that uses them | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
 | [D-267](#d-267) | `systemd-resolved` does not ask every computer of a network for a name | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
@@ -6984,7 +6984,7 @@ does (2026-12-22)**
 
 **Network parts that programs reach in networks of their own are closed there by the guards (2026-12-23)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-661). @@LEVELTEXT@@
+- **Status:** accepted, for the version after 0.1.10 (E-661). VIRTUAL: on a whole PC in a VM, and answer by answer with the real kernel in small VMs; no real PC and no game yet.
 - **Context:** a program without root can make a user namespace and a network of its own, and is its administrator there. Then it can ask the kernel for parts that only makers of routers and data centres use. [D-264](#d-264) closed packets by hand, traffic control and, in Protected Gaming Mode, the firewall's rules. The records of 2026 name more parts that are reached in the same way:
   79 flaws in IPsec's settings (`xfrm`, `af_key`), 37 in tunnels, 26 in the tunnels that hang on routes (segment routing, IOAM, RPL), 11 in the queue that gives packets to a program (`nfnetlink_queue`), 7 in shared next hops. By reading, 7.3.9 still has four that such a program reaches: three in these parts and one in virtual routers (`vrf`) ([KI-380](known-issues.md)).
 - **Decision:** `tgos-kernel-guards` refuses more, all of it under its part `network-tools`:
