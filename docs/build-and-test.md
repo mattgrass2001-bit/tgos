@@ -449,8 +449,8 @@ keys keys all
 | `published-VERSION` (alone, no cases after it) | a PC with that published version, which then uses GitHub's real registry: `lab/github-update-test.sh` and `lab/github-nvidia-test.sh`, step 7 of [Publishing a version](#publishing-a-version). The branch must have the version that `stable` gives |
 | `on-this-build` | a PC with the whole image, built on that machine from this branch on the desktop base of `lab/bases.sh`, which comes in with Universal Blue's signature only: for a new base, before it is on `dev`. The digest differs from GitHub's build |
 | `memory` | no PC: a small VM with the Bazzite base's kernel that runs out of memory while stand-ins for a game and the desktop draw frames, for each `SCENARIO.SETTING` that follows ([bench/memshort/run.py](../bench/memshort/run.py)) |
-| `kernel-layer [ROUNDS]` | no PC: a small VM with the base's kernel whose code is sealed from outside, while a stand-in for a broken-into kernel tries to change it, and what the seal costs ([lab/kernel-layer/run.py](../lab/kernel-layer/run.py), E-571, E-573) |
-| `kernel-layer-whole [audit] [seal]` | a PC with the newest developer build, whose kernel is watched or sealed from outside while ordinary things are done ([lab/kernel-layer/whole.py](../lab/kernel-layer/whole.py), E-572) |
+| `kernel-layer [ROUNDS]` | no PC: a small VM with the base's kernel whose code is sealed from outside, or whose changes are checked one by one, while a stand-in for a broken-into kernel tries to change it, and what that costs ([lab/kernel-layer/run.py](../lab/kernel-layer/run.py), E-571, E-573, E-575) |
+| `kernel-layer-whole [audit] [seal] [check]` | a PC with the newest developer build, whose kernel is watched, sealed or checked from outside while ordinary things are done ([lab/kernel-layer/whole.py](../lab/kernel-layer/whole.py), E-572, E-576) |
 | `to-this-build` | a PC with the newest developer build, and a registry with the image built from this branch, for the cases marked `--before`: the update across a change of the base |
 | `to-this-build-from-VERSION` | the same, but the PC has that published version: the update of a PC that skipped the versions between |
 | `compare-bases VERSION` | no PC: the two Bazzite bases of that version against those of this branch (`lab/compare-bases/`); the output is in the log, packed |
@@ -889,7 +889,8 @@ python3 -I tools/bootfiles.py verify
 
 Each `NEW_..._BASE` is the pinned reference from `lab/bases.sh` (`ghcr.io/ublue-os/bazzite@sha256:...`). `--registry` streams
 only the kernel and initramfs layers, and for a TGOS image also the layers TGOS's own build added (E-257, [record](../evidence/fixes/registry-own-layers/README.md));
-Bazzite's layers are zstd, so the `zstd` command must be installed. It checks every digest; `--root DIR` reads a mounted image instead (`podman image mount`). Both also read the kernel's
+Bazzite's layers are zstd, so the `zstd` command must be installed. It checks every digest; `--root DIR` reads a mounted image instead (`podman image mount`). `add` also reads from the
+initramfs whether it writes the security state into the TPM's record (`records_state`, [D-331](decisions.md#d-331)). Both also read the kernel's
 `usr/lib/modules/<version>/config`: `add` refuses a kernel built with an initramfs, kernel parameters or a boot
 configuration of its own, because K-10's D-125 rule does not hold for it, and the image build stops on such a kernel too
 (E-254, [record](../evidence/fixes/ki150/README.md#the-build-gate-e-254)). The file is taken only when it is the config the

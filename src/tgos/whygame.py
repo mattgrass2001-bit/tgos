@@ -80,6 +80,7 @@ PLAIN = {
     "K-10": ("The system's start files are those of a published TGOS version", "The system's start files are not those of a published TGOS version"),
 }
 WARNED = {"TPM-1": "A TPM 2.0 answers, but nothing shows that it is a real chip", "SB-1": "Secure Boot is on, but its main key is a test key that is publicly known"}
+OLD_LOADER = "The PC started with an old boot program that has known security holes"         # K-1 on a signed GRUB that the list refuses by now (D-332)
 # In a few words, in the order in which a notice names them: first what a player can know and change.
 SHORT = {"SB-1": "Secure Boot", "TPM-1": "the TPM security chip", "IO-1": "the memory protection IOMMU", "PM-2": "Protected Gaming Mode", "K-3": "the kernel lock", "K-4": "the lock against swapping the kernel",
          "K-2": "the lock against unsigned drivers", "K-5": "the guard for kernel programs", "SB-3": "the added Secure Boot keys", "SB-2": "the signatures of the start", "K-1": "the signature of the kernel",
@@ -282,13 +283,18 @@ def checks_in_short(c: Checks, vm_said: bool = False) -> str:
     return f"{vm}Of TGOS's own {total} security checks of this PC, {len(c.passed)} passed, {words(said)}."
 
 
+def failed_name(c: Checks, i: str) -> str:
+    from .policy.checks import REMEDIATION
+    return OLD_LOADER if i == "K-1" and REMEDIATION["old_grub"] in c.fixes.get(i, "") else PLAIN[i][1]
+
+
 def checks_section(c: Checks, note: str) -> Section:
     if not c.known:
         return Section("Security checks of this PC", [f"{NO_RESULT[c.restarted]} For the checks of now, open the TGOS Security Dashboard, or run: ujust tgos-status"])
     unproven = c.unproven
     lines = [SIGNS if c.by_signs else VIRTUAL] if c.virtual else []
     todo = {i: f". What to do: {fix}" for i, fix in c.fixes.items()}
-    lines += [f"\u2718 Failed: {PLAIN[i][1]} ({i}){todo.get(i, '.')}" for i in c.failed if i not in unproven]
+    lines += [f"\u2718 Failed: {failed_name(c, i)} ({i}){todo.get(i, '.')}" for i in c.failed if i not in unproven]
     lines += [f"? Not proven, because {why}: \"{PLAIN[i][0]}\" ({i})" for i, why in unproven.items()]
     lines += [f"? Not clear: \"{PLAIN[i][0]}\" ({i}){todo.get(i, '')}" for i in c.open if i not in unproven]
     lines += [f"\u2714 Passed, with a warning: {WARNED.get(i, PLAIN[i][0])} ({i}){todo.get(i, '')}" if i in c.warned else f"\u2714 Passed: {PLAIN[i][0]} ({i})" for i in c.passed]
@@ -546,7 +552,7 @@ def _fixes(f: Facts) -> list[str]:
     # General mode switches some protections off itself; of those only the IOMMU can also need a change in the firmware. (A normal start that has lost its options
     # is another case, mode "unmarked": there a restart changes nothing, and the check says what does.)
     general = c.mode == "general"
-    todo = [f"{PLAIN[i][1]}: {c.fixes[i]}" for i in failed if i in c.fixes and i not in unproven and (not general or i not in OF_THE_MODE or _more_than_a_restart(c, i))]
+    todo = [f"{failed_name(c, i)}: {c.fixes[i]}" for i in failed if i in c.fixes and i not in unproven and (not general or i not in OF_THE_MODE or _more_than_a_restart(c, i))]
     return [MODE_FIX, *todo] if general else todo or ["Open the TGOS Security Dashboard: it says what to do about each failed check."]
 
 

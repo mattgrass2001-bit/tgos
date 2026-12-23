@@ -707,10 +707,10 @@ def passthrough_disabled(cmd: KernelCmdline) -> bool:
 def amd_force_isolation(cmd: KernelCmdline | None) -> bool:
     """amd_iommu=force_isolation in any form the kernel honours: drivers/iommu/amd/init.c parse_amd_iommu_options()
     (v7.3.5) compares every comma element with strncmp(str, "force_isolation", 15), a prefix, and the flag is sticky.
-    Case-insensitive here (broader than the kernel): it only ever withdraws IO-1's AMD iGPU exemption (DV-R08)."""
+    IO-1 needs it (D-333), and it withdraws IO-1's AMD iGPU exemption (DV-R08): so exactly as the kernel reads it."""
     if cmd is None:
         return False
-    return any(e.lower().startswith("force_isolation") for k, v in cmd.params if k == "amd_iommu" and v
+    return any(e.startswith("force_isolation") for k, v in cmd.params if k == "amd_iommu" and v
                for e in v.split(","))
 
 
@@ -934,6 +934,9 @@ DANGEROUS = {
     # ONLY"), and the switches that remove XSAVES, which shadow stacks depend on (cpuid-deps.c: SHSTK -> XSAVES -> XSAVE)
     "setcpuid": (lambda v: v is not None, "forces CPU feature bits on (the kernel can then choose a protection the CPU does "
                                           "not have)"),
+    # E-644: since Linux 7.3 (6.18 has no such line) vsyscall_setup() clears X86_FEATURE_LASS for "emulate", at every occurrence
+    "vsyscall": (_is("emulate"), "maps the deprecated readable vsyscall page and switches LASS off, the processor's separation of "
+                                 "kernel and program addresses (like clearcpuid=lass)"),
     "nousershstk": (lambda v: v is not None, "disables user-space shadow stacks (CET)"),
     "noxsave": (lambda v: v is not None, "removes XSAVE, which user-space shadow stacks (CET) depend on"),
     "noxsaves": (lambda v: v is not None, "removes XSAVES, which user-space shadow stacks (CET) depend on"),
@@ -1366,7 +1369,8 @@ UNIT_CONTROL = {
 # systemd reads the word with proc_cmdline_get_bool() and PROC_CMDLINE_STRIP_RD_PREFIX: '-' equals '_', the rd. form counts
 # in the initrd, a bare word is true, and a value parse_boolean() refuses is ignored, so the import goes on. Which of several
 # words wins is not modelled: on the protected entry every spelling whose value is not one of SYSTEMD_FALSE counts (fail
-# closed). The absence of the word does not count yet, because entries of 0.1.8 and before do not have it (D-122).
+# closed). The absence of the word does not count here, because entries of 0.1.8 and before do not have it (D-122);
+# a record that the initrd wrote counts only with it (checks.pcr11_reading(), D-331).
 CREDENTIAL_IMPORT = "systemd.import_credentials"
 CREDENTIAL_IMPORT_WHY = ("switches systemd's import of system credentials back on (the SMBIOS type 11 OEM strings that "
                          "firmware or a virtual machine's host sets, qemu fw_cfg, the initrd): systemd.extra-unit.* and "

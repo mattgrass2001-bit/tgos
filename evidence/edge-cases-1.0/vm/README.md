@@ -13,6 +13,7 @@ failed once was not looked for in the runs of E-362.
 |---|---|---|---|
 | 1.3 | [a-single-version-that-fails-its-check-0.1.8](a-single-version-that-fails-its-check-0.1.8.txt) | 0.1.8 | **failed**, 1 of 4 checks |
 | 1.3 | [a-single-version-that-fails-its-check](a-single-version-that-fails-its-check.txt) | dev-g0c2a0a4 | passed, 4 of 4 checks |
+| 1.9 | [a-start-without-a-monitor](a-start-without-a-monitor.txt) | dev-g8ccbf8d | passed, 13 of 13 checks |
 | 2.2, 5.8 | [full-disk](full-disk.txt) | dev-ga990351 | passed, 22 of 22 checks |
 | 3.1 | [two-equal-disks](two-equal-disks.txt) | dev-g565a0e2 | passed, 10 of 10 checks |
 | 3.2 | [a-nearly-full-efi-partition-0.1.8](a-nearly-full-efi-partition-0.1.8.txt) | 0.1.8 | **failed**, 11 of 13 checks |
@@ -30,8 +31,10 @@ failed once was not looked for in the runs of E-362.
 | 3.9 | [a-disk-with-read-errors](a-disk-with-read-errors.txt) | dev-g0349400 | passed, 5 of 5 checks |
 | 3.10 | [a-usb-hub-goes](a-usb-hub-goes.txt) | dev-g0349400 | passed, 6 of 6 checks |
 | 3.12 | [twelve-more-disks](twelve-more-disks.txt) | dev-g0349400 | passed, 3 of 3 checks |
+| 4.10 | [two-protons-at-once](two-protons-at-once.txt) | dev-g8ccbf8d | passed, 6 of 6 checks |
 | 5.3 | [a-german-keyboard-and-an-encrypted-disk](a-german-keyboard-and-an-encrypted-disk.txt) | dev-g0c2a0a4,installer | passed, 4 of 4 checks |
 | 5.4 | [another-language](another-language.txt) | dev-g0349400 | passed, 8 of 8 checks |
+| 5.6 | [another-person-at-the-screen](another-person-at-the-screen.txt) | dev-g8ccbf8d | passed, 14 of 14 checks |
 | 5.7 | [sleep-while-a-flatpak-is-installed](sleep-while-a-flatpak-is-installed.txt) | dev-g0349400 | passed, 7 of 7 checks |
 | 5.8 | [the-desktop-on-a-full-disk-0.1.8](the-desktop-on-a-full-disk-0.1.8.txt) | 0.1.8 | **failed**, 9 of 11 checks |
 | 5.8 | [the-desktop-on-a-full-disk-2](the-desktop-on-a-full-disk-2.txt) | dev-ga990351 | **failed**, 12 of 13 checks |
@@ -46,7 +49,9 @@ failed once was not looked for in the runs of E-362.
 | 5.8, KI-229 | [the-login-screen-on-a-full-disk-fixed-2](the-login-screen-on-a-full-disk-fixed-2.txt) | dev-g86bc6df+PR267 | passed, 241 of 241 checks |
 | 5.8, KI-229 | [the-login-screen-on-a-full-disk-fixed-3](the-login-screen-on-a-full-disk-fixed-3.txt) | dev-g86bc6df+PR267 | passed, 241 of 241 checks |
 | 5.8, KI-229 | [the-login-screen-on-a-full-disk](the-login-screen-on-a-full-disk.txt) | dev-g36a02f4 | **failed**, 96 of 100 checks |
+| 5.10 | [the-sound-devices-go](the-sound-devices-go.txt) | dev-g8ccbf8d | passed, 9 of 9 checks |
 | 5.11 | [two-controllers-with-the-same-ids](two-controllers-with-the-same-ids.txt) | dev-g0349400 | passed, 5 of 5 checks |
+| 5.12 | [the-first-week-without-the-internet](the-first-week-without-the-internet.txt) | dev-gf77c66e | passed, 55 of 55 checks |
 | 5.13 | [days-without-a-restart-trial](days-without-a-restart-trial.txt) | dev-ga990351 | a trial of the method, no result |
 | 5.13 | [five-hours-without-a-restart](five-hours-without-a-restart.txt) | dev-g8a7ca19 | passed, 9 of 9 checks |
 | 5.15 | [a-network-folder-that-is-not-there](a-network-folder-that-is-not-there.txt) | dev-g0349400 | passed, 4 of 4 checks |
@@ -88,6 +93,9 @@ kept. In two rounds the lab left 10 MB free by mistake; the login screen opened 
 
 The files with `fixed` in their name (E-426) are the same cases with the journal in memory (D-198). `dev-g86bc6df+PR267` is that developer build with the files of pull request 267
 over it.
+
+The start that waited for a device in `the-worst-possible-tuesday-1.txt` (KI-232) was probably the first start of an update whose files did not all have fs-verity yet; the cause and its
+cases are in [fixes/zram-wait](../../fixes/zram-wait/README.md) (E-590). The two files `starts-until-one-waits` hold starts of one version only, so they could not show it.
 
 `days-without-a-restart-trial.txt` (E-425) is a trial of a run in parts, stopped before its end. Its "hours" were five minutes long.
 

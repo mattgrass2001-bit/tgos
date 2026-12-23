@@ -184,7 +184,7 @@ is informational) and two more (since 0.1.9 three):
   only the attester's word for it. PM-2 can add a failure; it never proves enforcement. An attester that reports
   nothing about it gets `n/a`, which does not fail.
 - **K-10**, since 0.1.9 and on TGOS protected boots only: the kernel and the initrd are those of a published
-  TGOS release (D-106).
+  TGOS release (D-106). In the version after 0.1.10 a boot without TGOS's mark is `not_met` (D-330).
 
 Any other missing or unknown result in a counted check means `not_met`.
 
@@ -429,8 +429,8 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
 5. **Command line and revocation.** Beyond the required parameters, which additional ones make EAC v2 refuse a boot?
    How would Epic react to a compromised well-known key, or to a vulnerable signed kernel? Is there a minimum SBAT
    level or a kernel deny-list?
-6. **Virtual machines.** TGOS labels virtual TPMs and VMs honestly (`met_on_virtual_tpm`, VIRT-1). We assume EAC
-   v2 rejects them and do not ask otherwise.
+6. **Virtual machines.** TGOS labels virtual TPMs and VMs honestly (`met_on_virtual_tpm`, VIRT-1). Epic's
+   documentation says that the client part does not support virtual machines. We do not ask otherwise.
 
 ## 8. Other vendors
 

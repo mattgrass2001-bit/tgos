@@ -1,0 +1,70 @@
+a-start-whose-files-have-no-fs-verity-yet: cases KI-232. VIRTUAL. 2026-12-23 18:13:24Z, seed 1798048736, a7f0fe8aa4f8962e0a19cbc103bec3a922eb328c
++++ ok: no walk goes on beside the case: Failed to stop tgos-verity-migrate.path: Unit tgos-verity-migrate.path not loaded. inactive inactive
+Digest: sha256:3ed49d5477cc5d616b559fab0b192335506a81801c714ff7ae6c8cc1adf1a04e
++++ ok: the first update is loaded (+good | *0.1.8)
+=== the walk stopped at fe
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib64/libblkid.so.1 is ed248c6c, has fs-verity; /usr/lib/systemd/system/emergency.service is ec4246ea, has fs-verity; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has fs-verity; /usr/lib/systemd/systemd-pcrextend is f265f969, has fs-verity
+without fs-verity: 1319 of 172252 files, the first fe0031d5; the newest image: enabled, marked; the walk: -; not possible: []
+--- the console, the end of start 1:
+See 'systemctl status systemd-resolved.service' for details.
+Starting
+systemd-resolved.service
+- Network Name Resolution...
+] (3 of 3) Job systemd-resolved.service/start running (2s / 45s)
+] Started
+systemd-nsresourced.service
+- Namespace Resource Manager.
+Starting
+systemd-nsresourced.service
+- Namespace Resource Manager...
+] (3 of 3) Job systemd-resolved.service/start running (4s / 45s)
+FAILED
+] Failed to start
+systemd-oomd.servi…
+erspace Out-Of-Memory (OOM) Killer.
+See 'systemctl status systemd-oomd.service' for details.
+Starting
+systemd-oomd.service
+- Us…space Out-Of-Memory (OOM) Killer...
+] (3 of 3) Job systemd-resolved.service/start running (6s / 45s)
+] Started
+systemd-nsresourced.service
+- Namespace Resource Manager.
+Starting
+systemd-nsresourced.service
+- Namespace Resource Manager...
+] (1 of 3) Job systemd-nsresourced.service/start running (2s / 45s)
+] (2 of 3) Job systemd-oomd.service/start running (5s / 45s)
+] Started
+systemd-nsresourced.service
+- Namespace Resource Manager.
+Starting
+systemd-nsresourced.service
+- Namespace Resource Manager...
+] (2 of 3) Job systemd-oomd.service/start running (8s / 45s)
+] (3 of 3) Job systemd-resolved.service/start running (13s / 45s)
+] (1 of 3) Job systemd-nsresourced.service/start running (4s / 45s)
+] Started
+systemd-nsresourced.service
+- Namespace Resource Manager.
+Starting
+systemd-nsresourced.service
+- Namespace Resource Manager...
+] (1 of 3) Job systemd-oomd.service/start running (12s / 45s)
+] (2 of 3) Job systemd-resolved.service/start running (18s / 45s)
+] Started
+systemd-nsresourced.service
+- Namespace Resource Manager.
+Starting
+systemd-nsresourced.service
+- Namespace Resource Manager...
+] (3 of 3) Job systemd-resolved.service/start running (21s / 45s)
+] (1 of 3) Job systemd-nsresourced.service/start running (3s / 45s)
+] Started
+systemd-nsresourced.service
+- Namespace Resource Manager.
+Starting
+systemd-nsresourced.service
+- Namespace Resource Manager...
++++ FAILED: the walk stopped at fe: neither login nor emergency shell after 720 s; waited for: no device; neither login nor emergency shell
+RESULT: FAIL (2 checks passed, 1 failed)
