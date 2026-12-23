@@ -1007,6 +1007,8 @@ class Changes:
             return 0, base64.b64encode(data.getvalue()).decode()
         if "/.ostree.cfs" in command:
             return 0, "ab" * 32 + "  /sysroot/ostree/deploy/default/deploy/x.0/.ostree.cfs"
+        if "restart plasmalogin.service" in command and "what the login screen writes" in self.lacks:
+            self.there.add("programs A /var/lib/plasmalogin/.local/share/kwin/x")
         if "set-property" in command and "what the PC writes itself" in self.lacks:
             self.there.add("dropins A /etc/systemd/system.control/user-1000.slice.d/50-CPUWeight.conf")
         if "enable tgos-lab-added.service" in command:
@@ -1036,7 +1038,8 @@ class Changes:
 
 
 @pytest.mark.parametrize("lacks, said", [
-    ("what the PC writes itself", "with what the base writes for each account that logs in: beside the lab's own changes the initrd found ['/etc/systemd/system.control"),
+    ("what the login screen writes", "after a login at the screen, with what the base writes for each account: beside the lab's own changes the initrd found ['/var/lib/plasmalogin/.local/share/kwin/x']"),
+    ("what the PC writes itself", "after a login at the screen, with what the base writes for each account: beside the lab's own changes the initrd found ['/etc/systemd/system.control"),
     ("a /var of its own", "with a /var of its own: beside the lab's own changes the initrd found ['/etc/fstab.before']"),
     ("a layer that is seen", "with a layer over /usr: the word about the deployment"),
     ("a result without names", "the verifier's result names none of them")])

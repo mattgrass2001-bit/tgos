@@ -80,7 +80,7 @@ kind_of() {
         # what a start lays over the system, or writes into it, after this comparison
         extensions/*|extension-release.d/*|confexts/*|portables/*|systemd/portable/*|tmpfiles.d/*|credstore*|sysupdate*)
             kind=extensions ;;
-        repart.d/*|veritytab|integritytab|clonetab)  kind=mounts ;;
+        repart.d/*|fstab|crypttab|veritytab|integritytab|clonetab)  kind=mounts ;;
         # systemd's own settings, and the files with variables and options that services read
         systemd/*|sysconfig/*|default/*|rpcbind.conf|cpupower-service.conf)  kind=dropins ;;
         alternatives/*|alternatives-admindir/*)  kind=programs ;;
@@ -90,8 +90,13 @@ kind_of() {
 # Names under /etc that a PC writes by itself (seen on a PC straight from the installer, E-650), or in which the desktop keeps
 # what a player sets up there, and that start or load nothing: the PC's name, clock, language and keyboard, its networks and
 # printers, the lists that programs write again at each start, marks of steps that are done. /etc/passwd, /etc/group and
-# /etc/fstab are looked at below. Passwords (/etc/shadow) are not looked at.
+# /etc/fstab are looked at below. Passwords (/etc/shadow) are not looked at. $1 path, $2 file type. A link in the place of a file
+# is not what a PC writes there, except for the names in the first case (accounts() below refuses a link for its three).
 ignored() {
+    if [ "$2" = l ]; then
+        case "$1" in /localtime|/mtab|/resolv.conf|/printcap|/motd.d/boot-status|/issue.d/*|/passwd|/group|/machine-id) return 0 ;; esac
+        return 1
+    fi
     case "$1" in
         /machine-id|/hostname|/machine-info|/hosts|/localtime|/adjtime|/resolv.conf|/mtab|/printcap|\
         /passwd|/passwd-|/group|/group-|/shadow|/shadow-|/gshadow|/gshadow-|/subuid|/subuid-|/subgid|/subgid-|/fstab|/crypttab|\
@@ -144,7 +149,7 @@ text_of() {                                            # path below the system's
 }
 
 differs() {                                            # A or M, path below /etc, type:mode:owner..., a link's target
-    ignored "$2" || own_writing "$2" "$3" "$4" && return
+    ignored "$2" "${3%%:*}" || own_writing "$2" "$3" "$4" && return
     kind_of "/etc$2" "${3%%:*}"
     changed "$kind" "$1" "/etc$2"
 }
@@ -196,7 +201,7 @@ same_bytes() {
     for path in "$@"; do
         if [ -n "${was[$path]:-}" ] && [ -n "${is[$path]:-}" ]; then
             [ "${was[$path]}" = "${is[$path]}" ] || differs M "${path#.}" f:600:0:0 ""
-        elif ! ignored "${path#.}"; then
+        elif ! ignored "${path#.}" f; then
             kind_of "/etc${path#.}" f
             unread[$kind]=1                            # a read error, or the time is over
         fi
@@ -244,7 +249,7 @@ etc_differences() {
     for path in "${!before[@]}"; do
         type=${before[$path]%%:*}
         # of a removed folder only its files count, which are in the list themselves
-        if [ -n "${now[$path]:-}" ] || [ "$type" = d ] || ignored "$path"; then continue; fi
+        if [ -n "${now[$path]:-}" ] || [ "$type" = d ] || ignored "$path" "$type"; then continue; fi
         kind_of "/etc$path" "$type"
         changed "$kind" D "/etc$path"
     done
@@ -297,6 +302,7 @@ accounts() {
 # is not one of the drives' (`mount` starts a program for the others, and some of those run a command that the line names), or
 # when an option of systemd's asks for more than the mount, such as the start of a service. In $var_line: what it says about /var.
 var_line=""
+drives=()                                              # the folders of the lines that do not count
 drive() {                                              # type, options
     local option
     [[ $1 =~ ^(btrfs|ext[234]|xfs|f2fs|vfat|exfat|ntfs|ntfs3|ntfs-3g|udf|iso9660|cifs|smb3|nfs|nfs4|tmpfs|swap|auto|none)$ ]] || return 1
@@ -308,19 +314,19 @@ drive() {                                              # type, options
 }
 mounts() {
     local what where type options
-    [ -e "$SYSROOT/etc/fstab" ] || return 0
-    text_of etc/fstab 262143 || unread[mounts]=1
+    [ -e "$SYSROOT/etc/fstab" ] || [ -L "$SYSROOT/etc/fstab" ] || return 0
+    text_of etc/fstab 262143 || unread[mounts]=1       # a link, too: systemd reads what it leads to
     while read -r what where type options _; do
         case "$what" in ""|"#"*) continue ;; esac
         if [ "$where" = /var ] && [ -z "$var_line" ]; then
             var_line="$what $type $options"
             drive "$type" "$options" && continue
         fi
-        case "$where" in
-            */../*|*/..|*\\05[67]*) ;;                                        # a way out of the folders below, also written as a number
+        case "${where//\\040/}" in
+            */../*|*/..|*\\*) ;;                                             # a way out of the folders below, or a character as its number
             /|/boot|/boot/efi|/efi|/home|/var/home|/var/log|/var/tmp|/tmp|none|swap|\
             /home/*|/var/home/*|/mnt/*|/var/mnt/*|/media/*|/var/media/*|/run/media/*|/srv/*|/var/srv/*)
-                drive "$type" "$options" && continue ;;
+                drive "$type" "$options" && drives+=("$where") && continue ;;
         esac
         changed mounts A "/etc/fstab: $where"
     done <<< "$text"
@@ -364,20 +370,40 @@ find_var() {
     VAR=$OUT/var
 }
 
+# Is the path $1 below /var, or a folder on the way to it, a link? In the initrd it may lead elsewhere than on the running system.
+link_below() {
+    local IFS=/ part="" name
+    for name in $1; do
+        part=$part/$name
+        [ ! -L "$VAR$part" ] || return 0
+    done
+    return 1
+}
+
+# A drive's folder that is a link: it is mounted where the link leads. /home, /mnt, /media and /srv are the version's own links
+# into /var. A link in a person's own folders is not seen where /var/home is a file system of its own.
+drives_on_links() {
+    local where below
+    for where in ${drives[@]+"${drives[@]}"}; do
+        below=${where#/var}
+        case "$where" in
+            /home*|/mnt*|/media*|/srv*|/var/*) ! link_below "${below//\\040/ }" || changed mounts A "/etc/fstab: $where (a link)" ;;
+        esac
+    done
+    return 0
+}
+
 # What lies at $3 below /var, which the running system knows as $2: every file and link there counts, in the kind $1, or in the
 # one of its name where $1 is -. With $4 (find's options) only some of it.
 place() {
-    local part="" rel kind type path n=0
-    for rel in ${3//\// }; do
-        part=$part/$rel
-        if [ -L "$VAR$part" ]; then                    # in the initrd a link may lead elsewhere than on the running system
-            [ "$1" != - ] || set -- programs "$2"
-            changed "$1" A "$2 (a link on the way)"
-            return
-        fi
-    done
-    [ -e "$VAR$part" ] || return 0
-    names_in "$VAR$part" tree.is ${4:-! -type d} -printf '%y/%P\0' || return 1
+    local kind type path n=0
+    if link_below "$3"; then
+        [ "$1" != - ] || set -- programs "$2"
+        changed "$1" A "$2 (a link on the way)"
+        return
+    fi
+    [ -e "$VAR/$3" ] || return 0
+    names_in "$VAR/$3" tree.is ${4:-! -type d} -printf '%y/%P\0' || return 1
     while IFS= read -r -d '' path; do
         [ $((n += 1)) -le "$MAX_ENTRIES" ] || return 1
         type=${path%%/*}
@@ -436,7 +462,7 @@ mounted=0
 etc_differences
 accounts
 mounts
-find_var && places || for k in services dropins switches loader kernel devices rights scripts programs extensions; do unread[$k]=1; done
+find_var && drives_on_links && places || for k in services dropins switches loader kernel devices rights scripts programs extensions; do unread[$k]=1; done
 [ "$mounted" = 0 ] || umount "$OUT/var"
 rm -f tree.was tree.is
 word="tgos-settings:v1"
