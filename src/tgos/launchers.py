@@ -296,7 +296,8 @@ def database(path: Path, seconds: float):
         import sqlite3
     except ImportError:
         raise VdfError("Python's sqlite3 module is not installed") from None
-    with tempfile.TemporaryDirectory(prefix="tgos-games-") as tmp:
+    session = os.environ.get("XDG_RUNTIME_DIR", "")               # a copy that is left because this program was killed goes with the login's end
+    with tempfile.TemporaryDirectory(prefix="tgos-games-", dir=session if os.access(session, os.W_OK) else None) as tmp:
         copy = Path(tmp) / "copy.db"
         parts = [(path, copy)] + [(path.with_name(path.name + end), Path(tmp) / f"copy.db{end}") for end in ("-journal", "-wal")]
         for attempt in range(5):                               # again when the launcher wrote while it was copied

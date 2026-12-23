@@ -5,7 +5,7 @@
 #
 #   lab/image-helper-test.sh IMAGE [--tree] [--only SCENARIO] [--out FILE]
 #
-#   --tree           take the helper and the update data from this working tree instead of the image (to try a change before the image is built)
+#   --tree           take the helper, tgos-failed-updates and the update data from this working tree instead of the image (to try a change before the image is built)
 #   --only SCENARIO  one scenario
 #   --out FILE       evidence file (default: evidence/M4/VERSION/helper.txt; with --tree or --only $LAB_ROOT/build/helper-try.txt, so that a try never replaces
 #                    the evidence of a release)
@@ -46,7 +46,8 @@ fi
 mounts=()
 if (( TREE )); then
   # mounted at /x, and the harness copies them into place: the normal user who runs the recipe cannot read a file mounted from /mnt/c (fifth review, HARN-3)
-  mounts=(-v "$REPO/image/files/usr/share/ublue-os/just/60-custom.just:/x/60-custom.just:ro" -v "$REPO/data/update-source.json:/x/update-source.json:ro")
+  mounts=(-v "$REPO/image/files/usr/share/ublue-os/just/60-custom.just:/x/60-custom.just:ro" -v "$REPO/data/update-source.json:/x/update-source.json:ro"
+          -v "$REPO/image/files/usr/libexec/tgos/tgos-failed-updates:/x/tgos-failed-updates:ro")
 fi
 mkdir -p "$(dirname "$OUT")"
 declare -A OK BAD END
