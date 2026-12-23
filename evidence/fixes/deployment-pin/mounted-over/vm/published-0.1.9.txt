@@ -1,0 +1,121 @@
+what-is-mounted-over-the-measured-system: cases of the release criteria. VIRTUAL. 2026-12-23 01:25:46Z, seed 1797989106, 70d96cc263f61c7fdad4957906cfc6e122e40534
+--- Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+tgos-verity-migrate: ex-integrity.fsverity = maybe (was unset)
+tgos-verity-migrate: fs-verity switched on for 172266 objects without the sysroot lock (0 had it, 17486 skipped, 0 left without)
+tgos-verity-migrate: the walk synced its filesystem 63 times in 137.7 s (62 for its own 64 MiB, 0 for the system's Dirty, 1 at its end)
+tgos-verity-migrate: ostree admin post-copy (fs-verity for any object still without it, then for each composefs image)
+tgos-verity-migrate: every file of c6c990a9bd5d has fs-verity: marked
+tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+tgos-verity-migrate.service: Deactivated successfully.
+tgos-verity-migrate.service: Consumed 1min 13.823s CPU time over 6min 23.733s wall clock time, 512.7M memory peak.
+--- 0 of 172266 files of the repository have no fs-verity; ostree's setting: maybe
+c6c990a9bd5d.0: the image has fs-verity: True, the mark: True, files of it without fs-verity: 0 []
+systemd's log of PCR 11:
+  51e6b92f405d1f98 enter-initrd
+  3b36b65c2f848b5a tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.6-ogc4.1.fc45.x86_64;mem_encrypt=0;identity=none
+  696336746d357987 tgos-deployment:composefs-verity:cfs-sha256:f14d6319a3c8b16445acdeef74ca6ec5d2c0716cea0f2c971d7a95f4763ce588
+  3be261aff7db92bf leave-initrd
+  730bb5a583ba880c sysinit
+  b24d6d33736ecd56 ready
++++ ok: a start as usual says which system files it starts
++++ FAILED: the initrd mounted nothing that /etc/fstab asks for (sysroot-usr-share-backgrounds.mount: sysroot-usr-share-backgrounds.mount: Directory /sysroot/usr/share/backgrounds to mount over is not empty, mounting anyway.
+Mounting sysroot-usr-share-backgrounds.mount - /sysroot/usr/share/backgrounds...
+Mounted sysroot-usr-share-backgrounds.mount - /sysroot/usr/share/backgrounds.)
++++ ok: the running system did, so the line was a good one
+systemd's log of PCR 11:
+  51e6b92f405d1f98 enter-initrd
+  3b36b65c2f848b5a tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.6-ogc4.1.fc45.x86_64;mem_encrypt=0;identity=none
+  696336746d357987 tgos-deployment:composefs-verity:cfs-sha256:f14d6319a3c8b16445acdeef74ca6ec5d2c0716cea0f2c971d7a95f4763ce588
+  3be261aff7db92bf leave-initrd
+  730bb5a583ba880c sysinit
+  b24d6d33736ecd56 ready
++++ ok: the start measured the same system files as before, and that is what it started
++++ ok: root lays an overlay over /usr that stays: 1 modified, 1 removed, 38 added
+Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 1
+Hotfix mode enabled.  A writable overlayfs is now mounted on /usr
+for this booted deployment.  A non-hotfixed clone has been created
+as the non-default rollback target.
+another
++++ ok: the next start runs what root wrote into it (another)
+systemd's log of PCR 11:
+  51e6b92f405d1f98 enter-initrd
+  3b36b65c2f848b5a tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.6-ogc4.1.fc45.x86_64;mem_encrypt=0;identity=none
+  696336746d357987 tgos-deployment:composefs-verity:cfs-sha256:f14d6319a3c8b16445acdeef74ca6ec5d2c0716cea0f2c971d7a95f4763ce588
+  3be261aff7db92bf leave-initrd
+  730bb5a583ba880c sysinit
+  b24d6d33736ecd56 ready
++++ FAILED: and says that something lies over the measured system
+TGOS platform status (local measurements; kernel 7.3.6-ogc4.1.fc45.x86_64, virt=kvm)
+  [WARN] TPM-1  TPM 2.0 present  (runtime)
+           /dev/tpm0 present=True, TPM major version=2; running under kvm, so this TPM is virtual/emulated. Genuineness is only established by remote attestation (EK certificate).
+           -> Virtual TPM: validates the software path only.
+  [PASS] MB-1   Measured boot log bound to TPM  (measured)
+           Event log replay equals the TPM's PCR 0,1,2,3,4,5,6,7,8,9,14 (SHA-256).
+  [PASS] MB-2   Boot chain measurements present and consistent  (measured)
+           3 boot applications measured; boot loader: grub. Boot path: shim (PCR 4 #29) -> Fedora 45 grub2-efi-x64 2.12-83.fc45 (#35) -> kernel (#95). IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.
+  [PASS] SB-1   UEFI Secure Boot enabled  (measured)
+           SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.
+  [PASS] SB-2   Boot chain verified only by well-known keys  (measured)
+           Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+  [PASS] SB-3   All enrolled MOKs are well-known  (measured)
+           2 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709); Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+  [PASS] SB-4   SBAT revocation level current  (measured)
+           SbatLevel sbat,1,2024040900 (minimum 2024040900).
+  [WARN] SB-5   Boot loader has the published security fixes (shown, not counted)  (measured)
+           The boot path's GRUB, Fedora 45 grub2-efi-x64 2.12-83.fc45, lacks published security fixes (FEDORA-2026-42f7acc23b: 16 CVE(s) made public on 2026-12-08, fixed in 2.12-84.fc45). A GRUB flaw that runs code under Secure Boot lets whoever can write the files GRUB reads (root on this PC, or anyone with the disk) run code after GRUB measured itself; that code could extend PCR 8 and PCR 9 as a published boot would and start another kernel, which MB-2 and K-10 cannot tell. Shown, not counted (D-183).
+           -> Nothing is needed for the verdict: SB-5 is not counted. Once an update of this system carries a GRUB with these fixes (the list names 2.12-84.fc45), install it, then make sure the EFI partition holds that GRUB: `sudo bootupctl status` shows the build there, and `sudo bootupctl update` copies the running version's GRUB to it. On another distribution, install its GRUB update and update the EFI partition's copy the same way.
+  [PASS] K-1    Kernel signed with a well-known key  (measured)
+           Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #29, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #27, before shim's SbatLevel #32); boot path shim (PCR 4 #29) -> Fedora 45 grub2-efi-x64 2.12-83.fc45 (#35) -> kernel (#95), loaded by GRUB (kernel Authenticode b063c38eeef0b281...); every boot-path verifying authority is well-known. No PCR 2 or PCR 4 measurement is on Microsoft's dbx list for 64-bit x86 PCs (as of 2026-12-01).
+  [PASS] K-2    Kernel module signatures enforced  (measured)
+           Measured command line: effective lockdown=integrity, module.sig_enforce enabled (values ['1']; enable-only, kstrtobool); measured SecureBoot=1; runtime sig_enforce=True; unsigned-module taint=clear.
+  [PASS] K-3    Kernel lockdown (integrity) explicitly enabled at boot  (measured)
+           Measured command line: effective lockdown=integrity (values ['integrity']; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lockdown=[integrity].
+  [PASS] K-4    kexec explicitly disabled at boot  (measured)
+           Measured sysctl kernel.kexec_load_disabled values ['1'] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=1.
+  [PASS] K-5    BPF LSM loaded and active  (measured+runtime)
+           Measured (TPM-bound): lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe requests bpf. Active LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (reported by the running kernel) - the running kernel confirms the BPF LSM is active. A measured lsm= proves the request only: the kernel enables bpf only if it was built with CONFIG_BPF_LSM=y (lsm_order_parse() silently skips names that are not built in), and kernel build options are not measured (threat-model R14).
+  [PASS] IO-1   IOMMU enabled with passthrough disabled  (measured+runtime)
+           Measured (TPM-bound): the kernel command line requests DMA remapping with translation (intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1) and the firmware logged no 'DMA Protection Disabled' event in PCR 7. IOMMU state reported by this machine's running kernel: 6 IOMMU groups, domain types ['DMA'], DMAR/IVRS table present.
+  [PASS] IO-2   Strict IOTLB invalidation  (measured)
+           iommu.strict values ['1']: strict invalidation (lazy invalidation leaves a short window for stale DMA mappings).
+  [PASS] K-6    No integrity-weakening or boot-control kernel parameters  (measured)
+           None of the known weakening or boot-control parameters that count in the verdict are present.
+  [PASS] K-10   Kernel and initrd of a published TGOS release  (measured)
+           The kernel (PCR 4 Authenticode b063c38eeef0b281...) and its initrd (PCR 9, directly after the kernel file #94, nothing after them) are those of tgos 7.3.6-ogc4.1.fc45.x86_64 (0.1.9), as published in boot-files.json (6 entries, SHA-256 87bb857cfbbada7d...) + 2 installed deployment list(s) (6 entries in all).
+  [FAIL] K-11   Deployment pinned in PCR 11 (shown, not counted)  (measured)
+           the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; no published list names the deployment f14d6319a3c8b164... (deployments.json (0 entries, SHA-256 e3166c82a17475c6...) + 2 installed deployment list(s) (0 entries in all)). Shown, not counted (D-121).
+           -> Nothing to do for the verdict: K-11 is not counted. A TGOS release that pins its deployment (D-115) is needed first.
+  [PASS] K-12   Kernel modules are a release's own (shown, not counted)  (measured)
+           Of the 88 IMA entries after boot_aggregate that the TPM binds, 84 are module files and 0 modules loaded from memory that TGOS published for 7.3.6-ogc4.1.fc45.x86_64, and no entry is of another module. The start measured critical data (entry 1 is the kernel's version), so modules loaded from memory left entries too, under the kernel's own IMA rules. An entry means a module was read for loading; a module loaded before IMA started is not recorded, and nor is one loaded after a signed IMA policy replaced those rules without recording itself (D-133). Read from this PC's own lists, which root can change, as every local check trusts root. Shown, not counted (D-133).
+  [????] K-13   Security state measured by the initrd (shown, not counted)  (measured)
+           the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root. Shown, not counted (D-180).
+  [PASS] K-7    SELinux enforcing  (runtime)
+           SELinux mode: enforcing.
+  [PASS] K-8    Kernel and user address space randomisation  (measured+runtime)
+           nokaslr on measured command line: False; randomize_va_space=2 (runtime).
+  [PASS] K-9    Process memory access restricted  (runtime)
+           Running values (runtime): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=1, dev.tty.ldisc_autoload=0. Measured boot parameters: sysctl.kernel.kexec_load_disabled=1, sysctl.kernel.yama.ptrace_scope=1, sysctl.kernel.kptr_restrict=1, sysctl.kernel.dmesg_restrict=1, sysctl.kernel.unprivileged_bpf_disabled=1, sysctl.kernel.perf_event_paranoid=2 (boot-time values; root can change them later). ptrace_scope 1 is sufficient: a non-root process can attach only to its own descendants or to a process that allowed it with PR_SET_PTRACER. Scope 2 (CAP_SYS_PTRACE for every attach) is not required because it also ignores PR_SET_PTRACER, which Wine's wineserver needs (D-006); protecting the game's memory beyond that is the anti-cheat's BPF LSM policy (EAC-8).
+  [PASS] CPU-1  CPU memory protections (SMEP/SMAP/UMIP)  (runtime)
+           SMEP, SMAP, UMIP active; CET shadow stack/IBT not reported
+  [PASS] PM-1   Protected Gaming Mode boot entry  (measured)
+           Measured boot entry marker tgos.mode=protected.
+  [PASS] PM-2   Protected Gaming Mode runtime enforcement  (runtime)
+           Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since boot (as measured; see K-9 for TGOS's baseline).
+  [WARN] VIRT-1 Virtualization disclosed  (runtime)
+           Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.
+
+EAC Linux v2 platform requirements: MET_ON_VIRTUAL_TPM
+  Local/development verification of Epic's published EAC Linux v2 platform requirements (TPM-1, MB-1, MB-2, SB-1..SB-3, K-1..K-5, IO-1), plus the measured kernel command-line integrity (K-6: no integrity-weakening or boot-control parameter) and, on TGOS Protected Gaming Mode boots, its runtime enforcement (PM-2; attester-reported in remote attestation, n/a elsewhere) and the published kernel and initrd of a TGOS release (K-10, n/a elsewhere). Not an Easy Anti-Cheat decision: Epic's service performs its own checks.
+
+This PC's TPM: a virtual TPM (inside a virtual machine: kvm), firmware 8217.4131.22.13878
+  [INFO] What a virtual TPM measures describes the virtual machine, not a PC. The local check TPM-1 warns about it.
+
+This PC's board: a board that the firmware does not name, BIOS 2024.02-2ubuntu0.10 from 2026-09-23 (inside a virtual machine: kvm; this is the virtual machine's board)
+  Kernel DMA Protection: the firmware does not offer it (ACPI DMAR flag not set)
+
+Secure Boot certificates: the firmware holds Microsoft's 2023 certificates; its dbx lacks 291 of Microsoft's 291 revocations (inside a virtual machine: kvm; these are the virtual machine's lists)
+  KEK: Microsoft Corporation KEK CA 2011, Microsoft Corporation KEK 2K CA 2023, and 1 other entry
+  db: Microsoft Windows Production PCA 2011, Windows UEFI CA 2023, Microsoft Corporation UEFI CA 2011, Microsoft UEFI CA 2023, Microsoft Option ROM UEFI CA 2023
+  dbx: none of Microsoft's 291 revocations for 64-bit x86 PCs (its list as of 2026-12-01); 1 other entry
+RESULT: FAIL (5 checks passed, 2 failed)

@@ -213,7 +213,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-281](#d-281) | Work on a PC that people use has a memory limit that the kernel enforces: `tools/capped.sh` for commands, 7 GiB for the lab, no lab during a game, and the project's programs go first | accepted | 2026-12-22 |
 | [D-238](#d-238) | The walk that gives files fs-verity goes by inode, rests after each sync and fits its portions to the disk | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
 | [D-261](#d-261) | An initrd may prove which system it starts only after two lab cases on the published images; 0.1.9's may not; a PC with added packages does not pass K-11 | accepted | 2026-12-23 |
-| [D-265](#d-265) | The initrd mounts nothing that the PC's own files ask for, and measures when something lies over the system anyway | accepted, for the version after 0.1.10; @@LEVEL265@@ | 2026-12-23 |
+| [D-265](#d-265) | The initrd mounts nothing that the PC's own files ask for, and measures when something lies over the system anyway | accepted, for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
 
 ## Records
 
@@ -6705,7 +6705,7 @@ does (2026-12-22)**
 
 **The initrd mounts nothing that the PC's own files ask for, and measures when something lies over the system anyway (2026-12-23)**
 
-- **Status:** accepted. @@LEVEL265@@
+- **Status:** accepted. VIRTUAL (developer build)
 - **Context:** TGOS's initrd measures the image of the system's files (D-115), and the verifier takes that for the system that starts ([D-121](#d-121)). Two things in the initrd itself can put other files over the measured ones before the
   system starts ([KI-314](known-issues.md)). systemd reads the PC's own `/etc/fstab` there, for `/usr` and for each line with `x-initrd.mount`, and mounts what it finds. And `ostree-prepare-root` lays an overlay over `/usr` when somebody has
   used `ostree admin unlock --hotfix`. Both need root, once; the measured word stayed that of the published system.
