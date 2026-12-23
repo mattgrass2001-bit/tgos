@@ -121,7 +121,10 @@ own_writing() {
             [ "${2%%:*}$3" = l/usr/lib/systemd/system/graphical.target ]; return ;;
         /pki/ca-trust/extracted/pem/directory-hash)    # the folder's mode, which update-ca-trust sets; what lies in it counts
             [ "$2" = d:555:0:0 ]; return ;;
-        /modprobe.d/tuned.conf|/sysconfig/network)  only='^$' ;;
+        /cups)                                         # cupsd gives the folder to its group lp, which is 7 in every version
+            [ "$2" = d:755:0:7 ]; return ;;
+        # empty on every PC; the last one gets the commands that the drivers of old printers may run
+        /modprobe.d/tuned.conf|/sysconfig/network|/foomatic/hashes.d/hashes.foomatic-opt-update)  only='^$' ;;
         # the language and the keyboard: shells of root's read the first two as shell code (profile.d/lang.sh, unicode_start)
         /locale.conf)  only="^(LANG|LANGUAGE|LC_[A-Z]+)=$word\$" ;;
         /vconsole.conf)  only="^(KEYMAP|KEYMAP_TOGGLE|FONT|FONT_MAP|FONT_UNIMAP|XKB(LAYOUT|MODEL|VARIANT|OPTIONS))=$word\$" ;;

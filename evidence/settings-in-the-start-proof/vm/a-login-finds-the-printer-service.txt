@@ -1,0 +1,187 @@
+settings-in-the-start-proof: cases KI-375, KI-376. VIRTUAL. 2026-12-23 18:46:52Z, seed 1798051573, 9d480dbb31aa1adf5ae5c2b0292da9c6cf81fab4
+the version that runs has D-335
+tgos-verity-migrate: success
++++ ok: the version's own list names its initrd (image build 45.20261221-tgos.0.1.10)
++++ ok: the digests of the PC's deployments: 4a17419d7698f447979bc86d030cb59e424d8283ee605f0f15b5955114cb76c0
++++ ok: the first starts: protected
+TGOS's words in the log of PCR 11: tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none | tgos-settings:v1;services=0;dropins=0;switches=7;loader=0;kernel=0;devices=0;rights=3;scripts=0;programs=0;extensions=0;mounts=0;other=many | tgos-deployment:composefs-verity:cfs-sha256:4a17419d7698f447979bc86d030cb59e424d8283ee605f0f15b5955114cb76c0
+the first starts: the list on the PC: switches A /etc/systemd/system/plasmalogin.service; switches A /etc/systemd/system/multi-user.target.wants/sshd.service; switches A /etc/systemd/system/bazzite-flatpak-manager.service; other M /etc/pki/ca-trust/extracted/pem/email-ca-bundle.pem; other M /etc/pki/ca-trust/extracted/openssl/ca-bundle.trust.crt; rights A /etc/sudoers.d/90-tgos-lab; other M /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem; other A /etc/pki/ca-trust/extracted/pem/directory-hash/88d8b6aa.0; rights A /etc/ssh/sshd_config.d/40-tgos-lab.conf; switches A /etc/systemd/system/flatpak-add-fedora-repos.service; other M /etc/pki/ca-trust/extracted/pem/objsign-ca-bundle.pem; switches A /etc/systemd/system/brew-setup.service; switches A /etc/systemd/system/fedora-atomic-desktop-mandb-update.service; other A /etc/pki/ca-trust/extracted/pem/directory-hash/32a4a7ed.0; other A /etc/pki/tls/certs/32a4a7ed.0; other A /etc/pki/ca-trust/source/anchors/tgos-lab.crt; other A /etc/pki/ca-trust/extracted/pem/directory-hash/TGOS_lab.pem; other A /etc/pki/tls/certs/88d8b6aa.0; other M /etc/pki/ca-trust/extracted/edk2/cacerts.bin; switches D /etc/systemd/system/timers.target.wants/uupd.timer; rights A /root/.ssh/authorized_keys
+[    3.886135] systemd[1]: Starting tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11...
+[    3.996955] tgos-measure-deployment[612]: tgos-measure-deployment: measuring 'tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none' into PCR 11
+[    4.015782] systemd-pcrextend[614]: Extended PCR index 11 with 'tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none' (banks sha1, sha256).
+[    6.027651] tgos-measure-deployment[612]: tgos-measure-deployment: measuring 'tgos-settings:v1;services=0;dropins=0;switches=7;loader=0;kernel=0;devices=0;rights=3;scripts=0;programs=0;extensions=0;mounts=0;other=many' into PCR 11
+[    6.046302] systemd-pcrextend[662]: Extended PCR index 11 with 'tgos-settings:v1;services=0;dropins=0;switches=7;loader=0;kernel=0;devices=0;rights=3;scripts=0;programs=0;extensions=0;mounts=0;other=many' (banks sha1, sha256).
+[    6.179326] tgos-measure-deployment[612]: tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:4a17419d7698f447979bc86d030cb59e424d8283ee605f0f15b5955114cb76c0' into PCR 11
+[    6.198597] systemd-pcrextend[612]: Extended PCR index 11 with 'tgos-deployment:composefs-verity:cfs-sha256:4a17419d7698f447979bc86d030cb59e424d8283ee605f0f15b5955114cb76c0' (banks sha1, sha256).
+[    6.199916] systemd[1]: Finished tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+[    6.280249] systemd[1]: tgos-measure-deployment.service: Deactivated successfully.
+[    6.280328] systemd[1]: Stopped tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+[    6.312419] systemd[1]: tgos-measure-deployment.service: Consumed 1.378s CPU time over 2.394s wall clock time, 173.8M memory peak.
++++ ok: the first starts: the word about the deployment: ['tgos-deployment:composefs-verity:cfs-sha256:4a17419d7698f447979bc86d030cb59e424d8283ee605f0f15b5955114cb76c0']
++++ ok: tgos-dev: tgos attest: exit 3
+K-11 pass (measured): Between enter-initrd and leave-initrd in PCR 11, the published initrd reported that it mounted the deployment 4a17419d7698f447... (SHA-256 of its .ostree.cfs) with fs-verity required; deployments.json (3 entries, SHA-256 c85364f629971740...) names it as tgos (0.0.0). Nothing after the boot checks that the running root is still that deployment. Shown, not counted (D-121).
+K-14 warn (measured): In PCR 11, before leave-initrd, the published initrd measured how the system's settings (/etc, and what a start reads in /var) differ from the ones this version came with: services switched on or off: 7, rules about logins and rights: 3, other settings of the system: more than 9. A change is not a fault: drivers, launchers and a game's own anti-cheat add services too. But the numbers do not say who made it, and what a changed setting starts is not covered by any other check. Shown, not counted (D-335).
++++ ok: the first starts: K-11 says pass
++++ ok: the first starts: beside the lab's own changes the initrd found nothing
++++ ok: the first starts: and measured these numbers: ['tgos-settings:v1;services=0;dropins=0;switches=7;loader=0;kernel=0;devices=0;rights=3;scripts=0;programs=0;extensions=0;mounts=0;other=many']
++++ ok: the first starts: after the posture word and before the deployment's
++++ ok: the first starts: K-14 says warn
++++ ok: the first starts: the verifier's result names none of them
+==> /etc/systemd/system.control/user-1000.slice.d/50-CPUWeight.conf <==
+# This is a drop-in unit file extension, created via "systemctl set-property"
+# or an equivalent operation. Do not edit.
+[Slice]
+CPUWeight=500
+
+==> /etc/systemd/system.control/user-1000.slice.d/50-IOWeight.conf <==
+# This is a drop-in unit file extension, created via "systemctl set-property"
+# or an equivalent operation. Do not edit.
+[Slice]
+IOWeight=100
+
+==> /etc/systemd/system.control/user-1000.slice.d/50-MemoryLow.conf <==
+# This is a drop-in unit file extension, created via "systemctl set-property"
+# or an equivalent operation. Do not edit.
+[Slice]
+MemoryLow=67108864
+
+==> /etc/systemd/system.control/user@1000.service.d/50-CPUWeight.conf <==
+# This is a drop-in unit file extension, created via "systemctl set-property"
+# or an equivalent operation. Do not edit.
+[Service]
+CPUWeight=100
++++ ok: the login screen opens
++++ ok: and a person's desktop
+/var/lib/plasmalogin/.config/glow/glow.yml
+/var/lib/plasmalogin/.config/kdedefaults/kdeglobals
+/var/lib/plasmalogin/.config/kdedefaults/plasmarc
+/var/lib/plasmalogin/.config/kdedefaults/kcminputrc
+/var/lib/plasmalogin/.config/kdedefaults/kwinrc
+/var/lib/plasmalogin/.config/kdedefaults/ksplashrc
+/var/lib/plasmalogin/.config/kdedefaults/package
+/var/lib/plasmalogin/.config/kdeglobals
+/var/lib/plasmalogin/.config/plasma-localerc
+/var/lib/plasmalogin/.config/kwinoutputconfig.json
+/var/lib/plasmalogin/.config/kglobalshortcutsrc
+/var/lib/plasmalogin/.config/kwinrc
+/var/lib/plasmalogin/.config/kactivitymanagerdrc
+/var/lib/plasmalogin/.local/state/kglobalshortcutsstaterc
+/var/lib/plasmalogin/.local/state/kactivitymanagerdstaterc
+/var/lib/plasmalogin/.local/share/kactivitymanagerd/resources/database
+/var/lib/plasmalogin/.local/share/kactivitymanagerd/resources/database-wal
+/var/lib/plasmalogin/.local/share/kactivitymanagerd/resources/database-shm
+/etc/systemd/system.control/user-1000.slice.d/50-CPUWeight.conf
+/etc/systemd/system.control/user-1000.slice.d/50-IOWeight.conf
+/etc/systemd/system.control/user-1000.slice.d/50-MemoryLow.conf
+/etc/systemd/system.control/user@1000.service.d/50-CPUWeight.conf
++++ ok: after a login at the screen, with what the base writes for each account: protected
+TGOS's words in the log of PCR 11: tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none | tgos-settings:v1;services=0;dropins=0;switches=6;loader=0;kernel=0;devices=0;rights=3;scripts=0;programs=0;extensions=0;mounts=0;other=many | tgos-deployment:composefs-verity:cfs-sha256:4a17419d7698f447979bc86d030cb59e424d8283ee605f0f15b5955114cb76c0
+after a login at the screen, with what the base writes for each account: the list on the PC: switches A /etc/systemd/system/multi-user.target.wants/sshd.service; switches A /etc/systemd/system/bazzite-flatpak-manager.service; other M /etc/pki/ca-trust/extracted/pem/email-ca-bundle.pem; other M /etc/pki/ca-trust/extracted/openssl/ca-bundle.trust.crt; rights A /etc/sudoers.d/90-tgos-lab; other M /etc/cups; other M /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem; other A /etc/pki/ca-trust/extracted/pem/directory-hash/88d8b6aa.0; rights A /etc/ssh/sshd_config.d/40-tgos-lab.conf; switches A /etc/systemd/system/flatpak-add-fedora-repos.service; other M /etc/pki/ca-trust/extracted/pem/objsign-ca-bundle.pem; switches A /etc/systemd/system/brew-setup.service; switches A /etc/systemd/system/fedora-atomic-desktop-mandb-update.service; other A /etc/pki/ca-trust/extracted/pem/directory-hash/32a4a7ed.0; other A /etc/pki/tls/certs/32a4a7ed.0; other A /etc/pki/ca-trust/source/anchors/tgos-lab.crt; other A /etc/pki/ca-trust/extracted/pem/directory-hash/TGOS_lab.pem; other A /etc/foomatic/hashes.d/hashes.foomatic-opt-update; other A /etc/pki/tls/certs/88d8b6aa.0; other M /etc/pki/ca-trust/extracted/edk2/cacerts.bin; switches D /etc/systemd/system/timers.target.wants/uupd.timer; rights A /root/.ssh/authorized_keys
+[    4.037845] systemd[1]: Starting tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11...
+[    4.148710] tgos-measure-deployment[616]: tgos-measure-deployment: measuring 'tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none' into PCR 11
+[    4.168290] systemd-pcrextend[618]: Extended PCR index 11 with 'tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none' (banks sha1, sha256).
+[    6.020772] tgos-measure-deployment[616]: tgos-measure-deployment: measuring 'tgos-settings:v1;services=0;dropins=0;switches=6;loader=0;kernel=0;devices=0;rights=3;scripts=0;programs=0;extensions=0;mounts=0;other=many' into PCR 11
+[    6.038277] systemd-pcrextend[665]: Extended PCR index 11 with 'tgos-settings:v1;services=0;dropins=0;switches=6;loader=0;kernel=0;devices=0;rights=3;scripts=0;programs=0;extensions=0;mounts=0;other=many' (banks sha1, sha256).
+[    6.169134] tgos-measure-deployment[616]: tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:4a17419d7698f447979bc86d030cb59e424d8283ee605f0f15b5955114cb76c0' into PCR 11
+[    6.188280] systemd-pcrextend[616]: Extended PCR index 11 with 'tgos-deployment:composefs-verity:cfs-sha256:4a17419d7698f447979bc86d030cb59e424d8283ee605f0f15b5955114cb76c0' (banks sha1, sha256).
+[    6.189322] systemd[1]: Finished tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+[    6.277069] systemd[1]: tgos-measure-deployment.service: Deactivated successfully.
+[    6.277166] systemd[1]: Stopped tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+[    6.277355] systemd[1]: tgos-measure-deployment.service: Consumed 1.538s CPU time over 2.239s wall clock time, 174.2M memory peak.
++++ ok: after a login at the screen, with what the base writes for each account: the word about the deployment: ['tgos-deployment:composefs-verity:cfs-sha256:4a17419d7698f447979bc86d030cb59e424d8283ee605f0f15b5955114cb76c0']
++++ ok: tgos-dev: tgos attest: exit 3
+K-11 pass (measured): Between enter-initrd and leave-initrd in PCR 11, the published initrd reported that it mounted the deployment 4a17419d7698f447... (SHA-256 of its .ostree.cfs) with fs-verity required; deployments.json (3 entries, SHA-256 c85364f629971740...) names it as tgos (0.0.0). Nothing after the boot checks that the running root is still that deployment. Shown, not counted (D-121).
+K-14 warn (measured): In PCR 11, before leave-initrd, the published initrd measured how the system's settings (/etc, and what a start reads in /var) differ from the ones this version came with: services switched on or off: 6, rules about logins and rights: 3, other settings of the system: more than 9. A change is not a fault: drivers, launchers and a game's own anti-cheat add services too. But the numbers do not say who made it, and what a changed setting starts is not covered by any other check. Shown, not counted (D-335).
++++ ok: after a login at the screen, with what the base writes for each account: K-11 says pass
++++ FAILED: after a login at the screen, with what the base writes for each account: beside the lab's own changes the initrd found ['/etc/cups', '/etc/foomatic/hashes.d/hashes.foomatic-opt-update']
++++ ok: after a login at the screen, with what the base writes for each account: and measured these numbers: ['tgos-settings:v1;services=0;dropins=0;switches=6;loader=0;kernel=0;devices=0;rights=3;scripts=0;programs=0;extensions=0;mounts=0;other=many']
++++ ok: after a login at the screen, with what the base writes for each account: after the posture word and before the deployment's
++++ ok: after a login at the screen, with what the base writes for each account: K-14 says warn
++++ ok: after a login at the screen, with what the base writes for each account: the verifier's result names none of them
++++ ok: root's service ran at the start
++++ ok: with a service, a drop-in and a start link of root's: protected
+TGOS's words in the log of PCR 11: tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none | tgos-settings:v1;services=2;dropins=1;switches=8;loader=0;kernel=0;devices=0;rights=3;scripts=0;programs=0;extensions=0;mounts=0;other=many | tgos-deployment:composefs-verity:cfs-sha256:4a17419d7698f447979bc86d030cb59e424d8283ee605f0f15b5955114cb76c0
+with a service, a drop-in and a start link of root's: the list on the PC: switches A /etc/systemd/system/plasmalogin.service; switches A /etc/systemd/system/multi-user.target.wants/sshd.service; switches A /etc/systemd/system/bazzite-flatpak-manager.service; other M /etc/pki/ca-trust/extracted/pem/email-ca-bundle.pem; other M /etc/pki/ca-trust/extracted/openssl/ca-bundle.trust.crt; rights A /etc/sudoers.d/90-tgos-lab; other M /etc/cups; dropins A /etc/systemd/system/chronyd.service.d/50-tgos-lab.conf; other M /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem; other A /etc/pki/ca-trust/extracted/pem/directory-hash/88d8b6aa.0; rights A /etc/ssh/sshd_config.d/40-tgos-lab.conf; switches A /etc/systemd/system/multi-user.target.wants/tgos-lab-added.service; switches A /etc/systemd/system/flatpak-add-fedora-repos.service; other M /etc/pki/ca-trust/extracted/pem/objsign-ca-bundle.pem; switches A /etc/systemd/system/brew-setup.service; switches A /etc/systemd/system/fedora-atomic-desktop-mandb-update.service; other A /etc/pki/ca-trust/extracted/pem/directory-hash/32a4a7ed.0; other A /etc/pki/tls/certs/32a4a7ed.0; other A /etc/pki/ca-trust/source/anchors/tgos-lab.crt; other A /etc/pki/ca-trust/extracted/pem/directory-hash/TGOS_lab.pem; other A /etc/foomatic/hashes.d/hashes.foomatic-opt-update; other A /etc/pki/tls/certs/88d8b6aa.0; services A /etc/systemd/system/tgos-lab-added.service; other M /etc/pki/ca-trust/extracted/edk2/cacerts.bin; switches D /etc/systemd/system/timers.target.wants/uupd.timer; services A /usr/local/lib/systemd/system/tgos-lab-local.service; rights A /root/.ssh/authorized_keys
+[    3.961312] systemd[1]: Starting tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11...
+[    4.067294] tgos-measure-deployment[615]: tgos-measure-deployment: measuring 'tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none' into PCR 11
+[    4.087293] systemd-pcrextend[618]: Extended PCR index 11 with 'tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none' (banks sha1, sha256).
+[    5.846271] tgos-measure-deployment[615]: tgos-measure-deployment: measuring 'tgos-settings:v1;services=2;dropins=1;switches=8;loader=0;kernel=0;devices=0;rights=3;scripts=0;programs=0;extensions=0;mounts=0;other=many' into PCR 11
+[    5.865276] systemd-pcrextend[665]: Extended PCR index 11 with 'tgos-settings:v1;services=2;dropins=1;switches=8;loader=0;kernel=0;devices=0;rights=3;scripts=0;programs=0;extensions=0;mounts=0;other=many' (banks sha1, sha256).
+[    5.977706] tgos-measure-deployment[615]: tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:4a17419d7698f447979bc86d030cb59e424d8283ee605f0f15b5955114cb76c0' into PCR 11
+[    5.996214] systemd-pcrextend[615]: Extended PCR index 11 with 'tgos-deployment:composefs-verity:cfs-sha256:4a17419d7698f447979bc86d030cb59e424d8283ee605f0f15b5955114cb76c0' (banks sha1, sha256).
+[    5.997161] systemd[1]: Finished tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+[    6.111122] systemd[1]: tgos-measure-deployment.service: Deactivated successfully.
+[    6.111218] systemd[1]: Stopped tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+[    6.111374] systemd[1]: tgos-measure-deployment.service: Consumed 1.447s CPU time over 2.149s wall clock time, 173.9M memory peak.
++++ ok: with a service, a drop-in and a start link of root's: the word about the deployment: ['tgos-deployment:composefs-verity:cfs-sha256:4a17419d7698f447979bc86d030cb59e424d8283ee605f0f15b5955114cb76c0']
++++ ok: tgos-dev: tgos attest: exit 3
+K-11 pass (measured): Between enter-initrd and leave-initrd in PCR 11, the published initrd reported that it mounted the deployment 4a17419d7698f447... (SHA-256 of its .ostree.cfs) with fs-verity required; deployments.json (3 entries, SHA-256 c85364f629971740...) names it as tgos (0.0.0). Nothing after the boot checks that the running root is still that deployment. Shown, not counted (D-121).
+K-14 warn (measured): In PCR 11, before leave-initrd, the published initrd measured how the system's settings (/etc, and what a start reads in /var) differ from the ones this version came with: services added or changed: 2, changes to the options of services: 1, services switched on or off: 8, rules about logins and rights: 3, other settings of the system: more than 9. A change is not a fault: drivers, launchers and a game's own anti-cheat add services too. But the numbers do not say who made it, and what a changed setting starts is not covered by any other check. Shown, not counted (D-335).
++++ ok: with a service, a drop-in and a start link of root's: K-11 says pass
++++ FAILED: with a service, a drop-in and a start link of root's: beside the lab's own changes the initrd found ['/etc/cups', '/etc/foomatic/hashes.d/hashes.foomatic-opt-update', '/etc/systemd/system/chronyd.service.d/50-tgos-lab.conf', '/etc/systemd/system/multi-user.target.wants/tgos-lab-added.service', '/etc/systemd/system/tgos-lab-added.service', '/usr/local/lib/systemd/system/tgos-lab-local.service']
++++ ok: with a service, a drop-in and a start link of root's: and measured these numbers: ['tgos-settings:v1;services=2;dropins=1;switches=8;loader=0;kernel=0;devices=0;rights=3;scripts=0;programs=0;extensions=0;mounts=0;other=many']
++++ ok: with a service, a drop-in and a start link of root's: after the posture word and before the deployment's
++++ ok: with a service, a drop-in and a start link of root's: K-14 says warn
++++ ok: with a service, a drop-in and a start link of root's: the verifier's result names none of them
+TARGET SOURCE             FSTYPE OPTIONS
+/var   /dev/vda3[/labvar] btrfs  rw,relatime,seclabel,discard=async,space_cache=v2,subvolid=258,subvol=/labvar
++++ ok: with a /var of its own: protected
+TGOS's words in the log of PCR 11: tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none | tgos-settings:v1;services=0;dropins=0;switches=7;loader=0;kernel=0;devices=0;rights=3;scripts=0;programs=1;extensions=0;mounts=0;other=many | tgos-deployment:composefs-verity:cfs-sha256:4a17419d7698f447979bc86d030cb59e424d8283ee605f0f15b5955114cb76c0
+with a /var of its own: the list on the PC: switches A /etc/systemd/system/plasmalogin.service; switches A /etc/systemd/system/multi-user.target.wants/sshd.service; switches A /etc/systemd/system/bazzite-flatpak-manager.service; other M /etc/pki/ca-trust/extracted/pem/email-ca-bundle.pem; other M /etc/pki/ca-trust/extracted/openssl/ca-bundle.trust.crt; rights A /etc/sudoers.d/90-tgos-lab; other M /etc/cups; other M /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem; other A /etc/pki/ca-trust/extracted/pem/directory-hash/88d8b6aa.0; rights A /etc/ssh/sshd_config.d/40-tgos-lab.conf; switches A /etc/systemd/system/flatpak-add-fedora-repos.service; other M /etc/pki/ca-trust/extracted/pem/objsign-ca-bundle.pem; switches A /etc/systemd/system/brew-setup.service; switches A /etc/systemd/system/fedora-atomic-desktop-mandb-update.service; other A /etc/pki/ca-trust/extracted/pem/directory-hash/32a4a7ed.0; other A /etc/pki/tls/certs/32a4a7ed.0; other A /etc/pki/ca-trust/source/anchors/tgos-lab.crt; other A /etc/fstab.before; other A /etc/pki/ca-trust/extracted/pem/directory-hash/TGOS_lab.pem; other A /etc/foomatic/hashes.d/hashes.foomatic-opt-update; other A /etc/pki/tls/certs/88d8b6aa.0; other M /etc/pki/ca-trust/extracted/edk2/cacerts.bin; switches D /etc/systemd/system/timers.target.wants/uupd.timer; programs A /usr/local/bin/tgos-lab-there; rights A /root/.ssh/authorized_keys
+[    3.981100] systemd[1]: Starting tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11...
+[    4.084101] tgos-measure-deployment[614]: tgos-measure-deployment: measuring 'tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none' into PCR 11
+[    4.103293] systemd-pcrextend[616]: Extended PCR index 11 with 'tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none' (banks sha1, sha256).
+[    5.890814] tgos-measure-deployment[614]: tgos-measure-deployment: measuring 'tgos-settings:v1;services=0;dropins=0;switches=7;loader=0;kernel=0;devices=0;rights=3;scripts=0;programs=1;extensions=0;mounts=0;other=many' into PCR 11
+[    5.908173] systemd-pcrextend[667]: Extended PCR index 11 with 'tgos-settings:v1;services=0;dropins=0;switches=7;loader=0;kernel=0;devices=0;rights=3;scripts=0;programs=1;extensions=0;mounts=0;other=many' (banks sha1, sha256).
+[    6.018990] tgos-measure-deployment[614]: tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:4a17419d7698f447979bc86d030cb59e424d8283ee605f0f15b5955114cb76c0' into PCR 11
+[    6.037925] systemd-pcrextend[614]: Extended PCR index 11 with 'tgos-deployment:composefs-verity:cfs-sha256:4a17419d7698f447979bc86d030cb59e424d8283ee605f0f15b5955114cb76c0' (banks sha1, sha256).
+[    6.039419] systemd[1]: Finished tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+[    6.130977] systemd[1]: tgos-measure-deployment.service: Deactivated successfully.
+[    6.131103] systemd[1]: Stopped tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+[    6.160976] systemd[1]: tgos-measure-deployment.service: Consumed 1.465s CPU time over 2.150s wall clock time, 173.9M memory peak.
++++ ok: with a /var of its own: the word about the deployment: ['tgos-deployment:composefs-verity:cfs-sha256:4a17419d7698f447979bc86d030cb59e424d8283ee605f0f15b5955114cb76c0']
++++ ok: tgos-dev: tgos attest: exit 3
+K-11 pass (measured): Between enter-initrd and leave-initrd in PCR 11, the published initrd reported that it mounted the deployment 4a17419d7698f447... (SHA-256 of its .ostree.cfs) with fs-verity required; deployments.json (3 entries, SHA-256 c85364f629971740...) names it as tgos (0.0.0). Nothing after the boot checks that the running root is still that deployment. Shown, not counted (D-121).
+K-14 warn (measured): In PCR 11, before leave-initrd, the published initrd measured how the system's settings (/etc, and what a start reads in /var) differ from the ones this version came with: services switched on or off: 7, rules about logins and rights: 3, programs put before the system's own: 1, other settings of the system: more than 9. A change is not a fault: drivers, launchers and a game's own anti-cheat add services too. But the numbers do not say who made it, and what a changed setting starts is not covered by any other check. Shown, not counted (D-335).
++++ ok: with a /var of its own: K-11 says pass
++++ FAILED: with a /var of its own: beside the lab's own changes the initrd found ['/etc/cups', '/etc/foomatic/hashes.d/hashes.foomatic-opt-update', '/etc/fstab.before', '/usr/local/bin/tgos-lab-there']
++++ ok: with a /var of its own: and measured these numbers: ['tgos-settings:v1;services=0;dropins=0;switches=7;loader=0;kernel=0;devices=0;rights=3;scripts=0;programs=1;extensions=0;mounts=0;other=many']
++++ ok: with a /var of its own: after the posture word and before the deployment's
++++ ok: with a /var of its own: K-14 says warn
++++ ok: with a /var of its own: the verifier's result names none of them
+Copying /etc changes: 22 modified, 1 removed, 47 added
+Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 1
+Hotfix mode enabled.  A writable overlayfs is now mounted on /usr
+for this booted deployment.  A non-hotfixed clone has been created
+as the non-default rollback target.
+exit 0
+97a53a48c22aa05010d3bf610ae5ac6ffd48a4e62a9f3b4d269a7ebdcadd5e61.0/:
+drwxr-xr-x. 1 root root        0 Dec 23 18:56 .usr-ovl-upper
+drwxr-xr-x. 1 root root        8 Dec 23 18:56 .usr-ovl-work
+97a53a48c22aa05010d3bf610ae5ac6ffd48a4e62a9f3b4d269a7ebdcadd5e61.1/:
+TARGET SOURCE  FSTYPE  OPTIONS
+/usr   overlay overlay rw,relatime,seclabel,lowerdir=usr,upperdir=.usr-ovl-upper,workdir=.usr-ovl-work,uuid=on
++++ ok: root wrote a program into /usr
++++ ok: the program in /usr is still there after a restart
++++ ok: with a layer over /usr: protected
+TGOS's words in the log of PCR 11: tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none | tgos-settings:unreadable | tgos-deployment:unpinned:usr-covered
+with a layer over /usr: the list on the PC: 
+[    3.949388] systemd[1]: Starting tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11...
+[    4.063424] tgos-measure-deployment[613]: tgos-measure-deployment: measuring 'tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none' into PCR 11
+[    4.083254] systemd-pcrextend[615]: Extended PCR index 11 with 'tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none' (banks sha1, sha256).
+[    4.093055] tgos-measure-deployment[613]: tgos-measure-deployment: measuring 'tgos-settings:unreadable' into PCR 11
+[    4.111198] systemd-pcrextend[622]: Extended PCR index 11 with 'tgos-settings:unreadable' (banks sha1, sha256).
+[    4.114167] tgos-measure-deployment[613]: tgos-measure-deployment: measuring 'tgos-deployment:unpinned:usr-covered' into PCR 11
+[    4.131794] systemd-pcrextend[613]: Extended PCR index 11 with 'tgos-deployment:unpinned:usr-covered' (banks sha1, sha256).
+[    4.133067] systemd[1]: Finished tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+[    4.224084] systemd[1]: tgos-measure-deployment.service: Deactivated successfully.
+[    4.224167] systemd[1]: Stopped tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
++++ ok: with a layer over /usr: the word about the deployment: ['tgos-deployment:unpinned:usr-covered']
++++ ok: tgos-dev: tgos attest: exit 3
+K-11 fail (measured): the initrd measured the deployment as unpinned (usr-covered). Shown, not counted (D-121).
+K-14 unknown (measured): the initrd could not compare the settings (or it took too long). Shown, not counted (D-335).
++++ ok: with a layer over /usr: K-11 says fail
++++ ok: with a layer over /usr: the word about the settings: ['tgos-settings:unreadable']
++++ ok: with a layer over /usr: K-14 says unknown
++++ ok: with a layer over /usr: the verifier's result names none of them
+RESULT: FAIL (47 checks passed, 3 failed)
