@@ -87,12 +87,12 @@ def notice_for(status: dict) -> LoginNotice | None:
                 names.append(cid)
     if build_mode(by).current == "general":
         return LoginNotice("TGOS: General (developer) mode",
-                      "This start does not have the protections that games with Easy Anti-Cheat for Linux ask for. "
+                      "This start doesn't have the protections that games with Easy Anti-Cheat for Linux ask for. "
                       "Restart the PC: the next start is Protected Gaming Mode.")
     listed = [f"{cid} ({by[cid].title})" if cid in by else cid for cid in names[:4]]
     more = f" and {len(names) - 4} more" if len(names) > 4 else ""
     what = (f"Not met: {', '.join(listed)}{more}. " if listed else "")
-    return LoginNotice("TGOS: this PC does not meet the anti-cheat requirements",
+    return LoginNotice("TGOS: this PC doesn't meet the anti-cheat requirements",
                   f"{what}Games with Easy Anti-Cheat for Linux may not start. The TGOS Security Dashboard says what to do.")
 
 
@@ -108,35 +108,35 @@ def update_notice_for(note: dict) -> LoginNotice | None:
     left, now = _version(note.get("left")), _version(note.get("now"))
     kind = note.get("kind")
     lost = _version(note.get("lost"), 300)                  # packages and the like that went with what did not start (KI-416)
-    missing = (f" {now or 'This version'} does not have what you changed with rpm-ostree since: {lost}. Make such a change again if you need it "
+    missing = (f" {now or 'This version'} doesn't have what you changed with rpm-ostree since: {lost}. Make such a change again if you need it "
                "(sudo rpm-ostree install NAME for a package).") if lost else ""
     what, end = f"The update {left or 'that was loaded'}", f"so this PC runs {now or 'the previous version'} again.{missing}"
     if lost and not left:                                   # no update: the running version with that change
         what, end = f"The start with what you changed with rpm-ostree ({lost})", f"so this PC runs {now or 'this version'} without that change."
-    went = f"{what} did not pass its checks at the start, {end}"
+    went = f"{what} didn't pass its checks at the start, {end}"
     skip = f"Updates skip {left or 'that version'}; the next version comes as usual. {UNTIL_THEN.format(leave=left or 'that version')}"
     if kind == "updated":                                   # the first healthy start of a newer version (E-311)
         return LoginNotice(f"TGOS was updated{f' to {now}' if now else ''}",
                            f"This PC ran {left or 'an older version'} before. If something stopped working since then, open the page Updates "
                            "of the TGOS Security Dashboard: it says whether this PC can go back, and does it.", page="updates")
     if kind == "older_offered":                             # the address named a version with a lower number (KI-350)
-        return LoginNotice("TGOS did not install an older version",
-                           f"An update offered {left or 'an older version'}, and this PC runs {now or 'a newer one'}. TGOS did not take it: an older version "
-                           "does not come by itself, because it lacks the newer one's repairs. If the newer one was taken back, TGOS's page for releases says "
+        return LoginNotice("TGOS didn't install an older version",
+                           f"An update offered {left or 'an older version'}, and this PC runs {now or 'a newer one'}. TGOS didn't take it: an older version "
+                           "doesn't come by itself, because it lacks the newer one's repairs. If the newer one was taken back, TGOS's page for releases says "
                            "so. The page Updates of the TGOS Security Dashboard goes back, if an older version is still on this PC.", page="updates")
     if kind == "not_written":                               # ostree could not write it at the shutdown, a full /boot for example (KI-250)
         why = note.get("why")
         why = why if isinstance(why, str) and 0 < len(why) <= 300 and why.isprintable() else "the journal says why"
-        return LoginNotice("TGOS could not install the last update",
-                           f"This PC still runs {now or 'the version before'}, and the update that was loaded at the last shutdown did not get into the boot "
-                           f"menu: {why}. The daily update, if it is on, loads the next one; a change that you made yourself has to be made again. See section 7 "
+        return LoginNotice("TGOS couldn't install the last update",
+                           f"This PC still runs {now or 'the version before'}, and the update that was loaded at the last shutdown didn't get into the boot "
+                           f"menu: {why}. The daily update, if it's on, loads the next one; a change that you made yourself has to be made again. See section 7 "
                            "of TGOS's guide \"Installing, updating and recovering TGOS\".", page="updates")
     if kind == "went_back":                                 # the version left is on the list of versions that updates skip
         return LoginNotice("TGOS went back to the previous version",
                            f"{went} {skip}", page="updates")
     if kind == "went_back_unlisted":                        # greenboot went back, but nothing could be put on that list
         return LoginNotice("TGOS went back to the previous version", went, page="updates")
-    ended = f"{what} did not finish starting, several times in a row, {end}"
+    ended = f"{what} didn't finish starting, several times in a row, {end}"
     if kind == "count_ended":                               # GRUB started the previous version when the count of starts ended (D-112)
         return LoginNotice("TGOS went back to the previous version",
                            f"{ended} {skip}", page="updates")
@@ -144,15 +144,15 @@ def update_notice_for(note: dict) -> LoginNotice | None:
         return LoginNotice("TGOS went back to the previous version", ended, page="updates")
     if kind == "start_count_ended":                         # the count of the running version's next starts ended (KI-151, D-135)
         return LoginNotice("TGOS started the previous version",
-                           f"{f'Version {left}' if left else 'The version that ran before'} did not finish starting, or did not pass its "
+                           f"{f'Version {left}' if left else 'The version that ran before'} didn't finish starting, or didn't pass its "
                            f"checks at the start, several times in a row, so this PC now runs {now or 'the previous version'}.{missing} That happens, for example, when a start in Protected "
-                           "Gaming Mode cannot check or measure the system's files. Updates can load "
+                           "Gaming Mode can't check or measure the system's files. Updates can load "
                            f"{left or 'that version'} again. If this happens again, see section 7 of TGOS's guide \"Installing, updating "
                            "and recovering TGOS\".", page="updates")
     if kind == "not_started":
         return LoginNotice("TGOS started the previous version",
                            f"This start runs {now or 'the previous version'} instead of the update {left or 'that was loaded'}.{missing} "
-                           "Either the update could not start, or the previous version was chosen in the boot menu. The daily "
+                           "Either the update couldn't start, or the previous version was chosen in the boot menu. The daily "
                            "update can load it again. If the screen said \"bad shim signature\" at the start, see section 7.2 of "
                            "TGOS's guide \"Installing, updating and recovering TGOS\". To keep the older of the two versions and "
                            "skip the newer one, open the TGOS Security Dashboard's page Updates, or run: ujust tgos-updates back (both ask first)",
@@ -262,7 +262,7 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=Non
         sent.append(bus.call_sync(name, path, name, "Notify", args, GLib.VariantType("(u)"), Gio.DBusCallFlags.NONE, 10000,
                                   None).unpack()[0])
     except Exception as exc:  # noqa: BLE001 - no PyGObject or no notification service: nothing to show, nothing to break
-        print(f"tgos login notice: could not show the notice ({exc})", file=sys.stderr)
+        print(f"tgos login notice: couldn't show the notice ({exc})", file=sys.stderr)
         return False
     if on_sent:
         on_sent()
@@ -391,12 +391,12 @@ def crash_notice_for(found: list[dict], version: str, now: float, told: frozense
                 "and overclocking first, including memory profiles (XMP or EXPO).")
     elif last["panic"]:
         title = "This PC crashed and had to restart"
-        body = (f"The core of the system (the kernel) stopped with an error on {at}. Anything that was not saved is lost. Click to see the report.")
+        body = (f"The core of the system (the kernel) stopped with an error on {at}. Anything that wasn't saved is lost. Click to see the report.")
     else:
         title = "This PC stopped without being shut down"
-        body = (f"Before that, on {at}, the system reported an internal error. TGOS cannot tell whether the two belong together. Click to see the report.")
+        body = (f"Before that, on {at}, the system reported an internal error. TGOS can't tell whether the two belong together. Click to see the report.")
     if stopped and last["reason"] != "machine_check":       # after a hardware error the kernel restarts the PC in any case
-        body += " If it crashes again before a normal shutdown, it will not restart by itself."
+        body += " If it crashes again before a normal shutdown, it won't restart by itself."
     return LoginNotice(title, body, page="problems", on_screen=STAYS), last["id"]
 
 

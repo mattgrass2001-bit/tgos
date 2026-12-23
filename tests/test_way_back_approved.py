@@ -19,7 +19,7 @@ from tgos.dashboard import updates
 from tgos.dashboard.actions import CommandResult
 
 A, B, C, D = (x * 64 for x in "1234")                       # commits
-SKIPS = "Until then this PC is without the repairs of 0.1.10, and a game that asks for a newer version can refuse it."
+SKIPS = "Until then this PC doesn't have the fixes in 0.1.10, and a game that asks for a newer version may refuse it."
 GONE = "What was loaded in that moment is not loaded any more: the next daily update loads an update again, and a package has to be added again."
 
 

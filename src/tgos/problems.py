@@ -48,7 +48,7 @@ SHOWN_OF_ROOT = 5
 NEW = ".new-"                 # how the name of a file begins until it is written whole
 ABOUT = ("TGOS looks at what Steam and Epic's launcher write down about a game's start and end. After the end it looks at messages of the anti-cheat that lie in "
          "files, at the system's list of crashes, at what the kernel writes about the graphics card, and at its own security checks. It only reads files, and never touches a game. It says how sure it is, and it "
-         "says so when it does not know.")
+         "says so when it doesn't know.")
 
 
 @dataclass

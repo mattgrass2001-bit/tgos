@@ -290,7 +290,7 @@ def test_the_question_after_going_back_restarts(screen):
 
 @pytest.mark.parametrize("rc, out, heading, says", [
     (126, "", "Nothing was changed", "cancelled"), (127, "", "Nothing was changed", "polkit"),
-    (1, "0.1.8 starts next, but the list of skipped versions could not be written.", "Going back did not finish", "0.1.8 starts next, but the list")])
+    (1, "0.1.8 starts next, but the list of skipped versions could not be written.", "Going back didn't finish", "0.1.8 starts next, but the list")])
 def test_what_went_wrong_is_said_and_no_restart_offered(screen, rc, out, heading, says):
     s = screen()
     s.click("Go back to")
@@ -313,7 +313,7 @@ def test_keeping_the_older_version_needs_no_restart_and_offers_none(screen):
 def test_a_loaded_update_offers_only_the_restart(screen):
     s = screen(loaded=LOADED, back={"possible": False, "why": "TGOS 0.1.10 is loaded for the next start."})
     assert [b.props["label"] for b in s.win.page_content["updates"].buttons()] == ["Restart now..."]
-    assert "TGOS 0.1.10 is loaded. It is used after the next normal restart or shutdown." in s.text() and "No newer version" not in s.text()
+    assert "TGOS 0.1.10 is loaded. It starts after the next normal restart or shutdown." in s.text() and "No newer version" not in s.text()
 
 
 def test_one_question_at_a_time(screen):
@@ -379,7 +379,7 @@ def test_an_answer_from_before_the_change_is_not_shown(screen):
 def test_a_running_update_is_looked_at_again_until_it_ends(screen):
     s = screen(updating=True, back={"possible": False, "why": "An update is running right now."})
     (seconds, again), = s.timers
-    assert seconds == 15 and "This page looks again by itself." in s.text() and s.button("Restart now") is None
+    assert seconds == 15 and "This page refreshes by itself." in s.text() and s.button("Restart now") is None
     assert again() is False                                      # not a repeating timer: the next one follows the next answer
     s.finish()
     assert len(s.timers) == 2
@@ -583,7 +583,7 @@ def problems_text(s):
 def test_the_page_problems_shows_the_reports_newest_first(screen, home):
     from tgos import problems
     s = screen("--page", "problems")
-    assert "TGOS has saved no report" in problems_text(s)
+    assert "TGOS hasn't saved any reports" in problems_text(s)
     mine = problems.user_dir(home, {})
     for n, title in enumerate(("Apex Legends closed after 9 seconds", "Call of Duty closed after 14 seconds")):
         problems.save(problems.Problem("game_quit", problems.make_id("game/x", 1797397424 + n), problems.utc(1797397424 + n), title, "Most likely <b>reason</b>.",
@@ -595,7 +595,7 @@ def test_the_page_problems_shows_the_reports_newest_first(screen, home):
     s.win.show_page("overview")
     (mine / next(p.name for p in mine.iterdir() if p.suffix == ".json")).write_text("{")
     s.win.show_page("problems")
-    assert "Could not be read" in problems_text(s)
+    assert "Couldn't be read" in problems_text(s)
 
 
 def test_the_page_is_not_redrawn_inside_the_stacks_own_signal(screen, home, app, monkeypatch):
@@ -627,7 +627,7 @@ def test_a_page_problems_that_fails_leaves_the_other_pages_open(screen, home, mo
         raise RuntimeError("surprise")
     monkeypatch.setattr(problems, "read_all", broken)
     s.win.show_page("problems")
-    assert "The saved reports could not be shown. The other pages are not affected." in problems_text(s) and "surprise" in capsys.readouterr().err
+    assert "The saved reports couldn't be shown. The other pages still work." in problems_text(s) and "surprise" in capsys.readouterr().err
     monkeypatch.setattr(s.win, "build_overview", broken)
     monkeypatch.setattr(s.win, "build_simple_overview", broken)
     for advanced in (False, True):
@@ -687,7 +687,7 @@ def test_a_choice_that_cannot_be_saved_still_counts_for_this_window(app, screen,
     monkeypatch.setattr(app.simple, "set_advanced", full)
     s = screen("--page", "overview")
     s.win.view_switch.set_active(True)
-    assert s.win.stack.visible() == ALL and s.toasts == ["The choice could not be saved for the next start: No space left on device"]
+    assert s.win.stack.visible() == ALL and s.toasts == ["The choice couldn't be saved for next time: No space left on device"]
 
 
 @pytest.mark.parametrize("name", ["checks", "attestation"])
@@ -719,7 +719,7 @@ def test_what_is_wrong_and_what_to_do_stand_on_the_simple_page(screen, measured)
     measured.now = "Secure Boot and the IOMMU are off"
     s = screen("--page", "overview")
     text = page(s)
-    assert "This PC does not meet the security requirements" in text and "Secure Boot is off or not set up" in text and "Good to know" in text
+    assert "This PC doesn't meet the security requirements" in text and "Secure Boot is off or not set up" in text and "Good to know" in text
     said = " ".join(a[0] for w in labels(s.win.page_content["overview"]) for n, a in w.calls if n == "set_markup")
     assert "<tt>ujust enroll-secure-boot-key</tt>" in said and "BitLocker recovery key" in said and "`" not in said
     again, = s.win.page_content["overview"].buttons()
@@ -727,7 +727,7 @@ def test_what_is_wrong_and_what_to_do_stand_on_the_simple_page(screen, measured)
     again.handlers["clicked"](again)
     assert len(s.ran) == 1 and s.win.busy and not s.win.page_content["overview"].buttons()[0].sensitive
     s.finish(1, err="broken")
-    assert s.dialog.said()[0] == "This PC could not be checked" and "broken" in s.dialog.said()[1]
+    assert s.dialog.said()[0] == "This PC couldn't be checked" and "broken" in s.dialog.said()[1]
     s.dialog.answer("close")
     s.win.page_content["overview"].buttons()[0].handlers["clicked"](None)
     measured.now = "met"
@@ -746,7 +746,7 @@ def test_general_mode_offers_the_way_back(app, screen, measured):
     assert b.props["label"] == "Restart into Protected Gaming Mode..." and "This PC is in General mode" in page(s)
     b.handlers["clicked"](b)
     heading, body = s.dialog.said()
-    assert heading == "Restart into Protected Gaming Mode?" and "restarts immediately" in body and "one-shot" not in body and s.ran == []
+    assert heading == "Restart into Protected Gaming Mode?" and "restarts right away" in body and "one-shot" not in body and s.ran == []
     s.dialog.answer("cancel")
     assert s.ran == []
     b.handlers["clicked"](b)
@@ -755,7 +755,7 @@ def test_general_mode_offers_the_way_back(app, screen, measured):
     measured.now = "met"
     s = screen("--page", "overview")
     s.win.on_mode("general")
-    assert s.dialog.said()[0] == "Restart into General mode?" and "It lasts for one start" in s.dialog.said()[1]
+    assert s.dialog.said()[0] == "Restart into General mode?" and "It only lasts until the next restart" in s.dialog.said()[1]
 
 
 def test_one_question_about_the_mode_at_a_time(screen, measured):
@@ -862,9 +862,9 @@ def test_the_lines_above_the_page_in_a_virtual_machine_and_with_an_old_result(sc
     s = screen("--page", "overview")
     assert shown(s.win.stale_banner) == "No platform status yet: measure this machine with Refresh."             # the choice of before: advanced
     s.win.view_switch.set_active(False)
-    assert "This PC has not been checked yet" in page(s) and shown(s.win.stale_banner) == "" and shown(s.win.virtual_banner) == ""
+    assert "This PC hasn't been checked yet" in page(s) and shown(s.win.stale_banner) == "" and shown(s.win.virtual_banner) == ""
     s.win.show_page("games")
-    assert shown(s.win.stale_banner) == "This PC has not been checked yet."
+    assert shown(s.win.stale_banner) == "This PC hasn't been checked yet."
 
 
 def sign(app, w) -> str:
@@ -891,8 +891,8 @@ def test_the_simple_page_shows_all_that_simple_py_says(app, screen, measured, mo
         assert v.title in said and v.text in said and sign(app, box) == ("unknown" if v.look not in app.STATUS_ICON else v.look), name
         (top,) = [x for x in labels(box) if x.props.get("label") == v.title]                                       # green and red are for the two clear results only
         assert {c for n, a in top.calls if n == "add_css_class" for c in a if c in app.STATUS_CSS.values()} == ({app.STATUS_CSS[v.look]} if v.look in ("pass", "fail") else set()), (name, v.look)
-        assert not v.notes or any(t.startswith("This does not change the result at the top of this page.") for t in said)
-        assert "Advanced view: use the switch at the top right" in said[-1]
+        assert not v.notes or any(t.startswith("This doesn't change the result above.") for t in said)
+        assert "Turn on Advanced at the top right" in said[-1]
         lines = [*v.attention, *v.parts, *v.notes]
         for x in lines:
             row = there[x.title]
@@ -940,12 +940,12 @@ def test_your_own_games_on_the_simple_page(app, screen, measured, monkeypatch):
     mine = {t: x for t, x in there.items() if "(" in t and ": " in t and any(h in t for h in app.simple.HEADLINES.values())}
     (a, first), (b, second) = [(t, x) for t, x in mine.items() if "Heroic" in t or "Other Game" in t]
     assert "Heroic" in a and app._games.NOT_WHOLE in a and a.endswith("Played on TGOS") and sign(app, first) == "pass" and "played through Other Game" in b and sign(app, second) == "fail"
-    assert '"Half Name"' in there[app._games.UNSURE].text() and 'TGOS knows nothing about these: "My Game"' in there["Not on TGOS's list"].text() and "the file x is broken" in there["Could not read"].text()
+    assert '"Half Name"' in there[app._games.UNSURE].text() and "TGOS doesn't know anything about these: \"My Game\"" in there["Not on TGOS's list"].text() and "the file x is broken" in there["Couldn't read"].text()
     whole = rows(screen("--view", "advanced", "--page", "games").win.page_content["games"])                    # the same lists in the Advanced view
     assert '"Half Name"' in whole[app._games.UNSURE].text() and 'TGOS has no information about these: "My Game"' in whole["Not on TGOS's list"].text()
     untrusted.append("--games")
     text = page(screen("--page", "games"), "games")
-    assert "This list of games is not TGOS's own: it was chosen with --games. Do not rely on this page." in text and "All games on this list" in text
+    assert "This isn't TGOS's own list of games: it was chosen with --games. Don't rely on this page." in text and "All games on this list" in text
 
 
 def test_what_is_wrong_with_the_list_of_games_is_said(app, screen, measured, monkeypatch):
@@ -957,8 +957,8 @@ def test_what_is_wrong_with_the_list_of_games_is_said(app, screen, measured, mon
         monkeypatch.setattr(app, "build_model", lambda _inp: T.model(T.MADE["met"], **inputs))
         return page(screen("--page", "games"), "games")
     whole = shown(games=games, games_path="games.yaml")
-    assert "not TGOS's own" not in whole and "Game list problem" not in whole and "Fortnite" in whole
-    assert "This list of games is not TGOS's own: it was chosen with --games. Do not rely on this page." in shown(games=games, games_path="x.yaml", games_untrusted="--games")
+    assert "isn't TGOS's own" not in whole and "Game list problem" not in whole and "Fortnite" in whole
+    assert "This isn't TGOS's own list of games: it was chosen with --games. Don't rely on this page." in shown(games=games, games_path="x.yaml", games_untrusted="--games")
     assert shown(games=None, games_error="Game list not installed.").endswith("Game list not installed.")
     assert "Game list problem: Game entry #1 has no id/title; ignored." in shown(games={**games, "games": [{"id": "x"}, *games["games"]]}, games_path="games.yaml")
 
@@ -976,7 +976,7 @@ def test_a_check_that_did_not_finish_leaves_the_right_age_and_says_what_to_do(ap
         assert [a[0] for n, a in s.win.source_label.calls if n == "set_text"][-1] == "Last checked 12 min ago."          # the page is drawn again for the button, and not read again
         s.finish(rc, err=err)
         heading, body = s.dialog.said()
-        assert heading == "This PC could not be checked" and body.startswith(first) and ("In technical words: " in body) == (rc != 126)
+        assert heading == "This PC couldn't be checked" and body.startswith(first) and ("In technical words: " in body) == (rc != 126)
         assert [a[0] for n, a in s.win.source_label.calls if n == "set_text"][-1] == "Last checked 12 min ago."
         s.dialog.answer("ok")
         s.win.on_refresh()
@@ -998,8 +998,8 @@ def test_a_check_that_did_not_finish_leaves_the_right_age_and_says_what_to_do(ap
 
 def test_a_change_of_the_mode_that_did_not_work(app, screen, measured):
     s = screen("--page", "overview")
-    for advanced, target, rc, heading, first in ((False, "general", 1, "The mode was not changed", app.simple.DID_NOT_WORK["general"]), (False, "protected", 126, "The mode was not changed", app.simple.WHY_NOT["cancelled"]),
-                                                 (False, "protected", 1, "The mode was not changed", app.simple.DID_NOT_WORK["protected"]),
+    for advanced, target, rc, heading, first in ((False, "general", 1, "The mode wasn't changed", app.simple.DID_NOT_WORK["general"]), (False, "protected", 126, "The mode wasn't changed", app.simple.WHY_NOT["cancelled"]),
+                                                 (False, "protected", 1, "The mode wasn't changed", app.simple.DID_NOT_WORK["protected"]),
                                                  (True, "general", 1, "Boot mode not changed", "Switching to General")):
         s.win.view_switch.set_active(advanced)
         s.win._run_mode(target)
@@ -1009,7 +1009,7 @@ def test_a_change_of_the_mode_that_did_not_work(app, screen, measured):
     s.win.view_switch.set_active(False)
     s.win._run_mode("general")
     s.finish(0)
-    assert s.toasts == ["The PC restarts now."]
+    assert s.toasts == ["Restarting now..."]
 
 
 def test_after_the_switch_the_pages_start_at_their_top_and_the_age_is_todays(app, screen, measured, monkeypatch):

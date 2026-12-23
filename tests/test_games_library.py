@@ -86,7 +86,7 @@ def test_a_manifest_that_is_a_link_or_too_large_or_not_a_file_is_refused(tmp_pat
     real = manifest(tmp_path / "lib", 1, "One")
     link = tmp_path / "link.acf"
     link.symlink_to(real)
-    with pytest.raises(G.VdfError, match="cannot open"):
+    with pytest.raises(G.VdfError, match="can't open"):
         G.read_vdf(link)
     big = tmp_path / "big.acf"
     big.write_bytes(b'"a" "' + b"x" * G.MAX_VDF_BYTES + b'"')
@@ -126,7 +126,7 @@ def test_libraries_on_other_disks_new_and_old_format(tmp_path):
     lib = G.read_library(tmp_path / "home")
     assert lib.folders == ["~/.local/share/Steam", str(second), str(third)]          # the home directory is shown as ~
     assert sorted(a.appid for a in lib.apps) == [730, 413150, 1172470]
-    assert lib.problems == [f"{gone}: the library is named by Steam but not there (a disk that is not mounted?)"]
+    assert lib.problems == [f"{gone}: the library is named by Steam but not there (a disk that's not mounted?)"]
 
 
 def test_manifests_tools_flags_duplicates_and_broken_files(tmp_path):
@@ -170,7 +170,7 @@ def test_an_unusable_app_id_in_the_list_is_reported_not_guessed():
     by, problems = G.steam_index([entry("a", steam_appid="12x"), entry("b", steam_appid=True), entry("c", steam_appid=5),
                                   entry("d", steam_appid="5"), entry("e", played_via_steam_appid=5)])
     assert sorted(by) == [5] and [e["id"] for e in by[5]] == ["c", "d", "e"]
-    assert problems == ["a: steam_appid '12x' is not a number; left out", "b: steam_appid True is not a number; left out"]
+    assert problems == ["a: steam_appid '12x' isn't a number; left out", "b: steam_appid True isn't a number; left out"]
 
 
 @pytest.mark.parametrize("status, profile, kind, words", [
@@ -417,7 +417,7 @@ def test_f2_a_file_or_folder_that_cannot_be_read_is_a_problem_not_a_crash(tmp_pa
         raise OSError(5, "Input/output error")
     monkeypatch.setattr(os, "fdopen", eio)
     lib = G.read_library(tmp_path)
-    assert lib.apps == [] and lib.problems == ["~/.local/share/Steam/steamapps/appmanifest_1245620.acf: cannot read: Input/output error"]
+    assert lib.apps == [] and lib.problems == ["~/.local/share/Steam/steamapps/appmanifest_1245620.acf: can't read: Input/output error"]
     monkeypatch.setattr(os, "fdopen", real_fdopen)
     real_scandir = os.scandir
 
@@ -494,7 +494,7 @@ def test_f6_advice_says_only_what_the_list_says():
     finals = G.advice(by["the-finals"], "protected").text
     assert "Denuvo" not in finals
     assert "missing or disagree" in G.advice(entry(status="not_tested")).text
-    assert "not Protected Gaming Mode" in G.advice(by["fortnite"], "unmarked").text
+    assert "isn't in Protected Gaming Mode" in G.advice(by["fortnite"], "unmarked").text
     verified = [entry("a", status="fully_verified"), entry("b")]
     assert G.promise_note(verified) == G.NOT_A_PROMISE and G.NO_MATCH_YET in G.promise_note([entry("b")])
     assert G.ANTI_CHEAT_NAMES["kss"] == "Krafton Security Services"
@@ -642,7 +642,7 @@ def test_the_windows_precheck_without_launchers_and_without_pyyaml(tmp_path, mon
     pc = precheck()
     rep = G.match(pc.read_games({"steam": None, "epic": str(tmp_path / "no"), "riot": str(tmp_path / "no")}, tmp_path), real_entries())
     assert pc.assess_games(rep) == (["No list of installed games was found (Steam, the Epic Games Launcher, the Riot Client)."], {"read": False})
-    monkeypatch.setattr(pc.games, "load_game_list", lambda *a: (None, "", "PyYAML is not installed; cannot read the game list."))
+    monkeypatch.setattr(pc.games, "load_game_list", lambda *a: (None, "", "PyYAML isn't installed; can't read the game list."))
     assert pc.print_games() is None
     assert "python -m pip install pyyaml" in capsys.readouterr().out          # the command of docs/install-and-recovery.md
 
@@ -951,7 +951,7 @@ STEAMOS = {"seen": "x", "by": "y", "date": "2025-07-02", "source": "https://exam
 def test_a_steamos_only_title_is_pending_and_says_so_plainly():
     a = G.advice(entry(status="pending_publisher_authorization", ac=("ace",), steamos_only=STEAMOS), "protected")
     assert (a.kind, a.headline) == ("pending", G.STEAMOS_ONLY)
-    assert "only on Valve's SteamOS" in a.text and "TGOS is not SteamOS and does not say it is" in a.text and "Play it on Windows" in a.text
+    assert "only on Valve's SteamOS" in a.text and "TGOS isn't SteamOS and doesn't say it is" in a.text and "Play it on Windows" in a.text
     # the field speaks only for a pending title, and only when it is what the list's schema says
     for e in (entry(status="pending_publisher_authorization"), entry(status="pending_publisher_authorization", steamos_only="yes")):
         assert G.advice(e).headline == "No Linux path yet"
@@ -1030,7 +1030,7 @@ def test_a_hostile_list_cannot_steer_the_terminal_through_find(user, capsys, tmp
 def test_find_names_the_entries_it_could_not_read(user, capsys, tmp_path):
     path = write_list(tmp_path, entry("a", title="Alpha"), {"title": "Beta"})
     rc, out, _ = run(capsys, "--find", "beta", "--games", path)
-    assert rc == 1 and "Could not read: game entry #2 has no id or title; left out" in out
+    assert rc == 1 and "Couldn't read: game entry #2 has no id or title; left out" in out
     assert json.loads(run(capsys, "--find", "beta", "--games", path, "--json")[1])["problems"] == ["game entry #2 has no id or title; left out"]
 
 

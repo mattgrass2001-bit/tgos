@@ -257,7 +257,7 @@ def test_the_person_is_told_once_at_the_next_start(desk):
     kept = pc.deps
     assert started(desk, kept) == ("older_offered", "0.1.9", "0.1.10")
     say = notice.update_notice_for(told(desk))
-    assert say.title == "TGOS did not install an older version" and "An update offered 0.1.9, and this PC runs 0.1.10." in say.body and say.page == "updates"
+    assert say.title == "TGOS didn't install an older version" and "An update offered 0.1.9, and this PC runs 0.1.10." in say.body and say.page == "updates"
     assert started(desk, kept)[0] == "none"
     daily_update(desk, on(desk, pc), BAD, OLD)              # the next day, the same offer
     assert started(desk, kept)[0] == "none"
@@ -348,7 +348,7 @@ def test_at_a_shutdown_ostree_is_told_not_to_write_it(fu):
 
 @pytest.mark.parametrize("entries, waits", [([], False), ([{"digest": NEXT, "by": "older", "version": OLD}], False), ([{"digest": NEXT}], True)], ids=["nothing", "an older one", "a failed one"])
 def test_a_shutdown_waits_for_rpm_ostree_only_when_a_version_failed_here(fu, entries, waits):
-    """Review: without that every PC would wait up to two minutes when it is switched off during an update by rpm-ostree."""
+    """Review: without that every PC would wait up to two minutes when it's switched off during an update by rpm-ostree."""
     pc = pc_with(fu)
     fu.save(entries)
     fu.main(["x", "before", "uupd"])

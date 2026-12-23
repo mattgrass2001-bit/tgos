@@ -352,4 +352,4 @@ def test_the_login_notice_comes_for_a_not_met_verdict_of_another_shape(value):
     st = capture("status-dash-fc45-default-noattest.json")
     st["verdict"] = {"state": "not_met", "failing": value, "unverified": [], "not_evaluated": []}
     n = notice.notice_for(st)
-    assert n is not None and "does not meet" in n.title and "Not met:" not in n.body
+    assert n is not None and "doesn't meet" in n.title and "Not met:" not in n.body

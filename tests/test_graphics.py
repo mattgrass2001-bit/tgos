@@ -381,7 +381,7 @@ def test_a_game_that_closes_after_the_card_stopped(pc, readable):
     f, w, text = why(pc, PART, T0 + 2990, code=0)
     assert (w.cause, w.source, w.save, w.notify) == ("graphics", "recorded", True, True) and w.title == '"Game X" closed after 50 minutes: the graphics card had stopped answering'
     assert '"BLUE PRINCE.exe". That was the game.' in text and "10 seconds before the end" in text and "ring gfx_0.0.0 timeout" in text
-    assert "How sure this is: the stop of the graphics card is recorded. What caused it is not known." in text and C.RESTART not in text
+    assert "How sure this is: the stop of the graphics card is recorded. What caused it isn't known." in text and C.RESTART not in text
     assert "Alt" not in w.summary and len(w.summary) <= P.MAX_SUMMARY
 
 
@@ -515,7 +515,7 @@ def test_what_keeps_a_game_out_all_the_same_is_said_too():
     cod = [e for e in W.game_entries(str(REPO / "data/games/games.yaml")) if e["title"] == "Call of Duty: Black Ops 7"]
     f = W.Facts(L.Session("steam", "5", T0, T0 + 14, 1), "Call of Duty", cod, graphics=stop, graphics_read=True)
     w = W.explain(f)
-    assert w.cause == "graphics" and "the game does not open on Linux" in w.summary and w.todo[0] == W.ONLY_WINDOWS and "Start the game again" not in " ".join(w.todo) and len(w.summary) <= P.MAX_SUMMARY
+    assert w.cause == "graphics" and "the game doesn't open on Linux" in w.summary and w.todo[0] == W.ONLY_WINDOWS and "Start the game again" not in " ".join(w.todo) and len(w.summary) <= P.MAX_SUMMARY
     f = W.Facts(L.Session("steam", "5", T0, T0 + 20, 1), "Game X", OPEN, missing_runtime="Proton EasyAntiCheat Runtime", graphics=stop, graphics_read=True)
     w = W.explain(f)
     assert w.cause == "graphics" and "Proton EasyAntiCheat Runtime" in w.summary and "Proton EasyAntiCheat Runtime" in w.todo[0]
@@ -528,7 +528,7 @@ def test_what_keeps_a_game_out_all_the_same_is_said_too():
         assert (tool in w.summary and tool in w.todo[0]) if tool else w.todo[0] == "Start the game again."
     f = W.Facts(L.Session("steam", "5", T0, T0 + 4, 127), "Game X", OPEN, graphics=stop, graphics_read=True)
     w = W.explain(f)
-    assert w.cause == "error" and "could not be started" in w.summary and "the graphics card had stopped answering" in P.as_text(W.report(f, w))
+    assert w.cause == "error" and "couldn't be started" in w.summary and "the graphics card had stopped answering" in P.as_text(W.report(f, w))
 
 
 def test_the_numbers_of_a_flatpaks_processes_are_its_own(readable):
@@ -554,7 +554,7 @@ def test_what_tgos_could_not_look_into_is_said(pc, monkeypatch, readable):
     f, w, text = why(pc, [], T0, lasted=20)
     assert "TGOS found no line of the graphics driver that says that the card stopped answering before the end." in text
     monkeypatch.setattr(C, "can_read", lambda: False)
-    assert "TGOS could not read the kernel's log" in why(Pc(pc.home / "b"), [], T0, lasted=20)[2]
+    assert "TGOS couldn't read the kernel's log" in why(Pc(pc.home / "b"), [], T0, lasted=20)[2]
 
 
 def test_a_game_in_epics_launcher(pc, readable):
@@ -751,7 +751,7 @@ BLACK = WHOLE + [AMD + "[drm] *ERROR* [CRTC:77:crtc-0] flip_done timed out"]
 WAITS = [NV + "119, pid=5000, name=game.exe, Timeout after 6s of waiting for RPC response from GPU0 GSP!"]
 
 
-@pytest.mark.parametrize("lines,says", [(BLACK, "waited in vain for the screen"), (WAITS, "found no line that says that it came back"), (DEAD, "could not restart it")])
+@pytest.mark.parametrize("lines,says", [(BLACK, "waited in vain for the screen"), (WAITS, "found no line that says that it came back"), (DEAD, "couldn't restart it")])
 def test_a_card_that_is_not_fine_asks_for_a_restart_and_is_told_again(pc, monkeypatch, readable, lines, says):
     """The most common black screen: the driver says that the restart succeeded, and the picture never comes (#6160)."""
     (p,), _ = now_check(pc, monkeypatch, lines)
@@ -779,9 +779,9 @@ def test_many_other_lines_of_the_kernel_do_not_hide_the_stop(pc, monkeypatch, re
 def test_of_two_cards_the_one_that_did_not_come_back_is_told(pc, monkeypatch, readable):
     other = [x.replace("0000:03:00.0", "0000:0a:00.0") for x in DEAD]
     (p,), _ = now_check(pc, monkeypatch, [x for pair in zip(other, PART[:len(other)]) for x in pair] + PART[len(other):] + PART)
-    assert "could not restart it" in p.summary
+    assert "couldn't restart it" in p.summary
     b = Pc(pc.home / "b")
-    assert login(b, kernel(rows(PART, T0, OLD, 0.02), rows(other, T0 + 1, OLD), last={OLD: T0 + 90})) == [BEFORE_RESTART] and "could not restart it" in P.read_all(b.home)[0][0].summary
+    assert login(b, kernel(rows(PART, T0, OLD, 0.02), rows(other, T0 + 1, OLD), last={OLD: T0 + 90})) == [BEFORE_RESTART] and "couldn't restart it" in P.read_all(b.home)[0][0].summary
 
 
 def test_another_programs_stop_is_told_and_the_notice_notes_it(pc, monkeypatch, readable):
@@ -828,7 +828,7 @@ def test_the_login_after_a_black_screen_says_why(pc, readable):
     run = kernel(rows(DEAD, boot=OLD), last={OLD: T0 + 90})
     assert login(pc, run) == [BEFORE_RESTART] and login(pc, run) == []                                 # once
     (p,) = P.read_all(pc.home)[0]
-    assert p.kind == "graphics" and C.KEYS in p.summary and "could not restart it" in p.summary
+    assert p.kind == "graphics" and C.KEYS in p.summary and "couldn't restart it" in p.summary
     assert any("--boot=" + OLD in a for a in run.asked)
 
 
@@ -922,7 +922,7 @@ def test_a_stop_that_goes_on_after_its_notice_is_told_once(pc, readable, lines, 
 def test_of_two_cards_a_login_tells_the_one_that_did_not_come_back(pc, readable):
     other = [x.replace("0000:03:00.0", "0000:0a:00.0") for x in WHOLE]
     run = kernel(rows(DEAD, T0, OLD), rows(other, T0 + 10, OLD), last={OLD: T0 + 60})
-    assert [login(pc, run, now=T0 + 300 * i) for i in (1, 2)] == [[BEFORE_RESTART], []] and "could not restart it" in P.read_all(pc.home)[0][0].summary
+    assert [login(pc, run, now=T0 + 300 * i) for i in (1, 2)] == [[BEFORE_RESTART], []] and "couldn't restart it" in P.read_all(pc.home)[0][0].summary
 
 
 def test_a_stop_that_was_told_does_not_hide_the_next_one(pc, readable):

@@ -31,7 +31,7 @@ update (a new password, a Wi-Fi network saved for all users) go back to how they
 3. Restart. Later updates arrive as usual, starting with the next version that is published. If one is loaded before you restart, that
    newer version starts instead.
 
-Until the next version comes, this PC is without the repairs of the version you left, and a game that asks for a newer version can refuse it.
+Until the next version comes, this PC doesn't have the fixes in the version you left, and a game that asks for a newer version may refuse it.
 
 The same in a terminal: `ujust tgos-updates back` **[UNTESTED]**, then restart.
 
@@ -256,7 +256,7 @@ A click on the notice opens the dashboard's page **Updates**.
 - **"TGOS started the previous version"**: if you chose it in the boot menu, nothing is wrong. Otherwise the newer version did
   not start, and updates may load it again. To skip it, press **Keep TGOS ...** on that page **[UNTESTED]**. If it says the version
   failed to start several times in a row and this happens again, see [Recovery](install-and-recovery.md#7-recovery).
-- **"TGOS could not install the last update"**: TGOS works as before, but newer versions do not arrive. If it says that something is
+- **"TGOS couldn't install the last update"** ("could not" up to 0.1.10): TGOS works as before, but newer versions do not arrive. If it says that something is
   full, make room: for "the disk", delete a game you no longer play; for "the boot partition", see
   [Recovery](install-and-recovery.md#7-recovery). The daily update then tries again **[UNTESTED]**.
 

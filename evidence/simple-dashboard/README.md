@@ -1,7 +1,7 @@
-# The dashboard's simple view (E-630)
+# The dashboard's simple view (E-630, E-631)
 
 What the TGOS Security Dashboard shows first in the version after 0.1.10, and how we checked that it hides terms and no problem.
-Decision: [D-325](../../docs/decisions.md#d-325). Code: [`simple.py`](../../src/tgos/dashboard/simple.py) (the words) and [`app.py`](../../src/tgos/dashboard/app.py) (the window).
+Decisions: [D-325](../../docs/decisions.md#d-325), and [D-326](../../docs/decisions.md#d-326) for the shorter and more casual words. Code: [`simple.py`](../../src/tgos/dashboard/simple.py) (the words) and [`app.py`](../../src/tgos/dashboard/app.py) (the window).
 
 **Level: UNIT.** The statuses were made by TGOS's real policy engine: from captures of lab VMs (`tests/fixtures`), from the event logs of TGOS 0.1.8 in `tests/vectors`, and from start options that were changed on purpose. The
 pictures were drawn with real GTK 4.14.5 and libadwaita 1.5 in a container, without a desktop. TGOS has GTK 4.24. Nobody has used the window on a KDE desktop yet **[UNTESTED]**.

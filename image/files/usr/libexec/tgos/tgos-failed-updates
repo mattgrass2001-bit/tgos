@@ -1753,21 +1753,21 @@ def plan(doc: dict, skipped: set[str]) -> dict | No:
         other = next((d for d in others if digest(d) not in skipped), others[0] if others else None)      # one on the list is no way back
         if other is None and booted is not rest[0]:
             return No(f"{twin(deps)} There is no other version in the boot menu to go back to. Nothing changed.".strip(),
-                      f"{twin(deps)} There is no other version on this PC to go back to.".strip())
+                      f"{twin(deps)} There's no other version on this PC to go back to.".strip())
         if other is None:
             return No(f"You run version {name(booted)}, and there is no other version in the boot menu to go back to. Nothing changed.",
-                      f"There is no other version on this PC to go back to. After the next update, {short(booted)} stays on the PC as the way back.")
+                      f"There's no other version on this PC to go back to yet. After the next update, {short(booted)} stays on the PC so that you can.")
     vb, vo = tgos_version(booted), tgos_version(other)
     if vb is None or vo is None or vb == vo:
         return No(f"You run version {name(booted)}; the other version in the boot menu is {name(other)}. Which of the two is the newer TGOS "
                   "version cannot be told (two developer builds of one version, or a version that is not TGOS's). Nothing changed. "
                   "Use `ujust tgos-updates hold` in the version you want to keep instead (see the guide, section 6).",
-                  "Which of the two versions on this PC is the newer one cannot be told (two developer builds, or a version that is not TGOS's). To "
-                  "keep one of them, start it from the boot menu and run `ujust tgos-updates hold` in a terminal there.")
+                  "TGOS can't tell which of the two versions on this PC is newer (two developer builds, or a version that's not TGOS's). To "
+                  "keep one of them, start it from the boot menu and run `ujust tgos-updates hold` in Konsole there.")
     bad, good = (booted, other) if vb > vo else (other, booted)
     if not DIGEST.fullmatch(digest(bad)):
         return No(f"Version {name(bad)} is not a container image with a digest, so updates cannot skip it. Nothing changed.",
-                  f"Updates cannot skip version {short(bad)}, because it is not a container image with a digest.")
+                  f"Updates can't skip version {short(bad)}, because it isn't a container image with a digest.")
     if address(good) != address(bad):
         return No(f"The two versions follow different addresses: {short(good)} follows {address(good) or 'none'}, {short(bad)} follows "
                   f"{address(bad) or 'none'}. After back, updates would come from the address of {short(good)} (a held version gets no later "
@@ -1780,11 +1780,11 @@ def plan(doc: dict, skipped: set[str]) -> dict | No:
         if third is not None:
             return No(f"Version {name(good)} is itself on this PC's list of versions that updates skip, so back does not go to it. Nothing "
                       f"changed. Start version {name(third)} from the boot menu and run `ujust tgos-updates back` there.",
-                      f"{short(good)} is itself one that updates skip on this PC. To go back to {short(third)}, start that one from the boot menu "
+                      f"Updates skip {short(good)} on this PC too. To go back to {short(third)}, start that one from the boot menu "
                       "and open this page there.")
         return No(f"Version {name(good)} is itself on this PC's list of versions that updates skip, so back does not go to it. Nothing "
                   "changed. Use `ujust tgos-updates hold` in the version you want to keep instead (see the guide, section 6).",
-                  f"The older version, {short(good)}, is itself one that updates skip on this PC, so there is no good version to go back to.")
+                  f"Updates skip the older version, {short(good)}, on this PC too, so there's no good version to go back to.")
     staged = loaded(deps)
     if staged is not None and digest(staged) == digest(good):
         return No(f"A change of {short(good)} is loaded for the next start (a kernel parameter, for example). Restart the computer first, "
@@ -1882,11 +1882,11 @@ def daily() -> str:
     if load == "masked" or state.startswith("masked"):
         return f"Daily update: switched off for good ({DAILY[0]} is masked): no update comes by itself."
     if load != "loaded":
-        return f"Daily update: its timer ({DAILY[0]}) is not on this system, or systemd does not answer."
+        return f"Daily update: its timer ({DAILY[0]}) isn't on this system, or systemd doesn't answer."
     if state in ("enabled", "enabled-runtime", "static", "alias", "indirect", "generated") and active:
         words = "on" + nxt
     elif state in ("enabled", "enabled-runtime", "static", "alias", "indirect", "generated"):
-        words = "on from the next start (it is not running now)"
+        words = "on from the next start (it isn't running now)"
     elif active:
         words = f"on until the next restart, then off ({DAILY[0]} is {state or 'not enabled'}){nxt}"
     else:
@@ -1988,8 +1988,8 @@ def facts() -> dict:
     entries = failed_here(entries)
     p = plan(doc, {e["digest"] for e in entries})           # root reads the list again in back-now: this person may not read it
     if p is RUNS and out["updating"] is None:                        # plan() takes "cannot be told" for an update that runs
-        return out | {"back": {"possible": False, "why": "Whether an update runs right now cannot be told, so whether this PC can go back "
-                                                         "cannot be told either. Try again in a minute."}}
+        return out | {"back": {"possible": False, "why": "TGOS can't tell whether an update is running right now, so it can't say whether this PC "
+                                                         "can go back. Try again in a minute."}}
     if isinstance(p, str):
         return out | {"back": {"possible": False, "why": p.short}}
     by = None if p["moves"] else next((e.get("by") or "greenboot" for e in entries if e["digest"] == digest(p["bad"])), None)
@@ -2017,8 +2017,8 @@ def show_status() -> int:
     else:
         print("Nothing is loaded for the next start.")
     if f["not_written"]:
-        print(f"The update that was loaded at the last shutdown did not get into the boot menu: {f['not_written']}. "
-              + ("The next restart tries it with what is loaded now." if f["loaded"] else "This PC stays on its version until that works."))
+        print(f"The update that was loaded at the last shutdown didn't get into the boot menu: {f['not_written']}. "
+              + ("The next restart tries it with what's loaded now." if f["loaded"] else "This PC stays on its version until that works."))
     if f["updating"]:
         print("An update is running right now.")
     elif f["updating"] is None:
@@ -2066,8 +2066,8 @@ def back() -> int:
         print(f"Not in {short(good)}: {missing(p)}. Make such a change again there if you need it (`sudo rpm-ostree install NAME` for a package).")
     if p["drop"]:
         print(f"A copy of {short(bad)} that is loaded for the next start is removed.")
-    print(f"Updates go on: the next version that is published is loaded as usual. Until then this PC is without the repairs of {short(bad)}, and a "
-          "game that asks for a newer version can refuse it. Your files in your home folder are not touched; system "
+    print(f"Updates go on: the next version that is published is loaded as usual. Until then this PC doesn't have the fixes in {short(bad)}, and a "
+          "game that asks for a newer version may refuse it. Your files in your home folder are not touched; system "
           f"settings that changed since the update (a new password, a Wi-Fi network saved for all users) are as they were in {short(good)}.")
     if not reply(f"Keep {short(good)} and skip {short(bad)}?"):
         print("Nothing changed.")

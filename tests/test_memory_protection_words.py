@@ -30,13 +30,13 @@ def memory(checks: dict):
 def test_the_simple_page_says_it_is_on_only_when_something_showed_it():
     """The local check read nothing about the IOMMU: no groups, no table of the firmware. Only the command line asks for it."""
     read, _ = T.appraise(mode="local", rt=ON)
-    assert memory(read).look == "pass" and memory(read).text.startswith("It is on")
+    assert memory(read).look == "pass" and memory(read).text.startswith("It's on")
     off, _ = T.appraise(mode="local", rt=OFF)
     assert memory(off).look == "fail" and off["IO-1"].status == "fail"
     for nothing in (NOTHING_READ, NOTHING_READ | {"dmar_or_ivrs_present": True}):
         unread, v = T.appraise(mode="local", rt=nothing)
         assert unread["IO-1"].status == "unknown" and "could not be read" in unread["IO-1"].detail and v["unverified"] == ["IO-1"]
-        assert not memory(unread).text.startswith("It is on") and memory(unread).look != "pass", memory(unread)
+        assert not memory(unread).text.startswith("It's on") and memory(unread).look != "pass", memory(unread)
 
 
 def test_io1_does_not_deny_a_measurement_that_k13_shows_in_the_same_result():

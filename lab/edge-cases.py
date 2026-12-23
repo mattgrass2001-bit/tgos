@@ -4976,7 +4976,7 @@ from tgos.dashboard import notice
 with tempfile.TemporaryDirectory() as home:
     notice.crash_main(pathlib.Path(home), {}, show=lambda what, **_: print(what.body) or True)
 """
-STAYS_OFF = "If it crashes again before a normal shutdown, it will not restart by itself."
+STAYS_OFF = "If it crashes again before a normal shutdown, it w"                      # "will not restart by itself" up to 0.1.10, "won't" since
 CRASHED, HAD_TO_RESTART = "Kernel panic - not syncing: ", "This PC crashed and had to restart"
 NOT_SHUT_DOWN, WHILE_SHUTTING_DOWN = "This PC stopped without being shut down", "This PC crashed while it was shutting down"
 MOUSE, OPEN_THE_DASHBOARD = "-device qemu-xhci -device usb-tablet", (1170, 683)      # the notice's button in a picture of 1280x800 (seen on 2026-12-22)

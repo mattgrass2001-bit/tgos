@@ -377,7 +377,7 @@ def test_a_normal_start_tells_the_desktop_that_nothing_happened(desk):
     ([dep("0.1.8", GOOD, booted=True), dep("0.1.8", GOOD, checksum="other")], ""),         # the same image: nothing to skip
 ])
 def test_a_way_back_that_lists_nothing_is_told_without_saying_that_updates_skip_it(desk, deps, left):
-    """greenboot went back all the same: the desktop is told, as a way back that is not on the list (review F-2)."""
+    """greenboot went back all the same: the desktop is told, as a way back that's not on the list (review F-2)."""
     on(desk, PC(deps, journal=BACK))
     desk.main(["x", "record"])
     assert listed(desk) == [] and (told(desk)["kind"], told(desk)["left"], told(desk)["now"]) == ("went_back_unlisted", left, "0.1.8")
@@ -444,7 +444,7 @@ def test_the_note_is_what_the_notice_reads(desk):
     on(desk, PC([dep("45.20261214-tgos.0.1.8", GOOD, booted=True), dep("45.20261214-tgos.0.1.9", BAD)], journal=BACK))
     desk.main(["x", "record"])
     assert desk.NOTE_FORMAT == notice.UPDATE_FORMAT
-    assert notice.update_notice_for(told(desk)).body.startswith("The update 0.1.9 did not pass its checks at the start, so this PC "
+    assert notice.update_notice_for(told(desk)).body.startswith("The update 0.1.9 didn't pass its checks at the start, so this PC "
                                                                 "runs 0.1.8 again.")
     on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=GRUB))
     desk.main(["x", "record"])
@@ -851,7 +851,7 @@ def test_the_count_of_next_starts_ending_is_what_the_notice_reads(desk):
     pc.grubenv = {"boot_counter": "-1", "tgos_counted": "running:" + BAD}
     desk.main(["x", "record"])
     shown = notice.update_notice_for(told(desk))
-    assert shown.title == "TGOS started the previous version" and shown.body.startswith("Version 0.1.9 did not finish starting")
+    assert shown.title == "TGOS started the previous version" and shown.body.startswith("Version 0.1.9 didn't finish starting")
 
 
 # Review R-1 of E-273: with arm-next's trigger set, greenboot's own way back after failed checks at the end of the count (the trigger is
@@ -1055,7 +1055,7 @@ def test_status_does_not_guess_when_systemctl_does_not_answer(fu, capsys):
         lines = capsys.readouterr().out.splitlines()
         assert "An update is running right now." not in lines
         assert lines[4] == "Whether an update runs right now cannot be told: systemctl does not answer."
-        assert lines[6] == "Daily update: its timer (uupd.timer) is not on this system, or systemd does not answer."
+        assert lines[6] == "Daily update: its timer (uupd.timer) isn't on this system, or systemd doesn't answer."
 
 
 @pytest.mark.parametrize("fault, why", [(subprocess.TimeoutExpired(["rpm-ostree"], 30), "it took too long"),
@@ -1119,14 +1119,14 @@ RAN = TIMER_ON["uupd.service"]
     ({**ON, "UnitFileState": "disabled"}, RAN,
      "on until the next restart, then off (uupd.timer is disabled), next run Wed 2026-12-16 04:00:00 CST; last run ended"),
     ({**ON, "UnitFileState": "", "ActiveState": "inactive"}, RAN, "switched off (uupd.timer is not enabled);"),
-    ({**ON, "ActiveState": "inactive"}, RAN, "on from the next start (it is not running now); last run ended"),
+    ({**ON, "ActiveState": "inactive"}, RAN, "on from the next start (it isn't running now); last run ended"),
     ({**ON, "UnitFileState": "enabled-runtime"}, RAN, "on, next run Wed 2026-12-16 04:00:00 CST;"),
     ({**ON, "UnitFileState": "static"}, RAN, "on, next run"),
     ({**ON, "LoadState": "masked", "UnitFileState": "masked", "ActiveState": "inactive"}, RAN,
      "switched off for good (uupd.timer is masked): no update comes by itself."),
     ({**ON, "LoadState": "masked", "UnitFileState": "masked-runtime"}, RAN, "switched off for good (uupd.timer is masked): no update comes by itself."),
-    ({"LoadState": "not-found"}, RAN, "its timer (uupd.timer) is not on this system, or systemd does not answer."),
-    ({}, {}, "its timer (uupd.timer) is not on this system, or systemd does not answer."),
+    ({"LoadState": "not-found"}, RAN, "its timer (uupd.timer) isn't on this system, or systemd doesn't answer."),
+    ({}, {}, "its timer (uupd.timer) isn't on this system, or systemd doesn't answer."),
     ({**ON, "NextElapseUSecRealtime": ""}, RAN, "on; last run ended Tue 2026-12-15 04:03:12 CST, successfully."),
     # the service: its last run, or that it runs now
     (ON, {**RAN, "ActiveState": "failed", "SubState": "failed", "Result": "exit-code"},
@@ -1244,7 +1244,7 @@ def test_a_listed_version_does_not_hide_an_older_one_that_is_not(fu, capsys):
     assert not b["possible"] and "To go back to 0.1.8, start that one from the boot menu" in b["why"]
     assert fu.back() == 1 and "Start version 45.20261207-tgos.0.1.8 (" in capsys.readouterr().out
     b = page(fu, capsys, [dep(v("0.1.10"), NEXT, booted=True), dep(v("0.1.9"), BAD)])["back"]
-    assert not b["possible"] and "is itself one that updates skip" in b["why"]
+    assert not b["possible"] and "on this PC too" in b["why"]
 
 
 def test_back_says_how_to_keep_the_running_one_of_two_entries_of_one_version(fu, capsys, monkeypatch):
@@ -1316,10 +1316,10 @@ def test_the_page_hears_of_a_loaded_update_and_waits_for_it(fu, capsys):
 
 
 @pytest.mark.parametrize("deps, says", [
-    ([dep(v("0.1.9"), BAD, booted=True)], "There is no other version on this PC to go back to. After the next update, 0.1.9 stays"),
-    ([dep(v("0.1.9"), BAD, checksum="d" * 64), dep(v("0.1.9"), BAD, booted=True)], "tries it four times at every restart before it comes back to this one. There is no other version on this PC"),
-    ([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.9"), NEXT)], "cannot be told"),
-    ([dep(v("0.1.9"), "", booted=True), dep(v("0.1.8"), GOOD)], "Updates cannot skip version 0.1.9"),
+    ([dep(v("0.1.9"), BAD, booted=True)], "There's no other version on this PC to go back to yet. After the next update, 0.1.9 stays"),
+    ([dep(v("0.1.9"), BAD, checksum="d" * 64), dep(v("0.1.9"), BAD, booted=True)], "tries it four times at every restart before it comes back to this one. There's no other version on this PC"),
+    ([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.9"), NEXT)], "TGOS can't tell which"),
+    ([dep(v("0.1.9"), "", booted=True), dep(v("0.1.8"), GOOD)], "Updates can't skip version 0.1.9"),
     ([dep(v("0.1.8"), GOOD, staged=True, checksum="d" * 64), dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)], "A change of 0.1.8 is loaded"),
     ([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD) | {"container-image-reference": ref("tgos:0.1.8")}],
      "The other version, 0.1.8, gets its updates from another place than 0.1.9"),
@@ -1333,7 +1333,7 @@ def test_the_page_hears_why_there_is_no_way_back(fu, capsys, deps, says):
 def test_the_page_hears_of_a_skipped_older_version_and_of_a_running_update(fu, capsys):
     fu.save([{"digest": GOOD, "by": "user"}])
     deps = [dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]
-    assert "The older version, 0.1.8, is itself one that updates skip" in page(fu, capsys, deps)["back"]["why"]
+    assert "Updates skip the older version, 0.1.8, on this PC too" in page(fu, capsys, deps)["back"]["why"]
     for busy in ({"busy": True}, {"units": {"uupd.service"}}):
         pc = PC(deps)
         vars(pc).update(busy)
@@ -1343,7 +1343,7 @@ def test_the_page_hears_of_a_skipped_older_version_and_of_a_running_update(fu, c
     pc = PC(deps)
     ask_, pc.ask = pc.ask, lambda cmd, timeout=10: "" if cmd[:2] == ["systemctl", "show"] else (_ for _ in ()).throw(OSError("no bus"))
     doc = page(fu, capsys, None, pc=pc)                                                    # what cannot be told is not called an update
-    assert doc["updating"] is None and doc["back"]["why"].startswith("Whether an update runs right now cannot be told, so whether")
+    assert doc["updating"] is None and doc["back"]["why"].startswith("TGOS can't tell whether an update is running right now, so")
     pc.busy = True                                                                         # rpm-ostree itself says that one runs
     doc = page(fu, capsys, None, pc=pc)
     assert doc["updating"] is True and doc["back"]["why"].startswith("An update is running right now.") and ask_

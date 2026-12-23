@@ -248,7 +248,7 @@ def test_a_restart_of_the_system_without_the_kernel_ends_the_automatic_restart(p
     for f in (pc.root / "sys/firmware/efi/efivars").iterdir():
         f.unlink()
     pc.collect()                                                                 # and that start ended suddenly
-    assert "TGOS could not keep a crash report at that time" in said(pc.report("unclean-end")) and pc.allow == "yes"
+    assert "TGOS couldn't keep a crash report at that time" in said(pc.report("unclean-end")) and pc.allow == "yes"
 
 
 @pytest.mark.parametrize("full, noted", [(False, True), (True, True), (False, False)], ids=["", "on a full disk", "whose shutdown was not noted"])
@@ -273,7 +273,7 @@ def test_an_error_before_a_restart_without_the_kernel_keeps_its_version(pc, full
     pc.collect()                                                                 # the session after the restart ended suddenly
     r = pc.report()
     assert r["title"] == "The system reported an internal error" and r["crash"]["version"] == "0.1.11" and not r["crash"]["notice"]
-    assert "TGOS could not keep a crash report at that time" in said(pc.report("unclean-end")) and not pc.firmware
+    assert "TGOS couldn't keep a crash report at that time" in said(pc.report("unclean-end")) and not pc.firmware
 
 
 def test_a_slow_disk_does_not_hold_up_the_note_about_the_shutdown(pc, capsys):
@@ -385,7 +385,7 @@ def test_a_panic_in_a_game_becomes_a_report_and_leaves_the_firmware(pc):
     assert r["crash"] == {"notice": True, "panic": True, "reason": "null_pointer", "version": "0.1.10", "last_restart": False}
     known = r["sections"][0]["lines"]
     assert known == ["A part of the kernel used an address that points to nothing.",
-                     "The error came up in the module amdgpu. That does not prove that it is the cause.", "Also at work at that moment: gpu_sched.",
+                     "The error came up in the module amdgpu. That doesn't prove that it's the cause.", "Also at work at that moment: gpu_sched.",
                      "The PC had been running for about 2 hours, sleep not counted.", "TGOS 0.1.10 was running with kernel 7.3.9-ogc1.1.fc45.x86_64."]
     assert pc.files() == [f"{r['id']}{end}" for end in (".json", ".raw", ".txt")]
     modes = {f.suffix: f.stat().st_mode & 0o777 for f in (pc.root / "var/lib/tgos/problems").iterdir()}
@@ -571,7 +571,7 @@ def test_the_third_end_in_a_row_says_that_the_next_crash_stops_the_pc(pc):
     pc.crashed(panic(*NULL, *FATAL))
     pc.collect()
     r = pc.report()
-    assert r["crash"]["last_restart"] and "At that time this PC had ended several times in a row without a normal shutdown." in said(r)
+    assert r["crash"]["last_restart"] and "This PC had stopped several times in a row without a normal shutdown by then." in said(r)
     assert pc.allow == "no: 3 starts in a row ended without a shutdown" and pc.firmware == {}
 
 
@@ -589,7 +589,7 @@ def test_an_error_during_the_shutdown_is_not_called_harmless(pc, stopped, late):
     pc.crashed(panic(*NULL, kind="Oops"))
     pc.collect()
     r = pc.report()
-    assert ("That was during a shutdown." in said(r) and "If the PC did not switch itself off at that time, this can be why." in said(r)) is late
+    assert ("That was during a shutdown." in said(r) and "If the PC didn't switch itself off at that time, this can be why." in said(r)) is late
     assert ("a shutdown began later" in said(r) and "Nothing needs to be done." in said(r)) is not late
 
 
@@ -609,7 +609,7 @@ def test_a_dump_that_is_not_from_the_last_start_claims_nothing_about_it(pc, stat
     pc.collect()
     r = pc.report()
     assert r["title"] == "This PC crashed and had to restart" and not r["crash"]["notice"] and r["crash"]["version"] == ""
-    assert "Which version of TGOS was running is not known." in said(r) and "0.1.10" not in said(r)
+    assert "Which version of TGOS was running isn't known." in said(r) and "0.1.10" not in said(r)
 
 
 def test_an_error_of_an_unknown_start_is_only_that(pc):
@@ -834,7 +834,7 @@ def test_a_damaged_note_about_a_crash_that_waited_names_nothing(pc, crashed):
     pc.session.write_text(json.dumps({**json.loads(pc.session.read_text()), "crashed": crashed}))
     pc.crashed(panic(*NULL, *FATAL))
     assert pc.collect() == 0
-    assert "Which version of TGOS was running is not known." in said(pc.report()) and not pc.report()["crash"]["notice"]
+    assert "Which version of TGOS was running isn't known." in said(pc.report()) and not pc.report()["crash"]["notice"]
 
 
 def test_the_json_file_comes_last(pc):
@@ -914,7 +914,7 @@ def test_where_no_report_could_be_kept_a_crash_is_one_of_the_causes(pc):
     """The start had not passed its health check, or the firmware had no room, or it was the fourth crash in a row."""
     pc.before("open", armed=False)
     pc.collect()
-    assert "TGOS could not keep a crash report at that time, so it may also have been a crash of the system." in said(pc.report("unclean-end"))
+    assert "TGOS couldn't keep a crash report at that time, so it may also have been a crash of the system." in said(pc.report("unclean-end"))
 
 
 # --- text that a program wrote ---------------------------------------------------------------------------------------------------------------

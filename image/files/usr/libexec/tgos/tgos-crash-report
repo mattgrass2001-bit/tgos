@@ -505,12 +505,12 @@ def shareable(found: list[Record]) -> list[str]:
 REASONS = {"null_pointer": "A part of the kernel used an address that points to nothing.",
            "bad_address": "A part of the kernel used an address that it must not use.",
            "soft_lockup": "A processor core was stuck in the kernel.", "hard_lockup": "A processor core was stuck in the kernel.",
-           "init_died": "The first program of the system ended, and the system cannot run without it.",
+           "init_died": "The first program of the system ended, and the system can't run without it.",
            "machine_check": "The processor or the board reported a hardware error.",
            "out_of_memory": "There was no memory left, and nothing could be ended to free some.",
            "asked_for": "The crash was asked for with the kernel's SysRq function, as a test does it.",
-           "oops": "The kernel found an error in itself.", "fatal_exception": "The kernel met an error that it could not go on after.",
-           "other": "The saved log does not say why in a form that TGOS knows."}
+           "oops": "The kernel found an error in itself.", "fatal_exception": "The kernel hit an error that it couldn't recover from.",
+           "other": "The saved log doesn't say why in a form that TGOS knows."}
 HARDWARE_HELP = ("The cause is usually hardware: an overclock or undervolt, a memory profile (XMP or EXPO), heat, the power supply or a failing part. "
                  "Switch overclocks off first.")
 SOFTWARE_HELP = ("One crash needs nothing from you. If it happens again and began with an update, the page Updates says whether this PC can go back. If not, look at "
@@ -554,10 +554,10 @@ def crash_report(f: dict, when: float, crashed: dict, last_restart: bool) -> dic
         title, summary = "This PC crashed while it was shutting down", "The core of the system (the kernel) stopped with an error during the shutdown."
     elif f["panic"]:
         title = "This PC crashed and had to restart"
-        summary = "The core of the system (the kernel) stopped with an error. Anything that was not saved is lost."
+        summary = "The core of the system (the kernel) stopped with an error. Anything that wasn't saved is lost."
     elif state == "open":
         title = "This PC stopped without being shut down"
-        summary = "Before that, the system reported an internal error. TGOS cannot tell whether the two belong together."
+        summary = "Before that, the system reported an internal error. TGOS can't tell whether the two belong together."
     else:
         title = "The system reported an internal error"
         summary = "The core of the system (the kernel) reported an error in itself." + (
@@ -566,26 +566,26 @@ def crash_report(f: dict, when: float, crashed: dict, last_restart: bool) -> dic
         title = "The processor reported a hardware error"
     known = [REASONS[f["reason"]]]
     if f["module"]:
-        known.append(f"The error came up in the module {f['module']}. That does not prove that it is the cause.")
+        known.append(f"The error came up in the module {f['module']}. That doesn't prove that it's the cause.")
     if f["trace"]:
         known.append(f"Also at work at that moment: {', '.join(f['trace'])}.")
     if f["errors_before"]:
         known.append(f"The system had reported {f['errors_before']} internal {'error' if f['errors_before'] == 1 else 'errors'} before that.")
-    known.append(f"The PC had been running for {lasted(f['uptime'])}, sleep not counted." if f["uptime"] else "How long the PC had been running is not known.")
+    known.append(f"The PC had been running for {lasted(f['uptime'])}, sleep not counted." if f["uptime"] else "How long the PC had been running isn't known.")
     known.append(f"TGOS {version or '(version not known)'} was running{f' with kernel {kernel}' if kernel else ''}." if crashed else
-                 "Which version of TGOS was running is not known.")
+                 "Which version of TGOS was running isn't known.")
     if f["panic"] or state == "open":
         todo = [HARDWARE_HELP if f["reason"] == "machine_check" else SOFTWARE_HELP,
-                "An update that was waiting for a restart may not have been installed. The daily update, if it is on, loads it again."]
+                "An update that was waiting for a restart may not have been installed. The daily update, if it's on, loads it again."]
     else:
-        todo = ["One such error needs nothing from you. If the PC did not switch itself off at that time, this can be why." if late else
+        todo = ["One such error needs nothing from you. If the PC didn't switch itself off at that time, this can be why." if late else
                 "Nothing needs to be done. If games or the picture misbehaved at that time, this can be why."]
     if last_restart and f["reason"] != "machine_check":      # after a hardware error the kernel restarts the PC in any case
-        todo.append("At that time this PC had ended several times in a row without a normal shutdown. TGOS then does not restart the PC after a crash, until a "
+        todo.append("This PC had stopped several times in a row without a normal shutdown by then. TGOS then doesn't restart the PC after a crash, until a "
                     "normal shutdown or restart.")
     todo.append("The technical log is for people who look for the cause. TGOS takes out names of programs and people, but read it before you post it.")
     return {"format": "tgos-problem/1", "kind": "system_crash", "id": f"system-crash-{stamp(when)}", "time": utc(when), "boot_id": "", "title": title, "summary": summary,
-            "sections": [{"heading": "What is known", "lines": known}, {"heading": "What you can do", "lines": todo}],
+            "sections": [{"heading": "What's known", "lines": known}, {"heading": "What you can do", "lines": todo}],
             "crash": {"notice": state == "open", "panic": f["panic"], "reason": f["reason"], "version": version, "last_restart": last_restart}}
 
 
@@ -601,11 +601,11 @@ def unclean_end(before: dict, watched: bool) -> dict | None:
         return None
     known = ["A freeze, a power cut and a held power button look the same afterwards."]
     if not watched:
-        known.append("TGOS could not keep a crash report at that time, so it may also have been a crash of the system.")
+        known.append("TGOS couldn't keep a crash report at that time, so it may also have been a crash of the system.")
     return {"format": "tgos-problem/1", "kind": "system_crash", "id": f"unclean-end-{stamp(began)}", "time": utc(began), "boot_id": "",
             "title": "This PC stopped without being shut down",
-            "summary": f"The session that began on {on_the_clock(began)} ended without a shutdown, and there is no crash report.",
-            "sections": [{"heading": "What is known", "lines": known}]}
+            "summary": f"The session that began on {on_the_clock(began)} ended without a shutdown, and there's no crash report.",
+            "sections": [{"heading": "What's known", "lines": known}]}
 
 
 def as_text(report: dict) -> list[str]:

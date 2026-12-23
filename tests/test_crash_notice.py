@@ -58,7 +58,7 @@ def say(pc, version="0.1.10", now=NOW, stopped=False):
 def test_a_panic(pc):
     crash(pc)
     assert say(pc) == ("This PC crashed and had to restart",
-                       "The core of the system (the kernel) stopped with an error on 22 December at 15:37. Anything that was not saved is lost. Click to see the report.")
+                       "The core of the system (the kernel) stopped with an error on 22 December at 15:37. Anything that wasn't saved is lost. Click to see the report.")
     n, report = notice.crash_notice_for(found(pc), "0.1.10", NOW)
     assert n.page == "problems" and n.on_screen == notice.STAYS and report == "system-crash-20261222T213754Z"
 
@@ -66,7 +66,7 @@ def test_a_panic(pc):
 def test_an_error_and_then_no_shutdown(pc):
     crash(pc, *NULL, kind="Oops")
     assert say(pc) == ("This PC stopped without being shut down",
-                       "Before that, on 22 December at 15:37, the system reported an internal error. TGOS cannot tell whether the two belong together. Click to see the report.")
+                       "Before that, on 22 December at 15:37, the system reported an internal error. TGOS can't tell whether the two belong together. Click to see the report.")
 
 
 def test_crashes_of_one_version_are_counted_and_name_the_way_back(pc):
@@ -108,7 +108,7 @@ def test_an_error_that_stopped_nothing_is_not_counted_as_a_crash(pc):
 def test_that_the_next_crash_stops_the_pc_is_said_only_while_it_is_so(pc):
     """The person may log in days and shutdowns after the third crash."""
     crash(pc, ends=2)
-    line = " If it crashes again before a normal shutdown, it will not restart by itself."
+    line = " If it crashes again before a normal shutdown, it won't restart by itself."
     assert say(pc, stopped=True)[1].endswith(line) and line not in say(pc)[1]
     crash(pc, *HARDWARE, at=DAY, ends=2)
     assert line not in say(pc, now=NOW + DAY, stopped=True)[1]                    # the kernel restarts the PC after a hardware error in any case
@@ -172,7 +172,7 @@ def test_the_whole_way_from_the_reports_to_the_words(pc, tmp_path, monkeypatch, 
     monkeypatch.setattr(notice.running_version, "__defaults__", (pc.root / "etc/os-release",))
     assert notice.crash_main(tmp_path, {}, now=lambda: pc.clock, show=lambda n, **k: sent.append(n) or True) == 0
     assert [(n.title, n.page) for n in sent] == [("This PC crashed and had to restart", "problems")]
-    assert sent[0].body.endswith(" If it crashes again before a normal shutdown, it will not restart by itself.") is (ends == 2)
+    assert sent[0].body.endswith(" If it crashes again before a normal shutdown, it won't restart by itself.") is (ends == 2)
     crash(pc, at=DAY, version="0.1.11")
     crash(pc, at=2 * DAY, version="0.1.11")
     notice.crash_main(tmp_path, {}, now=lambda: pc.clock, show=lambda n, **k: sent.append(n) or True)
