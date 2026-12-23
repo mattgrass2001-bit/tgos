@@ -1,0 +1,21 @@
+a-pci-device-waits-until-the-pc-is-unlocked: cases KI-321. VIRTUAL. 2026-12-23 08:34:26Z, seed 1798014818, 3cbc9323f796bce7878f332427dae3dd5ef03c79
++++ ok: somebody has logged in: Class=user LockedHint=no
++++ ok: with the screen open an SSD works as before: SSD nvme
++++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
++++ FAILED: with the screen locked a network card waits, a USB controller works, and what was there goes on: SSD nvme, network card e1000e, USB controller xhci_hcd
++++ ok: and a keyboard at that controller works: ['usbhid']
++++ ok: the SSD is pulled out
++++ ok: it comes back to its slot while the screen is locked, and works: SSD nvme
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
++++ ok: once the screen is unlocked everything works: SSD nvme, network card e1000e, USB controller xhci_hcd
++++ FAILED: and the PC has one more network card: before 3, after 3
++++ ok: the PC slept
++++ ok: and its screen is locked: Class=user LockedHint=yes
++++ FAILED: what was there goes on, and a card that was plugged in during the sleep waits: SSD nvme, network card e1000e, USB controller xhci_hcd, second card igb
++++ ok: every device of the PC itself still has its driver: all
+
++++ FAILED: the service did not have to be started again
++++ ok: the help's way to switch it off lets it in at once: second card igb
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
++++ ok: tgos status: exit 3
+RESULT: FAIL (14 checks passed, 4 failed)
