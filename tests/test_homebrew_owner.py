@@ -44,13 +44,16 @@ SUDOERS = "Defaults    env_reset\nDefaults    secure_path = /usr/local/sbin:/usr
 
 
 UPDATE = '{"modules": {"distrobox": {"disable": true}}}'
+KNOWN_TEXT = "#!/bin/sh\n  /home/linuxbrew/.linuxbrew/bin/brew x\n"
+SUNSHINE = 'modprobe uhid\nprogram=$(readlink -f "$(which sunshine)")\necho "$program"\n'
 UNITS = REPO / "image/files/usr/lib/systemd/system"
 
 
 @pytest.fixture
-def base(tmp_path):
+def base(tmp_path, monkeypatch):
+    monkeypatch.setitem(ho.KNOWN, "usr/bin/bbrew-helper", hashlib.sha256(KNOWN_TEXT.splitlines()[1].strip().encode()).hexdigest())
     root = tmp_path / "root"
-    for name, text in {**FILES, "etc/sudoers": SUDOERS, "usr/lib/uupd/config.json": UPDATE, "usr/bin/bbrew-helper": "/home/linuxbrew/.linuxbrew/bin/brew", "usr/libexec/tgos/tgos-own-homebrew": "/home/linuxbrew"}.items():
+    for name, text in {**FILES, "etc/sudoers": SUDOERS, "usr/lib/uupd/config.json": UPDATE, "usr/bin/bbrew-helper": KNOWN_TEXT, "usr/libexec/sunshine-postinst": SUNSHINE, "usr/libexec/tgos/tgos-own-homebrew": "/home/linuxbrew"}.items():
         (root / name).parent.mkdir(parents=True, exist_ok=True)
         (root / name).write_text(text)
     (root / "usr/bin/uupd").write_bytes(b"\x7fELF /home/linuxbrew/.linuxbrew")
@@ -114,6 +117,29 @@ def test_what_the_build_changes(base):
     assert (base / "etc/sudoers").read_text() == SUDOERS.replace(":/home/linuxbrew/.linuxbrew/bin", "")
 
 
+def test_a_known_file_may_change_elsewhere(base):
+    (base / "usr/bin/bbrew-helper").write_text("# new\n" + KNOWN_TEXT.replace("  /home", "\t/home"))
+    assert ho.main(base, AS_READ) is None
+
+
+@pytest.mark.parametrize("place", ["usr/bin", ".linuxbrew/bin", None])
+def test_sunshine_is_still_found_for_the_right_to_see_the_screen(base, place, tmp_path):
+    """`ujust setup-sunshine` has root run this with sudo's own PATH, in which Homebrew is no longer."""
+    assert ho.main(base, AS_READ) is None
+    if place:
+        (tmp_path / place).mkdir(parents=True)
+        (tmp_path / place / "sunshine").write_text("#!/bin/sh\n")
+        (tmp_path / place / "sunshine").chmod(0o755)
+    text = (base / "usr/libexec/sunshine-postinst").read_text().replace("modprobe uhid\n", "").replace("/home/linuxbrew", str(tmp_path))
+    done = subprocess.run(["sh", "-c", text], env={"PATH": f"{tmp_path}/usr/bin:/usr/bin:/bin"}, capture_output=True, text=True)
+    assert done.stdout.strip() == (str(tmp_path / place / "sunshine") if place else "")
+
+
+def test_a_base_without_sunshines_script_is_fine(base):
+    (base / "usr/libexec/sunshine-postinst").unlink()
+    assert ho.main(base, AS_READ) is None and not (base / "usr/libexec/sunshine-postinst").exists()
+
+
 def test_the_daily_update_leaves_homebrew_alone(base):
     assert ho.main(base, AS_READ) is None
     assert json.loads((base / "usr/lib/uupd/config.json").read_text()) == {"modules": {"distrobox": {"disable": True}, "brew": {"disable": True}}}
@@ -137,12 +163,14 @@ def put(name, text):
     (put("usr/share/fish/vendor_conf.d/ublue-brew.fish", FISH + "# new\n"), "ublue-brew.fish has changed"), (lambda base: (base / "etc/profile.d/brew.sh").unlink(), "/etc/profile.d/brew.sh is not there"),
     (put("etc/sudoers", SUDOERS.replace(":/home/linuxbrew/.linuxbrew/bin", ":/home/linuxbrew/.linuxbrew/bin:/usr/sbin")), "/etc/sudoers names"), (put("etc/sudoers", SUDOERS * 2), "/etc/sudoers names"),
     (put("etc/sudoers", SUDOERS + "%x ALL=(root) /home/linuxbrew/.linuxbrew/bin/y\n"), "/etc/sudoers names"),
-    (put("etc/profile.d/another.sh", ". /home/linuxbrew/.linuxbrew/x"), "something else names /home/linuxbrew/.linuxbrew: read as whom it runs what lies there (KI-324): etc/profile.d/another.sh"),
+    (put("etc/profile.d/another.sh", ". /home/linuxbrew/.linuxbrew/x"), "these name /home/linuxbrew/.linuxbrew in a new way: read as whom they run what lies there (KI-324): etc/profile.d/another.sh"),
     (put("usr/lib/systemd/system/another.service", "ExecStart=/home/linuxbrew/.linuxbrew/bin/x"), "usr/lib/systemd/system/another.service"), (put("etc/sudoers.d/brew", "Defaults secure_path=/home/linuxbrew/.linuxbrew/bin"), "etc/sudoers.d/brew"),
     (put("usr/share/zsh/site/brew.zsh", "/home/linuxbrew/.linuxbrew/bin/brew shellenv"), "usr/share/zsh/site/brew.zsh"),
     (lambda base: (base / "usr/lib/uupd/config.json").unlink(), "/usr/lib/uupd/config.json is not there"), (put("usr/lib/uupd/config.json", "[1]"), "not as it was"), (put("usr/lib/uupd/config.json", '{"modules": '), "not as it was"),
     (put("usr/lib/uupd/config.json", '{"modules": {"brew": false}}'), "not as it was"),
-], ids=["new login file", "new completions", "new fish", "no login file", "sudo in the middle", "sudo twice", "a rule of sudo", "another file of the shells", "another service", "another file of sudo", "zsh", "no settings of the update", "a list", "half a file", "another kind of settings"])
+    (put("usr/bin/bbrew-helper", KNOWN_TEXT + "/home/linuxbrew/.linuxbrew/bin/y\n"), "usr/bin/bbrew-helper"), (put("usr/share/yafti/yafti.yml", "sudo /home/linuxbrew/.linuxbrew/bin/x"), "usr/share/yafti/yafti.yml"),
+    (put("usr/share/ublue-os/bazaar/new.py", "/home/linuxbrew/.linuxbrew/bin/x"), "bazaar/new.py"), (put("usr/libexec/sunshine-postinst", "command -v sunshine\n"), "sunshine-postinst has changed"),
+], ids=["new login file", "new completions", "new fish", "no login file", "sudo in the middle", "sudo twice", "a rule of sudo", "another file of the shells", "another service", "another file of sudo", "zsh", "no settings of the update", "a list", "half a file", "another kind of settings", "a known file with a new line", "the portal", "the shop", "sunshine"])
 def test_the_build_stops_at_what_nobody_has_read(base, change, says):
     change(base)
     before = {f: f.read_bytes() for f in base.rglob("*") if f.is_file()}

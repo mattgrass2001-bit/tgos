@@ -13,7 +13,7 @@ before the build's change
   a terminal window with fish  root                RUNS IT as 0
   sudo a-program-of-homebrew   root                RUNS IT as 0 (found)
 after the build's change
-  shells run Homebrew's programs only for the account that its folder belongs to
+  Homebrew's programs run only for the account that its folder belongs to
   a desktop that starts        the first account   RUNS IT as 1000
   a desktop that starts        the second account  runs nothing
   a desktop that starts        root                runs nothing

@@ -2515,26 +2515,26 @@ class Homebrew:
 
     def ssh(self, command):
         if "brew --version" in command:
-            return 0, "" if self.no_brew else "/home/linuxbrew/.linuxbrew/bin/brew\nHomebrew 4.6.0"
+            return 0, "" if self.no_brew else "Welcome\n/home/linuxbrew/.linuxbrew/bin/brew\nHomebrew 7.0.21"
         if command in ("id -u", "id -u lab2"):
             return 0, "1001" if "lab2" in command else "1000"
         if "uupd config-dump" in command:
-            return 0, "\n\nfalse\n1000 /bin/sh /home/linuxbrew/.linuxbrew/bin/brew update" if self.as_before else "tgos-homebrew-update.service\ntgos-homebrew-update.service\ntrue\nupdated"
+            return 0, "\n\nfalse\nuupd: updated\n1000 /usr/bin/pkexec" if self.as_before else "tgos-homebrew-update.service\ntgos-homebrew-update.service\ntrue\nuupd: updated"
         if "start tgos-homebrew-update.service" in command:
             return 0, f"\n{0 if self.by_root else 1000} /usr/bin/bash /usr/libexec/tgos/tgos-homebrew-update"
         if "sudo lab-of-homebrew" in command:
             return 0, "0 sudo lab-of-homebrew" if self.sudo else "sudo: lab-of-homebrew: command not found"
         if "cat /run/lab-who" in command:
             assert ("truncate" in command) == (self.starts == 0), "a new start empties it, and what is in it then counts"
-            when = "sudo" if "sudo -i " in command else "lab2" if "-iu lab2" in command else "own" if "bash -lic" in command else {1: "greeter", 2: "desktop"}[self.starts]
+            when = "sudo" if "sudo -i " in command else "lab2" if "-iu lab2" in command else "own" if "bash -lic" in command else "desktop"
             return 0, "\n".join([""] + ([] if self.silent else ["1000 bash -c"]) + [f"{n} sh /usr/share/plasmalogin/scripts/wayland-session" for w, n in self.lets if w == when])
         return None
 
 
 @pytest.mark.parametrize("lets, change, says", [
     ((), {}, None), ((), {"no_brew": True}, "its owner has Homebrew"), ((), {"silent": True}, "is seen to run"), ((("sudo", 0),), {}, "a shell of root"), ((), {"sudo": True}, "`sudo` does not look"),
-    ((), {"as_before": True}, "the update of the system"), ((), {"by_root": True}, "which works as the owner"), ((("lab2", 1001),), {}, "one of another account"), ((("greeter", 968),), {}, "until the login screen"), ((("desktop", 1001),), {}, "ran nothing out of the folder"),
-], ids=["healthy", "no Homebrew", "the stand-in says nothing", "root", "sudo", "uupd does it", "as root", "a second account", "the login screen", "the second one's desktop"])
+    ((), {"as_before": True}, "the update of the system"), ((), {"by_root": True}, "which works as the owner"), ((("lab2", 1001),), {}, "one of another account"), ((("desktop", 1001),), {}, "ran nothing out of the folder"),
+], ids=["healthy", "no Homebrew", "the stand-in says nothing", "root", "sudo", "uupd does it", "as root", "a second account", "the second one's desktop"])
 def test_the_case_of_homebrews_folder_sees_what_is_wrong(lets, change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     v = Dry(tmp_path)
