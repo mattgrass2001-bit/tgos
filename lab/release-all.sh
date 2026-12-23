@@ -50,6 +50,7 @@ TESTED="$REPO/evidence/M5/$VER/release-test-passed.txt"
 ids() { local n; for n in tgos tgos-nvidia; do echo "$n $(podman image inspect "localhost/$n:$VER" --format '{{.Id}}')"; done; }
 same_as_built() {
   local n id reg
+  grep -qE '^unit tests: +[0-9]+ passed' "$REPO/evidence/M4/$VER/release.txt" || die "step 1 did not run the unit tests, or they failed: start again at step 1"
   for n in tgos tgos-nvidia; do
     id=$(podman image inspect "localhost/$n:$VER" --format '{{.Id}}') || die "no localhost/$n:$VER"
     reg=$(skopeo inspect --raw --tls-verify=false "docker://registry.tgos.lab:5000/$n:$VER" | python3 -I -c 'import json, sys; print(json.load(sys.stdin)["config"]["digest"].split(":")[1])')
