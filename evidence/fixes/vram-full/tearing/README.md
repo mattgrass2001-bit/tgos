@@ -153,6 +153,14 @@ stay as they are. An eviction that only the sample at the balloon's end sees is 
 held: such a turn is not counted (it was so before too). And since correction 4, a program's end or silence that a look notices at the moment somebody ends the
 test is not called an alarm, also if it had another cause; `balloon.exit_code` still says how the balloon ended, and everything is put back the same way.
 
+**What the review of the tests left open (2026-12-23).** How soon the balloon is told to stop after KWin's line is real time, and no test can hold a bound on real time
+on a machine that takes time away. The first test of the file therefore asks for the order of the driver's steps, and a second one measures five turns and takes the
+fastest (under 0.2 s from the time in the journal's line to the signal, the bound that the first test had before). One standstill cannot fail it; a run in which
+three of the five turns lose their signal, or all five are slow, can. Under injected standstills it passed 20 of 20 runs. Three gaps are older than these changes and are not closed: the test of the command at the first sign does not notice a driver that ends
+the command after the result is written; no test has an "Invalid argument" line that comes after the balloon's end, so only the begin of the squeeze's window is
+tested; and no test has a sign's line that arrives while the balloon is started and has written no line with numbers yet (only a line before the balloon's start is
+tested). For each of the three, the review planted a fault in the driver, and all tests of the file passed with it. None of this was seen on the development PC.
+
 ### First, one turn by hand
 
 As the desktop's user, from the repository's root, with the desktop idle, no game running, the screen on and unlocked. `DIR` is a folder that does not exist yet:
@@ -514,7 +522,7 @@ traces are made by a generator that copies those functions. In the real traces o
   its end, no sign in `main`, the three signals, KWin gone, a slice left behind, a `gemwatch.py` that does not end at its stop file, a program that is gone
   afterwards, and the refusal of `PLAN=heavy`. After an independent review: each refused check tied to its framebuffer, its buffer and its place; the names of other
   programs in no published file; harm in the journal between two runs and after the last; options that the driver would refuse; Ctrl+Z. After the run on the PC: a name inside the test's own fixed names, and the driver's limit for `THROUGH_MIB`.
-- [`test_vramgentle.py`](../../../../bench/tests/test_vramgentle.py) (141 tests, two of them for a `systemd-run` that waits, twelve in which the driver stands still or is slow, and one for pictures that stop before the balloon), [`test_vramgentle_with_balloon.py`](../../../../bench/tests/test_vramgentle_with_balloon.py) (6, in one of them the balloon stands still),
+- [`test_vramgentle.py`](../../../../bench/tests/test_vramgentle.py) (142 tests, two of them for a `systemd-run` that waits, twelve in which the driver stands still or is slow, and one for pictures that stop before the balloon), [`test_vramgentle_with_balloon.py`](../../../../bench/tests/test_vramgentle_with_balloon.py) (6, in one of them the balloon stands still),
   [`test_vramballoon.py`](../../../../bench/tests/test_vramballoon.py) (69) and [`test_wlframes_pace.py`](../../../../bench/tests/test_wlframes_pace.py) (8): the driver and the
   balloon against a made-up PC.
 - **Each new test fails when what it tests is broken.** For the first plan's tools, faults were planted one at a time, each a change of one place in one of the six

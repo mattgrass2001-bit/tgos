@@ -816,13 +816,14 @@ def test_the_balloon_is_told_to_stop_soon_after_kwin_s_line_in_the_fastest_of_fi
     """How soon the balloon is told to stop after KWin's line is real time, and real time is what a busy machine takes away. The test above therefore asks for the order
     of the driver's steps and counts its pauses. That leaves out a driver that loses time in another way: a wait that is no sleep, a program that it waits for, a
     follower that hands a line on late. So five turns are measured here, each from the time in the journal's line to the signal, and the shortest counts: one
-    standstill makes one turn slow, and a slow driver makes all five slow. Of the pauses between two looks the middle one counts."""
+    standstill makes one turn slow, and a slow driver makes all five slow. Of the pauses between two looks the middle one counts. A turn whose line reached the
+    driver only after the hold has no signal, which is right; three turns with one are enough here."""
     sent, looks = [], []
     send, look, turn = subprocess.Popen.send_signal, vramgentle.Watch.look, vramgentle.turn
 
     def noted_signal(self, sig):
         if sig == signal.SIGUSR1:
-            sent.append(time.time())
+            sent[-1].append(time.time())
         send(self, sig)
 
     def noted_look(self, now):
@@ -831,15 +832,16 @@ def test_the_balloon_is_told_to_stop_soon_after_kwin_s_line_in_the_fastest_of_fi
         look(self, now)
     monkeypatch.setattr(subprocess.Popen, "send_signal", noted_signal)
     monkeypatch.setattr(vramgentle.Watch, "look", noted_look)
-    monkeypatch.setattr(vramgentle, "turn", lambda *a: (looks.append([]), turn(*a))[1])
-    install(monkeypatch, World(pc, root, at=claim(root)))
+    monkeypatch.setattr(vramgentle, "turn", lambda *a: (looks.append([]), sent.append([]), turn(*a))[2])
+    install(monkeypatch, World(pc, root, at=claim(root), speed=5))            # about a second from KWin's line to the balloon's cap
     for name in ("SIGN_STILL", "ALARM_STILL"):                                # only the journal's line is the sign here
         monkeypatch.setattr(vramgentle, name, 60)
     assert vramgentle.run(pc, tmp_path / "out", options(plan=",".join(["tearing:A"] * 5), hold=0.1, at_first_sign="true")) == 0
     written = [int(json.loads(x)["__REALTIME_TIMESTAMP"]) / 1e6 for x in (root / "journal").read_text().splitlines()]          # by the balloon, when it wrote the line
-    took = [b - a for a, b in zip(written, sent)]
+    took = [signals[0] - line for line, signals in zip(written, sent) if signals]
     pauses = sorted(b - a for one in looks for a, b in zip(one, one[1:]))
-    assert len(written) == len(sent) == 5 and min(took) < 0.2, took           # the bound of this test before: 150 MiB of a balloon that grew by 768 MiB per second
+    assert len(written) == len(sent) == 5 and all(len(signals) <= 1 for signals in sent) and len(took) >= 3, sent          # one line and at most one signal in each turn
+    assert min(took) < 0.2, took                                              # the bound of the test above before: 150 MiB of a balloon that grew by 768 MiB per second
     assert pauses[len(pauses) // 2] < 0.2, pauses
 
 
