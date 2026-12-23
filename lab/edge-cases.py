@@ -2268,7 +2268,7 @@ def a_card_waits_until_the_pc_is_unlocked(v: Edge):
     at = mounted("labcard", 60)
     v.r.check(at.endswith("ext4"), f"and the SD card is mounted: {at or 'no'}")
 
-    v.out("sudo systemctl stop tgos-usb-while-locked.service 2>/dev/null; true")      # it would keep the disk from the kernel altogether: this is about what comes after it
+    v.out("sudo systemctl stop tgos-devices-while-locked.service 2>/dev/null; true")      # it would keep the disk from the kernel altogether: this is about what comes after it
     plug()
     at = mounted("steamgames", 60)
     v.r.check(at.endswith("ext4"), f"with the screen open a disk with games is mounted as before: {at or 'no'}")
@@ -2320,7 +2320,7 @@ def a_usb_device_waits_until_the_pc_is_unlocked(v: Edge):
         with disk.open("wb") as f:
             f.truncate(16 << 20)
     v.start("-device qemu-xhci,id=xhci,p2=8,p3=8 -audiodev none,id=mute " + " ".join(f"-blockdev driver=raw,node-name=usb{n},file.driver=file,file.filename={disk}" for n, disk in enumerate(disks, 1)))
-    service = "tgos-usb-while-locked.service"
+    service = "tgos-devices-while-locked.service"
     kinds = {"disk 1": ("usb-storage", 1, "LAB1", {"drive": "usb1", "serial": "LAB1"}), "disk 2": ("usb-storage", 2, "LAB2", {"drive": "usb2", "serial": "LAB2"}),
              "changed disk 2": ("usb-storage", 2, "LAB3", {"drive": "usb2", "serial": "LAB3"}), "card reader": ("usb-ccid", 6, "QEMU USB CCID", {}), "phone": ("usb-ccid", 8, "QEMU USB CCID", {}), "sound card": ("usb-audio", 3, "QEMU USB Audio", {"audiodev": "mute"}), "keyboard": ("usb-kbd", 4, "QEMU USB Keyboard", {})}      # QEMU's name, the port, the device's own name
 
@@ -2340,7 +2340,7 @@ def a_usb_device_waits_until_the_pc_is_unlocked(v: Edge):
     v.out("sudo systemctl unmask plasmalogin.service")
     v.restart()
     v.r.check(v.ssh(OPENS.format("plasmalogin", "plasma-login-greeter"))[0] == 0 and shown(v) == "Class=greeter LockedHint=no", f"the login screen is open: {shown(v)}")
-    v.out("for i in $(seq 60); do journalctl -b -u tgos-usb-while-locked.service --no-pager -o cat | grep -q 'New USB devices wait' && break; sleep 2; done")   # a minute after its start
+    v.out("for i in $(seq 60); do journalctl -b -u tgos-devices-while-locked.service --no-pager -o cat | grep -q 'New devices wait' && break; sleep 2; done")   # a minute after its start
     plug("disk 2")
     plug("keyboard")
     wait(8)
@@ -2443,10 +2443,10 @@ sudo udevadm control --reload; sudo systemd-run -q --unit=lab-phone /usr/bin/pyt
     elsewhere(5, "locked again, the sound card at another port waits")
     v.r.check(sorted(v.out(dies + stands).split()) == ["ActiveState=active", "NRestarts=1"], "the program dies, and systemd starts it again")
     check({"sound card": ""}, "and the sound card still waits")
-    said = v.out(dies * 6 + f"systemctl is-failed {service}; systemctl show tgos-usb-release.service -p Result").split()
+    said = v.out(dies * 6 + f"systemctl is-failed {service}; systemctl show tgos-devices-release.service -p Result").split()
     v.r.check(said == ["failed", "Result=success"], f"it dies again and again, and systemd gives up: {said}")
     check({"sound card": "snd-usb-audio"}, "then whatever waits is let in")
-    v.out(f"sudo systemctl reset-failed {service}; sudo systemctl start {service}; for i in $(seq 60); do journalctl -b -S -90s -u {service} --no-pager -o cat | tail -1 | grep -q 'New USB devices wait' && break; sleep 2; done")
+    v.out(f"sudo systemctl reset-failed {service}; sudo systemctl start {service}; for i in $(seq 60); do journalctl -b -S -90s -u {service} --no-pager -o cat | tail -1 | grep -q 'New devices wait' && break; sleep 2; done")
     elsewhere(7, "started again, after its minute, the sound card at a third port waits")
     v.out(f"sudo systemctl mask --now {service} 2>&1; true")
     check({"sound card": "snd-usb-audio"}, "the help's way to switch it off lets it in at once")
@@ -2456,6 +2456,80 @@ sudo udevadm control --reload; sudo systemd-run -q --unit=lab-phone /usr/bin/pyt
     v.off()
     for disk in disks:
         disk.unlink()
+    v.start()
+
+
+@case("KI-321", 20)
+def a_pci_device_waits_until_the_pc_is_unlocked(v: Edge):
+    """New devices in slots of PCI Express, which is what a Thunderbolt or USB4 cable carries, plugged in while the screen is locked: the kernel gives them to no driver (D-274). A USB controller works, as a dock has one for its
+    keyboard, and so does what was there before. When somebody unlocks the PC the others start to work."""
+    v.off()
+    disk = v.dir / "edge-ssd.raw"
+    with disk.open("wb") as f:
+        f.truncate(16 << 20)
+    # The slots tell the kernel themselves of a new card, as they do on a PC and at a Thunderbolt cable. By default QEMU's firmware does it, and forgets it in a sleep.
+    v.start("-global ICH9-LPC.acpi-pci-hotplug-with-bridge-support=off " + " ".join(f"-device pcie-root-port,id=rp{n},chassis={n + 10},slot={n + 10}" for n in range(1, 5)) + f" -blockdev driver=raw,node-name=ssd,file.driver=file,file.filename={disk}")
+    service = "tgos-devices-while-locked.service"
+    kinds = {"SSD": ("nvme", 1, "0x1b36:0x0010", {"drive": "ssd", "serial": "LAB"}), "network card": ("e1000e", 2, "0x8086:0x10d3", {}), "USB controller": ("qemu-xhci", 3, "0x1b36:0x000d", {}), "second card": ("igb", 4, "0x8086:0x10c9", {})}
+
+    def plug(name: str) -> None:
+        kind, slot, _, more = kinds[name]
+        v.qmp("device_add", driver=kind, id=name.replace(" ", ""), bus=f"rp{slot}", **more)
+
+    def works(name: str, seconds: int = 20) -> str:
+        """The driver that has this device, "-" when it has none after so many seconds, or nothing when it is not there."""
+        vendor, _, device = kinds[name][2].partition(":")
+        return v.out(f"for i in $(seq {seconds}); do said=; for d in /sys/bus/pci/devices/*; do [ $(cat $d/vendor):$(cat $d/device) = {vendor}:{device} ] || continue; said=$(basename $(readlink $d/driver || echo -)); done; "
+                     "[ ${said:--} = - ] || break; sleep 1; done; echo $said").strip()
+
+    def check(names: dict, says: str) -> None:
+        got = {n: works(n, 20 if wanted not in ("", "-") else 1) for n, wanted in names.items()}
+        v.r.check(got == names, f"{says}: " + ", ".join(f"{n} {d or 'is not there'}" for n, d in got.items()))
+    v.out("sudo systemctl unmask plasmalogin.service")
+    v.out("printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    v.restart()
+    v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0 and shown(v) == "Class=user LockedHint=no", f"somebody has logged in: {shown(v)}")
+    plug("SSD")
+    check({"SSD": "nvme"}, "with the screen open an SSD works as before")
+    own = v.out("for d in /sys/bus/pci/devices/*; do echo ${d##*/} $(basename $(readlink $d/driver || echo -)); done")
+    screen(v, "lock-sessions", "Class=user LockedHint=yes")
+    wait(3)
+    plug("network card")
+    plug("USB controller")
+    v.qmp("device_add", driver="usb-kbd", id="keys", bus="USBcontroller.0")
+    wait(10)
+    check({"SSD": "nvme", "network card": "-", "USB controller": "xhci_hcd"}, "with the screen locked a network card waits, a USB controller works, and what was there goes on")
+    keys = v.out("grep -lx 'QEMU USB Keyboard' /sys/bus/usb/devices/*/product | while read p; do for i in ${p%/*}/*:*; do basename $(readlink $i/driver || echo -); done; done").split()
+    v.r.check("usbhid" in keys, f"and a keyboard at that controller works: {keys}")
+    cards = "ls /sys/class/net | wc -l"
+    before = v.out(cards).strip()
+    v.qmp("device_del", id="SSD")
+    v.r.check(v.ssh("for i in $(seq 30); do [ -e /dev/nvme0n1 ] || exit 0; sleep 1; done; exit 1")[0] == 0, "the SSD is pulled out")
+    wait(3)
+    plug("SSD")
+    check({"SSD": "nvme"}, "it comes back to its slot while the screen is locked, and works")
+    screen(v, "unlock-sessions", "Class=user LockedHint=no")
+    check({"SSD": "nvme", "network card": "e1000e", "USB controller": "xhci_hcd"}, "once the screen is unlocked everything works")
+    v.r.check((n := v.out(f"for i in $(seq 20); do [ $({cards}) -gt {before} ] && break; sleep 1; done; {cards}").strip()) > before, f"and the PC has one more network card: before {before}, after {n}")
+
+    def meanwhile() -> None:
+        plug("second card")
+    v.qmp("device_del", id="keys")                                                # QEMU would send the key that wakes the PC to it
+    v.r.check(v.sleep(10, meanwhile=meanwhile), "the PC slept")
+    v.r.check(shown(v) == "Class=user LockedHint=yes", f"and its screen is locked: {shown(v)}")
+    wait(10)
+    check({"SSD": "nvme", "network card": "e1000e", "USB controller": "xhci_hcd", "second card": "-"}, "what was there goes on, and a card that was plugged in during the sleep waits")
+    now = v.out("for d in /sys/bus/pci/devices/*; do echo ${d##*/} $(basename $(readlink $d/driver || echo -)); done").splitlines()
+    v.r.check(not (lost := [line for line in own.splitlines() if line not in now]), f"every device of the PC itself still has its driver: {lost or 'all'}")
+    v.r.say(v.out(f"journalctl -b -u {service} --no-pager -o cat | tail -12"))
+    v.r.check(sorted(v.out(f"systemctl show {service} -p ActiveState -p NRestarts").split()) == ["ActiveState=active", "NRestarts=0"], "the service did not have to be started again")
+    v.out(f"sudo systemctl mask --now {service} 2>&1; true")
+    check({"second card": "igb"}, "the help's way to switch it off lets it in at once")
+    v.out(f"sudo systemctl unmask {service}; sudo systemctl start {service} 2>/dev/null; true")
+    screen(v, "unlock-sessions", "Class=user LockedHint=no")
+    v.verdict()
+    v.off()
+    disk.unlink()
     v.start()
 
 

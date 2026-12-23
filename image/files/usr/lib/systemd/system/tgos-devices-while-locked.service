@@ -1,17 +1,17 @@
-# New USB devices wait while the PC is locked, except keyboards, mice and hubs (KI-320, D-273). To switch it off for good: sudo systemctl mask --now tgos-usb-while-locked.service
+# New devices wait while the PC is locked: USB, except keyboards, mice and hubs (KI-320, D-273), PCI Express and Thunderbolt (KI-321, D-274). To switch it off for good: sudo systemctl mask --now tgos-devices-while-locked.service
 [Unit]
-Description=Hold new USB devices back while the PC is locked
-Documentation=file:///usr/libexec/tgos/tgos-usb-while-locked
+Description=Hold new devices back while the PC is locked
+Documentation=file:///usr/libexec/tgos/tgos-devices-while-locked
 After=dbus.socket systemd-logind.service display-manager.service
 ConditionPathExists=/sys/bus/usb/devices
 # After a failure it starts again and goes on from what it wrote down. When it fails for good, whatever waits is let in: a person at an open PC has to be able to use it.
 StartLimitBurst=5
 StartLimitIntervalSec=2min
-OnFailure=tgos-usb-release.service
+OnFailure=tgos-devices-release.service
 
 [Service]
 Type=notify
-ExecStart=/usr/libexec/tgos/tgos-usb-while-locked
+ExecStart=/usr/libexec/tgos/tgos-devices-while-locked
 Restart=on-failure
 RestartMode=direct
 WatchdogSec=3min
@@ -19,7 +19,7 @@ TimeoutStopSec=30
 NoNewPrivileges=yes
 CapabilityBoundingSet=
 ProtectSystem=strict
-RuntimeDirectory=tgos-usb
+RuntimeDirectory=tgos-devices
 RuntimeDirectoryPreserve=yes
 ProtectHome=yes
 PrivateTmp=yes
