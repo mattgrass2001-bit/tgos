@@ -251,7 +251,7 @@ their logs hold the player's name and ids and are never published as they are), 
 | `lab/release-all.sh` | `--from SNAPSHOT [--start-at STEP] [--stages LIST]` | the whole release |
 | `lab/release-build.sh` | `[--skip-tests] [--skip-nvidia]` | step 1; `evidence/M4/VERSION/` |
 | `lab/release-test.sh` | `VERSION --from SNAPSHOT [--vm VM] [--stages update,fallback,runtime,suite,leave,nvidia]` | step 2; `evidence/M5/VERSION/`, `evidence/M6/tgos-dev-VERSION/` |
-| `lab/release_judge.py` | `update\|negative\|fallback\|leave\|nvidia\|suite\|build\|deployments ...` | decides each stage from the facts the scripts recorded |
+| `lab/release_judge.py` | `update\|negative\|fallback\|leave\|nvidia\|suite\|restarts\|stages\|build\|deployments ...` | decides each stage from the facts the scripts recorded; `update` and `nvidia` need `--build evidence/M4/VERSION/release.txt`, which names the images that the VM has to run |
 | `lab/record-deployments.sh` | `VM FILE` | runs a copy of `tools/deployments.py read` in a running VM and keeps its JSON in FILE (E-284); `lab/release-test.sh` and `lab/image-install-test.sh` call it |
 | `lab/github-scripts-test.sh` | `[--scripts DIR] [--tools-root DIR] [--out FILE]` | runs the scripts that sign and publish on GitHub against a throw-away registry, with keys made for it, also a version signed by hand and a change of keys; `--tools-root`: take `skopeo` from an unpacked base instead of the lab's tool image; `evidence/M4/VERSION/github-scripts.txt` |
 | `lab/github-update-test.sh` | `OLD-UNATTENDED-ISO [--by-itself]`, or `--installed VM [--by-itself]` | deletes `tgos-iso`, installs the previous version in it and lets it update from GitHub's registry; with `--installed`, VM has the previous version already; `evidence/M5/VERSION/github-update.txt` |
@@ -530,7 +530,7 @@ prompt 12 5
 `pc` is a PC with its desktop open that is not restarted (`lab/long-run.py`), `prompt` the disk's password prompt that nobody answers
 (`evidence/edge-cases-1.0/tools/password_prompt.py`). The states are artifacts of the run. They are deleted after a day (the disk as installed after ten)
 and hold the published developer build and keys that were made for this one VM. The last part's log has the whole result. A PC that ends or
-hangs in the middle ends the run as failed; only a machine that could not begin or go on is replaced by the next one.
+hangs in the middle ends the run as failed, and so does a failed check in a part whose state cannot be kept; only a machine that could not begin or go on is replaced by the next one.
 
 ## The image and the ISOs
 
@@ -594,7 +594,9 @@ bash lab/suite/run-suite.sh --target tgos-bootc --vm tgos-dev --out evidence/M6/
 ```
 
 Last run: 2026-12-15 in the release run of 0.1.8 (container lab, E-144): 30 pass, 5 cannot run in a VM lab, in about 10
-minutes ([report](../evidence/M6/tgos-dev-0.1.8/security-report.md), [log](../evidence/M5/0.1.8/suite.log)). By hand, take a
+minutes ([report](../evidence/M6/tgos-dev-0.1.8/security-report.md), [log](../evidence/M5/0.1.8/suite.log)). In a release
+`lab/release_judge.py suite` wants a result for each of the 35 names, no failure, no error, and no passed test that left a part of its
+attack out ([D-370](decisions.md#d-370)). By hand, take a
 snapshot of the stopped VM first and give `--revert-to` that name (the suite reverts the VM to it at the end) and `--out` a
 new folder: the default `--out` is `evidence/M6`, whose files are records of the Fedora prototype. The script needs root; the
 lab shell is root.
@@ -655,10 +657,12 @@ bash lab/release-all.sh --start-at STEP          # STEP 3, 4 or 5
   they must also be the ones that passed step 2.
 - When one stage of step 2 failed because of a fault of the test itself, `--start-at 2 --stages suite` (or another list of
   stages) runs only that stage again, on the same images. Step 2 has then passed when the last run of every stage on this build
-  passed: `lab/release_judge.py stages` reads all runs in `evidence/M5/VERSION/summary.txt` and writes `judged-stages.txt`. Say in the
+  passed: `lab/release_judge.py stages` reads all runs in `evidence/M5/VERSION/summary.txt` and writes `judged-stages.txt`. A run counts
+  when it began after the build, and a stage after `update` only on the VM whose `update` ran last. Say in the
   release record which stage ran twice, and why. A stage that failed because of the image needs a new image, so step 1. After
   `update` has run again, the stages after it have to run again too (they start from its snapshot). The suite's earlier results are
   kept in `evidence/M6/VM-VERSION-earlier-N/`.
+- A build made with `lab/release-build.sh --skip-tests` cannot be continued: `release.txt` has to name the unit tests that passed.
 - A continuation starts the lab registry again, and the verifier from the code that step 1 froze.
 - The judgement of the installation and steps 5 and 6 run in every continuation.
 
@@ -757,6 +761,14 @@ tools/kernelmodules.py withdraw --kernel KERNEL --module PATH --reason "CVE-... 
 it, then `verify`. It withdraws the digests the path has in the list then; a fixed build that `add` lists later is not
 withdrawn. K-12 names the module and the reason wherever a start read it ([D-134](decisions.md#d-134)). Commit it to `dev`
 and `main`: a verifier acts on it once its own list has it, and a PC's `tgos status` with its next update.
+
+The notes, `release/notes-VERSION.md`, name the hardware that nothing was shown on, as the criteria for [0.9](release-criteria-0.9.md) and
+[1.0](release-criteria-1.0.md) promise. For the versions after 0.1.10 `tests/test_release_notes.py` wants this paragraph on one line:
+
+> **Not shown on real hardware:** the NVIDIA edition with an NVIDIA card, PCs with an AMD processor, PCs with a separate TPM chip.
+
+They are the rows of the [equipment matrix](physical-validation.md#equipment-matrix-minimum) without a record of a real PC. When one gets its first record, take
+it out here, in the test's `KINDS` and in the next notes.
 
 1. Commit the evidence of the release run and `release/tested-images.json` (for 0.1.7: 09bf0bb). From then until the tag is
    pushed, change nothing that goes into the images or their build (`image/`, `src/`, `data/`, `packaging/`,

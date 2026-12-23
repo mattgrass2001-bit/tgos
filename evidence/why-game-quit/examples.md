@@ -762,8 +762,8 @@ What TGOS saw
 Reason from: recorded. Saved, no notice.
 
 ```
-Game X closed right away with an error
-======================================
+"Game X" closed right away with an error
+========================================
 2026-12-16 05:03
 
 Its program could not be started (code 127): a file is missing, or Proton is not installed. TGOS has no result of its own security checks since the PC was started.
@@ -906,8 +906,8 @@ What TGOS saw
 Reason from: unknown. Saved, no notice.
 
 ```
-Game X closed after 14 seconds, and did not say why
-===================================================
+"Game X" closed after 14 seconds, and did not say why
+=====================================================
 2026-12-16 05:03
 
 TGOS does not know of an anti-cheat in this game, and TGOS could not look into the system's list of crashes. Of TGOS's own 15 security checks of this PC, 14 passed, 1 is not clear. If you closed the game yourself, it did not fail.
@@ -1303,8 +1303,8 @@ What TGOS saw
 Reason from: unknown. Saved, no notice.
 
 ```
-Game X closed after 72 seconds, and did not say why
-===================================================
+"Game X" closed after 72 seconds, and did not say why
+=====================================================
 2026-12-16 05:04
 
 TGOS does not know of an anti-cheat in this game, and TGOS found no recorded crash. That was 3 short starts in a row. This PC passed all 15 of TGOS's own security checks. If you closed the game yourself, it did not fail.
@@ -1633,8 +1633,8 @@ What TGOS saw
 Reason from: recorded. Saved, with a notice.
 
 ```
-Game X closed after 50 minutes: the graphics card had stopped answering
-=======================================================================
+"Game X" closed after 50 minutes: the graphics card had stopped answering
+=========================================================================
 2026-12-16 05:53
 
 90 seconds before the end the graphics card stopped answering, and the driver could not restart it. Every open program can lose its picture then, and most games end or stand still. That is the most likely reason, and no sign of a failed security check. This PC passed all 15 of TGOS's own security checks.
@@ -1816,6 +1816,7 @@ What happened
 -------------
   At 05:08 the graphics card stopped answering, and the driver restarted it. Every open program loses its picture then, and most games end or stand still.
   The desktop needs the card too. If it cannot go on after that, it ends, and the login screen comes back.
+  The driver named the program whose work it stopped. Its name is not in this report, because the program can have been another person's. The kernel's log has it.
   How sure this is: the stop of the graphics card is recorded. What caused it is not known.
 
 What you can do
@@ -1828,7 +1829,6 @@ What TGOS saw
 -------------
   At 05:08:24 the graphics driver (amdgpu) wrote: "ring gfx_0.0.0 timeout, signaled seq=100, emitted seq=102".
   Its last line about it: "GPU reset(1) succeeded!".
-  It named the program whose work it stopped: "kwin_wayland". That is no proof of a fault in it: the game, the driver or the card itself can be the cause.
 ```
 
 ## At the next login: the PC was restarted after that
@@ -1846,6 +1846,7 @@ What happened
 -------------
   On 16 December at 05:08 the graphics card stopped answering, and the driver could not restart it. Soon after that the PC was restarted or switched off.
   After such a stop the screen can stay black although the rest of the PC still works. The start after it begins afresh, so nothing of it is left.
+  The driver named the program whose work it stopped. Its name is not in this report, because the program can have been another person's. The kernel's log has it.
   How sure this is: the stop of the graphics card is recorded. What caused it is not known.
 
 What you can do
@@ -1858,5 +1859,4 @@ What TGOS saw
 -------------
   At 05:08:24 the graphics driver (amdgpu) wrote: "ring gfx_0.0.0 timeout, signaled seq=100, emitted seq=102".
   Its last line about it: "GPU Recovery Failed: -110".
-  It named the program whose work it stopped: "game.exe". That is no proof of a fault in it: the game, the driver or the card itself can be the cause.
 ```

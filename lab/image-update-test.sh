@@ -84,7 +84,8 @@ except Exception as e:
     print("attestation output not parseable:", e, raw[-300:]); sys.exit(0)
 r = d["result"]; v = r["verdicts"]
 print("--- attestation:", v["eac_linux_v2_platform_requirements"]["state"], "| trust:", v["hardware_trust"],
-      "| authenticated:", d.get("agent_check"), "| measured mode:", r["boot"]["mode"], "| seal:", r["boot"]["boot_seal"]["state"])
+      "| authenticated:", d.get("agent_check"), "| measured mode:", r["boot"]["mode"], "| seal:", r["boot"]["boot_seal"]["state"],
+      "| key proof:", (r.get("attestation_key") or {}).get("proof", "none"), "| failing:", ",".join(v["eac_linux_v2_platform_requirements"].get("failing") or []) or "none")
 for c in r["checks"]:
     if c["status"].lower() != "pass":
         print(f"    {c['id']:7} {c['status']:8} {c['detail'][:140]}")

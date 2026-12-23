@@ -509,6 +509,7 @@ def test_11_3_two_identical_computers(pcs, verifier):
     one, two = pcs(), pcs()
     one.config(verifier.url, verifier.key)
     assert state(attest(one, verifier.url, verifier.key)) == VIRTUAL
+    assert json.loads(one.tgos("status", "--json").stdout)["last_attestation_check"]["current"] is True
     shutil.rmtree(two.disk)
     shutil.copytree(one.disk, two.disk)
     first = json.loads(two.tgos("status", "--json").stdout)

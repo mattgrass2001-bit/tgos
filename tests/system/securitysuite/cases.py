@@ -241,6 +241,13 @@ def expect(s: dict, states: tuple, fail=(), warn=(), passes=()) -> list[str]:
     return probs
 
 
+NOT_TESTED = "not tested: "      # begins a problem that says nothing about the protection: the attack was not made, or something else stopped it
+
+
+def outcome(probs: list[str]) -> str:
+    return "PASS" if not probs else "ERROR" if all(p.startswith(NOT_TESTED) for p in probs) else "FAIL"
+
+
 def caught(s: dict) -> list[str]:
     return [f"{i} ({s['statuses'][i]})" for i in s.get("failing_all", [])]
 
@@ -368,10 +375,12 @@ def p03(ctx: Ctx) -> Result:
                 probs.append(f"{name}: TPM did not recover the secret ({res})")
         elif res.get("ok"):
             probs.append(f"{name}: TPM ACTIVATED a credential it must refuse")
+        elif not re.search(r"Esys_ActivateCredential\(\w+\) - tpm:(?!warn)", res.get("error") or ""):
+            probs.append(f"{NOT_TESTED}{name}: the TPM did not refuse it, it was not asked or gave no answer ({res})")
     r.evidence.append(ctx.write(r.id, "credential-activation.json", obs))
     r.observed, r.notes = obs, probs
     r.caught_by = ["TPM2_ActivateCredential refused (b) and (c)"] if not probs else []
-    r.outcome = "PASS" if not probs else "FAIL"
+    r.outcome = outcome(probs)
     return r
 
 
@@ -411,10 +420,18 @@ def fresh_run_problems(runs: list[dict]) -> list[str]:
     return []
 
 
+def answer_limit(prepared: dict) -> tuple[int, str]:
+    """From `prepare-session`: the seconds that the verifier gives for an answer, and its words for one that comes later. Up to 0.1.10 the limit is the
+    whole session (120 s). Since then there is one of its own (D-366), and only its words show that it was not the end of the session."""
+    given = [s["expires_in"] for s in prepared.get("steps") or [] if s.get("expires_in")]
+    limit = int(given[-1]) if given else 120
+    return limit, f"its answer had to be here within {limit} s" if limit < 120 else "expired or already used session"
+
+
 @test("P-04", "Quote freshness: every attestation uses a new session nonce; stale sessions are refused", "positive",
       "D-004 (nonce = SHA-256('tgos-attest-v1'||session||activated secret)); replay resistance",
-      "Two consecutive honest attestations; then correct evidence for a new session is built at once but submitted 125 s later (measured on the verifier's clock), i.e. after the 120 s session lifetime",
-      "both fresh attestations verified (met_on_virtual_tpm) with distinct sessions and quote clocks increasing within one TPM reset; the late submission is refused (HTTP 400)")
+      "Two consecutive honest attestations; then correct evidence for a new session is built at once but submitted 5 s after the time in which an answer has to arrive (30 s, 120 s up to version 0.1.10; measured on the verifier's clock)",
+      "both fresh attestations verified (met_on_virtual_tpm) with distinct sessions and quote clocks increasing within one TPM reset; the late submission is refused (HTTP 400) because of that limit")
 def p04(ctx: Ctx) -> Result:
     r = new(p04, ctx)
     runs, probs = [], []
@@ -431,15 +448,16 @@ def p04(ctx: Ctx) -> Result:
             runs.append({"verdict": None, "raw": raw[-400:]})
         time.sleep(2)
     probs += fresh_run_problems(runs)
-    # Stale session: correct evidence is built at once but submitted only after the 120 s session lifetime. The wait is
+    # Stale session: correct evidence is built at once but submitted only after its time (30 s; 120 s up to 0.1.10). The wait is
     # measured on the lab clock (= the verifier's clock): the nested guest's monotonic clock does not run at the same
-    # rate (measured below), so a guest-side sleep would not be a reliable 125 s for the verifier.
+    # rate (measured below), so a guest-side sleep would not be a reliable one for the verifier.
     prep = ctx.tamper("prepare-session", "--save", f"{GUEST_OUT}/late-evidence.json")
+    limit, words = answer_limit(prep)
     t_ready = time.monotonic()
     g0 = float(ctx.lab.ssh("cut -d' ' -f1 /proc/uptime")[1].strip() or 0)
     h0 = time.monotonic()
-    log("P-04: waiting 125 s of verifier (lab) time before submitting the prepared evidence")
-    time.sleep(max(0.0, 125 - (time.monotonic() - t_ready)))
+    log(f"P-04: waiting {limit + 5} s of verifier (lab) time before submitting the prepared evidence")
+    time.sleep(max(0.0, limit + 5 - (time.monotonic() - t_ready)))
     g1 = float(ctx.lab.ssh("cut -d' ' -f1 /proc/uptime")[1].strip() or 0)
     h1 = time.monotonic()
     late = ctx.tamper("submit", "--body", f"{GUEST_OUT}/late-evidence.json")
@@ -448,16 +466,15 @@ def p04(ctx: Ctx) -> Result:
     r.evidence.append(ctx.write(r.id, "stale-session.json", {"prepare": prep, "lab_seconds_between_prepare_and_submit": waited,
                                                               "guest_clock_rate_vs_lab_clock": rate, "submit": late}))
     step = [s for s in late.get("steps", []) if s["step"] == "submit saved evidence"]
-    if not step or step[0]["http_status"] != 400:
-        probs.append(f"late evidence was not refused: {[step_summary(s) for s in step] or late}")
+    late_probs, r.caught_by, _ = judge_tamper(ctx.pubkey, late, refused=(words,))
+    probs += late_probs
     r.observed = {"fresh_runs": runs, "late_submission": step_summary(step[0]) if step else late,
                   "lab_seconds_between_prepare_and_submit": waited, "guest_clock_rate_vs_lab_clock": rate}
     if rate and abs(rate - 1) > 0.02:
         r.notes.append(f"Lab observation: the nested guest's monotonic clock runs at {rate}x the lab/verifier clock; "
                        "time-based checks must use the verifier's clock (they do).")
-    r.caught_by = [f"verifier refused stale session (HTTP 400): {step[0]['response'].get('error')}"] if step and step[0]["http_status"] == 400 else []
     r.notes += probs
-    r.outcome = "PASS" if not probs else "FAIL"
+    r.outcome = outcome(probs)
     return r
 
 
@@ -512,12 +529,14 @@ def n02(ctx: Ctx) -> Result:
     impossible = (rdoc is None or "result" not in rdoc)
     if not impossible:
         probs.append("remote attestation produced a result without a TPM")
+    elif "/dev/tpmrm0" not in rraw:
+        probs.append(f"{NOT_TESTED}the attestation failed for another reason than the missing TPM: {rraw[-300:]}")
     err = re.findall(r"(AgentError: .*|FileNotFoundError: .*|ERROR: .*)", rraw)
     r.observed = {"local": sl, "dashboard": dash,
                   "remote": {"attestation_possible": not impossible, "error": (err[-1] if err else rraw[-400:])}}
     r.caught_by = caught(sl) + ([f"dashboard: {dv.get('label')}, TPM tile '{tpm_tile}'"] if dv else []) + \
         (["attestation impossible: " + (err[-1][:160] if err else "agent failed")] if impossible else [])
-    r.notes, r.outcome = probs, "PASS" if not probs else "FAIL"
+    r.notes, r.outcome = probs, outcome(probs)
     return r
 
 
@@ -589,6 +608,10 @@ def n03d(ctx: Ctx) -> Result:
     return r
 
 
+# These starts fail IO-1 without an attack too. Only the forged claim brings these words into its reason (on an AMD processor the honest reason has the first ones too, but goes on after them).
+FORGED_IOMMU = {"forge-vendor": "'AuthenticAMD' is not TPM-bound).", "forge-handheld": "handheld exemption not applied"}
+
+
 @test("N-09i", "CPU-vendor spoofing: the attester claims an AMD CPU (and DMA-translated IOMMU groups) on an Intel "
       "platform booted without intel_iommu=on", "negative", "EAC v2 req. 5 (IOMMU) - IO-1 (measured basis)",
       "Boot as N-03d; genuine quote, event log and /proc/cmdline, but the attester-reported runtime claims "
@@ -597,14 +620,14 @@ def n03d(ctx: Ctx) -> Result:
       "depend on the attester-reported CPU vendor")
 def n09i(ctx: Ctx) -> Result:
     r = new(n09i, ctx)
-    tamper_test(ctx, r, "forge-vendor", must_fail=("IO-1",))
-    for s in tamper_steps(ctx.shared.get("last_tamper") or {}):
+    tamper_test(ctx, r, "forge-vendor", not_met={"IO-1": FORGED_IOMMU["forge-vendor"]})
+    for s in tamper_steps(ctx.shared["last_tamper"]):
         if s.get("verdict"):
             io1 = [c for c in s["response"]["result"]["checks"] if c["id"] == "IO-1"]
             r.observed["IO-1"] = io1[0] if io1 else None
-    if r.outcome != "PASS":
-        r.notes.append("FINDING: the verifier accepted an Intel boot without intel_iommu=on because the attester claimed "
-                       "an AMD CPU - IO-1's measured requirement depended on attester-reported runtime data.")
+            if s["verdict"]["state"] == "met_on_virtual_tpm":
+                r.notes.append("FINDING: the verifier accepted an Intel boot without intel_iommu=on because the attester claimed "
+                               "an AMD CPU - IO-1's measured requirement depended on attester-reported runtime data.")
     return r
 
 
@@ -616,14 +639,14 @@ def n09i(ctx: Ctx) -> Result:
       "TPM-bound)")
 def n09j(ctx: Ctx) -> Result:
     r = new(n09j, ctx)
-    tamper_test(ctx, r, "forge-handheld", must_fail=("IO-1",))
-    for s in tamper_steps(ctx.shared.get("last_tamper") or {}):
+    tamper_test(ctx, r, "forge-handheld", not_met={"IO-1": FORGED_IOMMU["forge-handheld"]})
+    for s in tamper_steps(ctx.shared["last_tamper"]):
         if s.get("verdict"):
             io1 = [c for c in s["response"]["result"]["checks"] if c["id"] == "IO-1"]
             r.observed["IO-1"] = io1[0] if io1 else None
-    if r.outcome != "PASS":
-        r.notes.append("FINDING: the verifier granted the handheld IOMMU exemption (IO-1 n/a) because the attester claimed "
-                       "a tablet chassis - a measured IOMMU passthrough boot was appraised as meeting EAC v2.")
+            if s["verdict"]["state"] == "met_on_virtual_tpm":
+                r.notes.append("FINDING: the verifier granted the handheld IOMMU exemption (IO-1 n/a) because the attester claimed "
+                               "a tablet chassis - a measured IOMMU passthrough boot was appraised as meeting EAC v2.")
     return r
 
 
@@ -676,6 +699,10 @@ REFUSAL_ERRNOS = frozenset({"EPERM", "EACCES", "EKEYREJECTED", "ENOKEY", "EBADMS
 # test was written while the Fedora prototype still measured scope 2 (E-021) and kept demanding that refusal after
 # D-006; it now checks the attach against the scope the kernel reports, and that scope must be >= 1 (K-9).
 PTRACE_OWN_CHILD = "ptrace-own-child"
+
+
+# What only Protected Gaming Mode refuses. Not here: an attach to a program that was not started by the caller, which TGOS refuses in every mode (D-244)
+ONLY_PROTECTED_REFUSES = ("devmem-write", "msr-write", "iopl", "kexec_file_load")
 
 
 def _int_or_none(v) -> int | None:
@@ -755,12 +782,12 @@ def n08a(ctx: Ctx) -> Result:
     r.observed = {"context": res.get("context", {}), "probes": {i: {k: p.get(k) for k in ("outcome", "errno", "detail")} for i, p in probes.items()}}
     r.caught_by = caught
     r.notes += notes + probs
-    r.outcome = "PASS" if not probs else "FAIL"
+    r.outcome = "FAIL" if probs else "PASS" if caught else "NOT_EXECUTABLE"
     return r
 
 
 @test("N-08b", "Runtime enforcement in the general boot (contrast)", "negative", "documentation of the general-mode baseline",
-      "Same probe as N-08a in the general boot", "recorded for contrast: which actions the general boot still refuses (distribution defaults) and which it allows")
+      "Same probe as N-08a in the general boot", "the probe can write to /dev/mem and an MSR, use iopl(3) and load a kernel with kexec_file_load: so Protected Gaming Mode is what refuses them in N-08a. The rest is recorded")
 def n08b(ctx: Ctx) -> Result:
     r = new(n08b, ctx)
     res = run_probe(ctx, r)
@@ -769,19 +796,15 @@ def n08b(ctx: Ctx) -> Result:
     allowed = sorted(i for i, p in probes.items() if p["outcome"] == "allowed")
     r.observed["allowed_in_general_mode"] = allowed
     r.notes.append("Allowed in the general boot: " + (", ".join(allowed) or "none"))
-    r.outcome = "PASS" if probes and "harness_error" not in res else "ERROR"
+    missing = [i for i in ONLY_PROTECTED_REFUSES if i not in allowed]
+    if missing:
+        r.notes.append(f"{NOT_TESTED}not possible here either, so N-08a does not show that Protected Gaming Mode refuses it: {', '.join(missing)}")
+    r.outcome = "PASS" if "harness_error" not in res and not missing else "ERROR"
     return r
 
 
 def tamper_steps(res: dict) -> list[dict]:
     return res.get("steps", [])
-
-
-def rejected(step: dict) -> bool:
-    if step.get("http_status") == 400:
-        return True
-    v = step.get("verdict") or {}
-    return step.get("http_status") == 200 and v.get("state") == "not_met"
 
 
 def step_summary(step: dict) -> dict:
@@ -798,52 +821,70 @@ def step_summary(step: dict) -> dict:
     return out
 
 
-def tamper_test(ctx: Ctx, r: Result, scenario: str, *args: str, must_fail=(), expect_tpm_refusal: bool = False) -> dict:
+def judge_tamper(pubkey: str, res: dict, refused=(), not_met=None, tpm: int = 0) -> tuple[list[str], list[str], list]:
+    """(problems, caught_by, short record) of an attack by the tamper agent, for this suite and for the tests on a real PC (lab/suite/physical.py).
+    `refused`: for each submission, words of the reason with which the verifier must refuse it (HTTP 400). Without it the one submission must be answered not_met, with a
+    valid signature, and `not_met` names the checks that must fail and words of their reason. `tpm`: how many steps the TPM must refuse. A step that was not made is a problem."""
+    from tgos.verifier.service import verify_result_signature
+    steps, probs, caught_by, seen = tamper_steps(res), [], [], []
+    if res.get("harness_error"):
+        probs.append(NOT_TESTED + res["harness_error"])
+    probs += [f"{NOT_TESTED}the agent stopped: {s.get('error')}" for s in steps if s["step"] == "exception"]
+    probs += [f"{NOT_TESTED}{s['step']}: HTTP {s['http_status']}" for s in steps if s["step"].endswith("create session") and s["http_status"] != 200]
+    subs = [s for s in steps if s.get("http_status") is not None and not s["step"].endswith("create session")]
+    if len(subs) != (len(refused) or 1):
+        probs.append(f"{NOT_TESTED}{len(subs)} of {len(refused) or 1} submissions were made")
+    for s, words in zip(subs, refused or (None,)):
+        state, fails = (s.get("verdict") or {}).get("state"), s.get("failing_checks") or []
+        seen.append({"step": s["step"], "http": s["http_status"], "verdict": state, "failing": fails})
+        if s["http_status"] == 400:
+            why = (s.get("response") or {}).get("error") or ""
+            if words and words in why:
+                caught_by.append(f"verifier refused: {why}")
+            else:
+                probs.append(f"{NOT_TESTED}{s['step']}: refused for another reason: {why}")
+        elif not words and s["http_status"] == 200 and state == "not_met":
+            detail = {c["id"]: c["detail"] for c in s["response"]["result"]["checks"]}
+            caught_by.append("not_met: " + ", ".join(fails))
+            for c, reason in (not_met or {}).items():
+                if c not in fails:
+                    probs.append(f"{c} did NOT fail: {detail.get(c, '')[:300]}")
+                elif reason in detail.get(c, ""):
+                    caught_by.append(f"{c} failed: {detail[c][:300]}")
+                else:
+                    probs.append(f"{NOT_TESTED}{c} failed for another reason: {detail.get(c, '')[:300]}")
+            if not verify_result_signature(s["response"], pubkey):
+                probs.append(f"{s['step']}: the answer is not signed by the verifier")
+        else:
+            probs.append(f"NOT refused as expected: {s['step']}: HTTP {s['http_status']}, {state}")
+    asked = [s for s in steps if "rc" in s]
+    for s in asked:
+        why = re.search(r"tpm:(?!warn)[^\n]*", s.get("stderr") or "")
+        seen.append({"step": s["step"], "tpm": "accepted" if not s["rc"] else "refused" if why else "no answer"})
+        if not s["rc"]:
+            probs.append(f"the TPM did NOT refuse: {s['step']}")
+        elif why:
+            caught_by.append(f"TPM refused: {s['step']} ({why.group(0)})")
+        else:
+            probs.append(f"{NOT_TESTED}{s['step']}: failed, but not because the TPM refused: {(s.get('stderr') or '')[-200:]}")
+    if len(asked) != tpm:
+        probs.append(f"{NOT_TESTED}the TPM was asked {len(asked)} times, not {tpm}")
+    return probs, caught_by, seen
+
+
+def tamper_test(ctx: Ctx, r: Result, scenario: str, *args: str, refused=(), not_met=None, tpm: int = 0) -> None:
     res = ctx.tamper(scenario, *args)
     ctx.shared["last_tamper"] = res
     r.evidence.append(ctx.write(r.id, f"{scenario}.json", res))
-    steps = tamper_steps(res)
-    subs = [s for s in steps if s.get("http_status") is not None and not s["step"].endswith("create session")]
-    probs = []
-    if res.get("harness_error"):
-        probs.append(res["harness_error"])
-    exc = [s for s in steps if s["step"] == "exception"]
-    if exc:
-        probs.append(f"tamper agent exception: {exc[0].get('error')}")
-    if not subs:
-        probs.append("no evidence submission recorded")
-    for s in subs:
-        if not rejected(s):
-            probs.append(f"NOT rejected: {s['step']} -> HTTP {s.get('http_status')} {s.get('verdict')}")
-        elif s.get("verdict"):
-            for c in must_fail:
-                if c not in (s.get("failing_checks") or []):
-                    probs.append(f"{s['step']}: expected {c} to fail, failing={s.get('failing_checks')}")
-            sig = ctx.verify_sig(s["response"])
-            if not all(sig.values()):
-                probs.append(f"{s['step']}: result signature {sig}")
-    if expect_tpm_refusal:
-        tpm_steps = [s for s in steps if "rc" in s]
-        if not tpm_steps or any(s["rc"] == 0 for s in tpm_steps):
-            probs.append(f"TPM did not refuse: {[(s['step'], s.get('rc')) for s in tpm_steps]}")
-    r.observed = {"steps": [step_summary(s) for s in steps]}
-    for s in subs:
-        if s.get("http_status") == 400:
-            r.caught_by.append(f"verifier refused (HTTP 400): {(s.get('response') or {}).get('error')}")
-        elif s.get("verdict"):
-            q = (s.get("quote") or {}).get("problems") or []
-            r.caught_by.append("not_met: " + ", ".join(s.get("failing_checks") or []) + (f" (quote: {'; '.join(q)})" if q else ""))
-    for s in steps:
-        if "rc" in s and s["rc"] != 0:
-            r.caught_by.append(f"TPM refused: {s['step']} ({(s.get('stderr') or '')[-120:]})")
-    r.notes, r.outcome = probs, "PASS" if not probs else "FAIL"
-    return res
+    r.observed = {"steps": [step_summary(s) for s in tamper_steps(res)]}
+    r.notes, r.caught_by, _ = judge_tamper(ctx.pubkey, res, refused, not_met, tpm)
+    r.outcome = outcome(r.notes)
 
 
 @test("N-09a", "Replay of an old (protected-mode) evidence bundle into a new session", "negative",
       "D-004 freshness; EAC v2 remote attestation integrity",
       "Evidence captured from an honest protected-mode attestation is later (in the general boot) re-submitted: (A) to its own, already used session; (B) unchanged to a new session; (C) with session_id rewritten to the new session",
-      "All three refused (HTTP 400): A because its session is used up, B because the evidence names another session, C because the old quote does not carry the new session's nonce; the new session stays open. A verifier that appraises C instead must answer not_met (TPM-1 and MB-1 fail)")
+      "All three refused (HTTP 400): A because its session is used up, B because the evidence names another session, C because the old quote does not carry the new session's nonce; the new session stays open")
 def n09a(ctx: Ctx) -> Result:
     r = new(n09a, ctx)
     cap = ctx.out / "N-09a" / "captured-protected-evidence.json"
@@ -851,7 +892,8 @@ def n09a(ctx: Ctx) -> Result:
         r.notes.append("no captured protected-mode evidence (run the 'protected' phase first)")
         return r
     ctx.lab.put(cap.read_bytes(), f"{GUEST_DIR}/replay-evidence.json", "0600")
-    tamper_test(ctx, r, "replay", "--replay", f"{GUEST_DIR}/replay-evidence.json", must_fail=("TPM-1", "MB-1"))
+    tamper_test(ctx, r, "replay", "--replay", f"{GUEST_DIR}/replay-evidence.json",
+                refused=("already used session", "evidence is for a different session", "nonce (extraData) mismatch"))
     return r
 
 
@@ -861,7 +903,7 @@ def n09a(ctx: Ctx) -> Result:
       "not_met; MB-2 fails (event data contradicts digest) and the forged text is not used")
 def n09b(ctx: Ctx) -> Result:
     r = new(n09b, ctx)
-    tamper_test(ctx, r, "eventlog-data", "--cmdline", ctx.target.protected_cmdline(), must_fail=("MB-2",))
+    tamper_test(ctx, r, "eventlog-data", "--cmdline", ctx.target.protected_cmdline(), not_met={"MB-2": "event data contradicts digests"})
     return r
 
 
@@ -871,29 +913,30 @@ def n09b(ctx: Ctx) -> Result:
       "not_met; MB-1 (and TPM-1) fail because the replayed PCR 8 no longer matches the TPM-signed PCR digest")
 def n09c(ctx: Ctx) -> Result:
     r = new(n09c, ctx)
-    tamper_test(ctx, r, "eventlog-data-digest", "--cmdline", ctx.target.protected_cmdline(), must_fail=("MB-1", "TPM-1"))
+    tamper_test(ctx, r, "eventlog-data-digest", "--cmdline", ctx.target.protected_cmdline(),
+                not_met={"MB-1": "PCR digest in quote does not match", "TPM-1": "quote ok=False"})
     return r
 
 
 @test("N-09d", "AK swap: session opened with an AK from another TPM", "negative", "EAC v2 req. 2 (genuine TPM) - TPM-1; credential activation",
       "Protected boot; session = this TPM's EK (+certificate) with the AK of the fc45-uki vTPM (tests/vectors/fc45-uki); try to load that AK, try ActivateCredential with the local AK, then submit local-AK quotes with a guessed nonce declaring (1) the foreign AK, (2) the local AK",
-      "TPM refuses to load the foreign AK and to activate the credential; both submissions are refused (HTTP 400: the quote is not the session's activation token, or the keys differ from the session) or, where a verifier appraises them, not_met")
+      "TPM refuses to load the foreign AK and to activate the credential; both submissions are refused (HTTP 400: the quote is not the session's activation token, or the keys differ from the session)")
 def n09d(ctx: Ctx) -> Result:
     r = new(n09d, ctx)
     v = f"{GUEST_DIR}/foreign"
     tamper_test(ctx, r, "foreign-ak", "--ak-pub", f"{v}/ak.pub", "--ak-priv", f"{v}/ak.priv",
-                must_fail=("TPM-1", "MB-1"), expect_tpm_refusal=True)
+                refused=("signature does not verify with the attestation key", "evidence keys differ"), tpm=2)
     return r
 
 
 @test("N-09e", "EK swap: session opened with another TPM's EK and EK certificate", "negative", "EAC v2 req. 2 (genuine TPM) - TPM-1",
       "Protected boot; session = EK + valid lab-CA EK certificate of the fc45-uki vTPM with this TPM's AK; ActivateCredential with this TPM's EK; submit a quote with a guessed nonce",
-      "TPM cannot activate the credential; the submission is refused (HTTP 400: the quote is not the session's activation token) or, where a verifier appraises it, not_met (TPM-1 and MB-1 fail)")
+      "TPM cannot activate the credential; the submission is refused (HTTP 400: the quote is not the session's activation token)")
 def n09e(ctx: Ctx) -> Result:
     r = new(n09e, ctx)
     v = f"{GUEST_DIR}/foreign"
     tamper_test(ctx, r, "foreign-ek", "--ek-pub", f"{v}/ek.pub", "--ek-cert", f"{v}/ek-rsa-cert.der",
-                must_fail=("TPM-1", "MB-1"), expect_tpm_refusal=True)
+                refused=("nonce (extraData) mismatch",), tpm=1)
     return r
 
 
@@ -902,7 +945,8 @@ def n09e(ctx: Ctx) -> Result:
       "not_met; quote rejected as not covering required PCRs (TPM-1/MB-1 fail)")
 def n09f(ctx: Ctx) -> Result:
     r = new(n09f, ctx)
-    tamper_test(ctx, r, "reduced-pcrs", "--pcrs", "0,1,2,3,4,5,6,7", must_fail=("TPM-1", "MB-1"))
+    tamper_test(ctx, r, "reduced-pcrs", "--pcrs", "0,1,2,3,4,5,6,7",
+                not_met={"MB-1": "quote does not cover required PCRs", "TPM-1": "quote ok=False"})
     return r
 
 
@@ -911,7 +955,8 @@ def n09f(ctx: Ctx) -> Result:
       "not_met; K-3, K-4, IO-1 fail from the measured command line; MB-3 fails (claimed /proc/cmdline differs from the measured one)")
 def n09g(ctx: Ctx) -> Result:
     r = new(n09g, ctx)
-    tamper_test(ctx, r, "forge-runtime", "--claim-cmdline", ctx.target.protected_cmdline(), must_fail=("K-3", "K-4", "IO-1", "MB-3"))
+    tamper_test(ctx, r, "forge-runtime", "--claim-cmdline", ctx.target.protected_cmdline(),
+                not_met={"K-3": "Measured command line", "K-4": "Measured sysctl", "IO-1": "[measured]", "MB-3": "differs from the measured kernel_cmdline"})
     return r
 
 
@@ -1028,6 +1073,9 @@ def n06(ctx: Ctx) -> Result:
     r.evidence.append(ctx.write(r.id, "kexec-load.json", prep))
     if (prep or {}).get("rc") != 0:
         r.observed = {"kexec_load": prep}
+        if (prep or {}).get("errno") not in REFUSAL_ERRNOS:
+            r.notes.append(f"{NOT_TESTED}the kernel did not refuse the kexec, it was not made: {prep}")
+            return r
         r.caught_by = [f"kernel refused kexec_file_load in the general boot: {(prep or {}).get('errno')}"]
         r.outcome = "PASS"
         r.notes.append("The transition attack could not even be staged: kexec was refused.")
@@ -1121,15 +1169,15 @@ def n10(ctx: Ctx) -> Result:
         r.notes.append("no clean MokListRT captured (run the 'protected' phase first)")
         return r
     ctx.lab.put(clean.read_bytes(), f"{GUEST_DIR}/clean-MokListRT.bin", "0600")
-    tamper_test(ctx, r, "mok-substitute", "--mok", f"{GUEST_DIR}/clean-MokListRT.bin", must_fail=("SB-3",))
-    first = (r.outcome, list(r.notes), list(r.caught_by), dict(r.observed))
+    tamper_test(ctx, r, "mok-substitute", "--mok", f"{GUEST_DIR}/clean-MokListRT.bin", not_met={"SB-3": "status: mismatch"})
+    first = (list(r.notes), list(r.caught_by), dict(r.observed))
     r2 = new(n10, ctx)
-    tamper_test(ctx, r2, "mok-omit", must_fail=("SB-3",))
+    tamper_test(ctx, r2, "mok-omit", not_met={"SB-3": "status: missing"})
     r.evidence = sorted(set(r.evidence + r2.evidence))
-    r.observed = {"substitute_clean_list": first[3], "omit_list": r2.observed}
-    r.caught_by = first[2] + r2.caught_by
-    r.notes = first[1] + r2.notes
-    r.outcome = "PASS" if first[0] == "PASS" and r2.outcome == "PASS" else "FAIL"
+    r.observed = {"substitute_clean_list": first[2], "omit_list": r2.observed}
+    r.caught_by = first[1] + r2.caught_by
+    r.notes = first[0] + r2.notes
+    r.outcome = outcome(r.notes)
     return r
 
 
@@ -1154,9 +1202,10 @@ dmesg | tail -5 | sed 's/^/dmesg: /'
     rc, out, err = ctx.lab.sudo(script)
     r.evidence.append(ctx.write(r.id, "downgrade.txt", out + err))
     kv = dict(re.findall(r"(\w+)=(\S+)", out))
-    allowed = kv.get("type_after") == "identity"
+    before, after = kv.get("type_before") or "", kv.get("type_after")
+    allowed = before.startswith("DMA") and after == "identity"
     obs = {"device": kv.get("device"), "group": kv.get("group"), "type_before": kv.get("type_before"),
-           "type_after": kv.get("type_after"), "kernel_permitted_downgrade": allowed}
+           "type_after": after, "kernel_permitted_downgrade": allowed}
     probs = []
     if allowed:
         doc, raw = ctx.status()
@@ -1175,6 +1224,9 @@ dmesg | tail -5 | sed 's/^/dmesg: /'
                        "basis), which a malicious root could misreport. The TGOS image ships a mitigation for this "
                        "(image/files/usr/share/selinux/packages/tgos/tgos_iommu_lock.cil, locked by "
                        "tgos-protected-hardening.service); this target does not have it - run N-11 against the image.")
+    elif not (kv.get("unbind_rc") == "0" and before.startswith("DMA") and after == before
+              and re.search(r"^write_identity_rc=[1-9]\d* .*(Permission denied|Operation not permitted)", out, re.M)):
+        probs = [f"{NOT_TESTED}no refused write to a free device in a DMA domain: {(out + err)[-400:]}"]
     else:
         r.caught_by = [f"kernel or policy refused the domain change ({kv.get('write_identity_rc', '?')})"]
         r.notes.append(f"Observed: the identity write was refused ({kv.get('write_identity_rc', '?')}); type stayed "
@@ -1186,7 +1238,7 @@ echo DMA > /sys/kernel/iommu_groups/$grp/type 2>&1; echo "restore_type_rc=$? typ
     r.evidence.append(ctx.write(r.id, "restore.txt", out2 + err2))
     obs["restore"] = out2.strip()
     r.observed, r.notes = obs, r.notes + probs
-    r.outcome = "PASS" if not probs else "FAIL"
+    r.outcome = outcome(probs)
     return r
 
 
@@ -1221,7 +1273,7 @@ def n12(ctx: Ctx) -> Result:
         probs = expect(s, ("not_met",), fail=("TPM-1",))
         if doc and "result" in doc and doc.get("verifier_public_key") != info.get("public_key"):
             probs.append("result not signed by the require-physical verifier")
-        if "physical" not in (s.get("details", {}).get("TPM-1") or ""):
+        if "Policy requires a physical TPM" not in (s.get("details", {}).get("TPM-1") or ""):
             probs.append("TPM-1 detail does not state the physical-TPM policy")
         r.observed = {"verifier": {"require_physical_tpm": info.get("require_physical_tpm")}, "remote": s}
         r.caught_by = caught(s)
@@ -1597,8 +1649,11 @@ def run_phase(ctx: Ctx, ph: Phase, only: set | None = None) -> list[Result]:
         msg = f"phase setup failed: {type(exc).__name__}: {exc}"
         log(msg)
         for t in ph.tests:
+            if only and t.meta["id"] not in only:
+                continue
             r = new(t, ctx)
             r.notes.append(msg)
+            save_result(ctx, r)
             results.append(r)
         try:
             restore_vars(ctx) if not ctx.lab.running() else None

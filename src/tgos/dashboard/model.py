@@ -167,7 +167,7 @@ PROVENANCE = {
 
 GROUPS = (
     ("boot", "Secure Boot and boot chain", ("SB-1", "SB-2", "SB-3", "SB-4", "SB-5")),
-    ("tpm", "TPM and measured boot", ("TPM-1", "MB-1", "MB-2", "MB-3")),
+    ("tpm", "TPM and measured boot", ("TPM-1", "TPM-2", "MB-1", "MB-2", "MB-3")),
     ("kernel", "Kernel integrity", ("K-1", "K-2", "K-3", "K-4", "K-5", "K-6", "K-10")),
     ("dma", "DMA protection (IOMMU)", ("IO-1", "IO-2")),
     ("hardening", "System hardening", ("K-7", "K-8", "K-9", "CPU-1", "K-11", "K-12", "K-13")),
@@ -1311,7 +1311,7 @@ def build_games(inp: Inputs, local_by: dict[str, CheckRow], att: AttestationView
     rank = {gid: i for i, gid in enumerate(library.installed)}
     for gv in items:
         gv.on_this_pc = gv.id in found
-        gv.played_through = found[gv.id].steam_name if gv.on_this_pc and found[gv.id].via else ""
+        gv.played_through = _games.in_quotes([found[gv.id].steam_name]) if gv.on_this_pc and found[gv.id].via else ""
         if gv.on_this_pc:
             m = found[gv.id]
             gv.installed_as, gv.whole, gv.advice = _games.installed_as(m), m.fully_installed, m.advice.text     # the advice knows how it was installed

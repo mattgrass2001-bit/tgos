@@ -155,7 +155,7 @@ def main() -> int:
             print(f"   on the bare base: {len(raw)} finding(s)")
             for f in raw:
                 print(f"     {f}")
-            sim = rc.check(view)
+            sim = rc.check(view) + rc.nothing_read(view)
             print(f"   on the copy with TGOS's files and update-source.py's changes (what the build checks): {len(sim)} finding(s)")
             for f in sim:
                 print(f"     {f}")

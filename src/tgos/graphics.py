@@ -25,7 +25,7 @@ import select
 import subprocess
 import sys
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from . import gamelogs, problems
@@ -206,9 +206,12 @@ def _names(text: str) -> tuple[str, int] | None:
 
 
 def _words(text: str) -> str:
-    """The driver's line without the card's address."""
+    """The driver's line without the card's address and without a program's name: whether that may be told, seen() and at_the_login() decide."""
     m = KERNEL.match(text)
-    return gamelogs.quoted(m[3] if m else text)
+    if m is None:                                            # NVIDIA's. The kernel gives a program's name 15 characters, and one of them can be a comma
+        return gamelogs.quoted(re.sub(r"\bname=(?!<unknown>)(.{1,15}(?=, )|[^,]+)", "name=...", text, count=1))
+    a, b = next((x.span(1) for p in NAMED if (x := p.search(m[3]))), (0, 0))
+    return gamelogs.quoted(f"{m[3][:a]}...{m[3][b:]}" if b else m[3])
 
 
 def stops_in(rows: list[Row]) -> list[Stop]:
@@ -396,15 +399,17 @@ def at_the_login(s: Stop, same_start: bool) -> Problem:
     t = time.localtime(s.at)
     from .dashboard.notice import MONTHS
     at = f"At {clock(s.at)}" if same_start else f"On {t.tm_mday} {MONTHS[t.tm_mon - 1]} at {clock(s.at)}"
+    whose = ["The driver named the program whose work it stopped. Its name is not in this report, because the program can have been another person's. The kernel's log has it."] if s.named else []
+    s = replace(s, named=[])
     if same_start:
         return _report(s, "The graphics card stopped answering before this login", f"{at} it stopped answering, and {how(s)}. The desktop and every open program can end because of that.",
                        [f"{at} the graphics card stopped answering, and {how(s)}. {effect(s)}",
-                        "The desktop needs the card too. If it cannot go on after that, it ends, and the login screen comes back.", certain(s)],
+                        "The desktop needs the card too. If it cannot go on after that, it ends, and the login screen comes back.", *whose, certain(s)],
                        [*([AFTER_THAT] if s.fine else []), *advice(s)])
     return _report(s, "The graphics card stopped answering before the PC was restarted",
                    f"{at} it stopped answering, and {how(s)}. Soon after that the PC was restarted or switched off. If the screen was black then, next time {ONCE}",
                    [f"{at} the graphics card stopped answering, and {how(s)}. Soon after that the PC was restarted or switched off.",
-                    "After such a stop the screen can stay black although the rest of the PC still works. The start after it begins afresh, so nothing of it is left.", certain(s)],
+                    "After such a stop the screen can stay black although the rest of the PC still works. The start after it begins afresh, so nothing of it is left.", *whose, certain(s)],
                    [f"If the screen was black then, next time {ONCE} {OR_ELSE}", AGAIN, AFTER_AN_UPDATE])
 
 

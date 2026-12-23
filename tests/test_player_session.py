@@ -377,7 +377,7 @@ def test_questions_are_spread():
 def test_the_strict_rules_refuse_a_virtual_tpm_and_a_result_without_the_baseline():
     result = {"verdicts": {"eac_linux_v2_platform_requirements": {"state": "met_on_virtual_tpm"}, "hardware_trust": "virtual"}, "checks": []}
     problems = " ".join(session.strict_rules(min_release="0.1.9", require_pass=("K-12",))(result))
-    assert all(word in problems for word in ("physical", "TGOS baseline 1", "0.1.9", "K-10", "K-12"))
+    assert all(word in problems for word in ("physical", "TGOS baseline 1", "0.1.9", "K-10", "K-12", "a key that the TPM certified"))
 
 
 @pytest.mark.parametrize("wrong", [{"require_pass": "K-12"}, {"require_pass": ("K-12", "secure boot")}, {"require_pass": (7,)}, {"min_release": "0.1"},
@@ -742,10 +742,13 @@ def said(player: subprocess.Popen, seconds: int = 60) -> str:
 @whole_pcs
 def test_a_player_on_a_clean_pc_plays_and_is_asked_again(table):
     table.serve("--lab", "--ask-every", "0.5")
-    player = table.play("anna", table.pc(), "--moves", "15")
+    pc = table.pc()
+    player = table.play("anna", pc, "--moves", "15")
     out = said(player)
     assert player.returncode == 0 and "played 15 moves" in out, out + table.log.read_text()
-    assert table.log.read_text().count("anna: the PC has proved itself") >= 3
+    longer = table.play("anna", pc)                       # without an end: how many proofs fit into 15 moves depends on how fast the machine is
+    table.wait_for(r"(?s)2 anna: connected.*" + r"anna: the PC has proved itself.*" * 3, 60)
+    assert longer.poll() is None, said(longer) + table.log.read_text()
 
 
 @whole_pcs

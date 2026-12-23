@@ -65,7 +65,8 @@ certificates and the TPM's reset count. Then every file is searched with the kin
 a hit names the file and line, never the text, and the report then says that the folder is NOT ready to commit. The folder is made
 by this program and belongs to the person who ran sudo (SUDO_UID); only they can read it.
 
-Exit status: 0 every check PASS or INFO; 1 a check FAIL or NOT SEEN; 2 not root, or OUTDIR not usable; 3 the search found something.
+Exit status: 0 every check PASS or INFO; 1 a check FAIL or NOT SEEN; 2 not root, OUTDIR not usable, or the report not written
+whole; 3 the search found something.
 """
 from __future__ import annotations
 
@@ -791,11 +792,9 @@ def write_folder(out: Path, files: dict[str, str]) -> None:
                 os.mkdir(parent, 0o755, dir_fd=top)
                 fds[parent] = os.open(parent, flags, dir_fd=top)
             fd = os.open(leaf, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644, dir_fd=fds[parent])
-            try:
-                os.write(fd, files[rel].encode())
+            with os.fdopen(fd, "wb") as f:                  # writes all of it, or raises
+                f.write(files[rel].encode())
                 give(fd)
-            finally:
-                os.close(fd)
         for fd in fds.values():
             give(fd)
     finally:
@@ -843,9 +842,13 @@ def main(argv: list[str] | None = None, pc: PC | None = None, when: float | None
         "Yes: the search of CONTRIBUTING.md rule 4's kinds and for this PC's names found nothing.\n" if not hits else
         f"**NO.** The search found {len(hits)} places that still look private (file:line): {', '.join(hits[:30])}. Read them "
         "before anything is committed.\n")
-    write_folder(out, files)
     for c in checks:
         print(f"{c.state:8}  {c.name}: {c.seen}")
+    try:
+        write_folder(out, files)
+    except OSError as exc:
+        print(f"NOT complete: {out} could not be written whole ({exc.strerror}). Delete that folder, make room, and run this again.", file=sys.stderr)
+        return 2
     print(f"written: {out}/report.md" + (f"; NOT ready to commit: {len(hits)} places look private" if hits else ""))
     if hits:
         return 3

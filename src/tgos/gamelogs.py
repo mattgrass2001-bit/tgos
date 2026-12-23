@@ -32,7 +32,7 @@ from dataclasses import dataclass, field
 from itertools import islice
 from pathlib import Path
 
-from .games import VdfError, clean, get_ci, library_folders, read_vdf, steam_roots, steamapps_dir
+from .games import QUOTES, VdfError, clean, get_ci, library_folders, read_vdf, steam_roots, steamapps_dir
 from .launchers import EPIC_LINUX
 
 MAX_TAIL = 2 * 1024 * 1024          # of a log, the end is read
@@ -407,7 +407,6 @@ class Said:
 
 
 HOME_IN_PATH = re.compile(r"(?i)(?:[a-z]:)?[\\/]+(?:var[\\/]+home|home|users|run[\\/]+media|run[\\/]+user)[\\/]+[^\\/\s'\"]+")
-QUOTES = re.compile("[\"\u201c\u201d\u201e\u201f\u00ab\u00bb\u2033\uff02]")
 
 
 def quoted(text: str, limit: int = 160) -> str:
@@ -416,7 +415,7 @@ def quoted(text: str, limit: int = 160) -> str:
 
 
 def eac_logs(prefix: Path | None) -> list[Path]:
-    """Easy Anti-Cheat's launcher logs in a Proton folder, newest first."""
+    """Easy Anti-Cheat's launcher logs in a Proton folder, newest first. Only this account's own: the folder can lie on a drive that several people play from."""
     if prefix is None:
         return []
     base = prefix / "drive_c/users/steamuser/AppData/Roaming/EasyAntiCheat"
@@ -432,7 +431,7 @@ def eac_logs(prefix: Path | None) -> list[Path]:
                         st = os.lstat(p)
                     except OSError:
                         continue
-                    if stat.S_ISREG(st.st_mode):
+                    if stat.S_ISREG(st.st_mode) and st.st_uid == os.getuid():
                         out.append((st.st_mtime, p))
     except OSError:
         pass
@@ -566,14 +565,15 @@ def crash_of(s: Session, run=run_bounded) -> Crash:
     that Steam listed, or if it ran in the unit that Steam makes for the game. Epic's launcher makes none: the game runs in the launcher's own unit, which has
     the game's name only if the player opened the launcher with the game's desktop icon (seen on a real PC). So there the unit counts unless it was the launcher
     itself that crashed, and anywhere the name of the process, which for Fortnite begins with the game's. In a Flatpak the numbers are the sandbox's own.
-    journalctl itself picks the records: this message only, of the session's time only, the newest first and not more than JOURNAL_RECORDS."""
+    journalctl itself picks the records: this message only, of this account only (an administrator's journalctl shows everybody's, and another person can play the same game),
+    of the session's time only, the newest first and not more than JOURNAL_RECORDS."""
     if s.flatpak or s.clock_moved:
         return Crash(None)
     units = re.compile(rf"app-steam-app{re.escape(s.app)}-\d+\.scope" if s.launcher == "steam" else rf"app-{re.escape(s.app)}@[0-9a-f]+\.service")
     end = s.end if s.end is not None else time.time()
     try:
         r = run(["journalctl", "--quiet", "--no-pager", "--reverse", f"--lines={JOURNAL_RECORDS}", "--output=json", f"--output-fields={CRASH_FIELDS}",
-                 f"--since=@{int(max(s.start, end - JOURNAL_BACK))}", f"--until=@{int(end) + 60}", COREDUMP])
+                 f"--since=@{int(max(s.start, end - JOURNAL_BACK))}", f"--until=@{int(end) + 60}", COREDUMP, f"COREDUMP_UID={os.getuid()}"])
     except (OSError, ValueError, subprocess.SubprocessError):
         return Crash(None)
     if r.returncode not in (0, None):                     # also 1: journalctl ends with 0 when nothing matches

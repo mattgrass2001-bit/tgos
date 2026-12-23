@@ -31,6 +31,7 @@ from ..eventlog import ima, systemd_log, tcg
 from ..evidence import (QUOTE_BANK, QUOTE_PCRS, Evidence, b64, derive_nonce, runtime_to_dict, strict_b64decode,
                         strict_json_loads, unb64, verifier_url_problem)
 from ..status import collectors
+from ..tpm import keyproof
 
 STATE = Path(os.environ.get("TGOS_STATE", "/var/lib/tgos"))
 EK_CERT_NV_RSA = "0x01c00002"
@@ -301,6 +302,54 @@ def activate(w: Path, credential_file: bytes) -> bytes:
     finally:
         _run(["tpm2_flushcontext", "s.ctx"], w)
     return (w / "secret.bin").read_bytes()
+
+
+def key_challenges(sess: dict) -> list[dict[str, bytes]] | None:
+    """The keys with which the verifier wants the AK certified (tpm/keyproof.py, D-365), or None from a verifier before 0.9,
+    which asks for no key proof."""
+    asked = sess.get("key_challenges")
+    if asked is None:
+        return None
+    try:
+        if len(asked) > keyproof.MAX_ANSWERS:
+            raise ValueError(f"more than {keyproof.MAX_ANSWERS}")
+        out = [{part: strict_b64decode(c[part]) for part in ("public", "private", "seed")} for c in asked]
+        if any(len(blob) > keyproof.MAX_MESSAGE for c in out for blob in c.values()):
+            raise ValueError(f"one is longer than {keyproof.MAX_MESSAGE} bytes")
+        if not all(keyproof.is_challenge(c["public"]) for c in out):
+            raise ValueError("one is not the kind of key that a TGOS verifier makes, and this TPM uses no other")
+        return out
+    except (KeyError, TypeError, ValueError) as exc:
+        raise AgentError(f"verifier answer has unusable key_challenges: {_cut(str(exc))}") from None
+
+
+def prove_key(w: Path, challenges: list[dict[str, bytes]]) -> list[tuple[bytes, bytes]]:
+    """The TPM's own statement that the AK is in it, once with each of the verifier's keys: the TPM takes the key in under
+    the EK (TPM2_Import) and certifies the AK with it (TPM2_Certify). Nothing of the key stays in the TPM."""
+    answers = []
+    for challenge in challenges:
+        for part, blob in challenge.items():
+            (w / f"proof.{part}").write_bytes(blob)
+        for args in (["tpm2_import", "-C", "ek.ctx", "-u", "proof.public", "-i", "proof.private", "-s", "proof.seed", "-r", "proof.priv"],
+                     ["tpm2_load", "-C", "ek.ctx", "-u", "proof.public", "-r", "proof.priv", "-c", "proof.ctx"]):
+            _policy_session(w)
+            try:
+                _run([*args, "-P", "session:s.ctx"], w)
+            finally:
+                _run(["tpm2_flushcontext", "s.ctx"], w)
+        _run(["tpm2_certify", "-c", "ak.ctx", "-C", "proof.ctx", "-g", "sha256", "-o", "proof.msg", "-s", "proof.sig"], w)
+        answers.append(((w / "proof.msg").read_bytes(), (w / "proof.sig").read_bytes()))
+    return answers
+
+
+def prove_key_or_say_why(w: Path, challenges: list[dict[str, bytes]]) -> list[tuple[bytes, bytes]]:
+    """prove_key(), or no answer at all if the TPM does not do one of the steps: the verifier then says in its result what is
+    missing, which helps more than an attestation that ends here."""
+    try:
+        return prove_key(w, challenges)
+    except AgentError as exc:
+        print(f"tgos attest: this PC's TPM did not certify the attestation key: {_cut(str(exc))}", file=sys.stderr)
+        return []
 
 
 def quote(w: Path, nonce: bytes) -> tuple[bytes, bytes, dict[str, dict[int, bytes]]]:
@@ -648,7 +697,9 @@ class Attester:
             cred = unb64(sess["credential"])
         except (binascii.Error, ValueError) as exc:
             raise AgentError(f"verifier credential is not base64: {exc}") from exc
+        challenges = key_challenges(sess)
         secret = activate(w, cred)
+        key_proof = None if challenges is None else prove_key_or_say_why(w, challenges)
         nonce = derive_nonce(sess["session_id"], secret, challenge or b"", binding)
         msg, sig, pcrs = quote(w, nonce)
         ima_log = read_ima_log()  # right after the quote (review eventlog-1/policy-2: IMA boot_aggregate seal)
@@ -663,7 +714,7 @@ class Attester:
                       event_log=event_log, uefi_variables=mok,
                       runtime=runtime_to_dict(collectors.collect_runtime()),
                       agent={"name": "tgos-agent", "version": __version__, "time": int(time.time())}, ima_log=ima_log,
-                      pcr11_log=pcr11_log)
+                      pcr11_log=pcr11_log, key_proof=key_proof)
         result = _post(f"{verifier}/v1/sessions/{sess['session_id']}/evidence", json.loads(ev.to_json()),
                        timeout=self.timeout, check_listener=self.check_listener)
         check = check_result(result, sess["session_id"], self.pinned_key)
