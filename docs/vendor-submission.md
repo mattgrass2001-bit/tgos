@@ -230,7 +230,8 @@ TGOS includes an attester and a development verifier, both with source in this r
   manufacturer chains stored in NV `0x01C00100+`, e.g. Intel PTT's on-die CA chain;
 - a restricted RSA-2048 AK;
 - a SHA-256 quote over PCR 0-15 (the policy reads PCR 0-10 and 14). The nonce is derived from a MakeCredential secret
-  and an optional relying-party challenge, so a game server can bind a result to its own nonce;
+  and an optional relying-party challenge, so a game server can bind a result to its own nonce. For the version after 0.1.10 it
+  can bind the result to one player's TLS connection instead ([one-pc-one-player.md](one-pc-one-player.md));
 - the full TCG event log and IMA's runtime measurement list;
 - the raw `MokListRT`, `MokListXRT`, `MokListTrustedRT` and `SbatLevelRT` variables;
 - facts about the running system, which the result labels as attester-reported;
@@ -267,8 +268,11 @@ from the TPM to the verdict, not a judgement by a separate machine (§9). TGOS w
 - **The IOMMU's actual state, and kernel build options** (§6, findings 10 and 11).
 - **Runtime enforcement.** A root user who masks a TGOS unit in `/etc` and then changes the attester can report that all
   is well.
-- **Which machine is playing.** A quote relayed from another genuine, compliant machine verifies. Binding the machine to
-  the game session is the vendor's protocol.
+- **Which machine is playing.** A quote relayed from another genuine, compliant machine verifies. For the version after
+  0.1.10 TGOS has an offer for this, with an example of both sides ([one-pc-one-player.md](one-pc-one-player.md), E-680,
+  UNIT, used by no game): the proof is tied to the player's own TLS connection, account and question. It ends the use of a PC
+  whose owner does not know, of a PC that helps at the login only, and of one PC for many players at once. A PC whose
+  administrator helps one other player during the whole match still passes.
 
 ## 6. Findings that may matter to any Linux attestation verifier
 

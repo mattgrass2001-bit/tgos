@@ -127,7 +127,8 @@ Not executable in a VM lab (reported as `NOT_EXECUTABLE` with the reason):
 - X-02 TPM bus interposer or reset.
 - X-03 physical TPM provenance.
 - X-04 non-measuring or non-enforcing vendor firmware.
-- X-05 live relay of a challenge to another compliant machine, a known limit of TPM attestation.
+- X-05 live relay of a challenge to another compliant machine, a known limit of TPM attestation. `lab/edge-cases.py` shows it with two
+  VMs (`a-clean-pc-answers-for-another`), and what a game server can do about it ([one-pc-one-player.md](../../docs/one-pc-one-player.md)).
 
 Per-phase boot evidence in `phases/<phase>/`:
 

@@ -6,6 +6,7 @@ to an independent verifier. TPM operations use tpm2-tools (the standard, package
 from __future__ import annotations
 
 import binascii
+import contextlib
 import fcntl
 import hashlib
 import http.client
@@ -585,38 +586,47 @@ def firmware_log_to_send(path: str | None = None) -> bytes:
         raise AgentError(f"the firmware's event log {path} cannot be read ({exc}); nothing was sent") from exc
 
 
-def attest(verifier: str, save: bool = True, pinned_key: str | None = None, challenge: bytes | None = None,
-           allow_insecure_http: bool | None = None) -> dict:
-    """Attest this machine to `verifier`. Returns the signed result plus unsigned agent annotations: agent_check
-    ('authenticated' only with a pinned verifier key), authenticated (bool), boot_id, verifier_url.
+class Attester:
+    """One verifier and the keys this PC uses with it, prepared once for one attestation, or for several in a row (tgos.session). Raises
+    AgentError when the address or the key is refused; nothing has been sent then. Use close() when done: it removes the work directory."""
 
-    `allow_insecure_http` None = ALLOW_INSECURE_HTTP from /etc/tgos/attestation.conf. Plain http:// to a non-loopback
-    verifier is refused unless allowed (review verifier-4/agent-7); to a loopback one, nothing is sent unless root or
-    this user owns the socket that answers, or plain http is allowed (audit L-1, D-070). latest.json is written only for
-    a result that passed check_result; an unauthenticated one is saved with authenticated=false and shown as such. A
-    result larger than MAX_SAVED bytes as saved is refused, also with save=False (audit L-2)."""
-    conf = _config()
-    verifier = verifier.rstrip("/")
-    if allow_insecure_http is None:
-        allow_insecure_http = conf.allow_insecure_http
-    problem = verifier_url_problem(verifier, allow_insecure_http)
-    if problem:
-        raise AgentError(problem)
-    check_listener = not allow_insecure_http
-    pinned_key = check_pinned_key(pinned_key or conf.verifier_public_key)
-    with tempfile.TemporaryDirectory(prefix="tgos-attest-") as tmp:
-        w = Path(tmp)
-        ek_pub, ek_cert, ak_pub = prepare_keys(w, ak_home(verifier))   # one AK per verifier (D-182)
-        chain = read_ek_chain(w)
+    def __init__(self, verifier: str, pinned_key: str | None = None, allow_insecure_http: bool | None = None):
+        conf = _config()
+        self.verifier = verifier = verifier.rstrip("/")
+        if allow_insecure_http is None:
+            allow_insecure_http = conf.allow_insecure_http
+        problem = verifier_url_problem(verifier, allow_insecure_http)
+        if problem:
+            raise AgentError(problem)
+        self.check_listener = not allow_insecure_http
+        self.pinned_key = check_pinned_key(pinned_key or conf.verifier_public_key)
+        self._tmp = tempfile.TemporaryDirectory(prefix="tgos-attest-")
+        try:
+            self.w = Path(self._tmp.name)
+            self.ek_pub, self.ek_cert, self.ak_pub = prepare_keys(self.w, ak_home(verifier))   # one AK per verifier (D-182)
+            self.chain = read_ek_chain(self.w)
+        except BaseException:
+            self.close()
+            raise
+
+    def close(self) -> None:
+        self._tmp.cleanup()
+
+    def attest(self, challenge: bytes | None = None, binding: bytes = b"") -> dict:
+        """One attestation: the signed result plus unsigned agent annotations, as attest() returns it. Saves nothing. `binding` ties it to
+        a player's connection (tgos.session), in place of a relying party's `challenge`."""
+        w, verifier = self.w, self.verifier
         event_log = firmware_log_to_send()       # before anything is sent: a log it cannot read sends nothing (E-379)
-        request = {"ek_public": b64(ek_pub), "ek_certificate": b64(ek_cert),
-                   "ek_chain": [b64(c) for c in chain], "ak_public": b64(ak_pub)}
+        request = {"ek_public": b64(self.ek_pub), "ek_certificate": b64(self.ek_cert),
+                   "ek_chain": [b64(c) for c in self.chain], "ak_public": b64(self.ak_pub)}
         if challenge:
             request["challenge"] = b64(challenge)
+        if binding:
+            request["session_binding"] = b64(binding)
         try:
-            sess = _post(f"{verifier}/v1/sessions", request, check_listener=check_listener)
+            sess = _post(f"{verifier}/v1/sessions", request, check_listener=self.check_listener)
         except AgentError as exc:
-            if ek_cert is None and (w / NO_ONLINE_CERT).exists():       # KI-203: say what is missing, and why
+            if self.ek_cert is None and (w / NO_ONLINE_CERT).exists():       # KI-203: say what is missing, and why
                 raise AgentError(f"{exc}. This TPM holds no certificate of its maker, and "
                                  f"{(w / NO_ONLINE_CERT).read_text()}") from exc
             raise
@@ -630,7 +640,7 @@ def attest(verifier: str, save: bool = True, pinned_key: str | None = None, chal
         except (binascii.Error, ValueError) as exc:
             raise AgentError(f"verifier credential is not base64: {exc}") from exc
         secret = activate(w, cred)
-        nonce = derive_nonce(sess["session_id"], secret, challenge or b"")
+        nonce = derive_nonce(sess["session_id"], secret, challenge or b"", binding)
         msg, sig, pcrs = quote(w, nonce)
         ima_log = read_ima_log()  # right after the quote (review eventlog-1/policy-2: IMA boot_aggregate seal)
         pcr11_log = systemd_log.read()  # after the quote, PCR 11's records only (K-11, D-121; PCR 15's name the machine)
@@ -639,31 +649,46 @@ def attest(verifier: str, save: bool = True, pinned_key: str | None = None, chal
             p = Path(collectors.MOK_DIR) / name
             if p.exists():
                 mok[name] = p.read_bytes()
-        ev = Evidence(session_id=sess["session_id"], ek_public=ek_pub, ek_certificate=ek_cert, ak_public=ak_pub,
+        ev = Evidence(session_id=sess["session_id"], ek_public=self.ek_pub, ek_certificate=self.ek_cert, ak_public=self.ak_pub,
                       quote_message=msg, quote_signature=sig, quoted_pcrs=pcrs,
                       event_log=event_log, uefi_variables=mok,
                       runtime=runtime_to_dict(collectors.collect_runtime()),
                       agent={"name": "tgos-agent", "version": __version__, "time": int(time.time())}, ima_log=ima_log,
                       pcr11_log=pcr11_log)
         result = _post(f"{verifier}/v1/sessions/{sess['session_id']}/evidence", json.loads(ev.to_json()),
-                       check_listener=check_listener)
-    check = check_result(result, sess["session_id"], pinned_key)
-    check_result_shape(result["result"])
-    # Unsigned agent annotations (outside "result"): readers must re-verify with their own pinned key, never trust these.
-    result["agent_check"] = check
-    result["authenticated"] = check == "authenticated"
-    result["boot_id"] = current_boot_id()      # agent-10: lets `tgos status` tell a result of an earlier boot
-    result["verifier_url"] = verifier
-    result["received_at"] = int(time.time())   # by this PC's clock: with issued_at it shows clocks that differ (KI-200)
-    from ..verifier.service import clock_note
-    note = clock_note(result)
-    if note:
-        print(f"tgos attest: {note}", file=sys.stderr)
-    data = _bounded_json(result, MAX_SAVED)
-    if data is None:
-        raise AgentError(f"verifier result is larger than {MAX_SAVED} bytes as saved: refused, nothing saved")
+                       check_listener=self.check_listener)
+        check = check_result(result, sess["session_id"], self.pinned_key)
+        check_result_shape(result["result"])
+        # Unsigned agent annotations (outside "result"): readers must re-verify with their own pinned key, never trust these.
+        result["agent_check"] = check
+        result["authenticated"] = check == "authenticated"
+        result["boot_id"] = current_boot_id()      # agent-10: lets `tgos status` tell a result of an earlier boot
+        result["verifier_url"] = verifier
+        result["received_at"] = int(time.time())   # by this PC's clock: with issued_at it shows clocks that differ (KI-200)
+        from ..verifier.service import clock_note
+        note = clock_note(result)
+        if note:
+            print(f"tgos attest: {note}", file=sys.stderr)
+        data = _bounded_json(result, MAX_SAVED)
+        if data is None:
+            raise AgentError(f"verifier result is larger than {MAX_SAVED} bytes as saved: refused, nothing saved")
+        return result
+
+
+def attest(verifier: str, save: bool = True, pinned_key: str | None = None, challenge: bytes | None = None,
+           allow_insecure_http: bool | None = None) -> dict:
+    """Attest this machine to `verifier`. Returns the signed result plus unsigned agent annotations: agent_check
+    ('authenticated' only with a pinned verifier key), authenticated (bool), boot_id, verifier_url.
+
+    `allow_insecure_http` None = ALLOW_INSECURE_HTTP from /etc/tgos/attestation.conf. Plain http:// to a non-loopback
+    verifier is refused unless allowed (review verifier-4/agent-7); to a loopback one, nothing is sent unless root or
+    this user owns the socket that answers, or plain http is allowed (audit L-1, D-070). latest.json is written only for
+    a result that passed check_result; an unauthenticated one is saved with authenticated=false and shown as such. A
+    result larger than MAX_SAVED bytes as saved is refused, also with save=False (audit L-2)."""
+    with contextlib.closing(Attester(verifier, pinned_key, allow_insecure_http)) as attester:
+        result = attester.attest(challenge)
     if save:
         latest = latest_path()
         latest.parent.mkdir(parents=True, exist_ok=True)
-        _write_atomic(latest, data, 0o644)
+        _write_atomic(latest, _bounded_json(result, MAX_SAVED), 0o644)
     return result

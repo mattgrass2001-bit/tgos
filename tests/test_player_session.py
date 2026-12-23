@@ -1,0 +1,620 @@
+"""One PC's proof, tied to one player's connection (D-350, docs/one-pc-one-player.md, E-680): what ties the two, the game server's rules, the
+exporter of the example, and the example's two programs with whole simulated PCs (tests/softpc.py; UNIT, every TPM is a software one)."""
+from __future__ import annotations
+
+import base64
+import contextlib
+import hashlib
+import hmac
+import io
+import json
+import re
+import shlex
+import shutil
+import signal
+import socket
+import struct
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+import pytest
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+import softpc
+from test_audit_verifier import _open_session
+from tgos import session
+from tgos.agent import agent
+from tgos.evidence import derive_nonce
+from tgos.verifier.service import VerifierError, canonical
+
+ROOT = Path(__file__).resolve().parents[1]
+EXAMPLE = ROOT / "examples" / "player-session"
+sys.path.insert(0, str(EXAMPLE))
+import tls  # noqa: E402
+
+whole_pcs = pytest.mark.skipif(bool(softpc.missing_programs()), reason=f"not installed: {', '.join(softpc.missing_programs())}")
+
+
+# --- what ties the two ----------------------------------------------------------------------------------------------------
+def test_the_binding_is_the_one_that_the_page_describes():
+    """The page's test vector, computed once more from the formula with nothing of tgos.session."""
+    nonce, exported, account = bytes(range(32)), bytes(range(32, 64)), "Zoë"
+    data = b"tgos-session-binding-v1\0" + b"\0\x20" + nonce + b"\0\x20" + exported + b"\0\x04" + account.encode() + b"\0\0\0\x07"
+    want = hashlib.sha256(data).digest()
+    assert session.binding(nonce, exported, account, 7) == want
+    page = (ROOT / "docs" / "one-pc-one-player.md").read_text()
+    assert want.hex() in page
+
+
+def test_no_two_questions_share_a_binding():
+    base = (bytes(32), bytes(32), "ab", 1)
+    others = [(b"\1" * 32, base[1], "ab", 1), (base[0], b"\1" * 32, "ab", 1), (base[0], base[1], "a", 1), (base[0], base[1], "abc", 1),
+              (base[0], base[1], "ab\0", 1), (base[0], base[1], "ab", 2), (base[0], base[1], "ab", 256)]
+    assert len({session.binding(*parts) for parts in (base, *others)}) == len(others) + 1
+
+
+@pytest.mark.parametrize("parts", [(bytes(31), bytes(32), "a", 1), (bytes(32), bytes(33), "a", 1), (bytes(32), b"", "a", 1), (bytes(32), bytes(32), "", 1),
+                                   (bytes(32), bytes(32), "a" * 257, 1), (bytes(32), bytes(32), "\ud800", 1), (bytes(32), bytes(32), "a", 0),
+                                   (bytes(32), bytes(32), "a", 2**32), (bytes(32), bytes(32), "a", True), (bytes(32), bytes(32), "a", "1")])
+def test_parts_that_are_not_as_described_are_refused(parts):
+    with pytest.raises(ValueError):
+        session.binding(*parts)
+
+
+# --- the PC's part ----------------------------------------------------------------------------------------------------
+class FakeAttester:
+    made: list = []
+
+    def __init__(self):
+        self.asked, self.closed = [], False
+        FakeAttester.made.append(self)
+
+    def attest(self, binding):
+        self.asked.append(binding)
+        if len(self.asked) == 3:
+            raise agent.AgentError("the TPM is gone")
+        return {"result": {"n": len(self.asked)}, "signature": "s", "boot_id": "this names a start"}
+
+    def close(self):
+        self.closed = True
+
+
+def ask_line(sequence=1, **changes) -> bytes:
+    q = {"nonce": base64.b64encode(bytes(32)).decode(), "exported": base64.b64encode(bytes(32)).decode(), "account": "anna", "sequence": sequence}
+    return json.dumps({**q, **changes}).encode() + b"\n"
+
+
+def answers_to(lines: bytes) -> list[dict]:
+    FakeAttester.made = []
+    out = io.StringIO()
+    session.answer_questions(io.BytesIO(lines), out, FakeAttester)
+    return [json.loads(line) for line in out.getvalue().splitlines()]
+
+
+def test_the_keys_stay_prepared_until_an_error():
+    got = answers_to(b"".join(ask_line(n) for n in range(1, 6)))
+    assert [("answer" in a, a["sequence"]) for a in got] == [(True, 1), (True, 2), (False, 3), (True, 4), (True, 5)]
+    assert got[2]["error"] == "the TPM is gone" and "boot_id" not in got[0]["answer"]        # D-184: a start's id goes to nobody
+    first, second = FakeAttester.made
+    assert len(first.asked) == 3 and len(second.asked) == 2 and first.closed and second.closed
+    assert first.asked[1] == session.binding(bytes(32), bytes(32), "anna", 2)
+
+
+@pytest.mark.parametrize("line", [b"{}\n", b"[]\n", b"no json\n", ask_line(nonce="AA=="), ask_line(nonce=7), ask_line(account=None), ask_line(sequence="1"),
+                                  ask_line(sequence=1.0), b'{"nonce": "a", "nonce": "b"}\n'])
+def test_a_wrong_question_gets_an_error_and_the_next_one_an_answer(line):
+    wrong, right = answers_to(line + ask_line(2))
+    assert "error" in wrong and wrong["sequence"] is None and "answer" in right
+    assert len(FakeAttester.made) == 1 and len(FakeAttester.made[0].asked) == 1, "the wrong question reached the TPM"
+
+
+def test_an_endless_question_ends_the_program():
+    got = answers_to(b" " * (session.MAX_LINE + 1) + ask_line())
+    assert len(got) == 1 and "at most" in got[0]["error"] and FakeAttester.made == []
+
+
+# --- the game server's part -------------------------------------------------------------------------------------------
+class Game:
+    """A PlayerSessions with a clock that the test moves, and a verifier that signs what the test says."""
+
+    def __init__(self, rules=lambda result: []):
+        self.key, self.now = Ed25519PrivateKey.generate(), 0.0
+        self.public = base64.b64encode(self.key.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)).decode()
+        self.sessions = session.PlayerSessions(self.public, rules, answer_within=60, ask_every=300, clock=lambda: self.now)
+        self.accounts, self.questions = {}, {}
+
+    @staticmethod
+    def exported(connection, nonce: bytes) -> bytes:
+        return hashlib.sha256(str(connection).encode() + nonce).digest()     # stands in for TLS: another value for each connection
+
+    def open(self, connection, account="anna"):
+        self.accounts[connection] = account
+        self.questions[connection] = self.sessions.open(connection, account, lambda nonce: self.exported(connection, nonce))
+
+    def proof(self, connection, tpm="aa", start="s1", bound=True, key=None, of=None, account=None, **changes) -> dict:
+        """What the PC with `tpm` answers for the open question of `connection`; `of`: it sees another connection than that."""
+        q = self.questions[connection]
+        nonce = base64.b64decode(q["nonce"])
+        want = session.binding(nonce, self.exported(of or connection, nonce), account or self.accounts[connection], q["sequence"])
+        result = {"session_binding": base64.b64encode(want).decode(), "quote": {"counters_tag": start},
+                  "subject": {"ek_pseudonym": tpm, "ek_pseudonym_bound": bound}, **changes}
+        key = key or self.key
+        public = key.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+        return {"result": result, "signature": base64.b64encode(key.sign(canonical(result))).decode(),
+                "verifier_public_key": base64.b64encode(public).decode()}
+
+    def answer(self, connection, **how) -> list:
+        return self.sessions.answer(connection, self.proof(connection, **how))
+
+    def tick(self, seconds: float) -> list:
+        self.now += seconds
+        ask, end = self.sessions.tick()
+        self.questions.update(ask)
+        return end
+
+
+def test_a_player_plays_while_the_pc_keeps_proving_itself():
+    g = Game()
+    g.open("c1")
+    assert not g.sessions.may_play("c1")
+    for _ in range(5):
+        assert g.answer("c1") == [] and g.sessions.may_play("c1")
+        before = g.questions["c1"]
+        assert g.tick(239) == [] and g.questions["c1"] == before
+        assert g.tick(122) == [] and g.questions["c1"]["sequence"] == before["sequence"] + 1 and g.questions["c1"]["nonce"] != before["nonce"]
+        assert g.sessions.may_play("c1"), "play goes on while the PC answers"
+        g.now += 59
+
+
+@pytest.mark.parametrize("how, why", [
+    ({"of": "c2"}, "another connection"), ({"account": "bert"}, "another connection, account"), ({"session_binding": None}, "another connection"),
+    ({"key": Ed25519PrivateKey.generate()}, "not signed by our verifier"), ({"bound": False}, "which TPM"), ({"bound": "yes"}, "which TPM"),
+    ({"tpm": ""}, "which TPM"), ({"tpm": None}, "which TPM"), ({"start": None}, "which TPM"), ({"quote": None}, "which TPM"), ({"subject": []}, "which TPM")])
+def test_what_a_first_answer_is_refused_for(how, why):
+    g = Game()
+    g.open("c1")
+    [(connection, reason)] = g.answer("c1", **how)
+    assert connection == "c1" and why in reason and not g.sessions.may_play("c1")
+    assert g.sessions.answer("c1", {})[0][1] == "this connection is not open", "a refused connection got a second try"
+
+
+@pytest.mark.parametrize("signed", [None, [], "x", {}, {"result": {}}, {"result": 1, "signature": "", "verifier_public_key": ""}])
+def test_an_answer_that_is_no_signed_result_is_refused(signed):
+    g = Game()
+    g.open("c1")
+    assert "not signed" in g.sessions.answer("c1", signed)[0][1]
+
+
+def test_a_changed_result_is_refused():
+    g = Game()
+    g.open("c1")
+    signed = g.proof("c1", of="c2")
+    signed["result"]["session_binding"] = g.proof("c1")["result"]["session_binding"]
+    assert "not signed" in g.sessions.answer("c1", signed)[0][1]
+
+
+@pytest.mark.parametrize("how, why", [({"tpm": "bb"}, "another PC answered"), ({"start": "s2"}, "restarted or slept")])
+def test_a_later_answer_must_come_from_the_same_pc_and_start(how, why):
+    g = Game()
+    g.open("c1")
+    assert g.answer("c1") == [] and g.tick(361) == []
+    assert why in g.answer("c1", **how)[0][1] and not g.sessions.may_play("c1")
+
+
+def test_an_older_proof_does_not_answer_a_newer_question():
+    g = Game()
+    g.open("c1")
+    first = g.proof("c1")
+    assert g.sessions.answer("c1", first) == [] and g.tick(361) == []
+    assert "another connection, account or question" in g.sessions.answer("c1", first)[0][1]
+    g.open("c1")
+    second = g.proof("c1")
+    assert g.sessions.answer("c1", second) == []
+    assert g.sessions.answer("c1", second)[0][1] == "an answer to no question"
+
+
+def test_a_late_answer_and_no_answer_end_the_connection():
+    g = Game()
+    g.open("c1")
+    g.open("c2")
+    g.now = 60.5
+    assert "within 60 s" in g.answer("c1")[0][1]
+    assert g.tick(0) == [("c2", "no answer within 60 s")] and not g.sessions.may_play("c2")
+    g.open("c3")
+    assert g.answer("c3") == [] and g.tick(361) == [] and g.tick(60) == [] and g.sessions.may_play("c3")
+    assert g.tick(0.5) == [("c3", "no answer within 60 s")] and not g.sessions.may_play("c3")
+
+
+def test_one_pc_carries_one_player_and_the_newest_stays():
+    g = Game()
+    for c, account in (("c1", "anna"), ("c2", "bert"), ("c3", "carl")):
+        g.open(c, account)
+    assert g.answer("c1") == []
+    assert g.answer("c2") == [("c1", "the same PC has proved itself for another account")]
+    assert not g.sessions.may_play("c1") and g.sessions.may_play("c2")
+    assert g.answer("c3", tpm="bb") == [] and g.sessions.may_play("c2"), "another PC's player was ended"
+    g.sessions.close("c1")                                  # the caller closes the ended one: the newer one keeps the TPM
+    g.open("c4", "anna")
+    assert g.answer("c4") == [("c2", "the same PC has proved itself for another account")]
+    g.sessions.close("c4")
+    g.open("c5", "bert")
+    assert g.answer("c5") == [], "a player who left still held the PC"
+
+
+def test_one_player_may_have_several_connections():
+    """The lobby and the match, or the old connection and the one after a lost network."""
+    g = Game()
+    for c in ("lobby", "match"):
+        g.open(c, "anna")
+        assert g.answer(c) == []
+    assert g.sessions.may_play("lobby") and g.sessions.may_play("match")
+    g.open("c3", "bert")
+    assert sorted(c for c, _ in g.answer("c3")) == ["lobby", "match"]
+    assert not g.sessions.may_play("lobby") and not g.sessions.may_play("match")
+
+
+def test_another_players_proof_harms_nobody():
+    """Handing in a proof that a PC gave for something else ends no game of that PC's player, and no rule or list of banned PCs sees it."""
+    seen = []
+    g = Game(lambda result: seen.append(result["subject"]["ek_pseudonym"]) or [])
+    g.open("c1")
+    g.open("c2", "bert")
+    assert g.answer("c1") == [] and seen == ["aa"]
+    assert [c for c, _ in g.answer("c2", of="c1")] == ["c2"] and g.sessions.may_play("c1") and seen == ["aa"]
+
+
+def test_the_makers_rules_decide():
+    banned = {"aa"}
+    g = Game(lambda r: ["this PC is banned"] if r["subject"]["ek_pseudonym"] in banned else [])
+    g.open("c1")
+    assert g.answer("c1") == [("c1", "this PC is banned")]
+    g.open("c2")
+    assert g.answer("c2", tpm="bb") == []
+
+
+def test_more_time_while_the_verifier_is_down():
+    """Whoever has proved the PC gets more time; who has not does not get in."""
+    g = Game()
+    g.open("c1")
+    assert g.answer("c1") == [] and g.tick(361) == []
+    g.open("c2", "bert")
+    g.sessions.give_time(100)
+    assert [c for c, _ in g.tick(61)] == ["c2"] and g.sessions.may_play("c1")
+    g.now += 98
+    assert g.answer("c1") == []
+
+
+def test_questions_are_spread():
+    g = Game()
+    for n in range(40):
+        g.open(n, f"player {n}")
+        assert g.answer(n, tpm=f"tpm {n}") == []
+    first = [g.questions[n] for n in range(40)]
+    g.tick(300)
+    asked = sum(a != b for a, b in zip(first, g.questions.values()))
+    assert 0 < asked < 40
+
+
+def test_the_strict_rules_refuse_a_virtual_tpm_and_a_result_without_the_baseline():
+    result = {"verdicts": {"eac_linux_v2_platform_requirements": {"state": "met_on_virtual_tpm"}, "hardware_trust": "virtual"}, "checks": []}
+    problems = " ".join(session.strict_rules(min_release="0.1.9", require_pass=("K-12",))(result))
+    assert all(word in problems for word in ("physical", "TGOS baseline 1", "0.1.9", "K-10", "K-12"))
+
+
+def test_a_connection_is_opened_once_and_with_a_name():
+    g = Game()
+    g.open("c1")
+    with pytest.raises(ValueError):
+        g.open("c1")
+    with pytest.raises(ValueError):
+        g.open("c2", "")
+    assert not g.sessions.may_play("c2")
+
+
+# --- the exporter of the example -------------------------------------------------------------------------------------
+@pytest.fixture(scope="module")
+def certificate(tmp_path_factory):
+    d = tmp_path_factory.mktemp("certificate")
+    subprocess.run(["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256", "-nodes", "-days", "2", "-subj", "/CN=game.example",
+                    "-addext", "subjectAltName=DNS:game.example,IP:127.0.0.1", "-keyout", d / "key.pem", "-out", d / "cert.pem"],
+                   check=True, capture_output=True)
+    return d
+
+
+@contextlib.contextmanager
+def ends(certificate, **client):
+    """The two ends of one connection."""
+    here, there = socket.socketpair()
+    made: list = []
+    t = threading.Thread(target=lambda: made.append(tls.Connection(there, certificate=str(certificate / "cert.pem"), key=str(certificate / "key.pem"))))
+    t.start()
+    player = tls.Connection(here, **{"trust": str(certificate / "cert.pem"), "host": "game.example", **client})
+    t.join()
+    yield made[0], player
+    player.close()
+    made[0].close()
+
+
+def test_both_ends_export_one_value_and_another_connection_another(certificate):
+    with ends(certificate) as (server, player), ends(certificate) as (server2, player2):
+        a, b = bytes(32), b"\1" * 32
+        assert server.export(a) == player.export(a) and server.export(b) == player.export(b) and server2.export(a) == player2.export(a)
+        assert len({server.export(a), server.export(b), server2.export(a), server2.export(b)}) == 4
+        player.send("x" * 50000)
+        assert server.receive(5) == b"x" * 50000 and server.receive(0.01) is None
+
+
+@pytest.mark.parametrize("client", [{"host": "other.example"}, {"trust": "/etc/ssl/openssl.cnf"}])
+def test_the_player_refuses_a_server_that_it_does_not_know(certificate, client):
+    here, there = socket.socketpair()
+
+    def serve():
+        with contextlib.suppress(OSError):
+            tls.Connection(there, certificate=str(certificate / "cert.pem"), key=str(certificate / "key.pem"))
+    t = threading.Thread(target=serve)
+    t.start()
+    with pytest.raises(ConnectionError):
+        tls.Connection(here, **{"trust": str(certificate / "cert.pem"), "host": "game.example", **client})
+    t.join()
+
+
+def expand(secret: bytes, label: bytes, context: bytes) -> bytes:
+    """HKDF-Expand-Label of RFC 9846 section 7.1 with SHA-384, for up to one block."""
+    label = b"tls13 " + label
+    def out(n):
+        info = struct.pack(">HB", n, len(label)) + label + bytes([len(context)]) + context
+        return hmac.new(secret, info + b"\1", hashlib.sha384).digest()[:n]
+    return out
+
+
+def test_the_exported_value_is_the_one_of_the_standard(certificate, tmp_path):
+    """Against another program and against the standard: `openssl s_client` writes the connection's exporter secret to a file, and the
+    value is computed from it by hand (RFC 9846 section 7.5)."""
+    log = tmp_path / "keys"
+    with socket.create_server(("127.0.0.1", 0)) as listener:
+        client = subprocess.Popen(["openssl", "s_client", "-connect", f"127.0.0.1:{listener.getsockname()[1]}", "-keylogfile", log, "-ciphersuites",
+                                   "TLS_AES_256_GCM_SHA384", "-quiet"], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            server = tls.Connection(listener.accept()[0], certificate=str(certificate / "cert.pem"), key=str(certificate / "key.pem"))
+            client.stdin.write(b"hello\n")
+            client.stdin.flush()
+            assert server.receive(5) == b"hello"
+            secret = bytes.fromhex(re.search(r"^EXPORTER_SECRET \w+ (\w+)$", log.read_text(), re.M)[1])
+            nonce = bytes(range(32))
+            derived = expand(secret, session.EXPORTER_LABEL.encode(), hashlib.sha384(b"").digest())(48)
+            assert server.export(nonce) == expand(derived, b"exporter", hashlib.sha384(nonce).digest())(32)
+            server.close()
+        finally:
+            client.kill()
+            client.wait()
+
+
+def test_tls_1_2_is_refused(certificate):
+    with socket.create_server(("127.0.0.1", 0)) as listener:
+        client = subprocess.Popen(["openssl", "s_client", "-connect", f"127.0.0.1:{listener.getsockname()[1]}", "-tls1_2"], stdin=subprocess.DEVNULL,
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        with pytest.raises(ConnectionError):
+            tls.Connection(listener.accept()[0], certificate=str(certificate / "cert.pem"), key=str(certificate / "key.pem"))
+        client.wait(timeout=10)
+
+
+def test_no_connection_can_be_taken_up_again(certificate):
+    """The server sends no session ticket: every connection is new, and proves itself."""
+    with socket.create_server(("127.0.0.1", 0)) as listener:
+        client = subprocess.Popen(["openssl", "s_client", "-connect", f"127.0.0.1:{listener.getsockname()[1]}"], stdin=subprocess.PIPE,
+                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        server = tls.Connection(listener.accept()[0], certificate=str(certificate / "cert.pem"), key=str(certificate / "key.pem"))
+        client.stdin.write(b"hello\n")
+        client.stdin.flush()
+        assert server.receive(5) == b"hello"
+        server.send("goodbye")
+        server.close()
+        out = client.communicate(timeout=10)[0]
+    assert b"goodbye" in out and b"New, TLSv1.3" in out and b"Session Ticket arrived" not in out, out.decode()
+
+
+# --- the example's two programs, with whole simulated PCs ---------------------------------------------------------------
+@pytest.fixture(scope="module")
+def maker(tmp_path_factory):
+    return softpc.Maker(tmp_path_factory.mktemp("maker") / "ca")
+
+
+class Table:
+    """A verifier, the example's game server, and players, each with the PC that answers for them."""
+
+    def __init__(self, base: Path, maker, certificate: Path):
+        self.base, self.maker, self.certificate, self.made = base, maker, certificate, []
+        self.verifier = softpc.SoftVerifier(base / "verifier", maker).start()
+        self.server, self.log = None, base / "server.txt"
+
+    def pc(self, vector="tgos-0.1.8-protected"):
+        pc = softpc.SoftPC(self.base / f"pc{len(self.made)}", self.maker, vector).power_on()
+        self.made.append(pc)
+        return pc
+
+    def program(self, name: str, *argv: str, **how) -> subprocess.Popen:
+        return subprocess.Popen([sys.executable, "-u", str(EXAMPLE / name), *argv], text=True, env={"PYTHONPATH": str(ROOT / "src"), "PATH": "/usr/bin:/bin"},
+                                **how)
+
+    def serve(self, *options: str) -> None:
+        self.server = self.program("server.py", "--certificate", str(self.certificate / "cert.pem"), "--key", str(self.certificate / "key.pem"),
+                                   "--verifier-key", self.verifier.key, *options, stdout=self.log.open("w"), stderr=subprocess.STDOUT)
+        self.address = "127.0.0.1:" + self.wait_for(r"listening on port (\d+)")
+
+    def wait_for(self, pattern: str, seconds: float = 30) -> str:
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            if found := re.search(pattern, self.log.read_text()):
+                return found[1] if found.groups() else found[0]
+            time.sleep(0.05)
+        raise AssertionError(f"no {pattern!r} in the server's log:\n{self.log.read_text()}")
+
+    def answers(self, pc) -> str:
+        """The command that the maker's anti-cheat starts on `pc`."""
+        return shlex.join(pc.command("tgos", "session", "--verifier", self.verifier.url, "--verifier-key", self.verifier.key, "--allow-insecure-http"))
+
+    def play(self, account: str, pc, *options: str, server: str | None = None) -> subprocess.Popen:
+        player = self.program("player.py", "--server", server or self.address, "--trust", str(self.certificate / "cert.pem"), "--account", account,
+                              "--answer-with", self.answers(pc), *options, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        self.made.append(player)
+        return player
+
+    def stop(self) -> None:
+        for one in self.made:
+            if isinstance(one, subprocess.Popen):
+                one.kill()
+                one.communicate()
+            else:
+                one.power_off()
+        if self.server:
+            self.server.kill()
+            self.server.wait()
+            print(self.log.read_text())             # shown for a test that fails, and by -rP (evidence/player-session)
+        self.verifier.kill()
+
+
+@pytest.fixture
+def table(tmp_path, maker, certificate, request):
+    t = Table(tmp_path, maker, certificate)
+    yield t
+    print(f"--- {request.node.name}")
+    t.stop()
+
+
+def said(player: subprocess.Popen, seconds: int = 60) -> str:
+    return player.communicate(timeout=seconds)[0]
+
+
+@whole_pcs
+def test_a_player_on_a_clean_pc_plays_and_is_asked_again(table):
+    table.serve("--lab", "--ask-every", "0.5")
+    player = table.play("anna", table.pc(), "--moves", "15")
+    out = said(player)
+    assert player.returncode == 0 and "played 15 moves" in out, out + table.log.read_text()
+    assert table.log.read_text().count("anna: the PC has proved itself") >= 3
+
+
+@whole_pcs
+def test_no_move_counts_before_the_proof(table):
+    table.serve("--lab")
+    host, port = table.address.split(":")
+    player = tls.Connection(socket.create_connection((host, int(port))), trust=str(table.certificate / "cert.pem"), host=host)
+    for line in ({"login": "anna"}, {"move": 1}):
+        player.send(json.dumps(line))
+    assert "question" in json.loads(player.receive(10)) and json.loads(player.receive(10)) == {"refused": "prove your PC first"}
+    player.close()
+
+
+@whole_pcs
+def test_without_the_lab_switch_a_virtual_tpm_never_plays(table):
+    table.serve()
+    out = said(table.play("anna", table.pc(), "--moves", "1"))
+    assert "after 0 moves" in out and "'met_on_virtual_tpm'" in out and "physical" in out, out
+
+
+@whole_pcs
+def test_a_pc_with_the_protections_off_does_not_play(table):
+    table.serve("--lab")
+    out = said(table.play("anna", table.pc("tgos-0.1.8-general"), "--moves", "1"))
+    assert "after 0 moves" in out and "not_met" in out, out
+
+
+@whole_pcs
+def test_a_clean_pc_that_only_visits_another_server_does_not_answer_for_its_host(table):
+    """The clean PC's player is on somebody else's server, and that server is itself a client of the real one: it hands the real server's
+    question to the visitor and the visitor's answer to the real server. The clean PC answers for its own connection, which is another."""
+    table.serve("--lab")
+    pem, key = str(table.certificate / "cert.pem"), str(table.certificate / "key.pem")
+    with socket.create_server(("127.0.0.1", 0)) as listener:
+        visitor = table.play("anna", table.pc(), server=f"127.0.0.1:{listener.getsockname()[1]}")
+        inside = tls.Connection(listener.accept()[0], certificate=pem, key=key)
+    host, port = table.address.split(":")
+    outside = tls.Connection(socket.create_connection((host, int(port))), trust=pem, host=host)
+    outside.send(json.dumps({"login": json.loads(inside.receive(10))["login"]}))
+    inside.send(outside.receive(10).decode())
+    answer = inside.receive(30)
+    assert "answer" in json.loads(answer), answer
+    outside.send(answer.decode())
+    end = json.loads(outside.receive(10))
+    assert end == {"end": "the proof was made for another connection, account or question"}
+    outside.close()
+    inside.close()
+    assert "ended" not in said(visitor)
+
+
+@whole_pcs
+def test_a_helper_that_leaves_ends_the_other_players_game(table):
+    """The owner of the clean PC helps a player who sits elsewhere, and then turns that PC off."""
+    table.serve("--lab", "--ask-every", "1", "--answer-within", "5")
+    clean = table.pc()
+    player = table.play("bert", clean)
+    table.wait_for("bert: the PC has proved itself")
+    clean.power_off()
+    out = said(player)
+    assert "no answer within 5 s" in out, out
+
+
+@whole_pcs
+def test_one_clean_pc_does_not_carry_two_players(table):
+    table.serve("--lab", "--ask-every", "1")
+    clean = table.pc()
+    first = table.play("bert", clean)
+    table.wait_for("bert: the PC has proved itself")
+    second = table.play("carl", clean, "--moves", "15")
+    assert "the same PC has proved itself for another account" in said(first)
+    assert "played 15 moves" in said(second)
+
+
+@whole_pcs
+@pytest.mark.parametrize("next_start, why", [("tgos-0.1.8-protected", "restarted or slept"), ("tgos-0.1.8-general", "not_met")])
+def test_a_restart_behind_a_living_connection_ends_the_game(table, next_start, why):
+    """A game that runs on the PC that answers cannot outlive that PC's restart."""
+    table.serve("--lab", "--ask-every", "2", "--answer-within", "20")
+    clean = table.pc()
+    player = table.play("bert", clean)
+    table.wait_for("bert: the PC has proved itself")
+    clean.power_on(next_start)
+    out = said(player)
+    assert why in out, out
+
+
+@whole_pcs
+def test_what_stays_possible_a_clean_pc_that_helps_all_along(table):
+    """NOT stopped, and the page says so: a clean PC whose administrator answers for one player elsewhere for as long as that player plays.
+    The player's program runs on no PC of TGOS at all here."""
+    table.serve("--lab", "--ask-every", "0.5")
+    out = said(table.play("bert", table.pc(), "--moves", "15"))
+    assert "played 15 moves" in out
+
+
+# --- the verifier's part ------------------------------------------------------------------------------------------------
+def test_the_tpm_signs_a_binding_under_a_label_of_its_own():
+    sid, secret, want = "ab" * 16, bytes(range(32)), bytes(range(32, 64))
+    assert derive_nonce(sid, secret, want) == hashlib.sha256(b"tgos-attest-v1" + sid.encode() + secret + want).digest()
+    assert derive_nonce(sid, secret, binding=want) == hashlib.sha256(b"tgos-attest-session-v1" + sid.encode() + secret + want).digest()
+
+
+def test_the_verifier_refuses_a_binding_that_is_not_as_described(tmp_path):
+    tpm, verifier, _, _ = _open_session(tmp_path)
+    request = {"ek_public": agent.b64(tpm.ek_public), "ak_public": agent.b64(tpm.ak_public), "ek_certificate": agent.b64(tpm.ek_cert_der)}
+    good = agent.b64(bytes(32))
+    assert "session_id" in verifier.create_session({**request, "session_binding": good})
+    for wrong in (agent.b64(bytes(31)), agent.b64(bytes(33)), "", 7, [good], "not base64"):
+        with pytest.raises(ValueError):                     # VerifierError is a ValueError
+            verifier.create_session({**request, "session_binding": wrong})
+    with pytest.raises(VerifierError, match="takes the place of challenge"):
+        verifier.create_session({**request, "session_binding": good, "challenge": good})
+
+
+@whole_pcs
+def test_an_answer_to_a_challenge_is_no_answer_for_a_connection(table):
+    """Whoever asks a PC with `tgos attest --challenge`, of this version or an older one, gets nothing that a game server takes for a
+    connection's proof: the TPM signs the two under different labels, and the verifier names them in different fields."""
+    want = session.binding(bytes(32), bytes(32), "bert", 1)
+    done = table.pc().attest(table.verifier.url, table.verifier.key, "--allow-insecure-http", "--challenge", want.hex())
+    result = json.loads(done.stdout)["result"]
+    assert result["relying_party_challenge"] == base64.b64encode(want).decode() and result["session_binding"] is None
