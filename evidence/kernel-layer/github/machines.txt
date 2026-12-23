@@ -70,3 +70,23 @@ run 51396080313, job 158803124322, the tools of commit 7c4fec35
 INTEL(R) XEON(R) PLATINUM 8573C
 pc sha256:761f5c952b9dcb8c35d40626e052f0b686668672b9019665ccd64925ada48dbf
 BUILD_ID="TGOS 0.1.10 dev-gf77c66e on Bazzite Stable (F45.20261221)"
+
+== the small VM, fourth round, the repaired attacks "borrow-code" and "turn-hook": small-vm-4.jsonl, cost-4.jsonl
+run 51400404312, job 158818157669, the tools of commit c651a125
+7.0.0-1020-azure
+4
+Intel(R) Xeon(R) 6973P-C
+Mem:           15982         931       13963          42        1431       15051
+crw-rw---- 1 root kvm 10, 232 Dec 23 17:41 /dev/kvm
+8
+b270264b94414120b5ec6456e8e60817591c6eeb181cce4ad07f329735213fe5  /var/tgos/probe/layer_probe.ko
+
+== the small VM, fifth round, the same on another machine: small-vm-5.jsonl, cost-5.jsonl
+run 51400404312, job 158818157724, the tools of commit c651a125
+7.0.0-1018-aws
+4
+Intel(R) Xeon(R) 6975P-C
+Mem:           15701        1020       13600          44        1416       14681
+crw-rw---- 1 root kvm 10, 232 Dec 23 17:57 /dev/kvm
+8
+b270264b94414120b5ec6456e8e60817591c6eeb181cce4ad07f329735213fe5  /var/tgos/probe/layer_probe.ko

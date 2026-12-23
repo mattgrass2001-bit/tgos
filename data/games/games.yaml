@@ -1664,7 +1664,7 @@ games:
     trust_signals:
       - kind: required_on_windows
         signals: [secure_boot, tpm]
-        said: "'Secure Boot, TPM 2.0, and HVCI must be enabled to enter High-Roller and Arena modes.' Since 2026-05-08 the two modes can be played on Linux and Steam Deck again; the notes do not say what is asked there."
+        said: "'Secure Boot, TPM 2.0, and HVCI must be enabled to enter High-Roller and Arena modes.' IRONMACE wrote on 2026-05-08 that it had repaired the two modes for Linux and Steam Deck; it does not say what is asked there, and whether it still holds was not checked."
         by: "IRONMACE (Early Access Season #9 notes)"
         date: 2026-04-28
         source: "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1830797770244464"
