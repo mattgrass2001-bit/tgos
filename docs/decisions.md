@@ -264,6 +264,8 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-332](#d-332) | A listed GRUB with published flaws can be refused from a day on, at the earliest 30 days after a stable version that brings a repaired one; no day is set yet | accepted, for the version after 0.1.10; amends D-183; UNIT | 2026-12-23 |
 | [D-333](#d-333) | IO-1 asks for `amd_iommu=force_isolation`, which keeps cards in AMD PCs from sending ready-made addresses past the IOMMU; `pci=noats` stays off the line, because some Intel graphics need what it switches off | accepted, for the version after 0.1.10; UNIT, VIRTUAL | 2026-12-23 |
 | [D-350](#d-350) | A proof can be tied to one player's TLS connection, account and question, in a field and under a label of its own; one TPM carries one account at a time. A clean PC whose administrator helps during the whole match stays possible, and we say so | accepted, for the version after 0.1.10; UNIT, no game uses it | 2026-12-23 |
+| [D-355](#d-355) | A PC counts as a virtual machine by its own signs too, not only by systemd's word, and a real security chip in a virtual machine no longer gives `met` |
+| [D-356](#d-356) | No virtual machine is disguised in the lab; to test a machine that systemd does not report, the test changes systemd's answer |
 | [D-360](#d-360) | No key for tested versions stays on GitHub or on a PC: they are signed by hand from a USB stick, and the developer builds have a key of their own | accepted for the version after 0.1.10, changes [D-012](#d-012); UNIT, VIRTUAL with test keys; the real keys are unchanged so far | 2026-12-23 |
 | [D-290](#d-290) | The left Ctrl, the left Alt and Delete, held for five seconds, restart a PC whose screen is dead: the kernel's own key combination, switched on by TGOS | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-23 |
 | [D-291](#d-291) | TGOS tells the player that the graphics card stopped answering: during the game, as the reason when the game closes, and at the next login; by the kernel's log alone | accepted, for the version after 0.1.10; UNIT, VIRTUAL with written lines | 2026-12-23 |
@@ -7754,6 +7756,49 @@ does (2026-12-22)**
 - **Evidence:** E-680 to E-682, [record](../evidence/player-session/README.md), `tests/test_player_session.py`, `lab/edge-cases.py` (`a-clean-pc-answers-for-another`). Two readings of the design, one for how a game's operator would use it and one for claims that go too far, changed points 2 and 6, the spread questions, more time while the verifier is down, and the page's
   sections on several verifiers, bans and load balancers. A third, of the protocol alone, was planned and not done. Three reviews of the finished change found more, and E-682 has what they found and what was repaired. [attestation-protocol.md §7c](attestation-protocol.md#7c-tied-to-a-players-connection).
 
+### D-355
+
+**A PC counts as a virtual machine by its own signs too, and a real chip in one does not give `met` (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-690 to E-692). The checks VIRTUAL, the verdict UNIT ([record](../evidence/virtual-signs/README.md)). No real chip was handed to a virtual machine **[UNTESTED]**.
+- **Context:** TPM-1 and VIRT-1 asked only `systemd-detect-virt`, or the processor's flag when that failed. When it said "none", the PC's own check passed TPM-1 and could say `met` in a virtual machine ([KI-42](known-issues.md)). In the verifier the
+  certificate of a virtual TPM settles this. It does not for a real chip that a virtual machine uses: there `met` was possible even when the machine itself said `kvm`.
+- **Decision:**
+  1. Six kinds of signs count beside systemd's word: the firmware's name in the start-up log, the processor's hypervisor flag, the makers of the ACPI tables, ACPI devices and PCI devices that only virtual machines have, and a TPM that says it is a program
+     ([`virtual.py`](../src/tgos/policy/virtual.py)).
+  2. One sign is enough, and it **only takes away**: TPM-1 and VIRT-1 warn, so the verdict is at most `met_on_virtual_tpm`. No sign is never "this is a real PC"; in a remote result VIRT-1 then stays `unknown`.
+  3. This holds in the verifier too, also for a real chip. The signs that the PC reports are its own word, and a word may only take away ([D-023](#d-023)). A firmware's name in the start-up log cannot accuse a PC falsely: PCR 0, which the chip signs, holds its digest.
+     VIRT-1 then has the basis `measured`, unless the PC also reports signs itself. The other way round it proves nothing: the chip signs neither the text nor the type of an event, so a PC that changes the log it sends can leave the name out.
+  4. A sign has to have a source, and what real PCs show too is left out. The list was held against the ACPI tables of 721 real PCs, the PCI devices of 275,146 and 14 real start-up logs without a false alarm (E-692). The processor's flag and the TPM's maker could not be held against data.
+     systemd's own word is wrong on a few old PCs (`vm-other` on 3 of about 162,800, none with firmware after 2014). It counts all the same, as it did on the PC before.
+  5. A container is no virtual machine: its TPM is the PC's own. When systemd names one, VIRT-1 says so, and TPM-1 in the verifier passes as before.
+  6. What the attester sends is shown only in the exact form that such a sign has. Anything else counts and is not repeated.
+- **What does not change:** which checks count, the exit codes and the state names. `met_on_virtual_tpm` is also the state for a real chip in a virtual machine: a fourth state would be new to everyone who reads results, and what it says to do is the same. VIRT-1 and `hardware_trust` show which of the two it
+  is. TGOS baseline 1 keeps its definition: a machine that says it is virtual, by systemd's word or by a sign that it read, does not meet it. An older agent sends no list of signs; then the log, systemd's word and the processor's flag, which it sends, decide.
+- **Rejected alternatives and why:**
+  1. *The TPM's certificate in the local check.* The chip's certificate and the proof that the chip holds it need a second party that asks. A check on the PC alone can be given another chip's certificate.
+  2. *Measuring how long instructions take.* Times differ between processors and power states. That gives false alarms, and nothing that somebody else can check.
+  3. *Broader rules for the log:* firmware parts below 16 MiB, no version, an empty owner's key, a log that does not fit the chip. Real PCs have each of them (E-692).
+  4. *The table `WAET`, Microsoft's or Google's names, virtio's vendor id, the chipset that QEMU imitates.* The first adds nothing to the makers' names, and real PCs have the others.
+  5. *Virtual machine programs installed on the PC.* They say nothing about the PC they are installed on.
+  6. *A new signed fact about the kind of TPM.* The signed result names the maker already (`platform.tpm_manufacturer`), so a service that wants only TPMs inside the processor can ask for that.
+  7. *A list of the PCR 0 values of known firmware for virtual machines*, so that a changed log does not help. It would need an entry for each version of each distribution's package, and firmware with another name has another value.
+- **Limits:** a real chip that nothing else started still gives `met` in a virtual machine that shows none of the signs, or that leaves them out of the report it sends ([KI-395](known-issues.md)). In a remote result the signs find only a machine that reports honestly.
+  The signs are read by `tgos status` and `tgos attest`. The project's own tools for records (`tools/first-start-report.py`, `bench/`, `lab/suite/physical.py`) still take a PC for real by systemd's word alone; whoever runs them knows which PC it is. Baseline 1's published note says that TPM-1 may warn only for a virtual TPM.
+  A baseline is not changed once it is released, so the note does not name the new case. A layer below the kernel that TGOS itself would add one day (E-570) sets the processor's flag, and this rule would have to know it by then.
+- **Evidence:** E-690 to E-692, [record](../evidence/virtual-signs/README.md), `tests/test_virtual_signs.py`.
+
+### D-356
+
+**No virtual machine is disguised in the lab (2026-12-23)**
+
+- **Status:** accepted (E-691).
+- **Context:** whether `tgos status` notices a virtual machine that systemd does not report had never been tried, because the lab must not hide a virtual machine ([`lab/lib.sh`](../lab/lib.sh), rule 1 of [CONTRIBUTING.md](../CONTRIBUTING.md#rules-that-are-never-broken)).
+- **Decision:** the rule stays, without an exception. The check depends on systemd's answer and not on how it came about, so the test gives `tgos status` a stand-in for `systemd-detect-virt` that says "none", in an ordinary virtual machine. A TPM that another start has already used is a
+  software TPM that stays switched on between two machines ([`two-starts.py`](../evidence/virtual-signs/two-starts.py)).
+- **Rejected:** an exception for one test. It would show the same thing, and it would put instructions for hiding a virtual machine into a public repository.
+- **Not shown by it:** how a machine looks that somebody has disguised well. [KI-395](known-issues.md) takes it that such a machine shows no sign at all.
+
 ### D-360
 
 **No key for tested versions stays on GitHub or on a PC: they are signed by hand from a USB stick, and the developer builds have a key of their own (2026-12-23)**
@@ -7789,6 +7834,7 @@ does (2026-12-22)**
   - The program knows only this first change. The next one needs an addition ([KI-400](known-issues.md)).
   - What it does not solve is listed in the [guide](update-keys.md#what-this-does-not-solve).
 - **Evidence:** E-700 (the plan, the program and the base's own `skopeo` and `bootc`), E-701 (GitHub's scripts), E-702 (a whole TGOS in a VM); [record](../evidence/update-keys/README.md); `tests/test_update_keys.py`, `tests/test_update_source.py`.
+
 
 ### D-290
 
