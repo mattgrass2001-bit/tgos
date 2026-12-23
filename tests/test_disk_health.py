@@ -346,9 +346,11 @@ def test_the_check_runs_before_the_lock_ends_before_it_and_may_touch_only_disks_
 
 def test_the_check_adds_no_ordering_that_could_put_it_after_the_lock():
     """PrivateTmp= orders a unit after systemd-tmpfiles-setup (which comes after udev, which comes after the lock), and mount-bound options
-    can do the same: with Before=tgos-protected-hardening that is an ordering cycle, and systemd may drop the lock to break it."""
+    can do the same: with Before=tgos-protected-hardening that is an ordering cycle, and systemd may drop the lock to break it.
+    ReadOnlyPaths=/run is not in this list: `systemctl show` gives the same After=, Requires=, Wants= and RequiresMountsFor= with it (E-728)."""
     s = unit(UNIT)["Service"]
-    for key in ("PrivateTmp", "ReadWritePaths", "ReadOnlyPaths", "InaccessiblePaths", "BindPaths", "BindReadOnlyPaths",
+    assert s["ReadOnlyPaths"] == "/run"
+    for key in ("PrivateTmp", "ReadWritePaths", "InaccessiblePaths", "BindPaths", "BindReadOnlyPaths",
                 "TemporaryFileSystem", "JoinsNamespaceOf", "PrivateDevices", "DynamicUser", "StateDirectory", "CacheDirectory", "LogsDirectory"):
         assert key not in s, key
     u = unit(UNIT)["Unit"]

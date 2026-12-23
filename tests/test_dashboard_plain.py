@@ -11,6 +11,9 @@ import pytest
 from tgos.dashboard import plain
 from tgos.dashboard.model import AttestationConfig, Inputs, build_model, check_rows
 import test_deployment_pin as T
+from test_measured_state import boot, changed
+from test_own_report import OLD, RECORDS, judge
+from test_pin_initrd_scripts import HEALTHY_POSTURE_V1
 from test_posture import HEALTHY_POSTURE
 
 FIX = Path(__file__).parent / "fixtures"
@@ -121,6 +124,51 @@ def test_every_status_has_an_honest_look(cid, status):
         assert ("does not change this PC's result" in r.plain) == (status in ("fail", "warn", "unknown"))
     else:                                                              # no words for a status that the policy never gives: the technical row
         assert (cid, status) in {("K-11", "warn"), ("K-13", "warn"), ("SB-5", "fail")} and r.shown == status
+
+
+def test_with_a_remote_check_a_missing_record_of_the_start_is_not_called_harmless():
+    """A remote check goes by the record of the start (D-331). The words said that a missing one changes nothing and that there is nothing to do."""
+    checked = AttestationConfig(present=True, verifier_url="https://v.example", verifier_public_key="A" * 43 + "=")
+    for status in ("unknown", "fail"):                                 # "fail" too: a start whose lock was missing makes no record either
+        text = row(model(check("K-13", status), conf=checked), "K-13").plain
+        assert plain.NO_EFFECT not in text and plain.NOTHING_TO_DO not in text
+        assert "a remote check by this TGOS version looks for two protections in this record (K-5 and IO-1)" in text and 'says "not met" when it does not find them' in text
+        assert "restart the PC in Protected Gaming Mode" in text and "top of this page" not in text           # the row stands on pages with other results at their top
+        without = row(model(check("K-13", status)), "K-13").plain                                                  # without a remote check none is named
+        assert "remote" not in without and plain.NO_EFFECT in without and plain.NOTHING_TO_DO in without
+    grey = row(model(check("K-13", "unknown", {"only_unproven": True}), conf=checked), "K-13")
+    assert grey.shown == "n/a" and plain.NO_EFFECT in grey.plain                                                  # grey says nothing about this PC
+    for cid in ("K-11", "K-12", "SB-5"):                                                                           # and no other check is about this record
+        assert "remote" not in row(model(check(cid, "unknown"), conf=checked), cid).plain
+
+
+BEFORE_THE_LOCK = ["enter-initrd", "tgos-deployment:unpinned:rawio-holder", "leave-initrd", "sysinit", "ready"]
+
+
+@pytest.mark.parametrize("words, kw, missed", [
+    (boot(None), {}, True), (boot(), {"log": None}, True), (boot("tgos-posture:unreadable"), {}, True),
+    (boot(HEALTHY_POSTURE_V1.replace("lockdown=integrity", "lockdown=none")), {}, True),                  # a word of version 1 decides nothing (D-219)
+    (BEFORE_THE_LOCK, {}, True),                                                             # a FAIL, and the initrd wrote no state at all
+    (boot(changed(iommus="?")), {}, True), (boot(changed(lsm="?")), {}, True), (boot(changed(groups="DMA:3,unmanaged:20")), {}, True),
+    (boot(changed(kexec_load_disabled="?")), {}, False), (boot(changed(lockdown="?")), {}, False),         # the record leaves open what the measured line shows
+    (boot(changed(no_group="0200:1")), {}, False)],
+    ids=["no word", "no log", "unreadable", "version 1", "no lock", "IOMMUs unread", "modules unread", "unknown groups", "kexec unread", "lockdown unread", "a device without a group"])
+def test_the_words_about_the_record_are_those_of_the_judge(words, kw, missed):
+    """The policy engine itself, once on the PC and once as a verifier: K-13's words name the remote check exactly when that one misses the record."""
+    def rows(mode, entry=RECORDS):
+        c, v = judge(words, entry, mode, **kw)
+        return check_rows([x.to_dict() for x in c.values()], "local" if mode == "local" else "verifier"), v
+    own, _ = rows("local")
+    remote, verdict = rows("remote")
+    assert bool(verdict["unverified"]) is missed and set(verdict["unverified"]) <= {"K-5", "IO-1"} and verdict["failing"] == []
+    for made in (own, remote):
+        k13 = next(r for r in made if r.id == "K-13")
+        assert k13.shown in ("fail", "unknown") and plain.NO_EFFECT in k13.plain
+        plain.with_a_remote_check(made)
+        assert (plain.REMOTE_NEEDS_IT in k13.plain, plain.NO_EFFECT in k13.plain) == (missed, not missed)
+    old, verdict = rows("remote", OLD)                                    # 0.1.6 to 0.1.8, before the day: a verifier still believes the PC's report
+    plain.with_a_remote_check(old)
+    assert verdict["unverified"] == [] and not any(plain.REMOTE_NEEDS_IT in r.plain for r in old)
 
 
 def test_checks_that_count_and_the_verdict_keep_their_look():

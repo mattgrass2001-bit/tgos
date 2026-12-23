@@ -19,18 +19,21 @@ BUSCTL = '''#!/bin/bash
 [[ "$1 $2 $3 $4 $5 $6" == "--system --auto-start=no --timeout=10 call org.fedoraproject.FirewallD1 /org/fedoraproject/FirewallD1" ]] || exit 2
 shift 6
 case "$*" in
-  "org.fedoraproject.FirewallD1 getDefaultZone") [[ $OFF ]] && { echo "Call failed: The name is not activatable" >&2; exit 1; }; echo "s \\"${USUAL-FedoraWorkstation}\\"" ;;
-  "org.fedoraproject.FirewallD1.zone changeZoneOfInterface ss "*) [[ $REFUSES ]] && { echo "Call failed" >&2; exit 1; }; echo "$5 $4" >>"$DONE"; echo "s \\"$4\\"" ;;
+  "org.fedoraproject.FirewallD1 getDefaultZone") [[ $OFF == *asked* ]] && { echo "Call failed: The name is not activatable" >&2; exit 1; }; echo "s \\"${USUAL-FedoraWorkstation}\\"" ;;
+  "org.fedoraproject.FirewallD1.zone changeZoneOfInterface ss "*) [[ $OFF == *told* ]] && { echo "Call failed" >&2; exit 1; }; echo "$5 $4" >>"$DONE"; echo "s \\"$4\\"" ;;
   *) exit 2 ;;
 esac
 '''
 
 
 def run(tmp: Path, *words: str, uuid: str = "u-1", **about: str) -> tuple[subprocess.CompletedProcess, str]:
-    for name, text in {"nmcli": NMCLI, "busctl": BUSCTL}.items():
+    """`firewalld.conf` in the folder TMP is the firewall's file, if the test has made one."""
+    script = SCRIPT.read_text()
+    assert script.count("/etc/") == script.count(" /etc/firewalld/firewalld.conf ")
+    for name, text in {"nmcli": NMCLI, "busctl": BUSCTL, "script": script.replace("/etc/firewalld/", f"{tmp}/")}.items():
         (tmp / name).write_text(text)
         (tmp / name).chmod(0o755)
-    done = subprocess.run([SCRIPT, *(words or ("wlan0", "pre-up"))], env={"PATH": f"{tmp}:{os.environ['PATH']}", "CONNECTION_UUID": uuid, "DONE": str(tmp / "done"), **about}, capture_output=True, text=True, timeout=20)
+    done = subprocess.run([tmp / "script", *(words or ("wlan0", "pre-up"))], env={"PATH": f"{tmp}:{os.environ['PATH']}", "CONNECTION_UUID": uuid, "DONE": str(tmp / "done"), **about}, capture_output=True, text=True, timeout=20)
     return done, (tmp / "done").read_text() if (tmp / "done").exists() else ""
 
 
@@ -61,14 +64,26 @@ def test_another_event_does_nothing(tmp_path, words, uuid):
     assert (done.returncode, changed) == (0, "")
 
 
-@pytest.mark.parametrize("about", [{"GONE": "1"}, {"REFUSES": "1"}], ids=["no such network", "the firewall says no"])
-def test_what_goes_wrong_is_said_and_never_called_done(tmp_path, about):
-    done, changed = run(tmp_path, **about)
+def test_a_network_that_is_gone_is_said_and_never_called_done(tmp_path):
+    done, changed = run(tmp_path, GONE="1")
     assert done.returncode and changed == "" and done.stderr and not done.stdout
 
 
-def test_a_pc_without_firewalld_has_its_network_and_nothing_is_changed(tmp_path):
-    done, changed = run(tmp_path, OFF="1")
+@pytest.mark.parametrize("off", ["asked", "told", "asked and told"], ids=["back in the middle", "goes in the middle", "all the time"])
+def test_a_firewall_that_starts_again_or_is_off_for_now_has_the_zone_from_networkmanager_when_it_is_back(tmp_path, off):
+    """`systemctl restart firewalld`, or a person who stops it for a moment, while the PC joins the network. NetworkManager gives each connection's zone out when firewalld is back, and nobody else tells it which one."""
+    (tmp_path / "firewalld.conf").write_text("# DefaultZone=drop\nDefaultZone=FedoraWorkstation\nMinimalMark=100\n")
+    done, changed = run(tmp_path, OFF=off)
+    told = "told" in off
+    assert changed == ("" if told else "wlan0 public\n") + "wlan0 connection.zone public\n" and done.stderr
+    assert (done.returncode, bool(done.stdout)) == ((1, False) if told else (0, True))      # what goes wrong is never called done
+
+
+@pytest.mark.parametrize("file", [None, "DefaultZone=home\n", "DefaultZone=FedoraWorkstation2\n", "#DefaultZone=FedoraWorkstation\n", ""], ids=["no firewalld", "another usual zone", "a zone with a longer name", "a remark", "an empty file"])
+def test_a_pc_without_firewalld_or_with_another_zone_has_its_network_and_nothing_is_changed(tmp_path, file):
+    if file is not None:
+        (tmp_path / "firewalld.conf").write_text(file)
+    done, changed = run(tmp_path, OFF="asked")
     assert (done.returncode, changed, done.stdout) == (0, "", "")
 
 

@@ -24,6 +24,8 @@ def _print_checks(checks: list[dict], verdict: dict, header: str) -> None:
             print(f"           -> {c['remediation']}")
     print(f"\nEAC Linux v2 platform requirements: {verdict['state'].upper()}"
           + (f"  failing: {', '.join(verdict['failing'])}" if verdict["failing"] else ""))
+    if unproven := [*verdict.get("unverified", []), *verdict.get("not_evaluated", [])]:
+        print(f"Not proven, and that counts as not met: {', '.join(_check_id(i) for i in unproven)}")
     print(f"  {verdict['note']}")
 
 

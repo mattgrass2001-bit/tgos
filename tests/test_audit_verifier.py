@@ -499,6 +499,9 @@ UNPRINTABLE = {
     "check-id-is-a-list": _set("checks.0.id", ["TPM-1"]),
     "check-status-is-a-list": _set("checks.0.status", ["fail"]),
     "failing-holds-a-number": _set(f"{VERDICT}.failing", [1]),
+    "unverified-holds-a-number": _set(f"{VERDICT}.unverified", [1]),
+    "unverified-is-no-list": _set(f"{VERDICT}.unverified", "IO-1"),
+    "not-evaluated-is-nothing": _set(f"{VERDICT}.not_evaluated", None),
 }
 
 
@@ -525,6 +528,22 @@ def test_control_a_printable_unauthenticated_answer_still_exits_5(tmp_path, monk
     _answering(monkeypatch, b'{"session_id": "s1", "credential": "AAAA"}', _self_signed(_printable_result()))
     assert cli.main(["attest", "--verifier", "http://127.0.0.1:9"]) == cli.EXIT_UNAUTHENTICATED
     assert "UNAUTHENTICATED RESULT" in capsys.readouterr().out
+
+
+def test_an_answer_that_is_not_met_names_what_could_not_be_proven(tmp_path, monkeypatch, capsys):
+    """A check without an answer counts as not met (D-009). `tgos attest` ended with "NOT_MET" and no reason when nothing else failed."""
+    _unpinned_agent(monkeypatch, tmp_path)
+    for unverified, missing, said in ((["IO-1", "K-5"], [], True), (["IO-1"], ["K-5"], True), ([], [], False)):
+        result = _printable_result()
+        result["verdicts"]["eac_linux_v2_platform_requirements"].update(state="not_met", failing=[], unverified=unverified, not_evaluated=missing)
+        _answering(monkeypatch, b'{"session_id": "s1", "credential": "AAAA"}', _self_signed(result))
+        cli.main(["attest", "--verifier", "http://127.0.0.1:9"])
+        out = capsys.readouterr().out
+        assert "platform requirements: NOT_MET\n" in out and ("Not proven, and that counts as not met: IO-1, K-5\n" in out) is said, out
+    result["verdicts"]["eac_linux_v2_platform_requirements"]["unverified"] = ["\x1b[2J", "IO-1\nMET"]            # whoever answers: no signs for the terminal (RB-10)
+    _answering(monkeypatch, b'{"session_id": "s1", "credential": "AAAA"}', _self_signed(result))
+    cli.main(["attest", "--verifier", "http://127.0.0.1:9"])
+    assert "Not proven, and that counts as not met: ??2J, IO-1?MET\n" in capsys.readouterr().out
 
 
 def test_ver4_a_deeply_nested_verifier_answer_exits_2(tmp_path, monkeypatch):
