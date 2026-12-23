@@ -91,13 +91,25 @@ from hashlib import md5
 def is_service() -> bool:
     return sys.argv[0].endswith("input-remapper-service")
 '''
-FILES = {rp.PIPE: PIPE, rp.READER: READER, rp.UTILS: UTILS}
+CONFIG = '''from inputremapper.configs.paths import PathUtils
+from inputremapper.user import UserUtils
+
+
+class GlobalConfig:
+    def _save_config(self):
+        """Save the config to the file system."""
+        if UserUtils.user == "root":
+            return
+
+        PathUtils.touch(self.path)
+'''
+FILES = {rp.PIPE: PIPE, rp.READER: READER, rp.UTILS: UTILS, rp.CONFIG: CONFIG}
 AS_READ = {name: hashlib.sha256(text.encode()).hexdigest() for name, text in FILES.items()}
 
 
 @pytest.fixture
 def base(tmp_path):
-    """A root folder with the three files, and what Python made of the old ones."""
+    """A root folder with the four files, and what Python made of the old ones."""
     here = tmp_path / "root/usr/lib/python3.15/site-packages/inputremapper"
     for name, text in FILES.items():
         (here / name).parent.mkdir(parents=True, exist_ok=True)
@@ -119,6 +131,10 @@ def remapper(base, tmp_path, monkeypatch):
         @staticmethod
         def mkdir(path):
             os.makedirs(path, exist_ok=True)
+
+        @staticmethod
+        def touch(path):
+            Path(path).touch()
     logger, user = types.SimpleNamespace(debug=lambda *a: None), types.SimpleNamespace(user=ME, home=str(tmp_path))
     for name, inside in (("inputremapper", {}), ("inputremapper.configs", {}), ("inputremapper.configs.paths", {"PathUtils": PathUtils}), ("inputremapper.logging", {}), ("inputremapper.logging.logger", {"logger": logger}),
                          ("inputremapper.user", {"UserUtils": user}), ("inputremapper.ipc", {}), ("inputremapper.gui", {})):
@@ -177,11 +193,26 @@ def test_root_looks_in_the_folder_of_the_person_and_not_in_its_own(base, remappe
 
 @pytest.mark.parametrize("name, by_pkexec, root", [("input-remapper-service", False, True), ("input-remapper-reader-service", False, True), ("input-remapper-reader-service", True, True), ("input-remapper-control", True, True),
                                                    ("input-remapper-gtk", False, False), ("input-remapper-control", False, False)])
-def test_what_runs_as_root_for_a_person_saves_no_names_of_keys(remapper, name, by_pkexec, root, monkeypatch):
-    """input-remapper saves the names of the keys in the person's settings folder, unless `is_service` says yes."""
+def test_what_runs_as_root_for_a_person_saves_nothing(remapper, name, by_pkexec, root, tmp_path, monkeypatch):
+    """input-remapper saves the names of the keys and its settings in the person's settings folder, unless `is_service` says yes."""
     monkeypatch.setattr(sys, "argv", [f"/usr/bin/{name}"])
     monkeypatch.setenv("PKEXEC_UID", "1000") if by_pkexec else monkeypatch.delenv("PKEXEC_UID", raising=False)
     assert sys.modules["inputremapper.utils"].is_service() is root
+    remapper.user.user = "somebody"                                                                         # the tests run as root on some machines
+    config = sys.modules["inputremapper.configs.global_config"].GlobalConfig()
+    config.path = str(tmp_path / "config.json")
+    config._save_config()
+    assert os.path.exists(config.path) is not root
+
+
+def test_root_itself_saves_no_settings_as_before(remapper, tmp_path, monkeypatch):
+    monkeypatch.setattr(sys, "argv", ["/usr/bin/input-remapper-gtk"])
+    monkeypatch.delenv("PKEXEC_UID", raising=False)
+    remapper.user.user = "root"
+    config = sys.modules["inputremapper.configs.global_config"].GlobalConfig()
+    config.path = str(tmp_path / "config.json")
+    config._save_config()
+    assert not os.path.exists(config.path)
 
 
 def test_the_helper_makes_nothing_itself(remapper):
@@ -266,10 +297,11 @@ def test_what_python_made_of_the_old_files_goes(base):
     (lambda here: (here / rp.PIPE).write_text(PIPE + "# new\n"), "ipc/pipe.py has changed: read it again"),
     (lambda here: (here / rp.READER).write_text(READER + "# new\n"), "gui/reader_service.py has changed: read it again"),
     (lambda here: (here / rp.UTILS).write_text(UTILS + "# new\n"), "utils.py has changed: read it again"),
+    (lambda here: (here / rp.CONFIG).write_text(CONFIG + "# new\n"), "configs/global_config.py has changed: read it again"),
     (lambda here: (here / rp.READER).unlink(), "gui/reader_service.py is not there"),
     (lambda here: here.rename(here.parent / "another"), "input-remapper is there 0 times"),
     (lambda here: (here.parents[2] / "python3.16/site-packages/inputremapper").mkdir(parents=True), "input-remapper is there 2 times"),
-], ids=["new pipes", "a new reader", "another file", "no reader", "no input-remapper", "two of them"])
+], ids=["new pipes", "a new reader", "another file", "new settings", "no reader", "no input-remapper", "two of them"])
 def test_the_build_stops_at_files_that_nobody_has_read(base, change, says):
     here = base / "usr/lib/python3.15/site-packages/inputremapper"
     change(here)

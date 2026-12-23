@@ -4,9 +4,9 @@
 usage: remapper-pipes.py [ROOT]
 
 input-remapper's window has a helper of root read the keyboards and mice. The two talk through pipes in a folder under /tmp, which belongs to the person, or to whoever makes it first,
-and the helper opened whatever lay there. Once it had a mouse to read, it also saved the names of the keys in the person's settings folder, as root and following links. This changes three
-of input-remapper's files: the folder is in the person's own part of /run, where no other account can write; the helper makes nothing itself and opens nothing but a pipe that belongs to that
-person; and it saves nothing, like input-remapper's service. Which commands the person's programs can have root run at all is in 49-tgos-ask-first.rules.
+and the helper opened whatever lay there. Once it had a mouse to read, it also saved the names of the keys in the person's settings folder, as root and following links; so does the service with its
+settings, when the window had to start it. This changes four of input-remapper's files: the folder is in the person's own part of /run, where no other account can write; the helper makes nothing itself and opens nothing but a pipe that belongs to that
+person; and what runs as root for the person saves nothing there. Which commands the person's programs can have root run at all is in 49-tgos-ask-first.rules.
 The build stops when one of the files is no longer the one that was read (AS_READ). Whoever stops here reads the new files, looks whether the change still fits or is no longer needed,
 and writes their new SHA-256 into AS_READ.
 """
@@ -14,11 +14,12 @@ import hashlib
 import sys
 from pathlib import Path
 
-PIPE, READER, UTILS = "ipc/pipe.py", "gui/reader_service.py", "utils.py"
+PIPE, READER, UTILS, CONFIG = "ipc/pipe.py", "gui/reader_service.py", "utils.py", "configs/global_config.py"
 AS_READ = {                                                                     # input-remapper 2.2.1, Bazzite 45.20261221
     PIPE: "3a172efe42463075ed7bfa0c6909bafdc5bfdab92f454cf03373dba9d74865de",
     READER: "6f7e6d2f78e5b5a2cb0c772b13da56bbf1e66484798e9674463ec29764e2cb7f",
     UTILS: "f54dde38abb4435abee8a84ebfb7d198d74e7ccc8d89d089034e7326248df9b7",
+    CONFIG: "0e6b82ba136bbca120c18a214c510877bafd490eafc7a9ee2d4f1739e4533ffe",
 }
 CHANGES = {
     PIPE: [
@@ -52,8 +53,12 @@ CHANGES = {
     UTILS: [
         ("import sys\nfrom hashlib import md5\n", "import os\nimport sys\nfrom hashlib import md5\n"),
         ("    return sys.argv[0].endswith(\"input-remapper-service\")\n",
-         "    # what runs as root for a user must not write to the user's folders\n    return \"PKEXEC_UID\" in os.environ or sys.argv[0].endswith(\n"
+         "    # what runs as root for a user counts, too: the callers then write no file\n    return \"PKEXEC_UID\" in os.environ or sys.argv[0].endswith(\n"
          "        (\"input-remapper-service\", \"input-remapper-reader-service\")\n    )\n"),
+    ],
+    CONFIG: [
+        ("from inputremapper.user import UserUtils\n", "from inputremapper.user import UserUtils\nfrom inputremapper.utils import is_service\n"),
+        ("        if UserUtils.user == \"root\":\n", "        if UserUtils.user == \"root\" or is_service():\n"),
     ],
 }
 

@@ -47,7 +47,7 @@ polkit.addRule(function(action, subject) {
         }
     }
     if (action.id == "inputremapper") {                                  // pkexec input-remapper-control ...
-        var asked = /^\/usr\/s?bin\/input-remapper-control --command start-(reader-service|daemon)( -d)?$/.test(action.lookup("command_line"));
+        var asked = /^(\/usr)?\/s?bin\/input-remapper-control --command start-(reader-service|daemon)( -d)?$/.test(action.lookup("command_line"));
         return asked && subject.local ? polkit.Result.AUTH_ADMIN : polkit.Result.NO;
     }
 });

@@ -1,3 +1,22 @@
+--- a/inputremapper/configs/global_config.py
++++ b/inputremapper/configs/global_config.py
+@@ -28,6 +28,7 @@
+ from inputremapper.configs.paths import PathUtils
+ from inputremapper.logging.logger import VERSION, logger
+ from inputremapper.user import UserUtils
++from inputremapper.utils import is_service
+ 
+ MOUSE = "mouse"
+ WHEEL = "wheel"
+@@ -136,7 +137,7 @@
+ 
+     def _save_config(self) -> None:
+         """Save the config to the file system."""
+-        if UserUtils.user == "root":
++        if UserUtils.user == "root" or is_service():
+             logger.debug("Skipping config file creation for the root user")
+             return
+ 
 --- a/inputremapper/gui/reader_service.py
 +++ b/inputremapper/gui/reader_service.py
 @@ -118,8 +118,8 @@
@@ -112,13 +131,38 @@
  
  def is_service() -> bool:
 -    return sys.argv[0].endswith("input-remapper-service")
-+    # what runs as root for a user must not write to the user's folders
++    # what runs as root for a user counts, too: the callers then write no file
 +    return "PKEXEC_UID" in os.environ or sys.argv[0].endswith(
 +        ("input-remapper-service", "input-remapper-reader-service")
 +    )
  
  
  def get_device_hash(device: evdev.InputDevice) -> DeviceHash:
+--- a/tests/unit/test_global_config.py
++++ b/tests/unit/test_global_config.py
+@@ -20,6 +20,7 @@
+ 
+ import os
+ import unittest
++from unittest.mock import patch
+ 
+ from inputremapper.configs.global_config import GlobalConfig
+ from tests.lib.test_setup import test_setup
+@@ -83,6 +84,14 @@
+             contents = file.read()
+             self.assertIn('"autoload": {}', contents)
+ 
++    def test_service_of_root_saves_nothing(self):
++        # it runs as root, and the config directory belongs to the user
++        global_config = GlobalConfig()
++        with patch("sys.argv", ["/usr/bin/input-remapper-service"]):
++            global_config.load_config()
++        self.assertFalse(os.path.exists(global_config.path))
++        self.assertListEqual(list(global_config.iterate_autoload_presets()), [])
++
+     def test_save_load(self):
+         global_config = GlobalConfig()
+         self.assertEqual(len(global_config.iterate_autoload_presets()), 0)
 --- a/tests/unit/test_ipc.py
 +++ b/tests/unit/test_ipc.py
 @@ -66,6 +66,37 @@

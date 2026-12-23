@@ -2456,21 +2456,25 @@ class Remapper:
     """input-remapper's window and its helper of root (KI-110). `writes` and `tells`: the helper opens a file of root, or another account's pipe."""
 
     def __init__(self, **change):
-        self.writes = self.tells = self.deaf = self.not_root = self.breaks = self.saves = self.others = self.another_line = self.names = False
+        self.writes = self.tells = self.deaf = self.not_root = self.breaks = self.saves = self.others = self.another_line = self.names = self.waits = self.no_display = self.far = False
         self.behind, self.tried = "", 0
         self.__dict__.update(change)
 
     def ssh(self, command):
         if "xmodmap.json" in command:
             self.names = True
-            return 0, "names: 700"
-        if "--key-names" in command:
-            return 0, ("" if self.others else "Error executing command as another user: Not authorized\n") + f"lab: /usr/bin/input-remapper-control --command start-reader-service{'' if self.another_line else ' -d'}\nlab: ..."
+            return 0, f"xmodmap: {0 if self.no_display else 248}\nnames: 700"
+        if "--symbol-names" in command:
+            return 0, "KEY_A\nKEY_B" if self.others else "Error executing command as another user: Not authorized\n\nThis incident has been reported."
+        if "49-tgos-ask-first.rules" in command:
+            return 0, (REPO / "image/files/usr/share/polkit-1/rules.d/49-tgos-ask-first.rules").read_text()
+        if "-u polkit.service" in command:
+            return 0, f"Started\nlab: local={'false' if self.far else 'true'} /usr/bin/input-remapper-control --command start-reader-service{' --more' if self.another_line else ' -d'}\nlab: local=true /usr/bin/input-remapper-control --symbol-names"
         if "lab2" in command:
             assert "pkill -f input" not in command, "ends the shell that runs it, too"
         if link := re.search(r"ln -s (/\S+) ", command):
             self.behind, self.tried = link[1], self.tried + 1
-            return 0, f'PermissionError: "/run/user/1000/input-remapper/reader-resultsw" is not a pipe of tgos ({self.tried})'
+            return 0, "Waiting for pipes to be created by the GUI" if self.waits else f'PermissionError: "/run/user/1000/input-remapper/reader-resultsw" is not a pipe of tgos ({self.tried})'
         if "get_pipe_paths" in command:
             return 0, "/run/user/1000/input-remapper"
         if "'groups'" in command:
@@ -2485,9 +2489,10 @@ class Remapper:
 
 
 @pytest.mark.parametrize("change, says", [
-    ({}, None), ({"deaf": True}, "the window gets the list of keyboards"), ({"not_root": True}, "the helper runs as root"), ({"writes": True}, "does not write to a file of root"), ({"tells": True}, "another account's pipe"),
-    ({"breaks": True}, "afterwards the window works again"), ({"saves": True}, "where the names of the keys are saved"), ({"others": True}, "no other command"), ({"another_line": True}, "the command line of the window"),
-], ids=["healthy", "no list", "not root", "writes to the file", "writes to the other pipe", "does not come back", "saves the names", "other commands", "another command line"])
+    ({}, None), ({"deaf": True}, "the window gets the list of keyboards"), ({"not_root": True}, "the helper runs as root"), ({"writes": True}, "finds a file of root there"), ({"tells": True}, "another account's pipe"), ({"waits": True}, "says so"),
+    ({"breaks": True}, "afterwards the window works again"), ({"saves": True}, "where they are saved"), ({"no_display": True}, "root can ask `xmodmap`"), ({"others": True}, "no other command"),
+    ({"another_line": True}, "TGOS's rule lets"), ({"far": True}, "TGOS's rule lets"),
+], ids=["healthy", "no list", "not root", "writes to the file", "writes to the other pipe", "looks at nothing", "does not come back", "saves the names", "no names", "other commands", "another command line", "not at the screen"])
 def test_the_case_of_input_remappers_helper_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     v = Dry(tmp_path)
