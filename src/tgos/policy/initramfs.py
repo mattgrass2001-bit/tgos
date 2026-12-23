@@ -440,7 +440,6 @@ def records_state(entries: dict[str, Entry]) -> bool:
     program = entries.get(f"usr/libexec/{_MEASURE}")
     return (program is not None and program.kind == "file" and program.data is not None
             and _STATE_WORD.search(program.data) is not None
-            and entries.get(f"{UNITS}/{_MEASURE}.service") is not None
             and _start_link_problem(entries, "initrd.target", f"{_MEASURE}.service") is None)
 
 

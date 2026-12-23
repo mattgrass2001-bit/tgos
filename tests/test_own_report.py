@@ -14,8 +14,8 @@ import json
 import pytest
 import test_deployment_pin as T
 from conftest import NEVER_REFUSED, TODAY
-from test_boot_files import LIST, ref
-from test_initramfs_contents import FILE, good_tree
+from test_boot_files import LIST, fake_root, ref
+from test_initramfs_contents import FILE, good_tree, image
 from test_measured_state import CONTRADICTED, STATES, boot, changed
 from test_pin_initrd_scripts import HEALTHY_POSTURE
 
@@ -150,6 +150,11 @@ def test_a_malformed_entry_is_skipped_so_its_pcs_do_not_pass(change, why, tmp_pa
     assert not got.entries and why in got.skipped[0]
 
 
+def test_an_entry_that_does_not_say_what_its_initrd_records_is_not_believed():
+    e = {k: v for k, v in json.loads(LIST.read_text())["entries"][4].items() if k != "records_state"}
+    assert bootfiles._entry(e).records_state is False
+
+
 # --- what the file holds --------------------------------------------------------------------------------------------
 def tree(**changes) -> dict:
     t = {**good_tree(), **{k: v for k, v in changes.items() if v is not None}}
@@ -173,8 +178,17 @@ def test_one_without_a_part_of_it_does_not(changes):
     assert initramfs.records_state(tree(**changes)) is False
 
 
-def test_a_later_version_of_the_word_records_it_too():
-    assert initramfs.records_state(tree(**{PROGRAM: (FILE | 0o755, b"echo \"tgos-posture:v3;lockdown=$l\"\n")})) is True
+@pytest.mark.parametrize("version", [b"v3", b"v10"])
+def test_a_later_version_of_the_word_records_it_too(version):
+    assert initramfs.records_state(tree(**{PROGRAM: (FILE | 0o755, b"echo \"tgos-posture:%s;lockdown=$l\"\n" % version)})) is True
+
+
+@pytest.mark.parametrize("starts", [True, False])
+def test_a_build_says_what_the_initramfs_it_just_made_records(starts, tmp_path):
+    t = {k: v for k, v in good_tree().items() if starts or "initrd.target.wants/tgos-measure" not in k}
+    root, listed = fake_root(tmp_path, initrd=image(tmp_path, t).read_bytes())
+    got = bootfiles.own_initramfs_entries(root, "tgos", ref([dict(listed, initrd=[{"sha256": "a" * 64, "size": 9}])]), "base", "build")
+    assert [e["records_state"] for e in got] == [starts]
 
 
 def test_two_entries_with_the_same_files_must_say_the_same(tmp_path, capsys):

@@ -40,7 +40,6 @@ FAULTS = [
     ("version 1 of the word is enough", I, "v(?:[2-9]|", "v(?:[1-9]|"),
     ("version 10 is not read", I, "|[1-9][0-9]);", ");"),
     ("a program that nothing starts counts", I, '            and _start_link_problem(entries, "initrd.target", f"{_MEASURE}.service") is None)', "            )"),
-    ("a program without its unit counts", I, '            and entries.get(f"{UNITS}/{_MEASURE}.service") is not None\n', ""),
     ("the list may contradict itself", TB, "if said.setdefault((e.vmlinuz_sha256, e.initrd_sha256), facts) != facts:", "if False:"),
     # --- D-331: what counts
     ("the report counts without a record", C, "        c.status, c.evidence[\"measured_state\"], c.remediation = UNKNOWN, \"no record\", REMEDIATION[\"no_record\"]\n", ""),
@@ -94,6 +93,9 @@ def run(fault, root):
     finally:
         path.write_text(text)
     first = [line for line in r.stdout.splitlines() if line.startswith(("FAILED", "ERROR"))][:1]
+    if old == new:
+        assert r.returncode == 0, f"the tests must pass without a fault: {r.stdout[-600:]}"
+        return True, "PASSES: " + name + "  " + r.stdout.splitlines()[-1]
     ok = r.returncode == 1 and bool(first) and first[0].startswith("FAILED")          # anything else is a fault of this tool
     return ok, f"{'CAUGHT' if ok else 'MISSED'}: {name}  {first[0][:150] if first else r.stdout[-300:]}"
 
@@ -102,11 +104,11 @@ with tempfile.TemporaryDirectory() as tmp:
     free = queue.Queue()
     for n in range(WORKERS):
         copy = Path(tmp) / str(n)
-        for part in ("src", "tests", "image", "data", "lab", "tools", "bench"):
+        for part in ("src", "tests", "image", "data", "lab", "tools", "bench", "release", ".github"):
             shutil.copytree(ROOT / part, copy / part, symlinks=True, ignore=shutil.ignore_patterns("__pycache__"))
-        for part in ("evidence", "docs", "packaging", "image"):          # read only
-            if not (copy / part).exists():
-                (copy / part).symlink_to(ROOT / part)
+        for rest in ROOT.iterdir():                                    # read only
+            if not (copy / rest.name).exists() and rest.name != ".git":
+                (copy / rest.name).symlink_to(rest)
         free.put(copy)
 
     def one_fault(fault):
@@ -116,6 +118,7 @@ with tempfile.TemporaryDirectory() as tmp:
         finally:
             free.put(root)
 
+    print(one_fault(("the code as it is", C, UNMARKED, UNMARKED))[1], flush=True)
     with ThreadPoolExecutor(WORKERS) as pool:
         results = []
         for ok, line in pool.map(one_fault, FAULTS):
