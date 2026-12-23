@@ -234,7 +234,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-277](#d-277) | input-remapper's helper of root opens only pipes that belong to the person, and writes no file; `pkexec` runs only the two commands that the window needs | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-278](#d-278) | Shells run Homebrew's programs only for the account that Homebrew's folder belongs to, and `sudo` does not look for programs there | accepted for 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-279](#d-279) | The daily update leaves Homebrew's programs to a service that is never root | accepted for 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
-| [D-300](#d-300) | A program of TGOS makes Steam's folders on an SD card, and follows no link there | accepted for the version after 0.1.10; @@LEVEL600S@@ | 2026-12-23 |
+| [D-300](#d-300) | A program of TGOS makes Steam's folders on an SD card, and follows no link there | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -7202,7 +7202,7 @@ does (2026-12-22)**
 
 **A program of TGOS makes Steam's folders on an SD card, and follows no link there (2026-12-23)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-600). @@LEVEL600@@; **[UNTESTED]** on a PC.
+- **Status:** accepted, for the version after 0.1.10 (E-600). Shown in a VM with the whole image and an emulated card (12 of 12 checks); **[UNTESTED]** on a PC.
 - **Context:** Bazzite mounts an SD card, and a disk with the name `steamgames`, by itself. On a card with btrfs root then makes two folders for Steam, without copy-on-write, and gives them to the first account. An administrator can also have Proton's folder shown on cards with FAT, exFAT or NTFS. Root did all of this by the names of
   the folders. But what lies on a card was written by somebody else, or by any program of the person ([KI-345](known-issues.md)).
 - **Decision:** `tgos-card-folders` takes the place of those lines in the base's script.

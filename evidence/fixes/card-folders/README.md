@@ -28,7 +28,7 @@ Two things are better than before. A subvolume that stayed root's, because the c
 |---|---|---|
 | Real file systems in image files: a new btrfs card, the same card again, a card from another PC with ordinary folders of root, a run that did not come to its end, a link in the place of either folder, another mount there, and Proton's folder with an ext4 card. 12 of 12 | UNIT, as root in a cloud container (Linux 6.18) | [output](on-real-file-systems.txt), [script](on-real-file-systems.sh) |
 | Unit tests of the program and of the build's step, 46. All 48 planted faults are noticed | UNIT | `tests/test_card_folders.py` |
-| @@SEEN600@@ | | |
+| The case `steams-folders-are-made-on-an-sd-card` with the whole image and an emulated card, with btrfs and then FAT: the folders are made and belong to the first account, what lies in them is kept, Proton's folder shows up on the FAT card, and all goes with the card. The published 0.1.9 passes the same checks: for an honest card nothing has changed | VIRTUAL, on GitHub's machines with KVM: 12 of 12 | [this build](vm/this-build.txt), [0.1.9](vm/0.1.9.txt) |
 
 ## What a person can lose
 
