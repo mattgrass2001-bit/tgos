@@ -120,7 +120,8 @@ if sys.argv[2] == "ask":
         try: data, who = s.recvfrom(9000)
         except TimeoutError: continue
         if who[0] == "10.89.0.1" and data[2] & 0x80 and want[:-7] in data:
-            print("answered", " ".join(socket.inet_ntoa(data[i:i + 4]) for i in range(len(data) - 3) if data[i:i + 2] == b"\x0a\x59")); break
+            found = " ".join(socket.inet_ntoa(data[i:i + 4]) for i in range(len(data) - 3) if data[i:i + 2] == b"\x0a\x59")
+            if found or sys.argv[4] != "1": print("answered", found); break          # a first answer can name only the address of IPv6
 else:
     rr = lambda n, t, d: name(n) + struct.pack(">2HIH", t, 1, 120, len(d)) + d
     s.settimeout(0.5)
