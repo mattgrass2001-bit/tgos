@@ -48,7 +48,8 @@ Older tags in the documents map to these levels:
 
 The version history, experiment by experiment, is in [DEVELOPMENT.md](../DEVELOPMENT.md) section 4.
 
-What has to hold before version 1.0, and how much of it is shown: [release-criteria-1.0.md](release-criteria-1.0.md).
+What has to hold before version 0.9, the one after 0.1.10, and how much of it is shown: [release-criteria-0.9.md](release-criteria-0.9.md). What only real hardware, games and more
+PCs can show is left for 1.0: [release-criteria-1.0.md](release-criteria-1.0.md).
 
 **A critical fault in 0.1.5 to 0.1.7:** an enrolled key whose owner GUID was chosen as a DER header
 reads as the Universal Blue kernel key, so the verifier can say `met_on_virtual_tpm` for a kernel signed with that key (UNIT,

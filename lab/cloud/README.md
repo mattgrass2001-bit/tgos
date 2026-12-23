@@ -1,7 +1,7 @@
 # TGOS PCs on a machine without KVM
 
 These tools run TGOS on a cloud machine: root, 4 cores, 16 GB of memory, 60 GB of disk, no `/dev/kvm`. They were written for the update and recovery
-cases of [release-criteria-1.0.md](../../docs/release-criteria-1.0.md). There are two kinds of PC:
+cases of [release-criteria-0.9.md](../../docs/release-criteria-0.9.md). There are two kinds of PC:
 
 | | the whole PC | the soft PC |
 |---|---|---|
