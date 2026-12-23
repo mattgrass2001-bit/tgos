@@ -898,7 +898,8 @@ python3 -I tools/bootfiles.py verify
 
 Each `NEW_..._BASE` is the pinned reference from `lab/bases.sh` (`ghcr.io/ublue-os/bazzite@sha256:...`). `--registry` streams
 only the kernel and initramfs layers, and for a TGOS image also the layers TGOS's own build added (E-257, [record](../evidence/fixes/registry-own-layers/README.md));
-Bazzite's layers are zstd, so the `zstd` command must be installed. It checks every digest; `--root DIR` reads a mounted image instead (`podman image mount`). Both also read the kernel's
+Bazzite's layers are zstd, so the `zstd` command must be installed. It checks every digest; `--root DIR` reads a mounted image instead (`podman image mount`). `add` also reads from the
+initramfs whether it writes the security state into the TPM's record (`records_state`, [D-331](decisions.md#d-331)). Both also read the kernel's
 `usr/lib/modules/<version>/config`: `add` refuses a kernel built with an initramfs, kernel parameters or a boot
 configuration of its own, because K-10's D-125 rule does not hold for it, and the image build stops on such a kernel too
 (E-254, [record](../evidence/fixes/ki150/README.md#the-build-gate-e-254)). The file is taken only when it is the config the

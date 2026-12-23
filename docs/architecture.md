@@ -596,7 +596,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   SBAT metadata). Up to 0.1.8 TGOS compares neither the kernel nor the initrd with a reference value, and it does not judge
   the parameters that select the deployment (`ostree=`, `roothash=`, `usrhash=`, `systemd.verity_*`; nor does 0.1.9). The deployment is
   therefore not pinned ([threat-model.md](threat-model.md), R10). Since 0.1.9, K-10 compares the kernel and the initrd with
-  each release's on TGOS protected boots ([D-106](decisions.md#d-106)), `tgos verify-result --require-min-release` can
+  each release's on TGOS protected boots ([D-106](decisions.md#d-106)), and after 0.1.10 no other boot is `met` ([D-330](decisions.md#d-330)); `tgos verify-result --require-min-release` can
   refuse an older release's ([D-131](decisions.md#d-131)), and K-11 shows the deployment that the initramfs measured,
   without counting it ([D-121](decisions.md#d-121)); R10 stays open. Keeping current with Bazzite updates (SbatLevel, dbx)
   helps, but what Bazzite's image carries reaches a TGOS PC only in a TGOS version (limits above). A verifier-side
@@ -656,9 +656,10 @@ The verdict `eac_linux_v2_platform_requirements` (decision **D-009**) counts `VE
 - **K-6**: no parameter on the measured command line weakens the platform or, on the protected entry, takes control of the
   boot;
 - **PM-2**: the runtime enforcement of Protected Gaming Mode is in force. It applies only to boots whose measured line has
-  `tgos.mode=protected`, and is n/a elsewhere, so other distributions are judged by the first two points;
-- **K-10** (since 0.1.9; decision **D-106**): on the same protected boots only, the kernel (PCR 4) and the initrd
-  (PCR 9) are those of a published TGOS release (`data/reference/boot-files.json`); n/a elsewhere.
+  `tgos.mode=protected`, and is n/a elsewhere;
+- **K-10** (since 0.1.9; decision **D-106**): the kernel (PCR 4) and the initrd
+  (PCR 9) are those of a published TGOS release (`data/reference/boot-files.json`). It compares them on protected boots; elsewhere it is
+  unknown, so the verdict is not met ([D-330](decisions.md#d-330), in the version after 0.1.10; n/a up to 0.1.10).
 
 Beside it a verifier's result judges **TGOS baseline 1** (since 0.1.9, decision **D-215**,
 [policy/baseline.py](../src/tgos/policy/baseline.py)): a fixed list that does not change between releases, with each
