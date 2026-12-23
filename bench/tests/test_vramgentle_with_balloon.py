@@ -77,8 +77,10 @@ class SharedCard(made_up.Card):
                           (self.session / "plasma-kwin_wayland.service/dmem.current", max(KWIN - pushed_out, 0))):
             put(path, f"{REGION} {mib * MIB}\n")
         put(self.pci / "mem_info_vram_used", f"{self.used * MIB}\n")
-        if pushed_out >= FAILS_AT:
+        if pushed_out >= FAILS_AT and not (self.root / "off-the-card").exists():
             (self.root / "off-the-card").touch()
+            if (self.root / "stand-still").exists():        # a busy machine: KWin's pictures fail, and this program gets no time to write its next log line
+                time.sleep(float((self.root / "stand-still").read_text()))
 
     def ioctl(self, fd: int, number: int, argument: bytearray) -> None:
         with open(self.root / "calls", "a") as f:
@@ -329,21 +331,42 @@ def nothing_stays(pc, root: Path) -> None:
     assert calls.count("create") == calls.count("close")
 
 
-def test_the_driver_and_the_balloon_together(pc, tmp_path):
+@pytest.mark.parametrize("stall", [0, 0.4])
+def test_the_driver_and_the_balloon_together(pc, tmp_path, monkeypatch, stall):
+    """`stall`: the balloon stands still for so long right after the block that makes KWin's pictures fail, before it writes that level into its log. The hold is longer
+    by as much, so that the balloon has the same time for its hold in both cases."""
     root, out = tmp_path / "root", tmp_path / "out"
-    assert vramgentle.run(pc, out, options(plan="tearing:A,tearing:B")) == 0
+    if stall:
+        write(root / "stand-still", str(stall))
+    told, send = [], subprocess.Popen.send_signal          # when the driver, which runs in this process, has told the balloon to stop growing
+
+    def spy(self, sig):
+        send(self, sig)
+        if sig == signal.SIGUSR1:
+            told.append(time.monotonic())                   # after the signal is sent: every line of the balloon that is later than this was written with the signal there
+    monkeypatch.setattr(subprocess.Popen, "send_signal", spy)
+    assert vramgentle.run(pc, out, options(plan="tearing:A,tearing:B", hold=1.0 + stall)) == 0
     a, held_a, events_a = turn_files(out / "00-tearing-A")
     b, ticks_b, events_b = turn_files(out / "01-tearing-B")
 
     # tearing:A: the desktop's memory goes, KWin's pictures are refused, and the balloon is told to stop growing, holds, and is ended
     assert (a["fill_to_mib"], a["cap_mib"], a["alarm"], a["void"], a["note"], a["saturated_at_mib"]) == (FILL_TO, CAP, None, None, None, None)
-    sign = a["first_sign"]
-    assert sign["kind"] == "commit_failed" and FREE + FAILS_AT <= sign["asked_mib"] < CAP and sign["resident_mib"] == sign["asked_mib"]
+    # The first sign's level is a line of the balloon's log: not older than its last line before the block that made the pictures fail (the balloon logs a level only
+    # when it has the blocks, so the journal's line can be read first), and not newer than its last line when the sign was written down.
+    sign, levels = a["first_sign"], [t["asked_mib"] for t in held_a]
+    last_before = max(x for x in levels if x < FREE + FAILS_AT)
+    by_then = [t["asked_mib"] for t in held_a if t["t"] <= sign["monotonic"] + 0.001]          # 0.001: both times are rounded
+    assert sign["kind"] == "commit_failed" and last_before <= sign["asked_mib"] <= by_then[-1] < CAP and sign["asked_mib"] in by_then and sign["resident_mib"] == sign["asked_mib"]
+    assert FREE + FAILS_AT - 32 <= last_before and max(levels) >= FREE + FAILS_AT          # 32: what the balloon takes in one of its ticks at 256 MiB per second
     assert len(events_a) == 2 and events_a[0].startswith("# signal SIGUSR1: hold at ") and events_a[1].startswith("# released: ") and "because: signal SIGTERM" in events_a[1]
     held = [t for t in held_a if t["phase"] == "hold"]
     assert {t["asked_mib"] for t in held} == {a["balloon"]["top_asked_mib"]} and a["balloon"]["top_asked_mib"] < CAP          # it stopped growing, and not because it was at its level
     assert a["asked_mib_at_signal"] == sign["asked_mib"] and a["after_sign_mib"] == 0          # it was told at the sign
-    assert held[-1]["t"] - held[0]["t"] > 0.5 and a["balloon"]["exit_code"] == 0 and a["balloon"]["last_phase"] == "hold"
+    assert len(told) == 1 and a["times"]["balloon"]["end_monotonic"] - told[0] >= 1.0 + stall - 0.001          # the hold counts from the signal (0.001: the result's times are rounded)
+    grew_on = [t for t in held_a if t["phase"] != "hold" and t["t"] > told[0] + 0.001]          # counted and not timed, so that a busy machine changes nothing (0.001: the log's times are rounded)
+    assert len(grew_on) <= 1                                # the balloon obeys at once: at most the line of the tick in which the signal came
+    assert held and a["balloon"]["exit_code"] == 0 and a["balloon"]["last_phase"] == "hold"
+    assert max(y["t"] - x["t"] for x, y in zip(held_a, held_a[1:])) >= stall - 0.001          # and with `stall` it did stand still
     assert all(t["card_used_mib"] == TOTAL for t in held)
     assert a["counts"]["commit_invalid"] == a["counts"]["commit_failed"] >= 3 and a["counts"]["pin_failed"] == 0 and a["seen_live"]["commit_failed"] >= 3
     assert a["first_eviction"]["asked_mib"] >= FREE and a["memory"]["session"]["least_mib"] <= SESSION - FAILS_AT and a["memory"]["session"]["after_mib"] == SESSION

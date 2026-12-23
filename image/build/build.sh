@@ -144,6 +144,10 @@ for inst in "$CTX"/packaging/*/install.sh; do
   DESTDIR=/ TGOS_PYTHONPATH=/usr/lib/tgos/src TGOS_BIN=/usr/bin/tgos bash "$inst" /
 done
 shopt -u nullglob
+# The list of the icons in this folder, once more, now with TGOS's own. Since KDE Frameworks 6.33 Plasma looks an icon up only in that list, and in an image it always counts as
+# current, because every file has the same time. The base's list does not know TGOS's icon: the notices, the task bar and the menu showed a blank sheet (E-522).
+gtk-update-icon-cache --force --quiet /usr/share/icons/hicolor
+grep -aqF org.tgos.Dashboard /usr/share/icons/hicolor/icon-theme.cache || { echo "TGOS's icon is not in the list of icons" >&2; exit 1; }
 python3 -m compileall -q -j0 --invalidation-mode checked-hash /usr/lib/tgos/src
 
 # --- 7b. checks of the whole image, after the packaging hooks: what they install is judged too (prover of 0.1.8, F3) ------
@@ -232,6 +236,10 @@ grep -q -- '--skip-ms-2023-cert-check' <<< "$(/usr/bin/bootupctl update --help)"
 # KDE's compositors get tgos-desktop-cache before they start (KI-229). A drop-in for a unit that KDE renamed would do nothing, in silence.
 bash -n /usr/libexec/tgos/tgos-desktop-cache; type chattr lsattr >/dev/null
 for u in plasma-kwin_wayland plasma-login-kwin_wayland; do [[ -f /usr/lib/systemd/user/$u.service ]] || { echo "KDE has no user unit $u.service any more: find the compositor's new name (KI-229)" >&2; exit 1; }; done
+# With a full disk the journal stays in memory (KI-235). A drop-in for another unit, or for one that does more than the move to the disk, would be wrong in silence.
+bash -n /usr/libexec/tgos/tgos-journal-room; type df stat tail >/dev/null
+u=/usr/lib/systemd/system/systemd-journal-flush.service
+[[ "$(grep '^Exec' "$u" | sort | tr '\n' ' ')" == "ExecStart=journalctl --flush ExecStop=journalctl --smart-relinquish-var " ]] || { echo "$u no longer only moves the journal to the disk: read it again for tgos-journal-room (KI-235, D-198)" >&2; exit 1; }
 # greenboot's line for the login goes to memory, or a full disk ends its check before it began (tmpfiles.d/tgos-greenboot-motd.conf, KI-252). For another
 # path that link would do nothing, in silence, and without /run/motd.d greenboot could not write at all.
 grep -qaF '/etc/motd.d/boot-status' /usr/libexec/greenboot/greenboot || { echo "greenboot writes its line for the login somewhere else: adapt tgos-greenboot-motd.conf (KI-252)" >&2; exit 1; }

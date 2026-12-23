@@ -14,7 +14,9 @@
 #                                          "to-this-build": the cases that begin with an older version, from today's developer build to that image,
 #                                          and "to-this-build-from-0.1.8" from that published version;
 #                                          "keys": lab/key-cases.py, on a PC whose update keys were made here. "from-0.1.6" in front: the cases that begin with
-#                                          an older version (that one) and update it to today's developer build; "from-nvidia": the same with the NVIDIA edition
+#                                          an older version (that one) and update it to today's developer build; "from-nvidia": the same with the NVIDIA edition.
+#                                          "published-0.1.8" alone: a PC with that version gets this checkout's version from GitHub's real registry, as a user's PC
+#                                          does (lab/github-update-test.sh), and then the NVIDIA edition and the desktop edition again (lab/github-nvidia-test.sh)
 #                                          "sweep DIGEST intel|amd I N": part I of N of the kernel's parameter sweep (D-127) for the kernel of the Bazzite base
 #                                          with that sha256 digest; there is no TGOS PC then, and the result is in the log, packed
 #                                          "compare-bases VERSION": the Bazzite bases of that version against those of this checkout (lab/compare-bases/), packed in the log too
@@ -154,6 +156,7 @@ ready() {
       step "the version that it gets: tgos-dev:$1"
       python3 "$REPO/lab/cloud/images.py" "$STORE" pull new "tgos-dev:$1"
       unpacked new >/dev/null; podman image unmount --all >/dev/null ;;
+    published-*) pc "${2#published-}" ;;
     to-this-build | to-this-build-from-*)
       if [[ $2 == *-from-* ]]; then pc "${2#to-this-build-from-}"; else pc "$1"; fi
       this_build new
@@ -166,6 +169,23 @@ ready() {
     sweep | compare-bases) ;;      # no TGOS PC: a kernel from the base image and a VM of its own for each word, or files only
     *) pc "$1" ;;
   esac
+}
+
+published() {
+  local said rc=0 ssh=("$REPO/lab/vm-ssh.sh" tgos-dev)
+  step "the PC forgets the lab's registry: from now on ghcr.io is GitHub's"
+  "$REPO/lab/vm-start.sh" tgos-dev --sb on --tpm on --iommu on --wait-ssh 600
+  "${ssh[@]}" "sudo sed -i /registry.tgos.lab/d /etc/hosts; sudo rm /etc/pki/ca-trust/source/anchors/tgos-lab.crt; sudo update-ca-trust; sudo restorecon /etc/hosts"
+  said=$("${ssh[@]}" "getent ahosts ghcr.io; trust list --filter=ca-anchors | grep -c 'TGOS lab'; true"); echo "$said"
+  # a test that still asked the lab's registry, or trusted its certificate, would show nothing about GitHub
+  [[ $said != *10.0.2.2* && $said =~ [0-9]+\.[0-9]+\.[0-9]+\.[0-9]+ && $said == *$'\n'0 ]] || { echo "+++ FAILED: the PC still uses the lab's registry, or finds none"; return 1; }
+  timeout 300 "$REPO/lab/vm-stop.sh" tgos-dev
+  "$REPO/lab/verifier-start.sh" 8080
+  step "the update from GitHub"
+  "$REPO/lab/github-update-test.sh" --installed tgos-dev --by-itself || rc=1
+  step "the other edition from GitHub, and back"
+  "$REPO/lab/github-nvidia-test.sh" tgos-dev || rc=1
+  return "$rc"
 }
 
 sweep() {  # sweep DIGEST intel|amd I N: evidence/fixes/real-pc/kernel/param_sweep.py in the lab's Fedora, whose QEMU knows more of the AMD IOMMU than Ubuntu's
@@ -213,6 +233,7 @@ cases() {
     python3 "$REPO/lab/key-cases.py" run "$STORE" "$@"
     return
   fi
+  if [[ $1 == published-* ]]; then published; return; fi
   if [[ $1 == memory ]]; then
     shift; step "a memory shortage: $*"
     python3 "$REPO/bench/memshort/run.py" --kernel "$W"/base/usr/lib/modules/*/ --out "$W/memory" "$@"

@@ -38,7 +38,7 @@ counter at rest, the shutdown of KI-186 and the 146 lines of [the matrix of E-33
 
 Fixed by 7.3.9 or before, with a program or a description in public: CVE-2026-145930, CVE-2026-143204, CVE-2026-143466, CVE-2026-143532 and CVE-2026-139281. Still open in 7.3.9 and older than 7.3.6:
 [KI-278](../../../../docs/known-issues.md). Closed by [D-221](../../../../docs/decisions.md#d-221)'s list, although 7.3.9 still has them: CVE-2026-157649 (`tls`), CVE-2026-156717 (`6lowpan`), CVE-2026-146375
-(`act_gate`; the fix's own text shows the four commands that stop a processor core) and a fault in `can_bcm`. Bazzite's 7.3.9-ogc2.1, in its testing branch, has the same code in every place that was compared.
+(`act_gate`; the fix's own text shows the four commands that stop a processor core) and a fault in `can_bcm`. The full list by the kernel project's records is in [kernel-flaws-7.3.9.txt](kernel-flaws-7.3.9.txt) (E-541). Bazzite's 7.3.9-ogc2.1, in its testing branch, has the same code in every place that was compared.
 On 2026-12-22 359 changes waited for the version after 7.3.10. Among them is the end of a hang of AMD's processors with GFX 11 graphics; the kernels of 0.1.8 and 0.1.9 have the same code ([KI-280](../../../../docs/known-issues.md)).
 
 ## Read, and nothing to do

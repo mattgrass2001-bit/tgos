@@ -46,7 +46,7 @@ quiet() { grep -v "INFO Not using native diff" || true; }
 log "TGOS $VER: release build"
 if (( TESTS )); then
   log "unit tests"
-  ( cd "$REPO" && PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/ ) >"$EV/unit-tests.txt" 2>&1 \
+  ( cd "$REPO" && PYTHONPATH=src python3 -m pytest -q -rfEs -p no:cacheprovider tests/ bench/tests/ ) >"$EV/unit-tests.txt" 2>&1 \
     || { tail -30 "$EV/unit-tests.txt"; die "unit tests failed ($EV/unit-tests.txt)"; }
   tail -1 "$EV/unit-tests.txt"
 fi

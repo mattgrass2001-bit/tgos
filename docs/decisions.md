@@ -185,6 +185,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-195](#d-195) | A copy of the system's disk that is connected too is told at each login; TGOS does not choose between the two | accepted; UNIT | 2026-12-22 |
 | [D-196](#d-196) | An old installation's boot loader (KI-233) waits for the base's newer bootupd; TGOS does not move the menu itself | accepted; VIRTUAL | 2026-12-22 |
 | [D-197](#d-197) | Runs of days in a VM that moves between GitHub's machines: the hours in which it runs count for the 1.0 criteria | accepted | 2026-12-22 |
+| [D-198](#d-198) | With less than 64 MB free on a btrfs, the journal of a start stays in memory | accepted; VIRTUAL | 2026-12-22 |
 | [D-200](#d-200) | Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher names it | accepted; extends D-046 | 2026-12-22 |
 | [D-201](#d-201) | A launcher's database is read from a copy, all launchers together get a time limit, and Steam's games never wait for them | accepted | 2026-12-22 |
 | [D-205](#d-205) | The image leaves the desktop without a share of the graphics card's memory until a test on a real card has shown what a share does | done: the test ran (E-444), and D-206 follows from it | 2026-12-22 |
@@ -5792,6 +5793,36 @@ patched packages (2026-12-22).**
   - Each move is a pause of about ten minutes that the VM's clock does not see. The lab sets the time of day afterwards, so a fault that comes from a wrong clock would be the lab's.
   - It stays VIRTUAL. Nothing is said about a graphics card, a real TPM or heat over seven days.
 - **Evidence:** E-425.
+
+### D-198
+
+**With a full disk the journal of a start stays in memory (2026-12-22)**
+
+- **Status:** accepted. VIRTUAL (E-426); the parts with the image's own systemd on a btrfs, UNIT. On `dev`, unreleased.
+- **Decided:** 2026-12-22, from the owner's case 5.8 ([release-criteria-1.0.md](release-criteria-1.0.md)).
+- **Context:** at each start `systemd-journal-flush.service` lets the journal service move its files from memory to `/var/log/journal`. The service writes the new file
+  through a memory mapping, and it does nothing else until the move is done. On a btrfs without a free block the kernel looks for room at each page's first
+  write, also in a file that keeps its place (attribute C) and whose room is reserved (`btrfs_page_mkwrite`, seen in the kernel's stack 44 times in a row). When
+  the new file could still be made and the disk was full a moment later, the move took more than seven minutes. The unit gave up after 90 seconds, and the login
+  screen's services waited for the journal: 8 of 118 such starts had no login screen ([KI-235](known-issues.md)).
+- **Decision:** `tgos-journal-room` runs before the move (`ExecCondition=`). With less than 64 MB free on a btrfs the unit is skipped, and the journal stays in memory
+  for that start, as systemd itself leaves it when the new file cannot be made. The journal says so and names the command that moves the whole start's log to the
+  disk once there is room: `sudo systemctl start systemd-journal-flush`. The next start with room moves its journal to the disk as always. Only the program's
+  own exit code 75 skips the unit. systemd takes each code from 1 to 254 for a "no", so a program that is missing or broken would have cost every PC its log on the disk.
+- **Rejected alternatives and why:**
+  1. A shorter limit for the unit. The limit ends the program that asked, not the journal service, which goes on with the move.
+  2. Delete old journals to make room. They may hold what explains the full disk, and TGOS deletes nothing of a person's PC unasked. systemd itself keeps what is there at a start.
+  3. A reserve file that is deleted then. The room would go to whatever writes first.
+  4. A change of btrfs. TGOS takes its kernel from the base. The finding belongs upstream.
+- **Consequences:**
+  - The system's log of a start with less than 64 MB free is gone after a restart, unless the person makes room and runs that command. Then `journalctl -b -1` shows an
+    older start. Before, that was so only when the new file could not be made: with 14 and 50 MB free the move worked.
+  - A program without any rights that fills the disk keeps the log of the next start off the disk. That was possible before too, but the disk had to be fuller.
+    The audit log is written by `auditd` itself and does not depend on this. No verdict of TGOS reads the journal's files.
+  - 64 MB are eight files of the size that the journal begins with. A disk that becomes full later in the start may still slow the journal down
+    (**[UNTESTED]**).
+  - btrfs may have room for data and none for its own records. `df` then says 0 as well, and the program calls that a full disk.
+- **Evidence:** E-424, E-426, `tests/test_journal_room.py`, `the-login-screen-on-a-full-disk` in [lab/edge-cases.py](../lab/edge-cases.py).
 
 ### D-200
 **Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher
