@@ -13,9 +13,7 @@ Both were reported by a read-only sweep of the development PC on 2026-12-15 (PHY
   their USB numbers and add the tag `uaccess`. On the development PC the sweep saw, for a USB keyboard with RGB lighting, ACLs that give the logged-in
   user read and write access to its two event nodes, and access to its hidraw and USB nodes. With such a node any program of that user, one without a
   window too, can read every keystroke, take the keyboard away from the desktop, and type into the device's own node.
-- **KI-84 (Medium).** `input-remapper.service` runs as root. Its bus policy file `/usr/share/dbus-1/system.d/inputremapper.Control.conf` allows `own` and
-  `send_destination` for `inputremapper.Control` in `context="default"`, that is for every user. The service does not ask who calls it. (The same kind
-  of fault as InputPlumber's CVE-2025-66005, where any local user could reach a root input service over D-Bus.)
+- **KI-84 (Medium).** `input-remapper.service` runs as root, and its bus policy file lets more accounts call it than need to. The makers of input-remapper get the details first.
 
 ## 2. What the upstream sources show
 

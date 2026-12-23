@@ -442,8 +442,10 @@ class Dry(ec.Edge):
             return 0, "exec-condition" if self.efi_full else "success"
         if command == "sudo bootupctl status --print-if-available":
             return 0, ""
+        if "menu_show_once_timeout=60" in command:
+            return 0, "menu_show_once_timeout=60"
         if command == "true":
-            return (0 if self.awake else 255), ""
+            return (0 if self.awake and not self.at_the_menu else 255), ""
         if "sudo python3 -I - 'https://" in command:
             self.older_grub = True
         if command.startswith("sudo sha256sum /boot/efi/EFI/fedora/grubx64.efi"):
@@ -548,6 +550,15 @@ class Dry(ec.Edge):
 
     def picture(self, name):
         self.asked.append(("picture", name))
+
+    at_the_menu, starts_by_itself = False, False
+
+    def type(self, keys):
+        self.at_the_menu = keys != "\r" and not self.starts_by_itself
+
+    def console(self, most=150):
+        menu = "[ OK ] Reached target reboot.target\nGRUB version 2.12" + ("\n[ OK ] Reached target basic.target" if self.starts_by_itself else "")
+        return super().console(most) or (menu if any("menu_show_once_timeout=60" in x[1] for x in self.asked if x[0] == "ssh") else "")
 
     def click(self, x, y):
         self.crashes.click()
@@ -657,6 +668,21 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
         if kind == "vm-start.sh" and "--extra" in rest:
             assert "'" not in rest[-1] and '"' not in rest[-1]                    # vm-start.sh splits it at spaces
     assert "MEM=6144" in (tmp_path / "vm.conf").read_text()                       # what a case changes in the VM's settings goes back
+
+
+def test_a_boot_menu_that_does_not_wait_is_a_failure(tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.starts_by_itself = True
+    ec.hours_at_the_boot_menu(v)
+    assert v.r.bad == 1 and "FAILED: the PC is still at its boot menu after 1 hours" in (tmp_path / "case.txt").read_text()
+
+
+def test_all_leaves_out_the_cases_that_take_as_long_as_they_are_told():
+    """`all` is for the cases that end by themselves; --hours is a week by default."""
+    text = (REPO / "lab/edge-cases.py").read_text()
+    assert '"all" in a.cases and c[3])' in text
+    assert {n for n, c in ec.CASES.items() if not c[3]} == {"days-without-a-restart", "starts-until-one-waits", "hours-at-the-boot-menu", "hours-at-the-login-screen"}
 
 
 @pytest.mark.parametrize("without, bad", [("set", 1), ("told", 7), ("second", 2), ("ordered", 1), ("frozen", 1), ("locks", 2), ("kept", 1)])
