@@ -547,8 +547,8 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   them ([10 facts](../evidence/M5/0.1.7/judged-leave.txt)). An update from GitHub's registry is not part of this; it was
   tested on its own afterwards ("Publication" above).
 - **Limits that stay in 0.1.7** — the first change of a PC from 0.1.5 to the project's address is protected by HTTPS only,
-  because 0.1.5 does not know the keys. An older signed version is accepted; that is also the way to take a bad version
-  back. A PC with local rpm-ostree changes gets an older version only within the same Bazzite base: it is updated by
+  because 0.1.5 does not know the keys. An older signed version is accepted, up to 0.1.10; the version after it removes one that an
+  update brings ([D-304](decisions.md#d-304)). A PC with local rpm-ostree changes gets an older version only within the same Bazzite base: it is updated by
   rpm-ostree, which refuses an image whose date is older unless it is given `--allow-downgrade`, and in 0.1.7, as in 0.1.6,
   that date is the Bazzite base's, on purpose (DEVELOPMENT.md section 5a). bootc, which updates the other PCs, loads the older version even when
   its date is older. This was shown with the real bootc, ostree and rpm-ostree of the 0.1.6 image, in a container with test

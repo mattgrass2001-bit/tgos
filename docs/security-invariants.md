@@ -775,8 +775,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   signature and keys ([E-056](../evidence/M5/0.1.6/github-update.txt), [E-059](../evidence/M5/0.1.7/github-update.txt));
   the signing scripts with the real skopeo against a test registry ([log](../evidence/M4/0.1.7/github-scripts.txt)).
   Needs physical: a refusal, and any change of version, on a real PC. The key restore, the UTF-8 reading and the polkit
-  rule since 0.1.9 are UNIT only: no polkitd, VM or PC has run them (node stood in for polkitd's duktape). Open by design: an older signed version is
-  accepted ([D-028](decisions.md#d-028)), and whoever holds both the account and a key is not stopped
+  rule since 0.1.9 are UNIT only: no polkitd, VM or PC has run them (node stood in for polkitd's duktape). Up to 0.1.10 an older signed version is
+  accepted ([D-028](decisions.md#d-028)); the version after it removes one that an update brings ([D-304](decisions.md#d-304)). Open: newer versions can be withheld, and whoever holds both the account and a key is not stopped
   ([R8](threat-model.md#r8--compromised-signing-key--open-by-nature)).
 - **If broken:** whoever can write to the package, or forge the TLS connection to the registry, installs their own
   system on every TGOS PC that updates.
