@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Start the base's own kernel in a small VM, with this checkout's tgos-kernel-guards, and see what programs get from it before and after (KI-268, KI-313, D-264). It takes about a minute, and it
+"""Start the base's own kernel in a small VM, with this checkout's tgos-kernel-guards, and see what programs get from it before and after (KI-268, KI-313, KI-380, D-264, D-341). It takes about a minute, and it
 needs neither KVM nor root nor an installed system: only QEMU (`qemu-system-x86_64`), 5 GB of memory and a base unpacked by tools/unpack-base.py.
 
     python3 -I lab/small-kernel-vm.py BASE [OUTPUT]     exit 0: every answer is the expected one. OUTPUT keeps what the VMs said
@@ -26,6 +26,11 @@ for kind, where in (("proc", "/proc"), ("sysfs", "/sys"), ("devtmpfs", "/dev"), 
     if libc.mount(b"none", where.encode(), kind.encode(), 0, None):
         print("cannot mount", kind, os.strerror(ctypes.get_errno()))
 os.chmod("/tmp", 0o1777)
+os.makedirs("/asked")                                                           # there are no modules here: the kernel's own list of what it was asked for, open to the programs below
+if libc.mount(b"none", b"/asked", b"tracefs", 0, b"gid=1000,mode=750"):
+    print("cannot mount tracefs", os.strerror(ctypes.get_errno()))
+with open("/asked/events/module/module_request/enable", "w") as f:
+    f.write("1")
 read = lambda f: open(f).read().strip()
 print("kernel", os.uname().release, "security modules", read("/sys/kernel/security/lsm"), "lockdown", read("/sys/kernel/security/lockdown"), flush=True)
 
@@ -63,7 +68,7 @@ finally:
 '''
 
 # what is asked: (a program, a program in a namespace of its own, root, root in a namespace of its own), each "without the guards -> with them", or one answer that they do not change
-EPERM, NO_ALG, NO_MPTCP = "EPERM", "yes -> EAFNOSUPPORT", "yes -> EPROTONOSUPPORT"
+EPERM, NO_ALG, NO_MPTCP, LOOKED = "EPERM", "yes -> EAFNOSUPPORT", "yes -> EPROTONOSUPPORT", "its module is looked for"
 SAME = lambda answer: (answer,) * 4
 CHANGE = lambda alone, own: (f"the kernel says {alone}" if alone else "-", f"{own} -> EPERM", own, f"{own} -> EPERM")
 EXPECTED = {
@@ -84,12 +89,34 @@ EXPECTED = {
     "traffic control: a queue behind 200 messages": ("told", "told -> EPERM", "told", "told -> EPERM"),
     "traffic control: a filter": CHANGE("EPERM", "the kernel says EINVAL"),
     "traffic control: a chain": CHANGE("EPERM", "the kernel says EINVAL"),
+    "encryption between networks": ("yes", "yes -> EPERM", "yes", "yes -> EPERM"),
+    **{f"IPsec for one socket{which}": (EPERM, "yes -> EPERM", "yes", "yes -> EPERM") for which in ("", ", the old way", ", IPv6", ", IPv6, the old way")},
+    "an ordinary option": SAME("yes"), "an ordinary option, IPv6": SAME("yes"),
+    "an ordinary route": ("the kernel says EPERM", "done", "done", "done"),
+    "a route into other packets": CHANGE("EPERM", "the kernel says EINVAL"),  # of a kind that no kernel knows: it has read the message when it says so
+    "a route into other packets, segments": CHANGE("EPERM", "the kernel says EINVAL"),
+    "a route into other packets, behind three questions": ("told", "told -> EPERM", "told", "told -> EPERM"),
+    "a route into other packets, the last of 30 parts": CHANGE("EPERM", "the kernel says EINVAL"),
+    "a route into other packets, as the second of two ways": CHANGE("EPERM", "the kernel says ENOTSUP"),
+    "a route into other packets, taken away": CHANGE("EPERM", "the kernel says EINVAL"),
+    **{what: ("the kernel says EPERM", "done", "done", "done") for what in ("a route with several ways", "a route with several ways, taken away")},      # as on a PC with two routers
+    "a way for many routes": CHANGE("EPERM", "done"),
+    "packets for a program": CHANGE("EPERM", "the kernel says EINVAL"),        # its module is missing in the small VMs
     "a file system in memory": (None, "yes", "yes", "yes"), "Android's driver": (None, "yes -> EPERM", "yes", "yes -> EPERM"),
     "a child's network: a question": ("told", None, "told", None), "a child's network: a queue": ("done -> EPERM", None, "done", None),
+    "a child's network: IPsec for one socket": ("yes -> EPERM", None, "yes", None),
 }
+CLOSED = f"{LOOKED} -> its module is not looked for"
+MODULES = {                                                                    # only in the small VMs, which have no module at all
+    **{what: ("the kernel says EPERM", CLOSED, LOOKED, CLOSED) for what in ("a tunnel", "a tunnel, another kind", "a kind of device that nobody knows", "packets for a program: the kernel's part for them")},
+    **{what: ("the kernel says EPERM", LOOKED, LOOKED, LOOKED) for what in ("a pair of cables", "a bridge")},
+    **{what: (CLOSED, CLOSED, LOOKED, CLOSED) for what in ("a rare kind of network", "disks over the network")}, "Bluetooth": SAME(LOOKED),
+}
+ON_A_PC = EXPECTED | {"packets for a program": CHANGE("EPERM", "done")}
+EXPECTED |= MODULES
 WHO = ("program", "namespace", "root", "root's namespace")
 STEPS = ("before", "after", "opened", "half", "again")
-NETWORK = ("packets by hand", "the firewall", "traffic control:", "a child's network")
+NO_NETWORK = ("performance counters", "the kernel's encryption", "multipath TCP", "Android's driver")      # what programs-may-use-network-tools does not open
 
 
 def initrd(base: Path, to: Path, init: bytes = INIT.encode(), more: dict = {"kernel-doors.py": ASKS}) -> None:
@@ -127,22 +154,22 @@ def answers(said: str) -> dict:
     return {(m[1], m[2]): m[3] for m in re.finditer(r"^((?:before|after|opened|half|again) [a-z' ]+): (.+): ([^:\n]+)$", said, re.M)}
 
 
-def expected(when: str, who: str, what: str, protected: bool) -> str | None:
+def expected(when: str, who: str, what: str, protected: bool, table: dict = EXPECTED) -> str | None:
     """What a program should be told: before the guards, after them, with everything opened again, with only the network tools open (half), and with everything closed once more. None: not asked."""
-    answer = EXPECTED[what][WHO.index(who)]
+    answer = table[what][WHO.index(who)]
     if answer is None:
         return None
     without, _, closed = answer.partition(" -> ")
     closed = closed if closed and (protected or what != "the firewall") else without
-    return {"before": without, "after": closed, "opened": without, "half": without if what.startswith(NETWORK) else closed, "again": closed}[when]
+    return {"before": without, "after": closed, "opened": without, "half": closed if what.startswith(NO_NETWORK) else without, "again": closed}[when]
 
 
-def unexpected(got: dict, asked: list, protected: bool) -> list:
+def unexpected(got: dict, asked: list, protected: bool, table: dict = EXPECTED) -> list:
     """Every answer that is not the expected one, in words. ASKED: the pairs of when and who."""
     wrong = []
-    for what in EXPECTED:
+    for what in table:
         for when, who in asked:
-            right, answer = expected(when, who, what, protected), got.get((f"{when} {who}", what))
+            right, answer = expected(when, who, what, protected, table), got.get((f"{when} {who}", what))
             if right is not None and answer != right:
                 wrong.append(f"{when} {who}: {what}: {answer} and not {right}")
     return wrong

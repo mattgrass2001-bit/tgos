@@ -361,7 +361,8 @@ The effect on titles is our estimate (**Assumption**).
 4. **Pin what boots, and attest kernel code loaded at run time.** Publish reference digests of the kernel and initrd per
    release and check them (roadmap task 6, risk R10; since 0.1.9 K-10 does this on protected boots). Let the verifier judge IMA's module entries (`TGOS-IMA-1`; since 0.1.9 K-12, shown and not counted, [D-133](decisions.md#d-133): on the four recorded TGOS boots every entry matched a module file of the published image, VIRTUAL, [E-373](../research/ima-module-attestation.md), E-374). Keep
    a deny-list of vulnerable signed kernels and modules (`TGOS-REV-1`; since 0.1.9 a release can withdraw a kernel, K-10, or one
-   of its modules, K-12, [D-134](decisions.md#d-134); one is withdrawn, [D-220](decisions.md#d-220)). An attested kernel version also gives
+   of its modules, K-12, [D-134](decisions.md#d-134); one is withdrawn, [D-220](decisions.md#d-220)). For the version after 0.1.10 K-15 names
+   the published repairs that the kernel lacks, and a vendor can refuse a PC by their age ([D-340](decisions.md#d-340), UNIT). An attested kernel version also gives
    the OS version floor that Activision, Riot and FACEIT use. Together this answers the half of Riot's 2024 reason that
    boot-state attestation leaves open, and BattlEye's rule on vulnerable drivers.
 5. **Evidence that any vendor can check.** A documented, versioned bundle: the quote, the firmware event log, the IMA
