@@ -39,7 +39,7 @@ def program(monkeypatch):
     return m
 
 
-def btf(magic=0xEB9F, bits=False, many=2, unknown=0, structs=STRUCTS, hooks=HOOKS):
+def btf(magic=0xEB9F, bits=False, many=2, unknown=0, structs=STRUCTS, hooks=HOOKS, functions=()):
     """A kernel's description of its types with one of each kind, the structures that the guards look into, and the hooks they are for."""
     names, types = b"\0", []
 
@@ -69,6 +69,8 @@ def btf(magic=0xEB9F, bits=False, many=2, unknown=0, structs=STRUCTS, hooks=HOOK
     for hook, arguments in hooks.items():
         kind(13, count=arguments, rest=bytes(8 * arguments))
         kind(12, f"bpf_lsm_{hook}", len(types))
+    for function in functions:
+        kind(12, function, len(types))
     body = b"".join(types)
     return struct.pack("<HBBIIIII", magic, 1, 0, 24, 0, len(body), len(body), len(names)) + body + names
 

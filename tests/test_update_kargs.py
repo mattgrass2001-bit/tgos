@@ -41,10 +41,11 @@ LSM_NEW = "lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,integrity,safes
 PROTECTED = ["lockdown=integrity", "module.sig_enforce=1", "sysctl.kernel.kexec_load_disabled=1", "intel_iommu=on",
              "amd_iommu=force_isolation", "iommu.passthrough=0", "iommu.strict=1", "efi=disable_early_pci_dma", LSM_OLD,
              "sysctl.kernel.yama.ptrace_scope=1", "sysctl.kernel.kptr_restrict=1", "sysctl.kernel.dmesg_restrict=1",
-             "sysctl.kernel.unprivileged_bpf_disabled=1", "sysctl.kernel.perf_event_paranoid=2", "systemd.import_credentials=no",
+             "sysctl.kernel.unprivileged_bpf_disabled=1", "sysctl.kernel.perf_event_paranoid=2", "proc_mem.force_override=ptrace",
+             "systemd.import_credentials=no",
              "ima_policy=critical_data", "module_blacklist=ryzen_smu", "tgos.mode=protected"]
 NEW_IN_0_1_9 = ["systemd.import_credentials=no", "ima_policy=critical_data"]      # D-122, D-133 part 3
-NEW_LATER = ["module_blacklist=ryzen_smu"]                                        # D-243
+NEW_LATER = ["module_blacklist=ryzen_smu", "proc_mem.force_override=ptrace"]     # D-243, D-347
 PROTECTED_0_1_8 = [w for w in PROTECTED if w not in NEW_IN_0_1_9 + NEW_LATER]
 ROOT = ["root=UUID=0f0e0d0c-0b0a-4909-8807-060504030201", "rootflags=subvol=root", "rw"]
 
@@ -314,14 +315,14 @@ def test_an_entry_of_0_1_8_gets_the_word_that_turns_credential_import_off(uk, tm
 def test_an_entry_of_0_1_8_gets_both_words_of_0_1_9(uk, tmp_path):
     """D-133 part 3: 0.1.9 also adds ima_policy=critical_data. A PC installed with 0.1.8 gets both new words with the update, in the
     list's order, after its own words; a policy word the user set by hand stays before it (IMA adds every word's rules)."""
-    NEW = NEW_IN_0_1_9 + NEW_LATER
+    NEW = [w for w in PROTECTED if w in NEW_IN_0_1_9 + NEW_LATER]
     pc = pc_with(uk, tmp_path, kargs=ROOT + PROTECTED_0_1_8, kargsd=kd(PROTECTED_0_1_8))
     assert daily(uk, pc, "0.1.9", kd(PROTECTED)) == 0
     assert pc.of(pc.staged()) == ROOT + PROTECTED_0_1_8 + NEW
     assert all(any(p == 5 and "+" + w in msg for p, msg in uk.logged) for w in NEW)
     pc = pc_with(uk, tmp_path / "by-hand", kargs=ROOT + PROTECTED_0_1_8 + ["ima_policy=tcb"], kargsd=kd(PROTECTED_0_1_8))
     assert daily(uk, pc, "0.1.9", kd(PROTECTED)) == 0
-    assert pc.of(pc.staged())[-4:] == ["ima_policy=tcb"] + NEW
+    assert pc.of(pc.staged())[-1 - len(NEW):] == ["ima_policy=tcb"] + NEW
 
 
 def test_every_protected_name_is_read_from_the_list(uk):
