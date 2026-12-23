@@ -13,7 +13,7 @@
 #        soft      a panic; in the next start an error that the kernel survives (its own test module), then `systemctl soft-reboot`, which starts the system
 #                  again without the kernel; then an ordinary start
 #        keys      no panic: the left Ctrl, the left Alt and Delete (D-290), pressed on the machine's keyboard for two seconds, for seven, with a fourth key, a second time
-#                  while the shutdown hangs, and after the unit has run twice
+#                  while the shutdown hangs, after the unit has run twice, and after a second write of the same keys, which the kernel does not take well
 # Each start prints lines that begin with LAB to WORK/CASE.log. The last lines say what the case had to show; the exit code is 1 if it did not. The small
 # system is made anew each time, from this checkout.
 set -euo pipefail
@@ -117,6 +117,8 @@ case $name:$n in
           say "keys 7000 ctrl_r-alt-delete"; sleep 10; say "start 1: still running after the right Ctrl key"; say "keys 7000 ctrl-alt-delete"; sleep 60; say "start 1: the keys did nothing" ;;
   keys:2) say "keys 7000 ctrl-alt-delete"; sleep 60; say "start 2: the keys did nothing" ;;
   keys:3) systemctl restart tgos-restart-keys.service; say "start 3: the unit ran again: $(cat /sys/module/sysrq/parameters/reset_seq)"; say "keys 7000 ctrl-alt-delete"; sleep 60; say "start 3: the keys did nothing" ;;
+  keys:4) echo 29,56,111 >/sys/module/sysrq/parameters/reset_seq; say "keys 7000 ctrl-alt-delete"; sleep 10      # a second write, which the unit never makes
+          say "start 4: written once more, the keys do nothing"; systemctl poweroff ;;
   *) say "start $n: power off"; systemctl poweroff ;;
 esac
 LAB
@@ -198,6 +200,6 @@ armed="allow='yes' kernel.panic=10 store=efi_pstore" off="kernel.panic=0 store=\
     must "nor do seven with a fourth key" 'start 1: still running after a fourth key'; must "nor with the right Ctrl key" 'start 1: still running after the right Ctrl key'
     never "seven seconds do something" 'the keys did nothing'; must "a shutdown in order" 'start 1: shutdown, .* stopping-[0-9a-f]'; must "and then a start" 'start 2: allow='
     must "a shutdown that hangs" 'start 2: the shutdown hangs'; never "ends when the keys are pressed again" 'start 2: nothing ended it'; must "and the PC starts" 'start 3: allow='
-    must "the unit that runs again leaves the keys alone" 'start 3: the unit ran again: 29,56,111$'; must "and they work" 'start 3: shutdown, .* stopping-[0-9a-f]'; must "start 4" 'start 4: power off' ;;
+    must "the unit that runs again leaves the keys alone" 'start 3: the unit ran again: 29,56,111$'; must "and they work" 'start 3: shutdown, .* stopping-[0-9a-f]'; must "after a second write they do not (why the unit writes once)" 'start 4: written once more, the keys do nothing' ;;
 esac; } | tee -a "$case.log"
 ! grep -qa '^FAILED' "$case.log"

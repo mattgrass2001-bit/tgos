@@ -239,6 +239,9 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-256](#d-256) | Why a game closed is read from log files after its end; no process of a game or an anti-cheat is opened, watched or changed | accepted, for the version after 0.1.10; UNIT | 2026-12-22 |
 | [D-257](#d-257) | The explanation says how it knows: written down, known about the game, likely, or not known; TGOS's checks are never shown as the game's, and a likely reason gets a notice only in the first two minutes | accepted, for the version after 0.1.10; UNIT | 2026-12-22 |
 | [D-258](#d-258) | The dashboard shows checks that do not count, and a PC without a verifier, in plain words: grey only where no PC can pass the check yet, a note for a real gap; the results themselves do not change | accepted, for the version after 0.1.10; UNIT, the pages drawn with GTK 4.14 | 2026-12-22 |
+| [D-290](#d-290) | The left Ctrl, the left Alt and Delete, held for five seconds, restart a PC whose screen is dead: the kernel's own key combination, switched on by TGOS | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-23 |
+| [D-291](#d-291) | TGOS tells the player that the graphics card stopped answering: during the game, as the reason when the game closes, and at the next login; by the kernel's log alone | accepted, for the version after 0.1.10; UNIT, VIRTUAL with written lines | 2026-12-23 |
+| [D-292](#d-292) | TGOS restarts nothing by itself after a hang of the graphics card, ends no program for it, and changes no setting of the drivers | accepted, for the version after 0.1.10 | 2026-12-23 |
 
 ## Records
 
@@ -7195,7 +7198,7 @@ does (2026-12-22)**
   6. `hardlockup_panic`. The lab's virtual machines have no such detector to try it with. It needs a trial on a PC first.
   7. Going back a version after repeated panics at the login. It changes what D-176 counts and needs a decision of its own ([KI-302](known-issues.md)).
   8. Repairing a running kernel in memory. Dropped on 2026-12-22: it would be an unmeasured change of the kernel that anti-cheats rely on.
-- **Consequences:** a freeze, a hang of the graphics card and a power cut leave no dump. The next start then lists "This PC stopped without being shut down". Known limits: [KI-300 to KI-304](known-issues.md).
+- **Consequences:** a freeze, a hang of the graphics card and a power cut leave no dump. The next start then lists "This PC stopped without being shut down"; for a hang of the card [D-291](#d-291) adds a message with the driver's words. Known limits: [KI-300 to KI-304](known-issues.md).
 - **Evidence:** E-520, E-521, [record](../evidence/fixes/mid-game-crashes/README.md).
 
 ### D-251
@@ -7233,7 +7236,7 @@ does (2026-12-22)**
   1. The journal alone. A player does not read it, and it is not kept for long.
   2. Reports in a folder that every program can write, so that root's program can put the player's there too. Then a game could write a report in root's name.
   3. A page of its own for each kind. Nobody knows beforehand whether the game or the PC was at fault.
-- **Consequences:** a new kind of report needs a word in `KINDS`. The page shows what this person played, so the release run's pictures leave it out.
+- **Consequences:** a new kind of report needs a word in the list of its writer (`KINDS_OF_USER`, `KINDS_OF_ROOT`). The third kind is a stop of the graphics card, written as the player ([D-291](#d-291)). The page shows what this person played, so the release run's pictures leave it out.
 - **Evidence:** E-530, `tests/test_problems.py`, `tests/test_dashboard_window.py`.
 
 ### D-256
@@ -7248,6 +7251,7 @@ does (2026-12-22)**
   preloaded, no window read. `test_it_never_touches_a_process` holds the code to it.
   **What it reads is bounded**, because it runs beside a game and must never cost the player the game. Of a log the last 2 MiB are read. `journalctl` picks the records itself: one message id, the time of the game only and at most a day of it, the
   newest 200, four fields. Its output is read as a stream, at most 1 MiB and 20 seconds, and then `journalctl` is ended. If something was left out and no crash was found, the report says that the crashes could not be read, not that there were none.
+  While a game runs, the watcher also listens to the kernel's own log, for a graphics card that stops answering ([D-291](#d-291)). That is no look into the game either.
   Both units have a `MemoryMax`, and `tgos why` sets itself a limit of 512 MiB, also in a terminal. `test_a_journal_of_any_size_takes_no_more_memory` runs it against stand-ins for `journalctl` that print without end.
 - **Rejected alternatives and why:**
   1. A wrapper in Steam's launch options, or a preloaded library, that sees the exit code and the messages. It would sit between the launcher and the anti-cheat, and it is what cheats do too.
@@ -7309,6 +7313,68 @@ does (2026-12-22)**
 - **Rejected:** hiding the four checks (SB-5 is a real gap, and K-11 is how a tester sees that pinning works). Grey for every K-11 failure on a version without the mark: another problem beside it, such as a PCR 11 log that does not fit, would be hidden (found by
   the review of the first wording).
 - **Evidence:** E-531, `tests/test_dashboard_plain.py`.
+
+### D-290
+
+**Three keys restart a PC whose screen is dead (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-581, E-582). VIRTUAL ([record](../evidence/fixes/graphics-hangs/README.md)). Not on a PC **[UNTESTED]**.
+- **Context:** when a graphics card does not come back, or KWin is stuck, the PC works on and shows nothing. The desktop keeps the power button for its question about leaving, which nobody can see. Holding the button cuts the power, which can cost what programs
+  have not saved, and the disk's last writes. The base leaves none of the kernel's emergency keys that restart a PC (`kernel.sysrq = 16`), and Ctrl+Alt+Del does not reach the kernel while a desktop runs.
+- **Decision:** `tgos-restart-keys.service` gives the kernel its own key combination (`sysrq.reset_seq`, made for tablets and phones, `drivers/tty/sysrq.c`): the left Ctrl, the left Alt and Delete, held for five seconds. The kernel then starts `/sbin/reboot`, so systemd closes
+  everything in order. The same keys once more, while that hangs, restart the PC at once.
+  1. **These keys** because people know them for this purpose, and because nobody holds them for five seconds in a game. A short press stays the desktop's question about leaving. A fourth key ends the count.
+  2. **Early** (`sysinit.target`), so that it also works at the login and in a start that hangs behind a dark screen.
+  3. **Written once.** The kernel adds the keys of a second write to the first ones and then waits for six ([draft for the kernel](upstream/graphics-hangs.md)). Keys that are set already, by the owner's own kernel option, stay.
+  4. `kernel.sysrq` stays as the base has it. No other emergency key is allowed by this.
+- **Rejected alternatives and why:**
+  1. The kernel's options (`sysrq.reset_seq=`) on the command line. Protected Gaming Mode judges that line, and each change of it costs players the disk's unlocking through the TPM (KI-233).
+  2. `tmpfiles.d`. It writes again after `systemctl soft-reboot`, which breaks the keys (see 3).
+  3. `kernel.sysrq = 176` or 244 (Alt+SysRq+S, U, B). It restarts without closing anything, needs a key that many small keyboards lack, and allows more than a restart.
+  4. The power button. The board cuts the power after about four seconds, before systemd's long press of five. Taking the button from the desktop would end its question about leaving.
+- **Consequences:**
+  - Any program that forbids a shutdown (systemd's lock "shutdown", as during an update of firmware) makes `/sbin/reboot` refuse, and the kernel then restarts the PC at once, without closing anything. The pages for players say: not during an update of the BIOS or of a device.
+  - A child or a cat can restart the PC with three keys and five seconds. So can a program that may make up key presses (`/dev/uinput`); the person who is logged in may restart the PC anyway.
+  - It does not help when the kernel itself stands still ([KI-300](known-issues.md)), with the right Ctrl or Alt, and with a keyboard that a program has taken for itself ([KI-339](known-issues.md)).
+  - The verdict, the kernel's command line and the measured boot do not change.
+- **Evidence:** E-581, E-582, [record](../evidence/fixes/graphics-hangs/README.md), `tests/test_restart_keys.py`.
+
+### D-291
+
+**TGOS tells the player that the graphics card stopped answering (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-580, E-582). UNIT, and VIRTUAL with the driver's lines written by hand ([record](../evidence/fixes/graphics-hangs/README.md)). No card that hangs has been seen by it **[UNTESTED]**.
+- **Context:** `tgos why` did not know of such a stop. A game that lost the card was "a crash" or "TGOS does not know". KWin's own message is hidden while a game fills the screen, does not name the game, and on Intel and NVIDIA does not come at all. Whoever had to switch the PC off was never told anything.
+- **Decision:** `src/tgos/graphics.py` knows the lines with which amdgpu, i915, xe and NVIDIA's driver say that the card stopped, that it came back, or that it did not.
+  1. **During the game:** `tgos-game-watch.service` listens to the kernel's log while a game from Steam or Epic's launcher runs. Ten seconds after such a line, if the game has not ended, one message appears over the game: what happened, and to close the game with Alt and F4, or to restart the PC. It goes away after a minute.
+     It is the only message of TGOS's that may cover a game: its picture stands still then.
+  2. **After the game:** the stop is the reason that `tgos why` names if it came in the last three minutes of the game (in the last minute for a longer game that ended without an error), and if the kernel did not name only a program that is no game (a browser, the desktop). It goes before
+     "crash" and before "stopped from outside", because a game that stands still is ended with Steam's Stop button. What an anti-cheat wrote down, and a missing part of it, go before it.
+  3. **At the next login,** once: if the card had stopped in the last ten minutes before the PC was restarted or the desktop ended, and in the last day.
+  4. **The words say what is known:** the driver restarted the card or a part of it, could not restart it, or wrote no line that says how it ended. What caused it is not known, and the message says so. The program that the kernel names is "the program whose work it stopped", with the sentence that this is no proof of a
+     fault in it: a restart of the whole card names whoever waited.
+  5. **Only the kernel's own records** count (`_TRANSPORT=kernel`), which no program of a player can write, and only a line that begins with a driver and a card's address. As in [D-256](#d-256) no process is opened. The program's name in the kernel's line is a program's own word: it is cut, cleaned and quoted.
+  6. **Reading the kernel's log needs an administrator** (group `wheel`), like the first account of a TGOS PC. For any other account the report says that the log could not be read.
+- **Rejected alternatives and why:**
+  1. The kernel's event `WEDGED`, with a udev rule. It comes only from amdgpu for a card that was repaired, never for one that was not, and never from NVIDIA.
+  2. A setting that shows KWin's message over games. It does not name the game, and says "was reset" for a small and for a large restart alike.
+  3. A message at once. A restart of the whole card takes up to six seconds as a rule, and a message that is sent to a desktop in that moment is lost.
+- **Consequences:** while a game runs, one `journalctl` waits for new lines. Limits: [KI-338](known-issues.md).
+- **Evidence:** E-580, E-582, [record](../evidence/fixes/graphics-hangs/README.md), `tests/test_graphics.py`, `tests/test_why_game.py`.
+
+### D-292
+
+**What TGOS leaves alone after a hang of the graphics card (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-580). From reading; nothing of it was tried on a card.
+- **Decision:** TGOS restarts neither the PC nor the desktop by itself, ends no program, and changes no setting of the drivers, of KWin or of systemd's watchdogs. Each of these was looked at:
+  1. **A restart of the PC when the driver says that the restart of the card failed.** The same line also comes when the card works again. A match, or an open document, would end for nothing.
+  2. **Ending the game that hung.** The kernel's line does not prove which program was at fault, and TGOS touches no game ([D-256](#d-256)).
+  3. **`amdgpu.gpu_recovery`, `lockup_timeout`, `reset_method`.** Recovery is on. A longer limit makes every real hang longer. `reset_method` is one value for all cards: the gentler MODE2 exists on some RX 6000 and 7000, and on an RX 9000 the driver would report success without doing anything. The kernel marks itself as tainted for it.
+  4. **KWin's watchdog** (`WatchdogSec=` for its unit). A restart of the whole card may itself hold KWin for longer than such a limit, and KWin's end closes every program. It needs a trial on a card that hangs.
+  5. **`RuntimeWatchdogSec`, `hardlockup_panic`, a shorter `RebootWatchdogSec`.** They are for a PC whose kernel stands still, not for this. Without a PC that freezes nobody can say whether they help or restart a healthy one. [KI-300](known-issues.md) stays open for that reason.
+  6. **Bazzite's `80-gpu-reset.rules`.** It cannot match and does no harm. A repaired one would send `kill -9` to a process number that the kernel took from a thread.
+- **Reopened by:** a hang on a real card with its log; the "engine soft reset" that AMD's developers discuss since December 2026, which would spare the desktop; a watchdog in KWin that upstream switches on.
 
 ### D-281
 

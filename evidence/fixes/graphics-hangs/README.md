@@ -1,0 +1,80 @@
+# What happens when the graphics card hangs (E-580, E-581, E-582)
+
+For the version after 0.1.10. Decisions: [D-290](../../../docs/decisions.md#d-290) (three keys that restart a PC with a dead screen), [D-291](../../../docs/decisions.md#d-291)
+(TGOS says that the card stopped) and [D-292](../../../docs/decisions.md#d-292) (what we looked at and left alone).
+
+**Level.** What the drivers, the desktop and the games do was read in their source and in the image's own files: **THEORETICAL**. No card was made to hang, on no PC, and **no virtual machine can show it**: a VM's
+graphics card is a stand-in with another driver. TGOS's messages were tested with the drivers' own lines (UNIT) and, in a whole virtual PC, with the same lines written into the kernel's log by root (VIRTUAL).
+The keys were pressed on virtual PCs with the image's own kernel (VIRTUAL).
+
+## The short answer
+
+| What hangs | What the player sees | What TGOS does |
+|---|---|---|
+| **AMD, the usual case** (Radeon since 2017): one part of the card is restarted | The picture stands still for about two seconds. The game loses the card: it closes, shows an error of its own, or its picture stands still for good. Everything else goes on | A message in the game, and the reason in `tgos why` |
+| **AMD, the part does not come back:** the whole card is restarted | The screen goes dark for a few seconds, and HDMI sound stops. Then the desktop comes back, or the login screen. The game, Steam and other X11 programs are gone, because the card's memory was lost | The same, and "this reaches every program that was open" |
+| **AMD, the whole card does not come back** | The screen stays black, or the last picture stays. The PC works on. A short press of the power button does nothing that can be seen; holding it cuts the power | The three keys. After the restart a message says what happened |
+| **Intel** | Mostly only the game loses the card, after 0.6 to 7.5 seconds. If the driver gives the card up, the desktop stands still | The same as above |
+| **NVIDIA** | One program's fault (Xid 8, 13, 31, 32, 69, 109) costs that program. If the card or its firmware is gone (Xid 79, 119 followed by 154, 120), only a restart helps | The same as above |
+
+Recovery is switched on in all three drivers. Nothing in TGOS had switched it off, and there is no setting that makes it better for every card ([D-292](../../../docs/decisions.md#d-292)).
+
+## What was read, and where
+
+The base of 0.1.10, Bazzite 45.20261221: Linux 7.3.9-ogc1.1, Mesa 26.3.2, KWin and Plasma 6.8.4, systemd 262.2, NVIDIA's open modules 620.85.02. Seven readers, each with one side; two more checked their claims against the source, and
+what they corrected is corrected here. The shipped files were read where a setting matters (the kernel's configuration, sysctl, udev, unit files).
+
+**AMD** (`drivers/gpu/drm/amd`)
+- Each queue of work has a limit of 2 seconds (`amdgpu_job.c`). First the driver restarts only that queue (GFX9 to GFX12). Other programs' work is written into it again, and only the program that hung is told that it lost the card. If the same work hangs again, all work of that queue is lost.
+- If that fails, the whole card is restarted (MODE1 on RX 6000, 7000 and 9000, MODE2 on chips inside a processor, BACO or MODE1 on older cards). After MODE1 and BACO the driver counts the memory as lost, and every program's connection to the card ends, the desktop's too.
+- If that fails too, the driver sends no event to the desktop, and its last line in the log is all that there is. By the source, the outputs stay off, and a later step can wait for a lock for ever.
+- `GPU reset(N) failed` and `GPU Recovery Failed` do not prove a dead card: they also come when only the step before the restart had failed. TGOS therefore says "did not come back" only in a message, and restarts nothing because of it.
+
+**Intel:** i915 (up to Arrow Lake and Arc A) and xe (Lunar Lake, Arc B and later) restart one engine, then the whole graphics unit, and else declare the device "wedged". Neither tells the desktop of a hang that was repaired.
+
+**NVIDIA:** its firmware ends the channel of the program that failed and logs an Xid. We found no code in the open modules that restarts the card and goes on. The driver tells the desktop nothing.
+
+**Mesa and the games:** RADV (Vulkan) reports `VK_ERROR_DEVICE_LOST` to the game, and the game decides. radeonsi (OpenGL) ends a program that did not ask to be told. Xwayland does not ask, so a restart of the whole AMD card ends it, and with it Steam and
+every Windows game that runs through it (the same weak point as [KI-82](../../../docs/known-issues.md)).
+
+**The desktop:** KWin rebuilds its picture. If it cannot, it quits, and the login screen comes back. It has a message of its own, "Graphics card … was reset", which Plasma hides while a game fills the screen, and which does not name the game. Its watchdog is built in and not switched on.
+
+**A dead screen:** the desktop keeps the power button for itself (PowerDevil holds systemd's lock for it). A short press opens the question about leaving, which nobody can see, or nothing if KWin is stuck. Holding the button cuts the power after about 4 seconds, before systemd's own
+long press of 5 seconds. Bazzite allows none of the kernel's emergency keys but "write everything to the disk" (`kernel.sysrq = 16`), and Ctrl+Alt+Del does not reach the kernel while a desktop runs.
+
+**Bazzite's rule for a hang** (`80-gpu-reset.rules`) cannot work here: it waits for `RESET=1` from `card0`, which amdgpu, xe and NVIDIA never send, and restarts sddm, which is not in the image. It does no harm.
+
+## What people report
+
+A web search and AMD's public tracker, 2026-08-01 to 2026-12-22. Of 57 reports there that say how it ended, the desktop came back in 8, the session was lost in 20, the PC stayed black or frozen until a restart in 17, and it varied in 12. **These numbers say nothing about how often each
+case happens**: whoever gets only a closed game writes no report. The closest one to this image is [drm/amd 6317](https://gitlab.freedesktop.org/drm/amd/-/issues/6317) (the same Bazzite, kernel, Mesa and Plasma, RX 9070 XT): two hangs ended with a restart of a part, the third with a
+restart of the whole card after which no picture came. For NVIDIA the driver in TGOS has a fault of its own with a full graphics memory ([KI-337](../../../docs/known-issues.md)).
+
+Those reports were read through GitLab's public interface, although gitlab.freedesktop.org asks automated readers to stay away and [our own rule](../../../docs/upstream/README.md#what-each-project-says-about-ai) says so. That was a mistake, and is not to be repeated. The texts are not in this repository.
+
+## Does TGOS read the drivers' lines rightly?
+
+`src/tgos/graphics.py` ran once over the log lines in 298 of those reports (UNIT: real lines, from other people's PCs).
+
+- 116 reports gave a stop, with the state that the report's own log shows. Many are "it is not known whether it came back", because a report holds only a part of the log.
+- 37 more hold a word like "ring … timeout" but gave none: they tell it in prose, or their lines lack the card's address, which the kernel always writes.
+- How long a restart took, where the log shows both ends: a part of the card 0 to 0.1 seconds (after the 2 seconds of waiting); the whole card 0, 1, 1.4, 3, 4.7, 5, 5.4, 5.7, 6.5, 14.3 and once 57.8 seconds. So TGOS waits 10 seconds before it says anything.
+- It showed three faults, all repaired: the last line of an unfinished restart was not the one that was quoted, a hang of the part for video was told like one of the picture, and more helper programs of browsers had to be known by name.
+
+The lines in `tests/test_graphics.py` are such lines, or the texts in the drivers' source.
+
+## The three keys (E-581, VIRTUAL)
+
+[lab/cloud/crash-lab.sh](../../../lab/cloud/crash-lab.sh), case `keys`: the base's kernel 7.3.9 and systemd in QEMU without KVM, TGOS's unit, and keys pressed on the machine's own keyboard. As under a desktop, the console did not read the keyboard. The log: [keys.log](keys.log).
+
+| Pressed | Seen |
+|---|---|
+| left Ctrl, left Alt and Delete for 2 seconds | nothing |
+| the same and A for 7 seconds | nothing |
+| the right Ctrl, left Alt and Delete for 7 seconds | nothing |
+| left Ctrl, left Alt and Delete for 7 seconds | a shutdown in order, then a start |
+| once more for a second, while the shutdown hangs | the kernel restarted the PC at once |
+| after `systemctl restart tgos-restart-keys.service` | they work as before |
+| after a second write of the same keys to the kernel's setting | they do nothing any more: a fault of the kernel ([draft](../../../docs/upstream/graphics-hangs.md)). TGOS's unit writes only once |
+
+A first run was wrong, and we keep what it taught: with the console reading the keyboard, a short press already restarts the PC, because then the kernel hands Ctrl+Alt+Del to systemd. On a text login that has always been so.

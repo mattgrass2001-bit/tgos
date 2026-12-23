@@ -78,4 +78,4 @@ What the first run showed:
 ## What this does not show
 
 - Any real firmware, graphics driver or game. Every crash was made on purpose, most of them with SysRq, so the reports name that as the cause.
-- A freeze, a hang of the graphics card and a power cut. They leave no dump ([KI-300](../../../docs/known-issues.md)).
+- A freeze, a hang of the graphics card and a power cut. They leave no dump ([KI-300](../../../docs/known-issues.md)). What TGOS does about a hang of the card came later: [E-580](../graphics-hangs/README.md).
