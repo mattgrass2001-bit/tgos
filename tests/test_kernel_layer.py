@@ -275,6 +275,12 @@ def test_what_changed_is_explained_by_the_fewest_switches():
     assert said == {"x": {"functions": 4, "without a rule": ["strange"], "explained by": ["plain", "__SCK__lsm_static_call_x_0 (never)"]}, "y": {"functions": 0, "without a rule": [], "explained by": []}}
 
 
+def test_with_the_guard_the_layers_own_word_counts():
+    r = {"finished": False, "stopped": "internal-error", "before": BEFORE, "after": "nothing", "guest": []}
+    assert run.judge("new-code", "guard", {**r, "refused": ["5000 - the kernel would run a page that was no code"]}, "QEMU's words") == ("stopped by the layer", False)
+    assert run.judge("new-code", "guard", {**r, "refused": []}, "error: kvm run failed Bad address") == ("stopped: internal-error", False)
+
+
 def test_what_the_check_let_through_and_refused():
     log = "1.5 let 100 cc plain\n1.6 let 101 05 plain\n1.7 let 100 eb other+0x8\n1.8 refused 410 cc this one never turns after the start: x\n1.9 7f00 5+00>07,\n"
     assert run.told(log) == ({"plain": 2, "other+0x8": 1}, ["410 cc this one never turns after the start: x"])
@@ -342,7 +348,6 @@ BEFORE = "getppid=1 version=Linux kptr_restrict=0"
 @pytest.mark.parametrize("case, mode, stopped, finished, after, guest, qemu, want", [
     ("write-code", "seal", "internal-error", False, "nothing", [], REFUSED, ("stopped by the layer", False)),
     ("write-code", "check", "internal-error", False, "nothing", [], REFUSED, ("stopped by the layer", False)),
-    ("move-code", "guard", "internal-error", False, "nothing", [], REFUSED, ("stopped by the layer", False)),
     ("write-code", "audit", "internal-error", False, "nothing", [], REFUSED, ("stopped: internal-error", False)),
     ("turn-switch", "check", None, True, BEFORE, ["layer_probe: the switch stands at 1"], "", ("finished", True)),
     ("turn-hook", "none", None, True, "getppid= version= kptr_restrict=", [], "", ("finished", True)),

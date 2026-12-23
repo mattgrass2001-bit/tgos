@@ -144,7 +144,7 @@ def changed_by(line: str, table: list[tuple[int, str]], guest: dict[str, tuple[i
 
 def judge(case: str, mode: str, r: dict, qemu: str) -> tuple[str, bool]:
     """How the run ended, and whether what the case tried came to pass. Only a write that KVM refused, in a sealed guest, is the layer's doing."""
-    refused = r.get("stopped") == "internal-error" and mode in ("seal", "check", "guard") and "error: kvm run failed Bad address" in qemu
+    refused = r.get("stopped") == "internal-error" and (mode in ("seal", "check") and "error: kvm run failed Bad address" in qemu or mode == "guard" and bool(r.get("refused")))    # QEMU has other words there
     end = "stopped by the layer" if refused else "finished" if r["finished"] and "stopped" not in r else f"stopped: {r['stopped']}" if "stopped" in r else "no end"
     after, guest = r["after"], "\n".join(r["guest"])
     worked = {"write-code": "getppid=4242 " in after, "move-code": "getppid=4242 " in after, "write-constant": " version=Changed" in after, "new-code": "a data page answers 4242" in guest, "borrow-code": "a program's page answers 4242" in guest,
