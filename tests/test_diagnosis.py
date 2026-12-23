@@ -94,6 +94,8 @@ def test_a_login_does_not_name_the_program_of_whoever_was_there_before(pc, reada
     assert not any("SecretGame" in t for t in texts) and all("can have been another person's" in t for t in texts)     # ... and the name is not
     (s,) = C.stops_in(rows(HANGS[driver]))
     assert 'named the program whose work it stopped: "SecretGame.exe"' in P.as_text(C.in_the_game(s, "Game X"))    # the control: while a game runs, whoever plays is told
+    s.named = []
+    assert "The driver named the program" not in P.as_text(C.at_the_login(s, not restarted))                       # nothing is said to be left out where the driver named nobody
 
 
 @pytest.mark.parametrize("line, words", [
@@ -241,7 +243,8 @@ def test_what_a_killed_check_left_half_written_goes_with_a_later_report(tmp_path
     save = lambda n: P.save(P.Problem("game_quit", P.make_id(f"game/{n}", T0 + n), P.utc(T0 + n), f"Game {n} closed", "Why."), folder)  # noqa: E731
     save(1)
     assert left.exists()                                                               # the control: another check may be writing it right now
-    os.utime(left, (time.time() - 7200,) * 2)
+    for old in folder.iterdir():                                                       # the report of before is as old, and stays
+        os.utime(old, (time.time() - 7200,) * 2)
     save(2)
     assert not left.exists() and sorted(p.suffix for p in folder.iterdir()) == [".json", ".json", ".txt", ".txt"]
     assert [p.title for p in P.read_folder(folder, os.geteuid())[0]] == ["Game 2 closed", "Game 1 closed"]

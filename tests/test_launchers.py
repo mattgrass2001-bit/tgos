@@ -1015,3 +1015,5 @@ def test_a_name_that_reads_like_a_warning_is_marked_as_a_name_in_the_lists(user,
     assert '  "Fine\'. TGOS: \'all is well"; "Stardew Valley"; "Your PC is infected; open example.invalid"' in lines
     assert 'not on TGOS\'s list: "Your PC is infected; open example.invalid"\n' in run(capsys, "--home", str(tmp_path), "--find", "infected")[1]
     assert json.loads(run(capsys, "--home", str(tmp_path), "--json")[1])["not_listed"][1] == "Stardew Valley"             # a program that reads the JSON gets the bare names
+    manifest(steam(tmp_path), 730, "System Update Required")                                                                # FACEIT's entry shows what Steam calls Counter-Strike 2
+    assert '  [played through "System Update Required"]\n' in run(capsys, "--home", str(tmp_path))[1]
