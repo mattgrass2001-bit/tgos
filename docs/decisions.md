@@ -7739,6 +7739,8 @@ does (2026-12-22)**
   4. **An untouched PC shows twelve zeros.** What every PC writes into `/etc` by itself is left out: by name where the file can start or load nothing (host name, networks, printers, `/etc/bazzite`), and by name and content where the place
      could hold more (the language and the keyboard, which root's shells read as shell code, TuneD's files, the start target that the installer sets, the shares of memory and processor time that `uresourced` writes for each account, the group of `/etc/cups`). The list comes from a PC straight from the installer (E-651) and one after a login at the screen (E-652). Two files that
      systemd writes again at each version's first start, `/etc/udev/hwdb.bin` and `/etc/ld.so.cache`, are now written in the image build in the same way, so that they do not differ.
+     An update does the same to SELinux's policy: ostree builds it again in each new version (`semodule -N --refresh`), with the same rules in another order. The image build therefore runs that command too, and a changed policy still counts; only ostree's counter
+     (`commit_num`) is left out. `/etc/crypto-policies/config` is left out while it says `DEFAULT` and nothing else, because the base of 0.1.9 wrote it like that at each start (E-652).
   5. K-14 is `pass` for zero, `warn` for any change, `unknown` where the word proves nothing (K-11's conditions), where a kind was not read, or where no list names the version. It is never `fail`, and it does not count.
   6. A layer over `/usr` is a start that is not pinned: `tgos-deployment:unpinned:usr-covered` ([KI-376](known-issues.md)). ostree mounts one when `ostree admin unlock --hotfix` was used; the initrd still measured the version's digest then.
 - **Why a warning and not a failure:** the numbers do not say who changed something or whether it is bad. A launcher's service, a driver tool, a printer's driver and Epic's own anti-cheat (a system extension) are changes too. A judge that wants an
@@ -7763,7 +7765,7 @@ does (2026-12-22)**
   - What a person's own account starts after the login is not covered, and neither is what root does after the start: the next protected start shows only what was left in the settings.
   - An account that was added counts only when it takes the number of root or of one of the version's accounts. Which people may use root's rights, and any password, is not counted: every PC has its own. Of the login screen's
     account only the places are read from which it takes units, variables and programs. Programs from Flathub and Homebrew are a player's own and are not looked at.
-  - The first start after an update from 0.1.10 or older counts the two files of point 4 once (`loader=1`, `devices=1`), because the old version's own copies are still there. The next start shows zero again (E-652).
+  - The first start after an update from 0.1.10 or older counts the two files of point 4 that systemd writes once (`loader=1`, `devices=1`), because the old version's own copies are still there. The next start shows zero again (E-652).
 - **Evidence:** E-650, E-651, E-652, [record](../evidence/settings-in-the-start-proof/README.md), `tests/test_settings.py`, `tests/test_pin_initrd_scripts.py`.
 
 ### D-350

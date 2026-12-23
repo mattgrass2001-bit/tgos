@@ -125,7 +125,7 @@ own_writing() {
             [ "$2" = d:755:0:7 ]; return ;;
         # empty on every PC; the last one gets the commands that the drivers of old printers may run
         /modprobe.d/tuned.conf|/sysconfig/network|/foomatic/hashes.d/hashes.foomatic-opt-update)  only='^$' ;;
-        # Bazzite's base up to 0.1.9 wrote it again at each start, without the comments, and the file stays after an update (E-652)
+        # the base of 0.1.9 wrote it again at each start, without the comments, and the file stays after an update (E-652)
         /crypto-policies/config)  only='^DEFAULT$' ;;
         # the language and the keyboard: shells of root's read the first two as shell code (profile.d/lang.sh, unicode_start)
         /locale.conf)  only="^(LANG|LANGUAGE|LC_[A-Z]+)=$word\$" ;;
