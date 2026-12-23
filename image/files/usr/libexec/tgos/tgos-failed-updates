@@ -280,13 +280,7 @@ def load(quiet: bool = False) -> list[dict]:
 
 def save(entries: list[dict]) -> None:
     """TGOS 0.1.8 to 0.1.10, which may be the version to go back to, skip every version under "entries" as one that failed here (D-377)."""
-    STATE.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=STATE.parent, prefix=".failed-updates.")
-    with os.fdopen(fd, "w") as f:
-        json.dump({"format": FORMAT, "entries": failed_here(entries)[-KEEP:], "offered": [e for e in entries if e.get("by") == OLDER]}, f, indent=1)
-        f.write("\n")
-    os.chmod(tmp, 0o644)
-    os.replace(tmp, STATE)
+    write_json(STATE, {"format": FORMAT, "entries": failed_here(entries)[-KEEP:], "offered": [e for e in entries if e.get("by") == OLDER]})
 
 
 def write_json(path: Path, doc: dict) -> None:

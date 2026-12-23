@@ -304,6 +304,19 @@ def test_a_version_is_listed_once(fu):
     assert listed(fu) == [BAD]
 
 
+def test_a_list_that_does_not_fit_on_the_disk_leaves_the_old_one_and_nothing_else(fu, monkeypatch):
+    """The daily update tries it every day: a file that is left each time would fill a full disk further."""
+    fu.save([{"digest": BAD}])
+
+    def full(doc, f, **_):
+        f.write('{"format"')
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(fu.json, "dump", full)
+    with pytest.raises(OSError):
+        fu.save([{"digest": BAD}, {"digest": NEXT}])
+    assert listed(fu) == [BAD] and [f.name for f in fu.STATE.parent.iterdir()] == [fu.STATE.name]
+
+
 def test_the_list_keeps_the_newest_entries(fu):
     digests = [f"sha256:{i:064x}" for i in range(fu.KEEP + 5)]
     for d in digests:
