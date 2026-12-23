@@ -258,6 +258,9 @@ from the TPM to the verdict, not a judgement by a separate machine (§9). TGOS w
 - **Which operating system image ran.** `ostree=` and the verity parameters that select a deployment are not judged, and
   `/usr` and `/etc` are not measured. Since 0.1.9, K-11 reads from PCR 11 which deployment the initrd mounted; it is shown,
   not counted, and no release's deployment is listed yet (D-121).
+- **What an administrator changed in the settings.** Up to 0.1.10 nothing in the evidence comes from `/etc` or `/var`. From the version after 0.1.10 the initrd
+  measures how many services, drop-ins, start links, library settings and others differ from the version's own, as twelve numbers without names (K-14, D-335, E-650; shown,
+  not counted). It does not say what a change does, and it proves nothing before an initrd is marked `pins_deployment`.
 - **Which kernel modules were loaded after boot.** IMA records each module file in PCR 10; 0.1.8's verifier does not judge
   those entries. Since 0.1.9, K-12 compares them with the modules the release published (`data/reference/kernel-modules.json`);
   it is shown, not counted (D-133, E-374, UNIT on VIRTUAL vectors). A release can withdraw one of its modules with a known

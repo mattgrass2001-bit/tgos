@@ -845,7 +845,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
     v = Dry(tmp_path)
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
-    v.disks = {"an-older-version-does-not-come-by-itself": lambda: OlderUpdate(v), "a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
+    v.disks = {"settings-in-the-start-proof": Changes, "settings-in-the-start-proof-after-an-update": ChangesOfAnUpdate, "an-older-version-does-not-come-by-itself": lambda: OlderUpdate(v), "a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
                "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
     ec.CASES[name][0](v)
@@ -971,6 +971,108 @@ def test_the_lab_notices_a_tuned_that_waited_for_the_way_back(order, tmp_path, m
     v.order = order
     ec.CASES["cuts-with-a-broken-update"][0](v)
     assert v.r.bad == 1 and "FAILED: round 1, the start that made the way back permanent: TuneD was up before greenboot's check began" in (tmp_path / "case.txt").read_text()
+
+
+class Changes:
+    """What TGOS's initrd says of the settings of a PC (D-335), start by start, in the case settings-in-the-start-proof. LACKS: what does not work."""
+    LABS = ("rights A /etc/sudoers.d/90-tgos-lab", "switches A /etc/systemd/system/multi-user.target.wants/sshd.service", "other A /etc/pki/tls/certs/32a4a7ed.0")
+    PLANTED = {"services A /etc/systemd/system/tgos-lab-added.service", "switches A /etc/systemd/system/multi-user.target.wants/tgos-lab-added.service",
+               "dropins A /etc/systemd/system/chronyd.service.d/50-tgos-lab.conf", "services A /usr/local/lib/systemd/system/tgos-lab-local.service"}
+    KINDS = ("services", "dropins", "switches", "loader", "kernel", "devices", "rights", "scripts", "programs", "extensions", "mounts", "other")
+
+    def __init__(self, lacks="", knows=True):
+        self.lacks, self.knows, self.there, self.seen, self.over, self.covered, self.once = lacks, knows, set(), set(), False, False, set()
+
+    def restarted(self):
+        self.seen, self.covered = self.there | self.once, self.over
+        self.once = self.once if "lists that systemd writes again" in self.lacks else set()
+
+    def words(self):
+        deployment = f"tgos-deployment:composefs-verity:cfs-sha256:{'ab' * 32}"
+        if self.covered and self.knows and "a layer that is seen" not in self.lacks:
+            deployment = "tgos-deployment:unpinned:usr-covered"
+        count = {k: sum(x.startswith(k + " ") for x in [*self.LABS, *self.seen]) for k in self.KINDS}
+        settings = ["tgos-settings:unreadable" if self.covered else "tgos-settings:v1;" + ";".join(f"{k}={n}" for k, n in count.items())] if self.knows else []
+        return [Dry.word, *settings, deployment]
+
+    def ssh(self, command):
+        if command.startswith("test -e /usr/lib/dracut/modules.d/99tgos-pin/tgos-read-settings.sh"):
+            return int(not self.knows), ""
+        if command == "tar -C /usr/lib/tgos/data -c . | base64 -w0":
+            with tarfile.open(fileobj=(data := io.BytesIO()), mode="w") as t:
+                for name, entries in (("boot-files", [{"releases": ["image build x"], "initrd": [{"sha256": "bb"}], "pins_deployment": False}]), ("deployments", [])):
+                    text = json.dumps({"entries": entries}).encode()
+                    (member := tarfile.TarInfo(f"./reference/{name}.json")).size = len(text)
+                    t.addfile(member, io.BytesIO(text))
+            return 0, base64.b64encode(data.getvalue()).decode()
+        if "/.ostree.cfs" in command:
+            return 0, "ab" * 32 + "  /sysroot/ostree/deploy/default/deploy/x.0/.ostree.cfs"
+        if "set-property" in command and "what the PC writes itself" in self.lacks:
+            self.there.add("dropins A /etc/systemd/system.control/user-1000.slice.d/50-CPUWeight.conf")
+        if "enable tgos-lab-added.service" in command:
+            self.there |= self.PLANTED
+        if "disable tgos-lab-added.service" in command:
+            self.there -= self.PLANTED
+            self.there.add("other A /etc/fstab.before")
+            if "a /var of its own" not in self.lacks:
+                self.there.add("programs A /usr/local/bin/tgos-lab-there")
+        if "rm /etc/fstab.before" in command:
+            self.there = set()
+        if command.endswith("tee /usr/bin/tgos-lab-over && sudo chmod 755 /usr/bin/tgos-lab-over"):
+            self.over = True
+        if command == "tgos-lab-over":
+            return 0, "over" if self.covered else ""
+        if "tpm2-measure.log" in command:
+            return 0, "\n".join(self.words())
+        if "/run/tgos-settings/changed" in command:
+            return 0, "\n".join(sorted([*self.LABS, *self.seen])) if self.knows else ""
+        if " attest --verifier " in command:
+            named = " ".join(self.LABS[:1]) if "a result without names" in self.lacks else ""
+            checks = [{"id": "K-11", "status": "fail" if "unpinned" in self.words()[-1] else "pass", "basis": "measured", "detail": "x"}]
+            if self.knows:
+                checks.append({"id": "K-14", "status": "unknown" if self.covered else "warn", "basis": "measured", "detail": named})
+            return 3, json.dumps({"result": {"checks": checks}})
+        return None
+
+
+@pytest.mark.parametrize("lacks, said", [
+    ("what the PC writes itself", "with what the base writes for each account that logs in: beside the lab's own changes the initrd found ['/etc/systemd/system.control"),
+    ("a /var of its own", "with a /var of its own: beside the lab's own changes the initrd found ['/etc/fstab.before']"),
+    ("a layer that is seen", "with a layer over /usr: the word about the deployment"),
+    ("a result without names", "the verifier's result names none of them")])
+def test_settings_that_are_not_in_the_proof_do_not_pass(lacks, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Changes(lacks)
+    ec.CASES["settings-in-the-start-proof"][0](v)
+    v.r.file.flush()
+    assert v.r.bad and any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
+
+
+def test_a_version_before_the_settings_word_shows_the_layer_over_usr_as_pinned(tmp_path, monkeypatch):
+    """KI-376 as 0.1.10 has it: the case passes there when the old mistake is seen."""
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Changes(knows=False)
+    ec.CASES["settings-in-the-start-proof"][0](v)
+    assert v.r.good and not v.r.bad
+
+
+class ChangesOfAnUpdate(Changes):
+    """The same on a PC whose older version did not know D-335."""
+    def __init__(self, lacks=""):
+        super().__init__(lacks)
+        self.once = {"loader M /etc/ld.so.cache", "devices M /etc/udev/hwdb.bin"}
+
+
+def test_lists_that_stay_changed_after_an_update_do_not_pass(tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.now = v.next = v.last = "before"
+    v.disks = ChangesOfAnUpdate("lists that systemd writes again")
+    ec.CASES["settings-in-the-start-proof-after-an-update"][0](v)
+    v.r.file.flush()
+    assert v.r.bad == 1 and "+++ FAILED: the next start: beside the lab's own changes the initrd found ['/etc/ld.so.cache', '/etc/udev/hwdb.bin']" in (tmp_path / "case.txt").read_text()
 
 
 GOOD = Dry.word
