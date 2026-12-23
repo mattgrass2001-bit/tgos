@@ -35,4 +35,4 @@ Looked for and not found in 0.1.9's initrd: extension images (`systemd-sysext`, 
 
 ## Review
 
-The gap was found by the reviewer of [E-388](../published-0.1.9/README.md), who did not write that change. The repair itself has had no independent review: the one that was started on 2026-12-23 was stopped by a filter of the model before it gave a result. Until somebody who did not write it has read it, it counts as tested and not as reviewed.
+The gap was found by the reviewer of [E-388](../published-0.1.9/README.md), who did not write that change. The repair itself has had no independent review yet. Until somebody who did not write it has read it, it counts as tested and not as reviewed.
