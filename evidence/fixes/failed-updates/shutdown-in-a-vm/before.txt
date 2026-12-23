@@ -1,0 +1,76 @@
+# Before the repair: the developer build of 0.1.10 (g9fc421a). From the log of job 158385189091 (run 51273912194), the case's output up to round 2's boot menu, then its last lines.
+# Left out (marked with ...): the end of the journal and of the console after the shutdown of round 2.
+a-failed-version-comes-again-at-the-shutdown: cases 2.5. VIRTUAL. 2026-12-23 07:47:23Z, seed 1798011009, ccee8162d65d37959ba9df2edd27b2d7893a4bfe
+cowsay-3.8.4-6.fc45.noarch
+  perl-File-Find-1.44-527.fc45.noarch
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
++++ ok: with the package: no service is started again and again
+with the package: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: with the package (boot menu: *older | older | 0.1.10; check passed: True; grubenv: boot_success=0 tgos_counted=running:43314e05d81ad24ea1be36e76c6a8cfc68ab6e6d2f57123293fa24f6f1711e58 greenboot_next_deployment_id=43314e05d81ad24ea1be36e76c6a8cfc68ab6e6d2f57123293fa24f6f1711e58 boot_counter=4)
+uupd.service: exit 0
++++ ok: the update "hang" is loaded (+hang | *older | older | 0.1.10)
++++ ok: the version that hangs was tried 4 times: no service is started again and again
+the version that hangs was tried 4 times: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the version that hangs was tried 4 times (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_counted=dcd8b69f2d2e6ac4008d48ac9452256f05b63c9d271ee2f442dc358939bfafc3 tgos_left=dcd8b69f2d2e6ac4008d48ac9452256f05b63c9d271ee2f442dc358939bfafc3)
+uupd.service: exit 0
++++ ok: the update "hang" is not loaded (*older | hang)
++++ ok: round 1: the update is loaded again, and the updater still runs (+hang | *older | hang, activating)
++++ ok: round 1, bootc asked all the time (active): TGOS removed it (greenboot had named it as the next start; rpm-ostree was refused ostree's lock 0 time(s)), and the next start was the version that works (['login'])
++++ ok: round 1: no service is started again and again
+round 1: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 1 (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_left=dcd8b69f2d2e6ac4008d48ac9452256f05b63c9d271ee2f442dc358939bfafc3)
++++ ok: round 2: the update is loaded again, and the updater still runs (+hang | *older | hang, activating)
++++ FAILED: round 2, rpm-ostree's service had ended before (inactive): TGOS did not keep it from starting (greenboot had not named it as the next start; rpm-ostree was refused ostree's lock 0 time(s)), and the next start was the version that works (['login'])
+--- TGOS, rpm-ostree and greenboot at that shutdown:
+[  397.911592] systemd[1]: Stopped target greenboot-success.target - GreenBoot Healthcheck Success Target.
+[  397.914909] systemd[1]: rpm-ostree-countme.timer: Deactivated successfully.
+[  397.914976] systemd[1]: Stopped rpm-ostree-countme.timer - Weekly rpm-ostree Count Me timer.
+[  397.941079] systemd[1]: Stopping greenboot-set-rollback-trigger.service - Greenboot Rollback trigger...
+[  398.142666] greenboot[3068]: none
+[  398.462516] systemd[1]: uupd.service: Main process exited, code=killed, status=15/TERM
+[  399.070887] greenboot[3065]:  INFO  greenboot::handler > System detected as rpm-ostree (status.booted.image is null or absent)
+[  399.126471] greenboot[3065]:  WARN  greenboot::handler > Error parsing rpm-ostree status
+[  399.126471] greenboot[3065]:  INFO  greenboot          > No staged deployment found; nothing to do.
+[  399.260184] tgos-failed-updates[3087]: the PC shuts down, rpm-ostree's service cannot be asked now, and bootc cannot tell either: an update that this run loaded is not checked against the versions that failed here. If it is one of them, it starts once more, and greenboot takes it back again if it fails its health check; a version left with `ujust tgos-updates back` stays on the list.
+[  399.364334] systemd[1]: uupd.service: Failed with result 'signal'.
+[  399.365116] systemd[1]: Stopped uupd.service - Universal Blue Update Oneshot Service.
+[  399.364666] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=uupd comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=failed'
+[  399.365586] systemd[1]: uupd.service: Consumed 1.265s CPU time over 6min 7.811s wall clock time, 25.5M memory peak.
+[  399.365595] systemd[1]: uupd.service: Triggering OnFailure= dependencies.
+[  399.367970] systemd[1]: uupd.service: Failed to enqueue OnFailure=tgos-update-retry.timer job, ignoring: Transaction for tgos-update-retry.timer/start is destructive (tgos-protected-hardening.service has 'stop' job queued, but 'start' is included in transaction).
+[  399.369949] systemd[1]: Stopping greenboot-healthcheck.service - Greenboot Health Checks Runner...
+[  399.539416] systemd[1]: greenboot-healthcheck.service: Deactivated successfully.
+[  399.539823] systemd[1]: Stopped greenboot-healthcheck.service - Greenboot Health Checks Runner.
+[  399.542666] audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=greenboot-healthcheck comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[  400.140295] tgos-failed-updates[3169]: an update is loaded, but greenboot's trigger names none (greenboot could not ask rpm-ostree?): set here for 237fb6a30e575b20679, as bootc names it (KI-186, D-162)
+[  400.426643] tgos-failed-updates[3169]: the update 237fb6a30e575b20679 is written into the boot menu now: greenboot counts its starts (boot_counter=4). A start that passes greenboot's check ends the count; if none of 4 starts does, GRUB starts the previous version (KI-10, D-112)
+[  400.443840] systemd[1]: greenboot-set-rollback-trigger.service: Deactivated successfully.
+[  400.444288] systemd[1]: Stopped greenboot-set-rollback-trigger.service - Greenboot Rollback trigger.
+[  400.443666] audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=greenboot-set-rollback-trigger comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[  400.444471] systemd[1]: greenboot-set-rollback-trigger.service: Consumed 1.076s CPU time over 2min 40.058s wall clock time, 36.4M memory peak.
+[  400.447177] kernel: audit: type=1131 audit(1798014402.403:1840): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=greenboot-set-rollback-trigger comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[  400.685390] systemd[1]: Stopping ostree-finalize-staged.service - OSTree Finalize Staged Deployment...
+[  426.947632] systemd[1]: ostree-finalize-staged.service: Deactivated successfully.
+[  426.948175] systemd[1]: Stopped ostree-finalize-staged.service - OSTree Finalize Staged Deployment.
+[  426.948666] audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=ostree-finalize-staged comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[  426.950558] systemd[1]: ostree-finalize-staged.service: Consumed 14.468s CPU time over 3min 6.563s wall clock time, 164.6M memory peak.
+[  426.951077] kernel: audit: type=1131 audit(1798014428.908:1842): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=ostree-finalize-staged comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[  426.951652] systemd[1]: Stopping ostree-finalize-staged-hold.service - Hold /boot Open for OSTree Finalize Staged Deployment...
+[  426.955495] systemd[1]: Stopping tgos-bootentries-finalize.service - TGOS: refresh General (developer) mode GRUB entries after staged-deployment finalization...
+[  426.958833] systemd[1]: ostree-finalize-staged-hold.service: Deactivated successfully.
+[  426.962315] systemd[1]: Stopped ostree-finalize-staged-hold.service - Hold /boot Open for OSTree Finalize Staged Deployment.
+[  426.960666] audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=ostree-finalize-staged-hold comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[  426.963365] kernel: audit: type=1131 audit(1798014428.920:1843): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=ostree-finalize-staged-hold comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[  427.072925] systemd[1]: tgos-bootentries-finalize.service: Deactivated successfully.
+[  427.073407] systemd[1]: Stopped tgos-bootentries-finalize.service - TGOS: refresh General (developer) mode GRUB entries after staged-deployment finalization.
+[  427.071666] audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-bootentries-finalize comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[  427.074066] kernel: audit: type=1131 audit(1798014429.031:1844): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-bootentries-finalize comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+...
++++ ok: round 2: no service is started again and again
+round 2: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ FAILED: round 2 (boot menu: *hang | older; check passed: True; grubenv: boot_success=0 tgos_left=dcd8b69f2d2e6ac4008d48ac9452256f05b63c9d271ee2f442dc358939bfafc3 tgos_counted=running:237fb6a30e575b206795ea16084708fc3f92e1cb76e3d811750559d9ae6a8812 greenboot_next_deployment_id=237fb6a30e575b206795ea16084708fc3f92e1cb76e3d811750559d9ae6a8812 boot_counter=4)
+...
++++ FAILED: round 3: the update is loaded again, and the updater still runs (*hang | older, activating)
++++ FAILED: rpm-ostree was refused ostree's lock at least once in these rounds (0 times), so they tried what KI-283 is about
++++ FAILED: in 0 round(s) rpm-ostree's service was gone and ostree itself kept the version out of the boot menu
+RESULT: FAIL (12 checks passed, 5 failed)

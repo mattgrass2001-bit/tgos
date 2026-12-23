@@ -90,7 +90,7 @@ commit (`g9fc421a`, image id `1836c76d...`). It has no NVIDIA card, so `nvidia-c
 Three more cases of run 51228708127 did not pass there. Two failed for reasons in the lab: `the-worst-possible-tuesday` (explained below; that run printed polkit's refusal), and
 `steam-and-a-windows-program-start`, where the VM ended Steam ten seconds after the command that had started it, because nothing kept the person's services running after the login
 ended. The lab keeps them now, and both passed in the second run above. The third, `a-failed-version-comes-again-at-the-shutdown`, stopped before its first step: the
-VM did not run the version that the case begins with, although that version had been loaded and the VM restarted. This is [KI-284](../lost-update/README.md). The case says nothing about KI-283 yet.
+VM did not run the version that the case begins with, although that version had been loaded and the VM restarted. This is [KI-284](../lost-update/README.md). It ran later on its own ([E-507](../../../fixes/failed-updates/README.md)): on 0.1.10 a version that failed can start again there, which is repaired for the version after it.
 
 ## On the developer build of `6294a11e`
 

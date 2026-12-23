@@ -1,0 +1,58 @@
+# With the repair: the same build with the programs of 269c553d. From the log of job 158420652446 (run 51284656194), the case's whole output.
+a-failed-version-comes-again-at-the-shutdown: cases 2.5. VIRTUAL. 2026-12-23 08:38:48Z, seed 1798014474, 269c553db7718d8f11cb5453ba6d558bb5684236
+cowsay-3.8.4-6.fc45.noarch
+  perl-File-Find-1.44-527.fc45.noarch
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
++++ ok: with the package: no service is started again and again
+with the package: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: with the package (boot menu: *older | older | 0.1.10; check passed: True; grubenv: boot_success=0 tgos_counted=running:fddf60610428b8ddb35253451bf06eb2fdf54283eb2d226b5d0cf52cb3ea8d13 greenboot_next_deployment_id=fddf60610428b8ddb35253451bf06eb2fdf54283eb2d226b5d0cf52cb3ea8d13 boot_counter=4)
+uupd.service: exit 0
++++ ok: the update "hang" is loaded (+hang | *older | older | 0.1.10)
++++ ok: the version that hangs was tried 4 times: no service is started again and again
+the version that hangs was tried 4 times: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the version that hangs was tried 4 times (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_counted=634d1ee13e14cbda768ef98502acbbc67a2494fa9d096ad7980c8e11941e2e55 tgos_left=634d1ee13e14cbda768ef98502acbbc67a2494fa9d096ad7980c8e11941e2e55)
+uupd.service: exit 0
++++ ok: the update "hang" is not loaded (*older | hang)
++++ ok: round 1: the update is loaded again, and the updater still runs (+hang | *older | hang, activating)
++++ ok: round 1, bootc asked all the time (active): TGOS removed it (greenboot had named it as the next start; rpm-ostree was refused ostree's lock 0 time(s)), and the next start was the version that works (['login'])
++++ ok: round 1: no service is started again and again
+round 1: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 1 (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_left=634d1ee13e14cbda768ef98502acbbc67a2494fa9d096ad7980c8e11941e2e55)
++++ ok: round 2: the update is loaded again, and the updater still runs (+hang | *older | hang, activating)
++++ ok: round 2, rpm-ostree's service had ended before (inactive): TGOS told ostree not to write it into the boot menu (greenboot had not named it as the next start; rpm-ostree was refused ostree's lock 0 time(s)), and the next start was the version that works (['login'])
++++ ok: round 2: no service is started again and again
+round 2: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 2 (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_left=634d1ee13e14cbda768ef98502acbbc67a2494fa9d096ad7980c8e11941e2e55)
++++ ok: round 3: the update is loaded again, and the updater still runs (+hang | *older | hang, activating)
++++ ok: round 3, an ordinary restart: TGOS removed it (greenboot had named it as the next start; rpm-ostree was refused ostree's lock 0 time(s)), and the next start was the version that works (['login'])
++++ ok: round 3: no service is started again and again
+round 3: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 3 (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_left=634d1ee13e14cbda768ef98502acbbc67a2494fa9d096ad7980c8e11941e2e55)
++++ ok: round 4: the update is loaded again, and the updater still runs (+hang | *older | hang, activating)
++++ ok: round 4, bootc asked all the time (active): TGOS removed it (greenboot had named it as the next start; rpm-ostree was refused ostree's lock 0 time(s)), and the next start was the version that works (['login'])
++++ ok: round 4: no service is started again and again
+round 4: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 4 (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_left=634d1ee13e14cbda768ef98502acbbc67a2494fa9d096ad7980c8e11941e2e55)
++++ ok: round 5: the update is loaded again, and the updater still runs (+hang | *older | hang, activating)
++++ ok: round 5, rpm-ostree's service had ended before (inactive): TGOS told ostree not to write it into the boot menu (greenboot had not named it as the next start; rpm-ostree was refused ostree's lock 0 time(s)), and the next start was the version that works (['login'])
++++ ok: round 5: no service is started again and again
+round 5: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 5 (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_left=634d1ee13e14cbda768ef98502acbbc67a2494fa9d096ad7980c8e11941e2e55)
++++ ok: round 6: the update is loaded again, and the updater still runs (+hang | *older | hang, activating)
++++ ok: round 6, an ordinary restart: TGOS removed it (greenboot had named it as the next start; rpm-ostree was refused ostree's lock 0 time(s)), and the next start was the version that works (['login'])
++++ ok: round 6: no service is started again and again
+round 6: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 6 (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_left=634d1ee13e14cbda768ef98502acbbc67a2494fa9d096ad7980c8e11941e2e55)
++++ ok: round 7: the update is loaded again, and the updater still runs (+hang | *older | hang, activating)
++++ ok: round 7, bootc asked all the time (active): TGOS removed it (greenboot had named it as the next start; rpm-ostree was refused ostree's lock 0 time(s)), and the next start was the version that works (['login'])
++++ ok: round 7: no service is started again and again
+round 7: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 7 (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_left=634d1ee13e14cbda768ef98502acbbc67a2494fa9d096ad7980c8e11941e2e55)
++++ ok: round 8: the update is loaded again, and the updater still runs (+hang | *older | hang, activating)
++++ ok: round 8, rpm-ostree's service had ended before (inactive): TGOS told ostree not to write it into the boot menu (greenboot had not named it as the next start; rpm-ostree was refused ostree's lock 0 time(s)), and the next start was the version that works (['login'])
++++ ok: round 8: no service is started again and again
+round 8: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 8 (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_left=634d1ee13e14cbda768ef98502acbbc67a2494fa9d096ad7980c8e11941e2e55)
++++ FAILED: rpm-ostree was refused ostree's lock at least once in these rounds (0 times), so they tried what KI-283 is about
++++ ok: in 3 round(s) rpm-ostree's service was gone and ostree itself kept the version out of the boot menu
+RESULT: FAIL (39 checks passed, 1 failed)

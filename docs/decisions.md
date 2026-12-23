@@ -2758,7 +2758,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   start ran the older version. greenboot then ran `bootc rollback`, which made the kept-out version the next start (KI-116, high).
   *Amended by [D-089](#d-089) (E-178):* before greenboot's check, TGOS clears greenboot's trigger when the running deployment is the
   default one; the lock itself stays. Never seen on a PC.
-  *Later (E-503, UNIT):* a deployment with added packages, which bootc shows without an image, is covered too. bootc names its commit. That commit carries the image's
+  *Later (E-503, UNIT; at three shutdowns of a VM, E-507, VIRTUAL):* a deployment with added packages, which bootc shows without an image, is covered too. bootc names its commit. That commit carries the image's
   digest (`ostree.manifest-digest`) when the image has all that was asked for; otherwise its parent does, which is the image's own commit. `ostree show` prints it:
   alternative 5, only where bootc cannot say it. All waits together end within 410 s then. Two gaps stay on the rpm-ostree path: `ostree admin set-default` waits up to 120 s for ostree's lock and uses the index it was given,
   and `ostree admin pin` in `tgos-keep-version` waits 20 s.
