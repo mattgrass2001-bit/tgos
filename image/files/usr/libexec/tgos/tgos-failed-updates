@@ -108,7 +108,7 @@ usual. This program never stops a start or an update: whatever goes wrong in it 
                 the boot menu now are counted at once (`arm-next`), also when a power cut comes before the restart.
 
   put-first     as root, for `ujust tgos-updates` and its `hold` (D-376): the running version becomes the boot menu's first entry. The place is read
-                here, after the password, and nothing is done when an update runs or is loaded: ostree would drop it.
+                here, after the password, and nothing is done when an update or rpm-ostree runs, or something is loaded: ostree would drop it.
 
   status        `ujust tgos-updates status` (E-223, D-111): what updates do on this PC, in words, and nothing is changed. The running
                 version and the address it follows (the tested versions, the developer builds, or held on one version or build), a
@@ -2203,7 +2203,7 @@ def main(argv: list[str]) -> int:
         if argv[1] == "back-now":
             return back_now(*argv[2:])
         if argv[1] == "put-first":
-            if updating():
+            if updating() or status().get("transaction"):   # `rpm-ostree install` by hand too: a package does not come again by itself
                 print(RUNS)
                 return 1
             put_first()

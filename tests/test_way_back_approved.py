@@ -141,7 +141,7 @@ def test_the_question_says_what_the_older_version_lacks(fu, monkeypatch, capsys)
 
 # --- `ujust tgos-updates` and its `hold` ----------------------------------------------------------------------------------------------------------------------
 STAND_INS = {
-    "rpm-ostree": "#!/bin/sh\nexec jq '{deployments: ., transaction: null}' STATE\n",
+    "rpm-ostree": "#!/bin/sh\nexec jq '{deployments: ., transaction: WORKS}' STATE\n",
     "systemctl": "#!/bin/sh\necho UPDATER\n",
     "pkexec": "#!/bin/sh\ncp MEANWHILE STATE                      # the time that the password takes\np=$1; shift\n"
               "case $p in */tgos-failed-updates) exec PYTHON -I SCRIPT \"$@\" ;; *) exec $p \"$@\" ;; esac\n",
@@ -152,7 +152,7 @@ STAND_INS = {
 
 @pytest.mark.skipif(sys.platform != "linux", reason="needs bash and jq")
 @pytest.mark.parametrize("word", ["", "hold"])
-@pytest.mark.parametrize("arrives", ["nothing", "an update", "an update is still loading", "an update while ostree waits", "ostree's error"])
+@pytest.mark.parametrize("arrives", ["nothing", "an update", "an update is still loading", "a package is still being added", "an update while ostree waits", "ostree's error"])
 def test_the_recipe_puts_the_running_version_first_or_says_what_happened(tmp_path, word, arrives):
     """0.1.9 was started from the boot menu, where it is the third entry; 0.1.10 is the next start, and a pinned 0.1.8 stands between them. While the password is
     typed, or while ostree waits for its lock, the daily update loads 0.1.11."""
@@ -164,12 +164,15 @@ def test_the_recipe_puts_the_running_version_first_or_says_what_happened(tmp_pat
     files = {"STATE": deps, "MEANWHILE": [new] * (arrives == "an update") + deps, "INFO": {"variant": "desktop", "tgos_version": "0.1.9"}}
     if arrives == "an update while ostree waits":
         files["LATE"] = [new] + deps
+    if arrives == "a package is still being added":         # `rpm-ostree install` by hand: it holds ostree's lock until the package is loaded
+        files["LATE"] = [runs | {"booted": False, "staged": True, "checksum": C, "requested-packages": ["vlc"]}] + deps
     if arrives == "ostree's error":
         files["BROKEN"] = []
     for name, doc in files.items():
         (tmp_path / name).write_text(json.dumps(doc))
     words = {name: str(tmp_path / name) for name in ("STATE", "MEANWHILE", "LATE", "BROKEN")} | {"PYTHON": sys.executable, "SCRIPT": str(SCRIPT)}
     words["UPDATER"] = "activating" if arrives == "an update is still loading" else "inactive"
+    words["WORKS"] = '["PkgChange", ":1.42", "/"]' if arrives == "a package is still being added" else "null"
     (tmp_path / "bin").mkdir()
     for name, text in STAND_INS.items():
         for a, b in words.items():
@@ -188,7 +191,7 @@ def test_the_recipe_puts_the_running_version_first_or_says_what_happened(tmp_pat
         assert r.returncode == 0 and after == [runs, other, pinned] and f"{v('0.1.9')}" in out and GONE not in out, out
     elif arrives == "an update":
         assert r.returncode == 1 and after == [new] + deps and f"{v('0.1.11')} (" in out and "is loaded for the next start already" in out and "Run this again" in out, out
-    elif arrives == "an update is still loading":
+    elif arrives in ("an update is still loading", "a package is still being added"):
         assert r.returncode == 1 and after == deps and "An update is running right now" in out, out
     elif arrives == "ostree's error":
         assert r.returncode == 1 and after == deps and "Permission denied" in out and "The order did not change (see the message above)" in out, out

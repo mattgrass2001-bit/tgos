@@ -12,7 +12,7 @@ Each case was seen first with the code of `dev` at 3ee4245a, by a test that fail
 | The boot menu has 0.1.9 twice from one commit, with and without a kernel parameter, and the person keeps the one that runs | The other one was put first, and the program said "Done" | `tests/test_way_back_approved.py` |
 | A package is loaded between the question and the password | Going back dropped it without a word | the same |
 | An update is loaded while the next starts are counted | It was dropped; the program said only that the older version could not be put first | the same |
-| An update is loaded, or still loading, behind the password window of `ujust tgos-updates` or its `hold` | Another entry was put first and the update dropped, or the order was changed in the middle of the update | the same, with the real recipe |
+| An update is loaded or still loading, or a package is still being added, behind the password window of `ujust tgos-updates` or its `hold` | Another entry was put first and the update or the package dropped, or the order was changed in the middle of the update | the same, with the real recipe |
 | A package waits together with an update that then fails | It was gone, and neither the journal nor the message at the login said so | `tests/test_lost_package.py` |
 | A package keeps the PC from starting | The message blamed "the update that was loaded" | the same |
 | 0.1.12 refuses 0.1.11 because it is older, and the person goes back to 0.1.8, 0.1.9 or 0.1.10 | There 0.1.11 was removed every day as a version that had failed | `old-programs.py`, below; the form of the file: `tests/test_older_update.py` |
