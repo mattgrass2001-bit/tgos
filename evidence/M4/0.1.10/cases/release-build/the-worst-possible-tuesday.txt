@@ -1,0 +1,208 @@
+the-worst-possible-tuesday: cases 11.4. VIRTUAL. 2026-12-23 06:38:33Z, seed 1798006280, c56ea44bae8d6dece3d0f4408210164148bc3f4b
++++ ok: /var is full but for 314421248 bytes
+the sleep was refused: Started lab-sleep.service - [systemd-run] /usr/sbin/bash -c "sleep 2; exec systemctl suspend".
+Call to Suspend failed: Operation denied due to active block inhibitor
+lab-sleep.service: Main process exited, code=exited, status=1/FAILURE
+lab-sleep.service: Failed with result 'exit-code'.
+WHO            UID USER PID  COMM           WHAT              WHY                                         MODE
+ModemManager   0   root 1177 ModemManager   sleep             ModemManager needs to reset devices         delay
+NetworkManager 0   root 1174 NetworkManager sleep             NetworkManager needs to turn off networks   delay
+Realtime Kit   0   root 1015 rtkit-daemon   sleep             Demote realtime scheduling and stop canary. delay
+UPower         0   root 1030 upowerd        sleep             Pause device polling                        delay
+uupd           0   root 1616 uupd           handle-lid-switch System update in progress                   block
+uupd           0   root 1616 uupd           sleep             System update in progress                   block
+
+6 inhibitors listed.
+
+--- logind, polkit and SELinux in the last minute:
+[   26.654618] systemd-logind[1178]: Removed session 11.
+[   26.779765] systemd-logind[1178]: New session '12' of user 'tgos' with class 'user' and type 'tty'.
+[   26.809103] systemd-logind[1178]: Session 12 logged out. Waiting for processes to exit.
+[   26.810341] systemd-logind[1178]: Removed session 12.
+[   27.224218] kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+[   27.933745] systemd-logind[1178]: New session '13' of user 'tgos' with class 'user' and type 'tty'.
+[   27.964348] systemd-logind[1178]: Session 13 logged out. Waiting for processes to exit.
+[   27.965697] systemd-logind[1178]: Removed session 13.
+[   28.090692] systemd-logind[1178]: New session '14' of user 'tgos' with class 'user' and type 'tty'.
+[   28.120816] systemd-logind[1178]: Session 14 logged out. Waiting for processes to exit.
+[   28.121985] systemd-logind[1178]: Removed session 14.
+[   28.246434] systemd-logind[1178]: New session '15' of user 'tgos' with class 'user' and type 'tty'.
++++ ok: round 1: the PC was not let to sleep while the update came (uupd: activating)
++++ ok: round 1: and it slept when nobody asked uupd
+--- round 1: ['login']
++++ ok: round 1: older runs
++++ ok: round 1: no service is started again and again
+round 1: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 1 (boot menu: *older | 0.1.10; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e greenboot_next_deployment_id=sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e boot_counter=4)
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "good" is loaded (+good | *older | 0.1.10)
++++ ok: round 1: the next good update arrives: no service is started again and again
+round 1: the next good update arrives: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 1: the next good update arrives (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:fd3759c0901ccddc7f9fc7c87af5f37fcac293fbdcbdf8597657b061dd488696 greenboot_next_deployment_id=sha256:fd3759c0901ccddc7f9fc7c87af5f37fcac293fbdcbdf8597657b061dd488696 boot_counter=4)
++++ ok: /var is full but for 314150912 bytes
+the sleep was refused: Started lab-sleep.service - [systemd-run] /usr/sbin/bash -c "sleep 2; exec systemctl suspend".
+Call to Suspend failed: Operation denied due to active block inhibitor
+lab-sleep.service: Main process exited, code=exited, status=1/FAILURE
+lab-sleep.service: Failed with result 'exit-code'.
+WHO            UID USER PID  COMM           WHAT              WHY                                         MODE
+ModemManager   0   root 1212 ModemManager   sleep             ModemManager needs to reset devices         delay
+NetworkManager 0   root 1142 NetworkManager sleep             NetworkManager needs to turn off networks   delay
+Realtime Kit   0   root 1015 rtkit-daemon   sleep             Demote realtime scheduling and stop canary. delay
+UPower         0   root 1032 upowerd        sleep             Pause device polling                        delay
+uupd           0   root 1613 uupd           handle-lid-switch System update in progress                   block
+uupd           0   root 1613 uupd           sleep             System update in progress                   block
+
+6 inhibitors listed.
+
+--- logind, polkit and SELinux in the last minute:
+[   26.741091] systemd-logind[1145]: Removed session 11.
+[   26.871357] systemd-logind[1145]: New session '12' of user 'tgos' with class 'user' and type 'tty'.
+[   26.925570] systemd-logind[1145]: Session 12 logged out. Waiting for processes to exit.
+[   26.926889] systemd-logind[1145]: Removed session 12.
+[   27.285361] kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+[   28.053292] systemd-logind[1145]: New session '13' of user 'tgos' with class 'user' and type 'tty'.
+[   28.080360] systemd-logind[1145]: Session 13 logged out. Waiting for processes to exit.
+[   28.082352] systemd-logind[1145]: Removed session 13.
+[   28.208531] systemd-logind[1145]: New session '14' of user 'tgos' with class 'user' and type 'tty'.
+[   28.239478] systemd-logind[1145]: Session 14 logged out. Waiting for processes to exit.
+[   28.240944] systemd-logind[1145]: Removed session 14.
+[   28.370117] systemd-logind[1145]: New session '15' of user 'tgos' with class 'user' and type 'tty'.
++++ ok: round 2: the PC was not let to sleep while the update came (uupd: activating)
++++ ok: round 2: and it slept when nobody asked uupd
+--- round 2: ['login']
++++ ok: round 2: older runs
++++ ok: round 2: no service is started again and again
+round 2: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 2 (boot menu: *older | 0.1.10; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e greenboot_next_deployment_id=sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e boot_counter=4)
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "good" is loaded (+good | *older | 0.1.10)
++++ ok: round 2: the next good update arrives: no service is started again and again
+round 2: the next good update arrives: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 2: the next good update arrives (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:fd3759c0901ccddc7f9fc7c87af5f37fcac293fbdcbdf8597657b061dd488696 greenboot_next_deployment_id=sha256:fd3759c0901ccddc7f9fc7c87af5f37fcac293fbdcbdf8597657b061dd488696 boot_counter=4)
++++ ok: /var is full but for 943144960 bytes
+the sleep was refused: Started lab-sleep.service - [systemd-run] /usr/sbin/bash -c "sleep 2; exec systemctl suspend".
+Call to Suspend failed: Operation denied due to active block inhibitor
+lab-sleep.service: Main process exited, code=exited, status=1/FAILURE
+lab-sleep.service: Failed with result 'exit-code'.
+WHO            UID USER PID  COMM           WHAT              WHY                                         MODE
+ModemManager   0   root 1205 ModemManager   sleep             ModemManager needs to reset devices         delay
+NetworkManager 0   root 1204 NetworkManager sleep             NetworkManager needs to turn off networks   delay
+Realtime Kit   0   root 1009 rtkit-daemon   sleep             Demote realtime scheduling and stop canary. delay
+UPower         0   root 1025 upowerd        sleep             Pause device polling                        delay
+uupd           0   root 1607 uupd           handle-lid-switch System update in progress                   block
+uupd           0   root 1607 uupd           sleep             System update in progress                   block
+
+6 inhibitors listed.
+
+--- logind, polkit and SELinux in the last minute:
+[   26.985598] systemd-logind[1048]: Removed session 11.
+[   27.114526] systemd-logind[1048]: New session '12' of user 'tgos' with class 'user' and type 'tty'.
+[   27.149812] systemd-logind[1048]: Session 12 logged out. Waiting for processes to exit.
+[   27.151128] systemd-logind[1048]: Removed session 12.
+[   27.460791] kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+[   28.279251] systemd-logind[1048]: New session '13' of user 'tgos' with class 'user' and type 'tty'.
+[   28.311970] systemd-logind[1048]: Session 13 logged out. Waiting for processes to exit.
+[   28.313834] systemd-logind[1048]: Removed session 13.
+[   28.440375] systemd-logind[1048]: New session '14' of user 'tgos' with class 'user' and type 'tty'.
+[   28.475238] systemd-logind[1048]: Session 14 logged out. Waiting for processes to exit.
+[   28.478510] systemd-logind[1048]: Removed session 14.
+[   28.565281] systemd-logind[1048]: New session '15' of user 'tgos' with class 'user' and type 'tty'.
++++ ok: round 3: the PC was not let to sleep while the update came (uupd: activating)
++++ ok: round 3: and it slept when nobody asked uupd
+--- round 3: ['login']
++++ ok: round 3: older runs
++++ ok: round 3: no service is started again and again
+round 3: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 3 (boot menu: *older | 0.1.10; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e greenboot_next_deployment_id=sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e boot_counter=4)
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.10)
++++ ok: round 3: the next good update arrives: no service is started again and again
+round 3: the next good update arrives: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 3: the next good update arrives (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:fd3759c0901ccddc7f9fc7c87af5f37fcac293fbdcbdf8597657b061dd488696 greenboot_next_deployment_id=sha256:fd3759c0901ccddc7f9fc7c87af5f37fcac293fbdcbdf8597657b061dd488696 boot_counter=4)
++++ ok: /var is full but for 313909248 bytes
+the sleep was refused: Started lab-sleep.service - [systemd-run] /usr/sbin/bash -c "sleep 2; exec systemctl suspend".
+Call to Suspend failed: Operation denied due to active block inhibitor
+lab-sleep.service: Main process exited, code=exited, status=1/FAILURE
+lab-sleep.service: Failed with result 'exit-code'.
+WHO            UID USER PID  COMM           WHAT              WHY                                         MODE
+ModemManager   0   root 1170 ModemManager   sleep             ModemManager needs to reset devices         delay
+NetworkManager 0   root 1168 NetworkManager sleep             NetworkManager needs to turn off networks   delay
+Realtime Kit   0   root 1009 rtkit-daemon   sleep             Demote realtime scheduling and stop canary. delay
+UPower         0   root 1019 upowerd        sleep             Pause device polling                        delay
+uupd           0   root 1611 uupd           handle-lid-switch System update in progress                   block
+uupd           0   root 1611 uupd           sleep             System update in progress                   block
+
+6 inhibitors listed.
+
+--- logind, polkit and SELinux in the last minute:
+[   27.072427] systemd-logind[1172]: Removed session 11.
+[   27.200876] systemd-logind[1172]: New session '12' of user 'tgos' with class 'user' and type 'tty'.
+[   27.232857] systemd-logind[1172]: Session 12 logged out. Waiting for processes to exit.
+[   27.234698] systemd-logind[1172]: Removed session 12.
+[   27.438306] kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+[   28.370245] systemd-logind[1172]: New session '13' of user 'tgos' with class 'user' and type 'tty'.
+[   28.406442] systemd-logind[1172]: Session 13 logged out. Waiting for processes to exit.
+[   28.408912] systemd-logind[1172]: Removed session 13.
+[   28.514297] systemd-logind[1172]: New session '14' of user 'tgos' with class 'user' and type 'tty'.
+[   28.773538] systemd-logind[1172]: Session 14 logged out. Waiting for processes to exit.
+[   28.775642] systemd-logind[1172]: Removed session 14.
+[   28.922192] systemd-logind[1172]: New session '15' of user 'tgos' with class 'user' and type 'tty'.
++++ ok: round 4: the PC was not let to sleep while the update came (uupd: activating)
++++ ok: round 4: and it slept when nobody asked uupd
+--- round 4: ['login']
++++ ok: round 4: older runs
++++ ok: round 4: no service is started again and again
+round 4: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 4 (boot menu: *older | 0.1.10; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e greenboot_next_deployment_id=sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e boot_counter=4)
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "good" is loaded (+good | *older | 0.1.10)
++++ ok: round 4: the next good update arrives: no service is started again and again
+round 4: the next good update arrives: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 4: the next good update arrives (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:fd3759c0901ccddc7f9fc7c87af5f37fcac293fbdcbdf8597657b061dd488696 greenboot_next_deployment_id=sha256:fd3759c0901ccddc7f9fc7c87af5f37fcac293fbdcbdf8597657b061dd488696 boot_counter=4)
++++ ok: /var is full but for 2621341696 bytes
+the sleep was refused: Started lab-sleep.service - [systemd-run] /usr/sbin/bash -c "sleep 2; exec systemctl suspend".
+Call to Suspend failed: Operation denied due to active block inhibitor
+lab-sleep.service: Main process exited, code=exited, status=1/FAILURE
+lab-sleep.service: Failed with result 'exit-code'.
+WHO            UID USER PID  COMM           WHAT              WHY                                         MODE
+ModemManager   0   root 1173 ModemManager   sleep             ModemManager needs to reset devices         delay
+NetworkManager 0   root 1170 NetworkManager sleep             NetworkManager needs to turn off networks   delay
+Realtime Kit   0   root 1013 rtkit-daemon   sleep             Demote realtime scheduling and stop canary. delay
+UPower         0   root 1022 upowerd        sleep             Pause device polling                        delay
+uupd           0   root 1612 uupd           handle-lid-switch System update in progress                   block
+uupd           0   root 1612 uupd           sleep             System update in progress                   block
+
+6 inhibitors listed.
+
+--- logind, polkit and SELinux in the last minute:
+[   26.856035] systemd-logind[1175]: Removed session 11.
+[   26.981152] systemd-logind[1175]: New session '12' of user 'tgos' with class 'user' and type 'tty'.
+[   27.010825] systemd-logind[1175]: Session 12 logged out. Waiting for processes to exit.
+[   27.012222] systemd-logind[1175]: Removed session 12.
+[   27.406844] kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+[   28.137352] systemd-logind[1175]: New session '13' of user 'tgos' with class 'user' and type 'tty'.
+[   28.162809] systemd-logind[1175]: Session 13 logged out. Waiting for processes to exit.
+[   28.165446] systemd-logind[1175]: Removed session 13.
+[   28.289486] systemd-logind[1175]: New session '14' of user 'tgos' with class 'user' and type 'tty'.
+[   28.319667] systemd-logind[1175]: Session 14 logged out. Waiting for processes to exit.
+[   28.321702] systemd-logind[1175]: Removed session 14.
+[   28.446867] systemd-logind[1175]: New session '15' of user 'tgos' with class 'user' and type 'tty'.
++++ ok: round 5: the PC was not let to sleep while the update came (uupd: activating)
++++ ok: round 5: and it slept when nobody asked uupd
+--- round 5: ['login']
++++ ok: round 5: older runs
++++ ok: round 5: no service is started again and again
+round 5: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 5 (boot menu: *older | 0.1.10; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e greenboot_next_deployment_id=sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e boot_counter=4)
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.10)
++++ ok: round 5: the next good update arrives: no service is started again and again
+round 5: the next good update arrives: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 5: the next good update arrives (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:fd3759c0901ccddc7f9fc7c87af5f37fcac293fbdcbdf8597657b061dd488696 greenboot_next_deployment_id=sha256:fd3759c0901ccddc7f9fc7c87af5f37fcac293fbdcbdf8597657b061dd488696 boot_counter=4)
+RESULT: PASS (45 checks passed, 0 failed)

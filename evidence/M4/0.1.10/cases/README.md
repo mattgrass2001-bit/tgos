@@ -37,12 +37,27 @@ the published image of 0.1.8 took the same developer build. 0.1.8 has GRUB 2.12-
 None of the 27 readings of the new kernel's starts in these outputs shows a line `FILE CORRUPTED!` (KI-279) or a read error. The starts are read again and again as the case goes on, so
 the number of starts is smaller.
 
-### What did not pass
+### The two cases that the lab had stopped, and six more
 
-Three more cases of run 51228708127 did not pass, and run again. Two failed for reasons in the lab: `the-worst-possible-tuesday` (its answer is explained below, and this run printed
-polkit's refusal), and `steam-and-a-windows-program-start`, where the VM ended Steam ten seconds after the command that had started it, because nothing kept the person's services running after the login
-ended. The lab keeps them now. Two Windows programs ran with Proton in the same case. The third, `a-failed-version-comes-again-at-the-shutdown`, stopped before its first step: the
-VM did not run the version that the case begins with, although that version had been loaded and the VM restarted. This is KI-284. The case says nothing about KI-283 yet.
+[Run 51261949267](https://github.com/mattgrass2001-bit/tgos/actions/runs/51261949267), 2026-12-23, on the same developer build.
+
+| Case | Row of the list | Result |
+|---|---|---|
+| [`the-worst-possible-tuesday`](release-build/the-worst-possible-tuesday.txt), five rounds | 11.4 | 45 of 45. In each round the PC slept in the middle of an update on a nearly full disk with a busy memory, over the updater's lock against sleep, then the network and the power went. The version before started healthy, and the next good update arrived |
+| [`steam-and-a-windows-program-start`](release-build/steam-and-a-windows-program-start.txt) | D-221, D-222 | 9 of 9. Steam showed its sign-in window and still ran a minute later, a 64-bit and a 32-bit Windows program ran with Proton, and so did a container. No program asked for `io_uring`, and no closed module was loaded. Nobody signed in, and no game was started |
+| [`services-go-and-come`](release-build/services-go-and-come.txt) | 7.2, 7.4, 7.14 | 6 of 6 |
+| [`the-dashboard-ends`](release-build/the-dashboard-ends.txt) | 7.1 | 5 of 5 |
+| [`a-device-after-the-check`](release-build/a-device-after-the-check.txt) | 7.7 | 4 of 4 |
+| [`general-mode-chosen-and-taken-back`](release-build/general-mode-chosen-and-taken-back.txt) | 7.9 | 5 of 5 |
+| [`a-slow-disk`](release-build/a-slow-disk.txt), 8 MB per second | 7.12 | 3 of 3. The start took 2 minutes and 13 seconds and passed its check |
+| [`checks-under-load`](release-build/checks-under-load.txt) | 7.13 | 2 of 2 |
+
+### Why three cases ran again
+
+Three more cases of run 51228708127 did not pass there. Two failed for reasons in the lab: `the-worst-possible-tuesday` (explained below; that run printed polkit's refusal), and
+`steam-and-a-windows-program-start`, where the VM ended Steam ten seconds after the command that had started it, because nothing kept the person's services running after the login
+ended. The lab keeps them now, and both passed in the second run above. The third, `a-failed-version-comes-again-at-the-shutdown`, stopped before its first step: the
+VM did not run the version that the case begins with, although that version had been loaded and the VM restarted. This is [KI-284](../lost-update/README.md). The case says nothing about KI-283 yet.
 
 ## On the developer build of `6294a11e`
 
