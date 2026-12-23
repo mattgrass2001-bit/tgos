@@ -235,8 +235,8 @@ HELD: list[int] = []                                               # stop signal
 # firmware and the boot menu: the start would not take the entry that select() chose, the TPM would not be reset, N-08a's traces would stay, and after a
 # soft reboot the boot id stays the same, so boot() would end at once without a word and leave the login locked. The `systemctl` client reads both
 # switches (E-220).
-PAST_A_LOCK = "--check-inhibitors=no"
 FULL_RESTART = {"SYSTEMCTL_SKIP_AUTO_SOFT_REBOOT": "1", "SYSTEMCTL_SKIP_AUTO_KEXEC": "1"}
+PAST_A_LOCK = "--check-inhibitors=no"                              # also while a program holds a lock against restarts
 
 
 def hold(n, _f) -> None:
@@ -255,15 +255,19 @@ def restart(message: str, *options: str) -> None:
         pass
     HELD.clear()
     before = {s: signal.signal(s, hold) for s in ph.STOP_SIGNALS}
-    queued, p = False, None
+    queued, p, refused = False, None, ""
     try:
         p = ph.sh("systemctl", "reboot", *options, group=True, env=FULL_RESTART)
         queued = not p.returncode or stopping()
-        if not queued and PAST_A_LOCK in options:
+        if not queued and not HELD and PAST_A_LOCK in options:
             # Since UPower 1.91.6 (the base of 0.1.10) root may no longer restart past a program's lock: polkit asks for a password that nobody can type here
-            # (KI-286). So ask systemd for the restart itself, in the words that logind uses for it.
+            # (KI-286). So ask systemd for the restart itself, in the words that logind uses for it. This is always a full restart: only `systemctl reboot`
+            # turns into a soft one or a kexec.
+            why = p.stderr.strip()
+            warn(f"The restart was refused, so systemd is asked for it past every lock. {why}\n{ph.sh('systemd-inhibit', '--list', '--no-pager', timeout=30).stdout.strip()}")
             p = ph.sh("systemctl", "start", "--no-block", "--job-mode=replace-irreversibly", "reboot.target", group=True)
             queued = not p.returncode or stopping()
+            refused = f"systemd refused it too: {p.stderr.strip()} (before that: {why})"
     finally:
         if queued:
             # The shutdown ends this program with SIGTERM (and SIGHUP), by default: start()'s cleanup must not take away what the next start needs. Ctrl+C
@@ -285,7 +289,7 @@ def restart(message: str, *options: str) -> None:
                 signal.raise_signal(HELD[0])                       # its own handler runs now: in start() that is stopped(), or Ctrl+C's KeyboardInterrupt
     if queued:
         time.sleep(120)
-    raise RuntimeError(f"the PC did not restart; perhaps a program blocks it (systemd-inhibit --list). {p.stderr.strip()}")
+    raise RuntimeError("the PC did not restart; " + (refused or f"perhaps a program blocks it (systemd-inhibit --list). {p.stderr.strip()}"))
 
 
 def stopping() -> bool:

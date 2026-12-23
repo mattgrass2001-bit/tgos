@@ -81,6 +81,8 @@ class Fake:
             out = json.dumps({"verdict": {"state": "met_on_virtual_tpm", "failing": []}, "checks": []})
         elif cmd == ["tgos", "--version"]:
             out = self.version + "\n"
+        elif cmd[:2] == ["systemd-inhibit", "--list"]:
+            out = "WHO WHAT\nlab-lock shutdown\n"
         elif cmd == ["systemctl", "is-system-running"]:
             return subprocess.CompletedProcess(cmd, 0 if self.system == "running" else 1, self.system + "\n", "")
         elif cmd[:2] == ["systemctl", "reboot"] or (cmd[:2] == ["systemctl", "start"] and cmd[-1] == "reboot.target"):
@@ -203,6 +205,49 @@ def test_a_lock_that_root_may_not_ignore_does_not_leave_the_pc_in_a_changed_star
     gone_before_the_restart(pr, pr.fake.snapshots[0])
 
 
+def test_a_lock_between_two_starts_does_not_end_the_series(pr, monkeypatch):
+    pr.fake.reboot_rc = 1
+    state(pr, next=1)
+    examined_ok(pr, monkeypatch)
+    with pytest.raises(Rebooted):
+        pr.boot()
+    seen = pr.fake.snapshots[0]
+    assert START_THE_TARGET in pr.fake.grouped and seen["unit"] and seen["state"] and seen["nologin"] and seen["saved"]["next"] == 2
+    said = [c[-1] for c in pr.fake.calls if c[:2] == ["logger", "-t"]]
+    assert any("past every lock" in x and "Operation inhibited" in x and "lab-lock" in x for x in said), "the journal says that a lock was passed, and whose"
+
+
+def test_the_shutdown_that_ends_the_second_command_counts_as_queued(pr, monkeypatch):
+    pr.fake.reboot_rc = pr.fake.target_rc = 1
+    pr.fake.at_reboot = lambda: setattr(pr.fake, "system", "stopping" if START_THE_TARGET in pr.fake.calls else "running")
+    state(pr, next=1)
+    examined_ok(pr, monkeypatch)
+    waits = []
+
+    def sleep(_s):                                                                # on the PC the shutdown ends the program here
+        waits.append(kept(pr))
+        raise Rebooted
+    monkeypatch.setattr(pr.time, "sleep", sleep)
+    pr.PROGRAM.mkdir(parents=True, exist_ok=True)
+    with pytest.raises(Rebooted):
+        pr.boot()
+    assert waits == [True]
+
+
+@pytest.mark.parametrize("rc", [1, -15])
+def test_a_stop_signal_is_not_answered_with_a_restart(pr, rc):
+    """`systemctl stop tgos-restart-tests.service` while the restart is refused: the program ends, and the PC stays on."""
+    pr.fake.at_reboot = lambda: signal.raise_signal(signal.SIGTERM)
+    pr.fake.reboot_rc = rc
+    old = signal.signal(signal.SIGTERM, lambda *_: None)
+    try:
+        with pytest.raises(RuntimeError, match="did not restart"):
+            pr.restart("now", pr.PAST_A_LOCK)
+    finally:
+        signal.signal(signal.SIGTERM, old)
+    assert START_THE_TARGET not in pr.fake.calls
+
+
 def test_the_first_restart_respects_a_lock(pr, tmp_path, monkeypatch):
     """Somebody is at the PC then, and the lock may be a firmware update's: start() takes everything back and says why."""
     queue(pr, tmp_path, monkeypatch, rc=1)
@@ -299,7 +344,7 @@ def test_a_restart_that_does_not_happen_is_said_and_frees_the_login(pr):
     assert pr.boot() == 1                                       # restart() raises "did not restart"; leave() says so instead
     assert any(c[:2] == ["logger", "-t"] and "could not restart by itself" in c[-1] for c in pr.fake.calls)
     assert not pr.NOLOGIN.exists() and ["systemctl", "start", "--no-block", "uupd.timer"] in pr.fake.calls
-    assert "could not restart by itself" in summary(pr) and "says met" in summary(pr)
+    assert "could not restart by itself" in summary(pr) and "says met" in summary(pr) and "systemd refused it too" in summary(pr)
 
 
 def test_the_last_start_ends_without_another_restart(pr, monkeypatch):
