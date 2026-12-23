@@ -2459,6 +2459,71 @@ sudo udevadm control --reload; sudo systemd-run -q --unit=lab-phone /usr/bin/pyt
     v.start()
 
 
+@case("KI-322", 15)
+def a_new_sd_card_waits_until_the_pc_is_unlocked(v: Edge):
+    """An SD card that is put into the PC's slot while the screen is locked: the kernel makes no disk of it, so it reads nothing (D-275). The one that was there when the screen was locked works again. When somebody unlocks the PC the
+    new one works, and is mounted."""
+    v.off()
+    cards = {"card 1": v.dir / "edge-labone.raw", "card 2": v.dir / "edge-labtwo.raw"}
+    for n, (name, path) in enumerate(cards.items(), 1):                           # the size is all that tells QEMU's cards apart
+        with path.open("wb") as f:
+            f.truncate(n * (64 << 20))
+        run("mkfs.ext4", "-q", "-F", "-L", path.stem.removeprefix("edge-"), path, check=True)
+    v.start("-device sdhci-pci -drive if=none,id=slot -device sd-card,id=card,drive=slot " + " ".join(f"-blockdev driver=raw,node-name=c{n},file.driver=file,file.filename={path}" for n, path in enumerate(cards.values(), 1)))
+
+    def put_in(name: str) -> None:
+        v.qmp("blockdev-insert-medium", id="card", **{"node-name": f"c{name[-1]}"})
+
+    def take_out() -> None:
+        v.qmp("blockdev-remove-medium", id="card")
+
+    def slot(wanted: str, seconds: int = 20) -> str:
+        """The size in MB of the disk in the slot, "-" for a card without a disk, or nothing."""
+        return v.out(f"for i in $(seq {seconds}); do said=$(ls /sys/bus/mmc/devices | grep -q . && echo -); for d in /sys/block/mmcblk*; do [ -e $d/size ] && said=$(($(cat $d/size) / 2048)); done; "
+                     f"[ \"$said\" = '{wanted}' ] && break; sleep 1; done; echo $said").strip()
+
+    def check(wanted: str, says: str) -> None:
+        got = slot(wanted)
+        v.r.check(got == wanted, f"{says}: {got or 'nothing'}")
+    mounted = lambda label: v.out(f"for i in $(seq 40); do at=$(findmnt -nro TARGET,FSTYPE -S LABEL={label}) && break; sleep 1; done; echo \"$at\"").strip()
+    v.out("sudo systemctl unmask plasmalogin.service")
+    v.out("printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    v.restart()
+    v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0 and shown(v) == "Class=user LockedHint=no", f"somebody has logged in: {shown(v)}")
+    put_in("card 1")
+    check("64", "with the screen open a card works")
+    v.r.check((at := mounted("labone")).endswith("ext4"), f"and it is mounted: {at or 'no'}")
+    screen(v, "lock-sessions", "Class=user LockedHint=yes")
+    wait(3)
+    check("64", "with the screen locked it goes on")
+    v.out("sudo umount /dev/disk/by-label/labone; true")
+    take_out()
+    check("", "it is taken out")
+    put_in("card 2")
+    wait(5)
+    check("-", "with the screen locked another card gets no disk")
+    take_out()
+    check("", "it is taken out")
+    put_in("card 1")
+    check("64", "the first card comes back, and works")
+    take_out()
+    check("", "it is taken out")
+    put_in("card 2")
+    wait(5)
+    screen(v, "unlock-sessions", "Class=user LockedHint=no")
+    check("128", "once the screen is unlocked the other card works")
+    v.r.check((at := mounted("labtwo")).endswith("ext4"), f"and it is mounted: {at or 'no'}")
+    v.r.check(v.sleep(10), "the PC slept")
+    check("128", "after a sleep the card is still there")
+    v.r.check((at := mounted("labtwo")).endswith("ext4"), f"and mounted: {at or 'no'}")
+    v.r.say(v.out("journalctl -b -u tgos-devices-while-locked.service --no-pager -o cat | tail -12"))
+    v.verdict()
+    v.off()
+    for path in cards.values():
+        path.unlink()
+    v.start()
+
+
 @case("KI-321", 20)
 def a_pci_device_waits_until_the_pc_is_unlocked(v: Edge):
     """New devices in slots of PCI Express, which is what a Thunderbolt or USB4 cable carries, plugged in while the screen is locked: the kernel gives them to no driver (D-274). A USB controller works, as a dock has one for its

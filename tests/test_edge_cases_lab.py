@@ -645,7 +645,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
     v = Dry(tmp_path)
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
-    v.disks = {"a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
+    v.disks = {"a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
                "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: None)()
     ec.CASES[name][0](v)
@@ -2387,6 +2387,65 @@ def test_the_case_of_the_pci_devices_sees_what_is_wrong(change, says, tmp_path, 
     v = Dry(tmp_path)
     v.disks = Slots(v, **change)
     ec.a_pci_device_waits_until_the_pc_is_unlocked(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else failed and says in failed[0], failed
+    assert not list(tmp_path.glob("edge-*"))
+
+
+class CardSlot:
+    """A PC with a slot for SD cards (KI-322). "disk" is the size in MB that the kernel's disk has, if it made one."""
+
+    def __init__(self, v, **change):
+        self.v, self.login, self.locked, self.card, self.known, self.disk = v, False, False, "", set(), 0
+        self.open_too = self.forgets = self.never = self.lost_in_sleep = self.no_mount = False
+        self.__dict__.update(change)
+        v.qmp = self.qmp
+
+    def restarted(self):
+        pass
+
+    def makes_a_disk(self):
+        self.disk = 64 * int(self.card[1]) if self.card else 0
+
+    def qmp(self, command, **a):
+        if command == "blockdev-remove-medium":
+            assert self.card, "nothing is in the slot"
+            self.card, self.disk = "", 0
+        if command == "blockdev-insert-medium":
+            assert not self.card, "the slot is taken"
+            self.card = a["node-name"]
+            if self.open_too or not self.locked or self.card in self.known and not self.forgets:
+                self.makes_a_disk()
+
+    def ssh(self, command):
+        if "90-lab.conf" in command:
+            self.login = True
+        if "loginctl lock-sessions" in command:
+            self.locked, self.known = True, {self.card}
+        if "loginctl unlock-sessions" in command:
+            self.locked = False
+            self.makes_a_disk() if not self.never else None
+        if "exec systemctl suspend" in command and self.lost_in_sleep:
+            self.disk = 0
+        if "loginctl show-session" in command:
+            return 0, f"LockedHint={'yes' if self.locked else 'no'}\nClass={'user' if self.login else 'greeter'}"
+        if "/sys/block/mmcblk*" in command:
+            return 0, str(self.disk or "-" * bool(self.card))
+        if label := re.search(r"-S LABEL=lab(one|two)", command):
+            return 0, "/run/media/x ext4" if self.disk == {"one": 64, "two": 128}[label[1]] and not self.no_mount else ""
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"open_too": True}, "with the screen locked another card gets no disk: 128"), ({"forgets": True}, "the first card comes back, and works: -"), ({"never": True}, "once the screen is unlocked the other card works: -"),
+    ({"lost_in_sleep": True}, "after a sleep the card is still there: -"), ({"no_mount": True}, "and it is mounted: no"),
+], ids=["healthy", "works while locked", "a known card waits", "never let in", "a sleep loses it", "it is not mounted"])
+def test_the_case_of_the_new_sd_card_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.disks = CardSlot(v, **change)
+    ec.a_new_sd_card_waits_until_the_pc_is_unlocked(v)
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert not failed if says is None else failed and says in failed[0], failed

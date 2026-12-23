@@ -19,6 +19,7 @@ A Thunderbolt or USB4 socket, OCuLink and ExpressCard carry PCI Express, and the
 import hashlib
 import json
 import os
+import re
 import select
 import signal
 import socket
@@ -125,10 +126,11 @@ def tell_systemd(word: str) -> None:
 
 
 class Bus:
-    """PCI Express, and what comes over a Thunderbolt cable without it, such as the network to another PC. The kernel has one switch here for all devices of a bus, "drivers_autoprobe": at 0 none gets a driver by itself, and a new
-    driver looks for no device. So the program asks for those that may have one."""
+    """PCI Express, what comes over a Thunderbolt cable without it, such as the network to another PC, cards in a slot for SD cards, which may be devices as well as disks (SDIO), and FireWire. The kernel has one switch here for all
+    devices of a bus, "drivers_autoprobe": at 0 none gets a driver by itself, and a new driver looks for no device. So the program asks for those that may have one."""
     WRITTEN = "known", "passed", "off", "drivers"
-    SAYS = {"pci": ("vendor", "device", "subsystem_vendor", "subsystem_device", "revision", "class"), "thunderbolt": ("unique_id", "vendor", "device", "../unique_id", "key", "prtcid")}       # a device about itself
+    SAYS = {"pci": ("vendor", "device", "subsystem_vendor", "subsystem_device", "revision", "class"), "thunderbolt": ("unique_id", "vendor", "device", "../unique_id", "key", "prtcid"),
+            "mmc": ("cid", "csd", "type"), "sdio": ("vendor", "device", "class", "../cid"), "memstick": ("type", "category", "class"), "firewire": ("guid", "../guid", "vendor", "model", "specifier_id", "version")}       # a device about itself
     # Bridges, and USB controllers: a dock may have its own, and its keyboard has to work. What is plugged in there is looked at like any USB device.
     ALONE = {"0x0604": ("pcieport",), "0x0c0300": ("uhci_hcd",), "0x0c0310": ("ohci-pci",), "0x0c0320": ("ehci-pci",), "0x0c0330": ("xhci_hcd", "xhci-pci-renesas")}
 
@@ -153,7 +155,8 @@ class Bus:
         return names(self.path / "devices")
 
     def description(self, d: Path) -> tuple:
-        return d.name, *(read(d / f) for f in self.says)
+        # An SD card chooses a part of its name anew each time that it is plugged in, and FireWire counts.
+        return re.sub(r"^(mmc\d+):[0-9a-f]{4}|^(fw)\d+", r"\1\2", d.name), *(read(d / f) for f in self.says)
 
     def alone(self, d: Path) -> tuple:
         kind = read(d / "class")
@@ -427,7 +430,7 @@ def news_of_devices(news: socket.socket) -> bool:
     while True:
         try:
             said = news.recv(1 << 16)
-            about = about or any(b"\0SUBSYSTEM=%s\0" % kind in said for kind in (b"usb", b"pci", b"thunderbolt", b"drivers"))
+            about = about or any(b"\0SUBSYSTEM=%s\0" % kind in said for kind in (b"usb", b"drivers", *(name.encode() for name in Bus.SAYS)))
         except BlockingIOError:
             return about
         except OSError:

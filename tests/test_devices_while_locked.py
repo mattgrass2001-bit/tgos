@@ -1112,8 +1112,8 @@ def test_each_part_of_a_device_has_the_watchdogs_whole_time(pc, monkeypatch):
     assert said == ["WATCHDOG=1"] * 9
 
 
-@pytest.mark.parametrize("news, about", [([b"add@/x\0SUBSYSTEM=usb\0"], True), ([b"add@/x\0SUBSYSTEM=pci\0"], True), ([b"add@/x\0SUBSYSTEM=thunderbolt\0"], True), ([b"add@/bus/pci/drivers/x\0SUBSYSTEM=drivers\0"], True), ([b"add@/x\0SUBSYSTEM=usbmisc\0", b"add@/x\0SUBSYSTEM=net\0"], False), ([b"add@/x\0SUBSYSTEM=usb\0X=1\0", b"a\0SUBSYSTEM=net\0"], True),
-                                       ([OSError(105, "No buffer space available")], True), ([], False)], ids=["usb", "pci", "thunderbolt", "a driver", "others", "usb first", "news were lost", "nothing"])
+@pytest.mark.parametrize("news, about", [([b"add@/x\0SUBSYSTEM=usb\0"], True), ([b"add@/x\0SUBSYSTEM=pci\0"], True), ([b"add@/x\0SUBSYSTEM=thunderbolt\0"], True), *(([b"add@/x\0SUBSYSTEM=%s\0" % name], True) for name in (b"mmc", b"sdio", b"memstick", b"firewire")), ([b"add@/bus/pci/drivers/x\0SUBSYSTEM=drivers\0"], True), ([b"add@/x\0SUBSYSTEM=usbmisc\0", b"add@/x\0SUBSYSTEM=net\0"], False), ([b"add@/x\0SUBSYSTEM=usb\0X=1\0", b"a\0SUBSYSTEM=net\0"], True),
+                                       ([OSError(105, "No buffer space available")], True), ([], False)], ids=["usb", "pci", "thunderbolt", "SD card", "device in the card slot", "memory stick", "FireWire", "a driver", "others", "usb first", "news were lost", "nothing"])
 def test_news_from_the_kernel(news, about):
     class News:
         def recv(self, size):
@@ -1331,15 +1331,18 @@ def test_pci_usb_controllers_of_every_age_work(slots, monkeypatch):
 
 
 def test_which_buses_it_looks_at():
-    assert [b.path.name for b in uw.Door().buses] == ["pci", "thunderbolt"]
+    assert [b.path.name for b in uw.Door().buses] == ["pci", "thunderbolt", "mmc", "sdio", "memstick", "firewire"]
 
 
-@pytest.mark.parametrize("bus, what", [("pci", w) for w in ("vendor", "device", "subsystem_vendor", "subsystem_device", "revision", "class")] + [("thunderbolt", w) for w in ("unique_id", "../unique_id", "vendor", "device", "key", "prtcid")])
+@pytest.mark.parametrize("bus, what", [("pci", w) for w in ("vendor", "device", "subsystem_vendor", "subsystem_device", "revision", "class")] + [("thunderbolt", w) for w in ("unique_id", "../unique_id", "vendor", "device", "key", "prtcid")]
+                         + [("mmc", w) for w in ("cid", "csd", "type")] + [("sdio", w) for w in ("vendor", "device", "class", "../cid")] + [("memstick", w) for w in ("type", "category", "class")]
+                         + [("firewire", w) for w in ("guid", "../guid", "vendor", "model", "specifier_id", "version")])
 def test_a_device_that_differs_in_one_thing_is_another_one(tmp_path, monkeypatch, bus, what):
     monkeypatch.setattr(uw, "BUSES", tmp_path)
     d = tmp_path / bus / "devices/above/one"
     d.mkdir(parents=True)
-    (d.parent / "unique_id").write_text("0x1\n")
+    for f in ("unique_id", "cid", "guid"):
+        (d.parent / f).write_text("0x1\n")
     first = uw.Bus(bus).description(d)
     (d / what).write_text("0x2\n")
     assert uw.Bus(bus).description(d) != first
@@ -1668,6 +1671,52 @@ def test_another_pc_at_a_thunderbolt_cable(tmp_path, monkeypatch):
     assert k.drivers() == {"0-1": "", "0-1.0": "thunderbolt-net", "0-3.0": ""}
     bus.open()
     assert k.drivers()["0-3.0"] == "thunderbolt-net"
+
+
+def test_an_sd_card_that_comes_back_works_and_another_one_waits(tmp_path, monkeypatch):
+    """The card itself chooses the number in its name, and most choose another one each time (mmc_sd_init_card)."""
+    k = Slots(tmp_path / "mmc", {"mmcblk": lambda says: says["type"] == "SD"})
+    monkeypatch.setattr(uw, "BUSES", tmp_path)
+    monkeypatch.setattr(uw, "write", k.write)
+    monkeypatch.setattr(uw, "which", lambda one: (one.name, int(uw.read(one / "number") or 0)))
+    bus, mine = uw.Bus("mmc"), {"type": "SD", "cid": "03534453", "csd": "400e0032"}
+    bus.remember()                                                              # nothing was ever in the slot
+    k.plug("mmc0:59b4", **mine)
+    bus.remember()
+    bus.look()
+    k.pull("mmc0:59b4")
+    bus.look()
+    k.plug("mmc0:aaaa", **mine)
+    bus.look()
+    assert k.drivers() == {"mmc0:aaaa": "mmcblk"}
+    k.pull("mmc0:aaaa")
+    k.plug("mmc0:aaaa", **mine | {"cid": "1b534d45"})
+    k.plug("mmc1:59b4", **mine)                                                 # in the PC's other slot
+    bus.look()
+    assert k.drivers() == {"mmc0:aaaa": "", "mmc1:59b4": ""}
+    bus.open()
+    assert k.drivers() == {"mmc0:aaaa": "mmcblk", "mmc1:59b4": "mmcblk"}
+
+
+def test_a_device_in_the_card_slot_and_one_at_firewire_wait(tmp_path, monkeypatch):
+    monkeypatch.setattr(uw, "BUSES", tmp_path)
+    monkeypatch.setattr(uw, "which", lambda one: (one.name, int(uw.read(one / "number") or 0)))
+    for name, driver, there, back, new, says in (("sdio", "brcmfmac", "mmc0:0001:1", "mmc0:0007:1", "mmc1:0001:1", {"vendor": "0x02d0", "device": "0x4345", "class": "0x00"}),
+                                                 ("firewire", "firewire_sbp2", "fw1.0", "fw3.0", "fw4.0", {"vendor": "0x001"})):
+        k = Slots(tmp_path / name, {driver: lambda says: True})
+        monkeypatch.setattr(uw, "write", k.write)
+        bus = uw.Bus(name)
+        k.plug(there, **says)
+        bus.remember()
+        bus.look()
+        k.pull(there)
+        bus.look()
+        k.plug(back, **says)
+        k.plug(new, **says | {"vendor": "0x666"})
+        bus.look()
+        assert k.drivers() == {back: driver, new: ""}, name
+        bus.open()
+        assert k.drivers() == {back: driver, new: driver}, name
 
 
 def test_the_list_of_known_pci_devices_has_an_end(slots):
