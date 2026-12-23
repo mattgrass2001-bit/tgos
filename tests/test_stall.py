@@ -107,12 +107,26 @@ def test_a_run_that_was_broken_off_never_reads_as_passed(tmp_path):
             tool.kill()
 
 
-def test_a_stall_ends_when_its_time_is_over_and_not_at_the_next_draw():
+def test_a_stall_ends_when_its_time_is_over_and_not_at_the_next_draw(monkeypatch, tmp_path, capsys):
     """With --every 60 the first draw stops the command for 0.1 s, and the next draw is a minute away. A tool that continues a process only when it draws
-    again keeps it stopped for that minute. The limit of 30 s is far from both, so a busy machine does not decide this."""
+    again keeps it stopped for that minute. The limit of 30 s is far from both, so a busy machine does not decide this. The command runs until the tool
+    has continued it: one that ends by itself can be gone before the tool's first draw (seen on GitHub on 2026-12-23 with `-c pass`: "0 stalls")."""
+    tool, noted = in_process(monkeypatch)
+    kill, sent, go = os.kill, [], tmp_path / "go"
+
+    def kill_and_note(pid, what):
+        kill(pid, what)
+        sent.append(what)
+        if what == signal.SIGCONT:
+            go.touch()
+    monkeypatch.setattr(tool.os, "kill", kill_and_note)
     began = time.monotonic()
-    done = stall("--stall", "0.1,0.1", "--every", "60", "--", sys.executable, "-c", "pass")
-    assert done.returncode == 0 and "stall.py: 1 stalls of 0.1 to 0.1 s, exit code 0" in done.stderr and time.monotonic() - began < 30
+    try:
+        assert tool.main(["--stall", "0.1,0.1", "--every", "60", "--", sys.executable, "-c", f"import os, time\nwhile not os.path.exists({str(go)!r}): time.sleep(0.01)"]) == 0
+        assert sent == [signal.SIGSTOP, signal.SIGCONT] and time.monotonic() - began < 30
+        assert "stall.py: 1 stalls of 0.1 to 0.1 s, exit code 0" in capsys.readouterr().err
+    finally:
+        end_all(noted.started)
 
 
 def test_the_command_is_stopped_for_at_least_the_time_asked_and_continued(tmp_path):
