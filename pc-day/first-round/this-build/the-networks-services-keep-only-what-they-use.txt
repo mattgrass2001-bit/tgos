@@ -1,0 +1,83 @@
+the-networks-services-keep-only-what-they-use: cases KI-352. VIRTUAL. 2026-12-23 15:30:08Z, seed 1798039642, 7cdd75a509fb1cb128ceb7a64eba61451ff7647d
++++ ok: the test came to its end, with 27 checks
++++ ok: two simulated radios: ['wlan0', 'wlan1']
++++ ok: the PC joins a network with no password, and packets come back
++++ ok: the PC joins a network with a password (WPA2), and packets come back
++++ ok: the PC joins a network with a password (WPA3), and packets come back
++++ ok: the PC joins a network with encryption without a password, and packets come back
++++ ok: the PC joins a network with a company's accounts (PEAP), and packets come back
++++ ok: the PC joins a network with a company's accounts (TTLS), and packets come back
++++ ok: the PC joins a network with a certificate from the person's home folder (TLS), and packets come back
++++ ok: the PC is a hotspot, and another one joins it 
++++ FAILED: without NetworkManager: joined from its own file, asked with `wpa_cli`, and the list is saved
++++ FAILED: somebody of the group wheel asks it without root: wpa_state=SCANNING
++++ ok: the radio goes off and on again: 20 (unavailable), 30 (disconnected)
++++ ok: another computer finds the PC by its name: answered 10.89.0.1
++++ ok: the PC finds a service and the name of another computer: +;lab-a;IPv4;shelf;_lab._tcp;local
++++ ok: after `systemctl reload` it announces a service from a new file in /etc/avahi/services: answered 10.89.0.1
++++ ok: a program announces a service: Established under name 'lab program'
++++ ok: and after a restart of the service: answered 10.89.0.1 (active)
++++ ok: wpa_supplicant runs
++++ ok: wpa_supplicant runs without NoNewPrivs, which would keep it from its SELinux domain
++++ ok: wpa_supplicant runs in its own SELinux domain: system_u:system_r:NetworkManager_t:s0
++++ ok: wpa_supplicant has system call filters
++++ ok: avahi-daemon runs
++++ ok: avahi-daemon runs without NoNewPrivs, which would keep it from its SELinux domain
++++ ok: avahi-daemon runs in its own SELinux domain: system_u:system_r:avahi_t:s0
++++ ok: avahi-daemon has system call filters
++++ ok: of 30 things that a program in the place of wpa_supplicant tried, 7 worked, those that it needs: more [], less []
++++ FAILED: of 1 things that a program in the place of avahi-daemon tried, 0 worked, those that it needs: more [], less ['act as another account', 'open an internet socket', 'see another program', 'stop another program']
+wpa_state=SCANNING
+p2p_device_address=42:00:00:00:00:00
+address=02:00:00:00:00:00
+uuid=362db47b-a53a-5191-88fb-5458b986b2e4
+OK
+FAIL
+root wheel False
+p2p_device_address=42:00:00:00:00:00
+address=02:00:00:00:00:00
+uuid=362db47b-a53a-5191-88fb-5458b986b2e4
+=;lab-a;IPv4;shelf;_lab._tcp;local;shelf.local;10.89.0.2;4242;
+shelf.local	10.89.0.2
+answered 10.89.0.1
+Got SIGTERM, quitting.
+wpa_supplicant: user 0, rights 0000000000003007 of 0000000000003007, system call filters 28, NoNewPrivs 0; → Overall exposure level for wpa_supplicant.service: 3.4 OK 🙂
+avahi-daemon: user 70, rights 0000000000000000 of 00000000000400e3, system call filters 31, NoNewPrivs 0; → Overall exposure level for avahi-daemon.service: 2.9 OK 🙂
+TRIED wpa_supplicant: write in /usr: EROFS
+TRIED wpa_supplicant: write in /etc: EROFS
+TRIED wpa_supplicant: write in /var/lib: EROFS
+TRIED wpa_supplicant: write in a home folder: EROFS
+TRIED wpa_supplicant: read a key that only its person may read: yes
+TRIED wpa_supplicant: change a kernel setting: EROFS
+TRIED wpa_supplicant: change a network card's setting: yes
+TRIED wpa_supplicant: mount a file system: EPERM
+TRIED wpa_supplicant: make a user namespace: EPERM
+TRIED wpa_supplicant: make a mount namespace: EPERM
+TRIED wpa_supplicant: load a kernel module: EPERM
+TRIED wpa_supplicant: load a BPF program: EPERM
+TRIED wpa_supplicant: open performance counters: EPERM
+TRIED wpa_supplicant: use io_uring: EPERM
+TRIED wpa_supplicant: use userfaultfd: EPERM
+TRIED wpa_supplicant: use the kernel's keyring: EPERM
+TRIED wpa_supplicant: open the encryption service: EAFNOSUPPORT
+TRIED wpa_supplicant: open a socket to a virtual machine's host: EAFNOSUPPORT
+TRIED wpa_supplicant: open a packet socket: yes
+TRIED wpa_supplicant: open an internet socket: yes
+TRIED wpa_supplicant: open the kernel's log: EACCES
+TRIED wpa_supplicant: open the keyboard: EPERM
+TRIED wpa_supplicant: open the radio switch: yes
+TRIED wpa_supplicant: make a device: EROFS
+TRIED wpa_supplicant: memory both to write and to run: EACCES
+TRIED wpa_supplicant: stop another program: yes
+TRIED wpa_supplicant: see another program: yes
+TRIED wpa_supplicant: read another program's surroundings: EACCES
+TRIED wpa_supplicant: change the PC's name: EPERM
+TRIED wpa_supplicant: act as another account: EPERM
+TRIED avahi-daemon: /usr/bin/python3: can't open file '/var/tmp/lab-hostapd/probe.py': [Errno 2] No such file or directory
+Job for avahi-daemon.service failed because the control process exited with error code.
+See "systemctl status avahi-daemon.service" and "journalctl -xeu avahi-daemon.service" for details.
+checks failed: 3
+audit records of this start: 574 in auditd's log, 695 in the journal
++++ FAILED: SELinux refused neither of them anything: AVC avc:  denied  { unlink } for  pid=3225 comm="wpa_supplicant" name="wpa_supplicant.conf" dev="vda4" ino=1158490 scontext=system_u:system_r:NetworkManager_t:s0 tcontext=system_u:object_r:etc_t:s0 tclass=file permissive=0; type=AVC msg=audit(1798039931.138:481): avc:  denied  { unlink } for  pid=3225 comm="wpa_supplicant" name="wpa_supplicant.conf" dev="vda4" ino=1158490 scontext=system_u:system_r:NetworkManager_t:s0 tcontext=system_u:object_r:etc_t:s0 tclass=file permissive=0; type=AVC msg=audit(1798039939.136:482): avc:  denied  { unlink } for  pid=3225 comm="wpa_supplicant" name="wpa_supplicant.conf" dev="vda4" ino=1158490 scontext=system_u:system_r:NetworkManager_t:s0 tcontext=system_u:object_r:etc_t:s0 tclass=file permissive=0
++++ ok: tgos status: exit 3
+RESULT: FAIL (26 checks passed, 4 failed)

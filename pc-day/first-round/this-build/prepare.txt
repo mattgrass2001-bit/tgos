@@ -1,0 +1,6 @@
+checkout 7cdd75a509fb1cb128ceb7a64eba61451ff7647d, as installed, snapshot installed, seed 1798039642, LAB_SLOWER 1, images {}
+the installed version: sha256:340d9c2a1ce095a7be5102b104c366fcf20c6dd2997551d88d45419166be8c2c
++++ ok: the version under test runs: no service is started again and again
+the version under test runs: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the version under test runs (boot menu: *older | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:340d9c2a1ce095a7be5102b104c366fcf20c6dd2997551d88d45419166be8c2c greenboot_next_deployment_id=sha256:340d9c2a1ce095a7be5102b104c366fcf20c6dd2997551d88d45419166be8c2c boot_counter=4)
++++ ok: tgos status: exit 3

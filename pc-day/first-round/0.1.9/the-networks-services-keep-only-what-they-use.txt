@@ -1,0 +1,110 @@
+the-networks-services-keep-only-what-they-use: cases KI-352. VIRTUAL. 2026-12-23 16:15:01Z, seed 1798042076, 6c6563813af3c820082f573ab30cecdba8dc84d2
++++ ok: the test came to its end, with 27 checks
++++ ok: two simulated radios: ['wlan0', 'wlan1']
++++ ok: the PC joins a network with no password, and packets come back
++++ ok: the PC joins a network with a password (WPA2), and packets come back
++++ ok: the PC joins a network with a password (WPA3), and packets come back
++++ ok: the PC joins a network with encryption without a password, and packets come back
++++ ok: the PC joins a network with a company's accounts (PEAP), and packets come back
++++ ok: the PC joins a network with a company's accounts (TTLS), and packets come back
++++ ok: the PC joins a network with a certificate from the person's home folder (TLS), and packets come back
++++ ok: the PC is a hotspot, and another one joins it 
++++ FAILED: without NetworkManager: joined from its own file, asked with `wpa_cli`, and the list is saved
++++ FAILED: somebody of the group wheel asks it without root: wpa_state=SCANNING
++++ ok: the radio goes off and on again: 20 (unavailable), 30 (disconnected)
++++ FAILED: another computer finds the PC by its name: answered
++++ ok: the PC finds a service and the name of another computer: +;lab-a;IPv4;shelf;_lab._tcp;local
++++ ok: after `systemctl reload` it announces a service from a new file in /etc/avahi/services: answered 10.89.0.1
++++ ok: a program announces a service: Established under name 'lab program'
++++ ok: and after a restart of the service: answered 10.89.0.1 (active)
++++ ok: wpa_supplicant runs
++++ ok: wpa_supplicant runs without NoNewPrivs, which would keep it from its SELinux domain
++++ ok: wpa_supplicant runs in its own SELinux domain: system_u:system_r:NetworkManager_t:s0
++++ FAILED: wpa_supplicant has system call filters
++++ ok: avahi-daemon runs
++++ ok: avahi-daemon runs without NoNewPrivs, which would keep it from its SELinux domain
++++ ok: avahi-daemon runs in its own SELinux domain: system_u:system_r:avahi_t:s0
++++ FAILED: avahi-daemon has system call filters
++++ FAILED: of 30 things that a program in the place of wpa_supplicant tried, 26 worked, those that it needs: more ['act as another account', 'change a kernel setting', "change the PC's name", 'make a device', 'make a mount namespace', 'make a user namespace', 'memory both to write and to run', 'mount a file system', "open a socket to a virtual machine's host", 'open the encryption service', "open the kernel's log", 'open the keyboard', "read another program's surroundings", 'use io_uring', "use the kernel's keyring", 'use userfaultfd', 'write in /etc', 'write in /var/lib', 'write in a home folder'], less []
++++ FAILED: of 30 things that a program in the place of avahi-daemon tried, 26 worked, those that it needs: more ['change a kernel setting', "change a network card's setting", "change the PC's name", 'make a device', 'make a mount namespace', 'make a user namespace', 'memory both to write and to run', 'mount a file system', 'open a packet socket', "open a socket to a virtual machine's host", 'open the encryption service', "open the kernel's log", 'open the keyboard', 'open the radio switch', 'read a key that only its person may read', "read another program's surroundings", 'use io_uring', "use the kernel's keyring", 'use userfaultfd', 'write in /etc', 'write in /var/lib', 'write in a home folder'], less []
+wpa_state=SCANNING
+p2p_device_address=42:00:00:00:00:00
+address=02:00:00:00:00:00
+uuid=362db47b-a53a-5191-88fb-5458b986b2e4
+OK
+FAIL
+root wheel False
+p2p_device_address=42:00:00:00:00:00
+address=02:00:00:00:00:00
+uuid=362db47b-a53a-5191-88fb-5458b986b2e4
+=;lab-a;IPv4;shelf;_lab._tcp;local;shelf.local;10.89.0.2;4242;
+shelf.local	10.89.0.2
+answered 10.89.0.1
+Got SIGTERM, quitting.
+wpa_supplicant: user 0, rights 000001fffffdffff of 000001fffffdffff, system call filters 0, NoNewPrivs 0; → Overall exposure level for wpa_supplicant.service: 9.6 UNSAFE 😨
+avahi-daemon: user 70, rights 0000000000000000 of 000001fffffdffff, system call filters 0, NoNewPrivs 0; → Overall exposure level for avahi-daemon.service: 9.6 UNSAFE 😨
+TRIED wpa_supplicant: write in /usr: EROFS
+TRIED wpa_supplicant: write in /etc: yes
+TRIED wpa_supplicant: write in /var/lib: yes
+TRIED wpa_supplicant: write in a home folder: yes
+TRIED wpa_supplicant: read a key that only its person may read: yes
+TRIED wpa_supplicant: change a kernel setting: yes
+TRIED wpa_supplicant: change a network card's setting: yes
+TRIED wpa_supplicant: mount a file system: yes
+TRIED wpa_supplicant: make a user namespace: yes
+TRIED wpa_supplicant: make a mount namespace: yes
+TRIED wpa_supplicant: load a kernel module: ENOEXEC
+TRIED wpa_supplicant: load a BPF program: EINVAL
+TRIED wpa_supplicant: open performance counters: ENOENT
+TRIED wpa_supplicant: use io_uring: yes
+TRIED wpa_supplicant: use userfaultfd: yes
+TRIED wpa_supplicant: use the kernel's keyring: yes
+TRIED wpa_supplicant: open the encryption service: yes
+TRIED wpa_supplicant: open a socket to a virtual machine's host: yes
+TRIED wpa_supplicant: open a packet socket: yes
+TRIED wpa_supplicant: open an internet socket: yes
+TRIED wpa_supplicant: open the kernel's log: yes
+TRIED wpa_supplicant: open the keyboard: yes
+TRIED wpa_supplicant: open the radio switch: yes
+TRIED wpa_supplicant: make a device: yes
+TRIED wpa_supplicant: memory both to write and to run: yes
+TRIED wpa_supplicant: stop another program: yes
+TRIED wpa_supplicant: see another program: yes
+TRIED wpa_supplicant: read another program's surroundings: yes
+TRIED wpa_supplicant: change the PC's name: yes
+TRIED wpa_supplicant: act as another account: yes
+TRIED avahi-daemon: write in /usr: EROFS
+TRIED avahi-daemon: write in /etc: yes
+TRIED avahi-daemon: write in /var/lib: yes
+TRIED avahi-daemon: write in a home folder: yes
+TRIED avahi-daemon: read a key that only its person may read: yes
+TRIED avahi-daemon: change a kernel setting: yes
+TRIED avahi-daemon: change a network card's setting: yes
+TRIED avahi-daemon: mount a file system: yes
+TRIED avahi-daemon: make a user namespace: yes
+TRIED avahi-daemon: make a mount namespace: yes
+TRIED avahi-daemon: load a kernel module: ENOEXEC
+TRIED avahi-daemon: load a BPF program: EINVAL
+TRIED avahi-daemon: open performance counters: ENOENT
+TRIED avahi-daemon: use io_uring: yes
+TRIED avahi-daemon: use userfaultfd: yes
+TRIED avahi-daemon: use the kernel's keyring: yes
+TRIED avahi-daemon: open the encryption service: yes
+TRIED avahi-daemon: open a socket to a virtual machine's host: yes
+TRIED avahi-daemon: open a packet socket: yes
+TRIED avahi-daemon: open an internet socket: yes
+TRIED avahi-daemon: open the kernel's log: yes
+TRIED avahi-daemon: open the keyboard: yes
+TRIED avahi-daemon: open the radio switch: yes
+TRIED avahi-daemon: make a device: yes
+TRIED avahi-daemon: memory both to write and to run: yes
+TRIED avahi-daemon: stop another program: yes
+TRIED avahi-daemon: see another program: yes
+TRIED avahi-daemon: read another program's surroundings: yes
+TRIED avahi-daemon: change the PC's name: yes
+TRIED avahi-daemon: act as another account: yes
+checks failed: 7
+audit records of this start: 589 in auditd's log, 712 in the journal
++++ FAILED: SELinux refused neither of them anything: AVC avc:  denied  { unlink } for  pid=3767 comm="wpa_supplicant" name="wpa_supplicant.conf" dev="vda4" ino=1147300 scontext=system_u:system_r:NetworkManager_t:s0 tcontext=system_u:object_r:etc_t:s0 tclass=file permissive=0; type=AVC msg=audit(1798042667.633:515): avc:  denied  { unlink } for  pid=3767 comm="wpa_supplicant" name="wpa_supplicant.conf" dev="vda4" ino=1147300 scontext=system_u:system_r:NetworkManager_t:s0 tcontext=system_u:object_r:etc_t:s0 tclass=file permissive=0; type=AVC msg=audit(1798042675.636:516): avc:  denied  { unlink } for  pid=3767 comm="wpa_supplicant" name="wpa_supplicant.conf" dev="vda4" ino=1147300 scontext=system_u:system_r:NetworkManager_t:s0 tcontext=system_u:object_r:etc_t:s0 tclass=file permissive=0
++++ ok: tgos status: exit 3
+RESULT: FAIL (22 checks passed, 8 failed)
