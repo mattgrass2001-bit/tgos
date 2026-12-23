@@ -1,0 +1,165 @@
+an-update-is-stopped-while-it-is-loaded: cases KI-285. VIRTUAL. 2026-12-23 18:26:08Z, seed 1798049339, 110f2c6f778c07b2b3086c57ebe4b1217e86bf2a
+[   25.892726] systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[   25.936920] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[   51.895143] tgos-verity-migrate[1702]: tgos-verity-migrate: fs-verity switched on for 0 objects without the sysroot lock (173557 had it, 18856 skipped, 0 left without)
+[   51.895143] tgos-verity-migrate[1702]: tgos-verity-migrate: the walk synced its filesystem 1 times in 0.3 s (0 for its own data, 0 for the system's Dirty, 1 at its end), the longest 0.3 s, and rested 0.0 s
+[   51.895143] tgos-verity-migrate[1702]: tgos-verity-migrate: ostree admin post-copy (fs-verity for any object still without it, then for each composefs image)
+[   83.980412] tgos-verity-migrate[1702]: tgos-verity-migrate: every file of 7eca903ce036 has fs-verity: marked
+[   83.981506] tgos-verity-migrate[1702]: tgos-verity-migrate: every file of 8e47c4fc01b1 has fs-verity: marked
+[   84.006293] tgos-verity-migrate[1702]: tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+[   84.015359] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[   84.015957] systemd[1]: tgos-verity-migrate.service: Consumed 26.213s CPU time over 58.122s wall clock time, 512.5M memory peak.
+it counts
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.10)
++++ FAILED: only TGOS's own program, which ends between two files, switches fs-verity on (files by program: {'tokio-rt-worker': 2, 'tgos-verity-mig': 173557})
+seconds from the loaded update to its mark: 7.663022353
+[  327.840387] tgos-verity-migrate[2079]: tgos-verity-migrate: the walk synced its filesystem 1 times in 0.3 s (0 for its own data, 0 for the system's Dirty, 1 at its end), the longest 0.3 s, and rested 0.0 s
+[  327.891463] tgos-verity-migrate[2079]: tgos-verity-migrate: every file of 2d9af60faf62 has fs-verity: marked
+[  327.937045] tgos-verity-migrate[2079]: tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+[  327.945840] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  327.946863] systemd[1]: tgos-verity-migrate.service: Consumed 5.301s CPU time over 7.709s wall clock time, 107.5M memory peak.
++++ ok: an update that nobody stopped: no service is started again and again
+an update that nobody stopped: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: an update that nobody stopped (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:c33851a517047d2744e0f53a6d3544d01c12631ce0d964bede9153c63852172e greenboot_next_deployment_id=sha256:c33851a517047d2744e0f53a6d3544d01c12631ce0d964bede9153c63852172e boot_counter=4)
++++ ok: this start is pinned: Starting tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode)...
+tgos-pin-config: composefs with fs-verity required on this start
+Finished tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode).
+Starting tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11...
+tgos-measure-deployment: measuring 'tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none' into PCR 11
+Extended PCR index 11 with 'tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none' (banks sha1, sha256).
+tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:3b0b44fd777dfb54c731ae0f8010d9d7327c6c6f834afce5b78da8a47979ad16' into PCR 11
+Extended PCR index 11 with 'tgos-deployment:composefs-verity:cfs-sha256:3b0b44fd777dfb54c731ae0f8010d9d7327c6c6f834afce5b78da8a47979ad16' (banks sha1, sha256).
+Finished tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+tgos-measure-deployment.service: Deactivated successfully.
+Stopped tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+872 files of 32 MB filled the disk, and a third of them stays; 204000 small files; room for metadata: 570 MB, then 61 MB: Device unallocated: 13676544 Free (estimated): 19504746496 (min: 19504746496) Free (statfs, df): 19517329408 Global reserve: 47038464 (used: 0) Data,single: Size:41215262720, Used:21710516224 (52.68%) Metadata,DUP: Size:1610612736, Used:1498628096 (93.05%)
+{"room": 61}
++++ ok: the disk's metadata has little room: 61 MB
+round 1, uupd: after 34.9 s: switch; the stop took 0.3 s; THE FILE SYSTEM: Read-only file system
+[    2.660726] kernel: Btrfs loaded, zoned=yes, fsverity=yes
+[    4.325159] kernel: BTRFS: device label tgos devid 1 transid 609 /dev/vda3 (253:3) scanned by mount (575)
+[    4.326064] kernel: BTRFS info (device vda3): first mount of filesystem 7a10527b-a993-428d-9e6f-b85f60b6d23e
+[    4.326112] kernel: BTRFS info (device vda3): using crc32c checksum algorithm
+[    4.344156] kernel: BTRFS info (device vda3): turning on async discard
+[    4.344186] kernel: BTRFS info (device vda3): enabling free space tree
+[    8.000858] systemd[1]: Reached target veritysetup.target - Local Verity Protected Volumes.
+[    4.352537] BTRFS info (device vda3): turning on async discard
+[    4.352543] BTRFS info (device vda3): enabling free space tree
+[    7.762239] systemd[1]: Reached target veritysetup.target - Local Verity Protected Volumes.
+[  139.072759] fs-verity (vda3, inode 1922259): Error -4 writing Merkle tree block 454
+[  139.072771] fs-verity (vda3, inode 1922259): Error -4 building Merkle tree
+[  139.072778] BTRFS: error (device vda3) in rollback_verity:467: errno=-4 unknown (failed to drop verity items in rollback 1922259)
+[  139.072784] BTRFS info (device vda3 state E): forced readonly
+[  139.072789] BTRFS error (device vda3 state E): failed to rollback verity items: -EINTR
+{"switch": 1, "switched": 0, "written": 0, "ended": 0, "too late": 0, "read-only": "uupd", "room": 61}
++++ FAILED: uupd: no stop made the file system read-only, with 61 MB of room for its metadata
++++ FAILED: uupd did not ask for the switch, and most stops came when the big file had just been written: {'switch': 1, 'switched': 0, 'written': 0, 'ended': 0, 'too late': 0, 'read-only': 'uupd', 'room': 61}
+round 1, bootc: after 24.8 s: switch; the stop took 0.0 s; THE FILE SYSTEM: Read-only file system
+[    4.291109] kernel: BTRFS info (device vda3): using crc32c checksum algorithm
+[    4.308192] kernel: BTRFS info (device vda3): turning on async discard
+[    4.308229] kernel: BTRFS info (device vda3): enabling free space tree
+[    7.904611] systemd[1]: Reached target veritysetup.target - Local Verity Protected Volumes.
+[   93.318092] kernel: fs-verity (vda3, inode 2220003): Error -4 building Merkle tree
+[   93.318360] kernel: BTRFS: error (device vda3) in rollback_verity:467: errno=-4 unknown (failed to drop verity items in rollback 2220003)
+[   93.318551] kernel: BTRFS info (device vda3 state E): forced readonly
+[   93.318644] kernel: BTRFS error (device vda3 state E): failed to rollback verity items: -EINTR
+[    4.299875] BTRFS info (device vda3): using crc32c checksum algorithm
+[    4.316438] BTRFS info (device vda3): turning on async discard
+[    4.316444] BTRFS info (device vda3): enabling free space tree
+[    7.719439] systemd[1]: Reached target veritysetup.target - Local Verity Protected Volumes.
+[   94.002298] fs-verity (vda3, inode 2220003): Error -4 building Merkle tree
+[   94.002334] BTRFS: error (device vda3) in rollback_verity:467: errno=-4 unknown (failed to drop verity items in rollback 2220003)
+[   94.002344] BTRFS info (device vda3 state E): forced readonly
+[   94.002348] BTRFS error (device vda3 state E): failed to rollback verity items: -EINTR
+{"switch": 1, "switched": 0, "written": 0, "ended": 0, "too late": 0, "read-only": "bootc", "room": 61}
++++ FAILED: bootc: no stop made the file system read-only, with 61 MB of room for its metadata
++++ FAILED: bootc did not ask for the switch, and most stops came when the big file had just been written: {'switch': 1, 'switched': 0, 'written': 0, 'ended': 0, 'too late': 0, 'read-only': 'bootc', 'room': 61}
+round 1, rpm-ostree: after 21.7 s: switch; the stop took 0.1 s; THE FILE SYSTEM: Read-only file system
+[    4.361121] kernel: BTRFS info (device vda3): using crc32c checksum algorithm
+[    4.378114] kernel: BTRFS info (device vda3): turning on async discard
+[    4.378153] kernel: BTRFS info (device vda3): enabling free space tree
+[    7.805219] systemd[1]: Reached target veritysetup.target - Local Verity Protected Volumes.
+[   83.232533] kernel: fs-verity (vda3, inode 2446674): Error -4 building Merkle tree
+[   83.232721] kernel: BTRFS: error (device vda3) in rollback_verity:467: errno=-4 unknown (failed to drop verity items in rollback 2446674)
+[   83.311267] kernel: BTRFS info (device vda3 state E): forced readonly
+[   83.312053] kernel: BTRFS error (device vda3 state E): failed to rollback verity items: -EINTR
+[    4.368624] BTRFS info (device vda3): using crc32c checksum algorithm
+[    4.385122] BTRFS info (device vda3): turning on async discard
+[    4.385127] BTRFS info (device vda3): enabling free space tree
+[    7.574177] systemd[1]: Reached target veritysetup.target - Local Verity Protected Volumes.
+[   83.806839] fs-verity (vda3, inode 2446674): Error -4 building Merkle tree
+[   83.807408] BTRFS: error (device vda3) in rollback_verity:467: errno=-4 unknown (failed to drop verity items in rollback 2446674)
+[   83.807417] BTRFS info (device vda3 state E): forced readonly
+[   83.807422] BTRFS error (device vda3 state E): failed to rollback verity items: -EINTR
+{"switch": 1, "switched": 0, "written": 0, "ended": 0, "too late": 0, "read-only": "rpm-ostree", "room": 60}
++++ FAILED: rpm-ostree: no stop made the file system read-only, with 60 MB of room for its metadata
++++ FAILED: rpm-ostree did not ask for the switch, and most stops came when the big file had just been written: {'switch': 1, 'switched': 0, 'written': 0, 'ended': 0, 'too late': 0, 'read-only': 'rpm-ostree', 'room': 60}
+switch
+Connection to 127.0.0.1 closed by remote host.
++++ FAILED: restart 1, while bootc loads the update, at the moment "switch", took 62 s, [   71.303392] fs-verity (vda3, inode 2534694): Error -4 building Merkle tree; [   71.308667] BTRFS: error (device vda3) in rollback_verity:467: errno=-4 unknown (failed to drop verity items in rollback 2534694); [   71.308676] BTRFS info (device vda3 state E): forced readonly; [   71.308682] BTRFS error (device vda3 state E): failed to rollback verity items: -EINTR; the version that runs: *good | older; what was saved right before the restart: gone
+switch
+Connection to 127.0.0.1 closed by remote host.
++++ FAILED: restart 2, while rpm-ostree loads the update, at the moment "switch", took 2 s, ]3008;end=0bd4933a6c7248d99c212[   66.907721] fs-verity (vda3, inode 2597966): Error -4 building Merkle tree; [   66.911543] BTRFS: error (device vda3) in rollback_verity:467: errno=-4 unknown (failed to drop verity items in rollback 2597966); [   66.911575] BTRFS info (device vda3 state E): forced readonly; [   66.911591] BTRFS error (device vda3 state E): failed to rollback verity items: -EINTR; the version that runs: *good | older; what was saved right before the restart: kept-2
+switch
+Connection to 127.0.0.1 closed by remote host.
++++ FAILED: restart 3, while uupd loads the update, at the moment "switch", took 62 s, [   76.041189] fs-verity (vda3, inode 2737790): Error -4 building Merkle tree; [   76.041198] BTRFS: error (device vda3) in rollback_verity:467: errno=-4 unknown (failed to drop verity items in rollback 2737790); [   76.041204] BTRFS info (device vda3 state E): forced readonly; [   76.041209] BTRFS error (device vda3 state E): failed to rollback verity items: -EINTR; the version that runs: *good | older; what was saved right before the restart: kept-2
+switch
+Connection to 127.0.0.1 closed by remote host.
++++ FAILED: restart 4, while bootc loads the update, at the moment "switch", took 62 s, [   69.998563] fs-verity (vda3, inode 2832551): Error -4 building Merkle tree; [   69.998793] BTRFS: error (device vda3) in rollback_verity:467: errno=-4 unknown (failed to drop verity items in rollback 2832551); [   69.998801] BTRFS info (device vda3 state E): forced readonly; [   69.998805] BTRFS error (device vda3 state E): failed to rollback verity items: -EINTR; the version that runs: *good | older; what was saved right before the restart: kept-2
+switch
+Connection to 127.0.0.1 closed by remote host.
++++ FAILED: restart 5, while rpm-ostree loads the update, at the moment "switch", took 2 s, [   66.080086] fs-verity (vda3, inode 2909551): Error -4 building Merkle tree; [   66.085837] BTRFS: error (device vda3) in rollback_verity:467: errno=-4 unknown (failed to drop verity items in rollback 2909551); [   66.085878] BTRFS info (device vda3 state E): forced readonly; [   66.085897] BTRFS error (device vda3 state E): failed to rollback verity items: -EINTR; the version that runs: *good | older; what was saved right before the restart: kept-5
+switch
+Connection to 127.0.0.1 closed by remote host.
++++ FAILED: restart 6, while uupd loads the update, at the moment "switch", took 62 s, [   76.400570] fs-verity (vda3, inode 3049747): Error -4 building Merkle tree; [   76.400587] BTRFS: error (device vda3) in rollback_verity:467: errno=-4 unknown (failed to drop verity items in rollback 3049747); [   76.400594] BTRFS info (device vda3 state E): forced readonly; [   76.400599] BTRFS error (device vda3 state E): failed to rollback verity items: -EINTR; the version that runs: *good | older; what was saved right before the restart: kept-5
+switch
+Connection to 127.0.0.1 closed by remote host.
++++ FAILED: restart 7, while bootc loads the update, at the moment "switch", took 3 s, [   69.070378] fs-verity (vda3, inode 3137815): Error -4 building Merkle tree; the version that runs: *good | older; what was saved right before the restart: kept-7
+switch
+Connection to 127.0.0.1 closed by remote host.
++++ FAILED: restart 8, while rpm-ostree loads the update, at the moment "switch", took 2 s, ]3008;end=67448d5f5bf5402e87d2dcb50efa4082\[   66.392025] fs-verity (vda3, inode 3215633): Error -4 building Merkle tree; [   66.395503] BTRFS: error (device vda3) in rollback_verity:467: errno=-4 unknown (failed to drop verity items in rollback 3215633); [   66.395533] BTRFS info (device vda3 state E): forced readonly; [   66.395548] BTRFS error (device vda3 state E): failed to rollback verity items: -EINTR; the version that runs: *good | older; what was saved right before the restart: kept-8
+switch
+Connection to 127.0.0.1 closed by remote host.
++++ FAILED: restart 9, while uupd loads the update, at the moment "switch", took 62 s, [   78.232482] fs-verity (vda3, inode 3351422): Error -4 building Merkle tree; [   78.232491] BTRFS: error (device vda3) in rollback_verity:467: errno=-4 unknown (failed to drop verity items in rollback 3351422); [   78.232497] BTRFS info (device vda3 state E): forced readonly; [   78.232502] BTRFS error (device vda3 state E): failed to rollback verity items: -EINTR; the version that runs: *good | older; what was saved right before the restart: kept-8
+switch
+Connection to 127.0.0.1 closed by remote host.
++++ FAILED: restart 10, while bootc loads the update, at the moment "switch", took 62 s, [   69.577396] fs-verity (vda3, inode 3445107): Error -4 building Merkle tree; [   69.590021] BTRFS: error (device vda3) in rollback_verity:467: errno=-4 unknown (failed to drop verity items in rollback 3445107); [   69.590032] BTRFS info (device vda3 state E): forced readonly; [   69.590037] BTRFS error (device vda3 state E): failed to rollback verity items: -EINTR; the version that runs: *good | older; what was saved right before the restart: kept-8
+uupd.service: exit 0
++++ ok: the update "big" is loaded (+big | *good | older)
++++ FAILED: TGOS's own program was stopped in the middle of the big file, and finished it first: {'when': 'switch', 'took': 0.2, 'finished': False, 'read-only': ''}
+[  370.401912] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  378.066980] systemd[1]: Stopping tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[  378.204417] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  378.204997] systemd[1]: Stopped tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  378.205619] systemd[1]: tgos-verity-migrate.service: Consumed 5.600s CPU time over 7.872s wall clock time, 107.2M memory peak.
++++ ok: the update after all these stops: no service is started again and again
+the update after all these stops: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the update after all these stops (boot menu: *big | good; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:73c25650039c7c72bd3bb432bd1bd3ddf3bf9c2534f2a25614f56eaa6ca95054 greenboot_next_deployment_id=sha256:73c25650039c7c72bd3bb432bd1bd3ddf3bf9c2534f2a25614f56eaa6ca95054 boot_counter=4)
+[   30.500496] systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[   30.535311] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[   52.334777] tgos-verity-migrate[2831]: tgos-verity-migrate: fs-verity switched on for 0 objects without the sysroot lock (173559 had it, 18856 skipped, 0 left without)
+[   52.334777] tgos-verity-migrate[2831]: tgos-verity-migrate: the walk synced its filesystem 1 times in 0.0 s (0 for its own data, 0 for the system's Dirty, 1 at its end), the longest 0.0 s, and rested 0.0 s
+[   52.335983] tgos-verity-migrate[2831]: tgos-verity-migrate: every file of ce71f10a377c has fs-verity: marked
+[   52.343843] tgos-verity-migrate[2831]: tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+[   52.352179] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[   52.352677] systemd[1]: tgos-verity-migrate.service: Consumed 12.942s CPU time over 21.851s wall clock time, 281M memory peak.
+--- 0 of 173559 files of the repository have no fs-verity; ostree's setting: maybe
+2d9af60faf62.0: the image has fs-verity: True, the mark: True, files of it without fs-verity: 0 []
+ce71f10a377c.0: the image has fs-verity: True, the mark: True, files of it without fs-verity: 0 []
++++ ok: every version has its mark
++++ ok: the start after that: no service is started again and again
+the start after that: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the start after that (boot menu: *big | good; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:73c25650039c7c72bd3bb432bd1bd3ddf3bf9c2534f2a25614f56eaa6ca95054 greenboot_next_deployment_id=sha256:73c25650039c7c72bd3bb432bd1bd3ddf3bf9c2534f2a25614f56eaa6ca95054 boot_counter=4)
++++ ok: this start is pinned: Starting tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode)...
+tgos-pin-config: composefs with fs-verity required on this start
+Finished tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode).
+Starting tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11...
+tgos-measure-deployment: measuring 'tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none' into PCR 11
+Extended PCR index 11 with 'tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none' (banks sha1, sha256).
+tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:16bf2243eb6d79c0fd25b52955b98cfd7804a0c45275f1e8bfe97e4e505f21b6' into PCR 11
+Extended PCR index 11 with 'tgos-deployment:composefs-verity:cfs-sha256:16bf2243eb6d79c0fd25b52955b98cfd7804a0c45275f1e8bfe97e4e505f21b6' (banks sha1, sha256).
+Finished tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+tgos-measure-deployment.service: Deactivated successfully.
+Stopped tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+RESULT: FAIL (12 checks passed, 18 failed)
