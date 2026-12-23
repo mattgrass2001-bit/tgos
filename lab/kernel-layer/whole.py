@@ -17,6 +17,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 from collections import Counter
 from pathlib import Path
@@ -66,12 +67,10 @@ for _ in $(seq 100); do [[ ! -s $pid ]] || exit 0; sleep 0.1; done; cat {work}/q
         self.start("-device qemu-xhci,id=lab-usb", PATH=f"{stand_in.parent}:{os.environ['PATH']}")
         self.ssh("systemctl is-system-running --wait", 300)
 
-    def ranges(self) -> dict[str, tuple[int, int]]:
-        said = self.out("sudo grep -E 'Kernel (code|rodata)' /proc/iomem")
-        found = {n: (int(x, 16) & ~0xfff, (int(y, 16) + 0x1000 & ~0xfff) - (int(x, 16) & ~0xfff)) for x, y, n in re.findall(r"([0-9a-f]+)-([0-9a-f]+) : Kernel (\w+)", said)}
-        if set(found) != {"code", "rodata"}:
-            raise edge.Failed(f"where is the kernel? {said}")
-        return {n: (int(re.search(r"is (0x[0-9a-f]+)", self.qmp("human-monitor-command", **{"command-line": f"gpa2hva {at:#x}"})["return"])[1], 16), length) for n, (at, length) in found.items()}
+    def ranges(self) -> tuple[dict[str, tuple[int, int]], dict[str, int]]:
+        """Where the kernel's code and constants lie: in the guest, and in QEMU's own memory."""
+        guest = small.ranges_of(self.out("sudo grep -E 'Kernel (code|rodata)' /proc/iomem"))
+        return guest, {n: int(re.search(r"is (0x[0-9a-f]+)", self.qmp("human-monitor-command", **{"command-line": f"gpa2hva {at:#x}"})["return"])[1], 16) for n, (at, _) in guest.items()}
 
     def state(self) -> str:
         try:
@@ -91,7 +90,8 @@ for _ in $(seq 100); do [[ ! -s $pid ]] || exit 0; sleep 0.1; done; cat {work}/q
             done, rc = self.state() == "running" and "QEMU_HARDDISK" in self.out("ls /dev/disk/by-id | grep -i usb"), None
             self.qmp("human-monitor-command", **{"command-line": "device_del stick"}); time.sleep(3)
         else:
-            p = subprocess.Popen([edge.REPO / "lab/vm-ssh.sh", self.name, command], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            said = tempfile.TemporaryFile("w+")
+            p = subprocess.Popen([edge.REPO / "lab/vm-ssh.sh", self.name, command], stdin=subprocess.DEVNULL, stdout=said, stderr=subprocess.STDOUT)
             end = time.time() + 300
             while p.poll() is None and self.state() == "running" and time.time() < end:
                 time.sleep(1)
@@ -100,7 +100,7 @@ for _ in $(seq 100); do [[ ! -s $pid ]] || exit 0; sleep 0.1; done; cat {work}/q
                 p.kill()
             done = rc == 0
             if rc:
-                self.r.say(f"  it said: {p.stdout.read()[-600:].strip()}")
+                said.seek(0); self.r.say(f"  it said: {said.read()[-600:].strip()}")
         time.sleep(1)
         return "done" if done and self.state() == "running" else s if (s := self.state()) != "running" else f"failed ({rc})"
 
@@ -115,27 +115,25 @@ def main() -> int:
         r.say(f"a whole TGOS, {mode}. VIRTUAL. {time.strftime('%F %TZ', time.gmtime())}")
         v.revert(a.snapshot); left = list(THINGS); results = {}
         while left:
-            v.sealed_start(work); where = v.ranges()
+            v.sealed_start(work); guest, host = v.ranges(); boot = v.out("cat /proc/sys/kernel/random/boot_id")
             if len(left) == len(THINGS):
                 r.say(v.out("rpm-ostree status --booted | sed -n 1,6p; uname -r; tgos mode 2>&1 | head -5; cat /proc/cmdline"))
                 (work / "System.map").write_text(v.out("sudo cat /usr/lib/modules/$(uname -r)/System.map")); table = small.symbols(work)
-            for start, length in where.values():
-                said = small.seal(v.socket, f"{mode} {start:x} {length:x}")
+            for n, (_, length) in guest.items():
+                said = small.seal(v.socket, f"{mode} {host[n]:x} {length:x}")
                 if said != "done\n":
                     raise edge.Failed(f"{mode}: {said}")
-            r.say(f"{mode}: code {where['code'][1] >> 10} KiB, constants {where['rodata'][1] >> 10} KiB")
+            r.say(f"{mode}: code {guest['code'][1] >> 10} KiB, constants {guest['rodata'][1] >> 10} KiB")
             while left:
-                thing = left.pop(0); came = v.do(thing); found = Counter()
-                if mode == "audit":
-                    for line in small.seal(v.socket, "log").splitlines():
-                        _, page, *changed = line.split(); at = int(page, 16)
-                        kind, base = next((n, s) for n, (s, length) in where.items() if s <= at < s + length)
-                        inside = at - base + (0 if kind == "code" else rodata_offset(v))
-                        places = [int(x.split("+")[0], 16) for x in (changed[0].split(",") if changed else []) if x]
-                        for name in {small.name_of(table, inside + x).split("+")[0] for x in places} or {"(no byte changed)"}:
-                            found[f"{kind} {name}"] += 1
-                results[thing] = {"came": came, "writes": sum(found.values()), "places": dict(found.most_common())}
-                r.say(f"{thing}: {came}" + (f"; {sum(found.values())} changes in {len(found)} places: " + ", ".join(f"{n} {c}" for n, c in found.most_common(40)) if mode == "audit" else ""))
+                thing = left.pop(0); came = v.do(thing); found = Counter(); lines = small.seal(v.socket, "log").splitlines() if mode == "audit" and v.state() == "running" else []
+                for line in lines:
+                    kind, names = small.changed_by(line, table, guest, host)
+                    found.update({f"{kind} {name.split('+')[0]}" for name in names} or {"(no byte changed)"})
+                now = v.out("cat /proc/sys/kernel/random/boot_id")
+                if re.fullmatch(r"[0-9a-f-]{36}", now) and now != boot:                          # its kernel lies elsewhere now, without a seal
+                    raise edge.Failed(f"{thing}: the PC restarted by itself")
+                results[thing] = {"came": came, "page writes": len(lines), "functions": dict(found.most_common())}
+                r.say(f"{thing}: {came}" + (f"; {len(lines)} page writes, {len(found)} functions: " + ", ".join(f"{n} {c}" for n, c in found.most_common(40)) if mode == "audit" else ""))
                 if v.state() != "running":
                     text = (work / "qemu.txt").read_text(errors="replace")
                     r.say("  " + "; ".join(re.findall(r"^error: kvm run failed.*$|^RIP=\S+", text, re.M)[:3])); break
@@ -144,13 +142,6 @@ def main() -> int:
             v.cut()
         (a.out / f"whole-{mode}.json").write_text(json.dumps(results, indent=1) + "\n")
     return 0
-
-
-def rodata_offset(v: Pc) -> int:
-    if not hasattr(v, "offset"):
-        x = dict((n, int(at, 16)) for at, n in re.findall(r"([0-9a-f]+)-[0-9a-f]+ : Kernel (\w+)", v.out("sudo grep Kernel /proc/iomem")))
-        v.offset = x["rodata"] - x["code"]
-    return v.offset
 
 
 if __name__ == "__main__":

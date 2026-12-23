@@ -9,7 +9,8 @@ kernel and the distribution's QEMU, both unchanged. seal.c makes the pages of th
 guest, mostly by layer_probe.ko, which plays a kernel that is already broken into. Needs /dev/kvm (nested.sh gives one where there is none), gcc, busybox-static, cpio, qemu-system-x86_64.
 
 MODE: none (no layer), seal (code and constants read-only), audit (writes are let through and written down).
-Each run says: whether the guest went on to its end or was stopped, what a program in the guest saw before and after, and whether the code's and the constants' bytes in memory changed.
+Each run says: whether the guest went on to its end or was stopped ("end"), whether what the case tried came to pass ("worked", from what a program in the guest saw), whether the code's and the
+constants' bytes in memory changed ("changed"), and which pages the layer took ("layer"). Every second round goes through its runs in the opposite order.
 """
 import argparse
 import gzip
@@ -101,6 +102,33 @@ def name_of(table: list[tuple[int, str]], offset: int) -> str:
     return f"{table[i][1]}+{offset - table[i][0]:#x}" if i >= 0 else hex(offset)
 
 
+def ranges_of(said: str) -> dict[str, tuple[int, int]]:
+    """Where the guest's kernel lies, from its /proc/iomem: name -> (first byte, length), whole pages. Without both there is nothing to seal, and a run would look like a layer that does not help."""
+    found = {name: (int(x, 16) & ~0xfff, (int(y, 16) + 0x1000 & ~0xfff) - (int(x, 16) & ~0xfff)) for x, y, name in re.findall(r"([0-9a-f]+)-([0-9a-f]+) : Kernel (\w+)", said)}
+    if set(found) != {"code", "rodata"} or not found["code"][0]:
+        raise RuntimeError(f"where is the guest's kernel? {said[-400:]}")
+    return found
+
+
+def changed_by(line: str, table: list[tuple[int, str]], guest: dict[str, tuple[int, int]], host: dict[str, int]) -> tuple[str, list[str]]:
+    """One line of seal.c's log: "code" or "rodata", and the kernel's names of the places that changed. GUEST and HOST: where both lie in the guest and in QEMU."""
+    _, page, *bytes_ = line.split(); at = int(page, 16)
+    kind = next(n for n, h in host.items() if h <= at < h + guest[n][1])
+    start = at - host[kind] + guest[kind][0] - guest["code"][0]
+    return kind, list(dict.fromkeys(name_of(table, start + int(x.split("+")[0], 16)) for x in (bytes_[0].split(",") if bytes_ else []) if x))
+
+
+def judge(case: str, mode: str, r: dict, qemu: str) -> tuple[str, bool]:
+    """How the run ended, and whether what the case tried came to pass. Only a write that KVM refused, in a sealed guest, is the layer's doing."""
+    refused = r.get("stopped") == "internal-error" and mode == "seal" and "error: kvm run failed Bad address" in qemu
+    end = "stopped by the layer" if refused else "finished" if r["finished"] and "stopped" not in r else f"stopped: {r['stopped']}" if "stopped" in r else "no end"
+    after, guest = r["after"], "\n".join(r["guest"])
+    worked = {"write-code": "getppid=4242 " in after, "move-code": "getppid=4242 " in after, "write-constant": " version=Changed" in after, "new-code": "a data page answers 4242" in guest,
+              "write-setting": "kptr_restrict=2" in r["before"] and "kptr_restrict=0" in after, "module": "module: 1" in guest, "statistics": "statistics: 1" in guest,
+              "kprobe": bool(re.search(r"kprobe: [1-9]", guest)), "tracer": "tracer: function" in guest, "nothing": after == r["before"], "bench": len(r.get("bench", {})) == 6}[case]
+    return end, end == "finished" and worked
+
+
 def one(case: str, mode: str, a, work: Path) -> dict:
     for name in ("qmp", "seal", "serial"):
         (work / name).unlink(missing_ok=True)
@@ -129,26 +157,21 @@ def one(case: str, mode: str, a, work: Path) -> dict:
 
             if not until(b"READY", a.start):
                 r["end"] = "did not start"; return r
-            ranges = {name: (int(x, 16) & ~0xfff, (int(y, 16) + 0x1000 & ~0xfff) - (int(x, 16) & ~0xfff)) for x, y, name in re.findall(r"RANGE ([0-9a-f]+)-([0-9a-f]+) : Kernel (\w+)", said.decode(errors="replace"))}
+            ranges = ranges_of(said.decode(errors="replace")); host = {n: m.host_address(at) for n, (at, _) in ranges.items()}; r["layer"] = {}
             before = {n: m.digest(*where, work / "memory") for n, where in ranges.items()}
             if mode != "none":
-                for start, length in ranges.values():
-                    if (answer := seal(work / "seal", f"{mode} {m.host_address(start):x} {length:x}")) != "done\n":
+                for n, (start, length) in ranges.items():
+                    if (answer := seal(work / "seal", f"{mode} {host[n]:x} {length:x}")) != "done\n":
                         raise RuntimeError(f"{mode}: {answer}")
+                    r["layer"][n] = f"{start:x}, {length >> 12} pages"
             serial.sendall(b"go\n")
-            t = time.monotonic(); finished = until(b"\nEND", a.limit); r["seconds"] = round(time.monotonic() - t, 1)
-            r["end"] = "finished" if finished else "stopped by the layer" if r.get("stopped") == "internal-error" else "no end"
+            t = time.monotonic(); r["finished"] = until(b"\nEND", a.limit); r["seconds"] = round(time.monotonic() - t, 1)
             if q.poll() is None:
                 m.ask("stop")
                 r["changed"] = [n for n, where in ranges.items() if m.digest(*where, work / "memory") != before[n]]
                 if mode == "audit":
-                    table = symbols(a.kernel); starts = {n: (m.host_address(s), s, length) for n, (s, length) in ranges.items()}; writes = []
-                    for line in seal(work / "seal", "log").splitlines():
-                        _, page, *bytes_ = line.split()
-                        name, host, guest = next((n, h, g) for n, (h, g, length) in starts.items() if h <= int(page, 16) < h + length)
-                        first = int(bytes_[0].split("+")[0], 16) if bytes_ else 0
-                        writes.append(f"{name} {name_of(table, int(page, 16) - host + guest - ranges["code"][0] + first)} {len(bytes_[0].split(',')) - 1 if bytes_ else 0}")
-                    r["writes"] = len(writes); (a.out / f"{case}.audit.{a.round}.writes").write_text("\n".join(writes) + "\n")
+                    lines, table = seal(work / "seal", "log").splitlines(), symbols(a.kernel); r["writes"] = len(lines)
+                    (a.out / f"{case}.audit.{a.round}.writes").write_text("".join(f"{kind} {' '.join(names) or '(no byte changed)'}\n" for kind, names in (changed_by(x, table, ranges, host) for x in lines)))
         finally:
             q.kill(); q.wait()
             with log.open("ab") as f:
@@ -159,6 +182,7 @@ def one(case: str, mode: str, a, work: Path) -> dict:
     if bench := re.findall(r"^bench (\S+) ([\d.]+) ([\d.]+)$", text, re.M):
         r["bench"] = {n: [float(x), float(y)] for n, x, y in bench}
     stop = log.read_text(errors="replace")
+    r["end"], r["worked"] = judge(case, mode, r, stop); del r["finished"]
     if "stopped" in r:
         r["said"] = re.findall(r"^error: kvm run failed.*$", stop, re.M); r["rip"] = re.findall(r"RIP=([0-9a-f]{16})", stop)[:1]
     return r
@@ -179,8 +203,9 @@ def main() -> int:
         work = Path(d); build(a.kernel, a.probe, work)
         with (a.out / "results.jsonl").open("a") as f:
             for a.round in range(1, a.rounds + 1):
-                for run in a.runs or RUNS:
-                    r = one(*run.split("."), a, work); bad += r["end"] in ("did not start", "no end")
+                runs = a.runs or RUNS
+                for run in runs if a.round % 2 else runs[::-1]:
+                    r = one(*run.split("."), a, work); bad += not (r["end"] == "stopped by the layer" or r.get("worked"))
                     f.write(json.dumps(r) + "\n"); f.flush(); print(json.dumps(r), flush=True)
     return 1 if bad else 0
 

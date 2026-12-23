@@ -6743,7 +6743,7 @@ does (2026-12-22)**
      KVM's maintainer, November 2026).
   4. **Anti-cheats refuse virtual machines** (Riot in writing; EA names them as a way to cheat), and those that ask for VBS mean Microsoft's. TGOS never hides that it runs on a hypervisor, so such a PC would read as a VM. TGOS's own local verdict
      would be `met_on_virtual_tpm` at best.
-- **What it would cost (the owner's question):** the layer itself, small next to the rest. For the one that only locks memory no loss of speed was seen in a VM (E-573; up to about 3 % would have stayed hidden). The rest is the work: a hypervisor of its own that starts before Linux and is measured, the check of every change of kernel code, sleep, and
+- **What it would cost (the owner's question):** the layer itself, small next to the rest. For the one that only locks memory no loss of speed was seen in a VM (E-573; up to about 4 % would have stayed hidden). The rest is the work: a hypervisor of its own that starts before Linux and is measured, the check of every change of kernel code, sleep, and
   graphics drivers. That is years of work for a team, a guess from the size of the public projects (BlueRock's patch for one kernel version has 42,635 lines), not a measurement.
 - **Rejected alternatives and why:**
   1. *Write a hypervisor.* See above; and a fault in it would be worse than its absence, because it stands above everything.
@@ -6754,7 +6754,7 @@ does (2026-12-22)**
   6. *Microsoft's own hypervisor under Linux.* Its licence asks for an Azure agreement.
   7. *Drop the idea for good.* Upstream moves: KVM's maintainer presented a way to merge the parts in November 2026.
 - **Questions that were asked, and what is known:** Secure Boot and trust: a layer loaded before Linux would need its own signature and its own place in the measured boot; today's check MB-2 would refuse it (inferred from the code), and it would not notice one that Linux
-  starts itself. Game speed: no measurement of any such layer under Linux exists; tests of Windows' memory integrity on processors with hardware help show about 2 to 6 % lower average frame rates, single games up to 10 % (second-hand figures, [survey](../evidence/kernel-layer/survey.md)).
+  starts itself. Game speed: no measurement of any such layer under Linux exists; tests of Windows' layer on processors with hardware help show about 2 to 6 % lower average frame rates, and about 10 % in the worst game of one test with VBS on, which does not say whether memory integrity was on (other people's figures, [survey](../evidence/kernel-layer/survey.md)).
   Sleep: not tried; reports from Xen are mixed. Graphics: amdgpu behaves differently as soon as the processor reports a hypervisor.
 - **Consequences:** [architecture.md §8.1](architecture.md#81-the-structural-gap-no-hypervisor-enforced-kernel-integrity-on-bare-metal-linux) stays true. What TGOS can do meanwhile is what it does: keep the kernel from being broken into (current kernels, the short list of modules, lockdown), and say plainly what a vendor does not get.
 - **Evidence:** E-570 (the public code, read), E-571 (the trial), E-572 (a whole TGOS), E-573 (the cost), [record](../evidence/kernel-layer/README.md), [survey](../evidence/kernel-layer/survey.md).

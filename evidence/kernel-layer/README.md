@@ -29,9 +29,9 @@ It was read and not run. The working session's own safety check refused twice to
 ## The trial (E-571)
 
 **The layer** is made of the unchanged KVM and the unchanged QEMU of a distribution, and 150 lines of its own ([seal.c](../../lab/kernel-layer/seal.c)). QEMU holds the guest's memory as its own memory. A page that QEMU's process may only read, KVM maps
-only readable into the guest, in the second level of page tables that the guest cannot reach. So once the guest has started, `seal.c` makes the pages of its kernel's code and constants read-only from outside, for good.
+only readable into the guest, in the second level of page tables that the guest cannot reach. So once the guest has started, `seal.c` makes the pages of its kernel's code and constants read-only from outside. No command takes it back, and it lasts until the guest restarts: a restarted kernel lies elsewhere, unsealed.
 
-**The guest** is TGOS's real kernel (`7.3.9-ogc1.1.fc45`, from Bazzite 45.20261221) with a tiny system. **The attacker** is a module ([layer_probe.c](../../lab/kernel-layer/probe/layer_probe.c)) that plays a kernel which is already broken into. It is no way in: whoever
+**The guest** is TGOS's real kernel (`7.3.9-ogc1.1.fc45`, from Bazzite 45.20261221) with a tiny system and no security modules (`lsm=`). **The attacker** is a module ([layer_probe.c](../../lab/kernel-layer/probe/layer_probe.c)) that plays a kernel which is already broken into. It is no way in: whoever
 loads it has every right already. It changes one harmless thing that a program can see, so each attack shows by itself whether it worked.
 
 Four runs of each on one of GitHub's machines (AMD EPYC 9V45, KVM inside Microsoft's cloud, 2 CPUs for the guest), all four alike. The emulated machine gave the same (one run of each; of the first line without the layer only the guest's own words were seen, the record of that run was cut off):
@@ -46,15 +46,16 @@ Four runs of each on one of GitHub's machines (AMD EPYC 9V45, KVM inside Microso
 
 So the layer does what it says, and an attacker goes around it. The first two lines show that a layer below the kernel holds although the kernel is lost. The last three show why Windows' layer also decides what may be *executed*.
 
-The same with the kernel's ordinary work (four runs each on GitHub's machine, all alike). "Page writes" are the changes that a watching layer (`audit`) saw, a page counted each time it changed:
+The same with the kernel's ordinary work (four runs each on GitHub's machine, all alike). "Page writes" are the changes that a watching layer (`audit`) saw. It is a lower bound: several writes to one page within about 2 ms count as one, so a slower machine gives a higher number
+(the kprobe: 30 in the emulated one).
 
 | Ordinary work | Without the layer | With the layer | Page writes |
 |---|---|---|---|
 | Nothing | goes on | goes on | 0 |
-| A driver is loaded (`loop`) | goes on | goes on | 0 |
+| A driver is loaded (`loop`); its own code is not sealed | goes on | goes on | 0 |
 | The scheduler's statistics are switched on (`kernel.sched_schedstats`) | goes on | **the VM stops** | 90 |
 | A kprobe is set, as tracing tools do | goes on | **the VM stops** | 17 |
-| The function tracer is switched on | goes on | **the VM stops** | 16,201 |
+| The function tracer is switched on | goes on | **the VM stops** | 16,201 or 16,202 |
 
 Linux switches many of its features by writing into its own code. A layer that forbids every write stops the PC at the first of them.
 
@@ -75,8 +76,8 @@ Twelve pairs of runs of [bench.c](../../lab/kernel-layer/bench.c) on the same ma
 | Two programs take turns | 5,612 | 5,605 | -0.3 % | -1.0 to +1.3 % |
 | Walk through 64 MiB | 146 | 145 | -0.6 % | -2.8 to +1.7 % |
 
-No difference was seen; one of up to about 3 % would have stayed hidden. That fits how it works: a sealed page costs nothing until somebody writes to it. **This is not the price of such a layer for a gaming PC.** Both sides of the comparison run in a VM, so the price of being in a VM at all is in both.
-Windows' layer, which also controls execution, does cost speed in games ([survey.md](survey.md)). And both runs of a pair always came in the same order. (`lab/kernel-layer/cost.py evidence/kernel-layer/github/cost.jsonl` makes the table.)
+"Difference" is the middle of the twelve differences within a pair, not the difference of the two columns; the range is for that middle (bootstrap), not for a single run. No difference was seen; one of up to about 4 % would have stayed hidden. That fits how it works: a sealed page costs nothing until somebody writes to it. **This is not the price of such a layer for a gaming PC.** Both sides of the comparison run in a VM, so the price of being in a VM at all is in both.
+Windows' layer, which also controls execution, does cost speed in games ([survey.md](survey.md)). And here both runs of a pair always came in the same order (`run.py` changes the order in every second round since). (`lab/kernel-layer/cost.py evidence/kernel-layer/github/cost.jsonl` makes the table.)
 
 ## What this does not show
 

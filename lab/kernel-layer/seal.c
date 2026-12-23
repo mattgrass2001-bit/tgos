@@ -3,9 +3,11 @@
  *   gcc -shared -fPIC -O2 -Wall -Wextra -pthread -o seal.so seal.c      LD_PRELOAD=./seal.so SEAL_SOCKET=PATH qemu-system-x86_64 -accel kvm ...
  *
  * QEMU holds the guest's memory as its own. A page that QEMU's process may only read, KVM maps only readable into the guest (the second level of page tables, EPT or NPT), so a write from
- * inside the guest fails, whatever the guest's kernel wrote into its own page tables. That is the whole layer: this file makes pages read-only on request. One line per connection:
+ * inside the guest fails, whatever the guest's kernel wrote into its own page tables. That is the whole layer: this file makes pages read-only on request. It holds while this start of the guest
+ * runs: a restarted guest's kernel lies elsewhere, unsealed. It is no protection against QEMU itself, nor with a second mapping of the memory (memory-backend-file,share=on) or a memory balloon,
+ * which can throw a sealed page away; run.py and lab/vm-start.sh use neither. One line per connection:
  *
- *   seal ADDRESS LENGTH     the pages can only be read from now on. ADDRESS is QEMU's own (its monitor's "gpa2hva"). There is no command that takes it back.
+ *   seal ADDRESS LENGTH     the pages can only be read from now on. ADDRESS is QEMU's own (its monitor's "gpa2hva"). No command takes it back. After "failed" a part may be sealed.
  *   audit ADDRESS LENGTH    writes are let through, but each page is written down first. "log" returns them.
  *   log                     every write seen since the last "log", one line each: SECONDS ADDRESS OFFSET+OLD>NEW,... (hexadecimal; the bytes that changed)
  *
