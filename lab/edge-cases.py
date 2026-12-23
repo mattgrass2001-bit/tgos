@@ -2111,16 +2111,29 @@ def what_programs_get_of_virtual_machines(v: Edge):
 
 
 # Who may wait for other computers: programs that every PC of this kind runs, and why. (sshd is the lab's own.)
-WAITS = {"avahi-daemon": "names of printers and other devices", "systemd-resolve": "the same, by an older way", "NetworkManager": "the network's address", "dhcpcd": "the network's address", "chronyd": "the time",
+WAITS = {"avahi-daemon": "names of printers and other devices", "NetworkManager": "the network's address", "dhcpcd": "the network's address", "chronyd": "the time",
          "kdeconnectd": "the owner's phone", "sshd": "the lab"}
 # Tries every port from a second network, as another computer in the house would: "PORT open" or "PORT closed".
 KNOCK = "import socket, sys\nfor p in sys.argv[1:]:\n s = socket.socket(); s.settimeout(3)\n print(p, 'closed' if s.connect_ex(('10.88.0.1', int(p))) else 'open')"
+
+# Another computer of that second network: it writes down the first word of each name that somebody asks all computers for (LLMNR).
+OVERHEAR = """import socket, struct
+s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.bind(('', 5355)); s.settimeout(12)
+s.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, struct.pack('4s4s', socket.inet_aton('224.0.0.252'), socket.inet_aton('10.88.0.2')))
+try:
+ while True:
+  d = s.recv(2000); print('asked for', d[13:13 + d[12]].decode('ascii', 'replace'), flush=True)
+except TimeoutError: print('ended')"""
+# Asks all computers of that network for the name "control", so that a silent network is not taken for a silent PC.
+ASK_ALL = """import socket
+s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, socket.inet_aton('10.88.0.1'))
+s.sendto(bytes([0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 7]) + b'control' + bytes([0, 0, 1, 0, 1]), ('224.0.0.252', 5355))"""
 
 
 @case("KI-269", 15)
 def what_another_computer_reaches(v: Edge):
     """Which programs of a PC with an open desktop wait for other computers, after fwupd's daily look for new lists: over TCP and UDP. Then which of the TCP ports the firewall lets another computer
-    reach, over IPv4. (UDP gives no answer that tells an open port from a closed one, so those are only listed.) Needs the internet."""
+    reach, over IPv4. (UDP gives no answer that tells an open port from a closed one, so those are only listed.) And whether the PC asks everybody for a name (KI-315). Needs the internet."""
     v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
     v.restart()
     v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0, "the desktop is open")
@@ -2142,6 +2155,12 @@ def what_another_computer_reaches(v: Edge):
     said = v.out(f"echo {base64.b64encode(KNOCK.encode()).decode()} | base64 -d | sudo ip netns exec lab python3 - {' '.join(tcp)} 2>&1")
     v.r.say("another computer reaches over TCP: " + (", ".join(f"{name} at {p}" for p in tcp if f"{p} open" in said.splitlines() for name, ports in sorted(found.items()) if f"tcp {p}" in ports) or "nothing"))
     v.r.check("22 open" in said.splitlines(), f"the way from there to the PC is open (the lab's own sshd answers): {' '.join(said.split())[-300:]}")
+    as_file = lambda text: f"echo {base64.b64encode(text.encode()).decode()} | base64 -d"
+    v.out(f"({as_file(OVERHEAR)} | sudo ip netns exec lab python3 - >/tmp/overheard 2>&1 &); sleep 2")
+    answer = v.out("resolvectl query lab-other-pc 2>&1; getent hosts lab-other-pc")
+    heard = v.out(f"{as_file(ASK_ALL)} | python3 -; for i in $(seq 40); do grep -q ended /tmp/overheard && break; sleep 0.5; done; cat /tmp/overheard").splitlines()
+    v.r.say(f"the PC looks for a computer by its bare name: {' '.join(answer.split())[-300:]}")
+    v.r.check("asked for control" in heard and "asked for lab-other-pc" not in heard, f"another computer hears a question for all, and none for that name (KI-315): {', '.join(heard)[-300:]}")
     v.out("sudo ip link del lab0; sudo ip netns del lab")
     more = sorted(set(found) - set(WAITS))
     v.r.check(not more, f"nothing waits for other computers but {', '.join(WAITS)}{': ' + ', '.join(more) if more else ''}")
