@@ -1,0 +1,51 @@
+{
+  "custom_cfg": "/boot/grub2/custom.cfg",
+  "entries_dir": "/boot/loader.0/entries",
+  "default_entries": [
+    {
+      "file": "ostree-2.conf",
+      "title": "TGOS (Bazzite-based) (ostree:0)",
+      "version": "2",
+      "ostree_index": 0,
+      "tgos_mode": "protected",
+      "options": "ostree=/ostree/boot.0/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected rhgb quiet root=UUID=<uuid> vconsole.keymap=us rootflags=subvol=root rw bluetooth.disable_ertm=1 amdgpu.ppfeaturemask=0xFFF7FFFF systemd.import_credentials=no ima_policy=critical_data",
+      "tgos_deployment": true,
+      "general_id": "tgos-general-0",
+      "no_general_entry_reason": null
+    },
+    {
+      "file": "ostree-1.conf",
+      "title": "TGOS (Bazzite-based) (ostree:1)",
+      "version": "1",
+      "ostree_index": 1,
+      "tgos_mode": "protected",
+      "options": "ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected rhgb quiet root=UUID=<uuid> vconsole.keymap=us rootflags=subvol=root rw bluetooth.disable_ertm=1 amdgpu.ppfeaturemask=0xFFF7FFFF systemd.import_credentials=no ima_policy=critical_data",
+      "tgos_deployment": true,
+      "general_id": "tgos-general-1",
+      "no_general_entry_reason": null
+    }
+  ],
+  "general_entries": [
+    {
+      "id": "tgos-general-0",
+      "title": "TGOS (Bazzite-based) (ostree:0) - General (developer) mode"
+    },
+    {
+      "id": "tgos-general-1",
+      "title": "TGOS (Bazzite-based) (ostree:1) - General (developer) mode"
+    }
+  ],
+  "key_entry": true,
+  "key_file": {
+    "path": "/boot/efi/TGOS-KERNEL-KEY.cer",
+    "state": "current",
+    "note": ""
+  },
+  "block_present": true,
+  "blocks": 1,
+  "up_to_date": true,
+  "errors": [],
+  "root_only": false,
+  "tgos_deployments": 2,
+  "notes": []
+}

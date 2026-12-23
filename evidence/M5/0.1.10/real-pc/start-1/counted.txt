@@ -1,0 +1,3 @@
+GRUB's greenboot test: [('4', '0')]; 'decrement boot_counter' measured: True; count ended ('set default=1'): False
+THIS START WAS COUNTED BY GRUB: True
+THE NEXT START IS ARMED (D-176: boot_counter, boot_success=0, tgos_counted=running:X, greenboot_next_deployment_id=X = this deployment, nothing staged): True  (boot_counter='4', boot_success='0', X names the booted deployment: True)

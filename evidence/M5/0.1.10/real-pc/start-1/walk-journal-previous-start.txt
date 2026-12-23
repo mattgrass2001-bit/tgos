@@ -1,0 +1,24 @@
+[  121.381378] tgos systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[  121.406356] tgos systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  121.498290] tgos tgos-verity-migrate[8238]: tgos-verity-migrate: the files of every deployment have fs-verity already
+[  121.501460] tgos systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  782.391701] tgos systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[  782.411160] tgos systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  785.360612] tgos tgos-verity-migrate[11444]: tgos-verity-migrate: fs-verity switched on for 0 objects without the sysroot lock (174411 had it, 17490 skipped, 0 left without)
+[  785.360612] tgos tgos-verity-migrate[11444]: tgos-verity-migrate: the walk synced its filesystem 2 times in 0.9 s (0 for its own 64 MiB, 1 for the system's Dirty, 1 at its end)
+[  785.375195] tgos tgos-verity-migrate[11444]: tgos-verity-migrate: every file of 0ce92f263813 has fs-verity: marked
+[  785.389104] tgos tgos-verity-migrate[11444]: tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+[  785.394195] tgos systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  785.394515] tgos systemd[1]: tgos-verity-migrate.service: Consumed 1.284s CPU time over 3.002s wall clock time, 63.8M memory peak.
+[65219.264697] tgos systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[65219.309353] tgos systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[65219.360959] tgos tgos-verity-migrate[399920]: tgos-verity-migrate: the files of every deployment have fs-verity already
+[65219.364490] tgos systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[65667.439627] tgos systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[65667.454513] tgos systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[65669.734105] tgos tgos-verity-migrate[401801]: tgos-verity-migrate: fs-verity switched on for 0 objects without the sysroot lock (197603 had it, 19960 skipped, 0 left without)
+[65669.734105] tgos tgos-verity-migrate[401801]: tgos-verity-migrate: the walk synced its filesystem 3 times in 0.7 s (0 for its own 64 MiB, 2 for the system's Dirty, 1 at its end)
+[65669.734831] tgos tgos-verity-migrate[401801]: tgos-verity-migrate: every file of 8576d46c4c0d has fs-verity: marked
+[65669.745086] tgos tgos-verity-migrate[401801]: tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+[65669.749591] tgos systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[65669.750014] tgos systemd[1]: tgos-verity-migrate.service: Consumed 1.580s CPU time over 2.310s wall clock time, 85M memory peak.
