@@ -23,7 +23,11 @@ replaced one would not be seen (review RG-1 of E-254). The image build reads the
 
 To refuse a published kernel (a vulnerable kernel that a TGOS release shipped, threat-model R10), set its entries'
 `withdrawn` to the reason, by hand; `verify` checks the file afterwards. `pins_deployment` (K-11, D-121) is also set by
-hand, and only after a lab run showed that the entry's initrd measures the deployment; this tool never writes it. Writes nothing but the file given with --file.
+hand, and only after a lab run showed that the entry's initrd measures the deployment; this tool never writes it.
+`records_state` (D-331) is read from the initramfs: whether it holds TGOS's program that measures the security state
+(initramfs.records_state). `report_refusal` is set by hand, for an older release whose initrd records nothing: the first day on
+which its PCs' own report of the IOMMU no longer counts (refusal.py for the form; `verify` checks it). Writes nothing but the
+file given with --file.
 """
 from __future__ import annotations
 
@@ -37,6 +41,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import tempfile
 import threading
 import urllib.parse
 import urllib.request
@@ -45,6 +50,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from tgos.policy import initramfs  # noqa: E402
 from tgos.policy.authenticode import authenticode_digest  # noqa: E402
 from tgos.policy.bootfiles import (DEFAULT_BOOT_FILES, FORMAT, KERNEL_CONFIG_LIMIT, BootFilesList,  # noqa: E402
                                    image_boot_files, kernel_config_file_problems, kernel_config_match_problems,
@@ -215,6 +221,8 @@ def registry_boot_files(ref: str) -> list[dict]:
                     if parts[4] == "vmlinuz":
                         found[key]["authenticode"] = authenticode_digest(data).hex()
                         found[key]["data"] = data
+                    else:
+                        found[key]["records_state"] = _records_state(data)
             reader.drain()
         if "sha256:" + h.hexdigest() != layer["digest"]:
             raise SystemExit(f"{ref}: layer {layer['digest']} does not have its digest")
@@ -230,11 +238,19 @@ def registry_boot_files(ref: str) -> list[dict]:
             out.append({"kernel_version": kver, "vmlinuz_sha256": vmlinuz["sha256"],
                         "vmlinuz_authenticode_sha256": vmlinuz["authenticode"], "vmlinuz_size": vmlinuz["size"],
                         "initrd": [{"sha256": initrd["sha256"], "size": initrd["size"]}],
-                        "kernel_config_problems": config_found["problems"]})
+                        "records_state": initrd["records_state"], "kernel_config_problems": config_found["problems"]})
         else:
             raise SystemExit(f"{ref}: {kver} has {'no initramfs.img' if vmlinuz else 'no vmlinuz'} in the labelled "
                              "layers or TGOS's own; mount the image and use --root")
     return out
+
+
+def _records_state(data: bytes) -> bool:
+    """initramfs.file_records_state() of an initramfs held in memory."""
+    with tempfile.NamedTemporaryFile(prefix="tgos-initramfs-") as f:
+        f.write(data)
+        f.flush()
+        return initramfs.file_records_state(Path(f.name))
 
 
 class _HashingReader:
@@ -310,6 +326,7 @@ def _read(args) -> list[dict]:
         for b in found:
             kdir = Path(args.root) / "usr/lib/modules" / b["kernel_version"]
             b["kernel_config_problems"] = kernel_config_file_problems(kdir / "config", (kdir / "vmlinuz").read_bytes())
+            b["records_state"] = initramfs.file_records_state(kdir / "initramfs.img")
         return found
     return registry_boot_files(args.registry)
 
@@ -347,6 +364,8 @@ def add(args) -> int:
                 and [f.get("sha256") for f in e.get("initrd", [])] == initrd]
         if same:
             e = same[0]
+            if b["records_state"]:
+                e["records_state"] = True
             if args.release not in e.setdefault("releases", []):
                 e["releases"].append(args.release)
             print(f"{args.image} {b['kernel_version']}: listed already; release {args.release} added")
@@ -354,10 +373,10 @@ def add(args) -> int:
             e = {"image": args.image, "kernel_version": b["kernel_version"], "base": args.base,
                  "vmlinuz_sha256": b["vmlinuz_sha256"], "vmlinuz_authenticode_sha256": b["vmlinuz_authenticode_sha256"],
                  "vmlinuz_size": b["vmlinuz_size"], "initrd": b["initrd"], "releases": [args.release],
-                 "published_images": [], "withdrawn": ""}
+                 "published_images": [], "withdrawn": "", "records_state": b["records_state"]}
             data["entries"].append(e)
             print(f"{args.image} {b['kernel_version']}: new entry (vmlinuz {b['vmlinuz_sha256'][:16]}..., "
-                  f"initramfs {initrd[0][:16]}...)")
+                  f"initramfs {initrd[0][:16]}..., which {'records' if b['records_state'] else 'does not record'} the security state)")
         if args.published and args.published not in e.setdefault("published_images", []):
             e["published_images"].append(args.published)
     staged = path.with_name(path.name + ".new")
@@ -385,6 +404,11 @@ def _verify(path: Path, shown: Path | None = None) -> int:
     for auth, files in by_kernel.items():
         if len(files) > 1:          # one PE image hash, two different files: one of them is wrong
             problems.append(f"Authenticode {auth[:16]}... is listed with {len(files)} different kernel files")
+    said: dict[tuple, tuple] = {}
+    for e in lst.entries:           # the same two files under another name record the same (D-331)
+        facts = (e.records_state, e.pins_deployment, e.report_refusal)
+        if said.setdefault((e.vmlinuz_sha256, e.initrd_sha256), facts) != facts:
+            problems.append(f"{e.label}: another entry with the same files says something else about what its initrd records")
     for p in problems:
         print(f"problem: {p}", file=sys.stderr)
     print(f"{shown or path}: {len(lst.entries)} entries, {len(problems)} problems")

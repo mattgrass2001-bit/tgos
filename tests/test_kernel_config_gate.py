@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from test_boot_files import ROOT, fake_root, ref, write_kernel  # noqa: E402
+from test_boot_files import ROOT, fake_initramfs, fake_root, ref, write_kernel  # noqa: E402
 
 FIXTURE = ROOT / "tests/fixtures/kernel-config/7.3.6-ogc4.1.fc45.x86_64.lines"
 GOOD = FIXTURE.read_text()
@@ -270,7 +270,7 @@ def kernel_files(config: bytes | None = GOOD.encode(), inside: bytes | None = No
     """A kernel, its initramfs and its config file; the kernel carries `inside` (default: the same config) (E-371)."""
     from kernel_image import bzimage
     d = f"usr/lib/modules/{KVER}/"
-    files = {d + "vmlinuz": bzimage(inside or config or GOOD.encode()), d + "initramfs.img": b"initramfs"}
+    files = {d + "vmlinuz": bzimage(inside or config or GOOD.encode()), d + "initramfs.img": fake_initramfs()}
     if config is not None:
         files[d + "config"] = config
     return files

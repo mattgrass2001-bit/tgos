@@ -30,7 +30,7 @@ import test_ima_seal as S
 from test_boot_files import V018, VEC, PROT, event, local, raw, redigest
 from test_bootpath_r4 import honest, verdict, vfy  # noqa: F401  (module fixture: SimTPM + the real Verifier)
 from tgos.eventlog import tcg
-from tgos.policy import bootfiles, measured
+from tgos.policy import bootfiles, cmdline, measured
 from tgos.policy.checks import FAIL, PASS
 
 
@@ -177,8 +177,9 @@ def test_k11_does_not_pass_when_the_pinning_initrd_was_only_wrapped():
     import test_boot_files as B
     from tgos.policy.checks import EvalContext, RuntimeState, evaluate
 
-    def k11(log: bytes) -> tuple[str, str]:
+    def k11(log: bytes, words: str = " systemd.import_credentials=no") -> tuple[str, str]:
         mb = measured.interpret(tcg.parse(log), bound_pcrs=set(B.REQUIRED_BOUND_PCRS), shims=wk.shims)
+        mb.kernel_cmdline = cmdline.parse(mb.kernel_cmdline.raw + words)
         mv = {n: (V018 / "mok" / n).read_bytes() for n in S.MOK_NAMES}
         ctx = EvalContext(mode="local", log_bound=True, mok_binding=measured.bind_mok_variables(mb, mv),
                           mok_variables=mv, boot_seal="ok", pcr11=value, pcr11_log=Pcr11Log(tuple(recs)))
@@ -186,7 +187,8 @@ def test_k11_does_not_pass_when_the_pinning_initrd_was_only_wrapped():
         checks = {c.id: c for c in evaluate(mb, RuntimeState(**dict(B.cs.CLEAN_RUNTIME, **facts)), wk, ctx)}
         return checks["K-10"].status, checks["K-11"].status
 
-    assert k11(LOG018) == (PASS, PASS)       # control: 0.1.8's protected line (K-11 needs no measured-OS word, D-115 B1)
+    assert k11(LOG018) == (PASS, PASS)       # control: 0.1.8's protected line with 0.1.9's word (K-11 needs no measured-OS word, D-115 B1)
+    assert k11(LOG018, "")[1] != PASS        # without it the firmware could add units to the initrd (D-331, KI-146)
     k10_status, k11_status = k11(with_initrd(LOG018, f"newc:x:{P018}"))
     assert k10_status == FAIL and k11_status != PASS
 

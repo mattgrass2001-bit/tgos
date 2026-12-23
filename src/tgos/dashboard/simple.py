@@ -15,7 +15,7 @@ from pathlib import Path
 from .. import games as _games
 from .. import whygame
 from ..policy import measured
-from ..policy.checks import BITLOCKER_NOTE, IMA_NEEDED, REMEDIATION, STATE_NOT_IN_EFFECT
+from ..policy.checks import BITLOCKER_NOTE, IMA_NEEDED, REMEDIATION, SB5_NO_UEFI_CA_2023, STATE_NOT_IN_EFFECT
 from . import plain
 from .model import CheckRow, DashboardModel, SourceView, fmt_age
 from .updates import PROJECT
@@ -109,6 +109,13 @@ SENTENCES = {
     REMEDIATION["pk_test_key"]: "The main key of this PC's Secure Boot is a test key that has been published. With it, somebody who has administrator rights on this PC could add Secure Boot "
                                 "keys of their own. Install the newest BIOS from the board's maker, or ask the maker for one that replaces this key. Until then the result stays the same: TGOS would notice a start with such a key.",
     REMEDIATION["tpm"]: "Turn on the TPM 2.0 in the BIOS settings. It is also called Intel PTT or AMD fTPM.",
+    REMEDIATION["no_mark_general"]: RESTART,
+    REMEDIATION["no_mark"]: RESTORE_IF,
+    REMEDIATION["no_record"]: "Install TGOS's updates and restart in the normal way. Then have the PC checked once more. If this stays, report it to TGOS.",
+    REMEDIATION["no_import_word"]: RESTORE,
+    REMEDIATION["old_grub"]: "In Konsole, `sudo bootupctl update` puts the newer boot program in the place that the PC starts from, and `sudo bootupctl status` shows which one is there. Then restart.",
+    SB5_NO_UEFI_CA_2023.strip(): "If that changes nothing: this PC's firmware lacks a newer Secure Boot certificate, and the new boot program may need it. Windows Update brings it on many PCs that "
+                                 "also run Windows. In TGOS, `fwupdmgr refresh` and then `fwupdmgr update` in Konsole can bring it, and so can a newer BIOS.",
     REMEDIATION["mok"]: "Remove the key that TGOS does not know, and only that one: without the keys of Fedora and Universal Blue, TGOS does not start with Secure Boot on. You, or a program "
                         "such as a driver's installer, added it. In Konsole, `mokutil --export` saves all added keys as files, and `sudo mokutil --delete FILE` marks one for removal. "
                         f"The guide shows how to find the right file, and what to do on the blue screen: {GUIDE}#73-removing-an-extra-secure-boot-key-sb-3",
@@ -169,6 +176,7 @@ PATTERNS = tuple((re.compile(p, re.S), to) for p, to in (
      r"restart\. On another distribution, add [^\n]+? to the kernel command line\.", RESTORE_IF),
     (r"This start carries no TGOS marker\. If it was the default start of TGOS, its boot entry has lost the protected parameters: run ujust tgos-restore-parameters, then restart\.",
      RESTORE_IF),
+    (r"Once an update of this system carries a GRUB with these fixes \(the list names [^()\n]+\), install it\.", "Install TGOS's updates."),
     (r"Remove [^\n:]+? from the default boot entry: (?P<cmd>sudo rpm-ostree kargs [^\n]+?), then reboot\.", None),
     (r"Remove [^\n:]+? from TGOS's boot entries: (?P<cmd>sudo rpm-ostree kargs [^\n]+?) \(spelled as 'rpm-ostree kargs' lists it\), then reboot\. TGOS never sets these parameters and "
      r"the protected entry needs none of them\.", None),
@@ -374,6 +382,7 @@ def _named(i: str, by: dict[str, CheckRow], good: bool) -> str:
 BY_ADVICE = {
     REMEDIATION["unsigned_module"]: "A driver without a valid signature was loaded",
     REMEDIATION["mok_unread"]: "The keys that were added to Secure Boot could not be read",
+    REMEDIATION["old_grub"]: whygame.OLD_LOADER,
 }
 
 
@@ -420,7 +429,9 @@ def _in_order(ids: list[str]) -> list[str]:
 
 def _off(i: str, c: whygame.Checks) -> bool:
     """General mode itself switched this protection off, and a restart into Protected Gaming Mode is all that it needs. A start option that somebody added, or a
-    driver without a signature, is not that: it needs its own line, because the restart would not help."""
+    driver without a signature, is not that: it needs its own line, because the restart would not help. The start files (K-10) are not compared in General mode (D-330)."""
+    if i in c.open:
+        return c.mode == "general" and c.fixes.get(i) == REMEDIATION["no_mark_general"]
     return c.mode == "general" and i in c.failed and i in whygame.OF_THE_MODE and bool(c.fixes.get(i)) and not whygame._more_than_a_restart(c, i)
 
 
@@ -469,7 +480,7 @@ def attention(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> 
         ids = [i for i, w in unproven.items() if w == why]
         found.append(Item("unknown", f"{len(ids)} more {'check has' if len(ids) == 1 else 'checks have'} no proof yet",
                           f"The reason: {why}. Solve that first, then check again. The Advanced view names {'it' if len(ids) == 1 else 'them'}."))
-    return out + found, count, len(off)
+    return out + found, count, sum(i in c.failed for i in off)            # K-10 is not compared there, and nothing of it is off
 
 
 PARTS = (
@@ -497,6 +508,8 @@ def parts(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> list
         elif failed:
             off = all(_off(i, c) for i in failed)
             out.append(Item("fail", title, "It is not fully protected in General mode." if off else "It needs your attention: see above."))
+        elif unclear and all(_off(i, c) for i in unclear):
+            out.append(Item("unknown", title, "It is not fully protected in General mode."))
         elif unclear:
             out.append(Item("unknown", title, "It could not be checked: see above."))
         elif not any(i in c.passed for i in ids):

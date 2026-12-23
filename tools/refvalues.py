@@ -28,6 +28,11 @@ a kernel or UKI started by shim directly is measured in that place instead).
                            # E-381 (D-183): record on listed GRUB builds that they lack the security fixes of an
                            # advisory; FIXED-IN is the `version` of a listed build of the same package that has them.
                            # K-1 keeps accepting the builds; SB-5 shows what they lack (not counted)
+  refvalues.py grub-refuse --release VERSION --stable-since YYYY-MM-DD [--from YYYY-MM-DD] [--digest HEX ...]
+                           [--grub-allowlist FILE]
+                           # D-332: from a day on K-1 refuses the listed builds that lack fixes (or only those named with
+                           # --digest). VERSION is the TGOS release that brings the fixed build, --stable-since the day it became
+                           # the stable version; --from is 30 days later unless given, and never earlier (refusal.py)
   refvalues.py add-mokmanager ROOT --package-url URL --verified TEXT [--seen-in TEXT ...] [--log PATH ...]
                               [--allowlist FILE]
                            # round 4 (FF3-4): find the x86-64 MokManager image(s) in the unpacked package ROOT that also
@@ -71,6 +76,7 @@ from cryptography.hazmat.primitives.asymmetric import padding  # noqa: E402
 
 from tgos.policy.measured import DEFAULT_GRUB_ALLOWLIST, GRUB_ALLOWLIST_FORMAT, GRUB_REFUSED_OBJECTS  # noqa: E402
 from tgos.policy.measured import GrubAllowlist, grub_flaws  # noqa: E402
+from tgos.policy.refusal import GRACE_DAYS, parse_refusal  # noqa: E402
 from tgos.policy.wellknown import DEFAULT_DIR as WELLKNOWN_DIR  # noqa: E402
 from tgos.policy.wellknown import DEFAULT_SHIM_ALLOWLIST, ShimAllowlist  # noqa: E402
 # The PE image hash moved to src/tgos (the image build checks the kernel's with it, D-106); these names stay importable here.
@@ -691,6 +697,8 @@ def cmd_add_grub(args) -> None:
             # Review RG81-2: adding a listed build again (for example to record where it was seen) keeps the published
             # fixes that it lacks (E-381, D-183); only `grub-lacks-fixes` changes them.
             entry["lacks_fixes"] = kept
+        for e in replaced:                                  # and the day from which it is refused (`grub-refuse`, D-332)
+            entry.update({"refusal": e["refusal"]} if e.get("refusal") else {})
         doc["entries"] = [e for e in doc["entries"] if e not in replaced]
         doc["entries"].append(entry)
         added += 1
@@ -1015,6 +1023,27 @@ def cmd_grub_lacks_fixes(args) -> None:
     print(f"{len(targets)} GRUB build(s) marked in {path}")
 
 
+def cmd_grub_refuse(args) -> None:
+    path = Path(args.grub_allowlist)
+    doc = _read_grub(path)
+    since = dt.date.fromisoformat(args.stable_since)
+    first = dt.date.fromisoformat(args.first_day) if args.first_day else since + dt.timedelta(days=GRACE_DAYS)
+    refused = parse_refusal({"from": first.isoformat(), "release": args.release, "stable_since": since.isoformat()}).as_dict()
+    digests = {d.lower() for d in args.digest or []}
+    targets = [e for e in doc.get("entries", []) if (e.get("authenticode_sha256") in digests if digests else e.get("lacks_fixes"))]
+    unknown = sorted(digests - {e.get("authenticode_sha256") for e in targets})
+    if unknown or not targets:
+        sys.exit(f"not in {path}: {', '.join(unknown)}" if unknown else f"no build of {path} lacks a fix")
+    for e in targets:
+        problems = lacks_fixes_problems(e, doc["entries"]) if e.get("lacks_fixes") else ["it lacks no fix that the list records"]
+        if problems:
+            sys.exit(f"{e['authenticode_sha256']}: " + "; ".join(problems))
+        e["refusal"] = refused
+        print(f"REFUSE {e['authenticode_sha256']}  {e.get('package')} {e.get('version')} from {first} on")
+    _write(path, doc)
+    print(f"{len(targets)} GRUB build(s) in {path}: {refused}")
+
+
 def cmd_verify_grub(args) -> None:
     problems = verify_grub_allowlist(Path(args.grub_allowlist), [Path(r) for r in args.root or []])
     doc = _read_grub(Path(args.grub_allowlist))
@@ -1049,6 +1078,10 @@ def main() -> None:
     for a in ("--advisory", "--fixed-in", "--published", "--source"):
         s.add_argument(a, required=True)
     s.add_argument("--grub-allowlist", default=str(DEFAULT_GRUB_ALLOWLIST)); s.set_defaults(fn=cmd_grub_lacks_fixes)
+    s = sub.add_parser("grub-refuse"); s.add_argument("--digest", action="append")
+    s.add_argument("--release", required=True); s.add_argument("--stable-since", required=True)
+    s.add_argument("--from", dest="first_day")
+    s.add_argument("--grub-allowlist", default=str(DEFAULT_GRUB_ALLOWLIST)); s.set_defaults(fn=cmd_grub_refuse)
     s = sub.add_parser("add-mokmanager"); s.add_argument("root")
     for a in ("--package-url", "--verified"):
         s.add_argument(a, required=True)
