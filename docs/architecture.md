@@ -666,7 +666,7 @@ well. It does not change the verdict or the exit codes.
 | Verdict | Meaning | Exit code of `tgos status` |
 |---|---|---|
 | `met` | none of them fails, is unknown or is missing, and TPM-1 passes | 0 |
-| `met_on_virtual_tpm` | the same, but the TPM is virtual (TPM-1 is a warning) | 3 |
+| `met_on_virtual_tpm` | the same, but the TPM is virtual or, in the version after 0.1.10, used by a virtual machine (TPM-1 is a warning) | 3 |
 | `not_met` | at least one fails, is **unknown** or is **missing** | 1 |
 
 All other checks (MB-3, SB-4, K-7, K-8, K-9, IO-2, CPU-1, PM-1, VIRT-1, and since 0.1.9 K-11, the deployment in PCR 11,

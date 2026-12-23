@@ -576,7 +576,8 @@ or 0x01; its value is informational. Any further PCR 14 event fails MB-2 and K-1
 
 - **TPM trust** (`hardware_trust`): `physical` (chains to a TPM-manufacturer root), `virtual` (swtpm/lab CA),
   `untrusted` (no chain). `--require-physical` makes the verifier fail TPM-1 unless `physical`.
-- **TPM-1 status:** `pass` only on a physical TPM with EK ok + AK bound + quote ok; `warn` on a virtual TPM;
+- **TPM-1 status:** `pass` only on a physical TPM with EK ok + AK bound + quote ok; `warn` on a virtual TPM and, in the version after
+  0.1.10, on a physical one that a virtual machine used by its own word or its signs ([D-355](decisions.md#d-355));
   `fail` otherwise. If the AK is bound and the quote verified but the EK chain is incomplete, the remediation names a gap
   in the verifier's trust store, not a firmware setting.
 - **SB-2** shows option-ROM authorities and SPDM device authorities (TCG PFP 1.06) as `warn`. They verified a device, not
@@ -659,7 +660,8 @@ or 0x01; its value is informational. Any further PCR 14 event fails MB-2 and K-1
   verifier never sees a unit masked in `/etc`, and a lying attester can report "ok" (threat-model R2).
 - **VIRT-1** is always present in a remote result: `warn`/`tpm` when the EK chains to a virtual anchor, whatever the
   attester reports; `warn`/`runtime` when the attester discloses virtualization; `unknown`/`runtime` when it claims none
-  (never proof of bare metal).
+  (never proof of bare metal). In the version after 0.1.10 the signs of a virtual machine give `warn` too: `measured` when the bound start-up log names
+  a firmware for virtual machines, `runtime` for what the attester lists in `runtime.virtual_signs` (absent from an older agent).
 - **MB-3** is always present in a remote result. `fail` if the attester-reported `/proc/cmdline` differs from the measured
   line; `unknown` if they are equal, because the report proves nothing, or if one of them is missing.
 - **EAC v2 verdict** (`eac_v2_verdict`, decision D-009). It counts `VERDICT_CHECKS` in
@@ -667,7 +669,7 @@ or 0x01; its value is informational. Any further PCR 14 event fails MB-2 and K-1
   K-2, K-3, K-4, K-5, IO-1), **K-6**, and **PM-2** and **K-10** (the kernel and the initrd of a published TGOS release,
   D-106; since 0.1.9), which apply to TGOS protected boots only.
   - `not_met` — any of the 15 fails, is `unknown` or is missing, or has a status other than `pass`, `warn` and `n/a`;
-  - `met_on_virtual_tpm` — none of that, but TPM-1 is `warn` (virtual TPM);
+  - `met_on_virtual_tpm` — none of that, but TPM-1 is `warn` (virtual TPM, or a virtual machine that uses a physical one);
   - `met` — none of that, on a physical TPM.
 
   `warn` in SB-1, SB-2 or K-6 and `n/a` in PM-2 or K-10 do not prevent a `met`. All other checks are informational. K-10 reads
@@ -675,7 +677,7 @@ or 0x01; its value is informational. Any further PCR 14 event fails MB-2 and K-1
 
 In remote attestation a TPM whose EK chains to a virtual anchor can therefore **never** yield `met`, only
 `met_on_virtual_tpm` — the honesty invariant. `tgos status` checks no EK certificate and recognises a virtual TPM only by
-systemd-detect-virt (threat-model R7).
+systemd-detect-virt and, in the version after 0.1.10, by a virtual machine's signs (threat-model R7).
 
 ---
 

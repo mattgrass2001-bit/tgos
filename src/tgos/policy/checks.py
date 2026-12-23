@@ -1969,7 +1969,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
     # always emitted. A VIRTUAL EK trust anchor means a virtual TPM, i.e. a VM or an emulator, whatever the attester
     # says. The attester's 'virtualization' field (systemd-detect-virt) is not TPM-bound: 'none' is reported as its claim,
     # never as proven absence - a physical TPM can be passed through to a VM. Locally the row appears when the running
-    # system reports virtualization. The dashboard treats VIRT-1 WARN or FAIL as a virtual platform; an UNKNOWN row
+    # system reports virtualization or shows a sign of it (D-355). The dashboard treats VIRT-1 WARN or FAIL as a virtual platform; an UNKNOWN row
     # (remote, the attester claims no virtualization) means "the attester reports none - not TPM-bound, not proof of
     # bare metal", never a virtual platform (review L1).
     virt = rt.virtualization if isinstance(rt.virtualization, str) else ""

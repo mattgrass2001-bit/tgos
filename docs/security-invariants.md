@@ -88,7 +88,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 - **Rule:** `met` needs TPM-1 PASS. Remotely, TPM-1 passes only if the EK certificate chains to an anchor classed
   `physical`, the AK is bound to the EK and the quote verifies. A TPM classed `virtual` gives TPM-1 WARN and therefore at
   most `met_on_virtual_tpm` (exit code 3); a verifier started with `--require-physical` fails it. Locally, TPM-1 warns
-  whenever `systemd-detect-virt` reports virtualization.
+  whenever `systemd-detect-virt` reports virtualization. In the version after 0.1.10, TPM-1 warns locally and remotely, also for a
+  `physical` TPM, when the PC shows a sign of a virtual machine or reports one ([D-355](decisions.md#d-355)).
 - **Details:** a certificate whose model is `swtpm`, or whose manufacturer id is `00001014` (the id swtpm uses), or one
   that chains to an anchor given with `--trust-virtual`, is classed `virtual` whatever else it shows. A chain with any
   problem is `untrusted`. In remote attestation VIRT-1 is always reported. All exit codes:
@@ -105,15 +106,16 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_ek_and_credential.py::test_lab_ek_certificate_chains_and_is_virtual`,
   `tests/test_policy_honesty.py::test_e2e_virtual_tpm_is_disclosed_whatever_the_attester_says`,
   `tests/test_policy_honesty.py::test_virt1_is_always_emitted_in_remote_attestation`,
-  `tests/test_verdict_r4.py::test_genuine_protected_vector_stays_met_on_virtual_tpm`. No unit test covers
+  `tests/test_verdict_r4.py::test_genuine_protected_vector_stays_met_on_virtual_tpm`, and `tests/test_virtual_signs.py`. No unit test covers
   `--require-physical`; only the lab's N-12 does.
 - **Level:** VIRTUAL: P-01 (local) and P-02 (remote) give `met_on_virtual_tpm`, N-12 gives TPM-1 FAIL
   ([report](../evidence/M6/tgos-dev-0.1.7/security-report.md)). PHYSICAL, for the other side: the Intel PTT of the one
   real PC, whose EK chain reaches Intel's pinned root, gives `hardware_trust: physical` and `met` from a verifier started
   with `--require-physical` ([result](../evidence/physical/first-start-2026-12-10/attest-protected.cleaned.json),
-  [command](../evidence/physical/first-start-2026-12-10/verify-result.txt), E-064). THEORETICAL: locally, a hypervisor
-  that `systemd-detect-virt` does not see goes unnoticed, and when the tool cannot run or cannot tell and the CPU shows no
-  hypervisor flag, the value `unknown` counts as not virtual (`src/tgos/status/collectors.py` `detect_virtualization`).
+  [command](../evidence/physical/first-start-2026-12-10/verify-result.txt), E-064). Locally, up to 0.1.10, a virtual machine
+  that `systemd-detect-virt` does not see goes unnoticed (VIRTUAL, E-691). In the version after 0.1.10 one that shows no sign either does (THEORETICAL), and with a
+  real TPM of its own it gives `met` remotely too ([KI-395](known-issues.md)). When the tool cannot run or cannot tell and there is no
+  sign, the value `unknown` counts as not virtual (`src/tgos/status/collectors.py` `detect_virtualization`).
   Since 0.1.9 a failing `systemd-detect-virt` (no output, exit 1) is "cannot tell", not `none`, so the CPU's flag
   decides (audit L-4, [KI-104](known-issues.md), UNIT: `tests/test_audit2_local.py::test_l4_*`); up to 0.1.8 it read as
   `none`. Only remote attestation proves the TPM

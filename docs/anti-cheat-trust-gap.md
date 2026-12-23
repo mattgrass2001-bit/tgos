@@ -221,7 +221,8 @@ titles and no date. A job listing is not a product commitment, so the ten Javeli
 
 **What TGOS gives.** Secure Boot and TPM 2.0 (PHYSICAL). A physical TPM, shown by its EK chain to Intel's CA (PHYSICAL,
 E-015, E-064, [record](../evidence/physical/intel-ptt-ek-chain.md)). VMs are disclosed and never give `met` (VIRTUAL;
-the local check relies on detecting the VM, KI-42).
+the local check relies on detecting the VM, KI-42; a real chip that a VM uses gives no `met` in the version after 0.1.10, unless the VM
+shows no sign of being one, KI-395).
 
 **What is missing.** A Linux client, and the requirements it will have: EA. **Assumption:** EA's 2024 reason was that it
 could not tell a genuine device from a false claim, and the listing asks for knowledge of Windows's measured boot
