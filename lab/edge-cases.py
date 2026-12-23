@@ -2215,9 +2215,9 @@ GAME_UNIT = "app-steam-app236390-4711.scope"
 APPS = "/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service/app.slice"
 IN_A_SCOPE = "(setsid systemd-run --user --quiet --scope --slice=app.slice --unit={0} {1} >" + SHORT + "/{2}.txt 2>&1 </dev/null &)"
 # Settings as they were until 0.1.10, for a comparison in the same VM.
-UNTIL_0110 = ("systemctl --user mask tgos-game-memory.service; mkdir -p ~/.config/systemd/user/app-steam-.scope.d; "
-             "printf '[Scope]\nOOMPolicy=stop\n' >~/.config/systemd/user/app-steam-.scope.d/99-lab.conf")
-AS_SHIPPED = "systemctl --user unmask tgos-game-memory.service; rm -f ~/.config/systemd/user/app-steam-.scope.d/99-lab.conf ~/.config/systemd/user/tgos-game-memory.service.d/99-lab.conf"
+UNTIL_0110 = ("systemctl --user mask tgos-game-memory.service; mkdir -p ~/.config/systemd/user.conf.d; "
+             "printf '[Manager]\nDefaultOOMPolicy=stop\n' >~/.config/systemd/user.conf.d/99-lab.conf")
+AS_SHIPPED = "systemctl --user unmask tgos-game-memory.service; rm -f ~/.config/systemd/user.conf.d/99-lab.conf ~/.config/systemd/user/tgos-game-memory.service.d/99-lab.conf"
 OTHER = ("systemctl --user unmask tgos-game-memory.service; mkdir -p ~/.config/systemd/user/tgos-game-memory.service.d; "
          "printf '[Service]\nExecStart=\nExecStart=/usr/bin/python3 -I %%h/lab-short/{0}.py on\nExecStopPost=\nExecStopPost=/usr/bin/python3 -I %%h/lab-short/{0}.py off\n' >~/.config/systemd/user/tgos-game-memory.service.d/99-lab.conf")
 SHORTAGES = {"until-0.1.10": UNTIL_0110, "shipped": AS_SHIPPED} | {x: OTHER.format(x) for x in ("limit-half", "limit-plus")}
@@ -2258,9 +2258,9 @@ def shortage(v: Edge, what: str) -> dict:
     scores = v.out(f"for p in $(head -n 1 {APPS}/{GAME_UNIT}/cgroup.procs) $(head -n 1 {APPS}/app-org.example.Browser-1.scope/cgroup.procs) $(pgrep -u tgos -x kwin_wayland | head -n 1) "
                    "$(pgrep -u tgos -x plasmashell); do cat /proc/$p/oom_score_adj; done | xargs echo scores:")
     v.out(f"(setsid bash -c 'for i in $(seq 999); do systemctl --user set-property --runtime {GAME_UNIT} CPUWeight=$((200 + i)); sleep 3; done' lab-window >/dev/null 2>&1 </dev/null &)")
-    said = v.out(IN_A_SCOPE.format("app-org.example.Hog-1.scope", f"{SCORE}python3 {SHORT}/journal_hog.py 220", "hog") + "; sleep 3; most=0; n=0; for i in $(seq 900); do [ 1 ]; n=$((n + 1)); "
+    said = v.out(IN_A_SCOPE.format("app-org.example.Hog-1.scope", f"{SCORE}bash -c 'sleep 4000 & exec python3 {SHORT}/journal_hog.py 220'", "hog") + "; sleep 3; most=0; n=0; for i in $(seq 900); do [ 1 ]; n=$((n + 1)); "
                  f"set -- $(awk '/^(MemAvailable|SwapFree):/ {{printf \"%d \", $2 / 1024}}' /proc/meminfo) $(($(cat {APPS}/{GAME_UNIT}/memory.swap.current) >> 20)); {{ [ $((n % 10)) = 1 ] || [ $2 -lt 700 ]; }} && echo \"$(cut -d' ' -f1 /proc/uptime) free $1 swap $2 game $3\"; "
-                 "[ \"$3\" -gt $most ] && most=$3; systemctl --user is-active -q app-org.example.Hog-1.scope || break; sleep 0.5; done; echo \"end $(cut -d' ' -f1 /proc/uptime) most $most\"", 2400)
+                 "[ \"$3\" -gt $most ] && most=$3; cat $(sed 's,.*,/proc/&/comm,' {APPS}/app-org.example.Hog-1.scope/cgroup.procs 2>/dev/null) </dev/null 2>/dev/null | grep -q python3 || break; sleep 0.5; done; echo \"end $(cut -d' ' -f1 /proc/uptime) most $most\"", 2400)
     v.r.say(v.out("systemctl --user show tgos-game-memory.service -p ActiveState -p CPUUsageNSec -p MemoryPeak -p ExecMainStartTimestampMonotonic | xargs; cut -d' ' -f1 /proc/uptime; ls -d " + APPS + "/*/ | wc -l"))
     now = v.out(f"pkill -f [l]ab-window; sleep 0.5; systemctl --user set-property --runtime {GAME_UNIT} CPUWeight=1234; sleep 1; systemctl --user show -P CPUWeight {GAME_UNIT}; cat {APPS}/{GAME_UNIT}/memory.swap.max").split()
     alive = v.out(f"sleep 5; for u in {GAME_UNIT} app-org.example.Browser-1.scope app-org.example.Hog-1.scope; do systemctl --user is-active $u; done").split()
@@ -2278,8 +2278,9 @@ def shortage(v: Edge, what: str) -> dict:
 def judge_shortage(v: Edge, name: str, what: str, r: dict) -> None:
     """The comparison with the old settings is only worth something when the memory ran out there and the game went into the swap."""
     lines = r["ended_by"].splitlines()
-    ended = any(re.search(r"\(python3\)|Hog-1", x) for x in lines) and r["alive"].get("hog") == "failed"                          # what systemd calls a group in which the kernel ended a program
+    ended = any(re.search(r"\(python3\)|Hog-1", x) for x in lines)
     if name == "until-0.1.10":
+        v.r.check(r["alive"].get("hog") == "failed", f"{what}: systemd ended all that the program's app had started ({r['alive']})")
         v.r.check(ended and r["most"] > 100, f"{what}: the memory ran out, and {r['most']} MiB of the game went into the swap ({r['ended_by'] or 'nobody was ended'})")
         return
     frame = r.get("game", {}).get("longest_ms")
@@ -2292,6 +2293,7 @@ def judge_shortage(v: Edge, name: str, what: str, r: dict) -> None:
     v.r.check(window is not None and window < 1000, f"{what}: the window manager answered within {window} ms")
     v.r.check(r["scores"] == "100 200 100 100", f"{what}: the game, the window manager and the panel are not the kernel's first choice (scores of game, browser, KWin, plasmashell: {r['scores']})")
     v.r.check(r["alive"].get("game") == r["alive"].get("browser") == "active", f"{what}: the game and the browser did not end ({r['alive']})")
+    v.r.check(r["alive"].get("hog") == "active", f"{what}: what the app of that program had started beside it goes on ({r['alive']})")
     v.r.check(r["same_desktop"], f"{what}: the desktop is the same as before")
     the_unit_ends(v, what)
 

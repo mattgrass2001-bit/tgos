@@ -9,6 +9,7 @@ import importlib.machinery
 import importlib.util
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -404,6 +405,15 @@ def test_what_can_be_had_beside_the_games_files_is_part_of_what_is_left(pc):
     assert HOG in s.ended and s.files == 2 * GIB
 
 
+@pytest.mark.parametrize("swap_free, back, total, more", [(1.0, 0.3, 32, [64, 736 - 64]), (0, 0, 32, [64, 0]), (0, 0, 8, [16, 0])], ids=["the kernel keeps a reserve", "nothing is left", "nor on a small PC"])
+def test_the_limit_when_nothing_can_be_had_beside_the_games_files(pc, swap_free, back, total, more):
+    """MemAvailable leaves out the kernel's own reserve, so it can be less than the files in use. That is no debt of the swap. And an app that runs away with nothing left may take a 512th of the memory."""
+    s = Shortage(pc, swap_free=swap_free, spare=0.5 if swap_free else 0, total=total); memory = pc.memory
+    pc.memory = lambda *a, **k: memory(*a, **k | {"available": k["available"] - back * (s.spare == 0)})
+    s.until_a_limit()
+    assert [round((int(s.limit(HOG, f"memory.{x}max")) - int((pc.apps / HOG / f"memory.{x}current").read_text())) / MIB) for x in ("", "swap.")] == more
+
+
 def test_what_was_seen_before_the_last_tenth_counts(pc):
     """On a small PC the last tenth is gone in two seconds. The sizes are known by then, because they are taken from the last quarter on."""
     s = Shortage(pc, swap_free=3.4, spare=0)
@@ -501,6 +511,13 @@ def test_what_the_swap_takes_from_the_memory_itself_is_not_left(pc):
     assert HOG in s.ended and s.files > 1.9 * GIB
 
 
+def test_a_limit_is_whole_pages(pc):
+    """The kernel rounds it. With another number in the mark than in the file the limit would count as somebody else's and stay for ever."""
+    s = Shortage(pc, packed=0.37, swap_free=1.0123); s.until_a_limit()
+    values = [s.limit(HOG), s.limit(HOG, "memory.swap.max")]
+    assert [int(x) % 4096 for x in values] == [0, 0] and os.getxattr(pc.apps / HOG, pc.m.CAPPED).decode().split() == values
+
+
 def test_no_app_gets_a_limit_for_a_game_that_is_not_kept_out_of_the_swap(pc):
     s = Shortage(pc); s.played = []; s.steps(60)
     assert s.limit(HOG) == "max" and s.left == 0
@@ -543,8 +560,10 @@ def test_the_limit_goes_away(pc, capsys, change, said):
         s.left = 2.1 * GIB; s.step()
     elif change == "much of the swap":
         s.left = 9 * GIB; s.step()
-    elif change == "room":                                                                                                        # another program was closed; what lies in the swap stays there
-        s.spare = 9 * GIB; s.step()
+    elif change == "room":
+        s.spare = 0.5 * GIB; s.step()                                                                                             # not for a little: it had grown by 800 MiB, and 1250 are left
+        assert s.limit(HOG) != "max"
+        s.spare = 9 * GIB; s.step()                                                                                               # another program was closed; what lies in the swap stays there
     elif change == "game":
         s.step(played=[])
     else:
@@ -553,6 +572,12 @@ def test_the_limit_goes_away(pc, capsys, change, said):
         s.steps(1)
     assert (s.limit(HOG), s.limit(HOG, "memory.swap.max"), s.marked(HOG)) == ("max", "max", False)
     assert capsys.readouterr().out == f"{HOG} has no limit any more: {said}\n"
+
+
+def test_an_app_that_has_ended_at_its_limit_is_no_news(pc, capsys):
+    s = Shortage(pc); s.until_a_limit(); capsys.readouterr()
+    shutil.rmtree(pc.apps / HOG); s.swap.look(pc.apps, [])
+    assert capsys.readouterr().out == "" and not s.swap.capped
 
 
 def test_a_limit_that_systemd_has_taken_away_comes_back(pc):
@@ -566,6 +591,11 @@ def test_somebody_elses_limit_stays(pc):
         (pc.apps / name / file).write_text("7000\n")
     s.grows[BROWSER] = 100 * MIB; s.steps(40); s.step(played=[]); pc.m.off()
     assert (s.limit(HOG), s.limit(HOG, "memory.swap.max"), s.limit(BROWSER), s.limit(BROWSER, "memory.swap.max")) == ("7000", "max", "max", "7000")
+
+
+def test_an_app_with_somebody_elses_limit_for_the_swap_gets_none(pc):
+    s = Shortage(pc); (pc.apps / HOG / "memory.swap.max").write_text(f"{99 * GIB}\n"); s.steps(60)
+    assert (s.limit(HOG), s.limit(HOG, "memory.swap.max"), s.marked(HOG)) == ("max", str(99 * GIB), False)
 
 
 def test_a_limit_that_somebody_sets_in_the_meantime_stays_too(pc):
@@ -704,14 +734,20 @@ def read(path: Path) -> dict:
 
 
 def test_each_steam_game_brings_the_unit_and_the_unit_cleans_up():
-    assert read(UNITS / "app-steam-.scope.d/50-tgos-memory.conf") == {"Unit": {"Wants": "tgos-game-memory.service"}, "Scope": {"OOMPolicy": "continue"}}
-    assert read(UNITS / "app-steam@.service.d/50-tgos-memory.conf") == {"Service": {"OOMPolicy": "continue"}}                                    # no score: see the next test
+    assert read(UNITS / "app-steam-.scope.d/50-tgos-memory.conf") == {"Unit": {"Wants": "tgos-game-memory.service"}}
     s = read(UNITS / "tgos-game-memory.service")["Service"]
     assert s["ExecStart"] == "/usr/libexec/tgos/tgos-game-memory on"
     assert s["ExecStopPost"] == "/usr/libexec/tgos/tgos-game-memory off"                                                          # also after a kill or a failed start, where ExecStop= does not run
     assert s["Restart"] == "on-failure"                                                                                          # or a game would go on without it
     assert PROGRAM.stat().st_mode & 0o111 and PROGRAM.read_text().startswith("#!/usr/bin/python3 -I\n")
     assert subprocess.run(["git", "check-ignore", "-q", PROGRAM], cwd=ROOT).returncode == 1
+
+
+def test_an_app_goes_on_when_the_kernel_ends_one_of_its_processes():
+    """For all of a person's units, so that it does not depend on their names (KI-327). No unit of the image says otherwise, and no other file changes the setting."""
+    assert read(UNITS.parent / "user.conf.d/50-tgos-memory.conf") == {"Manager": {"DefaultOOMPolicy": "continue"}}
+    said = {f.relative_to(ROOT / "image/files").as_posix() for f in (ROOT / "image/files").rglob("*") if f.is_file() and f.suffix in (".conf", ".service", ".scope") and "OOMPolicy=" in f.read_text()}
+    assert said == {"usr/lib/systemd/user.conf.d/50-tgos-memory.conf"}
 
 
 def test_the_desktop_is_never_the_kernels_choice_before_a_game_or_steam():
@@ -723,7 +759,7 @@ def test_the_desktop_is_never_the_kernels_choice_before_a_game_or_steam():
 
 
 def test_no_other_file_of_the_image_changes_these_units():
-    ours = {UNITS / "app-steam-.scope.d/50-tgos-memory.conf", UNITS / "app-steam@.service.d/50-tgos-memory.conf"}
+    ours = {UNITS / "app-steam-.scope.d/50-tgos-memory.conf"}
     folders = {"service.d", "scope.d", "app-.scope.d", "app-.service.d", "app-steam-.scope.d", "app-steam@.service.d", "tgos-game-memory.service.d", "tgos-game-.service.d", "tgos-.service.d"}
     for root in (UNITS, ROOT / "image/files/etc/systemd/user", ROOT / "image/files/usr/local/lib/systemd/user"):
         assert {f for d in folders for f in (root / d).glob("*") if f.is_file()} <= ours
@@ -747,31 +783,19 @@ def test_nothing_in_the_unit_can_silently_switch_it_off():
 BUILD = (ROOT / "image/build/build.sh").read_text()
 
 
-def test_the_build_brings_the_settings_for_big_picture():
-    lines = BUILD.splitlines()
-    assert ("install -D -m 0644 /usr/lib/systemd/user/app-steam@.service.d/50-tgos-memory.conf "
-            r"'/usr/lib/systemd/user/app-bazzite\x2dsteam\x2dbpm@.service.d/50-tgos-memory.conf'") in lines
-    assert any(x.startswith("for f in ") and x.endswith("/usr/libexec/tgos/tgos-game-memory; do") for x in lines)
+def test_the_build_reads_the_program():
+    assert any(x.startswith("for f in ") and x.endswith("/usr/libexec/tgos/tgos-game-memory; do") for x in BUILD.splitlines())
 
 
-@pytest.mark.parametrize("change, stops, said", [
-    (None, False, ""), ("rm steam", True, "steam.desktop is gone"), ("rm bpm", False, "bpm.desktop is gone"), ("rm kwin_wayland", True, "no user unit plasma-kwin_wayland"),
-    ("rm plasmashell", True, "no user unit plasma-plasmashell"), ("chmod", True, ""), ("Exec=/usr/bin/bazzite-steam %U", False, "starts Steam too"), ("Exec=env FOO=1 /usr/bin/bazzite-steam", False, "starts Steam too"),
-    ("Exec=gamescope -e -- steam", False, "starts Steam too"), ('Exec=sh -c "exec steam"', False, "starts Steam too"), ("Exec=steam steam://rungameid/570", False, "starts Steam too"),
-    ("Exec=heroic %u", False, ""), ("Exec=steam-rom-manager", False, ""), ("Exec=protontricks --steam", False, ""), ("Exec=/usr/bin/steamtinkerlaunch %u", False, "")])
+@pytest.mark.parametrize("change, stops, said", [(None, False, ""), ("kwin_wayland", True, "no user unit plasma-kwin_wayland"), ("plasmashell", True, "no user unit plasma-plasmashell"), ("chmod", True, "")])
 def test_the_checks_of_the_build(tmp_path, change, stops, said):
-    """A base without Steam's or KDE's names stops the build: the settings would do nothing, in silence. What only loses a part of them is a line in the build's report."""
-    apps, units, sleep = tmp_path / "usr/share/applications", tmp_path / "usr/lib/systemd/user", tmp_path / "usr/lib/systemd/system-sleep"
-    for d in (apps / "kde", units, sleep):
-        d.mkdir(parents=True)
-    files = {"steam": apps / "steam.desktop", "bpm": apps / "bazzite-steam-bpm.desktop", "kwin_wayland": units / "plasma-kwin_wayland.service", "plasmashell": units / "plasma-plasmashell.service"}
-    for name, f in files.items():
-        f.write_text(f"[Desktop Entry]\nExec=/usr/bin/bazzite-{name} %U\n")
+    """A base without KDE's names stops the build: the settings would do nothing, in silence. So does a hook for the sleep that cannot be started."""
+    units, sleep = tmp_path / "usr/lib/systemd/user", tmp_path / "usr/lib/systemd/system-sleep"
+    units.mkdir(parents=True); sleep.mkdir()
+    for name in ("kwin_wayland", "plasmashell"):
+        if name != change:
+            (units / f"plasma-{name}.service").write_text("[Service]\n")
     (sleep / SLEEP.name).write_text(SLEEP.read_text()); (sleep / SLEEP.name).chmod(0o644 if change == "chmod" else 0o755)
-    if change and change.startswith("rm "):
-        files[change[3:]].unlink()
-    elif change and change != "chmod":
-        (apps / "kde/other.desktop").write_text(f"[Desktop Entry]\n{change}\n")
-    part = BUILD[BUILD.index("[[ -f /usr/share/applications/steam.desktop ]]"):BUILD.index("# tgos-update-kargs must be able to read this image's own kargs.d")]
+    part = BUILD[BUILD.index("# Settings for KDE's own units"):BUILD.index("# tgos-update-kargs must be able to read this image's own kargs.d")]
     r = subprocess.run(["bash", "-euo", "pipefail", "-c", re.sub(r"(?<![\w.])/usr/(share|lib)/", rf"{tmp_path}/usr/\1/", part)], capture_output=True, text=True)
     assert r.returncode == int(stops) and (said in r.stdout + r.stderr if said else r.stdout + r.stderr == ""), r

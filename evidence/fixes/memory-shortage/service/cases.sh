@@ -11,7 +11,7 @@ room() { is "$1" "$2" tgos-game-memory.service ActiveState; }
 game() { $R --scope --unit="app-steam-app570-$1.scope" choom -n 200 -- sleep "$2"; }
 $R --unit=app-steam@autostart.service sleep 900; sleep 1
 is "Steam" continue app-steam@autostart.service OOMPolicy; room "Steam, no game" inactive
-B='app-bazzite\x2dsteam\x2dbpm@7f.service'; $R --unit="$B" sleep 900; sleep 1; is "Steam in Big Picture" continue "$B" OOMPolicy
+is "every app" continue "" DefaultOOMPolicy; $R --scope --unit=app-org.example.Browser-1.scope sleep 900 & sleep 1; is "a browser" continue app-org.example.Browser-1.scope OOMPolicy
 for u in kwin_wayland plasmashell; do is "KDE" 100 plasma-$u.service OOMScoreAdjust; done
 game 1 22 & sleep 2; room "2 s in a game" active; n=$(cat /proc/$(pgrep -f '^sleep 22$')/oom_score_adj); [ "$n" = 100 ] && echo "ok      its process has the score $n, after 200" || { echo "FAILED  its process has the score $n"; bad=1; }
  is "a game" continue app-steam-app570-1.scope OOMPolicy

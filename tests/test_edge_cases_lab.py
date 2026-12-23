@@ -159,7 +159,7 @@ class Dry(ec.Edge):
                 "tail -n +1 ~/lab-short/*.txt": '{"name": "game", "longest_ms": 34, "lost_s": 0.1}\n{"name": "kwin", "longest_ms": 80}',
                 "Killed process [0-9]": "Memory cgroup out of memory: Killed process 4711 (python3)", "| xargs echo memory:": "memory: current 5 high max swap.max 0 swap.current 0 current 9 high max swap.max max swap.current 7",
                 "-u systemd-suspend.service | tail": "now 0\ntgos-game-memory: for the sleep, app-steam-app236390-4711.scope may go into the swap",
-                "for u in app-steam-app236390-4711.scope ": "active\nactive\nfailed",
+                "for u in app-steam-app236390-4711.scope ": "active\nactive",
                 "for i in $(seq 25); do case $(systemctl --user is-active tgos-game-memory.service)": "inactive success\na game runs"}
 
     def second(self, name):
@@ -175,6 +175,8 @@ class Dry(ec.Edge):
             self.old_settings = "unmask" not in command
         if "for i in $(seq 900); do [" in command:
             return 0, "100.1 free 5000 swap 6000 game 0\nend 200.2 most " + ("700" if self.old_settings else "0")
+        if f"for u in {ec.GAME_UNIT} " in command and "is-active" in command and "Hog-1" in command:
+            return 0, "active\nactive\n" + ("failed" if self.old_settings else "active")
         for ask, answer in self.programs.items():
             if ask in command:
                 return answer if isinstance(answer, tuple) else (0, answer)
