@@ -288,7 +288,7 @@ _PAYLOAD = re.compile(r"^(?:[ACD] /(?:usr/lib/(?:modules|efi|bootupd|ostree-boot
 
 def listed_boot_files(log: str) -> bool:
     """K-10: the repository's list already names this image's kernel and initramfs. The build adds an entry of its own when it does not, and with that entry a
-    PC vouches for itself while every other verifier says not_met: the release test of 0.1.10 found it only after two and a half hours (E-505). Read from the end
+    PC vouches for itself while every other verifier says not_met: the release run of 0.1.10 noticed it only in the release test (E-505). Read from the end
     of the build log: the step that adds an entry, then the count of the finished list."""
     step = log.rfind("\n+ TGOS_IMAGE_VERSION=")
     return step >= 0 and "the image's own list gets" not in log[step:] and bool(

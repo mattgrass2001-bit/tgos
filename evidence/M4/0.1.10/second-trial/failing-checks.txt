@@ -1,4 +1,5 @@
-Each remote answer of the run: the verdict, and the checks that failed. K-11 fails in every answer and is not counted (see docs/known-issues.md).
+The remote answers of the run about the desktop image: the verdict, and the checks that failed. K-11 fails in every answer about a protected start and is not counted (see
+docs/known-issues.md). The answer about the NVIDIA image is not here: its record (nvidia-open.txt) holds only the verdict, not_met, and not which check failed.
 Made from the attestations in the run's records (artifact records-run of run 51225750434).
 
 M5/0.1.10/runtime-checks/attest-baseline.json: not_met, mode protected, failed ['K-10', 'K-11']

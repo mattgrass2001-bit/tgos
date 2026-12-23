@@ -3,10 +3,11 @@
 `lab/edge-cases.py` on GitHub's machines, with a virtual TPM (VIRTUAL). Each file is the output of one case; what a case does stands in its description
 (`python3 lab/edge-cases.py list`, and the text above each case). Which requirement it belongs to is in [the 1.0 list](../../../../docs/release-criteria-1.0.md).
 
-## On the images of 0.1.10
+## On the developer build of 0.1.10
 
-The developer build of `9fc421af` (tag `g9fc421a`; image id of the desktop edition `a6e0fe4669d1...`). The images that 0.1.10 is to be published with
-differ from it in one file, the list of boot files that a verifier reads (E-505). [Run 51228708127](https://github.com/mattgrass2001-bit/tgos/actions/runs/51228708127), 2026-12-23, outputs in [release-build/](release-build/).
+The developer build of `9fc421af` (tag `g9fc421a`; image id of the desktop edition `6717a56f5867...`). The images that 0.1.10 is to be published with come from the same
+sources of the system. They differ from it in the build id (`BUILD_ID` in `os-release`, `image-info.json`, a label of the image), in the list of boot files that a verifier
+reads (E-505), and in the build's report about that list. [Run 51228708127](https://github.com/mattgrass2001-bit/tgos/actions/runs/51228708127), 2026-12-23, outputs in [release-build/](release-build/).
 
 | Case | Row of the list | Result |
 |---|---|---|
@@ -21,9 +22,10 @@ differ from it in one file, the list of boot files that a verifier reads (E-505)
 | [`sleep-while-a-flatpak-is-installed`](release-build/sleep-while-a-flatpak-is-installed.txt) | 5.7 | 7 of 7. The download went on after the sleep, and Flatpak found nothing to repair |
 | [`what-a-program-can-make-the-kernel-load`](release-build/what-a-program-can-make-the-kernel-load.txt) | D-221 | 22 of 22. None of the 89 closed modules came when a program without root asked for it |
 
-Two cases of this run failed for reasons in the lab and run again: `the-worst-possible-tuesday` (its answer is explained below, and this run printed polkit's refusal), and
-`steam-and-a-windows-program-start`, where the VM ended Steam ten seconds after the command that had started it, because nothing kept the person's services running after the login
-ended. The lab keeps them now. Two Windows programs ran with Proton in the same case.
+Three more cases of this run did not pass, and run again. Two failed for reasons in the lab: `the-worst-possible-tuesday` (its answer is explained below, and this run printed
+polkit's refusal), and `steam-and-a-windows-program-start`, where the VM ended Steam ten seconds after the command that had started it, because nothing kept the person's services running after the login
+ended. The lab keeps them now. Two Windows programs ran with Proton in the same case. The third, `a-failed-version-comes-again-at-the-shutdown`, stopped before its first step: the
+VM did not run the version that the case begins with, although that version had been loaded and the VM restarted. This is KI-284. The case says nothing about KI-283 yet.
 
 ## On the developer build of `6294a11e`
 
