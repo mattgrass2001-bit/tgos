@@ -964,7 +964,7 @@ For a published flaw with which a program without root can become root or change
 2. `python3 -I tools/new-base.py VERSION`, and the version raised ([above](#the-image-and-the-isos)).
 3. The two bases compared and the kernel swept on GitHub's machines (the lines that the step prints; about 35 minutes with four machines). Every finding is read, and the kernel's change log. A finding that needs more than a line in a list means a version of the usual kind.
 4. The unit tests, and TGOS's own initramfs in the list ([Publishing a version](#publishing-a-version)).
-5. The release run (about 105 minutes), and beside it the VM cases that a kernel can break: `kernel-parts-that-no-game-needs`, `androids-driver-and-programs` and `networks-that-people-use`, where the version has them.
+5. The release run (two and a half to three and a half hours [on GitHub's machines](#the-release-run-on-githubs-machines)), and beside it the VM cases that a kernel can break: `kernel-parts-that-no-game-needs`, `androids-driver-and-programs` and `networks-that-people-use`, where the version has them.
 6. Published and tried on one PC before `stable` moves, as every version ([D-140](decisions.md#d-140)).
 
 The change of the base goes to `dev` as well, in a pull request of its own, unless `dev` has it already.

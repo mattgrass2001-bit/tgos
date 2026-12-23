@@ -29,8 +29,8 @@ We read those 302 one by one: the record, the repair, the source of 7.3.9 and th
 
 So **85** of the 302 can be reached by a program without root.
 
-**That is counted for the TGOS that is on `dev`.** "Closed in TGOS" contains the guards of [D-264](../../../docs/decisions.md#d-264), which come with the version after 0.1.10. On 0.1.10 itself 21 of those 31 are closed by nothing of TGOS's: 8 in the performance counters, 6 in multipath TCP, 5 that need packets by hand in a namespace of the program's own (GRE tunnels 3, `AF_PACKET` 1, `AF_XDP` 1), and 2 in the counters of Intel graphics.
-The kernel's own setting may stop a few of the counters there, which we did not look into. So on 0.1.10 it is up to 106.
+**That is counted with the guards of [D-264](../../../docs/decisions.md#d-264) and without those of [D-341](../../../docs/decisions.md#d-341), which close four of the 85.** "Closed in TGOS" contains the guards of D-264 and the closed sockets of virtual machines ([D-260](../../../docs/decisions.md#d-260)); both come with the version after 0.1.10. On 0.1.10 itself 22 of those 31 are closed by nothing of TGOS's: 8 in the performance counters, 6 in multipath TCP, 5 that need packets by hand in a namespace of the program's own (GRE tunnels 3, `AF_PACKET` 1, `AF_XDP` 1), 2 in the counters of Intel graphics, and 1 in the sockets of virtual machines (`vsock`).
+The kernel's own setting may stop a few of the counters there, which we did not look into. So on 0.1.10 it is up to 107. (Until a later review read the list again, this said 21 and 106: the flaw in `vsock` was counted as closed there too.)
 
 What the 85 do, by the records and the source:
 

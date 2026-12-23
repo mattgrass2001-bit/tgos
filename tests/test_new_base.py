@@ -14,6 +14,7 @@ nb = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(nb)
 
 OLD, NEW = "7.3.9-ogc1.1.fc45.x86_64", "7.99.1-ogc1.1.fc45.x86_64"                 # a version and a day that never come, so that no real base is ever this one
+VERSION = "99.0.0"                                                              # and a version of TGOS that never comes: the lists of the checkout will name the next ones
 REPOS = {"desktop": "ublue-os/bazzite", "nvidia": "ublue-os/bazzite-nvidia-open"}
 
 
@@ -53,11 +54,12 @@ def test_the_digests_stand_in_the_one_place():
 
 
 def test_an_earlier_base_of_the_same_version_goes_and_a_published_one_stays():
-    entries = [{"releases": releases, **more} for releases, more in ((["0.9.0"], {}), (["0.9.0"], {"withdrawn": "", "published_images": []}), (["0.9.0"], {"published_images": ["ghcr.io/x"]}), (["0.9.0"], {"withdrawn": "a flaw"}),
-                                                                     (["0.9.0"], {"withdrawn_modules": {"a": "a flaw"}}), (["0.1.10"], {}), (["0.1.10", "0.9.0"], {}))]
+    entries = [{"releases": releases, "kernel_version": OLD, **more} for releases, more in ((["0.9.0"], {}), (["0.9.0"], {"withdrawn": "", "published_images": []}), (["0.9.0"], {"published_images": ["ghcr.io/x"]}), (["0.9.0"], {"withdrawn": "a flaw"}),
+                                                                     (["0.9.0"], {"withdrawn_modules": {"a": "a flaw"}}), (["0.1.10"], {}))]
     for key in ("entries", "kernels"):
-        lst = {key: list(entries), "format": 1}
-        assert nb.without_earlier(lst, key, "0.9.0") == 2 and lst == {key: entries[2:], "format": 1}
+        lst = {key: [*entries, {"releases": ["0.1.10", "0.9.0"], "kernel_version": NEW}], "format": 1}
+        assert nb.without_earlier(lst, key, "0.9.0") == (2, [NEW]) and lst == {key: [*entries[2:], {"releases": ["0.1.10"], "kernel_version": NEW}], "format": 1}
+        assert nb.without_earlier(lst, key, "0.9.0") == (0, [])
 
 
 @pytest.mark.parametrize("there, last, note", [("v0.1.8 v0.1.9 v0.1.10", "0.1.10", ""), ("v0.1.8 v0.1.9 v0.9.0", "0.1.9", "0.1.10 has no tag yet"), ("", "0.1.10", "0.1.10 has no tag yet"), (None, "0.1.10", "could not be looked up")])
@@ -82,14 +84,16 @@ def test_the_lines_for_the_lab():
 @pytest.fixture
 def checkout(monkeypatch, tmp_path):
     """A checkout with the files that the step changes; `run` writes down what it would start, and the tables come as empty files."""
-    for name in ("lab/bases.sh", "data/reference/boot-files.json", "data/reference/kernel-modules.json", "release/tested-images.json"):
+    for name in ("lab/bases.sh", "data/reference/boot-files.json", "data/reference/kernel-modules.json"):
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / name).write_text((REPO / name).read_text())
+    (tmp_path / "release").mkdir()
+    (tmp_path / "release/tested-images.json").write_text(json.dumps({v: {} for v in ("0.1.8", "0.1.9", "0.1.10")}))
     (tmp_path / "fixtures").mkdir()
     monkeypatch.setattr(nb, "REPO", tmp_path)
     monkeypatch.setattr(nb, "BASES", tmp_path / "lab/bases.sh")
     monkeypatch.setattr(nb, "FIXTURES", tmp_path / "fixtures")
-    monkeypatch.setattr(nb, "newest", lambda tag: (PINNED, pair()))
+    monkeypatch.setattr(nb, "newest", lambda tag: (PINNED, pair()) if tag == "stable" else pytest.fail(f"asked for {tag}"))
     monkeypatch.setattr(nb, "tags", lambda: "a\trefs/tags/v0.1.9\n")
     (tmp_path / "records/cve/published/2026").mkdir(parents=True)
     (tmp_path / "records/cve/published/2026/CVE-2026-1.json").touch()
@@ -99,9 +103,9 @@ def checkout(monkeypatch, tmp_path):
 
 
 def test_the_whole_step(checkout, capsys, tmp_path):
-    assert nb.main(["0.9.0", "--records", str(tmp_path / "records"), "--keep", str(tmp_path / "kernel")]) == 0
+    assert nb.main([VERSION, "--records", str(tmp_path / "records"), "--keep", str(tmp_path / "kernel")]) == 0
     desktop, nvidia = (f"ghcr.io/{REPOS[v]}@sha256:{d * 64}" for v, d in (("desktop", "c"), ("nvidia", "d")))
-    assert checkout[:4] == [[f"tools/{tool}", "add", "--image", name, "--release", "0.9.0", *more] for name, ref in (("tgos", desktop), ("tgos-nvidia", nvidia))
+    assert checkout[:4] == [[f"tools/{tool}", "add", "--image", name, "--release", VERSION, *more] for name, ref in (("tgos", desktop), ("tgos-nvidia", nvidia))
                             for tool, more in (("bootfiles.py", ["--base", ref, "--registry", ref]), ("kernelmodules.py", [ref]))]
     assert [c[1] for c in checkout[4:8]] == ["fetch", "unpack", "early", "initcalls"] and checkout[4][2:] == ["kernel", desktop]
     assert checkout[6][3:] == [f"fixtures/early-words-{NEW}.tsv", NEW, "the base ghcr.io/ublue-os/bazzite@sha256:cccccccccccc"] and checkout[7][3] == f"fixtures/initcalls-{NEW}.tsv"
@@ -114,7 +118,7 @@ def test_the_whole_step(checkout, capsys, tmp_path):
 def test_a_kernel_that_was_examined_already_needs_no_second_sweep(checkout, capsys, tmp_path):
     for kind in ("early-words", "initcalls", "param-effects"):
         (tmp_path / f"fixtures/{kind}-{NEW}.tsv").touch()
-    assert nb.main(["0.9.0"]) == 0 and len(checkout) == 4
+    assert nb.main([VERSION]) == 0 and len(checkout) == 4
     said = capsys.readouterr().out
     assert "compare-bases" in said and "sweep" not in said and "\n3. tools/kernel-fixes.py, with a clone of the CVE records.\n4. The unit tests" in said
 
@@ -130,24 +134,36 @@ def test_a_step_that_failed_can_be_started_again(checkout, monkeypatch, capsys, 
             raise nb.subprocess.CalledProcessError(1, "tool")
         run(*command)
     monkeypatch.setattr(nb, "run", fails)
-    assert nb.main(["0.9.0"]) == 2 and (tmp_path / "lab/bases.sh").read_text() == before
+    assert nb.main([VERSION]) == 2 and (tmp_path / "lab/bases.sh").read_text() == before
     monkeypatch.setattr(nb, "run", run)
     checkout.clear()
-    assert nb.main(["0.9.0"]) == 0 and len(checkout) == 8 and "c" * 64 in (tmp_path / "lab/bases.sh").read_text()
+    assert nb.main([VERSION]) == 0 and len(checkout) == 8 and "c" * 64 in (tmp_path / "lab/bases.sh").read_text()
 
 
-def test_what_an_earlier_base_of_this_version_left_is_taken_out_of_both_lists(checkout, tmp_path):
+def test_what_an_earlier_base_of_this_version_left_is_taken_out_of_both_lists(checkout, capsys, tmp_path):
     lists = [tmp_path / f"data/reference/{name}.json" for name in ("boot-files", "kernel-modules")]
     before = [json.loads(p.read_text()) for p in lists]
+
+    def named_in_a_shared_entry():
+        for p, key in zip(lists, ("entries", "kernels")):
+            data = json.loads(p.read_text())
+            data[key][0]["releases"].append(VERSION)
+            p.write_text(json.dumps(data))
+    named_in_a_shared_entry()
+    assert nb.main([VERSION]) == 0 and [json.loads(p.read_text()) for p in lists] == before
+    capsys.readouterr()
+    named_in_a_shared_entry()
     for p, key in zip(lists, ("entries", "kernels")):
         data = json.loads(p.read_text())
-        data[key].append({**data[key][-1], "kernel_version": "7.98.0", "releases": ["0.9.0"], "published_images": []})
+        data[key].append({**data[key][-1], "kernel_version": "7.98.0", "releases": [VERSION], "published_images": []})
         p.write_text(json.dumps(data))
-    assert nb.main(["0.9.0"]) == 0 and [json.loads(p.read_text()) for p in lists] == before
+    assert nb.main([VERSION]) == 0 and [json.loads(p.read_text()) for p in lists] == before
+    said = capsys.readouterr().out
+    assert said.count(f"1 entries of an earlier base for {VERSION} are gone") == 2 and said.count(f"{VERSION} no longer stands in the entry of ") == 2
 
 
 def test_records_that_are_not_there_are_noticed_before_anything_is_read(checkout, capsys, tmp_path):
-    assert nb.main(["0.9.0", "--records", str(tmp_path / "nothing")]) == 2 and not checkout and "has no records" in capsys.readouterr().err
+    assert nb.main([VERSION, "--records", str(tmp_path / "nothing")]) == 2 and not checkout and "has no records" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("newest, code, says", [
@@ -155,7 +171,7 @@ def test_records_that_are_not_there_are_noticed_before_anything_is_read(checkout
 def test_nothing_is_changed_without_a_new_base(checkout, monkeypatch, capsys, tmp_path, newest, code, says):
     monkeypatch.setattr(nb, "newest", newest)
     before = (tmp_path / "lab/bases.sh").read_text()
-    assert nb.main(["0.9.0"]) == code and not checkout and (tmp_path / "lab/bases.sh").read_text() == before
+    assert nb.main([VERSION]) == code and not checkout and (tmp_path / "lab/bases.sh").read_text() == before
     out = capsys.readouterr()
     assert says in out.out + out.err
 

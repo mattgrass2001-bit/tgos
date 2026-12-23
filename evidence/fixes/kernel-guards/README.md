@@ -54,7 +54,7 @@ Each part is opened by an empty file `/etc/tgos/programs-may-use-NAME` and a res
 
 @@VM661@@
 
-How long the guards may read was the hard part of E-661. The kernel proves that a guard ends before it takes it, by following each way through it. With a counter it gave up at about 60 rounds. The guard now asks the kernel in each round whether it may go on (`may_goto`, Linux 6.9 and later), and where it may not, it says no. The kernel followed 447 instructions for it (162 are there), and 449 for the loading of modules (230 are there); a million is the limit.
+How long the guards may read was the hard part of E-661. The kernel proves that a guard ends before it takes it, by following each way through it. With a counter it gave up at about 60 rounds. The guard now asks the kernel in each round whether it may go on (`may_goto`, Linux 6.9 and later), and where it may not, it says no. The kernel followed 447 instructions for it (162 are there), 449 for the loading of modules (230 are there), and 75 for the options of a socket (31 are there); a million is the limit.
 
 Three settings that look like a simpler way were tried in small VMs with the same kernel and do not do it: `kernel.perf_event_paranoid=4` changed nothing; with `net.mptcp.enabled=0` a program in a network of its own had MPTCP again; `crypto.af_alg_restrict=2` refused the encryption service to root as well.
 
@@ -88,4 +88,4 @@ A second review read the change of E-661, also in small VMs with the real kernel
 - The record named one kind of socket too many as still loaded, and an old number.
 - **IPsec's rules can also be given to a single socket, as an option of it.** The guard for sockets does not see that. A sixth guard refuses it where the socket's network belongs to a user namespace.
 
-Afterwards 102 faults were planted in the guards, in K-15 and in the tools for a new base, one at a time. 97 are noticed by the tests; the other five change nothing that anybody could see.
+Afterwards 108 faults were planted in the guards, in K-15 and in the tools for a new base, one at a time. 103 are noticed by the tests; the other five change nothing that anybody could see.

@@ -2,7 +2,7 @@
 
 2026-12-23, for the version after 0.1.10. Level: UNIT, and the answers of the registry and of kernel.org. No new image was built and no PC was started for this.
 
-[E-660](../kernel-flaws-7.3.9/README.md) found that a program without root can reach 85 published flaws of 0.1.10's kernel on the TGOS that is on `dev` (more on 0.1.10 itself), and that only a newer kernel repairs most of them. So two questions count: how long a repair takes to a TGOS PC, and whether somebody who judges a PC can see that its repairs are missing.
+[E-660](../kernel-flaws-7.3.9/README.md) found that a program without root can reach 85 published flaws of 0.1.10's kernel with the guards of D-264 (up to 107 on 0.1.10 itself; four fewer with D-341), and that only a newer kernel repairs most of them. So two questions count: how long a repair takes to a TGOS PC, and whether somebody who judges a PC can see that its repairs are missing.
 
 ## Where the days go
 
@@ -32,7 +32,7 @@ So the way to Bazzite takes 3 to 10 days, and TGOS's own part took 12 the last t
 
 **Tried on the last base change.** On the commit before Bazzite 45.20261221 came in, the step made the same `boot-files.json` and `kernel-modules.json` as the work of 2026-12-22, byte for byte, in 7 minutes and 49 seconds ([output](redo.txt)). The two tables were not part of that run; made afterwards by the same function, in 3 seconds, they are the same bytes too. `--records` was not part of it either; that program runs alone in 5 seconds. By hand it had been several steps with a look at the documents between them.
 
-The third table needs a VM for each of the kernel's parameters: for 7.3.9 that was 34 minutes on four of GitHub's machines at the same time.
+The third table needs a VM for each of the kernel's parameters: for 7.3.9 that was 34 minutes on four of GitHub's machines at the same time ([the run](https://github.com/mattgrass2001-bit/tgos/actions/runs/51089347363), 2026-12-22 from 14:59 to 15:33 UTC).
 
 ## What a judge sees (E-662)
 
@@ -64,3 +64,5 @@ Three independent reviewers read the check, the tools and the texts, and tried t
 - **`--require-fixes 30` refused a kernel that lacked nothing when the verifier's list was nine days old,** and accepted one that lacked a repair of last week by the same list. The number of days that is given decides now, in both cases.
 - The test of the list of boot files had become too kind: it no longer noticed a second entry for a published version. It does again.
 - Smaller points: a wrong reason in the everyday text, no day in its warning, a sample in a test that could have come true, the first version of a new series of Linux, one title for two states of the daily look.
+
+Two more read the repairs. They found that some tests would have failed on the next right list or the next published version, because they read the lists that the step changes; they have lists of their own now. The step also left the name of an unpublished version in an entry that a published one shares.

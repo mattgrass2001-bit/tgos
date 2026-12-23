@@ -13,7 +13,7 @@ the same Bazzite with the same kernel, or are not newer than the pinned ones. Th
     data/reference/kernel-fixes.json      the published repairs that the kernels lack, with --records (tools/kernel-fixes.py)
 
 and prints what is left: the lines for lab/github/request.txt that compare the two bases and boot the new kernel with every parameter, and what a person has to read. Entries of an earlier base for
-the same VERSION, which was never published, go. lab/bases.sh is written last: when the step fails before that, it can be started again. Nothing is committed. About ten GB are read and not kept. Whether Universal Blue signed the images is checked by the build (lab/bases.sh).
+the same VERSION, which was never published, go; from an entry that another version has too, only VERSION goes. lab/bases.sh is written last: when the step fails before that, it can be started again. Nothing is committed. About ten GB are read and not kept. Whether Universal Blue signed the images is checked by the build (lab/bases.sh).
 
 `--tag testing` takes Bazzite's trial version: only for a flaw that cannot wait, and never without the full tests. Needs git, the program `zstd`, and `objdump` for the tables.
 Exit status: 0 done, 1 there is nothing newer, 2 something went wrong; the files that were changed are then named by `git status`.
@@ -77,11 +77,15 @@ def with_bases(text: str, today: dict) -> str:
     return text
 
 
-def without_earlier(lst: dict, key: str, version: str) -> int:
-    """Take the entries out that only this version names: it was never published, and what stands in its new base is read anew. An entry with something published or withdrawn stays."""
+def without_earlier(lst: dict, key: str, version: str) -> tuple[int, list[str]]:
+    """Take the entries out that only this version names: it was never published, and what stands in its new base is read anew. An entry with something published or withdrawn stays. In an entry that
+    another version names too, only the name goes. The answer: how many went, and the kernels of the shared ones."""
     gone = [e for e in lst[key] if e["releases"] == [version] and not (e.get("published_images") or e.get("withdrawn") or e.get("withdrawn_modules"))]
     lst[key] = [e for e in lst[key] if e not in gone]
-    return len(gone)
+    shared = [e for e in lst[key] if version in e["releases"] and len(e["releases"]) > 1]
+    for e in shared:
+        e["releases"] = [r for r in e["releases"] if r != version]
+    return len(gone), sorted({e["kernel_version"] for e in shared})
 
 
 def tags() -> str:
@@ -146,9 +150,12 @@ def main(argv: list[str] | None = None) -> int:
         for name, key in (("boot-files", "entries"), ("kernel-modules", "kernels")):
             path = REPO / f"data/reference/{name}.json"
             lst = json.loads(path.read_text())
-            if gone := without_earlier(lst, key, a.version):
+            gone, shared = without_earlier(lst, key, a.version)
+            if gone or shared:
                 path.write_text(json.dumps(lst, indent=2) + "\n")
                 print(f"{name}.json: {gone} entries of an earlier base for {a.version} are gone")
+            for other in shared:
+                print(f"{name}.json: {a.version} no longer stands in the entry of {other}, which other versions have too. Look whether the earlier base brought something into it that they do not have")
         for variant, (_, image) in IMAGES.items():
             run(sys.executable, "-I", REPO / "tools/bootfiles.py", "add", "--image", image, "--release", a.version, "--base", references[variant], "--registry", references[variant])
             run(sys.executable, "-I", REPO / "tools/kernelmodules.py", "add", "--image", image, "--release", a.version, references[variant])
