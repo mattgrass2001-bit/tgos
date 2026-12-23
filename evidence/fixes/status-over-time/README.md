@@ -28,8 +28,16 @@ GitHub's container has no polkitd and no systemd that runs, so these are here:
 
 `private_systemd.py` runs the machine's systemd as PID 1 of namespaces of its own, `polkit_pc.py` a polkitd with three made-up accounts; both say at their top what is made up.
 
+## What a second review changed
+
+- A failed attestation was no longer told as "the last try" when the clock had jumped: after a start whose clock began in 2020, or when it had been an hour ahead. The two tries are now compared by the PC's uptime
+  (`test_the_uptime_of_an_earlier_start_says_nothing_about_this_one`; the case with the hour is in the test before it).
+- `lab/github/this-checkout.sh` would have stopped at the new unit as soon as the image below had it: with systemd 255 `systemctl is-enabled` calls it disabled (`test_the_lab_can_lay_a_checkout_over_an_image_that_has_the_units`).
+- Of 41 protections that were taken away one at a time, 8 were not noticed. Six have a test now. One could never have an effect and is gone (a check for a file named on the command line, in the model). The last, `O_NOFOLLOW` for the lock of the status, has none while only root can write its folder.
+- Links in `/etc` that an older version's `[Install]` section may have left for `tgos-status.service` at `suspend.target` only start one check more, before the sleep: the check after it came in 8 of 8 made-up sleeps, with the systemd above.
+
 ## Not shown
 
-- A real sleep. The image has systemd 262 and polkit 127, and here it was 255 and 124.
+- A real sleep, and whether the kernel's two clocks differ after a suspend-to-idle in the lab's VM (D-373). The image has systemd 262 and polkit 127, and here it was 255 and 124.
 - How the longer question looks in Plasma's password window.
 - The four units of the start and of the shutdown in a start of their own: they were started by hand here, with their conditions taken away.

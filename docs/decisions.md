@@ -2364,7 +2364,7 @@ Open decisions that only the maintainer can take are not recorded here until the
      two stay without a password, and the boot snapshot is often stale after a login (KI-01).
   5. `--job-mode=replace` in the trigger (systemctl's default, what the dashboard's `systemctl start` used before, and the
      audit's suggestion): it reverses jobs that are already queued and not irreversible, for the unit and for what its
-     transaction pulls in (`network-online.target` and what that wants for `tgos-attest.service`, `sysinit.target`, and a
+     transaction pulls in (`sysinit.target`, for `tgos-attest.service` until [D-375](#d-375) also `network-online.target` and what that wants, and a
      stop of `shutdown.target` by the default `Conflicts=`), for example while root isolates to `rescue.target`. `fail`
      refuses such a start instead, and still joins a start job of the unit that is already queued (the boot snapshot), so
      the dashboard loses nothing it needs. This is systemd's documented meaning of the modes; neither was tried here.
@@ -7927,13 +7927,14 @@ does (2026-12-22)**
   1. The helper measures and writes under a lock (`/run/tgos/.status.json.lock`, which only root can open). A second check waits and then measures, so what is written last was measured last.
   2. The snapshot holds the time at which the measurement began and how long the PC had slept until then. If it has slept since, the dashboard calls the check old. That holds whatever became of the check after the sleep.
   3. `tgos-status-after-sleep.service` runs after every kind of sleep. It lets the count of starts begin anew and restarts the check.
-  4. Nothing is green over an old check: the verdict, the mode, the tiles, the games and both views. What `pkexec tgos status` said counts for as long as a snapshot would, or until root's own is newer.
+  4. Nothing is green over an old check: the verdict, the mode, the tiles, the games and both views. What `pkexec tgos status` said counts for as long as a snapshot would, or until root's own file is written again.
 - **Rejected alternatives and why:**
   1. Compare the times before writing, without a lock. Two programs can both compare first and then write.
   2. A lock on the folder or on `status.json`. Every program can open those, and then hold root's check up for ever.
   3. A helper that measures again when the PC slept meanwhile. A check that is over just before the sleep takes the start for after the sleep with it too, so the unit is needed anyway, and then the loop is not.
   4. No limit on the starts of `tgos-status.service`. Any program of the person at the screen may start it (INV-18), and it runs as root.
 - **Consequences:** right after a sleep the dashboard says "from before the PC slept" until the new check is written, some seconds. A machine whose host stops it does not count that as a sleep.
+  By the kernel's source a suspend-to-idle does not count either where the processor's driver has no idle state for it, because the clock then goes on; the lab's VM may be such a machine (not tried). There only the check after the sleep helps.
 - **Evidence:** E-726, [record](../evidence/fixes/status-over-time/README.md), `tests/test_status_over_time.py`, `tests/test_dashboard_packaging.py`, `tests/test_dashboard_model.py`, `tests/test_dashboard_window.py`.
 
 ### D-374
@@ -7949,6 +7950,8 @@ does (2026-12-22)**
   1. Order by the signed `issued_at`. It says when the verifier judged, and a verifier can get the older evidence later.
   2. A file for each verifier. Nothing in TGOS would read the others: the one who asks for a result has it from `--json`.
 - **Consequences:** a PC without a configured verifier keeps the last result of any verifier, as before. The run record `attest-last.json` is not shown as "the last try" once a later result is saved.
+  Later means by the PC's uptime in the same start (`finished_uptime` in the record), because its clock can jump.
+  An attestation from before a sleep stays current for the rest of its ten minutes. The verifier signed it for that long, and a game's server that holds it cannot see the sleep either.
 - **Evidence:** E-726, [record](../evidence/fixes/status-over-time/README.md), `tests/test_status_over_time.py`.
 
 ### D-375
