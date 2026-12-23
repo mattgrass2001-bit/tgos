@@ -44,6 +44,16 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 - Engine: The TPM works, but the firmware's measurement log has no SHA-256 values. Enable the SHA-256 PCR bank in firmware setup (under TPM, Security Device or Trusted Computing) or update the firmware. If Windows with BitLocker is on this PC, have its recovery key ready first.
 - Simple: If Windows is on this PC, first get its BitLocker recovery key (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. The security chip works, but the PC's firmware does not record the start in the form that is needed. Turn on the "SHA-256 PCR bank" in the BIOS settings (under TPM, Security Device or Trusted Computing), or install the newest BIOS.
 
+**key_proof_missing**
+
+- Engine: Update TGOS on the PC being checked to version 0.9 or newer: only then does it send the proof that this verifier asks for. No firmware setting is needed.
+- Simple: Update TGOS on the PC that is checked to version 0.9 or newer. No other setting has to be changed.
+
+**key_proof_failed**
+
+- Engine: Check this PC again. If it fails again, update TGOS and install the newest BIOS from the maker of the board or PC. If it still fails, report the TPM model and the detail to the verifier's operator.
+- Simple: If Windows is on this PC, first get its BitLocker recovery key (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Check this PC again. If it fails again, update TGOS, and install the newest BIOS from the maker of the board or PC. If it still fails, tell the people who run the check the name of the security chip and what is written here.
+
 **no_log**
 
 - Engine: The system has no measurement log of this start (without root it cannot be read: run tgos status with sudo). If this kernel was started by kexec, a fast restart that leaves the firmware out, restart the PC fully. Otherwise the firmware hands over no log: check that the TPM is enabled in firmware setup and that the PC starts in UEFI mode, not CSM or legacy, then update the firmware.
@@ -333,6 +343,12 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 **INTC-302-303: The security chip's firmware may be too old for a game** Activision says that it may need an update for Call of Duty. Install the newest BIOS from the support page of the PC's or board's maker.
 
 **ST-TPM-FAIL: The security chip's firmware has a known flaw** It can give away a secret key by how long it takes to answer (TPM-Fail). Get the update of the TPM's firmware from the PC's maker.
+
+**TPM-REF-CODE: The security chip is missing a security fix** Two flaws of the chip's program became known in August 2026. Somebody with administrator rights on this PC could make the chip vouch for a key that is not in it, so an anti-cheat may refuse this PC. Install the newest BIOS from the support page of the PC's or board's maker. If there is no newer one yet, look again later.
+
+**TPM-REF-CODE-ME: The security chip is missing a security fix** Two flaws of the chip's program became known in August 2026. Somebody with administrator rights on this PC could make the chip vouch for a key that is not in it, so an anti-cheat may refuse this PC. On the support page of the PC's or board's maker, look for the newest BIOS and for an update of "Intel ME" or "CSME", and install what is newer than what the PC has. If there is nothing yet, look again later.
+
+**TPM-REF-CODE-CHIP: The security chip is missing a security fix** Two flaws of the chip's program became known in August 2026. Somebody with administrator rights on this PC could make the chip vouch for a key that is not in it, so an anti-cheat may refuse this PC. Get the update of the TPM's firmware from the PC's or board's maker. If there is none yet, look again later.
 
 **ROCA: The security chip has a weak key** With enough computing power somebody could make software pass as this chip (ROCA), so an anti-cheat may refuse it. No update repairs a key that was made at the factory. Ask the maker of the PC or of the chip for a replacement.
 

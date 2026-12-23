@@ -428,6 +428,7 @@ class Dry(ec.Edge):
             self.iommu = "off" not in args[-2:]
         if script == "verifier-start.sh":
             self.old_verifier = "VERIFIER_SRC" in kw
+            self.takes_no_proof = kw.get("VERIFIER_KEY_PROOF") == "report"
         if script == "verifier-start.sh" and "VERIFIER_DATA" in kw:
             self.pinned = [e["releases"] for e in json.loads((Path(kw["VERIFIER_DATA"]) / "reference/boot-files.json").read_text())["entries"] if e["pins_deployment"]]
         if script == "verifier-start.sh" and "VERIFIER_STATE" in kw:                   # the evidence that it will keep
@@ -480,7 +481,10 @@ class Dry(ec.Edge):
             assert shlex.split(command)[:2] == ["sudo", "tgos"] or lies and shlex.split(command)[:5] == ["sudo", "python3", "-I", "-c", ec.LIAR]
             io1 = self.io1.get((self.old_verifier, self.iommu, lies), ("pass", "measured"))
             failing = self.failing or (["IO-1"] if io1[0] == "fail" else [])
+            if not (self.old_verifier or self.proves or self.takes_no_proof):                                      # D-365
+                failing = ["TPM-1", *failing]
             return 1 if failing else 3 if lies else rc, json.dumps({"result": {
+                **({} if self.old_verifier else {"attestation_key": {"proof": self.proof or ("certified" if self.proves else "missing")}}),
                 "subject": {"ak_name": self.name, "ek_pseudonym": self.name}, "verdicts": {"eac_linux_v2_platform_requirements": {"failing": failing}},
                 "checks": [{"id": "K-13", "status": status, "basis": "measured", "detail": detail}, {"id": "IO-1", "status": io1[0], "basis": io1[1], "detail": "x"}]}})
         if "tpm2-measure.log" in command:
@@ -596,6 +600,8 @@ class Dry(ec.Edge):
             return 0, "kept" if self.keeps else ""
         if command.startswith("grep -q '^def count_measured_state' /usr/lib/tgos/src/"):
             return int(not self.knows), ""
+        if command.startswith("grep -q '^def prove_key(' /usr/lib/tgos/src/"):
+            return int(not self.proves), ""
         if command.startswith("sudo sha256sum /usr/lib/modules/"):
             return 0, f"{self.initrd}  /usr/lib/modules/x/initramfs.img"
         if command == "ls /sys/bus/pci/devices":
@@ -629,6 +635,7 @@ class Dry(ec.Edge):
     asks, removed, lock_is_met, wrong, switched = False, False, True, "", False
     service, had_service, stays = True, True, False
     old_verifier, initrd, knows = False, "bb", False
+    takes_no_proof, proves, proof = False, True, None
     iommu, listed = True, {"0.1.8": "aa", "image build 45-tgos.0.1.9": "bb"}
     judged = {True: (3, "pass", "all measured"), False: (1, "fail", "no IOMMU was running")}
     # (the installed version's verifier, an IOMMU, a report that lies): IO-1's status and basis
@@ -809,7 +816,7 @@ class OtherPc:
 
     def ssh(self, command):
         if " attest --verifier " in command:
-            return 1, json.dumps({"result": {"verdicts": {"eac_linux_v2_platform_requirements": {"failing": ["K-2"]}}}})
+            return 1, json.dumps({"result": {"attestation_key": {"proof": "certified"}, "verdicts": {"eac_linux_v2_platform_requirements": {"failing": ["K-2"]}}}})
         if "player.py" not in command:
             return None
         account = re.search(r"--account (\w+)", command)[1]
@@ -1206,6 +1213,22 @@ def test_a_version_that_has_the_newer_verifier_must_see_the_lie_too(change, wron
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED: the version's own verifier")]
     assert len(failed) == len(wrong) and all(w in line for w, line in zip(wrong, failed))
+
+
+@pytest.mark.parametrize("proves", [True, False])
+def test_this_checkout_s_verifier_takes_a_version_before_0_9_and_says_that_the_key_proof_is_missing(proves, tmp_path, monkeypatch):
+    """D-365: this checkout's verifier insists on the key proof of a version that has one, and a case that starts from an older version still has a verdict to look at."""
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.proves = proves
+    ec.CASES["a-report-that-hides-an-iommu-that-is-off"][0](v)
+    assert v.takes_no_proof is (not proves)
+    v.iommu = True
+    v.proof = "missing" if proves else "certified"                                       # the answer does not say what the version can do
+    ec.own_verifier(v)(v)
+    v.r.file.flush()
+    said = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++")]
+    assert [line for line in said if "FAILED" in line] == [said[-1]] and "the key proof is " + v.proof in said[-1]
 
 
 def test_only_the_case_that_shows_what_the_initrd_measures_marks_it_and_only_its_own(tmp_path, monkeypatch):

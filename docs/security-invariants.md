@@ -251,7 +251,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   could recover, and the relying party's challenge. A proof for a player's connection (for the version after 0.1.10,
   [D-350](decisions.md#d-350)) has the label `tgos-attest-session-v1` instead, and the binding to that connection in the
   challenge's place: the result names the two in different fields, and an answer to a challenge never counts for a
-  connection. A session lives 120 s and can be used once. The values of PCR 0 to 9
+  connection. A session can be used once, and its answer has to be complete within
+  30 s (`--answer-limit`, at most 60; [D-366](decisions.md#d-366), for 0.9; 120 s up to 0.1.10). The values of PCR 0 to 9
   and 14 that the policy uses come from the replay of the event log, which the quote must match; PCR 10 is bound
   through the replay of the IMA list. Values that the attester states are never used.
 - **Details:** the session id (16 bytes) and the secret (32 bytes) are random; a challenge has 8 to 64 bytes, a `session_binding` 32, and a
@@ -267,7 +268,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   program with administrator rights on it, gives the TPM the other connection's value. That helper has to stay for the next
   question: up to 420 seconds later with the numbers a game server starts with (KI-390, [R6](threat-model.md#r6--relay--cuckoo-attestation--partial--out-of-scope-fixable)).
 - **Enforced in:** `src/tgos/evidence.py` `derive_nonce`, `REQUIRED_BOUND_PCRS`; `src/tgos/verifier/service.py`
-  `SESSION_TTL`, `Verifier.create_session`, `Verifier._open_session`, `Verifier._consume`, `Verifier._admit`,
+  `ANSWER_LIMIT`, `SESSION_TTL`, `Verifier.create_session`, `Verifier._open_session`, `Verifier._consume`, `Verifier._admit`,
   `Verifier.appraise`, `PCR_BANKS`; `src/tgos/tpm/quote.py` `verify_quote`; `src/tgos/tpm/structures.py`
   `parse_pcr_selection_list`. The binding: `src/tgos/session.py` `binding`, `PlayerSessions`.
 - **Tests:** `tests/test_vectors_core.py::test_wrong_nonce_rejected`,
@@ -279,9 +280,12 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_review_regressions.py::test_verifier6_sha1_attestation_keys_and_quotes_are_refused`,
   `tests/test_audit_verifier.py::test_tpm1_a_quote_over_a_bank_the_verifier_does_not_use_is_refused_before_the_session_is_used`,
   `tests/test_audit_verifier.py::test_tpm3_a_quote_with_an_sm3_bank_is_refused_before_the_session_is_used` (0.1.8),
-  `tests/test_player_session.py` (the label and the field of a binding, and every refusal of a game server). No unit test sends
-  evidence after the 120 s; P-04 does.
-- **Level:** PHYSICAL: with the real TPM, evidence handed in after 125 s was refused (P-04), accepted evidence sent again
+  `tests/test_player_session.py` (the label and the field of a binding, and every refusal of a game server),
+  `tests/test_key_proof.py::test_an_answer_after_the_limit_is_refused`,
+  `tests/test_key_proof.py::test_waiting_for_the_verifier_is_not_counted_against_the_pc`,
+  `tests/test_key_proof.py::test_over_http_the_limit_ends_with_the_last_byte_of_the_answer` (for 0.9). P-04 sends evidence after the limit in the lab
+  (`tests/test_result_linkers.py::test_p04_waits_for_the_answer_limit_and_a_verifier_without_one_does_not_pass`).
+- **Level:** the limit of 30 s (for 0.9) is UNIT (E-710). The rest: PHYSICAL: with the real TPM, evidence handed in after 125 s, when the session of 120 s was over, was refused (P-04), accepted evidence sent again
   in three ways was refused (N-09ap), and a correctly signed quote over PCR 0 to 7 only failed MB-1 and TPM-1 (N-09f)
   ([record](../evidence/physical/security-2026-12-11.md), E-067). VIRTUAL: P-04, N-09a, N-09f (PCR 8, 9 and 14 left
   out) ([report](../evidence/M6/tgos-dev-0.1.7/security-report.md)). Not executable in the security suite: a relay (X-05).
@@ -347,7 +351,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 
 ## INV-09
 
-**The AK is a restricted key of the same TPM as the EK.**
+**The AK is a restricted key of the same TPM as the EK, and the TPM itself says so.**
 
 - **Rule:** the AK must be a restricted signing key that the TPM made and can never export (`fixedTPM`, `fixedParent`,
   `sensitiveDataOrigin`, `restricted`, `sign`, not `decrypt`), an RSA key of at least 2048 bits, with a name algorithm
@@ -359,13 +363,21 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   requires the quote's `qualifiedSigner` to be the AK's Qualified Name under the EK. That check is also what ties the EK
   area the client presents to the TPM's own key, and so makes one pseudonym per TPM true ([D-123](decisions.md#d-123),
   amended by E-251); the result's `subject.ek_pseudonym_bound` says whether it held.
+- **The TPM's own word (for 0.9, [D-365](decisions.md#d-365)):** the secret alone does not prove it on a TPM without the repair for
+  CVE-2026-6726 ([KI-405](known-issues.md)). So the TPM must also certify the AK (`TPM2_Certify`) with three HMAC keys that the verifier made
+  for this session and wrapped for the EK. Each statement must carry the AK's Name and, as its Qualified Name, the AK's under this EK; the
+  second is what a key outside the TPM does not get. TPM-1, the TPM's trust and `ek_pseudonym_bound` need all three. A proof that is there and
+  does not hold is never accepted; one that is missing only with `--key-proof-check report`. The result then says `missing`, its pseudonym is not
+  bound, and `tgos verify-result` says so and refuses it with `--require-met` or `--require-baseline`. A TPM whose RSA
+  decryptions can be timed (CVE-2026-6727) could still give the secret and the HMAC keys away: the 30 s of [INV-07](#inv-07) are the only guard
+  against that ([D-366](decisions.md#d-366)).
 - **Why:** [D-004](decisions.md#d-004); [threat model §4.2](threat-model.md#42-tpm--the-ekak-identity);
   [protocol §7](attestation-protocol.md#7-cryptographic-bindings-the-core-of-the-protocol); requirement TGOS-ATT-1.
 - **Enforced in:** `src/tgos/tpm/structures.py` `check_attestation_key`, `check_endorsement_key`,
   `ak_qualified_name_under_ek`;
-  `src/tgos/tpm/credential.py` `make_credential`; `src/tgos/verifier/service.py` `Verifier.create_session`,
-  `Verifier._admit`, `Verifier.appraise`; `src/tgos/cli.py` (`--qualified-signer-check`, default `enforce`; the
-  library's default is `report`, for simulation harnesses).
+  `src/tgos/tpm/credential.py` `make_credential`; `src/tgos/tpm/keyproof.py`; `src/tgos/verifier/service.py` `Verifier.create_session`,
+  `Verifier._admit`, `key_proof`, `Verifier.appraise`; `src/tgos/cli.py` (`--qualified-signer-check` and `--key-proof-check`, default
+  `enforce`; the library's default is `report`, for simulation harnesses).
 - **Tests:** `tests/test_ek_and_credential.py::test_make_credential_round_trip`,
   `tests/test_ak_ecc_refused.py` (E-238),
   `tests/test_ek_and_credential.py::test_wrong_name_fails_integrity`,
@@ -376,14 +388,16 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_protocol_hardening.py::test_enforcing_verifier_meets_a_sealed_protected_boot_and_rejects_a_foreign_signer`,
   `tests/test_protocol_hardening.py::test_tgos_verifier_cli_enforces_the_qualified_signer_by_default`,
   `tests/test_ek_roca_verifier.py` (ROCA keys, E-236),
-  `tests/test_tpm_identity.py` (the EK template).
+  `tests/test_tpm_identity.py` (the EK template),
+  `tests/test_key_proof.py` (the key proof, E-710).
 - **Level:** PHYSICAL: the real TPM refused a secret for a key it does not hold and one made for another TPM (P-03);
   it would not load another TPM's AK, and the quotes then signed with its own AK were refused (N-09d); with another
   TPM's EK it could not open the session's secret (N-09e) ([record](../evidence/physical/security-2026-12-11.md),
   E-067); the genuine result records the qualified signer as matching and enforced
   ([result](../evidence/physical/first-start-2026-12-10/attest-protected.cleaned.json)). VIRTUAL: P-03, N-09d, N-09e
   ([report](../evidence/M6/tgos-dev-0.1.7/security-report.md)). The rules added since 0.1.9 that refuse an elliptic-curve
-  or ROCA AK are UNIT; the level of the EK template rule is in [D-123](decisions.md#d-123).
+  or ROCA AK are UNIT; the level of the EK template rule is in [D-123](decisions.md#d-123). The TPM's own word (for 0.9) is UNIT:
+  TGOS's real programs with a software TPM (E-710). No physical TPM has given it yet.
 - **If broken:** a key outside the TPM signs quotes in the TPM's name.
 
 ## INV-10
