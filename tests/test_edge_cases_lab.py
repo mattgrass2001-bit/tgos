@@ -645,7 +645,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
     v = Dry(tmp_path)
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
-    v.disks = {"a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
+    v.disks = {"steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
                "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: None)()
     ec.CASES[name][0](v)
@@ -2589,6 +2589,78 @@ def test_the_case_of_the_virtual_display_sees_what_is_wrong(change, says, tmp_pa
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert not failed if says is None else failed and says in failed[0], failed
+
+
+class SteamCard:
+    """A PC with one SD card that is formatted, taken out and put in again, and what the base's program makes on it (KI-345)."""
+
+    def __init__(self, v, **change):
+        self.v, self.login, self.inside, self.fs, self.on, self.made, self.game, self.option, self.joined, self.prefix = v, False, False, "", False, False, False, False, False, False
+        self.no_btrfs = self.no_mount = self.no_folders = self.of_root = self.read_only = self.lost = self.no_join = self.stays = self.folder_stays = self.refused = False
+        self.__dict__.update(change)
+        v.qmp = self.qmp
+
+    def restarted(self):
+        pass
+
+    def qmp(self, command, **a):
+        assert self.inside == (command == "blockdev-remove-medium") and a["id"] == "card"
+        self.inside = not self.inside
+        self.on = self.inside and bool(self.fs) and not self.no_mount
+        self.made = self.made or self.on and self.fs == "btrfs" and not self.no_folders
+        self.joined = self.on and self.fs == "vfat" and self.option and not self.no_join or self.joined and self.stays
+
+    def ssh(self, command):
+        if "90-lab.conf" in command:
+            self.login = True
+        if "umount /dev/mmcblk0" in command:
+            self.on = False
+        if "mkfs.btrfs" in command:
+            assert self.inside and not self.on
+            self.fs = "" if self.no_btrfs else "btrfs"
+            return 0, self.fs
+        if "mkfs.vfat" in command:
+            assert self.inside and not self.on and "BIND_MOUNT" in command
+            self.fs, self.option = "vfat", True
+        if "loginctl show-session" in command:
+            return 0, f"LockedHint=no\nClass={'user' if self.login else 'greeter'}"
+        if "findmnt -nro TARGET -S LABEL=LABFAT" in command and "$at" not in command:
+            return 0, "/run/media/tgos/LABFAT" if self.folder_stays else ""
+        if label := re.search(r"-S LABEL=(\w+)", command):
+            return 0, "/run/media/tgos/" + label[1] if self.on and {"labbtrfs": "btrfs", "LABFAT": "vfat"}[label[1]] == self.fs else ""
+        if "stat -c '%n %i %u'" in command:
+            who = 0 if self.of_root else 1000
+            return 0, f"steamapps/downloading 256 {who}\nsteamapps/temp 256 {who}\nsteamapps {who}\n2" if self.made else "0"
+        if "echo game" in command:
+            self.game = self.made and not self.read_only
+            return 0, "written" if self.game else "Permission denied"
+        if "downloading/half" in command:
+            return 0, "game" if self.game and not self.lost else ""
+        if "echo prefix" in command:
+            self.prefix = True
+            return 0, "prefix\n1000" if self.joined else "1000"
+        if "steamos-automount.sh remove ${part" in command:
+            self.joined = self.joined and self.stays
+            return 0, f"{int(self.joined)}\nvfat\nprefix"
+        if "grep -E" in command and "folders on" in command:
+            return 0, "Steam's folders on /run/media/tgos/labbtrfs: no" if self.refused else ""
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"no_btrfs": True}, "an empty card is given btrfs"), ({"no_mount": True}, "it is put in again, and is mounted: no"), ({"no_folders": True}, "Steam's two folders are subvolumes"), ({"of_root": True}, "Steam's two folders are subvolumes"),
+    ({"read_only": True}, "the person writes there: Permission denied"), ({"lost": True}, "what lay there is still there"), ({"no_join": True}, "Proton's folder in the home shows up"), ({"stays": True}, "Proton's folder is taken off it"), ({"folder_stays": True}, "the card is pulled out, and its folder goes: /run"),
+    ({"refused": True}, "the program refused nothing and did not fail: Steam's folders on"),
+], ids=["healthy", "no btrfs", "not mounted", "no folders", "folders of root", "read-only", "lost", "no Proton folder", "a mount stays", "its folder stays", "refused"])
+def test_the_case_of_steams_folders_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.disks = SteamCard(v, **change)
+    ec.steams_folders_are_made_on_an_sd_card(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else failed and says in failed[0], failed
+    assert not list(tmp_path.glob("edge-*"))
 
 
 class UsbReader:

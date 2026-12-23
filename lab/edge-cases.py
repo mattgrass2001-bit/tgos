@@ -2638,6 +2638,68 @@ def a_virtual_display_is_not_on_the_network(v: Edge):
     v.verdict()
 
 
+@case("KI-345", 15)
+def steams_folders_are_made_on_an_sd_card(v: Edge):
+    """An SD card with btrfs, the file system that Bazzite gives a card for games. When it is mounted, root makes two folders for Steam on it. TGOS does that with a program of its own, which follows no link (D-300), and this is the check that
+    nothing was lost: the published 0.1.9 passes too. The same for Proton's folder on a FAT card, which an administrator can turn on."""
+    v.off()
+    path = v.dir / "edge-steamcard.raw"
+    with path.open("wb") as f:
+        f.truncate(256 << 20)
+    v.start(f"-device sdhci-pci -drive if=none,id=slot -device sd-card,id=card,drive=slot -blockdev driver=raw,node-name=steamcard,file.driver=file,file.filename={path}")
+
+    def put_in() -> None:
+        v.qmp("blockdev-insert-medium", id="card", **{"node-name": "steamcard"})
+
+    def take_out(first: str = "sudo umount /dev/mmcblk0") -> None:
+        v.out(f"{first}; sync")
+        v.qmp("blockdev-remove-medium", id="card")
+        v.out("for i in $(seq 20); do [ -e /sys/block/mmcblk0 ] || break; sleep 1; done")
+
+    def mounted(label: str) -> str:
+        """Where the card is mounted, as soon as the base's program is done with it."""
+        return v.out(f"for i in $(seq 60); do at=$(findmnt -nro TARGET -S LABEL={label}) && ! pgrep -f 'steamos-automount[.]sh' >/dev/null && break; sleep 1; done; echo \"$at\"").strip()
+    v.out("sudo systemctl unmask plasmalogin.service")
+    v.out("printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    v.restart()
+    v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0 and shown(v) == "Class=user LockedHint=no", f"somebody has logged in: {shown(v)}")
+    put_in()
+    said = v.out("for i in $(seq 20); do [ -b /dev/mmcblk0 ] && break; sleep 1; done; sudo mkfs.btrfs -q -f -L labbtrfs /dev/mmcblk0; sudo blkid -p -o value -s TYPE /dev/mmcblk0").strip()
+    v.r.check(said.endswith("btrfs"), f"an empty card is given btrfs: {said}")
+    take_out("true")
+    put_in()
+    v.r.check(bool(at := mounted("labbtrfs")), f"it is put in again, and is mounted: {at or 'no'}")
+    said = v.out(f"cd '{at or '/nowhere'}' && stat -c '%n %i %u' steamapps/*; stat -c '%n %u' steamapps; lsattr -d steamapps/* | grep -c '^[^ ]*C'").split("\n")
+    v.r.check(said[:4] == ["steamapps/downloading 256 1000", "steamapps/temp 256 1000", "steamapps 1000", "2"], f"Steam's two folders are subvolumes of the first account, without copy-on-write: {said}")
+    said = v.out(f"echo game >'{at}/steamapps/downloading/half' && echo written").strip()
+    v.r.check(said == "written", f"the person writes there: {said}")
+    take_out()
+    put_in()
+    said = v.out(f"cat '{mounted('labbtrfs')}/steamapps/downloading/half'").strip()
+    v.r.check(said == "game", f"out and in again: what lay there is still there: {said}")
+
+    proton = "$HOME/.local/share/Steam/steamapps/compatdata"
+    v.out("sudo umount /dev/mmcblk0; sudo wipefs -qa /dev/mmcblk0; sudo mkfs.vfat -I -n LABFAT /dev/mmcblk0; sudo sed -i 's/COMPATDATA_BIND_MOUNT=\"0\"/COMPATDATA_BIND_MOUNT=\"1\"/' /etc/default/steamos-btrfs")
+    take_out("true")
+    put_in()
+    v.r.check(bool(at := mounted("LABFAT")), f"a card with FAT is mounted: {at or 'no'}")
+    said = v.out(f"echo prefix >\"{proton}/lab-prefix\"; cat '{at}/steamapps/compatdata/lab-prefix'; stat -c %u \"$HOME/.local\" \"{proton}\" | sort -u").split()
+    v.r.check(said == ["prefix", "1000"], f"with the administrator's setting Proton's folder in the home shows up on it: {said}")
+    # What the base's rule starts when a card goes. By then the disk is gone, and udisks may have taken the folder away with everything in it, so it is started here while the card is still in.
+    said = v.out(f"part=$(findmnt -nro SOURCE '{at}'); sudo /usr/libexec/hwsupport/steamos-automount.sh remove ${{part#/dev/}}; grep -c compatdata /proc/self/mountinfo; findmnt -nro FSTYPE '{at}'; cat \"{proton}/lab-prefix\"").split()
+    v.r.check(said == ["0", "vfat", "prefix"], f"before a card goes Proton's folder is taken off it, and the folder in the home is whole: {said}")
+    take_out("true")
+    said = v.out("for i in $(seq 30); do findmnt -n -S LABEL=LABFAT >/dev/null || break; sleep 1; done; findmnt -nro TARGET -S LABEL=LABFAT").strip()
+    v.r.check(not said, f"the card is pulled out, and its folder goes{': ' + said if said else ''}")
+    said = v.out("journalctl -b --no-pager -o cat | grep -E \"Steam's folders on|tgos-card-folders\"").strip()
+    v.r.check(not said, f"the program refused nothing and did not fail{': ' + said if said else ''}")
+    v.r.say(v.out("journalctl -b --no-pager -o cat | grep -F '**** Mounted'; grep -c tgos-card-folders /usr/libexec/hwsupport/steamos-automount.sh"))
+    v.verdict()
+    v.off()
+    path.unlink()
+    v.start()
+
+
 @case("KI-323", 20)
 def a_card_in_a_usb_reader_waits_until_the_pc_is_unlocked(v: Edge):
     """A card reader that is a USB disk to the PC, as many built-in ones are (D-276). A card is in use when the screen is locked. Somebody takes it out: the kernel sees that, and udisks takes its folder away. Then they put another one in, and
