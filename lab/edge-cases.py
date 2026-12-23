@@ -2186,7 +2186,7 @@ def memory_of_games(v: Edge):
             v.out(f"systemctl --user reset-failed lab-game 2>/dev/null; systemd-run --user --unit=lab-game {command}")
             wait(3)
             where = (v.out("journalctl --user -u lab-game -o cat --no-pager | grep -E '^[0-9]+ [0-9]+$' | tail -1").split() + ["0", "0"])[:2]
-            for who, before in (("a program of the same account", ""), ("root", "sudo "), ("root under Easy Anti-Cheat's name", "sudo systemd-run --quiet --pipe --wait --unit=easyanticheat_eos.service ")):
+            for who, before in (("a program of the same account", ""), ("root", "sudo "), ("root in the place of Easy Anti-Cheat", "sudo systemd-run --quiet --pipe --wait --unit=easyanticheat_eos.service ")):
                 said = v.out(f"{before}{at} look '{who}' {' '.join(where)} 2>&1")
                 got = {m[1]: m[2] for m in re.finditer(r"^now: [^:]+: (.+): (\S+)$", said, re.M)}
                 open_ = "Easy" in who or not protected and (who == "root" or "container" in name)
@@ -2194,10 +2194,11 @@ def memory_of_games(v: Edge):
                 v.r.check(right, f"{mode}: {who} {'reads' if open_ else 'does not read'} {name}'s memory, and sees its maps as crash reports do: {got or said[-400:]}")
             v.out("systemctl --user stop lab-game")
         said = v.out("cd /var/tmp && python3 -I -c 'import ctypes, faulthandler; ctypes.string_at(0)'; sleep 8; sudo coredumpctl --no-pager info -1 2>&1 | head -60", 120)
-        v.r.check("Signal: 11 (SEGV)" in said and re.search(r"#[0-9]+ +0x\w+ \S+", said) is not None, f"{mode}: a crash is reported with its stack" + ("" if "Stack trace" in said else f": {said[-600:]}"))
-        said = v.out("gdb -batch -nx -ex 'break main' -ex run -ex 'info proc' /usr/bin/true 2>&1 | tail -5; sleep 60 & gdb -batch -nx -p $! -ex 'info proc' 2>&1 | tail -3; kill %1", 120)
-        v.r.say(f"{mode}: gdb with a program that it starts, and with one that runs already: {' '.join(said.split())[-600:]}")
-        v.r.check("exe = '/usr/bin/true'" in said or "Breakpoint 1" in said or "process " in said, f"{mode}: a debugger works with what it starts")
+        v.r.check("Signal: 11 (SEGV)" in said and re.search(r"#[0-9]+ +0x\w+ \S+", said) is not None, f"{mode}: a crash is reported with its stack: {' '.join(said.split())[-300:]}")
+        said = v.out("env -u DEBUGINFOD_URLS gdb -nx -batch -ex starti -ex 'info registers rip' /usr/bin/true </dev/null 2>&1 | tail -3", 120)
+        v.r.check("rip " in said, f"{mode}: a debugger runs a program that it starts: {said}")
+        said = v.out("sleep 60 & sudo env -u DEBUGINFOD_URLS gdb -nx -batch -p $! -ex 'info registers rip' </dev/null 2>&1 | tail -3; kill $!", 120)
+        v.r.check(("rip " in said) != protected, f"{mode}: root's debugger with a program that runs already: {' '.join(said.split())[-200:]}")
         refused = [x for x in refused_by_selinux(v).splitlines() if "tgos-memory-guard" in x or "bpf" in x]
         v.r.check(not refused, f"{mode}: SELinux refused nothing of it" + (": " + refused[0][:600] if refused else ""))
         if protected:
