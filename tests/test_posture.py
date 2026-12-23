@@ -14,8 +14,8 @@ from pathlib import Path
 import pytest
 
 import test_deployment_pin as T
-from test_pin_initrd_scripts import (APU_GPU, APU_GPU_WORD, HEALTHY_LSM, HEALTHY_POSTURE, HEALTHY_POSTURE_V1, KERNEL,
-                                     CPUINFO, NO_OSTREE, PIN as PIN_DIR, PROTECTED_LINE, fake_proc, fake_sys, fake_sysroot,
+from test_pin_initrd_scripts import (APU_GPU, APU_GPU_WORD, HEALTHY_LSM, HEALTHY_POSTURE, HEALTHY_POSTURE_V1, HEALTHY_POSTURE_V2, KERNEL,
+                                     CPUINFO, NO_OSTREE, PIN as PIN_DIR, PROTECTED_LINE, _settings, fake_proc, fake_sys, fake_sysroot,
                                      run)
 from tgos.policy import deployment as dp
 from tgos.policy import posture as ps
@@ -86,7 +86,7 @@ def test_the_lockdown_level_is_the_bracketed_one_or_unread(tmp_path, text, level
     ("a" * 97, "?"), ("a" * 96, "a" * 96)])                          # v2 holds 96 characters (E-471), v1 held 200
 def test_the_security_modules_are_written_only_as_a_plain_list(tmp_path, text, lsm):
     word = posture_of(tmp_path, lsm=text)
-    assert f";lsm={lsm};" in word and word.count(";") == 10, word
+    assert f";lsm={lsm};" in word and word.count(";") == 11, word
 
 
 @pytest.mark.parametrize("text, sig", [("Y\n", "Y"), ("N\n", "N"), (None, "?"), ("1\n", "?"), ("YY\n", "?")])
@@ -161,12 +161,31 @@ def test_a_posture_function_that_stops_early_is_measured_as_unreadable_and_the_s
     assert c["K-11"].status == PASS and c["K-13"].status == UNKNOWN, c["K-13"].detail
 
 
+@pytest.mark.parametrize("guard, said", [("exit 0", "on"), ("exit 1", "off"), ("kill -9 $$", "off"), (None, "off")],
+                         ids=["it holds", "it does not hold", "the check was killed", "no such program"])
+def test_v3_the_guard_is_on_only_when_it_was_tried_and_holds(tmp_path, guard, said):
+    """D-345: tgos-memory-guard tries what it promises. Whatever goes wrong with it, the start goes on and the word says `off`."""
+    rc, calls = run(tmp_path, "tgos-measure-deployment.sh", PROTECTED_LINE, tpm2=True, sysroot=fake_sysroot(tmp_path), keep_posture=True, guard=guard)
+    assert rc == 0 and calls[0] == HEALTHY_POSTURE.replace("guard=on", "guard=" + said) and len(calls) == 2, calls
+    assert ps.parse(calls[0]).memory_guard is (said == "on")
+    assert (ps.NO_GUARD in judged(calls[0]).bad) == (said == "off")
+
+
+def test_the_guard_is_put_in_first_and_measured_after_it_was_tried():
+    unit, service = (_settings(SCRIPT.parent / f"tgos-{name}.service") for name in ("memory-guard", "measure-deployment"))
+    assert "ConditionKernelCommandLine=tgos.mode=protected" in unit and "ConditionPathExists=/etc/initrd-release" in unit and "DefaultDependencies=no" in unit
+    assert "ExecStart=/usr/libexec/tgos/tgos-memory-guard" in unit and "Type=oneshot" in unit and not any("FailureAction" in x for x in unit)
+    after = next(x for x in service if x.startswith("After=")).split("=", 1)[1].split()
+    assert "tgos-memory-guard.service" in after and not any("tgos-memory-guard" in x for x in service if x.startswith(("Requires=", "BindsTo=")))
+    assert "initrd-switch-root.target" in next(x for x in unit if x.startswith("Before=")).split("=", 1)[1].split()
+
+
 def test_a_system_without_the_directories_is_unread(tmp_path):
     sys_ = tmp_path / "empty-sys"
     sys_.mkdir()
     rc, calls = run(tmp_path, "tgos-measure-deployment.sh", NO_OSTREE, tpm2=True, sys_=sys_, keep_posture=True)
-    assert calls[0] == ("tgos-posture:v2;lockdown=?;lsm=?;sig_enforce=?;kexec_load_disabled=1;iommus=?;groups=?;"
-                        "no_group=?;kernel=7.3.6-ogc4.1.fc45.x86_64;mem_encrypt=0;identity=?"), calls
+    assert calls[0] == ("tgos-posture:v3;lockdown=?;lsm=?;sig_enforce=?;kexec_load_disabled=1;iommus=?;groups=?;"
+                        "no_group=?;kernel=7.3.6-ogc4.1.fc45.x86_64;mem_encrypt=0;identity=?;guard=on"), calls
 
 
 def test_every_word_the_script_writes_is_one_the_verifier_reads_and_stays_short(tmp_path):
@@ -195,8 +214,10 @@ GOOD = ps.parse(HEALTHY_POSTURE)
 
 
 @pytest.mark.parametrize("word", [
-    HEALTHY_POSTURE.replace(":v2;", ":v3;"), HEALTHY_POSTURE + ";x=1", HEALTHY_POSTURE_V1 + ";x=1",
-    HEALTHY_POSTURE.replace(":v2;", ":v1;"), HEALTHY_POSTURE_V1.replace(":v1;", ":v2;"), HEALTHY_POSTURE.replace("groups=DMA:3,", "groups=DMA:3,DMA:1,"),
+    HEALTHY_POSTURE.replace(":v3;", ":v4;"), HEALTHY_POSTURE + ";x=1", HEALTHY_POSTURE_V1 + ";x=1", HEALTHY_POSTURE_V2 + ";x=1",
+    HEALTHY_POSTURE.replace(":v3;", ":v2;"), HEALTHY_POSTURE_V2.replace(":v2;", ":v3;"), HEALTHY_POSTURE_V2.replace(":v2;", ":v1;"),
+    HEALTHY_POSTURE_V1.replace(":v1;", ":v2;"), HEALTHY_POSTURE.replace("guard=on", "guard=?"), HEALTHY_POSTURE.replace("guard=on", "guard="),
+    HEALTHY_POSTURE.replace("groups=DMA:3,", "groups=DMA:3,DMA:1,"),
     HEALTHY_POSTURE.replace(f"lsm={HEALTHY_LSM}", "lsm=Selinux"), HEALTHY_POSTURE.replace("no_group=none", "no_group=0"),
     HEALTHY_POSTURE.replace("no_group=none", "no_group=0600:1,0600:1"), HEALTHY_POSTURE.replace("no_group=none", "no_group=06A0:1"),
     HEALTHY_POSTURE.replace("no_group=none", "no_group=" + ",".join(f"0{i}00:1" for i in range(7))), HEALTHY_POSTURE.replace(";sig_enforce=N", ";sig_enforce=1"),
@@ -404,7 +425,7 @@ def test_ki210_a_kernel_from_74_on_needs_the_word_that_names_identity_devices():
         if held_to_the_rule(e, tested) and (int(m[1]), int(m[2])) >= (7, 4):
             newer.append(f"{e.get('image')} {e['kernel_version']}")
     text = SCRIPT.read_text()
-    names = 'echo "tgos-posture:v2;' in text and ";identity=$identity" in text and "tgos-posture:v2" in ps.WORD_V2.pattern
+    names = 'echo "tgos-posture:v3;' in text and ";identity=$identity;" in text and "tgos-posture:v3" in ps.WORD_V3.pattern
     assert names or not newer, f"KI-210: K-13 cannot take IO-1's AMD APU exemption on {newer}"
 
 
@@ -512,11 +533,11 @@ def test_v2_the_longest_word_the_script_can_write_stays_under_512_characters():
     assert lim == {"MAX_CLASSES": 6, "MAX_IDENTITY": 2, "MAX_LSM": 96, "MAX_KERNEL": 48, "MAX_COUNT": 9999}
     count = str(lim["MAX_COUNT"])
     device = ".".join(("1002", "0300", "1022", "ivhd", "f", "a" * 16, "1"))
-    word = ("tgos-posture:v2;lockdown=confidentiality;lsm=" + ",".join(["a" * 31] * 3)[:lim["MAX_LSM"]].rstrip(",") +
+    word = ("tgos-posture:v3;lockdown=confidentiality;lsm=" + ",".join(["a" * 31] * 3)[:lim["MAX_LSM"]].rstrip(",") +
             ";sig_enforce=N;kexec_load_disabled=1;iommus=" + count + ";groups=" +
             ",".join(f"{k}:{count}" for k in ("DMA", "DMA-FQ", "blocked", "identity", "unknown", "unmanaged")) +
             ";no_group=" + ",".join(f"0{i}00:{count}" for i in range(lim["MAX_CLASSES"])) +
-            ";kernel=" + "7" * lim["MAX_KERNEL"] + ";mem_encrypt=1;identity=" + device + "+" + device)
+            ";kernel=" + "7" * lim["MAX_KERNEL"] + ";mem_encrypt=1;identity=" + device + "+" + device + ";guard=off")
     assert len(",".join(["a" * 31] * 3)[:96].rstrip(",")) == 95
     assert len(word) <= MAX_WORD == 512, len(word)
     longest = word.replace(",".join(["a" * 31] * 3)[:96].rstrip(","), "a" * 96)
@@ -586,7 +607,7 @@ APU_74 = (HEALTHY_POSTURE.replace("groups=DMA:3,blocked:1", "groups=DMA:3,blocke
 
 def test_v2_control_the_word_is_read_field_by_field():
     p = ps.parse(APU_74)
-    assert (p.version, p.kernel, p.mem_encrypt, p.groups) == (2, "7.4.0-ogc5.1.fc45.x86_64", "0",
+    assert (p.version, p.kernel, p.mem_encrypt, p.groups) == (3, "7.4.0-ogc5.1.fc45.x86_64", "0",
                                                                 {"DMA": 3, "blocked": 1, "identity": 1})
     assert [[d.text() for d in g] for g in p.identity] == [[APU_GPU_WORD]]
     v1 = ps.parse(HEALTHY_POSTURE_V1)
@@ -636,7 +657,7 @@ def apu(**change) -> str:
 def test_v2_control_on_linux_74_the_gpu_of_an_apu_is_exempted_as_io1_exempts_it():
     f = judged2(APU_74)
     assert not f.bad and not f.unread and f.exempt == [APU_GPU_WORD], (f.bad, f.unread)
-    assert f.facts["identity_exempt"] == [APU_GPU_WORD] and f.facts["version"] == 2
+    assert f.facts["identity_exempt"] == [APU_GPU_WORD] and f.facts["version"] == 3
 
 
 @pytest.mark.parametrize("change", [

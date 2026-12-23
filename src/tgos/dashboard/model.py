@@ -1323,7 +1323,7 @@ def build_games(inp: Inputs, local_by: dict[str, CheckRow], att: AttestationView
     rank = {gid: i for i, gid in enumerate(library.installed)}
     for gv in items:
         gv.on_this_pc = gv.id in found
-        gv.played_through = found[gv.id].steam_name if gv.on_this_pc and found[gv.id].via else ""
+        gv.played_through = _games.in_quotes([found[gv.id].steam_name]) if gv.on_this_pc and found[gv.id].via else ""
         if gv.on_this_pc:
             m = found[gv.id]
             gv.installed_as, gv.whole, gv.advice = _games.installed_as(m), m.fully_installed, m.advice.text     # the advice knows how it was installed

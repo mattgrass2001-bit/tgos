@@ -678,9 +678,9 @@ class DashboardWindow(Adw.ApplicationWindow):
                 how = "".join(f" ({x})" for x in (f"played through {gm.played_through}" if gm.played_through else "", gm.installed_as, "" if gm.whole else _games.NOT_WHOLE) if x)
                 yours.add(action_row(f"{gm.title}{how}: {simple.game_headline(gm)}", simple.game_text(gm, self.simple), simple.KIND_LOOK.get(gm.advice_kind, "unknown")))
             if lib.unsure:
-                yours.add(action_row(_games.UNSURE, "; ".join(lib.unsure), "unknown"))
+                yours.add(action_row(_games.UNSURE, _games.in_quotes(lib.unsure), "unknown"))
             if lib.not_listed:
-                yours.add(action_row("Not on TGOS's list", "TGOS knows nothing about these: " + "; ".join(lib.not_listed)))
+                yours.add(action_row("Not on TGOS's list", "TGOS knows nothing about these: " + _games.in_quotes(lib.not_listed)))
             for p in lib.problems:
                 yours.add(action_row("Could not read", p, "unknown"))
             box.append(yours)
@@ -856,9 +856,9 @@ class DashboardWindow(Adw.ApplicationWindow):
                 how = "".join(f" ({x})" for x in (gm.installed_as, "" if gm.whole else _games.NOT_WHOLE) if x)
                 yours.add(action_row(f"{gm.title}{via}{how}: {gm.advice_headline}", gm.advice, advice_status.get(gm.advice_kind, "unknown")))
             if lib.unsure:
-                yours.add(action_row(_games.UNSURE, "; ".join(lib.unsure), "unknown"))
+                yours.add(action_row(_games.UNSURE, _games.in_quotes(lib.unsure), "unknown"))
             if lib.not_listed:
-                yours.add(action_row("Not on TGOS's list", "TGOS has no information about these: " + "; ".join(lib.not_listed)))
+                yours.add(action_row("Not on TGOS's list", "TGOS has no information about these: " + _games.in_quotes(lib.not_listed)))
             for p in lib.problems:
                 yours.add(action_row("Could not read", p, "unknown"))
             yours.add(action_row("What this means", lib.note))

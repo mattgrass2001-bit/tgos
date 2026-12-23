@@ -904,6 +904,25 @@ def test_a_second_try_is_published(pr, monkeypatch, retried):
     assert notes == ([f"the attestation needed a second try: {retried}"] if retried else [])
 
 
+@pytest.mark.parametrize("tid, answer, start", [("N-03d", "N-09i/forge-vendor.json", "N-03d"), ("N-03b", "N-09j/forge-handheld.json", "N-03c")])
+def test_a_forged_claim_that_did_not_arrive_is_not_counted_as_refused(pr, monkeypatch, tid, answer, start):
+    """These starts are refused without an attack too, and IO-1 fails in the honest answer. The answers are those of 0.1.10's security suite (VIRTUAL), where N-09j starts with other words."""
+    run = REPO / "evidence/M6/tgos-dev-0.1.10"
+    read = lambda name: json.loads((run / name).read_text())
+    plan = next(p for p in pr.ALL_PLAN if p[0] == tid)
+    pr.CMDLINE.write_text(" ".join([w for w in ORDINARY.split() if w not in plan[4]] + plan[3]) + "\n")
+    monkeypatch.setattr(pr, "facts", lambda: {"check_during_the_start": "not_met"})
+    honest = read(start + "/remote-attestation.json")
+    checks = honest["result"]["checks"]
+    unchanged = {"steps": [{"step": "submit evidence", "http_status": 200, "response": honest, "verdict": {"state": "not_met"}, "failing_checks": [c["id"] for c in checks if c["status"] == "fail"]}]}
+    assert "IO-1" in unchanged["steps"][0]["failing_checks"]
+    for given, want in ((read(answer), "PASS"), (unchanged, "FAIL")):
+        pc = type("P", (), {"status": lambda s: read(start + "/local-status.json"), "attest": lambda s, name: honest, "save": lambda s, name, x: None,
+                            "tamper": lambda s, scenario, g=given: g, "pubkey": read("run-meta.json")["verifier"]["public_key"]})()
+        pr.examine(pc, {**state(pr), "lab_ca": True, "fixed_start_check": True}, plan)
+        assert pr.ph.RESULTS[-1]["id"] == plan[6][0] and pr.ph.RESULTS[-1]["outcome"] == want, pr.ph.RESULTS[-1]
+
+
 # --- the copies of the boot entry sort below the ordinary one -------------------------------------------------------------------------------------
 def test_a_copy_of_the_boot_entry_sorts_below_the_ordinary_one():
     load()

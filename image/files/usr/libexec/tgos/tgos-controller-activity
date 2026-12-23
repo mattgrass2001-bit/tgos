@@ -18,7 +18,8 @@ Dolphin, read them); that leaves out every controller they drive, the Steam Deck
 same capabilities again on the open file and that it opened the node it looked at.
 
 A button press, a d-pad press, or a stick, trigger or pedal moved by at least a twentieth of its range (a tenth of a centred stick's way to
-one side) from the last position that counted is activity; releases, autorepeat and the jitter of an axis that rests off centre are not. On activity it calls
+one side) from the last position that counted is activity; releases, autorepeat, the jitter of an axis that rests off centre and its first report
+after the controller came are not. On activity it calls
 org.freedesktop.ScreenSaver.SimulateUserActivity on the session bus with /usr/bin/busctl, at most once every 5 s, and once more at the end
 of those 5 s if there was activity in between. In Plasma 6 that service is KWin, and the call resets the idle time of the whole session
 (input()->simulateUserActivity(), what KWin's own plugin does for each controller event). Nothing else is done with the input: no event
@@ -192,7 +193,9 @@ def counts(event_type: int, code: int, value: int, axes: dict[int, list[int]]) -
         return False
     if ABS_HAT0X <= code <= ABS_HAT3Y and minimum == -1 and maximum == 1:
         return value != 0                       # a d-pad press; not its return to the middle
-    if abs(value - last) >= step:               # other drivers use the hat codes for trackpads, triggers or sensors: measured
+    if last is None:
+        axis[2] = value
+    elif abs(value - last) >= step:             # other drivers use the hat codes for trackpads, triggers or sensors: measured
         axis[2] = value
         return True
     return False
@@ -274,7 +277,10 @@ class Watcher:
         if not same or not has_controller_capabilities(*fd_capabilities(fd, self.ioctl)):
             self.closer(fd)                             # replaced between the look and the open, or not a controller after all
             return
-        self.devices[str(node)] = (fd, ident, read_axes(fd, self.ioctl))
+        axes = read_axes(fd, self.ioctl)
+        for axis in axes.values():
+            axis[2] = axis[2] or None                   # Linux says 0 for an axis until its first report, which then only says where it rests (128 of 0..255 for many sticks)
+        self.devices[str(node)] = (fd, ident, axes)
         log(6, f"watching game controller {node.name} ({self.name_of(node)})")
 
     def close(self, node: str) -> None:

@@ -36,6 +36,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 | [INV-19](#inv-19) | The TPM's identity leaves the PC only on request | PHYSICAL, UNIT; partly not built |
 | [INV-20](#inv-20) | The verifier bounds what a client can make it hold | UNIT |
 | [INV-21](#inv-21) | Malformed input fails closed | UNIT |
+| [INV-22](#inv-22) | In Protected Gaming Mode no right and no setting opens another program's memory, and the start's record says when that does not hold | VIRTUAL, UNIT |
 
 ## INV-01
 
@@ -210,7 +211,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `::test_k12_through_the_real_verifier_needs_an_intact_seal`, `::test_the_local_collector_passes_the_bound_entries`).
   A module that a release withdrew (`withdrawn_modules`) fails K-12 by the rule of an unknown module, and a withdrawal in any
   list wins ([D-134](decisions.md#d-134); `tests/test_module_withdrawal.py`).
-- **K-13** (since 0.1.9, not counted in the verdict; its states decide six other checks, last sentence) judges the initrd's posture word only where K-11's words prove something
+- **K-13** (since 0.1.9, not counted in the verdict; its states decide six other checks, and since [D-345](decisions.md#d-345) PM-2, last sentence) judges the initrd's posture word only where K-11's words prove something
   (`pcr11_reading()` in `checks.py`: K-10 matched an initrd that writes the record, `records_state` ([D-331](decisions.md#d-331)), K-6 passes, systemd's own reading holds
   `tgos.mode=protected`, PCR 11 is TPM-bound and its log replays), only in the place right after `enter-initrd`, and
   proves the IOMMU groups' types only with a deployment word measured after D-129's check (`posture.AFTER_LOCK`). The
@@ -275,6 +276,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_vectors_core.py::test_modified_quote_rejected`,
   `tests/test_vectors_core.py::test_quote_verifies_with_replayed_and_quoted_pcrs`,
   `tests/test_protocol_hardening.py::test_a_session_cannot_be_burnt_by_a_party_that_only_knows_its_id` (also: used once),
+  `tests/test_verifier_one_session_one_result.py` (used once also when the same evidence arrives twice at the same moment, E-733),
   `tests/test_round4_protocol.py::test_evidence_for_no_open_session_is_refused_before_the_body_is_buffered`,
   `tests/test_review_regressions.py::test_tpm3_pcr_length_smuggling_on_the_genuine_quote_fails_closed`,
   `tests/test_review_regressions.py::test_verifier6_sha1_attestation_keys_and_quotes_are_refused`,
@@ -650,8 +652,9 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_image_runtime.py::test_sysctl_rerun_restores_and_is_idempotent`,
   `tests/test_disk_health.py::test_the_check_runs_before_the_lock_ends_before_it_and_may_touch_only_disks_and_its_own_directory`,
   `tests/test_disk_health.py::test_the_lock_is_not_ordered_before_the_check`,
-  `tests/test_audit2_local.py::test_l3_*`. The real root's drop, in its shell script, has no unit test. The
-  initramfs's (since 0.1.9): `tests/test_pin_initrd_scripts.py::test_the_lock_drops_cap_sys_rawio_from_pid_1`,
+  `tests/test_audit2_local.py::test_l3_*`. The real root's drop, in its shell script: `tests/test_protected_hardening_says_no.py`
+  (E-733, with stand-ins for `systemctl`, `sysctl`, `/proc`, `/run` and `/sys`). `tests/test_protected_sysctl_says_no.py`,
+  `tests/test_pm2_a_value_nobody_reports.py`. The initramfs's (since 0.1.9): `tests/test_pin_initrd_scripts.py::test_the_lock_drops_cap_sys_rawio_from_pid_1`,
   `::test_the_lock_runs_first_and_waits_for_nothing`,
   `::test_the_deployment_counts_as_pinned_only_without_cap_sys_rawio`.
 - **Level:** PHYSICAL: on the real PC the hardening result was `ok` with the lock active, and a new process's write of an
@@ -691,7 +694,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_mode.py::test_boot_sync_clears_consumed_one_shot`,
   `tests/test_mode.py::test_select_protected_clears_pending_selection`,
   `tests/test_mode.py::test_general_refused_when_the_default_deployment_is_not_tgos`,
-  `tests/test_honest_machines.py::test_a_refused_restart_changes_nothing`.
+  `tests/test_honest_machines.py::test_a_refused_restart_changes_nothing`,
+  `tests/test_mode_switch_that_was_not_written.py` (E-733).
 - **Level:** VIRTUAL: the General boot, chosen once with `tgos mode general`
   ([selection](../evidence/M6/tgos-dev-0.1.7/phases/general/precondition.txt)), ends `not_met` (N-05); the kexec
   transition is caught (N-06); `kexec_load` and `kexec_file_load` are refused on the protected boot (N-08a)
@@ -863,9 +867,9 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `--job-mode=flush` (KI-95, [D-073](decisions.md#d-073)). Everything else that needs root asks for an administrator's
   password through pkexec: `tgos` itself (`auth_admin`, not kept; the dialog shows the whole command line, KI-99), the
   mode helper `/usr/libexec/tgos/tgos-mode` (the same; kept for five minutes up to 0.1.10, KI-415), which accepts only `status`,
-  `protected` or `general` with `--reboot` and `--json`, and, since E-310, `/usr/libexec/tgos/tgos-failed-updates back-now DIGEST CHECKSUM` (`auth_admin`,
+  `protected` or `general` with `--reboot` and `--json`, and, since E-310, `/usr/libexec/tgos/tgos-failed-updates back-now DIGEST CHECKSUM [CHECKSUM]` (`auth_admin`,
   not kept, polkit action `org.tgos.updates.back` for that first word only; the program goes back only if its own plan names these
-  two versions, [D-155](decisions.md#d-155)). Its page reads what `tgos-failed-updates status --json` says as the user, and restarts
+  two versions and the same loaded copy to drop, if there is one, [D-155](decisions.md#d-155), [D-376](decisions.md#d-376)). Its page reads what `tgos-failed-updates status --json` says as the user, and restarts
   with the user's own `systemctl reboot`.
 - **Details:** this rule holds since 0.1.9. Up to 0.1.8 a TGOS polkit rule answered `manage-units` for the two units
   (KI-95), forged test files were not marked untrusted (KI-98, KI-106) and the window found its programs through `PATH`
@@ -906,8 +910,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_dashboard_window.py`, `tests/test_round4_protocol.py::test_tgos_run_dir_is_ignored_without_the_testing_flag`,
   `tests/test_round4_protocol.py::test_the_testing_flag_shows_tgos_run_dir_as_untrusted`. The defaults of every action of
   TGOS: `tests/test_polkit_check.py::test_who_gets_what_from_tgoss_own_actions`, and in the build `image/build/polkit-check.py`. What the two units can write: `tests/test_image_runtime.py::test_a_unit_with_a_closed_file_system_closes_run_too`
-  (the text), and by hand the [record](../evidence/fixes/status-over-time/README.md) of E-727 and E-728. No test covers the grammar of
-  `tgos-mode` (the image build only checks that `tgos-mode --bogus` fails).
+  (the text), and by hand the [record](../evidence/fixes/status-over-time/README.md) of E-727 and E-728. The grammar of `tgos-mode`: `tests/test_mode_helper_grammar.py` (E-733).
 - **Level:** UNIT. The files of 0.1.7 are in its image
   ([diff](../evidence/M4/0.1.7/desktop/image-diff-vs-bazzite.txt)), and on the real PC the boot snapshot ran as this
   unit ([record](../evidence/physical/start-2026-12-14.txt)). The trigger (since 0.1.9) has run with no polkitd,
@@ -1065,3 +1068,17 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   [parser-fuzz](../evidence/fixes/parser-fuzz/README.md), [parser-fuzz-2](../evidence/fixes/parser-fuzz-2/README.md);
   fixed-seed tests in `tests/test_fuzz_regression.py`).
 - **If broken:** a crafted input skips a check or stops the verifier.
+
+## INV-22
+
+**In Protected Gaming Mode no right and no setting opens another program's memory, and the start's record says when that does not hold.** (For the version after 0.1.10.)
+
+- **Rule:** the initramfs of a protected start puts the guard into the kernel before the installed system runs, tries it, and measures `guard=on` only after the trial: a process of root was refused the memory of a process that it had not started. Anything else is `guard=off`: no program, no answer, a
+  kernel that refuses it. `met` alone does not say that it is in: starts of 0.1.9 and 0.1.10 have no guard and give `met`; K-13's fact `memory_guard` says it. The guard holds for root, whatever Yama's setting says later, and nobody can take it out or put a program beside it that answers for it. On the judge's side `guard=off` in a word that K-13 trusts fails PM-2, which counts, and `guard=on` never makes a pass of anything.
+- **What it does not say:** that nobody can look into a game. Programs of root in the kernel, swap memory, crash reports, the program that starts the game and the name of Easy Anti-Cheat's service stay open ([D-346](decisions.md#d-346)). No text may say more.
+- **Why:** [D-345](decisions.md#d-345), [KI-385](known-issues.md), [R4](threat-model.md#r4--userspace-root-before-the-anti-cheat-loads--partial).
+- **Enforced in:** `image/build/memory-guard.py` (the rule), `image/build/memory-guard.c` (puts it in and tries it), `image/build/build-initramfs.sh` (builds both for the image's kernel, or stops), `image/files/usr/lib/dracut/modules.d/99tgos-pin/tgos-memory-guard.service` and `tgos-measure-deployment.sh`;
+  `src/tgos/policy/posture.py` `parse`, `judge`; `src/tgos/policy/checks.py` `count_measured_state`; `src/tgos/policy/initramfs.py` (a published initramfs must hold the program and its unit).
+- **Tests:** `tests/test_memory_guard.py` runs the instructions in a small model of the kernel; each of 25 changes to the rule was noticed. `tests/test_pin_initrd_scripts.py`, `tests/test_posture.py`, `tests/test_measured_state.py`, `tests/test_initramfs_contents.py`.
+- **Level:** VIRTUAL: 275 answers of the base's own kernel 7.3.9 in a small VM, root's attempts to get the guard out among them (`lab/memory-guard-vm.py`, E-670, [record](../evidence/fixes/memory-guard/README.md)). The same on a whole system in the lab.
+- **If broken:** a program reads the game while the verdict says `met`, and nothing records that it could.

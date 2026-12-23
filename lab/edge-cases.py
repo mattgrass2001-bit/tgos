@@ -198,6 +198,13 @@ class Vm:
     def out(self, command: str, timeout: float = 900) -> str:
         return self.ssh(command, timeout)[1]
 
+    def answer(self, command: str, timeout: float = 900) -> str:
+        """As `out`, for a question to which no words are a good answer: a lost connection and a time limit are none (KI-411)."""
+        code, said = self.ssh(command, timeout)
+        if code in (124, 255):
+            raise Failed(f"no answer (exit {code}): {command[:200]}")
+        return said
+
     def up(self, limit: float = 600) -> str:
         """Until this start has ended: ssh answers, systemd is done, and greenboot's check and what follows it have run."""
         end = time.time() + limit * SLOWER
@@ -243,6 +250,8 @@ class Vm:
 
     def another_start(self, old: str, limit: float = 360) -> None:
         """Until a start other than OLD has ended. The console cannot tell: its login prompt comes again whenever an address of the PC changes."""
+        if not old:
+            raise Failed("the PC did not say which start it is in, so a new one cannot be told from it")
         for _ in range(int(limit / 3)):
             wait(3)
             rc, new = self.ssh(BOOT_ID, 15)
@@ -346,6 +355,10 @@ class Vm:
         return [{"version": str(d.get("version")).split("-tgos.")[-1], "digest": d.get("container-image-reference-digest"),
                  "booted": bool(d.get("booted")), "staged": bool(d.get("staged"))} for d in deployments]
 
+    def image(self) -> str:
+        """Which image this PC runs, for the output: two builds can have the same version number, and so can the two editions."""
+        return f"the PC runs {next((e['digest'] for e in self.menu() if e['booted']), None)}: " + self.out("grep -E '^(VARIANT_ID|BUILD_ID)=' /etc/os-release | xargs")
+
     def console_length(self) -> int:
         log = self.dir / "logs/serial.log"
         return log.stat().st_size if log.exists() else 0
@@ -414,8 +427,8 @@ class Edge(Vm):
         ok = m.split(" | ")[0] == "*" + name
         env = self.out("sudo grub2-editenv - list | tr '\\n' ' '")
         rc = self.ssh("systemctl is-active -q greenboot-success.target")[0]
-        again = self.out(AGAIN)                            # `systemctl --failed` does not list a service that systemd starts again and again (KI-228)
-        self.r.check(not again, f"{what}: no service is started again and again" + (f", but {again}" if again else ""))
+        code, again = self.ssh(AGAIN)                      # `systemctl --failed` does not list a service that systemd starts again and again (KI-228)
+        self.r.check(code == 0 and not again, f"{what}: no service is started again and again" + (f", but {again or f'no answer came: exit {code}'}" if code or again else ""))
         self.failed_units(what)
         # No check, because some cases damage a file themselves: only the kernels 7.2 to 7.3.7 say it of files that are fine (KI-279).
         self.r.say(f"{what}: each start's kernel, its lines FILE CORRUPTED, its read errors: " + self.out(
@@ -748,7 +761,7 @@ for base, dirs, _ in os.walk("/sysroot/ostree/deploy/default/deploy"):
 
 
 def fs_verity(v: Edge) -> str:
-    said = v.out(f"base64 -d <<<{base64.b64encode(FS_VERITY.encode()).decode()} | sudo python3 -I -")
+    said = v.answer(f"base64 -d <<<{base64.b64encode(FS_VERITY.encode()).decode()} | sudo python3 -I -")
     v.r.say("--- " + said)
     return said
 
@@ -786,7 +799,7 @@ def an_update_while_the_files_get_fs_verity(v: Edge):
     pinned(v)
     # its path unit sees at the shutdown that ostree takes the file away again: that must start nothing
     v.r.say("--- the shutdown before\n" + v.out("sudo journalctl -b -1 -o short-monotonic --no-pager -u tgos-verity-migrate.path -u tgos-verity-migrate.service -u ostree-finalize-staged.service"))
-    denied = [x for x in v.out('sudo journalctl -o short-monotonic --no-pager --grep "avc:  denied"').splitlines() if "ostree.cfs" in x or "verity" in x]
+    denied = [x for x in (refused_by_selinux(v) + "\n" + v.answer('sudo journalctl -o short-monotonic --no-pager --grep "avc:  denied"')).splitlines() if "ostree.cfs" in x or "verity" in x]
     v.r.check(not denied, f"SELinux refused the mark nowhere: {denied}")
 
 
@@ -838,12 +851,17 @@ def pinned(v: Edge):
     v.r.check("tgos-deployment:composefs-verity:" in how, f"this start is pinned: {how}")
 
 
+# D-270: for each filter that a program puts on its own socket (kmscon with libudev's) the kernel asks whether it has the right CAP_BPF, to write the machine code in the plainer way. A no refuses nothing.
+A_FILTER_OF_ITS_OWN = re.compile(r'\{ bpf \} for .* comm="(?!tgos-).* tclass=capability2')
+
+
 def refused_by_selinux(v: Edge) -> str:
     """The denials of this start, from auditd's log and from the journal. Through ssh ausearch reads its input, which is empty, unless it is told to read the logs. On a full
-    disk auditd may write nothing, so how much each of the two holds is said too."""
-    v.r.say(v.out("echo \"audit records of this start: $(sudo ausearch --input-logs -ts boot </dev/null 2>/dev/null | grep -c '^type=') in auditd's log, "
-                  "$(sudo journalctl -b --no-pager -o cat _TRANSPORT=audit | wc -l) in the journal\""))
-    return v.out("{ sudo ausearch --input-logs -m avc,user_avc -ts boot </dev/null 2>/dev/null; sudo journalctl -b --no-pager -o cat; } | grep -E 'avc: +denied' | sort -u")
+    disk auditd may write nothing, so how much each of the two holds is said too. When both are empty or SELinux is off, no denial proves nothing."""
+    held = v.out("sudo getenforce; echo \"audit records of this start: $(sudo ausearch --input-logs -ts boot </dev/null 2>/dev/null | grep -c '^type=') in auditd's log, "
+                  "$(sudo journalctl -b --no-pager -o cat _TRANSPORT=audit | wc -l) in the journal\"")
+    v.r.check("Enforcing" in held and re.search(r"\b[1-9]\d* in ", held) is not None, f"SELinux is on, and what it refuses is written down: {held}")
+    return v.answer("{ sudo ausearch --input-logs -m avc,user_avc -ts boot </dev/null 2>/dev/null; sudo journalctl -b --no-pager -o cat; } | grep -E 'avc: +denied' | sort -u")
 
 
 def line_for_the_login(v: Edge):
@@ -946,7 +964,7 @@ def a_new_boot_loader_on_a_full_efi_partition(v: Edge):
     v.out("sudo rm -f /boot/efi/lab-full.bin; sync")
     v.restart()
     v.r.say(v.out(f"journalctl -b -o cat --no-pager -u {unit}"))
-    v.r.check(not re.search(r"available:.*EFI", v.out("sudo bootupctl status --print-if-available")) and v.out(f"systemctl show -P Result {unit}") == "success", "with room the next start updates it")
+    v.r.check(not re.search(r"available:.*EFI", v.answer("sudo bootupctl status --print-if-available")) and v.out(f"systemctl show -P Result {unit}") == "success", "with room the next start updates it")
     v.restart()
     v.runs("older", "and the PC starts with it")
     v.verdict()
@@ -973,7 +991,7 @@ def a_month_without_the_internet(v: Edge):
     v.start(time.strftime("-rtc base=%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() + 31 * 86400)))
     now = v.out("date +%s")
     v.r.check(now.isdigit() and int(now) > time.time() + 30 * 86400, f"the clock is a month ahead: {v.out('date -u')}")
-    v.r.check(v.ssh("timeout 10 bash -c '</dev/tcp/registry.tgos.lab/5000'")[0] != 0, "the registry cannot be reached")
+    v.r.check(v.ssh("timeout 10 bash -c '</dev/tcp/registry.tgos.lab/5000'")[0] in (1, 124), "the registry cannot be reached")
     v.runs("older", "a start after a month without the internet")
     v.verdict()
     v.r.say("uupd.service: " + v.out("sudo timeout 1800 systemctl start uupd.service; echo exit $?", 2000))
@@ -1353,7 +1371,7 @@ def a_disk_with_read_errors(v: Edge):
     errors = v.out("sudo journalctl -k -b --no-pager | grep -c 'I/O error, dev'")
     v.r.check(errors.isdigit() and int(errors) > 0, f"the kernel saw read errors: {errors or 'the PC did not start'}")
     rc, text = v.ssh("sudo tgos status")
-    v.r.check(rc != 0, f"tgos status with a disk that fails: exit {rc}")
+    v.r.check(rc == MET_IN_A_VM, f"tgos status with a disk that fails: exit {rc}" + ("" if rc == MET_IN_A_VM else f"\n{text[-1500:]}"))
     v.r.say(v.out("sudo btrfs device stats /sysroot; sudo btrfs scrub start -B /var 2>&1 | tail -9; "
                   "for u in $(systemctl --failed --no-legend --plain | cut -d' ' -f1); do echo \"--- $u\"; sudo journalctl -b -u $u -o cat --no-pager | tail -20; done"))
     v.cut()
@@ -1453,7 +1471,7 @@ def nothing_free_at_the_login(v: Edge) -> None:
     free = v.out("df --output=avail -B1 /var | tail -1")
     v.r.check(free.isdigit() and int(free) < 1 << 20, f"free on /var while the screen comes up: {free} bytes")
     v.r.say(f"the restart took {up - began:.0f} s, the end of the first login screen {stopped - up:.0f} s, filling the disk and the start of the second {time.time() - stopped:.0f} s")
-    v.r.check(v.ssh(f"test -e {FLUSHED}")[0] != 0 and "stays in memory" in v.out("journalctl -b -o cat -u systemd-journal-flush.service"),
+    v.r.check(v.ssh(f"test -e {FLUSHED}")[0] == 1 and "stays in memory" in v.out("journalctl -b -o cat -u systemd-journal-flush.service"),
               "the journal of this start stays in memory, and it says so (KI-235)")
     if time.time() - began > 90 * SLOWER:
         v.r.say(v.out("systemd-analyze; systemd-analyze blame --no-pager | head -12; systemctl --failed --no-legend --plain; systemctl list-jobs --no-pager; "
@@ -1611,7 +1629,7 @@ def a_network_folder_that_is_not_there(v: Edge):
           "//10.0.2.77/games /var/mnt/share cifs guest 0 0\\n' | sudo tee -a /etc/fstab")
     v.restart()
     v.r.say(v.out("systemd-analyze; systemd-analyze blame | head -4; systemctl --failed --no-legend"))
-    v.r.check(v.ssh("findmnt /var/mnt/nas || findmnt /var/mnt/share")[0] != 0, "the folders are not there")
+    v.r.check(v.ssh("findmnt /var/mnt/nas || findmnt /var/mnt/share")[0] == 1, "the folders are not there")
     v.runs("older", "a start without the network folders")
     v.verdict()
 
@@ -1623,7 +1641,7 @@ def services_go_and_come(v: Edge):
     """The journal ends, and the protections' services run again without it."""
     v.out("sudo systemctl stop systemd-journald.socket systemd-journald-dev-log.socket systemd-journald-audit.socket systemd-journald.service")
     v.ssh("sudo systemctl restart tgos-protected-hardening.service tgos-protected-sysctl.service")
-    v.r.check(v.out("systemctl show -P ActiveState systemd-journald.service") != "active", "the journal has ended")
+    v.r.check(v.answer("systemctl show -P ActiveState systemd-journald.service") != "active", "the journal has ended")
     for unit in ("tgos-protected-hardening", "tgos-protected-sysctl"):               # `is-active A B` is content with one of the two
         v.r.check(v.ssh(f"systemctl is-active -q {unit}.service")[0] == 0, f"{unit}.service runs again without a journal")
     v.verdict()
@@ -1647,7 +1665,7 @@ def the_dashboard_ends(v: Edge):
     v.r.check(v.ssh("pgrep -f bin/tgos-dashboard")[0] == 0, "the dashboard runs")
     v.verdict()
     v.out("pkill -9 -f bin/tgos-dashboard; sleep 5")
-    v.r.check(v.ssh("pgrep -f bin/tgos-dashboard")[0] != 0, "the dashboard has ended")
+    v.r.check(v.ssh("pgrep -f bin/tgos-dashboard")[0] == 1, "the dashboard has ended")
     after = v.out(units)
     v.r.check(bool(before) and after == before, f"the same units of TGOS are active as before: {' '.join(after.split())}")
     v.verdict()
@@ -1711,7 +1729,7 @@ def what_a_program_can_make_the_kernel_load(v: Edge):
     are loaded. The kernel guards (D-264) stop part of the questions before a module is looked for; so the case asks with them, and then without the one for network tools, as on a PC whose
     owner opened it. The few closed modules that lab/ask-for-modules.py cannot ask for are named. Never run lab/ask-for-modules.py on a PC that somebody uses: it leaves every module that it brought in the kernel, also those that TGOS refuses to a protected start."""
     def loaded() -> set[str]:
-        return set(v.out("cut -d' ' -f1 /proc/modules").split())
+        return set(v.answer("cut -d' ' -f1 /proc/modules").split())
 
     def came(what: str, root: bool = False, guarded: bool = False) -> set[str]:
         said = v.out(f"base64 -d <<<{base64.b64encode(ASK_FOR_MODULES.encode()).decode()} | {'sudo ' if root else ''}python3 -I -")
@@ -1725,7 +1743,7 @@ def what_a_program_can_make_the_kernel_load(v: Edge):
     files = v.out("ls /usr/lib/modprobe.d/ | grep ^tgos-closed-").split()
     closed = set(re.findall(r"^blacklist (\S+)$", v.out("cat /usr/lib/modprobe.d/tgos-closed-*.conf"), re.M))
     v.r.check(bool(closed), f"the image closes {len(closed)} modules, in {', '.join(files)}")
-    cannot = closed - {name.replace("-", "_") for name in v.out("sed -n 's/^alias .* //p' /usr/lib/modules/$(uname -r)/modules.alias | sort -u").split()}      # no alias at all
+    cannot = closed - {name.replace("-", "_") for name in v.answer("sed -n 's/^alias .* //p' /usr/lib/modules/$(uname -r)/modules.alias | sort -u").split()}      # no alias at all
     v.r.check(not (at_start := loaded() & closed), f"the start itself loads none of them{': ' + ', '.join(sorted(at_start)) if at_start else ''}")
     for guarded, what in ((True, "the image as it is"), (False, "with network tools opened to every program")):
         if not guarded:
@@ -1744,7 +1762,7 @@ def what_a_program_can_make_the_kernel_load(v: Edge):
     v.r.check((now := settings()) == ("1", "ring", "32"), is_set.format(*now))
     v.verdict()
     v.r.check(v.ssh("sudo modprobe sctp && sudo modprobe sch_hfsc")[0] == 0 and {"sctp", "sch_hfsc"} <= loaded(), "root still loads closed modules by their names")
-    v.r.check(v.ssh("sudo ip link add lab-bond type bond")[0] != 0 and "bonding" not in loaded(), "a network bond is refused, for root too")
+    v.r.check(v.ssh("sudo ip link add lab-bond type bond")[0] in range(1, 124) and "bonding" not in loaded(), "a network bond is refused, for root too")
     ways_back = {"60-tgos-io-uring.conf": "kernel.io_uring_disabled = 0", "60-tgos-address-layout.conf": "vm.mmap_rnd_bits = 28"}
     for name, line in ways_back.items():                   # the initrd has set the image's values by then, so a file without a line would change nothing
         v.out(f"echo '{line}' | sudo tee /etc/sysctl.d/{name} >/dev/null")
@@ -1752,10 +1770,10 @@ def what_a_program_can_make_the_kernel_load(v: Edge):
     v.r.check((now := settings()) == ("ring", "ring", "28"), "with the kernel's own values in /etc/sysctl.d: " + is_set.format(*now))
     v.out("cd /etc/sysctl.d && sudo rm " + " ".join(ways_back))
     protocols, sctp = "/etc/modprobe.d/tgos-closed-protocols.conf", "python3 -c 'import socket; socket.socket(2, 1, 132)'"
-    v.r.check(v.ssh(sctp)[0] != 0 and not loaded() & {"sctp", "rds"}, "a program gets no SCTP socket")
+    v.r.check(v.ssh(sctp)[0] == 1 and not loaded() & {"sctp", "rds"}, "a program gets no SCTP socket")
     v.out(f"sed '/^blacklist sctp$/d' /usr/lib/modprobe.d/tgos-closed-protocols.conf | sudo tee {protocols} >/dev/null")
     v.r.check(v.ssh(sctp)[0] == 0 and "sctp" in loaded(), "with a copy of the file in /etc without its line, it does")
-    v.r.check(v.ssh("python3 -c 'import socket; socket.socket(21, 5, 0)'")[0] != 0 and "rds" not in loaded(), "and the other lines of the copy still hold")
+    v.r.check(v.ssh("python3 -c 'import socket; socket.socket(21, 5, 0)'")[0] == 1 and "rds" not in loaded(), "and the other lines of the copy still hold")
     v.out(f"sudo rm {protocols}")
     v.out("cd /etc/modprobe.d && sudo touch " + " ".join(files))
     came("the same image with empty files of the same names")
@@ -1820,9 +1838,9 @@ def steam_and_a_windows_program_start(v: Edge):
     v.r.say(f"--- Proton, and the files in it and in its runtime that name io_uring:\n{proton}")
 
     v.r.check("Hello" in (words := v.out("podman run --rm quay.io/podman/hello 2>&1 | tail -20", 600)), f"a container of Podman runs: {words.splitlines()[:1]}")
-    asked = v.out("sudo grep -oE '^ *.{1,16}-[0-9]+ .*sys_io_uring_setup(\\(entries: [0-9a-f]+| -> 0x[0-9a-f]+)' /sys/kernel/tracing/trace | sed -E 's/-[0-9]+ .*sys_io_uring_setup/: /; s/^ *//' | sort | uniq -c")
+    asked = v.answer("sudo grep -oE '^ *.{1,16}-[0-9]+ .*sys_io_uring_setup(\\(entries: [0-9a-f]+| -> 0x[0-9a-f]+)' /sys/kernel/tracing/trace | sed -E 's/-[0-9]+ .*sys_io_uring_setup/: /; s/^ *//' | sort | uniq -c")
     v.r.say(f"--- who asked for io_uring, and the kernel's answers (0xffffffffffffffff is \"not permitted\"):\n{asked or 'nobody'}")
-    here = set(v.out("cut -d' ' -f1 /proc/modules").split()) & set(re.findall(r"^blacklist (\S+)$", v.out("cat /usr/lib/modprobe.d/tgos-closed-*.conf"), re.M))
+    here = set(v.answer("cut -d' ' -f1 /proc/modules").split()) & set(re.findall(r"^blacklist (\S+)$", v.answer("cat /usr/lib/modprobe.d/tgos-closed-*.conf"), re.M))
     v.r.check(not here, f"and none of the closed modules was loaded{': ' + ', '.join(sorted(here)) if here else ''}")
     v.r.say("--- programs that the kernel ended:\n" + (v.out("sudo journalctl -k -b --no-pager -o cat | grep -E 'segfault|general protection|traps:' | tail -10; coredumpctl --no-pager list 2>/dev/null | tail -10") or "none"))
     v.verdict()
@@ -1883,7 +1901,7 @@ def disks_that_a_person_or_a_program_brings(v: Edge):
     """The driver for CDEmu's virtual drives is closed, systemd's image mounter answers root only, and rare file systems are closed (D-235, D-236). All usual drives still open with the
     desktop's disk service. With the owner's empty files everything is back: then a program without root shows a disk, which is mounted without a password. The image mounter lets it in too; there SELinux is
     the wall behind the socket, and with SELinux's walls taken down in this VM the kernel reads the partition table in the program's file."""
-    loaded = lambda: set(v.out("cut -d' ' -f1 /proc/modules").split())
+    loaded = lambda: set(v.answer("cut -d' ' -f1 /proc/modules").split())
     files = ("/etc/modprobe.d/tgos-closed-virtual-drives.conf", "/etc/modprobe.d/tgos-closed-file-systems.conf", "/etc/systemd/system/systemd-mountfsd.socket.d/50-tgos-root-only.conf")
 
     def disk(kind: str, how: str = "") -> str:
@@ -1908,7 +1926,7 @@ def disks_that_a_person_or_a_program_brings(v: Edge):
         said = v.out("cd /var/tmp && truncate -s 64M lab-parts && printf 'label: gpt\n,,linux-root-x86-64\n' | sfdisk -q lab-parts && systemd-run --user --pipe --wait -q "
                      "timeout 60 varlinkctl --no-ask-password --push-fd=/var/tmp/lab-parts call /run/systemd/io.systemd.MountFileSystem io.systemd.MountFileSystem.MountImage "
                      "'{\"imageFileDescriptor\":0}' 2>&1 | tail -3")
-        return said.strip(), v.ssh("journalctl -k -b --no-pager -o cat | grep -E '^ ?loop[0-9]+: p1'")[0] == 0
+        return said.strip(), bool(v.answer("journalctl -k -b --no-pager -o cat | grep -E '^ ?loop[0-9]+: p1'"))
 
     v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
     desktop()
@@ -1922,7 +1940,7 @@ def disks_that_a_person_or_a_program_brings(v: Edge):
     for kind in ("nilfs2", "minix"):
         d = disk(kind)
         code, said = v.ssh(f"sudo udisksctl mount --no-user-interaction -b {d} 2>&1")
-        v.r.check(code != 0 and kind not in loaded(), f"one with {kind} does not: {said.strip()[-300:]}")
+        v.r.check("Error mounting" in said and kind not in loaded(), f"one with {kind} does not: {said.strip()[-300:]}")
         v.r.check(v.ssh(f"sudo modprobe {kind} && sudo mount {d} /mnt && sudo umount /mnt && sudo losetup -d {d}")[0] == 0, f"until root loads {kind} by its name")
     v.verdict()
 
@@ -2025,11 +2043,14 @@ def what_root_does_without_a_password(v: Edge):
     port = "for i in $(seq 9); do said=$(sudo firewall-cmd --query-port=4/tcp 2>&1); case $said in yes|no) break;; esac; sleep 10; done; echo $said"
     said = program(f"{bus}.zone addPort sssi '' 4 tcp 0")
     open_now = v.out(port, 200)
-    v.r.check(open_now == "no", f"a program does not open a port in the firewall: {open_now}, {said[-200:]}")
+    root = v.out(f"sudo {bus}.zone addPort sssi '' 4 tcp 0 2>&1; {port}; sudo firewall-cmd --remove-port=4/tcp")       # the same call works for who may make it
+    v.r.check(open_now == "no" and root.split()[-2:] == ["yes", "success"], f"a program does not open a port in the firewall, and root does: {open_now}, {said[-200:]}; root: {root[-200:]}")
     said = program(f"{bus}.direct passthrough sas ipv4 2 -S INPUT")
-    v.r.check("-P INPUT" not in said and v.out(port, 200) in ("yes", "no"), f"nor does firewalld run iptables for it: {said[-200:]}")
+    answers = v.out(port, 200)
+    root = v.out(f"sudo {bus}.direct passthrough sas ipv4 2 -S INPUT 2>&1")
+    v.r.check("-P INPUT" not in said and answers in ("yes", "no") and "-P INPUT" in root, f"nor does firewalld run iptables for it, but for root: {said[-200:]}; root: {root[-200:]}")
     said = program("systemctl --no-ask-password stop uupd.service && echo stopped; systemctl --no-ask-password set-property --runtime uupd.service IPAddressDeny=any && echo cut-off")
-    deny = v.out("systemctl show -P IPAddressDeny uupd.service")
+    deny = v.answer("systemctl show -P IPAddressDeny uupd.service")
     v.r.check(deny == "" and not {"stopped", "cut-off"} & set(said.split()) and said.count("nteractive authentication") >= 2, f"a program does not stop the daily update, and does not cut it off from the network: {deny!r}, {said[-400:]}")
 
     unit = "busctl --system --allow-interactive-authorization=no call org.freedesktop.systemd1 /org/freedesktop/systemd1/unit/uupd_2dmanual_2eservice org.freedesktop.systemd1.Unit"
@@ -2042,7 +2063,7 @@ def what_root_does_without_a_password(v: Edge):
     answer = base64.b64encode(b"pkcheck --action-id org.fedoraproject.FirewallD1.config --process $$ -u --enable-internal-agent; echo answer-$?").decode()
     said = v.out(f"echo \"$USER:lab-word\" | sudo chpasswd; echo {answer} | base64 -d > lab-answer.sh; (sleep 5; echo lab-word; sleep 5) | timeout 60 python3 -I -c 'import pty; pty.spawn([\"bash\", \"lab-answer.sh\"])'")
     v.r.check("answer-0" in said, f"with the administrator's password polkit says yes: {said[-400:]}")
-    said = v.out("journalctl -b -o cat --no-pager -u polkit.service | grep -iE 'error|exception'")
+    said = v.answer("journalctl -b -o cat --no-pager -u polkit.service | grep -iE 'error|exception'")
     v.r.check(said == "", f"polkit complains about no rules file: {said}")
     v.verdict()
 
@@ -2051,8 +2072,8 @@ def what_root_does_without_a_password(v: Edge):
 def networks_that_people_use(v: Edge):
     """Closed modules (D-220 to D-224) must not stop the networks of containers, VPN programs, Waydroid and common firewall scripts. Needs the internet for one small container. In Protected Gaming Mode
     the kernel guards (D-264) refuse a container without root a network that podman made, until whoever needs it opens the part."""
-    closed = set(re.findall(r"^blacklist (\S+)$", v.out("cat /usr/lib/modprobe.d/tgos-closed-*.conf"), re.M))
-    loaded = lambda: closed & set(v.out("cut -d' ' -f1 /proc/modules").split())
+    closed = set(re.findall(r"^blacklist (\S+)$", v.answer("cat /usr/lib/modprobe.d/tgos-closed-*.conf"), re.M))
+    loaded = lambda: closed & set(v.answer("cut -d' ' -f1 /proc/modules").split())
     v.r.check(v.out("sudo firewall-cmd --state && sudo firewall-cmd --reload").split() == ["running", "success"], "firewalld runs, and reads its rules again")
     code, said = v.ssh("podman network create lab && podman run --rm --network lab quay.io/prometheus/busybox:latest true 2>&1; e=$?; podman network rm -f lab; exit $e", 600)
     v.r.check(code != 0 and "Operation not permitted" in said, "Protected Gaming Mode: a container of the user gets no network of its own" + ("" if code else ", but it did"))
@@ -2070,7 +2091,7 @@ def networks_that_people_use(v: Edge):
         code, said = v.ssh(f"echo {base64.b64encode(('set -e' + chr(10) + rules).encode()).decode()} | base64 -d | sudo ip netns exec lab bash -x 2>&1")
         v.r.check(code == 0, f"rules of {what} can be set" + ("" if code == 0 else f": {said[-800:]}"))
     tee = "sudo ip netns exec lab iptables -t mangle -A PREROUTING -j TEE --gateway 192.0.2.1"
-    v.r.check(v.ssh(tee)[0] != 0 and v.ssh(f"sudo modprobe xt_TEE && {tee} && sudo ip netns exec lab iptables -t mangle -F && sudo rmmod xt_TEE")[0] == 0,
+    v.r.check(v.ssh(tee)[0] in range(1, 124) and v.ssh(f"sudo modprobe xt_TEE && {tee} && sudo ip netns exec lab iptables -t mangle -F && sudo rmmod xt_TEE")[0] == 0,
               "and a rule with a closed part (TEE) is refused, for root too, until root loads the part by its name")
     v.out("sudo nmcli con add type dummy ifname lab1 con-name lab1 ipv4.method shared ipv4.addresses 10.77.0.1/24 ipv6.method disabled")
     code, said = v.ssh("sudo nmcli con up lab1 2>&1 && sleep 2 && sudo nft list ruleset | grep -A9 nm-shared-lab1")
@@ -2407,7 +2428,7 @@ def kernel_parts_that_no_game_needs(v: Edge):
     guards = "sudo systemctl restart tgos-kernel-guards.service; systemctl is-active tgos-kernel-guards.service; sudo ls /sys/fs/bpf | grep tgos | xargs"
     for protected in (True, False):
         mode = "Protected Gaming Mode" if protected else "General Mode"
-        v.r.check(("Current boot: protected" in v.out("tgos mode status")) == protected, mode)
+        v.r.check(f"Current boot: {'protected' if protected else 'general'}" in v.out("tgos mode status"), mode)
         said = v.out("systemctl is-active tgos-kernel-guards.service; journalctl -b -o cat -u tgos-kernel-guards.service")
         v.r.check(said.split()[:1] == ["active"], f"{mode}: the guards are in: {said[-900:]}")
         ask("after", f"{mode}, with the guards", protected)
@@ -2427,9 +2448,74 @@ def kernel_parts_that_no_game_needs(v: Edge):
     v.out("cd /etc/tgos && sudo rm programs-may-use-*")
     v.r.say(v.out(guards))
     ask("again", "without them", False, ("program", "namespace"))
-    refused = [x for x in refused_by_selinux(v).splitlines() if "tgos-kernel-guards" in x or "bpf" in x]
+    refused = [x for x in refused_by_selinux(v).splitlines() if "tgos-kernel-guards" in x or "bpf" in x and not A_FILTER_OF_ITS_OWN.search(x)]
     v.r.check(not refused, "SELinux refused nothing of it" + (": " + refused[0][:600] if refused else ""))
     v.restart()                                                                # General Mode was for one start
+    v.verdict()
+
+
+@case("KI-385", 15)
+def memory_of_games(v: Edge):
+    """In Protected Gaming Mode no program reads the memory of a game that it did not start, an administrator's neither (D-345). In General Mode both an administrator and a program of the same account
+    do, the latter where the game runs in a container of its own, as Steam starts Proton's games. What has to go on: crash reports, a debugger with the program that it started, Easy Anti-Cheat's place."""
+    tool = base64.b64encode((REPO / "lab/guest/memory-guard-init.py").read_bytes()).decode()
+    at = "python3 -I /var/tmp/lab-memory.py"
+    games = {"a game": f"{at} game", "a game in a container": f"bwrap --unshare-user --dev-bind / / {at} game"}
+    memory = ("process_vm_readv", "/proc/PID/mem", "attach", "take a file")
+    guard = "/usr/libexec/tgos/tgos-memory-guard"
+    for protected in (True, False):
+        mode = "Protected Gaming Mode" if protected else "General Mode"
+        v.r.check(("Current boot: protected" in v.answer("tgos mode status")) == protected, mode)
+        v.out(f"echo {tool} | base64 -d >/var/tmp/lab-memory.py; sudo loginctl enable-linger $USER")
+        said = v.answer("sudo grep -ao 'tgos-posture:[^\"]*' /run/log/systemd/tpm2-measure.log; journalctl -b -o short-monotonic -u tgos-memory-guard.service --no-pager")
+        v.r.say(said)
+        v.r.check((";guard=on" in said and "no program reaches the memory" in said) == protected, f"{mode}: the guard is {'in, and PCR 11 says so' if protected else 'not in'}")
+        rc, text = v.ssh(f"sudo {guard} check 2>&1")
+        v.r.check(rc == (0 if protected else 1), f"{mode}: tried again on the running system: exit {rc}: {text.strip()[-300:]}")
+        for name, command in games.items():
+            v.out(f"systemctl --user reset-failed lab-game 2>/dev/null; systemd-run --user --unit=lab-game {command}")
+            wait(3)
+            where = (v.out("journalctl --user -u lab-game -o cat --no-pager | grep -E '^[0-9]+ [0-9]+$' | tail -1").split() + ["0", "0"])[:2]
+            for who, before in (("a program of the same account", ""), ("root", "sudo "), ("root in the place of Easy Anti-Cheat", "sudo systemd-run --quiet --pipe --wait --unit=easyanticheat_eos.service ")):
+                said = v.out(f"{before}{at} look '{who}' {' '.join(where)} 2>&1")
+                got = {m[1]: m[2] for m in re.finditer(r"^now: [^:]+: (.+): (\S+)$", said, re.M)}
+                open_ = "Easy" in who or not protected and (who == "root" or "container" in name)
+                right = all((got.get(way) == "yes") == open_ for way in memory) and len(got) == 5 and got.get("look at its maps") == "yes"
+                v.r.check(right, f"{mode}: {who} {'reads' if open_ else 'does not read'} {name}'s memory, and sees its maps as crash reports do: {got or said[-400:]}")
+            v.out("systemctl --user stop lab-game")
+        said = v.out("cd /var/tmp && python3 -I -c 'import ctypes, faulthandler; ctypes.string_at(0)'; sleep 8; sudo coredumpctl --no-pager info -1 2>&1 | head -60", 120)
+        v.r.check("Signal: 11 (SEGV)" in said and re.search(r"#[0-9]+ +0x\w+ \S+", said) is not None, f"{mode}: a crash is reported with its stack: {' '.join(said.split())[-300:]}")
+        said = v.out("env -u DEBUGINFOD_URLS gdb -nx -batch -ex starti -ex 'info registers rip' /usr/bin/true </dev/null 2>&1 | tail -3", 120)
+        v.r.check("rip " in said, f"{mode}: a debugger runs a program that it starts: {said}")
+        rc, said = v.ssh("sudo mkdir -p /run/lab-debugfs && sudo mount -t debugfs none /run/lab-debugfs 2>&1 && sudo umount /run/lab-debugfs")
+        v.r.check((rc == 0) != protected and (rc == 0 or re.search("permission denied|not permitted", said) is not None), f"{mode}: root and the drivers' debugging files, which show the graphics card's memory (D-348): {said.strip()[-200:] or 'they are there'}")
+        said = v.out("systemctl is-active sys-kernel-debug.mount")
+        v.r.check(said == ("inactive" if protected else "active"), f"{mode}: systemd mounts them only where that is allowed: {said}")
+        said = v.out("sleep 60 & sudo env -u DEBUGINFOD_URLS gdb -nx -batch -p $! -ex 'info registers rip' </dev/null 2>&1 | tail -3; kill $!", 120)
+        v.r.check(("ptrace: Operation not permitted" if protected else "rip ") in said, f"{mode}: root's debugger with a program that runs already: {' '.join(said.split())[-200:]}")
+        refused = [x for x in refused_by_selinux(v).splitlines() if "tgos-memory-guard" in x or "bpf" in x and not A_FILTER_OF_ITS_OWN.search(x)]
+        v.r.check(not refused, f"{mode}: SELinux refused nothing of it" + (": " + refused[0][:600] if refused else ""))
+        if protected:
+            v.r.say(v.out("systemd-analyze; sudo tgos status --json | python3 -c 'import json, sys; [print(c[\"id\"], c[\"status\"], c[\"detail\"][:300]) for c in json.load(sys.stdin)[\"checks\"] if c[\"id\"] in (\"PM-2\", \"K-13\")]'"))
+            v.out("sudo tgos mode general")
+            v.restart()
+    v.restart()                                                                # General Mode was for one start
+    v.verdict()
+
+
+@case("KI-385", 60)
+def windows_games_and_the_guard_of_the_memory(v: Edge):
+    """Proton with the guard (D-345): Direct3D 9 to 12, and a Windows program that writes and reads the memory of another one, which Wine's server does for it (lab/proton-test.sh). Then the service of Easy
+    Anti-Cheat is installed, started and removed with Epic's own commands (lab/eac-service-test.sh). Needs the internet, and a compiler for Windows programs on this machine."""
+    if not shutil.which("x86_64-w64-mingw32-gcc"):
+        run("apt-get", "install", "-y", "-qq", "--no-install-recommends", "gcc-mingw-w64-x86-64", timeout=900)
+    v.r.check("Current boot: protected" in v.out("tgos mode status") and ";guard=on" in v.out("sudo grep -ao 'tgos-posture:[^\"]*' /run/log/systemd/tpm2-measure.log"), "Protected Gaming Mode, and the guard is in")
+    p = run(REPO / "lab/proton-test.sh", v.name, v.dir / "proton", timeout=3000)
+    v.r.say(p.stdout[-12000:])
+    v.r.check(p.returncode == 0 and "RESULT: PASS" in p.stdout and "xproc_mem pass" in p.stdout.lower(), f"Proton's five tests: exit {p.returncode}")
+    p = run(REPO / "lab/eac-service-test.sh", v.name, timeout=900)
+    v.r.say(p.stdout[-14000:])
+    v.r.check("installer exit code: 0" in p.stdout and "uninstaller exit code: 0" in p.stdout, "Easy Anti-Cheat's service can be installed and removed")
     v.verdict()
 
 
@@ -2516,7 +2602,7 @@ def a_card_waits_until_the_pc_is_unlocked(v: Edge):
     waits = lambda name: v.out(f"pgrep -af '[t]gos-wait-for-unlock {name}' | grep -v bash.-c; journalctl -b --no-pager -o cat | grep -F 'is mounted when somebody'").strip()
 
     def mounted(name: str, seconds: int) -> str:
-        return v.out(f"for i in $(seq {seconds}); do at=$(findmnt -nro TARGET,FSTYPE -S LABEL={name}) && break; sleep 1; done; echo \"$at\"").strip()
+        return v.answer(f"for i in $(seq {seconds}); do at=$(findmnt -nro TARGET,FSTYPE -S LABEL={name}) && break; sleep 1; done; echo \"$at\"").strip()
 
     def plug() -> None:
         v.qmp("device_add", driver="usb-storage", id="stick", drive="stick", bus="xhci.0")
@@ -2552,7 +2638,7 @@ def a_card_waits_until_the_pc_is_unlocked(v: Edge):
     v.r.say(waits("sd"))
     pull()
     wait(8)
-    left = v.out("pgrep -af '[t]gos-wait-for-unlock sd' | grep -v bash.-c; systemctl list-units --failed --no-legend --plain 'run-*'").strip()
+    left = v.answer("pgrep -af '[t]gos-wait-for-unlock sd' | grep -v bash.-c; systemctl list-units --failed --no-legend --plain 'run-*'").strip()
     v.r.check(not left, f"the disk goes away again, and nothing waits for it any more{': ' + left if left else ''}")
     plug()
     wait(10)
@@ -2601,7 +2687,7 @@ def a_usb_device_waits_until_the_pc_is_unlocked(v: Edge):
 
     def works(name: str, seconds: int = 20) -> str:
         """The driver that has this device, or nothing after so many seconds."""
-        return v.out(f"for i in $(seq {seconds}); do for f in $(grep -lxsF '{kinds[name][2]}' /sys/bus/usb/devices/*/serial /sys/bus/usb/devices/*/product); do "
+        return v.answer(f"for i in $(seq {seconds}); do for f in $(grep -lxsF '{kinds[name][2]}' /sys/bus/usb/devices/*/serial /sys/bus/usb/devices/*/product); do "
                      "ls -d ${f%/*}/*:*/driver 2>/dev/null; done | xargs -r readlink | sed 's,.*/,,' | sort -u | grep . && break; sleep 1; done; true").strip()
 
     def check(names: dict, says: str) -> None:
@@ -2647,7 +2733,7 @@ sudo udevadm control --reload""")
     v.r.say(v.out(f"journalctl -b -u {service} --no-pager -o cat | tail -12"))
     screen(v, "unlock-sessions", "Class=user LockedHint=no")
     check({"disk 2": "usb-storage", "sound card": "snd-usb-audio", "keyboard": "usbhid", "disk 1": "usb-storage"}, "once the screen is unlocked everything works")
-    v.r.check((n := v.out("for i in $(seq 20); do ls /dev/disk/by-id | grep -q '^usb-.*LAB2' && break; sleep 1; done; " + seen).strip()) != "0", f"and the second disk is there: {n}")
+    v.r.check((n := v.answer("for i in $(seq 20); do ls /dev/disk/by-id | grep -q '^usb-.*LAB2' && break; sleep 1; done; " + seen).strip()) != "0", f"and the second disk is there: {n}")
     said = v.out("cat /run/lab-added; sudo rm /run/udev/rules.d/99-lab.rules; sudo udevadm control --reload").split()
     v.r.check(said[-1:] == ["1"], f"and udev heard of it once more, for programs that set a device up when it comes: {said}")
     v.r.check((n := own()) == "cherry", f"and the keyboard has the driver for its model: {n}")
@@ -2699,7 +2785,7 @@ sudo udevadm control --reload; sudo systemd-run -q --unit=lab-phone /usr/bin/pyt
     screen(v, "unlock-sessions", "Class=user LockedHint=no")
     check({"changed disk 2": "usb-storage"}, "once the screen is unlocked the other disk works")
 
-    # The program dies, once and for good, and is switched off.
+    # The program dies, once and again and again, and is switched off. Nothing but an unlocked screen lets anything in (D-371).
     def elsewhere(port: int, says: str) -> None:
         v.qmp("device_del", id="soundcard")
         wait(4)
@@ -2714,11 +2800,15 @@ sudo udevadm control --reload; sudo systemd-run -q --unit=lab-phone /usr/bin/pyt
     elsewhere(5, "locked again, the sound card at another port waits")
     v.r.check(sorted(v.out(dies + stands).split()) == ["ActiveState=active", "NRestarts=1"], "the program dies, and systemd starts it again")
     check({"sound card": ""}, "and the sound card still waits")
-    said = v.out(dies * 6 + f"systemctl is-failed {service}; systemctl show tgos-devices-release.service -p Result").split()
-    v.r.check(said == ["failed", "Result=success"], f"it dies again and again, and systemd gives up: {said}")
-    check({"sound card": "snd-usb-audio"}, "then whatever waits is let in")
-    v.out(f"sudo systemctl reset-failed {service}; sudo systemctl start {service}; for i in $(seq 60); do journalctl -b -S -90s -u {service} --no-pager -o cat | tail -1 | grep -q 'New devices wait' && break; sleep 2; done")
-    elsewhere(7, "started again, after its minute, the sound card at a third port waits")
+    said = v.out(dies * 6 + f"for i in $(seq 40); do systemctl -q is-active {service} && break; sleep 1; done; " + stands).split()
+    v.r.check("ActiveState=active" in said and int(next(w for w in said if w.startswith("NRestarts=")).partition("=")[2]) > 4, f"it dies again and again, and systemd still starts it again: {said}")
+    check({"sound card": ""}, "with the screen locked the sound card waits through all of it")
+    v.out(dies)
+    screen(v, "unlock-sessions", "Class=user LockedHint=no")
+    wait(35)                                                                      # by now systemd waits up to half a minute before it starts the program again
+    check({"sound card": "snd-usb-audio"}, "it dies once more, and the screen is unlocked: the sound card is let in")
+    screen(v, "lock-sessions", "Class=user LockedHint=yes")
+    elsewhere(7, "locked again, the sound card at a third port waits")
     v.out(f"sudo systemctl mask --now {service} 2>&1; true")
     check({"sound card": "snd-usb-audio"}, "the help's way to switch it off lets it in at once")
     v.out(f"sudo systemctl unmask {service}; sudo systemctl start {service} 2>/dev/null; true")
@@ -2750,7 +2840,7 @@ def a_new_sd_card_waits_until_the_pc_is_unlocked(v: Edge):
 
     def slot(wanted: str, seconds: int = 20) -> str:
         """The size in MB of the disk in the slot, "-" for a card without a disk, or nothing."""
-        return v.out(f"for i in $(seq {seconds}); do said=$(ls /sys/bus/mmc/devices | grep -q . && echo -); for d in /sys/block/mmcblk*; do [ -e $d/size ] && said=$(($(cat $d/size) / 2048)); done; "
+        return v.answer(f"for i in $(seq {seconds}); do said=$(ls /sys/bus/mmc/devices | grep -q . && echo -); for d in /sys/block/mmcblk*; do [ -e $d/size ] && said=$(($(cat $d/size) / 2048)); done; "
                      f"[ \"$said\" = '{wanted}' ] && break; sleep 1; done; echo $said").strip()
 
     def check(wanted: str, says: str) -> None:
@@ -2822,7 +2912,7 @@ def input_remappers_window_and_its_helper_of_root(v: Edge):
     v.r.check((text := v.out("sudo cat /etc/lab-file").strip()) == "a file that only root may change" and "is not a pipe of" in said, f"the helper finds a file of root there, says so, and does not write to it: {text[:120]} ({said[-200:]})")
     v.out("sudo bash -c 'exec 3<>/run/lab-pipe; timeout 25 cat <&3 > /run/lab-heard' >/dev/null 2>&1 &")
     said = instead("/run/lab-pipe")
-    v.r.check((text := v.out("sleep 1; sudo cat /run/lab-heard").strip()) == "" and "is not a pipe of" in said, f"it finds another account's pipe there, says so, and tells it nothing: {text[:120] or 'nothing'} ({said[-200:]})")
+    v.r.check((text := v.answer("sleep 1; sudo cat /run/lab-heard").strip()) == "" and "is not a pipe of" in said, f"it finds another account's pipe there, says so, and tells it nothing: {text[:120] or 'nothing'} ({said[-200:]})")
     root = "sudo env USER=root PKEXEC_UID=$(id -u) $(systemctl --user show-environment | grep -E '^(DISPLAY|XAUTHORITY)=')"
     said = v.out("mkdir -p .config/input-remapper-2; rm -f .config/input-remapper-2/xmodmap.json; ln -s /etc/lab-file .config/input-remapper-2/xmodmap.json; echo 'a file that only root may change' | sudo tee /etc/lab-file >/dev/null; "
                  f"echo \"xmodmap: $({root} xmodmap -pke 2>&1 | grep -c ' = [^ ]')\"; "
@@ -2869,7 +2959,7 @@ def an_older_version_does_not_come_by_itself(v: Edge):
     v.update("older")                                      # the daily update leaves what a person loaded
     v.restart()
     v.runs("older", "the version that was loaded by hand")
-    left = v.out("sudo jq '.entries | length' /var/lib/tgos/failed-updates.json")
+    left = v.out("sudo jq '.entries + (.offered // []) | length' /var/lib/tgos/failed-updates.json")
     v.r.check(left == "0", f"it is on the list no more ({left} left)")
     v.verdict()
 
@@ -2891,7 +2981,7 @@ def homebrews_folder_is_run_only_for_its_owner(v: Edge):
 
     def ran(command: str = "true", start: str = "sudo truncate -s 0 /run/lab-who") -> dict:
         """Who ran something out of the folder while the command ran, by the numbers of the accounts."""
-        return {line.split()[0]: line for line in v.out(f"{start}; {command}; echo; cat /run/lab-who").splitlines() if re.match(r"\d+ ", line)}
+        return {line.split()[0]: line for line in v.answer(f"{start}; {command}; echo; cat /run/lab-who").splitlines() if re.match(r"\d+ ", line)}
     fresh = "env -i TERM=dumb PATH=/usr/bin:/usr/sbin HOME={}"                      # the connection of the lab has Homebrew in its PATH already, and then nothing is looked for
     shells = "for how in 'bash -lic' 'bash -ic' 'bash -lc' 'fish -ic'; do {} $how true; done >/dev/null 2>&1"
     who = ran(shells.format(fresh.format("$HOME")))
@@ -2960,7 +3050,7 @@ def steams_folders_are_made_on_an_sd_card(v: Edge):
 
     def mounted(label: str) -> str:
         """Where the card is mounted, as soon as the base's program is done with it."""
-        return v.out(f"for i in $(seq 60); do at=$(findmnt -nro TARGET -S LABEL={label}) && ! pgrep -f 'steamos-automount[.]sh' >/dev/null && break; sleep 1; done; echo \"$at\"").strip()
+        return v.answer(f"for i in $(seq 60); do at=$(findmnt -nro TARGET -S LABEL={label}) && ! pgrep -f 'steamos-automount[.]sh' >/dev/null && break; sleep 1; done; echo \"$at\"").strip()
     v.out("sudo systemctl unmask plasmalogin.service")
     v.out("printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
     v.restart()
@@ -2991,9 +3081,9 @@ def steams_folders_are_made_on_an_sd_card(v: Edge):
     said = v.out(f"part=$(findmnt -nro SOURCE '{at}'); sudo /usr/libexec/hwsupport/steamos-automount.sh remove ${{part#/dev/}}; grep -c compatdata /proc/self/mountinfo; findmnt -nro FSTYPE '{at}'; cat \"{proton}/lab-prefix\"").split()
     v.r.check(said == ["0", "vfat", "prefix"], f"before a card goes Proton's folder is taken off it, and the folder in the home is whole: {said}")
     take_out("true")
-    said = v.out("for i in $(seq 30); do findmnt -n -S LABEL=LABFAT >/dev/null || break; sleep 1; done; findmnt -nro TARGET -S LABEL=LABFAT").strip()
+    said = v.answer("for i in $(seq 30); do findmnt -n -S LABEL=LABFAT >/dev/null || break; sleep 1; done; findmnt -nro TARGET -S LABEL=LABFAT").strip()
     v.r.check(not said, f"the card is pulled out, and its folder goes{': ' + said if said else ''}")
-    said = v.out("journalctl -b --no-pager -o cat | grep -E \"Steam's folders on|tgos-card-folders\"").strip()
+    said = v.answer("journalctl -b --no-pager -o cat | grep -E \"Steam's folders on|tgos-card-folders\"").strip()
     v.r.check(not said, f"the program refused nothing and did not fail{': ' + said if said else ''}")
     v.r.say(v.out("journalctl -b --no-pager -o cat | grep -F '**** Mounted'; grep -c tgos-card-folders /usr/libexec/hwsupport/steamos-automount.sh"))
     v.verdict()
@@ -3012,7 +3102,7 @@ def a_keyboard_at_a_locked_pc_is_named_after_the_unlocking(v: Edge):
     v.restart()
     v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0 and shown(v) == "Class=user LockedHint=no", f"somebody has logged in: {shown(v)}")
     v.out(f"systemd-run --user --quiet --unit=lab-notices dbus-monitor --session \"{NOTICES}\"; sleep 20")
-    named = lambda: v.out("journalctl --user -b -u lab-notices -o cat --no-pager | grep -A1 'A keyboard was plugged in while the PC was locked' | grep -o 'It calls itself .*[.] If that was you'; true").strip().split("\n")
+    named = lambda: v.answer("journalctl --user -b -u lab-notices -o cat --no-pager | grep -A1 'A keyboard was plugged in while the PC was locked' | grep -o 'It calls itself .*[.] If that was you'; true").strip().split("\n")
     n, f = named(), v.out("cat /run/tgos-devices/keyboards 2>&1; true").strip()
     v.r.check(n == [""] and f.endswith("No such file or directory"), f"nothing is said about the keyboard that is there from the start: {n} {f}")
     screen(v, "lock-sessions", "Class=user LockedHint=yes")
@@ -3068,7 +3158,7 @@ def a_card_in_a_usb_reader_waits_until_the_pc_is_unlocked(v: Edge):
 
     def reader(wanted: str = "", seconds: int = 30) -> str:
         """The size in MB of the card in the reader and how often the kernel has read it, as the kernel knows it."""
-        return v.out(f"for i in $(seq {seconds}); do for d in /sys/block/sd*; do case $(readlink -f $d) in */usb*) said=$(($(cat $d/size) / 2048)); reads=$(awk '{{print $1}}' $d/stat);; esac; done; "
+        return v.answer(f"for i in $(seq {seconds}); do for d in /sys/block/sd*; do case $(readlink -f $d) in */usb*) said=$(($(cat $d/size) / 2048)); reads=$(awk '{{print $1}}' $d/stat);; esac; done; "
                      f"case $said in '{wanted}') break;; esac; sleep 1; done; echo $said MB, $reads reads").strip()
 
     def check(wanted: str, says: str) -> None:
@@ -3097,7 +3187,7 @@ def a_card_in_a_usb_reader_waits_until_the_pc_is_unlocked(v: Edge):
     was = cards["card 2"].read_bytes()
     take_out()
     check("0", "it is taken out, and the kernel knows it")
-    v.r.check(not (at := v.out("for i in $(seq 20); do at=$(findmnt -nro TARGET /run/media/root/labone) || break; sleep 1; done; echo $at").strip()), f"its folder is gone: {at or 'yes'}")
+    v.r.check(not (at := v.answer("for i in $(seq 20); do at=$(findmnt -nro TARGET /run/media/root/labone) || break; sleep 1; done; echo $at").strip()), f"its folder is gone: {at or 'yes'}")
     before = reader("0", 1)
     put_in("card 2")
     wait(15)                                                                      # the kernel asked every two seconds, if it asked
@@ -3160,7 +3250,7 @@ def a_pci_device_waits_until_the_pc_is_unlocked(v: Edge):
     v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0 and shown(v) == "Class=user LockedHint=no", f"somebody has logged in: {shown(v)}")
     plug("SSD")
     check({"SSD": "nvme"}, "with the screen open an SSD works as before")
-    own = v.out("for d in /sys/bus/pci/devices/*; do echo ${d##*/} $(basename $(readlink $d/driver || echo -)); done")
+    own = v.answer("for d in /sys/bus/pci/devices/*; do echo ${d##*/} $(basename $(readlink $d/driver || echo -)); done")
     screen(v, "lock-sessions", "Class=user LockedHint=yes")
     wait(3)
     plug("network card")
@@ -3171,7 +3261,7 @@ def a_pci_device_waits_until_the_pc_is_unlocked(v: Edge):
     keys = v.out("grep -lx 'QEMU USB Keyboard' /sys/bus/usb/devices/*/product | while read p; do for i in ${p%/*}/*:*; do basename $(readlink $i/driver || echo -); done; done").split()
     v.r.check("usbhid" in keys, f"and a keyboard at that controller works: {keys}")
     cards = "ls /sys/class/net | wc -l"
-    before = v.out(cards).strip()
+    before = v.answer(cards).strip()
     v.qmp("device_del", id="SSD")
     v.r.check(v.ssh("for i in $(seq 30); do [ -e /dev/nvme0n1 ] || exit 0; sleep 1; done; exit 1")[0] == 0, "the SSD is pulled out")
     wait(3)
@@ -3206,7 +3296,7 @@ def a_pci_device_waits_until_the_pc_is_unlocked(v: Edge):
 def a_driver_that_hands_out_the_processor(v: Edge):
     """Bazzite loads ryzen_smu at every start, with which root writes registers that the kernel's lockdown refuses on the other ways that are known here (D-243). Protected Gaming Mode refuses the driver, for root too;
     General Mode loads it only when root says so. (On this PC the driver finds no AMD processor of its kind and has nothing to hand out: this shows whether it is loaded.)"""
-    here = lambda: "ryzen_smu" in v.out("cut -d' ' -f1 /proc/modules").split()
+    here = lambda: "ryzen_smu" in v.answer("cut -d' ' -f1 /proc/modules").split()
     v.r.check("Current boot: protected" in v.out("tgos mode status"), "the PC runs in Protected Gaming Mode")
     v.r.check("module_blacklist=ryzen_smu" in v.out("cat /proc/cmdline").split(), "its kernel command line refuses the driver")
     said = v.out("sudo cat /sys/module/kernel/parameters/module_blacklist").strip()
@@ -3219,7 +3309,7 @@ def a_driver_that_hands_out_the_processor(v: Edge):
         v.out("sudo touch /etc/modprobe.d/tgos-closed-hardware-access.conf" if opened else "true")
         v.r.say(v.out("sudo tgos mode general"))
         v.restart()
-        v.r.check("Current boot: protected" not in v.out("tgos mode status") and "module_blacklist" not in v.out("cat /proc/cmdline"), "General Mode")
+        v.r.check("Current boot: general" in v.out("tgos mode status") and "module_blacklist" not in v.out("cat /proc/cmdline"), "General Mode")
         v.r.check(here() == opened, "with the owner's empty file the start loads it, as Bazzite's does" if opened else "the start does not load it")
     v.out("sudo rm /etc/modprobe.d/tgos-closed-hardware-access.conf; sudo tgos mode general")
     v.restart()
@@ -3237,7 +3327,7 @@ def programs_that_read_each_other(v: Edge):
         return v.out(f"sleep 60 & {who}python3 -I -c 'import sys; open(\"/proc/\" + sys.argv[1] + \"/mem\", \"rb\"); print(\"it reads\")' $! 2>&1 | tail -1; kill $!").strip()
 
     def state(name: str, protected: bool, can: bool) -> None:
-        v.r.check(("Current boot: protected" in v.out("tgos mode status")) == protected, name)
+        v.r.check(f"Current boot: {'protected' if protected else 'general'}" in v.out("tgos mode status"), name)
         value = v.out("cat /proc/sys/kernel/yama/ptrace_scope").strip()
         said = reads()
         v.r.check(value == str(int(not can)) and ("it reads" == said if can else "Permission denied" in said), f"{name}: ptrace_scope is {value}, and for a program of the same person: {said}")
@@ -3279,7 +3369,7 @@ def what_programs_get_of_virtual_machines(v: Edge):
     ours = ["/dev/kvm 666 kvm", "/dev/vhost-net 660 kvm", "/dev/vhost-vsock 660 kvm"]
     owners = "/etc/modprobe.d/tgos-closed-vm-sockets.conf"
     devices = ("vhost-net", "vhost-vsock")
-    here = lambda: sorted(m for m in v.out("cut -d' ' -f1 /proc/modules").split() if "vsock" in m or m.startswith("vhost"))
+    here = lambda: sorted(m for m in v.answer("cut -d' ' -f1 /proc/modules").split() if "vsock" in m or m.startswith("vhost"))
 
     def like_a_pc(name: str) -> list[str]:
         there = here()
@@ -3427,7 +3517,7 @@ def an_encrypted_disk_and_the_security_chip(v: Edge):
     disk, device = "/dev/disk/by-id/virtio-labsecret", f"-drive file={name},if=none,id=secret,format=qcow2 -device virtio-blk-pci,drive=secret,serial=labsecret"
     run("qemu-img", "create", "-q", "-f", "qcow2", name, "1G", check=True)
     is_open = lambda: "crypt" in v.out(f"lsblk -nro TYPE {disk}").split()
-    wrong_pins = lambda: int((v.out("sudo tpm2_getcap properties-variable | grep LOCKOUT_COUNTER").split() or ["0"])[-1], 0)
+    wrong_pins = lambda: int((v.answer("sudo tpm2_getcap properties-variable | grep LOCKOUT_COUNTER").split() or ["0"])[-1], 0)
     questions: list[str] = []
     ways = ["keyboard", "serial console"]                  # the start asks at both; the first that it listens to is used from then on
 
@@ -3494,7 +3584,7 @@ def an_encrypted_disk_and_the_security_chip(v: Edge):
     v.r.check(is_open(), "the start asked for the passphrase, and it opens the disk")
     v.verdict()
 
-    bazzites = "bash" in v.out("head -1 /usr/libexec/luks-enable-tpm2-autounlock")
+    bazzites = "bash" in v.answer("head -1 /usr/libexec/luks-enable-tpm2-autounlock")
     said = sets_up("y\\n" if bazzites else "\\n")        # the Enter key at every question; Bazzite's own program wants a "y" before it begins
     v.r.check("ended 0" in said.splitlines(), f"the chip gets a key for the disk: {said[-700:]}")
     asks = v.out(f"sudo cryptsetup luksDump --dump-json-metadata {disk} | jq -c '[.tokens[].\"tpm2-pin\"]'").strip()
@@ -3612,7 +3702,7 @@ def sockets_of_root_that_any_program_reaches(v: Edge):
     v.r.check(state() == ["inactive", "inactive"], f"home areas and the helper for Kerberos do not run on a PC that uses neither: {state()}")
     begin = time.time()
     code, said = v.ssh(HOMES)
-    v.r.check(code != 0 and time.time() - begin < 3, f"a program that asks for home areas is told no at once ({time.time() - begin:.1f} s): {said[-200:]}")
+    v.r.check(code in range(1, 124) and time.time() - begin < 3, f"a program that asks for home areas is told no at once ({time.time() - begin:.1f} s): {said[-200:]}")
     begin = time.time()
     code, said = v.ssh("sudo systemd-run --quiet --wait --pipe -p PAMName=systemd-user -p User=tgos true 2>&1")
     v.r.check(code == 0 and time.time() - begin < 3, f"a new session of an ordinary account does not wait for them ({time.time() - begin:.1f} s) {said[-200:]}")
@@ -3683,7 +3773,7 @@ def a_wifi_network_without_a_password(v: Edge):
             v.out(f"sudo firewall-cmd --reload; sudo nmcli -g connection.zone con show {name}")
             seen = state()
             v.r.check(seen == public, f"after `firewall-cmd --reload` it is \"{seen[0]}\", and another computer finds: {', '.join(seen[1])}")
-            v.r.check(not v.out(f"sudo nmcli -g connection.zone con show {name}").strip(), "the saved network has no zone of its own from it")
+            v.r.check(not v.answer(f"sudo nmcli -g connection.zone con show {name}").strip(), "the saved network has no zone of its own from it")
             v.out(f"sudo nmcli con mod {name} connection.zone FedoraWorkstation; sudo nmcli --wait 40 con up {name}")
             seen = state()
             v.r.check(seen == usual, f"a zone that the owner chose for the network counts: \"{seen[0]}\", {', '.join(seen[1])}")
@@ -3801,7 +3891,7 @@ def general_mode_chosen_and_taken_back(v: Edge):
     env = "sudo grub2-editenv - list | sort"
     before = v.out(env)
     v.r.say(v.out("sudo tgos mode general"))
-    v.r.check(v.out(env) != before, "General mode is chosen for the next start")
+    v.r.check(v.answer(env) != before, "General mode is chosen for the next start")
     v.verdict()
     v.r.say(v.out("sudo tgos mode protected"))
     v.r.check(v.out(env) == before, "taken back: GRUB's environment is as before")
@@ -4016,6 +4106,9 @@ def two_identical_computers(v: Edge):
     """The disk, with a saved attestation, copied into a second PC of the same kind. Both run at once, are judged by one verifier and take the same update."""
     attest = own_verifier(v)
     first = attest(v)
+    v.out(f"sudo mkdir -p /etc/tgos; echo VERIFIER_PUBLIC_KEY={attest.key} | sudo tee -a /etc/tgos/attestation.conf")       # without a pinned key no result is ever current
+    current = "sudo tgos status --json | python3 -c 'import json, sys; print(json.load(sys.stdin)[\"last_attestation_check\"][\"current\"])'"
+    v.r.check((saved := v.out(current)) == "True", f"the PC that was judged takes the saved result for its own (current: {saved})")
     v.off()
     twin = v.second("tgos-twin")
     try:
@@ -4024,8 +4117,8 @@ def two_identical_computers(v: Edge):
         v.up()
         ids = [pc.out("cat /etc/machine-id") for pc in (v, twin)]
         v.r.check(ids[0] == ids[1] != "", "both have the same machine id, as copies do")
-        saved = twin.out("sudo tgos status --json | python3 -c 'import json, sys; print(json.load(sys.stdin)[\"last_attestation_check\"][\"current\"])'")
-        v.r.check(saved == "False", f"the copy does not take the saved result for its own (current: {saved})")
+        saved = twin.out(current)
+        v.r.check(saved == "False", f"the copy does not, for a result counts only in the start that saved it (current: {saved})")
         for pc in (v, twin):
             pc.runs("older", pc.name)
         second, again = attest(twin), attest(v)
@@ -4179,7 +4272,7 @@ def a_firmware_update_that_loses_the_settings(v: Edge):
     v.start(sb="off")
     v.runs("older", "a start with Secure Boot off")
     rc, text = v.ssh("sudo tgos status")
-    v.r.check(rc == 1 and "Secure Boot" in text, f"tgos status: exit {rc}, and Secure Boot is named")
+    v.r.check(rc == 1 and re.search(r"failing: .*\bSB-1\b", text) is not None, f"tgos status: exit {rc}, and Secure Boot is named (SB-1)")
     v.r.say(text[-3000:])
     v.off()
     v.start()
@@ -4314,7 +4407,7 @@ def grub_with_the_update(v: Edge, what: str) -> None:
     listed = {f["sha256"]: e["version"] for e in json.loads((REPO / "data/reference/grub-allowlist.json").read_text())["entries"] for f in e["files"]}
     v.restart()                                            # with the EFI partition mounted
     boot_loader(v, "before")
-    first = v.out(sha)
+    first = v.answer(sha)
     v.update("older")
     v.restart()
     v.runs("older", f"{what}: the update's first start")
@@ -4360,7 +4453,7 @@ def a_new_grub_with_the_update_and_the_2011_certificates(v: Edge):
 
 @case("KI-210", 25)
 def a_protected_start_judged_by_two_verifiers(v: Edge):
-    """A protected start is attested to TGOS's verifier, which judges the initrd's posture word (K-13, version 2 of the word, D-216). The evidence it kept is written as tpm2-tools'
+    """A protected start is attested to TGOS's verifier, which judges the initrd's posture word (K-13, version 3 of the word, D-216, D-345). The evidence it kept is written as tpm2-tools'
     files and checked in the PC with the image's own tpm2-tools and OpenSSL alone (E-473, E-474). Then a start without an IOMMU, for which K-13 must fail."""
     ca = Path(os.environ.get("LAB_CA", LAB / "swtpm-ca")) / "state"
     attest = own_verifier(v, measures=True, whole=True)
@@ -4370,8 +4463,8 @@ def a_protected_start_judged_by_two_verifiers(v: Edge):
         words, kernel = v.out("sudo grep -ao 'tgos-[a-z]*:[^\"]*' /run/log/systemd/tpm2-measure.log").splitlines(), v.out("uname -r")
         v.r.say("TGOS's words in the log of PCR 11: " + " | ".join(words))
         posture = [w for w in words if w.startswith("tgos-posture:")]
-        v.r.check(len(posture) == 1 and posture[0].startswith("tgos-posture:v2;") and f";kernel={kernel};" in posture[0],
-                  f"{what}: the initrd measured one posture word, of version 2, with this kernel ({kernel})")
+        v.r.check(len(posture) == 1 and posture[0].startswith("tgos-posture:v3;") and f";kernel={kernel};" in posture[0] and posture[0].endswith(";guard=on"),
+                  f"{what}: the initrd measured one posture word, of version 3, with this kernel ({kernel}) and with the guard of the memory")
         k13 = {c["id"]: c for c in attest(v, ("IO-1", "K-3", "K-4", "K-5", "K-10", "K-11", "K-12", "K-13"), exit_code).get("checks", [])}.get("K-13", {})
         v.r.check(k13.get("status") == want, f"{what}: K-13 says {k13.get('status')}")
         return k13
@@ -4527,7 +4620,7 @@ def an_old_boot_menu_and_new_kernel_arguments(v: Edge):
         loader_folders(v, f"{what}, after ostree")
         v.out("sudo systemctl stop tgos-bootentries-finalize.service")
         loader_folders(v, f"{what}, after TGOS's own entries")
-        v.r.check((v.ssh("sudo test -s /boot/grub2/grub.cfg")[0] == 0) == menu, f"{what}: the link leads to " + ("a menu" if menu else "nothing: ostree wrote no menu"))
+        v.r.check(v.ssh("sudo test -s /boot/grub2/grub.cfg")[0] == (0 if menu else 1), f"{what}: the link leads to " + ("a menu" if menu else "nothing: ostree wrote no menu"))
 
     def starts_again(what: str) -> None:
         v.console_from = v.console_length()
@@ -4724,7 +4817,7 @@ def click_on_the_notice(v: Edge, name: str) -> None:
     wait(30)
     v.picture(name)
     there = v.out("pgrep -u tgos -a -f '[t]gos-dashboard --page problems'")
-    v.r.check(bool(there) and v.ssh("pgrep -u tgos -f '[t]gos-dashboard --crash-notice'")[0] != 0,
+    v.r.check(bool(there) and v.ssh("pgrep -u tgos -f '[t]gos-dashboard --crash-notice'")[0] == 1,
               f"a click on it opened the dashboard, which stays: {there or 'no dashboard'}\n" + v.out("journalctl --user -b -o cat --no-pager -u tgos-crash-notice.service | tail -5"))
 
 
@@ -4734,7 +4827,7 @@ def a_crash_is_kept_and_told(v: Edge):
     crash_state(v, True, "after the health check")
     restarts_itself(v, panic(v))
     first = report_of(v, crash_state(v, True, "after the crash"), 1, HAD_TO_RESTART)
-    v.r.check(v.ssh("cat /var/lib/tgos/problems/system-crash-*.raw >/dev/null")[0] != 0, "the whole log is not for an ordinary user")
+    v.r.check(v.ssh("cat /var/lib/tgos/problems/system-crash-*.raw >/dev/null")[0] == 1, "the whole log is not for an ordinary user")
     v.r.check(v.ssh("cat /var/lib/tgos/problems/system-crash-*.txt >/dev/null")[0] == 0, "an administrator can read the shortened one")
     selinux_let_it(v)
     v.runs("older", "the start after the crash")
@@ -4750,7 +4843,7 @@ def a_crash_is_kept_and_told(v: Edge):
             v.restart()
             v.r.check(v.ssh("for i in $(seq 180); do pgrep -u tgos -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0, "the desktop is open")
             wait(20)
-            v.r.check(v.ssh("pgrep -u tgos -f '[t]gos-dashboard --crash-notice'")[0] != 0, "a crash is told once, not at every login")
+            v.r.check(v.ssh("pgrep -u tgos -f '[t]gos-dashboard --crash-notice'")[0] == 1, "a crash is told once, not at every login")
         v.r.check(f"Current boot: {mode}" in v.out("tgos mode status"), f"this start is in {mode} mode")
         crash_state(v, True, f"in {mode} mode")
         restarts_itself(v, panic(v))
@@ -4812,7 +4905,7 @@ def a_crash_on_a_full_disk(v: Edge):
     state = crash_state(v, False, "with no free block")
     v.r.check(state["allow"] == "no: disk" and not state["reports"], f"no report could be saved: {state['allow']}")
     v.r.check(bool(state["dumps"]) and set(state["dumps"].values()) == {"600 root root"}, f"the dump waits in the firmware: {state['dumps']}")
-    v.r.check(v.ssh("cat /sys/firmware/efi/efivars/dump-type* >/dev/null")[0] != 0, "an ordinary user cannot read it")
+    v.r.check(v.ssh("cat /sys/firmware/efi/efivars/dump-type* >/dev/null")[0] == 1, "an ordinary user cannot read it")
     v.runs("older", "the start on a full disk")
     v.empty("/var")
     v.restart()
@@ -5192,7 +5285,7 @@ def another_person_at_the_screen(v: Edge):
     preselect("tgos")
     v.out("sudo -u lab-second env XDG_RUNTIME_DIR=/run/user/$(id -u lab-second) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u lab-second)/bus "
           "qdbus-qt6 org.kde.Shutdown /Shutdown org.kde.Shutdown.logout; for i in $(seq 90); do pgrep -u lab-second -x plasmashell >/dev/null || break; sleep 1; done; sleep 10")
-    v.r.check(v.ssh("pgrep -u lab-second -x plasmashell")[0] != 0, "the second person has logged out")
+    v.r.check(v.ssh("pgrep -u lab-second -x plasmashell")[0] == 1, "the second person has logged out")
     v.picture("switch-4-after-the-second-one-has-logged-out")
     if v.out(front) != "tgos":                             # the login screen, and not the first one's locked desktop
         v.ssh(login)
@@ -5200,10 +5293,10 @@ def another_person_at_the_screen(v: Edge):
     wait(20)
     v.picture("switch-5-the-first-one-is-back")
     v.r.check(v.out(front) == "tgos" and shown(v) == "Class=user LockedHint=no" and desktops_of(v, "tgos") == desktop, f"the first person is at the screen again, in the same desktop: {shown(v)}")
-    then = int(v.out(frames) or 0)
+    then = int(v.answer(frames) or 0)
     wait(20)
     v.r.check(v.ssh("systemctl --user is-active -q lab-game")[0] == 0 and int(v.out(frames) or 0) > then, "and the program goes on drawing")
-    v.r.check(not (failed := v.out("systemctl --user --failed --plain --no-legend | cut -d' ' -f1 | xargs")), f"nothing of the first person's has failed{': ' + failed if failed else ''}")
+    v.r.check(not (failed := v.answer("systemctl --user --failed --plain --no-legend | cut -d' ' -f1 | xargs")), f"nothing of the first person's has failed{': ' + failed if failed else ''}")
     v.runs("older", "after it")
 
 
@@ -5214,7 +5307,7 @@ QUIET = "audiodev=quiet"
 def the_sound_devices_go(v: Edge):
     """A headset and speakers at USB and a sound chip, all pulled out while one program plays and one records, as in a call. Half a minute later they are back."""
     def devices(kind: str) -> list[str]:
-        return [name for name in re.findall(r"^\d+\t(alsa_\S+)", v.out(f"pactl list short {kind}"), re.M) if not name.endswith(".monitor")]
+        return [name for name in re.findall(r"^\d+\t(alsa_\S+)", v.answer(f"pactl list short {kind}"), re.M) if not name.endswith(".monitor")]
 
     def recorded() -> int:
         return int(v.out("stat -c %s ~/lab-recording.raw 2>/dev/null") or 0)
@@ -5252,7 +5345,7 @@ def the_sound_devices_go(v: Edge):
     number = v.out("pactl list short sink-inputs | cut -f2 | head -1")
     on = v.out(f"pactl list short sinks | awk '$1 == \"{number}\" {{print $2}}'")
     v.r.check(v.out(programs) == "active 0 active 0" and recorded() > again and on in outputs, f"the same programs play and record with them again, on {on or 'none'}")
-    v.r.check(desktops_of(v, "tgos") == desktop and not (failed := v.out("systemctl --user --failed --plain --no-legend | cut -d' ' -f1 | xargs")), "the desktop is the same one, and nothing of the person's has failed")
+    v.r.check(desktops_of(v, "tgos") == desktop and not (failed := v.answer("systemctl --user --failed --plain --no-legend | cut -d' ' -f1 | xargs")), "the desktop is the same one, and nothing of the person's has failed")
     v.runs("older", "after it")
 
 
@@ -5263,9 +5356,9 @@ def the_sound_devices_go(v: Edge):
 def fifty_starts(v: Edge):
     for n in range(1, max(v.rounds, 50) + 1):
         v.restart()
-        failed = v.out("systemctl --failed --no-legend --plain | cut -d' ' -f1 | tr '\\n' ' '")
+        code, failed = v.ssh("systemctl --failed --no-legend --plain | cut -d' ' -f1 | tr '\\n' ' '")
         rc = v.ssh("sudo tgos status >/dev/null")[0]
-        v.r.check(rc == MET_IN_A_VM and not failed and v.names().split(" | ")[0] == "*older", f"start {n}: tgos status exit {rc}, failed units: {failed or 'none'}")
+        v.r.check(rc == MET_IN_A_VM and code == 0 and not failed and v.names().split(" | ")[0] == "*older", f"start {n}: tgos status exit {rc}, failed units: {failed or ('none' if code == 0 else 'no answer')}")
 
 
 @case("", 60)
@@ -5505,20 +5598,23 @@ def main(argv: list[str]) -> int:
     if a.before:
         images |= make_images(a.before, BEFORE)
     head = run("git", "-C", REPO, "rev-parse", "HEAD").stdout.strip()
+    # The images of a run with updates are made here, so their digests say nothing about IMAGE.
+    source = "as installed" if a.installed else " after ".join(i + run("podman", "image", "inspect", i, "--format", " (id {{.Id}})").stdout.rstrip() for i in (a.image, a.before) if i)
     first = Edge(Report(OUT / "prepare.txt"), images, a.rounds, a.hours, random.Random(a.seed))
-    first.r.say(f"checkout {head}, {'as installed' if a.installed else a.image}{f' after {a.before}' if a.before else ''}, snapshot {a.snapshot}, seed {a.seed}, LAB_SLOWER {SLOWER:g}, images {json.dumps(images, indent=1)}")
+    first.r.say(f"checkout {head}, {source}, snapshot {a.snapshot}, seed {a.seed}, LAB_SLOWER {SLOWER:g}, images {json.dumps(images, indent=1)}")
     (as_installed if a.installed else prepare)(first, a.snapshot)
     try:
         for name in names:
             f = CASES[name][0]
             r = Report(OUT / f"{name}.txt")
             v = Edge(r, images, a.rounds, a.hours, random.Random(f"{a.seed}-{name}"))
-            r.say(f"{name}: cases {', '.join(CASES[name][1]) or 'of the release criteria'}. VIRTUAL. {time.strftime('%F %TZ', time.gmtime())}, seed {a.seed}, {head}")
+            r.say(f"{name}: cases {', '.join(CASES[name][1]) or 'of the release criteria'}. VIRTUAL. {time.strftime('%F %TZ', time.gmtime())}, seed {a.seed}, {head}, {source}")
             try:
                 v.revert("edge-base")
                 v.start()
+                r.say(v.image())
                 f(v)
-            except (Failed, subprocess.SubprocessError, OSError, ValueError) as exc:              # ValueError: a number was asked for, and the PC gave none
+            except Exception as exc:                       # also an answer that the case cannot read: the other cases go on
                 r.check(False, f"the case ended early: {exc}\n{traceback.format_exc(limit=-3)}")
                 if v.running():
                     r.say("--- the console since the last restart:\n" + v.console())

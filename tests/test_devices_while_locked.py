@@ -118,7 +118,7 @@ class Kernel:
         d.rmdir()
 
     def get(self, path: str) -> str:
-        return (self.root / path).read_text().strip()
+        return (self.root / path).read_text(errors="replace").strip()
 
     def probe(self, i: Path, only: str = ""):
         if i.name in self.unset and i.exists() and not (i / "driver").is_symlink():
@@ -544,6 +544,69 @@ def test_a_device_that_leaves_and_comes_is_looked_at_again(pc):
     assert pc.door.back == pc.door.told == set()                                  # the note does not grow with every device that comes and goes
 
 
+def test_a_known_device_that_takes_the_place_of_a_new_one_in_the_middle_of_a_look_works(pc, monkeypatch):
+    """While the program gives the first part of a strange device its driver, that one goes and the Bluetooth adapter that was at this port comes back. The rest of the look is about the strange one. With the adapter's second part noted as
+    waiting its driver gives up, and a wireless keyboard is dead at the lock screen."""
+    pc.plug("1-1", RADIO)
+    pc.door.close()
+    pc.pull("1-1")
+    pc.door.look()
+    pc.plug("1-1", ("03", "08"), says=b"a stranger's")
+
+    def write(path, value):
+        done = pc.write(path, value)
+        if path.name == "bind" and pc.get("devices/1-1:1.0/bInterfaceClass") == "03":
+            assert pc.drivers() == {"1-1:1.0": "usbhid", "1-1:1.1": ""}
+            pc.pull("1-1")
+            pc.plug("1-1", RADIO)
+        return done
+    monkeypatch.setattr(uw, "write", write)
+    pc.door.look()
+    pc.door.look()                                                                # the kernel's news of the adapter
+    assert pc.drivers() == {"1-1:1.0": "btusb", "1-1:1.1": "btusb"} and held(pc) == []
+
+
+@pytest.mark.parametrize("file", ["serial", "product", "idProduct", "bInterfaceClass"])
+def test_nothing_that_a_usb_device_says_ends_the_program(pc, file):
+    pc.plug("1-1", DISK)
+    pc.door.close()
+    pc.plug("1-2", ("08", "03"))
+    for at in (pc.root / "devices/1-2", pc.root / "devices/1-2:1.0"):
+        (at / file).write_bytes(bytes(range(256)))
+    pc.plug("1-3", KEYS)
+    pc.door.look()
+    assert pc.drivers() == {"1-1:1.0": "usb-storage", "1-2:1.0": "", "1-2:1.1": "usbhid", "1-3:1.0": "usbhid"}
+    pc.door.open()
+    pc.door.close()
+    assert set(pc.drivers()) == {"1-1:1.0", "1-2:1.0", "1-2:1.1", "1-3:1.0"} and held(pc) == []
+
+
+def test_one_device_that_cannot_be_looked_at_does_not_keep_the_program_from_the_others(pc, monkeypatch, capsys):
+    """Whatever the reason is. It waits, as every new device does by default."""
+    slots = Slots(pc.root.parent / "pci", {"xhci_hcd": lambda says: says["class"].startswith("0x0c03"), "nvme": lambda says: says["class"] == "0x010802"})
+    monkeypatch.setattr(uw, "write", lambda path, value: (slots if path.is_relative_to(slots.root) else pc).write(path, value))
+    pc.door.close()
+    slots.plug("0000:05:00.0", **pci("0x010802", "broken"))
+    slots.plug("0000:06:00.0", **pci("0x0c0330"))
+    pc.plug("1-1", ("03",), ids=("broken", "0001"))
+    pc.plug("1-2", DISK)
+    pc.plug("1-3", KEYS)
+    real, fails = uw.read, []
+
+    def read(path):
+        if path == slots.root / "devices/0000:05:00.0/vendor" or path == pc.root / "devices/1-1:1.0/bInterfaceClass":
+            fails.append(path)
+            raise RuntimeError("never seen")
+        return real(path)
+    monkeypatch.setattr(uw, "read", read)
+    pc.door.look()
+    assert len(fails) == 2 and slots.drivers() == {"0000:05:00.0": "", "0000:06:00.0": "xhci_hcd"} and pc.drivers() == {"1-1:1.0": "", "1-2:1.0": "", "1-3:1.0": "usbhid"}
+    assert re.findall(r"^(.*) is passed over: RuntimeError", capsys.readouterr().err, re.M) == ["0000:05:00.0", "1-1:1.0"]
+    monkeypatch.setattr(uw, "read", real)
+    pc.door.open()
+    assert slots.drivers()["0000:05:00.0"] == "nvme" and pc.drivers() == {"1-1:1.0": "usbhid", "1-2:1.0": "usb-storage", "1-3:1.0": "usbhid"}
+
+
 def test_what_waited_once_is_known_after_the_unlocking(pc):
     pc.door.close()
     pc.plug("1-1", DISK)
@@ -678,7 +741,7 @@ def test_a_program_that_is_killed_in_the_middle_leaves_nothing_behind(pc, monkey
             assert pc.door.load() and pc.door.closed
             if not ends_with_release:
                 monkeypatch.setattr(uw, "is_open", lambda: False)
-                monkeypatch.setattr(uw, "tell_systemd", lambda word: (_ for _ in ()).throw(StopIteration) if word == "READY=1" else None)
+                monkeypatch.setattr(uw.Logind, "start", lambda self: next(iter(())))                 # right after the first look
                 monkeypatch.setattr(uw.socket, "socket", lambda *a: type("S", (), {"bind": lambda s, a: None})())
                 with pytest.raises(StopIteration):
                     uw.watch(pc.door)
@@ -698,17 +761,27 @@ def test_a_program_that_is_killed_in_the_middle_leaves_nothing_behind(pc, monkey
     assert number
 
 
-def test_release(pc, monkeypatch):
+def test_an_end_of_the_program_lets_things_in_only_when_the_screen_is_open(pc, monkeypatch):
+    """systemd runs `release` after each end (D-371). At a locked PC it changes nothing, however often the program ends. A person at an open PC has everything, also when the program does not start any more."""
     pc.special = {"1234": True}
     pc.door.close()
     pc.plug("1-1", DISK)
     pc.plug("1-2", KEYS)
     pc.door.look()
     monkeypatch.setattr(uw.sys, "argv", ["x", "release"])
+    monkeypatch.setattr(uw, "is_open", lambda: False)
+    note = uw.STATE.read_text()
+    pc.log.clear()
+    assert [uw.main() for _ in range(9)] == [0] * 9 and pc.log == [] and uw.STATE.read_text() == note
+    pc.plug("1-3", DISK)
+    assert pc.drivers() == {"1-1:1.0": "", "1-2:1.0": "usbhid", "1-3:1.0": ""}
+    monkeypatch.setattr(uw, "is_open", lambda: True)
     assert uw.main() == 0
     assert pc.hids() == {"1-2:1.0": "special"} and pc.plain.read_text() == "0"
-    assert pc.drivers() == {"1-1:1.0": "usb-storage", "1-2:1.0": "usbhid"} and pc.get("devices/usb1/interface_authorized_default") == "1" and not uw.STATE.exists()
-    assert uw.main() == 0                                                         # with nothing to do
+    assert pc.drivers() == {"1-1:1.0": "usb-storage", "1-2:1.0": "usbhid", "1-3:1.0": "usb-storage"} and pc.get("devices/usb1/interface_authorized_default") == "1"
+    pc.log.clear()
+    assert uw.main() == 0 and pc.log == []                                        # with nothing to do
+    assert (new := uw.Door()).load() and not new.closed                           # the next start goes on from here, and is no start of the PC
 
 
 @pytest.mark.parametrize("system, lets_in", [("running", True), ("degraded", True), ("stopping", False), ("", True)])
@@ -734,6 +807,7 @@ def test_when_it_closes_and_opens(pc, monkeypatch):
     """Not in the first minute, unless somebody was logged in before; at once after that."""
     clock, story, said = [1000.0], [], []
     monkeypatch.setattr(uw.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(uw.time, "clock_gettime", lambda _: clock[0])
     monkeypatch.setattr(uw.socket, "socket", lambda *a: type("S", (), {"bind": lambda s, a: said.append(a)})())
     pipe = type("P", (), {"fileno": lambda s: 0, "read": lambda s: b"x"})()
     monkeypatch.setattr(uw.subprocess, "Popen", lambda *a, **k: said.append(a[0]) or type("G", (), {"stdout": pipe, "wait": lambda s: 0})())
@@ -768,6 +842,30 @@ def test_when_it_closes_and_opens(pc, monkeypatch):
     assert said[:4] == [(0, 1), "READY=1", ["gdbus", "monitor", "--system", "--dest", "org.freedesktop.login1"], "WATCHDOG=1"]
 
 
+@pytest.mark.parametrize("slept, not_before, not_after", [(0, 60, 62), (8 * 3600, 15, 17)], ids=["without a sleep", "with a sleep of eight hours"])
+def test_the_first_minute_does_not_go_on_after_a_sleep(pc, monkeypatch, slept, not_before, not_after):
+    """The PC goes to sleep at the login screen, 15 seconds after its start. When somebody wakes it up hours later, it is no PC that has just started, and its disk is unlocked already."""
+    awake, closed = 1000.0, []
+    monkeypatch.setattr(uw.time, "monotonic", lambda: awake)                      # stands still in a sleep
+    monkeypatch.setattr(uw.time, "clock_gettime", lambda clock: awake + (slept if clock == uw.time.CLOCK_BOOTTIME and awake >= 1015 else 0))
+    pipe = type("P", (), {"fileno": lambda s: 0, "read": lambda s: b"x"})()
+    monkeypatch.setattr(uw.subprocess, "Popen", lambda *a, **k: type("G", (), {"stdout": pipe})())
+    monkeypatch.setattr(uw.os, "set_blocking", lambda *a: None)
+    monkeypatch.setattr(uw.socket, "socket", lambda *a: type("S", (), {"bind": lambda s, a: None})())
+    monkeypatch.setattr(uw.select, "select", lambda *a: ([pipe], [], []))         # logind says something every second
+    monkeypatch.setattr(uw.Door, "close", lambda self: closed.append(awake - 1000) or next(iter(())))
+
+    def is_open():
+        nonlocal awake
+        awake += 1
+        assert awake < 1100
+        return False
+    monkeypatch.setattr(uw, "is_open", is_open)
+    with pytest.raises(StopIteration):
+        uw.watch(uw.Door())
+    assert not_before <= closed[0] <= not_after
+
+
 def test_after_news_it_looks_again_for_a_while(pc, monkeypatch):
     """No driver may have a new device yet when the kernel says that it is there."""
     now, looks, news = 1000.0, [], [1003.0, 1008.5]
@@ -784,6 +882,7 @@ def test_after_news_it_looks_again_for_a_while(pc, monkeypatch):
     monkeypatch.setattr(uw.Door, "look", lambda self: looks.append(now - 1000) if now < 1100 else next(iter(())))
     monkeypatch.setattr(uw, "news_of_devices", lambda news: True)
     monkeypatch.setattr(uw.time, "monotonic", lambda: now)
+    monkeypatch.setattr(uw.time, "clock_gettime", lambda _: now)
     monkeypatch.setattr(uw.subprocess, "Popen", lambda *a, **k: type("G", (), {"stdout": type("P", (), {"fileno": lambda s: 0})()})())
     monkeypatch.setattr(uw.os, "set_blocking", lambda *a: None)
     monkeypatch.setattr(uw.socket, "socket", lambda *a: type("S", (), {"bind": lambda s, a: None})())
@@ -837,6 +936,42 @@ def test_a_new_run_after_a_crash_gives_no_new_minute(pc, monkeypatch):
         uw.watch(uw.Door())
     assert pc.drivers() == {"1-1:1.0": "usb-storage", "1-2:1.0": "", "1-3:1.0": "", "1-4:1.0": ""} and held(pc) == ["1-2:1.0", "1-3:1.0", "1-4:1.0"]
     assert ("drivers_probe", "1-4") in pc.log and ("drivers_probe", "1-1") not in pc.log and pc.get("drivers_autoprobe") == "1"
+
+
+@pytest.mark.parametrize("closed, first", [(True, "look"), (False, "remember")])
+def test_a_new_start_is_up_before_it_asks_a_device_anything(pc, monkeypatch, closed, first):
+    """A device may take long for each answer. systemd stops a program that is not up after 90 seconds, and at a stop everything is let in, also while the PC is locked. Later its watchdog looks after the program, and that is no stop."""
+    pc.door.close()
+    pc.door.open() if not closed else None
+    did = []
+    monkeypatch.setattr(uw, "tell_systemd", did.append)
+    monkeypatch.setattr(uw.socket, "socket", lambda *a: type("S", (), {"bind": lambda s, a: None})())
+    monkeypatch.setattr(uw.Door, first, lambda self: did.append(first) or next(iter(())))
+    pc.log.clear()
+    monkeypatch.setattr(uw, "write", lambda *what: did.append("write") or pc.write(*what))
+    with pytest.raises(StopIteration):
+        uw.watch(uw.Door())
+    assert did[0] == "READY=1" and did[-1] == first and did.count("READY=1") == 1
+
+
+def test_a_keyboard_has_the_plain_driver_also_after_a_note_that_could_not_be_written(pc, monkeypatch, capsys):
+    """For example because /run was full for a moment. The program goes on then, and the next look lets the keyboard in."""
+    pc.special = {"5555": True}
+    pc.door.close()
+    pc.plug("1-1", KEYS, ids=("5555", "0001"))
+    save, full = uw.Door.save, [OSError(28, "No space left on device")]
+
+    def writes(self):
+        if full:
+            raise full.pop()
+        save(self)
+    monkeypatch.setattr(uw.Door, "save", writes)
+    pc.door.look()
+    assert pc.drivers() == {"1-1:1.0": ""} and "1-1:1.0 is passed over: OSError(28" in capsys.readouterr().err
+    pc.door.look()
+    assert pc.hids() == {"1-1:1.0": "hid-generic"}
+    pc.door.open()
+    assert pc.hids() == {"1-1:1.0": "special"} and pc.plain.read_text().strip() == "0"
 
 
 def test_it_is_written_down_that_it_closed_before_anything_else(pc, monkeypatch):
@@ -1176,7 +1311,10 @@ def test_what_the_administrator_switches_off_with_the_pc_unlocked_stays_off_at_a
     pc.plug("1-1", DISK)
     pc.write(pc.root / "devices/1-1:1.0/authorized", "0")
     pc.log.clear()
-    monkeypatch.setattr(uw.sys, "argv", ["x", "release"])
+    monkeypatch.setattr(uw, "watch", uw.stopped)
+    monkeypatch.setattr(uw.signal, "signal", lambda *a: None)
+    monkeypatch.setattr(uw.subprocess, "run", lambda *a, **k: type("R", (), {"stdout": "running\n"}))
+    monkeypatch.setattr(uw.sys, "argv", ["x"])
     assert uw.main() == 0 and pc.log == [] and not uw.STATE.exists()
 
 
@@ -1251,10 +1389,12 @@ def test_news_from_the_kernel(news, about):
 
 def test_the_service():
     unit = dict(re.findall(r"^\[(\w+)\]\n(.*?)(?=^\[|\Z)", UNIT, re.M | re.S))
-    assert "DefaultDependencies" not in UNIT and "ExecStop" not in UNIT and "[Install]" not in UNIT
-    assert "Restart=on-failure\nRestartMode=direct\n" in unit["Service"] and "StartLimitBurst=5\n" in unit["Unit"] and "OnFailure=tgos-devices-release.service\n" in unit["Unit"]
-    release = (REPO / "image/files/usr/lib/systemd/system/tgos-devices-release.service").read_text()
-    assert "Type=oneshot\nExecStart=/usr/libexec/tgos/tgos-devices-while-locked release\n" in release and "[Install]" not in release
+    assert "DefaultDependencies" not in UNIT and "ExecStop=" not in UNIT and "[Install]" not in UNIT
+    # systemd never gives up, and nothing but `release`, which looks at the screen, lets anything in after a failure (D-371).
+    assert "StartLimitIntervalSec=0\n" in unit["Unit"] and "OnFailure" not in UNIT and "StartLimitBurst" not in UNIT
+    assert "ExecStopPost=/usr/libexec/tgos/tgos-devices-while-locked release\nRestart=on-failure\nRestartSteps=8\nRestartMaxDelaySec=30\n" in unit["Service"]
+    assert "KillMode=mixed\n" in unit["Service"]                                 # otherwise a shutdown also ends the question whether it is one, and everything is let in
+    assert "OOMPolicy=continue\n" in unit["Service"]                             # otherwise systemd stops the program when memory runs out and one of its helpers is ended, and at a stop everything is let in
     assert "ProtectKernelTunables" not in UNIT and "PrivateNetwork" not in UNIT and "ProtectProc" not in UNIT     # it writes to /sys, hears the kernel's news and looks for the lock screen
     assert int(re.search(r"WatchdogSec=(\d+)min", UNIT)[1]) * 60 > 2 * uw.LOOK + 30
     build = (REPO / "image/build/build.sh").read_text()
@@ -1682,6 +1822,28 @@ def test_pci_is_in_the_note(slots, tmp_path, monkeypatch):
     assert slots.drivers()["0000:06:00.0"] == "nvme"
 
 
+def test_at_the_locking_usb_is_closed_before_a_slow_driver_of_another_device_starts(pc, monkeypatch):
+    """The PC is locked just after a graphics card was plugged in, and the first look gives the card its driver, which takes seconds. A disk that is plugged in at USB meanwhile waits."""
+    card = Slots(pc.root.parent / "pci", {"amdgpu": lambda says: True})
+
+    def write(path, value):
+        if not path.is_relative_to(card.root):
+            return pc.write(path, value)
+        if path.name == "drivers_probe":
+            pc.plug("1-1", DISK)
+        return card.write(path, value)
+    monkeypatch.setattr(uw, "write", write)
+    pc.door.remember()
+    card.not_yet.add("0000:05:00.0")
+    card.plug("0000:05:00.0", **pci("0x030000"))
+    pc.door.remember()
+    card.not_yet.clear()
+    pc.close_at_once()
+    assert card.drivers() == {"0000:05:00.0": "amdgpu"} and pc.drivers() == {"1-1:1.0": ""} and ("1-1:1.0", "usb-storage") not in pc.had
+    pc.door.open()
+    assert pc.drivers() == {"1-1:1.0": "usb-storage"}
+
+
 def test_at_the_unlocking_usb_comes_first_and_new_controllers_stay_open(slots, tmp_path, monkeypatch):
     """A graphics card's driver may take seconds. And a USB controller that found no driver before gets it now."""
     log = []
@@ -1797,6 +1959,36 @@ def test_another_pc_at_a_thunderbolt_cable(tmp_path, monkeypatch):
     assert k.drivers() == {"0-1": "", "0-1.0": "thunderbolt-net", "0-3.0": ""}
     bus.open()
     assert k.drivers()["0-3.0"] == "thunderbolt-net"
+
+
+@pytest.mark.parametrize("name", uw.Bus.SAYS)
+def test_nothing_that_a_device_says_ends_the_program(tmp_path, monkeypatch, name):
+    """A PC at the other end of a Thunderbolt cable, for example, names its services itself, and as far as we know the kernel passes on bytes that are no text (`key`). The program ended at them, again and again, and then everything was let in
+    while the PC was locked (KI-412)."""
+    k = Slots(tmp_path / name, {"any": lambda says: True})
+    monkeypatch.setattr(uw, "BUSES", tmp_path)
+    monkeypatch.setattr(uw, "write", k.write)
+    monkeypatch.setattr(uw, "which", lambda one: (one.name, int(uw.read(one / "number") or 0)))
+    bus = uw.Bus(name)
+    bus.remember()
+    bus.look()
+    files = [f for f in uw.Bus.SAYS[name] if "/" not in f]
+    for number, says in enumerate((b"network\n", b"\xff\xfe\xa0net\n", bytes(range(256)))):                 # the first one shows that such a device waits at all
+        k.plug(f"0-1.{number}", **dict.fromkeys(files, "x"))
+        for f in files:
+            (k.root / f"devices/0-1.{number}" / f).write_bytes(says)
+        bus.look()
+        assert set(k.drivers().values()) == {""} and len(k.drivers()) == number + 1
+    bus.open()
+    bus.remember()
+    assert set(k.drivers().values()) == {"any"}
+    bus.look()
+    k.pull("0-1.1")
+    k.plug("0-1.1", **dict.fromkeys(files, "x"))
+    for f in files:
+        (k.root / "devices/0-1.1" / f).write_bytes(b"\xff\xfe\xa1net\n")
+    bus.look()
+    assert k.drivers()["0-1.1"] == ""                                             # one other byte is another device
 
 
 def test_an_sd_card_that_comes_back_works_and_another_one_waits(tmp_path, monkeypatch):
@@ -2174,6 +2366,7 @@ def test_after_a_crash_the_card_readers_are_asked_again_at_the_unlocking(readers
 
 
 def test_release_asks_the_card_readers_again(readers, monkeypatch):
+    monkeypatch.setattr(uw, "is_open", lambda: True)
     readers.put("sdb", "in use")
     readers.pc.door.close()
     assert uw.read(readers.media) == "0" and readers.own("sdb") == "499"

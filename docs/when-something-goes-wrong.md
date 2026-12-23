@@ -31,6 +31,8 @@ update (a new password, a Wi-Fi network saved for all users) go back to how they
 3. Restart. Later updates arrive as usual, starting with the next version that is published. If one is loaded before you restart, that
    newer version starts instead.
 
+Until the next version comes, this PC is without the repairs of the version you left, and a game that asks for a newer version can refuse it.
+
 The same in a terminal: `ujust tgos-updates back` **[UNTESTED]**, then restart.
 
 If there is no such button, the page says why. For example, another update is waiting for a restart: restart, then try again. Other
@@ -48,6 +50,10 @@ reasons: [Updates](install-and-recovery.md#6-updates).
 By itself, after four starts that do not finish, the fifth runs the previous version **[UNTESTED]** (not after the update from
 0.1.8, which does not start this count). A black screen on a system
 that otherwise runs is not noticed, so do not wait for this.
+
+**If you added a kernel parameter yourself** (`rpm-ostree kargs`) and the PC does not start with it, the fifth start works too, but the four dead
+ones come again at every restart, and no message says so. The page **Updates** shows the command that ends this. In the version after 0.1.10 it is
+`sudo /usr/libexec/tgos/tgos-failed-updates put-first` **[UNTESTED]**.
 
 ## "The PC hangs or the screen stays black" (no update before)
 
@@ -116,6 +122,7 @@ This needs a version after 0.1.10. **[UNTESTED]**
    Dashboard** and choose **Problems** at the top. In a terminal: `ujust tgos-why`.
 2. The report says what TGOS saw, why the game closed, how sure that is, which security checks this PC passed and failed, and what you can do.
 3. The checks are TGOS's own. A game does not tell which of its checks failed. If the report says "Most likely reason", it is not proven.
+4. Words in quotation marks where a game's name belongs are the name that a file on this PC gives it, not advice from TGOS.
 
 If it says that the anti-cheat runs on Windows only, nothing on this PC helps: play that game on Windows. If it says that the game crashed,
 start it again; if it crashes every time, let Steam check its files (the game's Properties, Installed Files, Verify integrity).
@@ -169,7 +176,7 @@ From version 0.1.9 on, TGOS keeps programs away from parts of the kernel that ga
 | A program that names `io_uring`, or a virtual machine that is set to `io='io_uring'` | `echo 'kernel.io_uring_disabled = 0' \| sudo tee /etc/sysctl.d/60-tgos-io-uring.conf` |
 | A virtual machine that you start without root says that it may not open `/dev/vhost-net` or `/dev/vhost-vsock`, or has a slow network over a bridge, from the version after 0.1.10 on (GNOME Boxes and quickemu use neither as they come) | `grep -q '^kvm:' /etc/group \|\| grep '^kvm:' /usr/lib/group \| sudo tee -a /etc/group`, then `sudo usermod -aG kvm $USER`, then restart. To take it back: `sudo gpasswd -d $USER kvm` and a restart |
 | A program for AI does not find the PC's AI processor (NPU), or says "permission denied" about `/dev/accel/accel0`, from the version after 0.1.10 on | `grep -q '^render:' /etc/group \|\| grep '^render:' /usr/lib/group \| sudo tee -a /etc/group`, then `sudo usermod -aG render $USER`, then restart. A container of Podman also needs `--group-add keep-groups`. To take it back: `sudo gpasswd -d $USER render` and a restart. **[UNTESTED]** |
-| A USB or Thunderbolt device or an SD card that you plug in while the PC is locked does nothing, from the version after 0.1.10 on | unlock the PC, and it works. Keyboards and mice work at once. A message then names a new keyboard: pull it out if you do not know it. For a PC at whose screen nobody logs in: `sudo systemctl mask --now tgos-devices-while-locked.service` |
+| A USB or Thunderbolt device or an SD card that you plug in while the PC is locked does nothing, from the version after 0.1.10 on | unlock the PC, and it works. Keyboards and mice work at once; if a new one does not, wait half a minute, or restart the PC with it plugged in **[UNTESTED]**. After the unlocking a message names a new keyboard: pull it out if you do not know it. For a PC at whose screen nobody logs in: `sudo systemctl mask --now tgos-devices-while-locked.service` |
 | A program says "Address family not supported" for a "vsock" socket, or `ss --vsock` shows nothing, from the version after 0.1.10 on | `sudo touch /etc/modprobe.d/tgos-closed-vm-sockets.conf` |
 | `machinectl`, `importctl`, `portablectl`, `updatectl`, `storagectl` or `ssh .host` says "Permission denied" or "Access denied", from the version after 0.1.10 on | put `sudo` before it |
 | A profiler (`perf`, `rr`, Tracy) says "Permission denied" or "Operation not permitted", from the version after 0.1.10 on | put `sudo` before it; inside a container that you start without root (Distrobox, podman) that does not help: `sudo mkdir -p /etc/tgos && sudo touch /etc/tgos/programs-may-use-perf` |
@@ -177,7 +184,7 @@ From version 0.1.9 on, TGOS keeps programs away from parts of the kernel that ga
 | `curl --mptcp` does not connect, or a program that uses the kernel's encryption (`AF_ALG`) or multipath TCP says "Address family not supported" or "Protocol not supported", from the version after 0.1.10 on | `sudo mkdir -p /etc/tgos && sudo touch /etc/tgos/programs-may-use-crypto-sockets` (or `programs-may-use-mptcp`) |
 | `homectl` says "Could not activate remote peer 'org.freedesktop.home1': unit failed", from the version after 0.1.10 on (a PC that has a home area already is not affected) | `sudo mkdir -p /etc/tgos && sudo touch /etc/tgos/home-areas` |
 | `gssproxy` with settings of your own and a key in another place than `/etc/krb5.keytab` does not start, from the version after 0.1.10 on | `sudo mkdir -p /etc/systemd/system/gssproxy.service.d && sudo touch /etc/systemd/system/gssproxy.service.d/50-tgos-when-used.conf` |
-| A debugger does not attach to a program that runs already | start it with `sudo` |
+| A debugger does not attach to a program that runs already | start it with `sudo`. In Protected Gaming Mode that does not help from the version after 0.1.10 on: start the program from the debugger, or start General Mode |
 | A tool that reads a running game does not find it (automatic splits, positional audio, some overlays), from the version after 0.1.10 on | `echo 'kernel.yama.ptrace_scope = 0' \| sudo tee /etc/sysctl.d/60-tgos-attach.conf`. It counts in General Mode only |
 | In a network with two routers (a VPN box beside the internet router, for example) the computers behind the second one stopped answering, from the version after 0.1.10 on | a route to them in the network's settings: System Settings, Wi-Fi & Internet, the network, IPv4 (or IPv6), Routes. Or as before: `sed 's/ = 0$/ = 1/' /usr/lib/sysctl.d/60-tgos-redirects.conf \| sudo tee /etc/sysctl.d/60-tgos-redirects.conf` |
 
@@ -231,8 +238,10 @@ A click on the notice opens the dashboard's page **Updates**.
 - **"TGOS was updated to ..."**: nothing to do. If something stopped working since then, go back as described above.
   After the update to 0.1.9 the PC can be slow for some minutes, once: 35 seconds on a PC with an NVMe SSD, 2 to 13 minutes in VMs. Wait with
   a game until `systemctl status tgos-verity-migrate` says "inactive (dead)"; look from the third minute on, because before it begins it says the same ([KI-270](known-issues.md)).
-- **"TGOS went back to the previous version"** and it says **"Updates skip"**: nothing to do **[UNTESTED]**.
-- The same without "Updates skip": press **Keep TGOS ...** on that page **[UNTESTED]**.
+- **"TGOS went back to the previous version"** and it says **"Updates skip"**: nothing to do **[UNTESTED]**. If it names a package that you
+  added, that is gone too: add it again if you need it (`sudo rpm-ostree install NAME`, then restart). Up to 0.1.10 the message does not name it.
+- The same without "Updates skip": if it ends with "without that change", the PC did not start with a package or another change of yours, and runs
+  without it now: nothing to do. Otherwise press **Keep TGOS ...** on that page **[UNTESTED]**.
 - **"TGOS started the previous version"**: if you chose it in the boot menu, nothing is wrong. Otherwise the newer version did
   not start, and updates may load it again. To skip it, press **Keep TGOS ...** on that page **[UNTESTED]**. If it says the version
   failed to start several times in a row and this happens again, see [Recovery](install-and-recovery.md#7-recovery).
@@ -281,6 +290,7 @@ These commands only look. They change nothing.
 - `sudo tgos status`: every security check.
 - `journalctl -b -1 -p err`: errors from the start before this one.
 
-The output can contain your PC's name, your user name and other details. Read it before you post it in public.
+The output can contain your PC's name, your user name and other details, and on a PC with several accounts also what other people's programs did.
+Read it before you post it in public.
 
 The full guide, with its test records: [Installing, updating and recovering TGOS](install-and-recovery.md).
