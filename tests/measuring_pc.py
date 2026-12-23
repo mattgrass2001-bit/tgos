@@ -1,7 +1,6 @@
 """A simulated PC (tests/softpc.py) whose initrd measured words into PCR 11, and what every reader says about its result.
 
-`python3 -I measuring_pc.py run STATE.json ...` is softpc.py's entry point with one addition: systemd's log of PCR 11 is the simulated
-PC's own. softpc.py leaves `systemd_log.LOG_PATH` alone, so its programs would read the log of the machine that runs the tests."""
+`python3 -I measuring_pc.py run STATE.json ...` is softpc.py's entry point with one addition: systemd's log of PCR 11 is the simulated PC's own. (softpc.py's PCs have none.)"""
 from __future__ import annotations
 
 import hashlib
@@ -22,8 +21,7 @@ RELEASE = "0.1.8"                                       # the release of the vec
 
 
 def tree_with_a_measuring_initrd(folder: Path) -> Path:
-    """TGOS's own src/ and data/, where the published initrd of RELEASE is marked as one that a lab run showed to measure its state
-    (`pins_deployment`). No published release is marked yet, so without the mark no word in PCR 11 counts."""
+    """TGOS's own src/ and data/, where the initrd of RELEASE is one that records the PC's state, as those of 0.1.9 and later are (`records_state`, D-331). Its own published entry says that it records nothing."""
     for part in ("src", "data"):
         shutil.copytree(softpc.ROOT / part, folder / part, ignore=shutil.ignore_patterns("__pycache__"))
     listed = folder / "data" / "reference" / "boot-files.json"
@@ -31,23 +29,47 @@ def tree_with_a_measuring_initrd(folder: Path) -> Path:
     marked = [e for e in doc["entries"] if e["releases"] == [RELEASE]]
     assert marked, "the reference no longer lists the vector's release"
     for entry in marked:
-        entry["pins_deployment"] = True
+        entry["records_state"] = True
+        del entry["report_refusal"]                     # the day for initrds that record nothing: an entry with both is not read
     listed.write_text(json.dumps(doc))
     return folder / "src"
+
+
+WORD = " systemd.import_credentials=no"                 # on the line since 0.1.9: without it a record proves nothing (KI-146)
+
+
+def with_the_word(raw: bytes) -> bytes:
+    """The start's event log with WORD at the end of the kernel's command line, as GRUB measures it: in its command and in the line that it hands over."""
+    import test_ima_seal as seal
+    from tgos.eventlog import tcg
+    new = {}
+    for e in tcg.parse(raw).by_pcr(8):
+        for prefix, start in ((b"grub_cmd: ", b"grub_cmd: linux "), (b"kernel_cmdline: ", b"kernel_cmdline: ")):
+            if e.data.startswith(start):
+                line = e.data.rstrip(b"\0") + WORD.encode()
+                new[e.index] = seal.tcg_event(8, e.type, line + b"\0", line.removeprefix(prefix))       # GRUB hashes what comes after its prefix
+    assert len(new) == 2
+    return seal.rewrite(raw, new)
 
 
 class MeasuringPC(softpc.SoftPC):
     def command(self, *argv: str) -> list[str]:
         return [sys.executable, "-I", str(Path(__file__).resolve()), "run", str(self.state_file()), *argv]
 
+    def start(self, posture: str) -> None:
+        """A start of a release whose initrd records the PC's state, with POSTURE as the record."""
+        self.power_on(firmware=with_the_word)
+        self.runtime["proc_cmdline"] = (softpc.VEC / self.vector / "runtime.txt").read_text().splitlines()[1] + WORD
+        self.measure(posture)
+
     @property
     def pcr11_log(self) -> Path:
         return Path(f"{self.ima_file}.systemd-log")
 
-    def measure(self, posture: str | None) -> None:
+    def measure(self, posture: str) -> None:
         """What a start leaves in PCR 11 and in systemd's log: the phases, the initrd's word about the PC's state, the deployment."""
         from test_deployment_pin import PIN, genuine_log
-        words = ["enter-initrd", *([posture] if posture else []), PIN, "leave-initrd", "sysinit", "ready"]
+        words = ["enter-initrd", posture, PIN, "leave-initrd", "sysinit", "ready"]
         for word in words:
             self._tool("tpm2_pcrextend", "11:sha256=" + hashlib.sha256(word.encode()).hexdigest())
         self.pcr11_log.write_bytes(genuine_log(words))

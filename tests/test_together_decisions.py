@@ -208,10 +208,10 @@ def test_a_relying_party_raises_its_minimum_while_the_pc_sleeps(pc, verifier, ne
 # --- case 09: memory protection (IO-1) that was requested, reported or proven -------------------------------------------------------------------------------------------------------
 
 ON = {"iommu_groups": 6, "iommu_domain_types": ["DMA"] * 6, "dmar_or_ivrs_present": True}       # what every PC here reports
-LEFT_IN_PCR_11 = {
-    "only reported": None,                                      # an older initrd measures no state
-    "proven": HEALTHY_POSTURE,
-    "evidence missing": changed(iommus="?"),                    # the initrd looked and could not read it
+RECORDED = {
+    "only reported": None,                                      # 0.1.8 as it was published: its initrd records nothing
+    "proven": HEALTHY_POSTURE,                                  # this one and the next two start an initrd that records the state in PCR 11, as those since 0.1.9 do
+    "evidence missing": changed(iommus="?"),                    # it looked and could not read it
     "contradicted": changed(iommus="0", groups="none"),         # the IOMMU is off in the firmware, and the report is wrong
 }
 
@@ -228,44 +228,42 @@ def look_at(pc, verifier) -> SimpleNamespace:  # noqa: F811
 
 
 def test_a_result_says_whether_memory_protection_was_requested_reported_or_proven():
-    """Four PCs start the same system with the same kernel command line and give the same report, "the IOMMU is on". They differ only in what the start left in the TPM's PCR 11 (D-180, D-219), so a difference between two
-    results comes from the evidence and from nothing else. Read are the signed result, `tgos verify-result`, `tgos status`, the root helper's snapshot, and the dashboard's detailed and simple pages."""
+    """Four PCs ask for the IOMMU in the same words and give the same report, "the IOMMU is on". They differ in what the start left in the TPM's PCR 11 (D-180, D-219, D-331), and only that makes the difference between
+    their results. Read are the signed result, `tgos verify-result`, `tgos status`, the root helper's snapshot, and the dashboard's detailed and simple pages."""
     base = Path(tempfile.mkdtemp(prefix="tgos-", dir="/tmp"))   # short: a TPM's socket has at most 107 characters
-    pcs, verifier = {}, None                                    # noqa: F811
+    pcs, verifiers = {}, []                                     # noqa: F811
     try:
         src, maker = tree_with_a_measuring_initrd(base / "tree"), softpc.Maker(base / "ca")      # noqa: F811
-        verifier = softpc.SoftVerifier(base / "verifier", maker, src=src).start()
+        for lists in (softpc.SRC, src):                         # what their lists say of the initrd of 0.1.8: it records nothing, and it records the state
+            verifiers.append(softpc.SoftVerifier(base / f"verifier{len(verifiers)}", maker, src=lists))
+            verifiers[-1].start()
+        published, marked = verifiers
         said = {}
-        for n, (name, word) in enumerate(LEFT_IN_PCR_11.items()):
+        for n, (name, word) in enumerate(RECORDED.items()):
             pc = pcs[name] = MeasuringPC(base / f"pc{n}", maker)          # noqa: F811
-            pc.src, pc.runtime = src, dict(ON)
-            pc.power_on()
-            pc.measure(word)
-            said[name] = look_at(pc, verifier)
+            pc.src, pc.runtime = src if word else softpc.SRC, dict(ON)
+            pc.start(word) if word else pc.power_on()
+            said[name] = look_at(pc, marked if word else published)
 
-        # the same request, the same report and the release's own kernel everywhere; the signed result says what the pass rests on, and the dashboard repeats it
-        expected = {"only reported": ("pass", "measured+attester-reported"), "proven": ("pass", "measured"), "evidence missing": ("pass", "measured+attester-reported"), "contradicted": ("fail", "measured")}
+        # the signed result says what is known and what the pass rests on, and the dashboard repeats it
+        expected = {"only reported": ("pass", "measured+attester-reported"), "proven": ("pass", "measured"), "evidence missing": ("unknown", "measured+attester-reported"), "contradicted": ("fail", "measured")}
         for name, s in said.items():
             io1, row = s.signed["IO-1"], next(r for r in s.view.attestation.checks if r.id == "IO-1")
             assert "requests DMA remapping with translation" in io1["detail"] and "6 IOMMU groups" in io1["detail"] and s.signed["K-10"]["status"] == "pass", name
             assert (io1["status"], io1["basis"]) == expected[name] and s.view.attestation.current is True, name
             assert (row.status, row.basis_label, row.detail) == (io1["status"], io1["basis"].replace("+", " + ").upper(), io1["detail"]), name
-            assert ("Not provable remotely" in io1["detail"]) is (name in ("only reported", "evidence missing")), io1["detail"]
-            assert ("does not rest on the attester's report" in io1["detail"]) is (name == "proven"), io1["detail"]
+            for only, says in (("only reported", "Not proven by this: that the hardware IOMMU is active"), ("proven", "does not rest on the attester's report"),
+                               ("evidence missing", "its record does not show it: the initrd could not read the IOMMUs"), ("contradicted", "no IOMMU was running")):
+                assert (says in io1["detail"]) is (name == only), io1["detail"]
 
-        # a relying party that needs the proof (IO-1 together with K-13, the state that the initrd measured) gets a yes only with the proof, and is told what is missing
-        assert {name: tuple(r.returncode for r in s.asked.values()) for name, s in said.items()} == {"only reported": (0, 1), "proven": (0, 0), "evidence missing": (0, 1), "contradicted": (1, 1)}
-        for name in ("only reported", "evidence missing"):
-            assert "K-13 is 'unknown', not 'pass'" in said[name].asked["IO-1 K-13"].stdout and "IO-1 is" not in said[name].asked["IO-1 K-13"].stdout
-        assert "IO-1 is 'fail', not 'pass'" in said["contradicted"].asked["IO-1"].stdout
-
-        # K-13 passes, is unknown or fails, and is never in the verdict; what it read about the IOMMU fails IO-1, which is
+        # what is not known does not count as met, and the reason is the state that is missing or wrong
+        assert {name: (s.verdict["state"], s.verdict["failing"], s.verdict["unverified"]) for name, s in said.items()} == {
+            "only reported": (VIRTUAL, [], []), "proven": (VIRTUAL, [], []), "evidence missing": ("not_met", [], ["IO-1"]), "contradicted": ("not_met", ["IO-1"], [])}
+        # K-13, the record itself, is never in the verdict. A relying party that asks for it too gets no yes on the report alone, and is told what is missing
         assert {name: s.signed["K-13"]["status"] for name, s in said.items()} == {"only reported": "unknown", "proven": "pass", "evidence missing": "unknown", "contradicted": "fail"}
-        assert {name: (s.verdict["state"], s.verdict["failing"]) for name, s in said.items()} == {
-            "only reported": (VIRTUAL, []), "proven": (VIRTUAL, []), "evidence missing": (VIRTUAL, []), "contradicted": ("not_met", ["IO-1"])}
-        for name in ("only reported", "evidence missing"):
-            note = said[name].view.notes["Security settings recorded while the PC started"]
-            assert note.look == "unknown" and "does not change this PC's result" in note.text and not said[name].view.simple.attention, name
+        assert {name: tuple(r.returncode for r in s.asked.values()) for name, s in said.items()} == {"only reported": (0, 1), "proven": (0, 0), "evidence missing": (1, 1), "contradicted": (1, 1)}
+        assert "K-13 is 'unknown', not 'pass'" in said["only reported"].asked["IO-1 K-13"].stdout and "IO-1 is" not in said["only reported"].asked["IO-1 K-13"].stdout
+        assert "IO-1 is 'unknown', not 'pass'" in said["evidence missing"].asked["IO-1"].stdout and "IO-1 is 'fail', not 'pass'" in said["contradicted"].asked["IO-1"].stdout
 
         # the PC's own pages may ask the running kernel too; they agree with each other
         for name, s in said.items():
@@ -275,17 +273,24 @@ def test_a_result_says_whether_memory_protection_was_requested_reported_or_prove
             assert line.startswith("[PASS] IO-1" if good else "[FAIL] IO-1") and line.endswith(f"({local['basis']})"), line
             assert s.view.memory.look == ("pass" if good else "fail") and ("IO-1" in [x.code for x in s.view.simple.attention]) is (not good), name
 
+        # the report of 0.1.8 alone counts until a day that the result names; the same PC, judged on that day
+        assert "From 2027-01-21 on this report alone no longer counts" in said["only reported"].signed["IO-1"]["detail"]
+        published.kill()
+        published.today = "2027-01-21"
+        later = look_at(pcs["only reported"], published.start())
+        assert (later.signed["IO-1"]["status"], later.verdict["state"], later.verdict["failing"], later.verdict["unverified"]) == ("unknown", "not_met", [], ["K-5", "IO-1"])
+        assert "since 2027-01-21 that is no longer accepted" in later.signed["IO-1"]["detail"] and later.asked["IO-1"].returncode == 1
+
         # the person follows the advice: the setting in the firmware, then a new start. The old result does not speak for the new start, and the new one is good
         assert "firmware" in said["contradicted"].signed["IO-1"]["remediation"].lower()
         pc = pcs["contradicted"]
-        pc.power_on()
-        pc.measure(HEALTHY_POSTURE)
+        pc.start(HEALTHY_POSTURE)
         assert saved(pc)["current"] is False
-        now = look_at(pc, verifier)
+        now = look_at(pc, marked)
         assert (now.verdict["state"], now.signed["IO-1"]["status"], now.signed["IO-1"]["basis"], now.asked["IO-1 K-13"].returncode, now.view.memory.look) == (VIRTUAL, "pass", "measured", 0, "pass")
     finally:
-        if verifier:
-            verifier.kill()
+        for v in verifiers:
+            v.kill()
         for pc in pcs.values():
             pc.power_off()
         shutil.rmtree(base)
