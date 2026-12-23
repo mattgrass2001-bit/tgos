@@ -632,10 +632,13 @@ def test_dashboard_never_uses_an_unpinned_result():
                                       "games": [{"id": "g", "title": "G", "profile": "p"}]}, now=1796300000.0))
         return m.attestation, m.games.items[0]
 
-    a, g = view(AttestationConfig())                                         # nothing pinned
+    a, g = view(AttestationConfig(verifier_url="https://verifier.example"))  # a verifier is configured, its key is not pinned
     assert not a.usable and a.signature == "unauthenticated" and a.signature_status == "warn"
     assert a.status == "warn" and "UNAUTHENTICATED" in a.headline and a.checks == [] and a.state == ""
-    assert g.attested is None
+    assert g.attested is None and not a.not_set_up
+    a, g = view(AttestationConfig())                                         # no verifier at all: calm words, still never used (D-258)
+    assert a.not_set_up and not a.usable and not a.current and a.signature == "unauthenticated" and a.signature_status == "warn"
+    assert a.status == "n/a" and a.checks == [] and a.state == "" and g.attested is None
     a, _ = view(AttestationConfig(verifier_public_key=_b64(bytes(32))))      # another key pinned
     assert not a.usable and a.signature == "wrong-key" and a.signature_status == "fail"
     a, g = view(AttestationConfig(verifier_public_key=key))                  # the verifier's key pinned

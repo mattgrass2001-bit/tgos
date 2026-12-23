@@ -479,6 +479,9 @@ servers. Nothing is sent anywhere, but `tgos games --json` contains your game na
 games and Fortnite in Epic's launcher for Linux (PHYSICAL, E-431). The other launchers are unit-tested only, with files written by the tests, and
 **[UNTESTED]** on a PC.
 
+**A game that closes at its start.** From the version after 0.1.10, TGOS tells you why, as far as it can: [when something goes
+wrong](when-something-goes-wrong.md#a-game-closes-right-after-it-starts-and-says-nothing) (E-530, **[UNTESTED]** on a PC).
+
 **Remote attestation: players do not need it.** `sudo tgos attest --verifier URL --verifier-key KEY` talks to TGOS's
 development verifier, not to Epic's. Use an `https://` URL: plain `http://` is accepted only to the same machine, written
 as `127.0.0.1` or `[::1]`, when the verifier there runs as root, or with `--allow-insecure-http` (lab networks, or a

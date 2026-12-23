@@ -252,7 +252,7 @@ flowchart TB
     POL1["policy engine<br/>(policy/*.py)"]
     DASH["security dashboard<br/>(GUI + root helper)"]
     AGENT["agent/agent.py<br/>(attester; tpm2-tools)"]
-    CLI["cli.py<br/>tgos status | attest | verifier |<br/>verify-result | mode | bootentries | games"]
+    CLI["cli.py<br/>tgos status | attest | verifier |<br/>verify-result | mode | bootentries | games | why"]
     COLL --> POL1 --> DASH
     COLL --> CLI
     AGENT --> CLI
@@ -283,6 +283,7 @@ flowchart TB
 | **Event-log core** — TCG crypto-agile parse, replay, data↔digest binding; IMA list and seal; since 0.1.9 systemd's PCR 11 records (`systemd_log.py`, UNIT) | [eventlog/*.py](../src/tgos/eventlog/) | **[VERIFIED]** E-006/E-008, E-023 |
 | **CLI** — `tgos status`, `attest`, `verifier`, `verify-result`, `mode`, `bootentries` | [cli.py](../src/tgos/cli.py) | **[VERIFIED, virtual]** (E-028, E-052, E-054) |
 | **`games`** — which installed games (Steam, and since 0.1.9 the launchers that `launchers.py` reads: Epic's for Linux, Heroic, Lutris, Bottles, GOG, itch and others, and the Windows launchers in Wine prefixes) are on the game list, and what their status means for a player, and what a game's publisher said about Secure Boot, a TPM or attestation (the dashboard puts this PC's checks next to it); the dashboard's Games page and the Windows pre-check use the same code | [games.py](../src/tgos/games.py), [launchers.py](../src/tgos/launchers.py) | UNIT; PHYSICAL on one PC for Steam and Epic's launcher (E-431) (E-100, [D-045](decisions.md#d-045); E-101, [D-046](decisions.md#d-046); E-108, [D-096](decisions.md#d-096); E-430, [D-200](decisions.md#d-200), [D-201](decisions.md#d-201)) |
+| **`why`** (for the version after 0.1.10) — why a game closed at its start: reads the logs of Steam, the Epic Games Launcher and Easy Anti-Cheat after the game's end, systemd's list of crashes and the last result of `tgos status`, and names one reason with its source; the watcher and the notice are user units; reports in the format `tgos-problem/1`, which the crash report of the PC shares ([D-255](decisions.md#d-255) to [D-257](decisions.md#d-257)) | [whygame.py](../src/tgos/whygame.py), [gamelogs.py](../src/tgos/gamelogs.py), [problems.py](../src/tgos/problems.py) | **[IMPLEMENTED]**: UNIT (E-530) |
 | **Security dashboard** — GUI + root status helper | `src/tgos/dashboard/**`, `packaging/dashboard/**` | **[VERIFIED, virtual]**: its pages were rendered without a screen on the 0.1.7 image in both modes (E-057, pictures: [protected](../evidence/dashboard/screens/tgos-0.1.7-protected/), [General](../evidence/dashboard/screens/tgos-0.1.7-general/)); its two restart buttons were used by hand on 0.1.4 (E-051, [pictures](../evidence/M5/0.1.4/by-hand/README.md)) |
 | **`bootentries` / `mode`** — General-entry generator, mode switch | [mode.py](../src/tgos/mode.py), [bootentries.py](../src/tgos/bootentries.py) | **[VERIFIED, virtual]** on the TGOS image (E-028, E-051, E-052, E-054) |
 | **Protected-mode runtime units** — IOMMU domain-type lock, measured-sysctl re-apply, MOK hygiene check | `image/files/usr/libexec/tgos/*` | **[VERIFIED, virtual]** (E-022, E-028, E-029, E-052, E-054) |

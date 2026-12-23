@@ -213,6 +213,10 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-234](#d-234) | greenboot's health check starts after TuneD, so that TuneD does not wait for the lock of greenboot's way back | accepted, for the version after 0.1.9 | 2026-12-22 |
 | [D-281](#d-281) | Work on a PC that people use has a memory limit that the kernel enforces: `tools/capped.sh` for commands, 7 GiB for the lab, no lab during a game, and the project's programs go first | accepted | 2026-12-22 |
 | [D-238](#d-238) | The walk that gives files fs-verity goes by inode, rests after each sync and fits its portions to the disk | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
+| [D-255](#d-255) | One saved format and one page of the dashboard, Problems, for everything that went wrong: a game that closed, a crash of the PC | accepted, for the version after 0.1.10; UNIT | 2026-12-22 |
+| [D-256](#d-256) | Why a game closed is read from log files after its end; no process of a game or an anti-cheat is opened, watched or changed | accepted, for the version after 0.1.10; UNIT | 2026-12-22 |
+| [D-257](#d-257) | The explanation says how it knows: written down, known about the game, likely, or not known; TGOS's checks are never shown as the game's, and a likely reason gets a notice only in the first two minutes | accepted, for the version after 0.1.10; UNIT | 2026-12-22 |
+| [D-258](#d-258) | The dashboard shows checks that do not count, and a PC without a verifier, in plain words: grey only where no PC can pass the check yet, a note for a real gap; the results themselves do not change | accepted, for the version after 0.1.10; UNIT, the pages drawn with GTK 4.14 | 2026-12-22 |
 
 ## Records
 
@@ -6696,6 +6700,97 @@ does (2026-12-22)**
   5. Walk only while nobody uses the PC. A gaming PC may have no such time, and its protected starts would stay unpinned.
 - **Consequences:** the walk keeps the names and inodes of all files in memory while it runs, about 53 MiB for 200,000 files; the unit's `MemoryHigh` is 512 MiB. Until it is done a protected start is not pinned (K-11), as before.
 - **Evidence:** E-487, [record](../evidence/fixes/verity-pacing/rests/README.md), `tests/test_verity_migrate.py`, the VM case `others-while-the-files-get-fs-verity`.
+
+### D-255
+
+**One saved format and one page of the dashboard, Problems, for everything that went wrong (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-530). UNIT.
+- **Context:** the owner asked for a plain-English log and pop-up when a game closes because of a security check, and, on the same day, for a saved report after a crash of the whole PC. Two programs find these out, one as the player and
+  one as root. A player should not have to look in two places.
+- **Decision:** both write the format `tgos-problem/1` (`src/tgos/problems.py`): one JSON file with a title, a summary and sections of plain lines, and the same as text beside it. The player's reports lie in `~/.local/state/tgos/problems` (the newest
+  50, readable by the player alone), root's in `/var/lib/tgos/problems`. Each folder takes only its own writer's kind (a game that quit, a crash of the PC), with a time between 2020 and tomorrow, and the page names the writer. The dashboard's page Problems and `tgos why --list` show both, newest first. A report of root counts only if the folder and the file belong to root and nobody else can
+  write them, as with `/run/tgos/status.json`. Every text in a report is data: it is made printable and cut before it is shown, and nothing in it is opened or run.
+- **Rejected alternatives and why:**
+  1. The journal alone. A player does not read it, and it is not kept for long.
+  2. Reports in a folder that every program can write, so that root's program can put the player's there too. Then a game could write a report in root's name.
+  3. A page of its own for each kind. Nobody knows beforehand whether the game or the PC was at fault.
+- **Consequences:** a new kind of report needs a word in `KINDS`. The page shows what this person played, so the release run's pictures leave it out.
+- **Evidence:** E-530, `tests/test_problems.py`, `tests/test_dashboard_window.py`.
+
+### D-256
+
+**Why a game closed is read from log files after its end (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-530). UNIT.
+- **Context:** an anti-cheat watches for programs that look into the game. Vendors object to reading or changing a game's memory, to code loaded into it and to made-up input. None of them says in writing that reading its log files is harmless, so
+  that is an inference, and the way to be safe is to do as little as possible.
+- **Decision:** `tgos-game-watch.service` reads only the lines that Steam and the Epic Games Launcher add to their own logs. When one says that a game has ended, `tgos-game-check@.service` reads the anti-cheat's log, Fortnite's own log, the launchers' logs, systemd's
+  list of crashes, TGOS's own result and the names of the files in the game's folder. Both run as the player, without root and without network. No process of a game, a launcher or an anti-cheat is opened: no `/proc/<pid>`, no signal, no trace, nothing
+  preloaded, no window read. `test_it_never_touches_a_process` holds the code to it.
+  **What it reads is bounded**, because it runs beside a game and must never cost the player the game. Of a log the last 2 MiB are read. `journalctl` picks the records itself: one message id, the time of the game only and at most a day of it, the
+  newest 200, four fields. Its output is read as a stream, at most 1 MiB and 20 seconds, and then `journalctl` is ended. If something was left out and no crash was found, the report says that the crashes could not be read, not that there were none.
+  Both units have a `MemoryMax`, and `tgos why` sets itself a limit of 512 MiB, also in a terminal. `test_a_journal_of_any_size_takes_no_more_memory` runs it against stand-ins for `journalctl` that print without end.
+- **Rejected alternatives and why:**
+  1. A wrapper in Steam's launch options, or a preloaded library, that sees the exit code and the messages. It would sit between the launcher and the anti-cheat, and it is what cheats do too.
+  2. Watching the processes (`/proc`, a kernel tracepoint, the audit system). It needs root or looks at the anti-cheat while it runs.
+  3. Reading the text of the game's message box from the screen. It would be the best source for a game that says why, and it needs a picture of the game's window.
+- **Consequences:** a game that says why only in its own window stays "TGOS does not know". Games started outside Steam and Epic's launcher are not watched ([KI-305](known-issues.md)).
+- **Evidence:** E-530, [record](../evidence/why-game-quit/README.md).
+
+### D-257
+
+**The explanation says how it knows (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-530). UNIT.
+- **Context:** the owner's example is Call of Duty, which closes on Linux without a word. The game makes its own checks and tells nobody their results. TGOS has a list of its own checks. Put side by side without a word, a player would read them as the
+  game's, and a failed one as the reason.
+- **Decision:** every report has one reason, and names its source: **written down** (the anti-cheat's or the game's own words, quoted), **found** (Epic's launcher wrote what Easy Anti-Cheat misses on this PC; that the game closed because of it is
+  likely), **known** (the game list says that the game has no Linux path), **likely** (something that Epic publishes for Easy Anti-Cheat on Linux is missing here), **recorded** (systemd has a crash of the game, or the launcher
+  wrote an error code) or **not known**. They are asked in this order: a missing tool of Steam's that the anti-cheat needs (likely), written down, stopped from outside, recorded crash, a program that could not be started, found, likely, known, error code, not known.
+  1. A recorded crash leads, because it is a fact. What else would keep the game out is named beside it, but not after hours of play, and not if the anti-cheat had let the game in. A program that could not be started at all (code 126 or 127 at once) was refused by nobody.
+  2. The PC's checks are a likely reason only for a game whose publisher has opened it for Linux with Easy Anti-Cheat Linux v2, only for the checks that Epic publishes (never TGOS's own K-6, PM-2 and K-10), and not when Easy Anti-Cheat's log says that it
+     was loaded. What Epic's launcher looks at itself and finds in order is no reason either; it does not look at the added Secure Boot keys, for example, so those stay one. A check that only follows from another failed one is no reason of its own. In a virtual machine the machine itself is named, and "play it on a real PC" is the only step.
+     The steps never repair what only TGOS asks for: what helps with K-10 ends the disk's unlocking through the TPM.
+  3. TGOS's checks follow under "Security checks of this PC", the failed ones first, with the sentence that they are TGOS's and that the game did not tell its own results. A check that did not pass only because another one failed (without Secure Boot
+     or the TPM) is shown as "not proven", with that reason, and counted apart. One that failed on evidence of its own stays a failure with its own advice, an added Secure Boot key also while Secure Boot is off: after a reset of the firmware the TPM, Secure Boot and the IOMMU are off together, and each has to be turned on. A pass with a warning says so.
+     If there is no result, the report says why: the PC was restarted since then, or TGOS has not measured this start of the PC.
+  4. A message number of Easy Anti-Cheat gets a meaning only if reports show one ([table](../evidence/why-game-quit/README.md#what-the-numbers-of-easy-anti-cheats-launcher-mean)). If a number leaves the reason open (206, 210, an unknown one), what the game list, Epic's launcher or TGOS's checks know is named as the most likely reason. An exit code gets none beyond "could not be started", "ended from outside" and the usual
+     128 plus signal. A check's advice is never cut: its last sentence can be the warning about BitLocker.
+  5. A game that has a part without anti-cheat (`offline_play` in the game list: GTA V's story mode) is not called closed.
+  6. A notice comes when the game's end is worth one: for what was written down, in the first five minutes (Epic's servers' answer: always); for a likely or known reason, a crash or an error of a game with an anti-cheat, in the first two minutes; for no reason at all in the
+     first minute, and only for a game with an anti-cheat. The third start in a row that ends within five minutes counts like one that ends in the first minute, whatever the reason. A report is saved for an end in the first five minutes that has a reason, for one without a reason
+     where the last sentence but one applies, and for a later crash of a game with an anti-cheat; `tgos why` also explains what is not saved. A game that was stopped from outside (Steam's Stop button) gets neither. A crash of a game without an anti-cheat gets a report and no notice.
+     The watcher waits six seconds after an end. If the same game runs again by then, nothing is told about the start before, and it does not count: whoever presses Play again and again is told after the last try. After three short starts of one game in ten minutes, or six of all games,
+     the next one is told only when its game has stayed closed for a minute: a restart loop never does, and somebody who gives up is still told. Starts that are hardly ever told (stopped, or longer than five minutes) do not count.
+  7. A message, a crash record or a result is used only for the start that it belongs to. The order of the starts comes from the log, not from the clock, which can be changed while the PC runs; between two logs of Epic's launcher only the clock can tell, and a time in the future counts as
+     written before the clock was corrected. A crash counts by the time of the crash, not by that of its record, which comes later. If a process crashed well before the end of a short start, the report says both and that TGOS cannot tell whether the crash ended the game.
+- **Rejected alternatives and why:**
+  1. Name the failed checks as the reason whenever one fails. For a game that runs on Windows only it would send the player into the firmware for nothing.
+  2. Stay silent unless the reason is proven. For Call of Duty nothing is ever written down, so the owner's own example would get no answer.
+  3. Notices for every game that closes early. Most of those are closed by the player.
+- **Consequences:** a wrong entry in the game list gives a wrong likely reason; the report says when the entry was last checked. `ujust tgos-why notices-off` or the page's button stops the notices; the reports stay.
+- **Evidence:** E-530, `tests/test_why_game.py`, [every sentence in examples](../evidence/why-game-quit/examples.md).
+
+### D-258
+
+**Checks that do not count, and a PC without a verifier, are shown in plain words (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-531). UNIT; the three pages were drawn with real GTK 4.14 in a container, with made-up results.
+- **Context:** the owner sent two pictures of 0.1.9's dashboard without a word: K-11 as a red FAIL, K-13 UNKNOWN and SB-5 WARNING, each "shown, not counted", and the page Attestation with a large yellow "UNAUTHENTICATED" on a PC that never had a
+  verifier. A player reads both as a fault of the PC.
+- **Decision:**
+  1. K-11, K-12, K-13 and SB-5 start with a title and a text in plain words: what the check is, that it does not change the PC's result, and what to do. They carry DOES NOT COUNT. The check's own title, status, text and basis are one click below. The
+     Overview lists them under "Good to know", below the failed checks.
+  2. K-11 and K-13 are grey ("NOT PROVEN YET") only when nothing but the missing lab run of this version keeps them open: the policy engine says so itself in the evidence (`only_unproven`), and the dashboard matches no text. K-11 is an amber note when the
+     system's files have no fs-verity yet and nothing else is wrong (`only_unsealed`), as on the first start of every new version; the note says where to look if it is still there after two more restarts, because sealing can also stop for good. Any other problem beside these keeps the red FAIL.
+  3. SB-5's missing fixes stay an amber note: it is a real gap.
+  4. With no `VERIFIER_URL`, no `VERIFIER_PUBLIC_KEY` and no fault in `attestation.conf`, the page Attestation says in grey that no remote check is set up and that this is normal. A saved result that nobody can authenticate is called unused, and its verdict
+     is not shown. Once either value is set, UNAUTHENTICATED stays as it was, and a result with a broken signature is a failure on every PC.
+- **What does not change:** the status of every check, the verdict, the exit codes of `tgos`, and what a verifier counts. `tgos status --json` and a verifier's result get two new keys in the evidence of K-11 and one in K-13's.
+- **Rejected:** hiding the four checks (SB-5 is a real gap, and K-11 is how a tester sees that pinning works). Grey for every K-11 failure on a version without the mark: another problem beside it, such as a PCR 11 log that does not fit, would be hidden (the
+  audit thread's review).
+- **Evidence:** E-531, `tests/test_dashboard_plain.py`.
 
 ### D-281
 
