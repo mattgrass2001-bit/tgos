@@ -1,0 +1,54 @@
+the-desktop-on-a-full-disk: cases 5.8. VIRTUAL. 2026-12-23 03:48:19Z, seed 1797994519, 9385c52005b0de102134b12d3128b5d4ea3c9d08
++++ ok: with room the login screen opens
++++ ok: /var is full but for 765952 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 37 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: with no free block the login screen opens
+Enforcing
+---------------C------ /var/lib/plasmalogin/.cache
+Journal file /var/log/journal/c9c4374d8679460ca847aa0284fbc634/system@00000000000000000000000000000000-0000000000000000-0000000000000000.journal corrupted, ignoring file.
+audit records of this start: 1 in auditd's log, 602 in the journal
++++ ok: SELinux refused none of the login screen's steps; what it refused in this start:
+Journal file /var/log/journal/c9c4374d8679460ca847aa0284fbc634/system@00000000000000000000000000000000-0000000000000000-0000000000000000.journal corrupted, ignoring file.
+AVC avc:  denied  { mac_admin } for  pid=1383 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1384 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1425 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1428 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1443 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1446 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1463 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1468 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1609 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1610 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
++++ ok: with room the desktop opens
++++ ok: /var is full but for 319488 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 46 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: with no free block the desktop opens
+---------------C------ /var/home/tgos/.cache
+Wed 2026-12-23 03:53:00 UTC 2277 1000 1000 SIGABRT none /usr/bin/kdeconnectd -
+Wed 2026-12-23 03:53:01 UTC 2303 1000 1000 SIGABRT none /usr/bin/kdeconnectd -
+Wed 2026-12-23 03:53:01 UTC 2391 1000 1000 SIGABRT none /usr/bin/kdeconnectd -
+Wed 2026-12-23 03:53:01 UTC 2420 1000 1000 SIGABRT none /usr/bin/kdeconnectd -
+Wed 2026-12-23 03:53:01 UTC 2422 1000 1000 SIGABRT none /usr/bin/ksplashqml  -
+Journal file /var/log/journal/c9c4374d8679460ca847aa0284fbc634/system@00000000000000000000000000000000-0000000000000000-0000000000000000.journal corrupted, ignoring file.
+audit records of this start: 1 in auditd's log, 678 in the journal
++++ ok: SELinux refused none of the desktop's steps; what it refused in this start:
+Journal file /var/log/journal/c9c4374d8679460ca847aa0284fbc634/system@00000000000000000000000000000000-0000000000000000-0000000000000000.journal corrupted, ignoring file.
+AVC avc:  denied  { mac_admin } for  pid=1381 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1382 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1425 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1426 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1446 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1455 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1470 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1479 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1622 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1624 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
++++ ok: with room again: no service is started again and again
+with room again: each start's kernel, its lines FILE CORRUPTED, its read errors: 0 0; 0 0; 0 0; 0 0; 0 0; 0 0; 0 0; 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: with room again (boot menu: *older | 0.1.10; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e greenboot_next_deployment_id=sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e boot_counter=4)
++++ ok: tgos status: exit 3
+RESULT: PASS (15 checks passed, 0 failed)

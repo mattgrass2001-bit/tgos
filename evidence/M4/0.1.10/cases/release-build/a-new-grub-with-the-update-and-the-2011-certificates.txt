@@ -1,0 +1,92 @@
+a-new-grub-with-the-update-and-the-2011-certificates: cases KI-275, KI-260. VIRTUAL. 2026-12-23 03:47:02Z, seed 1797994567, 9385c52005b0de102134b12d3128b5d4ea3c9d08
+SecureBoot enabled
+Subject: C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Corporation UEFI CA 2011
+UUID=5487-2DE3 /boot/efi vfat umask=0077,shortname=winnt 0 2
+--- before:
+1:2.12-83.fc45
+Running as unit: bootupd.service
+Component EFI
+  Installed: grub2-1:2.12-83.fc45,shim-16.1-7
+  Update: At latest version
+Detected: BIOS: 45.20261207-tgos.0.1.9
+Aleph version: 45.20261207-tgos.0.1.9
+Boot method: EFI
+e9677bd852e8c5dac064e5011d3e4785a1893bd12555801e31331b98856a433fe90ba6059db826bef4bed5f954f3c8231554df9f0538dd29fa5f908526a16131  /boot/efi/EFI/fedora/grubx64.efi
+"fedora/grubx64.efi":{"source":"grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi","size":4157864,"sha512":"sha512:e9677bd852e8c5dac064e5011d3e4785a1893bd12555801e31331b98856a433fe90ba6059db826bef4bed5f954f3c8231554df9f0538dd29fa5f908526a16131"
+sysroot.bootloader, and where grub.cfg leads: none file
+total 20
+-rw-------. 1 root root   53 Dec 23 02:51 bootuuid.cfg
+-rw-r--r--. 1 root root 5985 Dec 23 03:10 custom.cfg
+-rw-------. 1 root root 3487 Dec 23 02:51 grub.cfg
+-rw-------. 1 root root 1024 Dec 23 03:48 grubenv
+boot_success=0 tgos_counted=running:sha256:3d441f2e1b5098c9b710dfdd8e4b3ab2909378f609e04afdbaec74b39ce5752a greenboot_next_deployment_id=sha256:3d441f2e1b5098c9b710dfdd8e4b3ab2909378f609e04afdbaec74b39ce5752a boot_counter=4
+uupd.service: exit 0
++++ ok: the update "older" is loaded (+older | *before | 0.1.9)
++++ ok: 2011 only: the update's first start: no service is started again and again
+2011 only: the update's first start: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: 2011 only: the update's first start (boot menu: *older | before; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:8af88a2ebe8dfb9499ff34b80a9e7334f31ff39b873f18634f4bd7f49466d258 greenboot_next_deployment_id=sha256:8af88a2ebe8dfb9499ff34b80a9e7334f31ff39b873f18634f4bd7f49466d258 boot_counter=4)
+[   21.290447] systemd[1]: Starting bootloader-update.service - Update bootloader on boot...
+[   22.680710] tgos-boot-loader-update[2133]: The update changes nothing, or only GRUB, so no file that the firmware checks: every other file is on the EFI partition already, byte for byte, and bootupd removes none. bootupd's check for Microsoft UEFI CA 2023 in db is therefore skipped (KI-260, D-217).
+[   23.061139] tgos-boot-loader-update[2133]: Previous EFI: grub2-1:2.12-83.fc45,shim-16.1-7
+[   23.061139] tgos-boot-loader-update[2133]: Updated EFI: grub2-1:2.12-84.fc45,shim-16.1-7
+[   24.014025] bootupctl[2289]: Already using a static GRUB config
+[   24.016532] systemd[1]: Finished bootloader-update.service - Update bootloader on boot.
++++ ok: 2011 only: at this start: the boot loader's update service has not failed
++++ ok: 2011 only: at this start: the image's GRUB is on the EFI partition
++++ ok: 2011 only: the update brought another GRUB: 2.12-83.fc45 before, 2.12-84.fc45 now (49ae82fcf7137d84, 723f53a32a7fcaf5)
+--- after:
+1:2.12-84.fc45
+Running as unit: bootupd.service
+Component EFI
+  Installed: grub2-1:2.12-84.fc45,shim-16.1-7
+  Update: At latest version
+Detected: BIOS: 45.20261207-tgos.0.1.9
+Aleph version: 45.20261207-tgos.0.1.9
+Boot method: EFI
+abd8fdc49b4638bf95093bd19e4ede013732a507f46c3dc7dc74ef5328273a50f2e6f2a08d11c2e80b3aeba03f16660204de8e3c87079bfae96ec490e1c8c302  /boot/efi/EFI/fedora/grubx64.efi
+"fedora/grubx64.efi":{"source":"grub2/1:2.12-84.fc45/EFI/fedora/grubx64.efi","size":4161960,"sha512":"sha512:abd8fdc49b4638bf95093bd19e4ede013732a507f46c3dc7dc74ef5328273a50f2e6f2a08d11c2e80b3aeba03f16660204de8e3c87079bfae96ec490e1c8c302"
+sysroot.bootloader, and where grub.cfg leads: none file
+total 20
+-rw-------. 1 root root   53 Dec 23 02:51 bootuuid.cfg
+-rw-r--r--. 1 root root 5985 Dec 23 03:57 custom.cfg
+-rw-------. 1 root root 3487 Dec 23 02:51 grub.cfg
+-rw-------. 1 root root 1024 Dec 23 03:58 grubenv
+boot_success=0 tgos_counted=running:sha256:8af88a2ebe8dfb9499ff34b80a9e7334f31ff39b873f18634f4bd7f49466d258 greenboot_next_deployment_id=sha256:8af88a2ebe8dfb9499ff34b80a9e7334f31ff39b873f18634f4bd7f49466d258 boot_counter=4
+{"timestamp":"2026-12-18T23:54:33Z","version":"grub2-1:2.12-84.fc45,shim-16.1-7","versions":[{"name":"grub2","rpm_evr":"1:2.12-84.fc45"},{"name":"shim","rpm_evr":"16.1-7"}],"default-bootloader":null}
++++ ok: 2011 only: the next start, from the new GRUB: no service is started again and again
+2011 only: the next start, from the new GRUB: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: 2011 only: the next start, from the new GRUB (boot menu: *older | before; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:8af88a2ebe8dfb9499ff34b80a9e7334f31ff39b873f18634f4bd7f49466d258 greenboot_next_deployment_id=sha256:8af88a2ebe8dfb9499ff34b80a9e7334f31ff39b873f18634f4bd7f49466d258 boot_counter=4)
++++ ok: tgos-dev: tgos attest: exit 3
+SB-5 pass (measured): The boot path's GRUB, Fedora 45 grub2-efi-x64 2.12-84.fc45, lacks none of the security fixes that TGOS's GRUB list records. Shown, not counted (D-183).
+K-1 pass (measured): Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #29, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #27, before shim's SbatLevel #32); boot path shim (PCR 4 #29) -> Fedora 45 grub2-efi-x64 2.12-84.fc45 (#35) -> kernel (#98), loaded by GRUB (kernel Authenticode b640931871783590...); every boot-path verifying authority is well-known. No PCR 2 or PCR 4 measurement is on Microsoft's dbx list for 64-bit x86 PCs (as of 2026-12-01).
+K-10 pass (measured): The kernel (PCR 4 Authenticode b640931871783590...) and its initrd (PCR 9, directly after the kernel file #97, nothing after them) are those of tgos 7.3.9-ogc1.1.fc45.x86_64 (image build 45.20261221-tgos.0.1.10), as published in boot-files.json (9 entries, SHA-256 21d7210d0d44e90c...).
++++ ok: tgos status: exit 3
+Keep 0.1.9 and skip 0.1.10? [y/N] y
+the next starts of sha256:3d441f2e1b50 (the boot menu's first entry; sha256:8af88a2ebe8d, which runs, was chosen in the boot menu, or `ujust tgos-updates back` made the other one the next start) are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts the previous version (D-135)
+Done. Restart the computer now: 45.20261207-tgos.0.1.9 (registry.tgos.lab:5000/tgos:edge-cases, sha256:3d441f2e1b50) starts.
+Updates do not load 45.20261221-tgos.0.1.10 (registry.tgos.lab:5000/tgos:edge-cases, sha256:8af88a2ebe8d) again; the next version that is published is loaded as usual. To try it once more later, run in 0.1.9: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.
++++ ok: 2011 only: the version before starts from the new GRUB: no service is started again and again
+2011 only: the version before starts from the new GRUB: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 2 0;
++++ ok: 2011 only: the version before starts from the new GRUB (boot menu: *before | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:3d441f2e1b5098c9b710dfdd8e4b3ab2909378f609e04afdbaec74b39ce5752a greenboot_next_deployment_id=sha256:3d441f2e1b5098c9b710dfdd8e4b3ab2909378f609e04afdbaec74b39ce5752a boot_counter=4)
++++ ok: 2011 only: and leaves it there
+success
+Starting bootloader-update.service - Update bootloader on boot...
+The update changes nothing, or only GRUB, so no file that the firmware checks: every other file is on the EFI partition already, byte for byte, and bootupd removes none. bootupd's check for Microsoft UEFI CA 2023 in db is therefore skipped (KI-260, D-217).
+No update available for any component.
+Already using a static GRUB config
+Finished bootloader-update.service - Update bootloader on boot.
+Running as unit: bootupd.service
+Component EFI
+  Installed: grub2-1:2.12-84.fc45,shim-16.1-7
+  Update: Ignoring downgrade
+Detected: BIOS: 45.20261207-tgos.0.1.9
+Aleph version: 45.20261207-tgos.0.1.9
+Boot method: EFI
+Removed layers:   152   Size: 3.3 GB
+Added layers:     152   Size: 3.2 GB
++++ ok: 2011 only: and the next update arrives: no service is started again and again
+2011 only: and the next update arrives: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 2 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: 2011 only: and the next update arrives (boot menu: *good | before; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:effea1fbeabac649695ce2ef29d50204f5977fcb8b0bd3f0c3d762403a9b251f greenboot_next_deployment_id=sha256:effea1fbeabac649695ce2ef29d50204f5977fcb8b0bd3f0c3d762403a9b251f boot_counter=4)
++++ ok: 2011 only: with the same GRUB
++++ ok: tgos status: exit 3
+RESULT: PASS (17 checks passed, 0 failed)
