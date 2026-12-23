@@ -215,7 +215,7 @@ def test_nvidias_driver_says_only_that_it_ended_a_programs_work(pc, monkeypatch,
     ended = "and the driver ended the work of the program that had failed"
     for n, did in ((109, "stopped answering"), (8, "stopped answering"), (13, "reported an error"), (31, "reported an error"), (32, "reported an error"), (69, "reported an error")):
         (p,), _ = now_check(pc, monkeypatch, [NV + f"{n}, pid=5000, name=game.exe, channel 0x1"])
-        assert p.title == f"The graphics card {did}" and f"The graphics card {did} while Game X was running, {ended}" in P.as_text(p) and ended in p.summary and "restarted" not in P.as_text(p)
+        assert p.title == f"The graphics card {did}" and f'The graphics card {did} while "Game X" was running, {ended}' in P.as_text(p) and ended in p.summary and "restarted" not in P.as_text(p)
     pc.log.write_text("")
     f, w, text = why(pc, [NV + "31, pid=5000, name=game.exe, channel 0x1"], T0 + 2990, code=1)
     assert w.title.endswith(": the graphics card had reported an error") and "stopped answering" not in w.summary
@@ -379,7 +379,7 @@ def why(pc, lines, at, start=T0, lasted=3000, run=None, **k):
 
 def test_a_game_that_closes_after_the_card_stopped(pc, readable):
     f, w, text = why(pc, PART, T0 + 2990, code=0)
-    assert (w.cause, w.source, w.save, w.notify) == ("graphics", "recorded", True, True) and w.title == "Game X closed after 50 minutes: the graphics card had stopped answering"
+    assert (w.cause, w.source, w.save, w.notify) == ("graphics", "recorded", True, True) and w.title == '"Game X" closed after 50 minutes: the graphics card had stopped answering'
     assert '"BLUE PRINCE.exe". That was the game.' in text and "10 seconds before the end" in text and "ring gfx_0.0.0 timeout" in text
     assert "How sure this is: the stop of the graphics card is recorded. What caused it is not known." in text and C.RESTART not in text
     assert "Alt" not in w.summary and len(w.summary) <= P.MAX_SUMMARY
@@ -726,7 +726,7 @@ def now_check(pc, monkeypatch, lines, at=T0 + 100, ended=False, notices=True):
 
 def test_the_notice_in_the_game_and_none_at_its_end(pc, monkeypatch, readable):
     shown, saved = now_check(pc, monkeypatch, PART)
-    assert [p.title for p in shown] == ["The graphics card stopped answering"] and "while Game X was running" in shown[0].summary and "close it with Alt and F4" in shown[0].summary
+    assert [p.title for p in shown] == ["The graphics card stopped answering"] and 'while "Game X" was running' in shown[0].summary and "close it with Alt and F4" in shown[0].summary
     assert [p.kind for p in saved] == ["graphics"]
     pc.log.write_text("")
     pc.ran("5", T0, 130, code=137)                             # the player closed it, 30 seconds later

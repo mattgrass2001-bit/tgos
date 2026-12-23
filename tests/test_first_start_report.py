@@ -7,6 +7,7 @@ import importlib.util
 import json
 import os
 import re
+import resource
 import signal
 import struct
 import sys
@@ -1281,3 +1282,20 @@ def test_a_stopped_report_still_deletes_the_temporary_folder(tmp_path, monkeypat
         timer.cancel()
         signal.signal(sig, before)
     assert stop.value.code == 128 + sig and list(tmp.iterdir()) == []
+
+
+def test_a_report_that_does_not_fit_on_the_disk_is_not_called_written(pc, tmp_path, capsys):
+    """A disk that fills up takes the first part of a file without an error, and the end of report.md is the answer to "Ready to commit?". The limit on a file's size cuts it in the same way."""
+    rc, good = run(pc, tmp_path, "good")
+    files = {f.relative_to(good): f.read_bytes() for f in good.rglob("*") if f.is_file()}
+    assert rc == 0 and "written: " in capsys.readouterr().out and files[Path("report.md")].endswith(b"found nothing.\n")
+    soft, hard = resource.getrlimit(resource.RLIMIT_FSIZE)
+    resource.setrlimit(resource.RLIMIT_FSIZE, (max(map(len, files.values())) - 1, hard))
+    try:
+        rc, _out = run(pc, tmp_path, "cut")
+    finally:
+        resource.setrlimit(resource.RLIMIT_FSIZE, (soft, hard))
+    said = capsys.readouterr()
+    assert rc == 2 and "written: " not in said.out and "NOT complete" in said.err and "PASS" in said.out          # what was seen is still told
+    rc, again = run(pc, tmp_path, "again")                                                                        # and with room again, all of it
+    assert rc == 0 and {f.relative_to(again): f.read_bytes() for f in again.rglob("*") if f.is_file()} == files

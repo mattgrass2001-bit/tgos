@@ -180,7 +180,8 @@ def test_something_else_in_the_place_of_the_folder_is_left_alone(proton, tmp_pat
     at = proton.at / "steamapps"
     {"link": lambda: at.symlink_to(other), "file": lambda: at.write_text("x"), "pipe": lambda: os.mkfifo(at)}[kind]()
     assert proton.main([what, str(proton.at)]) == (0 if what == "part" else 1)
-    assert os.listdir(other) == ["compatdata"] and os.lstat(other) == before and not [c for c in proton.calls if c[0] in ("mount", "umount")]
+    # first the times: to list the folder is to read it, and that changes one of them
+    assert os.lstat(other) == before and os.listdir(other) == ["compatdata"] and not [c for c in proton.calls if c[0] in ("mount", "umount")]
     assert what == "part" or "is a link or no folder, so it is left alone" in capsys.readouterr().err
 
 
