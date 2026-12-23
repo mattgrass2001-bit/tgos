@@ -328,8 +328,8 @@ NEW = "app-new-1.scope"
 
 
 class Shortage:
-    """A PC with a game that is using 2 GiB of files, a browser of 3 GiB and a program of 9 that takes 200 MiB each second. The swap has 1 GiB of 16 left, and half a GiB can be had beside the game's
-    files. Each step is a quarter of a second. What is taken comes from that half GiB first, then from the swap, and after that from the game's files, which must not happen. An app that has all that
+    """A PC with a game that is using 4 GiB of files and has to keep 2 of them, a browser of 3 GiB and a program of 9 that takes 200 MiB each second. The swap has 1 GiB of 16 left, and half a GiB can
+    be had beside these two. Each step is a quarter of a second. What is taken comes from that half GiB first, then from the swap, and after that from the game's files, which must not happen. An app that has all that
     its limit allows is ended, as the kernel does it."""
 
     def __init__(self, pc, swap_free=1.0, spare=0.5, files=2.0, cold=0.0, hog=200, total=32, swap=None, packed=0.0, hog_had=9.0):
@@ -362,7 +362,7 @@ class Shortage:
     def meminfo(self):
         self.pc.group(GAME, 6 * GIB, files=int(self.files), swap="0")
         stat = self.pc.apps / GAME / "memory.stat"
-        stat.write_text(f"anon {6 * GIB}\nfile {int(self.files + self.cold * GIB)}\nshmem 0\nfile_mapped {int(self.files)}\nactive_file {int(self.files / 5)}\ninactive_file {int(self.files * 0.8 + self.cold * GIB)}\n")
+        stat.write_text(f"anon {6 * GIB}\nfile {int(self.files + self.cold * GIB)}\nshmem 0\nfile_mapped {int(self.files * 2)}\nactive_file {int(self.files / 5)}\ninactive_file {int(self.files * 1.8 + self.cold * GIB)}\n")
         self.pc.memory(self.total, 2, zram=(self.of_swap - self.left / GIB) * self.packed, swap_free=self.left / GIB, available=(self.spare + self.files) / GIB + self.cold, swap=self.of_swap)
 
     def steps(self, n):
@@ -532,11 +532,19 @@ def test_without_a_swap_the_last_memory_is_looked_at_too(pc):
     assert list(s.ended) == [HOG] and s.files == 2 * GIB
 
 
+def test_the_code_of_the_desktop_is_kept_as_well(pc):
+    """Without the window manager's code no picture of the game's comes to the screen."""
+    s = Shortage(pc, files=1, spare=1.5, cold=1.1); s.steps(26)
+    assert s.limit(HOG) == "max"
+    (pc.apps.parent / "session.slice").mkdir(); (pc.apps.parent / "session.slice/memory.stat").write_text(f"file_mapped {int(2.2 * GIB)}\nactive_file 0\ninactive_file {3 * GIB}\n"); s.steps(1)
+    assert s.limit(HOG) != "max"
+
+
 def test_memory_that_the_game_shares_is_no_file(pc):
     """An Intel graphics driver keeps textures there. It cannot be had, and the kernel does not say so."""
     s = Shortage(pc, spare=1.5, files=0.5, hog=0); before = s.swap.look
     def shared(apps, played):
-        stat = pc.apps / GAME / "memory.stat"; stat.write_text(f"anon {6 * GIB}\nfile {int(2.5 * GIB)}\nshmem {2 * GIB}\nfile_mapped {int(2.5 * GIB)}\nactive_file {GIB // 8}\ninactive_file {GIB // 8 * 3}\n"); before(apps, played)
+        stat = pc.apps / GAME / "memory.stat"; stat.write_text(f"anon {6 * GIB}\nfile {int(2.5 * GIB)}\nshmem {2 * GIB}\nfile_mapped {int(2.5 * GIB)}\nactive_file {GIB // 4}\ninactive_file {GIB // 4 * 3}\n"); before(apps, played)
     s.swap.look = shared; s.grows[HOG] = 200 * MIB; s.steps(20)
     assert s.limit(HOG) == "max"
 
@@ -590,7 +598,7 @@ def test_a_game_never_gets_a_limit(pc):
 
 def test_the_files_of_all_held_games_are_kept(pc):
     """The files of the second one were not known to be in use before it was played."""
-    s = Shortage(pc, files=1, spare=1.5, cold=1.1); pc.group(OTHER, 1 * GIB, files=int(1.1 * GIB), swap="0"); s.steps(26)
+    s = Shortage(pc, files=1, spare=1.5, cold=1.1); pc.group(OTHER, 1 * GIB, files=int(2.2 * GIB), swap="0"); s.steps(26)
     assert s.limit(HOG) == "max"
     s.played.append(pc.apps / OTHER); s.steps(1)
     assert s.limit(HOG) != "max"

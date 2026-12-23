@@ -16,8 +16,8 @@ person's other programs have 200 (KDE's window manager and panel get 100 from th
 The end of a shortage. Once the swap is full the kernel can only take the files that the programs read, among them the game's, and for some seconds it takes them again and again before it ends
 a program: the picture stands still then too. So when less than a tenth of the swap is free, this program looks at the apps that are growing, and among them at the one that has grown most since the
 swap was half full. If it has grown by more in about ten seconds than what is left, it may take what is left and no more. What is left is the free swap, for what it holds packed, and the memory
-that can be had without the files that are mapped into the memory of the game and of KDE, as their code is. The limit follows when more or less is left for another reason. An app that stops before
-that lives on; one that goes on is ended by the kernel at this limit, while the game still has its files. The limit goes away after a minute, when there is room again, and with the game.
+that can be had without half of the files that are mapped into the memory of the game and of KDE, as their code is. The limit follows when more or less is left for another reason. An app that stops
+before that lives on; one that goes on is ended by the kernel at this limit, while the game still has the other half. The limit goes away after a minute, when there is room again, and with the game.
 
 Before the PC sleeps the graphics driver moves the card's memory into the main memory, so everything may go into the swap then: /usr/lib/systemd/system-sleep/tgos-game-memory.
 
@@ -146,7 +146,7 @@ def look(apps: Path, seen: dict[Path, tuple[int, float, float]]) -> list[Path]:
 
 def in_use(group: Path) -> int:
     """The files that are mapped into these programs' memory, as their own code is: when one of them is taken, the program stops until it has been read again. The kernel's "active" files are not
-    these. In a shortage it calls most of them inactive although they were read a second ago (E-561). What was only read lies beside them, and the kernel can take it."""
+    these. In a shortage it calls most of them inactive although they were read a second ago. A game can lose half of them for a moment without a late frame (both E-561)."""
     stat = numbers(group / "memory.stat")
     return min(stat.get("file_mapped", 0), stat.get("active_file", 0) + stat.get("inactive_file", 0))                       # the first one also counts shared memory, which is no file
 
@@ -218,7 +218,8 @@ class Last:
         packed = min(4096 * numbers(PROC / "vmstat").get("nr_zspages", 0) / max(swap - free, 1), 1)                         # the memory that a byte in zram takes
         memory = m["MemAvailable"] + m.get("GPUReclaim", 0) - free * packed
         rest = memory + free
-        memory -= min(sum(in_use(group) for group in (*played, apps.parent / "session.slice")), m["MemAvailable"])          # KDE's own programs are in that slice
+        keep = sum(in_use(group) for group in (*played, apps.parent / "session.slice")) // 2                                # KDE's own programs are in that slice
+        memory -= min(keep, m["MemAvailable"])
         left, little = max(int(memory + free), much), much // 4
         into_swap = min(free, left - much)
         if self.half is None:
