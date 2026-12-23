@@ -190,6 +190,13 @@ gtk-update-icon-cache --force --quiet /usr/share/icons/hicolor
 grep -aqF org.tgos.Dashboard /usr/share/icons/hicolor/icon-theme.cache || { echo "TGOS's icon is not in the list of icons" >&2; exit 1; }
 python3 -m compileall -q -j0 --invalidation-mode checked-hash /usr/lib/tgos/src
 
+# --- 7a. two files of /etc as a PC's first start writes them again (E-650, D-335) ---------------------------------------------
+# systemd-hwdb-update.service and ldconfig.service do so at the first start of each version, and what they write is not what
+# the base ships. Written here already, the two files stay the same on every PC, and a changed one is a local setting that
+# tgos-read-settings counts.
+systemd-hwdb update
+ldconfig -X
+
 # --- 7b. checks of the whole image, after the packaging hooks: what they install is judged too (tester of 0.1.8, F3) ------
 # Nothing but TGOS's helper may take a PC back or over to another image: the Bazzite Portal, brh and bruh reach TGOS's replacement
 # (image/files/usr/bin/bazzite-rollback-helper), and a base in which anything else rolls back, rebases or switches stops the build

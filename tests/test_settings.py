@@ -18,10 +18,14 @@ from tgos.policy import settings as st
 
 SCRIPT = PIN / "tgos-read-settings.sh"
 # A few files of the image's /etc: a program's settings, a unit's start link, a switched-off unit, a folder of drop-ins.
-ETC = {"passwd": "root:x:0:0:root:/root:/bin/bash\n", "hostname": "", "sudoers": "root ALL=(ALL) ALL\n", "bashrc": "# bash\n",
+ETC = {"passwd": "root:x:0:0:root:/root:/bin/bash\n", "machine-id": "", "hostname": "", "sudoers": "root ALL=(ALL) ALL\n", "bashrc": "# bash\n",
        "systemd/system/multi-user.target.wants/a.service": ("/usr/lib/systemd/system/a.service",),
        "systemd/system/iscsi.service": ("/dev/null",), "systemd/system/a.service.d/10-own.conf": "[Service]\n",
-       "modprobe.d/own.conf": "blacklist x\n", "pki/ca/list": "one\n"}
+       "modprobe.d/own.conf": "blacklist x\n", "pki/ca/list": "one\n", "modprobe.d/tuned.conf": "# made by TuneD\n#\n",
+       "tuned/bootcmdline": "# bootcmdline\nTUNED_BOOT_CMDLINE=\nTUNED_BOOT_INITRD_ADD=\n", "tuned/active_profile": "",
+       "tuned/profile_mode": "", "adjtime": "0.0 0 0.0\n0\n", "pki/ca-trust/extracted/java/cacerts": "a\n"}
+# The accounts of the version itself, which lie outside /etc.
+ACCOUNTS = "polkitd:x:999:998:polkitd:/:/usr/sbin/nologin\nplasmalogin:x:966:966:Greeter:/var/lib/plasmalogin:/usr/sbin/nologin\n"
 
 
 def write(root: Path, files: dict) -> None:
@@ -46,6 +50,7 @@ class System:
         for d in (self.etc, self.base):
             d.mkdir(parents=True)
             write(d, ETC)
+        write(self.root, {"usr/lib/passwd": ACCOUNTS})
         for d in ("usrlocal/bin", "usrlocal/lib", "lib/systemd", "roothome"):
             (self.var / d).mkdir(parents=True)
         self.out = tmp / "run/tgos-settings"
@@ -60,6 +65,9 @@ class System:
             assert text.count(old) == 1, old
             text = text.replace(old, new)
         text = text.replace("/proc/cmdline", str(self.tmp / "cmdline")).replace("/proc/self/mountinfo", str(self.root.parent / "mountinfo"))
+        if os.geteuid() != 0:                          # the test's files are root's only where root runs the test
+            assert text.count(":0:0(:|$) ]]") == 1
+            text = text.replace(":0:0(:|$) ]]", ":[0-9]+:[0-9]+(:|$) ]]")
         copy = self.tmp / "read-settings.sh"
         copy.write_text(text)
         return copy
@@ -107,6 +115,15 @@ ADDED = {
     "NetworkManager/dispatcher.d/x": "scripts", "profile.d/x.sh": "scripts", "xdg/autostart/x.desktop": "scripts",
     "tmpfiles.d/x.conf": "extensions", "credstore/x": "extensions", "extensions/x/y": "extensions",
     "alternatives/x": "programs", "something": "other", "new/folder/file": "other",
+    "dbus-1/system-services/x.service": "services", "xdg/systemd": "services", "systemd/system.control/x.service.d/50-x.conf": "dropins",
+    "sysconfig/x": "dropins", "default/x": "dropins", "systemd/network/x.network": "dropins", "system-update": "switches",
+    "systemd/zram-generator.conf": "scripts", "sysconfig/network-scripts/ifup-x": "scripts", "uupd/config.json": "scripts",
+    "distrobox/distrobox.conf": "scripts", "lvm/lvm.conf": "scripts", "audit/rules.d/x.rules": "scripts", "tuned/profiles/x/script.sh": "scripts",
+    "pki/tls/openssl.cnf": "loader", "pkcs11/modules/x.module": "loader", "krb5.conf.d/x": "loader", "vulkan/implicit_layer.d/x.json": "loader",
+    "default/grub": "kernel", "ima/ima-policy": "kernel", "firmware/x.bin": "kernel", "systemd/hwdb/hwdb.bin": "devices",
+    "udev/hwdb.bin": "devices", "containers/policy.json": "rights", "ostree/remotes.d/x.conf": "rights", "sysusers.d/x.conf": "rights",
+    "systemd/portable/profile/x": "extensions", "repart.d/x.conf": "mounts", "firewalld/direct.xml": "other", "cups/ppd/x.ppd": "other",
+    "pki/ca-trust/source/anchors/x.pem": "other", "X11/xorg.conf.d/10-x.conf": "scripts", "os-release": "other",
 }
 
 
@@ -131,7 +148,7 @@ def test_an_added_link_counts(system, name, link, kind):
     (lambda e: (e / "sudoers").chmod(0o666), "rights", "changed"),
     (lambda e: (e / "sudoers").unlink(), "rights", "removed"),
     (lambda e: (e / "modprobe.d").chmod(0o777), "kernel", "changed"),                                    # a folder's own mode
-    (lambda e: shutil.rmtree(e / "modprobe.d"), "kernel", "removed"),
+    (lambda e: shutil.rmtree(e / "systemd/system/a.service.d"), "dropins", "removed"),
     (lambda e: write(e, {"systemd/system/iscsi.service": ("/usr/lib/systemd/system/iscsi.service",)}), "switches", "changed"),
     (lambda e: write(e, {"systemd/system/iscsi.service": "[Service]\nExecStart=/x\n"}), "services", "changed"),    # a link became a file
     (lambda e: (e / "systemd/system/iscsi.service").unlink(), "switches", "removed"),
@@ -150,11 +167,108 @@ def test_a_change_that_keeps_size_and_times_counts(system):
     assert f.stat().st_size == before.st_size and system.counts() == {"rights": 1}
 
 
-@pytest.mark.parametrize("name", ["machine-id", "hostname", "hosts", "resolv.conf", "passwd-", "NetworkManager/system-connections/Home.nmconnection",
-                                  "ssh/ssh_host_ed25519_key", "crypttab"])
-def test_what_every_pc_changes_by_itself_does_not_count(system, name):
-    write(system.etc, {name: "of this PC\n"})
-    assert system.word() == HEALTHY_SETTINGS
+PROPERTY = '# This is a drop-in unit file extension, created via "systemctl set-property"\n# or an equivalent operation. Do not edit.\n'
+# What differs on a PC straight from the installer after its first starts, with what the login of one player adds (VIRTUAL, 0.1.10:
+# evidence/settings-in-the-start-proof/, and the files of uresourced as evidence/fixes/restart-tests/rehearsal-2026-12-15 has them).
+INSTALLED = {
+    ".fedora-kinoite-plasmalogin-workaround": "", ".linuxbrew": "", ".pwd.lock": "", ".rpm-ostree-shadow-mode-fixed2.stamp": "",
+    ".updated": "TIMESTAMP_NSEC=0\n", "NetworkManager/system-connections/enp0s2.nmconnection": "[connection]\n",
+    "X11/xorg.conf.d/00-keyboard.conf": "Section\n", "audit/audit.rules": "-D\n", "bazzite/fedora_version": "45\n",
+    "bazzite/image_name": "bazzite\n", "cardwire/cardwire.toml": "x = true\n", "crypttab": "", "firewalld/zones/FedoraWorkstation.xml": "<zone/>\n",
+    "firewalld/zones/FedoraWorkstation.xml.old": "<zone/>\n", "fstab": "UUID=1 / btrfs subvol=root 0 0\n", "group-": "x\n", "gshadow-": "x\n",
+    "hostname": "pc\n", "locale.conf": "LANG=x\n", "localtime": ("../usr/share/zoneinfo/Europe/Berlin",),
+    "motd.d/boot-status": ("/run/motd.d/boot-status",), "nvme/hostid": "x\n", "nvme/hostnqn": "x\n", "passwd-": "x\n", "shadow-": "x\n",
+    "ssh/ssh_host_ed25519_key": "x\n", "ssh/ssh_host_ed25519_key.pub": "x\n", "subgid-": "", "subuid-": "", "sysconfig/anaconda": "[General]\n",
+    "systemd/system/default.target": ("/usr/lib/systemd/system/graphical.target",), "vconsole.conf": "KEYMAP=de\n",
+    "adjtime": "0.0 0 0.0\n0\nLOCAL\n", "group": "wheel:x:10:player\n", "gshadow": "x\n", "shadow": "x\n", "subgid": "x\n", "subuid": "x\n",
+    "machine-id": "0123456789abcdef0123456789abcdef\n", "modprobe.d/tuned.conf": "", "pki/ca-trust/extracted/java/cacerts": "b\n",
+    "tuned/active_profile": "balanced-bazzite\n", "tuned/bootcmdline": "# bootcmdline\nTUNED_BOOT_CMDLINE=\"\"\nTUNED_BOOT_INITRD_ADD=\n",
+    "tuned/ppd_base_profile": "balanced\n", "tuned/profile_mode": "manual\n",
+    "passwd": ETC["passwd"] + "player:x:1000:1000::/home/player:/bin/bash\n",
+    **{f"systemd/system.control/{unit}.d/50-{key}.conf": f"{PROPERTY}[{'Service' if '@' in unit else 'Slice'}]\n{key}={value}\n"
+       for unit in ("user-1000.slice", "user-966.slice", "user@1000.service", "user@966.service", "user.slice")
+       for key, value in (("CPUWeight", 500), ("IOWeight", 100), ("MemoryLow", 0), ("MemoryMin", 262144000))},
+    # what the desktop writes when its player sets something up there
+    "cups/printers.conf": "x\n", "cups/printers.conf.O": "x\n", "cups/subscriptions.conf": "x\n", "luks-keys/x": "x\n", "filesystems": "f2fs\n",
+    "sysctl.d/50-kde-inotify-survey-max_user_watches.conf": "fs.inotify.max_user_watches = 524288\n", "hosts": "x\n", "resolv.conf": "x\n",
+    "lvm/devices/system.devices": "x\n", "fonts/local.conf": "<fontconfig/>\n", "sysconfig/network": "# made by the installer\n",
+}
+
+
+def test_a_pc_straight_from_the_installer_shows_zero(system):
+    write(system.etc, INSTALLED)
+    for d in ("cardwire", "colord", "credstore", "bazzite/fixups"):                           # new empty folders
+        (system.etc / d).mkdir(parents=True, exist_ok=True)
+    assert system.word() == HEALTHY_SETTINGS, system.names()
+
+
+@pytest.mark.parametrize("name", INSTALLED)
+def test_each_of_the_pcs_own_files_alone_shows_zero(system, name):
+    write(system.etc, {name: INSTALLED[name]})
+    assert system.word() == HEALTHY_SETTINGS, system.names()
+
+
+CONTROL = "systemd/system.control/user-1000.slice.d/50-CPUWeight.conf"
+
+
+@pytest.mark.parametrize("name, content, kind", [
+    # the place may hold more than what the PC writes there, so a line more counts
+    (CONTROL, "[Slice]\nCPUWeight=500\nMemoryLow=0\n", "dropins"), (CONTROL, "[Unit]\nWants=x.service\n", "dropins"),
+    (CONTROL, "[Slice]\nCPUWeight=500 x\n", "dropins"), (CONTROL, "# a\rWants=x.service\n[Slice]\nCPUWeight=500\n", "dropins"),
+    (CONTROL, "# a\0Wants=x.service\n[Slice]\nCPUWeight=500\n", "dropins"), (CONTROL, "#\n" * 3000, "dropins"),
+    (CONTROL, ("/var/home/x",), "dropins"), (CONTROL.replace("user-1000.slice", "sshd.service"), "[Slice]\nCPUWeight=500\n", "dropins"),
+    (CONTROL.replace("CPUWeight", "ExecStartPre"), "[Service]\nExecStartPre=/x\n", "dropins"),
+    (CONTROL.replace("/system.control/", "/system/"), "[Slice]\nCPUWeight=500\n", "dropins"),
+    ("systemd/system/default.target", ("/usr/lib/systemd/system/multi-user.target",), "switches"),
+    ("systemd/system/default.target", ("/usr/local/lib/systemd/system/graphical.target",), "switches"),
+    ("systemd/system/default.target", "[Unit]\nWants=x.service\n", "services"),
+    ("modprobe.d/tuned.conf", "install x /x\n", "kernel"), ("modprobe.d/tuned.conf", "#\ninstall x /x", "kernel"),
+    ("modprobe.d/tuned.conf", "# made by Tune\nx\n", "kernel"),                                         # (as long as the version's own)
+    ("tuned/bootcmdline", "TUNED_BOOT_CMDLINE=\"$(/x)\"\n", "kernel"), ("sysconfig/network", "NETWORKING=$(/x)\n", "scripts"),
+    ("sysctl.d/50-kde-inotify-survey-max_user_watches.conf", "fs.inotify.max_user_watches=1\nkernel.core_pattern=|/x\n", "kernel"),
+])
+def test_more_than_the_pc_writes_there_counts(system, name, content, kind):
+    write(system.etc, {name: content})
+    assert system.counts() == {kind: 1}, system.names()
+
+
+def test_a_file_of_the_pc_that_everybody_may_write_counts(system):
+    write(system.etc, {CONTROL: INSTALLED[CONTROL]})
+    (system.etc / CONTROL).chmod(0o666)
+    assert system.counts() == {"dropins": 1}
+
+
+@pytest.mark.parametrize("content", [None, "uninitialized\n", ("/var/home/x",)])
+def test_a_pc_made_to_start_as_for_the_first_time_counts(system, content):
+    """systemd then applies its presets again (machine-id(5)). The version's own file is empty, which is not that."""
+    (system.etc / "machine-id").unlink()
+    if content is not None:
+        write(system.etc, {"machine-id": content})
+    assert system.counts() == {"switches": 1} and system.names() == [("switches", "changed", "/etc/machine-id")]
+
+
+@pytest.mark.parametrize("lines, how", [
+    ("plasmalogin:x:966:966:Greeter:/var/lib/plasmalogin:/usr/sbin/nologin\n", None),                       # as the version has it
+    ("plasmalogin:x:966:966::/var/home/x:/usr/sbin/nologin\n", "changed"), ("polkitd:x:999:998::/:/bin/bash", "changed"),
+    ("polkitd:x:0:0::/:/usr/sbin/nologin\n", "added")])
+def test_an_account_of_the_version_with_another_home_or_shell_counts(system, lines, how):
+    (system.etc / "passwd").write_text(ETC["passwd"] + lines)
+    assert system.counts() == ({} if how is None else {"rights": 1})
+    assert [n[1] for n in system.names()] == ([] if how is None else [how])
+
+
+def test_another_shell_or_home_for_root_counts(system):
+    for line in ("root:x:0:0:root:/var/home/x:/bin/bash\n", "root:x:0:0:root:/root:/var/x\n", "root:x:5:0:root:/root:/bin/bash\n"):
+        (system.etc / "passwd").write_text(line)
+        assert system.counts() == {"rights": 1}, line
+
+
+def test_a_list_of_accounts_that_cannot_be_read_says_so(system):
+    (system.etc / "passwd").write_text(ETC["passwd"] + "a:x:5\0:0::/:/bin/sh\n")
+    assert system.counts() == {"rights": st.UNREAD}
+    (system.etc / "passwd").unlink()
+    (system.etc / "passwd").symlink_to("/var/x")
+    assert system.counts() == {"rights": st.UNREAD}
 
 
 def test_odd_names_are_counted_once_and_shown_safely(system):
@@ -200,7 +314,7 @@ def test_the_drives_of_a_pc_do_not_count(system):
 @pytest.mark.parametrize("line", [
     "/x /usr/bin none bind 0 0", "/x /etc none bind 0 0", "overlay /usr overlay lowerdir=/usr:/x 0 0", "/x /usr/local none bind 0 0",
     "/x /var/lib/extensions none bind 0 0", "/x /mnt/../usr/bin none bind 0 0", "/x /mnt/.. none bind 0 0", "/x#y /mnt/a fuse./x/y defaults 0 0",
-    "/x /mnt/a fuse.a;b defaults 0 0", "/x /root none bind 0 0", "/x /u\\163r none bind 0 0", "/x /mnt/\\056./usr none bind 0 0"])
+    "/x /mnt/a fuse.a;b defaults 0 0", "/x#y /mnt/a fuse defaults 0 0", "/x /mnt/a fuse.sshfs defaults 0 0", "/x /root none bind 0 0", "/x /u\\163r none bind 0 0", "/x /mnt/\\056./usr none bind 0 0"])
 def test_a_line_that_covers_a_part_of_the_system_counts(system, line):
     write(system.etc, {"fstab": FSTAB + line})                                              # the last line without its end
     assert system.counts() == {"mounts": 1}, system.names()
@@ -212,7 +326,7 @@ VAR = {
     "usrlocal/lib/systemd/system/a.service.d/x.conf": ("dropins", "/usr/local/lib/systemd/system/a.service.d/x.conf"),
     "usrlocal/lib/udev/rules.d/x.rules": ("devices", "/usr/local/lib/udev/rules.d/x.rules"),
     "usrlocal/lib/modprobe.d/x.conf": ("kernel", "/usr/local/lib/modprobe.d/x.conf"),
-    "usrlocal/share/dbus-1/system-services/x.service": ("rights", "/usr/local/share/dbus-1/system-services/x.service"),
+    "usrlocal/share/dbus-1/system-services/x.service": ("services", "/usr/local/share/dbus-1/system-services/x.service"),
     "usrlocal/lib/python3.15/site-packages/x.pth": ("programs", "/usr/local/lib/python3.15/site-packages/x.pth"),
     "usrlocal/lib/confexts/x": ("extensions", "/usr/local/lib/confexts/x"),
     "lib/extensions/x.raw": ("extensions", "/var/lib/extensions/x.raw"), "lib/confexts/x.raw": ("extensions", "/var/lib/confexts/x.raw"),
@@ -220,7 +334,9 @@ VAR = {
     "lib/systemd/home/x.identity": ("rights", "/var/lib/systemd/home/x.identity"),
     "roothome/.config/systemd/user/x.service": ("services", "/root/.config/systemd/user/x.service"),
     "roothome/.local/lib/python3.15/site-packages/usercustomize.py": ("programs", "/root/.local/lib/python3.15/site-packages/usercustomize.py"),
-    "roothome/.ssh/authorized_keys": ("rights", "/root/.ssh/authorized_keys"),
+    "roothome/.ssh/authorized_keys": ("rights", "/root/.ssh/authorized_keys"), "roothome/.distroboxrc": ("scripts", "/root/.distroboxrc"),
+    "roothome/.config/distrobox/distrobox.conf": ("scripts", "/root/.config/distrobox/distrobox.conf"),
+    "roothome/.config/containers/policy.json": ("rights", "/root/.config/containers/policy.json"),
 }
 
 
@@ -303,6 +419,16 @@ def test_too_many_names_are_unreadable(system):
 def test_a_mount_over_what_is_compared_is_unreadable(system, where):
     m = system.root.parent / "mountinfo"
     m.write_text(m.read_text() + f"3 2 0:22 / {system.root}{where} rw - tmpfs none rw\n")
+    assert system.word() == st.UNREADABLE
+
+
+def test_a_second_mount_on_etc_is_unreadable(system):
+    """ostree's own mount of /etc is one; a configuration extension's would lie over it."""
+    m = system.root.parent / "mountinfo"
+    line = f"3 2 0:22 / {system.root}/etc rw - btrfs none rw\n"
+    m.write_text(m.read_text().replace(f" {system.root}/etc ", " /x ") + line)
+    assert system.word() == HEALTHY_SETTINGS
+    m.write_text(m.read_text() + line)
     assert system.word() == st.UNREADABLE
 
 
