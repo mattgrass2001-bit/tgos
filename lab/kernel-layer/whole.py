@@ -61,8 +61,8 @@ WHO = f"""cd {TRACE} && echo 'p:asks net_enable_timestamp' >kprobe_events && ech
 def who(trace: str) -> dict[str, int]:
     """Who called the kernel to turn the switch for the arrival times of packets, on or off, and through which of its functions: "program: event < caller < caller" -> how often."""
     out: Counter = Counter()
-    for one in re.split(r"\n(?=\s+\S.*?-\d+\s+\[\d+\])", "\n" + trace):
-        if m := re.search(r"^\s+(\S.*?)-\d+\s+\[\d+\].*?: (asks|stops): ", one, re.M):
+    for one in re.split(r"\n(?=.*-\d+ +\[\d+\].*: (?:asks|stops): )", "\n" + trace):                                    # the stack follows as an entry of its own
+        if m := re.search(r"^\s*(\S.*?)-\d+ +\[\d+\].*?: (asks|stops): ", one, re.M):
             out[f"{m[1]}: {m[2]}" + "".join(f" < {f}" for f in re.findall(r"^ => ([^\s+]+)", one, re.M)[:9] if "trace" not in f and "probe" not in f)] += 1
     return dict(out)
 

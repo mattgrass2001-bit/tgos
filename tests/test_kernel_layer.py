@@ -39,7 +39,7 @@ def load(name: str):
     return m
 
 
-run, cost, rules = load("run"), load("cost"), load("rules")
+run, cost, rules, whole = load("run"), load("cost"), load("rules"), load("whole")
 
 
 @pytest.fixture(scope="module")
@@ -252,12 +252,18 @@ def test_a_file_without_the_lists_gives_no_rules():
         rules.lines(rules.Kernel(*b.kernel()))
 
 
+def bzimage(packed: bytes, size: int) -> bytes:
+    image = bytearray(0x400 + 0x20) + packed + struct.pack("<I", size); image[0x1f1] = 1; image[0x202:0x206] = b"HdrS"; struct.pack_into("<II", image, 0x248, 0x20, len(packed) + 4)
+    return bytes(image)
+
+
 def test_a_packed_kernel_is_unpacked():
     import gzip
-    elf, _ = whole_kernel().kernel(); packed = gzip.compress(elf)
-    image = bytearray(0x400 + 0x20) + packed + struct.pack("<I", len(elf)); image[0x1f1] = 1; image[0x202:0x206] = b"HdrS"; struct.pack_into("<II", image, 0x248, 0x20, len(packed) + 4)
-    assert rules.unpacked(bytes(image)) == elf == rules.unpacked(elf)
-    for broken in (b"MZ" + bytes(0x300), bytes(image[:0x420]) + b"\0" * 40):
+    elf, _ = whole_kernel().kernel(); image = bzimage(gzip.compress(elf), len(elf))
+    assert rules.unpacked(image) == elf == rules.unpacked(elf)
+    if shutil.which("zstd"):                                                                                    # the way of Bazzite's kernel; run.py stops without the program
+        assert rules.unpacked(bzimage(subprocess.run(["zstd", "-qc"], input=elf, stdout=subprocess.PIPE, check=True).stdout, len(elf))) == elf
+    for broken in (b"MZ" + bytes(0x300), image[:0x420] + b"\0" * 40):
         with pytest.raises(rules.Bad):
             rules.unpacked(broken)
 
@@ -273,6 +279,32 @@ def test_what_the_check_let_through_and_refused():
     log = "1.5 let 100 cc plain\n1.6 let 101 05 plain\n1.7 let 100 eb other+0x8\n1.8 refused 410 cc this one never turns after the start: x\n1.9 7f00 5+00>07,\n"
     assert run.told(log) == ({"plain": 2, "other+0x8": 1}, ["410 cc this one never turns after the start: x"])
     assert run.told("") == ({}, [])
+
+
+TRACED = """# tracer: nop
+#           TASK-PID     CPU#  |||||  TIMESTAMP  FUNCTION
+          chronyd-712     [001] ...1.   101.123456: asks: (net_enable_timestamp+0x0/0x60)
+          chronyd-712     [001] ...1.   101.123460: <stack trace>
+ => net_enable_timestamp
+ => sock_enable_timestamp+0x4a/0x60
+ => sock_setsockopt
+ => do_syscall_64
+     kworker/0:1-9       [000] ...1.   102.000000: stops: (net_disable_timestamp+0x0/0x60)
+     kworker/0:1-9       [000] ...1.   102.000001: <stack trace>
+ => net_disable_timestamp
+ => __sk_destruct
+          chronyd-712     [001] ...1.   103.123456: asks: (net_enable_timestamp+0x0/0x60)
+          chronyd-712     [001] ...1.   103.123460: <stack trace>
+ => net_enable_timestamp
+ => sock_enable_timestamp+0x4a/0x60
+ => sock_setsockopt
+ => do_syscall_64
+"""
+
+
+def test_who_asked_for_the_arrival_times_of_packets():
+    assert whole.who(TRACED) == {"chronyd: asks < net_enable_timestamp < sock_enable_timestamp < sock_setsockopt < do_syscall_64": 2, "kworker/0:1: stops < net_disable_timestamp < __sk_destruct": 1}
+    assert whole.who(TRACED.split("CPU#")[1].split("FUNCTION")[1].strip()) == whole.who(TRACED) and whole.who("# tracer: nop") == whole.who("") == {}
 
 
 def test_only_the_code_is_checked_and_the_constants_are_sealed():
