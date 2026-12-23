@@ -1,0 +1,577 @@
+a-start-whose-files-have-no-fs-verity-yet: cases KI-232. VIRTUAL. 2026-12-23 14:41:40Z, seed 1798035850, 7db21049f4e84802acd28445762f9a20610c73bb
++++ ok: no walk goes on beside the case: Failed to stop tgos-verity-migrate.path: Unit tgos-verity-migrate.path not loaded. inactive inactive
+Digest: sha256:3ed49d5477cc5d616b559fab0b192335506a81801c714ff7ae6c8cc1adf1a04e
++++ ok: the first update is loaded (+good | *0.1.8)
+=== the walk stopped at g, without /usr/lib64/libblkid.so.1 /usr/lib/systemd/system/emergency.service
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib64/libblkid.so.1 is ed248c6c, has none; /usr/lib/systemd/system/emergency.service is ec4246ea, has none; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has fs-verity
+without fs-verity: 2 of 172252 files, the first ec4246ea; the update's image: enabled, marked; not possible: []
+--- the console:
+Starting
+systemd-pcrphase.service
+- TPM PCR Barrier (User)...
+FAILED
+] Failed to start
+polkit.service
+- Authorization Manager.
+See 'systemctl status polkit.service' for details.
+[[0;1;38:5:185mDEPEND
+] Dependency failed for
+ModemManager.service
+- Modem Manager.
+] Started
+sshd.service
+- OpenSSH server daemon.
+FAILED
+] Failed to start
+accounts-daemon.service
+- Accounts Service.
+See 'systemctl status accounts-daemon.service' for details.
+FAILED
+] Failed to start
+dbus-broker.service
+- D-Bus System Message Bus.
+See 'systemctl status dbus-broker.service' for details.
+systemd-fstab-generator[2282]: Failed to parse '/etc/fstab': Operation not supported
+systemd-gpt-auto-generator[2284]: Dissecting images is not supported, compiled without blkid support.
+FAILED
+] Failed to start
+systemd-logind.service
+- User Login Management.
+See 'systemctl status systemd-logind.service' for details.
+] Finished
+systemd-pcrphase.service
+- TPM PCR Barrier (User).
+FAILED
+] Failed to start
+tgos-bootentries.s…
+ntries for the current deployments.
+See 'systemctl status tgos-bootentries.service' for details.
+FAILED
+] Failed to start
+bazzite-iwd-migration.service
+- Handle IWD migration.
+See 'systemctl status bazzite-iwd-migration.service' for details.
+Starting
+dbus-broker.service
+- D-Bus System Message Bus...
+Starting
+greenboot-healthcheck.ser…
+- Greenboot Health Checks Runner...
+Starting
+polkit.service
+- Authorization Manager...
+Starting
+systemd-logind.service
+- User Login Management...
+Starting
+systemd-user-sessions.service
+- Permit User Sessions...
+Starting
+upower.service
+- Daemon for power management...
+FAILED
+] Failed to start
+dbus-broker.service
+- D-Bus System Message Bus.
+See 'systemctl status dbus-broker.service' for details.
+FAILED
+] Failed to start
+upower.service
+- Daemon for power management.
+See 'systemctl status upower.service' for details.
+FAILED
+] Failed to start
+systemd-logind.service
+- User Login Management.
+See 'systemctl status systemd-logind.service' for details.
+] Finished
+systemd-user-sessions.service
+- Permit User Sessions.
+Starting
+dbus-broker.service
+- D-Bus System Message Bus...
+Starting
+plymouth-quit-wait.servic…
+d until boot process finishes up...
+Starting
+plymouth-quit.service
+- Terminate Plymouth Boot Screen...
+Starting
+systemd-logind.service
+- User Login Management...
+FAILED
+] Failed to start
+polkit.service
+- Authorization Manager.
+See 'systemctl status polkit.service' for details.
+FAILED
+] Failed to start
+greenboot-healthch…e
+- Greenboot Health Checks Runner.
+See 'systemctl status greenboot-healthcheck.service' for details.
+[[0;1;38:5:185mDEPEND
+] Dependency failed for
+greenboot-su…
+eenBoot Healthcheck Success Target.
+[[0;1;38:5:185mDEPEND
+] Dependency failed for
+tgos-count-a…
+s not leave the next one uncounted.
+[[0;1;38:5:185mDEPEND
+] Dependency failed for
+tgos-panic-r…
+'s health check has passed (D-130).
+FAILED
+] Failed to start
+dbus-broker.service
+- D-Bus System Message Bus.
+See 'systemctl status dbus-broker.service' for details.
++++ ok: the walk stopped at g, without /usr/lib64/libblkid.so.1 /usr/lib/systemd/system/emergency.service: neither login nor emergency shell after 600 s; waited for: dev-zram0.device 89 s, dev-ttyS0.device 90 s
++++ ok: no walk goes on beside the case: Failed to stop tgos-verity-migrate.path: Unit tgos-verity-migrate.path not loaded. inactive inactive
+Digest: sha256:3ed49d5477cc5d616b559fab0b192335506a81801c714ff7ae6c8cc1adf1a04e
++++ ok: the first update is loaded (+good | *0.1.8)
+=== the walk stopped at c0
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib64/libblkid.so.1 is ed248c6c, has none; /usr/lib/systemd/system/emergency.service is ec4246ea, has none; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has none
+without fs-verity: 43004 of 172252 files, the first c00007c9; the update's image: enabled, marked; not possible: []
+--- the console:
+- Network Manager Wait Online...
+Starting
+gssproxy.service
+- GSSAPI Proxy Daemon...
+Starting
+sshd.service
+- OpenSSH server daemon...
+Starting
+tuned.service
+- Dynamic System Tuning Daemon...
+] Started
+NetworkManager-dispatcher.…
+Manager Script Dispatcher Service.
+] Started
+sshd.service
+- OpenSSH server daemon.
+] Started
+gssproxy.service
+- GSSAPI Proxy Daemon.
+] Reached target
+nfs-client.target
+- NFS client services.
+] Reached target
+remote-fs-pre.targe…
+reparation for Remote File Systems.
+] Reached target
+remote-cryptsetup.target
+- Remote Encrypted Volumes.
+] Reached target
+remote-fs.target
+- Remote File Systems.
+] Reached target
+remote-integrityset…
+Remote Integrity Protected Volumes.
+] Reached target
+remote-veritysetup.…
+- Remote Verity Protected Volumes.
+Starting
+systemd-pcrphase.service
+- TPM PCR Barrier (User)...
+] Finished
+NetworkManager-wait-onlin…vice
+- Network Manager Wait Online.
+] Reached target
+network-online.target
+- Network is Online.
+Starting
+greenboot-healthcheck.ser…
+- Greenboot Health Checks Runner...
+Starting
+rpc-statd-notify.service
+- Notify NFS peers of a restart...
+] Finished
+systemd-pcrphase.service
+- TPM PCR Barrier (User).
+] Started
+rpc-statd-notify.service
+- Notify NFS peers of a restart.
+] Started
+cardwired.service
+- Cardwire Daemon.
+Starting
+rpm-ostreed.service
+- rpm-ostree System Management Daemon...
+] Started
+rpm-ostreed.service
+- rpm-ostree System Management Daemon.
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (15s / no limit)
+] (1 of 2) Job tuned.service/start running (16s / 56s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (18s / no limit)
+] (1 of 2) Job tuned.service/start running (20s / 56s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (21s / no limit)
+] (1 of 2) Job tuned.service/start running (23s / 56s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (25s / no limit)
+] (1 of 2) Job tuned.service/start running (27s / 56s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (28s / no limit)
+] (1 of 2) Job tuned.service/start running (30s / 56s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (31s / no limit)
+] (1 of 2) Job tuned.service/start running (33s / 56s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (34s / no limit)
+] (1 of 2) Job tuned.service/start running (35s / 56s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (37s / no limit)
+] (1 of 2) Job tuned.service/start running (38s / 56s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (40s / no limit)
+] (1 of 2) Job tuned.service/start running (41s / 56s)
+] Reached target
+bootc-status-update…
+- Target for bootc status changes.
+] Stopped target
+bootc-status-update…
+- Target for bootc status changes.
+] Started
+tuned.service
+- Dynamic System Tuning Daemon.
+Starting
+bazzite-hardware-setup.se…
+ure Bazzite for current hardware...
+Starting
+tuned-ppd.service
+- PPD-to-TuneD API Translation Daemon...
+] Finished
+bazzite-hardware-setup.se…
+igure Bazzite for current hardware.
+Starting
+systemd-user-sessions.service
+- Permit User Sessions...
+] Finished
+systemd-user-sessions.service
+- Permit User Sessions.
+Starting
+plymouth-quit-wait.servic…
+d until boot process finishes up...
+Starting
+plymouth-quit.service
+- Terminate Plymouth Boot Screen...
+[!p]104\
+]3008;start=d85a63e83c6e486499234be5fea25d51;user=root;hostname=tgos-lab;machineid=10ecf2ca5d2845caaeed1f1ef22dfe54;bootid=5ddb15ce5e1e4e108af18dc1f1fc7113;pid=2534;pidfdid=615;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=cf07ee98cbcb40b896d98dd4992c2954;type=service\P+q6E616
+TGOS (Bazzite-based)
+Kernel 7.3.6-ogc4.1.fc45.x86_64 on x86_64 (ttyS0)
+tgos-lab login:
++++ ok: the walk stopped at c0: login after 542 s, at start 5; waited for: dev-zram0.device 90 s
+--- the version that runs: *0.1.8 | good
+--- Filename				Type		Size		Used		Priority
+/dev/zram0                              partition	3014652		0		100
+active
+--- [    4.324907] systemd[1]: Starting tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode)...
+[    4.341904] tgos-pin-config[598]: tgos-pin-config: /sysroot/ostree/boot.0/default/d60fdcdf82a89940813fd7ac304c13e0fdab3d6de71c9a0094935b38746130b9/1/.ostree.cfs has no fs-verity yet (tgos-verity-migrate has not finished): composefs without fs-verity on this start, so the deployment is not pinned 
+[    4.342531] systemd[1]: Finished tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode).
+[    7.761692] kernel: zram: Added device: zram0
+[    7.761824] systemd[1]: Created slice system-systemd\x2dzram\x2dsetup.slice - Slice /system/systemd-zram-setup.
+[    7.761948] systemd[1]: Expecting device dev-zram0.device - /dev/zram0...
+[    9.197942] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-zram-setup@zram0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    9.255590] kernel: zram0: detected capacity change from 0 to 6029312
+[    9.096710] systemd[1]: Found device dev-zram0.device - /dev/zram0.
+[    9.110704] systemd[1]: Starting systemd-zram-setup@zram0.service - Create swap on /dev/zram0...
+[    9.162462] systemd-makefs[878]: Formatting /dev/zram0 as swap
+[    9.193761] systemd-makefs[878]: /dev/zram0 successfully formatted as swap (label "zram0", uuid a2501eb1-8010-46e4-a90e-144bd42b5e09)
+[    9.195273] systemd[1]: Finished systemd-zram-setup@zram0.service - Create swap on /dev/zram0.
+[    9.202179] systemd[1]: Activating swap dev-zram0.swap - Compressed Swap on /dev/zram0...
+[    9.292751] systemd[1]: Activated swap dev-zram0.swap - Compressed Swap on /dev/zram0.
+[    9.297810] kernel: Adding 3014652k swap on /dev/zram0.  Priority:100 extents:1 across:3014652k SSDsc
+[   15.955123] systemd[1]: Started tgos-verity-migrate.timer - TGOS: give the deployment's files fs-verity once the start has finished (D-115, E-263).
++++ ok: no walk goes on beside the case: Failed to stop tgos-verity-migrate.path: Unit tgos-verity-migrate.path not loaded. inactive inactive
+Digest: sha256:3ed49d5477cc5d616b559fab0b192335506a81801c714ff7ae6c8cc1adf1a04e
++++ ok: the first update is loaded (+good | *0.1.8)
+=== the walk stopped at f0
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib64/libblkid.so.1 is ed248c6c, has fs-verity; /usr/lib/systemd/system/emergency.service is ec4246ea, has fs-verity; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has fs-verity
+without fs-verity: 10722 of 172252 files, the first f0007039; the update's image: enabled, marked; not possible: []
+--- the console:
+Starting
+gssproxy.service
+- GSSAPI Proxy Daemon...
+Starting
+sshd.service
+- OpenSSH server daemon...
+Starting
+tuned.service
+- Dynamic System Tuning Daemon...
+] Started
+NetworkManager-dispatcher.…
+Manager Script Dispatcher Service.
+] Started
+sshd.service
+- OpenSSH server daemon.
+] Started
+gssproxy.service
+- GSSAPI Proxy Daemon.
+] Reached target
+nfs-client.target
+- NFS client services.
+] Reached target
+remote-fs-pre.targe…
+reparation for Remote File Systems.
+] Reached target
+remote-cryptsetup.target
+- Remote Encrypted Volumes.
+] Reached target
+remote-fs.target
+- Remote File Systems.
+] Reached target
+remote-integrityset…
+Remote Integrity Protected Volumes.
+] Reached target
+remote-veritysetup.…
+- Remote Verity Protected Volumes.
+Starting
+systemd-pcrphase.service
+- TPM PCR Barrier (User)...
+] Finished
+NetworkManager-wait-onlin…vice
+- Network Manager Wait Online.
+] Reached target
+network-online.target
+- Network is Online.
+Starting
+greenboot-healthcheck.ser…
+- Greenboot Health Checks Runner...
+Starting
+rpc-statd-notify.service
+- Notify NFS peers of a restart...
+] Finished
+systemd-pcrphase.service
+- TPM PCR Barrier (User).
+] Started
+rpc-statd-notify.service
+- Notify NFS peers of a restart.
+] Started
+cardwired.service
+- Cardwire Daemon.
+Starting
+rpm-ostreed.service
+- rpm-ostree System Management Daemon...
+] Started
+rpm-ostreed.service
+- rpm-ostree System Management Daemon.
+] (2 of 2) Job tuned.service/start running (15s / 56s)
+] (1 of 2) Job greenboot-healthcheck.…ice/start running (16s / no limit)
+] (2 of 2) Job tuned.service/start running (18s / 56s)
+] (1 of 2) Job greenboot-healthcheck.…ice/start running (19s / no limit)
+] (2 of 2) Job tuned.service/start running (21s / 56s)
+] (1 of 2) Job greenboot-healthcheck.…ice/start running (22s / no limit)
+] (2 of 2) Job tuned.service/start running (24s / 56s)
+] (1 of 2) Job greenboot-healthcheck.…ice/start running (25s / no limit)
+] (2 of 2) Job tuned.service/start running (26s / 56s)
+] (1 of 2) Job greenboot-healthcheck.…ice/start running (28s / no limit)
+] (2 of 2) Job tuned.service/start running (29s / 56s)
+] (1 of 2) Job greenboot-healthcheck.…ice/start running (31s / no limit)
+] (2 of 2) Job tuned.service/start running (32s / 56s)
+] (1 of 2) Job greenboot-healthcheck.…ice/start running (34s / no limit)
+] (2 of 2) Job tuned.service/start running (35s / 56s)
+] (1 of 2) Job greenboot-healthcheck.…ice/start running (37s / no limit)
+] (2 of 2) Job tuned.service/start running (38s / 56s)
+] (1 of 2) Job greenboot-healthcheck.…ice/start running (40s / no limit)
+] (2 of 2) Job tuned.service/start running (41s / 56s)
+] Reached target
+bootc-status-update…
+- Target for bootc status changes.
+] Stopped target
+bootc-status-update…
+- Target for bootc status changes.
+] Started
+tuned.service
+- Dynamic System Tuning Daemon.
+Starting
+bazzite-hardware-setup.se…
+ure Bazzite for current hardware...
+Starting
+tuned-ppd.service
+- PPD-to-TuneD API Translation Daemon...
+] Finished
+bazzite-hardware-setup.se…
+igure Bazzite for current hardware.
+Starting
+systemd-user-sessions.service
+- Permit User Sessions...
+] Finished
+systemd-user-sessions.service
+- Permit User Sessions.
+Starting
+plymouth-quit-wait.servic…
+d until boot process finishes up...
+Starting
+plymouth-quit.service
+- Terminate Plymouth Boot Screen...
+[!p]104\
+]3008;start=35eec4079b954f329440d474b50709e7;user=root;hostname=tgos-lab;machineid=10ecf2ca5d2845caaeed1f1ef22dfe54;bootid=09ad6a5a31a649e58b00e87c24851065;pid=2525;pidfdid=13040;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=b14feccee84545c9ad85950d18528803;type=service\P+q6E6
+TGOS (Bazzite-based)
+Kernel 7.3.6-ogc4.1.fc45.x86_64 on x86_64 (ttyS0)
+tgos-lab login:
++++ ok: the walk stopped at f0: login after 198 s, at start 5; waited for: no device
+--- the version that runs: *0.1.8 | good
+--- Filename				Type		Size		Used		Priority
+/dev/zram0                              partition	3014652		0		100
+active
+--- [    4.322623] systemd[1]: Starting tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode)...
+[    4.338883] tgos-pin-config[593]: tgos-pin-config: /sysroot/ostree/boot.0/default/d60fdcdf82a89940813fd7ac304c13e0fdab3d6de71c9a0094935b38746130b9/1/.ostree.cfs has no fs-verity yet (tgos-verity-migrate has not finished): composefs without fs-verity on this start, so the deployment is not pinned 
+[    4.339930] systemd[1]: Finished tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode).
+[    7.757108] kernel: zram: Added device: zram0
+[    7.757251] systemd[1]: Created slice system-systemd\x2dzram\x2dsetup.slice - Slice /system/systemd-zram-setup.
+[    7.757406] systemd[1]: Expecting device dev-zram0.device - /dev/zram0...
+[    9.354150] systemd[1]: Found device dev-zram0.device - /dev/zram0.
+[    9.362190] systemd[1]: Starting systemd-zram-setup@zram0.service - Create swap on /dev/zram0...
+[    9.378627] kernel: zram0: detected capacity change from 0 to 6029312
+[    9.411288] systemd-makefs[876]: Formatting /dev/zram0 as swap
+[    9.444943] systemd-makefs[876]: /dev/zram0 successfully formatted as swap (label "zram0", uuid 5b598989-3260-4264-8f9c-391f863a1829)
+[    9.458392] systemd[1]: Finished systemd-zram-setup@zram0.service - Create swap on /dev/zram0.
+[    9.457930] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-zram-setup@zram0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    9.463776] systemd[1]: Activating swap dev-zram0.swap - Compressed Swap on /dev/zram0...
+[    9.531583] kernel: Adding 3014652k swap on /dev/zram0.  Priority:100 extents:1 across:3014652k SSDsc
+[    9.535727] systemd[1]: Activated swap dev-zram0.swap - Compressed Swap on /dev/zram0.
+[   15.912551] systemd[1]: Started tgos-verity-migrate.timer - TGOS: give the deployment's files fs-verity once the start has finished (D-115, E-263).
++++ ok: no walk goes on beside the case: Failed to stop tgos-verity-migrate.path: Unit tgos-verity-migrate.path not loaded. inactive inactive
+Digest: sha256:3ed49d5477cc5d616b559fab0b192335506a81801c714ff7ae6c8cc1adf1a04e
++++ ok: the first update is loaded (+good | *0.1.8)
+=== the walk stopped at b8
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib64/libblkid.so.1 is ed248c6c, has none; /usr/lib/systemd/system/emergency.service is ec4246ea, has none; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has none
+without fs-verity: 48219 of 172252 files, the first b8000a0a; the update's image: enabled, marked; not possible: []
+--- the console:
+tuned.service
+- Dynamic System Tuning Daemon...
+] Started
+udisks2.service
+- Disk Manager.
+] Started
+NetworkManager-dispatcher.…
+Manager Script Dispatcher Service.
+] Started
+upower.service
+- Daemon for power management.
+] Started
+sshd.service
+- OpenSSH server daemon.
+] Started
+gssproxy.service
+- GSSAPI Proxy Daemon.
+] Reached target
+nfs-client.target
+- NFS client services.
+] Reached target
+remote-fs-pre.targe…
+reparation for Remote File Systems.
+] Reached target
+remote-cryptsetup.target
+- Remote Encrypted Volumes.
+] Reached target
+remote-fs.target
+- Remote File Systems.
+] Reached target
+remote-integrityset…
+Remote Integrity Protected Volumes.
+] Reached target
+remote-veritysetup.…
+- Remote Verity Protected Volumes.
+Starting
+systemd-pcrphase.service
+- TPM PCR Barrier (User)...
+] Finished
+NetworkManager-wait-onlin…vice
+- Network Manager Wait Online.
+] Reached target
+network-online.target
+- Network is Online.
+Starting
+greenboot-healthcheck.ser…
+- Greenboot Health Checks Runner...
+Starting
+rpc-statd-notify.service
+- Notify NFS peers of a restart...
+] Finished
+systemd-pcrphase.service
+- TPM PCR Barrier (User).
+] Started
+rpc-statd-notify.service
+- Notify NFS peers of a restart.
+] Started
+ModemManager.service
+- Modem Manager.
+] Started
+cardwired.service
+- Cardwire Daemon.
+Starting
+rpm-ostreed.service
+- rpm-ostree System Management Daemon...
+] Started
+rpm-ostreed.service
+- rpm-ostree System Management Daemon.
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (14s / no limit)
+] (1 of 2) Job tuned.service/start running (16s / 56s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (18s / no limit)
+] (1 of 2) Job tuned.service/start running (20s / 56s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (21s / no limit)
+] (1 of 2) Job tuned.service/start running (23s / 56s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (25s / no limit)
+] (1 of 2) Job tuned.service/start running (27s / 56s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (28s / no limit)
+] (1 of 2) Job tuned.service/start running (30s / 56s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (31s / no limit)
+] (1 of 2) Job tuned.service/start running (33s / 56s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (34s / no limit)
+] (1 of 2) Job tuned.service/start running (36s / 56s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (38s / no limit)
+] (1 of 2) Job tuned.service/start running (39s / 56s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (41s / no limit)
+] Reached target
+bootc-status-update…
+- Target for bootc status changes.
+] Stopped target
+bootc-status-update…
+- Target for bootc status changes.
+] Started
+tuned.service
+- Dynamic System Tuning Daemon.
+Starting
+bazzite-hardware-setup.se…
+ure Bazzite for current hardware...
+Starting
+tuned-ppd.service
+- PPD-to-TuneD API Translation Daemon...
+] Finished
+bazzite-hardware-setup.se…
+igure Bazzite for current hardware.
+Starting
+systemd-user-sessions.service
+- Permit User Sessions...
+] Finished
+systemd-user-sessions.service
+- Permit User Sessions.
+Starting
+plymouth-quit-wait.servic…
+d until boot process finishes up...
+Starting
+plymouth-quit.service
+- Terminate Plymouth Boot Screen...
+[!p]104\
+]3008;start=650e1a797e2d45afb51ef290412c2005;user=root;hostname=tgos-lab;machineid=10ecf2ca5d2845caaeed1f1ef22dfe54;bootid=14d56522bebc40b59162927353bd63f3;pid=2526;pidfdid=8602;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=81f1806400da49778ab7ed7fd1ed348b;type=service\P+q6E61
+TGOS (Bazzite-based)
+Kernel 7.3.6-ogc4.1.fc45.x86_64 on x86_64 (ttyS0)
+tgos-lab login:
++++ ok: the walk stopped at b8: login after 541 s, at start 5; waited for: no device
+--- the version that runs: *0.1.8 | good
+--- Filename				Type		Size		Used		Priority
+/dev/zram0                              partition	3014652		0		100
+active
+--- [    4.405915] systemd[1]: Starting tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode)...
+[    4.425331] tgos-pin-config[600]: tgos-pin-config: /sysroot/ostree/boot.0/default/d60fdcdf82a89940813fd7ac304c13e0fdab3d6de71c9a0094935b38746130b9/1/.ostree.cfs has no fs-verity yet (tgos-verity-migrate has not finished): composefs without fs-verity on this start, so the deployment is not pinned 
+[    4.425977] systemd[1]: Finished tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode).
+[    7.844613] kernel: zram: Added device: zram0
+[    7.844778] systemd[1]: Created slice system-systemd\x2dzram\x2dsetup.slice - Slice /system/systemd-zram-setup.
+[    7.844907] systemd[1]: Expecting device dev-zram0.device - /dev/zram0...
+[    9.344053] systemd[1]: Found device dev-zram0.device - /dev/zram0.
+[    9.351046] systemd[1]: Starting systemd-zram-setup@zram0.service - Create swap on /dev/zram0...
+[    9.367069] kernel: zram0: detected capacity change from 0 to 6029312
+[    9.386694] systemd-makefs[882]: Formatting /dev/zram0 as swap
+[    9.414256] systemd-makefs[882]: /dev/zram0 successfully formatted as swap (label "zram0", uuid 0b9d9b36-e26b-4c49-ae41-d2cc48f951d4)
+[    9.415958] systemd[1]: Finished systemd-zram-setup@zram0.service - Create swap on /dev/zram0.
+[    9.415344] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-zram-setup@zram0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    9.426693] systemd[1]: Activating swap dev-zram0.swap - Compressed Swap on /dev/zram0...
+[    9.472300] kernel: Adding 3014652k swap on /dev/zram0.  Priority:100 extents:1 across:3014652k SSDsc
+[    9.471532] systemd[1]: Activated swap dev-zram0.swap - Compressed Swap on /dev/zram0.
+[   15.901988] systemd[1]: Started tgos-verity-migrate.timer - TGOS: give the deployment's files fs-verity once the start has finished (D-115, E-263).
+RESULT: PASS (12 checks passed, 0 failed)

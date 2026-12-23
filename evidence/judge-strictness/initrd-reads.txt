@@ -1,0 +1,53 @@
+2026-12-23, read from the registries with: python3 -I tools/bootfiles.py read --registry IMAGE@DIGEST
+The program streams the layers with the kernel and the initramfs and checks each digest. records_state is read from the initramfs itself.
+
+TGOS 0.1.6 and 0.1.7 boot it
+  image          ghcr.io/ublue-os/bazzite@sha256:b0c3d992...
+  kernel         7.3.5-ogc3.1.fc45.x86_64  4da7444c0b19515b5e0ba302d59e73cc2be5fb491fe803451df4f9d296354016
+  initramfs      82821ce657efe784e5ee93ff4c9005b801cf3a0bf207921fd3791a588054fff8  266184319 bytes
+  records_state  false
+
+TGOS 0.1.8 boots it
+  image          ghcr.io/ublue-os/bazzite@sha256:c2644983...
+  kernel         7.3.6-ogc4.1.fc45.x86_64  bdf8e89daa152f482a73aadff4878cf89fe05e6ceab6716de732fe0fe7381562
+  initramfs      25cacde12b1dd17406dd8765d910ce4db7485e4c606f6a37d937d1506b2f3553  266771319 bytes
+  records_state  false
+
+base of the version 0.1.10; TGOS does not boot this initrd
+  image          ghcr.io/ublue-os/bazzite@sha256:f4657136...
+  kernel         7.3.9-ogc1.1.fc45.x86_64  6b02d2ff62cacdea186251c09cdf1a93c8bf0247ad533f04b1a0695c67a5f605
+  initramfs      abbb448fa489879c1394a141c2b183bbf3e7467b3cb8e121b73f9a69711d36bb  267912818 bytes
+  records_state  false
+
+base of the version 0.1.10, NVIDIA; TGOS does not boot this initrd
+  image          ghcr.io/ublue-os/bazzite-nvidia-open@sha256:04f56e1b...
+  kernel         7.3.9-ogc1.1.fc45.x86_64  6b02d2ff62cacdea186251c09cdf1a93c8bf0247ad533f04b1a0695c67a5f605
+  initramfs      c757ef5bc3fe3ae8799821640aa32472728e371d1e3e5c14fddfcb82262c9ed9  236818960 bytes
+  records_state  false
+
+TGOS 0.1.9
+  image          ghcr.io/mattgrass2001-bit/tgos@sha256:739541a9...
+  kernel         7.3.6-ogc4.1.fc45.x86_64  bdf8e89daa152f482a73aadff4878cf89fe05e6ceab6716de732fe0fe7381562
+  initramfs      3516af3e9073f8bded124d778cb309ebbfe7f7250b804a11ec53ccd9be0f35ec  268229362 bytes
+  records_state  true
+
+TGOS 0.1.9, NVIDIA
+  image          ghcr.io/mattgrass2001-bit/tgos-nvidia@sha256:90dea79c...
+  kernel         7.3.6-ogc4.1.fc45.x86_64  bdf8e89daa152f482a73aadff4878cf89fe05e6ceab6716de732fe0fe7381562
+  initramfs      601814d22701b76c46a554d2daa2f289dcbc1054fdeca1ba274e69655ba91e9d  237499873 bytes
+  records_state  true
+
+The initramfs that is listed for 0.1.10, read from a developer build
+  image          ghcr.io/mattgrass2001-bit/tgos-dev@sha256:1338bc62...
+  kernel         7.3.9-ogc1.1.fc45.x86_64  6b02d2ff62cacdea186251c09cdf1a93c8bf0247ad533f04b1a0695c67a5f605
+  initramfs      b5e382bdf19d3d7ed44aed90d331c914b658b1d653746c77c4c1a72d02a3efce  269432875 bytes
+  records_state  true
+
+The initramfs that is listed for 0.1.10, read from a developer build
+  image          ghcr.io/mattgrass2001-bit/tgos-nvidia-dev@sha256:5d0f73cd...
+  kernel         7.3.9-ogc1.1.fc45.x86_64  6b02d2ff62cacdea186251c09cdf1a93c8bf0247ad533f04b1a0695c67a5f605
+  initramfs      e314edd638c40401f5278d9a1e11893c963176d59b03d40eaceea7e689d92ae2  238755176 bytes
+  records_state  true
+
+Not read: the initrds of the NVIDIA images of 0.1.6 to 0.1.8 (bases 98a6a6a3... and 42a5f8ab...). They were made before TGOS built an initramfs of its own
+(D-115, since 0.1.9), so the list says false for them.

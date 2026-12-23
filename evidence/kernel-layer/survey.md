@@ -4,6 +4,8 @@ The search had four parts. Each finding was noted with its source, and a second 
 "read" in the last column: the second reading had the source itself. "second hand": a summary of it, or a page about it. "inferred": a conclusion from the sources. lore.kernel.org did not open for programs, so mailing lists
 were read in mirrors, and a newer posting may have been missed. The conclusions are in [D-285](../../docs/decisions.md#d-285).
 
+*Four rows are corrected or answered by [survey-2.md](survey-2.md): version 4 of the memory attributes was posted on 2026-11-02; FACEIT and Epic do have written rules about virtual machines; EA lists "VBS Capable" as a minimum too; Epic's page about version 2 for Linux could be read.*
+
 
 ## KVM and the Linux kernel
 
