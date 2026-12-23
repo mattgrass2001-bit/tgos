@@ -244,6 +244,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-304](#d-304) | An older version does not come by itself as an update; a bad version is taken back by a new one with a higher number | accepted for the version after 0.1.10, changes [D-028](#d-028); shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-305](#d-305) | TGOS asks what the address names before an update, and downloads nothing that it would remove again | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-306](#d-306) | `wpa_supplicant` and `avahi-daemon`, which read what strangers send, keep only the rights they use | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
+| [D-320](#d-320) | Only `tgos-verity-migrate` switches fs-verity on; the programs that load an update do not any more, so a restart or Ctrl+C may stop them at any moment | accepted for 0.9; VIRTUAL (E-620) | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -3650,6 +3651,7 @@ Open decisions that only the maintainer can take are not recorded here until the
     nothing (review B2: the first image checks of PR 167 failed at `dnf install fsverity-utils` without network).
     Requiring it on files without it stopped the start at `/sbin/init` (E-231 A). Until then the word says `composefs`
     and K-11 shows the deployment as not pinned.
+  - *Changed for 0.9 ([D-320](#d-320)):* the setting is `no`, nothing but this program switches fs-verity on, and `post-copy` is not run any more. What follows is how 0.1.9 and 0.1.10 do it.
   - `tgos-verity-migrate.service` switches fs-verity on where it is missing. Its timer starts it two minutes into every
     start, after greenboot's check, `tuned` and `boot-complete.target` (E-263). It runs `ostree config set
     ex-integrity.fsverity maybe`, then switches fs-verity on for each object itself, without ostree's sysroot lock, and then
@@ -6281,8 +6283,9 @@ names it (2026-12-22).**
 - **Why this weakens nothing:** the mark is not evidence and is not measured. `tgos-measure-deployment` still reads what was mounted. A mark that root sets by hand can only stop a start; one
   that root takes away gives a start that is measured as not pinned, as removing ostree's setting always did.
 - *Later (E-508):* the program ends only between two files, and systemd waits for it up to 15 minutes ([KI-284](known-issues.md)): a kill in the middle of a file can make the whole btrfs read-only. Two other ways were
-  rejected. Without `maybe`, only this program would switch fs-verity on, and no killed `bootc` could do the same harm ([KI-285](known-issues.md), open); but then the files of an update have none until the walk is done, and more first starts are not pinned.
+  rejected. Without `maybe`, only this program would switch fs-verity on, and no killed `bootc` could do the same harm ([KI-285](known-issues.md)); but then the files of an update have none until the walk is done, and more first starts are not pinned.
   Without `post-copy`, the program would do the images of the deployments itself and ostree's lock would not be held; that is a larger change than a release candidate should take.
+- *Later ([D-320](#d-320)):* for 0.9 both of these ways were taken. The point about `post-copy` under Consequences is gone with it, and the one about a damaged file holds on every disk, not only on a full one.
 - **Rejected alternatives:**
   1. One file for the whole system that says "the migration has finished" (the first plan). It would be stale for a deployment that came from a program with the old setting
      (the security audit's review).
@@ -7428,6 +7431,40 @@ does (2026-12-22)**
   The way back, for each of the two: `sudo mkdir -p /etc/systemd/system/wpa_supplicant.service.d && sudo touch /etc/systemd/system/wpa_supplicant.service.d/20-tgos-sandbox.conf`, and a restart of the PC.
 - **Limits:** `wpa_supplicant` still is root's program: it may change the network and read every file that SELinux lets it read. That neither of the two asks systemd over the bus to start a program with all rights is up to SELinux alone. The kernel's own Wi-Fi code and `NetworkManager`, which reads the network's answers for the PC's address, are as before.
 - **Evidence:** E-607, [record](../evidence/fixes/network-services-sandbox/README.md), `tests/test_network_services.py`, the VM case `the-networks-services-keep-only-what-they-use`.
+
+### D-320
+**Only `tgos-verity-migrate` switches fs-verity on; the programs that load an update do not any more (2026-12-23).**
+- **Status:** accepted; for 0.9. VIRTUAL (E-620): whole PCs in VMs, where an update was stopped or the PC restarted at the worst moment, before the change and with it; no real PC. It changes steps of [D-115](#d-115) and carries out what [D-214](#d-214) had put off for 0.1.10.
+- **Situation:** since 0.1.9 the repository's setting `ex-integrity.fsverity = maybe` had ostree switch fs-verity on, the kernel's checksums of a file, for each file of an update while it loaded it. `bootc` and ostree
+  die at once at SIGTERM or Ctrl+C. When that happens while the kernel is at a file, and btrfs has hardly any room left for its own records (its metadata), the kernel makes the whole file system read-only
+  ([KI-285](known-issues.md), [KI-284](known-issues.md)). Every PC loads an update for some minutes on many days. How many PCs have so little room was not measured; a disk that was full once is not enough for it.
+- **Decision:**
+  1. The setting is `no`. A small unit, `tgos-ostree-setting.service`, writes it at every start, before `uupd`, `rpm-ostreed` or `bootc`'s own unit can load an update: it stays on the disk through an update and a way
+     back, and 0.1.9 and 0.1.10 write `maybe`. Each of these units starts it again before itself (a link in its `.wants/`), for a start that could not write it, as on a full disk. If it hangs, systemd kills it after 22
+     seconds, or 32 when it waits for the disk (worked out from the unit's limits, not measured), and the updater goes on. `tgos-verity-migrate` looks at the setting once more at the beginning of each run.
+  2. The program does all of the work itself, after the update is loaded: the repository's files, then the composefs image of each deployment that was there before the walk, then the mark of D-214. It ends only
+     between two files (KI-284). `ostree admin post-copy` is not run any more, so ostree's lock is never held for this.
+  3. A file that is still open for writing gets another walk five seconds later, five walks at most. A file that the kernel refuses for another reason ends the run with an error; the unit runs again at the next start and
+     with the next update.
+  4. systemd waits up to five minutes for the program at a shutdown (in 0.1.10: 15, because of `post-copy`).
+- **Why:** the programs that die at once at a signal never make the dangerous call, whatever ends them: a restart, Ctrl+C, a closed terminal. The one program that makes it finishes its file first.
+- **What it costs:** an update's files have no fs-verity until the walk is through, so a restart soon after the update is loaded gives one start that is not pinned (K-11 shows it; it counts for no verdict). In the VMs
+  that took 7 to 9 s with updates of few new files, about as long as before this decision (5 to 9 s). An update with a new base has many more: 23,051 new files took 32 s there, and all 172,000 files of a system 354 s on a
+  disk held at 15 MB/s (E-487). A shutdown can wait for the file that the program is at: 0.7 to 1.0 s for a file of 1 GB in a VM.
+- **Rejected alternatives:**
+  1. A unit that stops the updaters with SIGSTOP at the shutdown, before systemd ends them. In a small VM that did no harm (0 of 28, E-508), but it helps only at a shutdown, not after Ctrl+C or a kill, and it must also end
+     and wake what it stopped, or the shutdown waits. An `ExecStop=` in `uupd.service` would not do it: the unit is a oneshot that is still starting, and systemd does not run `ExecStop=` then (v262 `src/core/service.c`, `service_stop`).
+  2. Waiting for the updater at a shutdown. An update can load for many minutes.
+  3. A line in `uupd.service` that sets ostree right before each update. It missed what a person loads by hand in the first two minutes of a start (`ujust`, `bootc upgrade`), which a review found.
+  4. A kernel of our own with the repair. TGOS takes Bazzite's kernel with its signature. The cure belongs there, and a report is [drafted](upstream/btrfs-verity-rollback-killed.md).
+- **What is left:**
+  - The restart from 0.1.9 or 0.1.10 while it loads this version still runs the older program and setting. After a way back to one of them the old behaviour is back too.
+  - Where the setting cannot be written (on a full disk) or its unit was killed, the update goes on with the setting that is there, `maybe` after 0.1.9 or 0.1.10. An update by hand in a terminal starts no unit that tries
+    again before it.
+  - A SIGKILL of `tgos-verity-migrate` itself can still do the harm. systemd sends it only after five minutes, and the program is the last one to be ended when memory runs out.
+  - A person who has ostree delete a damaged file and fetch it again (`ostree fsck --delete`, then `ostree pull`) gets it back without fs-verity into a version that has its mark, and a protected start cannot read it until
+    the next update's walk (read in the source; D-214 says it of a full disk only, and it is so on every disk now). TGOS tells nobody to do that.
+- **Evidence:** [evidence/fixes/update-stopped](../evidence/fixes/update-stopped/README.md) (E-620, VIRTUAL); `tests/test_verity_migrate.py` and `tests/test_stop_an_update_lab.py` (UNIT). No real PC has run it.
 
 ### D-225
 
