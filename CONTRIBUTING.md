@@ -12,7 +12,7 @@ the repository counts as not decided and not shown.
 A research prototype. It is a Linux gaming system built as a bootc image on top of Bazzite, plus Python tools in
 `src/tgos`: a TPM attestation agent, a development verifier, a policy engine and a dashboard. Its aim is to meet the
 platform requirements that anti-cheat vendors publish, first of all Epic's EAC Linux v2, and to meet them legitimately.
-The command `tgos` has the subcommands `status`, `attest`, `verifier`, `verify-result`, `mode`, `bootentries`,
+The command `tgos` has the subcommands `status`, `attest`, `session`, `verifier`, `verify-result`, `mode`, `bootentries`,
 `games` and `why` (`src/tgos/cli.py`). Its verdict exit codes: `met` 0, `not_met` 1, error 2, `met_on_virtual_tpm` 3, no privilege 4,
 unauthenticated result 5.
 
@@ -68,6 +68,7 @@ Each fact has one home. Link to it, and do not copy it.
 | How does it work? | [docs/architecture.md](docs/architecture.md), [docs/attestation-protocol.md](docs/attestation-protocol.md), [image/README.md](image/README.md) |
 | Risks, and the requirements behind every check | [docs/threat-model.md](docs/threat-model.md), [docs/requirements-matrix.md](docs/requirements-matrix.md) |
 | What each anti-cheat asks for, what TGOS gives, what is missing, and which work would move the most titles | [docs/anti-cheat-trust-gap.md](docs/anti-cheat-trust-gap.md) (a summary that links to the homes above) |
+| How can a game server tell that the PC which proved itself is the one the player plays on, what must a maker do for it, and what stays possible? | [docs/one-pc-one-player.md](docs/one-pc-one-player.md), with an example of both sides in [examples/player-session](examples/player-session/README.md) |
 | Which everyday annoyances of Linux gaming (keyboard pop-up, `gamemoderun`, shader stutter, Wi-Fi lag, ...) are fixed in the image, ranked, with the ones left | [docs/linux-annoyances.md](docs/linux-annoyances.md) |
 | How do I measure whether a change makes games faster, smoother or the system quicker to start, and keep the result as evidence? (No tuning change without a measurement.) | [docs/game-performance-measurement.md](docs/game-performance-measurement.md), the tool `bench/gameperf.py` |
 | Why a game closed: where the explanation (`tgos why`, the notice, the page Problems) gets its facts, and how sure each is | [evidence/why-game-quit/README.md](evidence/why-game-quit/README.md), decisions D-255 to D-257 |
