@@ -56,7 +56,7 @@ def test_snapshot_adds_meta_and_keeps_status_verbatim():
     snap = helper.build_snapshot(runner=lambda: (json.loads(json.dumps(real)), 1),
                                  meta_fn=lambda rc, err: {"status_exit_code": rc, "error": err})
     assert {k: v for k, v in snap.items() if k != "meta"} == real
-    assert snap["meta"] == {"status_exit_code": 1, "error": ""}
+    assert {k: v for k, v in snap["meta"].items() if k not in ("generated_at", "slept")} == {"status_exit_code": 1, "error": ""}
 
 
 def test_snapshot_on_collector_failure_is_an_error_not_a_status():
@@ -69,8 +69,8 @@ def test_snapshot_on_collector_failure_is_an_error_not_a_status():
 
 def test_collect_meta_fields(monkeypatch):
     monkeypatch.setattr(helper, "read_tpm_clock", lambda: ({"reset_count": 3, "restart_count": 0}, ""))
-    m = helper.collect_meta(0, "", now=100)
-    assert m["format"] == "tgos-status-snapshot/1" and m["generated_at"] == 100 and m["status_exit_code"] == 0
+    m = helper.collect_meta(0)
+    assert m["format"] == "tgos-status-snapshot/1" and m["status_exit_code"] == 0
     assert m["tpm_clock"] == {"reset_count": 3, "restart_count": 0}
     assert m["euid"] == os.geteuid() and m["kernel_release"] == os.uname().release
     assert "tgos status --json" in m["generator"]["source"]

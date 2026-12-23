@@ -244,6 +244,8 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-304](#d-304) | An older version does not come by itself as an update; a bad version is taken back by a new one with a higher number | accepted for the version after 0.1.10, changes [D-028](#d-028); shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-305](#d-305) | TGOS asks what the address names before an update, and downloads nothing that it would remove again | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-306](#d-306) | `wpa_supplicant` and `avahi-daemon`, which read what strangers send, keep only the rights they use | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
+| [D-371](#d-371) | The program that holds new devices back at a locked PC is never given up, and after a failure only an open screen lets them in | accepted for the version after 0.1.10, changes [D-273](#d-273), point 5; UNIT, **[UNTESTED]** in a VM | 2026-12-23 |
+| [D-372](#d-372) | The PC's way to sleep does not wait until new devices are held back | accepted for the version after 0.1.10, a limit of [D-273](#d-273) | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -261,6 +263,10 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-256](#d-256) | Why a game closed is read from log files after its end; no process of a game or an anti-cheat is opened, watched or changed | accepted, for the version after 0.1.10; UNIT | 2026-12-22 |
 | [D-257](#d-257) | The explanation says how it knows: written down, known about the game, likely, or not known; TGOS's checks are never shown as the game's, and a likely reason gets a notice only in the first two minutes | accepted, for the version after 0.1.10; UNIT | 2026-12-22 |
 | [D-258](#d-258) | The dashboard shows checks that do not count, and a PC without a verifier, in plain words: grey only where no PC can pass the check yet, a note for a real gap; the results themselves do not change | accepted, for the version after 0.1.10; UNIT, the pages drawn with GTK 4.14 | 2026-12-22 |
+| [D-345](#d-345) | In Protected Gaming Mode the kernel lets no program read another one's memory, root's programs included, and the measured record of the start says whether that guard is in | accepted for the version after 0.1.10; VIRTUAL | 2026-12-23 |
+| [D-346](#d-346) | What the guard of the memory leaves open to an administrator, and why; the exception for Easy Anti-Cheat's service | accepted for the version after 0.1.10 | 2026-12-23 |
+| [D-347](#d-347) | Only a debugger writes to read-only memory through `/proc/PID/mem` in Protected Gaming Mode | accepted for the version after 0.1.10; VIRTUAL | 2026-12-23 |
+| [D-348](#d-348) | Nobody mounts debugfs in Protected Gaming Mode, where AMD's graphics driver shows root the card's memory | accepted for the version after 0.1.10; VIRTUAL | 2026-12-23 |
 | [D-325](#d-325) | The dashboard opens in a simple view in everyday words; the switch "Advanced" shows every check and its proof, and is remembered. The simple view is never milder than the result, and it cuts no advice | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
 | [D-330](#d-330) | A start without TGOS's mark on the measured line is no longer `met`: nothing then says which kernel and initrd ran, so K-10 is unknown there, on every system | accepted, for the version after 0.1.10; amends D-009 and D-106; UNIT | 2026-12-23 |
 | [D-331](#d-331) | A PC's own report of its IOMMU and BPF LSM no longer makes a pass: the record that the initrd of 0.1.9 and later writes decides, and 0.1.6 to 0.1.8 are believed until 2027-01-21 | accepted, for the version after 0.1.10; amends D-219 and D-121; UNIT | 2026-12-23 |
@@ -273,6 +279,9 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-370](#d-370) | An attack of the security suite counts only when it was refused for its own reason; anything else is "not tested" and holds a release. The judge names the build by its image and digest | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
 | [D-376](#d-376) | Going back, and making the running version the next start, do what the person approved: the very entry, the loaded copy that goes, and no place in the boot menu from before the password | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
 | [D-377](#d-377) | A version that was only offered stands apart in the list of skipped versions, because released programs skip everything under `entries` | accepted, for the version after 0.1.10; UNIT, with the released programs | 2026-12-23 |
+| [D-373](#d-373) | One check at a time writes the status, a check from before a sleep is old, and a unit of its own starts the check after a sleep | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
+| [D-374](#d-374) | The attestation with the later quote stays, and with a verifier configured only its results are saved | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
+| [D-375](#d-375) | A password for each change of the mode, for the mode that the question names; an attestation is tried at once or not at all | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
 | [D-290](#d-290) | The left Ctrl, the left Alt and Delete, held for five seconds, restart a PC whose screen is dead: the kernel's own key combination, switched on by TGOS | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-23 |
 | [D-291](#d-291) | TGOS tells the player that the graphics card stopped answering: during the game, as the reason when the game closes, and at the next login; by the kernel's log alone | accepted, for the version after 0.1.10; UNIT, VIRTUAL with written lines | 2026-12-23 |
 | [D-292](#d-292) | TGOS restarts nothing by itself after a hang of the graphics card, ends no program for it, and changes no setting of the drivers | accepted, for the version after 0.1.10 | 2026-12-23 |
@@ -1851,7 +1860,8 @@ Open decisions that only the maintainer can take are not recorded here until the
   and asks the kernel's capabilities again with `EVIOCGBIT`; a mismatch closes it. A button press, a d-pad press (a hat code
   with the range -1..1), or an axis moved by at least a twentieth of its range (and at least twice its fuzz and its flat
   zone) from the last position that counted is activity; releases, autorepeat and jitter are not, and hat codes with a wider
-  range (trackpads, analog triggers and sensors of some drivers) are measured like any axis. On activity it calls
+  range (trackpads, analog triggers and sensors of some drivers) are measured like any axis. The first report of an axis that
+  stood at 0 when the device was opened only says where it rests (since E-725, [KI-413](known-issues.md)). On activity it calls
   `org.freedesktop.ScreenSaver.SimulateUserActivity` on the session bus with `/usr/bin/busctl`, at most once every 5 s, and
   once more at the end of those 5 s if there was activity in between. In Plasma 6.8 KWin serves that interface, and the call
   restarts every idle detector of the session through `input()->simulateUserActivity()`, the call KWin's plugin makes
@@ -2332,7 +2342,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 
 **The dashboard starts its units through a pkexec trigger with one word, not through a polkit rule for `manage-units`**
 
-- **Status:** accepted. **[UNTESTED]** with a real polkitd, pkexec and systemd.
+- **Status:** accepted. Since E-727 seen with a real polkitd (124) and systemd (255), UNIT; **[UNTESTED]** with the real pkexec.
 - **Decided:** 2026-12-15 (E-153), after the second audit's H-1 (KI-95).
 - **Context:** the dashboard's Refresh and Run attestation start `tgos-status.service` and `tgos-attest.service`, and the
   user of the active local session must be able to do that without a password (INV-18). Until now a polkit rule said yes to
@@ -2365,7 +2375,7 @@ Open decisions that only the maintainer can take are not recorded here until the
      two stay without a password, and the boot snapshot is often stale after a login (KI-01).
   5. `--job-mode=replace` in the trigger (systemctl's default, what the dashboard's `systemctl start` used before, and the
      audit's suggestion): it reverses jobs that are already queued and not irreversible, for the unit and for what its
-     transaction pulls in (`network-online.target` and what that wants for `tgos-attest.service`, `sysinit.target`, and a
+     transaction pulls in (`sysinit.target`, for `tgos-attest.service` until [D-375](#d-375) also `network-online.target` and what that wants, and a
      stop of `shutdown.target` by the default `Conflicts=`), for example while root isolates to `rescue.target`. `fail`
      refuses such a start instead, and still joins a start job of the unit that is already queued (the boot snapshot), so
      the dashboard loses nothing it needs. This is systemd's documented meaning of the modes; neither was tried here.
@@ -2374,12 +2384,12 @@ Open decisions that only the maintainer can take are not recorded here until the
   that user now asks for an administrator's password (systemd's default). The trigger is found by the window only at
   `/usr/libexec/tgos`; an installation with another `LIBEXECDIR` falls back to `pkexec` of the `tgos` CLI, which asks for an
   administrator's password. What a lab run must show is listed in the record.
-  **A session that polkit does not know is mapped to the user's display session** (RD review, N-1): for a process outside any
-  session, polkit's `sd_uid_get_display` gives the session the user has at the seat, so a login over SSH of a user who is
-  also active at the seat's console gets `yes`, for example through `systemd-run --user pkexec ...`. The rule it replaces
-  behaved the same (it tested `subject.local && subject.active` on the same mapping). The trigger starts only the two units,
-  so the user gains nothing the active session did not have; a different user, or no active session, gets `no`. Read in the
-  polkit source, not tried **[UNTESTED]**; lab check 2 in the record says what to expect.
+  **A process outside any session is mapped to the user's display session** (RD review, N-1): polkit's `sd_uid_get_display` gives
+  the session the user has at the seat. A login over SSH is a session of its own and gets `no`, but what it starts through
+  `systemd-run --user` gets `yes` while the same user is active at the seat. The rule it replaces behaved the same (it tested
+  `subject.local && subject.active` on the same mapping). A locked session is still the active one for polkit, so its programs get
+  `yes` too, until another session comes to the front. The trigger starts only the two units, so nobody gains anything the active
+  session did not have; a different user, or no active session, gets `no`. Seen with polkit 124 (E-727).
 - **Evidence:** E-153, [record](../evidence/audit-2026-12-15/second-audit/fixes/dashboard.md),
   [audit](../evidence/audit-2026-12-15/second-audit/helper-audit.md); `tests/test_audit2_dashboard.py`;
   [INV-18](security-invariants.md#inv-18).
@@ -4510,7 +4520,7 @@ Open decisions that only the maintainer can take are not recorded here until the
     longer has, so they are skipped (seen in the lab VM; new against 0.1.8, where the lock came after them). For these two that is
     kept: under `lockdown=integrity` debugfs already refuses every file that can be written or has `ioctl` or `mmap`
     (`LOCKDOWN_DEBUGFS` is an integrity reason), so what is lost is its read-only files and configfs (USB gadgets, storage
-    targets), all root's. No game or gaming tool known to TGOS needs them; LACT, CoreCtrl and MangoHud were not checked
+    targets), all root's. (For the version after 0.1.10 root cannot mount it by hand there either: [D-348](#d-348).) No game or gaming tool known to TGOS needs them; LACT, CoreCtrl and MangoHud were not checked
     **[UNTESTED]**. They stay in General mode. A line is kept for the 0.1.9 release notes.
   - tracefs is mounted again since E-358 (KI-228): `sys-kernel-tracing.mount.d/20-tgos-protected.conf` asks for
     `CAP_SYS_ADMIN` instead, which is what the mount itself needs. Without tracefs Bazzite's graphics card manager
@@ -6737,7 +6747,7 @@ does (2026-12-22)**
 - **Rejected alternatives and why:**
   1. The value 2, which takes `io_uring` from root too. Services such as `qemu-ga` may use it, and root has other ways into the kernel.
   2. Only in Protected Gaming Mode. A flaw that gives a program root in General mode can change what the next protected start finds on the disk.
-  3. `net.core.bpf_jit_harden=2`, no user namespaces, and `proc_mem.force_override`: the record says why each was left out. (Later: the value 1 of the first is set since [D-270](#d-270), after a measurement.)
+  3. `net.core.bpf_jit_harden=2`, no user namespaces, and `proc_mem.force_override`: the record says why each was left out. (Later: the value 1 of the first is set since [D-270](#d-270), after a measurement, and the third in Protected Gaming Mode since [D-347](#d-347).)
 - **Consequences:**
   - A program that insists on `io_uring` fails. Known: Ghostty before 1.2.0, and a virtual machine whose disk is set to `io='io_uring'`. Programs in distrobox and toolbox lose it as well.
     SDL3, libuv and libev go on without it, and so do Steam's client and a Proton (seen); what a game brings itself is not known.
@@ -6947,6 +6957,7 @@ does (2026-12-22)**
 - **Status:** accepted, for the version after 0.1.10 (E-386). VIRTUAL: 14 of 14 checks; **[UNTESTED]** on a PC in General Mode.
 - **Context:** [D-006](#d-006) set 1 for Protected Gaming Mode. In General Mode the 0 of Fedora's package `yama-ptrace-enable` stayed, which is made for debuggers. There every program of a person can read and change the memory of the person's other programs ([KI-213](known-issues.md),
   [record](../evidence/fixes/reading-other-programs/README.md)). 1 is the kernel's own default, and Fedora's since Fedora 45. Nothing in the base but debuggers and tools of that kind attaches to a program that it did not start.
+- **Correction (2026-12-23, [KI-385](known-issues.md)):** 1 does not protect a program in a container with a user namespace of its own, and Steam starts most games in one. Every program of the same person still reads such a game. Protected Gaming Mode closes that with [D-345](#d-345); General Mode does not.
 - **Decision:**
   1. `/usr/lib/sysctl.d/60-tgos-attach.conf` sets `kernel.yama.ptrace_scope = 1` in every mode. A file of the same name in `/etc/sysctl.d` with 0 gives Bazzite's value back in General Mode.
   2. In Protected Gaming Mode the measured value stays, also after TuneD has applied the PC owner's files again: `tgos-protected-sysctl` writes each value once with systemd's `-` and once without, for TuneD.
@@ -6996,7 +7007,9 @@ does (2026-12-22)**
   4. Go by the Wi-Fi's name, or by a sign-in page (captive portal). Hotels with a password have such pages too, but the PC finds out only after it is connected, and the page's operator decides what the PC sees.
 - **Consequences:** at a home whose Wi-Fi has no password, other devices do not find games and programs of the PC until the PC's owner sets the network's zone ([how](when-something-goes-wrong.md)). Connections that the PC makes itself, and so online games, are not touched. If the script fails, the
   network works with the usual zone, and the journal says why. A Wi-Fi with one password for all guests keeps the usual zone.
-- **Evidence:** E-389, [record](../evidence/fixes/open-wifi/README.md), `tests/test_open_wifi.py`, the VM case `a-wifi-network-without-a-password`.
+- **Later (E-725):** when `firewalld` gives no answer, because it starts again or is off for now, the script reads the usual zone in its file and tells NetworkManager all the same, which gives the zone out when `firewalld` is back. One moment stays: when the PC goes from such a network to another one on
+  the same card while the script is still busy, the other one can get `public` until the next connection. Nothing is opened by that. A repair needs two more questions and a step back at each connection, and nobody has seen that NetworkManager lets the script go on then.
+- **Evidence:** E-389, E-725, [record](../evidence/fixes/open-wifi/README.md), `tests/test_open_wifi.py`, the VM case `a-wifi-network-without-a-password`.
 
 ### D-263
 
@@ -7202,8 +7215,8 @@ does (2026-12-22)**
   1. While nobody is logged in at the PC's own screen or that screen is locked, no driver and no program gets a new USB device. When somebody unlocks the PC the device works, without a question.
   2. HID devices (keyboards, mice, security keys) and hubs work at once. They are bound to the kernel's driver for them by name, and HID devices get the plain driver, not the one for their model, until the PC is unlocked.
   3. A device that was there before, at the same port and with the same description and serial number, goes on. A PC wakes up at the lock screen, and what lost its power in the sleep has to come back.
-  4. Nothing waits in the first minute after a start.
-  5. When the program dies, it starts again and what waited still waits. Only when it fails for good is everything let in.
+  4. Nothing waits in the first minute after a start. A sleep counts as a part of that minute (E-724).
+  5. When the program dies, it starts again and what waited still waits, however often that happens. Only an open screen lets everything in then (changed by [D-371](#d-371); until E-724 five new starts in two minutes were enough).
   6. Each part of a device is let in once, so what an administrator or a rule of `udev`'s switches off stays off.
   7. It is on for everybody, with one line in the [help](when-something-goes-wrong.md) that switches it off.
 - **Rejected alternatives and why:**
@@ -7214,7 +7227,8 @@ does (2026-12-22)**
   5. Switched off by default, as in GNOME. Nobody who needs it would know that it is there. With the screen open nothing changes.
 - **Consequences:** a headset, a stick, a printer or an Xbox controller that is plugged in at the lock screen works a moment later, after the unlocking. PCs at whose screen nobody logs in have to switch it off to use a new device. A small service runs on every PC; it sleeps until a device comes or `logind` says something,
   and looks at the screen every 30 seconds.
-- **Evidence:** E-552, [record](../evidence/fixes/usb-while-locked/README.md), `tests/test_devices_while_locked.py`, the VM case `a-usb-device-waits-until-the-pc-is-unlocked`.
+- **Limits:** when the PC falls asleep in the moment in which it is locked, the sleep can come before the switches are closed. What is plugged in during that sleep can have a driver at the wake-up until the program looks, and loses it then ([D-372](#d-372)). The same holds for [D-274](#d-274) to [D-276](#d-276).
+- **Evidence:** E-552, E-724, [record](../evidence/fixes/usb-while-locked/README.md), `tests/test_devices_while_locked.py`, the VM case `a-usb-device-waits-until-the-pc-is-unlocked`.
 
 ### D-274
 
@@ -7250,6 +7264,7 @@ does (2026-12-22)**
   2. To leave FireWire out of the image. Some people have an audio interface or a camera with it.
   3. PC Card slots (`pcmcia`). A PC that starts TGOS with Secure Boot has none that we know of. ExpressCard is PCI Express or USB, so it is covered.
 - **Consequences:** a new SD card that is put in while the PC is locked is there a moment after the unlocking.
+- **Limits:** a disk at an eSATA socket, or in a bay for bare SATA disks, is not held back. The kernel reads its partition table as before, and nothing mounts it ([D-271](#d-271)). Its bus (`scsi`) has the same switch, but USB disks and the PC's own hang there too, so it needs a way of its own to know what was there before. It is in the [roadmap](roadmap.md).
 - **Evidence:** E-554, [record](../evidence/fixes/cards-while-locked/README.md), `tests/test_devices_while_locked.py`, the VM case `a-new-sd-card-waits-until-the-pc-is-unlocked`.
 
 ### D-276
@@ -7365,7 +7380,7 @@ does (2026-12-22)**
   in the person's name ([KI-349](known-issues.md)).
 - **Decision:**
   1. At the unlocking `tgos-devices-while-locked` looks for devices at USB that have a key for text (a letter, a digit or a sign), and that were not at the PC while it was unlocked. Their names go into a file in `/run`.
-  2. A desktop message for the person at the screen names them, and says to pull out what they did not plug in. It stays until it is closed. Each unlocking is told of once.
+  2. A desktop message for the person at the screen names them, and says to pull out what they did not plug in. It stays until it is closed. Each unlocking is told of once. Quotation marks in a name are shown as simple ones, so that a device cannot end its own and go on in TGOS's words (E-725).
   3. A keyboard that was there before is not named, also not at another port: the ports of a dock can change.
 - **Rejected:** (1) The keyboard works only after a click. Whoever puts a laptop into its dock while it is locked would find the keyboard there dead, every time. (2) A message for each new keyboard, also with the screen open: the person has just plugged it in. (3) A list of trusted keyboards that outlives a start: a copy of one of them would then never be named, and
   the list would say which devices a person has had.
@@ -7425,6 +7440,43 @@ does (2026-12-22)**
   The way back, for each of the two: `sudo mkdir -p /etc/systemd/system/wpa_supplicant.service.d && sudo touch /etc/systemd/system/wpa_supplicant.service.d/20-tgos-sandbox.conf`, and a restart of the PC.
 - **Limits:** `wpa_supplicant` still is root's program: it may change the network and read every file that SELinux lets it read. That neither of the two asks systemd over the bus to start a program with all rights is up to SELinux alone. The kernel's own Wi-Fi code and `NetworkManager`, which reads the network's answers for the PC's address, are as before.
 - **Evidence:** E-607, [record](../evidence/fixes/network-services-sandbox/README.md), `tests/test_network_services.py`, the VM case `the-networks-services-keep-only-what-they-use`.
+
+### D-371
+
+**The program that holds new devices back at a locked PC is never given up, and after a failure only an open screen lets them in (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-724). It changes [D-273](#d-273), point 5. UNIT, with a real systemd 255 in namespaces; **[UNTESTED]** in a VM, on a PC, and with the base's systemd 262.
+- **Context:** D-273 let everything in when the program had failed five times in two minutes, because a person at an open PC has to be able to use it. So whoever could make the program fail opened a locked PC. A device could: one byte that is no UTF-8 in a name was enough ([KI-412](known-issues.md)). That way is closed, and nobody can say that it was the last one.
+- **Decision:**
+  1. After each end of the program, a crash too, systemd runs `tgos-devices-while-locked release` (`ExecStopPost=`). It lets in what waits when the screen is open, and does nothing when it is not.
+  2. systemd starts the program again for as long as it takes (`StartLimitIntervalSec=0`), after a wait that grows to 30 seconds (`RestartSteps=8`, `RestartMaxDelaySec=30`). `tgos-devices-release.service` is gone.
+  3. At a stop systemd's signal is for the program alone (`KillMode=mixed`). It went to its helpers too, and in 5 of 40 shutdowns of a locked PC ended the `systemctl` that the program asks whether the PC shuts down. Everything was let in then.
+  4. A stop by an administrator lets everything in, also while the PC is locked, as before. So does `systemctl mask --now`.
+  5. systemd itself must have no reason to stop the program, because that looks like a stop by an administrator. So the program says that it is up before it looks at any device: systemd stops one that is not up after 90 seconds, and slow devices can hold the first look up for longer. From then on the watchdog kills it when it
+     hangs, and that counts as a failure. And when memory runs out and the kernel ends one of the program's helpers, systemd leaves the program alone (`OOMPolicy=continue`; that the default, `stop`, would stop it is from knowledge of systemd, not tried).
+- **Nobody is locked out for good:** a keyboard or mouse that the program had let in before it failed goes on. While every start fails, a new one is dead at the lock screen, and so is one that lost its power in a sleep and comes back. When the reason is gone, a new start follows within half a minute, and the keyboard works. If the reason stays, a restart of the PC helps: the kernel's switches are open at a start,
+  and the program holds nothing back in the first minute.
+- **Rejected alternatives and why:**
+  1. Everything is let in after more failures, or after a longer time. Whoever makes the program fail can wait.
+  2. Only HID devices are let in when it fails. That is the program's own work, piece by piece; a second program for it could fail for the same reason.
+  3. `tgos-devices-release.service` waits for the unlocking. It would be a second unit that has to be stopped when the first one starts again, and the first one would still be given up.
+- **Price:** while every start fails, what waits comes up to half a minute after an unlocking. When the screen is locked again after that, or was open when the program failed, nothing is held back until a start gets as far as closing the switches, and what was plugged in until then counts as known (UNIT). A program that always fails is started about twice a minute, and `systemctl` shows it as "activating", never as "failed"; the journal has a line for each. When an administrator stops or masks the unit of a locked PC in the pause between two starts, systemd does not run `release`, and what waits goes on waiting, also after the
+  unlocking, until the PC restarts (seen for a stop, UNIT). `sudo /usr/libexec/tgos/tgos-devices-while-locked release` with the screen open lets it in.
+- **Evidence:** E-724, [record](../evidence/fixes/locked-pc-moments/README.md), `tests/test_devices_while_locked.py`, the end of the VM case `a-usb-device-waits-until-the-pc-is-unlocked` (not run since the change).
+
+### D-372
+
+**The PC's way to sleep does not wait until new devices are held back (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10. A limit of [D-273](#d-273) to [D-276](#d-276). THEORETICAL: read in the program, not seen on a PC or in a VM.
+- **Context:** when somebody closes the lid of an open PC, Plasma locks the screen and the PC falls asleep. The program hears of the locking at the same time, asks `loginctl` and `pgrep`, and then closes the kernel's switches. On a slow PC the sleep can come first. What is plugged in during that sleep then gets its driver at the wake-up, and the kernel reads the
+  partition table of a disk, before the program looks and takes the driver away.
+- **Decision:** the limit stays, and is named here and in the [release criteria](release-criteria-0.9.md), 12.4.
+- **Rejected alternatives and why:**
+  1. A delay lock of `logind` (`Inhibit`, "sleep", "delay"), which the program gives back when the switches are closed. A lock lives as long as a file that `logind` hands over on the bus, which the program cannot take with the base's command line tools. It needs a D-Bus library or a second process that lives beside it, the signal `PrepareForSleep`, a new lock after each
+     wake-up, and an answer to a lock that is refused. All of that would run on every PC's way to sleep, and it cannot be judged without a VM that sleeps.
+  2. `systemd-inhibit` around the whole program. The lock would never be given back, so each sleep would come five seconds later.
+- **What would change it:** a PC or a VM on which a new device keeps a driver for a moment after such a sleep. The VM cases do not look for that yet.
 
 ### D-225
 
@@ -7772,6 +7824,80 @@ does (2026-12-22)**
   the review of the first wording).
 - **Evidence:** E-531, `tests/test_dashboard_plain.py`.
 
+### D-345
+
+**In Protected Gaming Mode no program reads another one's memory, an administrator's program included (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-670, E-671). VIRTUAL: the base's own kernel in a small VM, and a whole system with Steam's client, Proton and Easy Anti-Cheat's service. Not on a real PC.
+- **Context:** one of the ways in which our proof can be fooled was an administrator who looks into the game. The rule against it (`kernel.yama.ptrace_scope=1`, [D-006](#d-006)) holds only programs without special rights, an administrator can switch it off for everybody, and a remote verifier's
+  `met` stays. While we worked on it we found that the rule does not hold for a game in a container either, for no program of the same person ([KI-385](known-issues.md)). That a program of root cannot be held back by the kernel's own settings is known: at 2 and 3 Yama asks root too or refuses
+  everybody, and both break Wine.
+- **Decision:**
+  1. The initramfs of a start in Protected Gaming Mode puts small programs into the kernel (BPF LSM, on the group of processes that holds all others). They refuse every access to another program's memory which Yama's own rule for programs without rights would refuse, whoever asks and whatever Yama's setting says
+     later. Allowed stay: a program that started the other one, one that the other one named (Wine's server), and one that traces it already; and only within one account. Questions that show no more than a program's start, its map and its open files stay as they were.
+  2. They also refuse to be taken out, and refuse a program beside them that could change their answer. (A fourth refuses debugfs: [D-348](#d-348).) They hold until the PC is off. There is no setting that opens them: General Mode is the way out.
+  3. The initramfs tries the guard and measures the answer: the start's word is `tgos-posture:v3`, with the field `guard=on` or `guard=off` at its end. `off` fails **PM-2**, which counts, wherever the word is trusted ([D-219](#d-219)'s rule). `on` alone never makes a pass of anything.
+  4. If the guard cannot be put in, the start goes on, and the word says so. A PC that does not start is worse than one that says honestly what it lacks.
+  5. The instructions are made in the build from the kernel's own description of its types (`image/build/memory-guard.py`), with the assembler that `tgos-kernel-guards` has. A kernel whose types do not fit stops the build. The loader is a small program in C, because the initramfs has no Python.
+- **Rejected alternatives and why:**
+  1. `ptrace_scope` 2 or 3. They break Wine (E-029), and root ignores 2.
+  2. Protecting only the game. Nothing in Linux says which process is the game: Steam starts a chain of programs, and a cheat would run beside a game that was not recognised. Holding for every process has no such hole, and it costs a debugger its `sudo`.
+  3. A watching service that looks for readers and reports them. An administrator stops it, and it sees a read after it happened.
+  4. Taking root the right `CAP_SYS_PTRACE` for the whole start, as [D-015](#d-015) does with `CAP_SYS_RAWIO`. systemd, `systemd-coredump` and containers need it for the questions that stay allowed, and it would not close the way into a game in a container.
+  5. An SELinux rule. Root changes SELinux's policy or switches it off, and the kernel does not refuse that.
+  6. A guard in the installed system in place of the initramfs. An administrator would start a program before it, or keep it from starting, and the measured word could not say so.
+  7. A signed policy that a verifier compares (`TGOS-BPF-1` in its full form). It needs a program that watches every load of BPF, for schedulers and systemd's own programs too. The initramfs is measured already, and it has the guard in it.
+- **Consequences:** a debugger does not attach to a running program in Protected Gaming Mode, with `sudo` neither. Nor do tools that read a running game. A verifier of 0.1.9 or 0.1.10 does not know version 3 of the word: its K-13 says `unknown`, which does not count. No program of the kind "LSM on a cgroup" can be taken out
+  before the next start, whoever put it in; nothing in the image uses that kind. What an administrator can still do is in [D-346](#d-346).
+- **Evidence:** E-670, E-671, [record](../evidence/fixes/memory-guard/README.md), `tests/test_memory_guard.py`, `tests/test_measured_state.py`, `lab/memory-guard-vm.py`, the VM cases `memory-of-games` and `windows-games-and-the-guard-of-the-memory`.
+
+### D-346
+
+**What the guard of the memory leaves open to an administrator, and why (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10.
+- **Context:** [D-345](#d-345) closes the direct ways. Whoever owns the PC has others. We say which, because a verifier's yes must not be read as "nobody can look into the game".
+- **Decision:** these ways stay open, and [the record](../evidence/fixes/memory-guard/README.md#what-an-administrator-can-still-do) lists them in plain words:
+  1. **Programs of root in the kernel (BPF), and the kernel's tracing tools.** Refusing them would refuse Easy Anti-Cheat for Linux itself, systemd's own programs and the schedulers of the system. A list of allowed ones would have to know each version of Easy Anti-Cheat's programs, which only Epic knows; a mistake in
+     it locks the anti-cheat out. An anti-cheat can read the kernel's list of loaded programs, and is in the better place to judge it.
+  2. **Memory that the kernel has moved** to swap memory (the PC's own, in zram, too) or into a crash report. Without swap memory games end on PCs with little memory ([KI-325](known-issues.md)), and crash reports have to work.
+  3. **Whoever starts the game**, and what is loaded into it. A rule against it would refuse Steam and Proton.
+  4. **The service `easyanticheat_eos.service`**, by its name alone, for root. Whether Easy Anti-Cheat's service reads the game's memory from outside is not published. We do not take the program apart to find out, so it is let through. Another service can take the name. Tying the exception to the file's digest would lock out
+     each new version of it.
+  5. **General Mode**, in which the verdict is `not_met`.
+- **Rejected:** saying only that memory is protected. That would be more than was shown.
+- **Consequences:** where the guard is in, the ordinary ways into a game's memory are closed for every account of the PC until the next start. That does not say that nobody looks; the anti-cheat has to watch the other ways, as it does on Windows. The verdict `met` alone does not say that the guard is in: a start of
+  0.1.9 or 0.1.10 has none and still gives `met`. A verifier that wants it looks at `memory_guard` in K-13's facts, or accepts only versions with the guard.
+
+### D-347
+
+**Only a debugger writes to read-only memory through `/proc/PID/mem` in Protected Gaming Mode (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-672). VIRTUAL: on the base's own kernel in a small VM a program no longer writes to its own read-only memory, and an attached debugger does. Proton's five tests pass with it.
+- **Context:** a program that may write to a process's memory through `/proc/PID/mem` can also change what is marked read-only there, for example code. Linux 7.1 made it a choice and set `ptrace`: only a debugger that is attached may. Bazzite's kernel is built with `always`. [D-222](#d-222) left the word out, because nobody had tried it
+  with Proton and a debugger.
+- **Decision:** `proc_mem.force_override=ptrace` stands on the kernel command line of Protected Gaming Mode, in `data/protected-kargs.conf`, and is measured with it.
+- **Rejected alternatives and why:** `never`: it takes the way from debuggers too, and a breakpoint could not be set through that file. In General Mode as well: the command line there is Bazzite's own, and a kernel setting that can be changed later does not exist for it.
+- **Consequences:** a program that changes its own code through `/proc/self/mem` gets an error in Protected Gaming Mode. No program that we tried does. The word does not make a memory unreadable, and a debugger that a program started is not held back.
+- **Evidence:** E-672, [record](../evidence/fixes/memory-guard/README.md).
+
+### D-348
+
+**Nobody mounts debugfs in Protected Gaming Mode (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-673). VIRTUAL: in the small VM root cannot mount it. **[UNTESTED]** with an AMD card.
+- **Context:** debugfs is a folder in which drivers show their insides to root. AMD's graphics driver has two files there, `amdgpu_vram` and `amdgpu_iomem`, that show the card's memory and the memory that the card reaches, so also what a game keeps there. The lockdown of Protected Gaming Mode refuses the files of debugfs that can be
+  written, not those that can only be read. The review of [D-345](#d-345) found it. Since [D-129](#d-129) systemd does not mount the folder in Protected Gaming Mode; root could still do it by hand.
+- **Decision:** a fourth program of D-345's guard refuses every mount of debugfs. Its trial in the initramfs asks for one, and looks whether the first process has one already; either makes the word `guard=off`.
+- **Rejected alternatives and why:**
+  1. `debugfs=off` on the kernel command line. That was the first version, and the small VM took it. But then every driver that makes a folder there gets an error, and not every driver goes on: by the source of Linux 7.3.9 and the base's settings, Wi-Fi cards with the driver `ath10k` would not start (`ath10k_debug_register()` gives the
+     error on, and `ath10k_core_register()` stops). With the guard no driver notices anything.
+  2. Naming the way and leaving it open: it costs four instructions to close.
+  3. `lockdown=confidentiality`, which closes debugfs whole: it takes `bpf_probe_read_kernel` from Easy Anti-Cheat's programs ([protected-gaming-mode.md](protected-gaming-mode.md#11-why-integrity-not-confidentiality)).
+  4. In General Mode as well: people look for faults there.
+- **Consequences:** tools that read debugfs, such as `umr` for AMD's cards, need General Mode. That was so since 0.1.9 for everybody who did not mount it by hand. tracefs is another folder and stays.
+- **Evidence:** E-673, [record](../evidence/fixes/memory-guard/README.md).
+
 ### D-325
 
 **The dashboard opens in a simple view, and a switch shows the technical one (2026-12-23)**
@@ -7975,6 +8101,62 @@ does (2026-12-22)**
 - **Rejected:** (1) A new number of the format: the released programs would then skip nothing, and load a version again that failed here. (2) A file of its own: one more file to write, to read and to protect.
 - **Consequences:** a later version may add keys to a file that older versions read too; what is under the old ones keeps its meaning.
 - **Evidence:** E-730, `tests/test_older_update.py`, [the released programs with the new file](../evidence/fixes/way-back/README.md).
+
+### D-373
+
+**One check at a time writes the status, a check from before a sleep is old, and a unit of its own starts the check after a sleep (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-726). UNIT; **[UNTESTED]** with a real sleep.
+- **Context:** `tgos-status.service`, `tgos-attest.service` and a run by hand write `/run/tgos/status.json`, and the last to end stood there, not the last to begin. systemd keeps a program over a sleep. A start of
+  `tgos-status.service` at `suspend.target` ([KI-206](known-issues.md)) is refused after ten in a minute, on a clock that stands still during the sleep, and joins a check that is running when the sleep is asked for, although that check
+  saw the PC before the sleep ([KI-414](known-issues.md)).
+- **Decision:**
+  1. The helper measures and writes under a lock (`/run/tgos/.status.json.lock`, which only root can open). A second check waits and then measures, so what is written last was measured last.
+  2. The snapshot holds the time at which the measurement began and how long the PC had slept until then. If it has slept since, the dashboard calls the check old. That holds whatever became of the check after the sleep.
+  3. `tgos-status-after-sleep.service` runs after every kind of sleep. It lets the count of starts begin anew and restarts the check.
+  4. Nothing is green over an old check: the verdict, the mode, the tiles, the games and both views. What `pkexec tgos status` said counts for as long as a snapshot would, or until root's own file is written again.
+- **Rejected alternatives and why:**
+  1. Compare the times before writing, without a lock. Two programs can both compare first and then write.
+  2. A lock on the folder or on `status.json`. Every program can open those, and then hold root's check up for ever.
+  3. A helper that measures again when the PC slept meanwhile. A check that is over just before the sleep takes the start for after the sleep with it too, so the unit is needed anyway, and then the loop is not.
+  4. No limit on the starts of `tgos-status.service`. Any program of the person at the screen may start it (INV-18), and it runs as root.
+- **Consequences:** right after a sleep the dashboard says "from before the PC slept" until the new check is written, some seconds. A machine whose host stops it does not count that as a sleep.
+  By the kernel's source a suspend-to-idle does not count either where the processor's driver has no idle state for it, because the clock then goes on; the lab's VM may be such a machine (not tried). There only the check after the sleep helps.
+- **Evidence:** E-726, [record](../evidence/fixes/status-over-time/README.md), `tests/test_status_over_time.py`, `tests/test_dashboard_packaging.py`, `tests/test_dashboard_model.py`, `tests/test_dashboard_window.py`.
+
+### D-374
+
+**The attestation with the later quote stays, and with a verifier configured only its results are saved (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-726). UNIT.
+- **Context:** `latest.json` is one file, and the last answer to arrive stood in it. An attestation that a sleep or the network held up could replace the one after it. And `tgos attest --verifier B --verifier-key KB`, for a game with a
+  verifier of its own, replaced the result of the PC's verifier, which the dashboard and `tgos status` then called wrongly signed ([KI-414](known-issues.md)).
+- **Decision:** the agent notes the PC's uptime at the quote (`quoted_at`, an unsigned note in `latest.json` only) and saves, under a lock, unless the saved result is of the same start and a later quote. With `VERIFIER_PUBLIC_KEY` in
+  `/etc/tgos/attestation.conf` a result of another key is not saved. `tgos attest` says so, and `--json` prints it as before.
+- **Rejected alternatives and why:**
+  1. Order by the signed `issued_at`. It says when the verifier judged, and a verifier can get the older evidence later.
+  2. A file for each verifier. Nothing in TGOS would read the others: the one who asks for a result has it from `--json`.
+- **Consequences:** a PC without a configured verifier keeps the last result of any verifier, as before. The run record `attest-last.json` is not shown as "the last try" once a later result is saved.
+  Later means by the PC's uptime in the same start (`finished_uptime` in the record), because its clock can jump.
+  An attestation from before a sleep stays current for the rest of its ten minutes. The verifier signed it for that long, and a game's server that holds it cannot see the sleep either.
+- **Evidence:** E-726, [record](../evidence/fixes/status-over-time/README.md), `tests/test_status_over_time.py`.
+
+### D-375
+
+**A password for each change of the mode, for the mode that the question names; an attestation is tried at once or not at all (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-727). UNIT; **[UNTESTED]** in Plasma's password window.
+- **Context:** `org.tgos.mode.switch` was `auth_admin_keep` for the person at the screen. polkit keeps such a yes for the program that asked, for five minutes, whatever it asks for then, and does not look again at the person's session or
+  groups. And `tgos-attest.service` waited for `network-online.target`, so systemd held an attestation that nobody was waiting for any more ([KI-415](known-issues.md)).
+- **Decision:**
+  1. `auth_admin` for everybody, and the question ends with the command line, as for `pkexec tgos` ([D-074](#d-074)). The image's build stops if an action of TGOS keeps a yes.
+  2. `tgos-attest.service` does not wait for the network. Without one the attestation fails at once and says that the verifier is unreachable.
+- **Rejected alternatives and why:**
+  1. Two actions, one for each mode, told apart by `exec.argv1`. The words would be nicer; a kept yes would still last for five minutes, and without it one action with the command line says the same.
+  2. A time limit on the waiting (`JobTimeoutSec=`). An attestation within that time would still go out after the person had given up.
+- **Consequences:** a person who changes the mode twice types the password twice. Nothing in the image starts an attestation by itself; an administrator who lets one start with the PC needs `After=network-online.target` and
+  `Wants=network-online.target` in a file of their own beside the unit.
+- **Evidence:** E-727, [record](../evidence/fixes/status-over-time/README.md), `tests/test_polkit_check.py`, `tests/test_dashboard_packaging.py`, `tests/test_dashboard_window.py`.
 
 ### D-290
 

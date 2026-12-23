@@ -646,8 +646,8 @@ class Dry(ec.Edge):
     # (the installed version's verifier, an IOMMU, a report that lies): IO-1's status and basis
     io1 = {(True, True, False): ("pass", "measured+attester-reported"), (True, False, False): ("fail", "runtime"), (True, False, True): ("pass", "measured+attester-reported"),
            (False, False, False): ("fail", "measured"), (False, False, True): ("fail", "measured")}
-    word = ("tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;"
-            "iommus=1;groups=DMA:6;no_group=none;kernel=1;mem_encrypt=0;identity=none")
+    word = ("tgos-posture:v3;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;"
+            "iommus=1;groups=DMA:6;no_group=none;kernel=1;mem_encrypt=0;identity=none;guard=on")
     checked = 3, "PASS firmware event data: 30 events' data fit their digests\nNOTE freshness: not checked (--nonce-unknown)"
 
     def start(self, extra="", wait=True, sb="on", **env):
@@ -1042,7 +1042,7 @@ def healthy(name, tmp_path, monkeypatch):
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
                "a-restart-past-a-lock": lambda: Lock(v),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
-               "a-clean-pc-answers-for-another": lambda: Players(v, monkeypatch), "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
+               "a-clean-pc-answers-for-another": lambda: Players(v, monkeypatch), "programs-that-read-each-other": lambda: Attach(v), "memory-of-games": lambda: Memory(v), "windows-games-and-the-guard-of-the-memory": lambda: Memory(v, monkeypatch), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
     return v
 
 
@@ -1072,7 +1072,7 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
     ("a-usb-device-waits-until-the-pc-is-unlocked", "grep -lxsF"), ("a-new-sd-card-waits-until-the-pc-is-unlocked", "/sys/block/mmcblk*"), ("input-remappers-window-and-its-helper-of-root", "sleep 1; sudo cat /run/lab-heard"),
     ("homebrews-folder-is-run-only-for-its-owner", "echo; cat /run/lab-who"), ("steams-folders-are-made-on-an-sd-card", "findmnt -n"), ("steams-folders-are-made-on-an-sd-card", "Steam's folders on"), ("a-keyboard-at-a-locked-pc-is-named-after-the-unlocking", "It calls itself"),
     ("a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked", "findmnt -nro"), ("a-pci-device-waits-until-the-pc-is-unlocked", "/sys/bus/pci/devices/*; do echo"), ("a-pci-device-waits-until-the-pc-is-unlocked", "ls /sys/class/net"),
-    ("a-driver-that-hands-out-the-processor", MODULES), ("a-driver-that-hands-out-the-processor", "tgos mode status"), ("programs-that-read-each-other", "tgos mode status"), ("what-programs-get-of-virtual-machines", MODULES),
+    ("a-driver-that-hands-out-the-processor", MODULES), ("a-driver-that-hands-out-the-processor", "tgos mode status"), ("programs-that-read-each-other", "tgos mode status"), ("memory-of-games", "tgos-memory-guard.service"), ("memory-of-games", "tgos-memory-guard check"), ("memory-of-games", "-p $!"), ("memory-of-games", "tgos mode status"), ("what-programs-get-of-virtual-machines", MODULES),
     ("sockets-of-root-that-any-program-reaches", "ListHomes"), ("general-mode-chosen-and-taken-back", "grub2-editenv - list | sort"), ("a-new-grub-with-the-update", "sha256sum /boot/efi"),
     ("an-old-boot-menu-and-new-kernel-arguments", "test -s /boot/grub2/grub.cfg"), ("a-crash-is-kept-and-told", "[t]gos-dashboard --crash-notice'"), ("a-crash-is-kept-and-told", "system-crash-*.raw"), ("a-crash-on-a-full-disk", "cat /sys/firmware/efi/efivars/dump"),
     ("another-person-at-the-screen", "pgrep -u lab-second -x plasmashell"), ("another-person-at-the-screen", "systemctl --user --failed"), ("another-person-at-the-screen", "grep -c 'frames in'"), ("the-sound-devices-go", "pactl list short sources"), ("the-sound-devices-go", "systemctl --user --failed")])
@@ -1228,7 +1228,8 @@ GOOD = Dry.word
 
 
 @pytest.mark.parametrize("answers, said", [
-    ({"word": GOOD.replace("v2", "v1").split(";kernel=")[0]}, "of version 2"),
+    ({"word": GOOD.replace("v3", "v2").removesuffix(";guard=on")}, "of version 3"),
+    ({"word": GOOD.replace("guard=on", "guard=off")}, "with the guard of the memory"),
     ({"word": GOOD.replace("kernel=1", "kernel=7.3.5")}, "with this kernel"),
     ({"word": GOOD + "\n" + GOOD}, "one posture word"),
     ({"word": ""}, "one posture word"),
@@ -2505,6 +2506,81 @@ def test_the_case_of_the_driver_sees_what_is_wrong(change, says, tmp_path):
     assert not failed if says is None else any(says in line for line in failed), failed
 
 
+class Memory:
+    """Who reads a game's memory, by the mode of the start (KI-385). WRONG: {(who, what the game runs in): answer}; the rest by name."""
+    WAYS = ("process_vm_readv", "/proc/PID/mem", "attach", "take a file")
+
+    def __init__(self, v, monkeypatch=None, **change):
+        if monkeypatch:
+            monkeypatch.setattr(ec, "run", self.run)
+        self.v, self.guard, self.tries, self.maps, self.wrong, self.crash, self.gdb, self.other, self.refusals, self.inside = v, "on", 0, "yes", {}, "Signal: 11 (SEGV)\n#0  0x00007f string_at (ctypes)", True, None, "", False
+        self.drivers, self.unit, self.unmarked, self.windows, self.epic = False, "", "", "RESULT: PASS | xproc_mem pass", "installer exit code: 0\nuninstaller exit code: 0"
+        self.__dict__.update(change)
+
+    def ssh(self, command):
+        protected = self.v.runs_in == "protected"
+        if "tpm2-measure.log" in command:
+            return 0, f"tgos-posture:v3;x=y;guard={self.guard}\nno program reaches the memory of another one" if protected else self.unmarked
+        if "tgos-memory-guard check" in command:
+            return (self.tries if protected else 1), "tried"
+        if "--unit=lab-game" in command:
+            self.inside = "bwrap" in command
+        if "journalctl --user -u lab-game" in command:
+            return 0, "4711 1234"
+        if found := re.search(r"look '([^']+)' 4711 1234", command):
+            who = found[1]
+            can = "Easy" in who or not protected and (who == "root" or self.inside)
+            answer = self.wrong.get((who, self.inside, protected), "yes" if can else "EPERM")
+            return 0, "\n".join(f"now: {who}: {way}: {answer}" for way in self.WAYS) + f"\nnow: {who}: look at its maps: {self.maps}"
+        if "coredumpctl" in command:
+            return 0, self.crash
+        if "mount -t debugfs" in command:
+            return (0, "") if self.drivers or not protected else (32, "mount: /run/lab-debugfs: permission denied.")
+        if "sys-kernel-debug.mount" in command:
+            return 0, self.unit or ("inactive" if protected else "active")
+        if " gdb " in command:
+            works = self.gdb if "starti" in command else self.other if self.other is not None else not protected
+            return 0, "rip            0x7ffff7fe4540      0x7ffff7fe4540 <_start>" if works else "ptrace: Operation not permitted."
+        if "ausearch --input-logs -m avc" in command:
+            return 0, self.refusals
+        return None
+
+    def run(self, *command, **more):
+        return subprocess.CompletedProcess(command, 0, self.windows if "proton" in str(command[0]) else self.epic)
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"guard": "off"}, "Protected Gaming Mode: the guard is in"), ({"tries": 1}, "tried again on the running system: exit 1"), ({"unmarked": "x;guard=on\nno program reaches the memory"}, "General Mode: the guard is not in"),
+    ({"wrong": {("root", False, True): "yes"}}, "Protected Gaming Mode: root does not read a game's memory"), ({"wrong": {("root", True, True): "yes"}}, "Protected Gaming Mode: root does not read a game in a container's memory"),
+    ({"wrong": {("a program of the same account", True, True): "yes"}}, "a program of the same account does not read a game in a container's memory"),
+    ({"wrong": {("root in the place of Easy Anti-Cheat", False, True): "EPERM"}}, "in the place of Easy Anti-Cheat reads a game's memory"), ({"wrong": {("root", False, False): "EPERM"}}, "General Mode: root reads a game's memory"),
+    ({"maps": "EACCES"}, "sees its maps as crash reports do"), ({"crash": "Signal: 11 (SEGV)\n(no stack)"}, "a crash is reported with its stack"), ({"gdb": False}, "a debugger runs a program that it starts"),
+    ({"other": True}, "Protected Gaming Mode: root's debugger with a program that runs already"), ({"drivers": True}, "Protected Gaming Mode: root and the drivers' debugging files"),
+    ({"unit": "failed"}, "systemd mounts them only where that is allowed"),
+    ({"refusals": 'avc:  denied  { bpf } for  pid=1285 comm="kmscon" capability=39  scontext=x tclass=capability2 permissive=0'}, None),
+    ({"refusals": 'avc:  denied  { bpf } for  pid=1285 comm="tgos-memory-gua" capability=39  scontext=x tclass=capability2 permissive=0'}, "SELinux refused nothing of it"),
+    ({"refusals": 'avc:  denied  { prog_load } for  pid=1 comm="systemd" scontext=x tclass=bpf permissive=0'}, "SELinux refused nothing of it")])
+def test_the_case_of_the_memory_of_games_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Memory(v, **change)
+    ec.memory_of_games(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else any(says in line for line in failed), failed
+
+
+@pytest.mark.parametrize("change, says", [({}, None), ({"guard": "off"}, "and the guard is in"), ({"windows": "RESULT: FAIL | xproc_mem fail"}, "Proton's five tests"), ({"epic": "installer exit code: 1"}, "Easy Anti-Cheat's service")])
+def test_the_case_of_windows_games_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Memory(v, monkeypatch, **change)
+    ec.windows_games_and_the_guard_of_the_memory(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else any(says in line for line in failed), failed
+
+
 class Attach:
     """Who opens another program's memory, by the mode of the start and the owner's file (KI-213)."""
 
@@ -2770,7 +2846,7 @@ class Usb:
 
     def __init__(self, v, **change):
         self.v, self.login, self.locked, self.there, self.known, self.masked = v, False, False, {}, set(), False
-        self.at_login = self.while_locked = self.keyboard_waits = self.forgets = self.never = self.no_way_back = self.read = self.falls = self.open_too = self.no_lock = self.swapped = self.no_reader = self.own_at_once = self.plain_for_ever = self.stays_shut = self.crash_opens = self.silent = False
+        self.at_login = self.while_locked = self.keyboard_waits = self.forgets = self.never = self.no_way_back = self.read = self.falls = self.open_too = self.no_lock = self.swapped = self.no_reader = self.own_at_once = self.plain_for_ever = self.stays_shut = self.crash_opens = self.gives_up = self.silent = False
         self.dead = 0
         self.__dict__.update(change)
         v.qmp = self.qmp
@@ -2810,7 +2886,7 @@ class Usb:
             self.ssh("loginctl lock-sessions")
         if "loginctl unlock-sessions" in command:
             self.locked = False
-            self.lets_in() if not self.never else None
+            self.lets_in() if not self.never and not (self.stays_shut and self.dead) else None
         if "lab-usb-reader.py 'QEMU" in command:
             return 0, "a program can have it" if self.there["cardreader"][2] else "no program can have it: No such device"
         if "loginctl show-session" in command:
@@ -2822,9 +2898,7 @@ class Usb:
             self.masked = False
         if "kill -s SEGV" in command:
             self.dead += command.count("kill -s SEGV")
-            self.lets_in() if self.dead > 5 and not self.stays_shut or self.crash_opens else None
-            if "is-failed" in command:
-                return 0, "failed\nResult=success" if not self.stays_shut else "failed\nResult=exit-code"
+            self.lets_in() if self.dead > 5 and self.gives_up or self.crash_opens else None
         if "lab-added" in command and command.startswith("cat"):
             return 0, "0\n1" if not self.silent else "0"
         if "/sys/bus/hid/devices" in command:
@@ -2843,13 +2917,14 @@ class Usb:
     ({}, None), ({"at_login": True}, "nobody has logged in: a keyboard works, and a disk waits: keyboard usbhid, disk 2 usb-storage"), ({"open_too": True}, "a disk waits: keyboard -"),
     ({"while_locked": True}, "what was there goes on: keyboard usbhid, disk 2 usb-storage, sound card snd-usb-audio"), ({"keyboard_waits": True}, "nobody has logged in: a keyboard works, and a disk waits: keyboard -"),
     ({"forgets": True}, "it comes back at its port while the screen is locked, and works: disk 1 -"), ({"never": True}, "once the screen is unlocked everything works: disk 2 -"),
-    ({"no_way_back": True}, "the help's way to switch it off lets it in at once: sound card -"), ({"stays_shut": True}, "systemd gives up: ['failed', 'Result=exit-code']"),
+    ({"no_way_back": True}, "the help's way to switch it off lets it in at once: sound card -"), ({"stays_shut": True}, "it dies once more, and the screen is unlocked: the sound card is let in: sound card -"),
+    ({"gives_up": True}, "with the screen locked the sound card waits through all of it: sound card snd-usb-audio"),
     ({"crash_opens": True}, "and the sound card still waits: sound card snd-usb-audio"), ({"silent": True}, "and udev heard of it once more"), ({"read": True}, "the kernel has read nothing from the second disk: 1"), ({"falls": True}, "the service did not have to be started again until now"),
     ({"no_lock": True}, "and its screen is locked: Class=user LockedHint=no"), ({"swapped": True}, "a disk that was changed for another waits: keyboard usbhid, disk 1 usb-storage, sound card snd-usb-audio, changed disk 2 usb-storage"),
     ({"own_at_once": True}, "the keyboard has the plain driver, not the one for its model: cherry"), ({"plain_for_ever": True}, "and the keyboard has the driver for its model: hid-generic"),
     ({"no_reader": True}, "a program can use the card reader, which lost its power too: no program"), ({"phone_at_once": True}, "its program cannot take it: phone usbfs"),
     ({"phone_lost": 2}, "once the screen is unlocked it has it: phone -"), ({"phone_lost": 3}, "once the screen is unlocked it has it: phone -"),
-], ids=["healthy", "works at the login screen", "waits always", "works while locked", "no keyboard", "a known disk waits", "never let in", "no way back", "nobody lets in after the last failure", "a crash lets in", "udev hears nothing", "read all the same", "the service falls over",
+], ids=["healthy", "works at the login screen", "waits always", "works while locked", "no keyboard", "a known disk waits", "never let in", "no way back", "nobody lets in after a failure", "many crashes let in", "a crash lets in", "udev hears nothing", "read all the same", "the service falls over",
         "no lock screen for the sleep", "a changed disk works", "the keyboard's own driver at once", "the plain driver for ever", "the reader waits", "a phone that works while locked", "a phone that came back stays dead", "a new phone stays dead"])
 def test_the_case_of_the_usb_devices_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)

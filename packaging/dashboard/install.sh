@@ -58,10 +58,12 @@ sed -i -e 's|@MODULE@|tgos.dashboard.__main__|' "$DESTDIR$BINDIR/tgos-dashboard"
 subst "$HERE/launcher.py.in" "$DESTDIR$LIBEXECDIR/tgos/tgos-dashboard-helper" 0755
 sed -i -e 's|@MODULE@|tgos.dashboard.helper|' "$DESTDIR$LIBEXECDIR/tgos/tgos-dashboard-helper"
 subst "$HERE/tgos-status.service" "$DESTDIR$UNITDIR/tgos-status.service" 0644
+subst "$HERE/tgos-status-after-sleep.service" "$DESTDIR$UNITDIR/tgos-status-after-sleep.service" 0644
 subst "$HERE/tgos-attest.service" "$DESTDIR$UNITDIR/tgos-attest.service" 0644
-for target in multi-user suspend hibernate hybrid-sleep suspend-then-hibernate; do      # as [Install] of the unit says
+for target in multi-user suspend hibernate hybrid-sleep suspend-then-hibernate; do      # as [Install] of the units says
+  unit=tgos-status-after-sleep.service; [[ $target != multi-user ]] || unit=tgos-status.service
   install -d -m 0755 "$DESTDIR$UNITDIR/$target.target.wants"
-  ln -sfn ../tgos-status.service "$DESTDIR$UNITDIR/$target.target.wants/tgos-status.service"
+  ln -sfn "../$unit" "$DESTDIR$UNITDIR/$target.target.wants/$unit"
 done
 install -D -m 0644 "$HERE/80-tgos-dashboard.preset" "$DESTDIR$PREFIX/lib/systemd/system-preset/80-tgos-dashboard.preset"
 install -D -m 0644 "$HERE/tgos-dashboard.tmpfiles" "$DESTDIR$PREFIX/lib/tmpfiles.d/tgos-dashboard.conf"

@@ -37,9 +37,15 @@ Not shown: a real Wi-Fi card and a real access point; a hotel's sign-in page; IP
 
 - From the moment the PC joins the network until it has an address and the script has run, the usual zone holds. This is the whole wait for the network's DHCP, seconds as a rule. NetworkManager runs no script earlier. A computer nearby can use IPv6's own local addresses in that time. If the script fails, the usual zone stays; the journal then
   has a line of `nm-dispatcher`.
+- When the PC goes from such a network to another one on the same card while the script is still busy, the other network can get `public` until the next connection: games at home are not found then. Nothing is opened by it (UNIT, with stand-ins; not seen with the real NetworkManager).
 - Whoever changes the zone or "metered connection" of the network in its settings while connected gives it the usual zone again until the next connection, unless they chose another one (tried with 1.46).
 - A Wi-Fi with one password for all guests, a cable in a hotel, and a phone network keep the usual zone. The PC cannot tell them from home.
 - A program of the PC's owner can choose a zone for a network by itself: NetworkManager asks for no password for that ([D-239](../../../docs/decisions.md#d-239)).
+
+## Later: the firewall starts again while the PC joins (E-725)
+
+The script asked `firewalld` for the usual zone and ended without an answer. When `firewalld` was starting again or was off for a moment, NetworkManager was never told, and gave the network the usual zone for the whole connection once `firewalld` was back. Now the script reads the usual zone in `/etc/firewalld/firewalld.conf` when it gets no answer,
+and tells NetworkManager also when the firewall does not take the change. UNIT, with stand-ins (`tests/test_open_wifi.py`). Not shown: the real NetworkManager at a restart of `firewalld`, and whether SELinux lets a script of NetworkManager read that file.
 
 ## Review
 

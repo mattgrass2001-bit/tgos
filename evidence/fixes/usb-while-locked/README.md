@@ -39,12 +39,11 @@ Three kinds of devices are not held back:
 - **Hubs.** A keyboard behind a hub would be dead otherwise.
 - **What was there before.** A device goes on, or comes back and works, when the same description (without its version number) and the same serial number were at the same port while the PC was unlocked, or in the first minute after its start. Many devices leave and come back when a PC wakes up.
 
-Nothing is held back in the first minute after the start: slow devices of the PC itself still come then. If somebody logs in and locks the screen within that minute, it holds back from then on.
+Nothing is held back in the first minute after the start: slow devices of the PC itself still come then. The minute goes on in a sleep. If somebody logs in and locks the screen within that minute, it holds back from then on.
 
 A part of a device that the administrator has switched off, by hand or with a rule of `udev`'s, stays off: the program lets each part in once.
 
-The program writes down what it decides before it does it. If it dies, systemd starts it again, and it goes on from there: what waited still waits. When it dies again and again (five new starts in two minutes), systemd gives up and `tgos-devices-release.service` lets everything in, because a person at an open PC has to be able to use
-it. A shutdown lets nothing in.
+The program writes down what it decides before it does it. If it dies, systemd starts it again, and it goes on from there: what waited still waits. systemd never gives up, and after a failure only an open screen lets everything in ([E-724](../locked-pc-moments/README.md); in the runs below it was let in after five new starts in two minutes). A shutdown lets nothing in.
 
 To switch it off for good: `sudo systemctl mask --now tgos-devices-while-locked.service`. That also lets in what waits.
 
@@ -68,7 +67,7 @@ When a PC sleeps, some USB devices lose their power, and at the wake-up the lock
 | Screen at a dock | A screen over DisplayPort or HDMI is no USB device and is not touched. One with a USB graphics chip (DisplayLink) goes on when it was there before, and stays dark until the unlocking when it is new | **[UNTESTED]** |
 | Another device at the place of one that was there | It waits | small VM; a VM with the whole image |
 
-A PC that is locked and falls asleep in the same moment may reach the program only after the wake-up. So the program does not take what it finds then for known: only what it had seen before the locking counts (UNIT).
+A PC that is locked and falls asleep in the same moment may reach the program only after the wake-up. So the program does not take what it finds then for known: only what it had seen before the locking counts (UNIT). A new device can have its driver until then, and loses it ([D-372](../../../docs/decisions.md#d-372)).
 
 ## What this does not do
 

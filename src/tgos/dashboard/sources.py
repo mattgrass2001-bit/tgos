@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import os
 import stat
+import time
 from pathlib import Path
 
 from .. import attestconf
@@ -144,6 +145,16 @@ def local_boot_id() -> str | None:
         return None
 
 
+def slept() -> float:
+    """How many seconds this PC has slept since its start: one clock goes on meanwhile, the other stands still."""
+    return time.clock_gettime(time.CLOCK_BOOTTIME) - time.clock_gettime(time.CLOCK_MONOTONIC)
+
+
+def measured_from_now() -> dict:
+    """For the `meta` of a check that begins now. What it says is never newer than this time, and nothing from before a sleep is of now."""
+    return {"generated_at": int(time.time()), "slept": slept()}
+
+
 def tgos_command() -> str:
     return next((p for p in TGOS_BINARIES if os.path.isfile(p) and os.access(p, os.X_OK)), TGOS_BINARIES[0])
 
@@ -188,7 +199,7 @@ def gather(status_file: str | None = None, games_file: str | None = None, attest
     attestation_file, attestation_conf (--attestation-file, --attestation-conf): files the user chose, so the result is shown
     as UNTRUSTED test data and never used, and the privileged actions that depend on it are off (KI-98), as for status_file."""
     from .actions import ATTEST_UNIT, STATUS_UNIT, mode_helper, unit_startable
-    inp = Inputs(tgos_command=tgos_command(), local_boot_id=local_boot_id(), mode_helper=mode_helper(),
+    inp = Inputs(tgos_command=tgos_command(), local_boot_id=local_boot_id(), slept=slept(), mode_helper=mode_helper(),
                  status_unit=unit_startable(STATUS_UNIT), attest_unit=unit_startable(ATTEST_UNIT))
     inp.attestation_untrusted = " and ".join(opt for opt, given in (("--attestation-file", attestation_file),
                                                                     ("--attestation-conf", attestation_conf)) if given)

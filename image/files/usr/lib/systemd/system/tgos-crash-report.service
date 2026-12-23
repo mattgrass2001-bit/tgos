@@ -30,6 +30,8 @@ SupplementaryGroups=wheel
 CapabilityBoundingSet=
 NoNewPrivileges=yes
 ProtectSystem=strict
+# strict leaves /run open beside ProtectKernelTunables= and ProtectControlGroups= (E-607). RuntimeDirectory= stays writable.
+ReadOnlyPaths=/run
 ProtectKernelTunables=yes
 ReadWritePaths=-/sys/module/efi_pstore/parameters -/sys/fs/pstore -/sys/firmware/efi/efivars
 InaccessiblePaths=-/var/lib/tgos/aks

@@ -548,7 +548,8 @@ answer is read up to 4 MiB, a refusal text is cut to 300 characters, and a resul
 than 4 MiB is refused and not saved; `tgos status` reads no more than that (audit L-2).
 
 `/var/lib/tgos/attestation/latest.json` carries the unsigned agent annotations `agent_check`, `authenticated`, `boot_id`,
-`verifier_url` and `received_at`. What `tgos attest --json` prints has only the first two and `verifier_url` beside the
+`verifier_url`, `received_at` and, since the version after 0.1.10, `quoted_at` (the PC's uptime at the quote: a result does not replace one of a later quote of the same start, and with
+`VERIFIER_PUBLIC_KEY` configured a result of another verifier is not saved, [D-374](decisions.md#d-374)). What `tgos attest --json` prints has only the first two and `verifier_url` beside the
 signed result (since 0.1.9, [D-184](decisions.md#d-184)): give a relying party that, not `latest.json`. `tgos status` and the dashboard re-verify the signature with their own pinned key and check the signed
 lifetime. They compare the result's boot with the running one: `tgos status` by the recorded `boot_id`, the dashboard
 by the TPM reset counter in the signed quote where a result of a verifier up to 0.1.8 has one, else by `boot_id` too
@@ -703,7 +704,10 @@ or 0x01; its value is informational. Any further PCR 14 event fails MB-2 and K-1
   from 0.1.9 send. It is shown and not counted ([D-180](decisions.md#d-180), E-377). For the version after 0.1.10 the states of
   a version 2 word decide K-2 to K-5, IO-1 and IO-2 ([D-219](decisions.md#d-219), E-476): a state that contradicts the check
   fails it (IO-2 warns), whatever the attester reports, and one that meets it makes the basis of a remote pass
-  `measured`. No other status changes. Every state's result is in K-13's `evidence.requirements`.
+  `measured`. No other status changes. Every state's result is in K-13's `evidence.requirements`. Version 3 of the word, for the same
+  version, ends with `guard=on` or `guard=off`: whether the initrd's guard keeps programs, root's included, out of other programs' memory. `off`
+  fails PM-2 by the same rule; `on` changes no status ([D-345](decisions.md#d-345), E-671). A relying party that wants the guard
+  looks at `memory_guard` in K-13's facts, or accepts only releases that have it: a start of 0.1.9 or 0.1.10 has none and gives `met`. Verifiers of 0.1.9 and 0.1.10 read versions 1 and 2, and say `unknown` in K-13 for version 3.
 - **K-5 (remote)** passes if the measured `lsm=` requests bpf and the attester reports bpf as active. Only the request is
   proven; whether the kernel has `CONFIG_BPF_LSM` is attester-reported (threat-model R14). Without a measured `lsm=` or
   without the report K-5 is `unknown`. With K-13's word the active LSMs are measured (above).

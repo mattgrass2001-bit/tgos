@@ -23,7 +23,7 @@ from typing import BinaryIO, Callable
 MODULE = "usr/lib/dracut/modules.d/99tgos-pin"          # the module's own files, in the image
 UNITS = "usr/lib/systemd/system"
 _SCRIPTS = ("measure-deployment", "pin-config", "pcr-cap", "rawio-lock", "initrd-smart", "panic-restart")
-_SERVICES = ("measure-deployment", "pin-config", "rawio-lock", "initrd-smart", "panic-restart")
+_SERVICES = ("measure-deployment", "pin-config", "rawio-lock", "memory-guard", "initrd-smart", "panic-restart")
 
 # What module-setup.sh's install() puts into the initramfs: path in the initramfs -> (the module's file, mode or None).
 # tests/test_initramfs_contents.py reads module-setup.sh and fails when the two lists differ.
@@ -41,6 +41,7 @@ WANTS: tuple[tuple[str, str], ...] = (
     ("initrd-root-fs.target", "tgos-pin-config.service"),
     ("initrd.target", "tgos-measure-deployment.service"),
     ("sysinit.target", "tgos-rawio-lock.service"),
+    ("sysinit.target", "tgos-memory-guard.service"),
     ("sysinit.target", "tgos-initrd-smart.service"),
     ("sysinit.target", "tgos-panic-restart.service"),
 )
@@ -56,10 +57,10 @@ BASE_WANTS: tuple[tuple[str, str], ...] = (
 # The targets that start them, kept like the base's units (second review, "not covered").
 TARGETS = tuple(sorted({t for t, _ in WANTS + BASE_WANTS}))
 # The programs the module's scripts run (its check() and inst_multiple); their interpreters are read from the scripts.
-PROGRAMS = ("sha256sum", "readlink", "lsattr", "sleep", "systemctl", "smartctl", "systemd-pcrextend")
+PROGRAMS = ("sha256sum", "readlink", "lsattr", "sleep", "systemctl", "smartctl", "systemd-pcrextend", "tgos-memory-guard")
 # Programs the scripts run that the module leaves to dracut's base modules (review RI8-6).
 BASE_PROGRAMS = ("mkdir", "cat", "mv")
-_PROGRAM_DIRS = ("usr/bin", "usr/sbin", "bin", "sbin", "usr/lib/systemd")
+_PROGRAM_DIRS = ("usr/bin", "usr/sbin", "bin", "sbin", "usr/lib/systemd", "usr/libexec/tgos")
 # The base's /etc copy would win over the initrd's usr/lib file, and install() removes it.
 ABSENT = ("etc/ostree/prepare-root.conf",)
 # What tgos-crash-reboot.conf sets, and what the initrd's systemd must end up with (E-262). systemd v262 also reads the

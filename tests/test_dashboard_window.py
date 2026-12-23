@@ -10,6 +10,7 @@ import importlib
 import json
 import re
 import sys
+import time
 import types
 from pathlib import Path
 from xml.etree import ElementTree
@@ -488,6 +489,59 @@ def test_an_open_window_does_not_go_on_showing_what_is_no_longer_true(app, scree
     assert fn(*args) is False and at["updates"] == 120.0                          # at the place where the reader was
 
 
+def test_an_open_window_notices_that_the_pc_slept(app, screen, monkeypatch):
+    """KI-414: the last check is old from then on, before the next one is written and also if none comes."""
+    s = screen()
+    (_seconds, watch), = s.watches
+    built = []
+    monkeypatch.setattr(s.win, "pages", {})
+    monkeypatch.setattr(s.win, "reload", lambda: built.append(1), raising=False)
+    monkeypatch.setattr(s.win, "get_mapped", lambda: True, raising=False)
+    assert watch() is True and not built
+    real = time.clock_gettime
+    monkeypatch.setattr(time, "clock_gettime", lambda clock: real(clock) + (60 if clock == time.CLOCK_BOOTTIME else 0))
+    assert watch() is True and built == [1]
+
+
+@pytest.mark.parametrize("then", ["root checks again", "a day goes by", "the password comes late"])
+def test_a_result_from_pkexec_does_not_stay_for_ever(app, screen, monkeypatch, tmp_path, then):
+    """Refresh has asked `pkexec tgos status --json` (the units are not installed), and the PC was fine. Then root's file says that a check fails, or nothing is checked for a day."""
+    import test_dashboard_simple as T
+    from tgos.dashboard import sources
+    for name in ("STATUS_SNAPSHOT", "ATTESTATION_LATEST", "ATTEST_RUN", "ATTESTATION_CONF"):
+        monkeypatch.setattr(sources, name, tmp_path / name)
+    monkeypatch.setattr(sources, "_not_root_only", lambda st: None)                                         # these files belong to whoever runs the tests
+    monkeypatch.setattr(app.act, "unit_installed", lambda *a: False)
+    s = screen("--page", "overview", "--view", "simple")
+    monkeypatch.setattr(s.win, "get_mapped", lambda: True, raising=False)
+    for sw in s.win.pages.values():
+        sw.get_vadjustment = lambda: types.SimpleNamespace(get_value=lambda: 0.0, set_value=lambda v: None)
+    s.win.on_refresh()
+    asked = [app.act.PKEXEC, app.tgos_command(), "status", "--json"]
+    assert asked in s.ran
+    now = time.time()
+    if then == "the password comes late":                           # nobody can say when in the 20 minutes the check was made
+        monkeypatch.setattr(time, "time", lambda: now + 1200)
+    while s.running:
+        s.finish(out=json.dumps(T.MADE["met"]) if s.running[0][0] == asked else None)
+    good = "This PC meets the security requirements"
+    if then == "the password comes late":
+        assert good not in page(s) and "The last security check is old." in page(s)
+        return
+    assert good in page(s)
+    s.win.watch()
+    assert good in page(s)
+    now = time.time()
+    if then == "root checks again":
+        (tmp_path / "STATUS_SNAPSHOT").write_text(json.dumps(T.MADE["Secure Boot is off"] | {"meta": {"generated_at": int(now) + 60, "boot_id": sources.local_boot_id()}}))
+        now += 61
+    else:
+        now += 86400
+    monkeypatch.setattr(time, "time", lambda: now)
+    s.win.watch()
+    assert good not in page(s) and ("Secure Boot" if then == "root checks again" else "The last security check is old.") in page(s)
+
+
 def test_a_second_start_hands_its_page_to_the_open_window(app, screen, monkeypatch):
     s = screen("--page", "games")
     a = app.DashboardApp(s.win.args)
@@ -702,6 +756,75 @@ def test_general_mode_offers_the_way_back(app, screen, measured):
     s = screen("--page", "overview")
     s.win.on_mode("general")
     assert s.dialog.said()[0] == "Restart into General mode?" and "It lasts for one start" in s.dialog.said()[1]
+
+
+def test_one_question_about_the_mode_at_a_time(screen, measured):
+    """A double click, or another program of the person: GTK offers the window's action "mode-general" to all of them on the session bus. A second question would lie over the first."""
+    s = screen("--page", "overview")
+    s.win.on_mode("general")
+    first = s.dialog
+    s.win.on_mode("general")
+    assert s.dialog is first and first.said()[0] == "Restart into General mode?"
+    first.answer("restart")
+    assert [cmd[-2:] for cmd in s.ran] == [["general", "--reboot"]]
+
+
+def test_an_answer_about_the_mode_while_root_is_busy_starts_nothing_more(screen, measured):
+    """As for the way back (review UP-8): a measurement began behind the question."""
+    s = screen("--page", "overview")
+    s.win.on_mode("general")
+    question = s.dialog
+    s.win.set_busy(True)
+    question.answer("restart")
+    assert s.ran == [] and s.dialog.said() == ("Not now", upd.BUSY)
+    s.dialog.answer("ok")
+    s.win.set_busy(False)
+    s.win.on_mode("general")
+    s.dialog.answer("restart")
+    assert [cmd[-2:] for cmd in s.ran] == [["general", "--reboot"]]
+
+
+def test_a_try_that_never_started_is_not_explained_with_the_reason_of_an_earlier_one(app, screen, monkeypatch):
+    """After several tries systemd refuses the next one at once, and the record of the last try is still the one that found no network."""
+    away = {"ok": False, "error": "verifier unreachable", "started_at": 1}
+    record = {"now": away}
+    monkeypatch.setattr(app, "read_root_json", lambda path: (record["now"], "", None))
+    s = screen("--page", "overview")
+    monkeypatch.setattr(s.win, "action_state", lambda _id: types.SimpleNamespace(enabled=True, reason="", command=[app.act.PKEXEC, app.act.TRIGGER, "attest"]), raising=False)
+    s.win.on_attest()
+    s.finish(rc=1, err="Job for tgos-attest.service failed because start of the service was attempted too often.")
+    assert "attempted too often" in s.dialog.said()[1] and "unreachable" not in s.dialog.said()[1]
+    s.dialog.answer("ok")
+    s.win.on_attest()
+    record["now"] = away | {"started_at": 2}
+    s.finish(rc=1, err="Job for tgos-attest.service failed.")
+    assert "Attestation failed: verifier unreachable" in s.dialog.said()[1]
+
+
+@pytest.mark.parametrize("name", ["checks", "overview"])
+def test_an_old_check_has_no_green_row(app, screen, measured, monkeypatch, name):
+    import test_dashboard_simple as T
+    s = screen("--page", name, "--view", "advanced")
+    noted = {"SB-5", "K-11", "K-12", "K-13"}                       # they do not count, and the page tells them in plain words
+    monkeypatch.setitem(T.MADE, "met", T.MADE["met"] | {"checks": [c | ({"status": "pass"} if c["id"] in noted else {}) for c in T.MADE["met"]["checks"]]})
+    for measured.age, green in ((20, True), (4000, False)):
+        s.win.reload()
+        signs = {title: sign(app, r) for title, r in rows(s.win.page_content[name]).items()}
+        assert ("pass" in signs.values()) is green, signs
+        assert name == "overview" or [signs[t] for t in signs if any(f"({i})" in t for i in noted)] == ["pass" if green else "warn"] * 4, signs
+
+
+def test_an_expired_attestation_has_no_green_check(app, screen, monkeypatch):
+    """The page Attestation shows it as history. That the signature is good stays so."""
+    import test_dashboard_model as D
+    st = types.SimpleNamespace(ago=60)
+    monkeypatch.setattr(app, "build_model", lambda inp: D.make(D.with_lifetime(D.status("dash-fc45-protected-attested"), issued_ago=st.ago), source="helper", meta={"generated_at": D.NOW - 10}, cfg=D.pinned_test_key()))
+    s = screen("--page", "attestation", "--view", "advanced")
+    for st.ago, green in ((60, True), (4000, False)):
+        s.win.reload()
+        found = {t: sign(app, r) for t, r in rows(s.win.page_content["attestation"]).items()}
+        checks = [look for t, look in found.items() if re.match(r"[A-Z]+-?[0-9]+  ", t)]
+        assert len(checks) > 10 and ("pass" in checks) is green and found["Signature"] == "pass", found
 
 
 def test_the_age_goes_on_in_both_views(app, screen, measured, monkeypatch):

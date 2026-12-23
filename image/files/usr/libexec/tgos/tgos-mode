@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""pkexec helper for boot-mode switching (polkit action org.tgos.mode.switch, auth_admin_keep).
+"""pkexec helper for boot-mode switching (polkit action org.tgos.mode.switch: an administrator's password every time).
 
     pkexec /usr/libexec/tgos/tgos-mode status|protected|general [--reboot] [--json]
 

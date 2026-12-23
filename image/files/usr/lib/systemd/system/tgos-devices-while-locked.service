@@ -4,16 +4,21 @@ Description=Hold new devices back while the PC is locked
 Documentation=file:///usr/libexec/tgos/tgos-devices-while-locked
 After=dbus.socket systemd-logind.service display-manager.service
 ConditionPathExists=/sys/bus/usb/devices
-# After a failure it starts again and goes on from what it wrote down. When it fails for good, whatever waits is let in: a person at an open PC has to be able to use it.
-StartLimitBurst=5
-StartLimitIntervalSec=2min
-OnFailure=tgos-devices-release.service
+# After a failure it starts again and goes on from what it wrote down. It is never given up, or a locked PC would stay as it is until somebody restarts it; after some failures it waits up to half a minute (D-371).
+StartLimitIntervalSec=0
 
 [Service]
 Type=notify
+# At the end the signal is for the program alone: it asks `systemctl` whether the PC shuts down, and without an answer it lets everything in.
+KillMode=mixed
+# When memory runs out and the kernel ends one of its helpers, systemd would stop the program, and a stop lets everything in.
+OOMPolicy=continue
 ExecStart=/usr/libexec/tgos/tgos-devices-while-locked
+# After each end. Lets in what waits if the screen is open: a person at an open PC has to be able to use it, also when the program fails again and again.
+ExecStopPost=/usr/libexec/tgos/tgos-devices-while-locked release
 Restart=on-failure
-RestartMode=direct
+RestartSteps=8
+RestartMaxDelaySec=30
 WatchdogSec=3min
 TimeoutStopSec=30
 NoNewPrivileges=yes

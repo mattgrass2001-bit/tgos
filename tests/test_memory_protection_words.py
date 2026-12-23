@@ -19,8 +19,8 @@ OFF = {"iommu_groups": 0, "iommu_domain_types": [], "dmar_or_ivrs_present": Fals
 
 def page(checks: dict):
     rows = [c.to_dict() for c in checks.values()]
-    status = {"checks": rows, "verdict": eac_v2_verdict(list(checks.values()))}
-    return simple.build(M.build_model(M.Inputs(status=status, status_source="helper")))
+    status = {"checks": rows, "verdict": eac_v2_verdict(list(checks.values())), "meta": {"generated_at": 1_000.0}}      # measured now: nothing old is green (D-373)
+    return simple.build(M.build_model(M.Inputs(status=status, status_source="helper", now=1_000.0)))
 
 
 def memory(checks: dict):
