@@ -77,7 +77,7 @@ What to know about it:
 | What | Level | How |
 |---|---|---|
 | With the base's own kernel (7.3.9-ogc1.1) and a card reader at USB: a card that was there goes on when the PC is locked; the reader says that something has changed, with the same card in it, and is still asked; the card is taken out, and the kernel knows it; another one is put in, and the kernel reads nothing; so it stays when the program is killed and starts again; at the unlocking the kernel sees the other card. The PC is locked with an empty reader, and the kernel reads nothing of a new card. The control: without the program the kernel reads a new card at the lock screen | VIRTUAL (the small VM): 12 of 12 checks | [`small-vm/guest.py`](small-vm/guest.py), [output](small-vm/output.txt) |
-| An end of the program between any two writes, a `udev` that opens a disk late, a reader that comes back, a DVD drive, values that somebody else has set | UNIT, with a stand-in for the kernel; 26 planted faults and both older versions are noticed | `tests/test_devices_while_locked.py` |
+| An end of the program between any two writes, a `udev` that opens a disk late, a reader that comes back, a DVD drive, values that somebody else has set | UNIT, with a stand-in for the kernel; 27 planted faults and both older versions are noticed | `tests/test_devices_while_locked.py` |
 | 1,500 PCs on which cards come and go by chance, the PC is locked and unlocked, and the program is killed | UNIT; of the second version 9 of 60 such PCs fail | the same file, `test_cards_that_come_and_go_by_chance` with `TGOS_READER_PCS=1500` |
 | @@SEEN555@@ | | |
 
