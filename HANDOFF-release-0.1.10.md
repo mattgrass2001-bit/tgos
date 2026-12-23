@@ -32,7 +32,7 @@ It should follow 0.1.9 soon, so nothing goes into it that does not need to be th
 1. **Look once more for a better base** ([D-233](docs/decisions.md#d-233); last looked at 2026-12-22 23:52 UTC: 45.20261221 is still the newest stable one, and the testing one has 7.3.9 too): the kernel that Bazzite's stable has on that day (`build.py` in its repository names it) against `b8aedefa151e`
    ("usb: pci-quirks", the freeze of KI-276) and the fixes of 7.3.10 (KI-278). If a stable Bazzite has both, compare it and take it; otherwise go on with 45.20261221. At the same time look for `hid-fanatecff` in its packages (KI-277).
 2. **Done:** pull request 260 is merged. The push of its merge to `dev` gives the first developer builds on the new base. The gentler walk ([D-238](docs/decisions.md#d-238), E-487) is in it.
-   **Pull request 267** ([KI-235](docs/known-issues.md): the journal of a start on a full disk) should be in the candidate too, if it is ready in time; its thread knows.
+   Pull request 267 ([KI-235](docs/known-issues.md): the journal of a start on a full disk) is in it since 2026-12-23. TGOS's icon in Plasma's list of icons (E-522) comes with the version's own pull request, 269.
 3. **The cases of the 1.0 list that touch the base again**, on GitHub's machines with that developer build, because a result counts for the
    version that it was seen with ([release-criteria-1.0.md](docs/release-criteria-1.0.md)): the count of starts, power cuts, a full disk,
    sleep, both updates across the base (from 0.1.8 and from 0.1.9), the installer. The cases `a-new-grub-with-the-update` and
@@ -40,8 +40,11 @@ It should follow 0.1.9 soon, so nothing goes into it that does not need to be th
 4. **Done:** the version is raised to 0.1.10 ([the image and the ISOs](docs/build-and-test.md#the-image-and-the-isos), item 1). `TGOS_RELEASED` in `image/Containerfile` is 2026-12-23; correct it if the release run is later.
 5. **Done, unless the pin is later than 2026-12-24:** the TPM makers' revocation lists ([before the run](docs/build-and-test.md#before-the-run)). Fetched again on 2026-12-23: every
    file is the same as on 2026-12-22, so `data/tpm-roots/revoked.json` stays ([record](evidence/fetched/tpm-crls-2026-12-22/README.md)).
-6. **The version's boot files and kernel modules** from a lab build of both images
-   ([publishing a version](docs/build-and-test.md#publishing-a-version)). The base's kernels are listed for 0.1.10 already; TGOS's own initramfs is not.
+6. **Done:** the version's boot files and kernel modules ([publishing a version](docs/build-and-test.md#publishing-a-version)). TGOS's own initramfs of both editions was read from the
+   developer builds of `6294a11e`, not from a lab build: it holds neither the version nor the build id. What `dev` took in after them does not go into it
+   (the full-disk change of pull request 267 belongs to `systemd-journal-flush.service`, which the initramfs does not have; the list of icons is outside it too). Bazzite's own
+   initramfs, which stood there for the base change, is no longer listed for 0.1.10, because 0.1.10 never ships it. The release run shows whether the images hold the listed files: the
+   build then adds no entry of its own, and K-10 passes.
 7. **The release run**, from the snapshot of 0.1.9, on GitHub's machines: a line `0.1.9` in `lab/github/release.txt` on the candidate's branch
    ([how](docs/build-and-test.md#the-release-run-on-githubs-machines)). It makes the run and, on a second machine, the three tests below, so it needs no hours on
    the owner's PC. If that does not work, in the lab: `bash lab/release-all.sh --from m6-protected-0.1.9`. Plan about four hours: 0.1.9's took 3 h 15 min of work. 0.1.9 goes through all its files
@@ -62,6 +65,8 @@ It should follow 0.1.9 soon, so nothing goes into it that does not need to be th
    3. The journal of each VM run has no line "FILE CORRUPTED" (KI-279). With this kernel one would be a real finding. The cases of `lab/edge-cases.py` print the count
       for each start.
    4. `lsmod | grep -w tls` prints nothing after a start on a PC without one of the network cards that need it.
+   5. `full-disk` and `the-login-screen-on-a-full-disk --rounds 10` on the release build: the change for full disks (KI-235) was seen in VMs with the old base only.
+   6. TGOS's icon in the menu or in a notice, in a picture of a VM with the release build (E-522).
 9. **Publishing**, as for 0.1.9: the tag, the lists for K-10, K-11 and K-12, the start on the development PC ([D-140](docs/decisions.md#d-140)),
    `stable`, the ISO, `main`.
 10. **After `stable` has moved:** the guide's way out for 0.1.8 ([install-and-recovery.md](docs/install-and-recovery.md), §7.4) says "until
