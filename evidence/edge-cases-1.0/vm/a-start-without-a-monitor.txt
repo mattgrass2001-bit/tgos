@@ -1,0 +1,33 @@
+a-start-without-a-monitor: cases 1.9. VIRTUAL. 2026-12-23 17:15:30Z, seed 1798046092, 579ed35a0f726efaf7688b3fafdd2906ded37eb3
++++ ok: the PC has started without a monitor: disconnected
++++ ok: without a monitor: no service is started again and again
+without a monitor: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: without a monitor (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
++++ ok: five minutes later there is still none: disconnected
+PID ELAPSED COMMAND
+   1478     307 /usr/lib/systemd/systemd --user
+   1500     307 (sd-pam)
+   1535     307 /usr/bin/startplasma-login-wayland
+   1536     307 /usr/bin/dbus-broker-launch --scope user
+   1563     307 dbus-broker --log 11 --controller 10 --machine-id 454ab64dada541e4ad95f6666f9650de --max-bytes 100000000000000 --max-fds 2500000000000
+   1585     307 /usr/libexec/gvfsd
+   1636     306 /usr/bin/kwin_wayland --no-lockscreen --no-global-shortcuts --no-kactivities --inputmethod plasma-keyboard --locale1
+   1700     305 /usr/libexec/plasma-login-greeter
+   1701     305 /usr/bin/plasma-login-wallpaper
+   1712     305 /usr/bin/pipewire
+   1713     305 /usr/bin/wireplumber
+   1716     305 /usr/bin/plasma-keyboard
++++ ok: the login screen's programs waited quietly
++++ ok: the monitor is connected: connected 1920x1080
++++ ok: the login screen is there
+picture: monitor-1-the-login-screen-after-five-minutes.png
++++ ok: the password is typed, and the desktop opens
+picture: monitor-2-the-desktop.png
++++ ok: the cable is pulled while the desktop is open: disconnected
++++ ok: a minute later it is back (connected), and the desktop is the same one
+picture: monitor-3-the-desktop-after-the-cable-was-pulled.png
++++ ok: after all of it: no service is started again and again
+after all of it: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: after all of it (boot menu: *older; check passed: True; grubenv: boot_success=1)
+RESULT: PASS (13 checks passed, 0 failed)

@@ -201,7 +201,7 @@ Fortnite closed after 14 seconds: TGOS is in General mode
 =========================================================
 2026-12-16 05:03
 
-Its anti-cheat needs protections that are off in General mode. That is the most likely reason. Restart the PC: the normal start is Protected Gaming Mode. Then start the game again. Of TGOS's own 13 security checks of this PC, 10 passed, 3 failed (the memory protection IOMMU, the kernel lock and the lock against swapping the kernel).
+Its anti-cheat needs protections that are off in General mode. That is the most likely reason. Restart the PC: the normal start is Protected Gaming Mode. Then start the game again. Of TGOS's own 14 security checks of this PC, 10 passed, 3 failed (the memory protection IOMMU, the kernel lock and the lock against swapping the kernel) and 1 is not clear.
 
 Why it closed
 -------------
@@ -220,6 +220,7 @@ Security checks of this PC
   ✘ Failed: The start options do not lock the kernel against changes (lockdown) (K-3). What to do: Restart into Protected Gaming Mode, the default start of TGOS (adds lockdown=integrity), or add lockdown=integrity to the kernel command line.
   ✘ Failed: The start options do not forbid swapping the kernel while the PC runs (kexec) (K-4). What to do: Restart into Protected Gaming Mode, the default start of TGOS (adds sysctl.kernel.kexec_load_disabled=1).
   ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1). What to do: Restart into Protected Gaming Mode, the default start of TGOS (adds intel_iommu=on iommu.passthrough=0 iommu.strict=1).
+  ? Not clear: "The system's start files are those of a published TGOS version" (K-10). What to do: Restart into Protected Gaming Mode, the default start of TGOS.
   (10 lines: Passed)
   Measured at 04:48 on 2026-12-16.
   These are TGOS's own checks of this PC, not the game's. The game did not tell TGOS the results of its own.
@@ -1098,7 +1099,7 @@ Call of Duty closed after 14 seconds
 ====================================
 2026-12-16 05:03
 
-Most likely reason: its anti-cheat, RICOCHET, runs on Windows only, so the game does not let Linux PCs in. Of TGOS's own 13 security checks of this PC, 1 passed, 3 failed (Secure Boot, the TPM security chip and the memory protection IOMMU) and 9 are not proven because of those. No setting on this PC opens the game.
+Most likely reason: its anti-cheat, RICOCHET, runs on Windows only, so the game does not let Linux PCs in. Of TGOS's own 14 security checks of this PC, 1 passed, 3 failed (Secure Boot, the TPM security chip and the memory protection IOMMU) and 10 are not proven because of those. No setting on this PC opens the game.
 
 Why it closed
 -------------
@@ -1126,6 +1127,7 @@ Security checks of this PC
   ? Not proven, because without the security chip (TPM) nothing can prove it: "No unknown keys were added to Secure Boot" (SB-3)
   ? Not proven, because without the security chip (TPM) nothing can prove it: "The system's kernel is signed with a well-known key" (K-1)
   ? Not proven, because without the security chip (TPM) nothing can prove it: "No start option weakens the protection" (K-6)
+  ? Not proven, because without the security chip (TPM) nothing can prove it: "The system's start files are those of a published TGOS version" (K-10)
   (1 line: Passed)
   Measured at 04:48 on 2026-12-16.
   These are TGOS's own checks of this PC. The game makes its own checks and did not tell TGOS their results, so TGOS cannot say that one of these stopped the game.
@@ -1152,7 +1154,7 @@ Game X closed after 14 seconds: TGOS is in General mode
 =======================================================
 2026-12-16 05:03
 
-Its anti-cheat needs protections that are off in General mode. That is the most likely reason. Restart the PC: the normal start is Protected Gaming Mode. Then start the game again. A restart alone does not repair Secure Boot: the report says what does. Of TGOS's own 13 security checks of this PC, 6 passed, 5 failed (Secure Boot, the memory protection IOMMU, the kernel lock, the lock against swapping the kernel and more) and 2 are not proven because of those.
+Its anti-cheat needs protections that are off in General mode. That is the most likely reason. Restart the PC: the normal start is Protected Gaming Mode. Then start the game again. A restart alone does not repair Secure Boot: the report says what does. Of TGOS's own 14 security checks of this PC, 6 passed, 5 failed (Secure Boot, the memory protection IOMMU, the kernel lock, the lock against swapping the kernel and more) and 3 are not proven because of those.
 
 Why it closed
 -------------
@@ -1175,6 +1177,7 @@ Security checks of this PC
   ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1). What to do: Restart into Protected Gaming Mode, the default start of TGOS (adds intel_iommu=on iommu.passthrough=0 iommu.strict=1).
   ? Not proven, because with Secure Boot off nothing can prove it: "Only software signed with well-known keys started the PC" (SB-2)
   ? Not proven, because with Secure Boot off nothing can prove it: "The system's kernel is signed with a well-known key" (K-1)
+  ? Not proven, because with Secure Boot off nothing can prove it: "The system's start files are those of a published TGOS version" (K-10)
   (6 lines: Passed)
   Measured at 04:48 on 2026-12-16.
   These are TGOS's own checks of this PC, not the game's. The game did not tell TGOS the results of its own.

@@ -116,6 +116,8 @@ from ..eventlog import tcg, uefi
 from ..status import dbxlist, sbcerts
 from ..tpm.ekcert import load_certificate
 from . import cmdline as kcmd
+from . import virtual
+from .refusal import Refusal, parse_refusal
 
 
 @dataclass
@@ -372,6 +374,7 @@ class MeasuredBoot:
     # separator, and shim's SbatLevel before the separator.
     pcr7_unexplained: list[str] = field(default_factory=list)
     firmware_version: str = ""
+    virtual_firmware: str = ""                # D-355: what in the log says that the firmware is made for virtual machines
     notes: list[str] = field(default_factory=list)
     # Round 4. PCR 4 boot-attempt markers (by digest) after the first application: (event index, marker text).
     pcr4_boot_attempts: list[tuple[int, str]] = field(default_factory=list)
@@ -576,6 +579,7 @@ def interpret(log: tcg.EventLog, bound_pcrs: set[int] | None = None, shims=None)
         mb.anomalies.append("PCR 7 has no EV_SEPARATOR: the end of the Secure Boot configuration is not marked "
                             "(relabelled event?)")
         mb.pcr7_unexplained.append("no PCR 7 separator")
+    mb.virtual_firmware = virtual.firmware(log)
     _check_event_types(log, mb)
     _dbx_revoked(log, mb)
     shims = shims if shims is not None else default_shim_allowlist()
@@ -1023,7 +1027,8 @@ _EXTRA_REQUIRED = ("package", "version", "package_url", "package_sha256", "packa
 
 # E-381 (D-183): a listed GRUB build can lack security fixes that were published after it was built. Its entry then
 # names each such fix ("lacks_fixes"); K-1 still accepts the build (withdrawing it would fail every PC that boots it),
-# and SB-5 shows what it lacks, not counted. Bounds keep a hostile extra list small.
+# and SB-5 shows what it lacks, not counted, until the first day of the entry's `refusal` when it has one (D-332,
+# refusal.py): from that day K-1 refuses the build. Bounds keep a hostile extra list small.
 GRUB_FLAW_MAX = 16                       # fixes one entry may list
 GRUB_FLAW_CVES_MAX = 64                  # CVE ids one fix may name
 _CVE_ID = re.compile(r"CVE-[0-9]{4}-[0-9]{4,7}")
@@ -1111,7 +1116,8 @@ class GrubBuild:
     signed_under: tuple[str, ...]
     source: str = ""        # "" = the appraiser's own allowlist; else the extra local allowlist that listed it (FF3-1)
     lacks_fixes: tuple[GrubFlaw, ...] = ()      # E-381 (D-183): published fixes this build lacks; SB-5 shows them
-    fixes_unread: tuple[str, ...] = ()           # extra lists whose `lacks_fixes` for this build could not be read
+    fixes_unread: tuple[str, ...] = ()           # extra lists whose `lacks_fixes` or `refusal` for this build could not be read
+    refusal: Refusal | None = None              # D-332: K-1 refuses the build from this day on
 
     @property
     def label(self) -> str:
@@ -1153,10 +1159,12 @@ class GrubAllowlist:
                 # E-381: the first listing names the build, but the fixes it lacks are those of EVERY list that names it,
                 # so an older deployment's list (written before a fix was published, or before its advisory was revised
                 # to name more CVEs, review RG81-3) cannot hide what a newer one records.
+                # The same for a refusal: the earliest day of any list counts (D-332).
                 joined = _join_flaws(first.lacks_fixes, b.lacks_fixes)
-                if joined != first.lacks_fixes or b.fixes_unread:
+                refused = min((r for r in (first.refusal, b.refusal) if r), key=lambda r: r.first_day, default=None)
+                if joined != first.lacks_fixes or b.fixes_unread or refused != first.refusal:
                     self._by_digest[b.authenticode_sha256] = replace(
-                        first, lacks_fixes=joined, fixes_unread=first.fixes_unread + b.fixes_unread)
+                        first, lacks_fixes=joined, fixes_unread=first.fixes_unread + b.fixes_unread, refusal=refused)
 
     @classmethod
     def load(cls, path: Path = DEFAULT_GRUB_ALLOWLIST, vendor_cas: frozenset[str] | None = None,
@@ -1187,18 +1195,22 @@ class GrubAllowlist:
                 if problem:
                     raise ValueError(f"{path}: {d}: {problem}")
             unread: tuple[str, ...] = ()
+            refused = None
             try:
                 flaws = grub_flaws(e)
+                refused = parse_refusal(e.get("refusal"))
+                if refused is not None and not flaws:
+                    raise ValueError("a refusal needs the lacks_fixes that it is for")
             except ValueError as exc:
                 if vendor_cas is None:
                     raise ValueError(f"{path}: {d}: {exc}") from None
                 # Review RG81-1: in an EXTRA list (another deployment's, perhaps written by a newer TGOS with other
                 # bounds, or a drop-in) the field is information only: the build stays listed for K-1, and SB-5 says
                 # that a list names fixes for it that this code cannot read.
-                flaws, unread = (), (source_label or str(path),)
+                flaws, refused, unread = (), None, (source_label or str(path),)
             builds.append(GrubBuild(d, str(e.get("distro", "")), str(e.get("release", "")), str(e.get("package", "")),
                                     str(e.get("version", "")), tuple(map(str, e["signed_under"])), source_label, flaws,
-                                    unread))
+                                    unread, refused))
         return cls(builds, source=str(path))
 
     @classmethod

@@ -19,6 +19,7 @@ from ..eventlog import tcg
 from ..policy import cmdline as kcmd
 from ..policy import measured as mbmod
 from ..policy.checks import CAP_SYS_RAWIO, PM2_UNITS, EvalContext, RuntimeState
+from . import virtsigns
 
 EFI_GLOBAL = "8be4df61-93ca-11d2-aa0d-00e098032b8c"
 EVENTLOG = "/sys/kernel/security/tpm0/binary_bios_measurements"
@@ -154,6 +155,7 @@ def collect_runtime(root: str = "/") -> RuntimeState:
     rt.tpm_version = _int(r("/sys/class/tpm/tpm0/tpm_version_major"))
     rt.eventlog_present = Path(r(EVENTLOG)).exists()
     rt.virtualization = detect_virtualization() if root == "/" else "unknown"
+    rt.virtual_signs = virtsigns.look() if root == "/" else None
     cpuinfo = _read(r("/proc/cpuinfo")) or ""
     m = re.search(r"^vendor_id\s*:\s*(\S+)", cpuinfo, re.M)
     rt.cpu_vendor = m.group(1) if m else ""

@@ -244,10 +244,11 @@ def test_the_real_verifier_on_the_0_1_8_protected_boot(vfy, tmp_path, capsys):  
 
 
 def test_the_real_verifier_on_the_0_1_8_general_boot(vfy, tmp_path, capsys):  # noqa: F811
-    """A boot without tgos.mode=protected: PM-1 warns and K-10 does not apply, so a relying party that wants an
-    unchanged TGOS release is refused, although the verdict alone (met_on_virtual_tpm here) would not say so."""
+    """A boot without tgos.mode=protected: PM-1 warns and K-10 has nothing to compare, so the verdict itself is a no since D-330
+    (until then it was met_on_virtual_tpm, and only a relying party that asked for K-10 by name was told)."""
     signed = signed_of(vfy, "tgos-0.1.8-general")
     path, pin = write_signed(tmp_path, signed, "general"), ["--public-key", vfy[1].public_key_b64]
-    assert run(capsys, path, *pin)[0] == 0
+    code, out = run(capsys, path, *pin)
+    assert code == 0 and "signed verdict: not_met" in out, out
     code, out = run(capsys, path, *pin, "--require-pass", "PM-1", "--require-pass", "K-10")
-    assert code == 1 and "PM-1 is 'warn'" in out and "K-10 is 'n/a'" in out, out
+    assert code == 1 and "PM-1 is 'warn'" in out and "K-10 is 'unknown'" in out, out

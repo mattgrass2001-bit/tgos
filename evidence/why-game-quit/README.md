@@ -161,7 +161,7 @@ them no test notices. They were read through: most only turn off a second safegu
 - **Starts about which nothing is told used up the three notices**: after Steam's Stop button three times, a refusal that Easy Anti-Cheat had written down stayed silent.
 - A crash 25 seconds after the start, whose window the player closed after 100 seconds, was no longer told, and `tgos why` said "no recorded crash" although it held the record.
 - If Steam's drive was mounted after the login, or gone for a moment, starts of the last days were told as new.
-- The steps for a game held the repair of TGOS's own demand K-10, which would have ended the disk's unlocking through the TPM and helps with no game. After a crash of a game that the anti-cheat had let in, a step led into the firmware.
+- The steps for a game held the repair of TGOS's own demand K-10, which helps with no game. *(Corrected on 2026-12-23: this also said that it would have ended the disk's unlocking through the TPM. The release's own initramfs opens such a disk too, [E-547](../../DEVELOPMENT.md).)* After a crash of a game that the anti-cheat had let in, a step led into the firmware.
 - Checks that only follow from another one were counted as failed ("5 security checks of this PC fail" with the TPM off), and an added Secure Boot key was called "not proven" while Secure Boot was off, although it had been seen.
 - The crash record of one start could be told as the crash of the next, because systemd writes it only when the game's memory has been saved.
 - Three short starts in a row counted only if TGOS knew no reason, so an unknown game got the notice and Call of Duty did not.

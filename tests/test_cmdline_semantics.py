@@ -123,6 +123,13 @@ def appraise(argv: list[str], mode: str = "remote", **runtime):
     return mb, {c.id: c for c in checks}, eac_v2_verdict(checks)
 
 
+def clean(argv: list[str], v: dict) -> bool:
+    """[control] Nothing on the line counts against it: met with TGOS's mark; without it only K-10 is open (D-330)."""
+    if "tgos.mode=protected" in argv:
+        return v["state"] == "met"
+    return (v["state"], v["failing"], v["not_evaluated"], v["unverified"]) == ("not_met", [], [], ["K-10"])
+
+
 # --- the genuine vectors still pass -------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("mode", ["remote", "local"])
@@ -430,16 +437,17 @@ def _igpu(**over) -> dict:
 
 
 # Round 4b (review DV-R08): the kernel gives a PASID-capable iGPU an identity domain only WITHOUT
-# amd_iommu=force_isolation, so the exemption is exercised on a line without it (allowed, not required, by IO-1).
+# amd_iommu=force_isolation, so the exemption is exercised on a line without it. Such a line fails for another reason (D-333).
 NO_FORCE_ISOLATION = STOCK_ARGV + [a for a in PROTECTED if a != "amd_iommu=force_isolation"]
 
 
 @pytest.mark.parametrize("mode", ["local", "remote"])
 def test_amd_apu_igpu_identity_group_is_exempted(mode):
     _, c, v = appraise(NO_FORCE_ISOLATION, mode, **amd_runtime(_igpu()))
-    assert c["IO-1"].status == PASS and "PASID-capable" in c["IO-1"].detail, c["IO-1"].detail
+    assert c["IO-1"].detail.count("[") == c["IO-1"].detail.count("[measured] amd_iommu=force_isolation missing") == 1, c["IO-1"].detail
+    assert "PASID-capable" in c["IO-1"].detail
     assert "amd_iommu_def_domain_type" in c["IO-1"].detail and "quirks_force_identity_mapping" not in c["IO-1"].detail
-    assert c["IO-1"].evidence["amd_apu_igpu_exempt"] == ["13"] and v["state"] == "met"
+    assert c["IO-1"].evidence["amd_apu_igpu_exempt"] == ["13"] and v["failing"] == ["IO-1"]
 
 
 @pytest.mark.parametrize("devices, flags, why", [

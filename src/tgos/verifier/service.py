@@ -118,7 +118,8 @@ AUDIT_ITEMS = 10
 ATTESTER_REPORTED = "attester-reported"
 PLATFORM_NOTE = ("tpm_* and ek_chain come from the EK certificate chain and are filled in only after TPM-1's proofs that this "
                  "TPM holds the AK (basis 'tpm'; attestation_key says which there were). virtualization, kernel and os "
-                 "are ATTESTER-REPORTED by the agent's software: not TPM-bound, display only, never a basis for a decision.")
+                 "are ATTESTER-REPORTED by the agent's software: not TPM-bound. They never help a verdict; a virtual machine that "
+                 "says so loses met (D-355).")
 
 
 class VerifierError(ValueError):
@@ -369,6 +370,7 @@ class Session:
     created: float = field(default_factory=_uptime)      # by _uptime(), not the wall clock
     used: bool = False
     challenge: bytes = b""          # optional relying-party nonce, mixed into the quote nonce
+    binding: bytes = b""            # or what ties the result to a player's connection, under a label of its own (D-350)
     ek_pseudonym: str = ""          # Verifier.ek_pseudonym(ek), computed once when the session is created
     client: str | None = None       # client_key() of the address that created it (per-client session limit)
     key_challenges: tuple[keyproof.Challenge, ...] = ()     # the keys with which the TPM must certify the AK (D-365)
@@ -835,6 +837,13 @@ class Verifier:
             challenge = unb64(req["challenge"])
             if not 8 <= len(challenge) <= 64:
                 raise VerifierError("challenge must be 8..64 bytes")
+        binding = b""
+        if req.get("session_binding") is not None:
+            if challenge or not isinstance(req["session_binding"], str):
+                raise VerifierError("session_binding must be base64 text, and takes the place of challenge")
+            binding = unb64(req["session_binding"])
+            if len(binding) != 32:
+                raise VerifierError("session_binding must be 32 bytes")
         # Audit A4-2: the credential is made before the EK chain's signature checks, so a key it cannot encrypt to is
         # refused before that work. After the walk only the capacity checks can refuse, and the session limits count those.
         secret = secrets.token_bytes(32)
@@ -858,8 +867,9 @@ class Verifier:
         with self.lock:
             self._expire()
             self._refuse_if_full(client)        # PROTO-1 / P-SESS: session memory is bounded, globally and per client
-            self.sessions[sid] = Session(sid, ek, ak, ak_raw, ek_res, secret, challenge=challenge, ek_pseudonym=pseudonym,
-                                         client=client, key_challenges=tuple(c for c, _ in key_challenges))
+            self.sessions[sid] = Session(sid, ek, ak, ak_raw, ek_res, secret, challenge=challenge, binding=binding,
+                                         ek_pseudonym=pseudonym, client=client,
+                                         key_challenges=tuple(c for c, _ in key_challenges))
         try:
             self._audit("session_created", session=sid, ek_pseudonym=pseudonym, ak_name=ak.name.hex(),
                         ek_ok=ek_res.ok, ek_trust=ek_res.trust, ek_problems=ek_res.problems)
@@ -900,7 +910,7 @@ class Verifier:
     def _admit(self, sid: str, sess: Session, body: dict) -> Evidence:
         """Everything that must hold BEFORE the single-use session is consumed (review verifier-10): the evidence parses,
         names this session, carries the session's keys, and its quote is this session's activation token - signed by
-        the session's AK over derive_nonce(session, activated secret[, challenge]). Only the TPM that activated the
+        the session's AK over derive_nonce(session, activated secret[, challenge or binding]). Only the TPM that activated the
         credential can produce that, so a party that merely knows the session id cannot burn the session; whatever it
         sends is refused and the session stays open."""
         open_note = " (session left open)"
@@ -920,7 +930,7 @@ class Verifier:
             # usable_banks: a quote over a bank the verifier takes no values for can never verify; the parser has
             # already refused selections no PC Client TPM signs (audit TPM-1, TPM-3)
             proof = quote.verify_quote(ev.quote_message, ev.quote_signature, sess.ak,
-                                       derive_nonce(sid, sess.secret, sess.challenge), usable_banks=PCR_BANKS)
+                                       derive_nonce(sid, sess.secret, sess.challenge, sess.binding), usable_banks=PCR_BANKS)
         except Exception as exc:  # noqa: BLE001 - attacker-shaped bytes; refuse, never consume
             raise VerifierError(f"quote unusable ({type(exc).__name__}){open_note}") from exc
         if not proof.ok:
@@ -947,7 +957,7 @@ class Verifier:
         evidence_sha = hashlib.sha256(evidence_blob).hexdigest()
         evidence_stored = self._store(f"evidence-{evidence_sha}.json", evidence_blob)   # D-108: within the limit
         del evidence_blob
-        nonce = derive_nonce(sid, sess.secret, sess.challenge)
+        nonce = derive_nonce(sid, sess.secret, sess.challenge, sess.binding)
         notes: list[str] = []
         try:
             log = tcg.parse(ev.event_log)
@@ -1054,6 +1064,7 @@ class Verifier:
                                         "session's verifier and this TPM know, which also holds on a TPM with the flaw "
                                         "CVE-2026-6726 (D-365)"},
             "relying_party_challenge": base64.b64encode(sess.challenge).decode() if sess.challenge else None,
+            "session_binding": base64.b64encode(sess.binding).decode() if sess.binding else None,
             "platform": {"tpm_trust": trust,
                          "tpm_manufacturer": sess.ek_result.manufacturer if tpm_verified else None,
                          "tpm_model": sess.ek_result.model if tpm_verified else None,

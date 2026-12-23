@@ -108,8 +108,8 @@ exchanged initrd fails, and [threat-model.md](threat-model.md) R10 is updated.
 **Done on 2026-12-15, released with 0.1.9 (E-211, [D-106](decisions.md#d-106), UNIT on VIRTUAL vectors):**
 `data/reference/boot-files.json` lists the kernel and initrd of 0.1.6 to 0.1.8 for both images; check K-10 counts in the
 verdict on TGOS protected boots; an exchanged initrd gives `not_met`, also through the real verifier
-(`tests/test_boot_files.py`); the image build stops when its own files are not listed; R10 is updated. What is left: a
-boot without `tgos.mode=protected` is still judged without K-10, the deployment and user space are not pinned (R10), K-10
+(`tests/test_boot_files.py`); the image build stops when its own files are not listed; R10 is updated. A
+boot without `tgos.mode=protected` is `not_met` from the version after 0.1.10 on ([D-330](decisions.md#d-330)). What is left: the deployment and user space are not pinned (R10), K-10
 has run on a physical PC once (E-282: `dev`'s agent and verifier on an installed 0.1.8, pass; a failing case on real hardware,
 an installed 0.1.9 and an NVIDIA boot are not run), and the release steps must add each version (build-and-test.md, "Changing the base").
 
@@ -190,8 +190,8 @@ Done when such a base is pinned by the steps of task 9, or 0.1.10 already stands
 
 ### 11. A protected layer under the kernel: wait, and look again
 
-Not for 1.0. Linux has nothing like Windows' memory integrity on a normal PC, and TGOS waits for upstream instead of building it ([D-285](decisions.md#d-285); the trial in VMs: [record](../evidence/kernel-layer/README.md)). Look again every few months, first in April 2027, whether one of the three
-events of D-285 has happened. `kvm.git`'s `next` is the first place: the no-write and no-execute attributes for guest pages (branch `kvm-memprot-v4` in December 2026) and VM planes. Done when one has happened and a new record says what follows, or when the question is dropped.
+Not for 1.0. Linux has nothing like Windows' memory integrity on a normal PC, and TGOS waits for upstream instead of building it ([D-285](decisions.md#d-285), [D-286](decisions.md#d-286); the trials in VMs: [record](../evidence/kernel-layer/README.md)). Look again every few months, first in April 2027, whether one of the three
+events of D-285 has happened. `kvm.git`'s `next` is the first place: the no-write and no-execute attributes for guest pages (branch `kvm-memprot-v4` in December 2026), whether they know a right to run for the kernel alone, and VM planes. Done when one has happened and a new record says what follows, or when the question is dropped.
 
 ### 12. Name `ryzen_smu` as withdrawn in K-12
 
@@ -210,13 +210,33 @@ None of these is an open hole that is known. They make a flaw that somebody may 
 
 Done when each is either in a version, with a record, or rejected in one.
 
+### 14. Refuse the old GRUB, 30 days after 0.1.10 is stable
+
+K-1 can refuse GRUB 2.12-81 and 2.12-83 from a day on ([D-332](decisions.md#d-332), [KI-372](known-issues.md)). The day waits for the first stable version with GRUB 2.12-84,
+which is to be 0.1.10. On the day on which `stable` moves to it:
+
+```
+python3 -I tools/refvalues.py grub-refuse --release 0.1.10 --stable-since YYYY-MM-DD
+python3 -I tools/refvalues.py verify-grub
+```
+
+The first command refuses a day that is too early. The change is data alone; it lands on `dev`, and the next version carries it. The notes of that version name the day.
+Done when the list carries the day, a test start with GRUB 2.12-83 fails K-1 with the judge's day set after it, and SB-5 on a PC names the day before.
+
 ### 15. The TPM's own word about its key: on a real chip, and against the second flaw
 
 For 0.9 the verifier asks the TPM to certify its attestation key ([D-365](decisions.md#d-365), [KI-405](known-issues.md)). That ran with a software TPM only.
 
 - **Before `stable` moves to 0.9:** `sudo tgos attest` twice on the development PC, with 0.9 and a verifier of 0.9. It makes no change in the TPM. Done when both signed results say `"attestation_key": {"proof": "certified"}`, and the verifier's
   `answer_seconds` (in `audit.jsonl`) are recorded. If they are far below 30, [D-366](decisions.md#d-366)'s limit can go down. If the TPM does not do one of the steps, `stable` waits.
+- **After 0.9:** if the measured time is long enough to disturb a game, a verifier can remember that an attestation key was certified, so that `tgos session` ([D-350](decisions.md#d-350)) does it once and not for each question.
 - **After 0.9:** an elliptic-curve endorsement key against CVE-2026-6727, without giving one TPM two names ([D-123](decisions.md#d-123)). Done when a decision record says how, or why not.
+
+### 16. Intel PCs whose firmware lets a card send its own addresses
+
+On an Intel PC whose firmware lists its slots for ATS, a card can send ready-made addresses past the IOMMU ([KI-374](known-issues.md), [D-333](decisions.md#d-333)). The firmware's table DMAR says which PCs these are.
+After 0.9: let the initrd write into its record whether the table lists slots (ATSR), so that IO-1 can tell the PCs apart; then find out what those PCs can do, for example `pci=noats` where no device inside the processor needs ATS (SATC).
+Look also whether Linux has the repair for `pci=noats` on such PCs. Done when IO-1 fails or passes such a PC for a stated reason, seen on a real one.
 
 ## What version 0.9 needs, and what is left for 1.0
 
@@ -249,8 +269,9 @@ Decisions still to be made, and actions only the maintainer can take. None of th
 | Start the lab after a restart of the development PC (root) | Automated work has no root; the lab is down after every restart | [status.md](status.md#the-lab) |
 | Run the restart tests on the real PC (task 1) | Only the maintainer can restart that PC | [HANDOFF-restart-tests.md](../HANDOFF-restart-tests.md) |
 | Record a whole match of more titles: Goose Goose Duck, Enlisted (task 5; Fortnite is done, E-122); and run `sudo tgos status` before and after the next one | Needs accounts and a person | [games record](../evidence/physical/games-2026-12-11.md) |
-| Move the spare update-signing key offline, and both private keys off the development PC | A stolen key is a stolen update channel (threat-model R8) | [known-issues.md](known-issues.md#security-residual-risks), KI-13 |
-| How to protect the signing key on GitHub (for example an environment with a required reviewer) | A push to `dev` runs code from the pushed commit with the key | [known-issues.md](known-issues.md#security-residual-risks), KI-14 |
+| Make the new update keys on two USB sticks: `python3 -I tools/update-keys.py make`, about ten minutes, before the next version is frozen. Nothing is deleted | A stolen key is a stolen update channel (threat-model R8). Without this step the next version ships the old keys, and the gap stays | [update-keys.md](update-keys.md#once-make-the-keys), KI-13 |
+| When 0.1.10 is on `stable` and the new keys are in the source: `update-keys.py finish` from the working stick. It checks both sticks and then deletes GitHub's old key. Then delete the old folder on the PC | Until then whoever has a push token can read the main key | [update-keys.md](update-keys.md#once-when-0110-is-on-stable-take-the-old-key-off-github-and-off-the-pc), KI-14 |
+| Sign each later version from the working stick | GitHub cannot do it any more ([D-360](decisions.md#d-360)) | [update-keys.md](update-keys.md#at-every-release-sign-it) |
 | Fedora's and Bazzite's names and logos in the image | Must be settled before TGOS is given to other people | [known-issues.md](known-issues.md#open-decisions), KI-16 |
 | Whether to file the reports and fixes for other projects, and from which account | Drafts, not filed: two fixes for Mesa and one for KWin, whose text must be written by a person, by hand (their rules forbid text by an AI); a kernel patch for Bluetooth gamepads, which needs a sign-off; a patch for greenboot and one for Xwayland, which need a sign-off; comments on Xwayland and drm/amd issues for KI-80 and KI-82; a report to the board maker. Filing needs accounts | [upstream/README.md](upstream/README.md), E-126, E-330 to E-332, E-334, E-400, E-401 |
 | Whether to send the three kernel patches of task 8, under the sender's own name | Only the sender may add the `Signed-off-by` that certifies the patches, and must be able to answer the maintainers' questions; sending puts the name and address on public lists | [upstream/iommu-lockdown-and-measurement.md](upstream/iommu-lockdown-and-measurement.md), E-109 |

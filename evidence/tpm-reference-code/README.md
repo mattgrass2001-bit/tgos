@@ -45,6 +45,7 @@ seen on the development PC before `stable` moves to 0.9 ([roadmap](../../docs/ro
 | What | Result |
 |---|---|
 | A software TPM attests to a verifier that insists on the proof | `certified` each time, first with a new attestation key and then with the stored one. 0.6 to 0.8 s from challenge to answer, 0.1 s without the proof |
+| `tgos session` ([D-350](../../docs/decisions.md#d-350)), which proves the PC again every few minutes during a game ([program](session-times.py), [output](runs/session-times.txt)) | `certified` for each of 8 questions. From the second one on 0.8 s each, without the key proof 0.2 s |
 | 0.1.9 and the new version with each other ([program](old-and-new.py), [output](runs/old-and-new.txt)) | a PC with 0.1.9 gets `not_met`, and TPM-1 says to update TGOS; with `--key-proof-check report` it is accepted, and the result says `missing`; a new PC works with a verifier of 0.1.9 |
 | 17 kinds of wrong statement in one of the three places, with both options, among them the two shapes that the TCG describes for a TPM with the flaw (`qualifiedName` equal to `name`, or empty) | all refused, each with its reason. The statements come from a simulated TPM |
 | Answers of another session, of another TPM, in another order, one too few or too many | refused |

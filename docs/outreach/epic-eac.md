@@ -29,7 +29,8 @@ evidence and findings. We do not ask for an exception.
   runtime hardening (PM-2). Any failed, unknown or missing check gives `not_met`. In remote attestation a virtual TPM
   never gives `met`, only `met_on_virtual_tpm`, because the verifier checks the TPM's endorsement certificate
   ([attestation-protocol.md §10](../attestation-protocol.md#10-trust-levels-and-verdict-semantics)). The local check can
-  only detect the VM (KI-42).
+  only detect the VM (KI-42). A VM that has a real TPM to itself gets `met` from the verifier in every version up to 0.1.10, even when it says that it is a VM
+  (UNIT, E-690). In the version after it, only when it shows no sign of being one or leaves the signs out of its report (UNIT, KI-395). No such VM was built.
 - **TGOS never circumvents, patches, wraps or imitates an anti-cheat, never hides a virtual machine, and never presents
   its verifier's result as Epic's.** Every result it signs says so.
 
@@ -38,7 +39,8 @@ evidence and findings. We do not ask for an exception.
 The agent sends standard TPM artefacts: the EK certificate and chain, a restricted attestation key whose residency is
 proven by credential activation (from version 0.9 on also by `TPM2_Certify` with one-time keys of the verifier, which holds on
 a TPM with CVE-2026-6726 too), one SHA-256 quote over PCR 0 to 15 whose nonce comes from the verifier's challenge (and
-can include a game server's own nonce), the full TCG event log, IMA's measurement list, and the raw MOK variables. The
+can include a game server's own nonce or, for the version after 0.1.10, a value
+[tied to one player's connection](../one-pc-one-player.md)), the full TCG event log, IMA's measurement list, and the raw MOK variables. The
 development verifier replays the logs against the quote, reads only digest-bound data, and returns an Ed25519-signed
 result with an expiry ([attestation-protocol.md §1](../attestation-protocol.md#1-design-in-one-paragraph)). A vendor can
 point the agent at its own verifier, with its own policy and EK roots; the JSON bundle around the standard artefacts is

@@ -8,7 +8,7 @@ pre-check sends the same bytes through Windows' TPM Base Services. Like the PCR 
 uses the TPM, and at most for the kernel's own command timeouts.
 
 What is found here is shown to the player. It never changes a check, the verdict or an exit code: the checks of `tgos status` decide
-those, and a virtual TPM is recognised there (VIRT-1, KI-42), not here.
+those. Whether the TPM is a virtual machine's is decided there too (VIRT-1, D-355; status/virtsigns.py asks this module for the maker).
 
 The firmware version is written as Windows' tpm.msc writes "Manufacturer Version" and fwupd writes the TPM's version: the four 16-bit
 halves of TPM_PT_FIRMWARE_VERSION_1 and _2, in decimal (AMD 0x0003005C, 0x00000005 is 3.92.0.5).
@@ -74,7 +74,7 @@ KIND_TEXT = {
     "microsoft": "a TPM by Microsoft: Pluton in the processor, or the virtual TPM of Hyper-V",
     "chip": "a separate TPM chip by {maker}",
     "virtual": "a virtual TPM ({why})",
-    "software": "TPM software ({why}), although no virtual machine was detected",
+    "software": "TPM software ({why}), not a chip",
     "other": "a TPM by {maker}",
 }
 
@@ -230,9 +230,9 @@ def describe(props: dict[int, int], virtualization: str | None = None, cpu: tupl
                                                   "check TPM-1 warns about it."))
     elif info.kind == "software":
         info.notes.append(Note("SOFTWARE-TPM", "warn", "The TPM's maker code is IBM's, whose TPM code software TPMs such as swtpm run. "
-                                                       "No virtual machine was detected, so the local checks count this TPM like a "
-                                                       "physical one; only remote attestation, through the TPM's endorsement "
-                                                       "certificate, shows that it is not one (KI-42)."))
+                                                       "A program in the place of the chip is a sign of a virtual "
+                                                       "machine: TGOS's local check TPM-1 warns about it. "
+                                                       "Remote attestation shows it by the TPM's endorsement certificate."))
     for n in info.notes:
         n.text = with_bitlocker_note(n.text)
     return info
@@ -243,8 +243,8 @@ def classify(manufacturer: str, vendor_string: str, virtualization: str | None) 
     what the VM measures is not the PC's start anyway. A container is no virtual machine: its TPM is the host's."""
     if virtualization not in (None, "", "none", "unknown") and virtualization not in CONTAINERS:
         return "virtual", f"inside a virtual machine: {virtualization}"
-    if manufacturer == "IBM":
-        return "software", "IBM's TPM 2.0 code, which swtpm runs" if vendor_string.startswith("SW") else "by IBM"
+    if manufacturer == "IBM" and vendor_string.startswith("SW"):
+        return "software", "IBM's TPM 2.0 code, which swtpm runs"
     if manufacturer == "AMD":
         return "amd-ftpm", ""
     if manufacturer == "INTC":

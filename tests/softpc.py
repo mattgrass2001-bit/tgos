@@ -250,7 +250,7 @@ def _good_runtime(vector: Path, boot_id: str) -> dict:
         good = pm2_support.enforcement_ok(cmdline.removeprefix("BOOT_IMAGE="), boot_id)
     return {**good, "kernel_release": kernel, "proc_cmdline": cmdline, "lockdown": lockdown[lockdown.index("[") + 1:lockdown.index("]")],
             "lsm": lsm.split(","), "tpm_present": True, "tpm_version": 2, "eventlog_present": True, "virtualization": "kvm",
-            "os_id": "bazzite", "os_version": "45"}
+            "os_id": "bazzite", "os_version": "45", "iommu_groups": 6, "iommu_domain_types": ["DMA"] * 6}
 
 
 def _run(state: Path, argv: list[str]) -> int:

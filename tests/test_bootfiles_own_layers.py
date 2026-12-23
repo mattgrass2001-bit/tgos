@@ -27,13 +27,13 @@ import tarfile
 import pytest
 
 from kernel_image import bzimage  # noqa: E402
-from test_boot_files import ROOT  # noqa: E402
+from test_boot_files import ROOT, fake_initramfs  # noqa: E402
 
 GOOD = (ROOT / "tests/fixtures/kernel-config/7.3.6-ogc4.1.fc45.x86_64.lines").read_bytes()
 PE = bzimage(GOOD)                  # a PE (its Authenticode digest is taken) and a kernel that carries GOOD inside (E-371)
 KVER = "7.9.9-test.fc45.x86_64"
 MOD = f"usr/lib/modules/{KVER}"
-BASE_INITRD, TGOS_INITRD = b"the base's initramfs", b"TGOS's own initramfs"
+BASE_INITRD, TGOS_INITRD = fake_initramfs("the base's"), fake_initramfs("TGOS's own")      # read back since D-331 (records_state)
 GZ = "application/vnd.oci.image.layer.v1.tar+gzip"
 
 
@@ -155,7 +155,7 @@ def test_control_a_bazzite_base_reads_as_before(monkeypatch, tool):
 
 def test_the_last_of_two_tgos_layers_wins(monkeypatch, tool):
     reg = Registry(monkeypatch, tool)
-    ref = reg.tgos(layer({f"{MOD}/initramfs.img": b"first"}), layer({f"{MOD}/initramfs.img": TGOS_INITRD}))
+    ref = reg.tgos(layer({f"{MOD}/initramfs.img": fake_initramfs("first")}), layer({f"{MOD}/initramfs.img": TGOS_INITRD}))
     assert initrd_of(tool.registry_boot_files(ref)) == hexsha(TGOS_INITRD)
 
 

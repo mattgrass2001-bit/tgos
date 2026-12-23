@@ -158,7 +158,8 @@ def test_a_firmware_update_of_the_tpm_shows_at_once_and_nothing_of_the_old_one_s
     (b"IFX", b"SLB9672", "none", "chip", "a separate TPM chip by Infineon"),
     (b"NTC", b"NPCT75x", "none", "chip", "by Nuvoton"),
     (b"STM", b"", "none", "chip", "by STMicroelectronics"),
-    (b"IBM", b"SW   TPM", "none", "software", "TPM software (IBM's TPM 2.0 code, which swtpm runs), although no virtual machine"),
+    (b"IBM", b"SW   TPM", "none", "software", "TPM software (IBM's TPM 2.0 code, which swtpm runs), not a chip"),
+    (b"IBM", b"", "none", "other", "a TPM by IBM"),
     (b"IBM", b"SW   TPM", "qemu", "virtual", "inside a virtual machine: qemu"),
     (b"AMD", b"", "kvm", "virtual", "inside a virtual machine: kvm"),
     (b"AMD", b"", "docker", "amd-ftpm", "AMD fTPM, a firmware TPM in the processor's security processor (seen from a container: docker)"),
@@ -228,12 +229,12 @@ def test_only_amd_and_intel_get_firmware_notes_and_a_vm_gets_none():
     assert "TPM-1 warns" in info(b"AMD", 0x0003005C, 5, virt="qemu").notes[0].text
 
 
-def test_software_tpm_without_a_detected_vm_says_that_the_local_checks_count_it():
-    """Tester 3, finding 1: in a VM that hides itself the local TPM-1 passes (KI-42); the note must not say otherwise."""
+def test_software_tpm_without_a_detected_vm_says_what_the_local_checks_make_of_it():
+    """Tester 3, finding 1: the note must say what TPM-1 does. It passed until D-355; since then a TPM that is a program is a sign (KI-42)."""
     i = info(b"IBM", 0x20240125, 0x00120000, b"SW   TPM", virt="none")
     (n,) = i.notes
     assert (i.kind, n.id, n.level, i.status) == ("software", "SOFTWARE-TPM", "warn", "warn")
-    assert "count this TPM like a physical one" in n.text and "KI-42" in n.text and "never" not in n.text
+    assert "TPM-1 warns about it" in n.text and "never" not in n.text
 
 
 def test_no_note_says_more_than_its_sources():

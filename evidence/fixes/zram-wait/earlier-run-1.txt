@@ -1,0 +1,1643 @@
+a-start-whose-files-have-no-fs-verity-yet: cases KI-232. VIRTUAL. 2026-12-23 12:24:11Z, seed 1798027999, 4f128c4d8883dd05fc7f723232525271d1ed7357
++++ ok: no walk goes on beside the case: Failed to stop tgos-verity-migrate.path: Unit tgos-verity-migrate.path not loaded. inactive inactive
+Digest: sha256:3ed49d5477cc5d616b559fab0b192335506a81801c714ff7ae6c8cc1adf1a04e
++++ ok: the first update is loaded (+good | *0.1.8)
+=== the walk stopped at c0
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib64/libblkid.so.1 is ed248c6c, has none; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has none
+without fs-verity: 43004 of 172252 files, the first c00007c9; the update's image: enabled, marked; not possible: []
+--- the console:
+] Failed to start
+systemd-resolved.service
+- Network Name Resolution.
+See 'systemctl status systemd-resolved.service' for details.
+Starting
+systemd-resolved.service
+- Network Name Resolution...
+FAILED
+] Failed to start
+systemd-resolved.service
+- Network Name Resolution.
+See 'systemctl status systemd-resolved.service' for details.
+FAILED
+] Failed to start
+systemd-resolved.service
+- Network Name Resolution.
+See 'systemctl status systemd-resolved.service' for details.
+] Reached target
+nss-lookup.target
+- Host and Network Name Lookups.
+(stemd-journald)[730]: systemd-journald.service: Failed to execute /usr/lib/systemd/systemd-journald: Input/output error
+(stemd-journald)[730]: systemd-journald.service: systemd-journald.service: Failed at step EXEC spawning /usr/lib/systemd/systemd-journald: Input/output error
+FAILED
+] Failed to start
+systemd-journald.service
+- Journal Service.
+See 'systemctl status systemd-journald.service' for details.
+Starting
+systemd-journald.service
+- Journal Service...
+FAILED
+] Failed to start
+bootc-update-crypt…
+pto-policies backend configuration.
+See 'systemctl status bootc-update-crypto-policies.service' for details.
+FAILED
+] Failed to start
+systemd-journald.service
+- Journal Service.
+See 'systemctl status systemd-journald.service' for details.
+(stemd-journald)[772]: systemd-journald.service: Failed to execute /usr/lib/systemd/systemd-journald: Input/output error
+(stemd-journald)[772]: systemd-journald.service: systemd-journald.service: Failed at step EXEC spawning /usr/lib/systemd/systemd-journald: Input/output error
+FAILED
+] Failed to start
+systemd-journald.service
+- Journal Service.
+See 'systemctl status systemd-journald.service' for details.
+Starting
+systemd-journal-flush.ser…
+sh Journal to Persistent Storage...
+FAILED
+] Failed to start
+tgos-protected-har…
+lock: no CAP_SYS_RAWIO this boot).
+See 'systemctl status tgos-protected-hardening.service' for details.
+Starting
+systemd-udevd.service
+- R…ager for Device Events and Files...
+FAILED
+] Failed to start
+systemd-journal-fl…
+lush Journal to Persistent Storage.
+See 'systemctl status systemd-journal-flush.service' for details.
+Starting
+systemd-tmpfiles-setup.se…
+ate System Files and Directories...
+(journalctl)[794]: systemd-journal-flush.service: Failed to execute /usr/bin/journalctl: Input/output error
+FAILED
+] Failed to start
+systemd-tmpfiles-s…
+reate System Files and Directories.
+See 'systemctl status systemd-tmpfiles-setup.service' for details.
+(journalctl)[794]: systemd-journal-flush.service: systemd-journal-flush.service: Failed at step EXEC spawning journalctl: Input/output error
+(systemd-udevd)[795]: systemd-udevd.service: Failed to set up mount namespacing: /proc/sys/kernel/domainname: Operation not supported
+(systemd-udevd)[795]: systemd-udevd.service: systemd-udevd.service: Failed at step NAMESPACE spawning /usr/lib/systemd/systemd-udevd: Operation not supported
+(stemd-tmpfiles)[796]: systemd-tmpfiles-setup.service: Failed to execute /usr/bin/systemd-tmpfiles: Input/output error
+(stemd-tmpfiles)[796]: systemd-tmpfiles-setup.service: systemd-tmpfiles-setup.service: Failed at step EXEC spawning systemd-tmpfiles: Input/output error
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+Starting
+systemd-udevd.service
+- R…ager for Device Events and Files...
+(systemd-udevd)[797]: systemd-udevd.service: Failed to set up mount namespacing: /proc/sys/kernel/domainname: Operation not supported
+(systemd-udevd)[797]: systemd-udevd.service: systemd-udevd.service: Failed at step NAMESPACE spawning /usr/lib/systemd/systemd-udevd: Operation not supported
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+Starting
+systemd-udevd.service
+- R…ager for Device Events and Files...
+(systemd-udevd)[798]: systemd-udevd.service: Failed to set up mount namespacing: /proc/sys/kernel/domainname: Operation not supported
+(systemd-udevd)[798]: systemd-udevd.service: systemd-udevd.service: Failed at step NAMESPACE spawning /usr/lib/systemd/systemd-udevd: Operation not supported
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+Starting
+systemd-udevd.service
+- R…ager for Device Events and Files...
+(systemd-udevd)[799]: systemd-udevd.service: Failed to set up mount namespacing: /proc/sys/kernel/domainname: Operation not supported
+(systemd-udevd)[799]: systemd-udevd.service: systemd-udevd.service: Failed at step NAMESPACE spawning /usr/lib/systemd/systemd-udevd: Operation not supported
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+] Job dev-zram0.device/start running (2s / 1min 30s)
+] Job dev-zram0.device/start running (1min / 1min 30s)
+] Job dev-zram0.device/start running (1min 1s / 1min 30s)
++++ ok: the walk stopped at c0: neither login nor emergency shell after 331 s; waited for: dev-zram0.device 82 s
++++ ok: no walk goes on beside the case: Failed to stop tgos-verity-migrate.path: Unit tgos-verity-migrate.path not loaded. inactive inactive
+Digest: sha256:3ed49d5477cc5d616b559fab0b192335506a81801c714ff7ae6c8cc1adf1a04e
++++ ok: the first update is loaded (+good | *0.1.8)
+=== the walk stopped at g, without /usr/lib/udev/rules.d/99-systemd.rules
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib64/libblkid.so.1 is ed248c6c, has fs-verity; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has none
+without fs-verity: 1 of 172252 files, the first c5f16593; the update's image: enabled, marked; not possible: []
+--- the console:
+ymouth To Write Out Runtime Data...
+Starting
+systemd-binfmt.service
+- Set Up Additional Binary Formats...
+Starting
+systemd-oomd.service
+- Us…space Out-Of-Memory (OOM) Killer...
+Starting
+systemd-pcrphase-sysinit.…
+TPM PCR Barrier (Initialization)...
+Starting
+systemd-tmpfiles-setup.se…
+ate System Files and Directories...
+] Finished
+systemd-userdb-load-crede…
+ser/group Records from Credentials.
+] Mounted
+tmp.mount
+- Temporary Directory /tmp.
+] Started
+rpc-statd-notify.service
+- Notify NFS peers of a restart.
+] Reached target
+nss-user-lookup.target
+- User and Group Name Lookups.
+Mounting
+proc-sys-fs-binfmt_misc.m…
+cutable File Formats File System...
+] Finished
+plymouth-read-write.servi…
+Plymouth To Write Out Runtime Data.
+] Mounted
+proc-sys-fs-binfmt_misc.mo…
+xecutable File Formats File System.
+] Finished
+systemd-pcrphase-sysinit.…
+- TPM PCR Barrier (Initialization).
+] Finished
+systemd-binfmt.service
+- Set Up Additional Binary Formats.
+] Finished
+systemd-tmpfiles-setup.se…
+reate System Files and Directories.
+Mounting
+var-lib-nfs-rpc_pipefs.mount
+- RPC Pipe File System...
+Starting
+auditd.service
+- Security Audit Logging Service...
+Starting
+ldconfig.service
+- Rebuild Dynamic Linker Cache...
+Starting
+systemd-journal-catalog-u…ervice
+- Rebuild Journal Catalog...
+Starting
+tgos-protected-sysctl.ser…
+kernel parameters after sysctl.d...
+] Started
+systemd-oomd.service
+- Userspace Out-Of-Memory (OOM) Killer.
+] Started
+auditd.service
+- Security Audit Logging Service.
+Starting
+audit-rules.service
+- Load Audit Rules...
+Starting
+systemd-update-utmp.servi…
+ord System Boot/Shutdown in UTMP...
+] Finished
+systemd-update-utmp.servi…
+ecord System Boot/Shutdown in UTMP.
+] Finished
+systemd-journal-catalog-u….service
+- Rebuild Journal Catalog.
+] Finished
+audit-rules.service
+- Load Audit Rules.
+] Finished
+tgos-protected-sysctl.ser…
+* kernel parameters after sysctl.d.
+] Mounted
+var-lib-nfs-rpc_pipefs.mount
+- RPC Pipe File System.
+] Reached target
+rpc_pipefs.target
+] Reached target
+nfs-client.target
+- NFS client services.
+] Reached target
+remote-fs-pre.targe…
+reparation for Remote File Systems.
+] Reached target
+remote-cryptsetup.target
+- Remote Encrypted Volumes.
+] Reached target
+remote-fs.target
+- Remote File Systems.
+] Reached target
+remote-integrityset…
+Remote Integrity Protected Volumes.
+] Reached target
+remote-veritysetup.…
+- Remote Verity Protected Volumes.
+] Finished
+ldconfig.service
+- Rebuild Dynamic Linker Cache.
+Starting
+systemd-update-done.service
+- Update is Completed...
+] Finished
+systemd-update-done.service
+- Update is Completed.
+You are in emergency mode. After logging in, type "journalctl -xb" to view
+system logs, "systemctl reboot" to reboot, or "exit"
+to continue bootup.
+Cannot open access to console, the root account is locked.
+See sulogin(8) man page for more details.
+Press Enter to continue.
++++ ok: the walk stopped at g, without /usr/lib/udev/rules.d/99-systemd.rules: You are in emergency mode after 109 s; waited for: dev-ttyS0.device 88 s, dev-zram0.device 90 s
++++ ok: no walk goes on beside the case: Failed to stop tgos-verity-migrate.path: Unit tgos-verity-migrate.path not loaded. inactive inactive
+Digest: sha256:3ed49d5477cc5d616b559fab0b192335506a81801c714ff7ae6c8cc1adf1a04e
++++ ok: the first update is loaded (+good | *0.1.8)
+=== the walk stopped at g, without /usr/lib64/libblkid.so.1
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib64/libblkid.so.1 is ed248c6c, has none; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has fs-verity
+without fs-verity: 1 of 172252 files, the first ed248c6c; the update's image: enabled, marked; not possible: []
+--- the console:
+systemd-journalctl.socket
+- Journal Log Access Socket...
+Starting
+systemd-resolved.service
+- Network Name Resolution...
+Starting
+systemd-tmpfiles-setup-de…
+eate Static Device Nodes in /dev...
+] Listening on
+systemd-journalctl-me…et
+- Journal Metrics Report Socket.
+] Listening on
+systemd-journalctl.socket
+- Journal Log Access Socket.
+] Finished
+systemd-hwdb-update.service
+- Rebuild Hardware Database.
+FAILED
+] Failed to start
+systemd-resolved.service
+- Network Name Resolution.
+See 'systemctl status systemd-resolved.service' for details.
+Starting
+systemd-resolved.service
+- Network Name Resolution...
+] Finished
+systemd-tmpfiles-setup-de…
+Create Static Device Nodes in /dev.
+] Reached target
+local-fs-pre.target
+…Preparation for Local File Systems.
+] Reached target
+machines.target
+- Virtual Machines and Containers.
+Starting
+systemd-udevd.service
+- R…ager for Device Events and Files...
+FAILED
+] Failed to start
+systemd-resolved.service
+- Network Name Resolution.
+See 'systemctl status systemd-resolved.service' for details.
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+Starting
+systemd-resolved.service
+- Network Name Resolution...
+Starting
+systemd-udevd.service
+- R…ager for Device Events and Files...
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+Starting
+systemd-udevd.service
+- R…ager for Device Events and Files...
+FAILED
+] Failed to start
+systemd-resolved.service
+- Network Name Resolution.
+See 'systemctl status systemd-resolved.service' for details.
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+Starting
+systemd-resolved.service
+- Network Name Resolution...
+Starting
+systemd-udevd.service
+- R…ager for Device Events and Files...
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+FAILED
+] Failed to start
+systemd-resolved.service
+- Network Name Resolution.
+See 'systemctl status systemd-resolved.service' for details.
+Starting
+systemd-resolved.service
+- Network Name Resolution...
+FAILED
+] Failed to start
+systemd-resolved.service
+- Network Name Resolution.
+See 'systemctl status systemd-resolved.service' for details.
+FAILED
+] Failed to start
+systemd-resolved.service
+- Network Name Resolution.
+See 'systemctl status systemd-resolved.service' for details.
+] Reached target
+network.target
+- Network.
+] Reached target
+network-online.target
+- Network is Online.
+] Reached target
+nss-lookup.target
+- Host and Network Name Lookups.
+You are in emergency mode. After logging in, type "journalctl -xb" to view
+system logs, "systemctl reboot" to reboot, or "exit"
+to continue bootup.
+Cannot open access to console, the root account is locked.
+See sulogin(8) man page for more details.
+Press Enter to continue.
++++ FAILED: the walk stopped at g, without /usr/lib64/libblkid.so.1: You are in emergency mode after 24 s; waited for: no device
++++ ok: no walk goes on beside the case: Failed to stop tgos-verity-migrate.path: Unit tgos-verity-migrate.path not loaded. inactive inactive
+Digest: sha256:3ed49d5477cc5d616b559fab0b192335506a81801c714ff7ae6c8cc1adf1a04e
++++ ok: the first update is loaded (+good | *0.1.8)
+=== the walk stopped at g
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib64/libblkid.so.1 is ed248c6c, has fs-verity; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has fs-verity
+without fs-verity: 0 of 172252 files, the first -; the update's image: enabled, marked; not possible: []
+--- the console:
+- Hostname Service.
+] Started
+systemd-logind.service
+- User Login Management.
+] Started
+accounts-daemon.service
+- Accounts Service.
+] Listening on
+systemd-rfkill.socket
+…ll Switch Status /dev/rfkill Watch.
+] Started
+upower.service
+- Daemon for power management.
+Starting
+NetworkManager-dispatcher…
+anager Script Dispatcher Service...
+] Started
+NetworkManager.service
+- Network Manager.
+] Reached target
+network.target
+- Network.
+Starting
+NetworkManager-wait-onlin…ce
+- Network Manager Wait Online...
+Starting
+gssproxy.service
+- GSSAPI Proxy Daemon...
+Starting
+sshd.service
+- OpenSSH server daemon...
+Starting
+tuned.service
+- Dynamic System Tuning Daemon...
+] Started
+NetworkManager-dispatcher.…
+Manager Script Dispatcher Service.
+] Started
+sshd.service
+- OpenSSH server daemon.
+] Started
+gssproxy.service
+- GSSAPI Proxy Daemon.
+] Reached target
+nfs-client.target
+- NFS client services.
+] Reached target
+remote-fs-pre.targe…
+reparation for Remote File Systems.
+] Reached target
+remote-cryptsetup.target
+- Remote Encrypted Volumes.
+] Reached target
+remote-fs.target
+- Remote File Systems.
+] Reached target
+remote-integrityset…
+Remote Integrity Protected Volumes.
+] Reached target
+remote-veritysetup.…
+- Remote Verity Protected Volumes.
+Starting
+systemd-pcrphase.service
+- TPM PCR Barrier (User)...
+] Finished
+systemd-pcrphase.service
+- TPM PCR Barrier (User).
+] Finished
+NetworkManager-wait-onlin…vice
+- Network Manager Wait Online.
+] Reached target
+network-online.target
+- Network is Online.
+Starting
+greenboot-healthcheck.ser…
+- Greenboot Health Checks Runner...
+Starting
+rpc-statd-notify.service
+- Notify NFS peers of a restart...
+] Started
+rpc-statd-notify.service
+- Notify NFS peers of a restart.
+] Started
+cardwired.service
+- Cardwire Daemon.
+Starting
+rpm-ostreed.service
+- rpm-ostree System Management Daemon...
+] Started
+rpm-ostreed.service
+- rpm-ostree System Management Daemon.
+] Started
+tuned.service
+- Dynamic System Tuning Daemon.
+Starting
+bazzite-hardware-setup.se…
+ure Bazzite for current hardware...
+Starting
+tuned-ppd.service
+- PPD-to-TuneD API Translation Daemon...
+] Finished
+bazzite-hardware-setup.se…
+igure Bazzite for current hardware.
+Starting
+systemd-user-sessions.service
+- Permit User Sessions...
+] Finished
+systemd-user-sessions.service
+- Permit User Sessions.
+Starting
+plymouth-quit-wait.servic…
+d until boot process finishes up...
+Starting
+plymouth-quit.service
+- Terminate Plymouth Boot Screen...
+[!p]104\
+]3008;start=eadbb2dac72b4783ab569ec7666ed49a;user=root;hostname=tgos-lab;machineid=b3876d8314a14493ac6a46cc15a5d99d;bootid=80bd131fd17040eabc6d14d0bcb8151b;pid=2435;pidfdid=753;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=e72c858a6e3b4aa683352940784bbe37;type=service\P+q6E616
+TGOS (Bazzite-based)
+Kernel 7.3.6-ogc4.1.fc45.x86_64 on x86_64 (ttyS0)
+tgos-lab login:
++++ ok: the walk stopped at g: login after 33 s; waited for: no device
+--- Filename				Type		Size		Used		Priority
+/dev/zram0                              partition	3014652		0		100
+active
+--- [    3.766254] systemd[1]: Starting tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode)...
+[    3.783618] tgos-pin-config[604]: tgos-pin-config: composefs with fs-verity required on this start
+[    3.783939] systemd[1]: Finished tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode).
+[    4.003505] tgos-measure-deployment[618]: tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:38cfc9f22f221ae6c338a346742d8d5773bece7274d881fefa30db9376968144' into PCR 11
+[    4.022150] systemd-pcrextend[618]: Extended PCR index 11 with 'tgos-deployment:composefs-verity:cfs-sha256:38cfc9f22f221ae6c338a346742d8d5773bece7274d881fefa30db9376968144' (banks sha1, sha256).
+[    6.670732] kernel: zram: Added device: zram0
+[    6.670799] systemd[1]: Created slice system-systemd\x2dzram\x2dsetup.slice - Slice /system/systemd-zram-setup.
+[    6.670869] systemd[1]: Expecting device dev-zram0.device - /dev/zram0...
+[    9.245820] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-zram-setup@zram0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    9.289174] kernel: zram0: detected capacity change from 0 to 6029312
+[    9.130218] systemd[1]: Found device dev-zram0.device - /dev/zram0.
+[    9.140140] systemd[1]: Starting systemd-zram-setup@zram0.service - Create swap on /dev/zram0...
+[    9.193614] systemd-makefs[902]: Formatting /dev/zram0 as swap
+[    9.222444] systemd-makefs[902]: /dev/zram0 successfully formatted as swap (label "zram0", uuid 8b88a342-747e-4e99-aea7-88a426dc7235)
+[    9.251286] systemd[1]: Finished systemd-zram-setup@zram0.service - Create swap on /dev/zram0.
+[    9.256993] systemd[1]: Activating swap dev-zram0.swap - Compressed Swap on /dev/zram0...
+[    9.305455] kernel: Adding 3014652k swap on /dev/zram0.  Priority:100 extents:1 across:3014652k SSDsc
+[    9.306671] systemd[1]: Activated swap dev-zram0.swap - Compressed Swap on /dev/zram0.
+[   12.177426] systemd[1]: Started tgos-verity-migrate.timer - TGOS: give the deployment's files fs-verity once the start has finished (D-115, E-263).
++++ ok: no walk goes on beside the case: Failed to stop tgos-verity-migrate.path: Unit tgos-verity-migrate.path not loaded. inactive inactive
+Digest: sha256:3ed49d5477cc5d616b559fab0b192335506a81801c714ff7ae6c8cc1adf1a04e
++++ ok: the first update is loaded (+good | *0.1.8)
+=== the walk stopped at e0
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib64/libblkid.so.1 is ed248c6c, has none; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has fs-verity
+without fs-verity: 21518 of 172252 files, the first e000c455; the update's image: enabled, marked; not possible: []
+--- the console:
+Starting
+systemd-resolved.service
+- Network Name Resolution...
+FAILED
+] Failed to start
+systemd-resolved.service
+- Network Name Resolution.
+See 'systemctl status systemd-resolved.service' for details.
+FAILED
+] Failed to start
+systemd-resolved.service
+- Network Name Resolution.
+See 'systemctl status systemd-resolved.service' for details.
+] Reached target
+nss-lookup.target
+- Host and Network Name Lookups.
+FAILED
+] Failed to start
+tgos-protected-har…
+lock: no CAP_SYS_RAWIO this boot).
+See 'systemctl status tgos-protected-hardening.service' for details.
+Starting
+systemd-udevd.service
+- R…ager for Device Events and Files...
+(systemd-udevd)[801]: systemd-udevd.service: Failed to set up mount namespacing: /proc/sys/kernel/domainname: Operation not supported
+(systemd-udevd)[801]: systemd-udevd.service: systemd-udevd.service: Failed at step NAMESPACE spawning /usr/lib/systemd/systemd-udevd: Operation not supported
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+Starting
+systemd-udevd.service
+- R…ager for Device Events and Files...
+(systemd-udevd)[802]: systemd-udevd.service: Failed to set up mount namespacing: /proc/sys/kernel/domainname: Operation not supported
+(systemd-udevd)[802]: systemd-udevd.service: systemd-udevd.service: Failed at step NAMESPACE spawning /usr/lib/systemd/systemd-udevd: Operation not supported
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+Starting
+systemd-udevd.service
+- R…ager for Device Events and Files...
+(systemd-udevd)[803]: systemd-udevd.service: Failed to set up mount namespacing: /proc/sys/kernel/domainname: Operation not supported
+(systemd-udevd)[803]: systemd-udevd.service: systemd-udevd.service: Failed at step NAMESPACE spawning /usr/lib/systemd/systemd-udevd: Operation not supported
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+Starting
+systemd-udevd.service
+- R…ager for Device Events and Files...
+(systemd-udevd)[804]: systemd-udevd.service: Failed to set up mount namespacing: /proc/sys/kernel/domainname: Operation not supported
+(systemd-udevd)[804]: systemd-udevd.service: systemd-udevd.service: Failed at step NAMESPACE spawning /usr/lib/systemd/systemd-udevd: Operation not supported
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+] (1 of 2) Job dev-ttyS0.device/start running (2s / 1min 30s)
+] (2 of 2) Job dev-zram0.device/start running (4s / 1min 30s)
+] (1 of 2) Job dev-ttyS0.device/start running (5s / 1min 30s)
+] (2 of 2) Job dev-zram0.device/start running (7s / 1min 30s)
+] (1 of 2) Job dev-ttyS0.device/start running (8s / 1min 30s)
+] (2 of 2) Job dev-zram0.device/start running (10s / 1min 30s)
+] (1 of 2) Job dev-ttyS0.device/start running (11s / 1min 30s)
+] (2 of 2) Job dev-zram0.device/start running (13s / 1min 30s)
+] (1 of 2) Job dev-ttyS0.device/start running (14s / 1min 30s)
+] (2 of 2) Job dev-zram0.device/start running (16s / 1min 30s)
+] (1 of 2) Job dev-ttyS0.device/start running (17s / 1min 30s)
+] (2 of 2) Job dev-zram0.device/start running (19s / 1min 30s)
+] (1 of 2) Job dev-ttyS0.device/start running (20s / 1min 30s)
+] (2 of 2) Job dev-zram0.device/start running (22s / 1min 30s)
+] (1 of 2) Job dev-ttyS0.device/start running (23s / 1min 30s)
+] (2 of 2) Job dev-zram0.device/start running (25s / 1min 30s)
+] (1 of 2) Job dev-ttyS0.device/start running (26s / 1min 30s)
+] (2 of 2) Job dev-zram0.device/start running (28s / 1min 30s)
+] (1 of 2) Job dev-ttyS0.device/start running (29s / 1min 30s)
+] (2 of 2) Job dev-zram0.device/start running (31s / 1min 30s)
+] (1 of 2) Job dev-ttyS0.device/start running (32s / 1min 30s)
+] (2 of 2) Job dev-zram0.device/start running (34s / 1min 30s)
+] (1 of 2) Job dev-ttyS0.device/start running (35s / 1min 30s)
+] (2 of 2) Job dev-zram0.device/start running (37s / 1min 30s)
+] (1 of 2) Job dev-ttyS0.device/start running (38s / 1min 30s)
+] (2 of 2) Job dev-zram0.device/start running (40s / 1min 30s)
+] (1 of 2) Job dev-ttyS0.device/start running (41s / 1min 30s)
+] (2 of 2) Job dev-zram0.device/start running (43s / 1min 30s)
+] (1 of 2) Job dev-ttyS0.device/start running (44s / 1min 30s)
+] (2 of 2) Job dev-zram0.device/start running (46s / 1min 30s)
+] (1 of 2) Job dev-ttyS0.device/start running (47s / 1min 30s)
+] (2 of 2) Job dev-zram0.device/start running (49s / 1min 30s)
+] (1 of 2) Job dev-ttyS0.device/start running (50s / 1min 30s)
+] (2 of 2) Job dev-zram0.device/start running (52s / 1min 30s)
+] (1 of 2) Job dev-ttyS0.device/start running (53s / 1min 30s)
+] (2 of 2) Job dev-zram0.device/start running (55s / 1min 30s)
+] (1 of 2) Job dev-ttyS0.device/start running (56s / 1min 30s)
+] (2 of 2) Job dev-zram0.device/start running (58s / 1min 30s)
+] (1 of 2) Job dev-ttyS0.device/start running (59s / 1min 30s)
+] (1 of 2) Job dev-ttyS0.device/start running (1min / 1min 30s)
+] (2 of 2) Job dev-zram0.device/start running (1min 1s / 1min 30s)
+] (1 of 2) Job dev-ttyS0.device/start running (1min 2s / 1min 30s)
+] (2 of 2) Job dev-zram0.device/start running (1min 4s / 1min 30s)
+] (1 of 2) Job dev-ttyS0.device/start running (1min 5s / 1min 30s)
+] (2 of 2) Job dev-zram0.device/start running (1min 7s / 1min 30s)
+] (1 of 2) Job dev-ttyS0.device/start running (1min 8s / 1min 30s)
+] (2 of 2) Job dev-zram0.device/start running (1min 10s / 1min 30s)
+] (1 of 2) Job dev-ttyS0.device/start running (1min 11s / 1min 30s)
+] (2 of 2) Job dev-zram0.device/start running (1min 13s / 1min 30s)
+] (1 of 2) Job dev-ttyS0.device/start running (1min 14s / 1min 30s)
+] (2 of 2) Job dev-zram0.device/start running (1min 16s / 1min 30s)
+] (1 of 2) Job dev-ttyS0.device/start running (1min 17s / 1min 30s)
+] (2 of 2) Job dev-zram0.device/start running (1min 19s / 1min 30s)
+] (1 of 2) Job dev-ttyS0.device/start running (1min 20s / 1min 30s)
++++ ok: the walk stopped at e0: neither login nor emergency shell after 331 s; waited for: dev-ttyS0.device 80 s, dev-zram0.device 80 s
++++ ok: no walk goes on beside the case: Failed to stop tgos-verity-migrate.path: Unit tgos-verity-migrate.path not loaded. inactive inactive
+Digest: sha256:3ed49d5477cc5d616b559fab0b192335506a81801c714ff7ae6c8cc1adf1a04e
++++ ok: the first update is loaded (+good | *0.1.8)
+=== the walk stopped at f0
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib64/libblkid.so.1 is ed248c6c, has fs-verity; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has fs-verity
+without fs-verity: 10722 of 172252 files, the first f0007039; the update's image: enabled, marked; not possible: []
+--- the console:
+NetworkManager-dispatcher…
+anager Script Dispatcher Service...
+Starting
+NetworkManager-wait-onlin…ce
+- Network Manager Wait Online...
+Starting
+gssproxy.service
+- GSSAPI Proxy Daemon...
+Starting
+sshd.service
+- OpenSSH server daemon...
+Starting
+tuned.service
+- Dynamic System Tuning Daemon...
+] Started
+sshd.service
+- OpenSSH server daemon.
+] Started
+NetworkManager-dispatcher.…
+Manager Script Dispatcher Service.
+] Started
+gssproxy.service
+- GSSAPI Proxy Daemon.
+] Reached target
+nfs-client.target
+- NFS client services.
+] Reached target
+remote-fs-pre.targe…
+reparation for Remote File Systems.
+] Reached target
+remote-cryptsetup.target
+- Remote Encrypted Volumes.
+] Reached target
+remote-fs.target
+- Remote File Systems.
+] Reached target
+remote-integrityset…
+Remote Integrity Protected Volumes.
+] Reached target
+remote-veritysetup.…
+- Remote Verity Protected Volumes.
+Starting
+systemd-pcrphase.service
+- TPM PCR Barrier (User)...
+] Finished
+NetworkManager-wait-onlin…vice
+- Network Manager Wait Online.
+] Reached target
+network-online.target
+- Network is Online.
+Starting
+greenboot-healthcheck.ser…
+- Greenboot Health Checks Runner...
+Starting
+rpc-statd-notify.service
+- Notify NFS peers of a restart...
+] Started
+rpc-statd-notify.service
+- Notify NFS peers of a restart.
+] Finished
+systemd-pcrphase.service
+- TPM PCR Barrier (User).
+] Started
+ModemManager.service
+- Modem Manager.
+Starting
+rpm-ostreed.service
+- rpm-ostree System Management Daemon...
+] Started
+cardwired.service
+- Cardwire Daemon.
+] Started
+rpm-ostreed.service
+- rpm-ostree System Management Daemon.
+] (1 of 2) Job tuned.service/start running (10s / 51s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (11s / no limit)
+] (1 of 2) Job tuned.service/start running (13s / 51s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (15s / no limit)
+] (1 of 2) Job tuned.service/start running (17s / 51s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (18s / no limit)
+] (1 of 2) Job tuned.service/start running (20s / 51s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (22s / no limit)
+] (1 of 2) Job tuned.service/start running (24s / 51s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (25s / no limit)
+] (1 of 2) Job tuned.service/start running (27s / 51s)
+] Reached target
+bootc-status-update…
+- Target for bootc status changes.
+] Stopped target
+bootc-status-update…
+- Target for bootc status changes.
+] Started
+tuned.service
+- Dynamic System Tuning Daemon.
+Starting
+bazzite-hardware-setup.se…
+ure Bazzite for current hardware...
+Starting
+tuned-ppd.service
+- PPD-to-TuneD API Translation Daemon...
+] Finished
+bazzite-hardware-setup.se…
+igure Bazzite for current hardware.
+Starting
+systemd-user-sessions.service
+- Permit User Sessions...
+] Finished
+systemd-user-sessions.service
+- Permit User Sessions.
+Starting
+plymouth-quit-wait.servic…
+d until boot process finishes up...
+Starting
+plymouth-quit.service
+- Terminate Plymouth Boot Screen...
+[!p]104\
+]3008;start=3e373fc151204923876e25faefe9ad04;user=root;hostname=tgos-lab;machineid=b3876d8314a14493ac6a46cc15a5d99d;bootid=7c3cd6eaf5764cdf9327bbd0f405dec1;pid=2468;pidfdid=12835;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=f8f8f1f1d5a04cec89bb8c75d5780a8d;type=service\P+q6E6
+TGOS (Bazzite-based)
+Kernel 7.3.6-ogc4.1.fc45.x86_64 on x86_64 (ttyS0)
+tgos-lab login:
++++ ok: the walk stopped at f0: login after 199 s; waited for: no device
+--- Filename				Type		Size		Used		Priority
+/dev/zram0                              partition	3014652		0		100
+active
+--- [    3.783917] systemd[1]: Starting tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode)...
+[    3.796851] tgos-pin-config[601]: tgos-pin-config: /sysroot/ostree/boot.0/default/d60fdcdf82a89940813fd7ac304c13e0fdab3d6de71c9a0094935b38746130b9/1/.ostree.cfs has no fs-verity yet (tgos-verity-migrate has not finished): composefs without fs-verity on this start, so the deployment is not pinned 
+[    3.797281] systemd[1]: Finished tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode).
+[    6.570232] kernel: zram: Added device: zram0
+[    6.570301] systemd[1]: Created slice system-systemd\x2dzram\x2dsetup.slice - Slice /system/systemd-zram-setup.
+[    6.570366] systemd[1]: Expecting device dev-zram0.device - /dev/zram0...
+[    7.415711] systemd[1]: Found device dev-zram0.device - /dev/zram0.
+[    7.457183] systemd[1]: Starting systemd-zram-setup@zram0.service - Create swap on /dev/zram0...
+[    7.474417] kernel: zram0: detected capacity change from 0 to 6029312
+[    7.490627] systemd-makefs[877]: Formatting /dev/zram0 as swap
+[    7.516376] systemd-makefs[877]: /dev/zram0 successfully formatted as swap (label "zram0", uuid f06c1070-2039-4391-af22-8392add9e2b5)
+[    7.516326] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-zram-setup@zram0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    7.517286] systemd[1]: Finished systemd-zram-setup@zram0.service - Create swap on /dev/zram0.
+[    7.527127] systemd[1]: Activating swap dev-zram0.swap - Compressed Swap on /dev/zram0...
+[    8.227194] kernel: Adding 3014652k swap on /dev/zram0.  Priority:100 extents:1 across:3014652k SSDsc
+[    7.589790] systemd[1]: Activated swap dev-zram0.swap - Compressed Swap on /dev/zram0.
+[   10.855974] systemd[1]: Started tgos-verity-migrate.timer - TGOS: give the deployment's files fs-verity once the start has finished (D-115, E-263).
++++ ok: no walk goes on beside the case: Failed to stop tgos-verity-migrate.path: Unit tgos-verity-migrate.path not loaded. inactive inactive
+Digest: sha256:3ed49d5477cc5d616b559fab0b192335506a81801c714ff7ae6c8cc1adf1a04e
++++ ok: the first update is loaded (+good | *0.1.8)
+=== the walk stopped at b8
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib64/libblkid.so.1 is ed248c6c, has none; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has none
+without fs-verity: 48219 of 172252 files, the first b8000a0a; the update's image: enabled, marked; not possible: []
+--- the console:
+- Slice /system/systemd-zram-setup.
+] Stopped
+systemd-ask-password-plymo…
+quests to Plymouth Directory Watch.
+[[0;1;38:5:185mUNSUPP
+] Starting of
+proc-sys-fs-binfmt_mis…
+System Automount Point unsupported.
+Expecting device
+dev-zram0.device
+- /dev/zram0...
+] Reached target
+clonesetup.target
+- Local dm-clone Devices.
+] Stopped target
+initrd-fs.target
+- Initrd File Systems.
+] Stopped target
+initrd-root-fs.target
+- Initrd Root File System.
+] Stopped target
+initrd-switch-root.target
+] Reached target
+integritysetup.targ…
+Local Integrity Protected Volumes.
+] Reached target
+veritysetup.target
+- Local Verity Protected Volumes.
+] Listening on
+lvm2-lvmpolld.socket
+- LVM2 poll daemon socket.
+] Listening on
+systemd-resolved-moni…t
+- Resolve Monitor Varlink Socket.
+] Listening on
+systemd-resolved-varl…t
+- Resolve Service Varlink Socket.
+] Listening on
+systemd-udevd-varlink.socket
+- udev Varlink Socket.
+[[0;1;38:5:185mUNSUPP
+] Starting of
+dev-mqueue.mount
+- POS…sage Queue File System unsupported.
+Starting
+kmod-static-nodes.service
+…eate List of Static Device Nodes...
+] Started
+lab-black-box.service
+] Stopped
+ostree-prepare-root.service
+- OSTree Prepare OS/.
+Stopping
+plymouth-start.service
+] Stopped
+plymouth-switch-root.service
+] Stopped
+systemd-fsck-root.service
+- File System Check on Root Device.
+] Reached target
+local-fs.target
+- Local File Systems.
+Starting
+bootc-update-crypto-polic…
+o-policies backend configuration...
+Starting
+plymouth-read-write.servi…
+ymouth To Write Out Runtime Data...
+Starting
+systemd-journal-flush.ser…
+sh Journal to Persistent Storage...
+Starting
+systemd-modules-load.service
+- Load Kernel Modules...
+Starting
+systemd-network-generator…
+k Units from Kernel Command Line...
+Starting
+systemd-random-seed.service
+- Load/Save OS Random Seed...
+Starting
+systemd-udev-trigger.service
+- Coldplug All udev Devices...
+] Stopped
+systemd-vconsole-setup.service
+- Virtual Console Setup.
+Starting
+tgos-disk-health.service
+…once, before the capability lock...
+] Stopped
+tgos-pin-config.service
+] Finished
+plymouth-read-write.servi…
+Plymouth To Write Out Runtime Data.
+FAILED
+] Failed to start
+systemd-journal-fl…
+lush Journal to Persistent Storage.
+See 'systemctl status systemd-journal-flush.service' for details.
+FAILED
+] Failed to start
+systemd-modules-load.service
+- Load Kernel Modules.
+See 'systemctl status systemd-modules-load.service' for details.
+Starting
+systemd-sysctl.service
+- Apply Kernel Variables...
+] Finished
+systemd-network-generator…
+ork Units from Kernel Command Line.
+FAILED
+] Failed to start
+systemd-tmpfiles-s…
+reate System Files and Directories.
+See 'systemctl status systemd-tmpfiles-setup.service' for details.
+FAILED
+] Failed to start
+systemd-tmpfiles-s…
+ic Device Nodes in /dev gracefully.
+See 'systemctl status systemd-tmpfiles-setup-dev-early.service' for details.
++++ FAILED: the walk stopped at b8: neither login nor emergency shell after 331 s; waited for: no device
++++ ok: no walk goes on beside the case: Failed to stop tgos-verity-migrate.path: Unit tgos-verity-migrate.path not loaded. inactive inactive
+Digest: sha256:3ed49d5477cc5d616b559fab0b192335506a81801c714ff7ae6c8cc1adf1a04e
++++ ok: the first update is loaded (+good | *0.1.8)
+=== the walk stopped at b0
+/usr/lib64/libgcc_s.so.1 is b5240572, has none; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib64/libblkid.so.1 is ed248c6c, has none; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has none
+without fs-verity: 53606 of 172252 files, the first b0019fa6; the update's image: enabled, marked; not possible: []
+--- the console:
+Starting
+plymouth-switch-root.serv…e
+- Plymouth switch root service...
+] Stopped
+systemd-sysctl.service
+- Apply Kernel Variables.
+] Stopped
+systemd-modules-load.service
+- Load Kernel Modules.
+] Stopped
+systemd-tmpfiles-setup.ser…
+reate System Files and Directories.
+] Stopped target
+local-fs.target
+- Local File Systems.
+] Stopped target
+local-fs-pre.target
+…Preparation for Local File Systems.
+] Stopped
+systemd-udev-trigger.service
+- Coldplug All udev Devices.
+] Stopped
+dracut-pre-trigger.service
+- dracut pre-trigger hook.
+Stopping
+systemd-udevd.service
+- R…ager for Device Events and Files...
+] Stopped
+tgos-measure-deployment.se…
+ment's composefs image into PCR 11.
+Stopping
+systemd-pcrphase-initrd.service
+- TPM PCR Barrier (initrd)...
+] Finished
+initrd-cleanup.service
+- …aning Up and Shutting Down Daemons.
+] Stopped
+systemd-pcrphase-initrd.service
+- TPM PCR Barrier (initrd).
+] Stopped
+systemd-udevd.service
+- Ru…anager for Device Events and Files.
+] Stopped target
+tpm2.target
+- Trusted Platform Module.
+] Closed
+systemd-udevd-varlink.socket
+- udev Varlink Socket.
+] Stopped
+dracut-pre-udev.service
+- dracut pre-udev hook.
+] Stopped
+dracut-cmdline.service
+- dracut cmdline hook.
+] Stopped
+dracut-cmdline-ask.service
+… for additional cmdline parameters.
+Starting
+initrd-udevadm-cleanup-db.service
+- Cleanup udev Database...
+] Stopped
+systemd-tmpfiles-setup-dev…
+Create Static Device Nodes in /dev.
+] Stopped
+systemd-tmpfiles-setup-dev…
+ic Device Nodes in /dev gracefully.
+] Stopped
+kmod-static-nodes.service
+…Create List of Static Device Nodes.
+] Stopped
+tgos-panic-restart.service
+…'s health check has passed (D-130).
+] Stopped
+tgos-rawio-lock.service
+- …ock, Protected Gaming Mode; D-129).
+] Stopped
+tgos-initrd-smart.service
+…A disks before the capability lock.
+] Finished
+plymouth-switch-root.service
+- Plymouth switch root service.
+] Finished
+initrd-udevadm-cleanup-db.service
+- Cleanup udev Database.
+] Reached target
+initrd-switch-root.target
+- Switch Root.
+Starting
+initrd-switch-root.service
+- Switch Root...
+[    4.349156] overlayfs: lower file '240572b05fa7c36936726b9e62a451c878722c0519a708f52c7fc5bc925708.file' has no fs-verity digest
+[    4.349213] Kernel panic - not syncing: Attempted to kill init! exitcode=0x00007f00
+[    4.354665] CPU: 2 UID: 0 PID: 1 Comm: systemd Tainted: G           O        7.3.6-ogc4.1.fc45.x86_64 #1 PREEMPT(lazy)
+[    4.356548] Tainted: [O]=OOT_MODULE
+[    4.357197] Hardware name: QEMU Standard PC (Q35 + ICH9, 2009), BIOS 2024.02-2ubuntu0.10 09/23/2026
+[    4.358807] Call Trace:
+[    4.359274]  <TASK>
+[    4.359715]  dump_stack_lvl+0x5d/0x80
+[    4.360395]  vpanic+0x164/0x370
+[    4.360995]  panic+0x6b/0x70
+[    4.361552]  do_exit.cold+0x15/0x15
+[    4.362203]  do_group_exit+0x2d/0xc0
+[    4.362872]  __x64_sys_exit_group+0x18/0x20
+[    4.363631]  x64_sys_call+0x1567/0x1570
+[    4.364324]  do_syscall_64+0xc2/0x4a0
+[    4.365006]  ? clear_bhb_loop+0x60/0xb0
+[    4.365721]  ? do_syscall_64+0x37/0x4a0
+[    4.366558]  ? clear_bhb_loop+0x60/0xb0
+[    4.367277]  entry_SYSCALL_64_after_hwframe+0x76/0x7e
+[    4.368198] RIP: 0033:0x7f2c477dee37
+[    4.368865] Code: 00 00 00 b8 ca 00 00 00 0f 05 c3 0f 1f 84 00 00 00 00 00 f3 0f 1e fa 90 66 66 2e 0f 1f 84 00 00 00 00 00 b8 e7 00 00 00 0f 05 <48> 3d 00 f0 ff ff 77 09 f4 eb ee 66 0f 1f 44 00 00 f7 d8 89 05 30
+[    4.372168] RSP: 002b:00007ffc8299d0b8 EFLAGS: 00000246 ORIG_RAX: 00000000000000e7
+[    4.373531] RAX: ffffffffffffffda RBX: 0000000000000000 RCX: 00007f2c477dee37
+[    4.374821] RDX: 000000000000000a RSI: 00007ffc8299c780 RDI: 000000000000007f
+[    4.376078] RBP: 00007ffc8299d190 R08: 00000000ffffffff R09: 0000000000000020
+[    4.377328] R10: 00007ffc8299d520 R11: 0000000000000246 R12: 00007f2c47784d0f
+[    4.378636] R13: 0000000000000000 R14: 0000000000000000 R15: 00007f2c47784d20
+[    4.379936]  </TASK>
+[    4.380792] Kernel Offset: 0x36800000 from 0xffffffff81000000 (relocation range: 0xffffffff80000000-0xffffffffbfffffff)
+[    4.389999] Rebooting in 30 seconds..
++++ ok: the walk stopped at b0: Kernel panic after 16 s; waited for: no device
++++ ok: no walk goes on beside the case: Failed to stop tgos-verity-migrate.path: Unit tgos-verity-migrate.path not loaded. inactive inactive
+Digest: sha256:3ed49d5477cc5d616b559fab0b192335506a81801c714ff7ae6c8cc1adf1a04e
++++ ok: the first update is loaded (+good | *0.1.8)
+=== the walk stopped at d0
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib64/libblkid.so.1 is ed248c6c, has none; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has fs-verity
+without fs-verity: 32267 of 172252 files, the first d0007a5d; the update's image: enabled, marked; not possible: []
+--- the console:
+Starting
+systemd-resolved.service
+- Network Name Resolution...
+FAILED
+] Failed to start
+systemd-resolved.service
+- Network Name Resolution.
+See 'systemctl status systemd-resolved.service' for details.
+Starting
+systemd-resolved.service
+- Network Name Resolution...
+FAILED
+] Failed to start
+systemd-journald.service
+- Journal Service.
+See 'systemctl status systemd-journald.service' for details.
+FAILED
+] Failed to start
+systemd-journald.service
+- Journal Service.
+See 'systemctl status systemd-journald.service' for details.
+Starting
+systemd-journal-flush.ser…
+sh Journal to Persistent Storage...
+FAILED
+] Failed to start
+bootc-update-ca-tr…
+enerate CA certificate trust store.
+See 'systemctl status bootc-update-ca-trust.service' for details.
+systemd[1]: Failed to start systemd-resolved.service - Network Name Resolution.
+(stemd-journald)[750]: systemd-journald.service: Failed to execute /usr/lib/systemd/systemd-journald: Input/output error
+(stemd-journald)[750]: systemd-journald.service: systemd-journald.service: Failed at step EXEC spawning /usr/lib/systemd/systemd-journald: Input/output error
+FAILED
+] Failed to start
+systemd-resolved.service
+- Network Name Resolution.
+See 'systemctl status systemd-resolved.service' for details.
+FAILED
+] Failed to start
+systemd-resolved.service
+- Network Name Resolution.
+See 'systemctl status systemd-resolved.service' for details.
+] Reached target
+nss-lookup.target
+- Host and Network Name Lookups.
+(journalctl)[765]: systemd-journal-flush.service: Failed to execute /usr/bin/journalctl: Input/output error
+(journalctl)[765]: systemd-journal-flush.service: systemd-journal-flush.service: Failed at step EXEC spawning journalctl: Input/output error
+FAILED
+] Failed to start
+systemd-journal-fl…
+lush Journal to Persistent Storage.
+See 'systemctl status systemd-journal-flush.service' for details.
+Starting
+systemd-tmpfiles-setup.se…
+ate System Files and Directories...
+(stemd-tmpfiles)[800]: systemd-tmpfiles-setup.service: Failed to execute /usr/bin/systemd-tmpfiles: Input/output error
+(stemd-tmpfiles)[800]: systemd-tmpfiles-setup.service: systemd-tmpfiles-setup.service: Failed at step EXEC spawning systemd-tmpfiles: Input/output error
+FAILED
+] Failed to start
+systemd-tmpfiles-s…
+reate System Files and Directories.
+See 'systemctl status systemd-tmpfiles-setup.service' for details.
+FAILED
+] Failed to start
+tgos-protected-har…
+lock: no CAP_SYS_RAWIO this boot).
+See 'systemctl status tgos-protected-hardening.service' for details.
+Starting
+systemd-udevd.service
+- R…ager for Device Events and Files...
+FAILED
+] Failed to start
+bootc-update-crypt…
+pto-policies backend configuration.
+See 'systemctl status bootc-update-crypto-policies.service' for details.
+(systemd-udevd)[801]: systemd-udevd.service: Failed to set up mount namespacing: /proc/sys/kernel/domainname: Operation not supported
+(systemd-udevd)[801]: systemd-udevd.service: systemd-udevd.service: Failed at step NAMESPACE spawning /usr/lib/systemd/systemd-udevd: Operation not supported
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+Starting
+systemd-udevd.service
+- R…ager for Device Events and Files...
+(systemd-udevd)[802]: systemd-udevd.service: Failed to set up mount namespacing: /proc/sys/kernel/domainname: Operation not supported
+(systemd-udevd)[802]: systemd-udevd.service: systemd-udevd.service: Failed at step NAMESPACE spawning /usr/lib/systemd/systemd-udevd: Operation not supported
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+Starting
+systemd-udevd.service
+- R…ager for Device Events and Files...
+(systemd-udevd)[803]: systemd-udevd.service: Failed to set up mount namespacing: /proc/sys/kernel/domainname: Operation not supported
+(systemd-udevd)[803]: systemd-udevd.service: systemd-udevd.service: Failed at step NAMESPACE spawning /usr/lib/systemd/systemd-udevd: Operation not supported
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+Starting
+systemd-udevd.service
+- R…ager for Device Events and Files...
+(systemd-udevd)[806]: systemd-udevd.service: Failed to set up mount namespacing: /proc/sys/kernel/domainname: Operation not supported
+(systemd-udevd)[806]: systemd-udevd.service: systemd-udevd.service: Failed at step NAMESPACE spawning /usr/lib/systemd/systemd-udevd: Operation not supported
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+] Job dev-zram0.device/start running (2s / 1min 30s)
+] Job dev-zram0.device/start running (1min / 1min 30s)
+] Job dev-zram0.device/start running (1min 1s / 1min 30s)
++++ ok: the walk stopped at d0: neither login nor emergency shell after 331 s; waited for: dev-zram0.device 81 s
++++ ok: no walk goes on beside the case: Failed to stop tgos-verity-migrate.path: Unit tgos-verity-migrate.path not loaded. inactive inactive
+Digest: sha256:3ed49d5477cc5d616b559fab0b192335506a81801c714ff7ae6c8cc1adf1a04e
++++ ok: the first update is loaded (+good | *0.1.8)
+=== the walk stopped at c0, with /usr/lib/udev/rules.d/99-systemd.rules
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib64/libblkid.so.1 is ed248c6c, has none; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has fs-verity
+without fs-verity: 43003 of 172252 files, the first c00007c9; the update's image: enabled, marked; not possible: []
+--- the console:
+- Network Name Resolution...
+FAILED
+] Failed to start
+systemd-journald.service
+- Journal Service.
+See 'systemctl status systemd-journald.service' for details.
+Starting
+systemd-journald.service
+- Journal Service...
+FAILED
+] Failed to start
+systemd-resolved.service
+- Network Name Resolution.
+See 'systemctl status systemd-resolved.service' for details.
+Starting
+systemd-resolved.service
+- Network Name Resolution...
+FAILED
+] Failed to start
+systemd-resolved.service
+- Network Name Resolution.
+See 'systemctl status systemd-resolved.service' for details.
+FAILED
+] Failed to start
+systemd-resolved.service
+- Network Name Resolution.
+See 'systemctl status systemd-resolved.service' for details.
+] Reached target
+nss-lookup.target
+- Host and Network Name Lookups.
+(stemd-journald)[766]: systemd-journald.service: Failed to execute /usr/lib/systemd/systemd-journald: Input/output error
+(stemd-journald)[766]: systemd-journald.service: systemd-journald.service: Failed at step EXEC spawning /usr/lib/systemd/systemd-journald: Input/output error
+FAILED
+] Failed to start
+systemd-journald.service
+- Journal Service.
+See 'systemctl status systemd-journald.service' for details.
+FAILED
+] Failed to start
+systemd-journald.service
+- Journal Service.
+See 'systemctl status systemd-journald.service' for details.
+Starting
+systemd-journal-flush.ser…
+sh Journal to Persistent Storage...
+FAILED
+] Failed to start
+tgos-protected-har…
+lock: no CAP_SYS_RAWIO this boot).
+See 'systemctl status tgos-protected-hardening.service' for details.
+(journalctl)[792]: systemd-journal-flush.service: Failed to execute /usr/bin/journalctl: Input/output error
+(journalctl)[792]: systemd-journal-flush.service: systemd-journal-flush.service: Failed at step EXEC spawning journalctl: Input/output error
+Starting
+systemd-udevd.service
+- R…ager for Device Events and Files...
+FAILED
+] Failed to start
+systemd-journal-fl…
+lush Journal to Persistent Storage.
+See 'systemctl status systemd-journal-flush.service' for details.
+Starting
+systemd-tmpfiles-setup.se…
+ate System Files and Directories...
+FAILED
+] Failed to start
+bootc-update-crypt…
+pto-policies backend configuration.
+See 'systemctl status bootc-update-crypto-policies.service' for details.
+(systemd-udevd)[793]: systemd-udevd.service: Failed to set up mount namespacing: /proc/sys/kernel/domainname: Operation not supported
+(systemd-udevd)[793]: systemd-udevd.service: systemd-udevd.service: Failed at step NAMESPACE spawning /usr/lib/systemd/systemd-udevd: Operation not supported
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+Starting
+systemd-udevd.service
+- R…ager for Device Events and Files...
+FAILED
+] Failed to start
+systemd-tmpfiles-s…
+reate System Files and Directories.
+See 'systemctl status systemd-tmpfiles-setup.service' for details.
+(stemd-tmpfiles)[794]: systemd-tmpfiles-setup.service: Failed to execute /usr/bin/systemd-tmpfiles: Input/output error
+(stemd-tmpfiles)[794]: systemd-tmpfiles-setup.service: systemd-tmpfiles-setup.service: Failed at step EXEC spawning systemd-tmpfiles: Input/output error
+(systemd-udevd)[795]: systemd-udevd.service: Failed to set up mount namespacing: /proc/sys/kernel/domainname: Operation not supported
+(systemd-udevd)[795]: systemd-udevd.service: systemd-udevd.service: Failed at step NAMESPACE spawning /usr/lib/systemd/systemd-udevd: Operation not supported
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+Starting
+systemd-udevd.service
+- R…ager for Device Events and Files...
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+(systemd-udevd)[796]: systemd-udevd.service: Failed to set up mount namespacing: /proc/sys/kernel/domainname: Operation not supported
+Starting
+systemd-udevd.service
+- R…ager for Device Events and Files...
+(systemd-udevd)[796]: systemd-udevd.service: systemd-udevd.service: Failed at step NAMESPACE spawning /usr/lib/systemd/systemd-udevd: Operation not supported
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+(systemd-udevd)[797]: systemd-udevd.service: Failed to set up mount namespacing: /proc/sys/kernel/domainname: Operation not supported
+(systemd-udevd)[797]: systemd-udevd.service: systemd-udevd.service: Failed at step NAMESPACE spawning /usr/lib/systemd/systemd-udevd: Operation not supported
+] Job dev-zram0.device/start running (2s / 1min 30s)
+] Job dev-zram0.device/start running (1min / 1min 30s)
+] Job dev-zram0.device/start running (1min 1s / 1min 30s)
++++ ok: the walk stopped at c0, with /usr/lib/udev/rules.d/99-systemd.rules: neither login nor emergency shell after 331 s; waited for: dev-zram0.device 82 s
++++ ok: no walk goes on beside the case: Failed to stop tgos-verity-migrate.path: Unit tgos-verity-migrate.path not loaded. inactive inactive
+Digest: sha256:3ed49d5477cc5d616b559fab0b192335506a81801c714ff7ae6c8cc1adf1a04e
++++ ok: the first update is loaded (+good | *0.1.8)
+=== the walk stopped at 80
+/usr/lib64/libgcc_s.so.1 is b5240572, has none; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has none; /usr/lib64/libblkid.so.1 is ed248c6c, has none; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has none
+without fs-verity: 86289 of 172252 files, the first 800015e1; the update's image: enabled, marked; not possible: []
+--- the console:
+- Network Manager.
+] Reached target
+network.target
+- Network.
+Starting
+NetworkManager-wait-onlin…ce
+- Network Manager Wait Online...
+Starting
+gssproxy.service
+- GSSAPI Proxy Daemon...
+Starting
+sshd.service
+- OpenSSH server daemon...
+Starting
+tuned.service
+- Dynamic System Tuning Daemon...
+] Started
+NetworkManager-dispatcher.…
+Manager Script Dispatcher Service.
+] Started
+sshd.service
+- OpenSSH server daemon.
+] Started
+gssproxy.service
+- GSSAPI Proxy Daemon.
+] Reached target
+nfs-client.target
+- NFS client services.
+] Reached target
+remote-fs-pre.targe…
+reparation for Remote File Systems.
+] Reached target
+remote-cryptsetup.target
+- Remote Encrypted Volumes.
+] Reached target
+remote-fs.target
+- Remote File Systems.
+] Reached target
+remote-integrityset…
+Remote Integrity Protected Volumes.
+] Reached target
+remote-veritysetup.…
+- Remote Verity Protected Volumes.
+Starting
+systemd-pcrphase.service
+- TPM PCR Barrier (User)...
+] Finished
+systemd-pcrphase.service
+- TPM PCR Barrier (User).
+] Finished
+NetworkManager-wait-onlin…vice
+- Network Manager Wait Online.
+] Reached target
+network-online.target
+- Network is Online.
+Starting
+greenboot-healthcheck.ser…
+- Greenboot Health Checks Runner...
+Starting
+rpc-statd-notify.service
+- Notify NFS peers of a restart...
+] Started
+rpc-statd-notify.service
+- Notify NFS peers of a restart.
+Starting
+rpm-ostreed.service
+- rpm-ostree System Management Daemon...
+] Started
+rpm-ostreed.service
+- rpm-ostree System Management Daemon.
+] Started
+cardwired.service
+- Cardwire Daemon.
+] (1 of 2) Job greenboot-healthcheck.…vice/start running (9s / no limit)
+] (1 of 2) Job greenboot-healthcheck.…ice/start running (10s / no limit)
+] (2 of 2) Job tuned.service/start running (11s / 51s)
+] (1 of 2) Job greenboot-healthcheck.…ice/start running (13s / no limit)
+] (2 of 2) Job tuned.service/start running (15s / 51s)
+] (1 of 2) Job greenboot-healthcheck.…ice/start running (16s / no limit)
+] (2 of 2) Job tuned.service/start running (18s / 51s)
+] (1 of 2) Job greenboot-healthcheck.…ice/start running (20s / no limit)
+] (2 of 2) Job tuned.service/start running (22s / 51s)
+] (1 of 2) Job greenboot-healthcheck.…ice/start running (23s / no limit)
+] (2 of 2) Job tuned.service/start running (25s / 51s)
+] (1 of 2) Job greenboot-healthcheck.…ice/start running (27s / no limit)
+] Reached target
+bootc-status-update…
+- Target for bootc status changes.
+] Stopped target
+bootc-status-update…
+- Target for bootc status changes.
+] Started
+tuned.service
+- Dynamic System Tuning Daemon.
+Starting
+bazzite-hardware-setup.se…
+ure Bazzite for current hardware...
+Starting
+tuned-ppd.service
+- PPD-to-TuneD API Translation Daemon...
+] Finished
+bazzite-hardware-setup.se…
+igure Bazzite for current hardware.
+Starting
+systemd-user-sessions.service
+- Permit User Sessions...
+] Finished
+systemd-user-sessions.service
+- Permit User Sessions.
+Starting
+plymouth-quit-wait.servic…
+d until boot process finishes up...
+Starting
+plymouth-quit.service
+- Terminate Plymouth Boot Screen...
+[!p]104\
+]3008;start=bdf71d2f09a04147803a96b0a5566ef2;user=root;hostname=tgos-lab;machineid=b3876d8314a14493ac6a46cc15a5d99d;bootid=798082de923a48ffbe6d0410ce37604f;pid=2462;pidfdid=4629;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=db141fdc220f4fb68c2013fa2f802973;type=service\P+q6E61
+TGOS (Bazzite-based)
+Kernel 7.3.6-ogc4.1.fc45.x86_64 on x86_64 (ttyS0)
+tgos-lab login:
++++ ok: the walk stopped at 80: login after 166 s; waited for: no device
+--- Filename				Type		Size		Used		Priority
+/dev/zram0                              partition	3014652		0		100
+active
+--- [    3.779772] systemd[1]: Starting tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode)...
+[    3.794212] tgos-pin-config[597]: tgos-pin-config: /sysroot/ostree/boot.0/default/d60fdcdf82a89940813fd7ac304c13e0fdab3d6de71c9a0094935b38746130b9/1/.ostree.cfs has no fs-verity yet (tgos-verity-migrate has not finished): composefs without fs-verity on this start, so the deployment is not pinned 
+[    3.794582] systemd[1]: Finished tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode).
+[    6.708096] kernel: zram: Added device: zram0
+[    6.708143] systemd[1]: Created slice system-systemd\x2dzram\x2dsetup.slice - Slice /system/systemd-zram-setup.
+[    6.708211] systemd[1]: Expecting device dev-zram0.device - /dev/zram0...
+[    7.446915] systemd[1]: Found device dev-zram0.device - /dev/zram0.
+[    7.458307] systemd[1]: Starting systemd-zram-setup@zram0.service - Create swap on /dev/zram0...
+[    7.475069] kernel: zram0: detected capacity change from 0 to 6029312
+[    7.485891] systemd-makefs[871]: Formatting /dev/zram0 as swap
+[    7.514546] systemd-makefs[871]: /dev/zram0 successfully formatted as swap (label "zram0", uuid e0b50add-d462-4b62-81a8-59091d4e549e)
+[    7.517160] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-zram-setup@zram0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    7.518563] systemd[1]: Finished systemd-zram-setup@zram0.service - Create swap on /dev/zram0.
+[    7.530956] systemd[1]: Activating swap dev-zram0.swap - Compressed Swap on /dev/zram0...
+[    7.581378] kernel: Adding 3014652k swap on /dev/zram0.  Priority:100 extents:1 across:3014652k SSDsc
+[    7.580585] systemd[1]: Activated swap dev-zram0.swap - Compressed Swap on /dev/zram0.
+[   10.972564] systemd[1]: Started tgos-verity-migrate.timer - TGOS: give the deployment's files fs-verity once the start has finished (D-115, E-263).
++++ ok: no walk goes on beside the case: Failed to stop tgos-verity-migrate.path: Unit tgos-verity-migrate.path not loaded. inactive inactive
+Digest: sha256:3ed49d5477cc5d616b559fab0b192335506a81801c714ff7ae6c8cc1adf1a04e
++++ ok: the first update is loaded (+good | *0.1.8)
+=== the walk stopped at fe
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib64/libblkid.so.1 is ed248c6c, has fs-verity; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has fs-verity
+without fs-verity: 1319 of 172252 files, the first fe0031d5; the update's image: enabled, marked; not possible: []
+--- the console:
+- Disk Manager.
+] Started
+upower.service
+- Daemon for power management.
+] Finished
+tgos-mok-check.service
+- …wner Key is well-known (read-only).
+] Started
+ModemManager.service
+- Modem Manager.
+] Finished
+bootloader-update.service
+- Update bootloader on boot.
+] Started
+systemd-hostnamed.service
+- Hostname Service.
+] Listening on
+systemd-rfkill.socket
+…ll Switch Status /dev/rfkill Watch.
+Starting
+NetworkManager-dispatcher…
+anager Script Dispatcher Service...
+] Started
+NetworkManager.service
+- Network Manager.
+] Reached target
+network.target
+- Network.
+Starting
+NetworkManager-wait-onlin…ce
+- Network Manager Wait Online...
+Starting
+gssproxy.service
+- GSSAPI Proxy Daemon...
+Starting
+sshd.service
+- OpenSSH server daemon...
+Starting
+tuned.service
+- Dynamic System Tuning Daemon...
+] Started
+NetworkManager-dispatcher.…
+Manager Script Dispatcher Service.
+] Started
+sshd.service
+- OpenSSH server daemon.
+] Started
+gssproxy.service
+- GSSAPI Proxy Daemon.
+] Reached target
+nfs-client.target
+- NFS client services.
+] Reached target
+remote-fs-pre.targe…
+reparation for Remote File Systems.
+] Reached target
+remote-cryptsetup.target
+- Remote Encrypted Volumes.
+] Reached target
+remote-fs.target
+- Remote File Systems.
+] Reached target
+remote-integrityset…
+Remote Integrity Protected Volumes.
+] Reached target
+remote-veritysetup.…
+- Remote Verity Protected Volumes.
+Starting
+systemd-pcrphase.service
+- TPM PCR Barrier (User)...
+] Finished
+NetworkManager-wait-onlin…vice
+- Network Manager Wait Online.
+] Reached target
+network-online.target
+- Network is Online.
+Starting
+greenboot-healthcheck.ser…
+- Greenboot Health Checks Runner...
+Starting
+rpc-statd-notify.service
+- Notify NFS peers of a restart...
+] Finished
+systemd-pcrphase.service
+- TPM PCR Barrier (User).
+] Started
+rpc-statd-notify.service
+- Notify NFS peers of a restart.
+] Started
+cardwired.service
+- Cardwire Daemon.
+] Started
+tuned.service
+- Dynamic System Tuning Daemon.
+Starting
+bazzite-hardware-setup.se…
+ure Bazzite for current hardware...
+Starting
+tuned-ppd.service
+- PPD-to-TuneD API Translation Daemon...
+] Finished
+bazzite-hardware-setup.se…
+igure Bazzite for current hardware.
+Starting
+systemd-user-sessions.service
+- Permit User Sessions...
+] Finished
+systemd-user-sessions.service
+- Permit User Sessions.
+Starting
+plymouth-quit-wait.servic…
+d until boot process finishes up...
+Starting
+plymouth-quit.service
+- Terminate Plymouth Boot Screen...
+[!p]104\
+]3008;start=a7926b2da33f4d0a89743974a3115723;user=root;hostname=tgos-lab;machineid=b3876d8314a14493ac6a46cc15a5d99d;bootid=205ae4562494424da0c75738c2f02afe;pid=2313;pidfdid=8922;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=61f9458f9a044f6889781983aa140605;type=service\P+q6E61
+TGOS (Bazzite-based)
+Kernel 7.3.6-ogc4.1.fc45.x86_64 on x86_64 (ttyS0)
+tgos-lab login:
++++ ok: the walk stopped at fe: login after 35 s; waited for: no device
+--- Filename				Type		Size		Used		Priority
+/dev/zram0                              partition	3014652		0		100
+bash: line 1: /usr/bin/systemctl: Input/output error
+--- [    3.814387] systemd[1]: Starting tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode)...
+[    3.827628] tgos-pin-config[605]: tgos-pin-config: composefs with fs-verity required on this start
+[    3.827966] systemd[1]: Finished tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode).
+[    4.059356] tgos-measure-deployment[619]: tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:38cfc9f22f221ae6c338a346742d8d5773bece7274d881fefa30db9376968144' into PCR 11
+[    4.078834] systemd-pcrextend[619]: Extended PCR index 11 with 'tgos-deployment:composefs-verity:cfs-sha256:38cfc9f22f221ae6c338a346742d8d5773bece7274d881fefa30db9376968144' (banks sha1, sha256).
+[    6.742340] kernel: overlayfs: lower file '2347d32b1cebc2bd07c5c55f226944bfec5a0f780c2bde7f12519d8a852d2a.file' has no fs-verity digest
+[    6.742451] kernel: overlayfs: lower file '28b76f380d8dd5d9be1ca11c1ff151b7581a9d5d63537311d988e86e175f07.file' has no fs-verity digest
+[    6.742464] zram_generator::generator[695]: systemd-detect-virt call failed, assuming we're not in a container: Input/output error (os error 5)
+[    6.742474] kernel: overlayfs: lower file '2347d32b1cebc2bd07c5c55f226944bfec5a0f780c2bde7f12519d8a852d2a.file' has no fs-verity digest
+[    6.742482] kernel: zram: Added device: zram0
+[    6.742490] kernel: overlayfs: lower file '2347d32b1cebc2bd07c5c55f226944bfec5a0f780c2bde7f12519d8a852d2a.file' has no fs-verity digest
+[    6.742497] kernel: overlayfs: lower file '4f61e761b8c36f0e1aa2237ac867552284f0e9bb5ff09a5f46696ec5fef27c.file' has no fs-verity digest
+[    6.742506] systemd[1]: sleep.target: Failed to open /usr/lib/systemd/system/sleep.target: Input/output error
+[    6.742515] kernel: overlayfs: lower file 'e61f2c1e474f5875e4760a392258c24ef51e123cec3a643b829d3361d41778.file' has no fs-verity digest
+[    6.742523] systemd[1]: ostree-boot-complete.service: Failed to open /usr/lib/systemd/system/ostree-boot-complete.service: Input/output error
+[    6.742531] kernel: overlayfs: lower file 'fe8efac560807401749ed1a288a19575964004c0c417d95bfe6edd8a9bfd1f.file' has no fs-verity digest
+[    6.742539] systemd[1]: initrd-udevadm-cleanup-db.service: Failed to open /usr/lib/systemd/system/initrd-udevadm-cleanup-db.service: Input/output error
+[    6.742552] kernel: overlayfs: lower file '9e3a5dd4a98f0e787232dd67fdb72d9f6c418cbb0e49ebbe87c4e0315f4cce.file' has no fs-verity digest
+[    6.742560] systemd[1]: systemd-sysusers.service: Failed to open /usr/lib/systemd/system/systemd-sysusers.service: Input/output error
+[    6.742620] systemd[1]: Created slice system-systemd\x2dzram\x2dsetup.slice - Slice /system/systemd-zram-setup.
+[    6.742682] systemd[1]: Expecting device dev-zram0.device - /dev/zram0...
+[    6.782676] kernel: overlayfs: lower file '2347d32b1cebc2bd07c5c55f226944bfec5a0f780c2bde7f12519d8a852d2a.file' has no fs-verity digest
+[    6.782693] kernel: overlayfs: lower file '2347d32b1cebc2bd07c5c55f226944bfec5a0f780c2bde7f12519d8a852d2a.file' has no fs-verity digest
+[    6.922829] systemd-tmpfiles[729]: Failed to read '/usr/lib/tmpfiles.d/tpm2-tss-fapi.conf': Input/output error
+[    6.980104] systemd-tmpfiles[754]: Failed to read '/usr/lib/tmpfiles.d/tpm2-tss-fapi.conf': Input/output error
+[    7.171487] tgos-protected-hardening[772]: selftest unit: /usr/libexec/tgos/tgos-protected-hardening: line 113: /usr/bin/systemctl: Input/output error
+[    7.294844] lvm[840]: /usr/bin/lvm: error while loading shared libraries: libedit.so.0: cannot open shared object file: Input/output error
+[    7.971504] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-zram-setup@zram0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    7.685620] systemd-udevd[843]: Failed to open /usr/lib/udev/rules.d/71-microsoft-gdu.rules, ignoring: Input/output error
+[    8.084358] kernel: zram0: detected capacity change from 0 to 6029312
+[    7.814638] systemd-udevd[843]: Failed to open /usr/lib/udev/rules.d/82-net-auto-link-local.rules, ignoring: Input/output error
+[    8.084589] kernel: Adding 3014652k swap on /dev/zram0.  Priority:100 extents:1 across:3014652k SSDsc
+[    7.831148] systemd-udevd[843]: Failed to open /usr/lib/udev/rules.d/91-drm-modeset.rules, ignoring: Input/output error
+[    7.910510] systemd[1]: Found device dev-zram0.device - /dev/zram0.
+[    7.923542] systemd[1]: Starting systemd-zram-setup@zram0.service - Create swap on /dev/zram0...
+[    7.947745] systemd-makefs[880]: Formatting /dev/zram0 as swap
+[    7.969793] systemd-makefs[880]: /dev/zram0 successfully formatted as swap (label "zram0", uuid 37cbfa25-6b49-4c8c-91d3-8913d1fb2ec3)
+[    7.972540] systemd[1]: Finished systemd-zram-setup@zram0.service - Create swap on /dev/zram0.
+[    7.977085] systemd[1]: Activating swap dev-zram0.swap - Compressed Swap on /dev/zram0...
+[    8.029364] systemd[1]: Activated swap dev-zram0.swap - Compressed Swap on /dev/zram0.
+RESULT: FAIL (34 checks passed, 2 failed)

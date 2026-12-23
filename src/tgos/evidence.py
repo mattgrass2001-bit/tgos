@@ -27,6 +27,7 @@ from urllib.parse import urlsplit
 
 FORMAT = "tgos-evidence/1"
 NONCE_LABEL = b"tgos-attest-v1"
+SESSION_NONCE_LABEL = b"tgos-attest-session-v1"      # for a proof that is tied to a player's connection (D-350)
 # PCR 10 (IMA) is quoted so that the IMA list, read right after the quote, can be bound by replay: its first entry,
 # boot_aggregate, seals PCRs 0-9 as they were when the kernel started (review eventlog-1/policy-2, eventlog/ima.py).
 QUOTE_PCRS = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15)
@@ -34,10 +35,13 @@ QUOTE_BANK = "sha256"    # the one PCR bank the agent quotes and the verifier re
 REQUIRED_BOUND_PCRS = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14)         # replayable from the firmware event log
 
 
-def derive_nonce(session_id: str, secret: bytes, challenge: bytes = b"") -> bytes:
+def derive_nonce(session_id: str, secret: bytes, challenge: bytes = b"", binding: bytes = b"") -> bytes:
     """Quote qualifying data. `challenge` is an optional relying-party nonce (e.g. a game server's), so a result
-    can be tied to that party's request instead of acting as a reusable bearer token (review verifier-9)."""
-    return hashlib.sha256(NONCE_LABEL + session_id.encode() + secret + challenge).digest()
+    can be tied to that party's request instead of acting as a reusable bearer token (review verifier-9). `binding`, in
+    its place, ties the result to one player's connection (tgos.session). It has a label of its own, so the TPM's
+    signature says which of the two was asked for: a PC of any version that answers somebody's challenge never answers
+    for somebody's connection (D-350)."""
+    return hashlib.sha256((SESSION_NONCE_LABEL if binding else NONCE_LABEL) + session_id.encode() + secret + challenge + binding).digest()
 
 
 def is_loopback_host(host: str | None) -> bool:

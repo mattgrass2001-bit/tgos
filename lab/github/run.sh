@@ -14,7 +14,7 @@
 #                                          "on-this-build": with the whole image built here on the Bazzite base of lab/bases.sh, for a new base;
 #                                          "to-this-build": the cases that begin with an older version, from today's developer build to that image,
 #                                          and "to-this-build-from-0.1.8" from that published version;
-#                                          "keys": lab/key-cases.py, on a PC whose update keys were made here. "from-0.1.6" in front: the cases that begin with
+#                                          "keys": lab/key-cases.py, on a PC whose update keys were made here ("keys-on-this-checkout": with this checkout's files). "from-0.1.6" in front: the cases that begin with
 #                                          an older version (that one) and update it to today's developer build; "from-nvidia": the same with the NVIDIA edition.
 #                                          "published-0.1.8" alone: a PC with that version gets this checkout's version from GitHub's real registry, as a user's PC
 #                                          does (lab/github-update-test.sh), and then the NVIDIA edition and the desktop edition again (lab/github-nvidia-test.sh)
@@ -24,7 +24,7 @@
 #                                          "memory SCENARIO.SETTING...": a small VM with the base's kernel that runs out of memory while a game's stand-in plays
 #                                          (bench/memshort/run.py); no TGOS PC either
 #                                          "kernel-layer [ROUNDS]": a small VM with the base's kernel whose code is sealed from outside while a stand-in for a broken-into kernel tries to
-#                                          change it (lab/kernel-layer/run.py); "kernel-layer-whole [audit|seal]": the same seal under the TGOS PC (lab/kernel-layer/whole.py)
+#                                          change it (lab/kernel-layer/run.py); "kernel-layer-whole [audit] [seal] [check]": the same seal under the TGOS PC (lab/kernel-layer/whole.py)
 #   lab/github/run.sh part KEPT KIND HOURS ALL_HOURS [MINUTES]    one part of a run that is longer than a job may be (.github/workflows/lab-long.yml). KIND: "pc", a PC
 #                                          that is not restarted (lab/long-run.py), or "prompt", the disk's password prompt that nobody answers. What the next part
 #                                          needs is left in the folder KEPT: kept.tar, and from the first part of "pc" base.tar.zst, the disk as installed
@@ -182,6 +182,7 @@ ready() {
     installs-*) installer "${2#installs-}" ;;
     on-*) pc "${2#on-}" ;;
     keys) pc "$1" keys ;;
+    keys-on-*) pc "${2#keys-on-}" keys ;;
     memory | kernel-layer) step "the base's kernel"; apt-get install -y -qq --no-install-recommends busybox-static gcc libc6-dev python3-pytest >/dev/null; python3 -I "$REPO/tools/unpack-base.py" "$W/base" | tail -1 ;;
     sweep | compare-bases) ;;      # no TGOS PC: a kernel from the base image and a VM of its own for each word, or files only
     *) pc "$1" ;;
@@ -245,7 +246,7 @@ cases() {
     python3 "$REPO/lab/install-cases.py" run "$@"
     return
   fi
-  if [[ $1 == keys ]]; then
+  if [[ $1 == keys || $1 == keys-on-* ]]; then
     shift; step "changes of keys: $*"
     python3 "$REPO/lab/key-cases.py" run "$STORE" "$@"
     return
@@ -264,13 +265,13 @@ cases() {
     ! grep -q '^SKIPPED' "$W/seal-tests.log" || { echo "+++ FAILED: a test of the seal was skipped"; return 1; }
     step "the stand-in for a broken-into kernel"; "$REPO/lab/kernel-layer/probe/build.sh" "$W/base" "$W/probe"
     step "attacks and ordinary work, without the layer and with it: $rounds rounds"
-    "${run[@]}" --out "$W/layer" --rounds "$rounds" || echo "+++ FAILED: a run that did not start or had no end"
-    step "what it costs"; "${run[@]}" --out "$W/layer-cost" --rounds $((rounds * 3)) --limit 300 bench.none bench.seal
+    "${run[@]}" --out "$W/layer" --rounds "$rounds" || echo "+++ FAILED: a run did not start, had no end, did not do what it tried, or was not stopped where it has to be"
+    step "what it costs"; "${run[@]}" --out "$W/layer-cost" --rounds $((rounds * 3)) --limit 300 bench.none bench.seal bench.check
     step "the runs' own words, first round"; tail -v -n +1 "$W"/layer/*.1.txt "$W"/layer/*.writes | grep -vE '^(XMM|YMM|FPR|DR|[CDEFGS]S |LDT|TR |[GI]DT)' | cut -c1-300
     return
   fi
   if [[ $1 == kernel-layer-whole ]]; then
-    shift; step "a whole TGOS whose kernel is watched, then sealed"; python3 "$REPO/lab/kernel-layer/whole.py" --out "$W/layer-whole" "$@"
+    shift; step "a whole TGOS whose kernel is watched, sealed or checked: $*"; python3 "$REPO/lab/kernel-layer/whole.py" --out "$W/layer-whole" "$@"
     tail -v -n +1 "$W"/layer-whole/*.json
     return
   fi

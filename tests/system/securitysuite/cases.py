@@ -1280,7 +1280,7 @@ NOT_EXECUTABLE = [
     ("X-04", "Firmware that does not verify or does not measure (e.g. 'always execute' image policy, buggy TCG2, SMM compromise)", "EAC v2 req. 3/4",
      "Requires real vendor firmware; OVMF always measures and enforces. By design MB-2 flags a log without Secure Boot / boot-loader measurements and K-1 requires measured verifying authorities, but behaviour against real non-conforming firmware is untested."),
     ("X-05", "Live relay of a verifier challenge to a different, compliant machine (cuckoo attack)", "EAC v2 remote attestation",
-     "Not a failing test but a known limit of TPM attestation without platform identity binding: a relayed live quote from another genuine TPM would verify. Mitigations live in the anti-cheat vendor's account/device binding, outside TGOS."),
+     "Not a failing test but a known limit of TPM attestation: a relayed live quote from another genuine TPM verifies. What a game server can do about it, and what stays possible, is in docs/one-pc-one-player.md (D-350); lab/edge-cases.py has the case with two VMs (a-clean-pc-answers-for-another)."),
 ]
 
 
