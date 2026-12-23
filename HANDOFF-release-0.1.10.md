@@ -29,7 +29,7 @@ It should follow 0.1.9 soon, so nothing goes into it that does not need to be th
 
 ## Steps, in order
 
-1. **Look once more for a better base** ([D-233](docs/decisions.md#d-233); last looked at 2026-12-22 23:52 UTC: 45.20261221 is still the newest stable one, and the testing one has 7.3.9 too): the kernel that Bazzite's stable has on that day (`build.py` in its repository names it) against `b8aedefa151e`
+1. **Look once more for a better base** ([D-233](docs/decisions.md#d-233); last looked at 2026-12-23 10:54 UTC: 45.20261221 is still the newest stable one, and the testing one has 7.3.9 too): the kernel that Bazzite's stable has on that day (`build.py` in its repository names it) against `b8aedefa151e`
    ("usb: pci-quirks", the freeze of KI-276) and the fixes of 7.3.10 (KI-278). If a stable Bazzite has both, compare it and take it; otherwise go on with 45.20261221. At the same time look for `hid-fanatecff` in its packages (KI-277).
 2. **Done:** pull request 260 is merged. The push of its merge to `dev` gives the first developer builds on the new base. The gentler walk ([D-238](docs/decisions.md#d-238), E-487) is in it.
    Pull request 267 ([KI-235](docs/known-issues.md): the journal of a start on a full disk) is in it since 2026-12-23. TGOS's icon in Plasma's list of icons (E-522) comes with the version's own pull request, 269.
