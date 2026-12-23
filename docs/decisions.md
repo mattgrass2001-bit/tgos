@@ -235,7 +235,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-278](#d-278) | Shells run Homebrew's programs only for the account that Homebrew's folder belongs to, and `sudo` does not look for programs there | accepted for 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-279](#d-279) | The daily update leaves Homebrew's programs to a service that is never root | accepted for 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-301](#d-301) | Sunshine's virtual display gets a network that leads nowhere | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
-| [D-303](#d-303) | A keyboard that was plugged in while the PC was locked is named in a message after the unlocking | accepted for the version after 0.1.10; @@LEVEL604S@@ | 2026-12-23 |
+| [D-303](#d-303) | A keyboard that was plugged in while the PC was locked is named in a message after the unlocking | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -7220,7 +7220,7 @@ does (2026-12-22)**
 
 **A keyboard that was plugged in while the PC was locked is named in a message after the unlocking (2026-12-23)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-604). @@LEVEL604@@; **[UNTESTED]** on a PC and with a real keyboard.
+- **Status:** accepted, for the version after 0.1.10 (E-604). Shown in a VM with the whole image and an emulated keyboard (10 of 10 checks); **[UNTESTED]** on a PC and with a real keyboard.
 - **Context:** [D-273](#d-273) lets a new keyboard work at the lock screen, since whoever has only one could not unlock the PC otherwise. Small devices are sold that say they are a keyboard and type what somebody has written into them. Behind the lock screen such a device reaches nothing. It can wait for the unlocking, and then it types
   in the person's name ([KI-349](known-issues.md)).
 - **Decision:**

@@ -18,7 +18,7 @@ While the PC is locked, new devices wait, except keyboards, mice and hubs ([E-55
 | What | Level | How |
 |---|---|---|
 | Which devices are named: a new keyboard, two of them, one without a name; not a mouse, a headset, a disk, a keyboard from before, also at another port. The message: once, only for the person at the screen, only within five minutes, and no name can change its form | UNIT, 30 tests. All 42 planted faults are noticed | `tests/test_devices_while_locked.py`, `tests/test_keyboard_notice.py` |
-| @@SEEN604@@ |
+| The case `a-keyboard-at-a-locked-pc-is-named-after-the-unlocking` with the whole image: a keyboard is plugged in while the screen is locked; nothing is said then; after the unlocking the message names it, once; the PC's own keyboard at another port is not named. The case of E-552 passes as before, 42 of 42 | VIRTUAL, on GitHub's machines with KVM: 10 of 10. The published 0.1.9 fails exactly the check for the message | [this build](vm/this-build.txt), [0.1.9](vm/0.1.9.txt) |
 
 **[UNTESTED]** on a PC, with a real keyboard, and with a device that types by itself.
 
