@@ -479,7 +479,7 @@ def test_the_files_of_two_games_and_of_kde_add_up(pc):
 
 
 @pytest.mark.parametrize("change, taken, missed", [
-    (dict(), 1024, 1024), (dict(anon=1 * GIB), 1024, 1024), (dict(shmem=1 * GIB), 1024, 1024), (dict(addresses=5 * GIB), 1024, 0), (dict(addresses=5.5 * GIB), 1024, 512), (dict(addresses=9 * GIB), 1024, 1024),
+    (dict(), 1024, 1024), (dict(anon=1 * GIB), 1024, 1024), (dict(shmem=1 * GIB), 1024, 1024), (dict(addresses=5 * GIB), 1024, 0), (dict(addresses=5.5 * GIB), 1024, 512), (dict(addresses=9 * GIB), 4000, 1024),
     (dict(), 300, 300), (dict(addresses=5 * GIB, anon=2 * GIB, reserved=3 * GIB), 0, 0), (dict(addresses=6 * GIB), 0, 0), (dict(anon=4 * GIB, reserved=1 * GIB), 1024, 1024)],
     ids=["the kernel, and nothing else happens", "the game frees memory of its own", "or shared memory", "it has given the files back", "a half of them", "and it has mapped new ones", "the kernel has taken less than that",
          "a level ends, and the game keeps the addresses of its own memory", "it maps another file instead", "it fills memory that it had reserved"])
@@ -742,7 +742,9 @@ def test_what_the_swap_takes_from_the_memory_itself_is_not_left(pc):
 def test_kdes_files_count_without_its_shared_memory(pc):
     """What a program writes to /tmp is shared memory that nobody has mapped. There can be more of it than files, and then at least those of the window manager count."""
     desk = pc.apps.parent / "session.slice"; assert pc.m.of_the_desktop(desk) == 0
-    kwin = desk / "plasma-kwin_wayland.service"; kwin.mkdir(parents=True); (kwin / "cgroup.procs").write_text("21\n22\n"); pc.maps(21, 3 * MIB, 9 * MIB); pc.maps(22, 1 * MIB, 99 * MIB)
+    for unit in ("a-small-one.service", "z-small-one.service"):
+        (desk / unit).mkdir(parents=True); (desk / unit / "cgroup.procs").write_text("20\n"); pc.maps(20, 1 * MIB, 9 * MIB)
+    kwin = desk / "plasma-kwin_wayland.service"; kwin.mkdir(); (kwin / "cgroup.procs").write_text("21\n22\n"); pc.maps(21, 3 * MIB, 9 * MIB); pc.maps(22, 1 * MIB, 99 * MIB)
     for files, shmem, used in ((9, 2, 7), (2, 9, 3), (4, 2, 3)):
         (desk / "memory.stat").write_text(f"file_mapped {files * MIB}\nshmem {shmem * MIB}\n")
         assert pc.m.of_the_desktop(desk) == used * MIB
