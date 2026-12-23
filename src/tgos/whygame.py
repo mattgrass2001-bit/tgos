@@ -89,6 +89,9 @@ OWN = ("K-6", "PM-2", "K-10")       # TGOS's own demands: they count in its verd
 NEEDS = (("TPM-1", "without the security chip (TPM) nothing can prove it", tuple(i for i in PLAIN if i not in ("TPM-1", "PM-2"))),
          ("MB-1", "without the record of the start nothing can prove it", tuple(i for i in PLAIN if i not in ("TPM-1", "MB-1", "PM-2"))),
          ("SB-1", "with Secure Boot off nothing can prove it", ("SB-2", "SB-3", "K-1", "K-10")))
+# The engine takes a result back when what it was read from is not proven, and names the check that says why (checks.evaluate, "UNVERIFIED: ... (see MB-2)").
+RESTS_ON = re.compile(r"UNVERIFIED: [^()]*\(see (MB-[12])\)")
+NOT_PROVEN = {"MB-1": NEEDS[1][1], "MB-2": "the record of the start has gaps, so it proves nothing"}
 OF_THE_MODE = ("K-2", "K-3", "K-4", "K-5", "IO-1", "K-6", "PM-2", "K-10")      # General mode switches these off itself; a restart does not change the others
 # The names in the log of Epic's launcher (evidence/M7/eac/launcher-check, E-068): in plain words, and TGOS's check for the same thing.
 EPIC_NAMES = {
@@ -108,8 +111,9 @@ MODE_FIX = "Restart the PC: the normal start is Protected Gaming Mode. Then star
 NOT_OURS = ("These are TGOS's own checks of this PC. The game makes its own checks and did not tell TGOS their results, so TGOS cannot say that one of these "
             "stopped the game.")
 OURS = "These are TGOS's own checks of this PC, not the game's. The game did not tell TGOS the results of its own."
+VIRTUAL = "This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines."
 IF_YOU = " If you closed the game yourself, it did not fail."
-MORE_THAN_A_RESTART = re.compile(r"(?i)firmware|\bremove\b")      # in the advice for a check that General mode fails anyway: a switch in the firmware, or an option that was added
+MORE_THAN_A_RESTART = re.compile(r"(?i)firmware|\bremove\b")      # in the advice for a check that General mode fails anyway
 
 
 @dataclass
@@ -125,6 +129,7 @@ class Checks:
     virtual: bool = False                                    # a virtual machine, or a virtual TPM: nothing here describes a real PC
     blind: list[str] = field(default_factory=list)           # those of `failed` that failed only because the measured start options are missing
     restarted: bool = False                                  # there is no result because the game ran before this start of the PC
+    rests: dict[str, str] = field(default_factory=dict)      # those of `open` that the engine took back because another check failed, each with that one
 
     @property
     def known(self) -> bool:
@@ -138,7 +143,7 @@ class Checks:
         for root, why, those in NEEDS:
             if root in self.failed and root not in out:
                 out |= {i: why for i in self.failed + self.open if i in those and i not in out and (i == "MB-1" or (root == "SB-1" and i in ("SB-2", "K-1")) or i in self.open + self.blind)}
-        return out
+        return out | {i: out.get(root, NOT_PROVEN[root]) for i, root in self.rests.items() if i in self.open and i not in out and (root in self.failed or root in out)}
 
 
 @dataclass
@@ -206,10 +211,12 @@ def read_checks(status: object, boot_id: str | None = None) -> Checks:
         {"pass": out.passed, "warn": out.passed, "fail": out.failed}.get(r.get("status"), out.open).append(cid)     # a warning counts as met in the verdict
         if r.get("status") == "warn":
             out.warned.append(cid)
+        if cid in out.open and isinstance(r.get("detail"), str) and (m := RESTS_ON.match(r["detail"])):
+            out.rests[cid] = m[1]
         fix = r.get("remediation")
         if (cid not in out.passed or cid in out.warned) and isinstance(fix, str) and fix.strip():
             out.fixes[cid] = clean(fix, 2000)                    # whole: a warning about BitLocker stands at its end
-            if cid in out.failed and r.get("basis") != "runtime" and REMEDIATION["no_cmdline"] in fix:
+            if cid in out.failed and r.get("basis") != "runtime" and REMEDIATION["no_cmdline"] in fix and REMEDIATION["unsigned_module"] not in fix:
                 out.blind.append(cid)
     out.virtual = by.get("VIRT-1", {}).get("status") in ("warn", "fail") or verdict.get("state") == "met_on_virtual_tpm"
     pm1 = by.get("PM-1", {}).get("evidence")
@@ -265,7 +272,7 @@ def checks_section(c: Checks, note: str) -> Section:
     if not c.known:
         return Section("Security checks of this PC", [f"{NO_RESULT[c.restarted]} For the checks of now, open the TGOS Security Dashboard, or run: ujust tgos-status"])
     unproven = c.unproven
-    lines = ["This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines."] if c.virtual else []
+    lines = [VIRTUAL] if c.virtual else []
     todo = {i: f". What to do: {fix}" for i, fix in c.fixes.items()}
     lines += [f"\u2718 Failed: {PLAIN[i][1]} ({i}){todo.get(i, '.')}" for i in c.failed if i not in unproven]
     lines += [f"? Not proven, because {why}: \"{PLAIN[i][0]}\" ({i})" for i, why in unproven.items()]
@@ -503,8 +510,10 @@ def _proton(s: Session) -> list[str]:
 
 
 def _more_than_a_restart(c: Checks, i: str) -> bool:
-    """A check that General mode fails anyway, and that a restart alone does not repair."""
-    return i == "IO-1" and i in c.failed and bool(MORE_THAN_A_RESTART.search(c.fixes.get(i, "")))
+    """A check that General mode fails anyway, and that a restart alone does not repair: a switch in the firmware is off, an option was added, or a driver
+    without a signature is loaded. All but the first stand in the way of Protected Gaming Mode too (review of E-630)."""
+    fix = c.fixes.get(i, "")
+    return i in OF_THE_MODE and i in c.failed and bool(fix) and not (fix.startswith("Restart") and not MORE_THAN_A_RESTART.search(fix))
 
 
 def _fixes(f: Facts) -> list[str]:

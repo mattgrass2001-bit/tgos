@@ -21,7 +21,7 @@ Every case that is not shown yet is in this table, and nothing else is.
 | 11.7 | Hours at the screen for the kernel's key | a VM case |
 | 1.9, 4.10, 5.6, 5.10 | Cases that were left out before, although a VM can show the system's part of them | a VM case each |
 | 5.12 | The first week after an installation without the internet | a VM case |
-| 12.3, 12.5, 12.6 | A memory shortage in a game, a restart while an update is loaded, the simple dashboard | changes to TGOS that are in work, each with its case |
+| 12.3, 12.5 | A memory shortage in a game, a restart while an update is loaded | changes to TGOS that are in work, each with its case |
 
 After that only the [last pass on the version itself](#when-testing-ends) is left.
 
@@ -235,7 +235,7 @@ What was added for 0.9, and what can go wrong with it. The hardening of 0.9 has 
 | 12.3 | P0 | Another program takes all the memory while a game runs | V | **open**, KI-325: the game and the desktop stand still for a while. Settings against it are compared in a small VM ([bench/memshort](../bench/memshort/run.py)); then the same on a whole PC |
 | 12.4 | P0 | A device is plugged in while the PC is locked: USB, SD card, card reader, PCI Express | V | **shown** (VIRTUAL, E-550, E-552 to E-555, [USB](../evidence/fixes/usb-while-locked/README.md), [PCI](../evidence/fixes/pci-while-locked/README.md), [cards](../evidence/fixes/cards-while-locked/README.md)): it waits until somebody unlocks the PC, also after a sleep, and works then. Keyboards and mice work at once |
 | 12.5 | P0 | The PC is restarted or shut down while an update is being loaded, or while the system's files get their checksums (fs-verity) | V | **partly**: power cuts are shown (1.1, 1.7, 2.2). An ordinary restart can lose the update that was loaded (KI-284, seen in VMs); the repair is in work |
-| 12.6 | P1 | The dashboard's simple view says the same as its detailed view, also when a check fails or gives no answer | U | **to run**: the simple view is being built |
+| 12.6 | P1 | The dashboard's simple view says the same as its detailed view, also when a check fails or gives no answer | U | **shown** (UNIT, E-630, [record](../evidence/simple-dashboard/README.md)): the page is compared with the verdict and with every check, for 28 states of a PC from the real policy engine, for every check gone wrong alone in five ways, and for every pair of the counted checks. It names or counts every one that failed or gave no answer, and it is never milder than the verdict. Drawn with real GTK in a container, not on a KDE desktop **[UNTESTED]** |
 | 12.7 | P1 | A game closes at its start: TGOS says why, and blames no check wrongly | U | **shown** (UNIT, E-530, [record](../evidence/why-game-quit/README.md)). Its second version also ran read-only over the 83 starts in the development PC's logs: it blamed no check wrongly, but seven of its sentences were wrong or misleading. They were repaired, each with a test, and it did not run over those logs again. A start that an anti-cheat really refused: 1.0 (KI-307) |
 | 12.8 | P1 | Programs still work with every part of the kernel closed that no game needs: Steam, Windows programs, Flatpak's sandbox, containers, shared networks | V | **shown** (VIRTUAL, E-542, [programs](../evidence/fixes/kernel-surface/README.md), [networks](../evidence/fixes/closed-modules/firewall/README.md), [guards](../evidence/fixes/kernel-guards/README.md)). Nobody signed in to Steam, and no game and no app from Flatpak was started |
 
