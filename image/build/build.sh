@@ -68,6 +68,7 @@ python3 -m compileall -q -j0 --invalidation-mode checked-hash /usr/lib/tgos/src
   case "$f" in
     ./usr/bin/*|./usr/libexec/*) mode=0755 ;;
     ./usr/lib/greenboot/green.d/*) mode=0755 ;;
+    ./usr/lib/systemd/system-sleep/*) mode=0755 ;;              # systemd-sleep starts them as programs
     ./usr/lib/tuned/profiles/*/script.sh) mode=0755 ;;          # TuneD starts it as a program
     *) mode=0644 ;;
   esac

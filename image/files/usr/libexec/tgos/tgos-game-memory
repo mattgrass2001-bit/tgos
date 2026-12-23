@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""While a game runs, nothing of its memory goes into the swap (KI-325, D-280).
+"""While a game runs, nothing of its memory goes into the swap, and no program takes the last of it (KI-325, D-280).
 
 Why. When one program takes more and more memory, the kernel takes it back from all programs in turn. It does not ask which one is growing, so the running game goes into the
 swap, and the picture stands still for seconds until the kernel ends a program. On 2026-12-22 seven eighths of a game lay there (E-560).
@@ -11,6 +11,11 @@ How. The unit tgos-game-memory.service runs `on` while a game of Steam's runs. I
 - The game is played. One that has used less than a fifth of one processor core for five minutes was only left open, and the programs in use need the memory more.
 The other programs give up memory first, and one that never stops is ended by the kernel sooner. So that it is not the game: the game's processes get the score 100 for that choice, where a
 person's other programs have 200 (KDE's window manager and panel get 100 from their own units). `off` puts the setting for the swap back.
+
+The end of a shortage. When the swap is full the kernel can only take the files that the programs read, among them those of the game, and it takes them for many seconds before it ends a
+program: the picture stands still then too. So with less than a tenth of the swap left this program looks which app grows. Once the game waits for memory, the app that has grown most in the
+last ten seconds may take a little more (a 128th of the PC's memory) and nothing after that. An app that goes on is ended by the kernel at this limit, and the game keeps its files. One that
+stops growing lives on. The limit goes away when the swap has room again, after a minute, and with the game.
 
 Before the PC sleeps the graphics driver moves the card's memory into the main memory, so everything may go into the swap then: /usr/lib/systemd/system-sleep/tgos-game-memory.
 
@@ -36,6 +41,8 @@ TIMES = 8                # how often the setting itself is looked at in this tim
 GRACE = 10               # seconds without a game before the program ends
 PLAYED = 0.2             # of one processor core
 IDLE = 300               # seconds with less than that: the game is only left open
+LAST = 10                # seconds back that an app's growth is looked at when the swap is full
+CAPPED = "user.tgos.capped"                                                                                                 # the mark of a group with a limit from here
 GAME = re.compile(r"app-steam-app[^/]*\.scope")
 told: set[str] = set()
 
@@ -130,8 +137,76 @@ def look(apps: Path, seen: dict[Path, tuple[int, float, float]]) -> list[Path]:
     return list(need) if fit else []
 
 
+def write(file: Path, value: str) -> None:
+    try:
+        file.write_text(value)
+    except OSError:
+        pass                                                                                                                # the group has just ended
+
+
+def others(apps: Path) -> list[Path]:
+    return [group for group in apps.iterdir() if (group / "memory.max").exists() and not GAME.fullmatch(group.name) and group.name != "tgos-game-memory.service"]
+
+
+def uncap(apps: Path) -> None:
+    for app in others(apps):
+        try:
+            os.getxattr(app, CAPPED)
+            write(app / "memory.max", "max")
+            write(app / "memory.swap.max", "max")
+            os.removexattr(app, CAPPED)
+        except OSError:
+            pass                                                                                                            # nearly all of them: no limit from here
+
+
+def cap(app: Path, more: int) -> None:
+    """The app may take so much more memory, and nothing more of it goes into the swap."""
+    try:
+        os.setxattr(app, CAPPED, b"1")
+    except OSError:
+        return
+    write(app / "memory.swap.max", read(app / "memory.swap.current"))
+    write(app / "memory.max", str(int(read(app / "memory.current") or 0) + more))
+
+
+class Last:
+    """The last tenth of the swap."""
+    def __init__(self) -> None:
+        self.sizes: list[tuple[float, dict[Path, int]]] = []                                                                # of the other apps, every two seconds for ten seconds
+        self.waited: dict[Path, int] = {}                                                                                   # of each game: microseconds in which a part of it waited for memory
+        self.capped = 0.0                                                                                                   # when the last limit was set
+
+    def look(self, apps: Path, held: list[Path]) -> None:
+        m, now = numbers(PROC / "meminfo"), time.monotonic()
+        if self.capped and now - self.capped > 60:
+            self.end(apps)
+        if not held or m["SwapFree"] * 10 > m["SwapTotal"] or m["MemAvailable"] * 3 > m["MemTotal"]:
+            self.end(apps)
+            self.sizes, self.waited = [], {}
+            return
+        if not self.sizes or now - self.sizes[-1][0] >= EVERY:
+            self.sizes = [x for x in self.sizes if now - x[0] <= LAST] + [(now, {app: needs(app) for app in others(apps)})]
+        before, self.waited = self.waited, {game: int((re.search(r"^some .*total=(\d+)", read(game / "memory.pressure"), re.M) or [0, 0])[1]) for game in held}
+        if any(self.waited[game] - before.get(game, self.waited[game]) > 100_000 * EVERY / TIMES for game in held):         # for a tenth of the time since the last look
+            free = [app for app in others(apps) if read(app / "memory.max") == read(app / "memory.swap.max") == "max"]
+            grown = {app: needs(app) - self.sizes[0][1].get(app, 0) for app in free}
+            most = max(grown, key=grown.get, default=None)
+            if most and grown[most] > m["MemTotal"] * 1024 // 512:
+                more = m["MemTotal"] * 1024 // 128
+                cap(most, more)
+                self.capped = now
+                print(f"the swap is full and the game waits for memory: {most.name} has grown by {grown[most] // MIB} MiB in {now - self.sizes[0][0]:.0f} s and may take {more // MIB} MiB more",
+                      flush=True)
+
+    def end(self, apps: Path) -> None:
+        if self.capped:
+            uncap(apps)
+            self.capped = 0.0
+
+
 def on() -> int:
-    apps, last, seen = apps_slice(), time.monotonic(), {}
+    apps, last, seen, swap = apps_slice(), time.monotonic(), {}, Last()
+    uncap(apps)
     print(f"a game runs: it stays out of the swap while it needs {room() // MIB} MiB at most", flush=True)
     while time.monotonic() - last < GRACE:
         held = look(apps, seen)
@@ -139,6 +214,7 @@ def on() -> int:
             time.sleep(EVERY / TIMES)
             for game in held:
                 let(game, "0")
+            swap.look(apps, held)
         if a_game_runs(apps):
             last = time.monotonic()
     return 0
@@ -148,6 +224,7 @@ def off() -> int:
     apps = apps_slice()
     for game in games(apps):
         let(game, "max")
+    uncap(apps)
     ended_by_itself = (os.environ.get("EXIT_CODE"), os.environ.get("EXIT_STATUS")) == ("exited", "0")
     return 1 if ended_by_itself and a_game_runs(apps) else 0                                                                # a game started in the last moment: a failure starts the unit again
 

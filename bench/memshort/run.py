@@ -18,6 +18,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -45,6 +46,8 @@ SCENARIOS = {
     "shared":   ((0.120, 0.200, 0.080, 0.050), (0.008, 0.006, 0.010, 0.016), 0.00, 0.12, (250, 9, 1), dict(driver=0.33)),
     # a game that was left open and does nothing, and a browser that grows. With `tgos` it counts as left open after 20 seconds here, not after five minutes.
     "paused":   ((0.000, 0.000, 0.500, 0.020), (0.008, 0.006, 0.010, 0.016), 0.00, 0.05, (250, 0.005, 0), dict(busy=0, web=(0.060, 0.120, 0.150), web_more=(0.150, 40))),
+    # only the first seconds in which the kernel takes memory back, with a large game: does it end a program although nearly all of the swap is free? Many short rounds, --parallel 4 --mem 3072 --seconds 8
+    "first":    ((0.150, 0.250, 0.100, 0.050), (0.008, 0.004, 0.010, 0.010), 0.00, 0.12, (250, 0.34, 0)),
     # nothing runs away here: everything together needs a fifth more than the memory, and it fits with the swap. Nobody may be killed.
     "tight":    ((0.150, 0.250, 0.100, 0.050), (0.008, 0.004, 0.010, 0.010), 0.00, 0.35, (250, 0.30, 0)),
 }
@@ -65,6 +68,7 @@ SETTINGS = {
     "min10": dict(min_user=0.14, min_session=0.04, min_app=0.10, min_game=0.10),
     "min-desk": dict(min_user=0.04, min_session=0.04),
     "noswap": dict(game_swap=0),                                                          # nothing of the game may be put into the swap
+    "noswap-focus": dict(game_swap=0, focus=2),                                           # the same, and "max" for a quarter of a second every three seconds, as with "tgos-focus" (which needs a PC of 8 GB)
     "noswap-min-desk": dict(game_swap=0, min_user=0.04, min_session=0.04),
     # a limit for every program that is not the game, each for itself, while a game runs; the game's own group stays as it is
     "high40": dict(hog_high=0.40, oomd=1),
@@ -74,9 +78,10 @@ SETTINGS = {
     "max50": dict(hog_max=0.50, hog_swap=0.05),
     "tgos": dict(program="tgos"),                                                         # the settings of this checkout: image/files/usr/libexec/tgos/tgos-game-memory runs as it is
     "tgos-focus": dict(program="tgos", focus=1),                                          # the same while the window in front changes every three seconds: systemd then writes "max" again
-    # what could shorten the last seconds, when the swap is full and only files are left to take: the kernel's own rule for a working set that no longer fits, or systemd-oomd's rule for a full swap
-    "tgos-ttl": dict(program="tgos", ttl=1000),
-    "tgos-oomd": dict(program="tgos", oomd=2),
+    # what could shorten the last seconds, when the swap is full and only files are left to take, tried and left out: nothing for them ("plain", the program before), the kernel's own rule for a working set that no longer fits, or systemd-oomd's rule for a full swap
+    "plain": dict(program="plain"),
+    "plain-ttl": dict(program="plain", ttl=1000),
+    "plain-oomd": dict(program="plain", oomd=2),
     # limits for every other app, tried and left out (D-280): the second and the third version, and the third without its look at the files that the game uses
     "limits-2": dict(program="limits-2"),
     "limits-3": dict(program="limits-3"),
@@ -112,7 +117,7 @@ def initramfs(kernel: Path, work: Path) -> Path:
         shutil.copy(kernel / module, root)
     python3(kernel.parents[3], root)
     shutil.copy(HERE.parents[1] / "image/files/usr/libexec/tgos/tgos-game-memory", root / "tgos")
-    for name in ("limits-2", "limits-3"):
+    for name in ("limits-2", "limits-3", "plain"):
         shutil.copy(HERE.parents[1] / f"evidence/fixes/memory-shortage/tried/{name}.py", root / name)
     shutil.copy(HERE / "init", root / "init")
     (root / "init").chmod(0o755)
@@ -135,7 +140,12 @@ def words(scenario: str, setting: str, mem: int, seconds: int) -> str:
     return "memshort=" + "/".join([f"t_{k}={v}" for k, v in values.items()] + [f't_{k}={v.replace(" ", ",")}' for k, v in several.items()])      # one word: the kernel takes 32 at most
 
 
-def one(scenario: str, setting: str, a, work: Path, image: Path) -> str:
+def one(scenario: str, setting: str, a, folder: Path, image: Path) -> str:
+    with tempfile.TemporaryDirectory(dir=folder) as d:
+        return in_a_vm(scenario, setting, a, Path(d), image)
+
+
+def in_a_vm(scenario: str, setting: str, a, work: Path, image: Path) -> str:
     for name, share in (("game", SCENARIOS[scenario][0][3]), ("desk", SCENARIOS[scenario][1][3])):
         with (work / f"{name}.img").open("wb") as f:                                      # noise, so that nothing on the way can shrink it
             with open("/dev/urandom", "rb") as noise:
@@ -181,6 +191,7 @@ def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--list", action="store_true"); p.add_argument("--kernel", type=Path); p.add_argument("--out", type=Path); p.add_argument("--accel", default="kvm")
     p.add_argument("--mem", type=int, default=8192); p.add_argument("--cpus", type=int, default=4); p.add_argument("--rounds", type=int, default=3); p.add_argument("--seconds", type=int, default=100)
+    p.add_argument("--parallel", type=int, default=1, help="so many VMs at once: for a question of yes or no, not for the length of a frame")
     p.add_argument("runs", nargs="*")
     a = p.parse_args()
     if a.list:
@@ -188,16 +199,19 @@ def main() -> int:
         return 0
     runs = [tuple(x.split(".")) for x in a.runs] or [(s, t) for s in SCENARIOS for t in SETTINGS]
     a.out.mkdir(parents=True, exist_ok=True)
-    bad = 0
-    with tempfile.TemporaryDirectory(dir="/var/tmp") as d:
+    with tempfile.TemporaryDirectory(dir="/var/tmp") as d, ThreadPoolExecutor(a.parallel) as pool:
         work = Path(d); image = initramfs(a.kernel, work)
-        for n in range(1, a.rounds + 1):                                                  # all settings one after the other, then again: a slow hour of the machine hits all of them
-            for scenario, setting in runs:
-                text = one(scenario, setting, a, work, image)
-                r = {"scenario": scenario, "setting": setting, "round": n, **judge(text, setting)}
-                bad += not r["complete"]
+
+        def run(n: int, scenario: str, setting: str) -> bool:
+            text = one(scenario, setting, a, work, image)
+            r = {"scenario": scenario, "setting": setting, "round": n, **judge(text, setting)}
+            if a.rounds <= 20 or r["killed"] or not r["complete"]:                        # of hundreds of rounds only those that show something
                 (a.out / f"{scenario}_{setting}_{n}.txt").write_text(text)
-                print(json.dumps(r), flush=True)
+            print(json.dumps(r), flush=True)
+            return r["complete"]
+
+        jobs = [pool.submit(run, n, *x) for n in range(1, a.rounds + 1) for x in runs]    # all settings one after the other, then again: a slow hour of the machine hits all of them
+        bad = sum(not j.result() for j in jobs)
     return 1 if bad else 0
 
 
