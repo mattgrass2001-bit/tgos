@@ -928,6 +928,7 @@ class Twice:
         self.v, self.menu, self.loaded, self.once, self.skips = v, [self.OLDER + ".0", self.AS_INSTALLED + ".0"], None, None, False
         self.runs, self.pinned = self.menu[0], set()
         self.no_parameter = self.no_choice = self.no_package = self.silent = self.takes_the_old_yes = self.drops_it = self.takes_the_first = self.other_starts = self.comes_again = self.half = False
+        self.goes_by_the_commit = self.stays = False
         self.why = self.CHANGED
         self.__dict__.update(change)
 
@@ -940,7 +941,8 @@ class Twice:
 
     def question(self):
         """Its words, and what root is asked for after a yes to it."""
-        return self.GOOD[0], self.OLDER, self.loaded[:64] if self.loaded else ""
+        keep = self.runs if self.runs.startswith(self.OLDER) else next(x for x in self.menu if x.startswith(self.OLDER))
+        return self.GOOD[0], keep, self.loaded or ""
 
     def ssh(self, command):
         if "kargs --append=lab.way=1" in command and not self.no_parameter:
@@ -952,6 +954,9 @@ class Twice:
             self.loaded = self.loaded or (self.GOOD + ".0" if self.v.served == "good" and (self.comes_again or not self.skips) else None)
         if "sudo python3 -I - 2" in command and not self.no_choice:
             self.once = self.menu[2]
+        if "ostree admin set-default" in command and not self.stays:
+            for place in re.findall(r"set-default (\d)", command):
+                self.menu.insert(0, self.menu.pop(int(place)))
         if "rpm-ostree install cowsay" in command and not self.no_package:
             self.loaded = self.WITH_PACKAGE + ".0"
         if command.startswith("sudo ostree admin status --json"):
@@ -968,10 +973,13 @@ class Twice:
             digest, checksum, drop = self.question()
             return 0, json.dumps({"back": {"possible": True, "digest": digest, "checksum": checksum, "drop_checksum": drop, "missing": "package cowsay" if drop and not self.silent else ""}})
         if "back-now" in command:
-            if tuple((command.split()[3:] + [""])[:3]) != self.question() and not self.takes_the_old_yes:
+            asked, now = tuple((command.split()[3:] + [""])[:3]), self.question()
+            if self.goes_by_the_commit:
+                asked, now = tuple(x[:64] for x in asked), tuple(x[:64] for x in now)
+            if asked != now and not self.takes_the_old_yes:
                 self.loaded, self.skips = None if self.drops_it else self.loaded, self.half
                 return 1, self.why
-            first = next(x for x in self.menu if x.startswith(self.OLDER)) if self.takes_the_first else self.runs
+            first = next(x for x in self.menu if x.startswith(self.OLDER)) if self.takes_the_first or not self.runs.startswith(self.OLDER) else self.runs
             self.menu, self.loaded, self.skips = [first, *(x for x in self.menu if x != first)], None, True
             return 0, "Done."
         return None
@@ -979,8 +987,9 @@ class Twice:
 
 @pytest.mark.parametrize("change, says", [
     ({}, None), ({"takes_the_first": True}, "puts the installation that runs first"),                         # 0.1.10
-    ({"takes_the_old_yes": True}, "the yes to that question changes neither"), ({"drops_it": True}, "the yes to that question changes neither"), ({"half": True}, "the yes to that question changes neither"),
-    ({"why": "An update is being loaded right now."}, "the yes to that question changes neither"), ({"silent": True}, "the next question names the package"),
+    ({"goes_by_the_commit": True}, "the yes to that question starts neither"), ({"stays": True}, "have changed places while the question is on the screen"),
+    ({"takes_the_old_yes": True}, "the yes to that question starts neither"), ({"drops_it": True}, "the yes to that question changes neither"), ({"half": True}, "the yes to that question starts neither"),
+    ({"why": "An update is being loaded right now."}, "the yes to that question starts neither"), ({"silent": True}, "the next question names the package"),
     ({"other_starts": True}, "exactly that one starts"), ({"comes_again": True}, 'the update "good" is not loaded'),
     ({"no_parameter": True}, "one version is there twice"), ({"no_choice": True}, "the older version as it was installed runs"), ({"no_package": True}, "a package is loaded while the question is on the screen")])
 def test_the_lab_sees_which_of_two_installations_a_yes_is_for(change, says, tmp_path, monkeypatch):

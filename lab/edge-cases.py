@@ -1429,7 +1429,8 @@ print("for one start:", name)
 def two_installations_of_one_version(v: Edge):
     """One version is twice in the boot menu: as it was installed, and with a kernel parameter. A newer one comes first, and somebody has picked the older one as it was installed, for one start.
     While the question whether to keep it is on the screen, a package is loaded: the yes to that question changes nothing. The next question names the package, and the yes to it puts exactly the
-    installation that runs first. ostree's list and the kernel's command line say which one that is. 0.1.10 took the other one, which comes before it in the menu."""
+    installation that runs first. ostree's list and the kernel's command line say which one that is. 0.1.10 took the other one, which comes before it in the menu.
+    Before that, while the newer version runs, the two installations of the older one change places behind the question: that yes changes nothing either (E-737)."""
     def menu() -> list[str]:
         """ostree's own names of the installations, CHECKSUM.SERIAL, in the order of the boot menu. A loaded one comes first."""
         found = v.answer("sudo ostree admin status --json | jq -r '.deployments[] | \"\\(.checksum).\\(.serial)\"'").split()
@@ -1462,6 +1463,17 @@ def two_installations_of_one_version(v: Edge):
     v.restart()
     v.runs("good", "a newer version")
     newer = menu()[0]
+
+    old, _ = question()
+    v.r.check(old[1:] == [changed], f"the question is about the one of the two that comes first: {old}")
+    v.r.say(v.out("sudo ostree admin set-default 2 2>&1 && sudo ostree admin set-default 1 2>&1"))
+    v.r.check(menu() == [newer, plain, changed], f"the two installations of the older version have changed places while the question is on the screen: {v.names()}")
+    before = v.answer(kept)
+    code, said = yes(old)
+    v.r.check(code == 1 and "changed since the question" in said and menu() == [newer, plain, changed] and v.answer(kept) == before, f"the yes to that question starts neither of them: exit {code}, {said}")
+    v.r.say(v.out("sudo ostree admin set-default 2 2>&1 && sudo ostree admin set-default 1 2>&1"))
+    v.r.check(menu() == [newer, changed, plain] and question()[0] == old, f"they are back in their places, and the question is the same as at first: {v.names()}")
+
     v.r.say(v.out(f"echo {base64.b64encode(ONCE.encode()).decode()} | base64 -d | sudo python3 -I - 2"))
     v.restart()
     v.r.check(menu()[:3] == [newer, changed, plain] and runs() == [plain, "as-installed"], f"the older version as it was installed runs, and in the menu its other installation comes before it: {v.names()}")
