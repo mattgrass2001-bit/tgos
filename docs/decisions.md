@@ -260,7 +260,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-345](#d-345) | In Protected Gaming Mode the kernel lets no program read another one's memory, root's programs included, and the measured record of the start says whether that guard is in | accepted for the version after 0.1.10; VIRTUAL | 2026-12-23 |
 | [D-346](#d-346) | What the guard of the memory leaves open to an administrator, and why; the exception for Easy Anti-Cheat's service | accepted for the version after 0.1.10 | 2026-12-23 |
 | [D-347](#d-347) | Only a debugger writes to read-only memory through `/proc/PID/mem` in Protected Gaming Mode | accepted for the version after 0.1.10; VIRTUAL | 2026-12-23 |
-| [D-348](#d-348) | No debugfs in Protected Gaming Mode, where AMD's graphics driver shows root the card's memory | accepted for the version after 0.1.10; VIRTUAL | 2026-12-23 |
+| [D-348](#d-348) | Nobody mounts debugfs in Protected Gaming Mode, where AMD's graphics driver shows root the card's memory | accepted for the version after 0.1.10; VIRTUAL | 2026-12-23 |
 | [D-325](#d-325) | The dashboard opens in a simple view in everyday words; the switch "Advanced" shows every check and its proof, and is remembered. The simple view is never milder than the result, and it cuts no advice | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
 | [D-290](#d-290) | The left Ctrl, the left Alt and Delete, held for five seconds, restart a PC whose screen is dead: the kernel's own key combination, switched on by TGOS | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-23 |
 | [D-291](#d-291) | TGOS tells the player that the graphics card stopped answering: during the game, as the reason when the game closes, and at the next login; by the kernel's log alone | accepted, for the version after 0.1.10; UNIT, VIRTUAL with written lines | 2026-12-23 |
@@ -4496,7 +4496,7 @@ Open decisions that only the maintainer can take are not recorded here until the
     longer has, so they are skipped (seen in the lab VM; new against 0.1.8, where the lock came after them). For these two that is
     kept: under `lockdown=integrity` debugfs already refuses every file that can be written or has `ioctl` or `mmap`
     (`LOCKDOWN_DEBUGFS` is an integrity reason), so what is lost is its read-only files and configfs (USB gadgets, storage
-    targets), all root's. (For the version after 0.1.10 the kernel has no debugfs there at all, so that root cannot mount it by hand either: [D-348](#d-348).) No game or gaming tool known to TGOS needs them; LACT, CoreCtrl and MangoHud were not checked
+    targets), all root's. (For the version after 0.1.10 root cannot mount it by hand there either: [D-348](#d-348).) No game or gaming tool known to TGOS needs them; LACT, CoreCtrl and MangoHud were not checked
     **[UNTESTED]**. They stay in General mode. A line is kept for the 0.1.9 release notes.
   - tracefs is mounted again since E-358 (KI-228): `sys-kernel-tracing.mount.d/20-tgos-protected.conf` asks for
     `CAP_SYS_ADMIN` instead, which is what the mount itself needs. Without tracefs Bazzite's graphics card manager
@@ -7689,12 +7689,12 @@ does (2026-12-22)**
   `met` stays. While we worked on it we found that the rule does not hold for a game in a container either, for no program of the same person ([KI-385](known-issues.md)). That a program of root cannot be held back by the kernel's own settings is known: at 2 and 3 Yama asks root too or refuses
   everybody, and both break Wine.
 - **Decision:**
-  1. The initramfs of a start in Protected Gaming Mode puts three small programs into the kernel (BPF LSM, on the group of processes that holds all others). They refuse every access to another program's memory which Yama's own rule for programs without rights would refuse, whoever asks and whatever Yama's setting says
+  1. The initramfs of a start in Protected Gaming Mode puts small programs into the kernel (BPF LSM, on the group of processes that holds all others). They refuse every access to another program's memory which Yama's own rule for programs without rights would refuse, whoever asks and whatever Yama's setting says
      later. Allowed stay: a program that started the other one, one that the other one named (Wine's server), and one that traces it already; and only within one account. Questions that show no more than a program's start, its map and its open files stay as they were.
-  2. The same three programs refuse to be taken out, and refuse a program beside them that could change their answer. They hold until the PC is off. There is no setting that opens them: General Mode is the way out.
+  2. They also refuse to be taken out, and refuse a program beside them that could change their answer. (A fourth refuses debugfs: [D-348](#d-348).) They hold until the PC is off. There is no setting that opens them: General Mode is the way out.
   3. The initramfs tries the guard and measures the answer: the start's word is `tgos-posture:v3`, with the field `guard=on` or `guard=off` at its end. `off` fails **PM-2**, which counts, wherever the word is trusted ([D-219](#d-219)'s rule). `on` alone never makes a pass of anything.
   4. If the guard cannot be put in, the start goes on, and the word says so. A PC that does not start is worse than one that says honestly what it lacks.
-  5. The instructions are made in the build from the kernel's own description of its types (`image/build/memory-guard.py`), with the assembler that `tgos-kernel-guards` has. A kernel whose types do not fit stops the build. The loader is 140 lines of C, because the initramfs has no Python.
+  5. The instructions are made in the build from the kernel's own description of its types (`image/build/memory-guard.py`), with the assembler that `tgos-kernel-guards` has. A kernel whose types do not fit stops the build. The loader is a small program in C, because the initramfs has no Python.
 - **Rejected alternatives and why:**
   1. `ptrace_scope` 2 or 3. They break Wine (E-029), and root ignores 2.
   2. Protecting only the game. Nothing in Linux says which process is the game: Steam starts a chain of programs, and a cheat would run beside a game that was not recognised. Holding for every process has no such hole, and it costs a debugger its `sudo`.
@@ -7739,16 +7739,20 @@ does (2026-12-22)**
 
 ### D-348
 
-**No debugfs in Protected Gaming Mode (2026-12-23)**
+**Nobody mounts debugfs in Protected Gaming Mode (2026-12-23)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-673). VIRTUAL: in the small VM root cannot mount it. **[UNTESTED]** with an AMD card.
 - **Context:** debugfs is a folder in which drivers show their insides to root. AMD's graphics driver has two files there, `amdgpu_vram` and `amdgpu_iomem`, that show the card's memory and the memory that the card reaches, so also what a game keeps there. The lockdown of Protected Gaming Mode refuses the files of debugfs that can be
   written, not those that can only be read. The review of [D-345](#d-345) found it. Since [D-129](#d-129) systemd does not mount the folder in Protected Gaming Mode; root could still do it by hand.
-- **Decision:** `debugfs=off` stands on the kernel command line of Protected Gaming Mode, in `data/protected-kargs.conf`, and is measured with it. The kernel then has no debugfs, and drivers put nothing there.
-- **Rejected alternatives and why:** naming the way and leaving it open: it costs nothing to close. `lockdown=confidentiality`, which closes debugfs whole: it takes `bpf_probe_read_kernel` from Easy Anti-Cheat's programs ([protected-gaming-mode.md](protected-gaming-mode.md#11-why-integrity-not-confidentiality)). In General Mode as
-  well: people look for faults there.
+- **Decision:** a fourth program of D-345's guard refuses every mount of debugfs. Its trial in the initramfs asks for one, and looks whether the first process has one already; either makes the word `guard=off`.
+- **Rejected alternatives and why:**
+  1. `debugfs=off` on the kernel command line. That was the first version, and the small VM took it. But then every driver that makes a folder there gets an error, and not every driver goes on: by the source of Linux 7.3.9 and the base's settings, Wi-Fi cards with the driver `ath10k` would not start (`ath10k_debug_register()` gives the
+     error on, and `ath10k_core_register()` stops). With the guard no driver notices anything.
+  2. Naming the way and leaving it open: it costs four instructions to close.
+  3. `lockdown=confidentiality`, which closes debugfs whole: it takes `bpf_probe_read_kernel` from Easy Anti-Cheat's programs ([protected-gaming-mode.md](protected-gaming-mode.md#11-why-integrity-not-confidentiality)).
+  4. In General Mode as well: people look for faults there.
 - **Consequences:** tools that read debugfs, such as `umr` for AMD's cards, need General Mode. That was so since 0.1.9 for everybody who did not mount it by hand. tracefs is another folder and stays.
-- **Evidence:** E-673, [record](../evidence/fixes/memory-guard/README.md); [the kernel's documentation](https://docs.kernel.org/admin-guide/kernel-parameters.html).
+- **Evidence:** E-673, [record](../evidence/fixes/memory-guard/README.md).
 
 ### D-325
 

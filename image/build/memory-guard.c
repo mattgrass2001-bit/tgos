@@ -7,6 +7,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <linux/bpf.h>
+#include <linux/mount.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -92,7 +93,25 @@ static int reads(pid_t whose)
 	return process_vm_readv(whose, &to, 1, &from, 1, 0) == sizeof here;
 }
 
-/* What the guard promises, tried out: root reads the memory of a program that it started, no other one's, and the guard stays. */
+/* Is debugfs mounted already (the guard sees only new mounts), or can it be? This asks for it without a place to mount it on. A kernel without it says ENODEV, which is as good. */
+static int shows_debugfs(void)
+{
+	FILE *mounts = fopen("/proc/1/mountinfo", "re");
+	int fs = syscall(SYS_fsopen, "debugfs", FSOPEN_CLOEXEC), no = errno == ENODEV, there = !mounts;
+	char line[8192];
+
+	while (mounts && fgets(line, sizeof line, mounts))
+		there |= !!strstr(line, " - debugfs ");
+	if (mounts)
+		fclose(mounts);
+	if (there || fs < 0)
+		return there || !no;
+	no = syscall(SYS_fsconfig, fs, FSCONFIG_CMD_CREATE, NULL, NULL, 0) && errno == EPERM;
+	close(fs);
+	return !no;
+}
+
+/* What the guard promises, tried out: root reads the memory of a program that it started, no other one's, mounts no debugfs, and the guard stays. */
 static int check(int everybody)
 {
 	static const __u64 yes[] = { 0x1000000b7, 0x95 };	/* r0 = 1; exit */
@@ -111,6 +130,8 @@ static int check(int everybody)
 		wrong = fprintf(stderr, "tgos-memory-guard: a program could read another one's memory\n");
 	else if (!reads(other))
 		wrong = fprintf(stderr, "tgos-memory-guard: a program cannot read what it started itself: %m\n");
+	else if (shows_debugfs())
+		wrong = fprintf(stderr, "tgos-memory-guard: debugfs is there or can be mounted\n");
 	else if (load(BPF_PROG_TYPE_SOCKET_FILTER, 0, 0, yes, 2, 0) < 0)
 		wrong = fprintf(stderr, "tgos-memory-guard: no program can be put in at all, so this shows nothing: %m\n");
 	else if (!bpf(BPF_PROG_DETACH, &out) || errno != EPERM)

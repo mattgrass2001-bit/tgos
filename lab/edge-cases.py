@@ -2202,7 +2202,9 @@ def memory_of_games(v: Edge):
         said = v.out("env -u DEBUGINFOD_URLS gdb -nx -batch -ex starti -ex 'info registers rip' /usr/bin/true </dev/null 2>&1 | tail -3", 120)
         v.r.check("rip " in said, f"{mode}: a debugger runs a program that it starts: {said}")
         rc, said = v.ssh("sudo mkdir -p /run/lab-debugfs && sudo mount -t debugfs none /run/lab-debugfs 2>&1 && sudo umount /run/lab-debugfs")
-        v.r.check((rc == 0) != protected and (rc == 0 or "unknown filesystem type" in said), f"{mode}: root and the drivers' debugging files, which show the graphics card's memory (D-348): {said.strip()[-200:] or 'they are there'}")
+        v.r.check((rc == 0) != protected and (rc == 0 or re.search("permission denied|not permitted", said) is not None), f"{mode}: root and the drivers' debugging files, which show the graphics card's memory (D-348): {said.strip()[-200:] or 'they are there'}")
+        said = v.out("systemctl is-active sys-kernel-debug.mount")
+        v.r.check(said == ("inactive" if protected else "active"), f"{mode}: systemd mounts them only where that is allowed: {said}")
         said = v.out("sleep 60 & sudo env -u DEBUGINFOD_URLS gdb -nx -batch -p $! -ex 'info registers rip' </dev/null 2>&1 | tail -3; kill $!", 120)
         v.r.check(("rip " in said) != protected, f"{mode}: root's debugger with a program that runs already: {' '.join(said.split())[-200:]}")
         refused = [x for x in refused_by_selinux(v).splitlines() if "tgos-memory-guard" in x or "bpf" in x and not A_FILTER_OF_ITS_OWN.search(x)]

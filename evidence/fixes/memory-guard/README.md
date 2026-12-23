@@ -16,11 +16,12 @@ A cheat reads the game's memory: where the other players stand, for example. On 
 
 ## What it is now
 
-**The guard.** Three small programs in the kernel, of the kind "BPF LSM", on the group that holds every process. The initramfs puts them in at every start in Protected Gaming Mode, before any program of the installed system runs.
+**The guard.** Four small programs in the kernel, of the kind "BPF LSM", on the group that holds every process. The initramfs puts them in at every start in Protected Gaming Mode, before any program of the installed system runs.
 
 | Program for the kernel's question | What it does |
 |---|---|
 | `ptrace_access_check`: may this program get at that one's memory? | Yes only where Yama's own rule for programs without rights says yes: it started the other one, the other one named it (Wine's programs name Wine's server), or it traces it already. Both must belong to the same account. No right and no setting changes that. Questions that show no more of a program than its start (its command line and environment), its map and its open files (`PTRACE_MODE_READ`) are left as they were, because crash reports and `lsof` ask them |
+| `sb_kern_mount`: may this file system be mounted? | Not debugfs, the kernel's folder for debugging. AMD's graphics driver shows root the memory that the card uses in two files there, so also a game's pictures and data, and the lockdown lets files through that can only be read. Drivers still put their files there; nobody can look at them. Nothing on the system misses it: systemd has not mounted it in Protected Gaming Mode since 0.1.9 ([D-129](../../../docs/decisions.md#d-129)) |
 | `bpf`: a command for BPF programs | Nobody takes the guard out |
 | `bpf_prog_load`: a new BPF program | Nobody puts a program beside the guard that could turn its no into a yes, or one that answers in place of the kernel's check |
 
@@ -29,10 +30,7 @@ There is one exception: a service of root with the name `easyanticheat_eos.servi
 **The record of the start says whether the guard is in.** After putting it in, the initramfs tries it: root's own program tries to read another one's memory. The answer goes into the security chip as the last field of the start's word, `guard=on` or `guard=off` (`tgos-posture:v3`), before any program
 of the installed system could change anything. A verifier that finds `guard=off` in a word it trusts fails **PM-2**, which counts. After the start nobody can switch the guard off, so the yes cannot outlive it.
 
-**Two words more on the kernel's command line.** `debugfs=off`: AMD's graphics driver shows root the memory that the card uses in two files of debugfs, the kernel's folder for debugging, and the lockdown lets files through that can only be read. Without the word an administrator mounts that folder and reads the game's
-pictures and data there. Nothing on the system misses it: systemd has not mounted it in Protected Gaming Mode since 0.1.9 ([D-129](../../../docs/decisions.md#d-129)).
-
-`proc_mem.force_override=ptrace`: with the value of Bazzite's kernel, `always`, a program that may write to another one's memory through `/proc/PID/mem` (its own included) also changes what is marked read-only there: the game's own code. With `ptrace` only a
+**One word more on the kernel's command line.** `proc_mem.force_override=ptrace`: with the value of Bazzite's kernel, `always`, a program that may write to another one's memory through `/proc/PID/mem` (its own included) also changes what is marked read-only there: the game's own code. With `ptrace` only a
 debugger that is attached does. It is the kernel's own default since Linux 7.1.
 
 ## What an administrator can still do
@@ -65,14 +63,15 @@ because there `guard=off` fails PM-2.
 ## What was tried
 
 **On the base's own kernel in a small VM** (E-670, VIRTUAL, `lab/memory-guard-vm.py`, [output](vm/small-pc-kernel-7.3.9.txt)): kernel 7.3.9-ogc1.1 with its lockdown on, Python and the guard, and nothing else. Twelve kinds of programs try four ways into another program's memory and one question that stays allowed, before the
-guard is in, after it, and with Yama's setting at 0. Then root tries to get the guard out: it takes each program out by its number, puts one in its place, puts others beside it, answers in place of the kernel's check, switches the kernel's tracing off, and takes the file system of the groups away. All 258 answers are the expected ones.
+guard is in, after it, and with Yama's setting at 0. Then root tries to get the guard out: it takes each program out by its number, puts one in its place, puts others beside it, answers in place of the kernel's check, switches the kernel's tracing off, and takes the file system of the groups away. All 275 answers are the expected ones.
 What the attempts were, and what each answered, is in the output.
 
-**`proc_mem.force_override=ptrace`** (E-672, VIRTUAL, the lines `read-only memory:` in the same output): a program that writes to its own read-only memory through `/proc/self/mem` gets an error, and a debugger that follows a program writes to that program's. [Without the word](vm/small-pc-without-the-words-of-d-347-and-d-348.txt) both write.
+**`proc_mem.force_override=ptrace`** (E-672, VIRTUAL, the lines `read-only memory:` in the same output): a program that writes to its own read-only memory through `/proc/self/mem` gets an error, and a debugger that follows a program writes to that program's. [Without the word](vm/small-pc-without-the-word-of-d-347.txt) both write.
 
-**`debugfs=off`** (E-673, VIRTUAL, the last lines of the same output): root cannot mount the folder, "ENODEV", and [without the word](vm/small-pc-without-the-words-of-d-347-and-d-348.txt) can. That AMD's driver has the two files is read in its source (`amdgpu_ttm.c`, `amdgpu_vram` and `amdgpu_iomem`, both only
-readable, so that `debugfs_locked_down()` lets them through); no VM here has such a card.
+**debugfs** (E-673, VIRTUAL, the lines `debugfs` in the same output): before the guard root mounts it with `mount(2)`, with the newer calls (`fsopen`, `fsconfig`) and with mounts of its own (a mount namespace); with the guard all three give "EPERM", and tracefs, a folder of its own, is mounted as before. The guard sees only new
+mounts, so its trial also looks whether the PC's first process has debugfs already, and then says that the guard is not in; that was tried too. That AMD's driver has the two files is read in the source of Linux 7.3.9 (`amdgpu_ttm.c`: `amdgpu_vram` and `amdgpu_iomem`, both only readable, so that
+`debugfs_locked_down()` lets them through); no VM here has such a card.
 
-**The rule itself** (UNIT, `tests/test_memory_guard.py`): the guard's instructions run in a small model of the kernel. Each of 19 changes to them, one at a time, makes a test fail.
+**The rule itself** (UNIT, `tests/test_memory_guard.py`): the guard's instructions run in a small model of the kernel. Each of 25 changes to them, one at a time, makes a test fail.
 
 **On a whole system**: still to come.

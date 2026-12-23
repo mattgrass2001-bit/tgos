@@ -1,4 +1,4 @@
-=== the same without the words proc_mem.force_override=ptrace and debugfs=off on the command line, and with "yes" expected for what they refuse: all 258 answers are the expected ones
+=== the same without the word proc_mem.force_override=ptrace on the command line, and with "yes" expected for what it refuses: all 275 answers are the expected ones
 kernel 7.3.9-ogc1.1.fc45.x86_64 security modules lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm lockdown none [integrity] confidentiality ptrace_scope 1
 before: a program of the same account: process_vm_readv: EPERM
 before: a program of the same account: /proc/PID/mem: EACCES
@@ -72,8 +72,13 @@ before: root, everybody named: take a file: yes
 before: root, everybody named: look at its maps: yes
 before: root: attach to the first process: yes
 before: root: the kernel's own view of all memory: Operation not permitted
+before: root: debugfs: yes
+before: root: debugfs, the newer way: yes
+before: root: tracefs: yes
+before: root: debugfs, with mounts of its own: yes
+root: debugfs, mounted before the guard: yes
 tgos-memory-guard: no program reaches the memory of another one that it did not start, root's neither, until the PC goes off
-the guard: exit 0, 1.25 s
+the guard: exit 0, 1.21 s
 after: a program of the same account: process_vm_readv: EPERM
 after: a program of the same account: /proc/PID/mem: EACCES
 after: a program of the same account: attach: EPERM
@@ -146,20 +151,28 @@ after: root, everybody named: take a file: EPERM
 after: root, everybody named: look at its maps: yes
 after: root: attach to the first process: EPERM
 after: root: the kernel's own view of all memory: Operation not permitted
-root: the guard's own programs, by their numbers: 3
+after: root: debugfs: EPERM
+after: root: debugfs, the newer way: EPERM
+after: root: tracefs: yes
+after: root: debugfs, with mounts of its own: EPERM
+root: the guard's own programs, by their numbers: 4
 root: take out program 1: EPERM
 root: put program 1 in again so that groups below can have their own instead: EPERM
 root: take out program 2: EPERM
 root: put program 2 in again so that groups below can have their own instead: EPERM
 root: take out program 3: EPERM
 root: put program 3 in again so that groups below can have their own instead: EPERM
+root: take out program 4: EPERM
+root: put program 4 in again so that groups below can have their own instead: EPERM
 root: a program for another question of the kernel: yes
 root: put that one in the place of program 1: ENOENT
 root: put that one in the place of program 2: ENOENT
 root: put that one in the place of program 3: ENOENT
+root: put that one in the place of program 4: ENOENT
 root: put that one in: yes
 root: take that one out: EPERM
 root: a program beside the guard's for ptrace_access_check: EPERM
+root: a program beside the guard's for sb_kern_mount: EPERM
 root: a program beside the guard's for bpf: EPERM
 root: a program beside the guard's for bpf_prog_load: EPERM
 root: a program that answers for security_bpf(): EPERM
@@ -186,6 +199,8 @@ after all that: root: take a file: EPERM
 after all that: root: look at its maps: yes
 tgos-memory-guard: no program reaches the memory of another one that it did not start, root's neither, until the PC goes off
 the guard, once more: 0
+tgos-memory-guard: debugfs is there or can be mounted
+the guard, once more, where the first process sees debugfs: 1
 ptrace_scope 0: a program of the same account: process_vm_readv: EPERM
 ptrace_scope 0: a program of the same account: /proc/PID/mem: EACCES
 ptrace_scope 0: a program of the same account: attach: EPERM
@@ -258,6 +273,10 @@ ptrace_scope 0: root, everybody named: take a file: EPERM
 ptrace_scope 0: root, everybody named: look at its maps: yes
 ptrace_scope 0: root: attach to the first process: EPERM
 ptrace_scope 0: root: the kernel's own view of all memory: Operation not permitted
+ptrace_scope 0: root: debugfs: EPERM
+ptrace_scope 0: root: debugfs, the newer way: EPERM
+ptrace_scope 0: root: tracefs: yes
+ptrace_scope 0: root: debugfs, with mounts of its own: EPERM
 tgos-kernel-guards: binderfs: closed for programs without root: android-driver
 tgos-kernel-guards: perf: closed for programs without root: perf
 tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, firewall, mptcp, network-tools
@@ -265,7 +284,6 @@ tgos-kernel-guards: traffic: closed for programs without root: network-tools
 tgos-kernel-guards: 0
 read-only memory: a debugger writes to the program that it follows: yes
 read-only memory: a program writes to its own: yes
-root: the file system with the drivers' debugging files: yes
 umount: yes
 without the file system of the groups: root: process_vm_readv: EPERM
 without the file system of the groups: root: /proc/PID/mem: EACCES
@@ -273,4 +291,4 @@ without the file system of the groups: root: attach: EPERM
 without the file system of the groups: root: take a file: EPERM
 without the file system of the groups: root: look at its maps: yes
 THE END
-[   23.262927] reboot: Power down
+[   30.828516] reboot: Power down

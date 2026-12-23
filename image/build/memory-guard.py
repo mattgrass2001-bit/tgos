@@ -4,12 +4,13 @@ into the kernel in the initramfs of Protected Gaming Mode.
 
     memory-guard.py /usr/lib/modules/VERSION/vmlinuz /usr/libexec/tgos/tgos-kernel-guards > memory-guard.h
 
-Three programs of the kind "BPF LSM" on the root cgroup, so they hold for every process:
+Four programs of the kind "BPF LSM" on the root cgroup, so they hold for every process:
 
     ptrace_access_check   no program reads or changes the memory of another program's process, attaches to it or takes its open files, and root is no exception. It may only where the kernel's own rule
                           for programs without rights (Yama, kernel.yama.ptrace_scope=1) lets it, whatever that setting says now and whatever rights it has: when it started the other one, when the other
                           one named it (PR_SET_PTRACER, as every program in Wine names Wine's server), or when it traces it already. And both must belong to the same account. Left out: questions that show
                           no memory (PTRACE_MODE_READ), which crash reports and lsof ask, and the service of Easy Anti-Cheat.
+    sb_kern_mount         nobody mounts debugfs, where AMD's graphics driver shows root the memory that the card uses, a game's too (D-348). The drivers go on making their folders there
     bpf                   nobody takes these programs out again
     bpf_prog_load         nobody puts a program beside them that would answer for them
 
@@ -26,8 +27,9 @@ MODE_ATTACH, PROG_DETACH, MODIFY_RETURN, LSM_CGROUP, DETACH_TYPE, LOAD_TYPE, LOA
 SERVICE = b"easyanticheat_eos.service"                                         # of Easy Anti-Cheat; its group of processes has this name, too. Whether it reads the game's memory itself is not published
 LIST = 0x74676F73                                                              # stands for the place of Yama's list `ptracer_relations`, which only the running kernel knows (/proc/kallsyms)
 IMM64, STORE, IF_REG, IF_NOT_REG, IF_REG_32, IF_NOT_REG_32, READ_STRING = 0x18, 0x7A, 0x1D, 0x5D, 0x1E, 0x5E, 115
+DEBUGFS_MAGIC = 0x64626720                                                     # include/uapi/linux/magic.h
 UNLESS_ENDLESS = 0xE5                                                          # may_goto: goes on, and leaves a loop that has no end after some millions of rounds; the kernel's checker wants it in each
-WANTED = {"task_struct", "cred", "css_set", "cgroup", "kernfs_node", "ptrace_relation"}
+WANTED = {"task_struct", "cred", "css_set", "cgroup", "kernfs_node", "ptrace_relation", "super_block"}
 
 
 def guards_program(path: str):
@@ -72,6 +74,10 @@ def attach(g, btf) -> list:
     ]
 
 
+def not_debugfs(g, btf) -> list:
+    return [(g.LOAD64, 1, 1, 0, 0), (g.LOAD64, 1, 1, btf.structs["super_block"]["s_magic"], 0), (g.IF, 1, 0, "no", DEBUGFS_MAGIC)]
+
+
 def stays_in(g, btf) -> list:
     return [(g.LOAD64, 2, 1, 0, 0), (g.IF_NOT_32, 2, 0, "yes", PROG_DETACH), (g.LOAD64, 1, 1, 8, 0), (g.LOAD32, 1, 1, DETACH_TYPE, 0), (g.IF_32, 1, 0, "no", LSM_CGROUP)]
 
@@ -83,7 +89,7 @@ def stays_alone(g, btf) -> list:
 
 
 # in the order in which they are put in: after the last one, nothing can be put on these hooks any more
-GUARDS = (("ptrace_access_check", 2, attach), ("bpf", 4, stays_in), ("bpf_prog_load", 4, stays_alone))
+GUARDS = (("ptrace_access_check", 2, attach), ("sb_kern_mount", 1, not_debugfs), ("bpf", 4, stays_in), ("bpf_prog_load", 4, stays_alone))
 
 
 def instructions(g, btf, lines) -> bytes:

@@ -100,7 +100,7 @@ def test_the_restore_recipe_adds_exactly_the_parameters_of_the_image(tmp_path, k
     from tgos import bootentries as be
     want = be.load_kargs_toml(toml, arch="x86_64")
     assert r.returncode == 0 and out[:3] == ["SHELL=/usr/bin/bash", "rpm-ostree", "kargs"], (out, r.stderr)
-    assert out[3:-1] == [f"--append-if-missing={k}" for k in want] and len(want) == 20 and "debugfs=off" in want and "module_blacklist=ryzen_smu" in want and "proc_mem.force_override=ptrace" in want and "tgos.mode=protected" in want and "systemd.import_credentials=no" in want and "ima_policy=critical_data" in want
+    assert out[3:-1] == [f"--append-if-missing={k}" for k in want] and len(want) == 19 and "module_blacklist=ryzen_smu" in want and "proc_mem.force_override=ptrace" in want and "tgos.mode=protected" in want and "systemd.import_credentials=no" in want and "ima_policy=critical_data" in want
 
 
 # --- HW-1, HW-2, HW-3: the firmware's log ---------------------------------------------------------------------------------------------------

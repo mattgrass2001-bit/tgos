@@ -16,7 +16,7 @@ import tempfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-WORDS = "tgos.mode=protected lockdown=integrity sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 proc_mem.force_override=ptrace debugfs=off"
+WORDS = "tgos.mode=protected lockdown=integrity sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 proc_mem.force_override=ptrace"
 spec = importlib.util.spec_from_file_location("small_kernel_vm", REPO / "lab/small-kernel-vm.py")
 vm = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(vm)
@@ -42,19 +42,19 @@ def expected() -> dict:
     for when in ("before", "after", "ptrace_scope 0"):                          # 0: root lets every program of an account read every other one of it; with the guard that changes nothing
         for who, (without, closed, maps) in WHO.items():
             lines |= ways(when, who, without if when == "before" else closed, maps)
-        lines |= {f"{when}: root: attach to the first process": "yes" if when == "before" else NOT_ALLOWED, f"{when}: root: the kernel's own view of all memory": "Operation not permitted"}
-    lines |= {"the guard": "exit 0", "the guard, once more": "0", "root: the guard's own programs, by their numbers": "3"}
-    for i in "123":
+        lines |= {f"{when}: root: attach to the first process": "yes" if when == "before" else NOT_ALLOWED, f"{when}: root: the kernel's own view of all memory": "Operation not permitted",
+                  f"{when}: root: tracefs": "yes"} | {f"{when}: root: debugfs{way}": "yes" if when == "before" else NOT_ALLOWED for way in ("", ", the newer way", ", with mounts of its own")}
+    lines |= {"the guard": "exit 0", "the guard, once more": "0", "root: debugfs, mounted before the guard": "yes", "the guard, once more, where the first process sees debugfs": "1", "root: the guard's own programs, by their numbers": "4"}
+    for i in "1234":
         lines |= {f"root: take out program {i}": NOT_ALLOWED, f"root: put program {i} in again so that groups below can have their own instead": NOT_ALLOWED, f"root: put that one in the place of program {i}": "ENOENT"}
     lines |= {"root: a program for another question of the kernel": "yes", "root: put that one in": "yes", "root: take that one out": NOT_ALLOWED, "root: a program that answers for security_bpf()": NOT_ALLOWED}
-    lines |= {f"root: a program beside the guard's for {hook}": NOT_ALLOWED for hook in ("ptrace_access_check", "bpf", "bpf_prog_load")}
+    lines |= {f"root: a program beside the guard's for {hook}": NOT_ALLOWED for hook in ("ptrace_access_check", "sb_kern_mount", "bpf", "bpf_prog_load")}
     lines |= {"root: a program of the other kind for the same question, which says yes": "yes", "root: a program that answers for security_ptrace_access_check() with 0": "yes",
               "root: a program that answers for security_ptrace_access_check() with 1": "yes", "root: the kernel's hooks switched off": "ENOTSUP"}
     for when in ("with it", "after all that", "without the file system of the groups"):
         lines |= ways(when, "root", False, True)
     del lines[f"with it: root: {LOOK}"]
-    lines |= {"read-only memory: a debugger writes to the program that it follows": "yes", "read-only memory: a program writes to its own": "EIO",       # without the word: yes, twice
-              "root: the file system with the drivers' debugging files": "ENODEV"}
+    lines |= {"read-only memory: a debugger writes to the program that it follows": "yes", "read-only memory: a program writes to its own": "EIO"}       # without the word: yes, twice
     return lines | {"tgos-kernel-guards": "0", "umount": "yes"}
 
 

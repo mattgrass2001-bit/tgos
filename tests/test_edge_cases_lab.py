@@ -2225,7 +2225,7 @@ class Memory:
         if monkeypatch:
             monkeypatch.setattr(ec, "run", self.run)
         self.v, self.guard, self.tries, self.maps, self.wrong, self.crash, self.gdb, self.other, self.refusals, self.inside = v, "on", 0, "yes", {}, "Signal: 11 (SEGV)\n#0  0x00007f string_at (ctypes)", True, None, "", False
-        self.drivers, self.unmarked, self.windows, self.epic = False, "", "RESULT: PASS | xproc_mem pass", "installer exit code: 0\nuninstaller exit code: 0"
+        self.drivers, self.unit, self.unmarked, self.windows, self.epic = False, "", "", "RESULT: PASS | xproc_mem pass", "installer exit code: 0\nuninstaller exit code: 0"
         self.__dict__.update(change)
 
     def ssh(self, command):
@@ -2246,7 +2246,9 @@ class Memory:
         if "coredumpctl" in command:
             return 0, self.crash
         if "mount -t debugfs" in command:
-            return (0, "") if self.drivers or not protected else (32, "mount: /run/lab-debugfs: unknown filesystem type 'debugfs'.")
+            return (0, "") if self.drivers or not protected else (32, "mount: /run/lab-debugfs: permission denied.")
+        if "sys-kernel-debug.mount" in command:
+            return 0, self.unit or ("inactive" if protected else "active")
         if " gdb " in command:
             works = self.gdb if "starti" in command else self.other if self.other is not None else not protected
             return 0, "rip            0x7ffff7fe4540      0x7ffff7fe4540 <_start>" if works else "ptrace: Operation not permitted."
@@ -2265,6 +2267,7 @@ class Memory:
     ({"wrong": {("root in the place of Easy Anti-Cheat", False, True): "EPERM"}}, "in the place of Easy Anti-Cheat reads a game's memory"), ({"wrong": {("root", False, False): "EPERM"}}, "General Mode: root reads a game's memory"),
     ({"maps": "EACCES"}, "sees its maps as crash reports do"), ({"crash": "Signal: 11 (SEGV)\n(no stack)"}, "a crash is reported with its stack"), ({"gdb": False}, "a debugger runs a program that it starts"),
     ({"other": True}, "Protected Gaming Mode: root's debugger with a program that runs already"), ({"drivers": True}, "Protected Gaming Mode: root and the drivers' debugging files"),
+    ({"unit": "failed"}, "systemd mounts them only where that is allowed"),
     ({"refusals": 'avc:  denied  { bpf } for  pid=1285 comm="kmscon" capability=39  scontext=x tclass=capability2 permissive=0'}, None),
     ({"refusals": 'avc:  denied  { bpf } for  pid=1285 comm="tgos-memory-gua" capability=39  scontext=x tclass=capability2 permissive=0'}, "SELinux refused nothing of it"),
     ({"refusals": 'avc:  denied  { prog_load } for  pid=1 comm="systemd" scontext=x tclass=bpf permissive=0'}, "SELinux refused nothing of it")])

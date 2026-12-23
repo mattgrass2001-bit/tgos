@@ -176,8 +176,22 @@ def everybody(when):
     as_somebody(0, lambda: print(f"{when}: root: attach to the first process: {by_attaching(1, 0)}", flush=True))
     done = subprocess.run(["/usr/bin/python3", "-I", "-c", "open('/proc/kcore', 'rb').read(4)"], stderr=subprocess.PIPE, text=True)
     print(f"{when}: root: the kernel's own view of all memory: " + ("yes" if not done.returncode else done.stderr.split("] ")[-1].split(":")[0]), flush=True)
+    print(f"{when}: root: debugfs: {mounts('debugfs')}", flush=True)
+    print(f"{when}: root: debugfs, the newer way: {mounts('debugfs', newer=True)}", flush=True)
+    print(f"{when}: root: tracefs: {mounts('tracefs')}", flush=True)
+    as_somebody(0, lambda: print(f"{when}: root: debugfs, with mounts of its own: {'?' if libc.unshare(0x20000) else mounts('debugfs')}", flush=True))      # CLONE_NEWNS
     for pid in (alone, inside):
         os.kill(pid, 9)
+
+
+def mounts(kind, newer=False):
+    if newer:
+        fs = libc.syscall(430, kind.encode(), 0)                                # fsopen(); fsconfig(), FSCONFIG_CMD_CREATE
+        return said(fs >= 0 and not libc.syscall(431, fs, 6, None, None, 0))
+    answer = said(not libc.mount(b"none", b"/tmp", kind.encode(), 0, None))
+    if answer == "yes":
+        libc.umount2(b"/tmp", 2)
+    return answer
 
 
 def bpf(command, *numbers, size=144):
@@ -216,7 +230,7 @@ def root_takes_it_out(alone, at):
         print(f"root: put that one in the place of program {i + 1}: {said(bpf(8, everybody_, harmless, CGROUP, MULTI | REPLACE, fd) == 0)}", flush=True)
     print("root: put that one in:", said(bpf(8, everybody_, harmless, CGROUP, MULTI) == 0), flush=True)
     print("root: take that one out:", said(bpf(9, everybody_, harmless, CGROUP) == 0), flush=True)
-    for hook in ("ptrace_access_check", "bpf", "bpf_prog_load"):
+    for hook in ("ptrace_access_check", "sb_kern_mount", "bpf", "bpf_prog_load"):
         print(f"root: a program beside the guard's for {hook}: {said(load(LSM, CGROUP, functions['bpf_lsm_' + hook], 1) >= 0)}", flush=True)
     print("root: a program that answers for security_bpf():", said(load(TRACING, MODIFY_RETURN, functions["security_bpf"], 1) >= 0), flush=True)
     for name, kind, attach, hook, answer in (("of the other kind for the same question, which says yes", LSM, MAC, "bpf_lsm_ptrace_access_check", 0),
@@ -269,6 +283,12 @@ def main():
     print("kernel", os.uname().release, "security modules", read("/sys/kernel/security/lsm"), "lockdown", read("/sys/kernel/security/lockdown"), "ptrace_scope", read("/proc/sys/kernel/yama/ptrace_scope"), flush=True)
     libc.prctl(24, 17, 0, 0, 0)                                                 # PR_CAPBSET_DROP, CAP_SYS_RAWIO: D-129
     everybody("before")
+    ready, tell = os.pipe()
+    if not (earlier := os.fork()):                                              # it mounts debugfs before the guard is in, where nobody else sees it
+        os.write(tell, said(not libc.unshare(0x20000) and not libc.mount(b"none", b"/tmp", b"debugfs", 0, None)).encode())
+        while True:
+            time.sleep(60)
+    print("root: debugfs, mounted before the guard:", os.read(ready, 9).decode(), flush=True)
     start = time.monotonic()
     done = subprocess.run(["/tgos-memory-guard"], timeout=300)
     print(f"the guard: exit {done.returncode}, {time.monotonic() - start:.2f} s", flush=True)
@@ -276,11 +296,15 @@ def main():
     alone, at = game()
     as_somebody(0, lambda: root_takes_it_out(alone, at))
     print("the guard, once more:", subprocess.run(["/tgos-memory-guard", "check"], timeout=300).returncode, flush=True)
+    own = os.open("/proc/self/ns/mnt", os.O_RDONLY)
+    libc.unshare(0x200)                                                         # CLONE_FS: the kernel's first process has it in common with the kernel's threads, and setns() does not take that
+    os.setns(os.open(f"/proc/{earlier}/ns/mnt", os.O_RDONLY))
+    print("the guard, once more, where the first process sees debugfs:", subprocess.run(["/tgos-memory-guard", "check"], timeout=300).returncode, flush=True)
+    os.setns(own)
     open("/proc/sys/kernel/yama/ptrace_scope", "w").write("0")
     everybody("ptrace_scope 0")
     print("tgos-kernel-guards:", subprocess.run(["/usr/bin/python3", "-I", "/tgos-kernel-guards"], timeout=300).returncode, flush=True)
     own_code()
-    print("root: the file system with the drivers' debugging files:", said(not libc.mount(b"none", b"/tmp", b"debugfs", 0, None)), flush=True)
     print("umount:", said(not libc.umount2(b"/sys/fs/cgroup", 2)), flush=True)
     as_somebody(0, lambda: tries("without the file system of the groups", "root", alone, at))
     print("THE END", flush=True)
@@ -297,6 +321,8 @@ elif sys.argv[1:2] == ["look"]:
 
 try:
     main()
+except Exception as e:
+    print("FAILED", type(e).__name__, e, flush=True)
 finally:
     sys.stdout.flush()
     libc.sync()

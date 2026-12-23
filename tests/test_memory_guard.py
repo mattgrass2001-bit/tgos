@@ -13,8 +13,8 @@ from test_kernel_guards import PROGRAM, REPO, btf
 BUILD = REPO / "image/build"
 # other places than any real kernel has them
 STRUCTS = {"task_struct": {"flags": 0, "ptrace": 8, "pid": 16, "tgid": 20, "real_parent": 24, "parent": 32, "group_leader": 40, "real_cred": 48, "cred": 56, "cgroups": 64}, "cred": {"uid": 8, "euid": 24},
-           "css_set": {"subsys": 0, "dfl_cgrp": 40}, "cgroup": {"self": 0, "kn": 72}, "kernfs_node": {"count": 0, "name": 24}, "ptrace_relation": {"tracer": 0, "tracee": 8, "invalid": 16, "node": 24, "rcu": 40}}
-HOOKS = {"ptrace_access_check": 2, "bpf": 4, "bpf_prog_load": 4}
+           "css_set": {"subsys": 0, "dfl_cgrp": 40}, "cgroup": {"self": 0, "kn": 72}, "kernfs_node": {"count": 0, "name": 24}, "ptrace_relation": {"tracer": 0, "tracee": 8, "invalid": 16, "node": 24, "rcu": 40}, "super_block": {"s_flags": 80, "s_magic": 96}}
+HOOKS = {"ptrace_access_check": 2, "sb_kern_mount": 1, "bpf": 4, "bpf_prog_load": 4}
 LIST, CTX, STACK, ATTR = 0x900, 0x100, 0x800, 0x200
 READ, ATTACH = 1, 2
 EAC = "easyanticheat_eos.service"
@@ -214,6 +214,12 @@ def test_a_circle_in_the_kernels_lists_ends_as_a_no(m, k):
     assert not may(m, k, server, game)
 
 
+@pytest.mark.parametrize("magic, answer", [(0x64626720, False), (0x74726163, True), (0x62656570, True), (0x01021994, True), (0x64626721, True), (0x1_64626720, True), (0, True)])
+def test_nobody_mounts_the_drivers_debugging_files_and_everything_else_as_before(m, k, magic, answer):
+    """debugfs; tracefs, configfs, tmpfs (include/uapi/linux/magic.h)."""
+    assert bool(k.run(m.code["sb_kern_mount"], k.new("super_block", s_magic=magic, s_flags=0x64626720))) is answer
+
+
 def bpf(m, k, asked, command=0, **numbers):
     for at in range(ATTR, ATTR + 144, 4):
         k.put(at, 0xFFFFFFFF, 4)
@@ -238,14 +244,14 @@ def test_nobody_puts_a_program_beside_it(m, k):
 
 
 def test_the_guard_that_closes_the_door_is_put_in_last(m):
-    assert [hook for hook, *_ in m.GUARDS] == ["ptrace_access_check", "bpf", "bpf_prog_load"]
+    assert [hook for hook, *_ in m.GUARDS] == ["ptrace_access_check", "sb_kern_mount", "bpf", "bpf_prog_load"]
 
 
 def test_a_kernel_with_other_places_stops_the_build(m):
     moved = STRUCTS | {"ptrace_relation": STRUCTS["ptrace_relation"] | {"invalid": 32, "node": 40}}
     with pytest.raises(ValueError, match="more about a program that another one named"):
         m.header(m.g, m.g.Btf(btf(structs=moved, hooks=HOOKS, functions=["security_bpf"])))
-    for kind, member in (("task_struct", "real_parent"), ("kernfs_node", "name"), ("ptrace_relation", "node")):
+    for kind, member in (("task_struct", "real_parent"), ("kernfs_node", "name"), ("ptrace_relation", "node"), ("super_block", "s_magic")):
         with pytest.raises(KeyError, match=member):
             m.header(m.g, m.g.Btf(btf(structs=STRUCTS | {kind: {a: b for a, b in STRUCTS[kind].items() if a != member}}, hooks=HOOKS, functions=["security_bpf"])))
     with pytest.raises(KeyError, match="security_bpf"):

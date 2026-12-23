@@ -42,7 +42,6 @@ own `CONFIG_LSM` list, with `lockdown` and `bpf` added if they are missing.
 | `lsm=@LSM@` | EAC-8 / **K-5** | Makes the requested LSM set, including `bpf`, part of the measurement. | PCR 8 |
 | `sysctl.kernel.yama.ptrace_scope=1` | TGOS **K-9** | Restricts `ptrace`/`process_vm_*`/`/proc/pid/mem` attach to descendants, and to processes that named the tracer with `PR_SET_PTRACER`. Scope 2 was tested and breaks Wine (§3.1). It holds neither root nor, for a game in a container, the person's other programs ([KI-385](known-issues.md)); the guard in §2 does. | PCR 8 |
 | `proc_mem.force_override=ptrace` | hardening; the version after 0.1.10 | Only a debugger that is attached writes to read-only memory, such as code, through `/proc/pid/mem`. The kernel's own default since Linux 7.1; Bazzite's kernel is built with `always` ([D-347](decisions.md#d-347)). | PCR 8 |
-| `debugfs=off` | hardening; the version after 0.1.10 | The kernel has no debugfs, where AMD's graphics driver shows root the card's memory in files that the lockdown lets through ([D-348](decisions.md#d-348)). systemd has not mounted it in protected mode since 0.1.9. | PCR 8 |
 | `sysctl.kernel.kptr_restrict=1` | TGOS **K-9** | Hides kernel pointers in `/proc` (anti-KASLR-leak). | PCR 8 |
 | `sysctl.kernel.dmesg_restrict=1` | TGOS **K-9** | Restricts the kernel log to `CAP_SYSLOG`. | PCR 8 |
 | `sysctl.kernel.unprivileged_bpf_disabled=1` | TGOS **K-9** | Disables unprivileged `bpf()` irrevocably (hardening; no effect on root). | PCR 8 |
@@ -104,7 +103,8 @@ Checked against the lockdown-integrity reason list ([research/R6 §F1.2](../rese
 - `perf_event_paranoid=2`, `dmesg_restrict=1`, `kptr_restrict=1`, `unprivileged_bpf_disabled=1`.
 
 **Blocked by the guard of the memory** (the version after 0.1.10, [D-345](decisions.md#d-345)): the same ways into another program's memory, for **every** program, also with `sudo`, and for games in Steam's container. Only a program that
-started the other one, or that the other one named (Wine's server), gets in. The initramfs puts the guard in before the installed system starts, and measures whether it holds; nobody can take it out before the PC is off. Crash reports, `ps`, `lsof` and task managers work as before. VIRTUAL (E-670). It is not a
+started the other one, or that the other one named (Wine's server), gets in. The initramfs puts the guard in before the installed system starts, and measures whether it holds; nobody can take it out before the PC is off. Crash reports, `ps`, `lsof` and task managers work as before. It also refuses every mount of debugfs, where AMD's graphics driver shows root the card's memory
+in files that the lockdown lets through ([D-348](decisions.md#d-348)). VIRTUAL (E-670, E-673). It is not a
 wall around the game: [what an administrator can still do](../evidence/fixes/memory-guard/README.md#what-an-administrator-can-still-do).
 
 `tgos-protected-hardening` also sets `dev.tty.ldisc_autoload=0` at boot, so normal users cannot make the kernel load TTY
