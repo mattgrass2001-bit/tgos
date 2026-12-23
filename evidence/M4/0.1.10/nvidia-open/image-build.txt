@@ -1,0 +1,96 @@
+# TGOS image build (2026-12-23T06:26:24Z, lab/image-build.sh)
+tag:               localhost/tgos-nvidia:0.1.10
+image id:          a6ea067788f199e9e75a17f702561d6476a92fc7b1f914b2a13c666b49f334b6
+manifest digest:   sha256:2fed2ffc66e8be7574125fb533667ff4c356846f0f388298cc36df45f05bc25b
+size (bytes):      12761306907
+build seconds:     149
+base image:        ghcr.io/ublue-os/bazzite-nvidia-open@sha256:04f56e1b3dea820a3d93a9c7f592b706a4f8ad8d0a41c1fab4888ab282c15746 (Bazzite 45.20261221, created 2026-12-21T04:44:48Z)
+base signature:    Universal Blue's, checked in this run (lab/bases.sh)
+tgos version:      0.1.10   image version: 45.20261221-tgos.0.1.10   build id: release
+SOURCE_DATE_EPOCH: 1797828288 (--rewrite-timestamp)
+context digest:    68b328c94c29af88ce2ef270dfdee4cc68492a46dc6d3de86f21c378fde6af7f (sha256 of the sorted per-file sha256 list, /srv/tgos-lab/build/ctx.sha256)
+podman:            podman version 6.2.1
+
+## layers (newest first)
+b19c702f6ae8 0B /bin/sh -c #(nop) LABEL org.opencontainers...
+<missing> 1.02kB |11 BASE_DIGEST=sha256:04f56e1b3dea820a3d9...
+d21f61a29da9 247MB |11 BASE_DIGEST=sha256:04f56e1b3dea820a3d9...
+9758880b5fa4 0B /bin/sh -c #(nop) ARG BASE_DIGEST BASE_IMA...
+<missing> 0B /bin/sh -c #(nop) ARG BASE_DIGEST BASE_IMA...
+<missing> 0B /bin/sh -c #(nop) ARG BASE_DIGEST BASE_IMA...
+
+## labels
+containers.bootc=1
+io.artifacthub.package.logo-url=
+io.artifacthub.package.readme-url=
+io.buildah.version=1.42.1
+io.tgos.base.bazzite-revision=7f9bea07279444adb1d084a949a4a88a8711dbc2
+io.tgos.base.bazzite-version=45.20261221
+io.tgos.base.image=ghcr.io/ublue-os/bazzite-nvidia-open@sha256:04f56e1b3dea820a3d93a9c7f592b706a4f8ad8d0a41c1fab4888ab282c15746
+io.tgos.protected-kargs=/usr/lib/bootc/kargs.d/10-tgos-protected.toml
+io.tgos.variant=nvidia-open
+io.tgos.version=0.1.10
+org.opencontainers.image.base.digest=sha256:04f56e1b3dea820a3d93a9c7f592b706a4f8ad8d0a41c1fab4888ab282c15746
+org.opencontainers.image.base.name=ghcr.io/ublue-os/bazzite-nvidia-open
+org.opencontainers.image.created=2026-12-23T00:00:00Z
+org.opencontainers.image.description=TGOS (Trusted Gaming OS): Bazzite-based bootable container image that boots Protected Gaming Mode (measured lockdown/IOMMU/kexec/BPF-LSM parameters) by default. Development build for lab evaluation; not validated on physical hardware.
+org.opencontainers.image.documentation=/usr/share/doc/tgos/image-README.md
+org.opencontainers.image.licenses=Apache-2.0
+org.opencontainers.image.revision=release
+org.opencontainers.image.source=https://github.com/mattgrass2001-bit/tgos
+org.opencontainers.image.title=TGOS
+org.opencontainers.image.url=
+org.opencontainers.image.vendor=TGOS project (based on Bazzite by Universal Blue)
+org.opencontainers.image.version=45.20261221-tgos.0.1.10
+ostree.bootable=true
+ostree.linux=7.3.9-ogc1.1.fc45.x86_64
+quay.expires-after=
+rpmostree.inputhash=
+version=45.20261221-tgos.0.1.10
+
+## build log (tail, without the per-file install trace)
+++ boot_path_digest
+++ tops=('usr/lib/modules' 'usr/lib/efi' 'usr/lib/bootupd' 'usr/lib/ostree-boot' 'boot')
+++ local root=/ tops
+++ but=('!' '-name' 'initramfs.img' '!' '-path' 'usr/lib/bootupd/updates/EFI.json' '!' '-path' 'usr/lib/bootupd/updates/BIOS.json')
+++ local but
+++ cd /
+++ find usr/lib/modules usr/lib/efi usr/lib/bootupd usr/lib/ostree-boot boot -xdev '!' -name initramfs.img '!' -path usr/lib/bootupd/updates/EFI.json '!' -path usr/lib/bootupd/updates/BIOS.json -printf '%y %m %U:%G %p %l\n'
+++ LC_ALL=C
+++ sort
+++ sha256sum
+++ cut '-d ' -f1
+++ find usr/lib/modules usr/lib/efi usr/lib/bootupd usr/lib/ostree-boot boot -xdev -type f '!' -name initramfs.img '!' -path usr/lib/bootupd/updates/EFI.json '!' -path usr/lib/bootupd/updates/BIOS.json -print0
+++ xargs -0r sha256sum
++ BOOT_AFTER=2bfd79d2253a5e3fe3359d5a189d0d5c7a62470f75cac439c8af6fb86f3c4c44
++ echo 'boot path digest before=2bfd79d2253a5e3fe3359d5a189d0d5c7a62470f75cac439c8af6fb86f3c4c44 after=2bfd79d2253a5e3fe3359d5a189d0d5c7a62470f75cac439c8af6fb86f3c4c44'
++ tee /usr/share/tgos/build/boot-path-digest.txt
+boot path digest before=2bfd79d2253a5e3fe3359d5a189d0d5c7a62470f75cac439c8af6fb86f3c4c44 after=2bfd79d2253a5e3fe3359d5a189d0d5c7a62470f75cac439c8af6fb86f3c4c44
++ [[ 2bfd79d2253a5e3fe3359d5a189d0d5c7a62470f75cac439c8af6fb86f3c4c44 == 2bfd79d2253a5e3fe3359d5a189d0d5c7a62470f75cac439c8af6fb86f3c4c44 ]]
+++ records_digest
+++ cd /
+++ stat -c '%F %a %u:%g %n' usr/lib/bootupd/updates/EFI.json usr/lib/bootupd/updates/BIOS.json
+++ sha256sum
+++ cut '-d ' -f1
+++ sha256sum usr/lib/bootupd/updates/EFI.json usr/lib/bootupd/updates/BIOS.json
++ [[ 42efb4d7d80dd025dc62534f5213e9225e499cc0776ba5455c1646ddeb4c2997 == 42efb4d7d80dd025dc62534f5213e9225e499cc0776ba5455c1646ddeb4c2997 ]]
++ TGOS_VARIANT=nvidia-open
++ BASE_IMAGE=ghcr.io/ublue-os/bazzite-nvidia-open@sha256:04f56e1b3dea820a3d93a9c7f592b706a4f8ad8d0a41c1fab4888ab282c15746
++ TGOS_IMAGE_VERSION=45.20261221-tgos.0.1.10
++ python3 -I -B -
++ TGOS_VARIANT=nvidia-open
++ python3 -I -B -
++ tee /usr/share/tgos/build/boot-files.txt
+tgos-nvidia 7.3.9-ogc1.1.fc45.x86_64 vmlinuz 6b02d2ff62cacdea186251c09cdf1a93c8bf0247ad533f04b1a0695c67a5f605 authenticode b640931871783590c445cb38fd5c684f6d17ca5bb4bf1ecf926fc2cdc53dc546 initramfs e314edd638c40401f5278d9a1e11893c963176d59b03d40eaceea7e689d92ae2
+8 entries in /usr/lib/tgos/data/reference/boot-files.json; 0 problems
++ rm -rf '/var/tmp/*' /var/cache/dnf '/var/log/dnf*' '/var/lib/dnf/history*'
+--> d21f61a29da9
+[2/2] STEP 14/15: RUN bootc container lint
+Checks passed: 14
+Checks skipped: 1
+--> b19c702f6ae8
+[2/2] STEP 15/15: LABEL org.opencontainers.image.title="TGOS"       org.opencontainers.image.description="TGOS (Trusted Gaming OS): Bazzite-based bootable container image that boots Protected Gaming Mode (measured lockdown/IOMMU/kexec/BPF-LSM parameters) by default. Development build for lab evaluation; not validated on physical hardware."       org.opencontainers.image.version="${TGOS_IMAGE_VERSI
+[2/2] COMMIT localhost/tgos-nvidia:0.1.10
+--> a6ea067788f1
+Successfully tagged localhost/tgos-nvidia:0.1.10
+a6ea067788f199e9e75a17f702561d6476a92fc7b1f914b2a13c666b49f334b6

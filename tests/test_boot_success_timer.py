@@ -61,15 +61,18 @@ def test_the_path_is_greenboots_own_program(tag):
 
 
 def test_in_tgoss_boot_menu_only_greenboots_lines_name_the_flags():
-    """Writers (VIRTUAL): every GRUB command that the lab's event logs of TGOS measured (0.1.0 to 0.1.9) and that names one of the flags
+    """Writers (VIRTUAL): every GRUB command that the lab's event logs of TGOS measured (0.1.0 to 0.1.10) and that names one of the flags
     Fedora's scripts use is one of the lines of greenboot's fragment. Its two lines that count are measured since 0.1.9, which arms the
-    count for each next start (D-135, D-176); no log of an older version has them. (The Fedora Cloud VMs of M6, before TGOS, have Fedora's own menu-hiding lines:
+    count for each next start (D-135, D-176); no log of an older version has them. Its last line has two forms, by the greenboot
+    that the PC was installed with: up to 0.16.5 the fragment had no line end, and bootupd's next line is glued to it (E-177). The PC of 0.1.10's release run was installed with
+    0.1.9, which has 0.16.6, and is the first with the whole line. (The Fedora Cloud VMs of M6, before TGOS, have Fedora's own menu-hiding lines:
     the control.) Readers (THEORETICAL): GRUB measures a condition with its variables already expanded (`[ -n  -a 1 = 0 ]`), so the logs
     cannot name a reader. The reader is read in the sources: greenboot's fragment reads boot_success, and bootupd's static start of
     grub.cfg does not name it. The fragments bootupd adds after it, user.cfg and custom.cfg are not read here."""
     flags = re.compile(r"boot_success|boot_indeterminate|menu_hide_ok|menu_auto_hide|menu_show_once|boot_counter")
     counting = {"decrement boot_counter", "save_env boot_counter"}
-    seen, other, logs, counted = set(), set(), 0, set()
+    glued, whole = "save_env boot_success### END 08_greenboot.cfg", "save_env boot_success"
+    seen, other, logs, counted, whole_in = set(), set(), 0, set(), set()
     for p in sorted((REPO / "evidence").rglob("*")):
         if p.suffix not in (".json", ".yaml") or not p.is_file():
             continue
@@ -80,12 +83,16 @@ def test_in_tgoss_boot_menu_only_greenboots_lines_name_the_flags():
         if "ostree=" in text:
             logs += 1
             seen |= {c for c in cmds if flags.search(c)}
+            assert not {glued, whole} <= cmds, p
+            if whole in cmds:
+                whole_in.add(p.relative_to(REPO / "evidence").as_posix())
             if cmds & counting:
                 counted.add(p.relative_to(REPO / "evidence").as_posix())
         else:
             other |= {c for c in cmds if flags.search(c)}
     assert logs >= 80
-    assert seen == {"set boot_success=0", "save_env boot_success### END 08_greenboot.cfg"} | counting
+    assert seen == {"set boot_success=0", glued, whole} | counting
+    assert whole_in and not [p for p in whole_in if re.search(r"0\.1\.[0-8](?!\d)", p)], sorted(whole_in)
     assert counted and not [p for p in counted if re.search(r"0\.1\.[0-8](?!\d)", p)], sorted(counted)
     assert "set menu_hide_ok=0" in other
     for tag in ("v0.16.4", "v0.16.6", "v0.16.7"):                            # greenboot's fragment, which reads it (and writes it)

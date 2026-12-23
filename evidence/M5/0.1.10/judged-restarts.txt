@@ -1,0 +1,5 @@
+PASS  read at least 300 s into the start: 300 s
+PASS  the restarts of the services were read: 79 services (at least 20 expected)
+PASS  no service was started again more than 2 times: highest 1
+PASS  no service that was started again is still waiting for its next try or starting: none
+RESULT: PASS (4/4 facts)
