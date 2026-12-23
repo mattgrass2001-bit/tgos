@@ -227,7 +227,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-270](#d-270) | The PC does not obey ICMP redirects, and the numbers in programs' filters are hidden | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
 | [D-271](#d-271) | An SD card is mounted when the PC is unlocked, not before | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
 | [D-272](#d-272) | Only root and the group `render` use the AI processor | accepted for the version after 0.1.10; UNIT | 2026-12-23 |
-| [D-273](#d-273) | A USB device that is plugged in while the PC is locked waits until it is unlocked, except keyboards, mice and hubs | accepted for the version after 0.1.10; @@LEVEL552S@@ | 2026-12-23 |
+| [D-273](#d-273) | A USB device that is plugged in while the PC is locked waits until it is unlocked, except keyboards, mice and hubs | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -7058,7 +7058,7 @@ does (2026-12-22)**
 
 **A USB device that is plugged in while the PC is locked waits until it is unlocked, except keyboards, mice and hubs (2026-12-23)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-552). @@LEVEL552@@; **[UNTESTED]** on a PC and with real devices.
+- **Status:** accepted, for the version after 0.1.10 (E-552). Shown in a VM with the whole image (42 of 42 checks) and in a small VM with the base's own kernel (28 of 28); **[UNTESTED]** on a PC and with real devices.
 - **Context:** the kernel gives a new USB device to one of about 350 drivers, and the device says which. A stranger at a locked PC reaches all of them past the lock screen ([KI-320](known-issues.md)). In 2025 this was described as the way by which a commercial tool opened locked Android phones. In 2026
   alone the kernel's records name 305 flaws in USB drivers that are no HID drivers, and 103 in HID drivers for single models.
 - **Decision:**

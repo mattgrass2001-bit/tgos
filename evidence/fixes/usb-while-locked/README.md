@@ -57,16 +57,16 @@ When a PC sleeps, some USB devices lose their power, and at the wake-up the lock
 
 | Device | What happens at the wake-up | Seen |
 |---|---|---|
-| External disk with an open game | It goes on. If the kernel takes it for a new one, its file system is gone, as without this change, and it can be mounted again at once | small VM; @@SLEEP552@@ |
+| External disk with an open game | It goes on. If the kernel takes it for a new one, its file system is gone, as without this change, and it can be mounted again at once | small VM; a VM with the whole image |
 | Network adapter in a dock | It goes on | small VM, with the common driver `cdc_ether`. A real dock: **[UNTESTED]** |
-| Sound card or headset | It goes on | @@SLEEP552@@ |
-| Reader that a program talks to itself, such as one for fingerprints | It goes on, and the program can have it | small VM, with a card reader; @@SLEEP552@@. A real reader for fingerprints: **[UNTESTED]** |
+| Sound card or headset | It goes on | a VM with the whole image |
+| Reader that a program talks to itself, such as one for fingerprints | It goes on, and the program can have it | small VM, with a card reader; a VM with the whole image. A real reader for fingerprints: **[UNTESTED]** |
 | Hub or dock with a keyboard behind it | It goes on | small VM |
 | Bluetooth adapter, and a keyboard over it | By the same rule it goes on. Its driver wants two parts of the adapter at once and gives up when it gets one; so do the network adapter's and the sound card's above, where it works. Adapters that show another version number until they have got their program are known without it | **[UNTESTED]**: QEMU has no such adapter |
-| iPhone | Bazzite's rule sets it to no configuration whenever it comes, and `usbmuxd` chooses one, which makes its parts anew. They wait, also when the phone was there before. After the unlocking `usbmuxd` gets it | small VM, with a card reader that is treated like an iPhone; @@PHONE552@@. A real iPhone: **[UNTESTED]** |
+| iPhone | Bazzite's rule sets it to no configuration whenever it comes, and `usbmuxd` chooses one, which makes its parts anew. They wait, also when the phone was there before. After the unlocking `usbmuxd` gets it | small VM, with a card reader that is treated like an iPhone; a VM with the whole image, with the base's `udev` and `libusb`. A real iPhone: **[UNTESTED]** |
 | Security key | It is a HID device and always works | **[UNTESTED]** with a real key |
 | Screen at a dock | A screen over DisplayPort or HDMI is no USB device and is not touched. One with a USB graphics chip (DisplayLink) goes on when it was there before, and stays dark until the unlocking when it is new | **[UNTESTED]** |
-| Another device at the place of one that was there | It waits | small VM; @@SLEEP552@@ |
+| Another device at the place of one that was there | It waits | small VM; a VM with the whole image |
 
 A PC that is locked and falls asleep in the same moment may reach the program only after the wake-up. So the program does not take what it finds then for known: only what it had seen before the locking counts (UNIT).
 
@@ -95,7 +95,7 @@ A PC that is locked and falls asleep in the same moment may reach the program on
 |---|---|---|
 | With the base's own kernel (7.3.9-ogc1.1): a second disk and a card reader wait; a keyboard, a mouse, a hub and a keyboard behind it work; a disk and a network adapter that were there come back; a device whose parts are made anew works again; one that is treated like an iPhone waits, and its program gets it after the unlocking; sleep in three variants; everything works after the unlocking; the program is killed, and what waited still waits; it is stopped, and everything works | VIRTUAL (a small VM with the kernel, Python and the program; the screen is a stand-in): 28 of 28 checks | [`small-vm/`](small-vm/run.py), [output](small-vm/output.txt) |
 | The program's decisions, also for a new USB controller, lost news of the kernel, a device that leaves in the middle, a rule of `udev`'s that switches a part off, and an end of the program at each single thing that it writes to the kernel, while the PC is locked and in the middle of the unlocking. By chance, on 80 stand-ins for a PC in each run of the tests and on 1,000 once, devices leave, come back, are changed for others and are new between any two writes: no new one works while the PC is locked, and none is dead after the unlocking | UNIT, with a stand-in for the kernel. Each simple statement of the program was taken away once: the tests notice all of them but messages, and lines that change nothing that can be seen | `tests/test_usb_while_locked.py` |
-| @@SEEN552@@ | | |
+| The whole image in a VM, with Plasma's login and lock screen, `logind`, `udev` and a sleep: what waits, what works, what comes back, the keyboard's two drivers, the imitated iPhone, a program that dies once and for good, and the help's way to switch it off | VIRTUAL: 42 of 42 checks. The published 0.1.9 fails 7 of an earlier form of the case, as expected: there every device works at the lock screen | [this build](vm/this-build.txt), [0.1.9](vm/published-0.1.9.txt) |
 
 The small VM's sleep is the kernel's own test of it (`/sys/power/pm_test`): programs and devices sleep, and the processor waits for six seconds. The VM case is `a-usb-device-waits-until-the-pc-is-unlocked` in `lab/edge-cases.py`; its sleep is the real
 one (suspend-to-idle). Its devices are QEMU's. No real device was tried **[UNTESTED]**.
