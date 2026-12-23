@@ -126,6 +126,7 @@ listing the first release that way; a review of the repair for [KI-314](known-is
 [KI-151](known-issues.md), and a start that panics restarted after 30 s, E-265's, [D-130](decisions.md#d-130), both VIRTUAL); what a protected
 start should do when the system's init is missing (a protected start now restarts and is counted, E-372, VIRTUAL, one run, [records](../evidence/fixes/init-restart/vm/README.md); General starts and 0.1.8 still stop at the shell, [KI-152](known-issues.md)); what a choice of 0.1.8 in the boot menu during a count should do (it makes 0.1.8 the default, E-273's
 lab case, [D-135](decisions.md#d-135)); and the decision to count K-11 ([D-121](decisions.md#d-121)).
+K-14, for the version after 0.1.10, shows how many local settings differ from the version's own ([D-335](decisions.md#d-335)). It rests on the same conditions, so it proves nothing before the rest of this list is done.
 
 ### 7. PCs with an incomplete firmware log
 
