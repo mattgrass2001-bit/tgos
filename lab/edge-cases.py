@@ -2189,7 +2189,7 @@ root = pathlib.Path('/'); found = rp.privileged(root, {f.name for f in root.iter
 print(*rp.problems(root, found), f'{len(found)} programs', sep='\\n')"""
 
 
-@case("D-268", 10)
+@case("KI-117", 10)
 def programs_that_run_as_root_for_anybody(v: Edge):
     """Which programs of a running PC have more rights than the person who starts them: those of the list that was read (image/build/root-programs.py) and no other. The one that says to GRUB that a
     start went well says nothing for a program without root (KI-117), and those that are of use to an administrator work behind sudo."""
