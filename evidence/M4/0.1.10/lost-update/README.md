@@ -24,11 +24,11 @@ and restarts the VM. The kernel sends everything to the console, and the VM is s
 | Attempt | Rounds | Result |
 |---|---|---|
 | [First repeat](first-repeat-rounds.txt), [run](https://github.com/mattgrass2001-bit/tgos/actions/runs/51239402532) | 14 | The update ran after each restart, a file written before it was there, and the shutdown's journal was whole. Each restart took 9 or 10 s. The restarts came later in the walk than the one above: 256 to 280 s after its beginning, twice after its end |
-| Second repeat, [run](https://github.com/mattgrass2001-bit/tgos/actions/runs/51243599110) | 32, with two restarts each | Not finished yet. The second restart of each round comes early in the walk of the update's own first start |
+| [Second repeat](second-repeat-rounds.txt), [run](https://github.com/mattgrass2001-bit/tgos/actions/runs/51243599110) | 32, with two restarts each | The update ran after all 64 restarts, the file was there, and the journal of each start ended with its last line, "Journal stopped". The first restart came during the walk, about four minutes after its beginning, and took 9 or 10 s. The second one came within seconds of the beginning of the walk in the update's own first start, and took 3 s |
 | Third repeat, [run](https://github.com/mattgrass2001-bit/tgos/actions/runs/51266004995) | 34, with two restarts each | Not finished yet. In every other round the first restart comes as early in the walk as in the start above |
 | A small VM with the same kernel, without KVM ([script](small-vm/init.py), [start](small-vm/run.py), [counts](small-vm/counts.txt)) | 1,072 | fs-verity is switched on for files on btrfs while others are written, the programs are killed, and the file system is taken away and mounted again. No crash, no hang, no error of btrfs |
 
-The rounds of the first repeat stand as "FAILED" in their output, because the case counted two lines of the journal that stand there twice ("4 of 2"). The count is corrected.
+The rounds of the first two repeats stand as "FAILED" in their output, because the case counted two lines of the journal that stand there twice ("4 of 2", "3 of 1"). The count is corrected.
 
 About 14 other VMs of the same day took their first update with the timing of the start above, and all kept it.
 
