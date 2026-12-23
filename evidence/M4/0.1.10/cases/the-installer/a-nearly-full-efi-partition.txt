@@ -1,0 +1,124 @@
+a-nearly-full-efi-partition: cases 3.2. VIRTUAL. 2026-12-23 09:11:35Z, tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso (sha256 d80dbdb2ce5f44e6b2793adb16c1e2719a8bad4f562ff9017483268db69b8144), 29f94b09dc988744db78e70ef3f7bb7d33466ea9
+    TGOS: the boot partition (EFI) of this disk has only 3 MB free, and TGOS needs 30 MB there: its boot files, and the same again while an update replaces them.
+    TGOS: no file on it was changed. Give TGOS a disk of its own (installation guide, section 1), or make room on that partition first.
+3 MB free: the installer stopped with an error after 111 s
+LAB-ONERROR
+NAME    SIZE FSTYPE   PARTLABEL            MOUNTPOINTS
+loop0   1.3G squashfs                      /run/rootfsbase
+sda     6.4G iso9660                       /run/install/repo
+|-sda1  6.4G iso9660  ISO9660
+`-sda2   20M vfat     Appended2
+sr0    1024M
+zram0   5.8G swap                          [SWAP]
+vda      54G
+|-vda1  100M vfat     EFI System Partition /mnt/sysroot/boot/efi
+|                                          /mnt/sysimage/boot/efi
+|-vda2   16M
+|-vda3    8G
+|-vda4    2G ext4                          /mnt/sysroot/boot
+|                                          /mnt/sysimage/boot
+`-vda5 43.9G btrfs                         /mnt/sysroot/home
+                                           /mnt/sysroot
+                                           /mnt/sysimage/home
+                                           /mnt/sysimage
+vdb     392K iso9660
+Filesystem     1M-blocks  Used Available Use% Mounted on
+LiveOS_rootfs       1178    40      1138   4% /
+devtmpfs               4     0         4   0% /dev
+tmpfs               2945     1      2945   1% /dev/shm
+efivarfs               1     1         1  12% /sys/firmware/efi/efivars
+tmpfs               1178    40      1138   4% /run
+/dev/sda            6592  6592         0 100% /run/install/repo
+/dev/loop0          1312  1312         0 100% /run/rootfsbase
+none                   1     0         1   0% /run/credentials/systemd-journald.service
+none                   1     0         1   0% /run/credentials/systemd-resolved.service
+tmpfs               2945     2      2944   1% /tmp
+tmpfs                  1     0         1   0% /run/stratisd/ns_mounts
+/dev/vda5          44938     7     44409   1% /mnt/sysroot
+/dev/vda4           1946     1      1827   1% /mnt/sysroot/boot
+/dev/vda1             99    96         4  97% /mnt/sysroot/boot/efi
+tmpfs               2945     0      2945   0% /mnt/sysroot/dev/shm
+/dev/vda5          44938     7     44409   1% /mnt/sysroot/home
+tmpfs               2945     0      2945   0% /mnt/sysroot/tmp
+TGOS: the boot partition (EFI) of this disk has only 3 MB free, and TGOS needs 30 MB there: its boot files, and the same again while an update replaces them.
+TGOS: no file on it was changed. Give TGOS a disk of its own (installation guide, section 1), or make room on that partition first.
+/tmp/anaconda.log:09:13:30,739 DBG ui.lib.storage: Validation has been completed: ValidationReport(error_messages=[], warning_messages=['Ihre /boot/efi-Partition ist kleiner als 500 MiB, dies ist weniger als die empfohlene Größe für eine normale TGOS-Installation.'])
+/tmp/anaconda.log:    return self._handle_method_error(error)
+/tmp/anaconda.log:  File "/usr/lib/python3.15/site-packages/dasbus/client/handler.py", line 509, in _handle_method_error
+/tmp/anaconda.log:dasbus.error.DBusError: Message recipient disconnected from message bus without replying
+LAB-ONERROR-END
+3 MB free: files of Windows that are gone or changed: none; new: none
++++ ok: 3 MB free: the EFI partition is as before
++++ ok: 3 MB free: the installer says what is wrong
+    TGOS: the boot partition (EFI) of this disk has only 12 MB free, and TGOS needs 30 MB there: its boot files, and the same again while an update replaces them.
+    TGOS: no file on it was changed. Give TGOS a disk of its own (installation guide, section 1), or make room on that partition first.
+12 MB free: the installer stopped with an error after 108 s
+LAB-ONERROR
+NAME    SIZE FSTYPE   PARTLABEL            MOUNTPOINTS
+loop0   1.3G squashfs                      /run/rootfsbase
+sda     6.4G iso9660                       /run/install/repo
+|-sda1  6.4G iso9660  ISO9660
+`-sda2   20M vfat     Appended2
+sr0    1024M
+zram0   5.8G swap                          [SWAP]
+vda      54G
+|-vda1  100M vfat     EFI System Partition /mnt/sysroot/boot/efi
+|                                          /mnt/sysimage/boot/efi
+|-vda2   16M
+|-vda3    8G
+|-vda4    2G ext4                          /mnt/sysroot/boot
+|                                          /mnt/sysimage/boot
+`-vda5 43.9G btrfs                         /mnt/sysroot/home
+                                           /mnt/sysroot
+                                           /mnt/sysimage/home
+                                           /mnt/sysimage
+vdb     392K iso9660
+Filesystem     1M-blocks  Used Available Use% Mounted on
+LiveOS_rootfs       1178    40      1138   4% /
+devtmpfs               4     0         4   0% /dev
+tmpfs               2945     1      2945   1% /dev/shm
+efivarfs               1     1         1  12% /sys/firmware/efi/efivars
+tmpfs               1178    40      1138   4% /run
+/dev/sda            6592  6592         0 100% /run/install/repo
+/dev/loop0          1312  1312         0 100% /run/rootfsbase
+none                   1     0         1   0% /run/credentials/systemd-journald.service
+none                   1     0         1   0% /run/credentials/systemd-resolved.service
+tmpfs               2945     2      2944   1% /tmp
+tmpfs                  1     0         1   0% /run/stratisd/ns_mounts
+/dev/vda5          44938     7     44409   1% /mnt/sysroot
+/dev/vda4           1946     1      1827   1% /mnt/sysroot/boot
+/dev/vda1             99    87        13  88% /mnt/sysroot/boot/efi
+tmpfs               2945     0      2945   0% /mnt/sysroot/dev/shm
+/dev/vda5          44938     7     44409   1% /mnt/sysroot/home
+tmpfs               2945     0      2945   0% /mnt/sysroot/tmp
+TGOS: the boot partition (EFI) of this disk has only 12 MB free, and TGOS needs 30 MB there: its boot files, and the same again while an update replaces them.
+TGOS: no file on it was changed. Give TGOS a disk of its own (installation guide, section 1), or make room on that partition first.
+/tmp/anaconda.log:09:15:22,578 DBG ui.lib.storage: Validation has been completed: ValidationReport(error_messages=[], warning_messages=['Ihre /boot/efi-Partition ist kleiner als 500 MiB, dies ist weniger als die empfohlene Größe für eine normale TGOS-Installation.'])
+/tmp/anaconda.log:    return self._handle_method_error(error)
+/tmp/anaconda.log:  File "/usr/lib/python3.15/site-packages/dasbus/client/handler.py", line 509, in _handle_method_error
+/tmp/anaconda.log:dasbus.error.DBusError: Message recipient disconnected from message bus without replying
+LAB-ONERROR-END
+12 MB free: files of Windows that are gone or changed: none; new: none
++++ ok: 12 MB free: the EFI partition is as before
++++ ok: 12 MB free: the installer says what is wrong
+    TGOS: ostree leaves the boot loader configuration to bootupd (sysroot.bootloader=none)
+40 MB free: the installer has finished after 690 s
++++ ok: 40 MB free: the installation goes through
+40 MB free: files of Windows that are gone or changed: EFI/Boot/bootx64.efi; new: efi/boot/bootia32.efi, efi/boot/fbia32.efi, efi/boot/fbx64.efi, efi/fedora/bootia32.csv, efi/fedora/bootuuid.cfg, efi/fedora/bootx64.csv, efi/fedora/grub.cfg, efi/fedora/grubia32.efi, efi/fedora/grubx64.efi, efi/fedora/mmia32.efi, efi/fedora/mmx64.efi, efi/fedora/shim.efi, efi/fedora/shimia32.efi, efi/fedora/shimx64.efi, tgos-kernel-key.cer
++++ ok: 40 MB free: Windows' own files are as before
++++ ok: 40 MB free, the first start: the start is healthy
++++ ok: 40 MB free, the first start: tgos status: exit 3
++++ ok: 40 MB free, the next start: the start is healthy
++++ ok: 40 MB free, the next start: tgos status: exit 3
+TARGET    SOURCE    FSTYPE OPTIONS
+/boot/efi /dev/vda1 vfat   rw,relatime,fmask=0077,dmask=0077,codepage=437,iocharset=ascii,shortname=winnt,errors=remount-ro
+Dateisystem    1M-Blöcke Benutzt Verfügbar Verw% Eingehängt auf
+/dev/vda1             99      69        30   70% /boot/efi
+success
+Starting bootloader-update.service - Update bootloader on boot...
+The update changes nothing, or only GRUB, so no file that the firmware checks: every other file is on the EFI partition already, byte for byte, and bootupd removes none. bootupd's check for Microsoft UEFI CA 2023 in db is therefore skipped (KI-260, D-217).
+No update available for any component.
+Already using a static GRUB config
+Finished bootloader-update.service - Update bootloader on boot.
++++ ok: 40 MB free: /boot/efi is mounted, so tgos-boot-loader-room can look at it
+RESULT: PASS (11 checks passed, 0 failed)

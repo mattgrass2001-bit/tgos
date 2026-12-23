@@ -66,6 +66,16 @@ the number of starts is smaller.
 | [`a-german-keyboard-and-an-encrypted-disk`](release-build/a-german-keyboard-and-an-encrypted-disk.txt) | 5.3 | 4 of 4 |
 | [`installed-again-over-itself`](release-build/installed-again-over-itself.txt) | 11.10 | 18 of 18. The files at home and the disk with games stayed, nothing of the first system's settings did |
 
+### The installer of the release run itself
+
+[Run 51289633271](https://github.com/mattgrass2001-bit/tgos/actions/runs/51289633271), 2026-12-23: the ISO that the release run of candidate 3 made
+(SHA-256 `d80dbdb2...`, the one in [release/](../../../../release/tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.sha256)) went through two of the cases above, before it was published. It gave the same answers.
+
+| Case | Row of the list | Result |
+|---|---|---|
+| [`two-equal-disks`](the-installer/two-equal-disks.txt) | 3.1 | 10 of 10 |
+| [`a-nearly-full-efi-partition`](the-installer/a-nearly-full-efi-partition.txt) | 3.2, KI-230 | 11 of 11 |
+
 ### The NVIDIA edition
 
 [Run 51285707149](https://github.com/mattgrass2001-bit/tgos/actions/runs/51285707149), 2026-12-23: a VM installed with the developer build of the NVIDIA edition of the same
