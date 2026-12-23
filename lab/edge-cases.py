@@ -2616,9 +2616,13 @@ def boot_windows_in_steam_may_only_choose_the_next_start(v: Edge):
     """`ujust setup-boot-windows-steam` lets "Boot Windows" in Steam choose the next start without a password. The base gave every administrator account all of efibootmgr for that (D-302). A second
     administrator, whose password nobody knows, and a boot entry named Windows show what is allowed. `steam` and `reboot` are stand-ins, so the PC does not restart into the entry."""
     v.out("sudo mkdir -p /run/lab-bin; printf '#!/bin/sh\\nexit 0\\n' | sudo tee /run/lab-bin/steam; printf '#!/bin/sh\\necho would restart\\n' | sudo tee /run/lab-bin/reboot; sudo chmod 755 /run/lab-bin/*; "
-          "sudo useradd -G wheel lab2; part=$(lsblk -rnpo PATH,PARTTYPE | awk '$2 == \"c12a7328-f81f-11d2-ba4b-00a0c93ec93b\" {print $1; exit}'); "
-          "sudo efibootmgr -q -C -d /dev/$(lsblk -ndo PKNAME $part) -p $(lsblk -ndo PARTN $part) -L 'Windows Boot Manager' -l '\\EFI\\lab\\none.efi'")
-    entry = v.out("efibootmgr | sed -nE 's/^Boot([0-9A-F]{4})[* ] Windows Boot Manager.*/\\1/p'").strip()
+          "sudo useradd -G wheel lab2")
+    number = "efibootmgr | sed -nE 's/^Boot([0-9A-F]{4})[* ] Windows Boot Manager.*/\\1/p'"
+    # Again after a restart: the VM's firmware then takes away an entry whose file is not there.
+    windows = lambda: v.out(
+        f"[ -n \"$({number})\" ] || {{ part=$(lsblk -rnpo PATH,PARTTYPE | awk '$2 == \"c12a7328-f81f-11d2-ba4b-00a0c93ec93b\" {{print $1; exit}}'); "
+        f"sudo efibootmgr -q -C -d /dev/$(lsblk -ndo PKNAME $part) -p $(lsblk -ndo PARTN $part) -L 'Windows Boot Manager' -l '\\EFI\\lab\\none.efi'; }}; {number}").strip()
+    entry = windows()
     v.r.check(re.fullmatch("[0-9A-F]{4}", entry) is not None, f"the firmware has an entry named Windows: {entry}")
     as_lab2 = lambda command: v.out(f"cd /; sudo -u lab2 env PATH=/run/lab-bin:$PATH {command} 2>&1").strip()
     v.r.check("password is required" in (said := as_lab2("sudo -n efibootmgr")), f"without the recipe the second administrator needs a password: {said[-200:]}")
@@ -2633,6 +2637,7 @@ def boot_windows_in_steam_may_only_choose_the_next_start(v: Edge):
     v.out("echo '%wheel ALL=(root) NOPASSWD: /usr/sbin/efibootmgr' | sudo tee /etc/sudoers.d/efibootmgr-config; sudo efibootmgr -q -N")
     v.restart()
     v.out("sudo mkdir -p /run/lab-bin; printf '#!/bin/sh\\necho would restart\\n' | sudo tee /run/lab-bin/reboot; sudo chmod 755 /run/lab-bin/*")
+    entry = windows()
     v.r.check(not (more := refused()), f"a PC that has the wide rule from an earlier version has the narrow one after a start: {more}")
     said = as_lab2("boot-windows")
     v.r.check(said.endswith("would restart") and chosen() == entry, f"and `boot-windows` still works: {chosen()}, {said[-200:]}")

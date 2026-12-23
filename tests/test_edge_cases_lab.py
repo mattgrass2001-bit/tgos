@@ -2549,17 +2549,19 @@ class BootWindows:
     """A PC with "Boot Windows" in Steam (KI-348). `wide`: every command of efibootmgr is free; `stays`: a wide rule outlives the start."""
 
     def __init__(self, **change):
-        self.rule, self.next = "", ""
+        self.rule, self.next, self.entry = "", "", False
         self.no_entry = self.free = self.bad_rule = self.wide = self.none = self.stays = False
         self.__dict__.update(change)
 
     def restarted(self):
+        self.entry = False                                  # the VM's firmware takes an entry away whose file is not there
         if self.rule == "wide" and not self.stays:
             self.rule = "" if self.none == "after the start" else "narrow"
 
     def ssh(self, command):
         if "Windows Boot Manager.*" in command:
-            return 0, "" if self.no_entry else "0007"
+            self.entry = self.entry or " -C -d " in command and not self.no_entry
+            return 0, "0007" if self.entry else ""
         if "setup-boot-windows-steam" in command:
             self.rule = "wide" if self.wide else "" if self.none is True else "narrow"
             return 0, "sudoers: syntax error" if self.bad_rule else "valid"
@@ -2568,8 +2570,8 @@ class BootWindows:
         if "BootNext" in command:
             return 0, self.next
         if command.endswith("boot-windows 2>&1"):
-            self.next = "0007" if self.rule else ""
-            return 0, "would restart" if self.rule else "sudo: a password is required"
+            self.next = "0007" if self.rule and self.entry else ""
+            return 0, "Cannot find Windows boot in EFI, exiting" if not self.entry else "would restart" if self.rule else "sudo: a password is required"
         if "sudo -n efibootmgr" in command:
             return 0, "BootCurrent: 0001" if self.rule == "wide" or self.free else "sudo: a password is required"
         if "efibootmgr -q -N" in command:
