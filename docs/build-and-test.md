@@ -783,10 +783,10 @@ The same for any unpacked base, and for a question between two releases, such as
 
 ```
 git clone --depth 1 https://git.kernel.org/pub/scm/linux/security/vulns.git RECORDS
-python3 -I tools/kernel-flaws.py --records RECORDS --kernel ROOT/usr/lib/modules/VERSION --closed image/files/usr/lib/modprobe.d --other 7.3.10
+python3 -I tools/kernel-flaws.py --records RECORDS --base ROOT --closed image/files/usr/lib/modprobe.d --other 7.3.10
 ```
 
-It goes by the version's number, so a fix that Fedora or Bazzite took in early still counts as open, and a flaw without a CVE is not there at all.
+It finds the parts by the kernel's own build files, which Bazzite's image holds in `/usr/src/kernels`. It goes by the version's number, so a fix that Fedora or Bazzite took in early still counts as open, and a flaw without a CVE is not there at all.
 
 When the driver for Fanatec wheels comes back, `udev-check.py` will stop at two lines of `71-fanatec.rules`: read them, then add them to its list.
 

@@ -2,47 +2,42 @@
 """Which published flaws does a kernel still have, and in which of its parts? For the choice of a base (docs/build-and-test.md, "Changing the base") and for a release that waits.
 
     git clone --depth 1 https://git.kernel.org/pub/scm/linux/security/vulns.git RECORDS
-    python3 -I tools/kernel-flaws.py --records RECORDS --kernel ROOT/usr/lib/modules/VERSION [--closed ROOT/usr/lib/modprobe.d ...] [--other 7.3.10] [--version 7.3.6] [--all]
+    python3 -I tools/kernel-flaws.py --records RECORDS --base ROOT [--closed image/files/usr/lib/modprobe.d ...] [--other 7.3.10] [--version 7.3.6] [--all]
 
-RECORDS are the kernel project's own CVE records, a JSON file for each. ROOT is an unpacked base (tools/unpack-base.py) or a mounted image; its lists of modules say which parts the kernel has.
-A record counts when it says that this version is affected: a fix that Fedora or Bazzite took into the version early is not seen, and a flaw without a CVE neither.
+RECORDS are the kernel project's own CVE records, a JSON file for each. ROOT is an unpacked base (tools/unpack-base.py) or a mounted image, with one kernel.
+A record counts when it says that this version is affected: a fix that Fedora or Bazzite took into the version early is not seen, and a flaw without a CVE neither. A few records contradict themselves;
+then the flaw counts.
 
-Each flaw is put to a part of the kernel by the files that its fix changed:
-  not built    no module of the kernel comes from there
-  closed       every module that it can belong to is closed by TGOS (--closed: the folders with modprobe.d files; a line `blacklist NAME` counts, and it keeps programs, not root, from loading the module)
-  a module     the module's name
-  built in     the kernel itself, or a part of it that cannot be taken out
-  unclear      a folder of many modules, and the file has none of their names
---other says for each whether a later version repairs it, or an earlier one did not have it yet. --version asks about another version than the folder's, with the folder's parts. The groups follow the folders, and "programs" means that programs without root can usually ask such a
-part for something: it says where to begin to read, and not that a flaw can be reached. Reading is still a person's work.
-The parts are found by folders, because the lists of modules name no source files: a file in a folder without modules is put to the nearest folder above it, unless that one only gathers drivers.
+Each flaw is put to a part of the kernel by the files that its fix changed, with the kernel's build files (usr/src/kernels/VERSION in the base) and its configuration:
+  built in     the kernel itself, always there
+  a module     the modules' names
+  unclear      no build file names the file: another file includes it, or only headers changed (then those are named). What its folder is built into is named
+  closed       only modules with a line `blacklist NAME` in the base's or the given (--closed) modprobe.d folders. That keeps programs, not root, from loading them
+  not built    a build file names it, and this kernel's configuration leaves it out
+--other says for each whether a later version repairs it, or an earlier one did not have it yet. --version asks about another version than the base's, with the base's parts. The groups follow the
+folders, and "programs" means that programs without root can usually ask such a part for something: it says where to begin to read, and not that a flaw can be reached. Reading is still a person's work.
 
 Exit status: 0 when the records were read, 2 when they were not.
 """
 import argparse
 import json
+import os
 import re
 import sys
 from collections import Counter
 from pathlib import Path
 
-# The kernel itself, on a PC: a file under these folders is built in, unless a module has its name or the modules of a deeper folder take it (arch/x86/kvm)
-KERNEL = re.compile(r"kernel|mm|ipc|init|lib|security|block|io_uring|virt|crypto|include|certs|rust|arch/x86|sound/core|net/(core|ethernet|ipv4|ipv6|unix|netlink|sched|xfrm|ethtool|packet|netfilter)|"
-                    r"fs/(proc|sysfs|kernfs|notify|iomap|crypto|verity|quota|tracefs|debugfs|devpts|ramfs|hugetlbfs)")
-# ... and the files that lie in these folders themselves; their subfolders are drivers
-DIRECT = {"fs", "net", "drivers/pci", "drivers/tty", "drivers/input", "drivers/iommu", "drivers/acpi", "drivers/firmware", "drivers/firmware/efi", "drivers/char", "drivers/cpufreq", "drivers/dma-buf", "drivers/usb/core",
-          "drivers/gpu/drm", "drivers/base", "drivers/base/power", "drivers/base/firmware_loader"}
-TESTS = re.compile(r"(^|_)(kunit|test|tests|benchmark|inject|selftest)(_|$)")
-PROGRAMS = re.compile(r"(kernel|mm|ipc|lib|security|block|io_uring|crypto|include|arch/x86|net|fs|sound/core|drivers/(gpu|tty|input|android|dma-buf|char|net/(tun|tap|ppp|macv|ipvl|vxlan|bond|veth|geneve|wireguard)))\b")
-PLUGGED = re.compile(r"(drivers/(usb|hid|bluetooth|media|net/(usb|wireless)|input/(joystick|tablet)|thunderbolt|mmc|firewire)|sound/usb|net/(bluetooth|mac80211|wireless))\b")
+PROGRAMS = re.compile(r"(kernel|mm|ipc|lib|security|block|io_uring|crypto|virt|arch/x86|net|fs|sound/core|drivers/(gpu|tty|input|android|dma-buf|char))/|"
+                      r"drivers/net/(tun|tap|ppp|macv|macsec|ipvl|vxlan|bond|team|veth|vrf|geneve|bareudp|wireguard|gtp|amt|pfcp|dummy|ifb|netkit|nlmon|vsockmon)")
+PLUGGED = re.compile(r"(drivers/(usb|hid|bluetooth|media|net/(usb|wireless)|input/(joystick|tablet)|thunderbolt|mmc|firewire)|sound/usb|net/(bluetooth|mac80211|wireless))/")
 GROUPS = ("programs", "devices that somebody plugs in, and radios", "other drivers")
 
 
 def number(version: str) -> tuple[int, ...]:
     """7.3.9-ogc1.1.fc45.x86_64 -> (7, 3, 9)"""
     m = re.match(r"\d+(?:\.\d+)*", version)
-    if not m:
-        raise ValueError(f"no kernel version: {version!r}")
+    if not m or "rc" in version:
+        raise ValueError(f"no version of a finished kernel: {version!r}")
     return tuple(int(x) for x in m[0].split("."))
 
 
@@ -70,67 +65,211 @@ def affected(record: dict, version: tuple[int, ...]) -> bool | None:
     return known
 
 
+class Makefile:
+    """Just enough of make to read the kernel's build files as data: variables, conditions, includes and the functions that they use to build lists of names. Nothing is run; $(shell) is empty."""
+
+    def __init__(self, source: Path, folder: str, config: dict[str, str]):
+        self.source, self.config = source, config
+        self.vars = {"src": folder, "obj": folder, "srctree": str(source), "objtree": str(source), "srcroot": str(source), "SRCARCH": "x86", "ARCH": "x86", "BITS": "64", "comma": ",", "CC_IS_GCC": "y"}
+        self.read(next((source / folder / n for n in ("Kbuild", "Makefile") if (source / folder / n).is_file()), None))
+
+    def read(self, path: Path | None, depth: int = 0) -> None:
+        if path is None or depth > 8 or not path.is_file():
+            return
+        self.lines(path.read_text(errors="replace"), depth)
+
+    def lines(self, text: str, depth: int = 0) -> None:
+        state, macro = [], None                                                 # one [this branch counts, a branch has counted] for each open condition; the `define` that is being read
+        for raw in re.sub(r"\\\n[ \t]*", " ", text).split("\n"):
+            if macro is not None:
+                macro = None if raw.strip() == "endef" else macro
+                if macro is not None:
+                    self.vars[macro] += raw + "\n"
+                continue
+            line = raw
+            line = re.sub(r"(?<!\\)#.*", "", line).strip()
+            word, _, rest = line.partition(" ")
+            rest = rest.strip()
+            m = re.match(r"(ifn?eq|ifn?def|else|endif)\b\s*(.*)", line)
+            if m and m[1] == "endif":
+                state.pop()
+            elif m and m[1] == "else":
+                had = state[-1][1]
+                now = not had and (not m[2] or self.holds(*re.match(r"(\w+)\s*(.*)", m[2]).groups()))
+                state[-1] = [now, had or now]
+            elif m:
+                now = all(s[0] for s in state) and self.holds(m[1], m[2])
+                state.append([now, now])
+            elif not all(s[0] for s in state):
+                continue
+            elif word == "define":
+                macro = rest.split()[0]
+                self.vars[macro] = ""
+            elif word in ("include", "-include"):
+                for p in self.expand(rest).split():
+                    self.read(self.source / p, depth + 1)                       # an absolute path stays as it is
+            elif m := re.match(r"((?:[\w./-]|\$[({](?:[^(){}]|[({][^(){}]*[)}])*[)}])+)\s*(::?=|\+=|\?=|=)\s*(.*)", line):
+                name = self.expand(m[1])
+                if m[2] == "+=":
+                    self.vars[name] = f"{self.vars.get(name, '')} {self.expand(m[3])}"
+                elif m[2] != "?=" or name not in self.vars:
+                    self.vars[name] = m[3] if m[2] == "=" else self.expand(m[3])
+            elif line.startswith("$(") and not raw.startswith("\t"):
+                self.expand(line)                                               # $(foreach ..., $(eval ...))
+
+    def holds(self, kind: str, what: str) -> bool:
+        if kind.endswith("def"):
+            return bool(self.value(self.expand(what)).strip()) == (kind == "ifdef")
+        sides = self.split(what[1:what.rindex(")")]) if what.startswith("(") else [a or b for a, b in re.findall(r"\"([^\"]*)\"|'([^']*)'", what)]
+        first, second = ([self.expand(s).strip() for s in sides] + ["", ""])[:2]
+        return (first == second) == (kind == "ifeq")
+
+    def value(self, name: str, depth: int = 0) -> str:
+        return self.expand(self.vars[name], depth + 1) if name in self.vars else self.config.get(name, "")
+
+    @staticmethod
+    def split(text: str) -> list[str]:
+        parts, level = [""], 0
+        for c in text:
+            level += (c in "({") - (c in ")}")
+            if c == "," and not level:
+                parts.append("")
+            else:
+                parts[-1] += c
+        return parts
+
+    def expand(self, text: str, depth: int = 0) -> str:
+        out, i = "", 0
+        while depth < 20 and i < len(text):
+            if text[i] != "$" or i + 1 == len(text):
+                out, i = out + text[i], i + 1
+            elif text[i + 1] not in "({":
+                out, i = out + ("$" if text[i + 1] == "$" else self.value(text[i + 1], depth)), i + 2
+            else:
+                level, end = 0, i + 1
+                while end < len(text):
+                    level += (text[end] in "({") - (text[end] in ")}")
+                    if not level:
+                        break
+                    end += 1
+                out, i = out + self.call(text[i + 2:end], depth + 1), end + 1
+        return out
+
+    def call(self, inside: str, depth: int) -> str:
+        name, _, rest = inside.partition(" ")
+        parts = self.split(rest)
+        if name == "if":
+            return self.expand(parts[1] if self.expand(parts[0], depth).strip() else ",".join(parts[2:]), depth)
+        if name in ("or", "and"):
+            values = [self.expand(p, depth).strip() for p in parts]
+            return next((v for v in values if v), "") if name == "or" else values[-1] if all(values) else ""
+        if name == "foreach":
+            variable, words, out = self.expand(parts[0], depth).strip(), self.expand(parts[1], depth).split(), []
+            for w in words:
+                self.vars[variable] = w
+                out.append(self.expand(",".join(parts[2:]), depth))
+            self.vars.pop(variable, None)
+            return " ".join(out)
+        if name == "eval" and depth < 12:
+            self.lines(self.expand(rest, depth))
+            return ""
+        if name == "call":
+            name, *given = [self.expand(p, depth).strip() for p in parts]
+            self.vars.update({str(n): g for n, g in enumerate(given, 1)})
+            return self.expand(self.vars.get(name, ""), depth)
+        match = lambda pattern, w: re.fullmatch(re.escape(pattern).replace("%", "(.*)", 1), w)
+        swap = lambda pattern, new, w: w if not (m := match(pattern, w)) else new.replace("%", m[1], 1) if "%" in pattern else new
+        if rest:
+            a = [self.expand(p, depth) for p in parts]
+            first, last = a[0].strip(), a[-1].split()
+            known = {"addprefix": lambda: [first + w for w in last], "addsuffix": lambda: [w + first for w in last], "strip": lambda: last, "sort": lambda: sorted(set(last)), "subst": lambda: [a[2].replace(a[0], a[1])],
+                     "patsubst": lambda: [swap(first, a[1].strip(), w) for w in last], "filter": lambda: [w for w in last if any(match(p, w) for p in first.split())],
+                     "filter-out": lambda: [w for w in last if not any(match(p, w) for p in first.split())], "findstring": lambda: [a[0] if a[0] in a[1] else ""], "notdir": lambda: [w.rsplit("/", 1)[-1] for w in last],
+                     "basename": lambda: [re.sub(r"\.\w+$", "", w) for w in last]}
+            if name in known:
+                return " ".join(known[name]())
+        if m := re.fullmatch(r"([^:]+):([^=]*)=(.*)", inside, re.S):            # $(names:.o=-y)
+            old, new = (m[2], m[3]) if "%" in m[2] else ("%" + m[2], "%" + m[3])
+            return " ".join(swap(old, self.expand(new, depth), w) for w in self.value(self.expand(m[1], depth), depth).split())
+        return "" if rest else self.value(self.expand(inside, depth), depth)
+
+
+STATES = ("built in", "a module", "unclear", "closed", "not built")
+TOP = "init usr arch/x86 kernel certs mm fs ipc security crypto block io_uring rust lib drivers sound net virt".split()           # from the kernel's own Kbuild
+
+
 class Parts:
-    """The parts of one kernel, from modules.dep and modules.builtin in its folder."""
+    """Which source files of a kernel are built, and into what: from the build files in the base's usr/src/kernels/VERSION (Fedora's kernel-devel) and the kernel's configuration; `closed`: names of modules."""
 
-    def __init__(self, folder: Path, closed: set[str] = frozenset()):
-        self.closed, self.of, self.fixed = closed, {}, set()
-        for name, is_fixed in (("modules.builtin", True), ("modules.dep", False)):
-            for line in (folder / name).read_text().splitlines():
-                path = re.sub(r"\.ko(\.\w+)?$", "", line.split(":")[0]).removeprefix("kernel/")
-                name = path.rsplit("/", 1)[-1].replace("-", "_")
-                if TESTS.search(name):
-                    continue
-                self.of[path] = name
-                if is_fixed:
-                    self.fixed.add(path)
-        self.below: dict[str, set[str]] = {}                                    # a folder: the modules in it and under it
-        for path in self.of:
-            parts = path.split("/")[:-1]
-            for n in range(1, len(parts) + 1):
-                self.below.setdefault("/".join(parts[:n]), set()).add(path)
+    def __init__(self, source: Path, modules: Path, closed: set[str] = frozenset()):
+        self.source, self.closed = source, closed
+        if not (source / "kernel/Makefile").is_file():
+            raise ValueError(f"{source} does not hold the kernel's build files")
+        self.config = {m[1]: m[2].strip('"') for m in re.finditer(r"^(CONFIG_\w+)=(.*)$", (modules / "config").read_text(), re.M)}
+        self.built: dict[str, set[tuple[str, str]]] = {}                        # drivers/net/tun: {("m", "tun")}
+        self.read: set[str] = set()
+        for folder in (*TOP, *sorted(p.parent.relative_to(source).as_posix() for p in source.glob("arch/x86/*/Makefile") if p.parent.name != "um")):    # arch/x86/Kbuild, which names the folders there, is not in kernel-devel
+            self.folder(folder)
+        found = {module for made in self.built.values() for kind, module in made if kind == "m"}
+        self.lost: dict[str, set[str]] = {}                                     # a folder: its modules that no build file gave (kernel-devel leaves out files named Kbuild: nouveau)
+        for path in re.findall(r"^kernel/(\S+)\.ko[.\w]*:", (modules / "modules.dep").read_text(), re.M):
+            folder, _, name = path.rpartition("/")
+            if (name := name.replace("-", "_")) not in found:
+                self.lost.setdefault(folder, set()).add(name)
 
-    def many(self, folder: str) -> bool:
-        """The folder holds the folders of separate drivers (drivers/gpu/drm), and is not one driver with parts (drivers/gpu/drm/amd)."""
-        return len({p[len(folder) + 1:].split("/")[0] for p in self.below[folder] if "/" in p[len(folder) + 1:]}) > 2
+    def folder(self, folder: str) -> None:
+        if folder in self.read:
+            return
+        self.read.add(folder)
+        make = Makefile(self.source, folder, self.config)
+        for names, kind in (("obj-y", "y"), ("lib-y", "y"), ("obj-m", "m")):
+            for name in make.value(names).split():
+                self.object(make, folder, name, kind, name.removesuffix(".o").rsplit("/", 1)[-1].replace("-", "_"))
 
-    def part(self, file: str) -> tuple[str, str]:
-        """(its state, its name) for one source file"""
-        folder, _, name = file.rpartition("/")
-        stem = name.rsplit(".", 1)[0].replace("-", "_")
+    def object(self, make: Makefile, folder: str, name: str, kind: str, module: str, above: tuple = ()) -> None:
+        path = os.path.normpath(f"{folder}/{name}")
+        if name.endswith("/"):
+            return self.folder(path)
+        stem = name.removesuffix(".o")
+        parts = [p for s in ("-objs", "-y", *(["-m"] if kind == "m" else [])) for p in make.value(stem + s).split()] if stem not in above else []
+        for p in parts:
+            self.object(make, folder, p, kind, module, (*above, stem))
+        if not parts and name.endswith(".o"):
+            self.built.setdefault(path.removesuffix(".o"), set()).add((kind, module))
+
+    def part(self, file: str) -> tuple[str, set[str]]:
+        """(its state, the modules) for one source file"""
         if file.startswith("arch/") and not file.startswith("arch/x86/"):
-            return "not built", folder
-        direct = lambda at: {p for p in self.below.get(at, ()) if p.rsplit("/", 1)[0] == at}
-        kernel = KERNEL.match(file)
-        found, at = {p for p in direct(folder) if self.of[p] == stem}, folder
-        found = found or {p for p in direct(folder) if self.of[p] == f"{folder.rsplit('/', 1)[-1]}_{stem}".replace("-", "_")}      # net/can/bcm.c is can_bcm
-        if not found and kernel:                                                    # a folder of modules between the file and the kernel's folder takes it: arch/x86/kvm, sound/core/seq
-            while at != kernel[0] and not direct(at):
-                at = at.rpartition("/")[0]
-            if at == kernel[0]:
-                return "built in", "the kernel itself"
-        if not found and folder in DIRECT:
-            return "built in", "the kernel itself"
-        while not found and at:                                                     # the nearest folder with modules, unless it only holds the folders of other drivers
-            if at in self.below:
-                if at == folder or not self.many(at):
-                    found = direct(at) or (set() if self.many(at) else self.below[at])
+            return "not built", set()
+        path = file.rsplit(".", 1)[0]
+        above = [p for n in range(file.count("/"), 0, -1) if (p := file.rsplit("/", n)[0])][::-1]                      # its folder, the folder above, ...
+        lost = next((self.lost[p] for p in above if p in self.lost), None)
+        made = self.built.get(path) or lost and {("m", name) for name in lost}
+        if made:
+            names = {module for kind, module in made if kind == "m"}
+            if any(kind == "y" for kind, _ in made):
+                return "built in", names - self.closed
+            return ("a module", names - self.closed) if names - self.closed else ("closed", names)
+        for folder in above:                                                    # the nearest build file: does it name the file, or the folder that leads to it?
+            build = next((self.source / folder / n for n in ("Kbuild", "Makefile") if (self.source / folder / n).is_file()), None)
+            if build:
+                steps = path[len(folder) + 1:].split("/")
+                names = ["/".join(steps) + ".o", *("/".join(steps[:n]) + "/" for n in range(1, len(steps)))]
+                text = re.sub(r"#.*", "", build.read_text(errors="replace"))
+                if any(re.search(rf"(?<![\w./-]){re.escape(n)}(?![\w.-])", text) for n in names):
+                    return "not built", set()
                 break
-            at = at.rpartition("/")[0]
-        if not found:
-            return "not built", folder
-        names = sorted({self.of[p] for p in found})
-        if all(n in self.closed for n in names):
-            return "closed", ", ".join(names)
-        if len(names) > 3:
-            return "unclear", f"one of {len(names)} modules in {at}"
-        return ("built in" if found & self.fixed else "a module"), ", ".join(n for n in names if n not in self.closed)
+        return "unclear", {module if kind == "m" else "the kernel itself" for at, made in self.built.items() if at.rpartition("/")[0] == file.rpartition("/")[0] for kind, module in made}
 
     def of_flaw(self, files: list[str]) -> tuple[str, str]:
-        """The worst of its files counts, and a header only when there is nothing else."""
-        order = ("built in", "a module", "unclear", "closed", "not built")
-        parts = [self.part(f) for f in files if not f.endswith(".h")] or [self.part(f) for f in files]
-        return min(parts, key=lambda p: order.index(p[0]), default=("unclear", "the record names no file"))
+        """The most open of its files counts; headers say nothing, except in a flaw that changed nothing else."""
+        code = [f for f in files if not f.endswith(".h") and not f.startswith(("Documentation/", "tools/", "samples/", "scripts/"))]
+        parts = [self.part(f) for f in code]
+        if not code:
+            return "unclear", "only " + ", ".join(files or ["the title is known"])
+        state = min((p[0] for p in parts), key=STATES.index)
+        names = sorted(set().union(*(names for s, names in parts if s == state or state == "built in" and s == "a module")))
+        return state, ", ".join(names if len(names) < 9 else [*names[:8], f"{len(names) - 8} more"])
 
 
 def closed_modules(folders: list[Path]) -> set[str]:
@@ -138,56 +277,60 @@ def closed_modules(folders: list[Path]) -> set[str]:
 
 
 def group(files: list[str]) -> str:
+    files = [f for f in files if not f.endswith(".h")] or files
     if any(PLUGGED.match(f) for f in files):
         return GROUPS[1]
     return GROUPS[0] if any(PROGRAMS.match(f) for f in files) else GROUPS[2]
 
 
-def flaws(records: Path, version: tuple[int, ...], parts: Parts, other: tuple[int, ...] | None = None) -> tuple[list[dict], int]:
-    """(the flaws of this version, how many records speak only of commits)"""
-    found, silent = [], 0
+def flaws(records: Path, version: tuple[int, ...], parts: Parts, other: tuple[int, ...] | None = None) -> tuple[list[dict], int, int]:
+    """(the flaws of this version, how many records there are, how many of them speak only of commits)"""
+    found, read, silent = [], 0, 0
     for path in sorted(records.glob("cve/published/*/CVE-*.json")):
         record = json.loads(path.read_text(encoding="utf-8"))
         says = affected(record, version)
-        silent += says is None
+        read, silent = read + 1, silent + (says is None)
         if not says:
             continue
         cna = record["containers"]["cna"]
         files = sorted({f for p in cna["affected"] for f in p.get("programFiles", ())})
-        state, name = parts.of_flaw(files)
-        found.append({"id": path.stem, "title": " ".join(cna.get("title", "").split()), "state": state, "part": name, "group": group(files), "files": files, "other": other and bool(affected(record, other))})
-    return found, silent
+        state, names = parts.of_flaw(files)
+        found.append({"id": path.stem, "title": " ".join(cna.get("title", "").split()), "state": state, "part": names, "group": group(files), "other": other and bool(affected(record, other))})
+    if not read:
+        raise ValueError(f"{records} has no records (cve/published/YEAR/CVE-*.json)")
+    return found, read, silent
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--records", type=Path, required=True)
-    ap.add_argument("--kernel", type=Path, required=True, help="usr/lib/modules/VERSION of a base")
-    ap.add_argument("--closed", type=Path, action="append", default=[], help="a folder with modprobe.d files")
+    ap.add_argument("--base", type=Path, required=True, help="the root of an unpacked base or a mounted image")
+    ap.add_argument("--closed", type=Path, action="append", default=[], help="a folder with modprobe.d files, besides the base's own")
     ap.add_argument("--other", help="another version of the kernel, to compare")
-    ap.add_argument("--version", help="the version to ask about, if not the folder's")
+    ap.add_argument("--version", help="the version to ask about, if not the base's")
     ap.add_argument("--all", action="store_true", help="also name what is not built or closed")
     a = ap.parse_args(argv)
     try:
-        version, other = number(a.version or a.kernel.absolute().name), number(a.other) if a.other else None
-        found, silent = flaws(a.records, version, Parts(a.kernel, closed_modules(a.closed)), other)
-        if not any(a.records.glob("cve/published/*/CVE-*.json")):
-            raise ValueError(f"{a.records} has no records (cve/published/YEAR/CVE-*.json)")
+        kernels = sorted(p.parent for p in a.base.glob("usr/lib/modules/*/modules.dep"))
+        if len(kernels) != 1:
+            raise ValueError(f"{a.base} has {len(kernels)} kernels in usr/lib/modules, not one")
+        version, other = number(a.version or kernels[0].name), number(a.other) if a.other else None
+        parts = Parts(a.base / "usr/src/kernels" / kernels[0].name, kernels[0], closed_modules([a.base / "usr/lib/modprobe.d", a.base / "etc/modprobe.d", *a.closed]))
+        found, read, silent = flaws(a.records, version, parts, other)
     except (OSError, ValueError, KeyError) as e:
         print(f"kernel-flaws: {e}", file=sys.stderr)
         return 2
-    later = ".".join(map(str, other or ()))
-    count = Counter(f["state"] for f in found)
-    print(f"Linux {'.'.join(map(str, version))} has {len(found)} published flaws by the kernel's records: " + ", ".join(f"{count[s]} {s}" for s in ("built in", "a module", "unclear", "closed", "not built"))
+    count, later, hidden = Counter(f["state"] for f in found), ".".join(map(str, other or ())), ("closed", "not built")
+    print(f"Linux {'.'.join(map(str, version))} has {len(found)} published flaws, by {read} records of the kernel project: " + ", ".join(f"{count[s]} {s}" for s in STATES)
           + (f". {silent} records speak only of commits" if silent else ""))
     if other:
         gone = [f for f in found if not f["other"]]
-        print(f"{len(gone)} of them are not in {later}, {sum(f['state'] not in ('closed', 'not built') for f in gone)} of those in parts that this kernel has and TGOS does not close")
+        print(f"{len(gone)} of them are not in {later}, {sum(f['state'] not in hidden for f in gone)} of those in parts that this kernel has and that are not closed")
     for g in GROUPS:
-        here = [f for f in found if f["group"] == g and (a.all or f["state"] not in ("closed", "not built"))]
+        here = [f for f in found if f["group"] == g and (a.all or f["state"] not in hidden)]
         print(f"\n== {g}: {len(here)}")
-        for f in sorted(here, key=lambda f: (f["part"], f["id"])):
-            print(f"{f['id']}  [{f['part'] if f['state'] in ('a module', 'unclear') else f['state'] + ('' if f['part'] == 'the kernel itself' else ': ' + f['part'])}]  {f['title']}"
+        for f in sorted(here, key=lambda f: (STATES.index(f["state"]), f["part"], f["id"])):
+            print(f"{f['id']}  [{f['part'] if f['state'] == 'a module' else f['state'] + (': ' + f['part'] if f['part'] else '')}]  {f['title']}"
                   + ("" if f["other"] is None else f"  (in {later} too)" if f["other"] else f"  (not in {later})"))
     return 0
 

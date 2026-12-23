@@ -477,16 +477,17 @@ s_buildtools() {
 }
 
 s_flaws() {  # the only section that needs the network: the kernel project's CVE records, about 700 MB on the disk
-  local old new closed=(--closed "$REPO/image/files/usr/lib/modprobe.d") from=https://git.kernel.org/pub/scm/linux/security/vulns.git
+  local old new from=https://git.kernel.org/pub/scm/linux/security/vulns.git tool=("$REPO/tools/kernel-flaws.py" --records "$W/vulns" --closed "$REPO/image/files/usr/lib/modprobe.d")
   section "8. published flaws of the kernels, by the kernel project's CVE records (tools/kernel-flaws.py; a fix that Fedora or Bazzite took in early is not seen)"
   rm -rf "$W/vulns"
-  if ! run git clone -q --depth 1 "$from" "$W/vulns" || [[ ! -d "$W/vulns/cve/published" ]]; then echo "NOT COMPARED: the records could not be fetched"; return; fi
+  show git clone -q --depth 1 "$from" "$W/vulns"
+  git clone -q --depth 1 "$from" "$W/vulns" || { echo "NOT COMPARED: the records could not be fetched"; return; }
   echo "the newest record's date: $(git -C "$W/vulns" log -1 --format=%cI)"
   old=$(kver old-desktop) new=$(kver new-desktop)
   echo "--- what the new base repairs: <old-desktop>'s kernel $old, and how many of its flaws $new does not have"
-  py "$REPO/tools/kernel-flaws.py" --records "$W/vulns" --kernel "${MNT[old-desktop]}/usr/lib/modules/$old" "${closed[@]}" --closed "${MNT[old-desktop]}/usr/lib/modprobe.d" --other "$new" | sed -n 1,2p
-  echo "--- what the new base still has, and what came with it (\"not in $old\"): <new-desktop>'s kernel $new"
-  py "$REPO/tools/kernel-flaws.py" --records "$W/vulns" --kernel "${MNT[new-desktop]}/usr/lib/modules/$new" "${closed[@]}" --closed "${MNT[new-desktop]}/usr/lib/modprobe.d" --other "$old"
+  py "${tool[@]}" --base "${MNT[old-desktop]}" --other "$new" | sed -n 1,2p
+  echo "--- what the new base still has, and what came with it (\"not in\" the old version): <new-desktop>'s kernel $new"
+  py "${tool[@]}" --base "${MNT[new-desktop]}" --other "$old"
   [[ $(kver new-nvidia) == "$new" ]] || echo "THE NVIDIA BASE HAS ANOTHER KERNEL: $(kver new-nvidia)"
 }
 
