@@ -112,6 +112,11 @@ def update_notice_for(note: dict) -> LoginNotice | None:
         return LoginNotice(f"TGOS was updated{f' to {now}' if now else ''}",
                            f"This PC ran {left or 'an older version'} before. If something stopped working since then, open the page Updates "
                            "of the TGOS Security Dashboard: it says whether this PC can go back, and does it.", page="updates")
+    if kind == "older_offered":                             # the address named a version with a lower number (KI-350)
+        return LoginNotice("TGOS did not install an older version",
+                           f"An update offered {left or 'an older version'}, and this PC runs {now or 'a newer one'}. TGOS did not take it: an older version "
+                           "does not come by itself, because it lacks the newer one's repairs. If the newer one was taken back, TGOS's page for releases says "
+                           "so. The page Updates of the TGOS Security Dashboard goes back, if an older version is still on this PC.", page="updates")
     if kind == "not_written":                               # ostree could not write it at the shutdown, a full /boot for example (KI-250)
         why = note.get("why")
         why = why if isinstance(why, str) and 0 < len(why) <= 300 and why.isprintable() else "the journal says why"

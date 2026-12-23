@@ -1,4 +1,4 @@
-"""Edge cases of the 1.0 release criteria, sections 6, 7, 8 and 11 (docs/release-criteria-1.0.md): the TPM, Protected Gaming Mode's
+"""Edge cases of the release criteria, sections 6, 7, 8 and 11 (docs/release-criteria-0.9.md): the TPM, Protected Gaming Mode's
 checks, the verifier and combined failures, run with the real programs and a software TPM (tests/softpc.py). E-350, E-351.
 
 Each test names its case. The verdict of such a PC is never better than met_on_virtual_tpm: its TPM is a software one, and says so."""

@@ -210,19 +210,20 @@ None of these is an open hole that is known. They make a flaw that somebody may 
 
 Done when each is either in a version, with a record, or rejected in one.
 
-## What version 1.0 needs
+## What version 0.9 needs, and what is left for 1.0
 
-A list of about 145 edge cases and ten release criteria was set on 2026-12-22: 1.0 is not released before they are met. The list, the
-state of each case and the criteria have their home in [release-criteria-1.0.md](release-criteria-1.0.md). The cases that need no VM were run
-(E-350 to E-354, UNIT), and those about updates and recovery also with the image's real programs and an emulated PC, without the lab (E-450 to E-452,
-[lab/cloud](../lab/cloud/README.md)). Next:
+0.9 is the version after 0.1.10. A list of about 145 edge cases and ten release criteria was set on 2026-12-22 for 1.0, and divided on 2026-12-23
+([D-199](decisions.md#d-199)): everything that the project can test by itself is required for 0.9, and what needs real graphics cards, games, accounts or more PCs stays for 1.0.
+Each half has a page of its own with the state of each case: [release-criteria-0.9.md](release-criteria-0.9.md) and [release-criteria-1.0.md](release-criteria-1.0.md).
 
-- run the VM cases that are left, on GitHub's machines ([how](build-and-test.md#the-lab-on-githubs-machines)); nobody's PC is needed. Most are
-  done (E-362 to E-369, [record](../evidence/edge-cases-1.0/vm/README.md); updates and recovery: E-453, [record](../evidence/update-recovery-edges/README.md#on-githubs-machines-e-453-virtual));
-- the same cases again on each release candidate, because a result counts for the version that it was seen with.
+What 0.9 still needs is in one table there, [What is left](release-criteria-0.9.md#what-is-left). In order:
 
-Done when: every case that the project can run says **shown**, and every release criterion that the project can meet holds. Nobody is asked to
-run the cases that need a graphics card, a monitor, a game or hardware that would have to be broken; they are listed as left out.
+1. the changes to TGOS that a case asks for: a memory shortage in a game (12.3), and a restart while an update is loaded (12.5);
+2. the cases that are left, on GitHub's machines ([how](build-and-test.md#the-lab-on-githubs-machines)); nobody's PC is needed;
+3. the freeze, one pass of everything on the version itself, and the release. [When testing ends](release-criteria-0.9.md#when-testing-ends) says how much is tested then, and which
+   faults hold the release.
+
+Done when: every case of 0.9's page says **shown**, its release criteria hold on the version that is released (the seven days without a restart are not repeated on it), and the notes name what only 1.0 can show.
 
 ## Housekeeping
 

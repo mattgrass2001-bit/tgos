@@ -498,6 +498,7 @@ class GamesView:
     items: list[GameView] = field(default_factory=list)
     problems: list[str] = field(default_factory=list)
     library: LibraryView = field(default_factory=LibraryView)
+    untrusted: str = ""           # KI-106: the option or variable that chose a list other than the image's
 
 
 @dataclass
@@ -513,6 +514,7 @@ class ActionState:
 class Notice:
     level: str                    # info | warning | error
     text: str
+    kind: str = ""                # no_status | stale | refused | unreadable: the simple view says these in its own words (tgos.dashboard.simple)
 
 
 @dataclass
@@ -1302,7 +1304,7 @@ def build_games(inp: Inputs, local_by: dict[str, CheckRow], att: AttestationView
     msg = f"{len(items)} games from {path}" if path else f"{len(items)} games"
     if inp.games_untrusted:
         msg += f" (UNTRUSTED: a list chosen with {inp.games_untrusted}, not the image's)"
-    return GamesView(True, path, msg, profiles=profiles, items=items, problems=problems, library=library)
+    return GamesView(True, path, msg, profiles=profiles, items=items, problems=problems, library=library, untrusted=inp.games_untrusted)
 
 
 UNTRUSTED_SOURCES = ("file", "testing")      # shown, but never as this machine's state; no privileged actions
@@ -1508,10 +1510,11 @@ def build_model(inp: Inputs) -> DashboardModel:
     rows = check_rows(status.get("checks"), "local", notices, gating) if status else []
     by = _by_id(rows)
     if inp.status_refused:                         # PROTO-3: a status file root did not write is never shown
-        notices.append(Notice("error", inp.status_refused))
+        notices.append(Notice("error", inp.status_refused, "refused"))
     if status is None:
         notices.append(Notice("warning", inp.status_error or "No platform status yet. Use Refresh to measure this machine "
-                                                            "(the policy engine runs as root via tgos-status.service or pkexec)."))
+                                                            "(the policy engine runs as root via tgos-status.service or pkexec).",
+                              "unreadable" if inp.status_error else "no_status"))
     elif inp.status_error:
         notices.append(Notice("warning", inp.status_error))
     notices.extend(Notice("warning", n) for n in inp.source_notes)
@@ -1535,7 +1538,7 @@ def build_model(inp: Inputs) -> DashboardModel:
     source = build_source(inp, meta, now)
     verdict = build_verdict(status, by, platform, gating, untrusted_source=inp.status_source == "testing", stale=source.stale)
     if source.stale:
-        notices.append(Notice("warning", f"Status snapshot may be out of date: {source.stale_reason} Use Refresh."))
+        notices.append(Notice("warning", f"Status snapshot may be out of date: {source.stale_reason} Use Refresh.", "stale"))
     att = build_attestation(inp.attestation, inp, mode.current, meta, now)
     att_tile = Tile("attestation", "Remote attestation", att.status, "NOT SET UP" if att.not_set_up else STATUS_LABEL[att.status], att.headline,
                     att.freshness_text, [], [Badge("tpm", "TPM", BASIS["tpm"][2])] if att.usable else [], "verifier",

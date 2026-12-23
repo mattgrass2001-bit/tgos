@@ -212,6 +212,17 @@ python3 "$CTX/image/build/homebrew-owner.py"
 visudo -cf /etc/sudoers
 sh -n /usr/libexec/tgos/tgos-own-homebrew; bash -n /usr/libexec/tgos/tgos-homebrew-update
 [[ $(uupd config-dump | jq .modules.brew.disable) == true ]] || { echo "uupd still updates Homebrew as root: read how it is told what to update now (KI-324)" >&2; exit 1; }
+# uupd starts bootc and rpm-ostree through two programs that ask first which version the address names (KI-351, D-305). A uupd that takes the names of its tools from elsewhere would
+# download a version that is removed again right after, each day; and one of the two that cannot run would end the updates. (The question comes only before the word `upgrade`, which
+# uupd 1.5.10 uses with both. After another word, such as `update`, the version would be loaded and removed, as before D-305.)
+for t in bootc rpm-ostree; do
+  f=/usr/libexec/tgos/tgos-ask-first-$t; bash -n "$f"
+  [[ -x $f && "$("$f" --version)" == "$("/usr/bin/$t" --version)" ]] || { echo "$f does not hand on to $t" >&2; exit 1; }
+  grep -qx "Environment=UUPD_[A-Z]*_BINARY=$f" /usr/lib/systemd/system/uupd.service.d/20-tgos-failed-updates.conf
+done
+[[ $(env $(sed -n 's/^Environment=\(UUPD_.*\)/\1/p' /usr/lib/systemd/system/uupd-manual.service.d/20-tgos-failed-updates.conf) uupd config-dump | jq -r '.modules.system | .["bootc-binary"], .["rpm-ostree-binary"]' | xargs) == \
+   "/usr/libexec/tgos/tgos-ask-first-bootc /usr/libexec/tgos/tgos-ask-first-rpm-ostree" ]] || { echo "uupd no longer takes its tools from UUPD_BOOTC_BINARY and UUPD_RPMOSTREE_BINARY: read it again (KI-351)" >&2; exit 1; }
+type skopeo systemd-cat timeout >/dev/null
 bash -n /usr/libexec/tgos/tgos-screen-open; bash -n /usr/libexec/tgos/tgos-wait-for-unlock; bash -n /usr/libexec/hwsupport/block-device-event.sh; type loginctl pgrep gdbus >/dev/null
 # The base's virtual display for Sunshine stays off the network (KI-347, D-301).
 python3 "$CTX/image/build/virtual-monitor.py"
@@ -234,6 +245,8 @@ python3 "$CTX/image/build/dbus-check.py"
 python3 "$CTX/image/build/polkit-check.py"
 # Only root may ask systemd's services for containers, virtual machines, images and disks (KI-264, D-236; KI-311, D-263) and sshd's local door, and no other socket unit of the image may be open to programs that nobody has read.
 python3 "$CTX/image/build/sockets-check.py"
+# The limits of wpa_supplicant and avahi-daemon (KI-352, D-306): the build stops when the base starts them in another way, or with a setting that would keep them in systemd's own SELinux domain.
+python3 "$CTX/image/build/network-services.py"
 # No program may make the kernel load the modules that TGOS closes: `tls`, whose flaw in kernel 7.3.6 makes any program root (CVE-2026-145930), and four protocols that no game
 # uses (KI-261, D-220).
 python3 "$CTX/image/build/modules-check.py"

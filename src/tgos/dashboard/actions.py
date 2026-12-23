@@ -48,6 +48,7 @@ class Outcome:
     status: dict | None = None          # parsed `tgos status --json` (pkexec path)
     reload_snapshot: bool = False       # re-read /run/tgos/status.json
     details: list[str] = field(default_factory=list)
+    why: str = ""                       # of a failure that has a plain reason: "cancelled" | "not here" | "password" | "blocked" | "armed"
 
 
 def unit_installed(name: str, dirs=UNIT_DIRS) -> bool:
@@ -112,17 +113,18 @@ def _pkexec_denied(res: CommandResult) -> Outcome | None:
     if res.argv[:1] != [PKEXEC]:
         return None
     if res.returncode == 126:
-        return Outcome(False, "Authorization was cancelled. Nothing was changed.")
+        return Outcome(False, "Authorization was cancelled. Nothing was changed.", why="cancelled")
     if res.returncode == 127 and re.search(r"authentication agent", res.stderr or "", re.I):
         return Outcome(False, "No polkit authentication agent is available to ask for the administrator password "
                               "(desktop sessions normally run one). Nothing was changed.")
     if res.returncode == 127 and _is_trigger(res):
         return Outcome(False, "Not authorized by polkit: only the user of the active local session may re-measure or attest "
                               "from the dashboard. Nothing was changed."
-                              + (f" ({_tail(res.stderr, 2)})" if res.stderr.strip() else ""))
+                              + (f" ({_tail(res.stderr, 2)})" if res.stderr.strip() else ""), why="not here")
     if res.returncode == 127:
         return Outcome(False, "Not authorized by polkit, or the tgos command was not found. Nothing was changed."
-                              + (f" ({_tail(res.stderr, 2)})" if res.stderr.strip() else ""))
+                              + (f" ({_tail(res.stderr, 2)})" if res.stderr.strip() else ""),
+                       why="password" if "Not authorized" in (res.stderr or "") else "")                # what pkexec says of a wrong password too
     return None
 
 
@@ -198,6 +200,10 @@ def interpret_attest(res: CommandResult, run_record: dict | None = None) -> Outc
     return Outcome(False, f"Attestation failed (exit {res.returncode}): {_tail(res.stderr) or 'no result'}")
 
 
+REFUSED = "the restart was refused"                            # tgos.mode: logind keeps the PC on, for example while fwupd writes firmware
+STAYS = "stays selected for the next start"                    # ... and General mode could not be taken back, or was chosen before already
+
+
 def interpret_mode(target: str, res: CommandResult) -> Outcome:
     label = "Protected Gaming Mode" if target == "protected" else "General (developer) mode"
     for check in (_spawn_failed(res), _pkexec_denied(res)):
@@ -210,4 +216,4 @@ def interpret_mode(target: str, res: CommandResult) -> Outcome:
         return Outcome(False, "This TGOS build has no `tgos mode` command yet, so the boot mode cannot be switched "
                               f"from here. Restart and choose the '{label}' entry in the boot menu instead.")
     return Outcome(False, f"Switching to {label} failed (exit {res.returncode}): {_tail(err) or 'no error output'}. "
-                          "Nothing was restarted.")
+                          "Nothing was restarted.", why="" if REFUSED not in err else "armed" if STAYS in err else "blocked")

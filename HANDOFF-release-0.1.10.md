@@ -34,7 +34,7 @@ It should follow 0.1.9 soon, so nothing goes into it that does not need to be th
 2. **Done:** pull request 260 is merged. The push of its merge to `dev` gives the first developer builds on the new base. The gentler walk ([D-238](docs/decisions.md#d-238), E-487) is in it.
    Pull request 267 ([KI-235](docs/known-issues.md): the journal of a start on a full disk) is in it since 2026-12-23. TGOS's icon in Plasma's list of icons (E-522) comes with the version's own pull request, 269.
 3. **The cases of the 1.0 list that touch the base again**, on GitHub's machines with that developer build, because a result counts for the
-   version that it was seen with ([release-criteria-1.0.md](docs/release-criteria-1.0.md)): the count of starts, power cuts, a full disk,
+   version that it was seen with ([release-criteria-0.9.md](docs/release-criteria-0.9.md)): the count of starts, power cuts, a full disk,
    sleep, both updates across the base (from 0.1.8 and from 0.1.9), the installer. The cases `a-new-grub-with-the-update` and
    `a-new-grub-with-the-update-and-the-2011-certificates` are in `lab/edge-cases.py` now; they start from a published version ("from-0.1.9", "from-0.1.8").
 4. **Done:** the version is raised to 0.1.10 ([the image and the ISOs](docs/build-and-test.md#the-image-and-the-isos), item 1). `TGOS_RELEASED` in `image/Containerfile` is 2026-12-23; correct it if the release run is later.

@@ -70,7 +70,8 @@ Open faults and residual risks are in [known-issues.md](known-issues.md).
   checks the TPM's certificate, the quote and the boot log, and signs its result
   ([attestation-protocol.md](attestation-protocol.md)).
 - **Dashboard.** A GTK4 and libadwaita program shows the same checks, the games on the PC and the updates
-  ([src/tgos/dashboard](../src/tgos/dashboard)).
+  ([src/tgos/dashboard](../src/tgos/dashboard)). On `dev`, for the version after 0.1.10, it opens in a simple view in everyday words, and a
+  switch shows every check with its proof ([D-325](decisions.md#d-325)).
 - **Updates.** An installed PC follows `ghcr.io/mattgrass2001-bit/tgos:stable` and accepts a new version only with the project's
   signature. The two public keys in the image are for updates only and are not part of the boot chain. There is no fixed
   schedule: a security fix of Bazzite arrives when TGOS publishes a version with it ([updates](install-and-recovery.md#6-updates)).
@@ -111,7 +112,7 @@ decisions, never for an exception. Please report a weakness in private ([SECURIT
 | Know about games and speed | [game-compatibility-matrix.md](game-compatibility-matrix.md), [performance.md](performance.md), [game-performance-measurement.md](game-performance-measurement.md) |
 | See which everyday annoyances of Linux gaming are fixed | [linux-annoyances.md](linux-annoyances.md) |
 | Understand the design, the risks and the rules the code must keep | [architecture.md](architecture.md), [threat-model.md](threat-model.md), [security-invariants.md](security-invariants.md) |
-| See what comes next, and what version 1.0 needs | [roadmap.md](roadmap.md), [release-criteria-1.0.md](release-criteria-1.0.md) |
+| See what comes next, and what versions 0.9 and 1.0 need | [roadmap.md](roadmap.md), [release-criteria-0.9.md](release-criteria-0.9.md), [release-criteria-1.0.md](release-criteria-1.0.md) |
 | Repeat the lab, build the image or make a release | [build-and-test.md](build-and-test.md), [image/README.md](../image/README.md) |
 | Test on real hardware | [physical-validation.md](physical-validation.md) |
 | Read the background research, with sources | [research-report.md](research-report.md), [research/](../research), [related work on pinning the deployment](../research/deployment-pinning.md), [systemd's signed TPM reports](../research/systemd-signed-reports.md), [attesting kernel modules](../research/ima-module-attestation.md) |

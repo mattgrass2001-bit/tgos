@@ -902,6 +902,19 @@ def test_stable_warns_but_moves_when_the_dates_cannot_be_read(tmp_path, new, now
 
 
 @linux
+@pytest.mark.parametrize("now, version, warned", [("0.1.11", "0.1.10", True), ("0.1.11", "0.1.9", True), ("0.2.0", "0.1.12", True), ("0.1.8", "0.1.7", False), ("0.1.10", "0.1.9", False), ("0.1.11", "0.1.12", False),
+                                                   ("0.1.11", "0.1.11", False), ("", "0.1.7", False)])
+def test_stable_says_that_an_older_version_does_not_come_by_itself(tmp_path, now, version, warned):
+    """KI-350, D-304. The move goes on: it keeps the bad version from the PCs that do not have it yet. Numbers, not letters: 0.1.10 is newer than 0.1.9.
+    PCs with 0.1.10 or an earlier version do go back, so nothing is said about those."""
+    r, log = stable(tmp_path, NOW_STABLE=now, VERSION=version, KEYS=json.dumps({v: ["k"] for v in (now, version)}))
+    assert r.returncode == 0, r.stderr
+    said = [line for line in r.stdout.splitlines() if line.startswith("::warning::") and "(D-304)" in line]
+    assert len(said) == (2 if warned else 0) and all(f":{version} has a lower number than {now}." in line and "a new version with a higher number (D-088)" in line for line in said)
+    assert [c for c in log if c.startswith("copy") and c.endswith(":stable")] == [log[-2], log[-1]]
+
+
+@linux
 def test_the_first_stable_compares_no_dates(tmp_path):
     r, log = stable(tmp_path, NOW_STABLE="", NEW_DATE=NOV25, STABLE_DATE=DEC07)
     assert r.returncode == 0 and "::warning::" not in r.stdout and not [c for c in log if "Created" in c]

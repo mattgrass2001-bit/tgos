@@ -70,7 +70,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-025](#d-025) | Round 4c: the code frozen for 0.1.2, four verifier limits documented instead of fixed | accepted | 2026-12-07 |
 | [D-026](#d-026) | The firmware-log rules stay strict; a relaxation for incomplete logs waits for real logs | accepted; decided further by D-107 | 2026-12-08 |
 | [D-027](#d-027) | The installer: Anaconda ISO with the image inside; the kickstart writes the protected parameters | accepted | 2026-12-03 and 08 |
-| [D-028](#d-028) | An older signed version is accepted: it is the way to take a bad version back | accepted | 2026-12-08 |
+| [D-028](#d-028) | An older signed version is accepted: it is the way to take a bad version back | changed by [D-304](#d-304) for the version after 0.1.10; accepted before | 2026-12-08 |
 | [D-029](#d-029) | Going back: `hold`, Bazzite's rollback tools closed, no health check of TGOS's own | accepted | 2026-12-08 to 10 |
 | [D-030](#d-030) | 0.1.6 was published with known issues | accepted | 2026-12-09 |
 | [D-031](#d-031) | Tests record facts, judge them separately, and use the real programs | accepted | 2026-12-03 to 11 |
@@ -186,6 +186,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-196](#d-196) | An old installation's boot loader (KI-233) waits for the base's newer bootupd; TGOS does not move the menu itself | accepted; VIRTUAL | 2026-12-22 |
 | [D-197](#d-197) | Runs of days in a VM that moves between GitHub's machines: the hours in which it runs count for the 1.0 criteria | accepted | 2026-12-22 |
 | [D-198](#d-198) | With less than 64 MB free on a btrfs, the journal of a start stays in memory | accepted; VIRTUAL | 2026-12-22 |
+| [D-199](#d-199) | 0.9 needs everything that the project can test by itself, the rest is left for 1.0; and when testing ends | accepted | 2026-12-23 |
 | [D-200](#d-200) | Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher names it | accepted; extends D-046 | 2026-12-22 |
 | [D-201](#d-201) | A launcher's database is read from a copy, all launchers together get a time limit, and Steam's games never wait for them | accepted | 2026-12-22 |
 | [D-205](#d-205) | The image leaves the desktop without a share of the graphics card's memory until a test on a real card has shown what a share does | done: the test ran (E-444), and D-206 follows from it | 2026-12-22 |
@@ -237,6 +238,9 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-301](#d-301) | Sunshine's virtual display gets a network that leads nowhere | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-300](#d-300) | A program of TGOS makes Steam's folders on an SD card, and follows no link there | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-303](#d-303) | A keyboard that was plugged in while the PC was locked is named in a message after the unlocking | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
+| [D-304](#d-304) | An older version does not come by itself as an update; a bad version is taken back by a new one with a higher number | accepted for the version after 0.1.10, changes [D-028](#d-028); shown in a VM (VIRTUAL) | 2026-12-23 |
+| [D-305](#d-305) | TGOS asks what the address names before an update, and downloads nothing that it would remove again | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
+| [D-306](#d-306) | `wpa_supplicant` and `avahi-daemon`, which read what strangers send, keep only the rights they use | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -253,6 +257,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-256](#d-256) | Why a game closed is read from log files after its end; no process of a game or an anti-cheat is opened, watched or changed | accepted, for the version after 0.1.10; UNIT | 2026-12-22 |
 | [D-257](#d-257) | The explanation says how it knows: written down, known about the game, likely, or not known; TGOS's checks are never shown as the game's, and a likely reason gets a notice only in the first two minutes | accepted, for the version after 0.1.10; UNIT | 2026-12-22 |
 | [D-258](#d-258) | The dashboard shows checks that do not count, and a PC without a verifier, in plain words: grey only where no PC can pass the check yet, a note for a real gap; the results themselves do not change | accepted, for the version after 0.1.10; UNIT, the pages drawn with GTK 4.14 | 2026-12-22 |
+| [D-325](#d-325) | The dashboard opens in a simple view in everyday words; the switch "Advanced" shows every check and its proof, and is remembered. The simple view is never milder than the result, and it cuts no advice | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
 | [D-290](#d-290) | The left Ctrl, the left Alt and Delete, held for five seconds, restart a PC whose screen is dead: the kernel's own key combination, switched on by TGOS | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-23 |
 | [D-291](#d-291) | TGOS tells the player that the graphics card stopped answering: during the game, as the reason when the game closes, and at the next login; by the kernel's log alone | accepted, for the version after 0.1.10; UNIT, VIRTUAL with written lines | 2026-12-23 |
 | [D-292](#d-292) | TGOS restarts nothing by itself after a hang of the graphics card, ends no program for it, and changes no setting of the drivers | accepted, for the version after 0.1.10 | 2026-12-23 |
@@ -967,7 +972,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 
 **An older signed version is accepted: it is the way to take a bad version back**
 
-- **Status:** accepted. The risk stays open on purpose.
+- **Status:** accepted. The risk stays open on purpose. *Changed on 2026-12-23 by [D-304](#d-304), for the version after 0.1.10:* an older version does not come by itself any more, and a bad one is taken back by a new version with a higher number.
 - **Decided:** 2026-12-08 (first review of the update path, UY-6).
 - **Context:** bootc compares only digests, and a signature names the repository but neither the tag nor a date. So a PC
   accepts any signed TGOS image under the rule ([D-012](#d-012)), an older one too.
@@ -1706,7 +1711,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 - **Consequences:** a shutdown that comes while rpm-ostree is at work can take up to 120 s longer, plus one question to rpm-ostree
   (at most 30 s). *Corrected on 2026-12-15 (final review B-6, UNIT with a fake clock):* the wait can last up to
   about 165 s, and about 285 s with the removal; still within `TimeoutStopSec=600`. *Later (E-503):* up to about 530 s,
-  because the removal itself is tried again for up to 180 s ([KI-283](known-issues.md)); D-060's limit of 600 s per command still holds it (UNIT with a fake clock). That happens only when this PC has a failed version on its list. The wait is for any transaction, also one that
+  because the removal itself is tried again for up to 180 s ([KI-283](known-issues.md)); D-060's limit of 600 s per command still holds it (UNIT with a fake clock). That happens only when this PC has a failed version on its list; one that is listed only because it is older than the running one ([D-304](#d-304)) does not count. The wait is for any transaction, also one that
   the user started, because the program cannot tell them apart. D-060's drop-in (`30-`, read after this one) sets 600 s per stop
   command, more than the `20-` drop-in's 180 s.
   Still open: on the bootc path, `bootc upgrade` runs inside the updater and needs no service. rpm-ostree's service ends 60 s
@@ -5261,7 +5266,7 @@ patched packages (2026-12-22).**
 
 - **Status:** accepted. UNIT (E-350, [record](../evidence/edge-cases-1.0/README.md)), with the real programs, the real verifier over
   HTTP and software TPMs.
-- **Decided:** 2026-12-22 (E-350), from the list of edge cases for 1.0 ([release-criteria-1.0.md](release-criteria-1.0.md), 6.12,
+- **Decided:** 2026-12-22 (E-350), from the list of edge cases for 1.0 ([release-criteria-0.9.md](release-criteria-0.9.md), 6.12,
   8.2, 8.5, 8.7, 11.1, 11.5), and agreed with the security audit, which covers the verifier.
 - **Context:** a result carries `issued_at` and `expires_at`, both by the verifier's clock and both signed. The reader compared only
   `expires_at` with its own clock. A PC whose clock chip had gone back to 2001 called every old result of that start valid, and a verifier
@@ -5298,7 +5303,7 @@ patched packages (2026-12-22).**
   greenboot's way back followed a failed count, and a single failing version came to rest at `boot_counter=-2`. Not run: both
   entries with D-176's code (E-273's step 4b). Not shown: a PC, power cuts (every restart was clean), a count with `tgos_left`,
   `rest` not written in the failed start (as after a power cut), the count's PCR 8 events, what a version at rest shows on the desktop. It amends [D-112](#d-112) and [D-135](#d-135).
-- **Decided:** 2026-12-22 (E-352), from the list of edge cases ([release-criteria-1.0.md](release-criteria-1.0.md), section 1) and its principle to
+- **Decided:** 2026-12-22 (E-352), from the list of edge cases ([release-criteria-0.9.md](release-criteria-0.9.md), section 1) and its principle to
   test combinations of failures. Two independent reviews found seven faults in the first version and five in
   the second; each is handled ([review](../evidence/edge-cases-1.0/review.md)). **Amended** on the same day (E-356): the PC comes to rest with a count of
   -2 instead of `boot_success=1`, also with a single version, and an update that is loaded after a failed check is counted. **Amended** once
@@ -5380,7 +5385,7 @@ patched packages (2026-12-22).**
   bootc's own code for signed addresses. VIRTUAL (E-412, [outputs](../evidence/edge-cases-1.0/vm/README.md)): a PC in a VM went through the same changes by its daily
   update. No key of TGOS was ever changed. It adds
   to [D-028](#d-028) and to the steps in `.github/workflows/image.yml`; risk R8 in [threat-model.md](threat-model.md).
-- **Decided:** 2026-12-22, from the edge cases 9.4 to 9.8 ([release-criteria-1.0.md](release-criteria-1.0.md)).
+- **Decided:** 2026-12-22, from the edge cases 9.4 to 9.8 ([release-criteria-0.9.md](release-criteria-0.9.md)).
 - **Context:** each version ships two public keys, the main one and the spare, and a PC accepts an update signed with one of the two that its
   running version ships. With the pairs AB, BC, CD in a row, each version can follow the one before. A PC that was switched off during two changes
   knows A and B, and the newest version is signed with C: it refuses every update from then on, and the updater only says "Some System
@@ -5404,7 +5409,7 @@ patched packages (2026-12-22).**
     project's address. After a theft the release notes have to say: do not go back past this version.
   - An update that was signed with a key before its revocation and is loaded already starts: a loaded version is not checked again. It then takes the
     next version as usual.
-  - Old data in the registry is accepted when it is signed with a key that the PC still trusts ([KI-11](known-issues.md)), and refused when it is not.
+  - Old data in the registry is accepted when it is signed with a key that the PC still trusts ([KI-11](known-issues.md)), and refused when it is not. *Later (2026-12-23):* the version after 0.1.10 removes an older version that an update brings ([D-304](#d-304)).
 - **Evidence:** E-355, [key_changes.py](../evidence/edge-cases-1.0/tools/key_changes.py); E-412, [lab/key-cases.py](../lab/key-cases.py).
 
 ### D-178
@@ -5413,7 +5418,7 @@ patched packages (2026-12-22).**
 
 - **Status:** accepted. UNIT (E-360): the image's own systemd, Plasma and login screen on a real btrfs, no screen, no PC, and SELinux only
   read (the image's policy allows it to `xdm_t` and `unconfined_t`).
-- **Decided:** 2026-12-22, from edge case 5.8 ([release-criteria-1.0.md](release-criteria-1.0.md)).
+- **Decided:** 2026-12-22, from edge case 5.8 ([release-criteria-0.9.md](release-criteria-0.9.md)).
 - **Context:** KDE keeps pictures in files that KWin and the panel map into memory (`~/.cache/*.kcache`, KDE's `KSharedDataCache`). btrfs writes a
   change to a new place. With no free block left it cannot, and a write to mapped memory has no way to report that: the kernel ends the program
   with SIGBUS. So on a full disk KWin crashed eleven times in two seconds and gave up, and the person saw no desktop, or not even the login screen ([KI-229](known-issues.md)).
@@ -5440,7 +5445,7 @@ patched packages (2026-12-22).**
 **Boot files go to a shared EFI partition only when they fit (2026-12-22)**
 
 - **Status:** accepted. VIRTUAL: the installer's part with real ISOs (E-365), the update's part on a PC in a VM (E-368).
-- **Decided:** 2026-12-22, from edge case 3.2 ([release-criteria-1.0.md](release-criteria-1.0.md)).
+- **Decided:** 2026-12-22, from edge case 3.2 ([release-criteria-0.9.md](release-criteria-0.9.md)).
 - **Context:** an installation next to Windows on the same disk uses the EFI partition that Windows made, often 100 MB. TGOS's boot files take 14 MB
   there. Neither Anaconda nor bootupd, which copies them at the very end, looks whether they fit. With 3 MB free the ISO of 0.1.8 worked for nine minutes and
   then stopped with "failed to write boot loader configuration"; two of its files stayed on the full partition, Windows' files were as before.
@@ -5790,7 +5795,7 @@ patched packages (2026-12-22).**
 **A copy of the system's disk is told at each login (2026-12-22)**
 
 - **Status:** accepted. UNIT.
-- **Decided:** 2026-12-22, from edge case 3.6 ([release-criteria-1.0.md](release-criteria-1.0.md)).
+- **Decided:** 2026-12-22, from edge case 3.6 ([release-criteria-0.9.md](release-criteria-0.9.md)).
 - **Context:** people move to a larger disk by copying the old one block by block, and leave both in the PC. Every UUID then exists twice: the EFI
   partition's, `/boot`'s, the system's. In a VM the running system came from the one disk and `/boot` from the other (E-410, KI-231).
 - **Decision:** the user unit `tgos-twin-disk.service` runs at the start of the desktop session. When `/boot`'s UUID is on more than one disk it shows a
@@ -5828,7 +5833,7 @@ patched packages (2026-12-22).**
 **Runs of days are done in a VM that moves between GitHub's machines, and its running hours count (2026-12-22)**
 
 - **Status:** accepted.
-- **Decided:** 2026-12-22, from the edge cases 1.2, 5.13 and 11.7 and the criterion of seven days without a restart ([release-criteria-1.0.md](release-criteria-1.0.md)).
+- **Decided:** 2026-12-22, from the edge cases 1.2, 5.13 and 11.7 and the criterion of seven days without a restart ([release-criteria-0.9.md](release-criteria-0.9.md)).
 - **Context:** no machine of the project stays on for a week. The development PC is a private PC in everyday use and is not available for such a run, a cloud container ends when nobody
   works in it (that ended the first try of twelve hours at the password prompt), and GitHub ends a job after six hours.
 - **Decision:** at the end of a job QEMU stops the VM and writes its memory into a file; the next job goes on with it on another machine
@@ -5838,7 +5843,7 @@ patched packages (2026-12-22).**
   1. A clock in the VM that runs faster. QEMU's `-icount` was tried in five runs for the password prompt, and none was usable; and memory that a service loses
      grows with the work done, not with the clock.
   2. Several runs of five hours, added up. A fault that needs a day to grow would never show.
-  3. A week on the development PC. Tests that a person would have to run are left out ([Left out](release-criteria-1.0.md#left-out-nobody-is-asked)).
+  3. A week on the development PC. Tests that a person would have to run are left out ([Left out](release-criteria-1.0.md)).
 - **Consequences:**
   - The states of the VM are artifacts of a public workflow run for a day, the disk as installed for ten. They hold the published developer build and keys made for this one VM.
   - Each move is a pause of about ten minutes that the VM's clock does not see. The lab sets the time of day afterwards, so a fault that comes from a wrong clock would be the lab's.
@@ -5850,7 +5855,7 @@ patched packages (2026-12-22).**
 **With a full disk the journal of a start stays in memory (2026-12-22)**
 
 - **Status:** accepted. VIRTUAL (E-426); the parts with the image's own systemd on a btrfs, UNIT. On `dev`, unreleased.
-- **Decided:** 2026-12-22, from edge case 5.8 ([release-criteria-1.0.md](release-criteria-1.0.md)).
+- **Decided:** 2026-12-22, from edge case 5.8 ([release-criteria-0.9.md](release-criteria-0.9.md)).
 - **Context:** at each start `systemd-journal-flush.service` lets the journal service move its files from memory to `/var/log/journal`. The service writes the new file
   through a memory mapping, and it does nothing else until the move is done. On a btrfs without a free block the kernel looks for room at each page's first
   write, also in a file that keeps its place (attribute C) and whose room is reserved (`btrfs_page_mkwrite`, seen in the kernel's stack 44 times in a row). When
@@ -5874,6 +5879,34 @@ patched packages (2026-12-22).**
     (**[UNTESTED]**).
   - btrfs may have room for data and none for its own records. `df` then says 0 as well, and the program calls that a full disk.
 - **Evidence:** E-424, E-426, `tests/test_journal_room.py`, `the-login-screen-on-a-full-disk` in [lab/edge-cases.py](../lab/edge-cases.py).
+
+### D-199
+
+**0.9 needs everything that the project can test by itself, and testing has an end (2026-12-23)**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-23. The list of 2026-12-22 asked for all of it before 1.0.
+- **Context:** the list mixed two kinds of cases. Most can be tried in a VM or in a test. Others need a graphics card, a game, an account or PCs that the project does not have, and
+  nobody is asked to run them; so 1.0 could not be reached by work. And nothing said when a VM has been tried enough: rare faults (KI-232, KI-235, KI-284) were found by hundreds of
+  starts, and more starts can always be made.
+- **Decision:**
+  1. What can be tried well enough to judge it is required for **0.9**, the version after 0.1.10 ([release-criteria-0.9.md](release-criteria-0.9.md)). The rest stays for **1.0**
+     ([release-criteria-1.0.md](release-criteria-1.0.md)), and 0.9 names it as not shown.
+  2. "Well enough" is about the part that is TGOS's or the system's. Where a VM shows that part and only a real card or game shows the rest, the case is in both lists, each with its part.
+     So four cases that were left out are in 0.9 now (1.9, 4.10, 5.6, 5.10).
+  3. After the freeze there is one pass of everything on the version itself, with 200 restarts for the rare faults, and after a repair only what it touches
+     ([When testing ends](release-criteria-0.9.md#when-testing-ends)). The seven days without a restart are measured once, before it.
+  4. A fault that was seen once and does not come back within that does not hold the release, unless it can lose data, stop a PC from starting or let a security check pass wrongly.
+- **Why 200 restarts:** none in 100 means, with 95 % confidence, that the fault comes in fewer than about 3 of 100; one that comes in 1 of 70 is still seen three times in
+  four. Half of the 200 go into an update or right after one: KI-284 lost an update there, and ordinary restarts would not have shown it.
+- **Rejected alternatives and why:**
+  1. Everything stays required for 1.0, and versions before it promise nothing. Then no version says what it was tested for.
+  2. The seven days without a restart again on the version itself. They would hold each candidate for a week; five hours with the same measurements show whether something grows faster.
+  3. No limit for the rare faults. A fault in one of a thousand restarts needs about 3000 restarts to be ruled out, and there is always a rarer one.
+- **Consequences:** 0.9 can be released with a rare fault that nobody has seen, or that was seen once and is written down. The verdict in a VM that hides itself (KI-42) and a verifier for the
+  public (KI-31) are limits that 0.9 names. "Twelve hours at every prompt" (11.7) is twelve at the disk password and five at the others, because one job on GitHub's machines ends after
+  355 minutes.
+- **Evidence:** the counts are those of E-364, E-421, E-424 and the records of KI-284.
 
 ### D-200
 **Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher
@@ -7248,6 +7281,59 @@ does (2026-12-22)**
 - **Limits:** the message comes after the unlocking, and a device that types at once is faster. A device can also pretend to be a mouse at first and a keyboard later, or copy the description of the keyboard that is there. A new keyboard at a wireless receiver that was there before, or over Bluetooth, is not named. Neither is one that is there when the PC starts, or that comes in the first minute after that: somebody at a locked PC can restart it with their device in place.
 - **Evidence:** E-604, [record](../evidence/fixes/keyboard-while-locked/README.md), `tests/test_keyboard_notice.py`, `tests/test_devices_while_locked.py`, the VM case `a-keyboard-at-a-locked-pc-is-named-after-the-unlocking`.
 
+### D-304
+
+**An older version does not come by itself as an update; a bad version is taken back by a new one with a higher number (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-605). It changes [D-028](#d-028). Shown in a VM with the whole image (17 of 17 checks); **[UNTESTED]** on a PC and with GitHub's registry.
+- **Context:** D-028 left the risk of an old signed version open on purpose, because moving `stable` back was the way to take a bad version back. Two things have changed since. [D-088](#d-088) says that a take-back is a new version with its own number and its own release run, since only that reaches PCs with added packages. And the list of repaired flaws has grown: each one
+  that a release repairs would come back with an older version.
+- **Decision:**
+  1. After each update `tgos-failed-updates` compares the number of the version that was loaded with the running one's. At the same address a lower number is removed again, in the way that [D-036](#d-036) removes a version that failed here.
+  2. The person is told once, at the first login after the next restart, and `ujust tgos-updates status` and the page Updates name the version and the reason.
+  3. What a person does by hand counts: `ujust tgos-updates back`, a version loaded with `sudo bootc upgrade`, and a change of the address.
+  4. A bad version is taken back by publishing the older content under a higher number. Moving `stable` back still helps at once: it keeps the bad version from the PCs that do not have it yet. The run says both.
+- **What it costs:** a PC that already runs the bad version does not go back the next day by itself. It waits for the new number, which needs a build and a release run, some hours. The daily update looks once a day, so for most PCs that is the same day or one later. Until then nothing tells such a PC that its version was taken back, except the page for releases: the message at the login comes after a restart and names the page Updates, which shows how to go back. A PC that has loaded the bad version and not started it yet starts it at the next restart, as before, and now stays on it.
+- **Rejected:** (1) A second signature that says "this older version may replace that newer one". It would keep the quick way, but the job that moves `stable` would need the signing key, which is kept to one job, and each PC would need a reader of its own for such statements. (2) To compare dates, as rpm-ostree does: TGOS's images carry the date of their Bazzite base, and a later version may have
+  an older base (D-088). (3) A lowest version that is stored on the PC. It would also hold after a person has gone back, and would then refuse the updates in between; the running version is what a person chose. (4) To stop the update before it loads anything, instead of looking at what it loaded: the address can name something else a moment later. It was added on top the same day ([D-305](#d-305)).
+- **Consequences:** the threat model's row is **[PARTIAL]** now, no longer open. What stays is in the [record](../evidence/fixes/older-update/README.md#what-stays). The most important: whoever changes what the address names can still withhold newer versions, and nothing tells the PC.
+- **Evidence:** E-605, [record](../evidence/fixes/older-update/README.md), `tests/test_older_update.py`, the VM case `an-older-version-does-not-come-by-itself`.
+
+### D-305
+
+**TGOS asks what the address names before an update, and downloads nothing that it would remove again (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-606). It adds to [D-036](#d-036) and [D-304](#d-304). Shown in a VM with the whole image (17 of 17 checks); **[UNTESTED]** on a PC and with GitHub's registry on a whole system.
+- **Context:** `tgos-failed-updates` removed a version that failed here, that a person left, or that is older than the running one after the daily update had loaded it. That cost what a person had loaded for the next start, and probably a download each day when the version was not on the PC any more (0.27 GB for 0.1.9 on a PC with 0.1.8, more with another base). An older version could also start after a shutdown in the middle of the update.
+- **Decision:**
+  1. `uupd` starts `bootc` and `rpm-ostree` through two small programs, which it is told by the environment. Before an upgrade they ask the registry for the digest and the version that the address names.
+  2. If that version would have to be removed again, the upgrade is left out, and the journal says why. The rest of `uupd`'s work goes on.
+  3. Without an answer the upgrade goes on. The look afterwards stays, because the address may name something else a moment later.
+  4. The image build stops when `uupd` no longer takes its tools from the environment, and when one of the two programs does not hand on to its tool.
+- **Rejected:** (1) To switch off `uupd`'s system part for one run, by a configuration file or by its command line: the question would come before `uupd` has looked at the network and the battery, and the command of the unit would have to be repeated in TGOS's drop-in. (2) To replace `/usr/bin/bootc`: a person's own command would be changed too. (3) `bootc upgrade --check` or `rpm-ostree upgrade --check`: two answers in two forms, written for people to read, and `bootc` updates no PC with added packages. (4) To ask only when the list is not empty: an older version would still be loaded once. (5) To check the signature of the answer: it decides only that nothing is installed.
+- **Consequences:** each daily update sends one request more, of some kilobytes. When a newer version is loaded and the address then goes back past the running version, the loaded one stays and starts; before, it was replaced and removed by accident. A version is taken back by a higher number ([D-304](#d-304)). With an error in the two programs `uupd` could not update the system at all; they do nothing but ask and hand on, and the build tries both.
+- **Evidence:** E-606, [record](../evidence/fixes/ask-before-the-update/README.md), `tests/test_ask_first.py`, the VM case `an-older-version-does-not-come-by-itself`.
+
+### D-306
+
+**wpa_supplicant and avahi-daemon keep only the rights they use (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-607). Shown in a small VM and in a VM with the whole image, where SELinux runs too (31 of 31 checks, VIRTUAL); **[UNTESTED]** with a real Wi-Fi card.
+- **Context:** both run at every start and read what strangers send: `wpa_supplicant` the frames of every radio nearby, before any password was checked, and `avahi-daemon` the questions and answers of every computer of the network. The base starts both as root without any
+  limit but SELinux's ([KI-352](known-issues.md)). `NetworkManager` and `bluetoothd` have limits from their makers. The NixOS distribution limits these two in the same way ([wpa_supplicant](https://github.com/NixOS/nixpkgs/blob/master/nixos/modules/services/networking/wpa_supplicant.nix),
+  [avahi-daemon](https://github.com/NixOS/nixpkgs/blob/master/nixos/modules/services/networking/avahi-daemon.nix)), so there is experience with it.
+- **Decision:**
+  1. A file beside each unit, `20-tgos-sandbox.conf`, leaves `wpa_supplicant` 4 of root's 41 rights and `avahi-daemon` 6. The files of the system are read-only for both, and so is `/run` but for the folder of each. Neither can load modules or BPF programs, make namespaces, open disks and
+     keyboards, or change kernel settings, except that `wpa_supplicant` may change those of network cards. Of the system calls they get those that services usually need.
+  2. `NoNewPrivileges=`, which NixOS sets, is left out. Fedora's SELinux policy lets systemd change to the domains `NetworkManager_t` and `avahi_t` only without it. With it the program would start and work, but in `init_t`, systemd's own domain, which may do nearly everything.
+  3. The build stops when the base starts one of the two in another way, sets one of these words itself, or when systemd does not take the limits as they stand (`image/build/network-services.py`).
+- **Rejected:** (1) An account of its own and an empty folder as root for `wpa_supplicant`, as in NixOS: certificates in home folders would no longer be found. (2) `iwd` in the place of `wpa_supplicant`: it does not do all kinds of company networks, and Bazzite left it again (its `bazzite-iwd-migration`). (3) The same for `NetworkManager`: it
+  starts VPN programs and scripts, whose needs nobody here has read.
+- **Consequences:** what was tried works as before, with `wpa_cli` too (E-607). A key for a company's network in the PC's TPM is not reached any more, since the TPM is not among the devices; a smart card is asked over the socket of `pcscd` and should work **[UNTESTED]**. A log file of `wpa_supplicant` in `/var/log`, or a global control socket (`-g`) in `/run`, needs a line `ReadWritePaths=`; without it no log is written, and nothing says so.
+  The way back, for each of the two: `sudo mkdir -p /etc/systemd/system/wpa_supplicant.service.d && sudo touch /etc/systemd/system/wpa_supplicant.service.d/20-tgos-sandbox.conf`, and a restart of the PC.
+- **Limits:** `wpa_supplicant` still is root's program: it may change the network and read every file that SELinux lets it read. That neither of the two asks systemd over the bus to start a program with all rights is up to SELinux alone. The kernel's own Wi-Fi code and `NetworkManager`, which reads the network's answers for the PC's address, are as before.
+- **Evidence:** E-607, [record](../evidence/fixes/network-services-sandbox/README.md), `tests/test_network_services.py`, the VM case `the-networks-services-keep-only-what-they-use`.
+
 ### D-225
 
 **0.1.9 keeps the Bazzite base of 0.1.8; the newer base is the first work for 0.1.10 (2026-12-22)**
@@ -7592,6 +7678,34 @@ does (2026-12-22)**
 - **Rejected:** hiding the four checks (SB-5 is a real gap, and K-11 is how a tester sees that pinning works). Grey for every K-11 failure on a version without the mark: another problem beside it, such as a PCR 11 log that does not fit, would be hidden (found by
   the review of the first wording).
 - **Evidence:** E-531, `tests/test_dashboard_plain.py`.
+
+### D-325
+
+**The dashboard opens in a simple view, and a switch shows the technical one (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-630). UNIT; the pages were drawn with real GTK 4.14 in a container. Not seen on a KDE desktop.
+- **Context:** the dashboard's first page says "Local verification on this machine: the measured boot log is checked against this machine's TPM PCRs". That is exact, and a player who wants to know whether a game
+  will start cannot use it. [D-258](#d-258) gave plain words to four checks that do not count. The checks that do count, and what to do about them, stayed technical.
+- **Decision:**
+  1. The window opens in the **simple view** for everybody, also after an update from a version without it. It has the pages Overview, Games, Updates and Problems. Overview says whether this PC meets the security
+     requirements, what is wrong, what to do, what was checked in five lines, and what is good to know.
+  2. The switch **Advanced** in the header bar (Alt and A) shows all six pages as they were before. The choice is kept as an empty file in the person's own settings, `~/.config/tgos/dashboard-advanced`. A page that only the
+     Advanced view has (`--page checks`, `--page attestation`) opens it for that window alone.
+  3. **The simple view hides terms, never a problem.** The words come from the same model as the Advanced view, after the verdict was made. The page is never milder than the verdict, and it is green only when the verdict is met,
+     fresh, from this PC and not from a virtual machine. Every failed or unclear check that counts has a line. Three kinds share one line instead: checks that only wait for another failed one, for example because the
+     record of the start is not proven (the page counts them, and the Advanced view names them); checks without any result; and what General mode itself switches off, as long as a restart is all that it needs. An added start option or a driver without a signature is named in General mode too, because the restart does not repair it.
+  4. **No advice is cut.** The engine's advice is translated sentence by sentence, and a sentence that is not known word for word stands there as it is, under "What to do, in technical words". [sentences.md](../evidence/simple-dashboard/sentences.md) holds
+     every pair of sentences, and a test compares it with the code, so a change on either side has to be read again. Commands stay complete. The advice about Windows' BitLocker recovery key stands before the steps, wherever they lead into the BIOS
+     settings or change the firmware: nobody can read the page there.
+  5. A check, a warning or a message that the simple view does not know is shown in its own technical words. It is not left out. Notes that are only information stand in the Advanced view alone. The page Problems quotes the engine too, so its advice is translated in the same way.
+  6. The short names of the checks (SB-1) stay beside the lines, small, because the help pages and the reports use them.
+- **What does not change:** which checks there are and what each one answers, the verdict, the exit codes, what a verifier counts, and which files the window accepts ([INV-18](security-invariants.md#inv-18)). `--screenshot` draws the Advanced view
+  unless `--view simple` is given, so the pictures of releases stay comparable.
+- **What changes outside the simple view:** two advices in `tgos status`: for SB-3, when the list of added keys could not be read, "delete no key" in place of "remove keys", and for K-2, an unsigned driver is named also when there is no record of the
+  start. `tgos why` and its notice count more exactly which checks failed on their own and which only wait for another one. `--dump-model` has two more keys, `.games.untrusted` and `.notices[].kind`.
+- **Rejected:** a second program for beginners (two programs can disagree). Asking at the first start which view a person wants (somebody who does not know the terms cannot answer that). Keeping the Advanced view for people who used the
+  dashboard before (one click brings it back, and stays). Hiding the notes that do not count (SB-5 is a real gap). A click on each line for its details (the page would be the Advanced view again).
+- **Evidence:** E-630, [record](../evidence/simple-dashboard/README.md), `tests/test_dashboard_simple.py`, `tests/test_dashboard_window.py`.
 
 ### D-290
 

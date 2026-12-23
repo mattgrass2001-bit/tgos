@@ -171,7 +171,7 @@ journal_before() {  # the journal of the start before this one: TGOS's program a
     sudo journalctl -b -1 -o cat --no-pager 2>&1 | grep -E 'tgos-failed-updates|the update loaded|could not be kept out|cannot tell either|inaliz' | cut -c1-600; true" 2>&1 || true
 }
 journal() {  # [UNIT]: this start's journal, as text
-  gssh "sudo journalctl -b ${1:+-u $1} -o cat --no-pager 2>&1 | grep -E 'tgos-failed-updates|version .* (started|was started|failed|could not)|the update loaded|Updates (Completed|finished)|\"module\":\"system\"' | cut -c1-600; true" 2>&1 || true
+  gssh "sudo journalctl -b ${1:+-u $1} -o cat --no-pager 2>&1 | grep -E 'tgos-failed-updates|version .* (started|was started|failed|could not)|names version|the update loaded|Updates (Completed|finished)|\"module\":\"system\"' | cut -c1-600; true" 2>&1 || true
 }
 protected() {  # Protected Gaming Mode, and the verdict
   local o; o=$(gssh 'set +e; tgos mode status 2>&1 | head -1; sudo tgos status >/dev/null 2>&1; echo "tgos status: exit $?"' 2>&1 || true); echo "$o"
@@ -288,7 +288,7 @@ gssh 'sudo rm -f /run/systemd/system/uupd.service.d/99-lab-hold.conf; sudo syste
 o=$(gssh 'for i in $(seq 1 360); do case "$(systemctl show -p ActiveState --value uupd.service)" in active|activating|deactivating|reloading) sleep 5 ;; *) break ;; esac; done
   echo "uupd.service: $(systemctl show -p ActiveState,Result --value uupd.service | tr "\n" " ")"' 2>&1 || true); echo "$o"
 o=$(journal uupd.service); echo "$o"
-prog "$o" "It was removed again" "the daily update loaded the newer version again, and TGOS removed it"
+has "$o" "It was (removed again|not loaded)" "the daily update offered the newer version again, and TGOS removed it, or did not load it (D-305)"
 prog "$o" "which was left with \`ujust tgos-updates back\`" "and the journal says why"
 expect_state "*$A | $B" "nothing is loaded for the next start; the boot menu is as before"
 
@@ -353,7 +353,7 @@ o=$(gssh 'systemctl cat uupd.service 2>&1 | grep "^ExecStart="; sudo journalctl 
 has "$o" "^ExecStart=/usr/bin/uupd --log-level=debug --json$" "uupd's command is the one that the hold below runs"
 says "$o" "journal of the start before: kept" "the VM keeps the journal of a start after it ends (the shutdown is read from it)"
 o=$(gssh 'sudo mkdir -p /run/systemd/system/uupd.service.d
-  printf "[Service]\nExecStart=\nExecStart=/bin/sh -c \"/usr/bin/uupd --log-level=debug --json; exec /usr/bin/sleep 900\"\n" \
+  printf "[Service]\nExecStart=\nExecStart=/bin/sh -c \"/usr/bin/uupd --log-level=debug --json; exec /usr/bin/sleep 900\"\nUnsetEnvironment=UUPD_BOOTC_BINARY UUPD_RPMOSTREE_BINARY\n" \
     | sudo tee /run/systemd/system/uupd.service.d/99-lab-hold-after.conf >/dev/null
   sudo systemctl daemon-reload; sudo systemctl start --no-block uupd.service
   for i in $(seq 1 360); do
@@ -438,7 +438,7 @@ says "$s" "$B/user" "and the version the person left is still on it"
 o=$(gssh 'sudo timeout 1800 systemctl start uupd.service; echo "uupd.service: exit $?"' 2>&1 || true); echo "$o"
 expect_state "*$A | $C" "the next daily update did not leave the failing version loaded"
 o=$(journal uupd.service); echo "$o"
-prog "$o" "It was removed again" "the daily update loaded it again, and TGOS removed it"
+has "$o" "It was (removed again|not loaded)" "the daily update offered it again, and TGOS removed it, or did not load it (D-305)"
 prog "$o" "which failed its start-up health check on this PC on" "and the journal says why"
 reboot_wait
 expect_state "*$A | $C" "after a restart the older version runs"

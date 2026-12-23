@@ -7,4 +7,5 @@ for n in tgos tgos-nvidia; do [[ -n "$(list show "$VERSION" "$n")" ]] || { echo 
 KEYS=$(python3 -I -c 'import json, sys; print(json.dumps({v: e["keys"] for v, e in json.load(open(sys.argv[1])).items()}))' "$REPO/release/tested-images.json")
 box -e TOKEN -e OWNER -e VERSION="$VERSION" -e REGISTRY="$REGISTRY" -e D_tgos="$(list show "$VERSION" tgos)" -e D_nvidia="$(list show "$VERSION" tgos-nvidia)" -e KEYS="$KEYS" \
   -v "$REPO/.github/scripts/registry.sh:/registry.sh:ro" -v "$REPO/.github/scripts/stable-in-container.sh:/run.sh:ro" --tmpfs /keys:mode=0700 --entrypoint bash "$TOOLS" /run.sh
-echo "### All PCs now get $VERSION" >>"$GITHUB_STEP_SUMMARY"
+{ echo "### \`stable\` is now $VERSION"; echo
+  echo "PCs with an earlier version get it with their next daily update. A PC with a later version keeps that one, unless it has 0.1.10 or an earlier version (D-304)."; } >>"$GITHUB_STEP_SUMMARY"

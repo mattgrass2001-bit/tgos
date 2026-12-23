@@ -1,4 +1,4 @@
-"""lab/edge-cases.py without a lab: it covers what docs/release-criteria-1.0.md says is left for a VM, and its cases hold together."""
+"""lab/edge-cases.py without a lab: it covers what docs/release-criteria-0.9.md says is left for a VM, and its cases hold together."""
 import base64
 import calendar
 import contextlib
@@ -11,6 +11,7 @@ import random
 import re
 import shlex
 import socket
+import struct
 import subprocess
 import sys
 import tarfile
@@ -38,7 +39,7 @@ IMAGES = {n: "sha256:" + str(i) * 64 for i, n in enumerate(("older", "good", "ha
 
 def rows():
     """(number, where it runs, state) of each case in the page."""
-    for line in (REPO / "docs/release-criteria-1.0.md").read_text().split("\n"):
+    for line in (REPO / "docs/release-criteria-0.9.md").read_text().split("\n"):
         cells = [c.strip() for c in line.strip().strip("|").split(" | ")]
         if re.fullmatch(r"\d+\.\d+", cells[0]) and re.fullmatch(r"U|V|U, V", cells[-2]):
             yield cells[0], cells[-2], cells[-1]
@@ -52,6 +53,13 @@ def test_every_case_that_the_page_leaves_to_a_vm_has_a_place():
     assert not here & set(ec.BY_HAND)
     left = {no for no, (where, state) in page.items() if "V" in where and not state.startswith(("**shown**", "**open**"))}
     assert left - here - set(ec.BY_HAND) == set()
+
+
+def test_the_table_of_what_is_left_names_exactly_the_cases_that_are_not_shown():
+    text = (REPO / "docs/release-criteria-0.9.md").read_text()
+    table = text.split("## What is left\n")[1].split("\n## ")[0]
+    named = [no for line in table.split("\n") if re.match(r"\| \d", line) for no in re.findall(r"\d+\.\d+", line.split("|")[1])]
+    assert sorted(named) == sorted(no for no, _, state in rows() if not state.startswith("**shown**"))
 
 
 class Modules:
@@ -617,7 +625,7 @@ class Dry(ec.Edge):
         self.awake = self.awake or command in ("send-key", "set_link")
         if isinstance(self.disks, DeadScreen):
             self.disks.qmp(command, **arguments)
-        if hasattr(self.disks, "key"):
+        if hasattr(self.disks, "key") and command == "send-key":
             self.disks.key(arguments["keys"][0]["data"])
         if command == "system_reset" and self.crashes.ended == "shutdown":
             self.crashes.ended = "reset"
@@ -650,15 +658,196 @@ def without_a_vm(tmp_path, monkeypatch):
     monkeypatch.setenv("LAB_CA", str(tmp_path / "ca"))
 
 
+class Desk:
+    """A desktop with what is plugged in and who sits at it. LACKS: what this PC does not do as it should."""
+
+    def __init__(self, v, monkeypatch, *lacks):
+        self.v, self.lacks, self.monitor, self.at_the_seat, self.who, self.second, self.desktop = v, lacks, "connected", "tgos", "tgos", False, 100
+        self.reports, self.sound, self.recording, self.locked = 0, True, 0, False
+        monkeypatch.setattr(ec, "Monitor", lambda path: self)
+        monkeypatch.setattr(ec, "at_the_blue_screen", lambda v: self)
+        self.s = self
+
+    def pull(self):
+        self.monitor = "disconnected"
+
+    def size(self, width, height):
+        self.monitor = "connected" if width and "a monitor that comes late" not in self.lacks else "disconnected"
+        self.desktop += "a desktop that stays" in self.lacks
+
+    def visit(self, what, meanwhile):
+        self.v.awake = "a screen that waits" in self.lacks
+        meanwhile()
+        self.v.awake = True
+        if "a key that is taken" in self.lacks:
+            raise TimeoutError("'Reboot' was not on the screen")
+
+    def close(self):
+        pass
+
+    def key(self, key):
+        self.second = self.second or self.at_the_seat == "plasmalogin"
+        if key == "ret":
+            self.at_the_seat, self.locked = self.who, "a lock that opens" in self.lacks and self.locked
+
+    def ssh(self, command):
+        if "xargs" in command and "/sys/class/drm/card*-*/status" in command:
+            return 0, self.monitor + ("\n1920x1080" if "modes" in command else "")
+        if "xargs" in command and "--failed" in command:
+            return 0, ""
+        if found := re.search(r"PreselectedUser=([\w-]+)", command):
+            self.who = found[1]
+        if "SwitchToGreeter" in command:
+            self.at_the_seat = "plasmalogin"
+        self.locked = self.locked or command.startswith("loginctl lock-session")
+        if command.endswith("-p Class -p LockedHint"):
+            return 0, f"LockedHint={'yes' if self.locked else 'no'}\nClass=user"
+        if "NRestarts plasmalogin.service" in command:
+            return 0, "7" if "a login screen that waits" in self.lacks else "0"
+        if "coredumpctl" in command:
+            return 0, ""
+        if "loginctl show-session $(" in command:
+            return 0, self.at_the_seat
+        if command.startswith("sudo -u lab-second"):
+            self.second, self.at_the_seat = False, "tgos"
+            self.reports = 0 if "a program that goes on" in self.lacks else self.reports
+        if command == "pgrep -u lab-second -x plasmashell":
+            return int(not self.second), ""
+        if "grep -c 'frames in'" in command:
+            self.reports += "a program that goes on" not in self.lacks or not any("SwitchToGreeter" in a[1] for a in self.v.asked if a[0] == "ssh")
+            return 0, str(self.reports)
+        if "-x plasmashell; " in command or command.endswith("-x plasmashell"):
+            return 0, str(self.desktop)
+        if command.startswith("echo 1 | sudo tee /sys/bus/pci/devices/"):
+            self.sound = False
+        if "/sys/bus/pci/rescan" in command:
+            self.sound = "devices that come back" not in self.lacks
+        if command == "cat /proc/asound/cards":
+            return 0, " 0 [chip]" if self.sound else "--- no soundcards ---"
+        if command.startswith("pactl list short"):
+            kind = command.split()[3]
+            names = {"sinks": ["alsa_output.a", "alsa_output.b", "alsa_output.c"], "sources": ["alsa_output.a.monitor", "alsa_input.c"]}.get(kind, []) if self.sound else ["auto_null"]
+            return 0, "7" if "cut -f2" in command else names[0] if "awk" in command else "\n".join(f"{n}\t{name}\tPipeWire" for n, name in enumerate(names))
+        if "ActiveState -P NRestarts lab-plays" in command:
+            return 0, "active 0 active 0" if self.sound or "programs without sound" not in self.lacks else "failed 0 active 0"
+        if "lab-recording.raw 2" in command:
+            self.recording += 1000
+            return 0, str(self.recording)
+        if "wineserver" in command:
+            return 0, "\n".join(f"/x/{p}/files/bin/wineserver" for p in ("GE", "UMU")[:1 if "a Proton of its own" in self.lacks else 2])
+        if "said.txt" in command:
+            return 0, "120"
+        return None
+
+
+DESKS = ("a-start-without-a-monitor", "two-protons-at-once", "another-person-at-the-screen", "the-sound-devices-go", "hours-at-the-screen-for-the-key")
+
+
+@pytest.mark.parametrize("name, lacks, said", [
+    ("a-start-without-a-monitor", "a monitor that comes late", "the monitor is connected: disconnected"),
+    ("a-start-without-a-monitor", "a desktop that stays", "and the desktop is the same one"),
+    ("a-start-without-a-monitor", "a login screen that waits", "the login screen's programs waited quietly (started again 7 times"),
+    ("two-protons-at-once", "a Proton of its own", "each with a Wine of its own"),
+    ("another-person-at-the-screen", "a program that goes on", "and the program goes on drawing"),
+    ("another-person-at-the-screen", "a lock that opens", "the first person is at the screen again, in the same desktop: Class=user LockedHint=yes"),
+    ("the-sound-devices-go", "programs without sound", "both programs still run without one"),
+    ("the-sound-devices-go", "devices that come back", "the devices are back"),
+    ("hours-at-the-screen-for-the-key", "a screen that waits", "nobody has pressed a key"),
+])
+def test_a_desk_that_lacks_something_does_not_pass(name, lacks, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Desk(v, monkeypatch, lacks)
+    ec.CASES[name][0](v)
+    assert v.r.bad and any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
+
+
+def test_a_key_that_is_not_taken_ends_the_case(tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Desk(v, monkeypatch, "a key that is taken")
+    with pytest.raises(ec.Failed, match="the key could not be enrolled"):
+        ec.hours_at_the_screen_for_the_key(v)
+
+
+def test_the_monitor_speaks_to_qemus_vnc_server(tmp_path):
+    """The server's side as in RFC 6143, and each size as the client's message SetDesktopSize: 0 by 0 is a pulled cable."""
+    got = []
+
+    def serve(listener):
+        s, _ = listener.accept()
+        with s, s.makefile("rb") as f:
+            s.sendall(b"RFB 003.008\n")
+            got.append(f.read(12))
+            s.sendall(b"\1\1")
+            got.append(f.read(1))
+            s.sendall(bytes(4))
+            got.append(f.read(1))
+            s.sendall(struct.pack(">HH16xI", 1280, 800, 4) + b"QEMU")
+            got.append(f.read(8))
+            got.append(f.read(3 * 24))
+    with socket.socket(socket.AF_UNIX) as listener:
+        listener.bind(str(tmp_path / "vnc.sock"))
+        listener.listen()
+        server = threading.Thread(target=serve, args=(listener,))
+        server.start()
+        monitor = ec.Monitor(tmp_path / "vnc.sock")
+        monitor.pull()
+        monitor.size(1920, 1080)
+        server.join(10)
+    assert got[:4] == [b"RFB 003.008\n", b"\1", b"\1", struct.pack(">BxHi", 2, 1, -308)]
+    assert [struct.unpack(">BxHHBxIHHHHI", got[4][n:n + 24])[1:3] for n in (0, 24, 48)] == [(1280, 800), (0, 0), (1920, 1080)]
+    assert {got[4][n] for n in (0, 24, 48)} == {251}
+
+
+@pytest.mark.parametrize("wrong, bad", [("", 0), ("online", 7), ("the clock stands still", 7), ("another service fails", 2), ("it does not switch off", 7)])
+def test_the_first_week_without_the_internet_is_one(wrong, bad, tmp_path, monkeypatch):
+    """The installation and seven days later each start are without a way out, each a day further; only the last start has one."""
+    monkeypatch.setattr(ic.time, "sleep", lambda s: None)
+    monkeypatch.setattr(ic.Pc, "answers", lambda self, partitions: tmp_path / "oemdrv.iso")
+    v, started, asked, on = ic.Pc(ec.Report(tmp_path / "case.txt"), tmp_path / "x.iso"), [], [], []
+    v.dir = tmp_path
+    (tmp_path / "logs").mkdir()
+
+    def start(extra="", wait=True, **env):
+        started.append((re.search(r"base=(\S+?)T", extra), env))
+        on[:] = [calendar.timegm(time.strptime(re.search(r"base=(\S+)", extra)[1], "%Y-%m-%dT%H:%M:%S"))]
+        if "x.iso" in extra:                                                      # the installer switches the PC off
+            (tmp_path / "logs/serial.log").write_text(ic.DONE)
+            on.clear()
+
+    def ssh(command, timeout=900):
+        assert subprocess.run(["bash", "-n", "-c", command], capture_output=True).returncode == 0, command
+        if command != ec.AGAIN:
+            asked.append(command)
+        if "systemctl poweroff" in command and wrong != "it does not switch off":
+            on.clear()
+        broken = "uupd.service other.service" if wrong == "another service fails" and "start uupd.service" in " ".join(asked[-2:-1]) else ""
+        for ask, answer in (("/dev/tcp/1.1.1.1", (0 if wrong == "online" else 1, "")), ("start uupd.service", (0, "exit 1")), ("bootc upgrade --check", (0, "exit 0")), ("systemctl --failed", (0, broken)),
+                            ("date +%s", (0, str(int(time.time()) if wrong == "the clock stands still" else on and on[0] + 90))), ("--failed", (0, "")), (ec.AGAIN, (0, "")),
+                            ("sudo tgos status", (3, "")), ("/etc/subuid", (0, "tgos:100000:65536\ntgos:100000:65536")), ("-x plasmashell", (0, "100"))):
+            if ask in command:
+                return answer
+        return 0, ""
+    v.start, v.ssh, v.up, v.off, v.picture, v.running, v.qmp = start, ssh, lambda *a: "", on.clear, lambda name: None, lambda: bool(on), lambda *a, **kw: {}
+    ic.CASES["the-first-week-without-the-internet"][0](v)
+    assert v.r.bad == bad
+    assert [env.get("LAB_NET") for _, env in started] == ["restrict=on"] * 8 + [None]
+    days = [calendar.timegm(time.strptime(base[1], "%Y-%m-%d")) for base, _ in started]
+    assert [b - a for a, b in zip(days, days[1:])] == [86400] * 8
+    assert sum("start uupd.service" in c for c in asked) == 2 and "bootc upgrade --check" in asked[-1]
+    assert "${LAB_NET:+,$LAB_NET}" in (REPO / "lab/vm-start.sh").read_text()
+
+
 @pytest.mark.parametrize("name", ec.CASES)
 def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
     v = Dry(tmp_path)
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
-    v.disks = {"a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
+    v.disks = {"an-older-version-does-not-come-by-itself": lambda: OlderUpdate(v), "a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
-               "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: None)()
+               "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
     ec.CASES[name][0](v)
     assert v.r.good and not v.r.bad, "a check that a healthy PC does not pass"
     for kind, *rest in v.asked:
@@ -682,7 +871,7 @@ def test_all_leaves_out_the_cases_that_take_as_long_as_they_are_told():
     """`all` is for the cases that end by themselves; --hours is a week by default."""
     text = (REPO / "lab/edge-cases.py").read_text()
     assert '"all" in a.cases and c[3])' in text
-    assert {n for n, c in ec.CASES.items() if not c[3]} == {"days-without-a-restart", "starts-until-one-waits", "hours-at-the-boot-menu", "hours-at-the-login-screen"}
+    assert {n for n, c in ec.CASES.items() if not c[3]} == {"days-without-a-restart", "starts-until-one-waits", "hours-at-the-boot-menu", "hours-at-the-login-screen", "hours-at-the-screen-for-the-key"}
 
 
 @pytest.mark.parametrize("without, bad", [("set", 1), ("told", 7), ("second", 2), ("ordered", 1), ("frozen", 1), ("locks", 2), ("kept", 1)])
@@ -1200,7 +1389,7 @@ def test_the_cases_of_the_keys_hold_together(name, tmp_path, monkeypatch):
             if command == "rpm-ostree status --json":
                 return 0, json.dumps({"deployments": [{"version": "x", "container-image-reference-digest": self.images[n], "booted": n == self.now, "staged": n == self.staged}
                                                       for n in dict.fromkeys(filter(None, (self.staged, self.now)))]})
-            if "systemctl start uupd.service" in command:
+            if "systemctl start uupd.service" in command and not (self.careful and list(kc.VERSIONS).index(self.stable) < list(kc.VERSIONS).index(self.now)):      # D-304
                 self.load(self.stable)
             if m := re.search(r"bootc switch .*:(\S+) 2>&1", command):
                 self.load(self.stable if m[1] == "stable" else list(kc.VERSIONS)[int(m[1][-1])])
@@ -1772,6 +1961,42 @@ def test_the_program_that_asks_the_pc_reads_the_folders_with_programs(tmp_path):
         assert not re.search(r"^/(?:tmp|root|home|var/lib|proc)/", done.stdout, re.M)
     else:
         assert "Error" in done.stderr or re.search(r"\d+ programs", done.stdout)
+
+
+class NetworkServices:
+    """The test of wpa_supplicant and avahi-daemon (KI-352), as it comes back from the PC."""
+
+    def __init__(self, **change):
+        self.checks, self.bad, self.end, self.refused, self.sent = 28, "", True, "", set()
+        self.__dict__.update(change)
+
+    def ssh(self, command):
+        if "base64 -d >/var/tmp/lab-hostapd/" in command:
+            self.sent.add(command.rpartition("/")[2])
+            compile(base64.b64decode(command.split()[1]), "sent", "exec")
+        if "guest.py" in command and "sudo python3" in command:
+            assert self.sent == {"guest.py", "probe.py"} and "cp usr/bin/hostapd ." in command
+            lines = [f"ok   check {n}" for n in range(self.checks)]
+            if self.bad:
+                lines[5] = f"BAD  {self.bad}"
+            return 0, "\n".join(["wpa_supplicant: user 0", *lines, "TRIED wpa_supplicant: write in /usr: EROFS", "JOURNAL x", *([f"checks failed: {int(bool(self.bad))}"] if self.end else ["Traceback"])])
+        if "ausearch --input-logs -m avc" in command:
+            return 0, self.refused
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"checks": 27}, "with 27 checks"), ({"end": False}, "without its last line"), ({"bad": "the PC joins a network with no password"}, "the PC joins a network with no password"),
+    ({"refused": 'avc:  denied  { read } for  pid=1 comm="wpa_supplicant" name="x"'}, "SELinux refused neither of them anything: avc"), ({"refused": 'avc:  denied  { read } for  pid=1 comm="other" name="x"'}, None),
+    ({"refused": 'avc:  denied  { unlink } for  pid=1 comm="wpa_supplicant" name="wpa_supplicant.conf" dev="x"'}, None), ({"refused": 'avc:  denied  { read } for  pid=1 comm="wpa_supplicant" name="wpa_supplicant.config"'}, "SELinux refused neither"),
+], ids=["healthy", "a check less", "no end", "a network fails", "SELinux", "SELinux, another program", "SELinux, its own list", "SELinux, another name"])
+def test_the_case_of_the_networks_services_sees_what_is_wrong(change, says, tmp_path):
+    v = Dry(tmp_path)
+    v.disks = NetworkServices(**change)
+    ec.the_networks_services_keep_only_what_they_use(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else len(failed) == 1 and says in failed[0], failed
 
 
 class Radio:
@@ -2528,6 +2753,50 @@ def test_the_case_of_input_remappers_helper_sees_what_is_wrong(change, says, tmp
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert not failed if says is None else failed and says in failed[0], failed
+
+
+class OlderUpdate:
+    """A PC whose updates go to an older version (KI-350): "asks" is whether TGOS leaves it out before the update, "removes" and "leaves" what it does when the update, or a person, has loaded it."""
+
+    def __init__(self, v, asks=True, removes=True, says=True, tells=True, leaves=True, forgets=True):
+        self.v, self.asks, self.removes, self.says, self.tells, self.leaves, self.forgets, self.by_hand, self.asking = v, asks, removes, says, tells, leaves, forgets, False, asks
+
+    def ssh(self, command):
+        v = self.v
+        if "UnsetEnvironment=UUPD_" in command:
+            self.asking = False
+        elif "rm /run/systemd/system/uupd.service.d" in command:
+            self.asking = self.asks
+        if "bootc upgrade" in command:
+            self.by_hand = True
+        elif "start uupd.service" in command and v.now == "good" and v.served == "older":
+            v.next = "older" if self.by_hand and self.leaves or not self.by_hand and not self.asking and not self.removes else "good"
+            return 0, "exit 0"
+        if "the update loaded version" in command:
+            if self.asking:
+                return 0, "ghcr.io/x names version 0.1.9 now, which is older than the running version, 0.1.10. It was not loaded: an older version"
+            return 0, "the update loaded version 0.1.9, which is older than the running version, 0.1.10. It was removed again; an older version" if self.removes else ""
+        if "tgos-updates status" in command:
+            return 0, "Versions that updates skip:\n  - 0.1.9 (0123456789ab), older than 0.1.10, which ran here" if self.says else "Versions that updates skip: none."
+        if "/run/tgos/update-notice.json" in command:
+            return 0, "older_offered 0.1.9 0.1.10" if self.tells else "none 0.1.10"
+        if "'.entries | length'" in command:
+            return 0, "0" if self.forgets else "1"
+        return None
+
+
+@pytest.mark.parametrize("change, says", [({}, ()), ({"asks": False}, ("TGOS asked first",)), ({"removes": False}, ('the update "older" is not loaded', "TGOS removed it")),
+                                          ({"asks": False, "removes": False}, ('the update "older" is not loaded', "TGOS asked first", "the next start", "TGOS removed it", "as it would by itself", 'the update "older" is loaded')), ({"says": False}, ("says why",)), ({"tells": False}, ("is told at the login",)),
+                                          ({"leaves": False}, ('the update "older" is loaded', "loaded by hand")), ({"forgets": False}, ("on the list no more",))],
+                         ids=["healthy", "does not ask", "does not remove", "as before", "status", "no notice", "takes it from the person", "stays on the list"])
+def test_the_case_of_an_older_version_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.disks = OlderUpdate(v, **change)
+    ec.an_older_version_does_not_come_by_itself(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert len(failed) == len(says) and all(any(s in line for line in failed) for s in says), failed
 
 
 class Homebrew:
