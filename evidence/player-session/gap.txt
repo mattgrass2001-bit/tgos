@@ -1,0 +1,7 @@
+Version before D-350 (dev, f77c66e), 2026-12-23, UNIT: two simulated PCs (tests/softpc.py)
+
+the other PC itself: exit 1, not_met, failing: K-2, K-3, K-4, IO-1, 0.73 s
+the clean PC, with the challenge that the game gave the other PC: exit 3, met_on_virtual_tpm, failing: nothing, 0.70 s
+the game's judge, given the clean PC's answer by the other PC (tgos verify-result --challenge --require-pass PM-1 --require-pass K-10): exit 0
+signature valid (pinned verifier key); challenge as expected; required: PM-1 pass, K-10 pass; valid until 2026-12-23 17:50:18 UTC (599 s left by this machine's clock); note: hardware_trust is 'virtual', and --require-pass does not ask for the TPM (add --require-met); signed verdict: met_on_virtual_tpm, hardware_trust: virtual
+
