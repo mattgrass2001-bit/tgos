@@ -12,3 +12,5 @@ echo; echo "== a helper maps the files of the game and does not read them again;
 python3 -B helper.py 300 ../tried/before-the-last-check.py ../tried/repairs-of-the-last-check.py ../tried/as-measured-last.py $image
 echo; echo "== made-up PCs and shortages (search.py)"
 for from in 5000 7000 8000; do python3 -B search.py $image $from $((from + 400)) 600 10; done
+echo; echo "== the last two versions, for a game with one process (same.py)"
+python3 -B same.py ../tried/as-measured-last.py $image 20000 21000

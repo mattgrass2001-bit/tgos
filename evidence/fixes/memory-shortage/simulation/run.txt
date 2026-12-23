@@ -105,3 +105,6 @@ tgos-game-memory runs 400 seeds 8000 8399 60s {'GAME WITHOUT FILES': 4, 'browser
     8260 ((28.55, 'global', {'debt': 0.0, 'left': -507.9955661220698, 'wants': 0.0}), 'without', (28.55, 'global', {'debt': 0.0, 'left': -507.9955661220698, 'wants': 0.0})) ['32768 tiny pack 0.45 share 0.3 blind 0 hot 1899 swapfree 97 avail 983', 'two hogs', 'app-hog0-1.scope 150/s from 29', 'app-hog1-1.scope 60/s from 45', 'reads 300/s from 84']
     8266 ((27.5, 'global', {'debt': 0.0, 'left': 73.87215077418757, 'wants': 0.0}), 'without', (27.5, 'global', {'debt': 0.0, 'left': 73.87215077418757, 'wants': 0.0})) ['8192 none pack 0.45 share 0.9 blind 0 hot 509 swapfree 0 avail 266', 'hog+browser', 'app-firefox@1.service +115 at 36 in 30', 'app-firefox@1.service +94 at 27 in 12', 'app-hog0-1.scope 20/s from 13', 'level at 34: hot 447', 'reads 30/s from 57']
     8314 ((8.15, 'global', {'debt': 0.0, 'left': 74.65486755053014, 'wants': 0.0}), 'without', (8.15, 'global', {'debt': 0.0, 'left': 74.65486755053014, 'wants': 0.0})) ['8192 none pack 0.38 share 0.5 blind 0 hot 552 swapfree 0 avail 217', 'hog', 'app-hog0-1.scope 60/s from 8']
+
+== the last two versions, for a game with one process (same.py)
+numbers 20000 to 20999 - the same: 1000 - different: 0
