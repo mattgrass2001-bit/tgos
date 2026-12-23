@@ -146,8 +146,9 @@ class Pc(edge.Vm):
     # --- after it
     def healthy(self, what: str) -> None:
         """This start of the installed PC."""
+        self.r.say(f"{what}: {self.image()}")
         good = self.ssh("systemctl is-active -q greenboot-success.target")[0] == 0
-        failed, again = self.out("systemctl --failed --no-legend --plain | cut -d' ' -f1 | tr '\\n' ' '"), self.out(edge.AGAIN)
+        failed, again = self.answer("systemctl --failed --no-legend --plain | cut -d' ' -f1 | tr '\\n' ' '"), self.answer(edge.AGAIN)
         self.r.check(good and not failed and not again, f"{what}: the start is healthy" + (f" (failed: {failed}; again and again: {again})" if failed or again else ""))
         rc, text = self.ssh("sudo tgos status")
         self.r.check(rc == edge.MET_IN_A_VM, f"{what}: tgos status: exit {rc}" + ("" if rc == edge.MET_IN_A_VM else "\n" + text[-1500:]))
@@ -421,11 +422,11 @@ def the_first_week_without_the_internet(v: Pc):
         now = v.out("date +%s")
         # Not to the hour: the lab's installation takes the PC's clock for local time, as it is next to Windows.
         v.r.check(now.isdigit() and abs(int(now) - began - n * 86400) < 43200, f"day {n}: the PC says {v.out('date -u; sed -n 3p /etc/adjtime')}")
-        v.r.check(v.ssh("timeout 10 bash -c '</dev/tcp/1.1.1.1/443'")[0] != 0, f"day {n}: there is no way to the internet")
+        v.r.check(v.ssh("timeout 10 bash -c '</dev/tcp/1.1.1.1/443'")[0] in (1, 124), f"day {n}: there is no way to the internet")
         v.healthy(f"day {n}")
         if n in (1, 7):
             update = v.out("sudo timeout 1200 systemctl start uupd.service; echo exit $?", 1500).splitlines()[-1]
-            failed = v.out("systemctl --failed --plain --no-legend | cut -d' ' -f1 | xargs")
+            failed = v.answer("systemctl --failed --plain --no-legend | cut -d' ' -f1 | xargs")
             v.r.check(update != "exit 124" and set(failed.split()) <= {"uupd.service"}, f"day {n}: the daily update gives up by itself, and nothing else fails with it ({update}; failed: {failed or 'none'})")
             v.out(f"echo \"$USER:{edge.PASSWORD}\" | sudo chpasswd")
             v.r.check(v.ssh(edge.OPENS.format("plasmalogin", "plasma-login-greeter"))[0] == 0, f"day {n}: the login screen is there")
@@ -433,7 +434,7 @@ def the_first_week_without_the_internet(v: Pc):
             v.r.check(len(edge.desktops_of(v, "tgos")) == 1, f"day {n}: the desktop opens")
             time.sleep(60)                                 # a welcome window and messages come a little later
             v.picture(f"without-the-internet-day-{n}")
-            v.r.check(not (failed := v.out("systemctl --user --failed --plain --no-legend | cut -d' ' -f1 | xargs")), f"day {n}: nothing of the person's has failed{': ' + failed if failed else ''}")
+            v.r.check(not (failed := v.answer("systemctl --user --failed --plain --no-legend | cut -d' ' -f1 | xargs")), f"day {n}: nothing of the person's has failed{': ' + failed if failed else ''}")
         v.ssh(f"{'sudo systemctl disable chronyd; ' if n == 7 else ''}sudo systemctl poweroff", 60)         # and not the power button: an open desktop asks a question then
         for _ in range(60):
             if not v.running():
@@ -490,7 +491,7 @@ def main(argv: list[str]) -> int:
         try:
             v.new()
             CASES[name][0](v)
-        except (Failed, subprocess.SubprocessError, OSError) as exc:
+        except Exception as exc:                           # as in lab/edge-cases.py
             r.check(False, f"the case ended early: {exc}\n{getattr(exc, 'stdout', '') or ''}\n{traceback.format_exc(limit=-3)}")
             if v.running():
                 v.picture(f"{name}-end")

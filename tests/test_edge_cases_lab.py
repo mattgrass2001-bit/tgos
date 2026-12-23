@@ -523,6 +523,7 @@ class Dry(ec.Edge):
             return 0, "The last update ended with an error"
         if " attest --verifier " in command:
             rc, status, detail = self.judged[self.iommu]
+            self.judged_in_this_start = True
             lies = "rt.iommu_groups" in command
             assert shlex.split(command)[:2] == ["sudo", "tgos"] or lies and shlex.split(command)[:5] == ["sudo", "python3", "-I", "-c", ec.LIAR]
             io1 = self.io1.get((self.old_verifier, self.iommu, lies), ("pass", "measured"))
@@ -560,7 +561,10 @@ class Dry(ec.Edge):
         if command.startswith("sudo ostree fsck"):
             return 0, "fsck exit 0"
         if "last_attestation_check" in command:
-            return 0, "False"
+            return 0, str(self.pins_the_key and self.judged_in_this_start)
+        self.pins_the_key = self.pins_the_key or "echo VERIFIER_PUBLIC_KEY=x " in command
+        if "audit records of this start" in command:
+            return 0, "Enforcing\naudit records of this start: 0 in auditd's log, 66 in the journal"
         if "tgos-updates back" in command:
             self.next = self.last
         if modes := re.findall(r"tgos mode (general|protected)", command):
@@ -579,7 +583,7 @@ class Dry(ec.Edge):
         if command.startswith("findmnt /var/mnt/nas"):
             return 1, ""
         if self.sb == "off" and command == "sudo tgos status":
-            return 1, "FAIL Secure Boot is off"
+            return 1, "EAC Linux v2 platform requirements: NOT_MET  failing: MB-2, SB-1, SB-2, K-1, K-10"
         if command == "tgos mode status":
             return 0, f"Current boot: {self.runs_in}"
         if "ActiveEnterTimestampMonotonic tuned.service" in command:
@@ -684,6 +688,7 @@ class Dry(ec.Edge):
     hung, at_the_shutdown, removes_it, shutdown_lines, keeps = False, False, True, "", True
     asks, removed, lock_is_met, wrong, switched = False, False, True, "", False
     service, had_service, stays = True, True, False
+    pins_the_key, judged_in_this_start = False, False
     old_verifier, initrd, knows = False, "bb", False
     takes_no_proof, proves, proof = False, True, None
     iommu, listed = True, {"0.1.8": "aa", "image build 45-tgos.0.1.9": "bb"}
@@ -736,6 +741,7 @@ class Dry(ec.Edge):
         if self.updates_its_boot_loader and self.now != "before":
             self.grub = "b"                                                       # and an older version leaves it there
         self.runs_in, self.mode = self.mode, "protected"                          # General is a choice for one start
+        self.judged_in_this_start = False
         if hasattr(self.disks, "restarted"):
             self.disks.restarted()
 
@@ -1036,7 +1042,7 @@ def test_the_monitor_speaks_to_qemus_vnc_server(tmp_path):
     assert {got[4][n] for n in (0, 24, 48)} == {251}
 
 
-@pytest.mark.parametrize("wrong, bad", [("", 0), ("online", 7), ("the clock stands still", 7), ("another service fails", 2), ("it does not switch off", 7)])
+@pytest.mark.parametrize("wrong, bad", [("", 0), ("online", 7), ("the clock stands still", 7), ("another service fails", 2), ("it does not switch off", 7), ("no answer about the network", 7), ("no answer about a start", None), ("no answer about the services", None), ("no answer about the desktop", None)])
 def test_the_first_week_without_the_internet_is_one(wrong, bad, tmp_path, monkeypatch):
     """The installation and seven days later each start are without a way out, each a day further; only the last start has one."""
     monkeypatch.setattr(ic.time, "sleep", lambda s: None)
@@ -1059,13 +1065,17 @@ def test_the_first_week_without_the_internet_is_one(wrong, bad, tmp_path, monkey
         if "systemctl poweroff" in command and wrong != "it does not switch off":
             on.clear()
         broken = "uupd.service other.service" if wrong == "another service fails" and "start uupd.service" in " ".join(asked[-2:-1]) else ""
-        for ask, answer in (("/dev/tcp/1.1.1.1", (0 if wrong == "online" else 1, "")), ("start uupd.service", (0, "exit 1")), ("bootc upgrade --check", (0, "exit 0")), ("systemctl --failed", (0, broken)),
-                            ("date +%s", (0, str(int(time.time()) if wrong == "the clock stands still" else on and on[0] - 3600 + 90))), ("--failed", (0, "")), (ec.AGAIN, (0, "")),
-                            ("sudo tgos status", (3, "")), ("/etc/subuid", (0, "tgos:100000:65536\ntgos:100000:65536")), ("-x plasmashell", (0, "100"))):
+        for ask, answer in (("/dev/tcp/1.1.1.1", ({"online": 0, "no answer about the network": 255}.get(wrong, 1), "")), ("start uupd.service", (0, "exit 1")), ("bootc upgrade --check", (0, "exit 0")), ("systemctl --failed", (255 if wrong == "no answer about the services" and "start uupd.service" in " ".join(asked[-2:-1]) else 0, broken)),
+                            ("date +%s", (0, str(int(time.time()) if wrong == "the clock stands still" else on and on[0] - 3600 + 90))), ("--failed", (255 if wrong == "no answer about the desktop" else 0, "")), (ec.AGAIN, (255 if wrong == "no answer about a start" else 0, "")),
+                            ("sudo tgos status", (3, "")), ("rpm-ostree status --json", (0, '{"deployments": []}')), ("/etc/subuid", (0, "tgos:100000:65536\ntgos:100000:65536")), ("-x plasmashell", (0, "100"))):
             if ask in command:
                 return answer
         return 0, ""
     v.start, v.ssh, v.up, v.off, v.picture, v.running, v.qmp = start, ssh, lambda *a: "", on.clear, lambda name: None, lambda: bool(on), lambda *a, **kw: {}
+    if bad is None:                                                               # KI-411: this was "nothing has failed"
+        with pytest.raises(ic.edge.Failed):
+            ic.CASES["the-first-week-without-the-internet"][0](v)
+        return
     ic.CASES["the-first-week-without-the-internet"][0](v)
     assert v.r.bad == bad
     assert [env.get("LAB_NET") for _, env in started] == ["restrict=on"] * 8 + [None]
@@ -1075,8 +1085,8 @@ def test_the_first_week_without_the_internet_is_one(wrong, bad, tmp_path, monkey
     assert "${LAB_NET:+,$LAB_NET}" in (REPO / "lab/vm-start.sh").read_text()
 
 
-@pytest.mark.parametrize("name", ec.CASES)
-def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, tmp_path, monkeypatch):
+def healthy(name, tmp_path, monkeypatch):
+    """The PC of this case, on which nothing is wrong."""
     without_a_vm(tmp_path, monkeypatch)
     v = Dry(tmp_path)
     if ec.CASES[name][4]:
@@ -1087,6 +1097,12 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
                "an-update-is-stopped-while-it-is-loaded": Stops,
                "a-clean-pc-answers-for-another": lambda: Players(v, monkeypatch), "programs-that-read-each-other": lambda: Attach(v), "memory-of-games": lambda: Memory(v), "windows-games-and-the-guard-of-the-memory": lambda: Memory(v, monkeypatch), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
+    return v
+
+
+@pytest.mark.parametrize("name", ec.CASES)
+def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, tmp_path, monkeypatch):
+    v = healthy(name, tmp_path, monkeypatch)
     ec.CASES[name][0](v)
     assert v.r.good and not v.r.bad, "a check that a healthy PC does not pass"
     for kind, *rest in v.asked:
@@ -1096,6 +1112,58 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
         if kind == "vm-start.sh" and "--extra" in rest:
             assert "'" not in rest[-1] and '"' not in rest[-1]                    # vm-start.sh splits it at spaces
     assert "MEM=6144" in (tmp_path / "vm.conf").read_text()                       # what a case changes in the VM's settings goes back
+
+
+MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
+
+
+@pytest.mark.parametrize("name, part", [
+    ("fifty-starts", "systemctl --failed --no-legend"), ("a-network-folder-that-is-not-there", "NRestarts"), ("an-update-while-the-files-get-fs-verity", "base64 -d <<<"), ("an-update-while-the-files-get-fs-verity", 'grep "avc:  denied"'), ("a-month-without-the-internet", "/dev/tcp/registry"), ("full-disk", "avc: +denied"), ("services-go-and-come", "ActiveState systemd-journald"),
+    ("the-desktop-on-a-full-disk", "test -e /run/systemd/journal/flushed"), ("a-network-folder-that-is-not-there", "findmnt /var/mnt/nas"), ("the-dashboard-ends", "pgrep -f bin/tgos-dashboard"),
+    ("what-a-program-can-make-the-kernel-load", MODULES), ("what-a-program-can-make-the-kernel-load", "socket.socket(2"), ("what-a-program-can-make-the-kernel-load", "type bond"), ("networks-that-people-use", "PREROUTING -j TEE"), ("steam-and-a-windows-program-start", MODULES), ("steam-and-a-windows-program-start", CLOSED),
+    ("steam-and-a-windows-program-start", "sys_io_uring_setup"), ("disks-that-a-person-or-a-program-brings", MODULES), ("disks-that-a-person-or-a-program-brings", "udisksctl mount --no-user"), ("disks-that-a-person-or-a-program-brings", "loop[0-9]+: p1"), ("what-root-does-without-a-password", "IPAddressDeny uupd"),
+    ("what-root-does-without-a-password", "-u polkit.service"), ("networks-that-people-use", MODULES), ("networks-that-people-use", CLOSED), ("a-card-waits-until-the-pc-is-unlocked", "findmnt -nro"), ("a-card-waits-until-the-pc-is-unlocked", "list-units --failed"),
+    ("a-usb-device-waits-until-the-pc-is-unlocked", "grep -lxsF"), ("a-new-sd-card-waits-until-the-pc-is-unlocked", "/sys/block/mmcblk*"), ("input-remappers-window-and-its-helper-of-root", "sleep 1; sudo cat /run/lab-heard"),
+    ("homebrews-folder-is-run-only-for-its-owner", "echo; cat /run/lab-who"), ("steams-folders-are-made-on-an-sd-card", "findmnt -n"), ("steams-folders-are-made-on-an-sd-card", "Steam's folders on"), ("a-keyboard-at-a-locked-pc-is-named-after-the-unlocking", "It calls itself"),
+    ("a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked", "findmnt -nro"), ("a-pci-device-waits-until-the-pc-is-unlocked", "/sys/bus/pci/devices/*; do echo"), ("a-pci-device-waits-until-the-pc-is-unlocked", "ls /sys/class/net"),
+    ("a-driver-that-hands-out-the-processor", MODULES), ("a-driver-that-hands-out-the-processor", "tgos mode status"), ("programs-that-read-each-other", "tgos mode status"), ("memory-of-games", "tgos-memory-guard.service"), ("memory-of-games", "tgos-memory-guard check"), ("memory-of-games", "-p $!"), ("memory-of-games", "tgos mode status"), ("what-programs-get-of-virtual-machines", MODULES),
+    ("sockets-of-root-that-any-program-reaches", "ListHomes"), ("general-mode-chosen-and-taken-back", "grub2-editenv - list | sort"), ("a-new-grub-with-the-update", "sha256sum /boot/efi"),
+    ("an-old-boot-menu-and-new-kernel-arguments", "test -s /boot/grub2/grub.cfg"), ("a-crash-is-kept-and-told", "[t]gos-dashboard --crash-notice'"), ("a-crash-is-kept-and-told", "system-crash-*.raw"), ("a-crash-on-a-full-disk", "cat /sys/firmware/efi/efivars/dump"),
+    ("another-person-at-the-screen", "pgrep -u lab-second -x plasmashell"), ("another-person-at-the-screen", "systemctl --user --failed"), ("another-person-at-the-screen", "grep -c 'frames in'"), ("the-sound-devices-go", "pactl list short sources"), ("the-sound-devices-go", "systemctl --user --failed"),
+    ("an-old-version-loads-one-that-hangs", "20-tgos-count-starts.conf"), ("a-report-that-hides-an-iommu-that-is-off", "def count_measured_state"),
+    ("a-report-that-hides-an-iommu-that-is-off", "def prove_key")])
+def test_a_lost_connection_is_not_the_answer_nothing(name, part, tmp_path, monkeypatch):
+    """KI-411: "no module is loaded" and "nobody answered" were the same to these checks. Each answer to the question is lost once, and the case must not pass then."""
+    def passes(lost: int) -> tuple[bool, int]:
+        """Whether the case passes when this answer is lost, and how often it has asked."""
+        (folder := tmp_path / str(lost)).mkdir()
+        with monkeypatch.context() as here:
+            v, asked = healthy(name, folder, here), []
+            ssh = v.ssh
+
+            def answers(command, timeout=900):
+                if part in command:
+                    asked.append(command)
+                return (255, "") if part in command and len(asked) == lost else ssh(command, timeout)
+            v.ssh = answers
+            try:
+                ec.CASES[name][0](v)
+            except ec.Failed:
+                return False, len(asked)
+            return not v.r.bad, len(asked)
+    good, times = passes(0)
+    assert good and times
+    assert [n for n in range(1, times + 1) if passes(n)[0]] == []
+
+
+def test_a_new_start_can_only_be_told_from_a_known_one(tmp_path, monkeypatch):
+    """KI-411: when the question which start this is got no answer, the start that still ran counted as the new one."""
+    v = ec.Vm(ec.Report(tmp_path / "case.txt"))
+    v.ssh, v.up = lambda command, timeout=900: (0, "the start that still runs"), lambda: ""
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v.another_start("the start before")
+    with pytest.raises(ec.Failed):
+        v.another_start("")
 
 
 def test_a_boot_menu_that_does_not_wait_is_a_failure(tmp_path, monkeypatch):
@@ -1896,7 +1964,9 @@ def test_the_cases_of_the_keys_hold_together(name, tmp_path, monkeypatch):
                 return 0, kc.rules(kc.VERSIONS[self.now][0], {"transports": {"docker": {"ghcr.io/ublue-os": []}}})[kc.RULE_FILES[0]].decode()
             if "cat tgos-updates.pub" in command:
                 return 0, "".join(f"key {k}\n" for k in kc.VERSIONS[self.now][0]).strip()
-            return (3 if "tgos status" in command else 0), "" if command == ec.AGAIN else "Source image rejected: None of the signatures were accepted"
+            if kc.OLDER in command:                                  # what the journal says of each; test_key_refusals.py asks the real programs
+                return 0, {"unsigned": kc.NO_SIGNATURE, "mixed-up": "Signature for digest sha256:0 does not match"}.get(self.stable, kc.OLDER if self.now == "six" else kc.OTHER_KEY)
+            return (3 if "tgos status" in command else 0), ""
 
         def restart(self):
             self.now, self.staged = self.staged or self.now, ""
@@ -2215,6 +2285,8 @@ class Asks:
             return 0, "lab-update\nended-0" if self.runs else "ended-1"
         if command.startswith("for i in $(seq 9); do said=$(sudo firewall-cmd --query-port=4/tcp"):
             return 0, self.port
+        if command.startswith("sudo busctl") and "FirewallD1" in command:
+            return 0, 's "FedoraWorkstation"\nyes\nsuccess' if "addPort" in command else 's "-P INPUT ACCEPT\\n"'
         if command == "systemctl show -P IPAddressDeny uupd.service":
             return 0, self.deny
         if command.startswith("sudo firewall-cmd --add-port=4/tcp;"):
@@ -2343,7 +2415,7 @@ class KernelDoors:
             return 0, "Current boot: " + ("protected" if self.protected else "general")
         if "is-active tgos-kernel-guards" in command:
             return 0, self.guard
-        if "ausearch" in command:
+        if "avc: +denied" in command:
             return 0, self.refusals
         if "touch programs-may-use-" in command:
             self.opened = set(re.findall(r"programs-may-use-([a-z-]+)", command))
@@ -2754,7 +2826,7 @@ class Memory:
         if " gdb " in command:
             works = self.gdb if "starti" in command else self.other if self.other is not None else not protected
             return 0, "rip            0x7ffff7fe4540      0x7ffff7fe4540 <_start>" if works else "ptrace: Operation not permitted."
-        if "ausearch" in command:
+        if "ausearch --input-logs -m avc" in command:
             return 0, self.refusals
         return None
 

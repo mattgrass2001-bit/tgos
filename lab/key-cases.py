@@ -17,6 +17,7 @@ import base64
 import importlib.util
 import json
 import random
+import re
 import subprocess
 import sys
 import time
@@ -45,6 +46,9 @@ VERSIONS = {"one": ("AB", "A"), "one-more": ("AB", "A"), "two": ("BC", "B"), "th
 DEV = f"{OURS}-dev"                                        # where "dev-build" is
 DEV_KEY = "etc/pki/containers/tgos-dev.pub"
 RULE_FILES = ("etc/containers/policy.json", "usr/share/tgos/update-rules.json")
+# Why a version is refused, in bootc's words (evidence/edge-cases-1.0/vm/the-registry-answers-with-old-or-wrong-data.txt), and for OLDER in TGOS's (evidence/fixes/older-update/vm/this-build.txt)
+OTHER_KEY, NO_SIGNATURE, ANOTHER_ONES = "invalid signature when validating", "A signature was required, but no signature exists", r"Signature for digest sha256:\w+ does not match"
+OLDER = "is older than the running version"
 CASES: dict[str, tuple] = {}                               # name: (function, numbers in the list)
 
 
@@ -125,11 +129,13 @@ class Pc(edge.Edge):
         ours = {s: r for s, r in json.loads(self.out("sudo cat /etc/containers/policy.json"))["transports"]["docker"].items() if s.startswith("ghcr.io/" + images.OWNER)}
         self.r.check(ours == json.loads(rules(ships, {"transports": {"docker": {}}})[RULE_FILES[1]]), f"and its rule is that version's, for {', '.join(ours)}")
 
-    def refuses(self, name: str, why: str) -> None:
+    def refuses(self, name: str, why: str, because: str) -> None:
+        """Version NAME is not loaded, and the reason given for this try, not for one before it, is BECAUSE."""
+        since = self.out("date +%s")
         self.r.say(f"--- stable leads to \"{name}\" (ships {VERSIONS[name][0]}, signed with {VERSIONS[name][1] or 'no key'}): {why}")
         self.update(name, arrives=False)
-        said = self.out("sudo journalctl -b --no-pager -o cat | grep -iE 'signature|rejected' | tail -n 2")
-        self.r.check("ignature" in said, f"and the journal says why: {said[-400:]}")
+        said = self.out(f"sudo journalctl -b -S @{since} --no-pager -o cat | grep -E 'failed to invoke method OpenImage|{OLDER}' | tail -n 2")
+        self.r.check(re.search(because, said) is not None, f"and the journal says that this is why: {said[-700:]}")
 
 
 @case("9.4 9.5")
@@ -148,14 +154,14 @@ def a_key_is_revoked_while_its_update_is_loaded(v: Pc):
     v.restart()
     v.runs("one-more", "the loaded version starts")
     v.takes("three", ": the next version, without A")
-    v.refuses("thief", "a newer number, signed with the revoked key")
+    v.refuses("thief", "a newer number, signed with the revoked key", OTHER_KEY)
     v.runs("three", "after it")
     v.verdict()
 
 
 @case("9.7")
 def off_during_two_changes_of_keys(v: Pc):
-    v.refuses("four", "the PC knows A and B only")
+    v.refuses("four", "the PC knows A and B only", OTHER_KEY)
     number = v.shop.json(v.shop.json(v.images["three"])["config"]["digest"])["config"]["Labels"]["version"].split("-tgos.")[1]
     v.r.say("--- the guide's way (section 6): the version between, by its number, then stable again")
     v.r.say(v.out(f"sudo bootc switch --enforce-container-sigpolicy ghcr.io/{OURS}:{number} 2>&1 | tail -n 2", 1800))
@@ -172,10 +178,10 @@ def off_during_two_changes_of_keys(v: Pc):
 @case("9.4 9.6")
 def no_key_for_tested_versions_on_github(v: Pc):
     """D-360: from 0.1.10 (A was on GitHub, B is its spare) to a version whose keys E and F are nowhere online, and whose developer builds have the key G."""
-    v.refuses("eight", "this PC knows A and B only, so A has to sign along")
+    v.refuses("eight", "this PC knows A and B only, so A has to sign along", OTHER_KEY)
     v.takes("seven", ": the new main key E signs, and A too")
-    v.refuses("old-thief", "a newer number, signed with A, the key that was on GitHub")
-    v.refuses("dev-thief", "a newer number, signed with G, the key of the developer builds, at the address of the tested versions")
+    v.refuses("old-thief", "a newer number, signed with A, the key that was on GitHub", OTHER_KEY)
+    v.refuses("dev-thief", "a newer number, signed with G, the key of the developer builds, at the address of the tested versions", OTHER_KEY)
     v.takes("eight", ": signed with E alone")
     v.r.say("--- the developer builds, signed with G alone")
     v.r.say(v.out("yes | sudo ujust tgos-updates dev 2>&1 | tail -n 8", 2400))
@@ -202,12 +208,14 @@ def an_old_key_signs_along(v: Pc):
 @case("9.8 9.1")
 def the_registry_answers_with_old_or_wrong_data(v: Pc):
     v.takes("five")
-    v.refuses("two", "an older version, signed with a key that the PC trusts no more")
-    v.refuses("unsigned", "a version without a signature")
-    v.refuses("mixed-up", "a version that has another version's signature")
+    # TGOS's question leaves an older version out before bootc looks at its signature (D-305). Here it is not asked, so the signature alone has to stop this one.
+    v.out(f"sudo mkdir -p /run/systemd/system/uupd.service.d; printf '[Service]\\n{edge.DO_NOT_ASK}\\n' | sudo tee /run/systemd/system/uupd.service.d/90-lab.conf; sudo systemctl daemon-reload")
+    v.refuses("two", "an older version, signed with a key that the PC trusts no more", OTHER_KEY)
+    v.out("sudo rm /run/systemd/system/uupd.service.d/90-lab.conf; sudo systemctl daemon-reload")
+    v.refuses("unsigned", "a version without a signature", NO_SIGNATURE)
+    v.refuses("mixed-up", "a version that has another version's signature", ANOTHER_ONES)
     v.takes("six", ": the right answer again")
-    v.r.say("--- stable leads to \"four\" again, an older version signed with a key that the PC trusts: it does not come by itself (KI-350, D-304)")
-    v.update("four", arrives=False)
+    v.refuses("four", "an older version, signed with a key that the PC trusts, does not come by itself (KI-350, D-304)", OLDER)
     v.verdict()
 
 
@@ -251,8 +259,9 @@ def main(argv: list[str]) -> int:
                 v.serve("one")
                 v.revert("key-base")
                 v.start()
+                r.say(v.image())
                 f(v)
-            except (edge.Failed, subprocess.SubprocessError, OSError) as exc:
+            except Exception as exc:                       # as in lab/edge-cases.py
                 r.check(False, f"the case ended early: {exc}\n{traceback.format_exc(limit=-3)}")
             r.say(f"RESULT: {'FAIL' if r.bad or not r.good else 'PASS'} ({r.good} checks passed, {r.bad} failed)")
             if r.bad or not r.good:

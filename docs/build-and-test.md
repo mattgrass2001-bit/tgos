@@ -532,7 +532,7 @@ prompt 12 5
 `pc` is a PC with its desktop open that is not restarted (`lab/long-run.py`), `prompt` the disk's password prompt that nobody answers
 (`evidence/edge-cases-1.0/tools/password_prompt.py`). The states are artifacts of the run. They are deleted after a day (the disk as installed after ten)
 and hold the published developer build and keys that were made for this one VM. The last part's log has the whole result. A PC that ends or
-hangs in the middle ends the run as failed; only a machine that could not begin or go on is replaced by the next one.
+hangs in the middle ends the run as failed, and so does a failed check in a part whose state cannot be kept; only a machine that could not begin or go on is replaced by the next one.
 
 ## The image and the ISOs
 

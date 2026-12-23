@@ -12,7 +12,7 @@ The question: can the keys that PCs trust for tested versions leave GitHub and t
 | E-702: a whole TGOS in a VM goes over the change of keys by its daily update, refuses the first key and the developer key afterwards, goes to a developer build and back. The older case "the main key is lost" once more | VIRTUAL | 25 of 25 and 11 of 11 checks | [out/vm-no-key-on-github.txt](out/vm-no-key-on-github.txt), [out/vm-the-main-key-is-lost.txt](out/vm-the-main-key-is-lost.txt), the images in [out/vm-images.txt](out/vm-images.txt), made by [lab/key-cases.py](../../lab/key-cases.py) |
 
 In the VM the letters A to G stand for the keys: A and B are the first two, E and F the new main key and spare, G the developer key. "The journal says why" shows the end of the last two lines of the journal that name a signature; the line after it is the last one, whole.
-That check reads the journal of the whole start, so for the second refusal in one start ("dev-thief") it could also be met by the first one's lines. What shows this refusal by itself is that its own run of `uupd` failed (exit 1), that nothing was loaded, and that the journal's
+In this run that check read the journal of the whole start (since E-723 it reads only what this try wrote, and asks for the reason), so for the second refusal in one start ("dev-thief") it could also be met by the first one's lines. What shows this refusal by itself is that its own run of `uupd` failed (exit 1), that nothing was loaded, and that the journal's
 last lines are not those of the refusal before. The base's `skopeo` and `bootc` refuse the same signature in E-700.
 
 **The program for the sticks** (`tools/update-keys.py`):
