@@ -1,0 +1,19 @@
+## sudo bootupctl status (2026-12-23T23:11:45Z)
+Component EFI
+  Installed: grub2-1:2.12-84.fc45,shim-16.1-7
+  Update: At latest version
+Detected: BIOS: unknown
+Boot method: EFI
+
+## this start's journal: bootloader-update.service (it runs tgos-boot-loader-update and bootupctl)
+[   13.005867] tgos systemd[1]: Starting bootloader-update.service - Update bootloader on boot...
+[   13.110640] tgos tgos-boot-loader-update[2941]: The update changes nothing, or only GRUB, so no file that the firmware checks: every other file is on the EFI partition already, byte for byte, and bootupd removes none. bootupd's check for Microsoft UEFI CA 2023 in db is therefore skipped (KI-260, D-217).
+[   13.186218] tgos tgos-boot-loader-update[2941]: Previous EFI: grub2-1:2.12-83.fc45,shim-16.1-7
+[   13.186218] tgos tgos-boot-loader-update[2941]: Updated EFI: grub2-1:2.12-84.fc45,shim-16.1-7
+[   13.309610] tgos bootupctl[3079]: Already using a static GRUB config
+[   13.310146] tgos systemd[1]: Finished bootloader-update.service - Update bootloader on boot.
+
+## grubx64.efi
+The file on the EFI partition is byte for byte the image's:
+sha256:723f53a32a7fcaf57ee7c7459398ea8d4eecf1acc9bff9a525351b7ad28d1194  /boot/efi/EFI/fedora/grubx64.efi
+sha256:723f53a32a7fcaf57ee7c7459398ea8d4eecf1acc9bff9a525351b7ad28d1194  /usr/lib/efi/grub2/1:2.12-84.fc45/EFI/fedora/grubx64.efi
