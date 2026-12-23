@@ -1,0 +1,31 @@
+[21:39:26] 0. before
+  0: booted 45.20261207-tgos.0.1.8 sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73 pinned=False packages=4 local-packages=1 base-removals=0 base-local-replacements=0 local-fileoverride-packages=0 packages=0 base-removals=0 base-local-replacements=0
+  1:        45.20261207-tgos.0.1.8 sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73 pinned=False packages=4 local-packages=1 base-removals=0 base-local-replacements=0 local-fileoverride-packages=0 packages=0 base-removals=0 base-local-replacements=0
+Mounted on  Avail
+/boot        1554
+/sysroot   348704
+[21:39:26] a. rebase to ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:0.1.9
+  Staging deployment...done
+  Freed: 3.4 GB (pkgcache branches: 0)
+  Changes queued for next boot. Run "systemctl reboot" to start a reboot
+  0: staged 45.20261207-tgos.0.1.9 sha256:739541a962cbec927c2d5f45e79c84da82e792b11db83acda05d406ea607ea9c pinned=False packages=4 local-packages=1 base-removals=0 base-local-replacements=0 local-fileoverride-packages=0 packages=0 base-removals=0 base-local-replacements=0
+  1: booted 45.20261207-tgos.0.1.8 sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73 pinned=False packages=4 local-packages=1 base-removals=0 base-local-replacements=0 local-fileoverride-packages=0 packages=0 base-removals=0 base-local-replacements=0
+  2:        45.20261207-tgos.0.1.8 sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73 pinned=False packages=4 local-packages=1 base-removals=0 base-local-replacements=0 local-fileoverride-packages=0 packages=0 base-removals=0 base-local-replacements=0
+  deployment 2 (the older 0.1.8, same digest) is removed by ostree when the staged deployment is written at the shutdown
+[21:41:00] b. kernel parameters of the next start
+  0: staged 45.20261207-tgos.0.1.9 sha256:739541a962cbec927c2d5f45e79c84da82e792b11db83acda05d406ea607ea9c pinned=False packages=4 local-packages=1 base-removals=0 base-local-replacements=0 local-fileoverride-packages=0 packages=0 base-removals=0 base-local-replacements=0
+  1: booted 45.20261207-tgos.0.1.8 sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73 pinned=False packages=4 local-packages=1 base-removals=0 base-local-replacements=0 local-fileoverride-packages=0 packages=0 base-removals=0 base-local-replacements=0
+  2:        45.20261207-tgos.0.1.8 sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73 pinned=False packages=4 local-packages=1 base-removals=0 base-local-replacements=0 local-fileoverride-packages=0 packages=0 base-removals=0 base-local-replacements=0
+  deployment 2 (the older 0.1.8, same digest) is removed by ostree when the staged deployment is written at the shutdown
+  0.1.9's protected words: 17, all present: True; added now: ['systemd.import_credentials=no', 'ima_policy=critical_data']
+  words the booted deployment had, kept: 23 of 23; other new words: 0
+  ppfeaturemask: ['amdgpu.ppfeaturemask=0xFFF7FFFF']
+[21:41:53] c. nothing replaces it before the restart
+[21:41:53]   the daily update's next run: 2026-12-23T10:04:31Z
+  0: staged 45.20261207-tgos.0.1.9 sha256:739541a962cbec927c2d5f45e79c84da82e792b11db83acda05d406ea607ea9c pinned=False packages=4 local-packages=1 base-removals=0 base-local-replacements=0 local-fileoverride-packages=0 packages=0 base-removals=0 base-local-replacements=0
+  1: booted 45.20261207-tgos.0.1.8 sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73 pinned=False packages=4 local-packages=1 base-removals=0 base-local-replacements=0 local-fileoverride-packages=0 packages=0 base-removals=0 base-local-replacements=0
+  2:        45.20261207-tgos.0.1.8 sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73 pinned=False packages=4 local-packages=1 base-removals=0 base-local-replacements=0 local-fileoverride-packages=0 packages=0 base-removals=0 base-local-replacements=0
+  deployment 2 (the older 0.1.8, same digest) is removed by ostree when the staged deployment is written at the shutdown
+[21:41:53] done: 0.1.9 (sha256:739541a962cbec927c2d5f45e79c84da82e792b11db83acda05d406ea607ea9c) is loaded for the next start, with 0.1.8 as the second boot entry. No restart was made.
+[21:41:53]   The PC now follows the fixed tag tgos:0.1.9: the daily update (run by uupd, next run above) finds nothing newer there; after step 6 D-140's
+[21:41:53]   rpm-ostree rebase ...:stable puts it back on the published address. This check holds for now: after-restart-019.sh checks the booted digest.

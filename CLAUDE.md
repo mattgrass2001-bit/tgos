@@ -36,7 +36,9 @@ unauthenticated result 5.
    anti-cheat on it. Never clear the TPM, never create persistent TPM handles, never cause a TPM lockout (Windows uses the
    same TPM). Never touch the Windows partitions. Never restart the PC, and never close the owner's programs. Never run a
    test that loads a refused kernel module (N-08a) except right before a restart: the kernel keeps the module's name in its
-   measurement list until then.
+   measurement list until then. **Every command there that could hold more than about 200 MB runs through `tools/capped.sh`**, all work
+   together stays within 8 GB, and nothing heavy starts while a game runs: on 2026-12-22 a script without a limit took 27 GB and froze a game
+   ([docs/build-and-test.md](docs/build-and-test.md#commands-on-the-pc-itself), KI-326).
 6. **Signing keys, accounts and money are the owner's.** Never read, copy or use the update-signing keys. Never type
    passwords, create accounts or buy anything. Things only the owner can do are listed in
    [docs/roadmap.md](docs/roadmap.md#waiting-for-the-owner).
@@ -90,7 +92,7 @@ The repository map is in the [README](README.md#repository-map). The evidence is
   other documents for the old wording. Many of them repeat the current state, and E-069 had to change twelve documents.
 - **Tests and checks before every commit:** see [docs/build-and-test.md](docs/build-and-test.md). In short, from the
   repository's root: `PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/` (pytest from a venv
-  outside the lab; on the development PC `main` has one failing test, KI-20, fixed on `dev`). The unit tests take
+  outside the lab; the test that failed on the development PC, KI-20, is fixed since 0.1.8). The unit tests take
   under a minute on the development PC and about two in the lab. The link check is
   `python3 -I tools/linkcheck.py . <files>`; it exits with 1 when a link is broken and ends with "0 broken links" when none is.
   `tests/test_linkcheck.py` checks the main documents (README, CLAUDE.md, DEVELOPMENT.md, SECURITY.md, the hand-off files, `docs/` and the

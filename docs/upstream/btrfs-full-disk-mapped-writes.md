@@ -51,4 +51,4 @@ It used almost no processor time in it. An attempt to show it with the image's s
 
 Both are guesses from reading. Neither was built. The buffered write (`reserve_space()` in the same file) has the same order.
 
-**In TGOS:** with less than 64 MB free the journal of a start stays in memory (KI-235, [D-198](../decisions.md#d-198)).
+**In TGOS:** with less than 64 MB free the journal of a start stays in memory (KI-235, [D-198](../decisions.md#d-198)); 120 of 120 such starts then showed the login screen (E-426).

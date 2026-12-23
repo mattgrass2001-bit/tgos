@@ -24,7 +24,7 @@ not installed that way. On 2026-12-10 the project lead, a human, installed it on
 
 Each bullet or requirement of the brief has one row. Only two lists share a row: the six steps of section 9 and the five categories of section 7.
 
-PHYSICAL means one real PC, the project lead's: the installation of 0.1.7 and its first start ([E-064](../evidence/physical/first-start-2026-12-10.md)). After the login all 14 checks that counted in 0.1.7 passed there (K-10, counted since 0.1.9 on `dev`, has not run there).
+PHYSICAL means one real PC, the project lead's: the installation of 0.1.7 and its first start ([E-064](../evidence/physical/first-start-2026-12-10.md)). After the login all 14 checks that counted in 0.1.7 passed there (K-10, counted since 0.1.9, has not run there).
 The attacks on the attestation that need no restart were refused there too ([E-067](../evidence/physical/security-2026-12-11.md)).
 A later start checked after the login, General mode, the negative tests that need a restart and other kinds of PC are missing, so no row is "done" for physical hardware.
 

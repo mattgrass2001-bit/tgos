@@ -50,7 +50,7 @@ expect "$pub" "^${tested:-none}\$" "$SRC_NV is the NVIDIA image that passed the 
 
 step "the PC before: the desktop image of $VER, following $SRC"
 "$REPO/lab/vm-start.sh" "$VM" --sb on --tpm on --iommu on --wait-ssh 600 2>&1 | tail -1
-for p in $(pgrep -f "process=tgos-$VM"); do echo -900 >"/proc/$p/oom_score_adj"; done
+vm_oom "$VM"
 gssh 'sudo systemctl disable --now uupd.timer' >/dev/null 2>&1   # no daily run while the test switches images
 s=$(state); echo "$s"
 expect "$s" "running: [^ ]*tgos\.$VER .*origin: $SRC containerPolicy" "the desktop image of $VER runs and follows $SRC"

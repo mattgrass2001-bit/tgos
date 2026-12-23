@@ -26,7 +26,7 @@ in Protected Gaming Mode (E-066, [record](../evidence/fixes/real-pc/lab/README.m
   the same range inside broke its network (E-066).
 
 The container may use KVM, tun, fuse and loop devices only, a private network behind podman's NAT, a read-only `/sys`, and
-memory up to `LAB_MEMORY` (default 70 % of the PC's). This guards against mistakes in test scripts, not against hostile
+memory up to `LAB_MEMORY` without swap (default 7 GiB, or 70 % of the PC's when that is less). This guards against mistakes in test scripts, not against hostile
 software: root in the container is root on the PC (header of [lab/host-container.sh](../lab/host-container.sh)).
 
 Until 0.1.7 the lab ran in WSL on Windows, and every release up to 0.1.7 was made there (DEVELOPMENT.md section 2). Some
@@ -39,14 +39,33 @@ scripts run as written here.
 - A folder for all lab data, on ext4, xfs or btrfs. `start` refuses a folder with less than 100 GB free
   (`LAB_MIN_FREE_GB`, default 100); `LAB_MIN_FREE_GB=20` is enough for the [quick start](../README.md#quick-start-lab). The
   script's header asks for 200 GB or more.
-- Memory. `lab/host-container.sh` passes `LAB_MEM_RESERVE_MB` (the PC's memory less 70 %, plus 4,500 MB), and
-  `lab/vm-start.sh` takes it off the PC's memory: with the default limit the VMs get the container's limit less 4.5 GB, which
-  stay for builds. A different `LAB_MEMORY` needs a matching `LAB_MEM_RESERVE_MB`. On a PC with 16 GB that is about 6.3 GB
-  for VMs, enough for one VM of the default 6,144 MiB; this is arithmetic, no lab on such a PC is on record. A VM that does
-  not fit starts with what is left if that is at least `LAB_VM_MIN_MB` (default 2048); otherwise it waits up to
-  `LAB_VM_WAIT` seconds (default 2400) for another VM to stop.
+- Memory. The lab gets `LAB_MEMORY` MiB, 7,168 unless told otherwise ([D-281](decisions.md#d-281)), and its VMs together that much less
+  `LAB_BUILD_MB` (default 1,024), which stay for the registry, the verifier and builds; `lab/host-container.sh memory` prints the numbers. That
+  is enough for one VM of the default 6,144 MiB. A VM that does not fit starts with what is left if that is at least `LAB_VM_MIN_MB` (default
+  2048), and `logs/boots.log` of the VM says how much it got; otherwise it waits up to `LAB_VM_WAIT` seconds (default 2400) for another VM to
+  stop. A lab that exists keeps the limit it was started with.
+- The person at the PC comes first (KI-326). `build`, `start`, `again` and `run` refuse while a game runs (`LAB_DURING_GAME=1` to do it all the
+  same; `run bash`, `run lab/vm-stop.sh` and `run lab/vm-ssh.sh` always work). A VM waits until a quarter of the PC's memory stays free beside it
+  (`LAB_KEEP_FREE_MB`); it does not shrink for that. When the PC has no memory left, the kernel ends the lab's programs before the person's.
 - Internet for the downloads: Fedora's cloud images, the Bazzite base, bootc-image-builder and Fedora's repositories for the
   ISOs. The image build itself runs without network (`--network=none`).
+
+### Commands on the PC itself
+
+Every command that a session runs on the PC and that could hold more than about 200 MB goes through `tools/capped.sh`, which has no exception for
+"it only reads":
+
+```
+tools/capped.sh python3 -I my-analysis.py       # 1024 MiB, no swap; the kernel ends it at the limit, and nothing else
+tools/capped.sh 4096 COMMAND...                 # the most it gives; refused while a game or the lab runs
+sudo tools/capped.sh COMMAND...                 # for a command that needs root
+```
+
+All of the project's work on the owner's PC together stays within 8 GB: the limits of these commands and the lab's never add up to
+more than 8,192 MiB, and those of the commands to 1,024 MiB while a game runs; one that does not fit any more is refused. A command that runs
+already when a game starts keeps its limit, so stop it. `sudo`, `podman` and `flatpak` start their program outside of the limit: `capped.sh`
+refuses them as its first word, but cannot see them inside a script. The journal is never read whole into a program: a week of it was over two million entries and took 27 GB as Python objects
+(E-560). Give `journalctl` the filter (`-u`, `-t`, `--since`, `-n`) and read its output line by line.
 
 ### Start and stop
 
@@ -74,7 +93,7 @@ The container survives a restart of the PC, stopped: it is not run with `--rm`. 
 `slow-disk.sh`, put them together again first (`up`, below). Then start the same container again:
 
 ```
-sudo podman start tgos-lab
+sudo lab/host-container.sh again
 ```
 
 **[UNVERIFIED]**: this repository has no record of it. `stop` and then `start` would make a new container instead and lose
@@ -262,8 +281,8 @@ the last command in the checkout itself. Expected on the development PC, which t
 ([record](../evidence/handoff/unit-tests-on-the-development-pc-2026-12-14.txt)).
 
 - The failure, `tests/test_round4_protocol.py::test_tgos_run_dir_is_ignored_without_the_testing_flag`, is the test's: it
-  expects no `/run/tgos/status.json`, and a PC that runs TGOS has one. It passes in the lab. On `dev` the test no longer
-  depends on that file (KI-20, E-080), so a copy of `dev` should show no failure there; not yet run on that PC.
+  expects no `/run/tgos/status.json`, and a PC that runs TGOS has one. It passes in the lab. Since 0.1.8 the test no longer
+  depends on that file (KI-20, E-080), so a copy of 0.1.8 or later should show no failure there; not yet run on that PC.
 - The skips: 30 tests need the ISO tools (`xorriso`, `implantisomd5`, `mformat`, ...), 1 needs root, 3 need the files of
   `test-files.sh`, 1 the kernel image in the lab, 1 `CAP_SYS_RAWIO`, and 1 never applies (no GRUB command line in UKI boots).
   `-rs` prints each reason.
@@ -289,7 +308,7 @@ with the results shown.
 | shim reference list | `python3 -I tools/refvalues.py verify` | `20 allowlisted shim builds`, `OK` |
 | GRUB reference list | `python3 -I tools/refvalues.py verify-grub` | `3 allowlisted GRUB builds`, `OK` |
 | Well-known keys | `python3 -I tools/wellknown_keys.py verify` | `13 keys, 9 Epic owners` and `OK: every SPKI and certificate pin matches; every Epic-listed owner is covered` |
-| Shell syntax | `for f in lab/*.sh lab/*/*.sh lab/suite/guest/*.sh bench/*.sh .github/scripts/*.sh tools/*.sh image/build/*.sh image/files/usr/lib/dracut/modules.d/*/*.sh; do bash -n "$f" \|\| echo "FAIL $f"; done` | no output (88 scripts on `dev`, 2026-12-22; `main` has no dracut module yet, so leave out the last pattern there) |
+| Shell syntax | `for f in lab/*.sh lab/*/*.sh lab/suite/guest/*.sh bench/*.sh .github/scripts/*.sh tools/*.sh image/build/*.sh image/files/usr/lib/dracut/modules.d/*/*.sh; do bash -n "$f" \|\| echo "FAIL $f"; done` | no output (94 scripts at 0.1.9, 2026-12-22) |
 | Personal data in a diff | the command in [CLAUDE.md](../CLAUDE.md), rule 4 | no output |
 
 - On 5c9b454, before the documents of the hand-off, the link check without `CLAUDE.md` gave `0 broken links`. Over every
@@ -365,6 +384,7 @@ keys keys all
 | `on-dev-gCOMMIT` | a PC with the developer build of that commit (`g` and seven digits); `updates` may follow |
 | `on-this-checkout` | a PC with the newest developer build and this branch's own files over it (`lab/github/this-checkout.sh`), for a change that has no build yet; `updates` may follow. What the branch takes away from the image stays in it, so it does not replace a run on the real build |
 | `on-this-build` | a PC with the whole image, built on that machine from this branch on the desktop base of `lab/bases.sh`, which comes in with Universal Blue's signature only: for a new base, before it is on `dev`. The digest differs from GitHub's build |
+| `memory` | no PC: a small VM with the Bazzite base's kernel that runs out of memory while stand-ins for a game and the desktop draw frames, for each `SCENARIO.SETTING` that follows ([bench/memshort/run.py](../bench/memshort/run.py)) |
 | `to-this-build` | a PC with the newest developer build, and a registry with the image built from this branch, for the cases marked `--before`: the update across a change of the base |
 | `to-this-build-from-VERSION` | the same, but the PC has that published version: the update of a PC that skipped the versions between |
 | `compare-bases VERSION` | no PC: the two Bazzite bases of that version against those of this branch (`lab/compare-bases/`); the output is in the log, packed |
@@ -431,8 +451,8 @@ What goes into the image and why: [image/README.md](../image/README.md). How it 
    `tgos-45.20261125-tgos.0.1.7-x86_64-installer.iso`: `…-LAB.qcow2` (for lab VMs), `…-installer.iso` (the one for users)
    and `…-LAB-unattended.iso`, each with a `.sha256` file. **Never start a PC from the `LAB-unattended` ISO:** it wipes the
    disk without asking ([image/README.md](../image/README.md#installation-media)). After each ISO build every RPM that
-   bootc-image-builder fetched is checked with Fedora 45's key; the script fails otherwise. Since E-270 (on `dev`, not yet in a
-   release) the ISO builds read bootc-image-builder's definitions from `image/installer/bib-defs`, which add Fedora's graphics
+   bootc-image-builder fetched is checked with Fedora 45's key; the script fails otherwise. Since E-270 (in
+   0.1.9) the ISO builds read bootc-image-builder's definitions from `image/installer/bib-defs`, which add Fedora's graphics
    firmware and, since E-272, MediaTek's Wi-Fi firmware to the installer ([D-114](decisions.md#d-114)). Each ISO build then stops, and its ISO is renamed
    `*.FAILED-firmware-check`, unless the build's log says that the folder was read and `tools/installer-firmware-check.py` finds
    the firmware in the ISO's initrd and install.img. That check needs `unsquashfs` and writes `installer-firmware-NAME.txt` and
@@ -681,9 +701,11 @@ and `main`: a verifier acts on it once its own list has it, and a PC's `tgos sta
    **[UNTESTED]**: no run of this step is on record.
    Since [D-140](decisions.md#d-140) this PC is the development PC, and `stable` moves only after `tgos attest` there gave K-10's pass
    and `met` on a counted protected start of the version. The restart is the owner's. On a PC with added packages `bootc switch`
-   drops them (E-203); D-140 gives the `rpm-ostree rebase` there and back **[UNTESTED]**.
-6. "Run workflow" by hand with `version` set to the version. For 0.1.7, run 48602246947 moved `stable` of both images at
-   17:23 UTC.
+   drops them (E-203); D-140 gives the `rpm-ostree rebase` there (done for 0.1.9, with the new kernel parameters added by hand:
+   [record](../evidence/M5/0.1.9/real-pc/README.md)) and back.
+6. "Run workflow" by hand with `version` set to the version, on the version's tag (the job reads that commit's
+   `release/tested-images.json`). For 0.1.7, run 48602246947 moved `stable` of both images at 17:23 UTC; for 0.1.9, run 51180893573
+   at 22:05 UTC.
 7. In the lab, what a PC gets from GitHub now (VIRTUAL, with GitHub's real registry and keys; both need `stable` to give the
    tested images):
 
@@ -725,7 +747,7 @@ other PCs do go back (`.github/scripts/stable-in-container.sh`; E-149, UNIT, and
 ### Changing the base
 
 The two Bazzite bases stand only in `lab/bases.sh`. TGOS boots each base's kernel unchanged. It booted the base's initramfs
-too until D-115; on `dev` it builds its own (`image/build/build-initramfs.sh`). Since 0.1.9 every image lists what it boots
+too until D-115; since 0.1.9 it builds its own (`image/build/build-initramfs.sh`). Since 0.1.9 every image lists what it boots
 in `data/reference/boot-files.json` (K-10, [D-106](decisions.md#d-106)). The image build stops when
 the image's own kernel or initramfs is not listed for its variant (`image/build/build.sh`, section 8b, report
 `/usr/share/tgos/build/boot-files.txt`). So a base change and its entries land in the same commit:

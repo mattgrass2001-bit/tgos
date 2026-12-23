@@ -72,6 +72,7 @@ A stricter version of the case ran the same day ([run](https://github.com/mattgr
 |---|---|
 | 0.1.8 ([output](vm/0.1.8.txt), 8 checks passed) | Again all eight modules came. With the two lines, `bonding` and `tls` stayed away, also after a restart and for a program with root in namespaces of its own |
 | The developer build with this change over it ([output](vm/with-this-change.txt), 15 checks passed) | None came, without root or with it. NetworkManager made no bond, asked by a user or by root, and loaded none of them. An empty `tgos-closed-tls.conf` in `/etc/modprobe.d` brought the bond back without a restart, and opened nothing else |
+| **The published 0.1.9** (`sha256:739541a9…`, [run](https://github.com/mattgrass2001-bit/tgos/actions/runs/51176436223), [output](vm/published-0.1.9.txt), 15 checks passed) | None came, neither for a user without root nor for root's nine requests. With the empty file they opened again, root loaded a closed protocol by its name, and after a restart without the file all were closed |
 
 "With root" had a gap: the program gave up root's rights over the whole PC before it asked for kernel TLS. The case of [E-480](wider/README.md) asks for that first.
 

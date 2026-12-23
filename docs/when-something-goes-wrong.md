@@ -3,7 +3,7 @@
 This page is for a PC with TGOS that does not work as it should. Find your problem below and follow the steps in order.
 TGOS has run on one physical PC so far, and most steps here were tried only in virtual PCs. **[UNTESTED]** marks a step that
 nobody has tried on a real PC.
-The page is for version 0.1.9, which is not released yet. If your PC has 0.1.8, read [Still on 0.1.8?](#still-on-018) first.
+The page is for version 0.1.9. If your PC has 0.1.8, read [Still on 0.1.8?](#still-on-018) first.
 
 ## Three things to know first
 
@@ -99,6 +99,8 @@ Other failed checks: [the table of checks](install-and-recovery.md#7-recovery).
 A click on the notice opens the dashboard's page **Updates**.
 
 - **"TGOS was updated to ..."**: nothing to do. If something stopped working since then, go back as described above.
+  After the update to 0.1.9 the PC can be slow for some minutes, once: 35 seconds on a PC with an NVMe SSD, 2 to 13 minutes in VMs. Wait with
+  a game until `systemctl status tgos-verity-migrate` says "inactive (dead)" ([KI-270](known-issues.md)).
 - **"TGOS went back to the previous version"** and it says **"Updates skip"**: nothing to do **[UNTESTED]**.
 - The same without "Updates skip": press **Keep TGOS ...** on that page **[UNTESTED]**.
 - **"TGOS started the previous version"**: if you chose it in the boot menu, nothing is wrong. Otherwise the newer version did
@@ -136,7 +138,7 @@ Windows. Read [Install from the ISO](install-and-recovery.md#2-install-from-the-
 > boot menu can then be the same version, and that section says how to keep an older one.
 >
 > **The screen stays black instead of the login screen, or after the login:** the disk may be full (KI-229; 0.1.9 has a fix, but in about one of
-> fifteen starts with a completely full disk the login screen still stays away, KI-235: then restart once). Press
+> fifteen starts with a completely full disk the login screen still stays away, KI-235, fixed after 0.1.9: then restart once). Press
 > `Ctrl`+`Alt`+`F3`, log in with your name and password, and type `df -h /var/home`. If it says 100 %, delete something large, for example a
 > game's folder below `~/.local/share/Steam/steamapps/common`, and KDE's picture cache with `rm ~/.cache/*.kcache`. Then type
 > `systemctl reboot`. **[UNTESTED]** on a PC.
