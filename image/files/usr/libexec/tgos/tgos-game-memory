@@ -234,7 +234,7 @@ class Last:
     def look(self, apps: Path, played: list[Path]) -> None:
         m, now = {name: size * 1024 for name, size in numbers(PROC / "meminfo").items()}, time.monotonic()
         free, swap, much = m["SwapFree"], m["SwapTotal"], m["MemTotal"] // 512
-        if not played or free * 2 > swap:
+        if free * 2 > swap:
             self.half = None
         elif self.half is None:
             self.half = {app: needs(app) for app in others(apps)}
