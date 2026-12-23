@@ -1,0 +1,27 @@
+# Why the removal of a failed version can be refused (KI-283, E-503). Read in the sources on 2026-12-23; not seen in a journal.
+# rpm-ostree at tag v2026.3 (the version of base 45.20261221), bootc on its default branch, raw.githubusercontent.com.
+
+## rpm-ostree does not wait for ostree's lock
+- src/daemon/rpmostreed-transaction.cxx, transaction_initable_init(): after "Loaded sysroot" it calls ostree_sysroot_try_lock(). Without the
+  lock it returns G_IO_ERROR_BUSY with "System transaction in progress". With it, it logs "Locked sysroot". Nothing tries again.
+- src/daemon/rpmostreed-sysroot.cxx: while its own service works for another client, the answer is "Transaction in progress: TITLE" and
+  "You can cancel the current transaction with `rpm-ostree cancel`". Both are G_IO_ERROR_BUSY. The program looks for "ransaction in progress".
+
+## bootc holds that lock while it reads
+- crates/lib/src/store/mod.rs: the storage of a running system is opened with SysrootLock::new_from_sysroot(), also for `bootc status`.
+- crates/ostree-ext/src/sysroot.rs, new_from_sysroot(): it waits for the lock ("Waiting for sysroot lock..."), and gives it back when the
+  value is dropped, at the end of the command.
+- greenboot's greenboot-set-rollback-trigger.service asks `bootc status` at every shutdown (../../M4/0.1.10/first-trial/
+  rpmostree-shutdown.txt has its lines next to the updater's), at the same time as the updater's ExecStopPost=.
+- `ostree admin ...` waits for the lock without a limit (../bootc-shutdown/source.txt).
+
+## A commit with local changes names the image it was made from
+- src/libpriv/rpmostree-core.cxx, rpmostree_context_commit(): the new commit is written with the argument PARENT as its parent.
+- src/daemon/rpmostree-sysroot-upgrader.cxx: PARENT is self->base_revision, the commit of the image.
+- The image's commit has `ostree.manifest-digest` in its metadata (../../pinning/E-231/step6/updated-deployment.txt).
+- Without a commit of its own: when the image has every package that was asked for, the deployment is the image's commit, and its origin still
+  names the request (rpmostree-sysroot-upgrader.cxx, prep_layering: "it's possible all requested packages are in the new tree"). bootc calls
+  such a deployment incompatible too (crates/lib/src/status.rs looks only whether the origin has the group).
+- Tried with ostree 2024.5 in a container, on commits made for it: `ostree show --print-metadata-key=ostree.manifest-digest COMMIT` prints the
+  digest in quotes, and ends with 1 and "No such metadata key" for a commit without it; `ostree rev-parse COMMIT^` names the parent. Not tried
+  on a real PC with an added package yet.

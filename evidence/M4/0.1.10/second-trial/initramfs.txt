@@ -1,0 +1,16 @@
+# TGOS's initramfs in two developer builds, read from GitHub's registry on 2026-12-23 (layer of the image, usr/lib/modules/7.3.9-ogc1.1.fc45.x86_64/initramfs.img)
+
+commit 6294a11e, version still 0.1.9  tgos-dev@sha256:3bd17fa94b07775d6cee1fbd2bbe275eda949c8e2f8d257dc3ac3b807d94bc6d
+    269432871 bytes  sha256 b54c25766f4426a70f21cf48636d24db2fa6dbba4ffb83cc7c864863662b70c4   (this one stood in the list for 0.1.10)
+commit 9fc421af, version 0.1.10       tgos-dev@sha256:1338bc62c63648e40cfd4544deb5c4d45a959e1202a7c5ad37edbada0f620318
+    269432875 bytes  sha256 b5e382bdf19d3d7ed44aed90d331c914b658b1d653746c77c4c1a72d02a3efce   (the one that the release run built and measured)
+
+The first, uncompressed part is the same in both. The second one, unpacked (534359040 bytes each), holds the same 5316 entries. The bytes differ in one entry,
+usr/lib/initrd-release, by one line:
+
+    -TGOS_VERSION="0.1.9"
+    +TGOS_VERSION="0.1.10"
+
+The NVIDIA edition: c4fff19ac6d2880a438d545da7f40e31541520d3886aa6b940d83f2bd2c832e4 (238755175 bytes) stood in the list,
+e314edd638c40401f5278d9a1e11893c963176d59b03d40eaceea7e689d92ae2 (238755176 bytes) is in the build of 9fc421af
+(tgos-nvidia-dev@sha256:5d0f73cdc6cde47014e014a4e2a60ebc83da9be1d6d403a2b663d96873b8ebfd) and in the release run's image. Its content was not compared.

@@ -1,12 +1,12 @@
 # Independent review of E-170 (`ujust tgos-updates back`), commit b3e8732
 
-Reviewer: independent prover (did not write the change). Scope: `git diff origin/dev...HEAD`.
+Reviewer: independent tester (did not write the change). Scope: `git diff origin/dev...HEAD`.
 
 ## Findings
 
 ### R-1 (blocker): in the "running" case `back` goes FORWARD to a newer version and skips the good one
 
-**What I saw.** `plan()` (image/files/usr/libexec/tgos/tgos-failed-updates:266-271) treats the running version as the one to leave whenever it is the
+**What we saw.** `plan()` (image/files/usr/libexec/tgos/tgos-failed-updates:266-271) treats the running version as the one to leave whenever it is the
 default, and takes the next deployment with another digest as "the previous version". It never checks that this other version is older or
 that it is not already on the list. But the running version is the default with a NEWER version second in at least five ordinary states:
 
@@ -35,7 +35,7 @@ refuse (or at least warn) when `good` is on the list. Add tests for the five sta
 
 ### R-2 (high): "newer by commit timestamp" does not work for TGOS images; the guide's "menu" path is refused for most real pairs
 
-**What I saw.** rpm-ostree's `"timestamp"` is the ostree commit time. For a container image, ostree-ext's merge commit takes it from the
+**What we saw.** rpm-ostree's `"timestamp"` is the ostree commit time. For a container image, ostree-ext's merge commit takes it from the
 manifest annotation `org.opencontainers.image.created`, else the config's `created` (bootc `crates/ostree-ext/src/container/store.rs`,
 `timestamp_of_manifest_or_config`, used at l.1791). TGOS builds with `--source-date-epoch` = the Bazzite base's date and keeps it on
 purpose (image/README.md l.241, lab/image-build.sh l.86, docs/decisions.md l.440-446, DEVELOPMENT.md E-055 and l.267; the label
@@ -61,7 +61,7 @@ Say in D-085 that the timestamp is the base's date.
 
 ### R-3 (blocker): `rpm-ostree cleanup --pending` removes the GOOD version, not only a loaded copy
 
-**What I saw.** The program and its tests assume `rpm-ostree cleanup --pending` removes only a staged deployment (stand-in `PC.run`,
+**What we saw.** The program and its tests assume `rpm-ostree cleanup --pending` removes only a staged deployment (stand-in `PC.run`,
 tests/test_failed_updates.py l.83-85; evidence/fixes/updates-back/README.md "removes a loaded copy of the version left"). rpm-ostree removes
 EVERY unpinned deployment that comes before the booted one: `rpmostree_syscore_filter_deployments` (rpm-ostree
 `src/daemon/rpmostree-sysroot-core.cxx` l.293-317: `if (!found_booted && cleanup_pending) continue;`), called by the cleanup transaction
@@ -77,7 +77,7 @@ rpm-ostree does (scratch test, outside the repo):
 - **after() with a "by": "user" entry** (code changed in this commit, l.235-242): `back` in 0.1.9 without a restart leaves `[0.1.8 default,
   0.1.9 booted]` (also: 0.1.9 picked once from the boot menu after `back`, which the guide blesses). On a PC with local rpm-ostree
   packages - the project's own PC is one (docs/status.md, "Daily update started by its timer": the rpm-ostree path) - the daily
-  `rpm-ostree upgrade` stages 0.1.9 with updated layered packages (bootc would not: booted unchanged, bootc `cli.rs` l.1705; that rpm-ostree makes a new deployment for newer layered packages on an unchanged base is how layered packages get updates, but I did not run it: THEORETICAL). after() sees
+  `rpm-ostree upgrade` stages 0.1.9 with updated layered packages (bootc would not: booted unchanged, bootc `cli.rs` l.1705; that rpm-ostree makes a new deployment for newer layered packages on an unchanged base is how layered packages get updates, but we did not run it: THEORETICAL). after() sees
   a listed digest, runs cleanup, and deletes 0.1.9' AND 0.1.8: probe result `deps == [0.1.9 booted]`, journal "It was removed again". The
   person was told "Done. Restart the computer now: 0.1.8 starts"; the restart brings 0.1.9, and 0.1.8 is gone.
 - **"menu" case with a loaded copy** (the repo's own test_a_loaded_copy_of_the_version_left_is_removed_first): real cleanup also deletes
@@ -93,8 +93,8 @@ add the three states above as tests (they fail today). Correct the record's desc
 
 ### R-4 (medium): a concurrent update shifts the set-default index; the message then says "Nothing else changed"
 
-**What I saw (question 2).** The index matches when nothing changes in between: ostree's list is staged-first, then the boot entries in
-order (`ostree-sysroot.c` l.1408-1419), and rpm-ostree's daemon lists `ostree_sysroot_get_deployments()` in that order
+**What we saw (question 2).** The index matches when nothing changes in between: ostree's list is staged-first, then the boot entries
+in order (`ostree-sysroot.c` l.1408-1419), and rpm-ostree's daemon lists `ostree_sysroot_get_deployments()` in that order
 (`rpmostreed-sysroot.cxx` l.190-200); the 0.1.7 harness ran real `ostree admin set-default` followed by real `rpm-ostree status`
 (evidence/M4/0.1.7/helper.txt l.76-79). But `ostree admin` locks the sysroot and loads it only after the lock (`ot-main.c` l.562-573), and
 rpm-ostreed holds the sysroot lock for a whole transaction (`rpmostreed-transaction.cxx` l.807-817, unlocked at l.568). If the daily
@@ -112,11 +112,11 @@ Catch TimeoutExpired/CalledProcessError in back_now with a plain sentence.
 
 ### R-5 (medium): "Your files and settings are not touched" is not true for system settings
 
-**What I saw.** l.325 tells the person "Your files and settings are not touched." Going back to an existing ostree deployment uses that
-deployment's own `/etc`, as it was; nothing changed in `/etc` while the newer version ran is carried back (the 3-way merge happens only
-when a new deployment is made). A password changed, a user added, or a Wi-Fi network saved for all users (NetworkManager keeps those in
-`/etc/NetworkManager/system-connections`) in the bad version is gone in the previous one. A password changed in 0.1.9 and the old one asked
-for at the next login is the kind of surprise that locks a newcomer out.
+**What we saw.** l.325 tells the person "Your files and settings are not touched." Going back to an existing ostree deployment uses
+that deployment's own `/etc`, as it was; nothing changed in `/etc` while the newer version ran is carried back (the 3-way merge happens
+only when a new deployment is made). A password changed, a user added, or a Wi-Fi network saved for all users (NetworkManager keeps
+those in `/etc/NetworkManager/system-connections`) in the bad version is gone in the previous one. A password changed in 0.1.9 and the
+old one asked for at the next login is the kind of surprise that locks a newcomer out.
 
 **Fix.** "Your files in your home folder are not touched. System settings changed since the update (a new password, a Wi-Fi network saved
 for all users) are as they were in VERSION." Same sentence in the guide §6.
@@ -171,7 +171,7 @@ right.
 
 ### R-8 (low): pkexec's 127 is not only "password refused"
 
-**What I saw.** l.338-339 maps 126 and 127 to "the password window was closed, or the password was not accepted". pkexec(1) also exits
+**What we saw.** l.338-339 maps 126 and 127 to "the password window was closed, or the password was not accepted". pkexec(1) also exits
 127 for "an error occurred", e.g. no authentication agent (no GUI agent and no terminal), which a person then reads as a wrong password.
 Argument handling is sound: back-now needs root, takes only a full `sha256:` digest and a 64-hex checksum, and acts only if they match a
 fresh plan, so a caller who can pass pkexec gains nothing beyond what pkexec already gives; run as root (sudo) it skips pkexec; with stdin

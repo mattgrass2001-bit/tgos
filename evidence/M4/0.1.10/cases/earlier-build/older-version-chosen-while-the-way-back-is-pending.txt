@@ -1,0 +1,11 @@
+older-version-chosen-while-the-way-back-is-pending: cases 1.5. VIRTUAL. 2026-12-23 01:50:27Z, seed 1797982841, 2c76e08d3a7659418256f39741e50dc1a9e98070
+uupd.service: exit 0
++++ ok: the update "hang" is loaded (+hang | *older | 0.1.9)
++++ ok: the older version was chosen after two stopped starts (['stopped', 'stopped', 'second entry chosen', 'login'])
++++ ok: after two stopped starts the older version was chosen: no service is started again and again
+after two stopped starts the older version was chosen: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: after two stopped starts the older version was chosen (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_counted=sha256:c8dd4df6a568f5257f6a43d5545455b92c705a53f74ea46300285daf0a38d5d4 tgos_left=sha256:c8dd4df6a568f5257f6a43d5545455b92c705a53f74ea46300285daf0a38d5d4)
++++ ok: and stays: no service is started again and again
+and stays: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: and stays (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_left=sha256:c8dd4df6a568f5257f6a43d5545455b92c705a53f74ea46300285daf0a38d5d4)
+RESULT: PASS (6 checks passed, 0 failed)
