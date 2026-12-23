@@ -44,7 +44,7 @@ of [E-508](../../M4/0.1.10/lost-update/README.md).
 **Little room was made on purpose.** The disk was full once, so that its metadata gets no more space, and then 200,000 to 520,000 small files took most of what was left. Full once is not enough: the disk with 1.3 GB had been full once too. How often a player's disk is like that was not measured. Room is the metadata's size, minus
 what is used, minus what btrfs keeps for emergencies (`Global reserve`), as `btrfs filesystem usage` says it, with 1024 MB to a GB. The outputs with 1.3 and 0.8 GB do not print the reserve; it was 47 MB in all others.
 
-**How long a restart takes.** Counted from the end of the connection to the kernel's last line. Before, with a disk that went read-only, 62 s in 15 of 19 cases, and 2 s in the others; what waited was not recorded. With a disk that stayed writable, 2 to 6 s, before (11 of 11) and after (32 of 34). SLOWRPM
+**How long a restart takes.** Counted from the end of the connection to the kernel's last line. Before, with a disk that went read-only, 62 s in 15 of 19 cases, and 2 s in the others; what waited was not recorded. With a disk that stayed writable, 2 to 6 s, before (11 of 11) and after (32 of 34). The two others took 18 and 19 s, both while `rpm-ostree` loaded the update; two more restarts during `rpm-ostree` took 4 and 5 s. What the slow ones waited for is not known.
 
 `systemctl stop uupd` took 0.2 to 0.3 s before and 0.2 to 1.7 s after, in the run with the older form of the change up to 3.4 s. The cause was not looked for.
 
