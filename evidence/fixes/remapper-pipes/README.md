@@ -2,20 +2,10 @@
 
 2026-12-23, for the version after 0.1.10.
 
-## What the base does
+## Why
 
-input-remapper changes what the keys and buttons of a device type. Its window has to read keyboards and mice, and on TGOS only root may do that ([D-075](../../../docs/decisions.md#d-075)). So the window starts a helper as root, after the administrator's password. The helper trusted two folders that belong to the person.
-
-**The pipes.** The two talk through four pipes in the folder `/tmp/input-remapper-<home folder>`, which the window makes. The helper opened whatever lay at the four paths, and followed links. Any program of the person can put something else there while the password is typed, and `/tmp` is open to other accounts as well. An independent review had
-read this in the source on 2026-12-15 ([record](../../input-devices-2026-12-15/README.md), RI-6). Now it was tried with the base's own files:
-
-- A link to a file that only root may change: the helper wrote its lines over the start of the file.
-- A pipe of another account: the helper sent it the list of devices. It would send the keys of a keyboard, too, when it is asked for them.
-
-**The names of the keys.** Before the helper reads a mouse or a game controller, it asks the X program `xmodmap` for the names of the keys, and saves them as `xmodmap.json` in the person's settings folder. It followed a link there, too, and wrote over the file behind it.
-
-**The settings.** When input-remapper's service does not run, the window starts it through `pkexec` as well. A service that was started like this saves its settings (`config.json`) in the same folder when it finds none. It looks twice whether the file is there, so this takes a race. It was read in the source and not tried. The service that systemd starts
-saves nothing.
+input-remapper changes what the keys and buttons of a device type. Its window has to read keyboards and mice, and on TGOS only root may do that ([D-075](../../../docs/decisions.md#d-075)). So the window starts a helper as root, after the administrator's password. That helper trusted folders that belong to the person. It was read in the source on 2026-12-15
+([record](../../input-devices-2026-12-15/README.md), RI-6) and tried with the base's own files on 2026-12-23. The makers of input-remapper get the details first. They are added here afterwards.
 
 ## What was done
 
@@ -27,8 +17,7 @@ saves nothing.
 
 The build stops when one of the four files is not the one that was read (input-remapper 2.2.1). The other files of the package are not compared.
 
-`49-tgos-ask-first.rules` now also decides what `pkexec` has root do with `input-remapper-control`. The window needs two commands, to start its helper and its service. Each asks for the administrator's password every time. The others are refused; before, a program that had got the password once could have root run all of them for five minutes (polkit keeps the answer for the process that asked, not for others), and some rename and write files in the
-person's settings folder. `sudo input-remapper-control` still does them. The rule is about `input-remapper-control` alone. For any other program, `pkexec` asks for the administrator's password, as before.
+`49-tgos-ask-first.rules` now also decides what `pkexec` has root do with `input-remapper-control`. The window needs two commands, to start its helper and its service. Each asks for the administrator's password every time. The others are refused. `sudo input-remapper-control` still does them. The rule is about `input-remapper-control` alone. For any other program, `pkexec` asks for the administrator's password, as before.
 
 ## What stays
 
@@ -45,7 +34,7 @@ person's settings folder. `sudo input-remapper-control` still does them. The rul
 | The window and the helper hear each other; the helper makes nothing; it opens no file, folder, device, socket or link to nothing, and no pipe of another account; a link that is changed after the look; what counts as a service, and that a service saves no settings; the build stops at files that nobody has read | UNIT, with a small class that has the same lines as the base's; 63 tests. The rule for polkit has one more. All 30 planted faults are noticed | `tests/test_remapper_pipes.py`, `tests/test_polkit_check.py` |
 | The base's own helper, class `Pipe` and list of keys, with the base's Python, in a layer over the unpacked base 45.20261221, before and after the change. A stand-in takes the place of `xmodmap` | UNIT, in a cloud container | [output](on-the-base.txt), [program](on-the-base.py) |
 | A whole PC with this build, commit `d2f63afe`: the real window with its helper; a file of root and another account's pipe in the place of the window's pipes; a file of root in the place of `xmodmap.json`; another command through `pkexec`; the window again. 11 of 11 | VIRTUAL, on a machine of GitHub's with KVM | [output](vm/this-build.txt) |
-| The same with the published 0.1.9, as a control: 6 pass, 5 fail, as expected. The helper writes over the file in both ways, the other account's pipe gets the list, `pkexec` does not refuse the other command, and there is no rule of TGOS for it | VIRTUAL, the same | [output](vm/0.1.9.txt) |
+| The same with the published 0.1.9, as a control: 6 pass, 5 fail, as expected. | VIRTUAL, the same | [output](vm/0.1.9.txt) |
 
 **[UNTESTED]** on a PC, with a real keyboard or mouse. Also with a second person on the same PC. Their window should work now, where the old folder belonged to whoever came first, but an account outside `wheel` cannot use input-remapper's service ([D-076](../../../docs/decisions.md#d-076)), and a helper that already runs for the first person may stop the second one's.
 
@@ -65,4 +54,4 @@ A second independent reader read what came after that: the rule for polkit, the 
 - that a `PATH` with `/bin` in front would have had the rule refuse the window. It takes both names of the folder now;
 - three more sentences that promised too much.
 
-The change is [prepared for input-remapper](../../../docs/upstream/input-remapper-pipes.md) too, on its current source, where its own tests for these parts pass.
+The change is prepared for input-remapper too, on its current source, where its own tests for these parts pass.
