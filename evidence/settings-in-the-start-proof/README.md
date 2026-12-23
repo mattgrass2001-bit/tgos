@@ -70,7 +70,8 @@ The case [`settings-in-the-start-proof`](../../lab/edge-cases.py) changes the se
 - **With the change** ([record](vm/with-the-change.txt), all 50 checks passed): the table above.
 - **What the update found** ([record](vm/an-update-finds-the-policy.txt), the case [`settings-in-the-start-proof-after-an-update`](../../lab/edge-cases.py) on a PC with 0.1.9): the first run failed. As expected, `/etc/udev/hwdb.bin` and `/etc/ld.so.cache` counted at the first start and no longer at the next one.
   Four more files counted at both, see E-651. The list also has the lab's own registry and key, which the case did not know yet.
-- **After the repair**: SECONDRUN
+- **After the repair** ([record](vm/after-an-update.txt), all 5 checks passed): at the first start after the update from 0.1.9 the initrd found `/etc/ld.so.cache` and `/etc/udev/hwdb.bin` beside the lab's own changes, at the next start nothing. That build also had the guard of the memory
+  ([D-345](../../docs/decisions.md#d-345)) in its initrd, so the security word there is version 3.
 
 ## What it does not show
 
