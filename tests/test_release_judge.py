@@ -159,6 +159,7 @@ def test_suite_needs_every_test_and_no_failure():
     for other in (doc["tests"][0], {**doc["tests"][0], "id": "N-99"}):                                     # 35 records, and one case is not among them
         j = rj.judge_suite({"tests": without + [other]})
         assert failed(j) == ["complete suite"] and "missing: N-06; twice or unknown: " + other["id"] in j.report()
+    assert failed(rj.judge_suite({"tests": doc["tests"] + doc["tests"][:1]})) == ["complete suite"]             # all 35, and one of them twice
     n08a = next(t for t in doc["tests"] if t["id"] == "N-08a")
     n08a["notes"] = ["NOT EXECUTED on this target (no test module could be built): module-unsigned (module file not available)"]
     assert failed(rj.judge_suite(doc)) == ["no passed test left a part of its attack out"]

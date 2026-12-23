@@ -16,7 +16,7 @@ import pytest
 import softsuite
 from softsuite import ROOT, context
 
-from securitysuite import cases, report
+from securitysuite import cases, lab, report
 
 RUNS = ("0.1.8", "0.1.9", "0.1.10")
 ATTACKS = {"n09a": ("N-09a/replay",), "n09b": ("N-09b/eventlog-data",), "n09c": ("N-09c/eventlog-data-digest",), "n09d": ("N-09d/foreign-ak",), "n09e": ("N-09e/foreign-ek",),
@@ -90,7 +90,11 @@ def nothing_sent(answer):
     answer.update(NO_SSH, steps=[])
 
 
-@pytest.mark.parametrize("stopped_by", [session_gone, session_refused, nothing_sent])
+def nothing_said(answer):
+    answer["steps"] = []
+
+
+@pytest.mark.parametrize("stopped_by", [session_gone, session_refused, nothing_sent, nothing_said])
 @pytest.mark.parametrize("name", ATTACKS)
 def test_an_attack_that_something_else_stopped_was_not_tested(guest, name, stopped_by):
     answers = [recorded(f) for f in ATTACKS[name]]
@@ -108,6 +112,8 @@ def test_a_tpm_that_was_not_reached_has_refused_nothing(guest, name):
     assert attack(guest(), name, [answer]).outcome == "ERROR"
     asked[0].update(rc=0, stderr="")
     assert attack(guest(), name, [answer]).outcome == "FAIL"                                     # the TPM did what it must refuse: a finding
+    answer["steps"].remove(asked[0])
+    assert attack(guest(), name, [answer]).outcome == "ERROR"
 
 
 def as_step(signed: dict) -> dict:
@@ -118,13 +124,14 @@ def as_step(signed: dict) -> dict:
 
 
 @pytest.mark.parametrize("version", RUNS)
-@pytest.mark.parametrize("name, start", [("n09i", "N-03d"), ("n09j", "N-03c"), ("n10", "N-07")])
-def test_an_attack_that_changed_nothing_was_not_tested(guest, name, start, version):
-    """These three begin on a PC that is refused already. Its honest answer fails the same check, so an agent whose change is lost would pass for ever."""
+@pytest.mark.parametrize("name, start, want", [("n09i", "N-03d", "ERROR"), ("n09j", "N-03c", "ERROR"), ("n10", "N-07", "ERROR"),
+                                               ("n09b", "N-05", "FAIL"), ("n09c", "N-05", "FAIL"), ("n09g", "N-05", "FAIL")])
+def test_an_attack_that_changed_nothing_does_not_pass(guest, name, start, want, version):
+    """These begin on a PC that is refused already, so an agent whose change is lost would pass for ever. In the honest answer of the first three even the same check fails."""
     honest = {"steps": [as_step(recorded(f"{start}/remote-attestation", version))]}
     assert honest["steps"][0]["verdict"]["state"] == "not_met" and {"n10": "SB-3"}.get(name, "IO-1") in honest["steps"][0]["failing_checks"]
     r = attack(guest(version), name, [honest] * 2)
-    assert r.outcome == "ERROR", said(r)
+    assert r.outcome == want, said(r)
 
 
 @pytest.mark.parametrize("name", [n for n in ATTACKS if n not in ("n09a", "n09d", "n09e")])
@@ -132,6 +139,16 @@ def test_an_attack_that_the_verifier_accepts_is_a_finding(guest, name):
     r = attack(guest(), name, [{"steps": [as_step(recorded("P-02/remote-attestation"))]}] * 2)
     assert r.outcome == "FAIL", said(r)
     assert any(n.startswith("FINDING: ") for n in r.notes) is (name in ("n09i", "n09j")), said(r)
+
+
+def test_a_finding_stays_one(guest):
+    """Also beside a part that was not tested, and when the answer is the right one but not the verifier's."""
+    r = attack(guest(), "n10", [{"steps": [as_step(recorded("P-02/remote-attestation"))]}, {"steps": []}])
+    assert r.outcome == "FAIL" and any(n.startswith(cases.NOT_TESTED) for n in r.notes), said(r)
+    changed = recorded("N-09b/eventlog-data")
+    changed["steps"][-1]["response"]["result"]["issued_at"] += 1
+    r = attack(guest(), "n09b", [changed])
+    assert r.outcome == "FAIL" and "not signed by the verifier" in r.notes[0], said(r)
 
 
 # --- P-03, P-04: the credentials and the late evidence -------------------------------------------------------------------------------------------------
@@ -144,7 +161,8 @@ def test_p03_credentials_that_the_tpm_never_saw_were_not_refused(guest, monkeypa
         refused = [v["tpm_result"] for k, v in recorded("P-03/credential-activation", version).items() if k != "a-correct-binding"]
         r = attack(guest(version), "p03", [keys, right, *refused])
         assert r.outcome == "PASS", said(r)
-    for answers, want in (([right, NO_SSH, NO_SSH], "ERROR"), ([right, refused[0], right], "FAIL")):
+    busy = {"ok": False, "error": "ERROR: Esys_ActivateCredential(0x922) - tpm:warn(2.0): the TPM was not able to start the command"}
+    for answers, want in (([right, NO_SSH, NO_SSH], "ERROR"), ([right, refused[0], busy], "ERROR"), ([right, refused[0], right], "FAIL")):
         r = attack(guest(), "p03", [keys, *answers])
         assert r.outcome == want, said(r)
 
@@ -188,7 +206,7 @@ def test_n06_a_kexec_that_was_never_tried_was_not_refused(guest, answer, want):
     assert r.outcome == want, said(r)
 
 
-@pytest.mark.parametrize("change", [("unbind_rc=0", "unbind_rc=1"), ("Permission denied", "Device or resource busy"), ("type_before=DMA", "type_before=identity"), None, "result=no-virtio-rng\n"],
+@pytest.mark.parametrize("change", [("unbind_rc=0", "unbind_rc=1"), ("Permission denied", "Device or resource busy"), ("=DMA", "=identity"), None, "result=no-virtio-rng\n"],
                          ids=["device still in use", "busy", "never translated", "no ssh", "no such device"])
 def test_n11_a_domain_change_that_was_never_tried_was_not_refused(guest, change):
     def run(version, out):
@@ -204,6 +222,20 @@ def test_n11_a_domain_change_that_was_never_tried_was_not_refused(guest, change)
         wrong = out.replace(*change) if isinstance(change, tuple) else change
         r = run(version, wrong)
         assert wrong != out and r.outcome == "ERROR", said(r)
+
+
+def test_n12_only_the_policy_refuses_the_virtual_tpm(guest, monkeypatch):
+    monkeypatch.setattr(cases.subprocess, "run", lambda *a, **k: SimpleNamespace(stderr=""))
+    for version in RUNS:
+        doc = recorded("N-12/remote-attestation-require-physical", version)
+        monkeypatch.setattr(lab, "http_json", lambda url, key=doc["verifier_public_key"]: {"public_key": key})
+        for want in ("PASS", "FAIL"):
+            ctx = guest(version)
+            ctx.attest = lambda *a, d=doc, **k: (d, "")
+            r = cases.n12(ctx)
+            assert r.outcome == want, said(r)
+            tpm = next(c for c in doc["result"]["checks"] if c["id"] == "TPM-1")
+            tpm["detail"] = tpm["detail"].replace("Policy requires a physical TPM.", "No certificate of a physical TPM.")
 
 
 # --- N-08a and N-08b: the kernel's refusals, and the same probe where the mode is off --------------------------------------------------------------------
