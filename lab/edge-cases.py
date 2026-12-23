@@ -83,7 +83,7 @@ BY_HAND = {
     "5.1": "as 1.2", "5.5": "needs a desktop",
     "5.9": "needs a desktop",
     "9.9": "lab/github-scripts-test.sh", "9.10": "as 9.9",
-    "11.7": "as 1.2", "11.9": "back to Bazzite: lab/image-leave-test.sh",
+    "11.9": "back to Bazzite: lab/image-leave-test.sh",
 }
 
 
@@ -4641,6 +4641,58 @@ def days_without_a_restart(v: Edge):
     after_the_days(v)
 
 
+@case("11.7", 0)
+def hours_at_the_boot_menu(v: Edge):
+    """Somebody opens the boot menu in the first start of an update and comes back after --hours. That is one start for the count, and the update stays."""
+    v.update("good")
+    # bootupd's 14_menu_show_once.cfg reads this once: a menu for a minute and not for a second. /boot is mounted read-only (E-207).
+    shown = v.out(f"{WRITABLE.format('/boot')}; sudo grub2-editenv - set menu_show_once_timeout=60; {AS_BEFORE.format('/boot')}; sudo grub2-editenv - list | grep menu_show_once_timeout")
+    v.r.check(shown == "menu_show_once_timeout=60", f"the next start shows its menu ({shown})")
+    old = v.out(BOOT_ID)
+    v.console_from = v.console_length()
+    v.ssh("sudo systemctl reboot", 60)
+    for _ in range(240):
+        if "GRUB version" in v.console(100000):
+            break
+        time.sleep(0.5)
+    else:
+        v.picture("no-boot-menu")
+        raise Failed("no boot menu on the console")
+    v.type("\x1b[B\x1b[A")                                 # down and up again: the countdown ends, and the first entry is the chosen one
+    for _ in range(int(v.hours * 6)):
+        time.sleep(600)
+        v.qmp("query-status")                              # an error when QEMU has ended
+    since_then = v.console(100000).split("GRUB version")[-1]
+    v.r.check(v.ssh("true", 15)[0] != 0 and not re.search("Booting `|EFI stub|Linux version|Reached target", since_then), f"the PC is still at its boot menu after {v.hours:g} hours")
+    v.picture("the-boot-menu-after-these-hours")
+    v.type("\r")
+    v.another_start(old)
+    v.runs("good", "the update, started from the menu after these hours")
+    v.verdict()
+    v.restart()
+    v.runs("good", "and it stays")
+
+
+@case("11.7", 0)
+def hours_at_the_login_screen(v: Edge):
+    """Nobody logs in for --hours. Then a person types the password, and the desktop opens."""
+    screen, word = OPENS.format("plasmalogin", "plasma-login-greeter"), "1357924680"
+    v.out(f"echo \"$USER:{word}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service")
+    v.restart()
+    v.r.check(v.ssh(screen)[0] == 0, "the login screen opens")
+    v.r.say("at the start: " + v.out(GROWS))
+    since = {"boot": v.out(BOOT_ID), "hours": 0}
+    for _ in range(int(v.hours)):
+        time.sleep(3600)
+        hour_without_a_restart(v, since)
+    v.r.check(v.ssh(screen)[0] == 0, "the login screen is still there")
+    for key in ("shift", *word, "ret"):                    # the first key wakes the picture
+        v.qmp("send-key", keys=[{"type": "qcode", "data": key}])
+        time.sleep(5 if key == "shift" else 0.3)
+    v.r.check(v.ssh("for i in $(seq 180); do pgrep -u tgos -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0, "the password is typed, and the desktop opens")
+    v.runs("older", "after these hours")
+
+
 # --- the run --------------------------------------------------------------------------------------------------------------------------
 
 KINDS = {"older": "", "good": "", "hang": "RUN printf 'kargs = [\"systemd.unit=emergency.target\"]\\n' > /usr/lib/bootc/kargs.d/99-tgos-lab-edge.toml",
@@ -4724,7 +4776,7 @@ def main(argv: list[str]) -> int:
         for name, (f, numbers, p0, minutes, before) in CASES.items():
             print(f"{name:52} {'P0' if p0 else '  '} {', '.join(numbers) or 'criterion':15} about {minutes or '?'} min{', --before' if before else ''}")
         return 0
-    names = [n for n, c in CASES.items() if n in a.cases or c[4] == bool(a.before) and ("p0" in a.cases and c[2] or "all" in a.cases and n != "days-without-a-restart")]
+    names = [n for n, c in CASES.items() if n in a.cases or c[4] == bool(a.before) and ("p0" in a.cases and c[2] or "all" in a.cases and c[3])]
     if unknown := set(a.cases) - set(CASES) - {"p0", "all"}:
         raise SystemExit(f"no such case: {', '.join(sorted(unknown))} (lab/edge-cases.py list)")
     if other := [n for n in names if CASES[n][4] != bool(a.before)]:
