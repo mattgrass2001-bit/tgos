@@ -303,8 +303,8 @@ Details that matter:
   home is used only for what root runs by hand; `tgos-update-rule` names such a file in the journal. `ujust tgos-updates nvidia` changes
   to the NVIDIA image. **Developer builds:** `ujust tgos-updates dev` follows `tgos-dev:latest` (`tgos-nvidia-dev`), which GitHub builds
   from every change of the developer branch before any test has run (`dev-g<commit>` in os-release's `BUILD_ID`); no word brings the tested
-  versions back, and `hold` keeps a developer build by its digest. They carry the same signature key but live in repositories of their
-  own, and the rule's `matchRepository` accepts a signature only for the repository it names. An installed 0.1.5 has neither the helper nor the keys: there, run
+  versions back, and `hold` keeps a developer build by its digest. They live in repositories of their
+  own (up to 0.1.10 with the same signature key, later with one of their own, `/etc/pki/containers/tgos-dev.pub`, [D-360](../docs/decisions.md#d-360)), and the rule's `matchRepository` accepts a signature only for the repository it names. An installed 0.1.5 has neither the helper nor the keys: there, run
   `sudo bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:stable` once (this first download is protected by
   HTTPS only). Never rename or delete the GitHub account: its name is in the origin of every installed system. The lab tests update, rollback and the refusal of unsigned images with its own registry and key (`lab/release-test.sh`).
   Bazzite's `/usr/lib/bootc/install/20-bazzite.toml` (`enforce-container-sigpolicy = true`) is unchanged.

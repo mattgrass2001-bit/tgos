@@ -184,7 +184,7 @@ def leave() -> None:
     """After an early end in a changed start: one more restart, into the ordinary entry (safety review S2). remove(restarting=True) has taken the copies, next_entry
     and the service away, and has kept the login locked, so this happens once. If the restart fails, the login is free again and the summary says so."""
     try:
-        restart("The tests ended early in a changed start: the PC restarts once more, into its ordinary start.", "--check-inhibitors=no")
+        restart("The tests ended early in a changed start: the PC restarts once more, into its ordinary start.", PAST_A_LOCK)
     except (OSError, RuntimeError) as e:
         text = (f"The tests ended early in a changed start, and the PC could not restart by itself ({e}). Restart it, and before you start a game check that "
                 "`tgos status` says met.")
@@ -236,6 +236,7 @@ HELD: list[int] = []                                               # stop signal
 # soft reboot the boot id stays the same, so boot() would end at once without a word and leave the login locked. The `systemctl` client reads both
 # switches (E-220).
 FULL_RESTART = {"SYSTEMCTL_SKIP_AUTO_SOFT_REBOOT": "1", "SYSTEMCTL_SKIP_AUTO_KEXEC": "1"}
+PAST_A_LOCK = "--check-inhibitors=no"                              # also while a program holds a lock against restarts
 
 
 def hold(n, _f) -> None:
@@ -254,10 +255,19 @@ def restart(message: str, *options: str) -> None:
         pass
     HELD.clear()
     before = {s: signal.signal(s, hold) for s in ph.STOP_SIGNALS}
-    queued, p = False, None
+    queued, p, refused = False, None, ""
     try:
         p = ph.sh("systemctl", "reboot", *options, group=True, env=FULL_RESTART)
         queued = not p.returncode or stopping()
+        if not queued and not HELD and PAST_A_LOCK in options:
+            # Since UPower 1.91.6 (the base of 0.1.10) root may no longer restart past a program's lock: polkit asks for a password that nobody can type here
+            # (KI-286). So ask systemd for the restart itself, in the words that logind uses for it. This is always a full restart: only `systemctl reboot`
+            # turns into a soft one or a kexec.
+            why = p.stderr.strip()
+            warn(f"The restart was refused, so systemd is asked for it past every lock. {why}\n{ph.sh('systemd-inhibit', '--list', '--no-pager', timeout=30).stdout.strip()}")
+            p = ph.sh("systemctl", "start", "--no-block", "--job-mode=replace-irreversibly", "reboot.target", group=True)
+            queued = not p.returncode or stopping()
+            refused = f"systemd refused it too: {p.stderr.strip()} (before that: {why})"
     finally:
         if queued:
             # The shutdown ends this program with SIGTERM (and SIGHUP), by default: start()'s cleanup must not take away what the next start needs. Ctrl+C
@@ -279,7 +289,7 @@ def restart(message: str, *options: str) -> None:
                 signal.raise_signal(HELD[0])                       # its own handler runs now: in start() that is stopped(), or Ctrl+C's KeyboardInterrupt
     if queued:
         time.sleep(120)
-    raise RuntimeError(f"the PC did not restart; perhaps a program blocks it (systemd-inhibit --list). {p.stderr.strip()}")
+    raise RuntimeError("the PC did not restart; " + (refused or f"perhaps a program blocks it (systemd-inhibit --list). {p.stderr.strip()}"))
 
 
 def stopping() -> bool:
@@ -493,7 +503,7 @@ def boot() -> int:
         st["results"], st["next"] = ph.RESULTS, n + 1; save(st)
         if n + 1 == len(PLAN):
             ending = True; finish(st); return 0
-        select(PLAN[n + 1]); restart(f"start {n + 1} of {len(PLAN)} is examined; the PC restarts", "--check-inhibitors=no")
+        select(PLAN[n + 1]); restart(f"start {n + 1} of {len(PLAN)} is examined; the PC restarts", PAST_A_LOCK)
     except BaseException as e:
         if ending:
             raise

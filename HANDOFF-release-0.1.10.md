@@ -70,7 +70,8 @@ It should follow 0.1.9 soon, so nothing goes into it that does not need to be th
 9. **Publishing** ([the steps and commands](docs/build-and-test.md#publishing-a-version)). The tag and `stable` each need the maintainer's word ([D-140](docs/decisions.md#d-140)). It was given on 2026-12-23
    for the case that KI-284 does not show again. It did, and it is repaired in candidate 4: candidate 4 passed its release run (E-509), and no update was lost in 176 restarts with the repair (E-508). So the tag may be made. The start on the development PC still comes before `stable`. In this order:
    1. the unit tests on the final commit of the release line: `tests.yml` runs only for a pull request, so open one from the records' branch into `release/0.1.10-candidate-4`, and close it when the tag is there;
-   2. the tag `v0.1.10` on that commit. The release line takes this file, the notes and the records from the pull request that follows #288, and nothing that goes into the images;
+   2. the tag `v0.1.10` on that commit. The release line takes this file, the notes and the records from the pull request that follows #288, and nothing that goes into the images.
+       0.1.10 is signed as 0.1.9 was, with GitHub's secret `TGOS_SIGNING_KEY`, which stays until 0.1.10 is on `stable` ([D-360](docs/decisions.md#d-360));
    3. on `dev`: the lists for K-10, K-11 and K-12;
    4. the start on the development PC, which gives the sentence PC-START in the notes. The page's text comes from the notes with it, so from a later commit than the tag, as for 0.1.9;
    5. `stable`, then the update test `published-0.1.9` in `lab.yml`;

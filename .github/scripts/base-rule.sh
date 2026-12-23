@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# First step of every job: the scripts of this workflow run in the Bazzite image that TGOS is built on (common.sh), as root, two of them with the signing key. This machine's own podman
+# First step of every job: the scripts of this workflow run in the Bazzite image that TGOS is built on (common.sh), as root, two of them with a signing key. This machine's own podman
 # loads that image, and as it comes it takes any image. So it gets the rule of lab/bases.sh: nothing without Universal Blue's signature. (The base of the build is checked once more by
 # lab/image-build.sh.) The rule is tried with a key made on the spot, which must be refused: a rule that this podman does not read would let everything in without a word.
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
