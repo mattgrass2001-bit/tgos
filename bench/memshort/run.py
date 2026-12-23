@@ -54,7 +54,7 @@ SCENARIOS = {
     "tight":    ((0.150, 0.250, 0.100, 0.050), (0.008, 0.004, 0.010, 0.010), 0.00, 0.35, (250, 0.30, 0)),
 }
 BASE = dict(swappiness=10, cluster=3, ttl=0, low_user=0, low_session=0, low_app=0, low_game=0, low_other=0,
-            min_user=250, min_session=250, min_app=0, min_game=0, game_swap="max", hog_high=0, hog_max=0, hog_swap=0, oomd=0, program="no", focus=0)                         # what E-560 read on the PC; low_*, min_*: shares of the memory, MiB from 1 on
+            min_user=250, min_session=250, min_app=0, min_game=0, game_swap="max", hog_high=0, hog_max=0, hog_swap=0, oomd=0, program="no", focus=0, aged=0)                         # what E-560 read on the PC; low_*, min_*: shares of the memory, MiB from 1 on
 LOW = dict(low_user=0.55, low_session=0.05, low_app=0.50, low_game=0.50)
 SETTINGS = {
     "as-it-is": {},
@@ -71,6 +71,9 @@ SETTINGS = {
     "min-desk": dict(min_user=0.04, min_session=0.04),
     "noswap": dict(game_swap=0),                                                          # nothing of the game may be put into the swap
     "noswap-focus": dict(game_swap=0, focus=2),                                           # the same, and "max" for a quarter of a second every three seconds, as with "tgos-focus" (which needs a PC of 8 GB)
+    # for "first": a little memory is taken from the other programs shortly before it runs out, so that the kernel has sorted their pages by age when it needs some
+    "noswap-aged": dict(game_swap=0, aged=1),
+    "low-aged": {**LOW, "aged": 1},
     "noswap-min-desk": dict(game_swap=0, min_user=0.04, min_session=0.04),
     # a limit for every program that is not the game, each for itself, while a game runs; the game's own group stays as it is
     "high40": dict(hog_high=0.40, oomd=1),

@@ -51,6 +51,8 @@ sample
 echo "scores: game $(cat /proc/$(head -n 1 $G/cgroup.procs)/oom_score_adj), desktop $(cat /proc/$(head -n 1 $S/desk/cgroup.procs)/oom_score_adj)"
 echo "hog starts $(cut -d' ' -f1 /proc/uptime)"
 in_ $H 200 hog $t_hog >/run/hog 2>&1 & P=$!
+[ "$t_aged" = 0 ] || { until awk '/^(MemTotal|MemAvailable):/ {v[$1] = $2} END {exit !(v["MemAvailable:"] * 10 < v["MemTotal:"])}' /proc/meminfo; do sleep 0.1; done
+  for g in $H $I $W $S/desk; do echo 4M >$g/memory.reclaim; done; echo "aged $(cut -d' ' -f1 /proc/uptime)"; } &
 end=$(($(date +%s) + t_seconds))
 stalled=0      # systemd-oomd's rule for a slice or an app: all of it stands still for 80 % of the time, 20 s long
 while kill -0 $P 2>/dev/null && [ "$(date +%s)" -lt $end ]; do
