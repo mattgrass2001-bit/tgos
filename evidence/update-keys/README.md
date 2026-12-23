@@ -34,7 +34,7 @@ last lines are not those of the refusal before. The base's `skopeo` and `bootc` 
   file then. A key file that asks for 2 GB of memory is refused.
 - A stick made with `copy` checks and signs like the lost one, and knows the file as that one did.
 
-**Three independent reviews** of the first version, on the code, on what a person at the terminal would do wrong, and on the claims, found 20 points, and a second look at each confirmed them. The gravest: the program called a file good that had never left the PC, or that lay on the one stick; it then said to
+**Three independent reviews** of the first version, on the code, on what a person at the terminal would do wrong, and on the claims, found 22 points, and a second look at each confirmed them. The gravest: the program called a file good that had never left the PC, or that lay on the one stick; it then said to
 delete "the file that came back", which could be the only safe copy; and `finish` took an old download. The file could also carry a program that somebody added. All are repaired but one: the program cannot see where the file was.
 
 **Not shown:** a real cloud drive, a real browser, a real stick, the real keys.
