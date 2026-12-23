@@ -2080,6 +2080,84 @@ def settings_of_the_kernel_that_the_base_leaves_open(v: Edge):
     v.out("cd /etc/sysctl.d && sudo rm 60-tgos-redirects.conf 60-tgos-packet-filters.conf")
 
 
+@case("KI-318", 25)
+def a_card_waits_until_the_pc_is_unlocked(v: Edge):
+    """An SD card that is in at the start, and a disk with the name "steamgames" that is plugged in while the PC runs: the base has root check and mount both at once, also at the login screen and while the screen is locked.
+    Now they wait until somebody has logged in or unlocked the screen (D-271), and are mounted then without a question. With the screen open nothing changes."""
+    v.off()
+    disks = {}
+    for name in ("labcard", "steamgames"):
+        disks[name] = v.dir / f"edge-{name}.raw"
+        with disks[name].open("wb") as f:
+            f.truncate(64 << 20)
+        run("mkfs.ext4", "-q", "-F", "-L", name, disks[name], check=True)
+    v.start(f"-device qemu-xhci,id=xhci -blockdev driver=raw,node-name=stick,file.driver=file,file.filename={disks['steamgames']} "
+            f"-device sdhci-pci -blockdev driver=raw,node-name=card,file.driver=file,file.filename={disks['labcard']} -device sd-card,drive=card")
+    waits = lambda name: v.out(f"pgrep -af '[t]gos-wait-for-unlock {name}' | grep -v bash.-c; journalctl -b --no-pager -o cat | grep -F 'is mounted when somebody'").strip()
+
+    def mounted(name: str, seconds: int) -> str:
+        return v.out(f"for i in $(seq {seconds}); do at=$(findmnt -nro TARGET,FSTYPE -S LABEL={name}) && break; sleep 1; done; echo \"$at\"").strip()
+
+    def shown() -> str:
+        """How the session at the PC's own screen stands."""
+        return " ".join(sorted(v.out("loginctl show-session $(loginctl show-seat seat0 -p ActiveSession --value) -p Class -p LockedHint").split()))
+
+    def screen(command: str, wanted: str) -> None:
+        said = v.out(f"sudo loginctl {command} 2>&1")
+        for _ in range(20):
+            if (now := shown()) == wanted:
+                break
+            wait(2)
+        v.r.check(now == wanted, f"`loginctl {command}`: {now} {said}")
+
+    def plug() -> None:
+        v.qmp("device_add", driver="usb-storage", id="stick", drive="stick", bus="xhci.0")
+
+    def pull() -> None:
+        v.out("sudo umount /dev/disk/by-label/steamgames 2>/dev/null; true")
+        v.qmp("device_del", id="stick")
+
+    v.out("sudo systemctl unmask plasmalogin.service")
+    v.restart()
+    v.r.check(v.ssh(OPENS.format("plasmalogin", "plasma-login-greeter"))[0] == 0 and shown() == "Class=greeter LockedHint=no", f"the login screen is open: {shown()}")
+    v.r.check(v.ssh("test -b /dev/disk/by-label/labcard")[0] == 0, "the PC sees the SD card")
+    at = mounted("labcard", 40)
+    v.r.check(not at, f"nobody has logged in, and the SD card is not mounted{': ' + at if at else ''}")
+    v.r.say(waits("mmcblk"))
+
+    v.out("printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    v.restart()
+    v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0 and shown() == "Class=user LockedHint=no", f"somebody has logged in: {shown()}")
+    at = mounted("labcard", 60)
+    v.r.check(at.endswith("ext4"), f"and the SD card is mounted: {at or 'no'}")
+
+    plug()
+    at = mounted("steamgames", 60)
+    v.r.check(at.endswith("ext4"), f"with the screen open a disk with games is mounted as before: {at or 'no'}")
+    pull()
+    wait(5)
+    screen("lock-sessions", "Class=user LockedHint=yes")
+    plug()
+    at = mounted("steamgames", 40)
+    v.r.check(not at and v.ssh("test -b /dev/disk/by-label/steamgames")[0] == 0, f"with the screen locked the PC sees the disk and does not mount it{': ' + at if at else ''}")
+    v.r.say(waits("sd"))
+    pull()
+    wait(8)
+    left = v.out("pgrep -af '[t]gos-wait-for-unlock sd' | grep -v bash.-c; systemctl --failed --no-legend --plain 'run-*'").strip()
+    v.r.check(not left, f"the disk goes away again, and nothing waits for it any more{': ' + left if left else ''}")
+    plug()
+    wait(10)
+    at = mounted("steamgames", 1)
+    screen("unlock-sessions", "Class=user LockedHint=no")
+    after = mounted("steamgames", 30)
+    v.r.check(not at and after.endswith("ext4"), f"it comes back, and is mounted once the screen is unlocked: before {at or 'no'}, after {after or 'no'}")
+    v.verdict()
+    v.off()
+    for disk in disks.values():
+        disk.unlink()
+    v.start()
+
+
 @case("KI-212", 15)
 def a_driver_that_hands_out_the_processor(v: Edge):
     """Bazzite loads ryzen_smu at every start, with which root writes registers that the kernel's lockdown refuses on the other ways that are known here (D-243). Protected Gaming Mode refuses the driver, for root too;

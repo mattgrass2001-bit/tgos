@@ -543,7 +543,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
     v = Dry(tmp_path)
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
-    v.disks = {"an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
+    v.disks = {"an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
                "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: None)()
     ec.CASES[name][0](v)
@@ -1955,6 +1955,75 @@ def test_the_case_of_the_kernels_settings_sees_what_is_wrong(change, says, tmp_p
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert not failed if says is None else failed and says in failed[0], failed
+
+
+class Cards:
+    """An SD card and a disk with games, and when the base's program mounts them (KI-318)."""
+
+    def __init__(self, v, **change):
+        self.v, self.locked, self.login, self.stick, self.on, self.waits, self.starts = v, False, False, False, set(), set(), 0
+        self.card_at_once = self.stick_at_once = self.never = self.left = self.no_card = self.no_lock = False
+        self.__dict__.update(change)
+        v.qmp = self.qmp
+
+    def restarted(self):
+        self.on, self.waits = set(), set()
+        self.come("labcard", self.card_at_once)
+
+    def come(self, name, at_once):
+        (self.on if at_once or self.open() else self.waits).add(name)
+
+    def open(self):
+        return self.login and not self.locked
+
+    def qmp(self, command, **arguments):
+        assert arguments["id"] == "stick"
+        if command == "device_add":
+            assert not self.stick
+            self.come("steamgames", self.stick_at_once)
+        else:
+            assert self.stick and "steamgames" not in self.on, "a disk is unmounted before it is pulled"
+            self.waits -= set() if self.left else {"steamgames"}
+        self.stick = command == "device_add"
+
+    def ssh(self, command):
+        if "90-lab.conf" in command:
+            self.login = True
+        if "loginctl lock-sessions" in command:
+            self.locked = not self.no_lock
+        if "loginctl unlock-sessions" in command:
+            self.locked = False
+            if not self.never:
+                self.on, self.waits = self.on | self.waits, set()
+        if "loginctl show-session" in command:
+            return 0, f"LockedHint={'yes' if self.locked else 'no'}\nClass={'user' if self.login else 'greeter'}"
+        if "sudo umount" in command:
+            self.on -= {"steamgames"}
+        if "findmnt" in command:
+            name = re.search("LABEL=([a-z]+)", command)[1]
+            return 0, f"/run/media/tgos/{name} ext4" if name in self.on else ""
+        if command == "test -b /dev/disk/by-label/labcard":
+            return int(self.no_card), ""
+        if "systemctl --failed" in command and "gos-wait-for-unlock" in command:
+            return 0, "77 /usr/bin/bash /usr/libexec/tgos/tgos-wait-for-unlock sda" if "steamgames" in self.waits else ""
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"card_at_once": True}, "nobody has logged in, and the SD card is not mounted: /run/media"), ({"stick_at_once": True}, "with the screen locked the PC sees the disk and does not mount it: /run/media"),
+    ({"never": True}, "is mounted once the screen is unlocked: before no, after no"), ({"left": True}, "nothing waits for it any more: 77"), ({"no_card": True}, "the PC sees the SD card"),
+    ({"no_lock": True}, "`loginctl lock-sessions`: Class=user LockedHint=no"),
+], ids=["healthy", "a card at the login screen", "a disk while locked", "never mounted again", "the waiting goes on", "no card", "the screen does not lock"])
+def test_the_case_of_the_card_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    monkeypatch.setattr(ec, "run", lambda *a, **kw: subprocess.CompletedProcess(a, 0, ""))
+    v = Dry(tmp_path)
+    v.disks = Cards(v, **change)
+    ec.a_card_waits_until_the_pc_is_unlocked(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else failed and says in failed[0], failed
+    assert not list(tmp_path.glob("edge-*"))
 
 
 class Secret:
