@@ -157,7 +157,7 @@ class Dry(ec.Edge):
                 "pgrep -u tgos -x plasmashell; pgrep": "1200\n1100\n0", "| xargs echo scores:": "scores: 100 200 100 100",
                 "systemctl --user show -P CPUWeight app-steam-app236390-4711.scope": "1234\n0",
                 "tail -n +1 ~/lab-short/*.txt": '{"name": "game", "longest_ms": 34, "lost_s": 0.1}\n{"name": "kwin", "longest_ms": 80}',
-                "grep -oE 'Killed process": "Killed process 4711 (python3)", "| xargs echo memory:": "memory: current 5 high max swap.max 0 swap.current 0 current 9 high max swap.max max swap.current 7",
+                "Killed process [0-9]": "Memory cgroup out of memory: Killed process 4711 (python3)", "| xargs echo memory:": "memory: current 5 high max swap.max 0 swap.current 0 current 9 high max swap.max max swap.current 7",
                 "-u systemd-suspend.service | tail": "now 0\ntgos-game-memory: for the sleep, app-steam-app236390-4711.scope may go into the swap",
                 "for u in app-steam-app236390-4711.scope ": "active\nactive\nfailed",
                 "for i in $(seq 25); do case $(systemctl --user is-active tgos-game-memory.service)": "inactive success\na game runs"}
@@ -406,7 +406,7 @@ class Idle(Dry):
             return 0, "exit-code"                                                      # bootupd ran, and failed
         if "for i in $(seq 900); do [" in command:                                      # the program that takes the memory ended at once
             return 0, "end 200.2 most 0"
-        if "tail -n +1 ~/lab-short/*.txt" in command or "grep -oE 'Killed process" in command or "for i in $(seq 25); do case $(systemctl --user is-active" in command:
+        if "tail -n +1 ~/lab-short/*.txt" in command or "Killed process [0-9]" in command or "for i in $(seq 25); do case $(systemctl --user is-active" in command:
             return 0, "inactive success"[:16 * ("seq 25" in command)]
         rc, text = super().ssh(command, timeout)
         if command == "systemctl show -P SubState lab-flatpak":
@@ -480,7 +480,8 @@ def test_a_case_that_did_not_happen_does_not_pass(name, words, tmp_path, monkeyp
     ("for i in $(seq 25); do case $(systemctl --user is-active", "inactive success", "the unit ran"),
     ("pgrep -u tgos -x plasmashell; pgrep", "0", "the desktop is the same"),
     ("| xargs echo scores:", "scores: 100 200 200 200", "not the kernel's first choice"),
-    ("grep -oE 'Killed process", "Killed process 9 (kwin_wayland)\nKilled process 4711 (python3)", "and only that"),
+    ("Killed process [0-9]", "Out of memory: Killed process 9 (kwin_wayland)\nMemory cgroup out of memory: Killed process 4711 (python3)", "and only that"),
+    ("Killed process [0-9]", "Out of memory: Killed process 4711 (python3)", "at a limit of its own"),
     ("systemctl --user show -P CPUWeight app-steam", "1234\nmax", "the setting is there again"),
     ("systemctl --user show -P CPUWeight app-steam", "240\n0", "the setting is there again"),
     ("| xargs echo memory:", "memory: current 5 high max swap.max 0 swap.current 3000000000 current 9 high max swap.max max swap.current 7", "nothing of the game went into the swap"),

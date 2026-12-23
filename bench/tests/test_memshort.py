@@ -24,7 +24,7 @@ def judged(program="", numbers=GAME, kill=KILL.format("hog"), setting="tgos", ru
 def test_an_ordinary_run():
     r = judged(SAID)
     assert r == {"game_longest_ms": 73, "game_lost_s": 0.07, "game_late": 1, "killed": ["hog"], "hog": "killed", "short_s": 6.0, "game_swapped_mib": 300, "swap_free_mib": [60], "least_swap_free_mib": 60, "let_go": [],
-                 "capped": [], "program_ok": True, "complete": True}
+                 "capped": [], "at_its_limit": [], "program_ok": True, "complete": True}
     assert judged(SAID + "program: the games need 5000 MiB, and only 4000 MiB can stay out of the swap: they may go there\n")["let_go"] == ["too large"]
     assert judged(SAID + "program: app-steam-app1-1.scope is only left open: it may go into the swap while it does nothing\n")["let_go"] == ["left open"]
 
@@ -52,8 +52,16 @@ def test_the_group_and_not_the_programs_name_says_who_was_ended():
 def test_the_changes_of_the_window_and_the_limit_are_read():
     """`tgos-focus` is there to show that window changes do not matter, so there have to be some. A limit that tgos-game-memory gave an app names it."""
     assert judged(SAID, setting="tgos-focus", run=RUN + "window changes: 12\n")["complete"] is True
-    line = "program: app-hog-1.scope has grown by 90 MiB in 3 s, and 60 MiB are left: it may take 64 MiB more\n"
-    assert judged(SAID + line)["capped"] == ["hog"]
+    line = "program: app-hog-1.scope has grown by 90 MiB in 3 s, and 60 MiB are left: it may take that and no more\n"
+    r = judged(SAID + line, kill=KILL.format("hog").replace("CONSTRAINT_NONE", "CONSTRAINT_MEMCG"))
+    assert r["capped"] == r["killed"] == r["at_its_limit"] == ["hog"]
+
+
+def test_the_browser_has_to_open_its_pages():
+    run = RUN.replace("hog gone", "hog stays")
+    assert judged(SAID, kill="", run=run, scenario="pages")["complete"] is False
+    r = judged(SAID, kill=KILL.format("browser"), run=run.replace("40.0", "pages start 39.0\n40.0"), scenario="pages")
+    assert r["complete"] is True and r["killed"] == ["browser"]
 
 
 def test_a_setting_without_the_program_needs_no_word_of_it():

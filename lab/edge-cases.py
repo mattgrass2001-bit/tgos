@@ -2217,8 +2217,10 @@ IN_A_SCOPE = "(setsid systemd-run --user --quiet --scope --slice=app.slice --uni
 # Settings as they were until 0.1.10, for a comparison in the same VM.
 UNTIL_0110 = ("systemctl --user mask tgos-game-memory.service; mkdir -p ~/.config/systemd/user/app-steam-.scope.d; "
              "printf '[Scope]\nOOMPolicy=stop\n' >~/.config/systemd/user/app-steam-.scope.d/99-lab.conf")
-AS_SHIPPED = "systemctl --user unmask tgos-game-memory.service; rm -f ~/.config/systemd/user/app-steam-.scope.d/99-lab.conf"
-SHORTAGES = {"until-0.1.10": UNTIL_0110, "shipped": AS_SHIPPED}
+AS_SHIPPED = "systemctl --user unmask tgos-game-memory.service; rm -f ~/.config/systemd/user/app-steam-.scope.d/99-lab.conf ~/.config/systemd/user/tgos-game-memory.service.d/99-lab.conf"
+OTHER = ("systemctl --user unmask tgos-game-memory.service; mkdir -p ~/.config/systemd/user/tgos-game-memory.service.d; "
+         "printf '[Service]\nExecStart=\nExecStart=/usr/bin/python3 -I %%h/lab-short/{0}.py on\nExecStopPost=\nExecStopPost=/usr/bin/python3 -I %%h/lab-short/{0}.py off\n' >~/.config/systemd/user/tgos-game-memory.service.d/99-lab.conf")
+SHORTAGES = {"until-0.1.10": UNTIL_0110, "shipped": AS_SHIPPED} | {x: OTHER.format(x) for x in ("limit-half", "limit-plus")}
 
 
 def compiled(name: str) -> bytes:
@@ -2267,7 +2269,7 @@ def shortage(v: Edge, what: str) -> dict:
     r = {d.pop("name"): d for d in (json.loads(line) for line in texts.splitlines() if line.startswith("{"))}
     v.out("systemctl --user kill -s KILL app-org.example.Hog-1.scope || true")
     r |= {"alive": dict(zip(("game", "browser", "hog"), alive)), "same_desktop": v.out(desktop) == before and len(before.split()) > 2, "last": said.splitlines()[-1] if said else ""}
-    r["ended_by"] = v.out("sudo journalctl -b -k --no-pager -o cat | grep -oE 'Killed process [0-9]+ \\([^)]*\\)'; sudo journalctl -b --no-pager -o cat -u systemd-oomd | grep -i killed | cut -c1-300")
+    r["ended_by"] = v.out("sudo journalctl -b -k --no-pager -o cat | grep -oE '[A-Za-z ]+: Killed process [0-9]+ \\([^)]*\\)'; sudo journalctl -b --no-pager -o cat -u systemd-oomd | grep -i killed | cut -c1-300")
     r |= {"scores": scores.removeprefix("scores: "), "weight_and_swap_max": now, "most": int((re.findall(r"most (\d+)$", said) or [-1])[0])}
     v.r.say(f"{what}: {json.dumps(r)}\n{said}\n{texts}")
     return r
@@ -2282,6 +2284,7 @@ def judge_shortage(v: Edge, name: str, what: str, r: dict) -> None:
         return
     frame = r.get("game", {}).get("longest_ms")
     v.r.check(ended and all(re.search(r"\(python3\)|Hog-1", x) for x in lines), f"{what}: the kernel ended the program that took the memory, and only that ({r['ended_by'] or 'nobody'})")
+    v.r.check("Memory cgroup out of memory: Killed process" in r["ended_by"], f"{what}: it was ended at a limit of its own, not because the PC had nothing left ({r['ended_by'] or 'nobody'})")
     v.r.check(0 <= r["most"] <= 100, f"{what}: at most 100 MiB of the game went into the swap, although systemd wrote its settings again every three seconds ({r['most']} MiB)")
     v.r.check(r["weight_and_swap_max"] == ["1234", "0"], f"{what}: a second after such a change the setting is there again ({r['weight_and_swap_max']})")
     v.r.check(frame is not None and frame < 500, f"{what}: the longest frame of the game took {frame} ms")
@@ -2333,6 +2336,8 @@ def a_program_takes_all_the_memory(v: Edge):
         put(v, "frames", compiled("frames"))
         for name in ("journal_hog.py", "probe.py"):
             put(v, name, (REPO / "bench/memshort" / name).read_bytes())
+        for name in ("limit-half", "limit-plus"):
+            put(v, f"{name}.py", (REPO / "evidence/fixes/memory-shortage/tried" / f"{name}.py").read_bytes())
         the_desktop_stays_open(v)
         for n in range(1, v.rounds + 1):
             for name, settings in SHORTAGES.items():

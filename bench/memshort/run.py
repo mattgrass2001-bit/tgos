@@ -52,6 +52,13 @@ SCENARIOS = {
     "first":    ((0.150, 0.250, 0.100, 0.050), (0.008, 0.004, 0.010, 0.010), 0.00, 0.12, (250, 0.34, 0)),
     # the same after files of a fifth of the memory were read, which nobody needs any more. A PC always has such files, and the kernel takes them first.
     "first-files": ((0.150, 0.250, 0.100, 0.050), (0.008, 0.004, 0.010, 0.010), 0.00, 0.12, (250, 0.34, 0), dict(old=0.20)),
+    # nothing runs away, but the swap is full of what idle programs left there, and the rest of the memory of what the game has read once. A program starts and takes a sixteenth of the memory, then
+    # the browser opens pages. All of it fits: nobody may be ended.
+    "pages":    ((0.100, 0.100, 0.100, 0.050), (0.008, 0.006, 0.010, 0.016), 0.19, 0.50, (250, 0.06, 0), dict(web=(0.030, 0.030, 0.040), pushed=0.92, read=0.15, pages=(120, 0.03, 0))),
+    # a program that has filled the memory slowly, and a browser that opens pages faster than that when nearly nothing is left. Only the first may be ended.
+    "leak":     ((0.030, 0.030, 0.040, 0.050), (0.008, 0.006, 0.010, 0.016), 0.19, 0.06, (80, 9, 0), dict(web=(0.030, 0.030, 0.040), pages=(200, 0.10, 10))),
+    # the program that takes all the memory, on a PC without a swap
+    "no-swap":  ((0.100, 0.080, 0.070, 0.050), (0.008, 0.006, 0.010, 0.016), 0.00, 0.06, (250, 9, 1), dict(zram=0)),
     # nothing runs away here: everything together needs a fifth more than the memory, and it fits with the swap. Nobody may be killed.
     "tight":    ((0.150, 0.250, 0.100, 0.050), (0.008, 0.004, 0.010, 0.010), 0.00, 0.35, (250, 0.30, 0)),
 }
@@ -87,6 +94,10 @@ SETTINGS = {
     "tgos-focus": dict(program="tgos", focus=1),                                          # the same while the window in front changes every three seconds: systemd then writes "max" again
     # what could shorten the last seconds, when the swap is full and only files are left to take, tried and left out: nothing for them ("plain", the program before), the kernel's own rule for a working set that no longer fits, or systemd-oomd's rule for a full swap
     "plain": dict(program="plain"),
+    # the first limit for the app that grows, which was too small and could go to the wrong one
+    "limit-128": dict(program="limit-128"),
+    "limit-half": dict(program="limit-half"),                                             # this checkout's, but the app may take only half of what is left
+    "limit-plus": dict(program="limit-plus"),                                             # or a 128th of the memory more than that
     "plain-ttl": dict(program="plain", ttl=1000),
     "plain-oomd": dict(program="plain", oomd=2),
     # limits for every other app, tried and left out (D-280): the second and the third version, and the third without its look at the files that the game uses
@@ -124,7 +135,7 @@ def initramfs(kernel: Path, work: Path) -> Path:
         shutil.copy(kernel / module, root)
     python3(kernel.parents[3], root)
     shutil.copy(HERE.parents[1] / "image/files/usr/libexec/tgos/tgos-game-memory", root / "tgos")
-    for name in ("limits-2", "limits-3", "plain"):
+    for name in ("limits-2", "limits-3", "plain", "limit-128", "limit-half", "limit-plus"):
         shutil.copy(HERE.parents[1] / f"evidence/fixes/memory-shortage/tried/{name}.py", root / name)
     shutil.copy(HERE / "init", root / "init")
     (root / "init").chmod(0o755)
@@ -139,11 +150,12 @@ def words(scenario: str, setting: str, mem: int, seconds: int) -> str:
     mib = lambda share: int(share * mem)                                                  # noqa: E731
     s = {**BASE, **SETTINGS[setting]}
     values = {k: mib(v) if k.startswith(("low_", "min_", "hog_")) and v < 1 else v for k, v in s.items()}
-    values |= {"zram": mem // 2, "vm": mib(vm), "idle": mib(idle), "seconds": seconds}
+    values |= {"vm": mib(vm), "idle": mib(idle), "seconds": seconds}
     several = {"game": " ".join(str(mib(x)) for x in game[:3]), "desk": " ".join(str(mib(x)) for x in desk[:3]), "hog": f"{rate} {mib(limit)} {again}"}
-    x = {"game_more": (0, 0), "web": (0, 0, 0), "web_more": (0, 0), "driver": 0, "busy": 5, "old": 0} | (extra[0] if extra else {})
-    values |= {"driver": mib(x["driver"]), "busy": x["busy"], "idle_after": 300 if x["busy"] else 20, "old": mib(x["old"])}
-    several |= {"game_more": f"{mib(x['game_more'][0])} {x['game_more'][1]}", "web": " ".join(str(mib(v)) for v in x["web"]), "web_more": f"{mib(x['web_more'][0])} {x['web_more'][1]}"}
+    x = {"game_more": (0, 0), "web": (0, 0, 0), "web_more": (0, 0), "driver": 0, "busy": 5, "old": 0, "read": 0, "pushed": 0, "zram": 0.5, "pages": (0, 0, 0)} | (extra[0] if extra else {})
+    values |= {"driver": mib(x["driver"]), "busy": x["busy"], "idle_after": 300 if x["busy"] else 20, "old": mib(x["old"]), "read": mib(x["read"]), "zram": mib(x["zram"]), "pushed": int(x["pushed"] * mib(x["zram"]))}
+    several |= {"game_more": f"{mib(x['game_more'][0])} {x['game_more'][1]}", "web": " ".join(str(mib(v)) for v in x["web"]), "web_more": f"{mib(x['web_more'][0])} {x['web_more'][1]}",
+                "pages": f"{x['pages'][0]} {mib(x['pages'][1])} {x['pages'][2]}"}
     return "memshort=" + "/".join([f"t_{k}={v}" for k, v in values.items()] + [f't_{k}={v.replace(" ", ",")}' for k, v in several.items()])      # one word: the kernel takes 32 at most
 
 
@@ -180,8 +192,10 @@ def judge(text: str, setting: str = "as-it-is", scenario: str = "pc") -> dict:
     # The kernel's lines name the group, for all stand-ins have the same program name.
     kills = [(float(m[1]), m[2]) for m in re.finditer(r"^\[ *([\d.]+)\] oom-kill:.*task_memcg=[^,]*/(?:app-)?(\w+)[^,/]*,", text, re.M)]
     kills = [(at, "game" if name == "steam" else name) for at, name in kills]
+    at_a_limit = re.findall(r"^\[ *[\d.]+\] oom-kill:constraint=CONSTRAINT_MEMCG,.*task_memcg=[^,]*/(?:app-)?(\w+)[^,/]*,", text, re.M)
     moments = {m[1]: float(m[2]) for m in re.finditer(r"^hog (starts|gone|stays) ([\d.]+)$", text, re.M)}
     r["killed"] = [name for _, name in kills]
+    r["at_its_limit"] = sorted(set(at_a_limit))                                           # of these the ones that were ended in their own group, not because the PC had nothing left
     r["hog"] = "stays" if "stays" in moments else "?" if "gone" not in moments else "killed" if "hog" in r["killed"] or "oomd's rule ends the hog" in text else "ended by itself"
     end = moments.get("gone", moments.get("stays", 0))
     empty = [float(m[1]) for m in re.finditer(r"^([\d.]+) MemAvailable:(\d+)", text, re.M) if int(m[2]) < 100 and float(m[1]) < end]
@@ -195,11 +209,13 @@ def judge(text: str, setting: str = "as-it-is", scenario: str = "pc") -> dict:
     fault = any(w in x for x in said for w in ("Traceback", "Error", "is not kept out"))
     r["capped"] = [m[1] for x in said if (m := re.search(r"^(?:app-)?(\w+)\S* has grown by ", x))]
     # What the run was meant to show has to be there: the program at work, its scores, the changes of the window, and the end of a program that takes memory without a limit.
-    ours = s["program"] in ("tgos", "plain")
+    ours = s["program"] in ("tgos", "plain", "limit-128", "limit-half", "limit-plus")
     r["program_ok"] = (s["program"] == "no" or any("a game runs" in x for x in said) and not fault) and (not ours or "\nscores: game 100, desktop 100\n" in text)
     windows = int((re.findall(r"^window changes: (\d+)$", text, re.M) or [0])[0])
     ran_out = SCENARIOS[scenario][4][1] < 1 or r["hog"] == "killed"
     r["complete"] = "\nEND" in text and r["program_ok"] and ran_out and r["hog"] != "ended by itself" and ("game_lost_s" in r or "game" in r["killed"]) and (windows > 0) == (s["focus"] > 0)
+    if any("pages" in x for x in SCENARIOS[scenario][5:]):
+        r["complete"] = r["complete"] and "\npages start " in text
     return r
 
 

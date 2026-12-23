@@ -237,7 +237,8 @@ cases() {
   if [[ $1 == memory ]]; then
     shift; step "a memory shortage: $*"
     local rc=0; python3 "$REPO/bench/memshort/run.py" --kernel "$W"/base/usr/lib/modules/*/ --out "$W/memory" "$@" || rc=$?
-    tail -v -n +1 "$W"/memory/*.txt | grep -vE '^(events|workingset)' | cut -c1-1500                 # also of a run that shows nothing: why not?
+    # also of a run that shows nothing: why not? (thousands of short rounds keep no file)
+    if compgen -G "$W/memory/*.txt" >/dev/null; then tail -v -n +1 "$W"/memory/*.txt | grep -vE '^(events|workingset)' | cut -c1-1500; fi
     return "$rc"
   fi
   [[ $1 != on-* ]] || shift
