@@ -1453,6 +1453,90 @@ def test_the_other_updater_that_noted_the_version_just_before_the_removal_began_
     assert fu.main(["x", "after", "uupd-manual"]) == 0 and pc.next_start() == GOOD
 
 
+def test_the_other_updater_that_noted_the_version_before_it_was_removed_does_not_keep_it(fu):
+    """The updater app waits for the daily update's lock while that one ends: it noted the version, which is removed then, and loads it again."""
+    pc = of_a_listed_version(fu)
+    assert fu.main(["x", "before", "uupd-manual"]) == 0
+    assert fu.main(["x", "after", "uupd"]) == 0 and pc.next_start() == GOOD
+    pc.update(BAD, "0.1.9")
+    assert fu.main(["x", "after", "uupd-manual"]) == 0 and pc.next_start() == GOOD
+
+
+def test_a_removal_that_ends_while_the_other_updater_asks_what_is_loaded_leaves_no_wrong_note(fu):
+    pc = of_a_listed_version(fu)
+    pc.held = 10 ** 6
+    assert fu.main(["x", "after", "uupd"]) == 1
+    real = pc.run
+
+    def run(cmd, timeout=30):
+        out = real(cmd, timeout)                            # the list with the version, and in the next moment it is removed
+        fu.forget_still(BAD)
+        return out
+    fu.run = run
+    assert fu.main(["x", "before", "uupd-manual"]) == 0 and BAD not in fu.before_file("uupd-manual").read_text()
+
+
+def test_a_note_that_cannot_be_written_does_not_stop_the_removal(fu, monkeypatch):
+    """/run is full: the note only helps the next update."""
+    pc = of_a_listed_version(fu)
+    real = Path.write_text
+
+    def full(self, *a, **kw):
+        if self.name == fu.STILL:
+            raise OSError(28, "No space left on device")
+        return real(self, *a, **kw)
+    monkeypatch.setattr(Path, "write_text", full)
+    assert fu.main(["x", "after", "uupd"]) == 0 and pc.next_start() == GOOD
+    assert [m for p, m in fu.logged if p == 4 and "not-removed cannot be written" in m]
+
+
+def fails(fu, pc, times=10 ** 6):
+    """rpm-ostree does not say what is loaded, TIMES times."""
+    left = [times]
+
+    def run(cmd, timeout=30):
+        if cmd[:2] == ["rpm-ostree", "status"] and left[0]:
+            left[0] -= 1
+            raise subprocess.TimeoutExpired(cmd, timeout)
+        return pc.run(cmd, timeout)
+    fu.run = run
+
+
+@pytest.mark.parametrize("when", ["at once", "between two tries"])
+def test_one_question_without_an_answer_does_not_end_the_work(fu, when):
+    pc = of_a_listed_version(fu)
+    if when == "at once":
+        fails(fu, pc, 2)
+    else:
+        while_it_waits(fu, pc, lambda: fails(fu, pc, 2))
+    assert fu.main(["x", "after", "uupd"]) == 0 and pc.next_start() == GOOD and not fu.unchecked_file().exists()
+
+
+def test_a_version_loaded_by_hand_stays_when_neither_call_of_an_update_got_an_answer(fu):
+    """Without the note of `before` nobody knows who loaded what, and the version may be a person's."""
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    fu.main(["x", "record"])
+    pc.update(BAD, "0.1.9")                                 # sudo bootc upgrade
+    fails(fu, pc)
+    assert fu.main(["x", "before", "uupd"]) == 1 and fu.main(["x", "after", "uupd"]) == 1
+    fu.run = pc.run
+    daily_update(fu, pc, BAD, "0.1.9")
+    assert pc.next_start() == BAD
+
+
+def test_a_skip_that_a_person_ended_by_loading_the_version_ends_also_when_an_update_could_not_be_checked(fu):
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    fu.main(["x", "record"])
+    fu.save([e | {"by": "user"} for e in fu.load()])
+    pc.update(BAD, "0.1.9")                                 # sudo bootc upgrade
+    assert fu.main(["x", "before", "uupd"]) == 0
+    fails(fu, pc)
+    assert fu.main(["x", "after", "uupd"]) == 1 and not fu.unchecked_file().exists()
+    on(fu, PC([dep("0.1.9", BAD, booted=True), dep("0.1.8", GOOD)]))
+    fu.main(["x", "record"])
+    assert listed(fu) == []
+
+
 @pytest.mark.parametrize("by", ["greenboot", "user"])
 def test_an_update_that_could_not_be_checked_leaves_no_version_loaded_by_hand(fu, by):
     """rpm-ostree's status fails once right after the update. The next one knows that nobody loaded the listed version by hand."""
@@ -1591,9 +1675,10 @@ def test_the_waits_on_rpm_ostrees_path_end_within_the_units_limit(fu):
     the last status. ostree's own command is not tried again."""
     settle, last = fu.SETTLE + 2 + 30 + 10, 30
     longest = settle + max(fu.BUSY_WAIT + 1 + 30 + 90, 30 + 120) + last
+    longest = max(longest, fu.BUSY_WAIT + 5 + settle + 30 + 120 + last)      # rpm-ostree did not answer for that long, and then the PC shuts down: one try is left
     for unit in ("uupd", "uupd-manual"):
         text = (FILES / f"usr/lib/systemd/system/{unit}.service.d/30-tgos-update-kargs.conf").read_text()
-        assert 30 <= fu.BUSY_WAIT and longest <= 500 and longest + 60 <= int(re.findall(r"^TimeoutStopSec=(\d+)$", text, re.M)[-1])
+        assert 30 <= fu.BUSY_WAIT and longest <= 530 and longest + 60 <= int(re.findall(r"^TimeoutStopSec=(\d+)$", text, re.M)[-1])
 
 
 def test_another_reason_of_rpm_ostree_is_named_and_not_tried_again(fu):

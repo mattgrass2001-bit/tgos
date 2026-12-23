@@ -138,7 +138,7 @@ SELF = "/usr/libexec/tgos/tgos-failed-updates"            # run again as root fo
 UPDATERS = ["uupd.service", "uupd-manual.service", "bootc-fetch-apply-updates.service"]   # bootc's update is no rpm-ostree transaction
 # What rpm-ostree says when it gives up at once: "Transaction in progress: ..." while its own service works for another client, and "System
 # transaction in progress" while another program holds ostree's lock (rpm-ostree 2026.3, rpmostreed-sysroot.cxx and rpmostreed-transaction.cxx).
-# s: how long `after` tries again (a person's `rpm-ostree install` may take minutes). With `settled` and the last questions it ends within 500 s.
+# s: how long `after` tries again (a person's `rpm-ostree install` may take minutes). With `settled` and the last questions it ends within 530 s.
 BUSY, BUSY_WAIT = "ransaction in progress", 180
 LOCK = "after.lock"                                       # in BEFORE: one `after` at a time (the daily update and the updater app)
 STILL = "not-removed"                                     # in BEFORE: a listed version that an update loaded, until `after` has removed it (`still`)
@@ -679,9 +679,10 @@ def before(unit: str) -> int:
     replaces it. An earlier run's note is removed first, so that a run that fails here leaves none behind (review of E-172, F-5)."""
     BEFORE.mkdir(mode=0o755, parents=True, exist_ok=True)
     before_file(unit).unlink(missing_ok=True)
+    note = still_note()                                     # read first: `after` of the other updater may remove the version while rpm-ostree answers
     deps = deployments()
     new = loaded(deps)
-    if still(new) is not None:
+    if still(new, note) is not None:
         new = None                                          # an update loaded it, not a person, and `after` has not removed it (yet)
     else:
         forget_still()                                      # it went in another way: who loads that version from now on wants it
@@ -690,30 +691,48 @@ def before(unit: str) -> int:
     return 0
 
 
-def still(new: dict | None) -> dict | None:
-    """The note about NEW, the loaded deployment, if it is a listed version that an update of this start loaded and that `after` has not removed: it is still
+def still_note() -> dict:
+    try:
+        note = json.loads((BEFORE / STILL).read_text())
+        return note if isinstance(note, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def still(new: dict | None, note: dict) -> dict | None:
+    """NOTE (`still_note`) if NEW, the loaded deployment, is a listed version that an update of this start loaded and that `after` has not removed: it is still
     at it (up to BUSY_WAIT, and the other updater may start meanwhile), or it could not. Without this note that version would pass for one that a person
     loaded. {"digest": ..., "info": what the update replaced, "refused": true once the removal failed}; "digest" is "" when `after` could not even ask what
     was loaded: then it stands for every listed version but "was", the one that was loaded before that update."""
-    try:
-        note = json.loads((BEFORE / STILL).read_text())
-        if new is not None and (note["digest"] == digest(new) or not note["digest"] and digest(new) != note["was"]
-                                and digest(new) in {e["digest"] for e in load(quiet=True)}):
-            return note
-    except (OSError, ValueError, KeyError, TypeError):
-        pass
-    return None
+    if new is None or "digest" not in note:
+        return None
+    if note["digest"] == digest(new):
+        return note
+    unknown = note["digest"] == "" and note.get("was") != digest(new) and digest(new) in {e["digest"] for e in load(quiet=True)}
+    return note if unknown else None
 
 
-def forget_still() -> None:
-    """No listed version is loaded by an update any more. The note for the next start (`unchecked`) goes too if a failed removal wrote it."""
+def remember(note: dict) -> None:
+    """Write that note. It only helps the next update, so the removal goes on when it cannot be written (/run is full)."""
     try:
-        refused = json.loads((BEFORE / STILL).read_text()).get("refused")
-    except (OSError, ValueError, AttributeError):
-        refused = False
+        (BEFORE / STILL).write_text(json.dumps(note) + "\n")
+    except OSError as exc:
+        log(4, f"{BEFORE / STILL} cannot be written ({exc})")
+
+
+def forget_still(gone: str = "") -> None:
+    """No listed version is loaded by an update any more. The note for the next start (`unchecked`) goes too if a failed removal wrote it. GONE: the digest that
+    `after` has just removed. An updater that began before that noted it as loaded before its own update, and would keep it when it loads it again."""
+    refused = still_note().get("refused")
     (BEFORE / STILL).unlink(missing_ok=True)
     if refused:
         unchecked_file().unlink(missing_ok=True)
+    for f in BEFORE.glob("loaded-before-*") if gone else ():
+        try:
+            if f.read_text().split("\n", 1)[0].strip() == gone:
+                f.write_text("\n\n")
+        except OSError:
+            continue
 
 
 def settled() -> list[dict]:
@@ -863,19 +882,26 @@ def after_locked(unit: str, entries: dict) -> int:
         info = json.loads(note[1]) if len(note) > 1 and note[1].strip() else None
     except ValueError:
         info = None
-    try:
-        deps = settled()
-    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):      # in a running system, and `main` logs why: what this update loaded is not known
-        unchecked()
-        if not (BEFORE / STILL).exists():
-            (BEFORE / STILL).write_text(json.dumps({"digest": "", "was": was, "info": info, "refused": True}) + "\n")
-        raise
+    begun = time.monotonic()
+    while True:
+        asked = time.monotonic()
+        try:
+            deps = settled()
+            break
+        except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):      # in a running system; `main` logs why
+            if time.monotonic() - begun >= BUSY_WAIT:       # what this update loaded is not known
+                if was not in entries:
+                    unchecked()
+                if note and not (BEFORE / STILL).exists():  # without `before`'s note nobody knows whether a person had loaded something
+                    remember({"digest": "", "was": was, "info": info, "refused": True})
+                raise
+        time.sleep(5)
     new = loaded(deps)
     if digest(new) not in entries:
         if deps:                                            # [] at a shutdown: perhaps nobody could be asked
             forget_still()
         return 0
-    again = still(new)
+    again = still(new, still_note())
     if again is not None:                                   # an earlier update of this start loaded it; what that one replaced is in its note
         was, info = "", again.get("info") or (info if was != digest(new) else None)
     if was == digest(new):
@@ -896,10 +922,10 @@ def after_locked(unit: str, entries: dict) -> int:
                 "lock-finalization`);")
     else:
         refused, went = "", None
-        kept = {"digest": digest(new), "info": info}
-        (BEFORE / STILL).write_text(json.dumps(kept) + "\n")
+        kept = {"digest": digest(new), "info": info, "refused": bool(again and again.get("refused"))}
+        remember(kept)
         try:
-            went = drop_loaded(new)
+            went = drop_loaded(new, BUSY_WAIT - (asked - begun))
         except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
             refused = f" ({reason(exc)})"
         try:
@@ -909,12 +935,10 @@ def after_locked(unit: str, entries: dict) -> int:
         if there:
             # A person's entry must not end because this version starts (as in `settled`), and the next update of this start tries again.
             unchecked()
-            (BEFORE / STILL).write_text(json.dumps(kept | {"refused": True}) + "\n")
+            remember(kept | {"refused": True})
             log(3, f"version {name(new)} failed on this PC on {e.get('failed_at')}, but it could not be removed again{refused}: it starts next")
             return 1
-        if again is not None and again.get("refused"):
-            (BEFORE / STILL).write_text(json.dumps(again) + "\n")
-        forget_still()
+        forget_still(digest(new))
         if went is None and not refused:
             log(4, f"the update loaded version {name(new)} again, which failed on this PC on {e.get('failed_at')}. Another program removed or replaced it "
                    "before TGOS could: nothing was removed here.")
@@ -1506,7 +1530,7 @@ def reason(exc: Exception) -> str:
     return re.sub(r"GDBus\.Error:[\w.]+: ", "", " ".join(said.split()))[:300]
 
 
-def drop_loaded(new: dict) -> dict | None:
+def drop_loaded(new: dict, wait: float) -> dict | None:
     """Remove NEW, the loaded (staged) update, and nothing else. rpm-ostree's `cleanup --pending` removes every deployment that comes before the
     running one, which is only the loaded update when the running one starts next. Otherwise ostree's own rule is used: a loaded
     deployment that is not first when the boot menu is written is dropped, so the version that starts next is put first again by its
@@ -1514,11 +1538,19 @@ def drop_loaded(new: dict) -> dict | None:
     more: unlike the cleanup, the same call on an old list would move another entry (review S-2). A small gap stays: ostree itself waits for its
     lock, up to the 120 s here, and uses the index then.
     rpm-ostree does not wait for ostree's lock, and every `bootc status` holds it while it reads. greenboot asks bootc at the shutdown, in the same
-    moment as this program removes the update there, so a refusal for that reason is tried again, each time on a list read anew (KI-283).
+    moment as this program removes the update there, so a refusal for that reason is tried again for WAIT seconds, each time on a list read anew (KI-283); so is
+    a list that rpm-ostree does not give, five times at most.
     Returns the deployment that it removed (NEW's image, perhaps with a package added meanwhile), or None."""
-    deadline, tries = time.monotonic() + BUSY_WAIT, 0
+    deadline, tries, unanswered = time.monotonic() + wait, 0, 0
     while True:
-        deps = deployments()
+        try:
+            deps = deployments()
+        except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+            unanswered += 1
+            if unanswered > 5 or time.monotonic() >= deadline:      # a service that is gone at a shutdown does not come back
+                raise
+            time.sleep(5)
+            continue
         rest = [d for d in deps if d.get("staged") is not True]
         if digest(loaded(deps)) != digest(new) or not rest:
             return None

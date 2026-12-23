@@ -1169,7 +1169,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   *Later (E-503):* the removal was tried once, and rpm-ostree gives up at once while another program holds ostree's lock, as greenboot's `bootc` does at every
   shutdown ([KI-283](known-issues.md)). It is now tried again for up to 180 s, each time on a list read anew. While that lasts,
   and after it if the removal fails, a note in `/run/tgos` says that an update loaded this version: neither the other updater nor the next update of the same start
-  takes it for one that was loaded by hand, and both try again. The note ends once the version is gone, so a person who loads it after that is obeyed (UNIT).
+  takes it for one that was loaded by hand, and both try again. The note ends when TGOS or the next update finds the version gone. A person who
+  removes it and loads it again before that is not obeyed: the next daily update takes it away once more, and says so in the journal (UNIT).
 - **Evidence:** E-087, [record](../evidence/fixes/failed-updates/README.md); `tests/test_failed_updates.py`; [D-029](#d-029);
   [fallback log of 0.1.7](../evidence/M5/0.1.7/fallback.txt) (greenboot's lines of a way back).
 
@@ -1682,7 +1683,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   3. Waiting without a limit: a slow download would hold the shutdown up for as long as it runs.
 - **Consequences:** a shutdown that comes while rpm-ostree is at work can take up to 120 s longer, plus one question to rpm-ostree
   (at most 30 s). *Corrected on 2026-12-15 (final review B-6, UNIT with a fake clock):* the wait can last up to
-  about 165 s, and about 285 s with the removal; still within `TimeoutStopSec=600`. *Later (E-503):* up to about 500 s,
+  about 165 s, and about 285 s with the removal; still within `TimeoutStopSec=600`. *Later (E-503):* up to about 530 s,
   because the removal itself is tried again for up to 180 s ([KI-283](known-issues.md)); D-060's limit of 600 s per command still holds it (UNIT with a fake clock). That happens only when this PC has a failed version on its list. The wait is for any transaction, also one that
   the user started, because the program cannot tell them apart. D-060's drop-in (`30-`, read after this one) sets 600 s per stop
   command, more than the `20-` drop-in's 180 s.
