@@ -1211,7 +1211,7 @@ class Changes:
             checks = [{"id": "K-11", "status": "fail" if "unpinned" in self.words()[-1] else "pass", "basis": "measured", "detail": "x"}]
             if self.knows:
                 checks.append({"id": "K-14", "status": "unknown" if self.covered else "warn", "basis": "measured", "detail": named})
-            return 3, json.dumps({"result": {"checks": checks}})
+            return 3, json.dumps({"result": {"attestation_key": {"proof": "certified" if getattr(self, "proves", True) else "missing"}, "checks": checks}})
         return None
 
 
