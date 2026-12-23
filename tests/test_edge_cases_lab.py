@@ -248,6 +248,50 @@ class Crashes:
         return 0, ""
 
 
+class Lock:
+    """KI-286: a PC on which a program's lock refuses a restart to root, and systemd's own target does not."""
+    refuses, restarts = "both", True
+
+    def __init__(self, v):
+        self.v, self.starts, self.held = v, 1, False
+        (v.dir / "logs/serial.log").touch()
+
+    def ssh(self, command):
+        if command.endswith(ec.BOOT_ID):
+            return 0, f"start-{self.starts}"
+        if "--unit=lab-lock" in command:
+            self.held = True
+        elif command.startswith("systemd-inhibit --list"):
+            return 0, "lab 0 root 1234 systemd-inhibit shutdown the case block" if self.held else ""
+        elif "systemctl reboot" in command:
+            assert "sudo systemd-run --quiet --wait --pipe --collect" in command, "with a terminal somebody could be asked"
+            if self.refuses == "neither starts":
+                return 124, ""
+            if self.refuses == "both" or "--check-inhibitors=no" not in command:
+                return 1, "The current polkit policy does not allow root to ignore inhibitors" if "=no" in command else "Operation denied due to active block inhibitor"
+            self.starts += 1
+        elif "reboot.target" in command and self.restarts:
+            self.starts += 1
+            with (self.v.dir / "logs/serial.log").open("a") as f:
+                f.write("[  100.1] reboot: Restarting system\n")
+        else:
+            return None
+        return 0, ""
+
+
+@pytest.mark.parametrize("refuses, restarts, bad", [("both", True, 0), ("the first", True, 1), ("neither starts", True, 1), ("both", False, 2)])
+def test_a_lock_that_refuses_less_or_more_is_told(refuses, restarts, bad, tmp_path, monkeypatch):
+    """The base of 0.1.9 let root ignore the lock; a systemd that also refused its own target would leave the restart tests without a way. A command that fails for another reason has
+    shown nothing."""
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Lock(v)
+    v.disks.refuses, v.disks.restarts = refuses, restarts
+    ec.CASES["a-restart-past-a-lock"][0](v)
+    assert v.r.bad == bad
+    assert any("start --no-block" in x[1] for x in v.asked if x[0] == "ssh") == (refuses == "both"), "after a wrong answer the case goes no further"
+
+
 class DeadScreen:
     """D-290 and D-291 on a PC as it should be. Each of the first ones below is False for a PC that lacks it: the keys, the messages, the second message only, a restart in order, a program that is really stopped, a lock that holds, a message that stays in the list."""
     BOOT = "cat /proc/sys/kernel/random/boot_id"
@@ -979,6 +1023,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
         v.now = v.next = v.last = "before"
     v.disks = {"settings-in-the-start-proof": Changes, "settings-in-the-start-proof-after-an-update": ChangesOfAnUpdate, "an-older-version-does-not-come-by-itself": lambda: OlderUpdate(v), "a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
+               "a-restart-past-a-lock": lambda: Lock(v),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
                "a-clean-pc-answers-for-another": lambda: Players(v, monkeypatch), "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
     ec.CASES[name][0](v)
@@ -1537,28 +1582,42 @@ def test_the_typed_password_is_the_one_of_the_installation():
 
 
 def test_versions_with_other_keys(tmp_path):
-    """lab/key-cases.py: each version ships its two keys in the place of TGOS's, is signed with the keys that the table names and nothing else, and has a number of its own."""
+    """lab/key-cases.py: each version ships its two keys in the place of TGOS's, is signed with the keys that the table names and nothing else, and has a number of its own. One with a
+    third key ships it for the developer builds, with the rules that go with it (D-360)."""
     shop, root = kc.Shop(tmp_path), tmp_path / "root/usr/share/tgos"
     root.mkdir(parents=True)
     (root / "image-info.json").write_text(json.dumps({"tgos_version": "0.1.9", "update_source": "x"}))
+    (tmp_path / "root/etc/containers").mkdir(parents=True)
+    others = {"": [{"type": "insecureAcceptAnything"}]}
+    (tmp_path / "root" / kc.RULE_FILES[0]).write_text(json.dumps({"default": [], "transports": {"docker": others | {"ghcr.io/mattgrass2001-bit/tgos": "an older rule"}}}))
     config = {"created": "2026-12-01T00:00:00Z", "config": {"Labels": {"org.opencontainers.image.version": "45.1-tgos.0.1.9"}}, "rootfs": {"diff_ids": []}, "history": []}
     shop.name("pc", shop.put(json.dumps({"schemaVersion": 2, "config": {"digest": shop.put(json.dumps(config).encode())}, "layers": []}).encode()))
     kc.make(shop, tmp_path / "root")
-    tags, numbers = json.loads((tmp_path / "tags.json").read_text())[kc.OURS], []
+    all_tags, numbers = json.loads((tmp_path / "tags.json").read_text()), []
+    tags = all_tags[kc.OURS]
+    assert all_tags[kc.DEV]["latest"] == shop.name("dev-build") and shop.name("dev-build") not in tags.values()
     assert tags["stable"] == shop.name("one")
     for name, (ships, signed) in kc.VERSIONS.items():
         digest = shop.name(name)
         manifest = shop.json(digest)
         numbers.append(shop.json(manifest["config"]["digest"])["config"]["Labels"]["version"])
         with tarfile.open(shop.blobs / manifest["layers"][-1]["digest"][7:]) as t:
-            assert [t.extractfile(f).read() for f in kc.images.KEY_FILES] == [shop.public(k) for k in ships]
-        sig = tags.get(digest.replace(":", "-") + ".sig")
+            assert [t.extractfile(f).read() for f in (*kc.images.KEY_FILES, kc.DEV_KEY)[:len(ships)]] == [shop.public(k) for k in ships]
+            policy, rules = (json.loads(t.extractfile(f).read()) for f in kc.RULE_FILES)
+            assert (kc.DEV_KEY in t.getnames()) == (len(ships) == 3)
+        space = "ghcr.io/mattgrass2001-bit"
+        assert policy == {"default": [], "transports": {"docker": others | rules}}
+        assert {s: [Path(k).name for k in r[0]["keyPaths"]] for s, r in rules.items()} == {space: ["tgos-updates.pub", "tgos-updates-backup.pub"]} | (
+            {f"{space}/{n}-dev": ["tgos-dev.pub", "tgos-updates.pub", "tgos-updates-backup.pub"] for n in ("tgos", "tgos-nvidia")} if len(ships) == 3 else {})
+        repo = all_tags[kc.DEV if name == "dev-build" else kc.OURS]
+        sig = repo.get(digest.replace(":", "-") + ".sig")
         assert (sig is None) == (name == "unsigned")
         found = ""
         for layer in shop.json(sig)["layers"] if sig else []:
             said = shop.blobs / layer["digest"][7:]
             (tmp_path / "sig").write_bytes(base64.b64decode(layer["annotations"]["dev.cosignproject.cosign/signature"]))
-            for k in "ABCD":
+            assert json.loads(said.read_text())["critical"]["identity"]["docker-reference"] == f"ghcr.io/{kc.DEV if name == 'dev-build' else kc.OURS}:stable"
+            for k in "ABCDEFG":
                 (tmp_path / "pub").write_bytes(shop.public(k))
                 ok = subprocess.run(["openssl", "dgst", "-sha256", "-verify", tmp_path / "pub", "-signature", tmp_path / "sig", said], capture_output=True).returncode == 0
                 found += k if ok else ""
@@ -1619,7 +1678,7 @@ def test_the_cases_of_the_keys_hold_together(name, tmp_path, monkeypatch):
             return self.images[n]
 
         def load(self, n):
-            if not self.careful or set(kc.VERSIONS[self.now][0]) & set(kc.VERSIONS[n][1]):
+            if not self.careful or set(kc.VERSIONS[self.now][0][:3 if n == "dev-build" else 2]) & set(kc.VERSIONS[n][1]):       # the third key: developer builds only (D-360)
                 self.staged = n
 
         def ssh(self, command, timeout=900):
@@ -1629,8 +1688,12 @@ def test_the_cases_of_the_keys_hold_together(name, tmp_path, monkeypatch):
                                                       for n in dict.fromkeys(filter(None, (self.staged, self.now)))]})
             if "systemctl start uupd.service" in command and not (self.careful and list(kc.VERSIONS).index(self.stable) < list(kc.VERSIONS).index(self.now)):      # D-304
                 self.load(self.stable)
+            if m := re.search(r"ujust tgos-updates( dev)? 2>&1", command):
+                self.load("dev-build" if m[1] else self.stable)
             if m := re.search(r"bootc switch .*:(\S+) 2>&1", command):
                 self.load(self.stable if m[1] == "stable" else list(kc.VERSIONS)[int(m[1][-1])])
+            if command == "sudo cat /etc/containers/policy.json":
+                return 0, kc.rules(kc.VERSIONS[self.now][0], {"transports": {"docker": {"ghcr.io/ublue-os": []}}})[kc.RULE_FILES[0]].decode()
             if "cat tgos-updates.pub" in command:
                 return 0, "".join(f"key {k}\n" for k in kc.VERSIONS[self.now][0]).strip()
             return (3 if "tgos status" in command else 0), "" if command == ec.AGAIN else "Source image rejected: None of the signatures were accepted"

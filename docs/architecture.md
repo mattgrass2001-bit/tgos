@@ -441,7 +441,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   the updater app there and applies the difference between the two versions' kargs.d to the update they loaded, as `bootc upgrade`
   does; up to 0.1.7 a new parameter is missing after such an update (KI-08).
 - **Image signatures** — since 0.1.6 the image carries one `sigstoreSigned` rule for the project's namespace
-  `ghcr.io/mattgrass2001-bit` in `/etc/containers/policy.json`, with two keys (main and spare) and `matchRepository`. Every
+  `ghcr.io/mattgrass2001-bit` in `/etc/containers/policy.json`, with two keys (main and spare) and `matchRepository` (after 0.1.10 also a rule for the developer builds, with a key of their own: [D-360](decisions.md#d-360)). Every
   image under it, also names that Bazzite's recipes derive, needs one of those signatures; `tgos-update-rule.service` puts
   the rule back at every start, before the updater, because an older changed `policy.json` survives updates and bootc's
   "signed" origin checks only the default rule. It also removes narrower rules under the namespace, which would win. On
@@ -555,8 +555,8 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   its date is older. This was shown with the real bootc, ostree and rpm-ostree of the 0.1.6 image, in a container with test
   images and a test registry, not on a whole PC ([outputs](../evidence/fixes/updates/taken-back/), E-055; the test images have
   no `/usr/bin/true`, so rpm-ostree's last check ends with an error after the version is loaded). A PC that has already
-  loaded a bad version starts it once. Both private keys are still on the development PC; the spare belongs offline, which
-  is the maintainer's step ([threat-model.md](threat-model.md) §4.6 and R8 also say what a stolen key can do). The
+  loaded a bad version starts it once. Both private keys are still on the development PC and the main one on GitHub; [D-360](decisions.md#d-360) moves them to USB sticks, which
+  is a [step by hand](update-keys.md) ([threat-model.md](threat-model.md) §4.6 and R8 also say what a stolen key can do). The
   repository has been public since 2026-12-10. Its history holds no private key
   ([check](../evidence/M4/0.1.6/public-repository-check.txt)), but the signing key on GitHub is a repository secret that any
   workflow added by someone with push rights can read: an open item (DEVELOPMENT.md section 6). GitHub's protections for the
@@ -669,7 +669,7 @@ well. It does not change the verdict or the exit codes.
 | Verdict | Meaning | Exit code of `tgos status` |
 |---|---|---|
 | `met` | none of them fails, is unknown or is missing, and TPM-1 passes | 0 |
-| `met_on_virtual_tpm` | the same, but the TPM is virtual (TPM-1 is a warning) | 3 |
+| `met_on_virtual_tpm` | the same, but the TPM is virtual or, in the version after 0.1.10, used by a virtual machine (TPM-1 is a warning) | 3 |
 | `not_met` | at least one fails, is **unknown** or is **missing** | 1 |
 
 All other checks (MB-3, SB-4, K-7, K-8, K-9, IO-2, CPU-1, PM-1, VIRT-1, and since 0.1.9 K-11, the deployment in PCR 11,

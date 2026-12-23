@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Changes of the update keys on a whole PC (edge cases 9.4 to 9.8, docs/release-criteria-0.9.md; D-177), in a lab VM.
+"""Changes of the update keys on a whole PC (edge cases 9.4 to 9.8, docs/release-criteria-0.9.md; D-177, D-360), in a lab VM.
 
   lab/key-cases.py make STORE ROOT                    versions of the image "pc" of STORE (lab/cloud/images.py), unpacked at ROOT, with keys made here
   lab/key-cases.py run STORE [--from SNAPSHOT] CASE... | all
 
-Four keys A, B, C and D exist only on this machine; TGOS's real keys are neither read nor used. Each version ships two of them, the main one and the spare, in the place of
-TGOS's, and is signed with others, so the PC's own rule for signatures judges it. The VM (tgos-dev, SNAPSHOT `installed`) was made by lab/cloud/install-disk.sh with
+The keys A to G exist only on this machine; TGOS's real keys are neither read nor used. Each version ships two of them, the main one and the spare, in the place of
+TGOS's, and is signed with others, so the PC's own rule for signatures judges it. A version with a third one ships it for the developer builds, with the rules that go with it (D-360). The VM (tgos-dev, SNAPSHOT `installed`) was made by lab/cloud/install-disk.sh with
 version "one"; for it, and for it alone, ghcr.io is lab/cloud/registry.py on this machine. The updates are loaded by the PC's own daily service. LAB ONLY.
 
 Output: evidence/edge-cases-1.0/vm/CASE.txt, each ending in RESULT: PASS or FAIL.
@@ -35,11 +35,16 @@ def module(name: str, path: str):
 
 
 edge, images = module("edge_cases", "lab/edge-cases.py"), module("images", "lab/cloud/images.py")
+source = module("update_source", "image/build/update-source.py")
 OURS = f"{images.OWNER}/tgos"
 CONTROL = 8443
 #           ships (main, spare)  signed with
 VERSIONS = {"one": ("AB", "A"), "one-more": ("AB", "A"), "two": ("BC", "B"), "three": ("BC", "B"), "four": ("CD", "C"), "five": ("CD", "CB"), "six": ("CD", "C"),
-            "thief": ("AB", "A"), "unsigned": ("CD", ""), "mixed-up": ("CD", "")}
+            "thief": ("AB", "A"), "unsigned": ("CD", ""), "mixed-up": ("CD", ""),
+            "seven": ("EFG", "EA"), "eight": ("EFG", "E"), "old-thief": ("AB", "A"), "dev-thief": ("EFG", "G"), "dev-build": ("EFG", "G"), "nine": ("EFG", "F")}
+DEV = f"{OURS}-dev"                                        # where "dev-build" is
+DEV_KEY = "etc/pki/containers/tgos-dev.pub"
+RULE_FILES = ("etc/containers/policy.json", "usr/share/tgos/update-rules.json")
 CASES: dict[str, tuple] = {}                               # name: (function, numbers in the list)
 
 
@@ -51,32 +56,43 @@ def case(numbers: str):
 
 
 class Shop(images.Store):
-    def sign_with(self, digest: str, keys: str, of: str | None = None) -> None:
+    def sign_with(self, digest: str, keys: str, of: str | None = None, repo: str = OURS) -> None:
         """A signature of each of KEYS stands at the version DIGEST, made for the version OF (as a rule the same)."""
-        said = json.dumps({"critical": {"identity": {"docker-reference": f"ghcr.io/{OURS}:stable"}, "image": {"docker-manifest-digest": of or digest},
+        said = json.dumps({"critical": {"identity": {"docker-reference": f"ghcr.io/{repo}:stable"}, "image": {"docker-manifest-digest": of or digest},
                                         "type": "cosign container image signature"}, "optional": {"creator": "lab/key-cases.py"}}).encode()
         layer = {"mediaType": "application/vnd.dev.cosign.simplesigning.v1+json", "digest": self.put(said), "size": len(said)}
         layers = [{**layer, "annotations": {"dev.cosignproject.cosign/signature":
                    base64.b64encode(images.sh("openssl", "dgst", "-sha256", "-sign", self.key(k), input=said)).decode()}} for k in keys]
         config = json.dumps({"architecture": "", "os": "", "rootfs": {"type": "layers", "diff_ids": [layer["digest"]] * len(keys)}}).encode()
-        self.tag(OURS, digest.replace(":", "-") + ".sig", self.put(json.dumps({
+        self.tag(repo, digest.replace(":", "-") + ".sig", self.put(json.dumps({
             "schemaVersion": 2, "mediaType": "application/vnd.oci.image.manifest.v1+json",
             "config": {"mediaType": "application/vnd.oci.image.config.v1+json", "digest": self.put(config), "size": len(config)}, "layers": layers}).encode()))
+
+
+def rules(ships: str, policy: dict) -> dict[str, bytes]:
+    """The two files with the rule for signatures of a version that ships SHIPS, as image/build/update-source.py writes them. POLICY: the image's."""
+    src = source.load_source(REPO / "data/update-source.json")
+    src["dev"] = {k: v for k, v in src["dev"].items() if k != "keys"} | ({"keys": ["/" + DEV_KEY]} if len(ships) == 3 else {})
+    ours, docker = source.rules_for(src), policy["transports"]["docker"]
+    policy = {**policy, "transports": {**policy["transports"], "docker": {s: r for s, r in docker.items() if not s.startswith(src["namespace"])} | ours}}
+    return dict(zip(RULE_FILES, (json.dumps(policy, indent=4).encode(), json.dumps(ours, indent=1).encode())))
 
 
 def make(shop: Shop, root: Path) -> None:
     info = json.loads((root / "usr/share/tgos/image-info.json").read_text())
     label = shop.json(shop.json(shop.name("pc"))["config"]["digest"])["config"]["Labels"]["org.opencontainers.image.version"]
     front, number = label.rsplit(".", 1)
+    policy = json.loads((root / RULE_FILES[0]).read_text())
     for n, (name, (ships, signed)) in enumerate(VERSIONS.items(), 1):
         version = f"{front}.{int(number) + n}"
         about = {**info, "tgos_version": version.split("-tgos.")[1], "image_version": version}
-        files = {path: shop.public(key) for path, key in zip(images.KEY_FILES, ships)}
+        files = {path: shop.public(key) for path, key in zip((*images.KEY_FILES, DEV_KEY), ships)} | rules(ships, policy)
+        repo = DEV if name == "dev-build" else OURS
         digest = shop.derive(name, "pc", {"usr/share/tgos-lab/name": name.encode(), "usr/share/tgos/image-info.json": json.dumps(about, indent=2).encode(), **files},
                              {"org.opencontainers.image.version": version, "version": version}, n)
-        shop.tag(OURS, about["tgos_version"], digest)
+        shop.tag(repo, "latest" if repo == DEV else about["tgos_version"], digest)
         if signed:
-            shop.sign_with(digest, signed)
+            shop.sign_with(digest, signed, repo=repo)
         print(f"{name:9} {version} ships {ships}, signed with {signed or 'no key'}: {digest}")
     shop.sign_with(shop.name("mixed-up"), "C", of=shop.name("six"))
     shop.tag(OURS, "stable", shop.name("one"))
@@ -102,9 +118,12 @@ class Pc(edge.Edge):
         self.keys(name)
 
     def keys(self, name: str) -> None:
-        here = self.out("cd /etc/pki/containers && cat tgos-updates.pub tgos-updates-backup.pub")
-        want = "".join(self.shop.public(k).decode() for k in VERSIONS[name][0]).strip()
-        self.r.check(here.replace("\r", "") == want, f"the PC trusts {VERSIONS[name][0]} now")
+        ships = VERSIONS[name][0]
+        here = self.out("cd /etc/pki/containers && cat tgos-updates.pub tgos-updates-backup.pub" + " tgos-dev.pub" * (len(ships) == 3))
+        want = "".join(self.shop.public(k).decode() for k in ships).strip()
+        self.r.check(here.replace("\r", "") == want, f"the PC trusts {ships} now")
+        ours = {s: r for s, r in json.loads(self.out("sudo cat /etc/containers/policy.json"))["transports"]["docker"].items() if s.startswith("ghcr.io/" + images.OWNER)}
+        self.r.check(ours == json.loads(rules(ships, {"transports": {"docker": {}}})[RULE_FILES[1]]), f"and its rule is that version's, for {', '.join(ours)}")
 
     def refuses(self, name: str, why: str) -> None:
         self.r.say(f"--- stable leads to \"{name}\" (ships {VERSIONS[name][0]}, signed with {VERSIONS[name][1] or 'no key'}): {why}")
@@ -147,6 +166,28 @@ def off_during_two_changes_of_keys(v: Pc):
     v.restart()
     v.runs("four", "the newest version")
     v.keys("four")
+    v.verdict()
+
+
+@case("9.4 9.6")
+def no_key_for_tested_versions_on_github(v: Pc):
+    """D-360: from 0.1.10 (A was on GitHub, B is its spare) to a version whose keys E and F are nowhere online, and whose developer builds have the key G."""
+    v.refuses("eight", "this PC knows A and B only, so A has to sign along")
+    v.takes("seven", ": the new main key E signs, and A too")
+    v.refuses("old-thief", "a newer number, signed with A, the key that was on GitHub")
+    v.refuses("dev-thief", "a newer number, signed with G, the key of the developer builds, at the address of the tested versions")
+    v.takes("eight", ": signed with E alone")
+    v.r.say("--- the developer builds, signed with G alone")
+    v.r.say(v.out("yes | sudo ujust tgos-updates dev 2>&1 | tail -n 8", 2400))
+    v.restart()
+    v.runs("dev-build", "the developer build")
+    v.keys("dev-build")
+    v.r.say("--- back to the tested versions. The newest one is signed with the spare F")
+    v.serve("nine")
+    v.r.say(v.out("yes | sudo ujust tgos-updates 2>&1 | tail -n 8", 2400))
+    v.restart()
+    v.runs("nine", "the newest tested version")
+    v.keys("nine")
     v.verdict()
 
 

@@ -88,13 +88,14 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 - **Rule:** `met` needs TPM-1 PASS. Remotely, TPM-1 passes only if the EK certificate chains to an anchor classed
   `physical`, the AK is bound to the EK and the quote verifies. A TPM classed `virtual` gives TPM-1 WARN and therefore at
   most `met_on_virtual_tpm` (exit code 3); a verifier started with `--require-physical` fails it. Locally, TPM-1 warns
-  whenever `systemd-detect-virt` reports virtualization.
+  whenever `systemd-detect-virt` reports virtualization. In the version after 0.1.10, TPM-1 warns locally and remotely, also for a
+  `physical` TPM, when the PC shows a sign of a virtual machine or reports one ([D-355](decisions.md#d-355)).
 - **Details:** a certificate whose model is `swtpm`, or whose manufacturer id is `00001014` (the id swtpm uses), or one
   that chains to an anchor given with `--trust-virtual`, is classed `virtual` whatever else it shows. A chain with any
   problem is `untrusted`. In remote attestation VIRT-1 is always reported. All exit codes:
   [protected-gaming-mode.md](protected-gaming-mode.md#exit-codes).
 - **Why:** [DEVELOPMENT.md section 0](../DEVELOPMENT.md#0-ground-rules-from-the-project-brief) (never hide
-  virtualization); [R7](threat-model.md#r7--vm-based-cheating--mitigated-by-disclosure); [D-004](decisions.md#d-004);
+  virtualization); [R7](threat-model.md#r7--vm-based-cheating--mitigated-by-disclosure--open-for-a-real-tpm-that-a-vm-has-to-itself); [D-004](decisions.md#d-004);
   requirements EAC-2 and TGOS-VIRT.
 - **Enforced in:** `src/tgos/policy/checks.py` `evaluate` (TPM-1 and VIRT-1) and `eac_v2_verdict`;
   `src/tgos/tpm/ekcert.py` `validate_ek_certificate`; `src/tgos/verifier/service.py` `Verifier.appraise`
@@ -105,19 +106,20 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_ek_and_credential.py::test_lab_ek_certificate_chains_and_is_virtual`,
   `tests/test_policy_honesty.py::test_e2e_virtual_tpm_is_disclosed_whatever_the_attester_says`,
   `tests/test_policy_honesty.py::test_virt1_is_always_emitted_in_remote_attestation`,
-  `tests/test_verdict_r4.py::test_genuine_protected_vector_stays_met_on_virtual_tpm`. No unit test covers
+  `tests/test_verdict_r4.py::test_genuine_protected_vector_stays_met_on_virtual_tpm`, and `tests/test_virtual_signs.py`. No unit test covers
   `--require-physical`; only the lab's N-12 does.
 - **Level:** VIRTUAL: P-01 (local) and P-02 (remote) give `met_on_virtual_tpm`, N-12 gives TPM-1 FAIL
   ([report](../evidence/M6/tgos-dev-0.1.7/security-report.md)). PHYSICAL, for the other side: the Intel PTT of the one
   real PC, whose EK chain reaches Intel's pinned root, gives `hardware_trust: physical` and `met` from a verifier started
   with `--require-physical` ([result](../evidence/physical/first-start-2026-12-10/attest-protected.cleaned.json),
-  [command](../evidence/physical/first-start-2026-12-10/verify-result.txt), E-064). THEORETICAL: locally, a hypervisor
-  that `systemd-detect-virt` does not see goes unnoticed, and when the tool cannot run or cannot tell and the CPU shows no
-  hypervisor flag, the value `unknown` counts as not virtual (`src/tgos/status/collectors.py` `detect_virtualization`).
+  [command](../evidence/physical/first-start-2026-12-10/verify-result.txt), E-064). Locally, up to 0.1.10, a virtual machine
+  that `systemd-detect-virt` does not see goes unnoticed (VIRTUAL, with systemd's answer replaced by `none` in an ordinary VM, E-691). In the version after 0.1.10 one that shows no sign either does (THEORETICAL). With a
+  real TPM of its own, a virtual machine that shows no sign, or leaves the signs out of the report it sends, gives `met` remotely too ([KI-395](known-issues.md)). When the tool cannot run or cannot tell and there is no
+  sign, the value `unknown` counts as not virtual (`src/tgos/status/collectors.py` `detect_virtualization`).
   Since 0.1.9 a failing `systemd-detect-virt` (no output, exit 1) is "cannot tell", not `none`, so the CPU's flag
   decides (audit L-4, [KI-104](known-issues.md), UNIT: `tests/test_audit2_local.py::test_l4_*`); up to 0.1.8 it read as
   `none`. Only remote attestation proves the TPM
-  ([R7](threat-model.md#r7--vm-based-cheating--mitigated-by-disclosure)).
+  ([R7](threat-model.md#r7--vm-based-cheating--mitigated-by-disclosure--open-for-a-real-tpm-that-a-vm-has-to-itself)).
 - **If broken:** a VM or a TPM emulator passes as real hardware.
 
 ## INV-04
@@ -746,16 +748,19 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `uupd-manual`, `rpm-ostreed` and `bootc-fetch-apply-updates` read `/etc/containers/policy.json`, not a file in root's
   home. On GitHub only the two signing steps get the private key: tested versions are signed only from a tag and only
   with the digest in `release/tested-images.json`, developer builds only under names that end in `-dev`, and `stable`
-  moves only after each image was checked as a PC would check it. No private key is in the repository.
-- **Why:** [D-012](decisions.md#d-012); [threat model §4.6](threat-model.md#46-signing-anchors--supply-chain-a5),
+  moves only after each image was checked as a PC would check it. No private key is in the repository. From the version after
+  0.1.10, once it ships new keys ([D-360](decisions.md#d-360)): the developer builds have a third key, which the rule names for `tgos-dev` and
+  `tgos-nvidia-dev` only; **no key that a PC with that version accepts for a tested version is on GitHub**, and the job `sign` publishes the signatures
+  that the maintainer made ([guide](update-keys.md)); a new public key enters the source only with a proof by its private half.
+- **Why:** [D-012](decisions.md#d-012), [D-360](decisions.md#d-360); [threat model §4.6](threat-model.md#46-signing-anchors--supply-chain-a5),
   [R8](threat-model.md#r8--compromised-signing-key--open-by-nature); requirements TGOS-UPD-1, TGOS-KEY-1; the signing keys
   are the maintainer's ([CONTRIBUTING.md](../CONTRIBUTING.md)).
 - **Enforced in:** `image/build/update-source.py`; `image/files/usr/libexec/tgos/tgos-update-rule` and
   `tgos-update-rule.service`; the drop-ins `10-tgos-policy.conf` in `image/files/usr/lib/systemd/system/`;
   `image/files/usr/share/polkit-1/rules.d/49-tgos-rpm-ostree.rules` and `image/build/polkit-check.py` (since 0.1.9);
   `.github/workflows/image.yml`; `.github/scripts/sign.sh`, `sign-in-container.sh`, `dev-in-container.sh`,
-  `stable-in-container.sh`, `registry.sh`.
-- **Tests:** `tests/test_update_source.py::test_every_image_of_the_namespace_needs_the_projects_signature_and_nothing_else_changes`,
+  `stable-in-container.sh`, `attach.py`, `registry.sh`; `tools/update-keys.py`, `tools/new-update-keys.py`.
+- **Tests:** `tests/test_update_keys.py` (the keys of the version after 0.1.10); `tests/test_update_source.py::test_every_image_of_the_namespace_needs_the_projects_signature_and_nothing_else_changes`,
   `tests/test_update_source.py::test_a_base_with_other_rules_stops_the_build`,
   `tests/test_update_source.py::test_both_public_keys_are_there_and_no_private_one`,
   `tests/test_update_source.py::test_a_changed_file_gets_the_rule_of_this_version_back`,

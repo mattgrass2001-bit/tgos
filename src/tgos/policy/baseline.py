@@ -11,7 +11,7 @@ decision record (docs/security-invariants.md). A relying party asks for a baseli
 
 Version 1 asks more than the EAC v2 verdict on one start:
 - each check must PASS, where the verdict also takes n/a and a warning. The exceptions are named: a virtual TPM's
-  warning in TPM-1 gives `met_on_virtual_tpm`, never `met` (CONTRIBUTING.md rule 2); SB-2 may warn about a device's option
+  warning in TPM-1 (since D-355 also a real one's whose start-up log names a virtual machine's firmware) gives `met_on_virtual_tpm`, never `met` (CONTRIBUTING.md rule 2); SB-2 may warn about a device's option
   ROM or SPDM authentication, which verified a device and not the boot chain; K-6 may warn about words that cannot
   weaken this start;
 - a pass must rest on a basis that the TPM binds (D-023, D-128), except PM-2, which is the attester's word in every
@@ -77,7 +77,7 @@ class Baseline:
 
 # Never edit a released version (tests/test_baseline.py pins it): add a new one.
 V1 = Baseline(1, (
-    Criterion("TPM-1", (PASS, WARN), ("tpm",)),     # a warning is a virtual TPM: met_on_virtual_tpm at best
+    Criterion("TPM-1", (PASS, WARN), ("tpm",)),     # a warning is a virtual TPM, or a virtual machine (D-355): met_on_virtual_tpm at best
     Criterion("MB-1"),
     Criterion("MB-2"),
     Criterion("SB-1", unset=(("platform_key", "not_read"),)),     # a warning is a known test key (PKfail, D-117)

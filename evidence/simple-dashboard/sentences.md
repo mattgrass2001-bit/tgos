@@ -326,7 +326,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 ## Warnings about the hardware
 
-**SOFTWARE-TPM: The security chip looks like a software one** It names a maker (IBM) whose code imitated chips use. TGOS saw no virtual machine, so it counts it like a real chip. Only a remote check of its certificate can tell.
+**SOFTWARE-TPM: The security chip looks like a software one** It names a maker (IBM) whose code imitated chips use. That is a sign of a virtual machine, so TGOS does not count it as a real chip.
 
 **AMD-FTPM-ATTEST: The security chip's firmware has a known problem** On Windows it can fail when a game checks it, and the game may then turn off features such as ranked play. Whether it also fails on Linux is not known. Install the newest BIOS from the support page of the PC's or board's maker.
 
