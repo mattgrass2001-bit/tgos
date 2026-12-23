@@ -198,6 +198,18 @@ events of D-285 has happened. `kvm.git`'s `next` is the first place: the no-writ
 Protected Gaming Mode refuses this driver in the version after 0.1.10 ([D-243](decisions.md#d-243)). Every PC with an older version loads it at each start, so K-12 must not name it before those PCs had time to update.
 Done when, 30 days after that version is out, `tools/kernelmodules.py withdraw` has written the driver's digests of every listed kernel into `data/reference/kernel-modules.json`, with a test and an experiment row.
 
+### 13. Hardening that waits for the version after 0.9
+
+None of these is an open hole that is known. They make a flaw that somebody may find later lead less far, so 0.9 does not wait for them.
+
+- Limits as `wpa_supplicant` and `avahi-daemon` get for 0.9, for other services of root that programs of the person may call: input-remapper's, `ratbagd`, and `nvidia-powerd` on the NVIDIA edition.
+- A disk in an eSATA socket waits while the PC is locked, as USB devices, cards and Thunderbolt devices do ([D-273](decisions.md#d-273) to [D-276](decisions.md#d-276)).
+- Names without a dot are not asked of the whole network by Samba's client either ([KI-315](known-issues.md)).
+- The older interface of the kernel's packet filter is closed in Protected Gaming Mode, if nothing in the image needs it.
+- `tgos status` says when the processor runs with old microcode.
+
+Done when each is either in a version, with a record, or rejected in one.
+
 ## What version 1.0 needs
 
 A list of about 145 edge cases and ten release criteria was set on 2026-12-22: 1.0 is not released before they are met. The list, the
