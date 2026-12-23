@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Parts of the kernel that no game needs, and in which many flaws are found, are for root only (KI-268, D-241; KI-313, D-264).
+"""Parts of the kernel that no game needs, and in which many flaws are found, are for root only (KI-268, D-241; KI-313, D-264; KI-380, D-341).
 
 They are built into Fedora's kernel, so they cannot be closed like the modules of D-220, and they have no setting that would do it. This puts small guards into the kernel, programs of the
 kind "BPF LSM" that the kernel asks before it does something. Each of them only says no to what stands here; everything else goes on as before:
@@ -8,8 +8,10 @@ kind "BPF LSM" that the kernel asks before it does something. Each of them only 
     perf             the performance counters, which profilers read: for programs with the right to them only (CAP_PERFMON), which Plasma's display of the graphics card has
     crypto-sockets   the kernel's encryption as a service (AF_ALG): for root only, as Bluetooth's service uses it
     mptcp            TCP over several networks at once: for nobody; most programs that ask for it take TCP then (`curl --mptcp` does not)
-    network-tools    in a user namespace of its own, where every program is its own administrator: network packets by hand (AF_PACKET, AF_XDP) and changes of traffic control, and in Protected
-                     Gaming Mode the firewall's rules (nftables) too
+    network-tools    in a user namespace of its own, where every program is its own administrator: network packets by hand (AF_PACKET, AF_XDP), changes of traffic control, encryption between
+                     networks (IPsec, for one socket too), routes that put packets into others (segment routing, IOAM, tunnels), packets that the firewall hands to a program (NFQUEUE), and in Protected Gaming
+                     Mode the firewall's rules (nftables) too. Kinds of networks and of network devices that the kernel does not have yet, and that would come for such a program or for any
+                     other without root: only the usual ones do (Bluetooth, Wi-Fi's administration; veth, bridge, VLAN, macvlan, ipvlan, VXLAN, WireGuard, dummy). Others come for root alone
 
 Whoever needs one says so with an empty file, for example for perf, and starts the service again (or the PC):
 
@@ -33,15 +35,25 @@ LICENSE = b"Dual MIT/GPL\0"                                                    #
 SYS_BPF, PROG_LOAD, OBJ_PIN, LINK_CREATE, PROG_TYPE_LSM, LSM_MAC = 321, 5, 6, 28, 29, 27
 # include/uapi/linux: magic.h, capability.h, perf_event.h's PERF_SECURITY_OPEN (linux/perf_event.h), socket.h, in.h, netlink.h, rtnetlink.h
 BINDERFS, NET_ADMIN, SYS_ADMIN, PERFMON, PERF_OPEN = 0x6C6F6F70, 12, 21, 38, 0
-INET, INET6, NETLINK, PACKET, ALG, XDP, MPTCP, ROUTE, NETFILTER = 2, 10, 16, 17, 38, 44, 262, 0, 12
-TRAFFIC, CHAINS, ASKS = (36, 51), (100, 103), 2                                # RTM_NEWQDISC to RTM_GETACTION, RTM_NEWCHAIN to RTM_GETCHAIN; the third of each four only asks
+INET, INET6, NETLINK, PACKET, ALG, XDP, MPTCP, ROUTE, XFRM, NETFILTER = 2, 10, 16, 17, 38, 44, 262, 0, 6, 12
+# RTM_NEWQDISC to RTM_GETACTION, RTM_NEWCHAIN to RTM_GETCHAIN, RTM_NEWNEXTHOP to RTM_GETNEXTHOP and the same for its buckets; the third of each four only asks
+TRAFFIC, CHAINS, NEXT_HOPS, BUCKETS, ASKS = (36, 51), (100, 103), (104, 107), (116, 119), 2
+ROUTES, ROUTE_HEAD, WAYS, INSIDE_OTHERS = (24, 25), 28, 9, (21, 22)            # RTM_NEWROUTE, RTM_DELROUTE; nlmsghdr and rtmsg; RTA_MULTIPATH, whose ways can hold the last two: RTA_ENCAP_TYPE, RTA_ENCAP
+QUEUE = 3                                                                      # NFNL_SUBSYS_QUEUE (linux/netfilter/nfnetlink.h)
+OPTIONS = ((0, (16, 17)), (41, (34, 35)))                                      # SOL_IP: IP_IPSEC_POLICY, IP_XFRM_POLICY; SOL_IPV6: IPV6_IPSEC_POLICY, IPV6_XFRM_POLICY (linux/in.h, in6.h)
+# What the kernel may load for a program without root, of the kinds of names that begin with KINDS: Bluetooth, what the firewall is spoken to with, the administration of Wi-Fi, WireGuard, and the
+# network devices of containers. The names are the kernel's own (net/socket.c, net/netlink/af_netlink.c and genetlink.c, net/core/sock_diag.c, net/core/rtnetlink.c, net/ipv4/af_inet.c,
+# net/netfilter/nfnetlink.c). The last kind is NFQUEUE's.
+KINDS = ("net-pf-", "rtnl-link-", "nfnetlink-subsys-3")
+COMMON = ("net-pf-31", "net-pf-16-proto-12", "net-pf-16-proto-16-family-nl80211", "net-pf-16-proto-16-family-wireguard",
+          *(f"rtnl-link-{kind}" for kind in ("veth", "bridge", "vlan", "macvlan", "macvtap", "ipvlan", "ipvtap", "vxlan", "wireguard", "dummy", "netkit")))
 
 
 class Btf:
     """The kernel's own description of its types (Documentation/bpf/btf.rst): just enough of it to find a function, how many arguments it has, and the place of a member in a structure."""
     INT, ARRAY, STRUCT, UNION, ENUM, FUNC, FUNC_PROTO, VAR, DATASEC, DECL_TAG, ENUM64 = 1, 3, 4, 5, 6, 12, 13, 14, 15, 17, 19
     LAST = ENUM64                                                              # a later kernel may have more kinds: what comes behind an entry of one is not known here
-    WANTED = {"super_block", "user_namespace", "task_struct", "cred", "sock", "sock_common", "net", "sk_buff"}
+    WANTED = {"super_block", "user_namespace", "task_struct", "cred", "socket", "sock", "sock_common", "net", "sk_buff"}
 
     def __init__(self, raw: bytes):
         magic, _, _, head, types, types_len, names, names_len = struct.unpack_from("<HBBIIIII", raw)
@@ -78,9 +90,11 @@ class Btf:
 
 
 # The kernel's instructions (Documentation/bpf/standardization/instruction-set.rst). A guard is a list of them: (code, target, source, offset or the label to go to, number), and labels.
-LOAD64, LOAD32, LOAD16, SET, COPY, ADD, ADD_REG, SUB_REG, AND, SHIFT, CALL, EXIT = 0x79, 0x61, 0x69, 0xB7, 0xBF, 0x07, 0x0F, 0x1F, 0x57, 0x77, 0x85, 0x95
-GO, IF, IF_NOT, IF_BIT, IF_LESS, IF_MORE_REG, IF_NOT_LESS_REG, IF_32, IF_NOT_32 = 0x05, 0x15, 0x55, 0x45, 0xA5, 0x2D, 0x3D, 0x16, 0x56
-CURRENT_TASK, READ_KERNEL = 158, 113                                           # bpf_get_current_task_btf(), bpf_probe_read_kernel()
+LOAD64, LOAD32, LOAD16, KEEP64, SET, COPY, ADD, ADD_REG, SUB_REG, AND, SHIFT, CALL, EXIT = 0x79, 0x61, 0x69, 0x7B, 0xB7, 0xBF, 0x07, 0x0F, 0x1F, 0x57, 0x77, 0x85, 0x95
+GO, IF, IF_NOT, IF_BIT, IF_LESS, IF_MORE, IF_MORE_REG, IF_NOT_LESS_REG, IF_32, IF_NOT_32, OR_ELSE = 0x05, 0x15, 0x55, 0x45, 0xA5, 0x25, 0x2D, 0x3D, 0x16, 0x56, 0xE5
+# OR_ELSE stands where a loop begins ("may_goto", since Linux 6.9): the kernel counts the rounds itself, and after millions of them, or a quarter of a second, it goes to the label. Without one it
+# refuses a guard with a loop that it cannot follow to its end
+CURRENT_TASK, READ_KERNEL, READ_TEXT = 158, 113, 115                           # bpf_get_current_task_btf(), bpf_probe_read_kernel(), bpf_probe_read_kernel_str()
 
 
 def assemble(lines: list) -> bytes:
@@ -123,6 +137,12 @@ def who(btf: Btf) -> list:
             (LOAD64, 9, 8, btf.structs["cred"]["user_ns"], 0), (LOAD32, 9, 9, btf.structs["user_namespace"]["level"], 0)]
 
 
+def whose_network(btf: Btf, socket: int) -> list:
+    """Register 3: how deep in user namespaces the one is that the socket's network (struct sock in register SOCKET) belongs to; 0 is the PC's own."""
+    return [(LOAD64, 3, socket, btf.structs["sock"]["__sk_common"] + btf.structs["sock_common"]["skc_net"], 0), (LOAD64, 3, 3, btf.structs["net"]["user_ns"], 0),
+            (LOAD32, 3, 3, btf.structs["user_namespace"]["level"], 0)]
+
+
 def android_driver(btf: Btf, closed: set) -> list:
     block = btf.structs["super_block"]
     return first(4) + [
@@ -151,8 +171,8 @@ def sockets(btf: Btf, closed: set) -> list:
         lines += [(IF_32, 6, 0, "alg", ALG)]
     if "network-tools" in closed:
         lines += [(IF_32, 6, 0, "in a namespace", PACKET), (IF_32, 6, 0, "in a namespace", XDP)]
-    if "firewall" in closed:
-        lines += [(IF_NOT_32, 6, 0, "yes", NETLINK), (IF_32, 7, 0, "in a namespace", NETFILTER)]
+    if netlink := [XFRM] * ("network-tools" in closed) + [NETFILTER] * ("firewall" in closed):
+        lines += [(IF_NOT_32, 6, 0, "yes", NETLINK), *((IF_32, 7, 0, "in a namespace", protocol) for protocol in netlink)]
     lines += [(GO, 0, 0, "yes", 0)]
     if closed & {"network-tools", "firewall"}:
         lines += ["in a namespace", *who(btf), (IF, 9, 0, "yes", 0), (GO, 0, 0, "no", 0)]
@@ -166,25 +186,90 @@ def sockets(btf: Btf, closed: set) -> list:
 
 
 def traffic(btf: Btf, closed: set) -> list:
-    """Changes of traffic control in a network that belongs to a user namespace. The socket's network counts, and not only who sends: a program's child can hand it a socket out of its namespace."""
-    sock, skb, messages = btf.structs["sock"], btf.structs["sk_buff"], 128
+    """Changes of traffic control, routes that put packets into others and packets for a program, in a network that belongs to a user namespace. The socket's network counts, and not only who
+    sends: a program's child can hand it a socket out of its namespace."""
+    sock, skb = btf.structs["sock"], btf.structs["sk_buff"]
+    read = lambda to: [(COPY, 1, 10, 0, 0), (ADD, 1, 0, 0, to), (CALL, 0, 0, 0, READ_KERNEL), (IF_NOT, 0, 0, "no", 0)]
+    short = lambda register: (AND, register, 0, 0, 0x7FFFFFFF)                 # it is always, but the kernel follows a loop only while each round begins with what the one before could begin with
+
+    def parts(loop: str, end: str, ways: list) -> list:
+        """The parts of a route, or of one of its ways, one after the other: register 9 is the place, 6 how much is left. A struct rtattr has a length (2) and a kind (2); nla_ok() and nla_next()
+        end in the same places."""
+        return [
+            loop, (OR_ELSE, 0, 0, "no", 0), (IF_LESS, 6, 0, end, 4),
+            (SET, 2, 0, 0, 4), (COPY, 3, 9, 0, 0), *read(-16),
+            (LOAD16, 2, 10, -16, 0), (IF_LESS, 2, 0, end, 4), (IF_MORE_REG, 2, 6, end, 0),
+            (LOAD16, 3, 10, -14, 0), (AND, 3, 0, 0, 0x3FFF), *((IF, 3, 0, "no", kind) for kind in INSIDE_OTHERS), *ways,
+            (ADD, 2, 0, 0, 3), (AND, 2, 0, 0, -4), (IF_NOT_LESS_REG, 2, 6, end, 0), (ADD_REG, 9, 2, 0, 0), (SUB_REG, 6, 2, 0, 0), short(6), (GO, 0, 0, loop, 0)]
+
+    def after(left: int, place: int, otherwise: str) -> list:
+        """Keep what comes after the part of register 2's length, for when that part is read to its end: how much is left there, and the place."""
+        return [(ADD, 2, 0, 0, 3), (AND, 2, 0, 0, -4), (SET, 3, 0, 0, 0), (KEEP64, 10, 3, left, 0), (IF_NOT_LESS_REG, 2, 6, otherwise, 0),
+                (COPY, 3, 6, 0, 0), (SUB_REG, 3, 2, 0, 0), (KEEP64, 10, 3, left, 0), otherwise, (ADD_REG, 2, 9, 0, 0), (KEEP64, 10, 2, place, 0)]
     lines = first(2) + [
         (LOAD64, 6, 1, 0, 0), (LOAD64, 7, 1, 8, 0),                            # the socket, what is sent
-        (LOAD16, 2, 6, sock["sk_protocol"], 0), (IF_NOT, 2, 0, "yes", ROUTE),
-        (LOAD64, 2, 6, sock["__sk_common"] + btf.structs["sock_common"]["skc_net"], 0), (LOAD64, 2, 2, btf.structs["net"]["user_ns"], 0),
-        (LOAD32, 2, 2, btf.structs["user_namespace"]["level"], 0), (IF, 2, 0, "yes", 0),      # the PC's own network, in which the kernel asks for root itself
+        (LOAD16, 2, 6, sock["sk_protocol"], 0), (IF, 2, 0, "ours", ROUTE), (IF_NOT, 2, 0, "yes", NETFILTER),
+        "ours", *whose_network(btf, 6), (IF, 3, 0, "yes", 0),                  # the PC's own network, in which the kernel asks for root itself
+        (COPY, 6, 2, 0, 0),                                                    # from here on: which of the two
         *who(btf), (IF_NOT, 9, 0, "look", 0), (LOAD64, 1, 8, btf.structs["cred"]["cap_effective"], 0), (IF_BIT, 1, 0, "yes", 1 << NET_ADMIN),      # root, at work on a container's network
-        "look", (LOAD32, 8, 7, skb["len"], 0), (LOAD64, 7, 7, skb["data"], 0), (SET, 9, 0, 0, messages),
-        "message", (IF_LESS, 8, 0, "yes", 16),                                 # struct nlmsghdr: length (4), kind (2), ...; netlink_rcv_skb() ends in the same places
-        (COPY, 1, 10, 0, 0), (ADD, 1, 0, 0, -8), (SET, 2, 0, 0, 8), (COPY, 3, 7, 0, 0), (CALL, 0, 0, 0, READ_KERNEL), (IF_NOT, 0, 0, "no", 0),
+        "look", (LOAD32, 8, 7, skb["len"], 0), (LOAD64, 7, 7, skb["data"], 0),
+        "message", (OR_ELSE, 0, 0, "no", 0), (IF_LESS, 8, 0, "yes", 16),       # struct nlmsghdr: length (4), kind (2), ...; netlink_rcv_skb() ends in the same places
+        (SET, 2, 0, 0, 8), (COPY, 3, 7, 0, 0), *read(-8),
         (LOAD32, 1, 10, -8, 0), (IF_LESS, 1, 0, "yes", 16), (IF_MORE_REG, 1, 8, "yes", 0),
-        (LOAD16, 2, 10, -4, 0), (COPY, 3, 2, 0, 0), (AND, 3, 0, 0, 3), (IF, 3, 0, "next", ASKS)]
-    for low, high in (TRAFFIC, CHAINS):
+        (LOAD16, 2, 10, -4, 0), (IF, 6, 0, "route", ROUTE),
+        (SHIFT, 2, 0, 0, 8), (IF, 2, 0, "no", QUEUE), (GO, 0, 0, "next", 0),
+        "route", *((IF, 2, 0, "a route", kind) for kind in ROUTES), (COPY, 3, 2, 0, 0), (AND, 3, 0, 0, 3), (IF, 3, 0, "next", ASKS)]
+    for low, high in (TRAFFIC, CHAINS, NEXT_HOPS, BUCKETS):
         lines += [(IF_LESS, 2, 0, "next", low), (IF_LESS, 2, 0, "no", high + 1)]
     return lines + [
-        "next", (ADD, 1, 0, 0, 3), (AND, 1, 0, 0, -4), (IF_NOT_LESS_REG, 1, 8, "yes", 0), (ADD_REG, 7, 1, 0, 0), (SUB_REG, 8, 1, 0, 0), (ADD, 9, 0, 0, -1), (IF_NOT, 9, 0, "message", 0),
-        (GO, 0, 0, "no", 0),                                                   # more messages at once than anybody sends
+        (GO, 0, 0, "next", 0),
+        "a route", (LOAD32, 6, 10, -8, 0), (IF_LESS, 6, 0, "read", ROUTE_HEAD), (ADD, 6, 0, 0, -ROUTE_HEAD), (COPY, 9, 7, 0, 0), (ADD, 9, 0, 0, ROUTE_HEAD),
+        *parts("part", "read", [(IF, 3, 0, "several ways", WAYS)]),
+        # a route with several ways: one struct rtnexthop for each, with a length (2), then six bytes, then its own parts; rtnh_ok() and rtnh_next() end in the same places
+        "several ways", (LOAD16, 1, 10, -16, 0), *after(-24, -32, "ways"), (COPY, 6, 1, 0, 0), (ADD, 6, 0, 0, -4), (ADD, 9, 0, 0, 4),
+        "way", (OR_ELSE, 0, 0, "no", 0), (IF_LESS, 6, 0, "all ways", 8), (SET, 2, 0, 0, 8), (COPY, 3, 9, 0, 0), *read(-16),
+        (LOAD16, 2, 10, -16, 0), (IF_LESS, 2, 0, "all ways", 8), (IF_MORE_REG, 2, 6, "all ways", 0),
+        (COPY, 1, 2, 0, 0), *after(-40, -48, "one way"), (COPY, 6, 1, 0, 0), (ADD, 6, 0, 0, -8), (ADD, 9, 0, 0, 8),
+        *parts("part of a way", "next way", []),
+        "next way", (LOAD64, 6, 10, -40, 0), short(6), (LOAD64, 9, 10, -48, 0), (GO, 0, 0, "way", 0),
+        "all ways", (LOAD64, 6, 10, -24, 0), short(6), (LOAD64, 9, 10, -32, 0), (GO, 0, 0, "part", 0),
+        "read", (SET, 6, 0, 0, ROUTE), (LOAD32, 1, 10, -8, 0),
+        "next", (ADD, 1, 0, 0, 3), (AND, 1, 0, 0, -4), (IF_NOT_LESS_REG, 1, 8, "yes", 0), (ADD_REG, 7, 1, 0, 0), (SUB_REG, 8, 1, 0, 0), short(8), (GO, 0, 0, "message", 0),
     ] + last(errno.EPERM)
+
+
+def options(btf: Btf, closed: set) -> list:
+    """IPsec for one socket: its rules can also be set as an option of a socket. As with messages, the socket's network counts."""
+    lines = first(3) + [(LOAD64, 6, 1, 0, 0), (LOAD64, 2, 1, 8, 0), (LOAD64, 4, 1, 16, 0)]            # the socket, the option's level and its number
+    for level, numbers in OPTIONS:
+        lines += [(IF_NOT_32, 2, 0, f"not {level}", level), *((IF_32, 4, 0, "ours", number) for number in numbers), f"not {level}"]
+    return lines + [
+        (GO, 0, 0, "yes", 0), "ours", (LOAD64, 6, 6, btf.structs["socket"]["sk"], 0), (IF, 6, 0, "yes", 0), *whose_network(btf, 6), (IF, 3, 0, "yes", 0),
+        *who(btf), (IF_NOT, 9, 0, "no", 0), (LOAD64, 1, 8, btf.structs["cred"]["cap_effective"], 0), (IF_BIT, 1, 0, "yes", 1 << NET_ADMIN), (GO, 0, 0, "no", 0),
+    ] + last(errno.EPERM)
+
+
+def modules(btf: Btf, closed: set) -> list:
+    """The kernel is about to load a module, because a program asked for something that it does not have yet (request_module()). It runs as the program that asked."""
+    room = 64                                                                  # a name has at most 56 bytes (MODULE_NAME_LEN)
+
+    def begins(text: str, then: str, otherwise: str) -> list:
+        """Go to THEN if the name begins so, four bytes at a time."""
+        lines, raw = [], text.encode()
+        for at in range(0, len(raw), 4):
+            piece = raw[at:at + 4]
+            lines += [(LOAD32, 2, 10, at - room, 0)] + [(AND, 2, 0, 0, (1 << 8 * len(piece)) - 1)] * (len(piece) < 4) + [(IF_NOT_32, 2, 0, otherwise, int.from_bytes(piece, "little"))]
+        return lines + [(GO, 0, 0, then, 0), otherwise]
+    lines = first(1) + [
+        (LOAD64, 6, 1, 0, 0), *who(btf), (IF_NOT, 9, 0, "look", 0),
+        (LOAD64, 1, 8, btf.structs["cred"]["cap_effective"], 0), (IF_BIT, 1, 0, "yes", 1 << NET_ADMIN | 1 << SYS_ADMIN),      # root, and the services that administer the network
+        "look", (COPY, 1, 10, 0, 0), (ADD, 1, 0, 0, -room), (SET, 2, 0, 0, room), (COPY, 3, 6, 0, 0), (CALL, 0, 0, 0, READ_TEXT), (IF_LESS, 0, 0, "no", 1), (IF_MORE, 0, 0, "no", room)]
+    for number, kind in enumerate(KINDS):
+        lines += begins(kind, "one of ours", f"not the kind {number}")
+    lines += [(GO, 0, 0, "yes", 0), "one of ours"]
+    for number, name in enumerate(COMMON):
+        lines += begins(f"{name}\0", "yes", f"not {number}")
+    return lines + [(GO, 0, 0, "no", 0)] + last(errno.EPERM)
 
 
 # name of the guard: hook of the kernel (include/linux/lsm_hook_defs.h), its arguments, the instructions, what it closes
@@ -193,6 +278,8 @@ GUARDS = {
     "perf": ("perf_event_open", 1, perf, {"perf"}),
     "sockets": ("socket_create", 4, sockets, {"crypto-sockets", "mptcp", "network-tools", "firewall"}),
     "traffic": ("netlink_send", 2, traffic, {"network-tools"}),
+    "modules": ("kernel_module_request", 1, modules, {"network-tools"}),
+    "options": ("socket_setsockopt", 3, options, {"network-tools"}),
 }
 
 

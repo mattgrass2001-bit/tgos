@@ -1,0 +1,12 @@
+# When each Linux 7.3.x came out, and when the first image with it was there (E-663). Read on 2026-12-23: kernel.org's dates, the tags of the kernel's makers (OpenGamingCollective), and the labels of Bazzite's
+# images in the registry (`created`, `ostree.linux`). All days in UTC. "-": never, or not yet.
+# Linux	kernel.org	OpenGamingCollective's tag	Bazzite testing	Bazzite stable	days from kernel.org to stable
+7.3.3	2026-11-06	2026-11-06	2026-11-07	2026-11-11	5
+7.3.4	2026-11-10	2026-11-12	2026-11-14	2026-11-15	5
+7.3.5	2026-11-17	2026-11-22	2026-11-23	2026-11-23	6
+7.3.6	2026-11-23	2026-11-29	2026-12-01	2026-12-03	10
+7.3.7	2026-11-30	-	-	-	-
+7.3.8	2026-12-06	2026-12-10	2026-12-10	2026-12-16	10
+7.3.9	2026-12-14	2026-12-16	2026-12-17	2026-12-17	3
+7.3.10	2026-12-19	-	-	-	-
+7.3.11	2026-12-23	-	-	-	-

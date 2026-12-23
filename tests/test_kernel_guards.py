@@ -1,4 +1,4 @@
-"""Parts of the kernel that no game needs are for root only (KI-268, D-241; KI-313, D-264): tgos-kernel-guards, its guards in the kernel, its unit and the build. The guards' instructions run here in
+"""Parts of the kernel that no game needs are for root only (KI-268, D-241; KI-313, D-264; KI-380, D-341): tgos-kernel-guards, its guards in the kernel, its unit and the build. The guards' instructions run here in
 a small model of the kernel's machine; lab/small-kernel-vm.py gives them to the real kernel, which checks them itself, and the VM cases androids-driver-and-programs and
 kernel-parts-that-no-game-needs try them on a whole system."""
 import ctypes
@@ -18,11 +18,11 @@ REPO = Path(__file__).resolve().parent.parent
 FILES = REPO / "image/files"
 PROGRAM, UNIT = FILES / "usr/libexec/tgos/tgos-kernel-guards", FILES / "usr/lib/systemd/system/tgos-kernel-guards.service"
 BINDERFS, TMPFS = 0x6C6F6F70, 0x01021994
-ALL = {"binderfs": {"android-driver"}, "perf": {"perf"}, "sockets": {"crypto-sockets", "mptcp", "network-tools", "firewall"}, "traffic": {"network-tools"}}
-HOOKS = {"sb_set_mnt_opts": 4, "perf_event_open": 1, "socket_create": 4, "netlink_send": 2}
+ALL = {"binderfs": {"android-driver"}, "perf": {"perf"}, "sockets": {"crypto-sockets", "mptcp", "network-tools", "firewall"}, "traffic": {"network-tools"}, "modules": {"network-tools"}, "options": {"network-tools"}}
+HOOKS = {"sb_set_mnt_opts": 4, "perf_event_open": 1, "socket_create": 4, "netlink_send": 2, "kernel_module_request": 1, "socket_setsockopt": 3}
 # other places than any real kernel has them
 STRUCTS = {"super_block": {"s_list": 0, "s_magic": 104, "s_user_ns": 1128}, "user_namespace": {"uid_map": 0, "level": 216}, "task_struct": {"flags": 0, "cred": 2008, "comm": 2016},
-           "cred": {"usage": 0, "euid": 28, "cap_effective": 72, "user_ns": 160}, "sock_common": {"skc_family": 16, "skc_net": 56}, "sock": {"__sk_common": 8, "sk_protocol": 532},
+           "cred": {"usage": 0, "euid": 28, "cap_effective": 72, "user_ns": 160}, "sock_common": {"skc_family": 16, "skc_net": 56}, "sock": {"__sk_common": 8, "sk_protocol": 532}, "socket": {"state": 0, "sk": 24},
            "net": {"count": 0, "user_ns": 112}, "sk_buff": {"next": 0, "len": 116, "data": 216}}
 
 
@@ -82,7 +82,7 @@ FIRST_HOOK = 4 + len(STRUCTS) + 5 + 2                                           
 def test_the_places_come_from_the_kernels_own_description(g, bits):
     t = g.Btf(btf(bits=bits))
     assert t.structs == STRUCTS and t.functions == {f"bpf_lsm_{h}": (FIRST_HOOK + 2 * i, n) for i, (h, n) in enumerate(HOOKS.items())}
-    assert [t.hook(h, n) for h, n in HOOKS.items()] == [FIRST_HOOK + 2 * i for i in range(4)]
+    assert [t.hook(h, n) for h, n in HOOKS.items()] == [FIRST_HOOK + 2 * i for i in range(len(HOOKS))]
 
 
 @pytest.mark.parametrize("many", [300, 70_000])
@@ -106,10 +106,10 @@ def test_a_hook_with_other_arguments_is_not_used(g, has):
 
 class Machine:
     """The kernel's memory with the things that a guard looks at, and the few instructions, as Documentation/bpf/standardization/instruction-set.rst describes them."""
-    PLACES = {"task": 0x1000, "cred": 0x2000, "ns": 0x3000, "sb": 0x4000, "sock": 0x5000, "net": 0x6000, "skb": 0x7000, "data": 0x8000, "other ns": 0xC000, "ctx": 0xD000, "stack": 0xE000}
+    PLACES = {"task": 0x1000, "cred": 0x2000, "ns": 0x3000, "sb": 0x4000, "sock": 0x5000, "net": 0x6000, "skb": 0x7000, "data": 0x8000, "other ns": 0xC000, "ctx": 0xD000, "stack": 0xE000, "name": 0xF000, "socket": 0xB000}
 
     def __init__(self, level=0, euid=0, caps=0):
-        self.memory, self.steps, self.unreadable = bytearray(1 << 16), 0, False
+        self.memory, self.steps, self.unreadable, self.rounds = bytearray(1 << 16), 0, False, 1 << 23      # rounds: how often the kernel lets a loop go on (BPF_MAX_LOOPS)
         at = self.PLACES
         self.put("task", "task_struct", "cred", at["cred"])
         self.put("cred", "cred", "euid", euid, 4)
@@ -132,7 +132,10 @@ class Machine:
             op, regs, offset, number = struct.unpack_from("<BBhi", code, at * 8)
             dst, src, wide = regs & 15, regs >> 4, number & full
             at += 1
-            if op in (0x79, 0x61, 0x69):
+            if op == 0x7B:
+                assert r[dst] == base["stack"] and -512 <= offset <= -8 and offset % 8 == 0
+                self.memory[r[dst] + offset:r[dst] + offset + 8] = r[src].to_bytes(8, "little")
+            elif op in (0x79, 0x61, 0x69):
                 assert 0x1000 <= r[src] + offset < 1 << 16, "it reads what is not there"
                 r[dst] = load(r[src] + offset, {0x79: 8, 0x61: 4, 0x69: 2}[op])
             elif op in (0xB7, 0xBF):
@@ -143,14 +146,20 @@ class Machine:
                 if number == 113:                                               # bpf_probe_read_kernel(to, size, from)
                     assert r[1] >= base["stack"] - 512 and r[1] + r[2] <= base["stack"]
                     self.memory[r[1]:r[1] + r[2]] = self.memory[r[3]:r[3] + r[2]]
-                r[0] = {158: base["task"], 113: -errno.EFAULT & full if self.unreadable else 0}[number]
+                length = 0
+                if number == 115:                                               # bpf_probe_read_kernel_str(to, size, from): the length with the zero at the end
+                    assert r[1] >= base["stack"] - 512 and r[1] + r[2] <= base["stack"]
+                    text = bytes(self.memory[r[3]:r[3] + r[2]]).split(b"\0")[0][:r[2] - 1] + b"\0"
+                    self.memory[r[1]:r[1] + len(text)], length = text, len(text)
+                r[0] = {158: base["task"], 113: -errno.EFAULT & full if self.unreadable else 0, 115: -errno.EFAULT & full if self.unreadable else length}[number]
                 for gone in range(1, 6):
                     r.pop(gone, None)
             elif op == 0x95:
                 return r[0] - (1 << 64) if r[0] >> 63 else r[0]
             else:
                 has, low = r[dst] if op != 0x05 else 0, 0xFFFFFFFF
-                at += offset * {0x05: True, 0x15: has == wide, 0x55: has != wide, 0x45: bool(has & wide), 0xA5: has < wide, 0x2D: has > r.get(src, 0), 0x3D: has >= r.get(src, 0), 0x16: has & low == number & low, 0x56: has & low != number & low}[op]
+                self.rounds -= op == 0xE5                                       # may_goto: it jumps once the kernel has had enough
+                at += offset * {0x05: True, 0x15: has == wide, 0x55: has != wide, 0x45: bool(has & wide), 0xA5: has < wide, 0x25: has > wide, 0xE5: self.rounds < 0, 0x2D: has > r.get(src, 0), 0x3D: has >= r.get(src, 0), 0x16: has & low == number & low, 0x56: has & low != number & low}[op]
 
 
 def guard(g, name, closed=None):
@@ -186,8 +195,8 @@ def test_the_performance_counters_are_for_programs_with_the_right_to_them(g, lev
     assert [Machine(level, euid, caps).run(code, kind) for kind in (1, 2, 3)] == [0, 0, 0]         # the kernel's further questions, after the first
 
 
-UNIX, INET, INET6, NETLINK, PACKET, ALG, XDP, TCP, MPTCP, ROUTE, NETFILTER = 1, 2, 10, 16, 17, 38, 44, 6, 262, 0, 12
-EVERYBODYS = [(UNIX, 0), (INET, 0), (INET, TCP), (INET6, 17), (NETLINK, ROUTE), (NETLINK, 4), (NETLINK, 15), (31, 0), (31, NETFILTER), (UNIX, MPTCP), (PACKET + 1, 0), (XDP - 1, 0)]
+UNIX, INET, INET6, NETLINK, PACKET, ALG, XDP, TCP, MPTCP, ROUTE, XFRM, NETFILTER = 1, 2, 10, 16, 17, 38, 44, 6, 262, 0, 6, 12
+EVERYBODYS = [(UNIX, 0), (INET, 0), (INET, TCP), (INET6, 17), (NETLINK, ROUTE), (NETLINK, 4), (NETLINK, 15), (NETLINK, 5), (NETLINK, 7), (31, 0), (31, NETFILTER), (31, XFRM), (INET, XFRM), (UNIX, MPTCP), (PACKET + 1, 0), (XDP - 1, 0)]
 ROOT, PLAYER, INSIDE, ROOT_INSIDE = (0, 0, ~0), (0, 1000, 0), (1, 1000, ~0), (1, 0, ~0)
 
 
@@ -201,7 +210,7 @@ def test_the_sockets_that_programs_need_stay(g, who):
     assert sockets(g, who) == [0] * len(EVERYBODYS)
 
 
-CLOSED = [(PACKET, 0), (XDP, 0), (NETLINK, NETFILTER), (ALG, 0), (INET, MPTCP), (INET6, MPTCP)]
+CLOSED = [(PACKET, 0), (XDP, 0), (NETLINK, XFRM), (NETLINK, NETFILTER), (ALG, 0), (INET, MPTCP), (INET6, MPTCP)]
 
 
 @pytest.mark.parametrize("who, inside, crypto", [(ROOT, 0, 0), (PLAYER, 0, -errno.EAFNOSUPPORT), (INSIDE, -errno.EPERM, -errno.EAFNOSUPPORT), (ROOT_INSIDE, -errno.EPERM, -errno.EAFNOSUPPORT)],
@@ -209,23 +218,24 @@ CLOSED = [(PACKET, 0), (XDP, 0), (NETLINK, NETFILTER), (ALG, 0), (INET, MPTCP), 
 def test_the_sockets_that_are_closed(g, who, inside, crypto):
     """A program outside of a namespace gets no packets by hand either: the kernel says so itself, to all but those with CAP_NET_RAW, such as Wireshark's helper."""
     no = -errno.EPROTONOSUPPORT
-    assert sockets(g, who, ones=CLOSED) == [inside, inside, inside, crypto, no, no]
-    assert sockets(g, who, ones=CLOSED, kernels=1) == [0, 0, 0, 0, no, no]      # the kernel's own: it opens a multipath listener for a program that asks for one in its own network
+    assert sockets(g, who, ones=CLOSED) == [inside, inside, inside, inside, crypto, no, no]
+    assert sockets(g, who, ones=CLOSED, kernels=1) == [0, 0, 0, 0, 0, no, no]      # the kernel's own: it opens a multipath listener for a program that asks for one in its own network
     assert sockets(g, who, ones=[(f, p | 1 << 32) for f, p in CLOSED[-2:]]) == [no, no]
-    assert sockets(g, who, ALL["sockets"] - {"firewall"}, ones=CLOSED) == [inside, inside, 0, crypto, no, no]
-    assert sockets(g, who, {"crypto-sockets"}, ones=CLOSED) == [0, 0, 0, crypto, 0, 0]
-    assert sockets(g, who, {"mptcp"}, ones=CLOSED) == [0, 0, 0, 0, no, no]
-    assert sockets(g, who, {"network-tools"}, ones=CLOSED) == [inside, inside, 0, 0, 0, 0]
-    assert sockets(g, who, {"firewall"}, ones=CLOSED) == [0, 0, inside, 0, 0, 0]
+    assert sockets(g, who, ALL["sockets"] - {"firewall"}, ones=CLOSED) == [inside, inside, inside, 0, crypto, no, no]
+    assert sockets(g, who, {"crypto-sockets"}, ones=CLOSED) == [0, 0, 0, 0, crypto, 0, 0]
+    assert sockets(g, who, {"mptcp"}, ones=CLOSED) == [0, 0, 0, 0, 0, no, no]
+    assert sockets(g, who, {"network-tools"}, ones=CLOSED) == [inside, inside, inside, 0, 0, 0, 0]
+    assert sockets(g, who, {"firewall"}, ones=CLOSED) == [0, 0, 0, inside, 0, 0, 0]
 
 
 def message(kind, more=b"", length=None):
     return struct.pack("<IHHII", 16 + len(more) if length is None else length, kind, 5, 1, 0) + more + bytes(-len(more) % 4)
 
 
-def send(g, who, what, network=1, protocol=ROUTE, unreadable=False):
+def send(g, who, what, network=1, protocol=ROUTE, unreadable=False, rounds=None):
     machine = Machine(*who)
     machine.unreadable = unreadable
+    machine.rounds = machine.rounds if rounds is None else rounds
     at = machine.PLACES
     common = STRUCTS["sock"]["__sk_common"] + STRUCTS["sock_common"]["skc_net"]
     machine.memory[at["sock"] + common:at["sock"] + common + 8] = at["net"].to_bytes(8, "little")
@@ -235,37 +245,157 @@ def send(g, who, what, network=1, protocol=ROUTE, unreadable=False):
     machine.put("other ns", "user_namespace", "level", network, 4)
     machine.put("skb", "sk_buff", "len", len(what), 4)
     machine.put("skb", "sk_buff", "data", at["data"])
-    machine.memory[at["data"]:at["data"] + len(what)] = what
+    behind = attribute(21) * 64                                                 # what lies in memory behind the message must not count
+    machine.memory[at["data"]:at["data"] + len(what) + len(behind)] = what + behind
     return machine.run(guard(g, "traffic"), at["sock"], at["skb"])
 
 
-CHANGES, QUESTIONS = [36, 37, 40, 41, 44, 45, 48, 49, 100, 101], [38, 42, 46, 50, 102]
-OTHERS = [16, 17, 18, 19, 20, 22, 24, 26, 28, 32, 34, 35, 52, 58, 64, 66, 68, 72, 78, 80, 84, 88, 92, 96, 98, 99, 104, 112, 116, 120]
+CHANGES, QUESTIONS = [36, 37, 40, 41, 44, 45, 48, 49, 100, 101, 104, 105, 116, 117], [38, 42, 46, 50, 102, 106, 118]
+OTHERS = [16, 17, 18, 19, 20, 22, 24, 25, 26, 28, 32, 34, 35, 52, 58, 64, 66, 68, 72, 78, 80, 84, 88, 92, 96, 98, 99, 108, 112, 114, 115, 120]
 
 
 @pytest.mark.parametrize("who, network, answer", [(INSIDE, 1, -errno.EPERM), (ROOT_INSIDE, 3, -errno.EPERM), (PLAYER, 1, -errno.EPERM), ((0, 1000, ~0 ^ NET_ADMIN), 1, -errno.EPERM), (ROOT, 1, 0), (INSIDE, 0, 0), (PLAYER, 0, 0), (ROOT, 0, 0)],
                          ids=["a program in its namespace", "root in a namespace", "a program with its child's socket", "without the right", "root in a container's network", "the PC's network", "the PC's network, outside", "root"])
 def test_who_changes_traffic_control_where(g, who, network, answer):
+    """The same for the ways that many routes share (104, 105, 116, 117), for a route that puts packets into others, and for the packets that the firewall hands to a program."""
     assert {send(g, who, message(kind, bytes(20)), network) for kind in CHANGES} == {answer}
     assert {send(g, who, message(kind, bytes(20)), network) for kind in QUESTIONS + OTHERS} == {0}
     assert {send(g, who, message(kind, bytes(20)), network, protocol) for kind in CHANGES for protocol in (NETFILTER, 16)} == {0}
+    assert {send(g, who, new_route(attribute(kind), about), network) for kind in (21, 22) for about in (24, 25)} == {answer} and send(g, who, new_route(PLACE + WAYS), network) == 0
+    assert {send(g, who, message(3 << 8 | kind, bytes(4)), network, NETFILTER) for kind in range(4)} == {answer}
+    assert {send(g, who, message(part << 8 | kind, bytes(4)), network, NETFILTER) for part in (0, 1, 2, 4, 5, 10, 11) for kind in (0, 3, 24, 36)} == {0}
 
 
+def attribute(kind, more=b"", length=None):
+    return struct.pack("<HH", 4 + len(more) if length is None else length, kind) + more + bytes(-len(more) % 4)
+
+
+def new_route(more=b"", kind=24, length=None):
+    """RTM_NEWROUTE with a struct rtmsg before what it says."""
+    return message(kind, bytes((2, 24, 0, 0, 254, 3, 253, 1, 0, 0, 0, 0)) + more, length)
+
+
+def way(more=b"", length=None):
+    """struct rtnexthop, one of a route's several ways: its length, flags, weight and interface, then what else it says."""
+    return struct.pack("<HBBI", 8 + len(more) if length is None else length, 9, 21, 22) + more + bytes(-len(more) % 4)
+
+
+PLACE = attribute(1, bytes(4)) + attribute(4, bytes(4))
+GATEWAY = attribute(5, bytes(4))
+WAYS = attribute(9, way(GATEWAY) + way(GATEWAY))
 ASK, QUEUE = message(18, bytes(16)), message(36, bytes(20))
 
 
 @pytest.mark.parametrize("what, answer", [
-    (ASK * 3 + QUEUE, -1), (ASK * 127 + QUEUE, -1), (ASK * 128, 0), (ASK * 129, -1), (message(18, bytes(21)) + QUEUE, -1), (QUEUE[:16], 0), (message(36), -1), (b"", 0), (QUEUE[:15], 0),
+    (ASK * 3 + QUEUE, -1), (ASK * 400 + QUEUE, -1), (ASK * 400, 0), (message(18, bytes(21)) + QUEUE, -1), (QUEUE[:16], 0), (message(36), -1), (b"", 0), (QUEUE[:15], 0),
     (message(18, length=15) + QUEUE, 0), (message(18, length=0) + QUEUE, 0), (message(36, length=15), 0), (message(36, bytes(20), length=37), 0), (message(18, length=0xFFFFFFFF) + QUEUE, 0), (message(18, bytes(21))[:37], 0),
     (message(18, length=16 + len(QUEUE)) + QUEUE, 0), (message(36 | 256), 0),
-], ids=["behind others", "as the last one", "as many as anybody sends", "more than that", "behind an odd length", "cut off", "nothing but the head", "nothing", "too short", "behind a wrong length", "behind no length", "a wrong length",
+], ids=["behind others", "as the last of many", "many questions", "behind an odd length", "cut off", "nothing but the head", "nothing", "too short", "behind a wrong length", "behind no length", "a wrong length",
         "longer than what is there", "a huge length", "an odd end", "inside another message", "a kind that begins alike"])
 def test_every_message_that_the_kernel_would_read_is_looked_at(g, what, answer):
     """netlink_rcv_skb() in net/netlink/af_netlink.c takes one message after the other, and stops at the first that cannot be one."""
     assert send(g, INSIDE, what) == answer
 
 
-@pytest.mark.parametrize("name, arguments", [("perf", (0,)), ("sockets", (PACKET, 0, 0, 0)), ("sockets", (ALG, 0, 0, 0))])
+LONG = 1 << 14 | 1 << 15                                                        # NLA_F_NET_BYTEORDER and NLA_F_NESTED: the kernel leaves these two bits out of the kind
+
+
+@pytest.mark.parametrize("what, answer", [
+    (new_route(PLACE), 0), (new_route(PLACE) * 50, 0), (new_route(PLACE + attribute(21, bytes(2))), -1), (new_route(PLACE + attribute(22, bytes(9))), -1), (new_route(attribute(22 | LONG)), -1),
+    (new_route(attribute(8, bytes(1)) * 500 + attribute(21)), -1), (new_route(PLACE) * 50 + new_route(attribute(21)), -1), (new_route(attribute(21)) + new_route(PLACE), -1), (ASK + new_route(PLACE) + ASK + QUEUE, -1), (new_route() + QUEUE, -1),
+    (new_route(attribute(1, attribute(21) * 3)), 0), (new_route(attribute(8, attribute(1, bytes(1))) + attribute(21)), -1), (new_route(attribute(1, length=3) + attribute(21)), 0), (new_route(attribute(1, length=0) + attribute(21)), 0),
+    (new_route(attribute(1, length=13) + attribute(21)), 0), (new_route(attribute(1, length=12) + attribute(21)), 0), (new_route(attribute(1, length=8) + attribute(21) + attribute(22)), -1), (new_route(attribute(21, length=5)), 0), (new_route(attribute(21), length=31) + ASK, 0),
+    (new_route(attribute(21), length=32) + ASK, -1), (message(24, bytes(11)) + QUEUE, -1), (message(24) + QUEUE, -1), (new_route(attribute(21), kind=25), -1), (new_route(PLACE, kind=25) + ASK, 0), (new_route(attribute(21), kind=26), 0), (new_route(attribute(21, bytes(2)), length=0xFFFFFFF0), 0),
+], ids=["an ordinary one", "many ordinary ones", "the kind of the others", "what the others say", "a kind with its two upper bits", "behind 500 parts", "behind 50 routes", "before an ordinary one", "a queue behind a route",
+        "a queue behind an empty route", "only inside another part", "behind an odd length", "behind a wrong length", "behind no length", "behind a length that ends in it", "inside a part", "behind that part", "longer than what is there", "cut off", "at the end",
+        "a queue behind half a head", "a queue behind nothing but the head", "taken away", "an ordinary one taken away", "a question", "a huge length"])
+def test_a_route_that_puts_packets_into_others_is_found_wherever_the_kernel_would_read_it(g, what, answer):
+    """nlmsg_parse_deprecated() in net/ipv4/fib_frontend.c and net/ipv6/route.c takes one attribute after the other and stops at the first that cannot be one (nla_ok(), nla_next())."""
+    assert send(g, INSIDE, what) == answer and send(g, ROOT, what) == 0
+
+
+OTHER = way(GATEWAY + attribute(21, bytes(2)))
+
+
+@pytest.mark.parametrize("ways, answer", [
+    (way(GATEWAY) * 2, 0), (way() * 300, 0), (OTHER, -1), (way(GATEWAY) + OTHER, -1), (OTHER + way(GATEWAY), -1), (way(attribute(22, bytes(9)) + GATEWAY), -1), (way(attribute(22 | LONG)), -1), (way(GATEWAY) * 300 + OTHER, -1), (way(attribute(8, bytes(1)) * 300 + attribute(21)), -1),
+    (b"", 0), (bytes(8), 0), (way(attribute(1, attribute(21) * 3)), 0), (way(attribute(8, bytes(1)), 13) + OTHER, -1), (way(attribute(1, length=3) + attribute(21)), 0), (way(attribute(1, length=3)) + OTHER, -1), (way(attribute(1, length=9)) + OTHER, -1),
+    (way(attribute(21), length=11), 0), (way(attribute(21), length=12), -1), (way(length=7) + OTHER, 0), (way(length=0) + OTHER, 0), (way(length=8 + len(OTHER)) + OTHER, 0), (way(length=9 + len(OTHER)) + OTHER, 0), (OTHER[:7], 0), (OTHER[:-1], 0), (way(attribute(9, OTHER)), 0),
+], ids=["ordinary ones", "many ordinary ones", "one", "the second", "the first", "what the others say", "a kind with its two upper bits", "behind 300 ways", "behind 300 parts", "none", "none with its length", "only inside another part", "behind an odd length",
+        "behind a part with a wrong length", "behind a way with such a part", "behind a part that is longer than its way", "a way that is too short", "a way that is just long enough", "behind a way with a wrong length", "behind no length", "inside a way", "a way that is too long",
+        "cut off in the head", "cut off", "ways inside a way"])
+def test_a_route_with_several_ways_is_refused_only_if_one_puts_packets_into_others(g, ways, answer):
+    """A PC with two routers has such a route, and podman's helper pasta copies it into a container's network. rtnh_ok() and rtnh_next() (include/net/nexthop.h) take one way after the other."""
+    what = attribute(9, ways)
+    assert {send(g, INSIDE, new_route(PLACE + what + PLACE, kind)) for kind in (24, 25)} == {send(g, INSIDE, new_route(what) + ASK)} == {answer} and send(g, ROOT, new_route(what)) == 0
+    assert send(g, INSIDE, new_route(what + attribute(21))) == send(g, INSIDE, new_route(what) + QUEUE) == send(g, INSIDE, new_route(what * 3 + attribute(9, OTHER))) == -1      # and what comes after them is read
+
+
+@pytest.mark.parametrize("what, needs", [(ASK * 5, 5), (new_route(PLACE), 3), (new_route(WAYS), 8)], ids=["messages", "the parts of a route", "its ways"])
+def test_what_the_kernel_does_not_let_it_read_to_the_end_is_refused(g, what, needs):
+    """The kernel ends a loop after some eight million rounds. More than that is no honest request, and what stands behind it was not read."""
+    assert send(g, INSIDE, what, rounds=needs) == 0 and {send(g, INSIDE, what, rounds=n) for n in range(needs)} == {-1}
+
+
+def sets(g, who, level, number, network=1, its=True):
+    machine, at = Machine(*who), Machine.PLACES
+    common = STRUCTS["sock"]["__sk_common"] + STRUCTS["sock_common"]["skc_net"]
+    machine.memory[at["sock"] + common:at["sock"] + common + 8] = at["net"].to_bytes(8, "little")
+    machine.put("net", "net", "user_ns", at["other ns"])
+    machine.put("other ns", "user_namespace", "level", network, 4)
+    machine.put("socket", "socket", "sk", at["sock"] * its)
+    return machine.run(guard(g, "options"), at["socket"], level, number)
+
+
+@pytest.mark.parametrize("who, network, answer", [(INSIDE, 1, -errno.EPERM), (ROOT_INSIDE, 3, -errno.EPERM), (PLAYER, 1, -errno.EPERM), ((0, 1000, ~0 ^ NET_ADMIN), 1, -errno.EPERM), (ROOT, 1, 0), (INSIDE, 0, 0), (PLAYER, 0, 0), (ROOT, 0, 0)],
+                         ids=["a program in its namespace", "root in a namespace", "a program with its child's socket", "without the right", "root in a container's network", "the PC's network", "the PC's network, outside", "root"])
+def test_who_gives_a_socket_rules_for_ipsec_where(g, who, network, answer):
+    """IP_IPSEC_POLICY, IP_XFRM_POLICY, IPV6_IPSEC_POLICY and IPV6_XFRM_POLICY, whatever stands in the upper half of the kernel's two numbers. Every other option of a socket goes on."""
+    ours = {(0, 16), (0, 17), (41, 34), (41, 35)}
+    assert {sets(g, who, level | upper << 32, number | upper << 32, network) for level, number in ours for upper in (0, 1)} == {answer}
+    assert {sets(g, who, level, number, network) for level in (0, 1, 6, 17, 41, 270) for number in range(80) if (level, number) not in ours} == {0}
+    assert sets(g, who, 0, 17, network, its=False) == 0                        # a socket with nothing behind it: the kernel has nothing to give a rule to
+
+
+def asks_for(g, who, name, closed=None, unreadable=False):
+    machine = Machine(*who)
+    machine.unreadable = unreadable
+    at = machine.PLACES["name"]
+    machine.memory[at:at + 100] = b"\xFF" * 100                                  # what stands behind the name does not count
+    machine.memory[at:at + len(name) + 1] = name.encode() + b"\0"
+    return machine.run(guard(g, "modules", closed), at)
+
+
+USUAL = ["net-pf-31", "net-pf-16-proto-12", "net-pf-16-proto-16-family-nl80211", "net-pf-16-proto-16-family-wireguard",
+         *(f"rtnl-link-{kind}" for kind in ("veth", "bridge", "vlan", "macvlan", "macvtap", "ipvlan", "ipvtap", "vxlan", "wireguard", "dummy", "netkit"))]
+RARE = ["net-pf-15", "net-pf-30", "net-pf-3", "net-pf-310", "net-pf-42", "net-pf-2-proto-132", "net-pf-2-proto-262-type-1", "net-pf-16-proto-8", "net-pf-16-proto-6", "net-pf-16-proto-1", "net-pf-16-proto-120", "net-pf-16-proto-20", "net-pf-16-proto-21", "net-pf-16-proto-4", "net-pf-16-proto-4-type-44", "net-pf-24-proto-0", "net-pf-16-proto-16-family-nl802154",
+        "net-pf-16-proto-16-family-nl80211x", "net-pf-16-proto-16-family-tipc", "net-pf-", "net-pf-" + "9" * 48,
+        "nfnetlink-subsys-3",
+        *(f"rtnl-link-{kind}" for kind in ("sit", "ipip", "gre", "gretap", "ip6tnl", "ip6gre", "vti", "vrf", "xfrm", "geneve", "hsr", "team", "bond", "netdevsim", "vet", "veth0", "brid", "bridge_slave", "tun", "tunl", "vxcan", "vlan8021q", "wireguardx", "", "dumm"))]
+ELSE = ["fs-tmpfs", "binfmt-464c", "snd-card-0", "char-major-10-229", "tcp_bbr", "nft-expr-1-masq", "nft-chain-2-nat", "ip_tables", "dm-crypt", "tcp-ulp-tls", "crypto-aes", "usb:v046DpC52B", "net-pd-31", "netdev-eth0", "rtnl-lin", "nfnetlink-subsys-10", "nfnetlink-subsys-1", "nfnetlink-subsys-2", "net-p", "n", "", "x-net-pf-3"]
+
+
+@pytest.mark.parametrize("who, rare", [(PLAYER, -1), (INSIDE, -1), (ROOT_INSIDE, -1), ((0, 0, 0), -1), ((0, 1000, ~0 ^ NET_ADMIN ^ SYS_ADMIN), -1), (ROOT, 0), ((0, 999, NET_ADMIN), 0), ((0, 999, SYS_ADMIN), 0)],
+                         ids=["a program", "in a namespace", "root in a namespace", "root without any right", "without the two rights", "root", "a service for the network", "a service with an older right"])
+def test_only_the_usual_kinds_of_networks_come_for_a_program_without_root(g, who, rare):
+    """The names are those that the kernel makes of what it was asked for: a socket of a family that it does not have (net-pf-FAMILY), one of netlink's parts, a kind of network device."""
+    assert {name: asks_for(g, who, name) for name in USUAL + ELSE} == dict.fromkeys(USUAL + ELSE, 0)
+    assert {name: asks_for(g, who, name) for name in RARE} == dict.fromkeys(RARE, rare)
+
+
+def test_a_name_that_cannot_be_read_is_refused_to_programs_only(g):
+    assert asks_for(g, PLAYER, "net-pf-31", unreadable=True) == -errno.EPERM and asks_for(g, ROOT, "net-pf-3", unreadable=True) == 0
+    assert asks_for(g, PLAYER, "fs-" + "x" * 90) == 0 and asks_for(g, PLAYER, "net-pf-3" + "1" * 90) == -errno.EPERM      # longer than any that the kernel makes
+
+
+def test_what_may_come_for_a_program(g):
+    """The kernel's own spelling, compared with the base of 2026-12-21: modules.alias of 7.3.9-ogc1.1, and modules.builtin.modinfo for nfnetlink (net-pf-16-proto-12) and netkit, which are built in there.
+    The lists of sockets that `ss` shows without an option (net-pf-16-proto-4-...) are built in too; those that are not would bring TIPC, SMC, SCTP or VM sockets along."""
+    assert g.KINDS == ("net-pf-", "rtnl-link-", "nfnetlink-subsys-3") and list(g.COMMON) == USUAL
+    assert all(name.startswith(g.KINDS) and len(name) < 56 for name in g.COMMON)
+
+
+@pytest.mark.parametrize("name, arguments", [("perf", (0,)), ("sockets", (PACKET, 0, 0, 0)), ("sockets", (ALG, 0, 0, 0)), ("modules", (Machine.PLACES["name"],))])
 def test_a_program_whose_rights_cannot_be_read_gets_nothing(g, name, arguments):
     machine = Machine(*ROOT)
     machine.put("task", "task_struct", "cred", 0)
@@ -340,7 +470,7 @@ def kernel(g, monkeypatch, tmp_path, blob=None, refuses=(), words="quiet tgos.mo
     return calls
 
 
-PINS = [f"tgos-guard-{name}" for name in ALL]
+PINS = sorted(f"tgos-guard-{name}" for name in ALL)
 pins = lambda tmp_path: sorted(p.name for p in (tmp_path / "pins").iterdir())
 
 
@@ -350,11 +480,11 @@ def test_what_the_kernel_is_asked(g, monkeypatch, tmp_path, capsys):
     assert g.main() == 0
     said = capsys.readouterr()
     assert said.out.splitlines() == [f"tgos-kernel-guards: {name}: closed for programs without root: {', '.join(sorted(closes))}" for name, closes in ALL.items()] and not said.err
-    assert len(calls) == 16 and pins(tmp_path) == PINS
+    assert len(calls) == 24 and pins(tmp_path) == PINS
     for i, name in enumerate(ALL):
         load, link, closed, pin = calls[4 * i:4 * i + 4]
         assert load == (5, {"kind": 29, "code": guard(g, name), "licence": b"Dual MIT/GPL", "log": (0, 0, False), "name": f"tgos_{name}", "attach": 27, "hook": FIRST_HOOK + 2 * i, "length": 112})
-        assert link == (28, {"attr": struct.pack("<IIII", MADE_UP + 5, 0, 27, 0)}) and closed == ("close", MADE_UP + 5) and pin == (6, {"path": str(tmp_path / "pins" / PINS[i]) + "-new", "fd": MADE_UP + 28, "length": 16})
+        assert link == (28, {"attr": struct.pack("<IIII", MADE_UP + 5, 0, 27, 0)}) and closed == ("close", MADE_UP + 5) and pin == (6, {"path": str(tmp_path / "pins" / f"tgos-guard-{name}") + "-new", "fd": MADE_UP + 28, "length": 16})
 
 
 @pytest.mark.parametrize("words, firewall", [("tgos.mode=protected", True), ("quiet tgos.mode=protected rhgb", True), ("quiet", False), ("tgos.mode=general", False), ("xtgos.mode=protected", False), ("tgos.mode=protected2", False)])
@@ -367,7 +497,7 @@ def test_the_firewall_is_closed_in_protected_gaming_mode_only(g, monkeypatch, tm
 @pytest.mark.parametrize("files, left, said", [
     ({"perf"}, set(PINS) - {"tgos-guard-perf"}, {"perf: left open, as /etc/tgos says", "binderfs: closed for programs without root: android-driver"}),
     ({"android-driver"}, set(PINS) - {"tgos-guard-binderfs"}, {"binderfs: left open, as /etc/tgos says"}),
-    ({"network-tools"}, set(PINS) - {"tgos-guard-traffic"}, {"traffic: left open, as /etc/tgos says", "sockets: closed for programs without root: crypto-sockets, mptcp"}),
+    ({"network-tools"}, set(PINS) - {"tgos-guard-traffic", "tgos-guard-modules", "tgos-guard-options"}, {"traffic: left open, as /etc/tgos says", "modules: left open, as /etc/tgos says", "options: left open, as /etc/tgos says", "sockets: closed for programs without root: crypto-sockets, mptcp"}),
     ({"network-tools", "mptcp", "crypto-sockets"}, {"tgos-guard-binderfs", "tgos-guard-perf"}, {"sockets: left open, as /etc/tgos says"}),
     ({"use-perf", "PERF", ""}, set(PINS), {"perf: closed for programs without root: perf"}),
 ], ids=["perf", "Android's driver", "network tools", "all sockets", "words that mean nothing"])
@@ -390,7 +520,7 @@ def test_a_second_run_has_a_guard_in_at_every_moment(g, monkeypatch, tmp_path):
         there.append((command, (tmp_path / "pins/tgos-guard-binderfs").exists()))
         return known(command, attr)
     monkeypatch.setattr(g, "bpf", look)
-    assert g.main() == 0 and there[:3] == [(5, True), (28, True), (6, True)] and len(calls) == 32 and pins(tmp_path) == PINS
+    assert g.main() == 0 and there[:3] == [(5, True), (28, True), (6, True)] and len(calls) == 48 and pins(tmp_path) == PINS
 
 
 def test_the_call_itself(g, monkeypatch):
@@ -430,8 +560,10 @@ def without(kind, member):
     ({"blob": btf(hooks={h: n for h, n in HOOKS.items() if h != "perf_event_open"})}, [p for p in PINS if "perf" not in p], "perf: every program still reaches perf: KeyError"),
     ({"blob": btf(hooks=HOOKS | {"perf_event_open": 2})}, [p for p in PINS if "perf" not in p], "perf: every program still reaches perf: ValueError: this kernel asks"),
     ({"blob": without("super_block", "s_magic")}, PINS[1:], "binderfs: every program still reaches android-driver: KeyError: 's_magic'"),
-    ({"blob": without("sk_buff", "data")}, PINS[:3], "traffic: every program still reaches network-tools: KeyError: 'data'"),
-], ids=["the kernel refuses the guards", "to put them in", "to keep them", "another byte order", "no description", "lsm= without bpf", "a name that only ends in it", "no such hook", "a hook with other arguments", "no such member", "no such member of the last one"])
+    ({"blob": btf(hooks={h: n for h, n in HOOKS.items() if h != "kernel_module_request"})}, [p for p in PINS if "modules" not in p], "modules: every program still reaches network-tools: KeyError"),
+    ({"blob": without("socket", "sk")}, [p for p in PINS if "options" not in p], "options: every program still reaches network-tools: KeyError: 'sk'"),
+    ({"blob": without("sk_buff", "data")}, PINS[:-1], "traffic: every program still reaches network-tools: KeyError: 'data'"),
+], ids=["the kernel refuses the guards", "to put them in", "to keep them", "another byte order", "no description", "lsm= without bpf", "a name that only ends in it", "no such hook", "a hook with other arguments", "no such member", "no such last hook", "no such member of a socket", "no such member of the last structure"])
 def test_when_it_does_not_work_it_says_so_and_the_others_go_in(g, monkeypatch, tmp_path, capsys, change, left, says):
     kernel(g, monkeypatch, tmp_path, **change)
     assert g.main() == 1
@@ -451,7 +583,7 @@ def test_a_guard_that_the_kernel_refuses_leaves_the_old_one_in(g, monkeypatch, t
         return known(command, attr)
     monkeypatch.setattr(g, "bpf", refuse)
     assert g.main() == 1 and pins(tmp_path) == PINS
-    assert capsys.readouterr().err.count(": the guard from before stays as it was: OSError: ") == 4
+    assert capsys.readouterr().err.count(": the guard from before stays as it was: OSError: ") == len(ALL)
 
 
 def test_a_half_done_run_leaves_nothing_behind_for_good(g, monkeypatch, tmp_path):
@@ -562,13 +694,13 @@ def test_the_small_vms_two_modes_differ_where_the_guards_do():
     assert "lsm=" in m.MODES["Protected Gaming Mode without BPF"] and "bpf" not in m.MODES["Protected Gaming Mode without BPF"].lower()
 
 
-@pytest.mark.parametrize("own", [False, True])
-def test_the_questions_ask_for_what_they_name(own, monkeypatch, capsys):
+@pytest.mark.parametrize("own, small", [(False, True), (True, True), (True, False)], ids=["a program", "in a namespace", "on a whole PC"])
+def test_the_questions_ask_for_what_they_name(own, small, monkeypatch, capsys):
     """lab/guest/kernel-doors.py with a stand-in for the kernel that counts: each question of the list reaches the kernel once at least, and `own` makes the namespaces first."""
     spec = importlib.util.spec_from_file_location("kernel_doors", REPO / "lab/guest/kernel-doors.py")
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
-    asked = []
+    asked, names = [], []
 
     class Libc:
         def __getattr__(self, name):
@@ -579,10 +711,14 @@ def test_the_questions_ask_for_what_they_name(own, monkeypatch, capsys):
     monkeypatch.setattr(m.os, "makedirs", lambda *a, **k: None)
     monkeypatch.setattr(m, "own_namespaces", lambda: asked.append("own"))
     monkeypatch.setattr(m, "route", lambda *a, **k: "told")
-    monkeypatch.setattr(m, "with_a_childs_socket", lambda f: f(None))
+    monkeypatch.setattr(m, "with_a_childs_socket", lambda f, *a: f(None))
     monkeypatch.setattr(m, "multipath_address", lambda: "done")
+    monkeypatch.setattr(m, "packets_for_a_program", lambda: "done")
+    monkeypatch.setattr(m, "module", lambda name, ask: names.append(name) or "its module is looked for")
     monkeypatch.setattr(m.sys, "argv", ["kernel-doors.py", "after program"] + ["own"] * own)
+    monkeypatch.setattr(m.os.path, "exists", lambda path: small and path == "/asked/trace")
     assert m.main() == 0
-    said = small_vm().answers("\n" + capsys.readouterr().out)
-    assert {what for _, what in said} == {what for what, row in small_vm().EXPECTED.items() if row[int(own)] is not None}
-    assert (asked[0] == "own") == own and ("syscall", 298) in asked and sum(a[0] == "socket" for a in asked if a != "own") == 14
+    said, vm = small_vm().answers("\n" + capsys.readouterr().out), small_vm()
+    assert {what for _, what in said} == {what for what, row in (vm.EXPECTED if small else vm.ON_A_PC).items() if row[int(own)] is not None}
+    assert (asked[0] == "own") == own and ("syscall", 298) in asked and sum(a[0] == "socket" for a in asked if a != "own") == 15
+    assert names == ["rtnl-link-sit", "rtnl-link-gretap", "rtnl-link-veth", "rtnl-link-bridge", "rtnl-link-brid", "net-pf-42", "net-pf-16-proto-8", "net-pf-31", "nfnetlink-subsys-3"] * small

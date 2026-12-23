@@ -4,19 +4,23 @@
     python3 -I tools/base-news.py [--records RECORDS]
 
 The pinned bases stand in lab/bases.sh. This asks the registry which image `stable` names today, for the desktop and the NVIDIA edition, and compares version, date and kernel. It also names the
-kernel of Bazzite's `testing`, when that is another one: it may be the next. A few seconds, nothing is kept or changed. RECORDS is a clone of the kernel project's CVE records (`git clone --depth 1
+kernel of Bazzite's `testing`, when that is another one: it may be the next, and the newest version of the kernel project itself (kernel.org), from which Bazzite's kernel is made. A few seconds, nothing is kept or changed. RECORDS is a clone of the kernel project's CVE records (`git clone --depth 1
 https://git.kernel.org/pub/scm/linux/security/vulns.git`, about 700 MB). With it, the published flaws are counted that the pinned kernel has and the newer one does not. That count knows no
 configuration: flaws of parts that the kernel is built without are in it. tools/kernel-flaws.py tells them apart, for an unpacked base.
 
+tools/new-base.py puts the newer base under TGOS. A workflow on GitHub runs this once a day and keeps one open issue as long as there is a newer base (.github/workflows/base-news.yml, D-342).
+
 What the registry says about an image is Bazzite's word (its labels). Before a base is used, the build checks Universal Blue's signature (docs/build-and-test.md, "Changing the base").
 
-Exit status: 0 the pinned bases are the newest, 1 there is a newer one, 2 it could not be found out.
+Exit status: 0 the pinned bases are what `stable` names today, 1 it names another image (a newer one, or an older one when Bazzite took a version back), 2 it could not be found out.
 """
 import argparse
 import datetime
 import importlib.util
 import json
+import re
 import sys
+import urllib.request
 from collections import Counter
 from pathlib import Path
 
@@ -29,6 +33,8 @@ def load(name: str):
 
 
 base, kernel = load("unpack-base"), load("kernel-flaws")
+KERNELS = "https://www.kernel.org/releases.json"
+DIGEST, NAME = re.compile(r"sha256:[0-9a-f]{64}"), re.compile(r"[0-9A-Za-z._+~-]{1,128}")      # what others say gets into an issue here and, by tools/new-base.py, into a shell script
 
 
 def about(registry, name: str) -> dict:
@@ -37,8 +43,30 @@ def about(registry, name: str) -> dict:
         digest, manifest = answer.headers["Docker-Content-Digest"], json.load(answer)
     with registry.open("blobs", manifest["config"]["digest"]) as answer:
         labels = json.load(answer)["config"]["Labels"]
-    made = datetime.datetime.fromisoformat(labels["org.opencontainers.image.created"])
-    return {"digest": digest, "version": labels["org.opencontainers.image.version"], "made": made, "kernel": labels["ostree.linux"]}
+    made, version, linux = datetime.datetime.fromisoformat(labels["org.opencontainers.image.created"]), labels["org.opencontainers.image.version"], labels["ostree.linux"]
+    if not (DIGEST.fullmatch(digest) and NAME.fullmatch(version) and NAME.fullmatch(linux)):
+        raise ValueError(f"what the registry says about {name[:80]} is not a digest, a version and a kernel")
+    return {"digest": digest, "version": version, "made": made, "kernel": linux}
+
+
+def kernels() -> dict:
+    """The newest finished versions of Linux by kernel.org: {(7, 3): (version, day, whether the series has ended)}. The first of a new series stands there as `mainline` until its first repairs come."""
+    with urllib.request.urlopen(KERNELS, timeout=30) as answer:
+        listed = json.load(answer)["releases"]
+    finished = [(kernel.number(r["version"]), r["version"], r["released"]["isodate"], r["iseol"] is True) for r in listed if r["moniker"] in ("mainline", "stable", "longterm")
+                and re.fullmatch(r"[0-9]+(\.[0-9]+)+", r["version"]) and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", r["released"]["isodate"])]
+    return {number[:2]: tuple(rest) for number, *rest in sorted(finished)}
+
+
+def upstream(ours: str, listed: dict) -> str:
+    """How far the kernel of the pinned base is behind the kernel project."""
+    number = kernel.number(ours)
+    if number[:2] not in listed:
+        return f"Linux {number[0]}.{number[1]}, the series of TGOS's kernel, is not listed by kernel.org any more: it gets no more repairs"
+    version, day, ended = listed[number[:2]]
+    behind = (kernel.number(version) + (0,))[2] - (number + (0,))[2]
+    return (f"the kernel project's newest {number[0]}.{number[1]} is {version} of {day}; TGOS's kernel is " + (f"{behind} version{'s' * (behind != 1)} behind" if behind > 0 else "that one")
+            + ("; the series has ended and gets no more repairs" if ended else ""))
 
 
 def repaired(records: Path, old: str, new: str) -> Counter:
@@ -88,6 +116,10 @@ def main(argv: list[str] | None = None, now: datetime.datetime | None = None) ->
     except (Exception, SystemExit) as e:                                         # whatever goes wrong must not look like exit status 1, "there is a newer one"
         print(f"base-news: {type(e).__name__}: {e}", file=sys.stderr)
         return 2
+    try:
+        print(upstream(pinned["kernel"], kernels()))
+    except Exception as e:                                                       # only the second question: what the registry said stands
+        print(f"base-news: kernel.org: {type(e).__name__}: {e}", file=sys.stderr)
     return int(newer)
 
 
