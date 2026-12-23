@@ -43,7 +43,7 @@ FAULTS = [
     ("the list may contradict itself", TB, "if said.setdefault((e.vmlinuz_sha256, e.initrd_sha256), facts) != facts:", "if False:"),
     # --- D-331: what counts
     ("the report counts without a record", C, "        c.status, c.evidence[\"measured_state\"], c.remediation = UNKNOWN, \"no record\", REMEDIATION[\"no_record\"]\n", ""),
-    ("the PC's own status needs a record too", C, "    if ctx.mode != \"remote\":\n        return\n    matched = k10", "    matched = k10"),
+    ("the PC's own status needs a record too", C, 'if c is None or c.status != PASS or c.basis != "measured+attester-reported":', "if c is None or c.status != PASS:"),
     ("only the IOMMU needs a record", C, '"group_types_locked"), "K-5": ("lsm",)}', '"group_types_locked")}'),
     ("only the BPF LSM needs a record", C, 'REPORTED_STATES = {"IO-1": ("iommus", "groups", "group_types_locked"), "K-5"', 'REPORTED_STATES = {"K-5"'),
     ("a record without the IOMMU's fields is enough", C, "        if not unread:                 # an open", "        if record or not unread:                 # an open"),
@@ -53,7 +53,7 @@ FAULTS = [
     ("the older versions are believed for ever", C, "        if old is not None and not old.in_force(ctx.day()):", "        if old is not None:"),
     ("an entry that says nothing is believed", C, "        if old is not None and not old.in_force(ctx.day()):", "        if not records and (old is None or not old.in_force(ctx.day())):"),
     ("the day is not told before it comes", C, '            c.detail += (f" From {old.first_day} on this report', '            _ = (f" From {old.first_day} on this report'),
-    ("a withheld record is excused by the day", C, "    old = None if records else refusal.parse", "    old = refusal.parse"),
+    ("the day of an entry is not read", C, "old = refusal.parse_refusal(matched.get(\"report_refusal\"))", "old = None"),
     # --- refusal.py
     ("a day may be earlier than 30 days", R, "    if (first - since).days < GRACE_DAYS:", "    if (first - since).days < 0:"),
     ("29 days are enough", R, "    if (first - since).days < GRACE_DAYS:", "    if (first - since).days < GRACE_DAYS - 1:"),

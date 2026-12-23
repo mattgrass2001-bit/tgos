@@ -1,0 +1,71 @@
+Planted faults for E-640 to E-644, 2026-12-23. UNIT. Each is put into a copy of the code, and tests must fail on it (tools/planted_faults.py).
+
+First run: 43 of 50 noticed. The seven others:
+- "a missing mark is a yes", "the build does not say what its initrd records", "version 10 is not read", "tgos why blames the kernel's signature": nothing tested it. Each has a test now.
+- "a program without its unit counts", "the PC's own status needs a record too", "a withheld record is excused by the day": the line that the fault took away did nothing, because another
+  line holds the same. The three lines are gone. The first fault went with its line; the other two were put into the line that holds.
+Second run, those six: all noticed.
+
+FIRST RUN
+PASSES: the code as it is  1017 passed, 10 skipped in 35.09s
+CAUGHT: a start without the mark is n/a again  FAILED tests/test_start_without_mark.py::test_a_start_that_leaves_the_mark_out_is_not_met_and_only_for_that[remote]
+CAUGHT: a start without the mark passes  FAILED tests/test_start_without_mark.py::test_a_start_that_leaves_the_mark_out_is_not_met_and_only_for_that[remote]
+CAUGHT: a start without a measured line is n/a again  FAILED tests/test_start_without_mark.py::test_without_a_measured_line_nothing_shows_what_started
+CAUGHT: General mode gets the other advice  FAILED tests/test_start_without_mark.py::test_the_word_must_be_the_mark_itself[tgos.mode=general-True]
+CAUGHT: every value of tgos.mode is General mode  FAILED tests/test_start_without_mark.py::test_the_word_must_be_the_mark_itself[tgos.mode=other-False]
+CAUGHT: General mode shows the start files as unclear  FAILED tests/test_dashboard_simple.py::test_the_top_of_the_page[General mode-fail-This PC is in General mode-protected-codes4]
+CAUGHT: K-13 wants pins_deployment again  FAILED tests/test_own_report.py::test_a_published_initrds_record_decides_and_k11_still_waits
+CAUGHT: K-11 takes records_state  FAILED tests/test_own_report.py::test_a_published_initrds_record_decides_and_k11_still_waits
+CAUGHT: K-13 needs no mark at all  FAILED tests/test_own_report.py::test_from_the_day_on_it_does_not[2027-01-21-root wrote the words itself]
+CAUGHT: a list that says yes in a word counts  FAILED tests/test_own_report.py::test_a_malformed_entry_is_skipped_so_its_pcs_do_not_pass[change0-'records_state' must be true or false]
+CAUGHT: the list's mark is not read  FAILED tests/test_own_report.py::test_a_malformed_entry_is_skipped_so_its_pcs_do_not_pass[change0-'records_state' must be true or false]
+MISSED: a missing mark is a yes
+CAUGHT: a day beside a record is accepted  FAILED tests/test_own_report.py::test_a_malformed_entry_is_skipped_so_its_pcs_do_not_pass[change2-only for an initrd]
+CAUGHT: a day beside pins_deployment is accepted  FAILED tests/test_own_report.py::test_a_malformed_entry_is_skipped_so_its_pcs_do_not_pass[change3-only for an initrd]
+MISSED: the build does not say what its initrd records
+CAUGHT: a comment is a program  FAILED tests/test_own_report.py::test_one_without_a_part_of_it_does_not[only a comment]
+CAUGHT: version 1 of the word is enough  FAILED tests/test_own_report.py::test_one_without_a_part_of_it_does_not[version 1]
+MISSED: version 10 is not read
+CAUGHT: a program that nothing starts counts  FAILED tests/test_own_report.py::test_one_without_a_part_of_it_does_not[never started]
+MISSED: a program without its unit counts
+CAUGHT: the list may contradict itself  FAILED tests/test_own_report.py::test_two_entries_with_the_same_files_must_say_the_same
+CAUGHT: the report counts without a record  FAILED tests/test_own_report.py::test_a_pc_that_keeps_its_record_back_gets_no_yes[no word]
+MISSED: the PC's own status needs a record too
+CAUGHT: only the IOMMU needs a record  FAILED tests/test_own_report.py::test_a_pc_that_keeps_its_record_back_gets_no_yes[no word]
+CAUGHT: only the BPF LSM needs a record  FAILED tests/test_own_report.py::test_a_pc_that_keeps_its_record_back_gets_no_yes[no word]
+CAUGHT: a record without the IOMMU's fields is enough  FAILED tests/test_measured_state.py::test_where_the_initrd_could_not_read_the_state_the_pcs_own_word_does_not_fill_the_gap[fields0-K-5-lsm]
+CAUGHT: groups whose kind could change are enough  FAILED tests/test_measured_state.py::test_without_the_lock_on_group_types_io1_is_unknown
+CAUGHT: a record with an open point is no record  FAILED tests/test_measured_state.py::test_a_state_that_was_not_read_or_that_the_check_does_not_name_leaves_it_as_it_was[fields2-not_shown2]
+CAUGHT: the older versions are refused at once  FAILED tests/test_start_without_mark.py::test_a_start_that_leaves_the_mark_out_is_not_met_and_only_for_that[remote]
+CAUGHT: the older versions are believed for ever  FAILED tests/test_own_report.py::test_from_the_day_on_it_does_not[2027-01-21-nothing in PCR 11]
+CAUGHT: an entry that says nothing is believed  FAILED tests/test_own_report.py::test_an_initrd_that_the_list_says_nothing_of_is_never_believed
+CAUGHT: the day is not told before it comes  FAILED tests/test_own_report.py::test_before_the_day_an_older_release_passes_and_is_told
+MISSED: a withheld record is excused by the day
+CAUGHT: a day may be earlier than 30 days  FAILED tests/test_own_report.py::test_a_malformed_entry_is_skipped_so_its_pcs_do_not_pass[change1-earlier than 30 days]
+CAUGHT: 29 days are enough  FAILED tests/test_own_report.py::test_a_malformed_entry_is_skipped_so_its_pcs_do_not_pass[change1-earlier than 30 days]
+CAUGHT: the first day itself is still free  FAILED tests/test_own_report.py::test_from_the_day_on_it_does_not[2027-01-21-nothing in PCR 11]
+CAUGHT: a refusal with a missing field is read  FAILED tests/test_refusal_dates.py::test_anything_else_is_an_error_and_no_refusal[bad11-exactly]
+CAUGHT: the judge's day is not the clock's  FAILED tests/test_own_report.py::test_the_day_is_the_judges_own_and_not_the_pcs
+CAUGHT: K-1 ignores the refusal  FAILED tests/test_refusal_dates.py::test_from_the_day_on_k1_refuses_the_build_and_says_what_to_do[day0-fc45-generic]
+CAUGHT: K-1 refuses before the day  FAILED tests/test_refusal_dates.py::test_until_the_day_nothing_changes_but_the_warning_that_names_it[fc45-generic]
+CAUGHT: the refused GRUB gets the wrong advice  FAILED tests/test_refusal_dates.py::test_from_the_day_on_k1_refuses_the_build_and_says_what_to_do[day0-fc45-generic]
+CAUGHT: SB-5 does not name the day  FAILED tests/test_refusal_dates.py::test_until_the_day_nothing_changes_but_the_warning_that_names_it[fc45-generic]
+CAUGHT: a refusal without missing fixes is accepted  FAILED tests/test_refusal_dates.py::test_a_build_that_lacks_nothing_cannot_be_refused
+CAUGHT: the latest day of several lists counts  FAILED tests/test_refusal_dates.py::test_the_earliest_day_of_any_installed_list_counts
+CAUGHT: another list's day is ignored  FAILED tests/test_refusal_dates.py::test_the_earliest_day_of_any_installed_list_counts
+CAUGHT: the day is lost when an entry is written again  FAILED tests/test_refusal_dates.py::test_adding_a_listed_build_again_keeps_its_day
+CAUGHT: the tool refuses builds that lack nothing  FAILED tests/test_refusal_dates.py::test_the_tool_sets_the_day_on_every_build_that_lacks_fixes
+MISSED: tgos why blames the kernel's signature
+CAUGHT: vsyscall=emulate is accepted  FAILED tests/test_verdict_r4.py::test_honest_but_weakening_parameters_now_fail_the_verdict[vsyscall=emulate]
+CAUGHT: vsyscall=xonly counts too  FAILED tests/test_verdict_r4.py::test_k6_reads_values_like_their_parsers[vsyscall=xonly-False]
+43/50 planted faults caught
+
+SECOND RUN
+PASSES: the code as it is  1022 passed, 10 skipped in 33.75s
+CAUGHT: a missing mark is a yes  FAILED tests/test_own_report.py::test_an_entry_that_does_not_say_what_its_initrd_records_is_not_believed
+CAUGHT: the build does not say what its initrd records  FAILED tests/test_own_report.py::test_a_build_says_what_the_initramfs_it_just_made_records[True]
+CAUGHT: version 10 is not read  FAILED tests/test_own_report.py::test_a_later_version_of_the_word_records_it_too[v10]
+CAUGHT: the PC's own status needs a record too  FAILED tests/test_own_report.py::test_locally_a_missing_record_changes_nothing
+CAUGHT: the day of an entry is not read  FAILED tests/test_start_without_mark.py::test_a_start_that_leaves_the_mark_out_is_not_met_and_only_for_that[remote]
+CAUGHT: tgos why blames the kernel's signature  FAILED tests/test_why_game.py::test_a_refused_old_boot_program_is_named_as_that_and_not_as_an_unknown_key
+6/6 planted faults caught

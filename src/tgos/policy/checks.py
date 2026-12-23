@@ -1064,15 +1064,13 @@ def count_measured_state(checks: list[Check], ctx: EvalContext) -> None:
                 c.remediation = (REMEDIATION["bpf"] if name == "K-5" else
                                  REMEDIATION["iommu_fw"] if NO_IOMMU in why else STATE_NOT_IN_EFFECT)
             c.basis = "measured"
-    if ctx.mode != "remote":
-        return
     matched = k10.evidence.get("matched") or {}
     records = matched.get("records_state") is True or matched.get("pins_deployment") is True
-    old = None if records else refusal.parse_refusal(matched.get("report_refusal"))
+    old = refusal.parse_refusal(matched.get("report_refusal"))
     facts = (k13.evidence.get("facts") or {}) if record else {}
     for name, fields in REPORTED_STATES.items():
         c = by.get(name)
-        if c is None or c.status != PASS or c.basis != "measured+attester-reported":
+        if c is None or c.status != PASS or c.basis != "measured+attester-reported":          # the basis of a remote pass alone
             continue
         unread = [k for k in fields if facts.get(k) is None or facts.get(k) is False]
         if not unread:                 # an open point beside it, which the record names (D-219): the pass stays on the report

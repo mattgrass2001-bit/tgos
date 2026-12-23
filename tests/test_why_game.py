@@ -824,6 +824,14 @@ def test_a_driver_without_a_signature_is_seen_without_the_security_chip():
     assert "K-2" in measured_by_tgos(tpm_present=False, tpm_version=None).unproven
 
 
+def test_a_refused_old_boot_program_is_named_as_that_and_not_as_an_unknown_key():
+    """D-332: from the day on K-1 fails for a GRUB that Fedora signed."""
+    from tgos.policy.checks import REMEDIATION
+    for fix, name in ((f"{REMEDIATION['old_grub']} More.", W.OLD_LOADER), ("Another repair.", W.PLAIN["K-1"][1])):
+        c = W.Checks(["TPM-1"], ["K-1"], [], {"K-1": fix}, "protected")
+        assert W.checks_section(c, "").lines[0] == f"\u2718 Failed: {name} (K-1). What to do: {fix}"
+
+
 @pytest.mark.parametrize("mok", [{}, {"MokListRT": b"changed"}])
 def test_nobody_is_told_to_delete_a_key_because_the_list_could_not_be_read(mok):
     """Without the keys of Fedora and Universal Blue, TGOS does not start with Secure Boot on."""
