@@ -254,6 +254,7 @@ from the IMA list. Without a usable event log MB-1 fails. Since 0.1.9 there is o
 ([D-107](decisions.md#d-107)): if the quote does not verify only because its PCR digest differs, and the attester's value
 of a replayed PCR that no check reads (0, 1, 3, 5 or 6) is not the log's, the verifier tries once more with the
 attester's values for exactly those PCRs. If the quote then verifies, those values are the TPM's. MB-1 still fails.
+(In the version after 0.1.10, VIRT-1 reads the firmware's name in the events of PCR 0. In such a log it counts as the attester's word.)
 
 `pcr11_log` (agents since 0.1.9, optional) holds PCR 11's records of systemd's measurement log
 `/run/log/systemd/tpm2-measure.log`, read after the quote: for each record only the SHA-256 value that was extended and
@@ -272,6 +273,7 @@ means "not reported":
 |---|---|
 | `dmesg_restrict`, `ldisc_autoload` | running values of `kernel.dmesg_restrict` and `dev.tty.ldisc_autoload` |
 | `sysctl_values` | running values of TGOS's sysctls and of every `sysctl.*` word in `/proc/cmdline`, e.g. `{"kernel/yama/ptrace_scope": "1"}` |
+| `virtual_signs` (in the version after 0.1.10) | the signs of a virtual machine that the agent found, at most 8 of a kind: `acpi-table:` and the maker's name in the table, `acpi-device:` and the device's name, `pci-device:` and vendor and device id (or `subsystem 1af4:1100`), `tpm-maker:` and the TPM's own words. `[]`: it looked and found none. The verifier counts every entry and repeats only what has exactly such a form ([D-355](decisions.md#d-355)) |
 | `protected_enforcement` | the facts PM-2 judges (schema `tgos-pm2-facts/1`), sent only if `/proc/cmdline` carries `tgos.mode=protected`: `boot_id`; the result files `hardening` and `sysctl` from `/run/tgos`; `pid1_capbnd` and `usermodehelper_bset`; the live processes that hold `CAP_SYS_RAWIO` (`rawio_holders`, at most 64, and `rawio_holders_total`); `units` with mask and failure state; and the errors met while reading them |
 
 Every field *inside* `runtime` may hold any JSON type. The policy checks the types it uses: a wrong type never makes a
@@ -386,7 +388,7 @@ an older release shares with VERSION pass, and the deployment is not covered (K-
 **TGOS baselines** (since 0.1.9, E-470, [D-215](decisions.md#d-215)). `verdicts.tgos_baseline_v1` judges the same checks
 against TGOS baseline 1, a fixed list that never changes once released (a stronger one is `tgos_baseline_v2`). Each of its
 19 `criteria` (the verdict's 15 checks and SB-4, IO-2, K-8, PM-1) must be in `checks` once and `pass` on a basis the TPM
-binds; TPM-1 may warn (a virtual TPM: `met_on_virtual_tpm`), SB-2 may warn about a device, K-6 about words that cannot weaken
+binds; TPM-1 may warn (a virtual TPM, or in the version after 0.1.10 a real one that a virtual machine used by its start-up log: `met_on_virtual_tpm`), SB-2 may warn about a device, K-6 about words that cannot weaken
 the start, and PM-2's pass is the attester's word. Its `reports` must not show a failure the attester reports about itself:
 MB-3, K-7 and CPU-1 not `fail`, VIRT-1 not a hypervisor on the attester's word. `missing` lists the check ids that keep it
 from `met`, and `reasons` says why. `tgos verify-result --require-baseline 1` needs the signed state `met`, the version 1,
@@ -523,7 +525,7 @@ by the TPM reset counter in the signed quote where a result of a verifier up to 
 | 0 | met | valid for the pinned key, within its lifetime, every `--challenge`/`--expect-*` matches, and every `--require-*` holds (since 0.1.9) |
 | 1 | not met | signature invalid, expired, no valid `expires_at`, a mismatch, or a `--require-met`/`--require-pass`/`--require-min-release`/`--require-baseline` not met (since 0.1.9) |
 | 2 | error or refusal: verifier unreachable, `400`/`429`/`503`, plain `http` not allowed, wrong pinned key (also one in another base64 spelling), malformed answer (also one that cannot be shown: a missing or non-text field, a key twice, nesting too deep, an unpaired surrogate), any unexpected error | the file cannot be read or is not a signed result (also a key twice in an object, nesting too deep or an unpaired surrogate), or `--challenge`, `--expect-ak-name` or `--expect-ek-pseudonym` is empty (since 0.1.9; before, an empty one was skipped, KI-137), or a `--require-pass` value is not one check's id (since 0.1.9), or a `--require-min-release` value is not a release name (since 0.1.9) |
-| 3 | met only on a virtual TPM | not used |
+| 3 | met only on a virtual TPM, or (in the version after 0.1.10) on a real one that a virtual machine used | not used |
 | 5 | not authenticated: no key pinned | no key pinned |
 
 ### 7c. Tied to a player's connection
@@ -610,7 +612,8 @@ or 0x01; its value is informational. Any further PCR 14 event fails MB-2 and K-1
 
 - **TPM trust** (`hardware_trust`): `physical` (chains to a TPM-manufacturer root), `virtual` (swtpm/lab CA),
   `untrusted` (no chain). `--require-physical` makes the verifier fail TPM-1 unless `physical`.
-- **TPM-1 status:** `pass` only on a physical TPM with EK ok + AK bound + quote ok; `warn` on a virtual TPM;
+- **TPM-1 status:** `pass` only on a physical TPM with EK ok + AK bound + quote ok; `warn` on a virtual TPM and, in the version after
+  0.1.10, on a physical one that a virtual machine used by its own word or its signs ([D-355](decisions.md#d-355));
   `fail` otherwise. If the AK is bound and the quote verified but the EK chain is incomplete, the remediation names a gap
   in the verifier's trust store, not a firmware setting.
 - **SB-2** shows option-ROM authorities and SPDM device authorities (TCG PFP 1.06) as `warn`. They verified a device, not
@@ -640,7 +643,7 @@ or 0x01; its value is informational. Any further PCR 14 event fails MB-2 and K-1
   (threat-model R10). Since 0.1.9, K-10 compares both on TGOS protected boots; an older published release's files still pass
   it. A GRUB build that the verifier's list does not have fails K-1 and MB-2 until the operator adds it
   (threat-model R13).
-- **A log with a gap** (since 0.1.9, [D-107](decisions.md#d-107)): when only PCRs that no check reads fail to replay and the
+- **A log with a gap** (since 0.1.9, [D-107](decisions.md#d-107)): when only PCRs that no counted check reads fail to replay and the
   IMA seal holds against the TPM's own PCR 0-9, MB-1 fails and the other checks are judged on the PCRs that replay. MB-2
   and K-1 can then fail or be `unknown`, not pass.
 - **SB-1** (since 0.1.9) is `warn` where it would pass, never `fail` for this alone, when the platform key is a known test key (PKfail,
@@ -693,7 +696,9 @@ or 0x01; its value is informational. Any further PCR 14 event fails MB-2 and K-1
   verifier never sees a unit masked in `/etc`, and a lying attester can report "ok" (threat-model R2).
 - **VIRT-1** is always present in a remote result: `warn`/`tpm` when the EK chains to a virtual anchor, whatever the
   attester reports; `warn`/`runtime` when the attester discloses virtualization; `unknown`/`runtime` when it claims none
-  (never proof of bare metal).
+  (never proof of bare metal). In the version after 0.1.10 the signs of a virtual machine give `warn` too: `runtime` for what the attester lists in
+  `runtime.virtual_signs` (absent from an older agent) and for the word `hypervisor` in `runtime.cpu_flags` (sent by older agents too), `measured` when only the bound start-up log says it, by naming a firmware for virtual machines. No name in the log
+  says nothing: the TPM signs an event's digest and not its text ([KI-395](known-issues.md)).
 - **MB-3** is always present in a remote result. `fail` if the attester-reported `/proc/cmdline` differs from the measured
   line; `unknown` if they are equal, because the report proves nothing, or if one of them is missing.
 - **EAC v2 verdict** (`eac_v2_verdict`, decision D-009). It counts `VERDICT_CHECKS` in
@@ -702,7 +707,7 @@ or 0x01; its value is informational. Any further PCR 14 event fails MB-2 and K-1
   D-106; since 0.1.9). PM-2 applies to TGOS protected boots only. K-10 is `unknown` on every other boot, so that boot is `not_met`
   (D-330, in the version after 0.1.10; up to 0.1.10 it is `n/a` there).
   - `not_met` — any of the 15 fails, is `unknown` or is missing, or has a status other than `pass`, `warn` and `n/a`;
-  - `met_on_virtual_tpm` — none of that, but TPM-1 is `warn` (virtual TPM);
+  - `met_on_virtual_tpm` — none of that, but TPM-1 is `warn` (virtual TPM, or a virtual machine that uses a physical one);
   - `met` — none of that, on a physical TPM.
 
   `warn` in SB-1, SB-2 or K-6 and `n/a` in PM-2 do not prevent a `met`. All other checks are informational. K-10 reads
@@ -710,7 +715,7 @@ or 0x01; its value is informational. Any further PCR 14 event fails MB-2 and K-1
 
 In remote attestation a TPM whose EK chains to a virtual anchor can therefore **never** yield `met`, only
 `met_on_virtual_tpm` — the honesty invariant. `tgos status` checks no EK certificate and recognises a virtual TPM only by
-systemd-detect-virt (threat-model R7).
+systemd-detect-virt and, in the version after 0.1.10, by a virtual machine's signs (threat-model R7).
 
 ---
 

@@ -112,7 +112,8 @@ AUDIT_ITEMS = 10
 ATTESTER_REPORTED = "attester-reported"
 PLATFORM_NOTE = ("tpm_* and ek_chain come from the EK certificate chain and are filled in only after credential "
                  "activation and the quote proved that this TPM holds the AK (basis 'tpm'). virtualization, kernel and os "
-                 "are ATTESTER-REPORTED by the agent's software: not TPM-bound, display only, never a basis for a decision.")
+                 "are ATTESTER-REPORTED by the agent's software: not TPM-bound. They never help a verdict; a virtual machine that "
+                 "says so loses met (D-355).")
 
 
 class VerifierError(ValueError):

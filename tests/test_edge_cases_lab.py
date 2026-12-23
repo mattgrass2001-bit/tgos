@@ -248,6 +248,50 @@ class Crashes:
         return 0, ""
 
 
+class Lock:
+    """KI-286: a PC on which a program's lock refuses a restart to root, and systemd's own target does not."""
+    refuses, restarts = "both", True
+
+    def __init__(self, v):
+        self.v, self.starts, self.held = v, 1, False
+        (v.dir / "logs/serial.log").touch()
+
+    def ssh(self, command):
+        if command.endswith(ec.BOOT_ID):
+            return 0, f"start-{self.starts}"
+        if "--unit=lab-lock" in command:
+            self.held = True
+        elif command.startswith("systemd-inhibit --list"):
+            return 0, "lab 0 root 1234 systemd-inhibit shutdown the case block" if self.held else ""
+        elif "systemctl reboot" in command:
+            assert "sudo systemd-run --quiet --wait --pipe --collect" in command, "with a terminal somebody could be asked"
+            if self.refuses == "neither starts":
+                return 124, ""
+            if self.refuses == "both" or "--check-inhibitors=no" not in command:
+                return 1, "The current polkit policy does not allow root to ignore inhibitors" if "=no" in command else "Operation denied due to active block inhibitor"
+            self.starts += 1
+        elif "reboot.target" in command and self.restarts:
+            self.starts += 1
+            with (self.v.dir / "logs/serial.log").open("a") as f:
+                f.write("[  100.1] reboot: Restarting system\n")
+        else:
+            return None
+        return 0, ""
+
+
+@pytest.mark.parametrize("refuses, restarts, bad", [("both", True, 0), ("the first", True, 1), ("neither starts", True, 1), ("both", False, 2)])
+def test_a_lock_that_refuses_less_or_more_is_told(refuses, restarts, bad, tmp_path, monkeypatch):
+    """The base of 0.1.9 let root ignore the lock; a systemd that also refused its own target would leave the restart tests without a way. A command that fails for another reason has
+    shown nothing."""
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Lock(v)
+    v.disks.refuses, v.disks.restarts = refuses, restarts
+    ec.CASES["a-restart-past-a-lock"][0](v)
+    assert v.r.bad == bad
+    assert any("start --no-block" in x[1] for x in v.asked if x[0] == "ssh") == (refuses == "both"), "after a wrong answer the case goes no further"
+
+
 class DeadScreen:
     """D-290 and D-291 on a PC as it should be. Each of the first ones below is False for a PC that lacks it: the keys, the messages, the second message only, a restart in order, a program that is really stopped, a lock that holds, a message that stays in the list."""
     BOOT = "cat /proc/sys/kernel/random/boot_id"
@@ -1003,6 +1047,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
         v.now = v.next = v.last = "before"
     v.disks = {"an-older-version-does-not-come-by-itself": lambda: OlderUpdate(v), "a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
+               "a-restart-past-a-lock": lambda: Lock(v),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
                "a-clean-pc-answers-for-another": lambda: Players(v, monkeypatch), "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
     ec.CASES[name][0](v)
