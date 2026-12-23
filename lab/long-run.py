@@ -10,7 +10,8 @@ late by the pause and is set right, as a hypervisor's agent does it.
 The first part (KEPT/state.json is not there) begins with the snapshot `installed` that lab/github/run.sh pc makes; a later one needs the folder $LAB_ROOT and the disk under
 the VM's as the last one left them (lab/github/run.sh carries them). In the part in which ALL_HOURS are full, the PC gets an ordinary restart, and the result is written.
 Exit: 0 with KEPT/state.json there is more to do, without it the run is over and well; 1 the run is over, and a check failed; 2 this machine could not begin or go on: another one
-takes the state that the last part kept. A PC that stops answering is no such case: that ends the run.
+takes the state that the last part kept, unless a check has failed in this one. A PC that stops answering is no such case: that ends the run. One that does not answer after its memory
+came back is: nobody can tell there whether the PC or the move to this machine is the reason.
 
 Output: evidence/edge-cases-1.0/vm/days-without-a-restart.txt, ending in RESULT: PASS or FAIL.
 """
@@ -98,6 +99,7 @@ def main(argv: list[str]) -> int:
         v = edge.Edge(r, {}, 0, a.all_hours, random.Random(0))
         edge.as_installed(v, "installed")
         v.start()
+        r.say(v.image())
         state = {"parts": 1, "images": v.images, "since": edge.the_desktop_stays_open(v)}
     looks = round(a.all_hours * 60 / a.every)
     while state["since"]["hours"] < looks and time.time() + a.every * 60 < end and v.running():
@@ -106,11 +108,17 @@ def main(argv: list[str]) -> int:
     if not v.running():
         r.check(False, "the PC still runs\n--- its console:\n" + v.console())
     elif state["since"]["hours"] < looks:
-        stand_still(v, memory)
-        state |= {"said": (edge.OUT / f"{NAME}.txt").read_text(), "good": r.good, "bad": r.bad}
-        state_file.write_text(json.dumps(state, indent=1))
-        print(f"kept for the next part: {memory.stat().st_size >> 20} MB of memory")
-        return 0
+        try:
+            stand_still(v, memory)
+            state |= {"said": (edge.OUT / f"{NAME}.txt").read_text(), "good": r.good, "bad": r.bad}
+            state_file.write_text(json.dumps(state, indent=1))
+            print(f"kept for the next part: {memory.stat().st_size >> 20} MB of memory")
+            return 0
+        except (edge.Failed, subprocess.SubprocessError, OSError) as exc:
+            if not r.bad:
+                raise
+            state_file.unlink(missing_ok=True)             # the run ends here: another machine would begin before the check that failed
+            r.say(f"--- the state could not be kept: {exc}")
     else:
         try:
             edge.after_the_days(v)

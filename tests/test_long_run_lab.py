@@ -61,7 +61,7 @@ class Pc:
                 assert pc.on and not pc.stands
                 if not self.running():
                     return 255, ""
-                return (3, "") if "tgos status" in command else (0, pc.boot if command == lr.edge.BOOT_ID else str(pc.now - 600) if command == "date +%s" else "")
+                return (3, "") if "tgos status" in command else (0, pc.boot if command == lr.edge.BOOT_ID else str(pc.now - 600) if command == "date +%s" else "BUILD_ID=a-build" if "os-release" in command else "")
 
         def sleep(seconds):
             pc.now += seconds
@@ -98,6 +98,7 @@ def test_three_parts_are_one_run(pc):
     assert pc.part(5.2, 12) == 0 and not (pc.tmp / "kept/state.json").exists()
     said = pc.said()
     assert re.findall(r"hour (\d+):", said) == [str(n) for n in range(1, 13)] and pc.ran == 12
+    assert said.count("the PC runs sha256:1: BUILD_ID=a-build") == 1
     assert said.count("it is the same start") == 2 and "stood still for 10 minutes" in said and said.rstrip().endswith("failed)") and "RESULT: PASS" in said
 
 
@@ -126,6 +127,32 @@ def test_a_disk_that_went_on_is_not_joined_with_the_old_memory(pc, monkeypatch):
     with pytest.raises(lr.edge.Failed):
         pc.part(5.2, 12)
     assert not (pc.tmp / "kept/state.json").exists()
+
+
+@pytest.mark.parametrize("breaks", ["the VM's memory", "the state"])
+@pytest.mark.parametrize("fails", [True, False], ids=["a check has failed", "a healthy PC"])
+def test_a_failed_check_is_not_lost_with_a_part_that_cannot_be_kept(breaks, fails, pc, monkeypatch):
+    """Exit 2 lets the next machine repeat the part from the older state (.github/workflows/lab-long.yml), and the check that failed was forgotten. A healthy PC still goes on there."""
+    assert pc.part(2.2, 12) == 0
+    if fails:
+        look = lr.edge.hour_without_a_restart
+        monkeypatch.setattr(lr.edge, "hour_without_a_restart", lambda v, since: (look(v, since), v.r.check(False, "the hour that fails")))
+    if breaks == "the state":
+        write = Path.write_text
+
+        def half(path, text):
+            write(path, text[:20] if path.name == "state.json" else text)
+            if path.name == "state.json":
+                raise OSError(28, "No space left on device")
+        monkeypatch.setattr(Path, "write_text", half)
+    else:
+        monkeypatch.setattr(lr, "stand_still", lambda v, file: (_ for _ in ()).throw(lr.edge.Failed("query-migrate: status is failed, not completed")))
+    try:
+        code = pc.part(2.2, 12)
+    except (lr.edge.Failed, OSError):
+        code = 2                                             # the program's last lines
+    assert code == (1 if fails else 2) and ("RESULT: FAIL" in pc.said()) == fails
+    assert not (fails and (pc.tmp / "kept/state.json").exists()), "lab/github/run.sh would keep the part, and the run would not end"
 
 
 PLAN = re.search(r"python3 -I - <<'EOF' >>\"\$GITHUB_OUTPUT\"\n(.*?)\n +EOF", (REPO / ".github/workflows/lab-long.yml").read_text(), re.S)[1]

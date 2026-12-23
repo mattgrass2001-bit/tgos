@@ -258,16 +258,16 @@ cases() {
     return
   fi
   if [[ $1 == kernel-layer ]]; then
-    local rounds=${2:-3} run=("$REPO/lab/kernel-layer/run.py" --kernel "$W"/base/usr/lib/modules/*/ --probe "$W/probe/layer_probe.ko")
+    local rc=0 rounds=${2:-3} run=("$REPO/lab/kernel-layer/run.py" --kernel "$W"/base/usr/lib/modules/*/ --probe "$W/probe/layer_probe.ko")
     # the unit tests' container may not use userfaultfd, so the seal's audit is tested here, and nothing may skip itself
     step "the seal's own tests"; python3 -m pytest -q -rs -p no:cacheprovider --noconftest "$REPO/tests/test_kernel_layer.py" | tee "$W/seal-tests.log" || { echo "+++ FAILED: the seal's own tests"; return 1; }
     ! grep -q '^SKIPPED' "$W/seal-tests.log" || { echo "+++ FAILED: a test of the seal was skipped"; return 1; }
     step "the stand-in for a broken-into kernel"; "$REPO/lab/kernel-layer/probe/build.sh" "$W/base" "$W/probe"
     step "attacks and ordinary work, without the layer and with it: $rounds rounds"
-    "${run[@]}" --out "$W/layer" --rounds "$rounds" || echo "+++ FAILED: a run that did not start or had no end"
+    "${run[@]}" --out "$W/layer" --rounds "$rounds" || { rc=1; echo "+++ FAILED: a run that did not start or had no end"; }
     step "what it costs"; "${run[@]}" --out "$W/layer-cost" --rounds $((rounds * 3)) --limit 300 bench.none bench.seal
     step "the runs' own words, first round"; tail -v -n +1 "$W"/layer/*.1.txt "$W"/layer/*.writes | grep -vE '^(XMM|YMM|FPR|DR|[CDEFGS]S |LDT|TR |[GI]DT)' | cut -c1-300
-    return
+    return "$rc"
   fi
   if [[ $1 == kernel-layer-whole ]]; then
     shift; step "a whole TGOS whose kernel is watched, then sealed"; python3 "$REPO/lab/kernel-layer/whole.py" --out "$W/layer-whole" "$@"
