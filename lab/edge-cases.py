@@ -4022,6 +4022,123 @@ def a_crash_with_an_update(v: Edge):
     v.verdict()
 
 
+# --- a graphics card that stops answering, and a screen that shows nothing (D-290, D-291) ---------------------------------------------------------
+
+# No VM has a card that hangs. What is done here instead: root writes the driver's lines into the kernel's log, and the desktop's program that draws the picture is stopped.
+RESTART_KEYS, LEFT_KEYS = "/sys/module/sysrq/parameters", ("ctrl", "alt", "delete")
+CARD_BACK = ("ring gfx_0.0.0 timeout, signaled seq=2698804, emitted seq=2698806", " Process game.exe pid {pid} thread dxvk-submit pid {pid}", "Starting gfx_0.0.0 ring reset", "Ring gfx_0.0.0 reset succeeded")
+CARD_GONE = ("ring gfx_0.0.0 timeout, signaled seq=5, emitted seq=7", "Ring gfx_0.0.0 reset failed", "GPU reset begin!. Source:  1", "GPU reset end with ret = -62", "GPU Recovery Failed: -62")
+STEAMS_LOG = "~/.local/share/Steam/logs/gameprocess_log.txt"
+NOTICES = "interface='org.freedesktop.Notifications'"
+LEAVE = "pgrep -c -f '[k]smserver-logout-greeter' || true"          # Plasma's question whether to switch off
+
+
+def keys(v: Edge, seconds: float, *which: str) -> None:
+    """All pressed at once, held, and let go. (QEMU's send-key waits between the keys.)"""
+    for down in (True, False):
+        v.qmp("input-send-event", events=[{"type": "key", "data": {"down": down, "key": {"type": "qcode", "data": k}}} for k in which])
+        time.sleep(seconds if down else 1)
+
+
+def drivers_lines(v: Edge, lines: tuple[str, ...], pid: str) -> None:
+    text = "\n".join(f"<3>amdgpu 0000:03:00.0: {x.format(pid=pid)}" for x in lines)
+    v.out(f"base64 -d <<<{base64.b64encode(text.encode()).decode()} | while IFS= read -r x || [ -n \"$x\" ]; do echo \"$x\" | sudo tee /dev/kmsg >/dev/null; done")
+
+
+def steams_game(v: Edge, app: int) -> str:
+    """A program that Steam's log calls a game. Its process number."""
+    v.out(f"systemd-run --user --quiet --unit=lab-game-{app} sleep 3600")
+    pid = v.out(f"systemctl --user show -P MainPID lab-game-{app}")
+    v.out(f"echo \"[$(date '+%F %T')] AppID {app} adding PID {pid} as a tracked process \\\"/lab/game.exe\\\"\" >>{STEAMS_LOG}")
+    return pid
+
+
+def notice_of_the_card(v: Edge, name: str, unit: str, title: str, told: int) -> None:
+    """The desktop has taken this message, the TOLD-th one about the card: TGOS notes each when the desktop answers. It stays on the screen for a minute."""
+    v.r.check(v.ssh(f"for i in $(seq 120); do [ \"$(cat ~/.local/state/tgos/graphics-told 2>/dev/null | wc -l)\" = {told} ] && exit 0; sleep 1; done; exit 1")[0] == 0, "the desktop has taken the message about the graphics card")
+    v.picture(name)
+    said = v.out(f"journalctl --user -b -o cat --no-pager -u 'tgos-game-check@graphics-{unit}-*' | tail -40")
+    v.r.check(title in said, f"it says:\n{said}")
+
+
+def desktop_is_open(v: Edge) -> None:
+    v.r.check(v.ssh("for i in $(seq 180); do pgrep -u tgos -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0, "the desktop is open")
+    wait(25)
+
+
+@case("D-290 D-291", 25)
+def a_dead_screen_and_three_keys(v: Edge):
+    """A game runs while the card stops and comes back: a message, and the reason once the game has closed. Then the card stops for good and the desktop draws nothing more: the power button does nothing, the three keys
+    restart the PC in order, and the next login says why. Last, the keys while a program forbids a shutdown: they do nothing once, and then restart it at once."""
+    v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf; "
+          f"mkdir -p ~/.local/share/Steam/logs ~/.local/share/Steam/steamapps; touch {STEAMS_LOG}")
+    v.restart()
+    desktop_is_open(v)
+    now = v.out(f"systemctl is-active tgos-restart-keys.service; cat {RESTART_KEYS}/reset_seq {RESTART_KEYS}/sysrq_downtime_ms /proc/sys/kernel/sysrq").split()
+    v.r.check(now == ["active", "29,56,111", "5000", "16"], f"the keys are set, and the kernel's other keys are as the base has them: {now}")
+    boot = v.out(BOOT_ID)
+    keys(v, 1, *LEFT_KEYS)
+    wait(8)
+    v.picture("keys-a-short-press")
+    v.r.check(v.out(BOOT_ID) == boot, "one second restarts nothing")
+    keys(v, 0.2, "esc")
+    wait(5)
+    before = v.out(f"for i in $(seq 30); do [ \"$({LEAVE})\" = 0 ] && break; sleep 1; done; {LEAVE}")
+    v.qmp("system_powerdown")
+    wait(8)
+    asked = v.out(LEAVE)
+    v.r.check((before, asked) == ("0", "1"), f"a short press of the power button brings Plasma's question: {before}, {asked}")
+    keys(v, 0.2, "esc")
+    wait(5)
+
+    pid = steams_game(v, 289070)
+    v.out(f"systemd-run --user --quiet --unit=lab-notices dbus-monitor --session \"{NOTICES}\"")
+    wait(10)
+    drivers_lines(v, CARD_BACK, pid)
+    notice_of_the_card(v, "card-came-back", "now-*-steam-289070", "The graphics card stopped answering", 1)
+    wait(75)
+    v.picture("card-came-back-a-minute-later")
+    said = v.out("journalctl --user -b -o cat --no-pager -u lab-notices | grep -oE 'member=(Notify|CloseNotification|NotificationClosed)$' | sort | uniq -c | xargs")
+    v.r.check(said == "2 member=Notify", f"after a minute an ordinary message takes its place and is not closed, so it leaves the screen and stays in the desktop's list: {said}")
+    v.out(f"systemctl --user stop lab-game-289070; d=$(date '+%F %T'); printf '%s\\n' \"[$d] AppID 289070 no longer tracking PID {pid}, exit code 1\" \"[$d] Remove 289070 from running list\" >>{STEAMS_LOG}")
+    wait(15)
+    said = v.out("tgos why")
+    v.r.check(": the graphics card had stopped answering" in said, f"tgos why, after the game has closed:\n{said}")
+
+    pid = steams_game(v, 730)
+    wait(10)
+    drivers_lines(v, CARD_GONE, pid)
+    notice_of_the_card(v, "card-is-gone", "now-*-steam-730", "The graphics card stopped answering", 2)
+    stopped = v.out("sync; pkill -STOP -x kwin_wayland; sleep 1; ps -o stat= -C kwin_wayland")
+    v.r.check(stopped.startswith("T"), f"the desktop draws nothing more: {stopped}")
+    v.qmp("system_powerdown")
+    wait(30)
+    v.picture("card-dead-screen")
+    v.r.check(v.out(BOOT_ID) == boot and v.out("systemctl is-system-running") == "running", "with a desktop that draws nothing, a short press of the power button does nothing")
+    since = time.time()
+    keys(v, 7, *LEFT_KEYS)
+    v.another_start(boot)
+    notice_of_the_card(v, "card-the-next-login", "login", "The graphics card stopped answering before the PC was restarted", 3)
+    ends = v.out("sudo journalctl -b -1 --no-pager -o cat | grep -E 'Reached target .*(Reboot|Shutdown)|systemd-shutdown|Journal stopped|tgos-crash-shutdown' | tail -8")
+    v.r.check("Reached target" in ends, f"the three keys shut the PC down in order and restarted it, {time.time() - since:.0f} s until it was up again:\n{ends}")
+    v.r.check(not crash_state(v, True, "after the keys")["reports"], "TGOS does not call it a crash")
+    refused = refused_by_selinux(v)
+    v.r.check(not re.search(r"tgos|sysrq|journalctl|bash", refused), f"SELinux refused none of it; what it refused in this start:\n{refused or 'nothing'}")
+
+    boot = v.out(BOOT_ID)
+    v.out("sudo systemd-run --quiet --unit=lab-lock systemd-inhibit --what=shutdown --mode=block --who=lab --why=test sleep infinity; sleep 3; systemd-inhibit --list --no-pager; sync")
+    keys(v, 7, *LEFT_KEYS)
+    wait(40)
+    v.r.check(v.out(BOOT_ID) == boot and v.out("systemctl is-system-running") == "running", "while a program forbids a shutdown, holding the keys does nothing")
+    v.console_from = v.console_length()
+    keys(v, 0.5, *LEFT_KEYS)
+    v.another_start(boot)
+    v.r.check("sysrq: Resetting" in last_words(v), "the next press, a short one, restarts the PC at once, without closing anything")
+    v.r.say(json.dumps(crash_state(v, True, "after that")["reports"], indent=1))
+    v.runs("older", "after all of it")
+    v.verdict()
+
+
 # --- the release criteria --------------------------------------------------------------------------------------------------------------
 
 @case("", 60)
@@ -4087,7 +4204,9 @@ def days_without_a_restart(v: Edge):
 def hours_at_the_boot_menu(v: Edge):
     """Somebody opens the boot menu in the first start of an update and comes back after --hours. That is one start for the count, and the update stays."""
     v.update("good")
-    v.out("sudo grub2-editenv - set menu_show_once=1")     # what systemd's "restart into the boot menu" does
+    # What a desktop's "restart into the boot menu" writes. /boot is mounted read-only (E-207).
+    shown = v.out(f"{WRITABLE.format('/boot')}; sudo grub2-editenv - set menu_show_once=1; {AS_BEFORE.format('/boot')}; sudo grub2-editenv - list | grep menu_show_once")
+    v.r.check(shown == "menu_show_once=1", f"the next start shows its menu ({shown})")
     old = v.out(BOOT_ID)
     v.console_from = v.console_length()
     v.ssh("sudo systemctl reboot", 60)
@@ -4096,12 +4215,14 @@ def hours_at_the_boot_menu(v: Edge):
             break
         time.sleep(0.5)
     else:
+        v.picture("no-boot-menu")
         raise Failed("no boot menu on the console")
     v.type("\x1b[B\x1b[A")                                 # down and up again: the countdown ends, and the first entry is the chosen one
     for _ in range(int(v.hours * 6)):
         time.sleep(600)
         v.qmp("query-status")                              # an error when QEMU has ended
     v.r.check(v.ssh("true", 15)[0] != 0 and not re.search("Linux version|Booting `", v.console(100000)), f"the PC is still at its boot menu after {v.hours:g} hours")
+    v.picture("the-boot-menu-after-these-hours")
     v.type("\r")
     v.another_start(old)
     v.runs("good", "the update, started from the menu after these hours")
