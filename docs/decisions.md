@@ -224,6 +224,9 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-262](#d-262) | On a Wi-Fi network without a password the firewall lets nobody in to games and programs | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-22 |
 | [D-263](#d-263) | Only root asks systemd's services for containers, virtual machines, images and disks, and every open socket among the base's units is on a list that was read | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-22 |
 | [D-264](#d-264) | Performance counters, the kernel's encryption service, multipath TCP, and network tools in user namespaces are closed to programs without root, by small guards in the kernel | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
+| [D-340](#d-340) | A judge sees which published repairs the started kernel lacks: K-15, shown and not counted; `--require-fixes DAYS` is a relying party's own limit | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
+| [D-341](#d-341) | Network parts that programs reach in networks of their own (tunnels in routes, queues of the firewall, more kinds of devices) are closed there by the guards | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-23 |
+| [D-342](#d-342) | A newer Bazzite is noticed the same day by a program, put under TGOS in one step, and can be released alone with a short test plan; TGOS builds no kernel of its own | accepted; UNIT | 2026-12-23 |
 | [D-266](#d-266) | systemd's home areas and the helper for Kerberos networks start only on a PC that uses them | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
 | [D-267](#d-267) | `systemd-resolved` does not ask every computer of a network for a name | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
 | [D-268](#d-268) | Twelve programs more lose rights of root that no program of the image needs | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
@@ -7056,6 +7059,74 @@ does (2026-12-22)**
 - **Consequences:** profilers (`perf`, `rr`, Tracy's samples) need `sudo` or the file, and inside a container without root only the file helps; Go programs that listen take plain TCP, and `curl --mptcp` fails; DHCP clients, `tcpdump` and `tc` do not work inside containers that have a user namespace of their own, also those that root starts that way (`systemd-nspawn -U`, Incus), and in Protected Gaming Mode podman's own networks (`podman network create`, and so most projects of podman-compose) and Docker without root do not either (podman's seen in a VM). Containers with podman's usual network, Flatpak, Steam and Bluetooth go on. The guards are not measured, and no check of a verifier looks at them. Root can
   take them out.
 - **Evidence:** E-542, [record](../evidence/fixes/kernel-guards/README.md), `tests/test_kernel_guards.py`, `lab/small-kernel-vm.py`, the VM cases `kernel-parts-that-no-game-needs` and `androids-driver-and-programs`.
+
+### D-340
+
+**A judge sees which published repairs the started kernel lacks: K-15, shown and not counted (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-662). UNIT, with genuine measurements of 0.1.8 and of a developer build; **[UNTESTED]** on a PC.
+- **Context:** whoever takes over the kernel after an honest start can undo every protection, and no measurement of the start shows it. The way there is mostly a published flaw. 0.1.10's kernel has 552 by the kernel project's records. By reading, a program without root can reach 85 of them with the guards of [D-264](#d-264), of which [D-341](#d-341) closes four, and up to 107 on 0.1.10, which has none of these
+  (E-660, [record](../evidence/fixes/kernel-flaws-7.3.9/README.md)). The verdict said nothing about it: K-10 names the TGOS version that a kernel belongs to, and a kernel with a thousand published flaws passes it. SB-5 does this for GRUB ([D-183](#d-183)); the kernel had nothing like it.
+- **Decision:**
+  1. `data/reference/kernel-fixes.json` names, for each kernel of a TGOS version, the later versions of Linux that repaired published flaws which it has: the version, its day, and how many flaws. `tools/kernel-fixes.py` writes the whole file from the kernel project's CVE records and kernel.org's dates. Nobody edits it.
+  2. **K-15** looks up the kernel that the firmware measured into PCR 4: a warning with the first missing repair and its day, a pass when none is missing, `unknown` for a kernel of no TGOS version, without a list, or when MB-2 does not accept the way of the start, because then another kernel may run. It holds for both ways to start TGOS.
+  3. A list knows only what was published when it was read. When it is older than eight days, K-15 does not pass: a newer Linux with repairs came out every four to eight days since 7.3.3, so "nothing is missing" is not to be believed any more. A repair that an old list names as missing is still missing, so then K-15 warns all the same.
+  4. K-15 does not count for the verdict.
+  5. `tgos verify-result --require-fixes DAYS` lets a relying party set its own limit: the kernel (K-15) and GRUB (SB-5) must have every repair that has been out for longer than that, and the verifier's list of kernel repairs must not be older either. DAYS takes the place of the eight days here. How old its list for GRUB is, a result does not say: SB-5 names no day. Whoever keeps a verifier has to update both lists.
+- **Why it does not count:** it would fail every TGOS PC today, on the day of its newest version too, because Bazzite's kernel is a few days behind kernel.org at best. Epic's published list does not ask for it. And a number of flaws is not a danger by itself: many lie in parts that are not built, are closed, or need a device.
+- **Rejected alternatives and why:**
+  1. *Count it after a grace time (30 days).* A fair rule, and the switch for it is there for whoever wants it. As a part of TGOS's own verdict it would turn PCs `not_met` without any change on them, by a date that Bazzite sets. The question comes back when a version has stood on current kernels for some months.
+  2. *Withdraw old kernels from K-10.* That stays for a kernel with a flaw that is known to be used against TGOS's protections ([D-106](#d-106)); it is a decision about one kernel, made by a person.
+  3. *Count only flaws that a program can reach.* That needs a person or an AI tool to read some hundred records for each kernel (E-660), and the answer is a matter of judgement. The number by the version is a fact that anybody can check.
+  4. *Ask the running kernel for its version.* The PC's own word; the measurement is bound to the TPM.
+  5. *Let the verifier fetch the records itself.* 700 MB, from a server that then decides over verdicts. The list is part of what TGOS publishes and signs.
+- **Consequences:** every TGOS PC shows one more warning, in everyday words in the simple view ("not counted"). Somebody must run `tools/kernel-fixes.py` when a base changes or a verifier is updated; `tools/new-base.py --records` does it, and an old list makes K-15 `unknown`, not good. Older verifiers have no K-15; `--require-fixes` refuses their results.
+- **Evidence:** E-662, [record](../evidence/fixes/kernel-in-time/README.md), `tests/test_kernel_fixes.py`.
+
+### D-341
+
+**Network parts that programs reach in networks of their own are closed there by the guards (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-661). VIRTUAL: on a whole PC in a VM, and answer by answer with the real kernel in small VMs; no real PC and no game yet.
+- **Context:** a program without root can make a user namespace and a network of its own, and is its administrator there. Then it can ask the kernel for parts that only makers of routers and data centres use. [D-264](#d-264) closed packets by hand, traffic control and, in Protected Gaming Mode, the firewall's rules. The records of 2026 name more parts that are reached in the same way:
+  79 flaws in IPsec's settings (`xfrm`, `af_key`), 37 in tunnels, 26 in the tunnels that hang on routes (segment routing, IOAM, RPL), 11 in the queue that gives packets to a program (`nfnetlink_queue`), 7 in shared next hops. By reading, 7.3.9 still has four that such a program reaches: three in these parts and one in virtual routers (`vrf`) ([KI-380](known-issues.md)).
+- **Decision:** `tgos-kernel-guards` refuses more, all of it under its part `network-tools`:
+  1. In a network that belongs to a user namespace: the settings of IPsec (`NETLINK_XFRM`, and the four options that give a single socket rules for it) and the firewall's queue (NFQUEUE), in both modes.
+  2. There too: a route that puts packets into others, made or taken away, also as one of several ways, and every change of shared next hops. Other routes go on, those with several ways too: a PC with two routers has one, and podman copies it into a container. The guard reads every message, every part of a route and every one of its ways, however many there are; formerly it refused more than 128 messages in one piece.
+  3. In every program without root: a kind of socket or of network device that the kernel does not have yet is not loaded for it, except those that programs and containers use: Bluetooth, what the firewall is spoken to with, the administration of Wi-Fi and WireGuard, and the devices `veth`, `bridge`, `vlan`, `macvlan`, `macvtap`, `ipvlan`, `ipvtap`, `vxlan`, `wireguard`, `dummy` and `netkit`.
+     Old tunnels, PPP, `vrf`, `team`, `ifb`, InfiniBand and others come for root alone, and so does the kernel's part for NFQUEUE.
+
+  Root on the PC keeps all of it, for VPNs and the PC's own networks.
+- **Rejected alternatives and why:**
+  1. *Closing the modules for the whole PC* (`blacklist`, as [D-221](#d-221) does) for `sit`, `ip6_tunnel`, `vrf` and `nfnetlink_queue`. VPNs, IPv6 tunnels of providers and programs like OpenSnitch need them, as root. The guard tells the two apart.
+  2. *AMD's computing service (`/dev/kfd`) for a group only.* It holds nine of the 85 flaws, more than the network parts that this decision closes (four). [D-272](#d-272) said no, because Blender, video editors and local AI would fall back to the processor without a word. That still holds, and the newer kernel repairs all nine.
+  3. *The sound sequencer (`/dev/snd/seq`).* MIDI keyboards, music programs and the music of old Windows games use it.
+  4. *Core scheduling (`prctl`)* and *the file system's rare commands* (three and two flaws). By the records core scheduling costs speed at most; of the two in `ext4`, one can lose the data of the program's own file and one can damage the file system. Each would need a guard at a place that every program passes.
+  5. *Message queues of the old kind (`kernel.msgmni=0`).* It is not known which programs would stop.
+- **Consequences:** inside a container with a user namespace of its own, IPsec, routes with a tunnel, shared next hops, tunnels like `sit` and `gre`, and programs that read the firewall's queue do not work until `/etc/tgos/programs-may-use-network-tools` is there. Networks that podman makes work as D-264 says. Once root has loaded one of the modules, programs in networks of their own can use it, because the
+  kernel does not ask for it again (`qrtr` for example, which something in the image loads at the start of a VM). This is the smaller half of the answer to a kernel with published flaws: 4 of the 85 that were left. The larger half is [D-342](#d-342).
+- **Evidence:** E-661, [record](../evidence/fixes/kernel-guards/README.md), `tests/test_kernel_guards.py`, `lab/small-kernel-vm.py`, the VM case `kernel-parts-that-no-game-needs`.
+
+### D-342
+
+**A newer Bazzite is noticed the same day, put under TGOS in one step, and can be released alone with a short test plan (2026-12-23)**
+
+- **Status:** accepted (E-663). UNIT; the step made the lists of the last base change again, byte for byte. The daily look counts from the day its file is on `main`. The short way to a release has not been used yet **[UNTESTED]**.
+- **Context:** TGOS starts Bazzite's signed kernel unchanged (INV-17), so repairs of the kernel come with a new base and in no other way. From kernel.org to Bazzite's `stable` it took 3 to 10 days for the last versions, and one version was left out. TGOS's own part took 12 days the last time ([record](../evidence/fixes/kernel-in-time/README.md)):
+  a newer base was found when somebody looked, the change was a row of steps by hand, and it waited for everything else that a version brings.
+- **Decision:**
+  1. **A program looks once a day** (`.github/workflows/base-news.yml`) and keeps one issue open while Bazzite has a newer image than `dev` is built on.
+  2. **`tools/new-base.py VERSION`** changes everything about a base that needs no person and no VM, and prints the rest.
+  3. **A version that only brings a newer kernel** is the last published version with a new base and nothing else, with a test plan of its own ([steps](build-and-test.md#a-version-that-only-brings-a-newer-kernel)). It is the way when the current kernel has a published flaw that a program without root can use to become root or to change protections, or when the next version is more than two weeks away.
+  4. The comparison of the bases, the sweep of the new kernel's parameters and the release run stay. They found real faults in the last two base changes ([E-060](../DEVELOPMENT.md); [KI-276](known-issues.md), [KI-277](known-issues.md), [D-230](#d-230)).
+- **Rejected alternatives and why:**
+  1. *A kernel of TGOS's own, or Fedora's newer one on Bazzite's image.* TGOS would then sign a kernel itself, which no game's maker trusts (K-1 asks for a well-known signer), or lose what Bazzite's kernel has for handhelds, controllers and graphics. Its modules (NVIDIA, controllers) are built and signed for exactly this kernel.
+  2. *Always Bazzite's `testing`.* It is up to six days ahead, sometimes not at all, and sometimes behind (on 2026-12-23 it is older than `stable`), and it is what Bazzite itself does not want on every PC yet. `tools/new-base.py --tag testing` takes it for a flaw that cannot wait.
+  3. *New bases published without the lab.* A fault in a new kernel, such as KI-276's freeze, would reach every PC within a day.
+  4. *Live patches for the running kernel.* Nobody makes them for this kernel, and a module that changes the kernel's code is what lockdown and K-2 are there to refuse.
+  5. *A program that changes the base and publishes by itself.* The change logs and new programs with root's rights need a reader ([D-231](#d-231)).
+- **Consequences:** one more scheduled run on GitHub, which reads the registry for some seconds a day and may write issues, nothing else. A gap at Bazzite stays: on 2026-12-23 no Bazzite has Linux 7.3.10 or 7.3.11.
+- **Evidence:** E-663, [record](../evidence/fixes/kernel-in-time/README.md), `tests/test_new_base.py`, `tests/test_base_news.py`.
 
 ### D-266
 
