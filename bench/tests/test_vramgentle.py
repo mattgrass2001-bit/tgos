@@ -906,20 +906,98 @@ def test_a_cap_that_shrinks_stays_for_the_later_turns(pc, root, monkeypatch, tmp
 
 
 def test_a_picture_that_stands_still_is_a_sign_and_one_that_stands_too_long_an_alarm(pc, root, monkeypatch, tmp_path, capsys):
-    world = install(monkeypatch, World(pc, root, at=[[FREE + 100, {"touch": str(root / "still")}, None]]))
-    monkeypatch.setattr(vramgentle, "AFTER", 0.8)
-    assert vramgentle.run(pc, tmp_path / "out", options(plan="vsync:A", hold=0.4)) == 0                   # 0.5 s to the sign and 0.4 s of hold: no alarm (that is at 1.5 s here)
+    """No standstill of a process for 0.5 s can make this fail. Two places have a limit: 1 s for the driver between the sign and the alarm of the second run (it needs a look
+    between them), and 0.8 s for the driver right after the balloon's end (it needs a look in these seconds). The picture stands still from the balloon's first line on, and by then session.slice has lost memory already
+    (the card has 16 MiB less than the balloon fills fast), so every sign comes after the first eviction. The balloon needs 15 s and more to its cap, so no hold begins
+    before the sign. When the sign and the alarm have to come is computed for each look from the clock reading and the picture that this look had."""
+    world = install(monkeypatch, World(pc, root, at=[[0, {"touch": str(root / "still")}, None]], speed=0.5, free=FILL_TO - 16))
+    for name, value in (("AFTER", 0.8), ("SAMPLE", 0), ("BALLOON_SILENT", 60), ("ALARM_STILL", 60)):          # a sample in every pass; and in the first run no alarm while the balloon is there, however slow the machine is
+        monkeypatch.setattr(vramgentle, name, value)
+    look, end_balloon, looks = vramgentle.Watch.look, vramgentle.end_balloon, []
+
+    def noted(self, now):
+        """Every look since the balloon's start: its clock reading, how long the picture stood still by then, and what it left in the watch."""
+        shown = vramfull.read_shown(self.pictures.path)[0]
+        look(self, now)
+        if self.started is not None:
+            assert self.last_picture >= shown[-1] and self.last_picture in vramfull.read_shown(self.pictures.path)[0]          # the newest picture that was in the file before the look, or a newer one
+            looks.append({"now": now, "done": time.monotonic(), "still": now - max(self.last_picture, self.started), "sign": self.sign, "alarm": self.alarm,
+                          "row": self.row is not None, "balloon": self.balloon is not None})
+
+    def ended(child):
+        """When the balloon is ended, the window has seen that it must stand still, so no picture can come after it. From then on every standstill is longer than the
+        alarm's time, and still none may be an alarm, because the balloon is gone."""
+        if child is not None:
+            assert vramfull.comes_true(lambda: (root / "still.seen").exists(), 30)
+            monkeypatch.setattr(vramgentle, "ALARM_STILL", 0)
+        return end_balloon(child)
+    monkeypatch.setattr(vramgentle.Watch, "look", noted)
+    monkeypatch.setattr(vramgentle, "end_balloon", ended)
+
+    def sign_and_alarm_came_when_they_had_to(alarm_at):
+        """While the balloon is on the card: the sign in the first look with more than 0.5 s of standstill, the alarm in the first one with more than `alarm_at`, none earlier and none later."""
+        on_card = [x for x in looks if x["balloon"]]
+        assert all(b["now"] >= a["done"] for a, b in zip(looks, looks[1:]))          # each look has a clock reading of its own, not one from before the last look
+        for i, x in enumerate(on_card):
+            stood = [y["still"] for y in on_card[:i + 1] if y["row"]]
+            assert (x["sign"] is not None) == any(s > 0.5 for s in stood) and (x["alarm"] is not None) == any(s > alarm_at for s in stood), (i, x)
+        return on_card
+
+    assert vramgentle.run(pc, tmp_path / "out", options(plan="vsync:A", hold=0.4)) == 0
     r = result(tmp_path / "out", "00-vsync-A")
-    assert r["first_sign"]["kind"] == "no new picture for 0.5 s" and r["alarm"] is None and r["counts"]["commit_failed"] == 0 and r["seen_live"]["commit_failed"] == 0
-    assert 0.5 < r["first_sign"]["seconds_after_balloon_start"] and r["pictures"]["squeeze_and_hold"]["longest_gap_s"] > 0.8
-    after = r["pictures"]["after"]                                           # the picture still stood in the 0.4 s after the balloon: that is a number of the turn, not an alarm
-    assert after["pictures"] == 0 and after["end_monotonic"] - r["first_sign"]["monotonic"] > 1.5 - 0.5
+    sign, evicted, squeezed, after = r["first_sign"], r["first_eviction"], r["pictures"]["squeeze_and_hold"], r["pictures"]["after"]
+    assert sign["kind"] == "no new picture for 0.5 s" and r["alarm"] is None and r["counts"]["commit_failed"] == 0 and r["seen_live"]["commit_failed"] == 0
+    on_card = sign_and_alarm_came_when_they_had_to(60)
+    first, saw = next(i for i, x in enumerate(on_card) if x["row"]), next(i for i, x in enumerate(on_card) if x["sign"])
+    # 0.001 in the lines below: the result's times are rounded
+    assert 0.5 <= sign["seconds_after_balloon_start"] and on_card[saw]["done"] - 0.001 <= sign["monotonic"] <= on_card[saw + 1]["now"] + 0.001          # written down in the pass that saw it
+    assert r["times"]["balloon"]["end_monotonic"] - sign["monotonic"] >= 0.4 - 0.001
+    assert sum(x["now"] >= on_card[saw + 1]["now"] + 0.4 for x in on_card) <= 2          # the hold is no longer either: when a pass begins after it, that pass is the last one, and one look follows the loop
+    # The squeeze begins with the first eviction, which the pass of the first look at the balloon's line found at the latest. The longest standstill in it is the one in the window's own file.
+    assert r["pictures"]["squeeze_and_hold_begins_with"] == "the first eviction" and squeezed["begin_monotonic"] == evicted["monotonic"] <= on_card[first + 1]["now"] + 0.001
+    begin, end = squeezed["begin_monotonic"], squeezed["end_monotonic"]
+    assert end == r["times"]["balloon"]["end_monotonic"]
+    inside = [t for t in vramfull.read_shown(tmp_path / "out/00-vsync-A/shown.csv")[0] if begin < t < end]
+    assert abs(squeezed["longest_gap_s"] - max(b - a for a, b in zip([begin, *inside], [*inside, end]))) <= 0.002
+    # The picture still stood in the 0.8 s after the balloon: that is a number of the turn, not an alarm (r["alarm"] above), though each of these looks saw a standstill longer than the alarm's time.
+    later = [x for x in looks if not x["balloon"]]
+    assert later and all(x["still"] > 0 and x["alarm"] is None for x in later)
+    assert after["pictures"] == 0 and after["end_monotonic"] - sign["monotonic"] > 1.5 - 0.5          # 0.4 s of hold and 0.8 s after it, each at the least
+
     world.ends.clear()
+    looks.clear()
+    monkeypatch.setattr(vramgentle, "ALARM_STILL", 1.5)
     assert vramgentle.run(pc, tmp_path / "out2", options(plan="vsync:A,vsync:B", hold=30)) == 3            # the hold is longer than the alarm's time
     r = result(tmp_path / "out2", "00-vsync-A")
     assert r["first_sign"]["kind"] == "no new picture for 0.5 s" and r["alarm"] == "no new picture for 1.5 s" and not (tmp_path / "out2/01-vsync-B").exists()
-    assert r["times"]["balloon"]["end_monotonic"] - r["first_sign"]["monotonic"] < 20                    # the balloon was ended at the alarm, not at the end of the hold
+    on_card = sign_and_alarm_came_when_they_had_to(1.5)
+    assert sum(x["alarm"] is not None for x in on_card) == 2                  # the balloon was ended at the alarm, not at the end of the hold: after the look that saw it only the one that follows the loop
+    assert r["times"]["balloon"]["end_monotonic"] - r["first_sign"]["monotonic"] < 20          # the same in seconds: about 1 s on a quiet machine, and the hold is 30 s
     put_back_in_order(world)
+
+
+def test_a_sign_that_only_the_look_at_the_balloon_s_end_sees_is_written_down(pc, root, monkeypatch, tmp_path):
+    """KWin's line comes in the pass that ends the hold, after its look (hold=0: the pass that sees the balloon saturated). The driver stands still there until the line can be
+    read. The look that follows the loop reads it while the balloon is still on the card, so the result must not say that there was no sign."""
+    world = install(monkeypatch, World(pc, root))
+    monkeypatch.setattr(vramgentle, "SIGN_STILL", 60)
+    monkeypatch.setattr(vramgentle, "ALARM_STILL", 60)
+    watches = []
+
+    def saturated(watch):
+        if watch.row is None or watch.row["phase"] != "hold":
+            return False
+        watches.append(watch)
+        log_line(root, INVALID)
+        return True
+    stand_still_after_a_look(monkeypatch, saturated, until=lambda noted: not watches[0].follower.queue.empty())
+    assert vramgentle.run(pc, tmp_path / "out", options(plan="tearing:B", hold=0, at_first_sign="true")) == 0
+    r = result(tmp_path / "out", "00-tearing-B")
+    assert r["seen_live"]["commit_failed"] == 1 and r["first_sign"] is not None and r["first_sign"]["kind"] == "commit_failed" and r["alarm"] is None
+    assert r["first_sign"]["asked_mib"] == FREE == r["saturated_at_mib"] and r["first_sign"]["monotonic"] >= r["times"]["balloon"]["end_monotonic"]
+    assert r["asked_mib_at_signal"] is None and r["at_first_sign"] is None    # the balloon is ended now: nothing is left to signal or to start
+    assert r["pictures"]["squeeze_and_hold_begins_with"] == "the balloon's hold"          # and the squeeze did not begin with a sign at its end
+    put_back_in_order(world, "B")
 
 
 ALARMS = [

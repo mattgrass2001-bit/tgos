@@ -74,7 +74,7 @@ result.json, every field. Times named ..._monotonic are seconds of CLOCK_MONOTON
                         sign can be in the line after this one. And this program reads the journal's line later than it was written, so the level can be newer
                         too (on the PC in E-446: 16022 MiB written down, 15974 MiB in the log when KWin's line came)}
   after_sign_mib        the option --after-sign-mib
-  asked_mib_at_signal   what the balloon had asked for when it was told to stop growing; null: there was no sign, so it was not told
+  asked_mib_at_signal   what the balloon had asked for when it was told to stop growing; null: there was no sign, or only the look at the balloon's end saw it, so it was not told
   alarm                 null, or what the alarm was, in words; "after the turn: ..." if it was found only after the last turn
   saturated_at_mib      null, or the level at which a new block got no room on the card
   hold_s                the option --hold
@@ -850,7 +850,7 @@ def turn(pc: Pc, n: int, mode: str, arm: str, folder: Path, o: argparse.Namespac
     samples, sample_due = [], 0.0
     marks: dict = {}                                                          # the times of the phases, on the monotonic clock
     first_sign = first_eviction = hold_at = start_sample = after_sample = void = note = at_signal = None
-    low_set = slice_started = False
+    low_set = slice_started = sign_at_end = False
     start_units: dict[str, int] = {}
     group = slice_folder(pc) / f"{BALLOON}.scope"
 
@@ -876,6 +876,13 @@ def turn(pc: Pc, n: int, mode: str, arm: str, folder: Path, o: argparse.Namespac
             seen = time.monotonic()                                           # not of the pass's begin (`now` and the sample's own row are older by the look)
             first_eviction = {"monotonic": round(seen, 3), "seconds_after_balloon_start": round(seen - watch.started, 3),
                               "asked_mib": watch.row["asked_mib"] if watch.row else None, "session_mib": s["session"] >> 20}
+
+    def sign_seen() -> dict:
+        """The first sign, for the result: the balloon's level and the time of this moment."""
+        watch.read_log(time.monotonic())                                      # the look read the balloon's log before the journal: its level by now, not the one of a moment before
+        seen = time.monotonic()                                               # not the pass's `now`: the look and the sample took their time, on a busy PC much of it
+        return {"kind": watch.sign, "monotonic": round(seen, 3), "seconds_after_balloon_start": round(seen - watch.started, 3),
+                "asked_mib": watch.row["asked_mib"], "resident_mib": watch.row["resident_mib"]}
 
     def watch_for(seconds: float, out, whatever: bool = False) -> None:
         """Look and sample for so long. An alarm ends it early (not with `whatever`), and so does a request to stop."""
@@ -951,11 +958,8 @@ def turn(pc: Pc, n: int, mode: str, arm: str, folder: Path, o: argparse.Namespac
                     if watch.row is None:
                         switch_on(pc)                                     # in force already, unless the slice came only with the scope or somebody changed it
                     if first_sign is None and watch.sign:
-                        watch.read_log(time.monotonic())                  # the look read the balloon's log before the journal: its level by now, not the one of a moment before
-                        seen = time.monotonic()                           # not `now`: the look and the sample above took their time, on a busy PC much of it
-                        first_sign = {"kind": watch.sign, "monotonic": round(seen, 3), "seconds_after_balloon_start": round(seen - watch.started, 3),
-                                      "asked_mib": watch.row["asked_mib"], "resident_mib": watch.row["resident_mib"]}
-                        signal_at = watch.row["asked_mib"] + o.after_sign_mib, seen + further
+                        first_sign = sign_seen()
+                        signal_at = watch.row["asked_mib"] + o.after_sign_mib, first_sign["monotonic"] + further
                         if o.at_first_sign:
                             hook = start_at_first_sign(o.at_first_sign, folder)
                     if signal_at and (watch.row["asked_mib"] >= signal_at[0] or now >= signal_at[1] or watch.row["phase"] == "hold"):
@@ -979,6 +983,8 @@ def turn(pc: Pc, n: int, mode: str, arm: str, folder: Path, o: argparse.Namespac
                 sample_due = 0.0
                 sample(marks["balloon"][1], csv)                          # once more, so that nothing that happened since the last sample is missed
                 watch.look(time.monotonic())                              # and since the last look
+                if first_sign is None and watch.sign:                     # no pass wrote it down. The balloon is ended now, so nobody is signalled and no command is started
+                    first_sign, sign_at_end = sign_seen(), True
                 watch.balloon = None                                      # from here on its end is this program's doing
                 end_balloon(kids["balloon"])
                 if kids["balloon"].returncode == 1 and not Asked.stop:
@@ -1017,8 +1023,10 @@ def turn(pc: Pc, n: int, mode: str, arm: str, folder: Path, o: argparse.Namespac
                 "without_vsync": vramfull.tearing_pictures(pictures, begin, until)}
 
     # squeeze_and_hold begins with the first eviction or the first sign, whichever came first; without both, with the hold of a balloon that is at its level
-    squeeze = [x["monotonic"] for x in (first_eviction, first_sign) if x] or ([round(hold_at, 3)] if hold_at else [])
-    begins_with = (None if not squeeze else "the balloon's hold" if not (first_eviction or first_sign) else
+    # (a sign that only the look at the balloon's end saw is later than these seconds, and nothing begins with it)
+    begin_sign = None if sign_at_end else first_sign
+    squeeze = [x["monotonic"] for x in (first_eviction, begin_sign) if x] or ([round(hold_at, 3)] if hold_at else [])
+    begins_with = (None if not squeeze else "the balloon's hold" if not (first_eviction or begin_sign) else
                    "the first eviction" if first_eviction and first_eviction["monotonic"] == min(squeeze) else "the first sign")
 
     def memory(name: str) -> dict:

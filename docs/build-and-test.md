@@ -307,7 +307,7 @@ compare with what the stand-in processes wrote themselves and not with a rate th
 calls where seconds were measured; let a stand-in say that it has reached a state and wait for that; and never add a retry, a skip or
 only a wider number. Whether the test or the tool is at fault is asked each time: in PR 271 one of the two failures was the tool's
 ([record](../evidence/fixes/vram-full/tearing/README.md)). Never use the tool on the real card test or on anything else that holds
-something on the owner's PC: a stopped program cannot answer until it is continued.
+something on the development PC: a stopped program cannot answer until it is continued.
 
 **Fuzzing.** `tests/test_fuzz_regression.py` runs a fixed number of mutated inputs through every parser, the policy and
 the verifier's HTTP front end in each unit run (E-218). For a longer run of the same targets, from the repository's root:

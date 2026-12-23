@@ -87,7 +87,7 @@ The tests of `run-on-pc.sh` stand in for `vramgentle.py` with a program that wri
 
 **Not tried on the PC, and still [UNTESTED] there:** the commands that put things back by hand, the debug burst (no debug turn had a first sign), an end by a signal or a kill, and these changes made after the run: the
 check for other runs, the publish step's check for names, how the script checks `THROUGH_MIB`, where the pause of `debugburst.sh` writes its output, and the driver's clock
-readings at the first sign and at the hold (below).
+readings at the first sign and at the hold and the other corrections of 2026-12-23 (both below).
 
 **The driver's clock readings (changed on 2026-12-22 after the run; UNIT; on the PC [UNTESTED]).** Two unit tests failed by chance on a busy GitHub runner. One of the
 two faults was in the driver. In each pass of its loop it read the clock first, then looked at the pictures, the balloon's log and the journal and took a sample, and then
@@ -97,7 +97,8 @@ little before the driver had read the line. The level written down for the first
 balloon's log once more when it has seen the first sign and takes the time after that. The hold counts from a reading taken after the signal was sent, or after the balloon
 was seen at its level, and its end is asked of the clock anew. Unless an alarm, a request to stop or the balloon's own end cuts it short, a hold now lasts at least `--hold`.
 Four new test cases and the changed test of the growth by time make the driver stand still at these places; the five fail on the driver of the run. One more counts the
-passes of a hold when every look is slow: no pass more than the time asks for. The first eviction's time and the times in `samples.csv` are still those of the pass's begin.
+passes of a hold when every look is slow: no pass more than the time asks for. The times in `samples.csv` are still those of the pass's begin (the first eviction's time
+was too, until the change below).
 
 How much this was on the PC, from the published files of the 15 turns that have a `samples.csv` (the turn by hand has none): 784 of the 825 gaps between two lines are
 0.300 to 0.310 s, which is three pauses of 0.1 s and the work of three passes. So a pass's work took a few thousandths of a second. Of the other gaps, 33 are shorter, and
@@ -111,6 +112,33 @@ The other fault was in a test, which took for granted that the balloon's log alr
 blocks of one tick and then writes its line. By the code, `first_sign.asked_mib` can therefore be one line of the balloon's log older than the blocks that caused the sign;
 that was seen in a unit test and not on the PC. It can also be newer, because the driver reads KWin's line later than KWin wrote it. In E-446 it was newer: 16022 MiB written
 down, and 15974 MiB in the balloon's last line before KWin's line.
+
+**More places of the same kind (changed on 2026-12-23; UNIT; on the PC [UNTESTED]).** After that, the unit tests of the gentle test were run under random stalls
+([`tools/stall.py`](../../../../tools/stall.py), described in [build-and-test.md](../../../../docs/build-and-test.md#unit-tests)), and each test that failed was made to fail every
+time with one standstill at one place before anything was changed. Most of the faults were the tests' own: they compared the driver's numbers with rates and levels that
+the stand-in programs keep only on a quiet machine, or slept where they had to wait for another process. They now compare with what the stand-ins wrote themselves, with the
+driver's own clock and with the order of the driver's steps. Six faults were the tools':
+
+1. The first eviction's time was that of the pass's begin, and its level came from the balloon's log as the look had read it. Both are taken anew at the moment it is
+   written down, as for the first sign.
+2. A turn read the monotonic clock and UTC one after the other and dated everything by their difference. A driver that stood still between the two readings shifted every
+   time in UTC of that turn, and with it which of KWin's lines count as written during the squeeze. The pair is read three times now, and the pair that took the least time
+   counts. On the PC, from the published files: in all 16 turns the difference between the two clocks is the same to 0.001 s, so no turn had this.
+3. A look reads the balloon's log first and the journal second. A look that found no line of the balloon yet, and then stood still, judged the journal's lines as lines from
+   before the balloon: a real sign was counted in `signs_without_balloon` and not acted on, and the balloon grew on until the next sign or an alarm. The look reads the log
+   once more before it judges such lines. On the PC, from the published files: the balloon's first line came 0.078 to 0.087 s after its start in the 15 turns, and the five
+   lines that were counted without the balloon (KWin's "Atomic commit failed: EBUSY") were written 1.9 to 2.0 s before the balloon's start. No sign was lost there.
+4. Ctrl+C ends the test's children too. A look that had asked "did somebody end the test?" just before the signal, and found a child gone just after it, raised an alarm
+   where the turn should have said that somebody ended the test. The look asks again before it believes that a child ended by itself. Everything was put back either way.
+5. A wait of both tools (`vramfull.comes_true`) did not ask once more when its time was over, so what came true while the program stood still past the limit was lost.
+6. When the hold is over, the driver looks once more while the balloon is still on the card. A sign that only this look saw was counted (`seen_live`) and never written
+   down: `first_sign` was null, which reads as "no sign", and the cap for the later turns did not learn from it. It is written down now. Nobody is signalled and the command
+   of `--at-first-sign` is not started, because the balloon is ended at that moment, and `squeeze_and_hold` does not begin with such a sign. On the PC, from the published
+   files: in the 16 turns every line that was seen (`seen_live`) is one of those counted in `signs_without_balloon`, or the turn has a `first_sign`. None was lost this way.
+
+Each has a unit test that fails without it. Not changed, and now said in the driver's description of `signs_without_balloon`: a line of the journal is judged by when the
+driver reads it and not by when it was written. A line from just before the balloon that is read only after the balloon's first line counts as the balloon's first sign and
+stops it. That is the cautious side, and a unit test holds it.
 
 ### First, one turn by hand
 
