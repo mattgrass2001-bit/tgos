@@ -215,7 +215,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-243](#d-243) | Protected Gaming Mode refuses `ryzen_smu`, a signed driver that hands root the processor's registers, by a measured word; nothing loads it by itself any more | accepted for the version after 0.1.10 |
 | [D-244](#d-244) | `ptrace_scope=1` in General Mode too: a program attaches only to programs that it started | accepted for the version after 0.1.10 |
 | [D-260](#d-260) | Only root and the group `kvm` open the kernel's helpers for virtual machines, and no program makes the kernel load their sockets | accepted for the version after 0.1.10; VIRTUAL | 2026-12-22 |
-| [D-262](#d-262) | On a Wi-Fi network without a password the firewall lets nobody in to games and programs | accepted for the version after 0.1.10; @@LEVEL262@@ | 2026-12-22 |
+| [D-262](#d-262) | On a Wi-Fi network without a password the firewall lets nobody in to games and programs | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-22 |
 | [D-263](#d-263) | Only root asks systemd's services for containers, virtual machines, images and disks, and every open socket among the base's units is on a list that was read | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-22 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
@@ -6721,7 +6721,7 @@ does (2026-12-22)**
 
 **On a Wi-Fi network without a password the firewall lets nobody in to games and programs (2026-12-22)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-389). @@LEVEL262@@; **[UNTESTED]** on a PC.
+- **Status:** accepted, for the version after 0.1.10 (E-389). VIRTUAL (developer build); **[UNTESTED]** on a PC.
 - **Context:** the firewall's usual zone, Fedora's `FedoraWorkstation`, lets every other computer in from port 1025 up, on every network. At home that is wanted: people host games, stream from one PC to another and pair their phone. In a hotel or a café the same ports are open to
   strangers ([KI-310](known-issues.md), [record](../evidence/fixes/open-wifi/README.md)). [D-242](#d-242) closed the one program of the base that answered them; what the owner starts still does.
 - **Decision:** a script of NetworkManager (`pre-up.d/90-tgos-open-wifi`) puts a Wi-Fi network that needs no password into firewalld's own zone `public`, before NetworkManager calls the network ready. "No password" means no key at all, or the newer encryption without one (OWE, "Enhanced

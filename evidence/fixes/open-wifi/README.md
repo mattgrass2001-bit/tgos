@@ -29,7 +29,7 @@ reach whatever waits on the PC: a game that hosts, Steam, KDE Connect, a program
 | The script with stand-ins for `nmcli` and `busctl`: each row of the table, other events, a network that is gone, a firewall and a NetworkManager that say no, a PC without firewalld; and the build's step | UNIT | `tests/test_open_wifi.py` |
 | What `nmcli` says about such networks when a setting is not there; `nmcli device modify` changes the zone of the connection and not of the saved network | UNIT, NetworkManager 1.46 of Ubuntu, not the base's | by hand |
 | That a zone given in this way is asked for again after a reload, that DHCP is not started again by it, and that it is allowed while the script runs | read, not run | `src/core/devices/nm-device.c` of 1.58.1, the base's version |
-| A whole PC with two simulated radios (`mac80211_hwsim`), one of them an access point in a network namespace of its own | @@SEEN389@@ | the VM case `a-wifi-network-without-a-password` |
+| A whole PC with two simulated radios (`mac80211_hwsim`), one of them an access point in a network namespace of its own | VIRTUAL: 14 of 14 checks with a developer build ([output](vm/this-build.txt)); the published 0.1.9 fails 4 of them ([output](vm/published-0.1.9.txt)) | the VM case `a-wifi-network-without-a-password` |
 
 Not shown: a real Wi-Fi card and a real access point; a hotel's sign-in page; IPv6 and UDP from the other computer; how System Settings shows the zone.
 
