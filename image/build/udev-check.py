@@ -783,11 +783,19 @@ def check(root: Path) -> list[str]:
             and not ((f.name, text) in KNOWN_GDU and what.startswith(f"changes a property that {TAKER} reads"))]
 
 
+def nothing_read(root: Path) -> list[str]:
+    """Without the base's files check() finds nothing, and that must not count as a base that was read (E-734)."""
+    names = {f for f, _ in (*KNOWN, *KNOWN_LINES, *KNOWN_GDU) if f.endswith(".rules") and "-tgos-" not in f}
+    if any((root / d / name).is_file() for d in RULES for name in names):
+        return []
+    return [f"none of the base's {len(names)} rules that were read is there: where does the base keep its udev rules now?"]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default="/", type=Path)
     a = ap.parse_args()
-    bad = check(a.root)
+    bad = check(a.root) + nothing_read(a.root)
     for line in bad:
         print("udev-check:", line, file=sys.stderr)
     if not bad:
