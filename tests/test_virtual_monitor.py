@@ -18,7 +18,7 @@ START = '''#!/usr/bin/env bash
 RES="${SUNSHINE_CLIENT_WIDTH:-1920}x${SUNSHINE_CLIENT_HEIGHT:-1080}"
 NAME="sunshine-vmon"
 echo "Creating virtual display with resolution: $RES"
-krfb-virtualmonitor --resolution "$RES" --name "$NAME" --password "sunshinepass" --port 5905 &
+krfb-virtualmonitor --resolution "$RES" --name "$NAME" --password "one-for-all" --port 5905 &
 echo $! > /tmp/sunshine-vmon.pid
 
 # Wait for KDE to register the new display
@@ -79,7 +79,7 @@ PASSWORD = re.compile(r"--resolution 1280x720 --name sunshine-vmon --password (\
 def test_the_scripts_can_be_read(base, name):
     assert vm.main(base) is None and subprocess.run(["bash", "-n", base / name]).returncode == 0
     text = (base / name).read_text()
-    assert "sunshinepass" not in text and "/tmp/" not in text
+    assert "one-for-all" not in text and "/tmp/" not in text
 
 
 def test_the_display_gets_a_network_that_leads_nowhere(pc):
@@ -138,7 +138,7 @@ def test_the_build_stops_when_the_lines_are_others(base, name, text, monkeypatch
 @pytest.mark.parametrize("name", ["etc/xdg/autostart/x.desktop", "usr/bin/x", "usr/lib/systemd/user/x.service", "usr/libexec/x", "usr/share/applications/x.desktop", "usr/share/dbus-1/services/x.service", "usr/share/ublue-os/just/x.just"])
 def test_the_build_stops_when_something_else_starts_the_program(base, name):
     put(base, name, "Exec=krfb-virtualmonitor --password x\n")
-    assert name in vm.main(base) and "sunshinepass" in (base / vm.START).read_text()
+    assert name in vm.main(base) and "one-for-all" in (base / vm.START).read_text()
 
 
 def test_the_image_has_it():

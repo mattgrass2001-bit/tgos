@@ -22,7 +22,7 @@ AS_READ = {                                                                     
 PROGRAM = re.compile(rb"krfb-virtualmonitor")
 ITS_OWN = {START, "usr/share/applications/org.kde.krfb.virtualmonitor.desktop"}  # the second one says what KWin lets it do, and is not in the menu
 LOOKED_AT = ("etc", "usr/bin", "usr/lib/systemd", "usr/libexec", "usr/share/applications", "usr/share/dbus-1", "usr/share/ublue-os/just")
-OLD = 'krfb-virtualmonitor --resolution "$RES" --name "$NAME" --password "sunshinepass" --port 5905 &\n'
+OLD = re.compile(r'^krfb-virtualmonitor --resolution "\$RES" --name "\$NAME" --password "[^"$]+" --port 5905 &\n', re.M)
 NEW = '''# TGOS (D-301): the program also offers the display over VNC. Nothing here uses that, so it gets a network that leads nowhere, and a password that nobody is told.
 alone=(unshare --map-current-user --net --)
 "${alone[@]}" true 2>/dev/null || alone=()
@@ -43,9 +43,9 @@ def main(root: Path) -> str | None:
     if others:
         return f"something else starts krfb-virtualmonitor, which opens a port to the network: {', '.join(others)}"
     start, stop = (root / START).read_text(), (root / STOP).read_text()
-    if start.count(OLD) != 1 or start.count(OLD_NUMBER) != 1 or stop.count(OLD_NUMBER) != 3 or stop.count(f'"$(cat {OLD_NUMBER})"') != 1:
+    if len(OLD.findall(start)) != 1 or start.count(OLD_NUMBER) != 1 or stop.count(OLD_NUMBER) != 3 or stop.count(f'"$(cat {OLD_NUMBER})"') != 1:
         return f"/{START} or /{STOP} does not have the lines that TGOS changes"
-    (root / START).write_text(start.replace(OLD, NEW).replace(OLD_NUMBER, NEW_NUMBER))
+    (root / START).write_text(OLD.sub(lambda _: NEW, start).replace(OLD_NUMBER, NEW_NUMBER))
     (root / STOP).write_text(stop.replace(OLD_NUMBER, NEW_NUMBER))              # inside "$(cat ...)" the quotes are a pair of their own
     return None
 
