@@ -86,7 +86,9 @@ result.json, every field. Times named ..._monotonic are seconds of CLOCK_MONOTON
   void                  null, or why KWin did not tear (then the balloon was not started)
   stopped               null, or "somebody ended the test"
   note                  null, or something unusual that is no alarm
-  first_eviction        null, or {monotonic, seconds_after_balloon_start, asked_mib, session_mib}: the first sample in which session.slice held 8 MiB less than at the start
+  first_eviction        null, or {monotonic, seconds_after_balloon_start, asked_mib, session_mib}: the first sample in which session.slice held 8 MiB less than at the
+                        start. session_mib is that sample's. monotonic and asked_mib are as for first_sign: when this program wrote it down, and the balloon's level
+                        in the last line of its log at that moment, which this program reads anew then
   pictures              before, squeeze_and_hold, after: null or {begin_monotonic, end_monotonic, begin_utc, end_utc, pictures, pictures_per_s, longest_gap_s,
                         without_vsync: how many pictures were shown with tearing}; squeeze_and_hold_begins_with: null, "the first eviction", "the first sign" or
                         "the balloon's hold"

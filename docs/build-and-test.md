@@ -289,6 +289,26 @@ the last command in the checkout itself. Expected on the development PC, which t
 
 Show that a new test fails on the old code before it counts ([CLAUDE.md](../CLAUDE.md), "Prove, then claim").
 
+**Tests that depend on timing.** A test that starts processes and compares their times can pass on a quiet PC and fail on a busy one: on
+GitHub's runner one process of a test was seen to get no time for 0.13 s, and two tests of `bench/vramgentle.py` failed by that in a pull
+request that did not touch them (PR 271). `tools/stall.py` finds such tests. It starts a command and stops one of its processes at random
+for a moment, again and again, as a busy machine does:
+
+```
+PYTHONPATH=src python3 tools/stall.py --seed 3 -- python3 -m pytest -q -p no:cacheprovider bench/tests/test_vramgentle.py
+PYTHONPATH=src python3 tools/stall.py --stall 0.1,0.5 --every 0.05 --seed 3 -- python3 -m pytest ... -k 'one_test'    # harder, for one test
+```
+
+It exits with the command's own exit code and prints the number of stalls. A run under it is a search and not a proof: another `--seed`
+draws other stalls, and the same seed does not hit the same processes twice. So a failure it finds is then made to happen every time,
+with one `time.sleep` at the place in question, before anything is changed. A test that is new or changed and starts processes should
+pass ten seeds. What made such tests hold in PR 271 and after it: compare only clock readings of one process that come in a known order;
+compare with what the stand-in processes wrote themselves and not with a rate that they are expected to keep; count looks, lines and
+calls where seconds were measured; let a stand-in say that it has reached a state and wait for that; and never add a retry, a skip or
+only a wider number. Whether the test or the tool is at fault is asked each time: in PR 271 one of the two failures was the tool's
+([record](../evidence/fixes/vram-full/tearing/README.md)). Never use the tool on the real card test or on anything else that holds
+something on the owner's PC: a stopped program cannot answer until it is continued.
+
 **Fuzzing.** `tests/test_fuzz_regression.py` runs a fixed number of mutated inputs through every parser, the policy and
 the verifier's HTTP front end in each unit run (E-218). For a longer run of the same targets, from the repository's root:
 `PYTHONPATH=src python3 evidence/fixes/parser-fuzz/campaign.py SECONDS SEED [TARGET,...]`. It exits with 1 on a finding
