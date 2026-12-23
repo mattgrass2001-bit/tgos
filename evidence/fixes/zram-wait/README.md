@@ -74,7 +74,7 @@ update did before D-214. Nine states on the same build ([output](places.txt)). A
 | names from `80` on (86,289) | no | the version before, at the fifth start, after 167 s. Here each start ends early: `Failed to execute /sbin/init, giving up: Input/output error` |
 | names from `f0` on (10,722) | no | the same, after 199 s |
 | names from `b0` on (53,606) | no | kernel panic: PID 1 cannot load `libgcc_s`. The watch ended there |
-| names from `fe` on (1,319) | no | the update's login after ##fe s ([output](last-place.txt)). `rpm-ostree` cannot answer there, so that it is the update is known from the journal: this start required fs-verity, and the version before never does here |
+| names from `fe` on (1,319) | no | not the same each time: a login at the first start in two runs ([35 s](earlier-run-1.txt) in one of them), but in a third neither a login nor an emergency shell in 720 s ([output](last-place.txt)) |
 
 And with single files taken away ([output](single-files.txt)):
 
@@ -94,8 +94,9 @@ We did not know that at first. The first version of this case expected a wait wi
 then written down as a prediction (commit `f64d7471`) before the state with both files was tried, and so was the reason for the restarts (`4ecb4dd1`). Both came true
 ([four states](earlier-run-2.txt), and the tables).
 
-Of the fourteen states in the tables thirteen went on as the case expected. The fourteenth is `fe`: the case expected that `rpm-ostree` names the version, and ended with an error. What it expects
-there now was written down afterwards.
+Of the fourteen states in the tables thirteen went on as the case expected. The fourteenth is `fe`. There the case ended with an error, because the PC came to its login but `rpm-ostree` could not
+answer. Started once more, the same state came to no login: `systemd-nsresourced`, `systemd-oomd` and `systemd-resolved` were started again and again. Why it differs was not looked into, for no start
+waited for `/dev/zram0` there, and the case leaves this state out now.
 
 ## With the fix
 
@@ -132,12 +133,12 @@ These outputs are not kept.
 - `places.txt`, `single-files.txt`: the chosen states on the same build, run 51372862704, commit `4ecb4dd1`. The last state in `places.txt`, `fe`, ended early (above).
 - `earlier-run-1.txt` and `earlier-run-2.txt`: twelve and four of these states in two runs before, 51327311230 (`4f128c4d`) and 51352129432 (`7db21049`). The first watched each state for 330 s only and did not
   see that the PC restarts by itself.
-- `last-place.txt`: the state `fe` again, run ##run2, commit ##commit2.
+- `last-place.txt`: the state `fe` again, run 51398098480, commit `a7f0fe8a`.
 - `fixed-stopped-walk.txt`, `fixed-first-walk.txt`: on `dev-g825197a`, run 51356665833, commit `942595d8`.
 - `second-sighting.txt`: from the log of run 51025491686, job "clock", whose first lines name the build `dev-g0c2a0a4`. Colours are taken out, and the lines of other cases are left out.
 - `lab-runs-2026-12-22.txt`: the runs that were searched.
 - The cases are in `lab/edge-cases.py` (search for KI-232), their tests in `tests/test_edge_cases_lab.py`.
 
-A line that begins with `+++ FAILED` is a failed check of the lab; in `first-walk-1.txt` and `first-walk-2.txt` that is the fault that the case is for, in `places.txt` it
-is the state `fe`, and in `earlier-run-1.txt` it is the two wrong expectations. `FAILED` alone on a line is systemd's, for a service.
+A line that begins with `+++ FAILED` is a failed check of the lab; in `first-walk-1.txt` and `first-walk-2.txt` that is the fault that the case is for, in `places.txt` and
+`last-place.txt` it is the state `fe`, and in `earlier-run-1.txt` it is the two wrong expectations. `FAILED` alone on a line is systemd's, for a service.
 The outputs call the old build `0.1.8`, because developer builds before 0.1.9 still had that number. The released 0.1.8 does not have the fault.

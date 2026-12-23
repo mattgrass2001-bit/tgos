@@ -317,18 +317,13 @@ class StoppedWalk:
 
     def __init__(self, **change):
         self.requires, self.as_it_came, self.waits, self.swap, self.there = (lambda mark: mark == "marked"), "", True, "/dev/zram0 partition 3014652 0 100", [True] * 6
-        self.mute, self.asks, self.held, self.reached, self.letter, self.beside, self.loads, self.takes = False, False, "", "g", "T", "inactive\ninactive", True, True
+        self.asks, self.held, self.reached, self.letter, self.beside, self.loads, self.takes = False, "", "g", "T", "inactive\ninactive", True, True
         vars(self).update(change)
 
     def ssh(self, command):
         if command == "cat /proc/swaps":
             return 0, self.swap
-        if self.mute and command == "rpm-ostree status --json":
-            return 1, ""
-        if command == "journalctl -b -o cat --no-pager -t tgos-pin-config":
-            return 0, f"tgos-pin-config: {ec.REQUIRED if self.asks else 'x/.ostree.cfs has no fs-verity'}"
         if "is-active tgos-verity-migrate" in command:
-            self.mute = False
             assert "for u in timer path service; do sudo systemctl stop tgos-verity-migrate.$u; done" in command and "set ex-integrity.fsverity maybe" in command
             return 0, "Failed to stop tgos-verity-migrate.path: Unit tgos-verity-migrate.path not loaded.\n" + self.beside
         if "sudo bootc switch" in command and not self.loads:
@@ -352,7 +347,6 @@ class StoppedWalk:
     def watched(self):
         """What the build of E-413 did (evidence/fixes/zram-wait/)."""
         udevd, emergency, rules, tpm = self.there[2:]
-        self.mute = self.asks and "fe" <= self.reached < "g"                      # one of its files, or of systemctl's, is behind that
         waited = "dev-ttyS0.device 6 s, dev-zram0.device 88 s" if self.waits and self.reached >= "bf" and (not rules or not udevd and not emergency) else "no device"
         if not self.asks or all(self.there):
             return "login after 35 s; waited for: dev-zram0.device 7 s"
@@ -3414,8 +3408,8 @@ AS_BEFORE = {"requires": lambda mark: True}                                     
 @pytest.mark.parametrize("name, change, bad", [
     (STOPPED[0], {}, 0),
     (STOPPED[0], {"waits": False}, 4),
-    (STOPPED[0], {"requires": lambda mark: False}, 9),                                         # every start is well
-    (STOPPED[0], {"beside": "inactive\nactive"}, 9), (STOPPED[0], {"beside": ""}, 9), (STOPPED[0], {"beside": "active\ninactive"}, 9),
+    (STOPPED[0], {"requires": lambda mark: False}, 8),                                         # every start is well
+    (STOPPED[0], {"beside": "inactive\nactive"}, 8), (STOPPED[0], {"beside": ""}, 8), (STOPPED[0], {"beside": "active\ninactive"}, 8),
     (STOPPED[3], {}, 0),
     (STOPPED[3], {"waits": False}, 2),
     (STOPPED[3], {"requires": lambda mark: False}, 4),
@@ -3454,26 +3448,6 @@ def test_a_login_of_the_version_before_is_not_one_of_the_update(said, runs, ende
     v = Dry(tmp_path)
     v.now = v.next = runs
     assert ec.how_it_ended(v, said) == ended
-
-
-@pytest.mark.parametrize("said, required, right", [("login after 35 s; waited for: no device", True, True), ("login after 35 s; waited for: no device", False, False),
-                                                   ("login after 195 s, at start 5; waited for: no device", True, False), ("login after 195 s, at start 5; waited for: no device", False, False)])
-def test_when_rpm_ostree_cannot_answer_the_journal_says_whether_it_is_the_update(said, required, right, tmp_path):
-    v = Dry(tmp_path)
-    v.disks = StoppedWalk(mute=True, asks=required)
-    assert (ec.how_it_ended(v, said) == ec.STOPPED_WALKS[0][0]) == right
-    assert ec.how_it_ended(v, said) not in (ec.UPDATE_RUNS, ec.OLDER_RUNS)
-
-
-def test_a_pc_that_says_nothing_has_no_version(tmp_path, monkeypatch):
-    v = Dry(tmp_path)
-
-    def nothing():
-        raise ec.Failed("no answer")
-
-    monkeypatch.setattr(v, "names", nothing)
-    with pytest.raises(ec.Failed, match="no answer"):
-        ec.which_runs(v)
 
 
 WELL = """BdsDxe: starting Boot0004
