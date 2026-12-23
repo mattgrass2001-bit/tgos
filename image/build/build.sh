@@ -143,6 +143,10 @@ for inst in "$CTX"/packaging/*/install.sh; do
   DESTDIR=/ TGOS_PYTHONPATH=/usr/lib/tgos/src TGOS_BIN=/usr/bin/tgos bash "$inst" /
 done
 shopt -u nullglob
+# The list of the icons in this folder, once more, now with TGOS's own. Since KDE Frameworks 6.33 Plasma looks an icon up only in that list, and in an image it always counts as
+# current, because every file has the same time. The base's list does not know TGOS's icon: the notices, the task bar and the menu showed a blank sheet (E-522).
+gtk-update-icon-cache --force --quiet /usr/share/icons/hicolor
+grep -aqF org.tgos.Dashboard /usr/share/icons/hicolor/icon-theme.cache || { echo "TGOS's icon is not in the list of icons" >&2; exit 1; }
 python3 -m compileall -q -j0 --invalidation-mode checked-hash /usr/lib/tgos/src
 
 # --- 7b. checks of the whole image, after the packaging hooks: what they install is judged too (prover of 0.1.8, F3) ------
