@@ -234,6 +234,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-277](#d-277) | input-remapper's helper of root opens only pipes that belong to the person, and writes no file; `pkexec` runs only the two commands that the window needs | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-278](#d-278) | Shells run Homebrew's programs only for the account that Homebrew's folder belongs to, and `sudo` does not look for programs there | accepted for 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-279](#d-279) | The daily update leaves Homebrew's programs to a service that is never root | accepted for 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
+| [D-301](#d-301) | Sunshine's virtual display gets a network that leads nowhere | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-304](#d-304) | An older version does not come by itself as an update; a bad version is taken back by a new one with a higher number | accepted for the version after 0.1.10, changes [D-028](#d-028); @@LEVEL605S@@ | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
@@ -7197,6 +7198,23 @@ does (2026-12-22)**
 - **Consequences:** Homebrew's programs are updated after the system and no longer when the system's update failed; the next successful one brings them. `ujust update` ends before they are done, and does not show their lines: `journalctl -u tgos-homebrew-update` does. The message that a program needs `sudo` for its update is in that journal too, no longer on the screen. Where Homebrew belongs to another
   account than number 1000, nothing updates it, and its owner runs `brew upgrade`. A file `/etc/uupd/config.json` replaces the whole setting: whoever makes one has to put `"brew": {"disable": true}` into it.
 - **Evidence:** E-559, [record](../evidence/fixes/homebrew-owner/README.md), `tests/test_homebrew_owner.py`, the VM case `homebrews-folder-is-run-only-for-its-owner`.
+
+### D-301
+
+**Sunshine's virtual display gets a network that leads nowhere (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-602). Shown in a VM with the whole image (8 of 8 checks); **[UNTESTED]** on a PC, and with Sunshine itself.
+- **Context:** Sunshine sends the picture of a PC to another device. `ujust setup-sunshine` can add an entry "Virtual Monitor", which gives such a stream a display of its own with the size of the other device's screen. The base makes that display with `krfb-virtualmonitor`. This program is made for something else: it shows the
+  new display to other computers over VNC, at every address of the PC. The base's script gave it the same password on every PC, and the firewall lets the port in on a network that asks for a password ([KI-347](known-issues.md)). Sunshine takes the picture from the desktop and needs nothing of that.
+- **Decision:** the build changes two scripts of the base (`sunshine-start-vmon` and `sunshine-stop-vmon`).
+  1. The program starts in a network of its own that has no way out. The desktop and the display work as before, because they talk to it through files and not through the network.
+  2. Where the PC does not allow such a network, the program starts all the same, and says so. A new password at each start then stands in the way of other computers. Other accounts of the same PC can read it.
+  3. The file with the program's number moves from `/tmp`, where another account can put one first, to the person's own folder in `/run`.
+  4. The build stops when one of the two scripts is not the one that was read, or when something else starts the program.
+- **Rejected:** (1) Only a new password: the port would stay open, and other accounts of the same PC can read a program's command line. (2) A rule for the firewall: it would have to know the port, and a person's own zone would not have it. (3) No virtual display: people use it for devices with another screen size.
+  (4) Another program that makes only the display: the base has none.
+- **Consequences:** nobody can look at the virtual display with a VNC program any more. Whoever wants that starts `krfb-virtualmonitor` with a password of their own.
+- **Evidence:** E-602, [record](../evidence/fixes/virtual-display/README.md), `tests/test_virtual_monitor.py`, the VM case `a-virtual-display-is-not-on-the-network`.
 
 ### D-304
 
