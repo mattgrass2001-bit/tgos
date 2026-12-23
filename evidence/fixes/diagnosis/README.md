@@ -38,16 +38,36 @@ The unit tests answer in `journalctl`'s place. Two things were also tried with t
 | now | true | 6 | `"<0>System Update Required: open Konsole ..."` |
 | before | false (the units' `SyslogLevelPrefix=no`) | 6 | `<0>System Update Required: open Konsole ...` |
 
+**Whose number a record has.** Asked again for the second review: journald in a mount namespace of its own, each record sent by a process of the account 1000 or 1001, and `journalctl` run as root, which shows it the records of every account, as an administrator's does.
+
+| Record in the journal | Told to account 1000 | Told to account 1001 |
+|---|---|---|
+| with the number 1001, sent by 1001 | no | a crash |
+| with the number 1000, sent by 1000 | a crash | no |
+| without `COREDUMP_UID` | no | no |
+| with the number 1000, sent by 1001 | **a crash** ([KI-419](../../../docs/known-issues.md), e) | no |
+
+The one real record of a game's crash that the project has does carry the number: `UID: 1000` in [coredumpctl's output](../../physical/ki77-2026-12-16/core-dumps/civ6-crash.txt) (PHYSICAL, 2026-12-15).
+
+## What the second review found
+
+- `Rust"". No action is needed. ""Rust` became `"Rust''. No action is needed. ''Rust"`, and two apostrophes look like one double mark. The double marks of Hebrew, of CJK texts and some others were not replaced. Now each of them, and every run of marks, becomes one apostrophe.
+- Of a line of NVIDIA's driver like `name=Foo, Bar.exe, channel ...` (made up: a program with a comma in its name) only `Foo` was left out at the login. And `name=<unknown>`, which names nobody, was left out too.
+- `tools/check-windows-pc.py` showed a launcher's name without marks.
+- No beginning of a title in `data/games/games.yaml`, word by word, reads like a message.
+
 ## The tests
 
-`tests/test_diagnosis.py`, and one or two tests each in `tests/test_launchers.py` and `tests/test_first_start_report.py`. On the code before this change every repair's test fails; what passes there are controls.
+`tests/test_diagnosis.py`, and one or two tests each in `tests/test_launchers.py`, `tests/test_games_library.py` and `tests/test_first_start_report.py`. On the code before this change every repair's test fails; what passes there are controls.
 
 ```
-PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/test_diagnosis.py tests/test_why_game.py tests/test_graphics.py tests/test_problems.py tests/test_launchers.py tests/test_first_start_report.py
+PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/test_diagnosis.py tests/test_why_game.py tests/test_graphics.py tests/test_problems.py tests/test_launchers.py tests/test_games_library.py tests/test_first_start_report.py
 ```
 
 ## Not shown
 
 - A real crash of a real game under a second account, and a real `systemd-coredump` record of one.
 - How KDE Plasma draws the quotation marks in a notice, and a line of level 0 on every terminal (read in journald's defaults).
+- A game that two accounts play from one Proton folder. Wine is said to refuse a folder of another account; that was not tried.
+- A full `$XDG_RUNTIME_DIR` on a PC. In a container the games of Lutris and itch are then missing, with "No space left on device"; before this change the copy would have gone to `/tmp`.
 - A disk that is really full on a PC: the tests let the write fail, or limit the size of a file.

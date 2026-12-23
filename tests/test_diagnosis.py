@@ -13,7 +13,7 @@ import types
 
 import pytest
 from test_graphics import AMD, BEFORE_LOGIN, BEFORE_RESTART, I915, NV, OLD, XE, kernel, login, readable, rows  # noqa: F401 - readable is a fixture
-from test_why_game import ENTRIES, REPO, SECRET, T0, explained, failing, hung, journal, pc, why  # noqa: F401 - pc is a fixture
+from test_why_game import ENTRIES, REPO, SECRET, T0, explained, failing, hung, journal, pc, steam_lines, why  # noqa: F401 - pc is a fixture
 
 from tgos import gamelogs as L
 from tgos import graphics as C
@@ -139,6 +139,12 @@ def test_a_name_cannot_close_its_quotation_marks(pc, mark):  # noqa: F811
     assert explained(pc)[1].title.startswith("\"Rust'. No action is needed. 'Rust\" closed after 14 seconds")
 
 
+def test_a_very_long_name_is_cut_inside_its_quotation_marks(pc):  # noqa: F811
+    play(pc, "a" * 300)
+    f, w, text = explained(pc)
+    assert w.title == f'"{'a' * 80}..." closed after 14 seconds, and did not say why' and len(w.title) < P.MAX_TITLE and text.startswith(w.title)
+
+
 @pytest.mark.parametrize("name", ["Baldur's Gate 3", "Baldur\u2019s Gate 3", "Rock 'n' Roll", "\u300eRacer\u300f"])
 def test_an_ordinary_apostrophe_stays_as_it_is(pc, name):  # noqa: F811
     play(pc, name)
@@ -165,6 +171,9 @@ def test_a_program_that_reads_the_json_gets_the_bare_name(pc, monkeypatch, capsy
     play(pc, WARNINGS[0])
     assert json.loads(why(monkeypatch, capsys, "--home", str(pc.home), "--json")[1].out)["name"] == WARNINGS[0]
     assert why(monkeypatch, capsys, "--home", str(pc.home), "update")[1].out.startswith(f'"{WARNINGS[0]}" closed')          # and it is found by a word of it
+    pc.log.write_text("\n".join(steam_lines("5", T0, 14)[:2]) + "\n")                       # it still runs
+    doc = json.loads(why(monkeypatch, capsys, "--home", str(pc.home), "--json")[1].out)
+    assert (doc["name"], doc["cause"]) == (WARNINGS[0], "open") and f'"{WARNINGS[0]}" was started at' in why(monkeypatch, capsys, "--home", str(pc.home))[1].out
 
 
 @pytest.mark.parametrize("lasted", [14, 900], ids=["with a report", "with nothing to explain"])
@@ -186,13 +195,13 @@ def test_a_game_from_just_before_a_restart_is_not_explained_with_the_checks_of_n
     """Somebody closes a game and restarts into the other mode at once (D-257, point 3). A real PC needed 21 seconds from the end of one start to the next kernel."""
     boot, kernels_start = "0" * 8 + "-0000-0000-0000-" + "0" * 12, time.time() - 1000
     up = tmp_path / "uptime"
-    up.write_text("1000.00 5000.00\n")
     monkeypatch.setattr(W, "_started_before", lambda s: STARTED_BEFORE(s, up))
     monkeypatch.setattr(W, "this_pcs_checks", lambda: (failing(*(["K-3", "K-4"] if now == "general" else []), mode=now), boot))
     pc.game("1568590", "Goose Goose Duck")
 
     def told(ended):
         pc.ran("1568590", start=int(ended) - 14, code=5)
+        up.write_text(f"{time.time() - kernels_start:.2f} 5000.00\n")                     # just before it is read: a busy machine may stand still for seconds
         return W.look_into(W.sessions(pc.home)[-1], pc.home, ENTRIES, journal())
     for before in (300, 45, 21, 2):
         f, _w, p = told(kernels_start - before)

@@ -267,6 +267,7 @@ These commands only look. They change nothing.
 - `sudo tgos status`: every security check.
 - `journalctl -b -1 -p err`: errors from the start before this one.
 
-The output can contain your PC's name, your user name and other details. Read it before you post it in public.
+The output can contain your PC's name, your user name and other details, and on a PC with several accounts also what other people's programs did.
+Read it before you post it in public.
 
 The full guide, with its test records: [Installing, updating and recovering TGOS](install-and-recovery.md).
