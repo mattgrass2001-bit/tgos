@@ -503,7 +503,7 @@ def test_an_open_window_notices_that_the_pc_slept(app, screen, monkeypatch):
     assert watch() is True and built == [1]
 
 
-@pytest.mark.parametrize("then", ["root checks again", "a day goes by"])
+@pytest.mark.parametrize("then", ["root checks again", "a day goes by", "the password comes late"])
 def test_a_result_from_pkexec_does_not_stay_for_ever(app, screen, monkeypatch, tmp_path, then):
     """Refresh has asked `pkexec tgos status --json` (the units are not installed), and the PC was fine. Then root's file says that a check fails, or nothing is checked for a day."""
     import test_dashboard_simple as T
@@ -519,9 +519,15 @@ def test_a_result_from_pkexec_does_not_stay_for_ever(app, screen, monkeypatch, t
     s.win.on_refresh()
     asked = [app.act.PKEXEC, app.tgos_command(), "status", "--json"]
     assert asked in s.ran
+    now = time.time()
+    if then == "the password comes late":                           # nobody can say when in the 20 minutes the check was made
+        monkeypatch.setattr(time, "time", lambda: now + 1200)
     while s.running:
         s.finish(out=json.dumps(T.MADE["met"]) if s.running[0][0] == asked else None)
     good = "This PC meets the security requirements"
+    if then == "the password comes late":
+        assert good not in page(s) and "The last security check is old." in page(s)
+        return
     assert good in page(s)
     s.win.watch()
     assert good in page(s)
@@ -778,12 +784,30 @@ def test_an_answer_about_the_mode_while_root_is_busy_starts_nothing_more(screen,
     assert [cmd[-2:] for cmd in s.ran] == [["general", "--reboot"]]
 
 
-def test_an_old_check_has_no_green_row_on_the_page_checks(app, screen, measured):
-    s = screen("--page", "checks", "--view", "advanced")
+@pytest.mark.parametrize("name", ["checks", "overview"])
+def test_an_old_check_has_no_green_row(app, screen, measured, monkeypatch, name):
+    import test_dashboard_simple as T
+    s = screen("--page", name, "--view", "advanced")
+    noted = {"SB-5", "K-11", "K-12", "K-13"}                       # they do not count, and the page tells them in plain words
+    monkeypatch.setitem(T.MADE, "met", T.MADE["met"] | {"checks": [c | ({"status": "pass"} if c["id"] in noted else {}) for c in T.MADE["met"]["checks"]]})
     for measured.age, green in ((20, True), (4000, False)):
         s.win.reload()
-        signs = [sign(app, r) for r in rows(s.win.page_content["checks"]).values()]
-        assert ("pass" in signs) is green, signs
+        signs = {title: sign(app, r) for title, r in rows(s.win.page_content[name]).items()}
+        assert ("pass" in signs.values()) is green, signs
+        assert name == "overview" or [signs[t] for t in signs if any(f"({i})" in t for i in noted)] == ["pass" if green else "warn"] * 4, signs
+
+
+def test_an_expired_attestation_has_no_green_check(app, screen, monkeypatch):
+    """The page Attestation shows it as history. That the signature is good stays so."""
+    import test_dashboard_model as D
+    st = types.SimpleNamespace(ago=60)
+    monkeypatch.setattr(app, "build_model", lambda inp: D.make(D.with_lifetime(D.status("dash-fc45-protected-attested"), issued_ago=st.ago), source="helper", meta={"generated_at": D.NOW - 10}, cfg=D.pinned_test_key()))
+    s = screen("--page", "attestation", "--view", "advanced")
+    for st.ago, green in ((60, True), (4000, False)):
+        s.win.reload()
+        found = {t: sign(app, r) for t, r in rows(s.win.page_content["attestation"]).items()}
+        checks = [look for t, look in found.items() if re.match(r"[A-Z]+-?[0-9]+  ", t)]
+        assert len(checks) > 10 and ("pass" in checks) is green and found["Signature"] == "pass", found
 
 
 def test_the_age_goes_on_in_both_views(app, screen, measured, monkeypatch):
