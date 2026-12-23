@@ -56,6 +56,11 @@ stalled=0      # systemd-oomd's rule for a slice or an app: all of it stands sti
 while kill -0 $P 2>/dev/null && [ "$(date +%s)" -lt $end ]; do
   sleep 1; sample; p=$(sed -n 's/^full avg10=\([0-9]*\).*/\1/p' $H/memory.pressure)
   if [ "${p:-0}" -ge 80 ]; then stalled=$((stalled + 1)); else stalled=0; fi
+  # and its rule for the swap, which it checks more often: less than a tenth left of the memory and of the swap. The app with the most in the swap goes.
+  if [ "$t_oomd" = 2 ] && awk '/^(MemTotal|MemAvailable|SwapTotal|SwapFree):/ {v[$1] = $2} END {exit !(v["MemAvailable:"] * 10 < v["MemTotal:"] && v["SwapFree:"] * 10 < v["SwapTotal:"])}' /proc/meminfo; then
+    most=0; for g in $A/app-*.scope; do n=$(cat $g/memory.swap.current); [ $n -gt $most ] && { most=$n; big=$g; }; done
+    echo "oomd's rule ends the ${big##*/} $(cut -d' ' -f1 /proc/uptime)" | sed 's/app-hog-1.scope/hog/'; echo 1 >$big/cgroup.kill; sleep 1
+  fi
   if [ "$t_oomd" = 1 ] && [ $stalled -ge 20 ]; then echo "oomd's rule ends the hog $(cut -d' ' -f1 /proc/uptime)"; echo 1 >$H/cgroup.kill; sleep 1; fi
 done
 if kill -0 $P 2>/dev/null; then echo "hog stays $(cut -d' ' -f1 /proc/uptime)"; else echo "hog gone $(cut -d' ' -f1 /proc/uptime)"; fi

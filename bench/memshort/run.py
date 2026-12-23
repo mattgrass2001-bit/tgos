@@ -74,6 +74,9 @@ SETTINGS = {
     "max50": dict(hog_max=0.50, hog_swap=0.05),
     "tgos": dict(program="tgos"),                                                         # the settings of this checkout: image/files/usr/libexec/tgos/tgos-game-memory runs as it is
     "tgos-focus": dict(program="tgos", focus=1),                                          # the same while the window in front changes every three seconds: systemd then writes "max" again
+    # what could shorten the last seconds, when the swap is full and only files are left to take: the kernel's own rule for a working set that no longer fits, or systemd-oomd's rule for a full swap
+    "tgos-ttl": dict(program="tgos", ttl=1000),
+    "tgos-oomd": dict(program="tgos", oomd=2),
     # limits for every other app, tried and left out (D-280): the second and the third version, and the third without its look at the files that the game uses
     "limits-2": dict(program="limits-2"),
     "limits-3": dict(program="limits-3"),

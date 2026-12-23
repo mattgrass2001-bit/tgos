@@ -158,8 +158,8 @@ class Dry(ec.Edge):
                 "systemctl --user show -P CPUWeight app-steam-app236390-4711.scope": "240\n0", "tail -n +1 ~/lab-short/*.txt": '{"name": "game", "longest_ms": 34, "lost_s": 0.1}',
                 "grep -oE 'Killed process": "Killed process 4711 (python3)", "| xargs echo memory:": "memory: current 5 high max swap.max 0 swap.current 0 current 9 high max swap.max max swap.current 7",
                 "-u systemd-suspend.service | tail": "now 0\ntgos-game-memory: for the sleep, app-steam-app236390-4711.scope may go into the swap",
-                "for u in app-steam-app236390-4711.scope ": "active\nactive\ninactive",
-                "for i in $(seq 25); do systemctl --user is-active -q tgos-game-memory.service": "inactive success\na game runs"}
+                "for u in app-steam-app236390-4711.scope ": "active\nactive\nfailed",
+                "for i in $(seq 25); do case $(systemctl --user is-active tgos-game-memory.service)": "inactive success\na game runs"}
 
     def second(self, name):
         (self.dir / name).mkdir()
@@ -405,7 +405,7 @@ class Idle(Dry):
             return 0, "exit-code"                                                      # bootupd ran, and failed
         if "for n in $(seq 400); do" in command:                                      # the program that takes the memory ended at once
             return 0, "end 200.2 most 0"
-        if "tail -n +1 ~/lab-short/*.txt" in command or "grep -oE 'Killed process" in command or "for i in $(seq 25); do systemctl --user is-active" in command:
+        if "tail -n +1 ~/lab-short/*.txt" in command or "grep -oE 'Killed process" in command or "for i in $(seq 25); do case $(systemctl --user is-active" in command:
             return 0, "inactive success"[:16 * ("seq 25" in command)]
         rc, text = super().ssh(command, timeout)
         if command == "systemctl show -P SubState lab-flatpak":
@@ -475,7 +475,7 @@ def test_a_case_that_did_not_happen_does_not_pass(name, words, tmp_path, monkeyp
 
 @pytest.mark.parametrize("asked, answer, said", [
     ("tail -n +1 ~/lab-short/*.txt", '{"name": "game", "longest_ms": 38000, "lost_s": 150}', "took 38000 ms"),
-    ("for i in $(seq 25); do systemctl --user is-active", "inactive success", "the unit ran"),
+    ("for i in $(seq 25); do case $(systemctl --user is-active", "inactive success", "the unit ran"),
     ("pgrep -u tgos -x plasmashell; pgrep", "0", "the desktop is the same"),
     ("| xargs echo scores:", "scores: 100 200 200 200", "not the kernel's first choice"),
     ("grep -oE 'Killed process", "Killed process 9 (kwin_wayland)\nKilled process 4711 (python3)", "and only that"),
