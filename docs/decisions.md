@@ -6266,7 +6266,7 @@ does (2026-12-22)**
 
 **The boot loader is updated where db lacks Microsoft UEFI CA 2023, when the update changes no file that the firmware checks (2026-12-22)**
 
-- **Status:** accepted and built (0.1.9; E-472, UNIT). In a VM whose db lacks the certificate it brought a newer GRUB (E-419, VIRTUAL), and so it did on the development PC (E-497, PHYSICAL, one PC).
+- **Status:** accepted and built (0.1.9; E-472, UNIT). In a VM whose db lacks the certificate it brought a newer GRUB (E-419, VIRTUAL). **[UNTESTED]** on a PC.
 - **Context:** bootupd 0.3.2 refuses every `bootupctl update` while Secure Boot is on and the firmware's db lacks Microsoft UEFI
   CA 2023, because a new shim that only that certificate signed would not start there
   ([source](../evidence/boot-loaders/e381/bootupd-0.3.2-update-gate.txt)). Since 2026-06-26 Microsoft signs new shims only with

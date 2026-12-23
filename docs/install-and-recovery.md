@@ -40,6 +40,11 @@ published; their checksums are in the folder `release/`.
 
 ## 1. What the PC needs
 
+**Do not install 0.1.10 on some ASUS boards for AMD Ryzen (AM4).** By reports to Red Hat, the kernel of this version freezes there right after the boot menu, with a
+dark screen: PRIME B350-PLUS, PRIME A320M-K, PRIME A320I-K and a "PRIME 450-PLUS" ([KI-276](known-issues.md)). Others may be affected. That the installer starts proves nothing, because
+it has another kernel. The [release page](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.10) says what to do instead. Windows names the board in its program
+"System Information" (`msinfo32`), in the line "BaseBoard Product" **[UNTESTED]**.
+
 Most of this is set in the **firmware setup**, the PC's own settings program, often called BIOS. It looks different on every
 PC, and the names in it vary.
 
