@@ -1,0 +1,25 @@
+a-card-waits-until-the-pc-is-unlocked: cases 12.4, KI-318. VIRTUAL. 2026-12-23 23:20:40Z, seed 1798068002, 63664a1582c52ed8af1921efecb3ff1ca7e7a9cb, as installed
+the PC runs sha256:87941f47abc90b94620b25a5b15a0adffe291c7a107a673f50cc61b9396a7bc3: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-gb578cfa on Bazzite Stable (F45.20261221)
++++ ok: the login screen is open: Class=greeter LockedHint=no
++++ ok: the PC sees the SD card
++++ ok: nobody has logged in, and the SD card is not mounted
+1216 /usr/bin/bash /usr/libexec/tgos/tgos-wait-for-unlock mmcblk0
+/dev/mmcblk0 is mounted when somebody has logged in or unlocked the screen
++++ ok: somebody has logged in: Class=user LockedHint=no
++++ ok: and the SD card is mounted: /run/media/tgos/labcard ext4
++++ ok: with the screen open a disk with games is mounted as before: /run/media/tgos/steamgames ext4
++++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
++++ ok: with the screen locked the PC sees the disk and does not mount it
+2910 /usr/bin/bash /usr/libexec/tgos/tgos-wait-for-unlock sda
+/dev/mmcblk0 is mounted when somebody has logged in or unlocked the screen
+/dev/sda is mounted when somebody has logged in or unlocked the screen
++++ ok: the disk goes away again, and nothing waits for it any more
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
++++ ok: it comes back, and is mounted once the screen is unlocked: before no, after /run/media/tgos/steamgames ext4
++++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
++++ ok: logind has started again and does not know that the screen is locked: Class=user LockedHint=no
++++ ok: a disk still waits, because Plasma's lock screen is there
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
++++ ok: and it is mounted once the screen is unlocked: /run/media/tgos/steamgames ext4
++++ ok: tgos status: exit 3
+RESULT: PASS (17 checks passed, 0 failed)
