@@ -51,10 +51,10 @@ what is used, minus what btrfs keeps for emergencies (`Global reserve`), as `btr
 | Restart while the update loads | Before the change | After it |
 |---|---|---|
 | `rpm-ostree`, in the middle of the seal | 0 of 7 slow, 5 to 7 s | does not occur |
-| `rpm-ostree`, a second after the file is written (and sealed, before the change) | **5 of 10 slow**, 21 to 24 s; the others 3 to 4 s | **4 of 17 slow**, 20 to 23 s; the others 4 to 6 s |
+| `rpm-ostree`, up to a second after the file is written (before the change: a second after it is sealed) | **5 of 10 slow**, 21 to 24 s; the others 3 to 4 s | **4 of 17 slow**, 20 to 23 s; the others 4 to 6 s |
 | `uupd` and `bootc` | 0 of 4 slow, 3 to 7 s | 0 of 4 slow, 4 to 6 s |
 
-In the six slow ones whose journal was kept, `rpm-ostreed.service` did not end when systemd asked it to. systemd waited for 15 s, the base's limit, and killed it. The version from before started each time. In the first measurement, with three of the slow ones, the journal was cut too short to show it.
+In the six slow ones whose journal was kept, `rpm-ostreed.service` did not end when systemd asked it to. systemd waited for 15 s, the base's limit, and killed it. After that `tgos-count-next-starts.service` took 4 to 6 s to stop, against 1 s or less in the other restarts; why was not looked for. The two points of the last `rpm-ostree` row are close to each other and not the same, so the two shares are no measure of a difference. Which version started was not checked in these 42 restarts; in E-620 it was the one from before each time. In the first measurement, with three of the slow ones, the journal was cut too short to show it.
 
 `systemctl stop uupd` took 0.2 to 0.3 s before and 0.2 to 1.7 s after, in the run with the older form of the change up to 3.4 s. The cause was not looked for.
 

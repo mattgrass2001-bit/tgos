@@ -1,6 +1,6 @@
 Restarts while an update is loaded, on two versions, and what the slow ones waited for (E-621). VIRTUAL, 2026-12-23, GitHub's machines, Bazzite 45.20261221. The whole outputs are in the logs of the runs:
 https://github.com/mattgrass2001-bit/tgos/actions/runs/51446400211 (first measurement: the word is the moment of the restart) and https://github.com/mattgrass2001-bit/tgos/actions/runs/51457241232 (second:
-on the version before the change the restart comes one second after the kernel has sealed the file, so that both versions are at the same point of the loading).
+on the version before the change the restart comes one second after the kernel has sealed the file, so that both versions are at about the same point of the loading). "After the change" is a checkout of dev with the change (a1671f5c), laid over the named build; dev-g9e43ee8 itself does not have it.
 Kept here: the length of each restart, and in the second measurement every line of the shutdown's journal that names rpm-ostreed.service, its beginning and its end. Lines are cut after 230 characters.
 
 === FIRST MEASUREMENT, before the change: TGOS 0.1.10 dev-gf77c66e on Bazzite Stable (F45.20261221)
