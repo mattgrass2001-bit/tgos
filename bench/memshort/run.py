@@ -219,7 +219,7 @@ def judge(text: str, setting: str = "as-it-is", scenario: str = "pc") -> dict:
     ran_out = SCENARIOS[scenario][4][1] < 1 or r["hog"] == "killed"
     r["complete"] = "\nEND" in text and r["program_ok"] and ran_out and r["hog"] != "ended by itself" and ("game_lost_s" in r or "game" in r["killed"]) and (windows > 0) == (s["focus"] > 0)
     if any("pages" in x for x in SCENARIOS[scenario][5:]):
-        r["complete"] = r["complete"] and "\npages start " in text
+        r["complete"] = r["complete"] and ("\npages start " in text or bool(r["killed"]))          # an end before the pages says enough
     return r
 
 

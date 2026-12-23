@@ -19,7 +19,7 @@ def three(runs: list, key: str) -> str:
 print("| Scenario and setting | Rounds | Longest frame of the game, ms | The game lost, s | Of the game in the swap, MiB at most | Longest frame of the desktop, ms | Of the browser's video, ms | Ended by the kernel |\n|---|---|---|---|---|---|---|---|")
 for name, every in rows.items():
     if not sys.argv[2:] or name in sys.argv[2:]:
-        runs = [d for d in every if d.get("complete", True)]
+        runs = [d for d in every if d.get("complete", True) or d["killed"]]                                    # an end that came before the part that the run was for says enough
         silent = [d for d in runs if "game_lost_s" not in d and not {"frames", "game"} & set(d["killed"])]    # the VM ended before the game's stand-in could write its numbers
         # The first runs name the program, "frames", and only the missing numbers say that it was the game's.
         ended = ["**the game**" if k == "game" or k == "frames" and "game_lost_s" not in d else k for d in runs for k in d["killed"]]

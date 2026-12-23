@@ -62,6 +62,7 @@ def test_the_browser_has_to_open_its_pages():
     assert judged(SAID, kill="", run=run, scenario="pages")["complete"] is False
     r = judged(SAID, kill=KILL.format("browser"), run=run.replace("40.0", "pages start 39.0\n40.0"), scenario="pages")
     assert r["complete"] is True and r["killed"] == ["browser"]
+    assert judged(SAID, kill=KILL.format("hog"), scenario="pages")["complete"] is True                                 # the first program was ended before the browser came to it: nobody should be
 
 
 def test_a_setting_without_the_program_needs_no_word_of_it():
