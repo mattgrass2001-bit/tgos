@@ -2,7 +2,10 @@
 the VM case `a-usb-device-waits-until-the-pc-is-unlocked` and evidence/fixes/usb-while-locked/small-vm have the real one."""
 import importlib.machinery
 import importlib.util
+import json
+import os
 import re
+import socket
 from pathlib import Path
 
 import pytest
@@ -13,15 +16,15 @@ UNIT = (REPO / "image/files/usr/lib/systemd/system/tgos-usb-while-locked.service
 loader = importlib.machinery.SourceFileLoader("usb_while_locked", str(PROGRAM))
 uw = importlib.util.module_from_spec(importlib.util.spec_from_loader("usb_while_locked", loader))
 loader.exec_module(uw)
-DISK, KEYS, SOUND, HUB = ("08",), ("03",), ("01", "01", "01"), ("09",)
-BY_KIND = {"08": "usb-storage", "03": "usbhid", "01": "snd-usb-audio", "09": "hub"}
+DISK, KEYS, SOUND, HUB, RADIO = ("08",), ("03",), ("01", "01", "01"), ("09",), ("e0", "e0")
+BY_KIND = {"08": "usb-storage", "03": "usbhid", "01": "snd-usb-audio", "09": "hub", "e0": "btusb"}
 
 
 class Kernel:
     """/sys/bus/usb with what the kernel does when a device comes and when somebody writes there."""
 
     def __init__(self, root: Path):
-        self.root, self.number, self.log, self.by_numbers, self.refuses, self.special = root, 1, [], {}, set(), {}
+        self.root, self.number, self.log, self.by_numbers, self.refuses, self.special, self.had = root, 1, [], {}, set(), {}, set()
         self.hid, self.plain = root.parent / "hid", root.parent / "ignore_special_drivers"
         self.plain.write_text("0\n")
         for d in (root / "devices", root / "drivers", self.hid / "devices", self.hid / "drivers/hid-generic", self.hid / "drivers/special"):
@@ -43,6 +46,7 @@ class Kernel:
         for f, text in {"devnum": self.number, "product": product, "idVendor": ids[0], "idProduct": ids[1], "serial": serial, "authorized": 1}.items():
             (d / f).write_text(f"{text}\n")
         (d / "descriptors").write_bytes(says or repr((kinds, ids)).encode())
+        (d / "uevent").touch()
         if default:
             (d / "interface_authorized_default").write_text(default + "\n")
         bus = next(p for p in (self.root / "devices").glob("usb*") if p.name[3:] == (name[3:] if name.startswith("usb") else name.partition("-")[0]))
@@ -53,7 +57,9 @@ class Kernel:
             i = self.root / "devices" / (interface or f"{name}:1.{n}")
             i.mkdir()
             (i / "bInterfaceClass").write_text(kind + "\n")
+            (i / "uevent").touch()
             (i / "authorized").write_text(self.get(f"devices/{bus.name}/interface_authorized_default") + "\n")
+        for i in sorted((self.root / "devices").glob(interface or f"{name}:*")):
             self.probe(i)
 
     def pull(self, name: str):
@@ -73,8 +79,14 @@ class Kernel:
         kind, device = self.get(f"devices/{i.name}/bInterfaceClass"), i.name.partition(":")[0]
         numbers = self.get(f"devices/{device}/idVendor") if (self.root / "devices" / device).exists() else ""
         name = self.by_numbers.get(numbers, BY_KIND[kind]) if not only else only
+        if name == "btusb":                                                       # wants both parts, asks for the second one itself, and gives up without it (usb_driver_claim_interface)
+            other = i.with_name(i.name[:-1] + "1")
+            if i == other or not other.exists() or self.get(f"devices/{other.name}/authorized") != "1":
+                return
+            (other / "driver").symlink_to(self.root / "drivers/btusb")
         if name not in self.refuses and (not only or BY_KIND[kind] == only):
             (i / "driver").symlink_to(self.root / "drivers" / name)
+            self.had.add((i.name, name))
             if name == "usbhid":
                 self.new_hid(i, numbers)
 
@@ -104,6 +116,7 @@ class Kernel:
     def write(self, path: Path, value: str) -> bool:
         where = str(path.relative_to(self.root if path.is_relative_to(self.root) else self.root.parent))
         self.log.append((where, value))
+        assert not where.endswith("/uevent") or value == "add"
         if where == "ignore_special_drivers":
             path.write_text(value)
             return True
@@ -113,6 +126,8 @@ class Kernel:
         if where == "hid/drivers_probe":
             self.probe_hid(self.hid / "devices" / value)
             return True
+        if where == "drivers/usbhid/unbind" and not (self.root / "devices" / value / "driver").is_symlink():
+            return False
         if where == "drivers/usbhid/unbind":
             self.no_hid(self.root / "devices" / value)
             (self.root / "devices" / value / "driver").unlink()
@@ -126,7 +141,10 @@ class Kernel:
         elif not path.exists():
             return False
         else:
-            path.write_text(value + "\n")
+            path.write_text(value + "\n") if path.name != "uevent" else None
+            if where == "drivers_autoprobe" and value == "1" and self.loading:
+                for i in sorted((self.root / "devices").iterdir()):
+                    self.probe(i)
             if where.endswith("/authorized") and value == "0":
                 self.no_hid(path.parent)
                 (path.parent / "driver").unlink(missing_ok=True)
@@ -146,8 +164,9 @@ def pc(tmp_path, monkeypatch):
     monkeypatch.setattr(uw, "USB", tmp_path / "usb")
     monkeypatch.setattr(uw, "HID", tmp_path / "hid")
     monkeypatch.setattr(uw, "PLAIN", tmp_path / "ignore_special_drivers")
-    monkeypatch.setattr(uw, "HELD", tmp_path / "run/held")
+    monkeypatch.setattr(uw, "STATE", tmp_path / "run/state")
     monkeypatch.setattr(uw, "write", k.write)
+    monkeypatch.setattr(uw.time, "sleep", lambda seconds: None)
     k.door = uw.Door()
     close = k.door.close
 
@@ -160,7 +179,7 @@ def pc(tmp_path, monkeypatch):
 
 
 def held(pc) -> list:
-    return [line.split()[1] for line in uw.HELD.read_text().splitlines() if line.startswith("waits ")]
+    return [name for name, _ in json.loads(uw.STATE.read_text())["held"]]
 
 
 def test_with_the_screen_open_everything_works_and_nothing_is_asked(pc):
@@ -194,6 +213,7 @@ def test_keyboards_and_hubs_work_at_once(pc, kinds, name):
     pc.plug("1-1", kinds)
     pc.door.look()
     assert set(pc.drivers().values()) == {name} and held(pc) == [] and pc.get("drivers_autoprobe") == "1"
+    assert pc.plain.read_text().strip() == ("1" if name == "usbhid" else "0") and len(pc.door.plain) == (len(kinds) if name == "usbhid" else 0)
 
 
 def test_a_new_keyboard_has_the_plain_driver_until_the_pc_is_unlocked(pc):
@@ -212,10 +232,10 @@ def test_a_new_keyboard_has_the_plain_driver_until_the_pc_is_unlocked(pc):
     pc.door.look()
     radio = pc.new_hid(pc.root / "devices/usb1", "5555")                          # a keyboard over Bluetooth: the kernel's switch is for all of them
     assert pc.hids() == {"1-1:1.0": "special", "1-2:1.0": "hid-generic", "1-3:1.0": "hid-generic", "1-4:1.0": "hid-generic", "usb1": "hid-generic"}
-    assert sorted(line for line in uw.HELD.read_text().splitlines()) == ["plain 1-2:1.0", "plain 1-3:1.0", "plain 1-4:1.0"]
+    assert [name for name, _ in json.loads(uw.STATE.read_text())["plain"]] == ["1-2:1.0", "1-3:1.0", "1-4:1.0"]
     pc.door.open()
     assert pc.hids() == {"1-1:1.0": "special", "1-2:1.0": "special", "1-3:1.0": "hid-generic", "1-4:1.0": "special", "usb1": "special"} and (pc.hid / "devices" / radio.name).exists()
-    assert pc.plain.read_text().strip() == "0" and pc.door.before is None and uw.HELD.read_text() == ""
+    assert pc.plain.read_text().strip() == "0" and json.loads(uw.STATE.read_text())["before"] is None and held(pc) == []
     pc.door.close()                                                               # known now
     pc.pull("1-2")
     pc.plug("1-2", KEYS, ids=("5555", "0001"))
@@ -233,9 +253,13 @@ def test_a_keyboard_that_came_in_the_sleep_starts_again_with_the_plain_driver(pc
 
 def test_whoever_wants_the_plain_driver_for_good_keeps_it(pc):
     pc.plain.write_text("1\n")
+    pc.plug("1-2", KEYS)
     pc.door.close()
     pc.plug("1-1", KEYS)
+    pc.pull("1-2")
+    pc.plug("1-2", KEYS)
     pc.door.look()
+    assert pc.plain.read_text() == "1\n"
     pc.door.open()
     assert pc.plain.read_text() == "1\n"
 
@@ -259,6 +283,7 @@ def test_a_device_that_only_says_it_is_a_keyboard_gets_no_other_driver(pc):
     pc.plug("1-2", KEYS, ids=("6666", "0001"))
     pc.door.look()
     assert pc.drivers() == {"1-1:1.0": "usbhid", "1-2:1.0": ""} and held(pc) == ["1-2:1.0"] and pc.get("drivers_autoprobe") == "1"
+    assert {h for h in pc.had if h[1] != "hub"} == {("1-1:1.0", "usbhid")}                                      # the other driver had neither of them for a moment
 
 
 def test_a_device_that_comes_while_no_driver_is_asked_is_not_forgotten(pc):
@@ -324,6 +349,27 @@ def test_the_list_of_what_was_there_has_an_end(pc):
     assert {name for name, *_ in pc.door.known} == {"usb1", "1-1"}
 
 
+def test_a_device_that_leaves_and_comes_is_looked_at_again(pc):
+    pc.door.close()
+    pc.plug("1-1", KEYS)
+    pc.door.look()
+    pc.pull("1-1")
+    pc.door.look()
+    assert pc.door.passed == pc.door.plain == set()
+
+
+def test_what_waited_once_is_known_after_the_unlocking(pc):
+    pc.door.close()
+    pc.plug("1-1", DISK)
+    pc.door.look()
+    pc.door.open()
+    pc.close_at_once()                                                            # without news of USB in between
+    pc.pull("1-1")
+    pc.plug("1-1", DISK)
+    pc.door.look()
+    assert pc.drivers() == {"1-1:1.0": "usb-storage"}
+
+
 def test_what_somebody_switched_off_by_hand_stays_off(pc):
     pc.plug("1-1", SOUND)
     pc.write(pc.root / "devices/1-1:1.0/authorized", "0")
@@ -355,23 +401,149 @@ def test_another_device_at_the_place_of_one_that_waited(pc):
     assert pc.drivers() == {"1-1:1.0": "usbhid"} and held(pc) == []
     pc.pull("1-1")
     pc.plug("1-1", DISK)                                                          # comes, and nobody looks before the PC is unlocked
-    pc.door.held = {("1-1:1.0", "3"): "old"}
     pc.door.open()
-    assert ("drivers_probe", "1-1:1.0") not in pc.log[-2:]
+    assert pc.drivers() == {"1-1:1.0": "usb-storage"}
 
 
-def test_release_lets_in_what_waits_also_after_a_crash(pc, monkeypatch, capsys):
+def test_a_device_with_a_driver_that_wants_two_parts_comes_back(pc):
+    """The Bluetooth adapter of a keyboard, for example, that lost its power in a sleep: with one part alone its driver gives up."""
+    pc.plug("1-1", RADIO)
+    pc.plug("1-2", KEYS)
+    pc.door.close()
+    pc.door.look()
+    pc.plug("1-3", KEYS, ids=("5555", "0001"))                                    # the switch for plain drivers is on
+    pc.door.look()
+    pc.pull("1-1")
+    pc.plug("1-1", RADIO)
+    pc.door.look()
+    assert pc.drivers() == {"1-1:1.0": "btusb", "1-1:1.1": "btusb", "1-2:1.0": "usbhid", "1-3:1.0": "usbhid"} and held(pc) == []
+    pc.pull("1-1")
+    pc.plug("1-1", RADIO)                                                         # the kernel names the parts one after the other: the program sees the first one, and a moment later the second
+    second, away = pc.root / "devices/1-1:1.1", pc.root / "later"
+    second.rename(away)
+    pc.door.look()
+    assert pc.drivers()["1-1:1.0"] == ""
+    away.rename(second)
+    pc.door.look()
+    assert pc.drivers()["1-1:1.0"] == pc.drivers()["1-1:1.1"] == "btusb" and pc.plain.read_text() == "1"
+
+
+def test_a_device_that_came_back_without_a_driver_gets_it_at_the_unlocking(pc):
+    pc.plug("1-1", DISK)
+    pc.door.close()
+    pc.pull("1-1")
+    pc.plug("1-1", DISK)
+    pc.refuses.add("usb-storage")                                                 # its module is not there yet
+    pc.door.look()
+    assert pc.drivers() == {"1-1:1.0": ""}
+    pc.refuses.clear()
+    pc.door.open()
+    assert pc.drivers() == {"1-1:1.0": "usb-storage"}
+
+
+def test_udev_hears_of_a_device_that_waited_or_came_back(pc):
+    """usb_modeswitch, the printers' service and others set a device up when udev says that it came. While it waited they could not."""
+    pc.plug("1-1", DISK)
+    pc.door.close()
+    pc.plug("1-2", SOUND)
+    pc.pull("1-1")
+    pc.plug("1-1", DISK)
+    pc.door.look()
+    said = [w for w, _ in pc.log if w.endswith("/uevent")]
+    assert said == ["devices/1-1/uevent", "devices/1-1:1.0/uevent"]
+    pc.log.clear()
+    pc.door.open()
+    said = [w for w, _ in pc.log]
+    assert said[-4:] == ["devices/1-2/uevent"] + [f"devices/1-2:1.{n}/uevent" for n in range(3)]
+
+
+@pytest.mark.parametrize("last", ["bind", "authorized", "ignore_special_drivers", "drivers_autoprobe", "drivers_probe"])
+def test_a_program_that_is_killed_in_the_middle_leaves_nothing_behind(pc, monkeypatch, last):
+    """At each write of a look: the next run goes on from there, and a release puts everything right."""
+    class Killed(BaseException):
+        pass
+    pc.special, pc.loading = {"1234": True, "5555": True}, False
+    pc.plug("1-4", DISK)
+    pc.door.close()
+    pc.pull("1-4")
+    number = 0
+    for ends_with_release in (False, True):
+        for at in range(1, 40):
+            pc.plug("1-1", DISK)
+            pc.plug("1-2", KEYS, ids=("5555", "0001"))
+            pc.plug("1-3", ("03", "08"))
+            pc.plug("1-4", DISK)
+            count = 0
+
+            def write(path, value):
+                nonlocal count
+                if path.name == last:
+                    count += 1
+                    if count == at:
+                        raise Killed
+                return True if count >= at else pc.write(path, value)             # after a kill nothing is written, not in a "finally" either
+            monkeypatch.setattr(uw, "write", write)
+            try:
+                pc.door.look()
+                break
+            except Killed:
+                number += 1
+            finally:
+                monkeypatch.setattr(uw, "write", pc.write)
+            pc.door = uw.Door()
+            assert pc.door.load() and pc.door.closed
+            if not ends_with_release:
+                monkeypatch.setattr(uw, "is_open", lambda: False)
+                monkeypatch.setattr(uw, "tell_systemd", lambda word: (_ for _ in ()).throw(StopIteration) if word == "READY=1" else None)
+                monkeypatch.setattr(uw.socket, "socket", lambda *a: type("S", (), {"bind": lambda s, a: None})())
+                with pytest.raises(StopIteration):
+                    uw.watch(pc.door)
+                assert pc.drivers() == {"1-1:1.0": "", "1-2:1.0": "usbhid", "1-3:1.0": "usbhid", "1-3:1.1": "", "1-4:1.0": "usb-storage"} and set(pc.hids().values()) == {"hid-generic"}, at
+            pc.door.open()
+            assert pc.drivers() == {"1-1:1.0": "usb-storage", "1-2:1.0": "usbhid", "1-3:1.0": "usbhid", "1-3:1.1": "usb-storage", "1-4:1.0": "usb-storage"}, at
+            assert set(pc.hids().values()) == {"special"} and pc.plain.read_text().strip() == "0" and pc.get("drivers_autoprobe") == "1", at
+            for name in ("1-1", "1-2", "1-3", "1-4"):
+                pc.pull(name)
+            pc.door.known = {d for d in pc.door.known if d[0] in ("usb1", "1-4")}
+            pc.door.close()
+        for name in ("1-1", "1-2", "1-3", "1-4"):
+            pc.pull(name)
+        pc.door.open()
+        pc.door.known = {d for d in pc.door.known if d[0] in ("usb1", "1-4")}
+        uw.Door.close(pc.door)
+    assert number
+
+
+def test_release(pc, monkeypatch):
     pc.special = {"1234": True}
     pc.door.close()
     pc.plug("1-1", DISK)
     pc.plug("1-2", KEYS)
     pc.door.look()
-    pc.write(pc.root / "drivers_autoprobe", "0")
     monkeypatch.setattr(uw.sys, "argv", ["x", "release"])
     assert uw.main() == 0
     assert pc.hids() == {"1-2:1.0": "special"} and pc.plain.read_text() == "0"
-    assert pc.drivers() == {"1-1:1.0": "usb-storage", "1-2:1.0": "usbhid"} and pc.get("drivers_autoprobe") == "1" and pc.get("devices/usb1/interface_authorized_default") == "1" and not uw.HELD.exists()
+    assert pc.drivers() == {"1-1:1.0": "usb-storage", "1-2:1.0": "usbhid"} and pc.get("devices/usb1/interface_authorized_default") == "1" and not uw.STATE.exists()
     assert uw.main() == 0                                                         # with nothing to do
+
+
+@pytest.mark.parametrize("system, lets_in", [("running", True), ("degraded", True), ("stopping", False), ("", True)])
+def test_when_it_is_stopped(pc, monkeypatch, system, lets_in):
+    """`systemctl stop` lets in what waits, and so does `mask --now`, after which systemd knows nothing of the unit but its processes. A shutdown does not: the PC runs on for a while."""
+    pc.door.close()
+    pc.plug("1-1", DISK)
+    pc.door.look()
+
+    def watch(door):
+        uw.stopped()
+    monkeypatch.setattr(uw, "watch", watch)
+    heard = []
+    monkeypatch.setattr(uw.signal, "signal", lambda *a: heard.append(a))
+    monkeypatch.setattr(uw.subprocess, "run", lambda command, **more: type("R", (), {"stdout": system + "\n"}) if command[2:] == ["systemctl", "is-system-running"] else 1 / 0)
+    monkeypatch.setattr(uw.sys, "argv", ["x"])
+    assert uw.main() == 0
+    assert pc.drivers() == {"1-1:1.0": "usb-storage" if lets_in else ""}
+    assert heard == [(uw.signal.SIGTERM, uw.stopped), (uw.signal.SIGTERM, uw.signal.SIG_IGN)]
 
 
 def test_when_it_closes_and_opens(pc, monkeypatch):
@@ -380,12 +552,14 @@ def test_when_it_closes_and_opens(pc, monkeypatch):
     monkeypatch.setattr(uw.time, "monotonic", lambda: clock[0])
     monkeypatch.setattr(uw.socket, "socket", lambda *a: type("S", (), {"bind": lambda s, a: said.append(a)})())
     pipe = type("P", (), {"fileno": lambda s: 0, "read": lambda s: b"x"})()
-    monkeypatch.setattr(uw.subprocess, "Popen", lambda *a, **k: said.append(a[0]) or type("G", (), {"stdout": pipe})())
+    monkeypatch.setattr(uw.subprocess, "Popen", lambda *a, **k: said.append(a[0]) or type("G", (), {"stdout": pipe, "wait": lambda s: 0})())
+    monkeypatch.setattr(uw, "tell_systemd", said.append)
     monkeypatch.setattr(uw.os, "set_blocking", lambda *a: None)
     monkeypatch.setattr(uw.sys, "argv", ["x"])
 
     def run(steps, ready=lambda r: [pipe]):
         clock[0], door = 1000.0, []
+        uw.STATE.unlink(missing_ok=True)
         monkeypatch.setattr(uw.Door, "close", lambda self: (door.append(("closed", clock[0] - 1000)), setattr(self, "closed", True)))
         monkeypatch.setattr(uw.Door, "open", lambda self: (door.append(("open", clock[0] - 1000)), setattr(self, "closed", False)))
         steps = iter(steps)
@@ -407,11 +581,116 @@ def test_when_it_closes_and_opens(pc, monkeypatch):
     # News of USB: remembered while the screen is open. With the screen locked it closes first, and what came is new.
     assert run([(0, True), (3, True), (5, False), (6, False)], ready=lambda r: [r[0]]) == [("closed", 6)]
     assert did == [("remembers", 0), ("remembers", 3), ("looks", 6), ("looks", 6), ("looks", 6), ("looks", 6)]
-    assert said[0] == (0, 1) and said[1][:2] == ["gdbus", "monitor"]
-    monkeypatch.setattr(pipe.__class__, "read", lambda s: b"")
+    assert said[:4] == [(0, 1), "READY=1", ["gdbus", "monitor", "--system", "--dest", "org.freedesktop.login1"], "WATCHDOG=1"]
+
+
+def test_without_news_from_logind_it_looks_every_two_seconds(pc, monkeypatch):
+    """The bus is started again, and gdbus ends with it."""
+    slept, began = [], []
+    pipe = type("P", (), {"fileno": lambda s: 0, "read": lambda s: b""})()
+    monkeypatch.setattr(uw.subprocess, "Popen", lambda *a, **k: began.append(1) or type("G", (), {"stdout": pipe, "wait": lambda s: 0})())
+    monkeypatch.setattr(uw.os, "set_blocking", lambda *a: None)
+    monkeypatch.setattr(uw.socket, "socket", lambda *a: type("S", (), {"bind": lambda s, a: None})())
     monkeypatch.setattr(uw.select, "select", lambda *a: ([pipe], [], []))
-    monkeypatch.setattr(uw, "is_open", lambda: True)
-    assert uw.main() == 1                                                         # logind's news have ended: systemd starts the service again
+    monkeypatch.setattr(uw.time, "sleep", slept.append)
+    monkeypatch.setattr(uw, "is_open", lambda: len(slept) < 3 or next(iter(())))
+    with pytest.raises(StopIteration):
+        uw.watch(uw.Door())
+    assert slept == [2, 2, 2] and len(began) == 4
+
+
+def test_a_new_run_after_a_crash_gives_no_new_minute(pc, monkeypatch):
+    pc.plug("1-1", DISK, says=b"disk of the house")
+    pc.door.close()
+    pc.plug("1-2", DISK, says=b"disk of a stranger")
+    pc.door.look()
+    pc.pull("1-1")
+    pc.plug("1-3", DISK, says=b"another stranger's")                              # while no program runs
+    pc.plug("1-1", DISK, says=b"disk of the house")
+    pc.write(pc.root / "drivers_autoprobe", "0")                                  # it was killed in this moment
+    pc.plug("1-4", DISK)
+    assert not (pc.root / "devices/1-4/driver").exists()
+    pipe = type("P", (), {"fileno": lambda s: 0, "read": lambda s: b"x"})()
+    monkeypatch.setattr(uw.subprocess, "Popen", lambda *a, **k: type("G", (), {"stdout": pipe})())
+    monkeypatch.setattr(uw.os, "set_blocking", lambda *a: None)
+    monkeypatch.setattr(uw.socket, "socket", lambda *a: type("S", (), {"bind": lambda s, a: None})())
+    monkeypatch.setattr(uw.select, "select", lambda *a: next(iter(())))
+    monkeypatch.setattr(uw, "is_open", lambda: False)
+    with pytest.raises(StopIteration):
+        uw.watch(uw.Door())
+    assert pc.drivers() == {"1-1:1.0": "usb-storage", "1-2:1.0": "", "1-3:1.0": ""} and held(pc) == ["1-2:1.0", "1-3:1.0"]
+    assert ("drivers_probe", "1-4") in pc.log and ("drivers_probe", "1-1") not in pc.log and pc.get("drivers_autoprobe") == "1"
+
+
+def test_it_is_written_down_that_it_closed_before_anything_else(pc, monkeypatch):
+    monkeypatch.setattr(uw.Door, "look", lambda self: 1 / 0)
+    with pytest.raises(ZeroDivisionError):
+        pc.door.close()
+    assert json.loads(uw.STATE.read_text())["closed"] is True
+
+
+def test_a_device_that_the_kernel_is_setting_up_in_the_moment_of_the_unlocking(pc, monkeypatch):
+    pc.door.close()
+
+    def sleep(seconds):
+        pc.plug("1-1", DISK)
+        (pc.root / "devices/1-1:1.0/driver").unlink()
+        (pc.root / "devices/1-1:1.0/authorized").write_text("0\n")                 # its parts were made before the bus was opened, and appear only now
+    monkeypatch.setattr(uw.time, "sleep", sleep)
+    pc.door.open()
+    assert pc.drivers() == {"1-1:1.0": "usb-storage"}
+
+
+def test_a_device_that_has_just_gone_is_like_no_other(pc):
+    assert uw.description(pc.root / "devices/9-9") != uw.description(pc.root / "devices/9-9") and uw.read(pc.root / "devices/9-9/serial") == "" and uw.names(pc.root / "nothing") == []
+
+
+@pytest.mark.parametrize("abstract", [False, True])
+def test_what_systemd_hears(tmp_path, monkeypatch, abstract):
+    name = f"tgos-test-{os.getpid()}" if abstract else str(tmp_path / "notify")
+    with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as s:
+        s.bind("\0" + name if abstract else name)
+        s.settimeout(5)
+        monkeypatch.setenv("NOTIFY_SOCKET", "@" + name if abstract else name)
+        uw.tell_systemd("READY=1")
+        assert s.recv(99) == b"READY=1"
+
+
+def test_an_unreadable_note_lets_nothing_in(pc):
+    pc.plug("1-1", DISK)
+    pc.door.close()
+    pc.plug("1-2", DISK)
+    pc.door.look()
+    uw.STATE.write_text("{")
+    door = uw.Door()
+    assert door.load() and door.closed
+    door.look()
+    assert set(pc.drivers().values()) == {""}
+    door.open()
+    assert set(pc.drivers().values()) == {"usb-storage"}
+
+
+def test_what_the_program_asks_about_the_screen(monkeypatch):
+    for code, is_open in ((0, True), (1, False), (124, False)):
+        monkeypatch.setattr(uw.subprocess, "run", lambda command, **more: type("R", (), {"returncode": code if command == ["/usr/libexec/tgos/tgos-screen-open"] else 99}))
+        assert uw.is_open() is is_open
+
+
+def test_a_hub_that_is_there_is_not_started_again(pc):
+    """What is behind it would be gone for a moment, with the disk of an open game."""
+    pc.door.remember()
+    pc.plug("1-1", HUB)
+    pc.close_at_once()
+    assert ("devices/1-1:1.0/authorized", "0") not in pc.log and pc.drivers() == {"1-1:1.0": "hub"}
+
+
+def test_each_part_of_a_device_has_the_watchdogs_whole_time(pc, monkeypatch):
+    said = []
+    monkeypatch.setattr(uw, "tell_systemd", said.append)
+    pc.door.close()
+    pc.plug("1-1", ("03",) * 9)
+    pc.door.look()
+    assert said == ["WATCHDOG=1"] * 9
 
 
 @pytest.mark.parametrize("news, usb", [([b"add@/x\0SUBSYSTEM=usb\0"], True), ([b"add@/x\0SUBSYSTEM=usbmisc\0", b"add@/x\0SUBSYSTEM=net\0"], False), ([b"add@/x\0SUBSYSTEM=usb\0X=1\0", b"a\0SUBSYSTEM=net\0"], True),
@@ -429,8 +708,10 @@ def test_news_from_the_kernel(news, usb):
 
 def test_the_service():
     unit = dict(re.findall(r"^\[(\w+)\]\n(.*?)(?=^\[|\Z)", UNIT, re.M | re.S))
-    assert "DefaultDependencies=no" in unit["Unit"] and "Conflicts" not in UNIT   # a shutdown does not stop it, or whatever waits would be let in then
-    assert "ExecStopPost=/usr/libexec/tgos/tgos-usb-while-locked release\n" in unit["Service"] and "Restart=on-failure" in unit["Service"] and "[Install]" not in UNIT
+    assert "DefaultDependencies" not in UNIT and "ExecStop" not in UNIT and "[Install]" not in UNIT
+    assert "Restart=on-failure\nRestartMode=direct\n" in unit["Service"] and "StartLimitBurst=5\n" in unit["Unit"] and "OnFailure=tgos-usb-release.service\n" in unit["Unit"]
+    release = (REPO / "image/files/usr/lib/systemd/system/tgos-usb-release.service").read_text()
+    assert "Type=oneshot\nExecStart=/usr/libexec/tgos/tgos-usb-while-locked release\n" in release and "[Install]" not in release
     assert "ProtectKernelTunables" not in UNIT and "PrivateNetwork" not in UNIT and "ProtectProc" not in UNIT     # it writes to /sys, hears the kernel's news and looks for the lock screen
     assert int(re.search(r"WatchdogSec=(\d+)min", UNIT)[1]) * 60 > 2 * uw.LOOK + 30
     build = (REPO / "image/build/build.sh").read_text()

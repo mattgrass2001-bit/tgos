@@ -1,0 +1,26 @@
+a-usb-device-waits-until-the-pc-is-unlocked: cases KI-320. VIRTUAL. 2026-12-23 05:27:57Z, seed 1798003175, c61947d537efa2966be4096ae5eadbe6ce07805d
++++ ok: the login screen is open: Class=greeter LockedHint=no
++++ ok: nobody has logged in: a keyboard works, and a disk waits: keyboard usbhid, disk 2 -
++++ ok: somebody has logged in: Class=user LockedHint=no
++++ ok: with the screen open a disk works as before: disk 1 usb-storage
++++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
++++ ok: with the screen locked a keyboard works, a second disk and a sound card wait, and what was there goes on: keyboard usbhid, disk 2 -, sound card -, disk 1 usb-storage
++++ ok: the kernel has read nothing from the second disk: 0
++++ ok: the first disk is pulled out
++++ ok: it comes back at its port while the screen is locked, and works: disk 1 usb-storage
+Starting tgos-usb-while-locked.service - Hold new USB devices back while the PC is locked...
+Started tgos-usb-while-locked.service - Hold new USB devices back while the PC is locked.
+New USB devices wait until the PC is unlocked
+2-2:1.0 (kind 08, 46f4:0001) waits until the PC is unlocked
+1-3:1.0 (kind 01, 46f4:0002) waits until the PC is unlocked
+1-3:1.1 (kind 01, 46f4:0002) waits until the PC is unlocked
+2-1:1.0 was here before: it goes on
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
++++ ok: once the screen is unlocked everything works: disk 2 usb-storage, sound card snd-usb-audio, keyboard usbhid, disk 1 usb-storage
++++ FAILED: and the second disk is there: 0
++++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
++++ ok: locked again, the sound card at another port waits: sound card -
++++ FAILED: the help's way back lets it in at once: sound card -
++++ ok: the service runs and did not have to be started again
++++ ok: tgos status: exit 3
+RESULT: FAIL (15 checks passed, 2 failed)

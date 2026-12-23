@@ -27,8 +27,8 @@ GNOME can hold USB devices back while the screen is locked, with [USBGuard](http
 
 `tgos-usb-while-locked.service` runs from the start. While nobody is logged in at the PC's own screen, or that screen is locked, it uses two switches of the kernel:
 
-1. *Interface authorization* ([documentation](https://www.kernel.org/doc/html/latest/usb/authorization.html)). The kernel sees a new device and reads its description, but no driver gets it. A program that talks to a device by itself, through `/dev/bus/usb`, does not
-   get it either. When somebody unlocks the PC, the device starts to work without a question.
+1. *Interface authorization* ([documentation](https://www.kernel.org/doc/html/latest/usb/authorization.html)). The kernel sees a new device and reads its description, but no driver gets it. A program that wants a device for itself, through `/dev/bus/usb`, does not
+   get it either. When somebody unlocks the PC, the device starts to work without a question, and `udev` hears of it once more, as if it had come only now: some programs set a device up at that moment (`usb_modeswitch`, the printers' service).
 2. `hid.ignore_special_drivers`. A new keyboard gets the kernel's plain driver, whatever model it says it is. When the PC is unlocked, the device starts again and gets the driver for its model. The switch is used only once a new HID device has come.
 
 Three kinds of devices are not held back:
@@ -39,6 +39,9 @@ Three kinds of devices are not held back:
 - **What was there before.** A device goes on, or comes back and works, when the same description (without its version number) and the same serial number were at the same port while the PC was unlocked, or in the first minute after its start. Many devices leave and come back when a PC wakes up.
 
 Nothing is held back in the first minute after the start: slow devices of the PC itself still come then. If somebody logs in and locks the screen within that minute, it holds back from then on.
+
+The program writes down what it decides before it does it. If it dies, systemd starts it again, and it goes on from there: what waited still waits. When it dies five times in two minutes, systemd gives up and `tgos-usb-release.service` lets everything in, because a person at an open PC has to be able to use
+it. A shutdown lets nothing in.
 
 To switch it off for good: `sudo systemctl mask --now tgos-usb-while-locked.service`. That also lets in what waits.
 
@@ -53,9 +56,10 @@ When a PC sleeps, some USB devices lose their power, and at the wake-up the lock
 |---|---|---|
 | External disk with an open game | It goes on. If the kernel takes it for a new one, its file system is gone, as without this change, and it can be mounted again at once | small VM; @@SLEEP552@@ |
 | Network adapter in a dock | It goes on | small VM, with the common driver `cdc_ether`. A real dock: **[UNTESTED]** |
+| Sound card or headset | It goes on | @@SLEEP552@@ |
 | Reader that a program talks to itself, such as one for fingerprints | It goes on, and the program can have it | small VM, with a card reader; @@SLEEP552@@. A real reader for fingerprints: **[UNTESTED]** |
 | Hub or dock with a keyboard behind it | It goes on | small VM |
-| Bluetooth adapter, and a keyboard over it | By the same rule it goes on. Adapters that show another version number until they have got their program are known without it | **[UNTESTED]**: QEMU has no such adapter |
+| Bluetooth adapter, and a keyboard over it | By the same rule it goes on. Its driver wants two parts of the adapter at once and gives up when it gets one; so do the network adapter's and the sound card's above, where it works. Adapters that show another version number until they have got their program are known without it | **[UNTESTED]**: QEMU has no such adapter |
 | Security key | It is a HID device and always works | **[UNTESTED]** with a real key |
 | Screen at a dock | A screen over DisplayPort or HDMI is no USB device and is not touched. One with a USB graphics chip (DisplayLink) goes on when it was there before, and stays dark until the unlocking when it is new | **[UNTESTED]** |
 | Another device at the place of one that was there | It waits | small VM; @@SLEEP552@@ |
@@ -67,12 +71,15 @@ A PC that is locked and falls asleep in the same moment may reach the program on
 - **HID devices still reach the kernel**, with the parts that every keyboard needs. A device that says it is a keyboard can also type. The lock screen has to withstand that.
 - **Three drivers take whole devices**, not their parts, and the kernel's switch does not hold them back: `apple-mfi-fastcharge`, `usbip-host` (which takes a device only when somebody has named it) and the small part of `r8152` that chooses how a network adapter by
   Realtek works. The adapter itself waits like any other. This was read in the kernel's source and not tried.
-- The kernel itself still reads the description of every device, and `udev` still loads the driver's module. The module's own start runs, without a device.
+- The kernel itself still reads the description of every device, and `udev` still loads the driver's module. The module's own start runs, without a device. Root, and a program that may open the device's file, can still send some requests to a device that waits (the kernel checks only those that go to a part of
+  it).
 - **Somebody who knows a device of the PC well** can build one with the same description and serial number and put it at that port. It then gets the drivers that the real one had, and no others.
 - **Before the login.** In the first minute after a start everything is let in, and what was plugged in before the start is there already. With an encrypted disk that needs a passphrase or a PIN, a start gives nothing away.
 - **PCs at whose screen nobody logs in**, such as one that is used only over the network: a new device waits until somebody does. Such a PC wants the line above that switches it off.
 - **A new Bluetooth adapter** that is plugged in while the PC is locked waits, and with it a keyboard that needs it. Any USB keyboard unlocks the PC, and so does the first minute after a restart. So do smart-card readers, and controllers that are no HID devices, such as those for the Xbox.
-- When a new keyboard was plugged in while the PC was locked, it is away for a moment right after the unlocking, because it starts again with the driver for its model. While the switch is on, a controller that connects over Bluetooth gets the plain driver as well, and starts again too. **[UNTESTED]** with Bluetooth.
+- When a new keyboard was plugged in while the PC was locked, it is away for a moment right after the unlocking, because it starts again with the driver for its model. While the switch is on, a controller that connects over Bluetooth, or a mouse that connects through a wireless receiver, gets the plain driver as well. It starts again too. A few drivers choose their
+  devices by what these can do, not by their numbers; such a device finds its own driver only when it connects again. **[UNTESTED]** with Bluetooth and with receivers.
+- **A device that starts again under another number in the middle of a firmware update**, while the screen locks itself, waits like any other new one. The update then fails or stands still until the unlocking **[UNTESTED]**.
 - **Thunderbolt and PCI Express.** A device there is no USB device, and this change does not touch it. A USB controller in a Thunderbolt dock is covered: what is plugged in there waits too (UNIT).
 - Whoever sets `interface_authorized_default` or `hid.ignore_special_drivers` themselves: the first is set back to 1 at each unlocking, the second is left alone.
 
@@ -80,9 +87,22 @@ A PC that is locked and falls asleep in the same moment may reach the program on
 
 | What | Level | How |
 |---|---|---|
-| With the base's own kernel (7.3.9-ogc1.1): a second disk and a card reader wait, a keyboard, a mouse, a hub and a keyboard behind it work, a device that was there comes back, sleep in three variants, everything works after the unlocking, and after a crash of the program | VIRTUAL (a small VM with the kernel, Python and the program; the screen is a stand-in): 19 of 19 checks | [`small-vm/`](small-vm/run.py), [output](small-vm/output.txt) |
-| The program's decisions, also for a crash, a new USB controller, lost news of the kernel, and a device that leaves in the middle | UNIT, with a stand-in for the kernel | `tests/test_usb_while_locked.py` |
+| With the base's own kernel (7.3.9-ogc1.1): a second disk and a card reader wait; a keyboard, a mouse, a hub and a keyboard behind it work; a disk and a network adapter that were there come back; sleep in three variants; everything works after the unlocking; the program is killed, and what waited still waits; it is stopped, and everything works | VIRTUAL (a small VM with the kernel, Python and the program; the screen is a stand-in): 21 of 21 checks | [`small-vm/`](small-vm/run.py), [output](small-vm/output.txt) |
+| The program's decisions, also for a new USB controller, lost news of the kernel, a device that leaves in the middle, and an end of the program at each single thing that it writes to the kernel | UNIT, with a stand-in for the kernel. Each simple statement of the program was taken away once: the tests notice all of them but messages, and lines that change nothing that can be seen | `tests/test_usb_while_locked.py` |
 | @@SEEN552@@ | | |
 
 The small VM's sleep is the kernel's own test of it (`/sys/power/pm_test`): programs and devices sleep, and the processor waits for six seconds. The VM case is `a-usb-device-waits-until-the-pc-is-unlocked` in `lab/edge-cases.py`; its sleep is the real
 one (suspend-to-idle). Its devices are QEMU's. No real device was tried **[UNTESTED]**.
+
+## Review
+
+An independent reviewer read the change, the kernel's source and the base's rules, ran the small VM and planted 21 faults. The first version did not hold:
+
+- **A device whose driver wants two parts at once did not come back.** The program let in one part and asked for its driver before the other part was let in. The driver gave up, and the device stayed dead, also after the unlocking. The reviewer saw it with the network adapter in the small VM and read the same in
+  `btusb`: after a sleep in which the Bluetooth adapter loses its power, somebody whose only keyboard is wireless would have been locked out. Now all parts are let in first, and each part without a driver is asked for again. The small VM, the VM case and a unit test have it.
+- **Programs that set a device up when it comes** never heard of it after the unlocking. `udev` is told now.
+- **When the program died while the PC was locked, everything was let in**, and the next minute was open too. Now it goes on from what it wrote down.
+- **When it died in the middle of a look**, a switch of the kernel could stay on for good. The unit tests end it at each write now.
+- The HID switch, a device that waits, and the shutdown were described more strongly than they are. The texts say it now.
+
+The first run in a VM found one more: `systemctl mask --now`, the way to switch it off that the help names, did not let in what waited. systemd forgets a unit's commands when it is masked, before it stops it. The program does this itself now when it is stopped. ([first run](vm/first-version.txt).)

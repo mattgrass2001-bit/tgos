@@ -2,20 +2,21 @@
 [Unit]
 Description=Hold new USB devices back while the PC is locked
 Documentation=file:///usr/libexec/tgos/tgos-usb-while-locked
-# Not stopped at a shutdown: stopping it lets in whatever waits.
-DefaultDependencies=no
-After=sysinit.target dbus.socket systemd-logind.service display-manager.service
+After=dbus.socket systemd-logind.service display-manager.service
 ConditionPathExists=/sys/bus/usb/devices
+# After a failure it starts again and goes on from what it wrote down. When it fails for good, whatever waits is let in: a person at an open PC has to be able to use it.
 StartLimitBurst=5
 StartLimitIntervalSec=2min
+OnFailure=tgos-usb-release.service
 
 [Service]
 Type=notify
 ExecStart=/usr/libexec/tgos/tgos-usb-while-locked
-ExecStopPost=/usr/libexec/tgos/tgos-usb-while-locked release
 Restart=on-failure
-RestartSec=2
+RestartMode=direct
+RestartSec=1
 WatchdogSec=3min
+TimeoutStopSec=30
 NoNewPrivileges=yes
 CapabilityBoundingSet=
 ProtectSystem=strict

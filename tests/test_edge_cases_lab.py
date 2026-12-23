@@ -2146,7 +2146,8 @@ class Usb:
 
     def __init__(self, v, **change):
         self.v, self.login, self.locked, self.there, self.known, self.masked = v, False, False, {}, set(), False
-        self.at_login = self.while_locked = self.keyboard_waits = self.forgets = self.never = self.no_way_back = self.read = self.falls = self.open_too = self.no_lock = self.swapped = self.no_reader = self.own_at_once = self.plain_for_ever = False
+        self.at_login = self.while_locked = self.keyboard_waits = self.forgets = self.never = self.no_way_back = self.read = self.falls = self.open_too = self.no_lock = self.swapped = self.no_reader = self.own_at_once = self.plain_for_ever = self.stays_shut = self.crash_opens = self.silent = False
+        self.dead = 0
         self.__dict__.update(change)
         v.qmp = self.qmp
 
@@ -2188,6 +2189,15 @@ class Usb:
         if "mask --now" in command and "unmask" not in command:
             self.masked = True
             self.lets_in() if not self.no_way_back else None
+        if "unmask" in command:
+            self.masked = False
+        if "kill -s SEGV" in command:
+            self.dead += command.count("kill -s SEGV")
+            self.lets_in() if self.dead > 5 and not self.stays_shut or self.crash_opens else None
+            if "is-failed" in command:
+                return 0, "failed\nResult=success" if not self.stays_shut else "failed\nResult=exit-code"
+        if "lab-added" in command and command.startswith("cat"):
+            return 0, "0\n1" if not self.silent else "0"
         if "/sys/bus/hid/devices" in command:
             return 0, "cherry" if self.own_at_once or not self.locked and not self.plain_for_ever else "hid-generic"
         if "/dev/disk/by-id" in command:
@@ -2196,7 +2206,7 @@ class Usb:
             what = {"LAB1": "disk1", "LAB2": "disk2", "LAB3": "changeddisk2", "QEMU USB Audio": "soundcard", "QEMU USB Keyboard": "keyboard"}[re.search("grep -lxsF '([^']+)'", command)[1]]
             return 0, self.there.get(what, ["", "", ""])[2]
         if "-p NRestarts" in command:
-            return 0, f"NRestarts={int(self.falls)}\nActiveState=active"
+            return 0, f"NRestarts={int(self.falls) + self.dead}\nActiveState=active"
         return None
 
 
@@ -2204,11 +2214,12 @@ class Usb:
     ({}, None), ({"at_login": True}, "nobody has logged in: a keyboard works, and a disk waits: keyboard usbhid, disk 2 usb-storage"), ({"open_too": True}, "a disk waits: keyboard -"),
     ({"while_locked": True}, "what was there goes on: keyboard usbhid, disk 2 usb-storage, sound card snd-usb-audio"), ({"keyboard_waits": True}, "nobody has logged in: a keyboard works, and a disk waits: keyboard -"),
     ({"forgets": True}, "it comes back at its port while the screen is locked, and works: disk 1 -"), ({"never": True}, "once the screen is unlocked everything works: disk 2 -"),
-    ({"no_way_back": True}, "the help's way back lets it in at once: sound card -"), ({"read": True}, "the kernel has read nothing from the second disk: 1"), ({"falls": True}, "did not have to be started again"),
-    ({"no_lock": True}, "and its screen is locked: Class=user LockedHint=no"), ({"swapped": True}, "a disk that was changed for another waits: keyboard usbhid, disk 1 usb-storage, changed disk 2 usb-storage"),
+    ({"no_way_back": True}, "the help's way to switch it off lets it in at once: sound card -"), ({"stays_shut": True}, "systemd gives up: ['failed', 'Result=exit-code']"),
+    ({"crash_opens": True}, "and the sound card still waits: sound card snd-usb-audio"), ({"silent": True}, "and udev heard of it once more"), ({"read": True}, "the kernel has read nothing from the second disk: 1"), ({"falls": True}, "the service did not have to be started again until now"),
+    ({"no_lock": True}, "and its screen is locked: Class=user LockedHint=no"), ({"swapped": True}, "a disk that was changed for another waits: keyboard usbhid, disk 1 usb-storage, sound card snd-usb-audio, changed disk 2 usb-storage"),
     ({"own_at_once": True}, "the keyboard has the plain driver, not the one for its model: cherry"), ({"plain_for_ever": True}, "and the keyboard has the driver for its model: hid-generic"),
     ({"no_reader": True}, "a program can use the card reader, which lost its power too: no program"),
-], ids=["healthy", "works at the login screen", "waits always", "works while locked", "no keyboard", "a known disk waits", "never let in", "no way back", "read all the same", "the service falls over",
+], ids=["healthy", "works at the login screen", "waits always", "works while locked", "no keyboard", "a known disk waits", "never let in", "no way back", "nobody lets in after the last failure", "a crash lets in", "udev hears nothing", "read all the same", "the service falls over",
         "no lock screen for the sleep", "a changed disk works", "the keyboard's own driver at once", "the plain driver for ever", "the reader waits"])
 def test_the_case_of_the_usb_devices_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)

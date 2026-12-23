@@ -7066,7 +7066,8 @@ does (2026-12-22)**
   2. HID devices (keyboards, mice, security keys) and hubs work at once. They are bound to the kernel's driver for them by name, and HID devices get the plain driver, not the one for their model, until the PC is unlocked.
   3. A device that was there before, at the same port and with the same description and serial number, goes on. A PC wakes up at the lock screen, and what lost its power in the sleep has to come back.
   4. Nothing waits in the first minute after a start.
-  5. It is on for everybody, with one line in the [help](when-something-goes-wrong.md) that switches it off.
+  5. When the program dies, it starts again and what waited still waits. Only when it fails for good is everything let in.
+  6. It is on for everybody, with one line in the [help](when-something-goes-wrong.md) that switches it off.
 - **Rejected alternatives and why:**
   1. USBGuard. It decides for whole devices, has a list of rules that a person has to keep, and does not know Plasma's lock screen. For the same end the kernel's switch for the parts of a device needs no list, and a keyboard with a disk in it stays a keyboard.
   2. Holding back keyboards too. Whoever has only one, and unplugs it, would be locked out.

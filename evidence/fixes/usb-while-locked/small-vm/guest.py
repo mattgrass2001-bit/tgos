@@ -32,7 +32,7 @@ def gone(id: str) -> None:
 
 def screen(is_open: bool) -> None:
     (Path("/tmp/open").touch if is_open else Path("/tmp/open").unlink)()
-    time.sleep(1.5)
+    time.sleep(4 if is_open else 1)                                             # the keyboards start again one after the other
 
 
 def sleep(title: str, *while_asleep) -> None:
@@ -118,15 +118,17 @@ try:
     ALL |= {"p6": "usbhid hid-generic", "p7": "usbhid hid-generic", "p8": "hub", "p8_1": "usbhid hid-generic"}
     check("locked: a hub works, and a keyboard behind it", **ALL, p3="-")
     gone("one")
+    gone("net")
     add("usb-storage", "one", "2", drive="d1", serial="ONE")
-    check("locked: the first disk is pulled out and comes back at its port, and works", **ALL, p3="-")
+    add("usb-net", "net", "4", netdev="n")
+    check("locked: the first disk and the network adapter are pulled out and come back at their ports, and work", **ALL, p3="-")
     gone("one")
     add("usb-storage", "one", "2", drive="d1", serial="OTHER")
     check("locked: a disk with another serial number at that port waits", **(ALL | {"p2": "-"}), p3="-")
     gone("reader")
     add("usb-ccid", "reader", "9")
     programs("locked: a card reader at another port waits too, for programs", "No such device")
-    print("waiting:", Path("/run/tgos-usb/held").read_text().split(), flush=True)
+    print("waiting:", [name for name, _ in json.loads(Path("/run/tgos-usb/state").read_text())["held"]], flush=True)
     screen(True)
     del ALL["p5"]
     ALL |= {"p9": "-", "p6": "usbhid cherry", "p7": "usbhid cherry", "p8_1": "usbhid cherry"}
@@ -151,9 +153,19 @@ try:
     check("a new keyboard has the plain driver", **ALL, p3="-", p10="usbhid hid-generic")
     program.kill()
     program.wait()
-    subprocess.run([PROGRAM, "release"], check=True)
-    time.sleep(1)
-    check("the program was killed, and its way back lets everything in, and the keyboard has its own driver", **ALL, p3="usb-storage", p10="usbhid cherry")
+    gone("net")
+    add("usb-net", "net", "4", netdev="n")
+    add("usb-serial", "stranger", "11", chardev="nobody", **{"always-plugged": True})
+    check("the program was killed: what comes meanwhile has no driver", **(ALL | {"p4": "- -"}), p3="-", p10="usbhid hid-generic", p11="-")
+    program = subprocess.Popen([PROGRAM])
+    time.sleep(2)
+    check("started again it goes on from there: what is known works, the rest waits", **ALL, p3="-", p10="usbhid hid-generic", p11="-")
+    program.terminate()
+    program.wait()
+    time.sleep(2)
+    check("it is stopped, and lets everything in, and the keyboard has its own driver", **ALL, p3="usb-storage", p10="usbhid cherry", p11="-")
+    print("the switches:", Path("/sys/module/hid/parameters/ignore_special_drivers").read_text().strip(), *((b / "interface_authorized_default").read_text().strip() for b in (USB / "devices").glob("usb*")),
+          (USB / "devices/1-11:1.0/authorized").read_text().strip(), flush=True)
     print("checks failed:", len(FAILED), flush=True)
 finally:
     libc.sync()

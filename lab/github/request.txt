@@ -10,5 +10,4 @@
 # "kernel-layer [ROUNDS]" and "kernel-layer-whole [audit] [seal]" for a kernel whose code is sealed from outside the VM (lab/kernel-layer/).
 # A push that changes this file starts them; an empty list starts nothing.
 # (again on 2026-12-23: with sleep, and the plain driver for keyboards)
-usb on-this-build a-usb-device-waits-until-the-pc-is-unlocked a-card-waits-until-the-pc-is-unlocked
-oldusb on-0.1.9 a-usb-device-waits-until-the-pc-is-unlocked
+usb on-this-build a-usb-device-waits-until-the-pc-is-unlocked

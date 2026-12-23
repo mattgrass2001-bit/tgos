@@ -18,6 +18,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO, BASE, L = HERE.parents[3], Path(sys.argv[1]), "usr/libexec/tgos/"
 SCREEN = b'#!/usr/bin/python3 -I\nimport os, sys\nsys.exit(0 if os.path.exists("/tmp/open") else 1)\n'
+SYSTEM = b'#!/usr/bin/python3 -I\nprint("running")\n'                                  # systemctl is-system-running
 LOGIND = b'''#!/usr/bin/python3 -I
 import os, time
 was = None
@@ -37,7 +38,7 @@ def initrd(target: Path) -> None:
     spec.loader.exec_module(vm)
     vm.INIT = (HERE / "guest.py").read_text()
     drivers = next((BASE / "usr/lib/modules").glob("*/kernel/drivers"))
-    vm.EXTRA = {Path(n).name: drivers / n for n in ("net/mii.ko", "net/usb/usbnet.ko", "net/usb/cdc_ether.ko", "hid/hid-cherry.ko")} | {L + "tgos-usb-while-locked": REPO / "image/files" / L / "tgos-usb-while-locked", L + "tgos-screen-open": SCREEN, "usr/bin/gdbus": LOGIND}
+    vm.EXTRA = {Path(n).name: drivers / n for n in ("net/mii.ko", "net/usb/usbnet.ko", "net/usb/cdc_ether.ko", "hid/hid-cherry.ko")} | {L + "tgos-usb-while-locked": REPO / "image/files" / L / "tgos-usb-while-locked", L + "tgos-screen-open": SCREEN, "usr/bin/gdbus": LOGIND, "usr/bin/timeout": SYSTEM}
     text = source[source.index("def initrd("):source.index("def start(")]
     for old, new in (('    files["usr/lib64/ld-linux-x86-64.so.2"] = loader\n', '    files["usr/lib64/ld-linux-x86-64.so.2"] = loader\n    files |= EXTRA\n'),
                      ('next(library.glob("lib-dynload/_ctypes.*.so"))', '*(next(library.glob(f"lib-dynload/{m}.*.so")) for m in ("_ctypes", "_hashlib", "_socket", "select", "_posixsubprocess", "_json"))')):
@@ -54,7 +55,7 @@ def main() -> int:
     disks = [w for n in ("d1", "d2") for w in ("-blockdev", f"driver=raw,node-name={n},read-only=on,file.driver=file,file.filename={work}/disk")]
     vm = subprocess.Popen(["qemu-system-x86_64", "-M", "q35", "-accel", "kvm", "-accel", "tcg,thread=multi", "-cpu", "max", "-smp", "2", "-m", "1500", "-nographic", "-no-reboot", "-net", "none", "-netdev", "user,id=n,restrict=on", "-monitor", "none",
                            "-kernel", str(next((BASE / "usr/lib/modules").glob("*/vmlinuz"))), "-initrd", str(work / "initrd"), "-append", "console=ttyS0 quiet loglevel=4 panic=-1", "-serial", "stdio",
-                           "-qmp", f"unix:{work}/qmp,server,nowait", "-device", "qemu-xhci,id=x,p2=12,p3=12", *disks], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                           "-qmp", f"unix:{work}/qmp,server,nowait", "-chardev", "null,id=nobody", "-device", "qemu-xhci,id=x,p2=12,p3=12", *disks], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     end = time.monotonic() + 300
 
     def ask(command: str, arguments: dict) -> dict:
