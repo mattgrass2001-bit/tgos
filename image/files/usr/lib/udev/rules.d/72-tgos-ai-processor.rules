@@ -1,0 +1,8 @@
+# TGOS: only root and the group render use the PC's AI processor (KI-319, D-272).
+#
+# New processors have a part for AI calculations ("NPU"). systemd's 50-udev-default.rules gives its device, /dev/accel/accel0, to every program (Fedora: MODE="0666"). No game and no
+# program of this system uses it, and the kernel's drivers for it are young: 40 flaws were published in the one for AMD's, 37 of them in 2026.
+# Whoever has a program that uses it joins the group, as Intel's guide says for its own. On this system the group has to be written into /etc/group first:
+#   grep -q '^render:' /etc/group || grep '^render:' /usr/lib/group | sudo tee -a /etc/group
+#   sudo usermod -aG render $USER       (then restart)
+SUBSYSTEM=="accel", GROUP="render", MODE="0660"

@@ -2161,6 +2161,150 @@ def kernel_parts_that_no_game_needs(v: Edge):
     v.verdict()
 
 
+GUEST = {name: base64.b64encode((REPO / "lab/guest" / name).read_bytes()).decode() for name in ("redirects.py", "filter-cost.py", "filter-cost.c")}
+
+
+@case("KI-317", 20)
+def settings_of_the_kernel_that_the_base_leaves_open(v: Edge):
+    """Two settings (D-270). A router that tells the PC to send its traffic elsewhere is not obeyed: the case builds a small network with two real routers beside the PC's own. The numbers in a program's filter are
+    hidden in the machine code that the kernel makes of it: the case measures what that costs, and looks that programs with a filter work."""
+    v.out("cd /var/tmp && " + " && ".join(f"echo {text} | base64 -d >lab-{name}" for name, text in GUEST.items()) + " && gcc -O2 -o lab-filter-cost lab-filter-cost.c && chmod 755 lab-filter-cost")
+    every = "cd /proc/sys/net && grep -H . ipv4/conf/*/accept_redirects ipv6/conf/*/accept_redirects"
+
+    def way(what: str, more: str = "") -> dict:
+        said = v.out(f"sudo python3 -I /var/tmp/lab-redirects.py {more} 2>&1").strip()
+        v.r.say(f"--- {what}: {said[-900:]}")
+        try:
+            return json.loads(said.splitlines()[-1])
+        except (IndexError, ValueError):
+            return {}
+
+    def moved(found: dict, *who: str) -> bool:
+        """The way moved for these and no others, and the address answered over both."""
+        return set(found) == {"IPv4", "IPv6"} and all((x["before"] != x["after"]) == (ip in who) and x["answers of 4"] == 4 for ip, x in found.items())
+
+    cards = dict(line.rsplit(":", 1) for line in v.out(every).split())
+    wrong = [name for name, value in cards.items() if value != "0"]
+    v.r.check(len(cards) >= 8 and not wrong, f"no network card obeys a redirect: {len(cards)} settings" + (f", {len(wrong)} of them say yes: {' '.join(wrong)[:400]}" if wrong else ""))
+    found = way("the image as it is")
+    v.r.check(moved(found), "the first router says that another one is nearer, and the PC keeps its way; the address behind the second router answers all the same")
+    v.r.check(moved(way("with the kernel's default for this one card", "obey"), "IPv4", "IPv6"), "with the kernel's default the same message moves the traffic, so it does arrive")
+    v.out("old=$(cat /proc/sys/net/ipv4/ip_forward); sudo sysctl -qw net.ipv4.ip_forward=$((1 - old)); sudo sysctl -qw net.ipv4.ip_forward=0")
+    again = way("after forwarding was on and off again")
+    v.out("sudo systemctl restart systemd-sysctl.service")
+    v.r.check(moved(again, "IPv4") and moved(way("after `systemctl restart systemd-sysctl`")), "switching forwarding on and off makes the PC obey over IPv4 again, as the settings' file says, and its remedy helps")
+    harden = v.out("cat /proc/sys/net/core/bpf_jit_harden 2>&1; sudo cat /proc/sys/net/core/bpf_jit_harden").split()[-1]
+    v.r.check(harden == "1", f"the numbers in the filters of programs without root are hidden (net.core.bpf_jit_harden = {harden})")
+    said = v.out("grep -m1 'model name' /proc/cpuinfo; sudo python3 -I /var/tmp/lab-filter-cost.py /var/tmp/lab-filter-cost 15 2>&1; sudo cat /proc/sys/net/core/bpf_jit_harden", 900)
+    v.r.say(f"--- what the filters cost:\n{said}")
+    cost = {(m[1], m[2], m[3]): (float(m[4]), float(m[5])) for m in re.finditer(r"^(.+) \| \d+ steps \| user (\d+) \| bpf_jit_harden (\d) \| ([\d.]+) \| ([\d.]+) \| \d+$", said, re.M)}
+    more = [cost[title, "1000", "1"][n] - cost[title, "1000", "0"][n] for title in ("rules like Flatpak's", "300 comparisons") for n in (0, 1)] if len(cost) == 12 else []
+    v.r.check(bool(more) and max(more[:3]) < 30 and more[3] < 150 and said.split()[-1] == harden,      # a VM's clock jumps: these bounds only stop a filter that became many times slower
+              "a filter costs a program little more: " + (", ".join(f"{x:+.1f}" for x in more) + " ns for one call (Flatpak's rules: a call allowed by its number, one looked at; the same for 300 comparisons)" if more else "not measured"))
+    for name, command, wanted in (("a user's service with a filter runs", "systemd-run --user --quiet --wait --pipe -p SystemCallFilter=@system-service echo inside 2>&1", "inside"),
+                                  ("and what its filter refuses is refused", "systemd-run --user --quiet --wait --pipe -p SystemCallFilter=~uname -p SystemCallErrorNumber=EPERM uname 2>&1", "Operation not permitted"),
+                                  ("a container without root runs, with Podman's own filter", "podman run --rm quay.io/podman/hello 2>&1", "Hello Podman World")):
+        said = v.out(command, 600)
+        v.r.check(wanted in said, name + ("" if wanted in said else f": {said[-500:]}"))
+    v.verdict()
+    v.out("sed -n 's/ = 0$/ = 1/p' /usr/lib/sysctl.d/60-tgos-redirects.conf | sudo tee /etc/sysctl.d/60-tgos-redirects.conf; echo 'net.core.bpf_jit_harden = 0' | sudo tee /etc/sysctl.d/60-tgos-packet-filters.conf")
+    v.restart()
+    harden = v.out("sudo cat /proc/sys/net/core/bpf_jit_harden").strip()
+    v.r.check(moved(way("with the kernel's own values in /etc/sysctl.d"), "IPv4", "IPv6") and harden == "0", f"the two files in /etc bring both defaults of the kernel back (net.core.bpf_jit_harden = {harden})")
+    v.out("cd /etc/sysctl.d && sudo rm 60-tgos-redirects.conf 60-tgos-packet-filters.conf")
+
+
+@case("KI-318", 25)
+def a_card_waits_until_the_pc_is_unlocked(v: Edge):
+    """An SD card that is in at the start, and a disk with the name "steamgames" that is plugged in while the PC runs: the base has root check and mount both at once, also at the login screen and while the screen is locked.
+    Now they wait until somebody has logged in or unlocked the screen (D-271), and are mounted then without a question. With the screen open nothing changes."""
+    v.off()
+    disks = {}
+    for name in ("labcard", "steamgames"):
+        disks[name] = v.dir / f"edge-{name}.raw"
+        with disks[name].open("wb") as f:
+            f.truncate(64 << 20)
+        run("mkfs.ext4", "-q", "-F", "-L", name, disks[name], check=True)
+    v.start(f"-device qemu-xhci,id=xhci -blockdev driver=raw,node-name=stick,file.driver=file,file.filename={disks['steamgames']} "
+            f"-device sdhci-pci -blockdev driver=raw,node-name=card,file.driver=file,file.filename={disks['labcard']} -device sd-card,drive=card")
+    waits = lambda name: v.out(f"pgrep -af '[t]gos-wait-for-unlock {name}' | grep -v bash.-c; journalctl -b --no-pager -o cat | grep -F 'is mounted when somebody'").strip()
+
+    def mounted(name: str, seconds: int) -> str:
+        return v.out(f"for i in $(seq {seconds}); do at=$(findmnt -nro TARGET,FSTYPE -S LABEL={name}) && break; sleep 1; done; echo \"$at\"").strip()
+
+    def shown() -> str:
+        """How the session at the PC's own screen stands."""
+        return " ".join(sorted(v.out("loginctl show-session $(loginctl show-seat seat0 -p ActiveSession --value) -p Class -p LockedHint").split()))
+
+    def screen(command: str, wanted: str) -> None:
+        said = v.out(f"sudo loginctl {command} 2>&1")
+        for _ in range(20):
+            if (now := shown()) == wanted:
+                break
+            wait(2)
+        v.r.check(now == wanted, f"`loginctl {command}`: {now} {said}")
+
+    def plug() -> None:
+        v.qmp("device_add", driver="usb-storage", id="stick", drive="stick", bus="xhci.0")
+
+    def pull() -> None:
+        v.out("sudo umount /dev/disk/by-label/steamgames 2>/dev/null; true")
+        v.qmp("device_del", id="stick")
+
+    v.out("sudo systemctl unmask plasmalogin.service")
+    v.restart()
+    v.r.check(v.ssh(OPENS.format("plasmalogin", "plasma-login-greeter"))[0] == 0 and shown() == "Class=greeter LockedHint=no", f"the login screen is open: {shown()}")
+    v.r.check(v.ssh("test -b /dev/disk/by-label/labcard")[0] == 0, "the PC sees the SD card")
+    at = mounted("labcard", 40)
+    v.r.check(not at, f"nobody has logged in, and the SD card is not mounted{': ' + at if at else ''}")
+    v.r.say(waits("mmcblk"))
+
+    v.out("printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    v.restart()
+    v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0 and shown() == "Class=user LockedHint=no", f"somebody has logged in: {shown()}")
+    at = mounted("labcard", 60)
+    v.r.check(at.endswith("ext4"), f"and the SD card is mounted: {at or 'no'}")
+
+    plug()
+    at = mounted("steamgames", 60)
+    v.r.check(at.endswith("ext4"), f"with the screen open a disk with games is mounted as before: {at or 'no'}")
+    pull()
+    wait(5)
+    screen("lock-sessions", "Class=user LockedHint=yes")
+    plug()
+    at = mounted("steamgames", 40)
+    v.r.check(not at and v.ssh("test -b /dev/disk/by-label/steamgames")[0] == 0, f"with the screen locked the PC sees the disk and does not mount it{': ' + at if at else ''}")
+    v.r.say(waits("sd"))
+    pull()
+    wait(8)
+    left = v.out("pgrep -af '[t]gos-wait-for-unlock sd' | grep -v bash.-c; systemctl list-units --failed --no-legend --plain 'run-*'").strip()
+    v.r.check(not left, f"the disk goes away again, and nothing waits for it any more{': ' + left if left else ''}")
+    plug()
+    wait(10)
+    at = mounted("steamgames", 1)
+    screen("unlock-sessions", "Class=user LockedHint=no")
+    after = mounted("steamgames", 30)
+    v.r.check(not at and after.endswith("ext4"), f"it comes back, and is mounted once the screen is unlocked: before {at or 'no'}, after {after or 'no'}")
+    pull()
+    wait(5)
+    screen("lock-sessions", "Class=user LockedHint=yes")
+    v.out("sudo systemctl restart systemd-logind.service")
+    wait(5)
+    v.r.check(shown() == "Class=user LockedHint=no", f"logind has started again and does not know that the screen is locked: {shown()}")
+    plug()
+    at = mounted("steamgames", 20)
+    v.r.check(not at and v.ssh("test -b /dev/disk/by-label/steamgames && pgrep -x kscreenlocker_g")[0] == 0,
+              f"a disk still waits, because Plasma's lock screen is there{': ' + at if at else ''}")
+    screen("unlock-sessions", "Class=user LockedHint=no")
+    after = mounted("steamgames", 30)
+    v.r.check(after.endswith("ext4"), f"and it is mounted once the screen is unlocked: {after or 'no'}")
+    v.verdict()
+    v.off()
+    for disk in disks.values():
+        disk.unlink()
+    v.start()
+
+
 @case("KI-212", 15)
 def a_driver_that_hands_out_the_processor(v: Edge):
     """Bazzite loads ryzen_smu at every start, with which root writes registers that the kernel's lockdown refuses on the other ways that are known here (D-243). Protected Gaming Mode refuses the driver, for root too;
@@ -2372,6 +2516,124 @@ def programs_that_run_as_root_for_anybody(v: Edge):
     said = v.out("podman unshare id -u").strip()
     v.r.check(said == "0", f"containers without root go on: {said}")
     v.verdict()
+
+
+WITHOUT_THE_CHIP = "systemd.setenv=SYSTEMD_CRYPTSETUP_USE_TOKEN_MODULE=0"      # docs/when-something-goes-wrong.md: systemd leaves the disk's keys for chips alone and asks for the passphrase
+
+
+@case("KI-135", 35)
+def an_encrypted_disk_and_the_security_chip(v: Edge):
+    """A second disk, encrypted, that the start opens. `ujust setup-luks-tpm-unlock` gives a key for it to the TPM (D-269): then the start asks for the PIN and not for the passphrase, a wrong PIN opens
+    nothing and the chip counts it, no initramfs is built on the PC, and the verdict stays. With Secure Boot off the start asks for the passphrase after the PIN. Without a PIN the disk opens by itself,
+    with a changed line in the boot menu too (KI-316). Only digits are typed: a start that is still at the boot menu does nothing with them."""
+    passphrase, pin, name = "1357924680", "246810", v.dir / "edge-secret.qcow2"
+    disk, device = "/dev/disk/by-id/virtio-labsecret", f"-drive file={name},if=none,id=secret,format=qcow2 -device virtio-blk-pci,drive=secret,serial=labsecret"
+    run("qemu-img", "create", "-q", "-f", "qcow2", name, "1G", check=True)
+    is_open = lambda: "crypt" in v.out(f"lsblk -nro TYPE {disk}").split()
+    wrong_pins = lambda: int((v.out("sudo tpm2_getcap properties-variable | grep LOCKOUT_COUNTER").split() or ["0"])[-1], 0)
+    questions: list[str] = []
+    ways = ["keyboard", "serial console"]                  # the start asks at both; the first that it listens to is used from then on
+
+    def types(digits: str, way: str) -> None:
+        if way == "keyboard":
+            for d in [*digits, "ret"]:
+                v.qmp("send-key", keys=[{"type": "qcode", "data": d}])
+                time.sleep(0.2)
+        else:
+            with socket.socket(socket.AF_UNIX) as s:
+                s.connect(str(v.dir / "run/serial.sock"))
+                s.sendall(f"{digits}\r".encode())
+                time.sleep(1)
+
+    def asked(old: str, *answers: str) -> None:
+        """A start that asks for something: once the question is there, each answer is typed, the last one until the disk is open."""
+        for _ in range(40):                                # where the console does not show the question, two minutes are enough for any start to come to it
+            wait(3)
+            if re.search("(?i)passphrase|token PIN", v.console()):
+                break
+        wait(5)
+        for n, answer in enumerate([*answers, answers[-1], answers[-1], answers[-1]]):
+            run(REPO / "lab/vm-display.py", v.name, "shot", OUT / f"disk-question-{len(questions)}.png", env={**os.environ, "LAB_ROOT": str(LAB)})
+            questions.append((re.findall("(?i)[^\n]*(?:passphrase|token PIN)[^\n]*", v.console()) or ["nothing on the console"])[-1].strip())
+            v.r.say(f"the start asks: {questions[-1]}")
+            types(answer, way := ways[n % len(ways)])
+            for _ in range(8):
+                wait(3)
+                rc, new = v.ssh(BOOT_ID, 15)
+                if rc == 0 and new and new != old:
+                    ways[:] = [way]
+                    return v.up()
+        v.r.say(v.console()[-3000:])
+        raise Failed("the disk did not open")
+
+    def other_secure_boot(sb: str, *answers: str) -> None:
+        old = v.out(BOOT_ID)
+        v.off()
+        v.console_from = v.console_length()
+        v.start(device, wait=False, sb=sb)
+        asked(old, *answers)
+
+    def again(*answers: str) -> None:
+        old = v.out(BOOT_ID)
+        v.console_from = v.console_length()
+        v.ssh("sudo systemctl reboot", 60)
+        asked(old, *answers)
+
+    def line(change: str) -> None:
+        """Another word on the kernel's line from the next start on. The day's own work of the PC may hold rpm-ostree for a while."""
+        said = v.out(f"for i in $(seq 60); do said=$(sudo rpm-ostree kargs {change} 2>&1); case $said in *'ransaction in progress'*) sleep 5;; *) break;; esac; done; echo \"$said\" | tail -2")
+        v.r.say(f"kernel's line, {change}: {said}")
+
+    def sets_up(answers: str) -> str:
+        return v.out(f"printf {shlex.quote(answers)} | sudo env PASSWORD={passphrase} NEWPIN={pin} /usr/libexec/luks-enable-tpm2-autounlock 2>&1; echo ended $?", 1800)
+
+    v.off()
+    v.start(device)
+    said = v.out(f"printf %s {passphrase} | sudo cryptsetup luksFormat -q --type luks2 --pbkdf pbkdf2 --pbkdf-force-iterations 1000 {disk} - && sudo cryptsetup luksUUID {disk}").split()
+    if not said or not re.fullmatch("[0-9a-f-]{36}", said[-1]):
+        raise Failed(f"no encrypted disk: {said}")
+    line(f"--append=rd.luks.uuid=luks-{said[-1]}")
+    again(passphrase)
+    v.r.check(is_open(), "the start asked for the passphrase, and it opens the disk")
+    v.verdict()
+
+    bazzites = "bash" in v.out("head -1 /usr/libexec/luks-enable-tpm2-autounlock")
+    said = sets_up("y\\n" if bazzites else "\\n")        # the Enter key at every question; Bazzite's own program wants a "y" before it begins
+    v.r.check("ended 0" in said.splitlines(), f"the chip gets a key for the disk: {said[-700:]}")
+    asks = v.out(f"sudo cryptsetup luksDump --dump-json-metadata {disk} | jq -c '[.tokens[].\"tpm2-pin\"]'").strip()
+    v.r.check(asks == "[true]", f"with the usual answers the key asks for a PIN: {asks}")
+    built = "rpm-ostree status --json | jq '.deployments[0].\"regenerate-initramfs\"'"
+    if bazzites:
+        v.restart()
+        v.r.say(f"the disk is {'open' if is_open() else 'closed'} after a start at which nothing was typed; the PC builds an initramfs of its own: {v.out(built).strip()}")
+        return v.verdict()
+
+    before = wrong_pins()
+    again("999999", pin)
+    v.r.check(is_open() and "token PIN" in questions[-1] and wrong_pins() > before, f"the start asks for the PIN; a wrong one opens nothing, and the chip counts it ({before}, then {wrong_pins()}); the right one opens the disk")
+    own = v.out(built).strip()
+    v.r.check(own == "false", f"no initramfs was built on the PC: {own}")
+    v.verdict()
+
+    other_secure_boot("off", pin, passphrase)
+    v.r.check(is_open() and "token PIN" in questions[-2] and "passphrase" in questions[-1] and "disabled" in v.out("mokutil --sb-state"), "with Secure Boot off the PIN is not enough: the start asks for the passphrase after it")
+
+    line(f"--append={WITHOUT_THE_CHIP}")
+    other_secure_boot("on", passphrase)
+    v.r.check(is_open() and "passphrase" in questions[-1], "whoever forgot the PIN adds the help page's words to the kernel's line, and the start asks for the passphrase")
+    line(f"--delete={WITHOUT_THE_CHIP}")
+
+    said = sets_up("\\nn\\nWITHOUT PIN\\n")
+    v.r.check("ended 0" in said.splitlines(), f"a key that needs no PIN takes its place: {said[-300:]}")
+    line("--append=lab.changed=1")
+    v.restart()
+    changed = "lab.changed=1" in v.out("cat /proc/cmdline").split()
+    v.r.check(is_open() and changed, "then the disk opens by itself, although the line in the boot menu has changed (KI-316)" + ("" if changed else ": but the line has not changed"))
+    v.verdict()
+
+    said = v.out("printf 'y\\n' | sudo /usr/libexec/luks-disable-tpm2-autounlock 2>&1; echo ended $?")
+    again(passphrase)
+    v.r.check(is_open() and "ended 0" in said.splitlines() and "passphrase" in questions[-1], f"`ujust remove-luks-tpm-unlock` takes the key away, and the start asks for the passphrase: {said[-300:]}")
 
 
 # Every unix socket that a program of root holds, as "TYPE NAME<tab>who holds it"; run as root. An abstract name begins with @.

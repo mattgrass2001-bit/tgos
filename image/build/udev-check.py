@@ -4,6 +4,7 @@
 A program that may open /dev/uhid or /dev/uinput can type, aim and click as if a keyboard or a mouse did it, under any name. One that may read other devices can log what is typed.
 One that may open an I2C bus can write into the mainboard's devices and memory modules (KI-265). One that may open a loop device or one of the makers of DISKS below shows the kernel a disk with contents of its own choice (KI-263).
 One that may open /dev/vhost-net or /dev/vhost-vsock has the kernel load drivers that only virtual machines need (MACHINES, KI-214); systemd's own rule does that, and TGOS's takes it back (TAKEN_BACK).
+The same goes for /dev/accel/accel*, a processor's part for AI calculations (AI, KI-319).
 The base of 0.1.8 brought a rule that gave /dev/uhid to every user, for one racing wheel (TGOS replaces that file, 71-logi-ffb-uhid.rules). So a person has to read
 
   * a rule (or a line in tmpfiles.d) that lets everybody read or write a device that makes input or hands it out, gives it to a user or a group other than root, or runs a
@@ -70,10 +71,11 @@ def fnmatch(pattern: str, name: str, nocase: bool = False) -> bool:
 
 
 class Device:
-    """A kind of device: its names, its nodes under /dev, its subsystem, its parents' names, and the attributes and properties that the kernel gives it. parents=None stands for
-    real hardware, which may have any parent, attribute and property."""
-    def __init__(self, what, names, subsystem, folder=None, parents=None, attrs=(), env=()):
+    """A kind of device: its names, its nodes under /dev, its subsystem, its parents' names and their subsystem, and the attributes and properties that the kernel gives it.
+    parents=None stands for real hardware, which may have any parent, attribute and property."""
+    def __init__(self, what, names, subsystem, folder=None, parents=None, attrs=(), env=(), above="input"):
         self.what, self.names, self.subsystem, self.parents, self.attrs, self.env = what, names, subsystem, parents, {"dev", "uevent", *attrs}, set(env)
+        self.above = [above] * bool(parents)
         self.nodes = [f"/dev/{folder}{n}" for n in names] if folder is not None else []
 
 
@@ -86,7 +88,9 @@ def numbered(name):
 DISKS = ("/dev/vhba_ctl", "/dev/loop-control", "/dev/ublk-control", "/dev/zloop-control", "/dev/nvme-fabrics", "/dev/vduse/control")
 # The kernel's helpers for virtual machines. Opening one loads its driver and the sockets between a PC and its virtual machines (KI-214)
 MACHINES = ("/dev/vhost-net", "/dev/vhost-vsock")
-PRIVATE = ("/dev/uhid", "/dev/vhci", *DISKS, *MACHINES)
+# The part of a processor for AI calculations: young drivers that no game asks for anything (KI-319)
+AI = "/dev/accel/accel*"
+PRIVATE = ("/dev/uhid", "/dev/vhci", AI, *DISKS, *MACHINES)
 LOOP = "/dev/loop*"                                             # who may write to one puts a file of their own behind it; a program that root runs for one reads the disk
 I2C = "/dev/i2c-*"                                             # the mainboard's buses among them, which 72-tgos-mainboard-bus.rules keeps for root
 TYPING = ("/dev/hidraw*", "/dev/usb/hiddev*", "/dev/usbmon*", "/dev/input/event*")
@@ -103,6 +107,8 @@ COMMON = ("ACTION", "DEV*", "DRIVER", "SUBSYSTEM", "MAJOR", "MINOR", "TAGS", "*S
 NODES = [Device("/dev/uhid", ["uhid"], "misc", "", []), Device("/dev/vhci", ["vhci"], "misc", "", []), Device("/dev/uinput", ["uinput"], "misc", "", []),
          *(Device(f"/dev/{n}", [n], "misc", "", []) for n in ("vhba_ctl", "loop-control", "ublk-control", "zloop-control", "nvme-fabrics", "vhost-net", "vhost-vsock")),
          Device("/dev/vduse/control", ["control"], "vduse", "vduse/", []),
+         Device(AI, numbered("accel"), "accel", "accel/", ["0000:c5:00.1", "0000:00:0b.0", "pci0000:00"], ("vendor", "device", "class", "revision", "subsystem_vendor", "subsystem_device", "boot_vga",
+                                                                                                "enable", "numa_node", "power_state", "modalias"), above="pci"),
          Device(LOOP, numbered("loop"), "block", "", [], ("size", "ro", "removable", "partition", "diskseq", "loop/backing_file", "loop/autoclear", "loop/partscan"), ["DISKSEQ"]),
          Device(I2C, numbered("i2c-"), "i2c-dev", "", attrs=("name",)),
          Device("/dev/hidraw*", numbered("hidraw"), "hidraw", ""), Device("/dev/usb/hiddev*", numbered("hiddev"), "usbmisc", "usb/"),
@@ -223,8 +229,8 @@ def asks(token, dev: Device, env: set[str]) -> int:
         return answer(dev.names, op, nocase, value)
     if key == "SUBSYSTEM":
         return answer([dev.subsystem], op, nocase, value)
-    if key == "ENV" and attr == "DEVTYPE" and attr not in env:                                                # of these kinds of devices only disks have one
-        return answer(["disk", "partition"] if dev.subsystem == "block" else [""], op, nocase, value)
+    if key == "ENV" and attr == "DEVTYPE" and attr not in env:                                                # of these kinds of devices only disks and AI processors have one
+        return answer({"block": ["disk", "partition"], "accel": ["accel_minor"]}.get(dev.subsystem, [""]), op, nocase, value)
     if key == "ENV" and attr in ("DEVNAME", "SUBSYSTEM") and not any(fnmatch(e, attr) for e in env):
         # the kernel's, for real hardware too (a rule cannot rename a node), as long as no import can have given the property another value (second tester, F3)
         return answer((dev.nodes or [""]) if attr == "DEVNAME" else [dev.subsystem], op, nocase, value)
@@ -235,10 +241,12 @@ def asks(token, dev: Device, env: set[str]) -> int:
         return MAYBE if attr in dev.attrs or "*" in dev.attrs or attr.startswith("power/") else NO          # ("*": a USB device's own node, which has many)
     if dev.parents is None:
         return MAYBE
+    if dev.above == ["pci"] and key in ("KERNELS", "DRIVERS"):                                                # its place on the PCI bus and its driver differ from model to model
+        return MAYBE
     if key == "KERNELS":                                                                                      # the keys with an S at the end also ask the parents
         return answer(dev.names + dev.parents, op, nocase, value)
     if key == "SUBSYSTEMS":
-        return answer([dev.subsystem] + ["input"] * bool(dev.parents), op, nocase, value)
+        return answer([dev.subsystem] + dev.above, op, nocase, value)
     if key in ("DRIVER", "DRIVERS"):
         return answer([""], op, nocase, value)
     if key in ("ATTR", "ATTRS"):                                                                              # an attribute that is missing fits neither == nor !=
@@ -336,13 +344,15 @@ def for_device(all_rules, dev: Device, hwdb: set[str], wide: set[str] = frozense
     wide: the properties that the hardware database can give to every device of a kind (hwdb_wide)."""
     env, broad, file = {*ANY_ENV, *dev.env}, set(), None
     labels = {(f, value): i for i, (f, _, _, tokens) in enumerate(all_rules) for key, _, _, _, value in tokens if key == "LABEL"}
+    # what an AI processor's driver adds to sysfs differs from model to model: in a file that names such devices every attribute may be one of theirs
+    about_ai = {f for f, _, _, tokens in all_rules if dev.what == AI and any(key in ("KERNEL", "SUBSYSTEM", "SUBSYSTEMS", "ENV") and "accel" in value for key, _, _, _, value in tokens)}
     for i, (f, n, text, tokens) in enumerate(all_rules):
         if f != file:
             file, here, ways = f, True, {}                                       # here: who gets to this rule? True: every such device, False: certain ones, None: nobody
         for key, _, _, _, value in tokens:                                       # ways: the same for those who jump to a label ahead
             if key == "LABEL" and value in ways:
                 here = bool(here) or ways.pop(value)
-        asked = [(t, MAYBE if t[0] in ("PROGRAM", "IMPORT") else asks(t, dev, env)) for t in tokens if t[2] in ASKS or t[0] in ("PROGRAM", "IMPORT")]
+        asked = [(t, MAYBE if t[0] in ("PROGRAM", "IMPORT") or (t[0] == "ATTRS" or t[0] == "ATTR" and "device/" in t[1]) and f in about_ai else asks(t, dev, env)) for t in tokens if t[2] in ASKS or t[0] in ("PROGRAM", "IMPORT")]
         applies = here is not None and all(a != NO for _, a in asked)
         static = any(static_node(v) in dev.nodes for v in static_nodes(tokens))
         if not applies and not static:                                           # (a static node gets its rights at every start, whatever is asked and whoever gets here)
@@ -434,7 +444,7 @@ def without_removal(tokens, fixed: bool):
 
 # A program that root runs for some other device can still open an input node by its path: "chmod 0666 /dev/hidraw*" in a rule for a USB device. Which device a rule is for
 # does not matter then, so the programs of every rule are searched for the input nodes and for uaccess (second tester, F5). What a script does inside is not read (KI-49).
-NAMES_INPUT = re.compile(r"/dev/(?:uhid|uinput|vhci|vhost-|hidraw|usb/hiddev|usbmon|input)|hidraw|hiddev|usbmon|uaccess|xaccess")
+NAMES_INPUT = re.compile(r"/dev/(?:uhid|uinput|vhci|vhost-|accel|hidraw|usb/hiddev|usbmon|input)|hidraw|hiddev|usbmon|uaccess|xaccess")
 
 
 def names_input(tokens) -> bool:
@@ -635,6 +645,9 @@ KNOWN = {
        "gives the device to root and the group kvm only (D-260)" for n in ("vhost-net", "vhost-vsock")},
     **{("72-tgos-vm-devices.rules", f'KERNEL=="{n}", GROUP="kvm", MODE="0660", OPTIONS+="static_node={n}"'): "TGOS's own (KI-214, D-260): nobody is in the group kvm until the "
        "owner says so" for n in ("vhost-net", "vhost-vsock")},
+    ("50-udev-default.rules", 'SUBSYSTEM=="accel", GROUP="render", MODE="0666"'): "systemd's own, as Fedora sets it: 72-tgos-ai-processor.rules, read later, gives the device to root and "
+       "the group render only (D-272)",
+    ("72-tgos-ai-processor.rules", 'SUBSYSTEM=="accel", GROUP="render", MODE="0660"'): "TGOS's own (KI-319, D-272): no person is in the group render until the PC's owner says so",
     ("80-iio-sensor-proxy.rules", 'TAG+="systemd", ENV{SYSTEMD_WANTS}+="iio-sensor-proxy.service"'):
         "starts the service that reads the sensors for turning the screen; it gets no more than numbers",
     ("80-libinput-device-groups.rules", 'ATTRS{phys}=="?*", IMPORT{program}="/usr/lib/udev/libinput-device-group %S%p"'):
@@ -741,6 +754,7 @@ KNOWN_HWDB = {("60-input-id.hwdb", f"{m}: {s}"): why for m, s, why in (
 LP = "the parallel port's printers: character major 6 is theirs in Linux's list of fixed device numbers (devices.txt), and no input device has it; group lp"
 # All right only while this file of TGOS's, read later, has this line
 TAKEN_BACK = {("60-openrgb.rules", 'KERNEL=="i2c-[0-99]*", TAG+="uaccess"'): ("72-tgos-mainboard-bus.rules", 'TAG-="uaccess"'),
+              ("50-udev-default.rules", 'SUBSYSTEM=="accel", GROUP="render", MODE="0666"'): ("72-tgos-ai-processor.rules", 'SUBSYSTEM=="accel", GROUP="render", MODE="0660"'),
               **{("50-udev-default.rules", f'KERNEL=="{n}", GROUP="kvm", MODE="0666", OPTIONS+="static_node={n}"'):
                  ("72-tgos-vm-devices.rules", f'KERNEL=="{n}", GROUP="kvm", MODE="0660", OPTIONS+="static_node={n}"') for n in ("vhost-net", "vhost-vsock")},
               **{("static-nodes-permissions.conf", f"z /dev/{n} 0666 - kvm -"): ("zz-tgos-vm-devices.conf", f"z /dev/{n} 0660 - kvm -") for n in ("vhost-net", "vhost-vsock")}}

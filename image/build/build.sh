@@ -191,6 +191,9 @@ python3 "$CTX/image/build/rollback-check.py"
 # then keeps the mode that the driver gives it, 0644, and the wheel's other settings stay open. udev-check.py stops the build if one of the rules still names it.
 horis_rule=/usr/lib/udev/rules.d/99-hori-wheel.rules
 if [[ -f $horis_rule ]]; then sed -i -e "s|, RUN+=\"/bin/sh -c 'cd /sys%p && chmod 666 keymap'\"||" -e "/chmod 666 /s/ keymap\b//" "$horis_rule"; fi
+# The base has root mount an SD card, and a disk with the name "steamgames", as soon as it is plugged in. They wait until the PC is unlocked (KI-318, D-271).
+python3 "$CTX/image/build/card-wait.py"
+bash -n /usr/libexec/tgos/tgos-wait-for-unlock; bash -n /usr/libexec/hwsupport/block-device-event.sh; type loginctl pgrep >/dev/null
 # No udev rule may give input devices to everybody, or run a program as root for a device that any program can make up (Bazzite 45.20261207 opened /dev/uhid).
 python3 "$CTX/image/build/udev-check.py"
 # 72-tgos-input-access.rules takes the tag "uaccess" from keyboards and mice. udev 260 and older still find a tag that a rule took away when the device has no database entry
@@ -419,14 +422,14 @@ echo "TGOS initramfs (D-115): $(cat "$REPORT_DIR/initramfs-tgos.txt")"
 # E-268: when dracut cannot install one of tgos-pin's files or links, it writes a line to its log and goes on. So the new
 # initramfs is read back: each of the module's files byte for byte, its start links and programs, that no other unit or
 # drop-in changes its units or the base's units it needs, and the crash restart as the initrd's systemd will read it
-# (tgos.policy.initramfs.pin_problems). Nothing in the initramfs is run.
+# (tgos.policy.initramfs.pin_problems). It also has what opens an encrypted disk with the TPM, so that no PC has to build its own (D-269). Nothing in the initramfs is run.
 if ! python3 -I -B - "$(tail -n 1 "$REPORT_DIR/initramfs-tgos.txt" | awk '{print $2}')" <<'PY'
 import sys
 from pathlib import Path
 sys.path.insert(0, "/usr/lib/tgos/src")
 from tgos.policy import initramfs
 entries, parts = initramfs.read(Path(sys.argv[1]))
-problems = initramfs.pin_problems(entries, Path("/") / initramfs.MODULE)
+problems = initramfs.pin_problems(entries, Path("/") / initramfs.MODULE) + initramfs.disk_unlock_problems(entries)
 print(f"TGOS initramfs: {len(entries)} entries in {len(parts)} parts ({', '.join(parts)}); tgos-pin: {len(initramfs.FILES)}",
       f"files, {len(initramfs.WANTS)} start links, {len(initramfs.PROGRAMS)} programs, {len(problems)} problems")
 for line in initramfs.manager_settings(entries)[1]:

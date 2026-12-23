@@ -99,12 +99,19 @@ def test_what_people_use_stays_open():
 
 
 @pytest.mark.parametrize("name, setting, without_it", [("line-disciplines", "dev.tty.ldisc_autoload = 0", 1), ("io-uring", "kernel.io_uring_disabled = 1", 0), ("address-layout", "vm.mmap_rnd_bits = 32", 28),
-                                                          ("attach", "kernel.yama.ptrace_scope = 1", 0)])
+                                                          ("attach", "kernel.yama.ptrace_scope = 1", 0), ("packet-filters", "net.core.bpf_jit_harden = 1", 0)])
 def test_what_else_a_program_without_root_does_not_get(name, setting, without_it):
-    """One setting for each file, and the line that takes it back (D-221, D-222, D-244). An empty file does not: the initrd has a copy of the image's file and sets its value first."""
+    """One setting for each file, and the line that takes it back (D-221, D-222, D-244, D-270). An empty file does not: the initrd has a copy of the image's file and sets its value first."""
     text = (REPO / f"image/files/usr/lib/sysctl.d/60-tgos-{name}.conf").read_text()
     assert [line for line in text.splitlines() if line and not line.startswith("#")] == [setting] and f"/etc/sysctl.d/60-tgos-{name}.conf" in text
     assert f"`{setting.split(' = ')[0]} = {without_it}`" in text and "n empty file /etc" not in text.replace("\n# ", " ")
+
+
+def test_no_card_obeys_a_redirect():
+    """KI-317, D-270: `all` and `default` by their whole names, and each card by the pattern. For IPv6 `all` changes no card, and for IPv4 the card's own value counts beside it."""
+    text = (REPO / "image/files/usr/lib/sysctl.d/60-tgos-redirects.conf").read_text()
+    assert [line for line in text.splitlines() if line and not line.startswith("#")] == [f"net.{ip}.conf.{card}.accept_redirects = 0" for ip in ("ipv4", "ipv6") for card in ("all", "default", "*")]
+    assert "/etc/sysctl.d/60-tgos-redirects.conf" in text and "restart systemd-sysctl" in text
 
 
 def test_only_root_asks_the_image_mounter():

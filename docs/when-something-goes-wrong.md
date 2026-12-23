@@ -132,6 +132,7 @@ From version 0.1.9 on, TGOS keeps programs away from parts of the kernel that ga
 | An uncommon queue or filter for network traffic (`tc`) | the same, in `/usr/lib/modprobe.d/tgos-closed-traffic-control.conf` |
 | A program that names `io_uring`, or a virtual machine that is set to `io='io_uring'` | `echo 'kernel.io_uring_disabled = 0' \| sudo tee /etc/sysctl.d/60-tgos-io-uring.conf` |
 | A virtual machine that you start without root says that it may not open `/dev/vhost-net` or `/dev/vhost-vsock`, or has a slow network over a bridge, from the version after 0.1.10 on (GNOME Boxes and quickemu use neither as they come) | `grep -q '^kvm:' /etc/group \|\| grep '^kvm:' /usr/lib/group \| sudo tee -a /etc/group`, then `sudo usermod -aG kvm $USER`, then restart. To take it back: `sudo gpasswd -d $USER kvm` and a restart |
+| A program for AI does not find the PC's AI processor (NPU), or says "permission denied" about `/dev/accel/accel0`, from the version after 0.1.10 on | `grep -q '^render:' /etc/group \|\| grep '^render:' /usr/lib/group \| sudo tee -a /etc/group`, then `sudo usermod -aG render $USER`, then restart. A container of Podman also needs `--group-add keep-groups`. To take it back: `sudo gpasswd -d $USER render` and a restart. **[UNTESTED]** |
 | A program says "Address family not supported" for a "vsock" socket, or `ss --vsock` shows nothing, from the version after 0.1.10 on | `sudo touch /etc/modprobe.d/tgos-closed-vm-sockets.conf` |
 | `machinectl`, `importctl`, `portablectl`, `updatectl`, `storagectl` or `ssh .host` says "Permission denied" or "Access denied", from the version after 0.1.10 on | put `sudo` before it |
 | A profiler (`perf`, `rr`, Tracy) says "Permission denied" or "Operation not permitted", from the version after 0.1.10 on | put `sudo` before it; inside a container that you start without root (Distrobox, podman) that does not help: `sudo mkdir -p /etc/tgos && sudo touch /etc/tgos/programs-may-use-perf` |
@@ -141,6 +142,7 @@ From version 0.1.9 on, TGOS keeps programs away from parts of the kernel that ga
 | `gssproxy` with settings of your own and a key in another place than `/etc/krb5.keytab` does not start, from the version after 0.1.10 on | `sudo mkdir -p /etc/systemd/system/gssproxy.service.d && sudo touch /etc/systemd/system/gssproxy.service.d/50-tgos-when-used.conf` |
 | A debugger does not attach to a program that runs already | start it with `sudo` |
 | A tool that reads a running game does not find it (automatic splits, positional audio, some overlays), from the version after 0.1.10 on | `echo 'kernel.yama.ptrace_scope = 0' \| sudo tee /etc/sysctl.d/60-tgos-attach.conf`. It counts in General Mode only |
+| In a network with two routers (a VPN box beside the internet router, for example) the computers behind the second one stopped answering, from the version after 0.1.10 on | a route to them in the network's settings: System Settings, Wi-Fi & Internet, the network, IPv4 (or IPv6), Routes. Or as before: `sed 's/ = 0$/ = 1/' /usr/lib/sysctl.d/60-tgos-redirects.conf \| sudo tee /etc/sysctl.d/60-tgos-redirects.conf` |
 
 To close it again, delete the file and restart.
 
@@ -156,6 +158,29 @@ From the version after 0.1.10 on, TGOS treats a Wi-Fi network without a password
 
 Is it your own network? Give it a password; that is the better way. Or say that you trust it: System Settings, Wi-Fi & Networking, your network, "Firewall zone": `FedoraWorkstation`. Or in a terminal, with the network's name:
 `nmcli connection modify "NAME" connection.zone FedoraWorkstation`. Then connect again. TGOS leaves a zone alone that you chose yourself (seen in a VM).
+
+## "The start asks for a PIN, and I forgot it", or it wants the disk's passphrase again
+
+This is about a PC with an encrypted disk on which you ran `ujust setup-luks-tpm-unlock` (from the version after 0.1.10 on it gives you a PIN).
+Your passphrase is the one that you chose when you installed the PC. It always opens the disk. (Seen in a VM: the passphrase after a change of Secure Boot, and the words for a forgotten PIN, added in another way than in the boot menu. On a PC: **[UNTESTED]**)
+
+**It takes your PIN and then asks for the passphrase.** The PC's security chip (TPM) no longer knows this PC, so it keeps the disk's key to itself. That happens
+after a Windows update that changes Secure Boot's lists, after a change of Secure Boot in the firmware settings, or with another mainboard. Type the passphrase. To use the PIN
+again, run `ujust setup-luks-tpm-unlock` once more. If it happens and you have changed nothing and installed no update, ask somebody before you go on: somebody else may have.
+
+**It asks for the passphrase and not for the PIN.** After many wrong PINs the chip makes everybody wait, Windows on the same PC too. Type the passphrase. The PIN works again
+after some hours; until then a new one cannot be set.
+
+**You forgot the PIN.**
+
+1. Restart. In the boot menu, stay on the entry that you want and press `e`.
+2. Go to the line that begins with `linux` and press the End key. Type a space and then
+   `systemd.setenv=SYSTEMD_CRYPTSETUP_USE_TOKEN_MODULE=0`. The keyboard is an American one here: on a German keyboard `_` is Shift and `ß`, and `=` is the
+   key to the right of `ß`.
+3. Press Ctrl and X together. The start asks for the passphrase.
+4. Run `ujust setup-luks-tpm-unlock` and choose a new PIN. Then restart: until then TGOS says NOT MET (check K-6), because of the word that you typed.
+
+**You have neither the PIN nor the passphrase.** Then nobody can open the disk, and TGOS cannot either.
 
 ## "Windows starts instead of TGOS"
 

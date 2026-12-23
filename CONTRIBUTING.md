@@ -77,7 +77,8 @@ The repository map is in the [technical overview](docs/overview.md#repository-ma
 ## How work is done here
 
 - **Before you start:** run `git fetch`, then read docs/status.md and the open pull requests. A branch named `wip/...`
-  holds unfinished work, and its `HANDOFF-*.md` says what is left. Continue there instead of starting again.
+  holds unfinished work, and its `HANDOFF-*.md` says what is left. Continue there instead of starting again. `python3 -I tools/base-news.py` says in a
+  few seconds whether Bazzite has a newer base than the pinned one; most repairs of the kernel and the desktop come that way.
 - **Branches:** a change to the image (`image/`, `src/`, `data/`, `packaging/`) lands on `dev` first. Every push to
   `dev` builds both images on GitHub and publishes them as untested developer builds. `main` gets a new version only
   after a release run in the lab and a tag. Documents, evidence and lab tools about a released version go to `main`
