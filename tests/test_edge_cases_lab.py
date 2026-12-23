@@ -645,7 +645,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
     v = Dry(tmp_path)
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
-    v.disks = {"a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
+    v.disks = {"input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
                "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: None)()
     ec.CASES[name][0](v)
@@ -2450,6 +2450,45 @@ def test_the_case_of_the_new_sd_card_sees_what_is_wrong(change, says, tmp_path, 
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert not failed if says is None else failed and says in failed[0], failed
     assert not list(tmp_path.glob("edge-*"))
+
+
+class Remapper:
+    """input-remapper's window and its helper of root (KI-110). `writes` and `tells`: the helper opens a file of root, or another account's pipe."""
+
+    def __init__(self, **change):
+        self.writes = self.tells = self.deaf = self.not_root = self.breaks = False
+        self.behind, self.tried = "", 0
+        self.__dict__.update(change)
+
+    def ssh(self, command):
+        if link := re.search(r"ln -s (/\S+) ", command):
+            self.behind, self.tried = link[1], self.tried + 1
+            return 0, f'PermissionError: "/run/user/1000/input-remapper/reader-resultsw" is not a pipe of tgos ({self.tried})'
+        if "get_pipe_paths" in command:
+            return 0, "/run/user/1000/input-remapper"
+        if "'groups'" in command:
+            return 0, "" if self.deaf or self.breaks and self.tried else "received {'type': 'groups', 'message': '[{\"key\": \"QEMU QEMU USB Keyboard\"}]'}"
+        if "ps -eo" in command:
+            return 0, f"{'tgos' if self.not_root else 'root'} /usr/bin/python3 /usr/bin/input-remapper-reader-service"
+        if "sudo cat /etc/lab-file" in command:
+            return 0, "[1798021395, {\"type\": \"status\"}]" if self.writes else "a file that only root may change"
+        if "/run/lab-heard" in command and "exec 3" not in command:
+            return 0, "[1798021395, {\"type\": \"status\"}]" if self.tells else ""
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"deaf": True}, "the window gets the list of keyboards"), ({"not_root": True}, "the helper runs as root"), ({"writes": True}, "does not write to a file of root"), ({"tells": True}, "another account's pipe"),
+    ({"breaks": True}, "afterwards the window works again"),
+], ids=["healthy", "no list", "not root", "writes to the file", "writes to the other pipe", "does not come back"])
+def test_the_case_of_input_remappers_helper_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.disks = Remapper(**change)
+    ec.input_remappers_window_and_its_helper_of_root(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else failed and says in failed[0], failed
 
 
 class UsbReader:
