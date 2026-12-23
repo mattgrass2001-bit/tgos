@@ -66,7 +66,7 @@ The runs, all VIRTUAL:
 | [51191277146](https://github.com/mattgrass2001-bit/tgos/actions/runs/51191277146) | `d750aff2` | 6 of 9 cases passed, 3 failed (below) |
 | [51200408906](https://github.com/mattgrass2001-bit/tgos/actions/runs/51200408906) | `fef209d1` | 9 of 9 passed |
 | [51222696735](https://github.com/mattgrass2001-bit/tgos/actions/runs/51222696735) | `ef449952` | 9 of 9 passed; the records above, but for `crashes-in-a-row` |
-| [51228415454](https://github.com/mattgrass2001-bit/tgos/actions/runs/51228415454) | `05392e92` | `crashes-in-a-row` alone, because the notice after three crashes had changed: ROWRESULT |
+| [51228415454](https://github.com/mattgrass2001-bit/tgos/actions/runs/51228415454) | `05392e92` | `crashes-in-a-row` alone, because the notice after three crashes had changed: passed, 24 checks |
 
 What the first run showed:
 
