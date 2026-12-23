@@ -5008,7 +5008,7 @@ Open decisions that only the maintainer can take are not recorded here until the
     `plan()`. The page works nothing out by itself. The text of `status` is made from the same facts.
   - The button asks a question with both versions, whose safe answer is the default. Then it runs
     `/usr/bin/pkexec /usr/libexec/tgos/tgos-failed-updates back-now DIGEST CHECKSUM`, as the terminal does. The program plans
-    again as root and refuses if the versions are not those of the question. *Later: [D-376](#d-376) adds the loaded copy that goes.*
+    again as root and refuses if the versions are not those of the question. *Later: [D-376](#d-376) adds the loaded copy that goes, and the serial of the entry that stays.*
   - The polkit action `org.tgos.updates.back` gives that password window a text in words. It matches only that program with
     `back-now` as its first argument (`exec.argv1`), and needs an administrator's password every time, as before.
   - A restart is offered after its own question, and runs `systemctl reboot` as the user, so logind's locks hold. It is not
@@ -8235,22 +8235,23 @@ does (2026-12-22)**
 
 **Going back, and making the running version the next start, do what the person approved (2026-12-23)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-729, [KI-416](known-issues.md)). UNIT: with a stand-in for ostree and rpm-ostree; **[UNTESTED]** with the real ones and on a PC. It adds to [D-085](#d-085), [D-155](#d-155) and [D-158](#d-158).
+- **Status:** accepted, for the version after 0.1.10 (E-729, E-737, [KI-416](known-issues.md)). UNIT: with a stand-in for ostree and rpm-ostree; **[UNTESTED]** with the real ones and on a PC. It adds to [D-085](#d-085), [D-155](#d-155) and [D-158](#d-158).
 - **Context:** between the question and `ostree admin set-default` lies the password, and more. The boot menu can change in that time, and the program looked at too little of it. Of two entries of one commit (one with a kernel parameter more, and one that was pinned)
   it took the first, not the one that runs, and said "Done". A package that was loaded after the question was dropped without a word. The count of the next starts ([D-176](#d-176)) stood between the last look and the call. `ujust tgos-updates` and `hold` used a place in the list from before the password.
 - **Decision:**
   1. `back-now` moves the entry of its own plan, and judges the result by commit and serial, which is ostree's name for an entry.
-  2. `back-now DIGEST CHECKSUM [CHECKSUM]`: the last word is the commit of the loaded copy that the question said would go. If another one is loaded, or one where the question named none, nothing changes and the person is asked again.
+  2. `back-now DIGEST ENTRY [ENTRY]`: the second word is the entry that the question said would start, and the last one the loaded copy that it said would go, both by ostree's name `CHECKSUM.SERIAL`. *(First by the commit alone. Then an old yes was accepted when two entries of one commit had changed places meanwhile, and the other one started: E-737.)* If another one is loaded, or one where the question named none, nothing changes and the person is asked again.
   3. The starts are counted before the last look at the list, and again when that look stops the work.
   4. `ujust tgos-updates` and `hold` run `tgos-failed-updates put-first`, which is the step of D-158: it reads the list as root right before the call, leaves everything as it is while an update runs, while `rpm-ostree` works (a package that is added by hand) or when something is loaded, and looks once more after the call. The hint for a terminal names the same word, so no
      number is typed that can be old. The word has no polkit action of its own: the password window shows the command, as before.
   5. When another program changed the list all the same, the words say that what was loaded in that moment is gone: an update comes again with the next daily update, a package has to be added again.
   6. The question, and the login notice after greenboot went back, say that the PC is without the newer version's repairs until the next one comes.
-- **What it costs:** who loads a package or gets an update between the question and the password has to run the command again. A `back-now` that somebody typed or scripted with two words refuses when a copy of the newer version is loaded.
-- **Rejected:** (1) The word `drop` instead of the commit: a second package that was added meanwhile would go unnamed. (2) To read the place in the recipe with a root shell: a second copy of D-158's step, and a password window that shows a script. (3) To look whether another program holds ostree's lock: the gap between that look and the call would stay.
+- **What it costs:** who loads a package or gets an update between the question and the password has to run the command again. A `back-now` that somebody typed or scripted with two words refuses when a copy of the newer version is loaded, and so does one with a commit without its serial, as long as rpm-ostree names serials (it did in every status that we recorded).
+- **Rejected:** (1) The word `drop` instead of the copy's name: a second package that was added meanwhile would go unnamed. (2) To read the place in the recipe with a root shell: a second copy of D-158's step, and a password window that shows a script. (3) To look whether another program holds ostree's lock: the gap between that look and the call would stay.
   (4) To put the running entry first by itself when a kernel parameter kept the PC from starting: it changes what a person set, and starts that a person cut off look the same. Its own case stays open ([KI-417](known-issues.md)).
 - **Consequences:** one gap stays. `sudo bootc upgrade` typed by hand runs in no unit that is asked, and holds ostree's lock. `ostree` waits up to 120 s for the lock and then uses the place it was given. `put-first` sets the order again then; `back` changes no list, says so and can be run again. The update that was loaded is gone in both cases.
-- **Evidence:** E-729, `tests/test_way_back_approved.py`, [record](../evidence/fixes/way-back/README.md).
+  The name of an entry is not a name for ever: ostree gives `CHECKSUM.1` again when that entry was removed and another one of the same commit is made (seen with ostree 2024.5, not the version in TGOS), and a second `stateroot` counts by itself. An administrator who does that between the question and the password gets the new entry of that name.
+- **Evidence:** E-729, E-737, `tests/test_way_back_approved.py`, [record](../evidence/fixes/way-back/README.md).
 
 ### D-377
 
