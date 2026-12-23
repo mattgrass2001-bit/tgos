@@ -59,11 +59,13 @@ case "${1:-}" in
         [[ "$used" != *" $n "* || ( $major == 7 && ! -e /sys/block/loop$n/loop/backing_file ) ]] && rules+=(--device-cgroup-rule "b $major:$n rmw")
       done
     done
+    # A git worktree's .git is a file that names a folder of the main repository: that one too, read-only, or git in the lab knows no commit.
+    git=(); [[ ! -f "$REPO/.git" ]] || { gitdir=$(sed -n 's/^gitdir: //p' "$REPO/.git"); git=(-v "${gitdir%/worktrees/*}:${gitdir%/worktrees/*}:ro"); }
     podman run -d --name "$NAME" --hostname "$NAME" --systemd=always --cap-add=ALL --security-opt label=disable --security-opt seccomp=unconfined --security-opt unmask=ALL \
       --device /dev/kvm --device /dev/net/tun --device /dev/fuse --device /dev/loop-control "${rules[@]}" \
       --memory "${limit}m" --memory-swap "${limit}m" --oom-score-adj=1000 --pids-limit=-1 --shm-size=2g --stop-timeout=60 \
       -e LAB_MEM_RESERVE_MB="$reserve" \
-      -v "$DIR:/srv/tgos-lab" -v "$DIR/containers:/var/lib/containers" -v "$DIR/var-tmp:/var/tmp" -v "$REPO:/work/tgos" "$IMAGE" >/dev/null
+      -v "$DIR:/srv/tgos-lab" -v "$DIR/containers:/var/lib/containers" -v "$DIR/var-tmp:/var/tmp" -v "$REPO:/work/tgos" "${git[@]}" "$IMAGE" >/dev/null
     state=""; for _ in $(seq 60); do state=$(podman exec "$NAME" systemctl is-system-running 2>/dev/null || true); [[ "$state" == running || "$state" == degraded ]] && break; sleep 1; done
     echo "$NAME: $state"; podman exec "$NAME" systemctl --failed --no-legend --plain || true ;;
   again) no_game; room_for "$limit"; podman start "$NAME" ;;
