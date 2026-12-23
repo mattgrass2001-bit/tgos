@@ -512,6 +512,46 @@ def test_a_button_press_is_reported_and_jitter_is_not(m, tmp_path):
     assert rig.pokes == [1000.0]
 
 
+def test_the_first_report_after_a_controller_came_only_says_where_its_sticks_rest(m, tmp_path):
+    """Linux says 0 for an axis until the controller has sent something, and many sticks rest at 128 of 0..255. A controller that goes and comes back again and again (a loose cable, a weak battery) kept the screen from locking, though nobody
+    touched it (KI-413). What a person does counts from then on, and buttons and the d-pad at once."""
+    rig = Rig(m, tmp_path, {})
+    pad, sticks = rig.ioctl, [m.EVIOCGABS_BASE + axis for axis in (ABS_X, ABS_Y)]
+    rig.ioctl = lambda fd, request, buf: m.ABSINFO.pack(0, 0, 255, 0, 15, 0) if request in sticks else pad(fd, request, buf)
+    w = rig.watcher()
+
+    def comes(number: int) -> None:
+        rig.now = 1000.0 + 240 * number
+        rig.add("event1", CONTROLLER, ident=(3392, number))
+        w.scan()
+    for number in range(9):
+        comes(number)
+        for turn in range(3):
+            rig.send("event1", ev(EV_ABS, ABS_X, 128 + turn % 2), ev(EV_ABS, ABS_Y, 127 - turn % 2), ev(EV_ABS, ABS_Z, turn), ev(EV_SYN, 0, 0))
+            w.step(0)
+    assert rig.pokes == [] and rig.opened == ["event1"] * 9
+    rig.send("event1", ev(EV_ABS, ABS_X, 145))
+    w.step(0)
+    assert rig.pokes == [rig.now]
+    for number, event in enumerate((ev(EV_KEY, BTN_SOUTH, 1), ev(EV_ABS, ABS_HAT0X, -1)), 10):
+        comes(number)
+        rig.send("event1", event)
+        w.step(0)
+        assert rig.pokes[-1] == rig.now
+
+
+def test_the_first_movement_of_a_stick_that_has_said_where_it_rests_counts(m, tmp_path):
+    """The program starts at the login, and the controller has been there for longer."""
+    rig = Rig(m, tmp_path, {"event1": CONTROLLER})
+    pad = rig.ioctl
+    rig.ioctl = lambda fd, request, buf: m.ABSINFO.pack(128, 0, 255, 0, 15, 0) if request == m.EVIOCGABS_BASE + ABS_X else pad(fd, request, buf)
+    w = rig.watcher()
+    w.scan()
+    rig.send("event1", ev(EV_ABS, ABS_X, 200))
+    w.step(0)
+    assert rig.pokes == [rig.now]
+
+
 def test_calls_come_at_most_every_5_seconds_and_activity_in_between_gets_one_call_at_the_end(m, tmp_path):
     rig = Rig(m, tmp_path, {"event1": CONTROLLER})
     w = rig.watcher()

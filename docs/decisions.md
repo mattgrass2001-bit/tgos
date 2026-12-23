@@ -1835,7 +1835,8 @@ Open decisions that only the maintainer can take are not recorded here until the
   and asks the kernel's capabilities again with `EVIOCGBIT`; a mismatch closes it. A button press, a d-pad press (a hat code
   with the range -1..1), or an axis moved by at least a twentieth of its range (and at least twice its fuzz and its flat
   zone) from the last position that counted is activity; releases, autorepeat and jitter are not, and hat codes with a wider
-  range (trackpads, analog triggers and sensors of some drivers) are measured like any axis. On activity it calls
+  range (trackpads, analog triggers and sensors of some drivers) are measured like any axis. The first report of an axis that
+  stood at 0 when the device was opened only says where it rests (since E-725, [KI-413](known-issues.md)). On activity it calls
   `org.freedesktop.ScreenSaver.SimulateUserActivity` on the session bus with `/usr/bin/busctl`, at most once every 5 s, and
   once more at the end of those 5 s if there was activity in between. In Plasma 6.8 KWin serves that interface, and the call
   restarts every idle detector of the session through `input()->simulateUserActivity()`, the call KWin's plugin makes
@@ -6906,7 +6907,9 @@ does (2026-12-22)**
   4. Go by the Wi-Fi's name, or by a sign-in page (captive portal). Hotels with a password have such pages too, but the PC finds out only after it is connected, and the page's operator decides what the PC sees.
 - **Consequences:** at a home whose Wi-Fi has no password, other devices do not find games and programs of the PC until the PC's owner sets the network's zone ([how](when-something-goes-wrong.md)). Connections that the PC makes itself, and so online games, are not touched. If the script fails, the
   network works with the usual zone, and the journal says why. A Wi-Fi with one password for all guests keeps the usual zone.
-- **Evidence:** E-389, [record](../evidence/fixes/open-wifi/README.md), `tests/test_open_wifi.py`, the VM case `a-wifi-network-without-a-password`.
+- **Later (E-725):** when `firewalld` gives no answer, because it starts again or is off for now, the script reads the usual zone in its file and tells NetworkManager all the same, which gives the zone out when `firewalld` is back. One moment stays: when the PC goes from such a network to another one on
+  the same card while the script is still busy, the other one can get `public` until the next connection. Nothing is opened by that. A repair needs two more questions and a step back at each connection, and nobody has seen that NetworkManager lets the script go on then.
+- **Evidence:** E-389, E-725, [record](../evidence/fixes/open-wifi/README.md), `tests/test_open_wifi.py`, the VM case `a-wifi-network-without-a-password`.
 
 ### D-263
 
@@ -7277,7 +7280,7 @@ does (2026-12-22)**
   in the person's name ([KI-349](known-issues.md)).
 - **Decision:**
   1. At the unlocking `tgos-devices-while-locked` looks for devices at USB that have a key for text (a letter, a digit or a sign), and that were not at the PC while it was unlocked. Their names go into a file in `/run`.
-  2. A desktop message for the person at the screen names them, and says to pull out what they did not plug in. It stays until it is closed. Each unlocking is told of once.
+  2. A desktop message for the person at the screen names them, and says to pull out what they did not plug in. It stays until it is closed. Each unlocking is told of once. Quotation marks in a name are shown as simple ones, so that a device cannot end its own and go on in TGOS's words (E-725).
   3. A keyboard that was there before is not named, also not at another port: the ports of a dock can change.
 - **Rejected:** (1) The keyboard works only after a click. Whoever puts a laptop into its dock while it is locked would find the keyboard there dead, every time. (2) A message for each new keyboard, also with the screen open: the person has just plugged it in. (3) A list of trusted keyboards that outlives a start: a copy of one of them would then never be named, and
   the list would say which devices a person has had.
