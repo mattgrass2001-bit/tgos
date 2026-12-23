@@ -1482,10 +1482,17 @@ def test_the_command_at_the_first_sign_is_never_ended_and_one_that_cannot_start_
     world = install(monkeypatch, World(pc, root, at=claim(root), speed=2))
     for name in ("SIGN_STILL", "ALARM_STILL"):
         monkeypatch.setattr(vramgentle, name, 60)
-    order = []                                                                # the driver's looks, each with whether it knew a sign after it, and the command's start, as they came
+    order, around = [], []                                                    # the driver's looks, each with whether it knew a sign after it, and the command's start, as they came
     look, command = vramgentle.Watch.look, vramgentle.start_at_first_sign
+
+    def started(*a):
+        order.append("command")
+        before = time.monotonic()
+        hook = command(*a)
+        around.append((before, time.monotonic()))                             # the driver's clock right before and right after this step
+        return hook
     monkeypatch.setattr(vramgentle.Watch, "look", lambda self, now: (look(self, now), order.append(("look", bool(self.sign))))[0])
-    monkeypatch.setattr(vramgentle, "start_at_first_sign", lambda *a: (order.append("command"), command(*a))[1])
+    monkeypatch.setattr(vramgentle, "start_at_first_sign", started)
     flag = tmp_path / "flag"
     slow = f"{shlex.quote(sys.executable)} -c \"import os, sys, time; open(sys.argv[1], 'w').write(str(os.getpid())); time.sleep(30)\" {shlex.quote(str(flag))}"          # the temp folder's name may hold a space or a quote
     t = time.monotonic()
@@ -1501,6 +1508,7 @@ def test_the_command_at_the_first_sign_is_never_ended_and_one_that_cannot_start_
         # It was started once, in the pass of the first look that read the sign, after the sign was written down: by the order of the driver's steps and on its own clock.
         assert order[began - 1] == ("look", True) and ("look", True) not in order[:began - 1] and order.count("command") == 1
         assert r["first_sign"]["monotonic"] <= r["at_first_sign"]["started_monotonic"]
+        assert round(around[0][0], 3) <= r["at_first_sign"]["started_monotonic"] <= round(around[0][1], 3)          # and its start is dated within that step
     finally:
         os.kill(pid, signal.SIGKILL)
     assert "turn 1: the command of --at-first-sign was still running" in capsys.readouterr().out

@@ -313,7 +313,9 @@ ends, also at Ctrl+C, SIGTERM and a closed terminal. Only if the tool is killed 
 `T` in `ps -eo pid,stat,cmd` and continue it with `kill -CONT PID`.
 
 Four traps of such runs. A run that is started in the background (`&`, `nohup`) ignores SIGINT and SIGHUP, and tests that send these
-signals to their children then fail for a reason that is not theirs: start it as `env --default-signal=INT,HUP python3 tools/stall.py ...`.
+signals to their children then fail for a reason that is not theirs. And when the shell that started it ends, the kernel hangs up on
+whatever the tool holds stopped at that moment (the fourth trap): in a trial, the command died of SIGHUP 2 s after its start. Start such
+a run in a session of its own, with both signals as they are by default: `setsid env --default-signal=INT,HUP python3 tools/stall.py ... &`.
 Each of several runs at the same time needs a `--basetemp` of its own. After every change to the tool under test the whole file
 runs under stalls again: in PR 276 a correction of the driver made a test of PR 271 depend on timing, and only such a run showed it.
 And a stopped process is not in every way a process that gets no time. When a test kills a program that leads a process group of its
