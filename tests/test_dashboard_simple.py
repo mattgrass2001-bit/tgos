@@ -356,6 +356,17 @@ def test_general_mode_does_not_hide_what_a_restart_would_not_help(cases):
     assert (x.code, x.title) == ("K-2", "A driver without a valid signature was loaded") and "`grep -l E /sys/module/*/taint`" in x.do
 
 
+def test_general_mode_with_two_things_to_fix_first(cases):
+    v = hides_nothing(model(judged(cases["General mode, with an unsigned driver"], {"TPM-1": "warn", "SB-1": "fail"})))
+    assert " things need your attention: see below. Fix those, then restart into Protected Gaming Mode" in v.text
+
+
+def test_changed_settings_are_told_where_to_see_which(cases):
+    """What to do depends on whether the player knows the changes (K-14), so this line says where they stand. Other lines leave that to the switch "Advanced"."""
+    note, = [n.said for n in S.build(model(changed(cases["met"], "K-14", status="warn"))).notes if n.code == "K-14"]
+    assert "The Advanced view's details name the changes. What to do: if you recognize these changes, nothing." in note
+
+
 def test_general_mode_with_nothing_measured_as_off(cases):
     v = hides_nothing(model(judged(cases["General mode"], {"K-3": "pass", "K-4": "pass", "IO-1": "pass"})))
     assert v.text.startswith("It doesn't meet the security requirements: some protection is off in this mode, ")

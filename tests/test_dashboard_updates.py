@@ -63,6 +63,12 @@ def test_the_older_version_started_from_the_boot_menu_can_be_kept_without_a_rest
     assert upd.interpret_back(v, CommandResult(["/usr/bin/pkexec"], 0)).message == "TGOS 0.1.8 stays. Updates skip 0.1.9. No restart is needed."
 
 
+def test_the_question_says_what_happens_to_files_and_to_settings():
+    """As a state, not as something that the button does: the text also stands where the older version runs already."""
+    assert upd.question(back())[1].endswith("Your files, games and saves in your home folder stay. System settings that changed since the update are the way they were in 0.1.8: if you changed "
+                                            "your password since then, the old one is back, and Wi-Fi networks saved for all users since then are gone.")
+
+
 def test_what_the_older_version_does_not_have_is_part_of_the_question():
     said = upd.question(back(missing="package vlc"))[1]
     assert "TGOS 0.1.8 doesn't have what you changed with rpm-ostree since: package vlc. Make such a change again there" in said
