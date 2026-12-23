@@ -954,6 +954,26 @@ def test_a_new_start_is_up_before_it_asks_a_device_anything(pc, monkeypatch, clo
     assert did[0] == "READY=1" and did[-1] == first and did.count("READY=1") == 1
 
 
+def test_a_keyboard_has_the_plain_driver_also_after_a_note_that_could_not_be_written(pc, monkeypatch, capsys):
+    """For example because /run was full for a moment. The program goes on then, and the next look lets the keyboard in."""
+    pc.special = {"5555": True}
+    pc.door.close()
+    pc.plug("1-1", KEYS, ids=("5555", "0001"))
+    save, full = uw.Door.save, [OSError(28, "No space left on device")]
+
+    def writes(self):
+        if full:
+            raise full.pop()
+        save(self)
+    monkeypatch.setattr(uw.Door, "save", writes)
+    pc.door.look()
+    assert pc.drivers() == {"1-1:1.0": ""} and "1-1:1.0 is passed over: OSError(28" in capsys.readouterr().err
+    pc.door.look()
+    assert pc.hids() == {"1-1:1.0": "hid-generic"}
+    pc.door.open()
+    assert pc.hids() == {"1-1:1.0": "special"} and pc.plain.read_text().strip() == "0"
+
+
 def test_it_is_written_down_that_it_closed_before_anything_else(pc, monkeypatch):
     monkeypatch.setattr(uw.Door, "look", lambda self: 1 / 0)
     with pytest.raises(ZeroDivisionError):

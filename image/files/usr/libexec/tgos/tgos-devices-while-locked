@@ -448,10 +448,10 @@ class Door:
             return True
         if name == "usbhid":
             self.plain.add(which(i))
-            if new := self.before is None and read(PLAIN) == "0":               # whoever has it at 1 for good keeps it
+            if self.before is None and read(PLAIN) == "0":                      # whoever has it at 1 for good keeps it
                 self.before = {h.name for h in names(HID / "devices")}
             self.save()
-            if new:
+            if self.before is not None and read(PLAIN) == "0":                  # also when the last try ended before this line
                 write(PLAIN, "1")
         write(i / "authorized", "0")                                            # takes it away from another driver
         write(USB / "drivers_autoprobe", "0")
