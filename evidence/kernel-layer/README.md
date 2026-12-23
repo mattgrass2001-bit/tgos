@@ -34,7 +34,7 @@ only readable into the guest, in the second level of page tables that the guest 
 **The guest** is TGOS's real kernel (`7.3.9-ogc1.1.fc45`, from Bazzite 45.20261221) with a tiny system and no security modules (`lsm=`). **The attacker** is a module ([layer_probe.c](../../lab/kernel-layer/probe/layer_probe.c)) that plays a kernel which is already broken into. It is no way in: whoever
 loads it has every right already. It changes one harmless thing that a program can see, so each attack shows by itself whether it worked.
 
-Four runs of each on one of GitHub's machines (AMD EPYC 9V45, KVM inside Microsoft's cloud, 2 CPUs for the guest), all four alike. The emulated machine gave the same (one run of each; of the first line without the layer only the guest's own words were seen, the record of that run was cut off):
+Four runs of each on one of GitHub's machines (AMD EPYC 9V45, KVM inside Microsoft's cloud, 2 CPUs for the guest), all four alike. The emulated machine gave the same (one or two runs of each):
 
 | What the broken-into kernel does | Without the layer | With the layer |
 |---|---|---|
@@ -92,5 +92,6 @@ Windows' layer, which also controls execution, does cost speed in games ([survey
 
 - [survey.md](survey.md): what exists, with sources.
 - `emulated/`: the first runs, in a machine without `/dev/kvm`: a computed PC with an AMD processor (QEMU's TCG) and KVM inside it ([nested.sh](../../lab/kernel-layer/nested.sh)). They show what happens, never how fast.
+  Each row's `how` was added by hand. Left out: two runs of `bench` that had no end in time, and a kprobe on a function that this kernel does not have.
 - `github/`: the runs on GitHub's machines, with a real processor's virtualization.
 - The tools: [lab/kernel-layer/](../../lab/kernel-layer/), the words `kernel-layer` and `kernel-layer-whole` in `lab/github/request.txt`, and `tests/test_kernel_layer.py`, which tries the seal on a process's own memory.
