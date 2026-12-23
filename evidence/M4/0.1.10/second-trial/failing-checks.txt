@@ -1,0 +1,23 @@
+Each remote answer of the run: the verdict, and the checks that failed. K-11 fails in every answer and is not counted (see docs/known-issues.md).
+Made from the attestations in the run's records (artifact records-run of run 51225750434).
+
+M5/0.1.10/runtime-checks/attest-baseline.json: not_met, mode protected, failed ['K-10', 'K-11']
+M5/0.1.10/update-after-0.1.10-attest.json: not_met, mode protected, failed ['K-10', 'K-11']
+M5/0.1.10/update-before-0.1.10-attest.json: met_on_virtual_tpm, mode protected, failed ['K-11']
+M5/0.1.10/update-fallback-after-0.1.10-attest.json: met_on_virtual_tpm, mode protected, failed ['K-11']
+M5/0.1.10/update-fallback-before-0.1.10-attest.json: met_on_virtual_tpm, mode protected, failed ['K-11']
+M5/0.1.10/update-rolled-back-attest.json: met_on_virtual_tpm, mode protected, failed ['K-11']
+M5/0.1.10/update-rolled-forward-attest.json: not_met, mode protected, failed ['K-10', 'K-11']
+M6/tgos-dev-0.1.10/N-01/remote-attestation.json: not_met, mode protected, failed ['MB-2', 'SB-1', 'SB-2', 'K-1', 'K-10', 'K-11']
+M6/tgos-dev-0.1.10/N-03a/remote-attestation.json: not_met, mode protected, failed ['IO-1', 'K-10', 'K-11']
+M6/tgos-dev-0.1.10/N-03b/remote-attestation.json: not_met, mode protected, failed ['IO-1', 'K-6', 'K-10', 'K-11']
+M6/tgos-dev-0.1.10/N-03c/remote-attestation.json: not_met, mode protected, failed ['IO-1', 'K-6', 'K-10', 'K-11']
+M6/tgos-dev-0.1.10/N-03d/remote-attestation.json: not_met, mode protected, failed ['IO-1', 'K-10', 'K-11']
+M6/tgos-dev-0.1.10/N-04/remote-attestation.json: not_met, mode protected, failed ['K-10', 'K-11']
+M6/tgos-dev-0.1.10/N-05/remote-attestation.json: not_met, mode general, failed ['K-2', 'K-3', 'K-4', 'IO-1']
+M6/tgos-dev-0.1.10/N-06/remote-attestation.json: no answer (attestation failed: cannot read the firmware's event log /sys/kernel/security/tpm0/binary_bios_measurements: No such file or directory)
+M6/tgos-dev-0.1.10/N-07/remote-attestation.json: not_met, mode protected, failed ['SB-3', 'K-10', 'K-11']
+M6/tgos-dev-0.1.10/N-12/remote-attestation-require-physical.json: not_met, mode protected, failed ['TPM-1', 'K-10', 'K-11']
+M6/tgos-dev-0.1.10/P-02/remote-attestation.json: not_met, mode protected, failed ['K-10', 'K-11']
+M6/tgos-dev-0.1.10/P-04/attestation-1.json: not_met, mode protected, failed ['K-10', 'K-11']
+M6/tgos-dev-0.1.10/P-04/attestation-2.json: not_met, mode protected, failed ['K-10', 'K-11']

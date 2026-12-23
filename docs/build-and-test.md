@@ -692,8 +692,11 @@ version's entries come from a lab build of the release commit: build both images
 `tgos-nvidia`. Commit the list, then build the release images from that commit. Lab builds of one commit gave the same
 initramfs (E-231: three of the desktop image, two of the NVIDIA image; GitHub's runners not shown), so the release images should hold the listed file, and the build adds no
 entry of its own (`image build ...`, image/build/build.sh section 8b), because the list already holds it.
+The initramfs holds the version number (`TGOS_VERSION` in its `usr/lib/initrd-release`), so a build from before the number was
+raised has another one. The first list of 0.1.10 came from such a build, and its release run failed at K-10 (E-505). A developer
+build on GitHub of a commit that has the number serves as well as a lab build (`--registry ghcr.io/OWNER/tgos-dev@sha256:...`).
 `lab/release_judge.py` `judge_build` accepts the changed initramfs only when the image's file has the digest that the build
-recorded. First done for 0.1.9: the published images hold the listed files ("listed already", E-491).
+recorded, and since E-505 it refuses an image that had to add an entry of its own. First done for 0.1.9: the published images hold the listed files ("listed already", E-491).
 
 The same lab builds give the version's kernel modules for check K-12 ([D-133](decisions.md#d-133), E-374), which
 `data/reference/kernel-modules.json` lists per kernel: run `python3 -I tools/kernelmodules.py add --image tgos --release

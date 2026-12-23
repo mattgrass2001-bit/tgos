@@ -5,8 +5,8 @@
 
 ## On the images of 0.1.10
 
-The images that 0.1.10 is to be published with: the developer build of `9fc421af` (tag `g9fc421a`; image id of the
-desktop edition `a6e0fe4669d1...`). [Run 51228708127](https://github.com/mattgrass2001-bit/tgos/actions/runs/51228708127), 2026-12-23, outputs in [release-build/](release-build/).
+The developer build of `9fc421af` (tag `g9fc421a`; image id of the desktop edition `a6e0fe4669d1...`). The images that 0.1.10 is to be published with
+differ from it in one file, the list of boot files that a verifier reads (E-505). [Run 51228708127](https://github.com/mattgrass2001-bit/tgos/actions/runs/51228708127), 2026-12-23, outputs in [release-build/](release-build/).
 
 | Case | Row of the list | Result |
 |---|---|---|
@@ -16,7 +16,14 @@ desktop edition `a6e0fe4669d1...`). [Run 51228708127](https://github.com/mattgra
 | [`full-disk`](release-build/full-disk.txt) | 2.2, 5.8 | 22 of 22, with 700 MB, 50 MB and 0 bytes free |
 | [`the-login-screen-on-a-full-disk`](release-build/the-login-screen-on-a-full-disk.txt), ten rounds | 5.8, KI-229, KI-235 | 61 of 61. The login screen opened in ten of ten starts without a free block |
 | [`the-desktop-on-a-full-disk`](release-build/the-desktop-on-a-full-disk.txt) | 5.8 | 15 of 15. KDE Connect and the start picture crash while the disk is full; the desktop opens |
+| [`fifty-sleeps`](release-build/fifty-sleeps.txt) | 7.3 | 7 of 7. The PC slept and woke 50 times, `tgos status` answered as before after each tenth, and an ordinary start followed |
+| [`sleep-with-a-loaded-update`](release-build/sleep-with-a-loaded-update.txt) | 2.12 | 7 of 7. The update was still loaded after three sleeps, and started |
+| [`sleep-while-a-flatpak-is-installed`](release-build/sleep-while-a-flatpak-is-installed.txt) | 5.7 | 7 of 7. The download went on after the sleep, and Flatpak found nothing to repair |
 | [`what-a-program-can-make-the-kernel-load`](release-build/what-a-program-can-make-the-kernel-load.txt) | D-221 | 22 of 22. None of the 89 closed modules came when a program without root asked for it |
+
+Two cases of this run failed for reasons in the lab and run again: `the-worst-possible-tuesday` (its answer is explained below, and this run printed polkit's refusal), and
+`steam-and-a-windows-program-start`, where the VM ended Steam ten seconds after the command that had started it, because nothing kept the person's services running after the login
+ended. The lab keeps them now. Two Windows programs ran with Proton in the same case.
 
 ## On the developer build of `6294a11e`
 
