@@ -208,7 +208,7 @@ def test_an_ordinary_crash_is_not_called_a_security_problem(pc):
     pc.ran("289070", lasted=40)
     run = journal((5001, 11, ""))
     _f, w, text = explained(pc, run)
-    assert (w.cause, w.source) == ("crash", "recorded") and w.title == "Civilization VI crashed after 40 seconds"
+    assert (w.cause, w.source) == ("crash", "recorded") and w.title == '"Civilization VI" crashed after 40 seconds'
     assert "looks like an ordinary crash, not like a failed security check" in w.summary
     assert w.save and not w.notify                                # no anti-cheat in it: the report is kept, no notice
     assert SECRET not in text and SECRET not in w.summary
@@ -569,7 +569,7 @@ def test_the_command(pc, monkeypatch, capsys):
     pc.ran("1938090")
     pc.ran("289070", start=T0 + 100, lasted=600)
     rc, out = why(monkeypatch, capsys, *base)
-    assert rc == 0 and out.out.startswith("Civilization VI ended after 10 minutes") and "looks like a normal end" in out.out
+    assert rc == 0 and out.out.startswith('"Civilization VI" ended after 10 minutes') and "looks like a normal end" in out.out
     for word in ("call of duty", "warzone", "CoD Warzone"):
         rc, out = why(monkeypatch, capsys, *base, word)
         assert rc == 0 and out.out.startswith("Call of Duty closed after 14 seconds"), word
@@ -1097,7 +1097,7 @@ def test_who_asks_is_told_of_every_crash_and_error(pc, monkeypatch, capsys):
     pc.game("289070", "Civilization VI")
     pc.ran("289070", lasted=2400)
     out = why(monkeypatch, capsys, "--home", str(pc.home), "--games", str(REPO / "data/games/games.yaml"))[1].out
-    assert out.startswith("Civilization VI crashed at its end, after 40 minutes") and "recorded a crash of the game (a memory error)" in out
+    assert out.startswith('"Civilization VI" crashed at its end, after 40 minutes') and "recorded a crash of the game (a memory error)" in out
     assert W.check(W.instance(W.sessions(pc.home)[-1]), pc.home, ENTRIES, None, journal((5001, 11, ""))) == 0 and P.read_all(pc.home)[0] == []
     w, _ = of(OPEN, lasted=2400, code=5)
     assert w.title == "Game X closed after 40 minutes with an error" and not w.save
@@ -2394,11 +2394,11 @@ def examples() -> str:
         example("A crash at the end of an evening", "Game X", OPEN, crash=11, lasted=3 * 3600),
         example("An error code", "Game X", OPEN, code=139, proton=False),
         example("An error after Easy Anti-Cheat had started", "Game X", OPEN, code=1, said=eac(301, "Easy Anti-Cheat successfully loaded in-game")),
-        example("A program that could not be started", "Game X", [], code=127, lasted=1, launcher="epic", checks=W.Checks()),
+        example("A program that could not be started", '"Game X"', [], code=127, lasted=1, launcher="epic", checks=W.Checks()),
         example("Call of Duty, and Proton is missing", "Call of Duty", RICOCHET, code=127, lasted=1),
         example("No reason found", "Game X", OPEN, crashed_before=0.0),
         example("No reason found, for a game whose launcher runs in a Flatpak", "Game X", OPEN, crash=None, flatpak=True, said=eac(301, "Easy Anti-Cheat successfully loaded in-game")),
-        example("No reason found, for a game that TGOS does not know", "Game X", [], crash=None, checks=W.Checks([i for i in ALL if i != "K-2"], [], ["K-2"])),
+        example("No reason found, for a game that TGOS does not know", '"Game X"', [], crash=None, checks=W.Checks([i for i in ALL if i != "K-2"], [], ["K-2"])),
         example("A game with a story mode and closed online play", "Game X", story),
         example("The same, with an error code", "Game X", story, code=5),
         example("A game that only asks for Secure Boot in a part of it (on Windows)", "Rust", [x for x in ENTRIES if x["id"] == "rust"], checks=no_sb),
@@ -2409,7 +2409,7 @@ def examples() -> str:
         example("The game ran before the PC was restarted", "Call of Duty", RICOCHET, checks=W.Checks(restarted=True)),
         example("The launcher found something, and TGOS has no result", "Game X", [entry()], launcher="epic", checks=W.Checks(), ready=L.Readiness(T0 - 3, ["SecureBoot"])),
         example("The PC's clock was changed while the game ran", "Game X", OPEN, clock_moved=True, crash=None, said=eac(204, "No anti-cheat module has been found for this game and platform.")),
-        example("The third short start in a row", "Game X", [], lasted=72, tries=3),
+        example("The third short start in a row", '"Game X"', [], lasted=72, tries=3),
         example("A process of the game crashed before its end", "Game X", OPEN, lasted=50, crashed_before=T0 + 2),
         example("A number of Easy Anti-Cheat's that TGOS does not know", "Game X", OPEN, said=eac(999, "Something else.")),
         example("A game with EA Javelin", "Game X", [entry(anti_cheat=["javelin"], profile=None, status="blocked_proprietary_os_dependency")]),
@@ -2419,7 +2419,7 @@ def examples() -> str:
                 said=eac(505, "Could not reach the Easy Anti-Cheat CDN, launching with null client")),
         example("The graphics card stopped answering, and the driver named the game", "Game X", OPEN, lasted=3000, crash=6, pids={5000}, graphics=hung(5000, at=T0 + 2988)),
         example("The whole graphics card had to be restarted", "Game X", OPEN, lasted=300, code=1, graphics=hung(4000, "kwin_wayland", whole=True)),
-        example("The graphics card did not come back", "Game X", [], lasted=3000, code=137, graphics=hung(5000, at=T0 + 2910, failed=True)),
+        example("The graphics card did not come back", '"Game X"', [], lasted=3000, code=137, graphics=hung(5000, at=T0 + 2910, failed=True)),
         example("Only a browser's work was stopped", "Game X", OPEN, code=1, graphics_other=hung(4000, "firefox", at=T0 + 3)),
         example("Fortnite closed in order after half a minute", "Fortnite", EPIC, launcher="epic", code=None, lasted=3000, shut=T0 + 30.0, crashed_after=T0 + 2990.0),
         example_of_the_card("While a game runs: the graphics card was restarted (a notice over the game)", W.graphics.in_the_game(hung(5000), "Game X")),

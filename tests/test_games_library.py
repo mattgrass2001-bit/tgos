@@ -290,7 +290,7 @@ def test_dashboard_puts_your_games_first_with_the_same_advice(tmp_path):
     apex = next(g for g in gv.items if g.id == "apex-legends")
     assert (apex.advice_kind, apex.advice_headline) == ("windows", "Needs Windows") and "Play it on Windows" in apex.advice
     faceit = next(g for g in gv.items if g.id == "counter-strike-2-faceit")
-    assert faceit.played_through == "Counter-Strike 2" and not apex.played_through
+    assert faceit.played_through == '"Counter-Strike 2"' and not apex.played_through
     lib = gv.library
     assert lib.read and lib.steam_found and lib.installed == ["counter-strike-2", "apex-legends", "counter-strike-2-faceit"]
     # FACEIT is a way of playing Counter-Strike 2, not a third installed game (tester finding 4)

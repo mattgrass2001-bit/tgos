@@ -817,7 +817,7 @@ def test_your_own_games_on_the_simple_page(app, screen, measured, monkeypatch):
     mine = {t: x for t, x in there.items() if "(" in t and ": " in t and any(h in t for h in app.simple.HEADLINES.values())}
     (a, first), (b, second) = [(t, x) for t, x in mine.items() if "Heroic" in t or "Other Game" in t]
     assert "Heroic" in a and app._games.NOT_WHOLE in a and a.endswith("Played on TGOS") and sign(app, first) == "pass" and "played through Other Game" in b and sign(app, second) == "fail"
-    assert "Half Name" in there[app._games.UNSURE].text() and "TGOS knows nothing about these: My Game" in there["Not on TGOS's list"].text() and "the file x is broken" in there["Could not read"].text()
+    assert '"Half Name"' in there[app._games.UNSURE].text() and 'TGOS knows nothing about these: "My Game"' in there["Not on TGOS's list"].text() and "the file x is broken" in there["Could not read"].text()
     untrusted.append("--games")
     text = page(screen("--page", "games"), "games")
     assert "This list of games is not TGOS's own: it was chosen with --games. Do not rely on this page." in text and "All games on this list" in text

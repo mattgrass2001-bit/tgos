@@ -251,6 +251,14 @@ def clean(text: str, limit: int = MAX_TEXT) -> str:
     return _short(_CONTROL.sub(" ", text[:20 * limit].encode("utf-8", "replace").decode("utf-8")).strip(), limit)
 
 
+QUOTES = re.compile("[\"\u201c\u201d\u201e\u201f\u00ab\u00bb\u2033\uff02\u02ba\u275d\u275e\u301d-\u301f]")
+
+
+def in_quotes(names: list[str]) -> str:
+    """Names from the launchers' files, which any program of the player can write, for a sentence of TGOS's: each in quotation marks that it cannot close."""
+    return "; ".join('"' + QUOTES.sub("'", n) + '"' for n in names)
+
+
 def number(raw) -> int | None:
     """A Steam app id or flag word written in ASCII digits, else None."""
     if isinstance(raw, bool):
@@ -1162,7 +1170,7 @@ def _print_report(rep: Report, entries: list[dict], show_all: bool, details: boo
             w(f"{HEADLINE[kind]}:")
             for m in group:
                 ac = ", ".join(ANTI_CHEAT_NAMES.get(a.lower(), a) for a in m.anti_cheat) or "not named"
-                via = f"  [played through {m.steam_name}]" if m.via else ""
+                via = f"  [played through {in_quotes([m.steam_name])}]" if m.via else ""
                 only = f"  [{m.advice.headline}]" if m.advice.headline != HEADLINE[kind] else ""      # "SteamOS only" among the pending ones
                 how = f"  [{installed_as(m)}]" if installed_as(m) else ""
                 w(f"  {m.title}, anti-cheat: {ac}{'' if m.fully_installed else f'  [{NOT_WHOLE}]'}{via}{how}{only}")
@@ -1181,12 +1189,12 @@ def _print_report(rep: Report, entries: list[dict], show_all: bool, details: boo
             w()
         if rep.unsure:
             w(f"{UNSURE}:")
-            w("  " + "; ".join(rep.unsure))
+            w("  " + in_quotes(rep.unsure))
             w("  If one of these is that game, see what the list says about it with: tgos games --find TITLE")
             w()
         if rep.not_listed:
             w(f"Not on TGOS's list ({len(rep.not_listed)}): TGOS has no information about these games.")
-            w("  " + "; ".join(rep.not_listed))
+            w("  " + in_quotes(rep.not_listed))
             w()
     if rep.found:
         w("A game of yours that is missing here may be from a launcher that TGOS does not read, or one that it leaves out: games in Lutris's")
@@ -1257,7 +1265,7 @@ def _print_found(found: list[dict], text: str, mode: str | None, details: bool, 
         a, m = advice(e, mode), installed.get(str(e["id"]))
         w(f"[{a.headline}] {clean(str(e['title']))}, anti-cheat: {clean(', '.join(anti_cheat_names(e))) or 'not named'}")
         if m:
-            how = f"played through {m.steam_name}" if m.via else (installed_as(m) or "Steam")
+            how = f"played through {in_quotes([m.steam_name])}" if m.via else (installed_as(m) or "Steam")
             state = ("On this PC" if m.via or m.through == PROGRAMS["steam-shortcut"] else        # a shortcut does not say that the game is there
                      "Installed on this PC" if m.fully_installed else f"On this PC, {NOT_WHOLE}")
             w(f"    {state}: {how}.")
@@ -1272,7 +1280,7 @@ def _print_found(found: list[dict], text: str, mode: str | None, details: bool, 
             w(f"    Why: {clean(str(e['blocker']), 4000)}")
         w(f"    Reviewed {clean(str(e.get('last_reviewed') or 'on an unknown date'))}.")
     if unknown:
-        w(f"Installed on this PC, and not on TGOS's list: {'; '.join(unknown)}")
+        w(f"Installed on this PC, and not on TGOS's list: {in_quotes(unknown)}")
 
 
 def cli_main(args) -> int:
