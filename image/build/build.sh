@@ -211,6 +211,9 @@ visudo -cf /etc/sudoers
 sh -n /usr/libexec/tgos/tgos-own-homebrew; bash -n /usr/libexec/tgos/tgos-homebrew-update
 [[ $(uupd config-dump | jq .modules.brew.disable) == true ]] || { echo "uupd still updates Homebrew as root: read how it is told what to update now (KI-324)" >&2; exit 1; }
 bash -n /usr/libexec/tgos/tgos-screen-open; bash -n /usr/libexec/tgos/tgos-wait-for-unlock; bash -n /usr/libexec/hwsupport/block-device-event.sh; type loginctl pgrep gdbus >/dev/null
+# The base's virtual display for Sunshine was also offered to every computer in the network, with the same password on every PC. Nothing uses that (KI-347, D-301).
+python3 "$CTX/image/build/virtual-monitor.py"
+bash -n /usr/libexec/sunshine-start-vmon; bash -n /usr/libexec/sunshine-stop-vmon; type unshare krfb-virtualmonitor >/dev/null
 # After the mount the same script of the base makes Steam's folders on the card. TGOS's program does that without trusting what lies on the card (KI-345, D-300).
 python3 "$CTX/image/build/card-folders.py"
 bash -n /usr/libexec/hwsupport/steamos-automount.sh; python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' /usr/libexec/tgos/tgos-card-folders
