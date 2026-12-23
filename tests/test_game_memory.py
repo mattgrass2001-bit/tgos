@@ -454,6 +454,23 @@ def test_the_files_of_the_largest_process_stand_for_the_game(pc):
     pc.maps(3, 300 * MIB, 1 * GIB); pc.maps(2, 100 * MIB, 4 * GIB); assert swap.use(pc.apps, game, 4) == 300 * MIB and swap.missed == 0   # another one is the largest: what the first has lost is not known to be needed
 
 
+def test_what_two_processes_lose_counts_when_they_are_the_largest_in_turns(pc):
+    """Both map the game's files, and the kernel takes them from both. A process number that comes again belongs to a new process."""
+    swap, game = pc.m.Last(), [pc.apps / GAME]; pc.group(GAME, pids=(1, 2)); size = 2000
+    for n in range(20):
+        pc.maps(1 + n % 2, size * MIB, 6 * GIB); pc.maps(2 - n % 2, (size - 1) * MIB, 6 * GIB); swap.use(pc.apps, game, n * 0.01); size -= 50
+    assert swap.missed / MIB == pytest.approx(950, abs=40)
+    shutil.rmtree(pc.proc / "1"); shutil.rmtree(pc.proc / "2"); swap.use(pc.apps, game, 0.21); missed = swap.missed
+    pc.maps(1, 100 * MIB, 8 * GIB); swap.use(pc.apps, game, 0.22)
+    assert swap.missed == pytest.approx(missed, rel=0.01)
+
+
+def test_the_files_of_two_games_and_of_kde_add_up(pc):
+    pc.group(GAME, pids=(1,)); pc.maps(1, 300 * MIB, 1 * GIB); pc.group(OTHER, pids=(2,)); pc.maps(2, 200 * MIB, 1 * GIB)
+    kwin = pc.apps.parent / "session.slice/plasma-kwin_wayland.service"; kwin.mkdir(parents=True); (kwin / "cgroup.procs").write_text("3\n"); pc.maps(3, 50 * MIB, 1 * GIB)
+    assert pc.m.Last().use(pc.apps, [pc.apps / GAME, pc.apps / OTHER], 1) == 550 * MIB
+
+
 @pytest.mark.parametrize("change, missed", [(dict(), 1024), (dict(anon=1 * GIB), 1024), (dict(shmem=1 * GIB), 1024), (dict(addresses=5 * GIB), 0), (dict(addresses=5.5 * GIB), 512), (dict(addresses=9 * GIB), 1024)],
                          ids=["nothing else", "the game frees memory of its own", "or shared memory", "it has given the files back", "a half of them", "and it has mapped new ones"])
 def test_who_has_taken_the_files(pc, change, missed):
@@ -461,6 +478,7 @@ def test_who_has_taken_the_files(pc, change, missed):
     swap, game = pc.m.Last(), [pc.apps / GAME]; pc.group(GAME, pids=(1,)); before = dict(files=2 * GIB, addresses=6 * GIB, anon=3 * GIB, shmem=2 * GIB)
     pc.maps(1, **before); swap.use(pc.apps, game, 1); pc.maps(1, **before | dict(files=1 * GIB) | change); swap.use(pc.apps, game, 1.01)
     assert swap.missed / MIB == pytest.approx(missed, abs=1)
+    pc.maps(1, **before | dict(files=0.9 * GIB, addresses=1 * GIB)); swap.use(pc.apps, game, 1.02); assert swap.missed / MIB == pytest.approx(missed, abs=1)    # more than its files goes: what was missed before still is
 
 
 def test_a_process_whose_name_was_cut_in_the_middle_of_a_letter(pc):
@@ -528,16 +546,23 @@ def test_an_app_that_needs_less_than_what_is_left_gets_it(pc, need, total):
     assert s.ended == {} and s.files == 2 * GIB and (s.limit(NEW) == "max") == (s.left + s.spare > total * GIB / 512 or need < 1200)      # a limit stays when nothing is left
 
 
-@pytest.mark.parametrize("leak, had", [(20, 9), (50, 9), (100, 9), (150, 9), (100, 0.1)])
-def test_a_browser_that_opens_pages_is_not_taken_for_the_program_that_fills_the_memory(pc, leak, had):
+@pytest.mark.parametrize("leak, had, at", [(20, 9, 1), (40, 9, 1.3), (50, 9, 1), (100, 9, 1), (150, 9, 1), (100, 0.1, 1)])
+def test_a_browser_that_opens_pages_is_not_taken_for_the_program_that_fills_the_memory(pc, leak, had, at):
     """A program with a leak has filled the swap. In the last tenth the browser takes more than it for six seconds. The leaking one is the larger of the two, or the smaller one."""
     s = Shortage(pc, swap_free=6, spare=0, hog=leak, hog_had=had); s.sizes[HOG] += 4 * GIB; s.sizes[BROWSER] += (had < 1) * 3 * GIB; s.left = 1.6 * GIB
-    while s.left > 1 * GIB:
+    while s.left > at * GIB:
         s.step(1)
     s.grows[BROWSER] = 120 * MIB; s.steps(24); s.grows[BROWSER] = 0
     while not s.ended:
         s.step(); assert leak < 30 or s.limit(BROWSER) == "max"                                                                    # a slow one takes too little: at the end the browser gets one too, and needs no more
     assert list(s.ended) == [HOG] and s.files > 1.7 * GIB
+
+
+def test_a_browser_gets_no_limit_for_a_slow_leak_as_long_as_something_is_left(pc):
+    """The leak has taken 11 GiB since the swap was half full, and only 20 MiB each second of the last ten. The browser opens pages for six seconds."""
+    s = Shortage(pc, swap_free=6, spare=0, hog=20); s.sizes[HOG] += 11 * GIB; s.left = 1.5 * GIB; s.steps(40)
+    s.grows[BROWSER] = 120 * MIB; s.steps(24)
+    assert s.limit(BROWSER) == s.limit(HOG) == "max" and 0.4 * GIB < s.left < 0.6 * GIB
 
 
 @pytest.mark.parametrize("browser, runaway, total", [(40, 300, 32), (60, 300, 32), (120, 300, 32), (60, 150, 32), (40, 300, 16), (60, 300, 16)])
@@ -555,6 +580,31 @@ def test_an_app_with_a_limit_does_not_hide_the_next_one(pc, runaway):
     s = Shortage(pc, swap_free=1.0, spare=0.8, hog=0); s.steps(40); s.grows[BROWSER] = 164 * MIB; assert s.until_a_limit(BROWSER); s.steps(2); s.grows[BROWSER] = 0
     s.sizes[NEW], s.grows[NEW] = 0, runaway * MIB; s.steps(40)
     assert list(s.ended) == [NEW] and s.files > 1.5 * GIB
+
+
+def test_an_app_that_waits_at_its_limit_does_not_hide_the_next_one(pc):
+    """It has grown by more in the last ten seconds, and what was left for it is taken by another one."""
+    s = Shortage(pc, swap_free=1.4, hog=3000); assert s.until_a_limit(HOG); s.grows[HOG] = 0
+    s.sizes[NEW], s.grows[NEW] = 0, 200 * MIB; s.steps(40)
+    assert list(s.ended) == [NEW] and s.files > 1.7 * GIB
+
+
+def test_at_the_end_a_third_of_what_is_taken_is_enough(pc):
+    """The rest goes to a virtual machine of the system's. The limit comes with the last 128 MiB, and not when they are gone."""
+    s = Shortage(pc, spare=0, hog=30); s.outside = 60 * MIB; assert s.until_a_limit(HOG)
+    assert 64 * MIB < s.left < 128 * MIB
+
+
+def test_what_a_closed_program_gave_back_counts_as_taken_when_it_is_gone_again(pc):
+    s = Shortage(pc, swap_free=1.4, spare=0.1, hog=0); s.steps(8); s.outside = -2.5 * GIB; s.steps(4); s.outside = 0
+    s.grows[HOG] = 1200 * MIB; s.steps(8)
+    assert s.limit(HOG) != "max" and s.left + s.spare > 1.6 * GIB
+
+
+def test_the_next_one_gets_no_limit_when_hardly_anything_is_missing(pc):
+    """One waits at its limit, and the browser needs 80 MiB more than what is left. That is little, and it may be the last that it takes."""
+    s = Shortage(pc); assert s.until_a_limit(HOG); s.grows[HOG] = 0; s.grows[BROWSER] = (s.left + 80 * MIB) / 5; s.steps(20); s.grows[BROWSER] = 0; s.steps(20)
+    assert s.limit(BROWSER) == "max" != s.limit(HOG) and s.files == pytest.approx(2 * GIB - 80 * MIB, abs=MIB)
 
 
 @pytest.mark.parametrize("name", [HOG, NEW])
@@ -604,6 +654,13 @@ def test_the_limit_follows_when_the_game_needs_more_of_its_files(pc):
     assert int(s.limit(HOG)) + int(s.limit(HOG, "memory.swap.max")) < before - 600 * MIB
     s.steps(12)
     assert list(s.ended) == [HOG] and s.files > 1.25 * GIB
+
+
+def test_one_that_is_smaller_than_before_can_run_away_too(pc):
+    """It gave back 5 GiB after the swap was half full. Now it takes 300 MiB each second, and the browser a little."""
+    s = Shortage(pc, swap_free=6, spare=0, hog=0); s.steps(4); s.sizes[HOG] -= 5 * GIB; s.left = 1.4 * GIB; s.steps(80)
+    s.grows[HOG], s.grows[BROWSER] = 300 * MIB, 20 * MIB; assert s.until_a_limit(HOG)
+    assert s.left > 0.5 * GIB and s.limit(BROWSER) == "max"
 
 
 def test_a_large_program_that_was_there_first_is_not_taken_for_it_either(pc):
