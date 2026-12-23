@@ -409,6 +409,10 @@ passed on such a basis, and the kernel and initrd it matched published in VERSIO
 `evidence.matched.releases`, compared as numbers). A PC started from files that only older releases shipped is refused, so a
 relying party can refuse a rollback to a known kernel without waiting for every verifier's list to withdraw it. Files that
 an older release shares with VERSION pass, and the deployment is not covered (K-11).
+`--require-fixes DAYS` (for the version after 0.1.10, E-662, [D-340](decisions.md#d-340)) needs K-15 and SB-5 once each, decided on
+such a basis: neither the kernel nor GRUB may lack a published repair that has been out for more than DAYS days, and the
+verifier's list of kernel repairs must not be older than that either (DAYS takes the place of K-15's own eight days). How old its list for GRUB is, the result does not say. A kernel or a list that the verifier does not know is refused. It goes by the
+kernel's version number.
 
 **TGOS baselines** (since 0.1.9, E-470, [D-215](decisions.md#d-215)). `verdicts.tgos_baseline_v1` judges the same checks
 against TGOS baseline 1, a fixed list that never changes once released (a stronger one is `tgos_baseline_v2`). Each of its
@@ -558,8 +562,8 @@ by the TPM reset counter in the signed quote where a result of a verifier up to 
 | Exit code | `tgos attest` | `tgos verify-result` |
 |---|---|---|
 | 0 | met | valid for the pinned key, within its lifetime, every `--challenge`/`--expect-*` matches, and every `--require-*` holds (since 0.1.9) |
-| 1 | not met | signature invalid, expired, no valid `expires_at`, a mismatch, or a `--require-met`/`--require-pass`/`--require-min-release`/`--require-baseline` not met (since 0.1.9; for 0.9 `--require-met` and `--require-baseline` also need `attestation_key.proof` `certified`) |
-| 2 | error or refusal: verifier unreachable, `400`/`429`/`503`, plain `http` not allowed, wrong pinned key (also one in another base64 spelling), malformed answer (also one that cannot be shown: a missing or non-text field, a key twice, nesting too deep, an unpaired surrogate), any unexpected error | the file cannot be read or is not a signed result (also a key twice in an object, nesting too deep or an unpaired surrogate), or `--challenge`, `--expect-ak-name` or `--expect-ek-pseudonym` is empty (since 0.1.9; before, an empty one was skipped, KI-137), or a `--require-pass` value is not one check's id (since 0.1.9), or a `--require-min-release` value is not a release name (since 0.1.9) |
+| 1 | not met | signature invalid, expired, no valid `expires_at`, a mismatch, or a `--require-met`/`--require-pass`/`--require-min-release`/`--require-baseline` not met (since 0.1.9; for 0.9 `--require-met` and `--require-baseline` also need `attestation_key.proof` `certified`), or a `--require-fixes` (for the version after 0.1.10) |
+| 2 | error or refusal: verifier unreachable, `400`/`429`/`503`, plain `http` not allowed, wrong pinned key (also one in another base64 spelling), malformed answer (also one that cannot be shown: a missing or non-text field, a key twice, nesting too deep, an unpaired surrogate), any unexpected error | the file cannot be read or is not a signed result (also a key twice in an object, nesting too deep or an unpaired surrogate), or `--challenge`, `--expect-ak-name` or `--expect-ek-pseudonym` is empty (since 0.1.9; before, an empty one was skipped, KI-137), or a `--require-pass` value is not one check's id (since 0.1.9), or a `--require-min-release` value is not a release name (since 0.1.9), or a `--require-fixes` value is not a number of days |
 | 3 | met only on a virtual TPM, or (in the version after 0.1.10) on a real one that a virtual machine used | not used |
 | 5 | not authenticated: no key pinned | no key pinned |
 
@@ -712,6 +716,10 @@ or 0x01; its value is informational. Any further PCR 14 event fails MB-2 and K-1
   the version came with, as twelve numbers (`tgos-settings:v1;services=<n>;dropins=<n>;switches=<n>;loader=<n>;kernel=<n>;devices=<n>;rights=<n>;scripts=<n>;programs=<n>;extensions=<n>;mounts=<n>;other=<n>`, each 0 to 9, `many` or `?`,
   or `tgos-settings:unreadable`). It needs K-11's preconditions. `pass` is zero everywhere for a listed version, `warn` any change, `unknown` everything else. The agent sends nothing new: no name and no digest of a setting is in the evidence. The numbers are in
   `evidence.kinds`. It is shown and not counted ([D-335](decisions.md#d-335), E-650); a relying party can require it with `tgos verify-result --require-pass K-14`. A verifier of 0.1.9 or 0.1.10 with newer lists says `fail` for K-11 and `unknown` for K-13 there; both do not count.
+- **K-15** (for the version after 0.1.10) looks the kernel that PCR 4 holds up in `kernel-fixes.json` and names the published repairs
+  it lacks: `warn` with the first one and its day, `pass` when none is missing and the list was read at most eight days before the
+  verifier's day, `unknown` for a kernel of no TGOS version, without a list, with a list older than eight days that names no missing
+  repair, or when MB-2 does not accept the way of the start. It is shown and not counted ([D-340](decisions.md#d-340), E-662).
 - **K-5 (remote)** passes if the measured `lsm=` requests bpf and the attester reports bpf as active. Only the request is
   proven; whether the kernel has `CONFIG_BPF_LSM` is attester-reported (threat-model R14). Without a measured `lsm=` or
   without the report K-5 is `unknown`. With K-13's word the active LSMs are measured (above).

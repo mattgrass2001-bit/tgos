@@ -1,4 +1,4 @@
-"""Plain words for the checks that are shown and do not count (K-11, K-12, K-13, K-14, SB-5), and for a PC without a verifier.
+"""Plain words for the checks that are shown and do not count (K-11, K-12, K-13, K-14, K-15, SB-5), and for a PC without a verifier.
 
 Only words and the look of a row: a check's status, its technical text, the verdict and what a verifier reports stay as they are (D-258).
 Two rows can look milder than their status, and only where the policy engine's own evidence says why, never by a text: K-11, K-13 and K-14 are grey
@@ -26,6 +26,7 @@ TITLES = {
     "K-12": "Kernel modules (drivers) come from this TGOS version",
     "K-13": "Security settings recorded while the PC started",
     "K-14": "Changes to the system's own settings",
+    "K-15": "Security fixes of the kernel",
     "SB-5": "Security fixes of the boot loader",
 }
 TEXTS = {
@@ -45,6 +46,10 @@ TEXTS = {
     ("K-14", "warn"): "When this PC started, some of the system's settings or services were not the ones that TGOS came with. That is normal after you "
                       "install a driver, a launcher or a game's anti-cheat. The details name the changes.",
     ("K-14", "unknown"): "TGOS could not tell whether the system's settings were changed. The details say why.",
+    ("K-15", "pass"): "The kernel, the innermost part of the system, has every published security fix that TGOS's list knows.",
+    ("K-15", "warn"): "Newer versions of the kernel, the innermost part of the system, have security fixes that this PC does not have yet. That is normal for some "
+                      "days after each new kernel. It matters when it lasts: a harmful program could use such a flaw.",
+    ("K-15", "unknown"): "TGOS cannot say whether this kernel has every published security fix. The details say why.",
     ("SB-5", "pass"): "The boot loader (GRUB) has every security fix that TGOS's list knows.",
     ("SB-5", "warn"): "The boot loader (GRUB) lacks published security fixes. This is a real gap: somebody who already controls this PC, or has its disk in "
                       "their hands, could use it to start changed software without these checks noticing.",
@@ -56,6 +61,8 @@ UNSEALED = ("On this start the system's files were not sealed yet, so a changed 
 UNSEALED_TO_DO = ("TGOS normally seals them by itself, beginning a few minutes after a start, and a later restart uses the seal. If this note is still here "
                   "after two more restarts, the details and this command say why: journalctl -u tgos-verity-migrate")
 TO_DO = {
+    ("K-15", "warn"): "What to do: install TGOS's updates when they come.",
+    ("K-15", "unknown"): "What to do: install TGOS's updates when they come.",
     ("SB-5", "warn"): "What to do: install TGOS's updates when they come. If this note stays after an update, the details say how to look further.",
     ("K-14", "warn"): "What to do: nothing, if you know these changes. If you do not, ask somebody you trust to look at them.",
     ("K-12", "fail"): "What to do: install TGOS's updates. If you added a driver yourself, that is the likely reason.",
@@ -78,6 +85,9 @@ def explain(row) -> Plain | None:
         return None
     if row.status == "pass":
         return Plain(title, text, "pass", row.status_label)
+    if (row.id, row.status) == ("K-15", "warn"):
+        first = next(iter(row.evidence.get("lacks_fixes") or ()), {}).get("published")
+        text += f" The first of these fixes came out on {first}." * bool(first)
     todo = TO_DO.get((row.id, row.status), NOTHING_TO_DO)
     return Plain(title, f"{text} {NO_EFFECT}. {todo}", row.status, "NOTE" if row.status == "warn" else row.status_label)
 

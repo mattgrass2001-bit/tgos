@@ -1,0 +1,82 @@
+kernel-parts-that-no-game-needs: cases 12.8, KI-313, KI-380. VIRTUAL. 2026-12-23 18:09:46Z, seed 1798049344, 45c05c6e5ee160552cda9b7774a159549c257d9c
++++ ok: Protected Gaming Mode
++++ ok: Protected Gaming Mode: the guards are in: active
+Starting tgos-kernel-guards.service - TGOS: keep programs away from parts of the kernel that no game needs...
+tgos-kernel-guards: binderfs: closed for programs without root: android-driver
+tgos-kernel-guards: perf: closed for programs without root: perf
+tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, firewall, mptcp, network-tools
+tgos-kernel-guards: traffic: closed for programs without root: network-tools
+Finished tgos-kernel-guards.service - TGOS: keep programs away from parts of the kernel that no game needs.
++++ FAILED: Protected Gaming Mode, with the guards: 148 answers as they should be
+  after namespace: encryption between networks: yes and not EPERM
+  after root's namespace: encryption between networks: yes and not EPERM
+  after namespace: a route into other packets: the kernel says EINVAL and not EPERM
+  after root's namespace: a route into other packets: the kernel says EINVAL and not EPERM
+  after namespace: a route into other packets, segments: the kernel says EINVAL and not EPERM
+  after root's namespace: a route into other packets, segments: the kernel says EINVAL and not EPERM
+  after namespace: a route into other packets, behind three questions: told and not EPERM
+  after root's namespace: a route into other packets, behind three questions: told and not EPERM
+  after namespace: a route into other packets, the last of 30 parts: the kernel says EINVAL and not EPERM
+  after root's namespace: a route into other packets, the last of 30 parts: the kernel says EINVAL and not EPERM
+  after namespace: a route with several ways: the kernel says ENOTSUP and not EPERM
+  after root's namespace: a route with several ways: the kernel says ENOTSUP and not EPERM
+  after namespace: a way for many routes: done and not EPERM
+  after root's namespace: a way for many routes: done and not EPERM
++++ FAILED: Protected Gaming Mode: a program without root does not make the kernel load a tunnel or a rare kind of network: loaded 2
++++ ok: Protected Gaming Mode: the sandbox of Flatpak and Steam, with a network of its own goes on
++++ ok: Protected Gaming Mode: a container without root and its network goes on
++++ ok: Protected Gaming Mode: the devices of containers goes on
++++ ok: Protected Gaming Mode: a tunnel that root sets up goes on
++++ ok: Protected Gaming Mode: the firewall of the PC goes on
++++ ok: Protected Gaming Mode: a capture of packets by root goes on
+Protected Gaming Mode: a container on a network that podman made: lab-net Error: netavark: nftables error: "nft" did not return successfully while getting the current ruleset: src/mnl.c:66: Unable to initialize Netlink socket: Operation not permitted lab-net
++++ ok: General Mode
++++ ok: General Mode: the guards are in: active
+Starting tgos-kernel-guards.service - TGOS: keep programs away from parts of the kernel that no game needs...
+tgos-kernel-guards: binderfs: closed for programs without root: android-driver
+tgos-kernel-guards: perf: closed for programs without root: perf
+tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, mptcp, network-tools
+tgos-kernel-guards: traffic: closed for programs without root: network-tools
+Finished tgos-kernel-guards.service - TGOS: keep programs away from parts of the kernel that no game needs.
++++ FAILED: General Mode, with the guards: 148 answers as they should be
+  after namespace: encryption between networks: yes and not EPERM
+  after root's namespace: encryption between networks: yes and not EPERM
+  after namespace: a route into other packets: the kernel says EINVAL and not EPERM
+  after root's namespace: a route into other packets: the kernel says EINVAL and not EPERM
+  after namespace: a route into other packets, segments: the kernel says EINVAL and not EPERM
+  after root's namespace: a route into other packets, segments: the kernel says EINVAL and not EPERM
+  after namespace: a route into other packets, behind three questions: told and not EPERM
+  after root's namespace: a route into other packets, behind three questions: told and not EPERM
+  after namespace: a route into other packets, the last of 30 parts: the kernel says EINVAL and not EPERM
+  after root's namespace: a route into other packets, the last of 30 parts: the kernel says EINVAL and not EPERM
+  after namespace: a route with several ways: the kernel says ENOTSUP and not EPERM
+  after root's namespace: a route with several ways: the kernel says ENOTSUP and not EPERM
+  after namespace: a way for many routes: done and not EPERM
+  after root's namespace: a way for many routes: done and not EPERM
+  after namespace: packets for a program: done and not EPERM
+  after root's namespace: packets for a program: done and not EPERM
++++ FAILED: General Mode: a program without root does not make the kernel load a tunnel or a rare kind of network: loaded 2
++++ ok: General Mode: the sandbox of Flatpak and Steam, with a network of its own goes on
++++ ok: General Mode: a container without root and its network goes on
++++ ok: General Mode: a container on a network that podman made goes on
++++ ok: General Mode: the devices of containers goes on
++++ ok: General Mode: a tunnel that root sets up goes on
++++ ok: General Mode: the firewall of the PC goes on
++++ ok: General Mode: a capture of packets by root goes on
+active
++++ ok: with the owner's five empty files: 73 answers as they should be
+active
+tgos-guard-binderfs tgos-guard-perf tgos-guard-sockets tgos-guard-traffic
++++ FAILED: without them: 73 answers as they should be
+  again namespace: encryption between networks: yes and not EPERM
+  again namespace: a route into other packets: the kernel says EINVAL and not EPERM
+  again namespace: a route into other packets, segments: the kernel says EINVAL and not EPERM
+  again namespace: a route into other packets, behind three questions: told and not EPERM
+  again namespace: a route into other packets, the last of 30 parts: the kernel says EINVAL and not EPERM
+  again namespace: a route with several ways: the kernel says ENOTSUP and not EPERM
+  again namespace: a way for many routes: done and not EPERM
+  again namespace: packets for a program: done and not EPERM
+audit records of this start: 762 in auditd's log, 825 in the journal
++++ FAILED: SELinux refused nothing of it: AVC avc:  denied  { bpf } for  pid=1279 comm="kmscon" capability=39  scontext=system_u:system_r:kmscon_t:s0 tcontext=system_u:system_r:kmscon_t:s0 tclass=capability2 permissive=0
++++ ok: tgos status: exit 3
+RESULT: FAIL (19 checks passed, 6 failed)

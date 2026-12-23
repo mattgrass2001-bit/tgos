@@ -77,8 +77,8 @@ counts (decision D-009):
 
 One counted check that fails, or that cannot be decided, makes the verdict `NOT_MET`. The other rows (for example K-7,
 K-9, IO-2, and since 0.1.9 K-11, the pinned deployment of §2, K-12, the kernel modules IMA recorded, K-13, the
-security state the initrd measured, and SB-5, the published fixes the GRUB build lacks, and for the version after 0.1.10 K-14,
-the changed local settings) are information. The dashboard marks the counted rows `COUNTS IN VERDICT`.
+security state the initrd measured, SB-5, the published fixes the GRUB build lacks, and for the version after 0.1.10 K-14, the changed local settings, and K-15,
+the published repairs the kernel lacks) are information. The dashboard marks the counted rows `COUNTS IN VERDICT`.
 
 ---
 
