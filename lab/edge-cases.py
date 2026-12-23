@@ -953,12 +953,16 @@ def how_long_a_restart_takes_while_an_update_is_loaded(v: Edge):
     v.runs("good", "an update that nobody stopped")
     v.serve("big")
     v.r.say(v.out("sudo python3 -I -c \"import json, runpy; m = runpy.run_path('/var/tmp/lab-stop.py'); json.dump(m['layers'](), open(m['LAYERS'], 'w')); print(m['layers']())\""))
-    for n, kind in enumerate(["rpm-ostree"] * 7 + ["uupd", "bootc"], 1):
+    # where the kernel is asked, the restart comes when it has ended, so that both versions are at the same point
+    v.r.say(v.out(r"""sudo sed -i 's/^        with open(JUST_BEFORE, "w") as f:.*/        while kernel.asked - kernel.finished:\n            kernel.look()\n            time.sleep(0.003)\n        time.sleep(1 if kernel.asked else 0)\n&/' /var/tmp/lab-stop.py; sudo grep -n -B6 -A9 'with open(JUST_BEFORE' /var/tmp/lab-stop.py"""))
+    for n, kind in enumerate(["rpm-ostree"] * 10 + ["uupd", "bootc"], 1):
         old = v.out(f"{TELL_THE_CONSOLE} >/dev/null; {BOOT_ID}")
         if "rror" in (tried := v.out("sudo python3 -I -c \"import runpy; runpy.run_path('/var/tmp/lab-stop.py')['nothing_is_there_yet']()\"")):
             raise Failed(tried)                            # else each round waits for a restart that never comes
         took, wrong = v.restart_and_look(old, f"sudo python3 -I /var/tmp/lab-stop.py restart {n} {kind}")
-        v.r.say(f"PROBE {n}, {kind}: {took:.0f} s {wrong}\n" + v.out("sudo journalctl -b -1 -o short-monotonic --no-hostname --no-pager | tail -70 | cut -c1-200"))
+        v.r.say(f"PROBE {n}, {kind}: {took:.0f} s {wrong}\n" + v.out("sudo journalctl -b -1 -o short-monotonic --no-hostname --no-pager | grep -v ' audit\\[' | sed -n '/will reboot now\\|System is rebooting/,$p' | "
+                                                                      "grep -E 'ostree|bootc|uupd|skopeo|tgos|lab|[Tt]imed out|Killing|killed|signal|Failed|session|user@|rebooting|sync|Journal stopped|Unmount' | tail -200 | cut -c1-230")
+                + "\n--- console\n" + "\n".join(x[:200] for x in v.console(100000).partition("reboot: Restarting")[0].splitlines()[-70:]))
     v.r.check(True, "it ran")
 
 
