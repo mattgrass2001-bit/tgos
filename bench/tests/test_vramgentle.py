@@ -1876,7 +1876,9 @@ open(os.path.join(root, "stopped"), "w").close()
 """
 
 
-# A whole run in a process of its own, so that it can be stopped as a person, the desktop or the kernel would.
+# A whole run in a process of its own, so that it can be stopped as a person, the desktop or the kernel would. Before the balloon is started each look waits for a new picture,
+# as in install(): a window that gets no time for the 0.3 s of BEFORE would read like a locked screen. At each of the `steps` (functions of vramgentle) the driver says once
+# that it is there, with a file of the step's name (in it: whether it was asked to stop), and goes on when the test has made the file NAME.go: so a signal comes at that step and not some time after another one.
 DRIVER = """
 import sys
 sys.path[:0] = [{tests!r}]
@@ -1891,6 +1893,23 @@ t.vramgentle.journal_since = lambda since: [sys.executable, "-c", t.QUERY, {root
 t.vramgentle.AT_END = 0.1
 t.vramgentle.Pc = lambda: pc
 t.vramgentle.BEFORE, t.vramgentle.AFTER = 0.3, 0.4
+look = t.vramgentle.Watch.look
+def patient(self, now):
+    if self.started is None:
+        since = t.time.monotonic()
+        t.vramfull.comes_true(lambda: any(x > since for x in t.vramfull.read_shown(self.pictures.path)[0][-1:]), 30)
+    return look(self, now)
+t.vramgentle.Watch.look = patient
+def waits(name, step):
+    here = t.Path({root!r}) / name
+    def waiting(*a):
+        if not here.exists():
+            t.vramgentle.write_whole(here, str(t.vramfull.Asked.stop))
+            t.vramfull.comes_true(here.with_name(name + ".go").exists, 30)
+        return step(*a)
+    return waiting
+for name in {steps!r}:
+    setattr(t.vramgentle, name, waits(name, getattr(t.vramgentle, name)))
 sys.exit(t.vramgentle.main(["run", "--out", {out!r}, "--plan", "tearing:B,tearing:A", "--hold", "7"]))
 """
 
@@ -1898,17 +1917,37 @@ sys.exit(t.vramgentle.main(["run", "--out", {out!r}, "--plan", "tearing:B,tearin
 @pytest.mark.parametrize("signals, whole_group", [((signal.SIGTSTP, signal.SIGINT), True), ((signal.SIGHUP, signal.SIGTERM), False), ((signal.SIGKILL,), False)])
 def test_everything_goes_back_however_the_test_is_ended(pc, root, tmp_path, signals, whole_group):
     out = tmp_path / "out"
-    p = subprocess.Popen([sys.executable, "-c", DRIVER.format(tests=str(Path(__file__).parent), root=str(root), out=str(out))], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+    steps = ("end_balloon", "finish_guard") if signals[0] == signal.SIGHUP else ()          # the first and the last step of putting everything back
+
+    def stat(pid):
+        """The process's state and the numbers after it. One that is gone, also between two looks at it, reads like one that has ended."""
+        try:
+            return Path(f"/proc/{pid}/stat").read_text().rpartition(")")[2].split()
+        except OSError:
+            return ["Z", "", ""]
+
+    def lines():
+        return [(log.parent / name).read_text().count("\n") for name in ("balloon.csv", "shown.csv", "samples.csv")]          # written by the balloon, the window and the driver
+    p = subprocess.Popen([sys.executable, "-c", DRIVER.format(tests=str(Path(__file__).parent), root=str(root), out=str(out), steps=steps)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                          process_group=0, env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
     try:
         log = out / "00-tearing-B/balloon.csv"
         assert vramfull.comes_true(lambda: log.exists() and log.read_text().count("\n") > 8, 30)          # the balloon is on the card, in a turn with setting B
         assert pc.low(pc.session) == FULL
-        mine = [int(x.parent.name) for x in Path("/proc").glob("[0-9]*/stat") if x.read_text().rpartition(")")[2].split()[2] == str(p.pid)]          # everything in its process group
+        mine = [int(x.name) for x in Path("/proc").glob("[0-9]*") if stat(x.name)[2] == str(p.pid)]          # everything in its process group
         assert len(mine) >= 4                                                # the driver, the window, the balloon, the journal's follower
-        for s in signals:
-            os.killpg(p.pid, s) if whole_group else os.kill(p.pid, s)        # Ctrl+C in a terminal goes to all of them at once
-            time.sleep(0.05)
+        if whole_group:                                                      # Ctrl+Z and Ctrl+C in a terminal go to all of them at once
+            os.killpg(p.pid, signals[0])
+            then = lines()
+            assert vramfull.comes_true(lambda: all(now >= n + 2 for now, n in zip(lines(), then)), 30)          # nobody was stopped: each one goes on writing (one line may have been under way)
+            os.killpg(p.pid, signals[1])
+        else:
+            os.kill(p.pid, signals[0])
+        for step in steps:                                                   # a second signal in the middle of putting back. Not later: Python takes its handlers away when a program
+            vramfull.comes_true(lambda: (root / step).exists() or p.poll() is not None, 30)          # ends, and a signal in those last moments gives another exit code, though everything is back
+            assert (p.poll(), (root / step).read_text()) == (None, "True"), step          # it still runs, and it is here because of the first signal
+            os.kill(p.pid, signals[1])
+            (root / f"{step}.go").touch()
         text = p.communicate(timeout=60)[0]
         assert vramfull.comes_true(lambda: (root / "stopped").exists() and not (pc.user / "tgosvramtest.slice").exists(), 30)          # and the second helper stops the slice
         assert vramfull.comes_true(lambda: pc.low(pc.session) == 0, 30)       # after a kill the guard is the one who writes
@@ -1919,7 +1958,7 @@ def test_everything_goes_back_however_the_test_is_ended(pc, root, tmp_path, sign
             assert p.returncode == 130 and "Traceback" not in text and "dmem.low of session.slice is 0 again" in text and "ALARM" not in text
             r = result(out, "00-tearing-B")
             assert (r["stopped"], r["alarm"]) == ("somebody ended the test", None) and [x.name for x in sorted(out.glob("0*"))] == ["00-tearing-B"]
-            assert vramfull.comes_true(lambda: not any(Path(f"/proc/{pid}").exists() and Path(f"/proc/{pid}/stat").read_text().rpartition(")")[2].split()[0] != "Z" for pid in mine), 30)
+            assert vramfull.comes_true(lambda: all(stat(pid)[0] == "Z" for pid in mine), 30)
     finally:
         try:
             os.killpg(p.pid, signal.SIGKILL)                                 # after a kill of the driver the stand-in window runs on, as the real one does until its --seconds

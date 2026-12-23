@@ -138,7 +138,9 @@ driver's own clock and with the order of the driver's steps. Six faults were the
 
 Each has a unit test that fails without it. Not changed, and now said in the driver's description of `signs_without_balloon`: a line of the journal is judged by when the
 driver reads it and not by when it was written. A line from just before the balloon that is read only after the balloon's first line counts as the balloon's first sign and
-stops it. That is the cautious side, and a unit test holds it.
+stops it. That is the cautious side, and a unit test holds it. Also not changed: a second signal that reaches the driver in its very last moments, when everything is put
+back and Python is ending, ends it with that signal's exit code (-15 for SIGTERM) and not with 130. The printed text and the files are complete then, so an exit code other
+than 130 does not by itself say that something was not put back; the driver's last lines say what was.
 
 ### First, one turn by hand
 
@@ -488,7 +490,7 @@ traces are made by a generator that copies those functions. In the real traces o
 - [`bench/tests/test_wlframes_tearing.py`](../../../../bench/tests/test_wlframes_tearing.py), 8 tests: the window's program against a stand-in compositor that reads every
   request by a table made from the protocol files (Wayland 1.22, wayland-protocols 1.45) and shows pictures by KWin's rule. One test compares the table and the
   numbers with the files where they are installed.
-- [`bench/tests/test_vramfull.py`](../../../../bench/tests/test_vramfull.py), 10 tests more than before (62): a tearing turn, the three kinds of void turn, a compositor
+- [`bench/tests/test_vramfull.py`](../../../../bench/tests/test_vramfull.py), 10 tests more than before (62, and 63 with the one for the wait of 2026-12-23): a tearing turn, the three kinds of void turn, a compositor
   without tearing, `--only`, files with and without flags, the report's new rows, and that the report of the run of 2026-12-22 is the stored one, byte for byte.
 - [`bench/tests/test_ki82_trace_analyze.py`](../../../../bench/tests/test_ki82_trace_analyze.py), 64 tests: `analyze.py` against made-up traces in the three forms;
   `trace.sh` against a stand-in folder for tracefs (a test compares every file outside the instance before and after); `debugburst.sh` against a stand-in file and a
@@ -501,7 +503,7 @@ traces are made by a generator that copies those functions. In the real traces o
   its end, no sign in `main`, the three signals, KWin gone, a slice left behind, a `gemwatch.py` that does not end at its stop file, a program that is gone
   afterwards, and the refusal of `PLAN=heavy`. After an independent review: each refused check tied to its framebuffer, its buffer and its place; the names of other
   programs in no published file; harm in the journal between two runs and after the last; options that the driver would refuse; Ctrl+Z. After the run on the PC: a name inside the test's own fixed names, and the driver's limit for `THROUGH_MIB`.
-- [`test_vramgentle.py`](../../../../bench/tests/test_vramgentle.py) (127 tests, two of them for a `systemd-run` that waits, six in which the driver stands still or is slow, and one for pictures that stop before the balloon), [`test_vramgentle_with_balloon.py`](../../../../bench/tests/test_vramgentle_with_balloon.py) (6, in one of them the balloon stands still),
+- [`test_vramgentle.py`](../../../../bench/tests/test_vramgentle.py) (134 tests, two of them for a `systemd-run` that waits, ten in which the driver stands still or is slow, and one for pictures that stop before the balloon), [`test_vramgentle_with_balloon.py`](../../../../bench/tests/test_vramgentle_with_balloon.py) (6, in one of them the balloon stands still),
   [`test_vramballoon.py`](../../../../bench/tests/test_vramballoon.py) (69) and [`test_wlframes_pace.py`](../../../../bench/tests/test_wlframes_pace.py) (8): the driver and the
   balloon against a made-up PC.
 - **Each new test fails when what it tests is broken.** For the first plan's tools, faults were planted one at a time, each a change of one place in one of the six
