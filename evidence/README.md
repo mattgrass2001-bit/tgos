@@ -35,6 +35,8 @@ The release run of 0.1.9 (2026-12-22, VIRTUAL, `DEVELOPMENT.md` E-286), with the
   `M6/tgos-dev-0.1.9`, the security suite's run that passed, and `M6/tgos-dev-0.1.9-earlier-1`, the run before it, which failed N-12
   (E-490); `M7/proton-tgos-0.1.9`; `dashboard/screens/tgos-0.1.9-protected` and `...-general`, the pictures of the dashboard. The four
   pictures of the whole games page (15 MB each) are left out; they are on the lab's branch, [commit 5b7ebb8](https://github.com/mattgrass2001-bit/tgos/tree/5b7ebb86/evidence/dashboard/screens).
+- After the publication (E-491 to E-495): `M4/0.1.9/github-publish.txt`, `M4/0.1.9/iso/publication.txt` and `M5/0.1.9/github-update.txt`,
+  `github-nvidia.txt` and `github-machine.txt`: what a PC with 0.1.8 gets from GitHub's real registry, run on one of GitHub's machines.
 
 The 0.1.8 work (released on 2026-12-15; its state is in [docs/status.md](../docs/status.md)) has one folder per part
 under `fixes/real-pc`, next to the lead's brief (`BRIEF-0.1.8.md`). In each, `README.md` is the engineer's record of 2026-12-11 (VIRTUAL in the lab

@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""What happens to a running game when another program takes all of the PC's memory, and which setting keeps the game going (KI-325, D-280).
+
+  bench/memshort/run.py --kernel DIR --out DIR [--accel kvm|tcg] [--mem MIB] [--rounds N] [SCENARIO.SETTING ...]
+  bench/memshort/run.py --list
+
+DIR of --kernel is the image's own usr/lib/modules/VERSION (its vmlinuz and three of its modules). Each run starts a small VM with that kernel and no other
+part of TGOS (VIRTUAL): bench/memshort/init makes the control groups of a TGOS PC and starts stand-ins (frames.c) for a game, the desktop, idle programs and a
+test VM that cannot be swapped, and then a program that takes memory without end (hog.c). Needs gcc, a static busybox, cpio and qemu-system-x86_64.
+
+A frame is late when it took longer than 50 ms. "lost" is the sum of what all frames took beyond their 1/60 s.
+"""
+import argparse
+import gzip
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+# Memory of the parts, as shares of the VM's memory. On the PC of E-560 (31.5 GiB) the game had 3.1 GiB and up to 6 GiB with its files, the test VM 6, the desktop
+# and the idle programs about 3. game and desk: hot, warm, cold and the mapped file.
+SCENARIOS = {
+    #            game hot, warm, cold, file        desk hot, warm, cold, file     vm    idle   hog: MiB per second, limit, reads its memory again
+    "hog":      ((0.030, 0.030, 0.040, 0.050), (0.008, 0.004, 0.010, 0.010), 0.19, 0.08, (250, 9, 0)),
+    "hog-gc":   ((0.030, 0.030, 0.040, 0.050), (0.008, 0.004, 0.010, 0.010), 0.19, 0.08, (250, 9, 1)),
+    "big-game": ((0.150, 0.250, 0.100, 0.050), (0.008, 0.004, 0.010, 0.010), 0.00, 0.12, (250, 9, 0)),
+    "hog-slow": ((0.030, 0.030, 0.040, 0.050), (0.008, 0.004, 0.010, 0.010), 0.19, 0.08, (60, 9, 0)),
+    # nothing runs away here: everything together needs a fifth more than the memory, and it fits with the swap. Nobody may be killed.
+    "tight":    ((0.150, 0.250, 0.100, 0.050), (0.008, 0.004, 0.010, 0.010), 0.00, 0.35, (250, 0.30, 0)),
+}
+BASE = dict(swappiness=10, cluster=3, ttl=0, low_user=0, low_session=0, low_app=0, low_game=0, low_other=0)      # what E-560 read on the PC; low_*: shares of the memory
+LOW = dict(low_user=0.55, low_session=0.05, low_app=0.50, low_game=0.50)
+SETTINGS = {
+    "as-it-is": {},
+    "swap60": dict(swappiness=60),
+    "swap180": dict(swappiness=180, cluster=0),
+    "ttl": dict(ttl=1000),
+    "low": LOW,
+    "low-ttl": {**LOW, "ttl": 1000},
+    "low-swap100": {**LOW, "swappiness": 100, "cluster": 0},
+    "low-swap100-ttl": {**LOW, "swappiness": 100, "cluster": 0, "ttl": 1000},
+    "low-each": dict(low_user=0.55, low_session=0.05, low_app=0.50, low_game=0.25, low_other=0.25),
+}
+
+
+def initramfs(kernel: Path, work: Path) -> Path:
+    root = work / "root"
+    for d in ("bin", "proc", "sys", "dev", "run"):
+        (root / d).mkdir(parents=True)
+    shutil.copy(shutil.which("busybox") or "/usr/bin/busybox", root / "bin/busybox")
+    for name in ("frames", "hog"):
+        subprocess.run(["gcc", "-O2", "-static", "-Wall", "-Wextra", "-o", root / "bin" / name, HERE / f"{name}.c"], check=True)
+    for module in ("kernel/crypto/zstd.ko", "kernel/lib/lz4/lz4hc_compress.ko", "kernel/drivers/block/zram/zram.ko"):
+        shutil.copy(kernel / module, root)
+    shutil.copy(HERE / "init", root / "init")
+    (root / "init").chmod(0o755)
+    names = "\n".join(str(p.relative_to(root)) for p in sorted(root.rglob("*")))
+    packed = subprocess.run(["cpio", "-o", "-H", "newc", "--quiet"], cwd=root, input=names.encode(), stdout=subprocess.PIPE, check=True).stdout
+    (work / "initramfs").write_bytes(gzip.compress(packed, 1))
+    return work / "initramfs"
+
+
+def words(scenario: str, setting: str, mem: int, seconds: int) -> str:
+    game, desk, vm, idle, (rate, limit, again) = SCENARIOS[scenario]
+    mib = lambda share: int(share * mem)                                                  # noqa: E731
+    s = {**BASE, **SETTINGS[setting]}
+    values = {k: mib(v) if k.startswith("low_") else v for k, v in s.items()}
+    values |= {"zram": mem // 2, "vm": mib(vm), "idle": mib(idle), "seconds": seconds}
+    several = {"game": " ".join(str(mib(x)) for x in game[:3]), "desk": " ".join(str(mib(x)) for x in desk[:3]), "hog": f"{rate} {mib(limit)} {again}"}
+    return " ".join([f"t_{k}={v}" for k, v in values.items()] + [f't_{k}={v.replace(" ", ",")}' for k, v in several.items()])
+
+
+def one(scenario: str, setting: str, a, work: Path, image: Path) -> str:
+    for name, share in (("game", SCENARIOS[scenario][0][3]), ("desk", SCENARIOS[scenario][1][3])):
+        with (work / f"{name}.img").open("wb") as f:                                      # noise, so that nothing on the way can shrink it
+            with open("/dev/urandom", "rb") as noise:
+                f.write(noise.read(int(share * a.mem) << 20))
+    cmd = ["qemu-system-x86_64", "-machine", f"q35,accel={a.accel}", "-cpu", "max", "-smp", str(a.cpus), "-m", str(a.mem), "-kernel", a.kernel / "vmlinuz", "-initrd", image,
+           "-append", "console=ttyS0 quiet panic=-1 lsm= " + words(scenario, setting, a.mem, a.seconds), "-display", "none", "-serial", "stdio", "-monitor", "none", "-no-reboot"]
+    for name in ("game", "desk"):
+        cmd += ["-drive", f"file={work}/{name}.img,if=virtio,format=raw,readonly=on,cache=none,aio=native"]
+    try:
+        p = subprocess.run([str(c) for c in cmd], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, timeout=a.seconds + 400)
+        return p.stdout.decode(errors="replace").replace("\r", "")
+    except subprocess.TimeoutExpired as e:
+        return (e.stdout or b"").decode(errors="replace").replace("\r", "") + "\nTIMEOUT: the VM did not end\n"
+
+
+def judge(text: str) -> dict:
+    r: dict = {}
+    for line in text.splitlines():
+        if line.startswith("{"):
+            d = json.loads(line)
+            r |= {f"{d['name']}_longest_ms": d["longest_ms"], f"{d['name']}_lost_s": d["lost_s"], f"{d['name']}_late": d["over_50ms"]}
+    moments = {m[1]: float(m[2]) for m in re.finditer(r"^hog (starts|gone|stays) ([\d.]+)$", text, re.M)}
+    r["hog"] = "killed" if "gone" in moments else "stays" if "stays" in moments else "?"
+    end = moments.get("gone", moments.get("stays", 0))
+    empty = [float(m[1]) for m in re.finditer(r"^([\d.]+) MemAvailable:(\d+)", text, re.M) if int(m[2]) < 100 and float(m[1]) < end]
+    r["short_s"] = round(end - empty[0], 1) if empty else 0.0
+    swapped = [int(m[1]) for m in re.finditer(r" game:\d+\+(\d+) ", text)]
+    r["game_swapped_mib"] = max(swapped, default=0)
+    r["killed"] = re.findall(r"Killed process \d+ \((\w+)\)", text)
+    r["complete"] = text.rstrip().splitlines()[-1:] != [] and "\nEND" in text
+    return r
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--list", action="store_true"); p.add_argument("--kernel", type=Path); p.add_argument("--out", type=Path); p.add_argument("--accel", default="kvm")
+    p.add_argument("--mem", type=int, default=8192); p.add_argument("--cpus", type=int, default=4); p.add_argument("--rounds", type=int, default=3); p.add_argument("--seconds", type=int, default=100)
+    p.add_argument("runs", nargs="*")
+    a = p.parse_args()
+    if a.list:
+        print("scenarios:", *SCENARIOS, "\nsettings:", *SETTINGS)
+        return 0
+    runs = [tuple(x.split(".")) for x in a.runs] or [(s, t) for s in SCENARIOS for t in SETTINGS]
+    a.out.mkdir(parents=True, exist_ok=True)
+    bad = 0
+    with tempfile.TemporaryDirectory(dir="/var/tmp") as d:
+        work = Path(d); image = initramfs(a.kernel, work)
+        for n in range(1, a.rounds + 1):                                                  # all settings one after the other, then again: a slow hour of the machine hits all of them
+            for scenario, setting in runs:
+                text = one(scenario, setting, a, work, image)
+                r = {"scenario": scenario, "setting": setting, "round": n, **judge(text)}
+                bad += not r["complete"]
+                (a.out / f"{scenario}_{setting}_{n}.txt").write_text(text)
+                print(json.dumps(r), flush=True)
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
