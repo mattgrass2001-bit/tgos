@@ -171,7 +171,7 @@ journal_before() {  # the journal of the start before this one: TGOS's program a
     sudo journalctl -b -1 -o cat --no-pager 2>&1 | grep -E 'tgos-failed-updates|the update loaded|could not be kept out|cannot tell either|inaliz' | cut -c1-600; true" 2>&1 || true
 }
 journal() {  # [UNIT]: this start's journal, as text
-  gssh "sudo journalctl -b ${1:+-u $1} -o cat --no-pager 2>&1 | grep -E 'tgos-failed-updates|version .* (started|was started|failed|could not)|the update loaded|Updates (Completed|finished)|\"module\":\"system\"' | cut -c1-600; true" 2>&1 || true
+  gssh "sudo journalctl -b ${1:+-u $1} -o cat --no-pager 2>&1 | grep -E 'tgos-failed-updates|version .* (started|was started|failed|could not)|names version|the update loaded|Updates (Completed|finished)|\"module\":\"system\"' | cut -c1-600; true" 2>&1 || true
 }
 protected() {  # Protected Gaming Mode, and the verdict
   local o; o=$(gssh 'set +e; tgos mode status 2>&1 | head -1; sudo tgos status >/dev/null 2>&1; echo "tgos status: exit $?"' 2>&1 || true); echo "$o"

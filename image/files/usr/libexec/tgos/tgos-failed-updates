@@ -23,7 +23,7 @@ a list of the versions that failed here, by the digest of their image:
                 afterwards either: the journal names it, so that it can be made again (KI-92).
                 The same for a version with a lower number than the one that runs, at the same address (KI-350, D-304): the signature of an
                 old version stays good, so whoever can change what the address names could otherwise bring its repaired flaws back.
-  offered       runs in between, right before the updater's `bootc upgrade` or `rpm-ostree upgrade` (tgos-ask-first-bootc and -rpm-ostree; KI-351,
+  offered TOOL  runs in between, right before the updater's `bootc upgrade` or `rpm-ostree upgrade` (tgos-ask-first-bootc and -rpm-ostree; KI-351,
                 D-305): it asks the registry which version the address names now, a few kilobytes. When `after` would have to remove that version
                 again, it is not downloaded at all, and what a person has loaded for the next start stays. Exit code 77 says so; any other means that
                 the update goes on as if nobody had asked.
@@ -140,6 +140,7 @@ WENT_BACK, LAST_JOURNAL = "Rollback successful", [*JOURNAL[:3], "-1", *JOURNAL[4
 FORMAT = "tgos-failed-updates/1"
 UNWANTED = 77                                              # `offered`: the address names a version that updates skip
 ASK_WAIT = 60                                              # s: the registry's answer. The update itself waits longer
+LABEL = re.compile(r"[0-9A-Za-z._+-]{1,100}")              # a version that nobody has signed yet goes to the journal and the list only in this form
 ON_A_REGISTRY = re.compile(r"[a-z0-9.-]+(:[0-9]+)?(/[a-z0-9._-]+)+(:[A-Za-z0-9._-]+)?(@sha256:[0-9a-f]{64})?")         # an address without its transport
 OLDER = "older"                                            # an entry's "by": an update offered it, and it is older than the version that ran (D-304)
 KEEP = 20                                                  # the newest entries; older versions are long gone from the registry
@@ -888,7 +889,11 @@ def on_list(e: dict) -> str:
     """Why updates skip the version of this entry, after its name."""
     if e.get("by") == OLDER:
         return f"is older than the running version, {e.get('came_back_to') or 'which has no name'}"
-    return f"failed on this PC on {e.get('failed_at')}"
+    if e.get("by") == "user":
+        return f"was left with `ujust tgos-updates back` on {e.get('failed_at')}"
+    if e.get("why") == "count":
+        return f"did not finish starting on this PC on {e.get('failed_at')}, so that GRUB started the previous version"
+    return f"failed its start-up health check on this PC on {e.get('failed_at')} and was taken back by greenboot"
 
 
 def unchecked_file() -> Path:
@@ -933,20 +938,24 @@ def forget_older() -> None:
         save(kept)
 
 
-def offered() -> int:
-    """UNWANTED if an update would now load a version that `after` has to remove again. The registry's word is enough for that, without its signature: it can only make
-    this PC leave an update out, and whoever answers for the registry can keep updates away as it is. What it names a moment later may differ, so `after` stays."""
+def offered(tool: str) -> int:
+    """UNWANTED if an update by TOOL would now load a version that `after` has to remove again. The registry's word is enough for that, without its signature: it can only
+    make this PC leave an update out and say so, and whoever answers for the registry can keep updates away as it is. What it names a moment later may differ, so `after` stays."""
     deps = deployments()
     now = next((d for d in deps if d.get("booted") is True), None)
-    source = loaded(deps) or now or {}                      # both tools follow the address of what is loaded, else the running version's
+    # Whose address TOOL follows, and what it compares with. rpm-ostree takes the first deployment, also when it is neither loaded nor running, as after `back`
+    # (rpmostree_syscore_get_origin_merge_deployment); bootc what is loaded, otherwise the running version (its status.rs, `spec`).
+    first = next((d for d in deps if d.get("osname") == (now or {}).get("osname")), None) if tool == "rpm-ostree" else loaded(deps)
+    source = first or now or {}
     if not ON_A_REGISTRY.fullmatch(address(source)):
         return 0
     look = json.loads(run(["skopeo", "inspect", "--no-tags", "docker://" + address(source)], ASK_WAIT))
     labels = look.get("Labels") or {}
+    version = next((labels[k] for k in ("org.opencontainers.image.version", "version") if k in labels), None)      # as ostree-ext names it (version_for_config)
     new = {"container-image-reference": source["container-image-reference"], "container-image-reference-digest": look["Digest"],
-           "version": labels.get("org.opencontainers.image.version") or labels.get("version")}                                     # as ostree names it
-    if digest(new) in ("", digest(source), digest(now)):
-        return 0                                            # nothing new; or a person loaded it by hand
+           "version": version if isinstance(version, str) and LABEL.fullmatch(version) else ""}
+    if not DIGEST.fullmatch(digest(new)) or digest(new) == digest(source):
+        return 0                                            # TOOL finds nothing new
     e = {e["digest"]: e for e in load()}.get(digest(new))
     if e is None or e.get("by") == OLDER:
         if not older(new, now):
@@ -1063,11 +1072,7 @@ def after_locked(unit: str, entries: dict) -> int:
         if isinstance(info, dict) and info.get("name"):
             log(4, replaced(info))
         return 0
-    why = (f"which was left with `ujust tgos-updates back` on {e.get('failed_at')}" if e.get("by") == "user" else
-           f"which did not finish starting on this PC on {e.get('failed_at')}, so that GRUB started the previous version"
-           if e.get("why") == "count" else
-           f"which failed its start-up health check on this PC on {e.get('failed_at')} and was taken back by greenboot")
-    log(4, f"the update loaded version {name(new)} again, {why}. {gone} the next version that is published is loaded as usual.")
+    log(4, f"the update loaded version {name(new)} again, which {on_list(e)}. {gone} the next version that is published is loaded as usual.")
     if isinstance(info, dict) and info.get("name"):
         log(4, replaced(info))
     return 0
@@ -2151,11 +2156,11 @@ def back_now(bad_digest: str, good_checksum: str) -> int:
 
 def main(argv: list[str]) -> int:
     unit = argv[2] if len(argv) == 3 else ""
-    if not ((len(argv) == 2 and argv[1] in ("record", "back", "unfinalized", "rest", "status", "arm", "arm-next", "offered")) or
-            argv[1:] == ["status", "--json"] or
+    if not ((len(argv) == 2 and argv[1] in ("record", "back", "unfinalized", "rest", "status", "arm", "arm-next")) or
+            argv[1:] == ["status", "--json"] or argv[1:] in (["offered", "bootc"], ["offered", "rpm-ostree"]) or
             (len(argv) == 3 and argv[1] in ("before", "after") and re.fullmatch(r"[A-Za-z0-9_.@-]{1,64}", unit)) or
             (len(argv) == 4 and argv[1] == "back-now" and DIGEST.fullmatch(argv[2]) and CHECKSUM.fullmatch(argv[3]))):
-        print(f"usage: {Path(argv[0]).name} record | before UNIT | offered | after UNIT | unfinalized | rest | arm | arm-next | back | status [--json]", file=sys.stderr)
+        print(f"usage: {Path(argv[0]).name} record | before UNIT | offered bootc | offered rpm-ostree | after UNIT | unfinalized | rest | arm | arm-next | back | status [--json]", file=sys.stderr)
         return 2
     if argv[1] == "back-now" and os.geteuid() != 0:
         print("back-now needs root; run: ujust tgos-updates back", file=sys.stderr)
@@ -2176,7 +2181,7 @@ def main(argv: list[str]) -> int:
         if argv[1] == "rest":
             return rest()
         if argv[1] == "offered":
-            return offered()
+            return offered(argv[2])
         if argv[1] == "arm":
             return arm()
         if argv[1] == "arm-next":

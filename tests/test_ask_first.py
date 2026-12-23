@@ -42,12 +42,23 @@ def pc_with(fu, *others, running=NEW, **more):
     return on(fu, pc)
 
 
-def day(fu, pc, unit="uupd"):
-    """One daily update. Returns whether it loaded anything, which is what costs the download."""
+def follows(pc, tool):
+    """The deployment whose address TOOL follows and whose image it compares: rpm-ostree 2026.3 takes the first one, bootc 1.17 what is loaded or else the running one."""
+    return next(d for d in pc.deps if tool == "rpm-ostree" or d["staged"] or d["booted"] and not any(x["staged"] for x in pc.deps))
+
+
+def upgrade(pc, tool, digest, version):
+    if digest != follows(pc, tool)["container-image-reference-digest"]:
+        own = follows(pc, tool)["requested-packages"] if tool == "rpm-ostree" else []
+        pc.deps = [dep(version, digest, staged=True) | {"requested-packages": own}] + [d for d in pc.deps if not d["staged"]]
+
+
+def day(fu, pc, unit="uupd", tool="bootc"):
+    """One daily update. Returns whether TOOL ran, which is what costs the download."""
     assert fu.main(["x", "before", unit]) == 0
-    asked = fu.main(["x", "offered"])
+    asked = fu.main(["x", "offered", tool])
     if asked != UNWANTED:
-        pc.update(*(pc.loads or pc.names))
+        upgrade(pc, tool, *(pc.loads or pc.names))
     assert fu.main(["x", "after", unit]) == 0
     return asked != UNWANTED
 
@@ -70,7 +81,7 @@ def test_a_version_that_failed_here_is_not_downloaded_again(fu):
     for unit in ("uupd", "uupd-manual", "uupd"):
         assert not day(fu, pc, unit) and pc.next_start() == GOOD
     assert pc.calls.count(ASKED) == 3 and CLEANUP not in pc.calls
-    assert len(warned(fu)) == 3 and f"{REF.split('docker://')[1]} names version {NEW} (ghcr.io/" in warned(fu)[0] and "which failed on this PC on 20" in warned(fu)[0]
+    assert len(warned(fu)) == 3 and f"{REF.split('docker://')[1]} names version {NEW} (ghcr.io/" in warned(fu)[0] and "which failed its start-up health check on this PC on 20" in warned(fu)[0]
     assert "the next version that is published is loaded as usual. To load it all the same: sudo bootc upgrade" in warned(fu)[0]
     pc.names = (NEXT, NEWER)
     assert day(fu, pc) and pc.next_start() == NEXT
@@ -101,6 +112,24 @@ def test_a_version_that_a_person_left_is_not_downloaded(fu):
     pc = pc_with(fu, running=OLD, names=(BAD, NEW))
     fu.save([{"digest": BAD, "version": NEW, "by": "user", "failed_at": "2026-12-20T10:00:00Z"}])
     assert not day(fu, pc) and len(warned(fu)) == 1
+    assert "which was left with `ujust tgos-updates back` on 2026-12-20" in warned(fu)[0] and "failed" not in warned(fu)[0]
+
+
+def test_a_version_whose_starts_never_ended_is_not_downloaded(fu):
+    pc = pc_with(fu, running=OLD, names=(BAD, NEW))
+    fu.save([{"digest": BAD, "version": NEW, "why": "count", "failed_at": "2026-12-20T10:00:00Z"}])
+    assert not day(fu, pc) and "which did not finish starting on this PC on 2026-12-20" in warned(fu)[0]
+
+
+def test_between_back_and_the_restart_the_package_stays(fu):
+    """0.1.10 runs and was left, 0.1.9 starts next, and a package was added to it. rpm-ostree follows that first entry, for which the running version is an update."""
+    pc = pc_with(fu, names=(GOOD, NEW))
+    mine = dep(OLD, BAD, staged=True, checksum="e" * 64) | {"requested-packages": ["cowsay"]}
+    pc.deps = [mine, dep(OLD, BAD), *pc.deps]
+    fu.save([{"digest": GOOD, "version": NEW, "by": "user", "failed_at": "2026-12-20T10:00:00Z"}])
+    assert not day(fu, pc, tool="rpm-ostree") and pc.deps[0] == mine
+    pc.deps.pop(0)                                                                          # without the package: the first entry is neither loaded nor running
+    assert not day(fu, pc, tool="rpm-ostree") and not any(d["staged"] for d in pc.deps)
 
 
 def test_a_failed_version_is_known_without_its_labels(fu):
@@ -134,6 +163,7 @@ def test_nothing_new_is_no_news(fu):
     pc = pc_with(fu, names=(GOOD, NEW))
     fu.save([{"digest": GOOD, "version": NEW}])                                              # the running version may be on the list: a person started it from the boot menu
     assert day(fu, pc) and not warned(fu)
+    fu.save([])
     pc.deps.insert(0, dep(NEW, NEXT, staged=True))                                            # the address went back to the running version after an update was loaded
     assert day(fu, pc) and not warned(fu)
 
@@ -150,10 +180,21 @@ def test_the_address_of_what_is_loaded_counts(fu):
     dev = "ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev:latest"
     pc = pc_with(fu, names=(NEXT, OLD))
     pc.deps.insert(0, dep(OLD, "sha256:" + "d" * 64, staged=True) | {"container-image-reference": dev})
-    assert fu.main(["x", "offered"]) == 0
+    assert fu.main(["x", "offered", "bootc"]) == 0
     assert pc.calls[-1][-1] == "docker://ghcr.io/mattgrass2001-bit/tgos-dev:latest"
     fu.save([{"digest": NEXT, "version": OLD, "failed_at": "2026-12-20T10:00:00Z"}])
-    assert fu.main(["x", "offered"]) == UNWANTED
+    assert fu.main(["x", "offered", "bootc"]) == UNWANTED
+
+
+def test_rpm_ostree_follows_the_first_entry_of_the_boot_menu(fu):
+    """A version of another address was put first, and this one was started from the boot menu."""
+    dev = "ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev:latest"
+    pc = pc_with(fu, names=(NEXT, OLD))
+    pc.deps.insert(0, dep(OLD, BAD) | {"container-image-reference": dev})
+    pc.deps.insert(0, dep(OLD, BAD) | {"container-image-reference": "ostree-image-signed:docker://ghcr.io/another/system:1", "osname": "another"})
+    for tool, where in (("rpm-ostree", "docker://ghcr.io/mattgrass2001-bit/tgos-dev:latest"), ("bootc", ASKED[-1])):
+        fu.main(["x", "offered", tool])
+        assert pc.calls[-1][-1] == where
 
 
 @pytest.mark.parametrize("ref, asks", [
@@ -163,12 +204,12 @@ def test_the_address_of_what_is_loaded_counts(fu):
 def test_only_an_address_on_a_registry_is_asked(fu, ref, asks):
     pc = pc_with(fu, names=(BAD, NEWER))
     pc.deps[0]["container-image-reference"] = ref
-    assert fu.main(["x", "offered"]) == 0
+    assert fu.main(["x", "offered", "bootc"]) == 0
     assert [c[-1] for c in pc.calls if c[0] == "skopeo"] == (["docker://" + re.sub("^.*(docker://|registry:)", "", ref)] if asks else [])
 
 
 @pytest.mark.parametrize("answer", [subprocess.TimeoutExpired(ASKED, 60), subprocess.CalledProcessError(1, ASKED, "", "manifest unknown"), FileNotFoundError(2, "skopeo"), "", "null", "[]",
-                                    "{}", '{"Digest": null}', '{"Digest": "sha256:%s", "Labels": []}' % ("b" * 64), '{"Digest": "sha256:%s", "Labels": null}' % ("b" * 64), "Not Found"], ids=repr)
+                                    "{}", '{"Digest": null}', '{"Digest": "sha256:b\\\\nc", "Labels": {"version": "45-tgos.0.1.0"}}', '{"Digest": "sha256:%s", "Labels": []}' % ("b" * 64), '{"Digest": "sha256:%s", "Labels": null}' % ("b" * 64), "Not Found"], ids=repr)
 def test_without_an_answer_the_update_goes_on_and_is_looked_at_afterwards(fu, answer):
     pc = pc_with(fu, broken=answer, loads=(BAD, OLD))
     assert day(fu, pc)
@@ -183,13 +224,57 @@ def test_the_registry_names_another_version_a_moment_later(fu):
 def test_rpm_ostree_gives_no_answer(fu):
     pc = pc_with(fu)
     pc.service = False
-    assert fu.main(["x", "offered"]) == 1 and ASKED not in pc.calls
+    assert fu.main(["x", "offered", "bootc"]) == 1 and ASKED not in pc.calls
 
 
-@pytest.mark.parametrize("labels", [{"version": OLD}, {"org.opencontainers.image.version": OLD, "version": NEWER}, {"org.opencontainers.image.version": "", "version": OLD}])
+@pytest.mark.parametrize("labels", [{"version": OLD}, {"org.opencontainers.image.version": OLD, "version": NEWER}])
 def test_the_version_is_read_as_ostree_reads_it(fu, labels):
-    pc = pc_with(fu, labels=labels)
-    assert not day(fu, pc)
+    """ostree-ext's version_for_config: the first of the two labels that is there, also an empty one."""
+    assert not day(fu, pc_with(fu, labels=labels))
+    assert day(fu, pc_with(fu, labels={"org.opencontainers.image.version": "", "version": OLD}))
+
+
+@pytest.mark.parametrize("label", ["45\n<2>anything -tgos.0.1.0", "45\x1b[2J-tgos.0.1.0", "x" * 100 + "-tgos.0.1.0", "45 -tgos.0.1.0", "\u202e-tgos.0.1.0", "45-tgos.0.1.0\n", ["45-tgos.0.1.0"], 7])
+def test_a_version_in_another_form_is_no_version(fu, label):
+    """Nobody has signed the registry's answer. `older` looks at its end alone, and the journal and the list would take the rest as it is."""
+    pc = pc_with(fu, labels={"version": label}, loads=(NEXT, NEWER))
+    assert day(fu, pc) and pc.next_start() == NEXT and listed(fu) == [] and not warned(fu)
+    fu.save([{"digest": BAD, "version": NEW, "failed_at": "2026-12-20T10:00:00Z"}])
+    pc.deps.pop(0)
+    assert not day(fu, pc) and "names an unknown version (ghcr.io/" in warned(fu)[0]
+
+
+def digest_of(version):
+    return "sha256:" + f"{int(version.rsplit('.', 1)[1]):x}" * 64
+
+
+@pytest.mark.parametrize("tool", ["bootc", "rpm-ostree"])
+def test_the_question_and_the_look_afterwards_agree(fu, tool):
+    """In every state of a small PC: what the question leaves out is what `after` would remove, and what it lets through stays loaded."""
+    versions, seen = [v(f"0.1.{n}") for n in (8, 9, 11)], {True: 0, False: 0}
+    lists = [[]] + [[{"digest": digest_of(x), "version": x, "by": by, "failed_at": "2026-12-20", "image": REF, "came_back_to": now}] for x in versions for by in ("user", "older", None) for now in (versions[-1],)]
+    for running in versions:
+        for first in (None, *versions):
+            for staged in (None, *versions):
+                for names in versions:
+                    for entries in lists:
+                        others = [dep(first, digest_of(first))] if first not in (None, running) else []
+                        deps = ([dep(staged, digest_of(staged), staged=True)] if staged else []) + others + [dep(running, digest_of(running), booted=True)]
+                        pc = on(fu, Net(json.loads(json.dumps(deps))))
+                        pc.names = (digest_of(names), names)
+                        for f in fu.BEFORE.glob("*"):
+                            f.unlink()
+                        fu.save(entries)
+                        assert fu.main(["x", "before", "uupd"]) == 0
+                        left_out = fu.main(["x", "offered", tool]) == UNWANTED
+                        fu.save(entries)
+                        upgrade(pc, tool, *pc.names)
+                        loaded = pc.deps[0]["staged"] and pc.deps[0]["container-image-reference-digest"] == digest_of(names) != digest_of(staged or "0.0")
+                        assert fu.main(["x", "after", "uupd"]) == 0
+                        removed = loaded and not any(d["staged"] for d in pc.deps)
+                        assert left_out == removed, (tool, running, first, staged, names, entries)
+                        seen[left_out] += loaded
+    assert min(seen.values()) > 50
 
 
 # --- the two programs that uupd starts ---------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -210,11 +295,11 @@ def stand_ins(tmp_path):
         real = make(tool, f'printf "%s " tool "$@" >>{log}; echo out; echo err >&2; [ -e /dev/fd/3 ] && echo three >&3; exit {rc}\n')
         ask_ = make("asker", f'printf "%s " asked "$@" >>{log}; echo "from the asker"; exit {answers}\n') if asker else tmp_path / "bin/none"
         if cat:
-            make("systemd-cat", f'[ "$*" = "-t tgos-failed-updates -p warning timeout 150 {ask_} offered" ] || exit 99\nshift 4; exec "$@" >>{log}.journal\n')
+            make("systemd-cat", f'[ "$*" = "-t tgos-failed-updates -p warning timeout 150 {ask_} offered {tool}" ] || exit 99\nshift 4; exec "$@" >>{log}.journal\n')
         else:
             make("systemd-cat", 'echo "Failed to create stream fd: Connection refused" >&2; exit 1\n')
         text = PROGRAMS[tool].read_text()
-        assert text.count(f"tool=/usr/bin/{tool}\n") == 1 and text.count("/usr/libexec/tgos/tgos-failed-updates offered") == 1
+        assert text.count(f"tool=/usr/bin/{tool}\n") == 1 and text.count(f"/usr/libexec/tgos/tgos-failed-updates offered {tool} </dev/null") == 1
         mine = make("mine", text.split("\n", 1)[1].replace(f"tool=/usr/bin/{tool}\n", f"tool={real}\n").replace("/usr/libexec/tgos/tgos-failed-updates", str(ask_)))
         r, w = os.pipe()
         p = subprocess.run(["bash", "-c", f'exec 3>&{w}; exec "$@"', "x", str(mine), *args], capture_output=True, text=True, pass_fds=[w], stdin=subprocess.DEVNULL,
@@ -231,7 +316,7 @@ UPGRADE = {"bootc": ("upgrade", "--quiet", "--progress-fd", "3"), "rpm-ostree": 
 
 @pytest.mark.parametrize("tool", PROGRAMS)
 def test_an_unwanted_version_ends_the_upgrade_in_peace(stand_ins, tool):
-    assert stand_ins(tool, *UPGRADE[tool], answers="77") == (0, "asked offered", "", "")
+    assert stand_ins(tool, *UPGRADE[tool], answers="77") == (0, f"asked offered {tool}", "", "")
 
 
 @pytest.mark.parametrize("tool", PROGRAMS)
@@ -256,6 +341,10 @@ def test_both_updaters_start_their_tools_through_them():
     assert all(os.access(p, os.X_OK) for p in PROGRAMS.values())
 
 
+def test_the_answer_has_time_within_the_programs_limit(fu):
+    assert all("timeout 150 " in p.read_text() for p in PROGRAMS.values()) and 30 + fu.ASK_WAIT < 150         # rpm-ostree's status has 30 s
+
+
 def test_the_twins_differ_in_the_tool_alone():
     one, two = (PROGRAMS[t].read_text().split("\ntool=")[1] for t in ("bootc", "rpm-ostree"))
-    assert one == two.replace("/usr/bin/rpm-ostree", "/usr/bin/bootc", 1)
+    assert one == two.replace("/usr/bin/rpm-ostree", "/usr/bin/bootc", 1).replace("offered rpm-ostree", "offered bootc", 1)

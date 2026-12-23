@@ -5,7 +5,7 @@
 tool=/usr/bin/bootc
 if [[ "${1:-}" == upgrade && " $* " != *" --check"* ]]; then
   # uupd keeps what its commands print to itself, so the reason goes to the journal directly; it stays under uupd's unit there.
-  systemd-cat -t tgos-failed-updates -p warning timeout 150 /usr/libexec/tgos/tgos-failed-updates offered </dev/null
+  systemd-cat -t tgos-failed-updates -p warning timeout 150 /usr/libexec/tgos/tgos-failed-updates offered bootc </dev/null
   [[ $? != 77 ]] || exit 0
 fi
 exec "$tool" "$@"

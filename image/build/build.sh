@@ -208,7 +208,8 @@ visudo -cf /etc/sudoers
 sh -n /usr/libexec/tgos/tgos-own-homebrew; bash -n /usr/libexec/tgos/tgos-homebrew-update
 [[ $(uupd config-dump | jq .modules.brew.disable) == true ]] || { echo "uupd still updates Homebrew as root: read how it is told what to update now (KI-324)" >&2; exit 1; }
 # uupd starts bootc and rpm-ostree through two programs that ask first which version the address names (KI-351, D-305). A uupd that takes the names of its tools from elsewhere would
-# download a version that is removed again right after, each day; and one of the two that cannot run would end the updates.
+# download a version that is removed again right after, each day; and one of the two that cannot run would end the updates. (The question comes only before the word `upgrade`, which
+# uupd 1.5.10 uses with both. After another word, such as `update`, the version would be loaded and removed, as before D-305.)
 for t in bootc rpm-ostree; do
   f=/usr/libexec/tgos/tgos-ask-first-$t; bash -n "$f"
   [[ -x $f && "$("$f" --version)" == "$("/usr/bin/$t" --version)" ]] || { echo "$f does not hand on to $t" >&2; exit 1; }

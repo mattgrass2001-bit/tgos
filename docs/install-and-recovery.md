@@ -721,7 +721,7 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   menu is not noted. Right after an update was loaded, greenboot cannot tell that choice from an update that GRUB could not start,
   and keeps the older version as the next start in both cases; since 0.1.9 a notice at the login then says "TGOS started the previous
   version", and `ujust tgos-updates back` skips the newer one. `ujust update` does not show
-  that a version was removed again; `journalctl -b -u uupd.service -u uupd-manual.service` does (seen for `uupd.service` in a lab VM). To try that
+  that a version was left out or removed again; `journalctl -b -u uupd.service -u uupd-manual.service` does (seen for `uupd.service` in a lab VM). To try that
   version once more: `sudo bootc upgrade` (with local rpm-ostree changes: `sudo rpm-ostree upgrade`) and restart; once it
   starts healthy it is taken off the list **[UNTESTED]**.
 - **A PC with 0.1.5** does not know the address or the key yet. Run once

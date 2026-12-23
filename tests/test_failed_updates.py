@@ -83,6 +83,7 @@ class PC:
         self.commits = {}                                   # what ostree answers about a commit with local changes, instead of its image's digest
         self.failed, self.bootc_says = set(), {}            # units that failed; what bootc says differently of the loaded deployment
         self.stages_meanwhile = None                        # (digest, version) loaded by someone else right before the lock
+        self.registry = None                                # what the address names, as (digest, version), for `offered`
         self.grubenv = {"boot_success": "1"}                # GRUB's environment, as grub2-editenv lists it (None: it cannot be read)
 
     def run(self, cmd, timeout=120):
@@ -171,6 +172,8 @@ class PC:
             if getattr(self, "grubenv", None) is None:
                 raise subprocess.CalledProcessError(1, cmd, "", "error: cannot open /boot/grub2/grubenv")
             return "".join(f"{k}={v}\n" for k, v in self.grubenv.items())
+        if cmd[0] == "skopeo" and self.registry is not None:
+            return json.dumps({"Digest": self.registry[0], "Labels": {"org.opencontainers.image.version": self.registry[1]}})
         raise AssertionError(f"unexpected command {cmd}")
 
     def ask(self, cmd, timeout=10):
@@ -1356,6 +1359,15 @@ def daily_update(fu, pc, digest, version, unit="uupd"):
     assert fu.main(["x", "before", unit]) == 0
     pc.update(digest, version)
     return fu.main(["x", "after", unit])
+
+
+def asked_update(fu, pc, digest, version, tool="bootc"):
+    """The daily update with the question before it (tgos-ask-first-*, D-305): 0 when the version was left out."""
+    assert fu.main(["x", "before", "uupd"]) == 0
+    pc.registry = digest, version
+    if (rc := fu.main(["x", "offered", tool])) != fu.UNWANTED:
+        pc.update(digest, version)
+    return fu.main(["x", "after", "uupd"]) or int(rc != fu.UNWANTED)
 
 
 def test_the_daily_update_does_not_load_a_listed_version_again(fu):
@@ -2995,7 +3007,7 @@ def run_the_lab_cases(fu, monkeypatch, capsys) -> list[tuple[int, str, str]]:
     since_now()
     back(2, rc=1)
     pc.units = set()
-    daily_update(fu, pc, BAD, v("0.1.9"))
+    assert asked_update(fu, pc, BAD, v("0.1.9")) == 0
     journal(2)
     back(3)                                                     # 3: the older version runs and starts next
     from_the_menu(pc, BAD)                                      # 4: the newer version, still skipped, from the boot menu
@@ -3032,7 +3044,7 @@ def run_the_lab_cases(fu, monkeypatch, capsys) -> list[tuple[int, str, str]]:
     pc.journal = NORMAL
     assert by(fu) == [(BAD, "user"), (NEXT, None)]
     since_now()
-    assert daily_update(fu, pc, NEXT, v("0.1.10")) == 0         # assumed, as in case 2: bootc loads the second entry's image again
+    assert asked_update(fu, pc, NEXT, v("0.1.10")) == 0
     journal(8)
     restart(pc)
     assert pc.next_start() == GOOD and [d["container-image-reference-digest"] for d in pc.deps] == [GOOD, NEXT]

@@ -7240,14 +7240,14 @@ does (2026-12-22)**
 **TGOS asks what the address names before an update, and downloads nothing that it would remove again (2026-12-23)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-606). It adds to [D-036](#d-036) and [D-304](#d-304). @@LEVEL606@@; **[UNTESTED]** on a PC and with GitHub's registry on a whole system.
-- **Context:** `tgos-failed-updates` removed a version that failed here, that a person left, or that is older than the running one after the daily update had loaded it. That cost what a person had loaded for the next start, and a download of up to 3 GB each day when the version was not on the PC any more. An older version could also start after a shutdown in the middle of the update.
+- **Context:** `tgos-failed-updates` removed a version that failed here, that a person left, or that is older than the running one after the daily update had loaded it. That cost what a person had loaded for the next start, and probably a download each day when the version was not on the PC any more (0.27 GB for 0.1.9 on a PC with 0.1.8, more with another base). An older version could also start after a shutdown in the middle of the update.
 - **Decision:**
   1. `uupd` starts `bootc` and `rpm-ostree` through two small programs, which it is told by the environment. Before an upgrade they ask the registry for the digest and the version that the address names.
   2. If that version would have to be removed again, the upgrade is left out, and the journal says why. The rest of `uupd`'s work goes on.
   3. Without an answer the upgrade goes on. The look afterwards stays, because the address may name something else a moment later.
   4. The image build stops when `uupd` no longer takes its tools from the environment, and when one of the two programs does not hand on to its tool.
 - **Rejected:** (1) To switch off `uupd`'s system part for one run, by a configuration file or by its command line: the question would come before `uupd` has looked at the network and the battery, and the command of the unit would have to be repeated in TGOS's drop-in. (2) To replace `/usr/bin/bootc`: a person's own command would be changed too. (3) `bootc upgrade --check` or `rpm-ostree upgrade --check`: two answers in two forms, written for people to read, and `bootc` updates no PC with added packages. (4) To ask only when the list is not empty: an older version would still be loaded once. (5) To check the signature of the answer: it decides only that nothing is installed.
-- **Consequences:** each daily update sends one request more, of some kilobytes. With an error in the two programs `uupd` could not update the system at all; they do nothing but ask and hand on, and the build tries both.
+- **Consequences:** each daily update sends one request more, of some kilobytes. When a newer version is loaded and the address then goes back past the running version, the loaded one stays and starts; before, it was replaced and removed by accident. A version is taken back by a higher number ([D-304](#d-304)). With an error in the two programs `uupd` could not update the system at all; they do nothing but ask and hand on, and the build tries both.
 - **Evidence:** E-606, [record](../evidence/fixes/ask-before-the-update/README.md), `tests/test_ask_first.py`, the VM case `an-older-version-does-not-come-by-itself`.
 
 ### D-225
