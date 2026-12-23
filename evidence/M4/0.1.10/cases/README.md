@@ -22,7 +22,24 @@ reads (E-505), and in the build's report about that list. [Run 51228708127](http
 | [`sleep-while-a-flatpak-is-installed`](release-build/sleep-while-a-flatpak-is-installed.txt) | 5.7 | 7 of 7. The download went on after the sleep, and Flatpak found nothing to repair |
 | [`what-a-program-can-make-the-kernel-load`](release-build/what-a-program-can-make-the-kernel-load.txt) | D-221 | 22 of 22. None of the 89 closed modules came when a program without root asked for it |
 
-Three more cases of this run did not pass, and run again. Two failed for reasons in the lab: `the-worst-possible-tuesday` (its answer is explained below, and this run printed
+### From 0.1.8 to the same build
+
+A PC that skipped 0.1.9 gets 0.1.10 in one step. [Run 51245713898](https://github.com/mattgrass2001-bit/tgos/actions/runs/51245713898), 2026-12-23: a VM installed with
+the published image of 0.1.8 took the same developer build. 0.1.8 has GRUB 2.12-83 and kernel 7.3.6.
+
+| Case | Row of the list | Result |
+|---|---|---|
+| [`an-old-version-takes-the-newest`](release-build/from-0.1.8-an-old-version-takes-the-newest.txt), with a clock in 2001 | 2.6, 11.1 | 14 of 14. The update loaded and started while the clock chip said 2001, and passed its check. An update that never starts stopped at its four starts, the PC came back by itself, and it took the version after that |
+| [`an-old-version-loads-one-that-hangs`](release-build/from-0.1.8-an-old-version-loads-one-that-hangs.txt) | 2.6, 1.1 | 10 of 10. 0.1.8 does not come back by itself (KI-10): the broken update was started five times, then the older version was chosen in the boot menu. It stayed, and took the next version |
+| [`a-new-grub-with-the-update`](release-build/from-0.1.8-a-new-grub-with-the-update.txt), with both of Microsoft's certificates in the firmware | KI-275 | 17 of 17. The same steps and answers as from 0.1.9 |
+| [the same](release-build/from-0.1.8-a-new-grub-with-the-update-and-the-2011-certificates.txt) with the certificates of 2011 only | KI-275, KI-260 | 17 of 17. Back in 0.1.8 `bootloader-update.service` fails at each start, as it did there before: this is KI-260, repaired since 0.1.9. The newer GRUB stays in place |
+
+None of the 27 readings of the new kernel's starts in these outputs shows a line `FILE CORRUPTED!` (KI-279) or a read error. The starts are read again and again as the case goes on, so
+the number of starts is smaller.
+
+### What did not pass
+
+Three more cases of run 51228708127 did not pass, and run again. Two failed for reasons in the lab: `the-worst-possible-tuesday` (its answer is explained below, and this run printed
 polkit's refusal), and `steam-and-a-windows-program-start`, where the VM ended Steam ten seconds after the command that had started it, because nothing kept the person's services running after the login
 ended. The lab keeps them now. Two Windows programs ran with Proton in the same case. The third, `a-failed-version-comes-again-at-the-shutdown`, stopped before its first step: the
 VM did not run the version that the case begins with, although that version had been loaded and the VM restarted. This is KI-284. The case says nothing about KI-283 yet.
