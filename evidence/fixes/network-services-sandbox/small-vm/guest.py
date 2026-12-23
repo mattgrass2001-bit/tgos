@@ -96,7 +96,7 @@ def wifi(own: str, other: str) -> None:
     Path("/run/guest.conf").write_text('network={\nssid="spot"\npsk="lab-password"\nkey_mgmt=WPA-PSK\n}\n')
     out(f"ip netns exec lab wpa_supplicant -B -D nl80211 -i {other} -c /run/guest.conf -P /run/guest.pid; sleep 8; ip -n lab addr add 10.88.0.2/24 dev {other}")
     check("successfully activated" in up and " 0% packet loss" in out("ping -c 2 -W 3 10.88.0.2"), f"the PC is a hotspot, and another one joins it {'' if 'success' in up else up[-300:]}")
-    out("nmcli con down spot; nmcli con delete spot; kill $(cat /run/guest.pid)")
+    out("nmcli con down spot; nmcli con delete spot; kill $(cat /run/guest.pid); sleep 2")               # the next access point needs the card for itself
     by_hand(own, other)
     out("nmcli radio wifi off; sleep 2")
     off = out(f"nmcli -g GENERAL.STATE dev show {own}")

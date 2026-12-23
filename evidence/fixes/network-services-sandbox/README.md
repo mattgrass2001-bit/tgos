@@ -19,7 +19,7 @@ A file `20-tgos-sandbox.conf` beside each unit. What each program needs was read
 
 | What | Level | How |
 |---|---|---|
-| The PC joins Wi-Fi networks: without a password, WPA2, WPA3, encryption without a password (OWE), and a company's (PEAP, TTLS, and TLS with a key in a home folder that only its person may read). It is a hotspot. It joins without NetworkManager, with `wpa_cli` and a list that it saves itself (without SELinux; see below). The radio goes off and on. Another computer finds the PC by its name, and the PC finds another computer and its service; files in `/etc/avahi/services`, programs that announce something, and a restart of the service work | VIRTUAL, in a [small VM](small-vm/run.py) with the base's own kernel, systemd and programs, and the kernel's two simulated radios. All 30 checks passed with the limits, and the 24 that apply passed without them | [with the limits](small-vm/tgos.txt), [without](small-vm/plain.txt) |
+| The PC joins Wi-Fi networks: without a password, WPA2, WPA3, encryption without a password (OWE), and a company's (PEAP, TTLS, and TLS with a key in a home folder that only its person may read). It is a hotspot. It joins without NetworkManager, with `wpa_cli` and a list that it saves itself (without SELinux; see below). The radio goes off and on. Another computer finds the PC by its name, and the PC finds another computer and its service; files in `/etc/avahi/services`, programs that announce something, and a restart of the service work | VIRTUAL, in a [small VM](small-vm/run.py) with the base's own kernel, systemd and programs, and the kernel's two simulated radios. All 33 checks passed with the limits, and the 25 that apply passed without them | [with the limits](small-vm/tgos.txt), [without](small-vm/plain.txt) |
 | What a program in the place of each may still do | the same VM; the table below | the same |
 | The same with the whole image, where SELinux runs too | @@VM607@@ | |
 | The files and the build's check | UNIT, 80 tests. All 73 planted faults are noticed | `tests/test_network_services.py` |
@@ -28,7 +28,7 @@ A file `20-tgos-sandbox.conf` beside each unit. What each program needs was read
 
 ## What a program in the place of each may still do
 
-The VM starts a small program as root with the limits of the unit, which tries 30 things. "yes": it worked. Otherwise the kernel's answer. The last column is the same without the limits, for `wpa_supplicant`; for `avahi-daemon` it is the same, line by line.
+The VM starts a small program as root with the limits of the unit, which tries 33 things. "yes": it worked. Otherwise the kernel's answer. The last column is the same without the limits, for `wpa_supplicant`; for `avahi-daemon` it is the same, line by line.
 
 | What it tries | `wpa_supplicant` | `avahi-daemon` | without the limits |
 |---|---|---|---|
@@ -36,9 +36,11 @@ The VM starts a small program as root with the limits of the unit, which tries 3
 | write in /etc | `EROFS` | `EROFS` | yes |
 | write in /var/lib | `EROFS` | `EROFS` | yes |
 | write in a home folder | `EROFS` | `ENOENT` | yes |
+| hand systemd a unit of its own | `EROFS` | `EROFS` | yes |
 | read a key that only its person may read | yes | `ENOENT` | yes |
 | change a kernel setting | `EROFS` | `EROFS` | yes |
 | change a network card's setting | yes | `EROFS` | yes |
+| have the PC pass packets on | `EROFS` | `EROFS` | yes |
 | mount a file system | `EPERM` | `EPERM` | yes |
 | make a user namespace | `EPERM` | `EPERM` | yes |
 | make a mount namespace | `EPERM` | `EPERM` | yes |
@@ -52,8 +54,8 @@ The VM starts a small program as root with the limits of the unit, which tries 3
 | open a socket to a virtual machine's host | `EAFNOSUPPORT` | `EAFNOSUPPORT` | yes |
 | open a packet socket | yes | `EAFNOSUPPORT` | yes |
 | open an internet socket | yes | yes | yes |
-| open the kernel's log | `EACCES` | `ENOENT` | yes |
-| open the keyboard | `EPERM` | `ENOENT` | yes |
+| open the kernel's log | `ENOENT` | `ENOENT` | yes |
+| open the keyboard | `ENOENT` | `ENOENT` | yes |
 | open the radio switch | yes | `ENOENT` | yes |
 | make a device | `EROFS` | `EPERM` | yes |
 | memory both to write and to run | `EACCES` | `EACCES` | yes |
@@ -62,10 +64,11 @@ The VM starts a small program as root with the limits of the unit, which tries 3
 | read another program's surroundings | `EACCES` | `EACCES` | yes |
 | change the PC's name | `EPERM` | `EPERM` | yes |
 | act as another account | `EPERM` | yes | yes |
+| ask systemd to start a program | yes | yes | yes |
 
-Without the limits 27 of the 30 worked. The other three failed because of what they tried, not for want of a right: the module and the BPF program were empty, and QEMU gives no performance counters. `avahi-daemon` gives root's account up after its start and can do less from then on; the table shows the moment before that.
+Without the limits 30 of the 33 worked. The other three failed because of what they tried, not for want of a right: the module and the BPF program were empty, and QEMU gives no performance counters. `avahi-daemon` gives root's account up after its start and can do less from then on; the table shows the moment before that.
 
-`systemd-analyze security` gives `wpa_supplicant` 3.4 with the limits and 9.6 without them, `avahi-daemon` 2.9 and 9.6 (0: nothing allowed, 10: everything).
+`systemd-analyze security` gives `wpa_supplicant` 3.2 with the limits and 9.6 without them, `avahi-daemon` 2.9 and 9.6 (0: nothing allowed, 10: everything).
 
 ## Four traps
 

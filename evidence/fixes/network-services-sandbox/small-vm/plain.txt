@@ -5,7 +5,7 @@ qemu-system-x86_64: -accel kvm: failed to initialize kvm: No such file or direct
 qemu-system-x86_64: falling back to tcg
 c[?7lSeaBIOS (version 1.16.3-debian-1.16.3-2)
 Booting from ROM...
-c[?7lP+q6E616D65\78[!p]104\[?7h]3008;start=0162372b948f488eb8b28f7185fb9a99;user=root;hostname=bazzite;machineid=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa;bootid=b68282a758f146be8762e566417569b4;pid=1;pidfdid=1;comm=systemd;type=boot\ok   two simulated radios: ['wlan0', 'wlan1']
+c[?7lP+q6E616D65\78[!p]104\[?7h]3008;start=a6067104eca047c4ba627b48d9bdf032;user=root;hostname=bazzite;machineid=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa;bootid=b824413b6ea541989af9b9d0fe3f2432;pid=1;pidfdid=1;comm=systemd;type=boot\ok   two simulated radios: ['wlan0', 'wlan1']
 ok   the PC joins a network with no password, and packets come back
 ok   the PC joins a network with a password (WPA2), and packets come back
 ok   the PC joins a network with a password (WPA3), and packets come back
@@ -14,7 +14,8 @@ ok   the PC joins a network with a company's accounts (PEAP), and packets come b
 ok   the PC joins a network with a company's accounts (TTLS), and packets come back
 ok   the PC joins a network with a certificate from the person's home folder (TLS), and packets come back
 ok   the PC is a hotspot, and another one joins it 
-ok   without NetworkManager: joined from its own file, asked with `wpa_cli`, and the list is saved
+ok   without NetworkManager: joined from its own file, and asked with `wpa_cli`
+ok   it saves its own list
 ok   somebody of the group wheel asks it without root: 
 ok   the radio goes off and on again: 20 (unavailable), 30 (disconnected)
 ok   wpa_supplicant runs
@@ -39,8 +40,8 @@ JOURNAL Registering new address record for ::N on lo.*.
 JOURNAL Registering new address record for N.N on lo.IPvN.
 JOURNAL Started avahi-daemon.service - Avahi mDNS/DNS-SD Stack.
 JOURNAL Started wpa_supplicant.service - WPA supplicant.
-JOURNAL Server startup complete. Host name is bazzite.local. Local service cookie is N.
 JOURNAL Successfully initialized wpa_supplicant
+JOURNAL Server startup complete. Host name is bazzite.local. Local service cookie is N.
 JOURNAL Got SIGTERM, quitting.
 JOURNAL Stopping avahi-daemon.service - Avahi mDNS/DNS-SD Stack...
 JOURNAL Stopping wpa_supplicant.service - WPA supplicant...
@@ -51,7 +52,6 @@ JOURNAL wpa_supplicant.service: Deactivated successfully.
 JOURNAL Stopped wpa_supplicant.service - WPA supplicant.
 JOURNAL avahi-daemon.service: Deactivated successfully.
 JOURNAL Stopped avahi-daemon.service - Avahi mDNS/DNS-SD Stack.
-JOURNAL avahi-daemon.service: Consumed N.Ns CPU time over N.Ns wall clock time, N.NM memory peak.
 JOURNAL Process N died: No such process; trying to remove PID file. (/run/avahi-daemon//pid)
 JOURNAL wlanN: CTRL-EVENT-DSCP-POLICY clear_all
 JOURNAL nlN: deinit ifname=wlanN disabled_Nb_rates=N
@@ -98,14 +98,16 @@ JOURNAL wlanN: SME: Trying to authenticate with N (SSID='hand' freq=N MHz)
 JOURNAL wlanN: Trying to associate with N (SSID='hand' freq=N MHz)
 JOURNAL pNp-dev-wlanN: CTRL-EVENT-TERMINATING
 JOURNAL wlanN: CTRL-EVENT-TERMINATING
-JOURNAL rfkill: WLAN soft blocked
+JOURNAL wpa_supplicant.service: Consumed N.Ns CPU time over N.Ns wall clock time, N.NM memory peak.
 TRIED wpa_supplicant: write in /usr: yes
 TRIED wpa_supplicant: write in /etc: yes
 TRIED wpa_supplicant: write in /var/lib: yes
 TRIED wpa_supplicant: write in a home folder: yes
+TRIED wpa_supplicant: hand systemd a unit of its own: yes
 TRIED wpa_supplicant: read a key that only its person may read: yes
 TRIED wpa_supplicant: change a kernel setting: yes
 TRIED wpa_supplicant: change a network card's setting: yes
+TRIED wpa_supplicant: have the PC pass packets on: yes
 TRIED wpa_supplicant: mount a file system: yes
 TRIED wpa_supplicant: make a user namespace: yes
 TRIED wpa_supplicant: make a mount namespace: yes
@@ -129,13 +131,16 @@ TRIED wpa_supplicant: see another program: yes
 TRIED wpa_supplicant: read another program's surroundings: yes
 TRIED wpa_supplicant: change the PC's name: yes
 TRIED wpa_supplicant: act as another account: yes
+TRIED wpa_supplicant: ask systemd to start a program: yes
 TRIED avahi-daemon: write in /usr: yes
 TRIED avahi-daemon: write in /etc: yes
 TRIED avahi-daemon: write in /var/lib: yes
 TRIED avahi-daemon: write in a home folder: yes
+TRIED avahi-daemon: hand systemd a unit of its own: yes
 TRIED avahi-daemon: read a key that only its person may read: yes
 TRIED avahi-daemon: change a kernel setting: yes
 TRIED avahi-daemon: change a network card's setting: yes
+TRIED avahi-daemon: have the PC pass packets on: yes
 TRIED avahi-daemon: mount a file system: yes
 TRIED avahi-daemon: make a user namespace: yes
 TRIED avahi-daemon: make a mount namespace: yes
@@ -159,9 +164,10 @@ TRIED avahi-daemon: see another program: yes
 TRIED avahi-daemon: read another program's surroundings: yes
 TRIED avahi-daemon: change the PC's name: yes
 TRIED avahi-daemon: act as another account: yes
+TRIED avahi-daemon: ask systemd to start a program: yes
 checks failed: 0
 Powering off.
-[  272.578736] reboot: Power down
+[  247.993214] reboot: Power down
 
 ### the part with names and services: run.py BASE HOSTAPD plain no-radio
 
@@ -170,7 +176,7 @@ qemu-system-x86_64: -accel kvm: failed to initialize kvm: No such file or direct
 qemu-system-x86_64: falling back to tcg
 c[?7lSeaBIOS (version 1.16.3-debian-1.16.3-2)
 Booting from ROM...
-c[?7lP+q6E616D65\78[!p]104\[?7h]3008;start=77b2e5ca6b7c4bf99d237574be8e3c32;user=root;hostname=bazzite;machineid=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa;bootid=dab5a804f71c460193363d9c4294bee7;pid=1;pidfdid=1;comm=systemd;type=boot\ok   two simulated radios: ['wlan0', 'wlan1']
+c[?7lP+q6E616D65\78[!p]104\[?7h]3008;start=9e51fdc29fbb4c3c817e2ca0c1105bd0;user=root;hostname=bazzite;machineid=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa;bootid=354c9ee697d845b79d5edc1d3b6d6225;pid=1;pidfdid=1;comm=systemd;type=boot\ok   two simulated radios: ['wlan0', 'wlan1']
 ok   another computer finds the PC by its name: answered 10.89.0.1
 ok   the PC finds a service and the name of another computer: +;lab-a;IPv4;shelf;_lab._tcp;local
 =;lab-a;IPv4;shelf;_lab._tcp;local;shelf.local;10.89.0.2;4242;
@@ -201,20 +207,19 @@ JOURNAL Network interface enumeration completed.
 JOURNAL Registering new address record for ::N on lo.*.
 JOURNAL Registering new address record for N.N on lo.IPvN.
 JOURNAL Started avahi-daemon.service - Avahi mDNS/DNS-SD Stack.
-JOURNAL Server startup complete. Host name is bazzite.local. Local service cookie is N.
 JOURNAL Started wpa_supplicant.service - WPA supplicant.
 JOURNAL Successfully initialized wpa_supplicant
+JOURNAL Server startup complete. Host name is bazzite.local. Local service cookie is N.
 JOURNAL Got SIGTERM, quitting.
 JOURNAL Stopping avahi-daemon.service - Avahi mDNS/DNS-SD Stack...
 JOURNAL Stopping wpa_supplicant.service - WPA supplicant...
 JOURNAL Leaving mDNS multicast group on interface lo.IPvN with address ::N.
 JOURNAL Leaving mDNS multicast group on interface lo.IPvN with address N.N.
 JOURNAL avahi-daemon N exiting.
-JOURNAL avahi-daemon.service: Deactivated successfully.
-JOURNAL Stopped avahi-daemon.service - Avahi mDNS/DNS-SD Stack.
-JOURNAL avahi-daemon.service: Consumed N.Ns CPU time over N.Ns wall clock time, N.NM memory peak.
 JOURNAL wpa_supplicant.service: Deactivated successfully.
 JOURNAL Stopped wpa_supplicant.service - WPA supplicant.
+JOURNAL avahi-daemon.service: Deactivated successfully.
+JOURNAL Stopped avahi-daemon.service - Avahi mDNS/DNS-SD Stack.
 JOURNAL Process N died: No such process; trying to remove PID file. (/run/avahi-daemon//pid)
 JOURNAL Joining mDNS multicast group on interface lab-a.IPvN with address N.N.
 JOURNAL New relevant interface lab-a.IPvN for mDNS.
@@ -233,9 +238,11 @@ TRIED wpa_supplicant: write in /usr: yes
 TRIED wpa_supplicant: write in /etc: yes
 TRIED wpa_supplicant: write in /var/lib: yes
 TRIED wpa_supplicant: write in a home folder: yes
+TRIED wpa_supplicant: hand systemd a unit of its own: yes
 TRIED wpa_supplicant: read a key that only its person may read: yes
 TRIED wpa_supplicant: change a kernel setting: yes
 TRIED wpa_supplicant: change a network card's setting: yes
+TRIED wpa_supplicant: have the PC pass packets on: yes
 TRIED wpa_supplicant: mount a file system: yes
 TRIED wpa_supplicant: make a user namespace: yes
 TRIED wpa_supplicant: make a mount namespace: yes
@@ -259,13 +266,16 @@ TRIED wpa_supplicant: see another program: yes
 TRIED wpa_supplicant: read another program's surroundings: yes
 TRIED wpa_supplicant: change the PC's name: yes
 TRIED wpa_supplicant: act as another account: yes
+TRIED wpa_supplicant: ask systemd to start a program: yes
 TRIED avahi-daemon: write in /usr: yes
 TRIED avahi-daemon: write in /etc: yes
 TRIED avahi-daemon: write in /var/lib: yes
 TRIED avahi-daemon: write in a home folder: yes
+TRIED avahi-daemon: hand systemd a unit of its own: yes
 TRIED avahi-daemon: read a key that only its person may read: yes
 TRIED avahi-daemon: change a kernel setting: yes
 TRIED avahi-daemon: change a network card's setting: yes
+TRIED avahi-daemon: have the PC pass packets on: yes
 TRIED avahi-daemon: mount a file system: yes
 TRIED avahi-daemon: make a user namespace: yes
 TRIED avahi-daemon: make a mount namespace: yes
@@ -289,6 +299,7 @@ TRIED avahi-daemon: see another program: yes
 TRIED avahi-daemon: read another program's surroundings: yes
 TRIED avahi-daemon: change the PC's name: yes
 TRIED avahi-daemon: act as another account: yes
+TRIED avahi-daemon: ask systemd to start a program: yes
 checks failed: 0
 Powering off.
-[  200.281743] reboot: Power down
+[  157.321815] reboot: Power down

@@ -5,7 +5,7 @@ qemu-system-x86_64: -accel kvm: failed to initialize kvm: No such file or direct
 qemu-system-x86_64: falling back to tcg
 c[?7lSeaBIOS (version 1.16.3-debian-1.16.3-2)
 Booting from ROM...
-c[?7lP+q6E616D65\78[!p]104\[?7h]3008;start=af1285269ca64b7881097e3718efea11;user=root;hostname=bazzite;machineid=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa;bootid=6af22d583bda4e2bb32aa077ea5c0e2c;pid=1;pidfdid=1;comm=systemd;type=boot\ok   two simulated radios: ['wlan0', 'wlan1']
+c[?7lP+q6E616D65\78[!p]104\[?7h]3008;start=52e13e6dfce24d5dbdc770a6abcf2c2b;user=root;hostname=bazzite;machineid=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa;bootid=d9e7784c792f4f318980ddc1243f1873;pid=1;pidfdid=1;comm=systemd;type=boot\ok   two simulated radios: ['wlan0', 'wlan1']
 ok   the PC joins a network with no password, and packets come back
 ok   the PC joins a network with a password (WPA2), and packets come back
 ok   the PC joins a network with a password (WPA3), and packets come back
@@ -14,11 +14,12 @@ ok   the PC joins a network with a company's accounts (PEAP), and packets come b
 ok   the PC joins a network with a company's accounts (TTLS), and packets come back
 ok   the PC joins a network with a certificate from the person's home folder (TLS), and packets come back
 ok   the PC is a hotspot, and another one joins it 
-ok   without NetworkManager: joined from its own file, asked with `wpa_cli`, and the list is saved
+ok   without NetworkManager: joined from its own file, and asked with `wpa_cli`
+ok   it saves its own list
 ok   somebody of the group wheel asks it without root: 
 ok   the radio goes off and on again: 20 (unavailable), 30 (disconnected)
 ok   wpa_supplicant runs
-wpa_supplicant: user 0, rights 0000000000003007 of 0000000000003007, system call filters 28, NoNewPrivs 0; → Overall exposure level for wpa_supplicant.service: 3.4 OK :-)
+wpa_supplicant: user 0, rights 0000000000003003 of 0000000000003003, system call filters 31, NoNewPrivs 0; → Overall exposure level for wpa_supplicant.service: 3.2 OK :-)
 ok   wpa_supplicant runs without NoNewPrivs, which would keep it from its SELinux domain
 ok   wpa_supplicant has system call filters
 ok   avahi-daemon runs
@@ -40,9 +41,9 @@ JOURNAL Network interface enumeration completed.
 JOURNAL Registering new address record for ::N on lo.*.
 JOURNAL Registering new address record for N.N on lo.IPvN.
 JOURNAL Started avahi-daemon.service - Avahi mDNS/DNS-SD Stack.
+JOURNAL Server startup complete. Host name is bazzite.local. Local service cookie is N.
 JOURNAL Started wpa_supplicant.service - WPA supplicant.
 JOURNAL Successfully initialized wpa_supplicant
-JOURNAL Server startup complete. Host name is bazzite.local. Local service cookie is N.
 JOURNAL wlanN: CTRL-EVENT-DSCP-POLICY clear_all
 JOURNAL nlN: deinit ifname=wlanN disabled_Nb_rates=N
 JOURNAL wlanN: Reject scan trigger since one is already pending
@@ -86,20 +87,22 @@ JOURNAL nlN: deinit ifname=pNp-dev-wlanN disabled_Nb_rates=N
 JOURNAL Stopping wpa_supplicant.service - WPA supplicant...
 JOURNAL wpa_supplicant.service: Deactivated successfully.
 JOURNAL Stopped wpa_supplicant.service - WPA supplicant.
-JOURNAL wpa_supplicant.service: Consumed N.Ns CPU time over Nmin N.Ns wall clock time, NM memory peak.
+JOURNAL wpa_supplicant.service: Consumed N.Ns CPU time over Nmin N.Ns wall clock time, N.NM memory peak.
 JOURNAL wlanN: SME: Trying to authenticate with N (SSID='hand' freq=N MHz)
 JOURNAL wlanN: Trying to associate with N (SSID='hand' freq=N MHz)
 JOURNAL pNp-dev-wlanN: CTRL-EVENT-TERMINATING
-JOURNAL rmdir[ctrl_interface=/var/run/wpa_supplicant]: Device or resource busy
+JOURNAL rmdir[ctrl_interface=/var/run/wpa_supplicant]: Read-only file system
 JOURNAL wlanN: CTRL-EVENT-TERMINATING
-JOURNAL rfkill: WLAN soft blocked
+JOURNAL wpa_supplicant.service: Consumed N.Ns CPU time over N.Ns wall clock time, N.NM memory peak.
 TRIED wpa_supplicant: write in /usr: EROFS
 TRIED wpa_supplicant: write in /etc: EROFS
 TRIED wpa_supplicant: write in /var/lib: EROFS
 TRIED wpa_supplicant: write in a home folder: EROFS
+TRIED wpa_supplicant: hand systemd a unit of its own: EROFS
 TRIED wpa_supplicant: read a key that only its person may read: yes
 TRIED wpa_supplicant: change a kernel setting: EROFS
 TRIED wpa_supplicant: change a network card's setting: yes
+TRIED wpa_supplicant: have the PC pass packets on: EROFS
 TRIED wpa_supplicant: mount a file system: EPERM
 TRIED wpa_supplicant: make a user namespace: EPERM
 TRIED wpa_supplicant: make a mount namespace: EPERM
@@ -113,8 +116,8 @@ TRIED wpa_supplicant: open the encryption service: EAFNOSUPPORT
 TRIED wpa_supplicant: open a socket to a virtual machine's host: EAFNOSUPPORT
 TRIED wpa_supplicant: open a packet socket: yes
 TRIED wpa_supplicant: open an internet socket: yes
-TRIED wpa_supplicant: open the kernel's log: EACCES
-TRIED wpa_supplicant: open the keyboard: EPERM
+TRIED wpa_supplicant: open the kernel's log: ENOENT
+TRIED wpa_supplicant: open the keyboard: ENOENT
 TRIED wpa_supplicant: open the radio switch: yes
 TRIED wpa_supplicant: make a device: EROFS
 TRIED wpa_supplicant: memory both to write and to run: EACCES
@@ -123,13 +126,17 @@ TRIED wpa_supplicant: see another program: yes
 TRIED wpa_supplicant: read another program's surroundings: EACCES
 TRIED wpa_supplicant: change the PC's name: EPERM
 TRIED wpa_supplicant: act as another account: EPERM
+TRIED wpa_supplicant: ask systemd to start a program: yes
+ok   of 33 things that a program in the place of wpa_supplicant tried, 8 worked, those that it needs: more [], less []
 TRIED avahi-daemon: write in /usr: EROFS
 TRIED avahi-daemon: write in /etc: EROFS
 TRIED avahi-daemon: write in /var/lib: EROFS
 TRIED avahi-daemon: write in a home folder: ENOENT
+TRIED avahi-daemon: hand systemd a unit of its own: EROFS
 TRIED avahi-daemon: read a key that only its person may read: ENOENT
 TRIED avahi-daemon: change a kernel setting: EROFS
 TRIED avahi-daemon: change a network card's setting: EROFS
+TRIED avahi-daemon: have the PC pass packets on: EROFS
 TRIED avahi-daemon: mount a file system: EPERM
 TRIED avahi-daemon: make a user namespace: EPERM
 TRIED avahi-daemon: make a mount namespace: EPERM
@@ -153,9 +160,11 @@ TRIED avahi-daemon: see another program: yes
 TRIED avahi-daemon: read another program's surroundings: EACCES
 TRIED avahi-daemon: change the PC's name: EPERM
 TRIED avahi-daemon: act as another account: yes
+TRIED avahi-daemon: ask systemd to start a program: yes
+ok   of 33 things that a program in the place of avahi-daemon tried, 5 worked, those that it needs: more [], less []
 checks failed: 0
 Powering off.
-[  271.843087] reboot: Power down
+[  291.505724] reboot: Power down
 
 ### the part with names and services: run.py BASE HOSTAPD no-radio
 
@@ -164,7 +173,7 @@ qemu-system-x86_64: -accel kvm: failed to initialize kvm: No such file or direct
 qemu-system-x86_64: falling back to tcg
 c[?7lSeaBIOS (version 1.16.3-debian-1.16.3-2)
 Booting from ROM...
-c[?7lP+q6E616D65\78[!p]104\[?7h]3008;start=05e363bc970c408ea770b9dc32e8b1b2;user=root;hostname=bazzite;machineid=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa;bootid=38f11242049849df810e74f13eee08a4;pid=1;pidfdid=1;comm=systemd;type=boot\ok   two simulated radios: ['wlan0', 'wlan1']
+c[?7lP+q6E616D65\78[!p]104\[?7h]3008;start=05fa06e9a9a64a7dbe6e6d15c612c868;user=root;hostname=bazzite;machineid=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa;bootid=1196a8b589d3420ea6e26a7ed36ecad2;pid=1;pidfdid=1;comm=systemd;type=boot\ok   two simulated radios: ['wlan0', 'wlan1']
 ok   another computer finds the PC by its name: answered 10.89.0.1
 ok   the PC finds a service and the name of another computer: +;lab-a;IPv4;shelf;_lab._tcp;local
 =;lab-a;IPv4;shelf;_lab._tcp;local;shelf.local;10.89.0.2;4242;
@@ -175,7 +184,7 @@ answered 10.89.0.1
 Got SIGTERM, quitting.
 ok   and after a restart of the service: answered 10.89.0.1 (active)
 ok   wpa_supplicant runs
-wpa_supplicant: user 0, rights 0000000000003007 of 0000000000003007, system call filters 28, NoNewPrivs 0; → Overall exposure level for wpa_supplicant.service: 3.4 OK :-)
+wpa_supplicant: user 0, rights 0000000000003003 of 0000000000003003, system call filters 31, NoNewPrivs 0; → Overall exposure level for wpa_supplicant.service: 3.2 OK :-)
 ok   wpa_supplicant runs without NoNewPrivs, which would keep it from its SELinux domain
 ok   wpa_supplicant has system call filters
 ok   avahi-daemon runs
@@ -209,8 +218,8 @@ JOURNAL Files changed, reloading.
 JOURNAL Loading service file /services/lab.service.
 JOURNAL Reloading avahi-daemon.service - Avahi mDNS/DNS-SD Stack...
 JOURNAL Got SIGHUP, reloading.
-JOURNAL Reloaded avahi-daemon.service - Avahi mDNS/DNS-SD Stack.
 JOURNAL Service "lab file" (/services/lab.service) successfully established.
+JOURNAL Reloaded avahi-daemon.service - Avahi mDNS/DNS-SD Stack.
 JOURNAL Got SIGTERM, quitting.
 JOURNAL Leaving mDNS multicast group on interface lab-a.IPvN with address feN::NeN:Nff:feda:Nebf.
 JOURNAL Stopping avahi-daemon.service - Avahi mDNS/DNS-SD Stack...
@@ -226,9 +235,11 @@ TRIED wpa_supplicant: write in /usr: EROFS
 TRIED wpa_supplicant: write in /etc: EROFS
 TRIED wpa_supplicant: write in /var/lib: EROFS
 TRIED wpa_supplicant: write in a home folder: EROFS
+TRIED wpa_supplicant: hand systemd a unit of its own: EROFS
 TRIED wpa_supplicant: read a key that only its person may read: yes
 TRIED wpa_supplicant: change a kernel setting: EROFS
 TRIED wpa_supplicant: change a network card's setting: yes
+TRIED wpa_supplicant: have the PC pass packets on: EROFS
 TRIED wpa_supplicant: mount a file system: EPERM
 TRIED wpa_supplicant: make a user namespace: EPERM
 TRIED wpa_supplicant: make a mount namespace: EPERM
@@ -242,8 +253,8 @@ TRIED wpa_supplicant: open the encryption service: EAFNOSUPPORT
 TRIED wpa_supplicant: open a socket to a virtual machine's host: EAFNOSUPPORT
 TRIED wpa_supplicant: open a packet socket: yes
 TRIED wpa_supplicant: open an internet socket: yes
-TRIED wpa_supplicant: open the kernel's log: EACCES
-TRIED wpa_supplicant: open the keyboard: EPERM
+TRIED wpa_supplicant: open the kernel's log: ENOENT
+TRIED wpa_supplicant: open the keyboard: ENOENT
 TRIED wpa_supplicant: open the radio switch: yes
 TRIED wpa_supplicant: make a device: EROFS
 TRIED wpa_supplicant: memory both to write and to run: EACCES
@@ -252,14 +263,17 @@ TRIED wpa_supplicant: see another program: yes
 TRIED wpa_supplicant: read another program's surroundings: EACCES
 TRIED wpa_supplicant: change the PC's name: EPERM
 TRIED wpa_supplicant: act as another account: EPERM
-ok   of 30 things that a program in the place of wpa_supplicant tried, 7 worked, those that it needs: more [], less []
+TRIED wpa_supplicant: ask systemd to start a program: yes
+ok   of 33 things that a program in the place of wpa_supplicant tried, 8 worked, those that it needs: more [], less []
 TRIED avahi-daemon: write in /usr: EROFS
 TRIED avahi-daemon: write in /etc: EROFS
 TRIED avahi-daemon: write in /var/lib: EROFS
 TRIED avahi-daemon: write in a home folder: ENOENT
+TRIED avahi-daemon: hand systemd a unit of its own: EROFS
 TRIED avahi-daemon: read a key that only its person may read: ENOENT
 TRIED avahi-daemon: change a kernel setting: EROFS
 TRIED avahi-daemon: change a network card's setting: EROFS
+TRIED avahi-daemon: have the PC pass packets on: EROFS
 TRIED avahi-daemon: mount a file system: EPERM
 TRIED avahi-daemon: make a user namespace: EPERM
 TRIED avahi-daemon: make a mount namespace: EPERM
@@ -283,7 +297,8 @@ TRIED avahi-daemon: see another program: yes
 TRIED avahi-daemon: read another program's surroundings: EACCES
 TRIED avahi-daemon: change the PC's name: EPERM
 TRIED avahi-daemon: act as another account: yes
-ok   of 30 things that a program in the place of avahi-daemon tried, 4 worked, those that it needs: more [], less []
+TRIED avahi-daemon: ask systemd to start a program: yes
+ok   of 33 things that a program in the place of avahi-daemon tried, 5 worked, those that it needs: more [], less []
 checks failed: 0
 Powering off.
-[  191.008542] reboot: Power down
+[  207.921667] reboot: Power down
