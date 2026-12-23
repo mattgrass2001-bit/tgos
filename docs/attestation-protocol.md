@@ -122,7 +122,8 @@ needs a proxy with its own limits ([threat-model.md §4.5](threat-model.md#45-de
   "ek_certificate": "<b64 DER X.509>",   // null if the TPM has none: tgos verifier then refuses the session
   "ek_chain": ["<b64 DER X.509>"],       // optional, at most 16 certificates of at most 16 KiB each
   "ak_public":  "<b64 TPM2B_PUBLIC>",
-  "challenge": "<b64, 8 to 64 bytes>" }  // optional: the relying party's own nonce (tgos attest --challenge <hex>)
+  "challenge": "<b64, 8 to 64 bytes>",   // optional: the relying party's own nonce (tgos attest --challenge <hex>)
+  "session_binding": "<b64, 32 bytes>" } // optional, in place of challenge: ties the result to one player's connection (tgos session, §7c)
 ```
 
 - `ek_public` — the EK recreated deterministically from the TPM's endorsement seed (`tpm2_createek -G rsa`).
@@ -138,7 +139,10 @@ needs a proxy with its own limits ([threat-model.md §4.5](threat-model.md#45-de
   ([agent.py](../src/tgos/agent/agent.py) `prepare_keys`).
 - `ek_chain` — certificates the TPM itself stores for its EK chain (NV `0x01c00100` to `0x01c001ff`; Intel On-Die CA
   platforms need them). They are untrusted: they only help to build a path to an anchor the verifier already trusts.
-- `challenge` — a relying party, for example a game server, can tie the result to its own request (§5.2).
+- `challenge` — a relying party, for example a game server, can tie the result to its own request (§5.2). It does not say
+  which PC asked: any PC can answer it.
+- `session_binding` — for the version after 0.1.10 ([D-350](decisions.md#d-350)): 32 bytes that belong to one player's
+  connection, account and question (§7c). A request with both, or with another length, is a `400`.
 
 ### 3.2 Verifier processing ([service.py](../src/tgos/verifier/service.py) `create_session`)
 
@@ -212,7 +216,8 @@ non-strict certificate that a TPM supplies in `ek_chain` is ignored with a warni
    bound to a different Name is refused by the TPM with `0x1df` (integrity) — demonstrated in E-009
    ([credential-xcheck.txt](../evidence/E-005/credential-xcheck.txt)).
 2. **`nonce = SHA-256( b"tgos-attest-v1" ‖ session_id ‖ secret ‖ challenge )`**
-   ([evidence.py](../src/tgos/evidence.py) `derive_nonce`; `challenge` is empty if none was sent).
+   ([evidence.py](../src/tgos/evidence.py) `derive_nonce`; `challenge` is empty if none was sent). With a `session_binding`
+   the label is another one: `SHA-256( b"tgos-attest-session-v1" ‖ session_id ‖ secret ‖ session_binding )` (§7c).
 3. `tpm2_quote` over the SHA-256 bank, PCRs **0–15** (see §6), with `-q <nonce>`; also read the quoted PCR
    values (`-o`).
 4. Directly after the quote, read IMA's measurement list (`/sys/kernel/security/ima/binary_runtime_measurements`). The
@@ -277,7 +282,7 @@ counted check pass, and the attester still gets a signed result, not an HTTP err
 1. parses as `tgos-evidence/1` (the fields of the bundle are type-checked, and the refusal names a bad one);
 2. carries this session's id, EK and AK;
 3. has a quote that is the session's activation token: signed by the session's AK over
-   `derive_nonce(session_id, activated secret, challenge)`;
+   `derive_nonce(session_id, activated secret, challenge)`, or its form for a `session_binding` (§4 step 2);
 4. selects only the SHA-256 bank, with `sizeofSelect` at most 3, no bank twice and only hash algorithms that TGOS can name
    (§6). A quote that selects more is refused here, before the session is used. Before 0.1.8 such a quote was appraised
    (up to 114.5 s of CPU for one request) or raised after the session was used up (an SM3-256 bank).
@@ -295,7 +300,7 @@ over a wrong or guessed nonce is refused; it does not become a signed `not_met`.
     "disclaimer": "Result of the TGOS DEVELOPMENT verifier ... NOT an attestation accepted by Epic Games / Easy Anti-Cheat ...",
     "issued_at": 1796916539, "expires_at": 1796917139, "session_id": "<id>",
     "subject": { "ek_pseudonym":"<32 hex>", "ek_pseudonym_bound":true|false, "ak_name":"<hex>", "note":"..." },
-    "relying_party_challenge": "<b64|null>",
+    "relying_party_challenge": "<b64|null>", "session_binding": "<b64|null>",
     "platform": { "tpm_trust":"physical|virtual|untrusted", "tpm_manufacturer":"...", "tpm_model":"...",
                   "ek_chain":["EK certificate (its subject is not shown, D-184)", "...", "<anchor>"],
                   "virtualization":"...", "kernel":"...", "os":"...",
@@ -524,6 +529,35 @@ by the TPM reset counter in the signed quote where a result of a verifier up to 
 | 2 | error or refusal: verifier unreachable, `400`/`429`/`503`, plain `http` not allowed, wrong pinned key (also one in another base64 spelling), malformed answer (also one that cannot be shown: a missing or non-text field, a key twice, nesting too deep, an unpaired surrogate), any unexpected error | the file cannot be read or is not a signed result (also a key twice in an object, nesting too deep or an unpaired surrogate), or `--challenge`, `--expect-ak-name` or `--expect-ek-pseudonym` is empty (since 0.1.9; before, an empty one was skipped, KI-137), or a `--require-pass` value is not one check's id (since 0.1.9), or a `--require-min-release` value is not a release name (since 0.1.9), or a `--require-fixes` value is not a number of days |
 | 3 | met only on a virtual TPM | not used |
 | 5 | not authenticated: no key pinned | no key pinned |
+
+### 7c. Tied to a player's connection
+
+For the version after 0.1.10 ([D-350](decisions.md#d-350); E-680, UNIT; E-681, VIRTUAL). What a maker does with it, the test vector and the limits are in
+[one-pc-one-player.md](one-pc-one-player.md). Here is only what goes through this protocol.
+
+A `challenge` shows that a result is new. It does not show that the PC which made it is the one that the player sits at: another PC may have
+answered. `session_binding` is what both ends of one TLS 1.3 connection can compute and nobody else:
+
+```
+exported        = TLS-Exporter("EXPERIMENTAL-tgos-session-v1", context = nonce, 32)     RFC 9846 §7.5; the nonce is the game server's, 32 bytes
+session_binding = SHA-256( "tgos-session-binding-v1" ‖ 00 ‖ LV(nonce) ‖ LV(exported) ‖ LV(account) ‖ u32(sequence) )     LV: a two-byte length before the bytes
+quote nonce     = SHA-256( "tgos-attest-session-v1" ‖ session_id ‖ secret ‖ session_binding )
+```
+
+1. The game maker's part on the PC gives `{"nonce", "exported", "account", "sequence"}` to `tgos session` (root, [cli.py](../src/tgos/cli.py)), one line of JSON of at most 4,096 bytes for each question, `nonce` and `exported` in base64, and gets
+   `{"sequence", "answer"}` or `{"sequence", "error"}` back (an example is in the page). `answer` is a signed result as in §5.2. The keys are prepared once for all questions of one `tgos session`, and anew after an error that is not the verifier's absence.
+   A verifier that is silent for 20 seconds is given up, so a question can be tried again within the time that a game server allows (60 seconds unless told otherwise).
+2. The agent sends only `session_binding`. The verifier signs it into the result (`result.session_binding`) after the quote over it has verified (§5.1). The verifier learns neither the account nor the
+   exported value, and it judges the PC as always: the binding changes no check and no verdict.
+3. The game server computes the same 32 bytes at its own end of the connection and compares them, together with the signature of the verifier's pinned key
+   ([session.py](../src/tgos/session.py) `PlayerSessions`).
+
+The field and the label are separate from `challenge` on purpose. A PC of any version signs whatever challenge it is given. If the binding were a kind of challenge, somebody could hand such a PC
+a binding as a challenge, and the result would count for a connection that the PC never had. With a label of its own the TPM's signature itself says which of the two was asked for. An older
+verifier does not know the field: it ignores it, and then refuses the quote.
+
+**What it does not show:** that the exported value was taken from the PC's own connection. The PC's administrator can give `tgos session` any value, so a clean PC whose owner helps all along still answers for
+another (KI-390).
 
 ---
 
@@ -793,6 +827,8 @@ them; the dev verifier is not privileged.
   activation in the vendor's own session ties the key to the TPM (§4). Keylime, Microsoft Azure Attestation and vendors'
   own verifiers were not tried. The dev verifier exists so a vendor can **audit** the
   reference appraisal (about 11,000 lines of Python with comments in 0.1.9), not so TGOS makes the accept/reject decision.
+- **Tie it to the player.** A result with `challenge` says that a PC answered, not whose. For the version after 0.1.10, `session_binding` (§7c) ties it to the player's connection; what a
+  maker has to do for that is in [one-pc-one-player.md](one-pc-one-player.md), with an example of both sides.
 - **What TGOS never does:** produce an artifact shaped like a vendor token, use vendor names/logos as issuers, or imply
   acceptance. Every result says that it comes from the TGOS DEVELOPMENT verifier and that it is "NOT an attestation
   accepted by Epic Games / Easy Anti-Cheat, BattlEye, Activision RICOCHET or any other anti-cheat vendor" ([research/R9
