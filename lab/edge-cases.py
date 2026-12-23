@@ -5084,6 +5084,9 @@ def at_the_blue_screen(v: Edge):
 @case("11.7", 0)
 def hours_at_the_screen_for_the_key(v: Edge):
     """The firmware has forgotten the kernel's key in the restart into an update. Somebody opens the blue screen that enrolls it, and comes back after --hours. The key is taken, and the update is still what starts."""
+    v.r.say(v.out(EFI_MOUNTED))
+    v.restart()
+    v.r.check(v.ssh("sudo cmp /etc/pki/akmods/certs/akmods-ublue.der /boot/efi/TGOS-KERNEL-KEY.cer")[0] == 0, "the key's file is on the EFI partition, as after an installation from the ISO")
     v.update("good")
     old = v.out(BOOT_ID)
     v.off()
