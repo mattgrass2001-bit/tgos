@@ -388,6 +388,45 @@ def test_a_line_that_covers_a_part_of_the_system_counts(system, line):
     assert system.counts() == {"mounts": 1}, system.names()
 
 
+@pytest.mark.parametrize("target", ["fstab.d", "/var/home/x", "/run/x"])
+def test_a_list_of_drives_that_is_a_link_counts(system, target):
+    """systemd reads what the link leads to; in the initrd that may be another file, or none."""
+    write(system.etc, {"fstab.d": FSTAB} if target == "fstab.d" else {})
+    (system.etc / "fstab").unlink(missing_ok=True)
+    (system.etc / "fstab").symlink_to(target)
+    assert system.counts()["mounts"] == st.UNREAD and ("mounts", "added", "/etc/fstab") in system.names()
+
+
+@pytest.mark.parametrize("name, kind", [("crypttab", "mounts"), ("hosts", "other"), ("shadow", "other"), ("firewalld/zones/a.xml", "other"), ("cups/printers.conf", "other")])
+def test_a_link_in_the_place_of_a_file_that_is_passed_over_counts(system, name, kind):
+    (system.etc / name).parent.mkdir(parents=True, exist_ok=True)
+    (system.etc / name).unlink(missing_ok=True)
+    (system.etc / name).symlink_to("/var/home/x")
+    assert system.counts() == {kind: 1}
+
+
+@pytest.mark.parametrize("name", ["localtime", "resolv.conf", "mtab", "motd.d/boot-status"])
+def test_the_links_that_every_pc_has_do_not_count(system, name):
+    (system.etc / name).parent.mkdir(parents=True, exist_ok=True)
+    (system.etc / name).unlink(missing_ok=True)
+    (system.etc / name).symlink_to("../run/x")
+    assert system.word() == HEALTHY_SETTINGS
+
+
+@pytest.mark.parametrize("where, link", [
+    ("/mnt/games", "mnt/games"), ("/var/mnt/games", "mnt/games"), ("/mnt/a/b", "mnt/a"), ("/home/a/b", "home/a"), ("/var/home/a", "home"), ("/media/x", "media/x"), ("/srv/x", "srv/x"),
+    ("//mnt//games", "mnt/games"), ("/mnt/./games", "mnt/games"), ("/mnt/my\\040games", "mnt/my games"), ("/mnt/games/", "mnt/games")])
+def test_a_drive_on_a_folder_that_is_a_link_counts(system, where, link):
+    """systemd follows the link before it mounts (systemd-fstab-generator(8)), so the line may cover any folder."""
+    write(system.etc, {"fstab": f"UUID=1 / btrfs subvol=root 0 0\nLABEL=x {where} ext4 defaults 0 2\n"})
+    folder = system.var / link
+    folder.mkdir(parents=True, exist_ok=True)
+    assert system.counts() in ({}, {"mounts": 1})
+    folder.rmdir()
+    folder.symlink_to("/etc/systemd/system")
+    assert system.counts() == {"mounts": 1} and system.names()[0][2].startswith("/etc/fstab: "), system.names()
+
+
 VAR = {
     "usrlocal/bin/bootctl": ("programs", "/usr/local/bin/bootctl"), "usrlocal/games/x": ("programs", "/usr/local/games/x"),
     "usrlocal/lib/systemd/system/x.service": ("services", "/usr/local/lib/systemd/system/x.service"),

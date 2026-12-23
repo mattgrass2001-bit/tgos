@@ -1,0 +1,50 @@
+settings-in-the-start-proof: cases KI-375, KI-376. VIRTUAL. 2026-12-23 18:09:54Z, seed 1798049355, 98ed5b21e54421f0f90174086e8c47182973a914
+the version that runs does not have D-335
+tgos-verity-migrate: success
++++ ok: the version's own list names its initrd (image build 45.20261221-tgos.0.1.10)
++++ ok: the digests of the PC's deployments: 3b0b44fd777dfb54c731ae0f8010d9d7327c6c6f834afce5b78da8a47979ad16
++++ ok: the first starts: protected
+TGOS's words in the log of PCR 11: tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none | tgos-deployment:composefs-verity:cfs-sha256:3b0b44fd777dfb54c731ae0f8010d9d7327c6c6f834afce5b78da8a47979ad16
+[    3.989639] systemd[1]: Starting tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11...
+[    4.107107] tgos-measure-deployment[616]: tgos-measure-deployment: measuring 'tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none' into PCR 11
+[    4.127357] systemd-pcrextend[626]: Extended PCR index 11 with 'tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none' (banks sha1, sha256).
+[    4.266357] tgos-measure-deployment[616]: tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:3b0b44fd777dfb54c731ae0f8010d9d7327c6c6f834afce5b78da8a47979ad16' into PCR 11
+[    4.285700] systemd-pcrextend[616]: Extended PCR index 11 with 'tgos-deployment:composefs-verity:cfs-sha256:3b0b44fd777dfb54c731ae0f8010d9d7327c6c6f834afce5b78da8a47979ad16' (banks sha1, sha256).
+[    4.287177] systemd[1]: Finished tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+[    4.347189] systemd[1]: tgos-measure-deployment.service: Deactivated successfully.
+[    4.347285] systemd[1]: Stopped tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
++++ ok: the first starts: the word about the deployment: ['tgos-deployment:composefs-verity:cfs-sha256:3b0b44fd777dfb54c731ae0f8010d9d7327c6c6f834afce5b78da8a47979ad16']
++++ ok: tgos-dev: tgos attest: exit 3
+K-11 pass (measured): Between enter-initrd and leave-initrd in PCR 11, the published initrd reported that it mounted the deployment 3b0b44fd777dfb54... (SHA-256 of its .ostree.cfs) with fs-verity required; deployments.json (3 entries, SHA-256 a71e4c2c24952259...) names it as tgos (0.0.0). Nothing after the boot checks that the running root is still that deployment. Shown, not counted (D-121).
+K-14 unknown (measured): PCR 11 holds no settings word after the posture word: the initrd is older than E-650, or it measured the deployment before it could compare the settings. Shown, not counted (D-335).
++++ ok: the first starts: K-11 says pass
+Copying /etc changes: 22 modified, 1 removed, 38 added
+Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 1
+Hotfix mode enabled.  A writable overlayfs is now mounted on /usr
+for this booted deployment.  A non-hotfixed clone has been created
+as the non-default rollback target.
+exit 0
+7eca903ce036f979c46b67db7407c21815987c462eeece4106e354916e2da9a5.0/:
+drwxr-xr-x. 1 root root        0 Dec 23 18:14 .usr-ovl-upper
+drwxr-xr-x. 1 root root        8 Dec 23 18:14 .usr-ovl-work
+7eca903ce036f979c46b67db7407c21815987c462eeece4106e354916e2da9a5.1/:
+TARGET SOURCE  FSTYPE  OPTIONS
+/usr   overlay overlay rw,relatime,seclabel,lowerdir=usr,upperdir=.usr-ovl-upper,workdir=.usr-ovl-work,uuid=on
++++ ok: root wrote a program into /usr
++++ ok: the program in /usr is still there after a restart
++++ ok: with a layer over /usr: protected
+TGOS's words in the log of PCR 11: tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none | tgos-deployment:composefs-verity:cfs-sha256:3b0b44fd777dfb54c731ae0f8010d9d7327c6c6f834afce5b78da8a47979ad16
+[    4.021714] systemd[1]: Starting tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11...
+[    4.147341] tgos-measure-deployment[612]: tgos-measure-deployment: measuring 'tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none' into PCR 11
+[    4.167337] systemd-pcrextend[621]: Extended PCR index 11 with 'tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none' (banks sha1, sha256).
+[    4.277907] tgos-measure-deployment[612]: tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:3b0b44fd777dfb54c731ae0f8010d9d7327c6c6f834afce5b78da8a47979ad16' into PCR 11
+[    4.297321] systemd-pcrextend[612]: Extended PCR index 11 with 'tgos-deployment:composefs-verity:cfs-sha256:3b0b44fd777dfb54c731ae0f8010d9d7327c6c6f834afce5b78da8a47979ad16' (banks sha1, sha256).
+[    4.298831] systemd[1]: Finished tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+[    4.354536] systemd[1]: tgos-measure-deployment.service: Deactivated successfully.
+[    4.354658] systemd[1]: Stopped tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
++++ ok: with a layer over /usr: the word about the deployment: ['tgos-deployment:composefs-verity:cfs-sha256:3b0b44fd777dfb54c731ae0f8010d9d7327c6c6f834afce5b78da8a47979ad16']
++++ ok: tgos-dev: tgos attest: exit 3
+K-11 pass (measured): Between enter-initrd and leave-initrd in PCR 11, the published initrd reported that it mounted the deployment 3b0b44fd777dfb54... (SHA-256 of its .ostree.cfs) with fs-verity required; deployments.json (3 entries, SHA-256 a71e4c2c24952259...) names it as tgos (0.0.0). Nothing after the boot checks that the running root is still that deployment. Shown, not counted (D-121).
+K-14 unknown (measured): PCR 11 holds no settings word after the posture word: the initrd is older than E-650, or it measured the deployment before it could compare the settings. Shown, not counted (D-335).
++++ ok: with a layer over /usr: K-11 says pass
+RESULT: PASS (12 checks passed, 0 failed)

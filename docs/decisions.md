@@ -258,7 +258,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-257](#d-257) | The explanation says how it knows: written down, known about the game, likely, or not known; TGOS's checks are never shown as the game's, and a likely reason gets a notice only in the first two minutes | accepted, for the version after 0.1.10; UNIT | 2026-12-22 |
 | [D-258](#d-258) | The dashboard shows checks that do not count, and a PC without a verifier, in plain words: grey only where no PC can pass the check yet, a note for a real gap; the results themselves do not change | accepted, for the version after 0.1.10; UNIT, the pages drawn with GTK 4.14 | 2026-12-22 |
 | [D-325](#d-325) | The dashboard opens in a simple view in everyday words; the switch "Advanced" shows every check and its proof, and is remembered. The simple view is never milder than the result, and it cuts no advice | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
-| [D-335](#d-335) | TGOS's initrd counts the system's local settings that differ from the ones the version came with, and measures the numbers into PCR 11, without a name or a content; check K-14 shows them, not counted (`TGOS-MB-5`) | accepted for the version after 0.1.10; VMSTATE | 2026-12-23 |
+| [D-335](#d-335) | TGOS's initrd counts the system's local settings that differ from the ones the version came with, and measures the numbers into PCR 11, without a name or a content; check K-14 shows them, not counted (`TGOS-MB-5`) | accepted for the version after 0.1.10; UNIT, and VIRTUAL for whole starts (E-652) | 2026-12-23 |
 | [D-290](#d-290) | The left Ctrl, the left Alt and Delete, held for five seconds, restart a PC whose screen is dead: the kernel's own key combination, switched on by TGOS | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-23 |
 | [D-291](#d-291) | TGOS tells the player that the graphics card stopped answering: during the game, as the reason when the game closes, and at the next login; by the kernel's log alone | accepted, for the version after 0.1.10; UNIT, VIRTUAL with written lines | 2026-12-23 |
 | [D-292](#d-292) | TGOS restarts nothing by itself after a hang of the graphics card, ends no program for it, and changes no setting of the drivers | accepted, for the version after 0.1.10 | 2026-12-23 |
@@ -7708,7 +7708,7 @@ does (2026-12-22)**
 
 **TGOS's initrd counts the changed local settings and measures the numbers; K-14 shows them (2026-12-23)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-650, UNIT; what a real installation changes by itself: E-651, VIRTUAL; in a VM: E-652, VMSTATE). K-14 is shown and not counted. Like K-11 and K-13 it
+- **Status:** accepted, for the version after 0.1.10 (E-650, UNIT; what a real installation changes by itself: E-651, VIRTUAL; whole starts: E-652, VIRTUAL). K-14 is shown and not counted. Like K-11 and K-13 it
   proves nothing for a release until that release's initrd is marked `pins_deployment` ([D-121](#d-121)), and that waits for [KI-314](known-issues.md).
 - **Context:** the proof of a start covers the firmware, the boot loader, the kernel, the initrd and the command line, and K-11 is to cover the files below `/usr`. It said nothing about `/etc` and `/var`
   (threat model, [R10](threat-model.md#r10--the-deployment-is-not-pinned-and-userspace-and-etc-are-not-measured--open)). There an administrator can add a service that starts right after the initrd, switch one of TGOS's own off,

@@ -4078,8 +4078,18 @@ def settings_in_the_start_proof(v: Edge):
         if knows:
             v.out("sudo systemctl set-property user-1000.slice CPUWeight=500 IOWeight=100 MemoryLow=64M; sudo systemctl set-property user@1000.service CPUWeight=100")
             v.r.say(v.out("find /etc/systemd/system.control -type f | xargs tail -n 9"))
+            screen, desktop = OPENS.format("plasmalogin", "plasma-login-greeter"), OPENS.format("tgos", "/usr/bin/plasmashell")
+            v.out("sudo systemctl unmask plasmalogin.service")
             v.restart()
-            looked("with what the base writes for each account that logs in", set(), "warn")
+            v.r.check(v.ssh(screen)[0] == 0, "the login screen opens")
+            v.out("printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf; sudo systemctl restart plasmalogin.service")
+            v.r.check(v.ssh(desktop)[0] == 0, "and a person's desktop")
+            wait(60)
+            v.r.say(v.out("sudo find /var/lib/plasmalogin /etc/systemd/system.control ! -type d ! -path '*/.cache/*' | head -60"))
+            v.out("sudo rm /etc/plasmalogin.conf.d/90-lab.conf")
+            v.restart()
+            looked("after a login at the screen, with what the base writes for each account", set(), "warn")
+            v.out("sudo systemctl mask plasmalogin.service")
 
             v.out(f"printf '{UNIT.format('tgos-lab-added')}' | sudo tee /etc/systemd/system/tgos-lab-added.service; sudo mkdir -p /usr/local/lib/systemd/system /etc/systemd/system/chronyd.service.d; "
                   f"printf '{UNIT.format('tgos-lab-local')}' | sudo tee /usr/local/lib/systemd/system/tgos-lab-local.service; "

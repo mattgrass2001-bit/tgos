@@ -30,25 +30,36 @@ A judge gets the numbers. The names stay in `/run/tgos-settings/changed` on the 
 ## E-650: the comparison and the check (UNIT)
 
 - `tests/test_settings.py` runs the initrd's script on small systems of its own, with the list of what a real installation changes (E-651), and the judge on the words. `tests/test_pin_initrd_scripts.py` runs the measuring script with the new word in its place.
-- [planted_faults.py](planted_faults.py) puts PLANTED faults into copies of the scripts and of the check, one at a time. ALLNOTICED
-- On the `/etc` of the unpacked desktop base (about 2,900 files) the comparison takes 0.6 to 0.8 seconds on a cloud machine with warm files.
+- [planted_faults.py](planted_faults.py) puts 71 faults into copies of the scripts and of the check, one at a time. The tests notice every one.
+- On the `/etc` of the unpacked desktop base (about 2,900 files) the comparison takes about 0.4 seconds on a cloud machine with warm files. The first version took 0.7; in a VM it made each start 2.1 seconds longer, so its loops were written anew.
 - Older judges were tried with a log that has the new word: the code of 0.1.9 and of `dev` before this change reads no deployment there, so K-11 is `fail` and K-13 `unknown`, which do not count ([D-335](../../docs/decisions.md#d-335)).
 
 **What a second review found in the first version.** It read the code and tried it with the tests' own system. Nine changes that a start reads were counted as zero, among them three that matter most: an option in `/etc/fstab` that starts a unit, a type of drive in `/etc/fstab`
-whose mounting runs a program, and one of the version's accounts with a player's number. The others were places and names that were left out too widely. All were repaired, each with a test that fails without the repair. REVIEWSTATE
+whose mounting runs a program, and one of the version's accounts with a player's number. The others were places and names that were left out too widely. All were repaired, each with a test that fails without the repair.
 
 ## E-651: what a PC changes by itself (VIRTUAL)
 
 [what-a-pc-changes-by-itself.txt](what-a-pc-changes-by-itself.txt): `ostree admin config-diff` on a virtual PC from the installer, and on one from `bootc install`. The list decides what the comparison leaves out.
 
 - Most of it is each PC's own: its name, language, keyboard, networks, SSH keys, accounts, marks of steps that are done.
-- Systemd writes two large files again at each version's first start, and not as the base ships them: `/etc/udev/hwdb.bin` and `/etc/ld.so.cache`. Every PC would have shown two changes. The image build now writes them in the same way.
+- systemd writes two large files again at each version's first start, and not as the base ships them: `/etc/udev/hwdb.bin` and `/etc/ld.so.cache`. Every PC would have shown two changes. The image build now writes them in the same way.
 - `uresourced` writes a share of memory and processor time below `/etc/systemd/system.control` for each account that logs in. The two PCs here had none, because nobody logged in at their screen. Its files were read in its source and written with `systemctl set-property` in the VM case below.
 - **Not seen:** a PC on which somebody has logged in at the screen and set up a printer or Bluetooth, and one with the NVIDIA edition.
 
 ## E-652: whole starts (VIRTUAL)
 
-VMRESULTS
+The case [`settings-in-the-start-proof`](../../lab/edge-cases.py) changes the settings of a virtual PC as root between protected starts and asks a verifier after each. K-11 can pass there, because the case adds the PC's own deployment to the verifier's list.
+
+| What root did before the start | The word about the settings, beside the lab's own changes | The word about the deployment | K-11 | K-14 |
+|---|---|---|---|---|
+| nothing | nothing more | the version's digest | `pass` | `warn`, for the lab's own changes |
+| the files that `uresourced` writes for each account | nothing more | the version's digest | `pass` | `warn`, the same |
+| two units, a drop-in and a start link | `services` +2, `dropins` +1, `switches` +1 | the version's digest | `pass` | `warn` |
+| a `/var` of its own on the same disk, with a program in `/usr/local/bin` | `programs` +1, `other` +1 (a copy of `/etc/fstab`) | the version's digest | `pass` | `warn` |
+| `ostree admin unlock --hotfix`, and a program in `/usr/bin` | `tgos-settings:unreadable` | `unpinned:usr-covered` | `fail` | `unknown` |
+
+- **Before the change** ([record](vm/before-the-change.txt), a developer build with the initrd of 0.1.10): there is no word about the settings, and with the layer over `/usr` the word about the deployment was still the version's digest. The program in the layer ran, and K-11 said `pass` (KI-376).
+- **With the change**: SECONDRUN
 
 ## What it does not show
 
