@@ -1,17 +1,17 @@
 
-=================== [07:22:31Z] publish the unchanged Bazzite base ghcr.io/ublue-os/bazzite@sha256:f4657136464032661431b24559223ad54e7a1f5181ab5c8718eae0a55259f94c as registry.tgos.lab:5000/bazzite:45.20261221
-pushed in 1s
+=================== [16:41:33Z] publish the unchanged Bazzite base ghcr.io/ublue-os/bazzite@sha256:f4657136464032661431b24559223ad54e7a1f5181ab5c8718eae0a55259f94c as registry.tgos.lab:5000/bazzite:45.20261221
+pushed in 5s
 digest sha256:6d883aa4a2a76caa483c7d9141dcf90c0515618c06b64ea4885ad99511be2d52 | version 45.20261221
 source image id: 0e570b6d85ebb2b55d09a9781d3b2281e61db92e0eed494cb45df85a3ad1b474
 
-=================== [07:22:33Z] before: tgos-dev
+=================== [16:41:39Z] before: tgos-dev
 --- os-release: NAME="TGOS" VERSION="45.20261221-tgos.0.1.10 (Bazzite 45.20261221, KDE)" BUILD_ID="TGOS 0.1.10 release on Bazzite Stable (F45.20261221)" IMAGE_VERSION="45.20261221-tgos.0.1.10" 
 --- bootc status
-booted    registry.tgos.lab:5000/tgos:0.1.10 45.20261221-tgos.0.1.10 sha256:5e16cfccdc35
+booted    registry.tgos.lab:5000/tgos:0.1.10 45.20261221-tgos.0.1.10 sha256:648775324734
 staged    None None 
 rollback  localhost/tgos:dev 45.20261207-tgos.0.1.9 sha256:739541a962cb
---- /proc/cmdline: BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=583c533e-ea74-4174-b477-3dcd15e036ec rootflags=subvol=/root rw boot=UUID=981a25bd-5a12-4d54-bab6-31aadc301c8c quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_data tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1
---- rpm-ostree kargs (deployment): root=UUID=583c533e-ea74-4174-b477-3dcd15e036ec rootflags=subvol=/root rw boot=UUID=981a25bd-5a12-4d54-bab6-31aadc301c8c quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_data tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1
+--- /proc/cmdline: BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=c8ab592d-55c9-47aa-9e1d-a92c474aba2e rootflags=subvol=/root rw boot=UUID=538d45b7-2546-4774-9b89-794a51f852c2 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_data tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1
+--- rpm-ostree kargs (deployment): root=UUID=c8ab592d-55c9-47aa-9e1d-a92c474aba2e rootflags=subvol=/root rw boot=UUID=538d45b7-2546-4774-9b89-794a51f852c2 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_data tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1
 --- image kargs.d: 10-bazzite-plymouth.toml 10-tgos-protected.toml 
 --- state that /var keeps across systems: /var/lib/tgos /var/lib/tgos/attestation /var/lib/tgos/attestation/latest.json /var/lib/tgos/aks /var/lib/tgos/aks/2de7de99eaeb0b61fa5dff570aaccd98 /var/lib/tgos/aks/2de7de99eaeb0b61fa5dff570aaccd98/ak.lock /var/lib/tgos/aks/2de7de99eaeb0b61fa5dff570aaccd98/ak.priv /var/lib/tgos/aks/2de7de99eaeb0b61fa5dff570aaccd98/ak.pub /var/lib/tgos/last-start.json 
 --- lockdown: none [integrity] confidentiality kexec_load_disabled=1 ptrace_scope=1 iommu group types:       6 DMA 
@@ -20,25 +20,25 @@ unsigned module: refused: Key was rejected by service
 --- BLS entries
 ostree-1.conf:title TGOS (Bazzite-based) (ostree:1)
 ostree-1.conf:version 1
-ostree-1.conf:options root=UUID=583c533e-ea74-4174-b477-3dcd15e036ec rootflags=subvol=/root rw boot=UUID=981a25bd-5a12-4d54-bab6-31aadc301c8c quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 i
+ostree-1.conf:options root=UUID=c8ab592d-55c9-47aa-9e1d-a92c474aba2e rootflags=subvol=/root rw boot=UUID=538d45b7-2546-4774-9b89-794a51f852c2 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 i
 ostree-2.conf:title TGOS (Bazzite-based) (ostree:0)
 ostree-2.conf:version 2
-ostree-2.conf:options root=UUID=583c533e-ea74-4174-b477-3dcd15e036ec rootflags=subvol=/root rw boot=UUID=981a25bd-5a12-4d54-bab6-31aadc301c8c quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 i
+ostree-2.conf:options root=UUID=c8ab592d-55c9-47aa-9e1d-a92c474aba2e rootflags=subvol=/root rw boot=UUID=538d45b7-2546-4774-9b89-794a51f852c2 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 i
 --- /boot/grub2/custom.cfg
 1:### BEGIN TGOS GENERAL MODE ENTRIES (managed by 'tgos bootentries regenerate' - do not edit this block) ###
 5:# One-shot boot selection (grub2-reboot / 'tgos mode general'): bootupd's static grub.cfg does not
 19:# tgos-general-0: from ostree-2.conf; removed: lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_data tgos.mode=protected
 21:menuentry 'TGOS (Bazzite-based) (ostree:0) - General (developer) mode' --id tgos-general-0 --unrestricted {
-25:	linux ($root)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=583c533e-ea74-4174-b477-3dcd15e036ec rootflags=subvol=/root rw boot=UUID=981a25bd-5a12-4d54-bab6-31aadc301c8c quiet rhgb console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1 tgos.mode=general
+25:	linux ($root)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=c8ab592d-55c9-47aa-9e1d-a92c474aba2e rootflags=subvol=/root rw boot=UUID=538d45b7-2546-4774-9b89-794a51f852c2 quiet rhgb console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1 tgos.mode=general
 29:# tgos-general-1: from ostree-1.conf; removed: lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_data tgos.mode=protected
 31:menuentry 'TGOS (Bazzite-based) (ostree:1) - General (developer) mode' --id tgos-general-1 --unrestricted {
-35:	linux ($root)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=583c533e-ea74-4174-b477-3dcd15e036ec rootflags=subvol=/root rw boot=UUID=981a25bd-5a12-4d54-bab6-31aadc301c8c quiet rhgb console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 tgos.mode=general
+35:	linux ($root)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=c8ab592d-55c9-47aa-9e1d-a92c474aba2e rootflags=subvol=/root rw boot=UUID=538d45b7-2546-4774-9b89-794a51f852c2 quiet rhgb console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 tgos.mode=general
 44:menuentry 'TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel' --id tgos-enroll-key {
 74:### END TGOS GENERAL MODE ENTRIES ###
 --- GRUB kernels referenced by custom.cfg that no longer exist
 exists  ($root)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64
 exists  ($root)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64
---- TGOS software: tgos=/usr/bin/tgos; units: tgos-verity-migrate.path tgos-attest.service tgos-bootentries-finalize.service tgos-bootentries.service tgos-count-after-check.service tgos-count-next-starts.service tgos-disk-health.service tgos-keep-version.service tgos-mok-check.service tgos-panic-restart-end.service tgos-protected-hardening.service tgos-protected-selftest.service tgos-protected-sysctl.service tgos-status.service tgos-update-retry.service tgos-update-rule.service tgos-verity-migrate.service tgos-update-retry.timer tgos-verity-migrate.timer 
+--- TGOS software: tgos=/usr/bin/tgos; units: tgos-verity-migrate.path tgos-attest.service tgos-bootentries-finalize.service tgos-bootentries.service tgos-count-after-check.service tgos-count-next-starts.service tgos-disk-health.service tgos-homebrew-update.service tgos-keep-version.service tgos-mok-check.service tgos-panic-restart-end.service tgos-protected-hardening.service tgos-protected-selftest.service tgos-protected-sysctl.service tgos-status.service tgos-update-retry.service tgos-update-rule.service tgos-verity-migrate.service tgos-update-retry.timer tgos-verity-migrate.timer 
 --- /etc/tgos: 
 --- verdict: EAC Linux v2 platform requirements: MET_ON_VIRTUAL_TPM
 --- MOK enrolled: C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;
@@ -46,13 +46,13 @@ exists  ($root)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d143
 Error creating textual authentication agent: Error opening current controlling terminal for the process (`/dev/tty'): No such device or address
 error: recipe `check-anticheat` failed with exit code 127
 
-=================== [07:22:37Z] guest policy for registry.tgos.lab:5000/bazzite (Bazzite's own /etc/containers/policy.json applies; the image is unsigned in the lab registry)
+=================== [16:41:42Z] guest policy for registry.tgos.lab:5000/bazzite (Bazzite's own /etc/containers/policy.json applies; the image is unsigned in the lab registry)
 default: [{'type': 'reject'}]
 docker catch-all: [{'type': 'insecureAcceptAnything'}]
 registry.tgos.lab:5000/bazzite: None
 
-=================== [07:22:37Z] bootc switch registry.tgos.lab:5000/bazzite:45.20261221
-Deploying...done (39 seconds)
+=================== [16:41:42Z] bootc switch registry.tgos.lab:5000/bazzite:45.20261221
+Deploying...done (45 seconds)
 Queued for next boot: registry.tgos.lab:5000/bazzite:45.20261221
   Version: 45.20261221
   Digest: sha256:6d883aa4a2a76caa483c7d9141dcf90c0515618c06b64ea4885ad99511be2d52
@@ -72,17 +72,17 @@ status:
       image:
         image: registry.tgos.lab:5000/bazzite:45.20261221
 
-=================== [07:26:06Z] reboot into stock Bazzite
-ssh back after 50s; system state: running
+=================== [16:47:16Z] reboot into stock Bazzite
+ssh back after 71s; system state: running
 
-=================== [07:27:08Z] after: tgos-dev
+=================== [16:48:38Z] after: tgos-dev
 --- os-release: NAME="Bazzite" VERSION="45.20261221 (Kinoite)" BUILD_ID="Stable (F45.20261221)" 
 --- bootc status
 booted    registry.tgos.lab:5000/bazzite:45.20261221 45.20261221 sha256:6d883aa4a2a7
 staged    None None 
-rollback  registry.tgos.lab:5000/tgos:0.1.10 45.20261221-tgos.0.1.10 sha256:5e16cfccdc35
---- /proc/cmdline: BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-b3b24de967573a263f58974ec062246b77c6334cbdb7e3b48c433d2c6d7edee7/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=583c533e-ea74-4174-b477-3dcd15e036ec rootflags=subvol=/root rw boot=UUID=981a25bd-5a12-4d54-bab6-31aadc301c8c quiet rhgb console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/b3b24de967573a263f58974ec062246b77c6334cbdb7e3b48c433d2c6d7edee7/0 bluetooth.disable_ertm=1
---- rpm-ostree kargs (deployment): root=UUID=583c533e-ea74-4174-b477-3dcd15e036ec rootflags=subvol=/root rw boot=UUID=981a25bd-5a12-4d54-bab6-31aadc301c8c quiet rhgb console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/b3b24de967573a263f58974ec062246b77c6334cbdb7e3b48c433d2c6d7edee7/0 bluetooth.disable_ertm=1
+rollback  registry.tgos.lab:5000/tgos:0.1.10 45.20261221-tgos.0.1.10 sha256:648775324734
+--- /proc/cmdline: BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-b3b24de967573a263f58974ec062246b77c6334cbdb7e3b48c433d2c6d7edee7/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=c8ab592d-55c9-47aa-9e1d-a92c474aba2e rootflags=subvol=/root rw boot=UUID=538d45b7-2546-4774-9b89-794a51f852c2 quiet rhgb console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/b3b24de967573a263f58974ec062246b77c6334cbdb7e3b48c433d2c6d7edee7/0 bluetooth.disable_ertm=1
+--- rpm-ostree kargs (deployment): root=UUID=c8ab592d-55c9-47aa-9e1d-a92c474aba2e rootflags=subvol=/root rw boot=UUID=538d45b7-2546-4774-9b89-794a51f852c2 quiet rhgb console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/b3b24de967573a263f58974ec062246b77c6334cbdb7e3b48c433d2c6d7edee7/0 bluetooth.disable_ertm=1
 --- image kargs.d: 10-bazzite-plymouth.toml 
 --- state that /var keeps across systems: /var/lib/tgos /var/lib/tgos/attestation /var/lib/tgos/attestation/latest.json /var/lib/tgos/aks /var/lib/tgos/aks/2de7de99eaeb0b61fa5dff570aaccd98 /var/lib/tgos/aks/2de7de99eaeb0b61fa5dff570aaccd98/ak.lock /var/lib/tgos/aks/2de7de99eaeb0b61fa5dff570aaccd98/ak.priv /var/lib/tgos/aks/2de7de99eaeb0b61fa5dff570aaccd98/ak.pub /var/lib/tgos/last-start.json 
 --- lockdown: [none] integrity confidentiality kexec_load_disabled=0 ptrace_scope=0 iommu group types: 
@@ -91,10 +91,10 @@ unsigned module: refused: Key was rejected by service
 --- BLS entries
 ostree-1.conf:title TGOS (Bazzite-based) (ostree:1)
 ostree-1.conf:version 1
-ostree-1.conf:options root=UUID=583c533e-ea74-4174-b477-3dcd15e036ec rootflags=subvol=/root rw boot=UUID=981a25bd-5a12-4d54-bab6-31aadc301c8c quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 i
+ostree-1.conf:options root=UUID=c8ab592d-55c9-47aa-9e1d-a92c474aba2e rootflags=subvol=/root rw boot=UUID=538d45b7-2546-4774-9b89-794a51f852c2 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 i
 ostree-2.conf:title Bazzite (ostree:0)
 ostree-2.conf:version 2
-ostree-2.conf:options root=UUID=583c533e-ea74-4174-b477-3dcd15e036ec rootflags=subvol=/root rw boot=UUID=981a25bd-5a12-4d54-bab6-31aadc301c8c quiet rhgb console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/b3b24de967573a263f58
+ostree-2.conf:options root=UUID=c8ab592d-55c9-47aa-9e1d-a92c474aba2e rootflags=subvol=/root rw boot=UUID=538d45b7-2546-4774-9b89-794a51f852c2 quiet rhgb console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/b3b24de967573a263f58
 --- /boot/grub2/custom.cfg
 --- GRUB kernels referenced by custom.cfg that no longer exist
 --- TGOS software: tgos=absent; units: 
@@ -105,19 +105,19 @@ ostree-2.conf:options root=UUID=583c533e-ea74-4174-b477-3dcd15e036ec rootflags=s
 Error creating textual authentication agent: Error opening current controlling terminal for the process (`/dev/tty'): No such device or address
 error: recipe `check-anticheat` failed with exit code 127
 
-=================== [07:27:09Z] bootc rollback on stock Bazzite
+=================== [16:48:39Z] bootc rollback on stock Bazzite
 Next boot: rollback deployment
 rc=0
-ssh back after 21s; system state: running
+ssh back after 31s; system state: running
 
-=================== [07:28:01Z] back: tgos-dev
+=================== [16:49:54Z] back: tgos-dev
 --- os-release: NAME="TGOS" VERSION="45.20261221-tgos.0.1.10 (Bazzite 45.20261221, KDE)" BUILD_ID="TGOS 0.1.10 release on Bazzite Stable (F45.20261221)" IMAGE_VERSION="45.20261221-tgos.0.1.10" 
 --- bootc status
-booted    registry.tgos.lab:5000/tgos:0.1.10 45.20261221-tgos.0.1.10 sha256:5e16cfccdc35
+booted    registry.tgos.lab:5000/tgos:0.1.10 45.20261221-tgos.0.1.10 sha256:648775324734
 staged    None None 
 rollback  registry.tgos.lab:5000/bazzite:45.20261221 45.20261221 sha256:6d883aa4a2a7
---- /proc/cmdline: BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=583c533e-ea74-4174-b477-3dcd15e036ec rootflags=subvol=/root rw boot=UUID=981a25bd-5a12-4d54-bab6-31aadc301c8c quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_data tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1
---- rpm-ostree kargs (deployment): root=UUID=583c533e-ea74-4174-b477-3dcd15e036ec rootflags=subvol=/root rw boot=UUID=981a25bd-5a12-4d54-bab6-31aadc301c8c quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_data tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1
+--- /proc/cmdline: BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=c8ab592d-55c9-47aa-9e1d-a92c474aba2e rootflags=subvol=/root rw boot=UUID=538d45b7-2546-4774-9b89-794a51f852c2 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_data tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1
+--- rpm-ostree kargs (deployment): root=UUID=c8ab592d-55c9-47aa-9e1d-a92c474aba2e rootflags=subvol=/root rw boot=UUID=538d45b7-2546-4774-9b89-794a51f852c2 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_data tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1
 --- image kargs.d: 10-bazzite-plymouth.toml 10-tgos-protected.toml 
 --- state that /var keeps across systems: /var/lib/tgos /var/lib/tgos/attestation /var/lib/tgos/attestation/latest.json /var/lib/tgos/aks /var/lib/tgos/aks/2de7de99eaeb0b61fa5dff570aaccd98 /var/lib/tgos/aks/2de7de99eaeb0b61fa5dff570aaccd98/ak.lock /var/lib/tgos/aks/2de7de99eaeb0b61fa5dff570aaccd98/ak.priv /var/lib/tgos/aks/2de7de99eaeb0b61fa5dff570aaccd98/ak.pub /var/lib/tgos/last-start.json 
 --- lockdown: none [integrity] confidentiality kexec_load_disabled=1 ptrace_scope=1 iommu group types:       6 DMA 
@@ -126,21 +126,21 @@ unsigned module: refused: Key was rejected by service
 --- BLS entries
 ostree-1.conf:title Bazzite (ostree:1)
 ostree-1.conf:version 1
-ostree-1.conf:options root=UUID=583c533e-ea74-4174-b477-3dcd15e036ec rootflags=subvol=/root rw boot=UUID=981a25bd-5a12-4d54-bab6-31aadc301c8c quiet rhgb console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/b3b24de967573a263f58
+ostree-1.conf:options root=UUID=c8ab592d-55c9-47aa-9e1d-a92c474aba2e rootflags=subvol=/root rw boot=UUID=538d45b7-2546-4774-9b89-794a51f852c2 quiet rhgb console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/b3b24de967573a263f58
 ostree-2.conf:title TGOS (Bazzite-based) (ostree:0)
 ostree-2.conf:version 2
-ostree-2.conf:options root=UUID=583c533e-ea74-4174-b477-3dcd15e036ec rootflags=subvol=/root rw boot=UUID=981a25bd-5a12-4d54-bab6-31aadc301c8c quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 i
+ostree-2.conf:options root=UUID=c8ab592d-55c9-47aa-9e1d-a92c474aba2e rootflags=subvol=/root rw boot=UUID=538d45b7-2546-4774-9b89-794a51f852c2 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 i
 --- /boot/grub2/custom.cfg
 1:### BEGIN TGOS GENERAL MODE ENTRIES (managed by 'tgos bootentries regenerate' - do not edit this block) ###
 5:# One-shot boot selection (grub2-reboot / 'tgos mode general'): bootupd's static grub.cfg does not
 19:# tgos-general-0: from ostree-2.conf; removed: lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_data tgos.mode=protected
 21:menuentry 'TGOS (Bazzite-based) (ostree:0) - General (developer) mode' --id tgos-general-0 --unrestricted {
-25:	linux ($root)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=583c533e-ea74-4174-b477-3dcd15e036ec rootflags=subvol=/root rw boot=UUID=981a25bd-5a12-4d54-bab6-31aadc301c8c quiet rhgb console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1 tgos.mode=general
+25:	linux ($root)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=c8ab592d-55c9-47aa-9e1d-a92c474aba2e rootflags=subvol=/root rw boot=UUID=538d45b7-2546-4774-9b89-794a51f852c2 quiet rhgb console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1 tgos.mode=general
 34:menuentry 'TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel' --id tgos-enroll-key {
 64:### END TGOS GENERAL MODE ENTRIES ###
 --- GRUB kernels referenced by custom.cfg that no longer exist
 exists  ($root)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64
---- TGOS software: tgos=/usr/bin/tgos; units: tgos-verity-migrate.path tgos-attest.service tgos-bootentries-finalize.service tgos-bootentries.service tgos-count-after-check.service tgos-count-next-starts.service tgos-disk-health.service tgos-keep-version.service tgos-mok-check.service tgos-panic-restart-end.service tgos-protected-hardening.service tgos-protected-selftest.service tgos-protected-sysctl.service tgos-status.service tgos-update-retry.service tgos-update-rule.service tgos-verity-migrate.service tgos-update-retry.timer tgos-verity-migrate.timer 
+--- TGOS software: tgos=/usr/bin/tgos; units: tgos-verity-migrate.path tgos-attest.service tgos-bootentries-finalize.service tgos-bootentries.service tgos-count-after-check.service tgos-count-next-starts.service tgos-disk-health.service tgos-homebrew-update.service tgos-keep-version.service tgos-mok-check.service tgos-panic-restart-end.service tgos-protected-hardening.service tgos-protected-selftest.service tgos-protected-sysctl.service tgos-status.service tgos-update-retry.service tgos-update-rule.service tgos-verity-migrate.service tgos-update-retry.timer tgos-verity-migrate.timer 
 --- /etc/tgos: 
 --- verdict: EAC Linux v2 platform requirements: MET_ON_VIRTUAL_TPM
 --- MOK enrolled: C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;

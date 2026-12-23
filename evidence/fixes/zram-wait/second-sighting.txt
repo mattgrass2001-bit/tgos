@@ -1,0 +1,157 @@
+2026-12-22T09:59:05 checkout 89f8202b5f4ae7d48de2ff177defdf852c29566a, localhost/tgos:pc, snapshot installed, seed 1797933279, LAB_SLOWER 1, images {
+2026-12-22T09:59:05  "older": "sha256:27be008c50e83cfbc0664a2dfe0f894b6f5e94cb283013c41f93d59b7dc26d3b",
+2026-12-22T09:59:05  "good": "sha256:225c5d78f4c379fa055db3ebb29c92204c1093c1fc5395806ea06bdbb076484f",
+2026-12-22T10:03:15   Digest: sha256:27be008c50e83cfbc0664a2dfe0f894b6f5e94cb283013c41f93d59b7dc26d3b
+2026-12-22T10:04:35 +++ ok: the version under test runs: no service is started again and again
+2026-12-22T10:04:35 +++ ok: the version under test runs (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:27be008c50e83cfbc0664a2dfe0f894b6f5e94cb283013c41f93d59b7dc26d3b greenboot_next_deployment_id=sha256:27be008c50e83cfbc0664a2dfe0f894b6f5e94cb283013c41f93d59b7dc26d3b boot_counter=4)
+2026-12-22T10:04:38 wrong-clocks: cases 1.10, 11.1, 11.5. VIRTUAL. 2026-12-22 10:04:38Z, seed 1797933279, 89f8202b5f4ae7d48de2ff177defdf852c29566a
+2026-12-22T10:10:47 +++ ok: the update "good" is loaded (+good | *older | 0.1.8)
+2026-12-22T10:10:47 a-month-without-the-internet: cases 2.8, 5.12. VIRTUAL. 2026-12-22 10:10:47Z, seed 1797933279, 89f8202b5f4ae7d48de2ff177defdf852c29566a
+2026-12-22T10:11:57 +++ ok: the clock is a month ahead: Fri Jan 22 10:11:56 UTC 2027
+2026-12-22T10:11:58 +++ FAILED: the registry cannot be reached
+2026-12-22T10:11:59 +++ ok: a start after a month without the internet: no service is started again and again
+2026-12-22T10:11:59 +++ ok: a start after a month without the internet (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:27be008c50e83cfbc0664a2dfe0f894b6f5e94cb283013c41f93d59b7dc26d3b greenboot_next_deployment_id=sha256:27be008c50e83cfbc0664a2dfe0f894b6f5e94cb283013c41f93d59b7dc26d3b boot_counter=4)
+2026-12-22T10:11:59 +++ ok: tgos status: exit 3
+2026-12-22T10:13:18 uupd.service: Job for uupd.service failed because the control process exited with error code.
+2026-12-22T10:13:18 See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+2026-12-22T10:13:18 exit 1
+2026-12-22T10:13:55 +++ ok: and one after an update that could not be asked for: no service is started again and again
+2026-12-22T10:13:55 +++ ok: and one after an update that could not be asked for (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:27be008c50e83cfbc0664a2dfe0f894b6f5e94cb283013c41f93d59b7dc26d3b greenboot_next_deployment_id=sha256:27be008c50e83cfbc0664a2dfe0f894b6f5e94cb283013c41f93d59b7dc26d3b boot_counter=4)
+2026-12-22T10:18:17 uupd.service: exit 0
+2026-12-22T10:18:17 +++ ok: the update "good" is loaded (+good | *older | 0.1.8)
+2026-12-22T10:33:44 +++ FAILED: the case ended early: no new start within 360 s
+2026-12-22T10:33:44 Traceback (most recent call last):
+2026-12-22T10:33:44   File "/home/runner/work/tgos/tgos/lab/edge-cases.py", line 1209, in main
+2026-12-22T10:33:44     f(v)
+2026-12-22T10:33:44   File "/home/runner/work/tgos/tgos/lab/edge-cases.py", line 571, in a_month_without_the_internet
+2026-12-22T10:33:44     v.restart()
+2026-12-22T10:33:44   File "/home/runner/work/tgos/tgos/lab/edge-cases.py", line 193, in restart
+2026-12-22T10:33:44     raise Failed(f"no new start within {360 * SLOWER:.0f} s")
+2026-12-22T10:33:44 Failed: no new start within 360 s
+2026-12-22T10:33:44
+2026-12-22T10:33:44 --- the end of the console:
+2026-12-22T10:33:44 [0m*   ] Job dev-zram0.device/start running (14min 29s / 15min)
+2026-12-22T10:33:44
+2026-12-22T10:33:44
+2026-12-22T10:33:44 M
+2026-12-22T10:33:44 [**    ] Job dev-zram0.device/start running (14min 29s / 15min)
+2026-12-22T10:33:44
+2026-12-22T10:33:44
+2026-12-22T10:33:44 M
+2026-12-22T10:33:44 [*     ] Job dev-zram0.device/start running (14min 30s / 15min)
+2026-12-22T10:33:44
+2026-12-22T10:33:44
+2026-12-22T10:33:44 M
+2026-12-22T10:33:44 [**    ] Job dev-zram0.device/start running (14min 30s / 15min)
+2026-12-22T10:33:44
+2026-12-22T10:33:44
+2026-12-22T10:33:44 M
+2026-12-22T10:33:44 [***   ] Job dev-zram0.device/start running (14min 31s / 15min)
+2026-12-22T10:33:44
+2026-12-22T10:33:44
+2026-12-22T10:33:44 M
+2026-12-22T10:33:44 [ ***  ] Job dev-zram0.device/start running (14min 31s / 15min)
+2026-12-22T10:33:44
+2026-12-22T10:33:44
+2026-12-22T10:33:44 M
+2026-12-22T10:33:44 [  *** ] Job dev-zram0.device/start running (14min 32s / 15min)
+2026-12-22T10:33:44
+2026-12-22T10:33:44
+2026-12-22T10:33:44 M
+2026-12-22T10:33:44 [   ***] Job dev-zram0.device/start running (14min 32s / 15min)
+2026-12-22T10:33:44
+2026-12-22T10:33:44
+2026-12-22T10:33:44 M
+2026-12-22T10:33:44 [    **] Job dev-zram0.device/start running (14min 33s / 15min)
+2026-12-22T10:33:44
+2026-12-22T10:33:44
+2026-12-22T10:33:44 M
+2026-12-22T10:33:44 [     *] Job dev-zram0.device/start running (14min 33s / 15min)
+2026-12-22T10:33:44
+2026-12-22T10:33:44
+2026-12-22T10:33:44 M
+2026-12-22T10:33:44 [    **] Job dev-zram0.device/start running (14min 34s / 15min)
+2026-12-22T10:33:44
+2026-12-22T10:33:44
+2026-12-22T10:33:44 M
+2026-12-22T10:33:44 [   ***] Job dev-zram0.device/start running (14min 34s / 15min)
+2026-12-22T10:33:44
+2026-12-22T10:33:44
+2026-12-22T10:33:44 M
+2026-12-22T10:33:44 [  *** ] Job dev-zram0.device/start running (14min 35s / 15min)
+2026-12-22T10:33:44
+2026-12-22T10:33:44
+2026-12-22T10:33:44 M
+2026-12-22T10:33:44 [ ***  ] Job dev-zram0.device/start running (14min 35s / 15min)
+2026-12-22T10:33:44
+2026-12-22T10:33:44
+2026-12-22T10:33:44 M
+2026-12-22T10:33:44 [***   ] Job dev-zram0.device/start running (14min 36s / 15min)
+2026-12-22T10:33:44
+2026-12-22T10:33:44
+2026-12-22T10:33:44 M
+2026-12-22T10:33:44 [**    ] Job dev-zram0.device/start running (14min 36s / 15min)
+2026-12-22T10:33:44
+2026-12-22T10:33:44
+2026-12-22T10:33:44 M
+2026-12-22T10:33:44 [*     ] Job dev-zram0.device/start running (14min 37s / 15min)
+2026-12-22T10:33:44
+2026-12-22T10:33:44
+2026-12-22T10:33:44 M
+2026-12-22T10:33:44 [**    ] Job dev-zram0.device/start running (14min 37s / 15min)
+2026-12-22T10:33:44
+2026-12-22T10:33:44
+2026-12-22T10:33:44 M
+2026-12-22T10:33:44 [***   ] Job dev-zram0.device/start running (14min 38s / 15min)
+2026-12-22T10:33:44
+2026-12-22T10:33:44
+2026-12-22T10:33:44 M
+2026-12-22T10:33:44 [ ***  ] Job dev-zram0.device/start running (14min 38s / 15min)
+2026-12-22T10:33:44
+2026-12-22T10:33:44
+2026-12-22T10:33:44 M
+2026-12-22T10:33:44 [  *** ] Job dev-zram0.device/start running (14min 39s / 15min)
+2026-12-22T10:33:44
+2026-12-22T10:33:44
+2026-12-22T10:33:44 M
+2026-12-22T10:33:44 [   ***] Job dev-zram0.device/start running (14min 39s / 15min)
+2026-12-22T10:33:44
+2026-12-22T10:33:44
+2026-12-22T10:33:44 M
+2026-12-22T10:33:44 [    **] Job dev-zram0.device/start running (14min 40s / 15min)
+2026-12-22T10:33:44
+2026-12-22T10:33:44
+2026-12-22T10:33:44 M
+2026-12-22T10:33:44 [     *] Job dev-zram0.device/start running (14min 40s / 15min)
+2026-12-22T10:33:44
+2026-12-22T10:33:44
+2026-12-22T10:33:44 M
+2026-12-22T10:33:44 [    **] Job dev-zram0.device/start running (14min 41s / 15min)
+2026-12-22T10:33:44
+2026-12-22T10:33:44
+2026-12-22T10:33:44 M
+2026-12-22T10:33:44 [   ***] Job dev-zram0.device/start running (14min 41s / 15min)
+2026-12-22T10:33:44
+2026-12-22T10:33:44
+2026-12-22T10:33:44 M
+2026-12-22T10:33:44 [  *** ] Job dev-zram0.device/start running (14min 42s / 15min)
+2026-12-22T10:33:44
+2026-12-22T10:33:44
+2026-12-22T10:33:44 M
+2026-12-22T10:33:44 [ ***  ] Job dev-zram0.device/start running (14min 42s / 15min)
+2026-12-22T10:33:44
+2026-12-22T10:33:44
+2026-12-22T10:33:44 M
+2026-12-22T10:33:44 [***   ] Job dev-zram0.device/start running (14min 43s / 15min)
+2026-12-22T10:33:44
+2026-12-22T10:33:44
+2026-12-22T10:33:44 M
+2026-12-22T10:33:44 [**    ] Job dev-zram0.device/start running (14min 43s / 15min)
+2026-12-22T10:33:44
+2026-12-22T10:33:44
+2026-12-22T10:33:44 M
+2026-12-22T10:33:44 [*     ] Job dev-zram0.device/start running (14min 44s / 15min)
+2026-12-22T10:33:44
+2026-12-22T10:33:44
+2026-12-22T10:33:44
+2026-12-22T10:33:44 RESULT: FAIL (7 checks passed, 2 failed)

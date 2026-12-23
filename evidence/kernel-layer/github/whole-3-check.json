@@ -1,0 +1,112 @@
+{
+ "nothing for a minute": {
+  "came": "done",
+  "let through": {
+   "netstamp_needed_key": 132
+  },
+  "refused": []
+ },
+ "nothing for a minute, the time service off": {
+  "came": "done",
+  "let through": {
+   "netstamp_needed_key": 132
+  },
+  "refused": []
+ },
+ "tgos status": {
+  "came": "done",
+  "let through": {},
+  "refused": []
+ },
+ "a second login": {
+  "came": "done",
+  "let through": {},
+  "refused": []
+ },
+ "a sandboxed program (bwrap)": {
+  "came": "done",
+  "let through": {},
+  "refused": []
+ },
+ "a unit with its own network rules": {
+  "came": "done",
+  "let through": {},
+  "refused": []
+ },
+ "the network again": {
+  "came": "done",
+  "let through": {},
+  "refused": []
+ },
+ "the firewall again": {
+  "came": "done",
+  "let through": {},
+  "refused": []
+ },
+ "a USB stick is put in and taken out": {
+  "came": "failed (None)",
+  "let through": {},
+  "refused": []
+ },
+ "drivers are loaded (loop, dummy)": {
+  "came": "done",
+  "let through": {},
+  "refused": []
+ },
+ "a file system is mounted": {
+  "came": "done",
+  "let through": {},
+  "refused": []
+ },
+ "another profile of TuneD, and back": {
+  "came": "done",
+  "let through": {},
+  "refused": []
+ },
+ "a CPU goes and comes back, as in every sleep": {
+  "came": "done",
+  "let through": {},
+  "refused": []
+ },
+ "a scheduler of sched_ext (scx_bpfland) for ten seconds": {
+  "came": "internal-error",
+  "let through": {
+   "__SCT__tp_func_sched_wakeup": 3,
+   "__SCK__tp_func_sched_wakeup": 9,
+   "__tracepoint_sched_wakeup+0x8": 9,
+   "__SCT__tp_func_sched_wakeup_new": 3,
+   "__SCK__tp_func_sched_wakeup_new": 3,
+   "__tracepoint_sched_wakeup_new+0x8": 3,
+   "__SCT__tp_func_sched_switch": 3,
+   "__SCK__tp_func_sched_switch": 3,
+   "__tracepoint_sched_switch+0x8": 3,
+   "__SCT__tp_func_bpf_trace_printk": 3,
+   "__SCK__tp_func_bpf_trace_printk": 6,
+   "__tracepoint_bpf_trace_printk+0x8": 6
+  },
+  "refused": [
+   "4b1544 cc no switch and no static call is here"
+  ]
+ },
+ "the desktop starts": {
+  "came": "done",
+  "let through": {
+   "netstamp_needed_key": 264,
+   "__cfs_bandwidth_used": 72
+  },
+  "refused": []
+ },
+ "the time service again": {
+  "came": "done",
+  "let through": {},
+  "refused": []
+ },
+ "sleep and back": {
+  "came": "done",
+  "let through": {
+   "freezer_active": 180,
+   "netstamp_needed_key": 1254
+  },
+  "refused": []
+ }
+}

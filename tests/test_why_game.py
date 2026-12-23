@@ -752,8 +752,8 @@ def test_a_failed_switch_does_not_make_false_statements_about_the_rest():
     assert set(c.unproven) == {"SB-2", "K-1", "SB-3", "K-10"}                     # ... unless nothing is known of them
     c = measured_by_tgos(tpm_present=False, tpm_version=None)
     text = "\n".join(W.checks_section(c, "").lines)
-    assert text.count("Failed:") == 1 and "No working TPM 2.0 security chip was found (TPM-1)." in text and text.count("Not proven, because without the security chip") == 9
-    assert "4 failed" not in W.checks_in_short(c) and "1 failed (the TPM security chip) and 9 are not proven because of that" in W.checks_in_short(c)
+    assert text.count("Failed:") == 1 and "No working TPM 2.0 security chip was found (TPM-1)." in text and text.count("Not proven, because without the security chip") == 10
+    assert "4 failed" not in W.checks_in_short(c) and "1 failed (the TPM security chip) and 10 are not proven because of that" in W.checks_in_short(c)
 
 
 def status_by_tgos(eventlog=None, context=None, **state) -> dict:
@@ -824,6 +824,14 @@ def test_a_driver_without_a_signature_is_seen_without_the_security_chip():
     assert "K-2" in measured_by_tgos(tpm_present=False, tpm_version=None).unproven
 
 
+def test_a_refused_old_boot_program_is_named_as_that_and_not_as_an_unknown_key():
+    """D-332: from the day on K-1 fails for a GRUB that Fedora signed."""
+    from tgos.policy.checks import REMEDIATION
+    for fix, name in ((f"{REMEDIATION['old_grub']} More.", W.OLD_LOADER), ("Another repair.", W.PLAIN["K-1"][1])):
+        c = W.Checks(["TPM-1"], ["K-1"], [], {"K-1": fix}, "protected")
+        assert W.checks_section(c, "").lines[0] == f"\u2718 Failed: {name} (K-1). What to do: {fix}"
+
+
 @pytest.mark.parametrize("mok", [{}, {"MokListRT": b"changed"}])
 def test_nobody_is_told_to_delete_a_key_because_the_list_could_not_be_read(mok):
     """Without the keys of Fedora and Universal Blue, TGOS does not start with Secure Boot on."""
@@ -863,12 +871,14 @@ def test_only_a_list_of_keys_that_was_read_leads_to_removing_one():
                                                 ({"boot_seal": "mismatch"}, "MB-2", "the record of the start has gaps, so it proves nothing")])
 def test_what_rests_on_a_record_that_is_not_proven_is_no_finding_of_its_own(log, context, root, why):
     """The policy takes the results back that it read from such a record. Only the record itself needs something done about it."""
+    from tgos.policy.checks import REMEDIATION
     c = a_pc(log, context=context)
     own = [i for i in c.failed + c.open if i not in c.unproven]
-    assert root in own and set(own) - {root} <= {"K-3", "K-4", "IO-1"} and set(c.unproven.values()) == {why} and len(c.unproven) >= 8
+    assert root in own and set(own) - {root} <= {"K-3", "K-4", "IO-1", "K-10"} and set(c.unproven.values()) == {why} and len(c.unproven) >= (7 if "K-10" in own else 8)
     assert not [i for i in own if i != root] or "general" in log                                                     # what General mode itself switches off is known all the same
     lines = "\n".join(W.checks_section(c, "").lines)
-    assert "Not clear" not in lines and f"Not proven, because {why}: \"Secure Boot is on\" (SB-1)" in lines
+    assert [ln for ln in lines.splitlines() if "Not clear" in ln] == [f"? Not clear: \"{W.PLAIN['K-10'][0]}\" (K-10). What to do: {REMEDIATION['no_mark_general']}"] * ("K-10" in own)
+    assert f"Not proven, because {why}: \"Secure Boot is on\" (SB-1)" in lines
 
 
 def test_a_check_is_unproven_only_when_the_one_it_rests_on_failed():
@@ -884,7 +894,7 @@ def test_after_a_reset_of_the_firmware_every_switch_is_named_with_what_to_do():
     text = "\n".join(W.checks_section(c, "").lines)
     assert all(f"\u2718 Failed: {W.PLAIN[i][1]} ({i})." in text for i in ("TPM-1", "SB-1", "IO-1")) and text.count("Failed:") == 3
     assert "? Not proven, because without the security chip (TPM) nothing can prove it: \"The start of the PC was recorded in the security chip\" (MB-1)" in text
-    assert "3 failed (Secure Boot, the TPM security chip and the memory protection IOMMU) and 9 are not proven because of those" in W.checks_in_short(c)
+    assert "3 failed (Secure Boot, the TPM security chip and the memory protection IOMMU) and 10 are not proven because of those" in W.checks_in_short(c)
     w, _text = of([entry()], checks=c, ready=L.Readiness(T0 - 3, ["SecureBoot", "Tpm2", "IommuDisabled"]))
     assert [t.partition(":")[0] for t in w.todo] == [W.PLAIN[i][1] for i in ("TPM-1", "SB-1", "IO-1")] and "Enable VT-d / AMD-Vi" in w.todo[2]
     todo = of(G.steam_index(ENTRIES)[0][1938090], checks=c)[0].todo
@@ -1241,17 +1251,20 @@ def test_a_year_that_nobody_can_write_ends_nothing(pc, monkeypatch, capsys):
     assert rc == 0 and "Call of Duty closed after 14 seconds" in out.out
 
 
-def test_a_log_full_of_short_starts_is_read_quickly(pc):
-    """20,000 starts took three seconds once, each start with a look at all those after it (third review). Eight times as many starts may take about eight times as long;
-    with that look it is 19 times. Compared like this, a slow machine says the same as a fast one."""
-    def took(starts: int) -> float:
-        pc.log.write_text("".join(f"[{stamp(T0 + 2 * i)}] AppID 5 adding PID 5 as a tracked process x\n[{stamp(T0 + 2 * i + 1)}] Remove 5 from running list\n" for i in range(starts)))
-        t = time.process_time()
-        found = W.sessions(pc.home)
-        t = time.process_time() - t
-        assert len(found) > starts * 3 // 4 and [s.start for s in found] == sorted(s.start for s in found)
-        return t
-    assert min(took(12000), took(12000)) < 13 * min(took(1500) for _ in range(3))
+def test_a_log_full_of_short_starts_is_read_quickly(pc, monkeypatch):
+    """20,000 starts took three seconds once, each start with a look at all those after it (third review). The looks are counted here, not the seconds: a limit of 3 s
+    failed on a slow machine of GitHub (3.3 s)."""
+    looks, n = [0], 2000
+
+    def least(*what, **more):
+        what = list(what[0]) if len(what) == 1 else what
+        looks[0] += len(what)
+        return min(what, **more)
+    monkeypatch.setattr(W, "min", least, raising=False)
+    pc.log.write_text("".join(f"[{stamp(T0 + 2 * i)}] AppID 5 adding PID 5 as a tracked process x\n[{stamp(T0 + 2 * i + 1)}] Remove 5 from running list\n" for i in range(n)))
+    found = W.sessions(pc.home)
+    assert len(found) == n and [s.start for s in found] == sorted(s.start for s in found)
+    assert n <= looks[0] < 10 * n, f"{looks[0]} looks for {n} starts"
 
 
 def test_a_name_that_reads_like_a_sentence_stands_in_quotation_marks(pc):

@@ -1,0 +1,78 @@
+a-firmware-without-the-2023-certificate: cases KI-73, KI-260. VIRTUAL. 2026-12-23 10:05:42Z, seed 1798019337, 004be1131645392f654c52e714ff66887f9837c7
+SecureBoot enabled
+Subject: C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Corporation UEFI CA 2011
+UUID=6E35-4113 /boot/efi vfat umask=0077,shortname=winnt 0 2
+on the EFI partition, and in bootupd's note: grub2-1:2.12-81.fc45,shim-16.1-7 instead of grub2-1:2.12-84.fc45,shim-16.1-7
++++ ok: the GRUB on the EFI partition is an older one than the image's
+--- before:
+1:2.12-84.fc45
+Running as unit: bootupd.service
+Component EFI
+  Installed: grub2-1:2.12-81.fc45,shim-16.1-7
+  Update: Available: grub2-1:2.12-84.fc45,shim-16.1-7
+Detected: BIOS: 45.20261221-tgos.0.1.10
+Aleph version: 45.20261221-tgos.0.1.10
+Boot method: EFI
+4486c558c39e6a8fc8d02f3ba5adb7ab2983f34485fb62aa8ae65190b1497123f19128370857954519562004ca8f084c399e5c9aa8c4c36ea810177ec0600a3d  /boot/efi/EFI/fedora/grubx64.efi
+"fedora/grubx64.efi":{"source":"grub2/1:2.12-84.fc45/EFI/fedora/grubx64.efi","size":4157864,"sha512":"sha512:4486c558c39e6a8fc8d02f3ba5adb7ab2983f34485fb62aa8ae65190b1497123f19128370857954519562004ca8f084c399e5c9aa8c4c36ea810177ec0600a3d"
+sysroot.bootloader, and where grub.cfg leads: none file
+total 20
+-rw-------. 1 root root   53 Dec 23 09:47 bootuuid.cfg
+-rw-r--r--. 1 root root 5985 Dec 23 10:04 custom.cfg
+-rw-------. 1 root root 3487 Dec 23 09:47 grub.cfg
+-rw-------. 1 root root 1024 Dec 23 10:07 grubenv
+boot_success=0 tgos_counted=running:sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e greenboot_next_deployment_id=sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e boot_counter=4
++++ ok: a start with the older GRUB, and with the certificates of 2011 only: no service is started again and again
+a start with the older GRUB, and with the certificates of 2011 only: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: a start with the older GRUB, and with the certificates of 2011 only (boot menu: *older | 0.1.10; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e greenboot_next_deployment_id=sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e boot_counter=4)
+/dev/tpm0 present=True, TPM major version=2; running under kvm, so this TPM is virtual/emulated. Genuineness is only established by remote attestation (EK certificate).
+           3 boot applications measured; boot loader: grub. Boot path: shim (PCR 4 #29) -> Fedora 45 grub2-efi-x64 2.12-81.fc45 (#35) -> kernel (#98). IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.
+  [PASS] SB-1   UEFI Secure Boot enabled  (measured)
+  [PASS] SB-2   Boot chain verified only by well-known keys  (measured)
+  [PASS] SB-3   All enrolled MOKs are well-known  (measured)
+  [PASS] SB-4   SBAT revocation level current  (measured)
+  [WARN] SB-5   Boot loader has the published security fixes (shown, not counted)  (measured)
+           -> Nothing is needed for the verdict: SB-5 is not counted. Once an update of this system carries a GRUB with these fixes (the list names 2.12-84.fc45), install it, then make sure the EFI partition holds that GRUB: `sudo bootupctl status` shows the build there, and `sudo bootupctl update` copies the running version's GRUB to it. On another distribution, install its GRUB update and update the EFI partition's copy the same way. This PC's firmware db (as the TPM measured it) lacks Microsoft UEFI CA 2023. While Secure Boot is on, bootupd 0.3.2 then refuses `bootupctl update`, because a new shim that only that certificate signed would not start here, and it writes no new GRUB either (KI-260). From the TGOS version that carries D-217 on, bootloader-update.service still updates GRUB at the next start when every other boot file stays the same [UNTESTED]; on older versions and on other systems nothing updates it here until db holds the certificate. Windows Update adds it on many PCs that also run Windows, a firmware update from the PC's maker may add it, and fwupd can install Microsoft's signed update of db (`fwupdmgr refresh`, then `fwupdmgr update`) where it offers one [UNTESTED].
+  Local/development verification of Epic's published EAC Linux v2 platform requirements (TPM-1, MB-1, MB-2, SB-1..SB-3, K-1..K-5, IO-1), plus the measured kernel command-line integrity (K-6: no integrity-weakening or boot-control parameter) and, on TGOS Protected Gaming Mode boots, its runtime enforcement (PM-2; attester-reported in remote attestation, n/a elsewhere) and the published kernel and initrd of a TGOS release (K-10, n/a elsewhere). Not an Easy Anti-Cheat decision: Epic's service performs its own checks.
+Secure Boot certificates: the firmware lacks 4 of Microsoft's 2023 certificates: Microsoft Corporation KEK 2K CA 2023, Windows UEFI CA 2023, Microsoft UEFI CA 2023, Microsoft Option ROM UEFI CA 2023; its dbx lacks 291 of Microsoft's 291 revocations (inside a virtual machine: kvm; these are the virtual machine's lists)
+[   10.570582] systemd[1]: Starting bootloader-update.service - Update bootloader on boot...
+[   12.025769] tgos-boot-loader-update[1194]: The update changes nothing, or only GRUB, so no file that the firmware checks: every other file is on the EFI partition already, byte for byte, and bootupd removes none. bootupd's check for Microsoft UEFI CA 2023 in db is therefore skipped (KI-260, D-217).
+[   12.427263] tgos-boot-loader-update[1194]: Previous EFI: grub2-1:2.12-81.fc45,shim-16.1-7
+[   12.427263] tgos-boot-loader-update[1194]: Updated EFI: grub2-1:2.12-84.fc45,shim-16.1-7
+[   13.240382] bootupctl[1319]: Already using a static GRUB config
+[   13.241969] systemd[1]: Finished bootloader-update.service - Update bootloader on boot.
++++ ok: at this start: the boot loader's update service has not failed
++++ ok: at this start: the image's GRUB is on the EFI partition
+--- after:
+1:2.12-84.fc45
+Running as unit: bootupd.service
+Component EFI
+  Installed: grub2-1:2.12-84.fc45,shim-16.1-7
+  Update: At latest version
+Detected: BIOS: 45.20261221-tgos.0.1.10
+Aleph version: 45.20261221-tgos.0.1.10
+Boot method: EFI
+abd8fdc49b4638bf95093bd19e4ede013732a507f46c3dc7dc74ef5328273a50f2e6f2a08d11c2e80b3aeba03f16660204de8e3c87079bfae96ec490e1c8c302  /boot/efi/EFI/fedora/grubx64.efi
+"fedora/grubx64.efi":{"source":"grub2/1:2.12-84.fc45/EFI/fedora/grubx64.efi","size":4161960,"sha512":"sha512:abd8fdc49b4638bf95093bd19e4ede013732a507f46c3dc7dc74ef5328273a50f2e6f2a08d11c2e80b3aeba03f16660204de8e3c87079bfae96ec490e1c8c302"
+sysroot.bootloader, and where grub.cfg leads: none file
+total 20
+-rw-------. 1 root root   53 Dec 23 09:47 bootuuid.cfg
+-rw-r--r--. 1 root root 5985 Dec 23 10:04 custom.cfg
+-rw-------. 1 root root 3487 Dec 23 09:47 grub.cfg
+-rw-------. 1 root root 1024 Dec 23 10:08 grubenv
+boot_success=0 tgos_counted=running:sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e greenboot_next_deployment_id=sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e boot_counter=4
++++ ok: the next start, with the new GRUB: no service is started again and again
+the next start, with the new GRUB: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the next start, with the new GRUB (boot menu: *older | 0.1.10; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e greenboot_next_deployment_id=sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e boot_counter=4)
++++ ok: tgos-dev: tgos attest: exit 3
+SB-5 pass (measured): The boot path's GRUB, Fedora 45 grub2-efi-x64 2.12-84.fc45, lacks none of the security fixes that TGOS's GRUB list records. Shown, not counted (D-183).
+K-10 pass (measured): The kernel (PCR 4 Authenticode b640931871783590...) and its initrd (PCR 9, directly after the kernel file #97, nothing after them) are those of tgos 7.3.9-ogc1.1.fc45.x86_64 (image build 45.20261221-tgos.0.1.10), as published in boot-files.json (9 entries, SHA-256 21d7210d0d44e90c...).
+[   10.608495] systemd[1]: Starting bootloader-update.service - Update bootloader on boot...
+[   11.995928] tgos-boot-loader-update[1132]: The update changes nothing, or only GRUB, so no file that the firmware checks: every other file is on the EFI partition already, byte for byte, and bootupd removes none. bootupd's check for Microsoft UEFI CA 2023 in db is therefore skipped (KI-260, D-217).
+[   12.101152] tgos-boot-loader-update[1132]: No update available for any component.
+[   13.151501] bootupctl[1256]: Already using a static GRUB config
+[   13.153371] systemd[1]: Finished bootloader-update.service - Update bootloader on boot.
++++ ok: at the next start: the boot loader's update service has not failed
++++ ok: at the next start: the image's GRUB is on the EFI partition
++++ ok: tgos status: exit 3
+RESULT: PASS (11 checks passed, 0 failed)

@@ -1,13 +1,13 @@
 {
   "format": "tgos-dashboard-model/1",
-  "generated_at": 1798009759.1277099,
+  "generated_at": 1798043202.1671748,
   "source": {
     "kind": "file",
     "label": "Status file given on the command line (not measured on this machine by the dashboard)",
     "path": "/var/tmp/tgos-suite/out/dashboard-status.json",
-    "generated_at": 1798009758.0,
-    "generated_at_text": "2026-12-23 07:09:18 UTC",
-    "age_seconds": 1.1277098655700684,
+    "generated_at": 1798043201.0,
+    "generated_at_text": "2026-12-23 16:26:41 UTC",
+    "age_seconds": 1.1671748161315918,
     "stale": false,
     "stale_reason": "",
     "error": "",
@@ -15,7 +15,7 @@
       "kernel_release": "7.3.9-ogc1.1.fc45.x86_64",
       "os": "TGOS (Bazzite-based)",
       "virtualization": "kvm",
-      "boot_id": "ebc2c550-eb41-401f-aa70-d6a341905f88"
+      "boot_id": "9b648793-3e4a-4e0d-b713-dce409625176"
     }
   },
   "platform": {
@@ -831,7 +831,7 @@
           "basis_label": "MEASURED",
           "provenance": "local",
           "provenance_label": "Local verification",
-          "detail": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; no published list names the deployment 88def4c4fdb260c0... (deployments.json (2 entries, SHA-256 cfc205181f28de56...) + 2 installed deployment list(s) (2 entries in all)). Shown, not counted (D-121).",
+          "detail": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; no published list names the deployment 74ad452c56f0a7cb... (deployments.json (2 entries, SHA-256 cfc205181f28de56...) + 2 installed deployment list(s) (2 entries in all)). Shown, not counted (D-121).",
           "remediation": "Nothing to do for the verdict: K-11 is not counted. A TGOS release that pins its deployment (D-115) is needed first.",
           "requirement": "TGOS-K-11",
           "eac_v2": false,
@@ -841,18 +841,18 @@
             "reference": "deployments.json (2 entries, SHA-256 cfc205181f28de56...) + 2 installed deployment list(s) (2 entries in all)",
             "problems": [
               "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root",
-              "no published list names the deployment 88def4c4fdb260c0... (deployments.json (2 entries, SHA-256 cfc205181f28de56...) + 2 installed deployment list(s) (2 entries in all))"
+              "no published list names the deployment 74ad452c56f0a7cb... (deployments.json (2 entries, SHA-256 cfc205181f28de56...) + 2 installed deployment list(s) (2 entries in all))"
             ],
             "words": [
               "enter-initrd",
               "tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,y...",
-              "tgos-deployment:composefs-verity:cfs-sha256:88def4c4fdb260c0...",
+              "tgos-deployment:composefs-verity:cfs-sha256:74ad452c56f0a7cb...",
               "leave-initrd",
               "sysinit",
               "ready"
             ],
             "mode": "composefs-verity",
-            "cfs_sha256": "88def4c4fdb260c0f1edb81138b86b75d171d7a03d9696847f441181d9c28285",
+            "cfs_sha256": "74ad452c56f0a7cb955e632a6a51c29958f2f06285ffa32c9bb8b38288f4002b",
             "matched": null
           }
         },
@@ -867,7 +867,7 @@
           "basis_label": "MEASURED",
           "provenance": "local",
           "provenance_label": "Local verification",
-          "detail": "Of the 92 IMA entries after boot_aggregate that the TPM binds, 88 are module files and 0 modules loaded from memory that TGOS published for 7.3.9-ogc1.1.fc45.x86_64, and no entry is of another module. The start measured critical data (entry 1 is the kernel's version), so modules loaded from memory left entries too, under the kernel's own IMA rules. An entry means a module was read for loading; a module loaded before IMA started is not recorded, and nor is one loaded after a signed IMA policy replaced those rules without recording itself (D-133). Read from this PC's own lists, which root can change, as every local check trusts root. Shown, not counted (D-133).",
+          "detail": "Of the 93 IMA entries after boot_aggregate that the TPM binds, 89 are module files and 0 modules loaded from memory that TGOS published for 7.3.9-ogc1.1.fc45.x86_64, and no entry is of another module. The start measured critical data (entry 1 is the kernel's version), so modules loaded from memory left entries too, under the kernel's own IMA rules. An entry means a module was read for loading; a module loaded before IMA started is not recorded, and nor is one loaded after a signed IMA policy replaced those rules without recording itself (D-133). Read from this PC's own lists, which root can change, as every local check trusts root. Shown, not counted (D-133).",
           "remediation": "",
           "requirement": "TGOS-IMA-1",
           "eac_v2": false,
@@ -879,8 +879,8 @@
             "skipped": [],
             "problems": [],
             "list": "7.3.9-ogc1.1.fc45.x86_64 (tgos, tgos-nvidia; 0.1.10; 5139 module files)",
-            "judged": 92,
-            "files_known": 88,
+            "judged": 93,
+            "files_known": 89,
             "buffers_known": 0,
             "unknown": [],
             "unknown_count": 0,
@@ -1007,7 +1007,7 @@
       "basis_label": "MEASURED",
       "provenance": "local",
       "provenance_label": "Local verification",
-      "detail": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; no published list names the deployment 88def4c4fdb260c0... (deployments.json (2 entries, SHA-256 cfc205181f28de56...) + 2 installed deployment list(s) (2 entries in all)). Shown, not counted (D-121).",
+      "detail": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; no published list names the deployment 74ad452c56f0a7cb... (deployments.json (2 entries, SHA-256 cfc205181f28de56...) + 2 installed deployment list(s) (2 entries in all)). Shown, not counted (D-121).",
       "remediation": "Nothing to do for the verdict: K-11 is not counted. A TGOS release that pins its deployment (D-115) is needed first.",
       "requirement": "TGOS-K-11",
       "eac_v2": false,
@@ -1017,18 +1017,18 @@
         "reference": "deployments.json (2 entries, SHA-256 cfc205181f28de56...) + 2 installed deployment list(s) (2 entries in all)",
         "problems": [
           "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root",
-          "no published list names the deployment 88def4c4fdb260c0... (deployments.json (2 entries, SHA-256 cfc205181f28de56...) + 2 installed deployment list(s) (2 entries in all))"
+          "no published list names the deployment 74ad452c56f0a7cb... (deployments.json (2 entries, SHA-256 cfc205181f28de56...) + 2 installed deployment list(s) (2 entries in all))"
         ],
         "words": [
           "enter-initrd",
           "tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,y...",
-          "tgos-deployment:composefs-verity:cfs-sha256:88def4c4fdb260c0...",
+          "tgos-deployment:composefs-verity:cfs-sha256:74ad452c56f0a7cb...",
           "leave-initrd",
           "sysinit",
           "ready"
         ],
         "mode": "composefs-verity",
-        "cfs_sha256": "88def4c4fdb260c0f1edb81138b86b75d171d7a03d9696847f441181d9c28285",
+        "cfs_sha256": "74ad452c56f0a7cb955e632a6a51c29958f2f06285ffa32c9bb8b38288f4002b",
         "matched": null
       }
     },

@@ -450,8 +450,8 @@ keys keys all
 | `published-VERSION` (alone, no cases after it) | a PC with that published version, which then uses GitHub's real registry: `lab/github-update-test.sh` and `lab/github-nvidia-test.sh`, step 7 of [Publishing a version](#publishing-a-version). The branch must have the version that `stable` gives |
 | `on-this-build` | a PC with the whole image, built on that machine from this branch on the desktop base of `lab/bases.sh`, which comes in with Universal Blue's signature only: for a new base, before it is on `dev`. The digest differs from GitHub's build |
 | `memory` | no PC: a small VM with the Bazzite base's kernel that runs out of memory while stand-ins for a game and the desktop draw frames, for each `SCENARIO.SETTING` that follows ([bench/memshort/run.py](../bench/memshort/run.py)) |
-| `kernel-layer [ROUNDS]` | no PC: a small VM with the base's kernel whose code is sealed from outside, while a stand-in for a broken-into kernel tries to change it, and what the seal costs ([lab/kernel-layer/run.py](../lab/kernel-layer/run.py), E-571, E-573) |
-| `kernel-layer-whole [audit] [seal]` | a PC with the newest developer build, whose kernel is watched or sealed from outside while ordinary things are done ([lab/kernel-layer/whole.py](../lab/kernel-layer/whole.py), E-572) |
+| `kernel-layer [ROUNDS]` | no PC: a small VM with the base's kernel whose code is sealed from outside, or whose changes are checked one by one, while a stand-in for a broken-into kernel tries to change it, and what that costs ([lab/kernel-layer/run.py](../lab/kernel-layer/run.py), E-571, E-573, E-575) |
+| `kernel-layer-whole [audit] [seal] [check]` | a PC with the newest developer build, whose kernel is watched, sealed or checked from outside while ordinary things are done ([lab/kernel-layer/whole.py](../lab/kernel-layer/whole.py), E-572, E-576) |
 | `to-this-build` | a PC with the newest developer build, and a registry with the image built from this branch, for the cases marked `--before`: the update across a change of the base |
 | `to-this-build-from-VERSION` | the same, but the PC has that published version: the update of a PC that skipped the versions between |
 | `compare-bases VERSION` | no PC: the two Bazzite bases of that version against those of this branch (`lab/compare-bases/`); the output is in the log, packed |
@@ -466,7 +466,7 @@ published, and the workflow has no secrets and read access only. The PC in the V
 
 ### The release run on GitHub's machines
 
-Used for 0.1.10: the third candidate passed every step on 2026-12-23, in 2 hours and 25 minutes (E-506). The first two candidates stopped, one at a fault in a lab test (E-502) and one at a wrong entry in a list (E-505).
+Used for 0.1.10: the third candidate passed every step on 2026-12-23, in 2 hours and 25 minutes (E-506), and the fourth, which is released, in 3 hours and 25 minutes on a slower machine (E-509). The first two candidates stopped, one at a fault in a lab test (E-502) and one at a wrong entry in a list (E-505).
 
 [.github/workflows/lab-release.yml](../.github/workflows/lab-release.yml) makes [the whole release run](#a-release) on one of these machines, in the
 same container that the lab has on a PC (`lab/host-container.sh`), so nobody's PC is needed for it. One line with the version before in
@@ -759,7 +759,8 @@ and `main`: a verifier acts on it once its own list has it, and a PC's `tgos sta
 1. Commit the evidence of the release run and `release/tested-images.json` (for 0.1.7: 09bf0bb). From then until the tag is
    pushed, change nothing that goes into the images or their build (`image/`, `src/`, `data/`, `packaging/`,
    `lab/image-build.sh`, `lab/lib.sh`, `lab/bases.sh`, `lab/ublue-os.pub`): GitHub must build exactly what the lab tested.
-   Wait for its unit tests to pass. They fail when the version's kernel has not been examined
+   Wait for its unit tests to pass. `tests.yml` runs them only for a pull request, so a release line needs one, for example from
+   the records' branch into the candidate's own branch, closed without a merge when the tag is there. They fail when the version's kernel has not been examined
    ([Changing the base](#changing-the-base), [D-127](decisions.md#d-127)).
 2. If you want, a trial build first: "Run workflow" without a version. Last done for 0.1.6, run 48471839540, with the same
    two digests ([record](../evidence/M4/0.1.6/github-publish.txt), line 44).
@@ -840,8 +841,8 @@ and `main`: a verifier acts on it once its own list has it, and a PC's `tgos sta
 
    OLD-UNATTENDED-ISO is the previous version's `…-LAB-unattended.iso`; `--by-itself` is for a previous version that already
    follows the published address (0.1.6 and later). For 0.1.7 both passed, 33 and 17 checks, from 17:23 UTC on (E-059 c and d).
-8. Bring `main` to the released commit. For 0.1.7, `main` was merged into the developer line and then moved forward to it
-   ([branches](#branches)).
+8. Bring `main` to the released commit: merge the tag into a branch from `main` and open a pull request (0.1.9: #266). Never move `main`
+   to `dev` when `dev` already holds work for a later version. Merge the tag into `dev` too ([branches](#branches)).
 
 An installed PC looks at `stable` once a day. **To take a bad version back, publish the older content as a new version with a
 higher number.** From the version after 0.1.10 on, a PC does not take a version with a lower number by itself
@@ -889,7 +890,8 @@ python3 -I tools/bootfiles.py verify
 
 Each `NEW_..._BASE` is the pinned reference from `lab/bases.sh` (`ghcr.io/ublue-os/bazzite@sha256:...`). `--registry` streams
 only the kernel and initramfs layers, and for a TGOS image also the layers TGOS's own build added (E-257, [record](../evidence/fixes/registry-own-layers/README.md));
-Bazzite's layers are zstd, so the `zstd` command must be installed. It checks every digest; `--root DIR` reads a mounted image instead (`podman image mount`). Both also read the kernel's
+Bazzite's layers are zstd, so the `zstd` command must be installed. It checks every digest; `--root DIR` reads a mounted image instead (`podman image mount`). `add` also reads from the
+initramfs whether it writes the security state into the TPM's record (`records_state`, [D-331](decisions.md#d-331)). Both also read the kernel's
 `usr/lib/modules/<version>/config`: `add` refuses a kernel built with an initramfs, kernel parameters or a boot
 configuration of its own, because K-10's D-125 rule does not hold for it, and the image build stops on such a kernel too
 (E-254, [record](../evidence/fixes/ki150/README.md#the-build-gate-e-254)). The file is taken only when it is the config the

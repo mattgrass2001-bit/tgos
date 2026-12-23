@@ -329,9 +329,9 @@ def test_an_initrd_older_than_e377_leaves_k13_unknown_and_k11_unchanged():
     assert c["K-11"].status == PASS and c["K-13"].status == UNKNOWN and "older than E-377" in c["K-13"].detail
 
 
-def test_k13_needs_k11s_preconditions():
+def test_k13_needs_a_record_and_k11s_other_preconditions():
     c, _ = T.appraise(words=WITH, pins=False)
-    assert c["K-13"].status == UNKNOWN and "pins_deployment" in c["K-13"].detail
+    assert c["K-13"].status == UNKNOWN and "records_state" in c["K-13"].detail
     c, _ = T.appraise(words=WITH, pcr11=None)
     assert c["K-13"].status == UNKNOWN and "not TPM-bound" in c["K-13"].detail
     c, _ = T.appraise(words=WITH, log=None)
