@@ -1,0 +1,383 @@
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[    0.833495] virt/tdx: TDX not supported by the host platform
+P+q6E616D65\[    5.445237] systemd[1]: Failed to initialize kmod context: Operation not supported
+[18t7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J]3008;start=ffdff19a8c0348aebac9deed972961c4;user=root;hostname=annas-pc;machineid=0123456789abcdef0123456789abcdef;bootid=9bc0bde09f1a4cac99aee946d26fdbf4;pid=1;pidfdid=1;comm=systemd;type=boot\P+q6E616D65\tgos-crash-report: automatic restart after a crash of this start: no: the crash of an earlier start could not be read
+tgos-crash-report: automatic restart after a crash of this start: yes
+P+q6E616D65\P+q6E616D65\P+q6E616D65\tgos-panic-restart-end: the health check passed; kernel.panic is '0' again (the system's own setting)
+tgos-panic-restart-end: a kernel panic is kept in the firmware (242008 bytes free) and restarts the PC after 10 s
+P+q6E616D65\LAB 15.87  start 1: tgos-crash-report active success 0 
+LAB 16.18  start 1: tgos-crash-shutdown active success 0 
+LAB 16.48  start 1: systemd-pstore inactive success 0 
+LAB 16.79  start 1: tgos-panic-restart-end active success 0 
+LAB 17.04  start 1: allow='yes' kernel.panic=10 store=efi_pstore kmsg_bytes=4096 room=242008*1
+LAB 17.15    /run/tgos-crash:
+LAB 17.20    total 8
+LAB 17.24    drwxr-xr-x 2 root root  80 Dec 23 07:02 .
+LAB 17.28    drwxr-xr-x 7 root root 140 Dec 23 07:02 ..
+LAB 17.32    -rw-r--r-- 1 root root   4 Dec 23 07:02 allow
+LAB 17.36    -rw-r--r-- 1 root root   3 Dec 23 07:02 restart
+LAB 17.40    
+LAB 17.44    /var/lib/tgos:
+LAB 17.48    total 0
+LAB 17.52    drwxr-xr-x 1 root root 26 Dec 23 07:02 .
+LAB 17.56    drwxr-xr-x 1 root root  8 Dec 23 07:02 ..
+LAB 17.60    drwxr-xr-x 1 root root 34 Dec 23 07:02 crash
+LAB 17.64    drwxr-xr-x 1 root root  0 Dec 23 07:02 problems
+LAB 17.68    
+LAB 17.72    /var/lib/tgos/crash:
+LAB 17.76    total 8
+LAB 17.80    drwxr-xr-x 1 root root  34 Dec 23 07:02 .
+LAB 17.84    drwxr-xr-x 1 root root  26 Dec 23 07:02 ..
+LAB 17.88    -rw------- 1 root root  37 Dec 23 07:02 armed
+LAB 17.92    -rw------- 1 root root 161 Dec 23 07:02 session.json
+LAB 17.96    
+LAB 18.01    /var/lib/tgos/problems:
+LAB 18.05    total 0
+LAB 18.09    drwxr-xr-x 1 root root  0 Dec 23 07:02 .
+LAB 18.13    drwxr-xr-x 1 root root 26 Dec 23 07:02 ..
+{"boot_id": "9bc0bde0-9f1a-4cac-99ae-e946d26fdbf4", "version": "0.1.99", "kernel": "7.3.9-ogc1.1.fc45.x86_64", "started": "2026-12-23T07:02:24Z", "open_ends": 0}
+LAB 22.01  start 1: 29,56,111 5000 16
+LAB 22.05  keys 2000 ctrl-alt-delete
+LAB 31.13  start 1: still running after two seconds
+LAB 31.18  keys 7000 ctrl-alt-delete-a
+LAB 41.26  start 1: still running after a fourth key
+LAB 41.31  keys 7000 ctrl_r-alt-delete
+LAB 51.39  start 1: still running after the right Ctrl key
+LAB 51.43  keys 7000 ctrl-alt-delete
+LAB 55.51  start 1: still running after four seconds
+P+q6E616D65\P+q6E616D65\tgos-panic-restart-end: the shutdown has begun: a kernel panic does not restart the PC any more
+P+q6E616D65\tgos-crash-report: noted that a shutdown began
+LAB 65.06  start 1: shutdown, kernel.panic=0 store=efi_pstore {"boot_id": "9bc0bde0-9f1a-4cac-99ae-e946d26fdbf4", "version": "0.1.99", "kernel": "7.3.9-ogc1.1.fc45.x86_64", "started": "2026-12-23T07:02:24Z", "open_ends": 0} stopping-9bc0bde0-9f1a-4cac-99ae-e946d26fdbf4
+]3008;end=ffdff19a8c0348aebac9deed972961c4\[   65.729107] reboot: Restarting system
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[    0.836312] virt/tdx: TDX not supported by the host platform
+P+q6E616D65\[    7.189509] systemd[1]: Failed to initialize kmod context: Operation not supported
+[18t7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J]3008;start=1eda1ae76bf84cd5813bb1a62d1b8181;user=root;hostname=annas-pc;machineid=0123456789abcdef0123456789abcdef;bootid=964c44448a514d7db2bfb5f32668bf89;pid=1;pidfdid=1;comm=systemd;type=boot\P+q6E616D65\tgos-crash-report: automatic restart after a crash of this start: no: the crash of an earlier start could not be read
+tgos-crash-report: automatic restart after a crash of this start: yes
+P+q6E616D65\P+q6E616D65\P+q6E616D65\tgos-panic-restart-end: the health check passed; kernel.panic is '0' again (the system's own setting)
+tgos-panic-restart-end: a kernel panic is kept in the firmware (238624 bytes free) and restarts the PC after 10 s
+P+q6E616D65\LAB 16.17  start 2: tgos-crash-report active success 0 
+LAB 16.46  start 2: tgos-crash-shutdown active success 0 
+LAB 16.74  start 2: systemd-pstore inactive success 0 
+LAB 17.03  start 2: tgos-panic-restart-end active success 0 
+LAB 17.29  start 2: allow='yes' kernel.panic=10 store=efi_pstore kmsg_bytes=4096 room=238624*1
+LAB 17.40    /run/tgos-crash:
+LAB 17.44    total 8
+LAB 17.48    drwxr-xr-x 2 root root  80 Dec 23 07:03 .
+LAB 17.52    drwxr-xr-x 7 root root 140 Dec 23 07:03 ..
+LAB 17.57    -rw-r--r-- 1 root root   4 Dec 23 07:03 allow
+LAB 17.61    -rw-r--r-- 1 root root   3 Dec 23 07:03 restart
+LAB 17.65    
+LAB 17.69    /var/lib/tgos:
+LAB 17.73    total 0
+LAB 17.78    drwxr-xr-x 1 root root 26 Dec 23 07:02 .
+LAB 17.82    drwxr-xr-x 1 root root  8 Dec 23 07:02 ..
+LAB 17.86    drwxr-xr-x 1 root root 34 Dec 23 07:03 crash
+LAB 17.90    drwxr-xr-x 1 root root  0 Dec 23 07:02 problems
+LAB 17.94    
+LAB 17.98    /var/lib/tgos/crash:
+LAB 18.02    total 8
+LAB 18.06    drwxr-xr-x 1 root root  34 Dec 23 07:03 .
+LAB 18.10    drwxr-xr-x 1 root root  26 Dec 23 07:02 ..
+LAB 18.14    -rw------- 1 root root  37 Dec 23 07:03 armed
+LAB 18.19    -rw------- 1 root root 161 Dec 23 07:03 session.json
+LAB 18.23    
+LAB 18.27    /var/lib/tgos/problems:
+LAB 18.31    total 0
+LAB 18.35    drwxr-xr-x 1 root root  0 Dec 23 07:02 .
+LAB 18.39    drwxr-xr-x 1 root root 26 Dec 23 07:02 ..
+{"boot_id": "964c4444-8a51-4d7d-b2bf-b5f32668bf89", "version": "0.1.99", "kernel": "7.3.9-ogc1.1.fc45.x86_64", "started": "2026-12-23T07:03:48Z", "open_ends": 0}
+LAB 22.04  keys 7000 ctrl-alt-delete
+LAB 26.11  start 2: still running after four seconds
+P+q6E616D65\P+q6E616D65\tgos-panic-restart-end: the shutdown has begun: a kernel panic does not restart the PC any more
+P+q6E616D65\tgos-crash-report: noted that a shutdown began
+LAB 35.31  start 2: the shutdown hangs
+LAB 35.36  keys 1000 ctrl-alt-delete
+[   35.457734] sysrq: Resetting
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[    0.896629] virt/tdx: TDX not supported by the host platform
+P+q6E616D65\[    6.358819] systemd[1]: Failed to initialize kmod context: Operation not supported
+[18t7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J]3008;start=007cc89986c34f15859229010d0f2fe6;user=root;hostname=annas-pc;machineid=0123456789abcdef0123456789abcdef;bootid=119a0ac897a24d4a9bf29c82d97907c2;pid=1;pidfdid=1;comm=systemd;type=boot\P+q6E616D65\tgos-crash-report: automatic restart after a crash of this start: no: the crash of an earlier start could not be read
+tgos-crash-report: automatic restart after a crash of this start: yes
+P+q6E616D65\P+q6E616D65\P+q6E616D65\tgos-panic-restart-end: the health check passed; kernel.panic is '0' again (the system's own setting)
+tgos-panic-restart-end: a kernel panic is kept in the firmware (235240 bytes free) and restarts the PC after 10 s
+P+q6E616D65\LAB 16.62  start 3: tgos-crash-report active success 0 
+LAB 16.93  start 3: tgos-crash-shutdown active success 0 
+LAB 17.25  start 3: systemd-pstore inactive success 0 
+LAB 17.60  start 3: tgos-panic-restart-end active success 0 
+LAB 17.89  start 3: allow='yes' kernel.panic=10 store=efi_pstore kmsg_bytes=4096 room=235240*1
+LAB 18.02    /run/tgos-crash:
+LAB 18.07    total 8
+LAB 18.11    drwxr-xr-x 2 root root  80 Dec 23 07:04 .
+LAB 18.16    drwxr-xr-x 7 root root 140 Dec 23 07:04 ..
+LAB 18.21    -rw-r--r-- 1 root root   4 Dec 23 07:04 allow
+LAB 18.25    -rw-r--r-- 1 root root   3 Dec 23 07:04 restart
+LAB 18.30    
+LAB 18.35    /var/lib/tgos:
+LAB 18.39    total 0
+LAB 18.44    drwxr-xr-x 1 root root 26 Dec 23 07:02 .
+LAB 18.48    drwxr-xr-x 1 root root  8 Dec 23 07:02 ..
+LAB 18.53    drwxr-xr-x 1 root root 34 Dec 23 07:04 crash
+LAB 18.57    drwxr-xr-x 1 root root  0 Dec 23 07:02 problems
+LAB 18.62    
+LAB 18.67    /var/lib/tgos/crash:
+LAB 18.71    total 8
+LAB 18.76    drwxr-xr-x 1 root root  34 Dec 23 07:04 .
+LAB 18.80    drwxr-xr-x 1 root root  26 Dec 23 07:02 ..
+LAB 18.85    -rw------- 1 root root  37 Dec 23 07:04 armed
+LAB 18.90    -rw------- 1 root root 161 Dec 23 07:04 session.json
+LAB 18.94    
+LAB 18.99    /var/lib/tgos/problems:
+LAB 19.04    total 0
+LAB 19.08    drwxr-xr-x 1 root root  0 Dec 23 07:02 .
+LAB 19.13    drwxr-xr-x 1 root root 26 Dec 23 07:02 ..
+{"boot_id": "119a0ac8-97a2-4d4a-9bf2-9c82d97907c2", "version": "0.1.99", "kernel": "7.3.9-ogc1.1.fc45.x86_64", "started": "2026-12-23T07:04:24Z", "open_ends": 0}
+LAB 23.45  start 3: the unit ran again: 29,56,111
+LAB 23.48  keys 7000 ctrl-alt-delete
+LAB 27.56  start 3: still running after four seconds
+P+q6E616D65\P+q6E616D65\tgos-panic-restart-end: the shutdown has begun: a kernel panic does not restart the PC any more
+P+q6E616D65\tgos-crash-report: noted that a shutdown began
+LAB 36.83  start 3: shutdown, kernel.panic=0 store=efi_pstore {"boot_id": "119a0ac8-97a2-4d4a-9bf2-9c82d97907c2", "version": "0.1.99", "kernel": "7.3.9-ogc1.1.fc45.x86_64", "started": "2026-12-23T07:04:24Z", "open_ends": 0} stopping-119a0ac8-97a2-4d4a-9bf2-9c82d97907c2
+]3008;end=007cc89986c34f15859229010d0f2fe6\[   37.410069] reboot: Restarting system
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[    0.871318] virt/tdx: TDX not supported by the host platform
+P+q6E616D65\[    7.999880] systemd[1]: Failed to initialize kmod context: Operation not supported
+[18t7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J]3008;start=b8b09efeb42c4e459831c22211233c79;user=root;hostname=annas-pc;machineid=0123456789abcdef0123456789abcdef;bootid=dc53136471624a83804d4dbebbd597c0;pid=1;pidfdid=1;comm=systemd;type=boot\P+q6E616D65\tgos-crash-report: automatic restart after a crash of this start: no: the crash of an earlier start could not be read
+tgos-crash-report: automatic restart after a crash of this start: yes
+P+q6E616D65\P+q6E616D65\P+q6E616D65\tgos-panic-restart-end: the health check passed; kernel.panic is '0' again (the system's own setting)
+tgos-panic-restart-end: a kernel panic is kept in the firmware (231856 bytes free) and restarts the PC after 10 s
+P+q6E616D65\LAB 18.03  start 4: tgos-crash-report active success 0 
+LAB 18.34  start 4: tgos-crash-shutdown active success 0 
+LAB 18.64  start 4: systemd-pstore inactive success 0 
+LAB 18.95  start 4: tgos-panic-restart-end active success 0 
+LAB 19.19  start 4: allow='yes' kernel.panic=10 store=efi_pstore kmsg_bytes=4096 room=231856*1
+LAB 19.30    /run/tgos-crash:
+LAB 19.34    total 8
+LAB 19.38    drwxr-xr-x 2 root root  80 Dec 23 07:05 .
+LAB 19.42    drwxr-xr-x 7 root root 140 Dec 23 07:05 ..
+LAB 19.46    -rw-r--r-- 1 root root   4 Dec 23 07:05 allow
+LAB 19.50    -rw-r--r-- 1 root root   3 Dec 23 07:05 restart
+LAB 19.54    
+LAB 19.58    /var/lib/tgos:
+LAB 19.62    total 0
+LAB 19.66    drwxr-xr-x 1 root root 26 Dec 23 07:02 .
+LAB 19.70    drwxr-xr-x 1 root root  8 Dec 23 07:02 ..
+LAB 19.74    drwxr-xr-x 1 root root 34 Dec 23 07:05 crash
+LAB 19.78    drwxr-xr-x 1 root root  0 Dec 23 07:02 problems
+LAB 19.82    
+LAB 19.86    /var/lib/tgos/crash:
+LAB 19.90    total 8
+LAB 19.94    drwxr-xr-x 1 root root  34 Dec 23 07:05 .
+LAB 19.98    drwxr-xr-x 1 root root  26 Dec 23 07:02 ..
+LAB 20.02    -rw------- 1 root root  37 Dec 23 07:05 armed
+LAB 20.06    -rw------- 1 root root 161 Dec 23 07:05 session.json
+LAB 20.10    
+LAB 20.14    /var/lib/tgos/problems:
+LAB 20.18    total 0
+LAB 20.22    drwxr-xr-x 1 root root  0 Dec 23 07:02 .
+LAB 20.26    drwxr-xr-x 1 root root 26 Dec 23 07:02 ..
+{"boot_id": "dc531364-7162-4a83-804d-4dbebbd597c0", "version": "0.1.99", "kernel": "7.3.9-ogc1.1.fc45.x86_64", "started": "2026-12-23T07:05:22Z", "open_ends": 0}
+LAB 23.95  keys 200 a
+LAB 27.03  keys 7000 ctrl-alt-delete
+LAB 31.11  start 4: still running after four seconds
+LAB 57.22  start 4: the keys did nothing
+[0;1;31mFailed to connect to system scope bus via local transport: No such file or directory[0m
+[0;1;31mFailed to connect to system scope bus via local transport: No such file or directory[0m
+P+q6E616D65\P+q6E616D65\tgos-panic-restart-end: the shutdown has begun: a kernel panic does not restart the PC any more
+P+q6E616D65\tgos-crash-report: noted that a shutdown began
+LAB 66.87  start 4: shutdown, kernel.panic=0 store=efi_pstore {"boot_id": "dc531364-7162-4a83-804d-4dbebbd597c0", "version": "0.1.99", "kernel": "7.3.9-ogc1.1.fc45.x86_64", "started": "2026-12-23T07:05:22Z", "open_ends": 0} stopping-dc531364-7162-4a83-804d-4dbebbd597c0
+]3008;end=b8b09efeb42c4e459831c22211233c79\[   67.783877] reboot: Restarting system
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[    0.585078] virt/tdx: TDX not supported by the host platform
+P+q6E616D65\[    6.176626] systemd[1]: Failed to initialize kmod context: Operation not supported
+[18t7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J]3008;start=f00839a914e44619885de02cec9a3c50;user=root;hostname=annas-pc;machineid=0123456789abcdef0123456789abcdef;bootid=9529f7a1c58b4cc88eda115779c9064a;pid=1;pidfdid=1;comm=systemd;type=boot\P+q6E616D65\tgos-crash-report: automatic restart after a crash of this start: no: the crash of an earlier start could not be read
+tgos-crash-report: automatic restart after a crash of this start: yes
+P+q6E616D65\P+q6E616D65\P+q6E616D65\tgos-panic-restart-end: the health check passed; kernel.panic is '0' again (the system's own setting)
+tgos-panic-restart-end: a kernel panic is kept in the firmware (228472 bytes free) and restarts the PC after 10 s
+P+q6E616D65\LAB 17.22  start 5: tgos-crash-report active success 0 
+LAB 17.57  start 5: tgos-crash-shutdown active success 0 
+LAB 17.92  start 5: systemd-pstore inactive success 0 
+LAB 18.27  start 5: tgos-panic-restart-end active success 0 
+LAB 18.56  start 5: allow='yes' kernel.panic=10 store=efi_pstore kmsg_bytes=4096 room=228472*1
+LAB 18.69    /run/tgos-crash:
+LAB 18.73    total 8
+LAB 18.78    drwxr-xr-x 2 root root  80 Dec 23 07:06 .
+LAB 18.82    drwxr-xr-x 7 root root 140 Dec 23 07:06 ..
+LAB 18.87    -rw-r--r-- 1 root root   4 Dec 23 07:06 allow
+LAB 18.91    -rw-r--r-- 1 root root   3 Dec 23 07:06 restart
+LAB 18.96    
+LAB 19.01    /var/lib/tgos:
+LAB 19.06    total 0
+LAB 19.11    drwxr-xr-x 1 root root 26 Dec 23 07:02 .
+LAB 19.15    drwxr-xr-x 1 root root  8 Dec 23 07:02 ..
+LAB 19.24    drwxr-xr-x 1 root root 34 Dec 23 07:06 crash
+LAB 19.29    drwxr-xr-x 1 root root  0 Dec 23 07:02 problems
+LAB 19.35    
+LAB 19.40    /var/lib/tgos/crash:
+LAB 19.44    total 8
+LAB 19.49    drwxr-xr-x 1 root root  34 Dec 23 07:06 .
+LAB 19.53    drwxr-xr-x 1 root root  26 Dec 23 07:02 ..
+LAB 19.58    -rw------- 1 root root  37 Dec 23 07:06 armed
+LAB 19.63    -rw------- 1 root root 161 Dec 23 07:06 session.json
+LAB 19.67    
+LAB 19.72    /var/lib/tgos/problems:
+LAB 19.77    total 0
+LAB 19.81    drwxr-xr-x 1 root root  0 Dec 23 07:02 .
+LAB 19.86    drwxr-xr-x 1 root root 26 Dec 23 07:02 ..
+{"boot_id": "9529f7a1-c58b-4cc8-8eda-115779c9064a", "version": "0.1.99", "kernel": "7.3.9-ogc1.1.fc45.x86_64", "started": "2026-12-23T07:06:33Z", "open_ends": 0}
+LAB 23.64  keys 100 ctrl-alt-print
+LAB 25.73  keys 7000 ctrl-alt
+P+q6E616D65\P+q6E616D65\tgos-panic-restart-end: the shutdown has begun: a kernel panic does not restart the PC any more
+P+q6E616D65\tgos-crash-report: noted that a shutdown began
+LAB 39.28  start 5: shutdown, kernel.panic=0 store=efi_pstore {"boot_id": "9529f7a1-c58b-4cc8-8eda-115779c9064a", "version": "0.1.99", "kernel": "7.3.9-ogc1.1.fc45.x86_64", "started": "2026-12-23T07:06:33Z", "open_ends": 0} stopping-9529f7a1-c58b-4cc8-8eda-115779c9064a
+]3008;end=f00839a914e44619885de02cec9a3c50\[   39.924828] reboot: Restarting system
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[    0.917480] virt/tdx: TDX not supported by the host platform
+P+q6E616D65\[    7.069472] systemd[1]: Failed to initialize kmod context: Operation not supported
+[18t7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J]3008;start=fa5b5006aa014cb08ebc4a76931f8cde;user=root;hostname=annas-pc;machineid=0123456789abcdef0123456789abcdef;bootid=427202476ef64d1e8e67b151899f818a;pid=1;pidfdid=1;comm=systemd;type=boot\P+q6E616D65\tgos-crash-report: automatic restart after a crash of this start: no: the crash of an earlier start could not be read
+tgos-crash-report: automatic restart after a crash of this start: yes
+P+q6E616D65\P+q6E616D65\P+q6E616D65\tgos-panic-restart-end: the health check passed; kernel.panic is '0' again (the system's own setting)
+tgos-panic-restart-end: a kernel panic is kept in the firmware (225088 bytes free) and restarts the PC after 10 s
+P+q6E616D65\LAB 16.03  start 6: tgos-crash-report active success 0 
+LAB 16.31  start 6: tgos-crash-shutdown active success 0 
+LAB 16.58  start 6: systemd-pstore inactive success 0 
+LAB 16.86  start 6: tgos-panic-restart-end active success 0 
+LAB 17.08  start 6: allow='yes' kernel.panic=10 store=efi_pstore kmsg_bytes=4096 room=225088*1
+LAB 17.18    /run/tgos-crash:
+LAB 17.21    total 8
+LAB 17.25    drwxr-xr-x 2 root root  80 Dec 23 07:07 .
+LAB 17.28    drwxr-xr-x 7 root root 140 Dec 23 07:07 ..
+LAB 17.32    -rw-r--r-- 1 root root   4 Dec 23 07:07 allow
+LAB 17.36    -rw-r--r-- 1 root root   3 Dec 23 07:07 restart
+LAB 17.39    
+LAB 17.43    /var/lib/tgos:
+LAB 17.46    total 0
+LAB 17.50    drwxr-xr-x 1 root root 26 Dec 23 07:02 .
+LAB 17.53    drwxr-xr-x 1 root root  8 Dec 23 07:02 ..
+LAB 17.57    drwxr-xr-x 1 root root 34 Dec 23 07:07 crash
+LAB 17.60    drwxr-xr-x 1 root root  0 Dec 23 07:02 problems
+LAB 17.64    
+LAB 17.68    /var/lib/tgos/crash:
+LAB 17.71    total 8
+LAB 17.75    drwxr-xr-x 1 root root  34 Dec 23 07:07 .
+LAB 17.78    drwxr-xr-x 1 root root  26 Dec 23 07:02 ..
+LAB 17.82    -rw------- 1 root root  37 Dec 23 07:07 armed
+LAB 17.86    -rw------- 1 root root 161 Dec 23 07:07 session.json
+LAB 17.89    
+LAB 17.93    /var/lib/tgos/problems:
+LAB 17.96    total 0
+LAB 18.00    drwxr-xr-x 1 root root  0 Dec 23 07:02 .
+LAB 18.03    drwxr-xr-x 1 root root 26 Dec 23 07:02 ..
+{"boot_id": "42720247-6ef6-4d1e-8e67-b151899f818a", "version": "0.1.99", "kernel": "7.3.9-ogc1.1.fc45.x86_64", "started": "2026-12-23T07:07:27Z", "open_ends": 0}
+LAB 21.96  keys 100 ctrl-alt-print
+LAB 24.04  keys 200 a
+LAB 26.11  keys 7000 ctrl-alt-delete
+LAB 30.18  start 6: still running after four seconds
+LAB 56.26  start 6: the keys did nothing
+[0;1;31mFailed to connect to system scope bus via local transport: No such file or directory[0m
+[0;1;31mFailed to connect to system scope bus via local transport: No such file or directory[0m
+P+q6E616D65\P+q6E616D65\tgos-panic-restart-end: the shutdown has begun: a kernel panic does not restart the PC any more
+P+q6E616D65\tgos-crash-report: noted that a shutdown began
+LAB 65.06  start 6: shutdown, kernel.panic=0 store=efi_pstore {"boot_id": "42720247-6ef6-4d1e-8e67-b151899f818a", "version": "0.1.99", "kernel": "7.3.9-ogc1.1.fc45.x86_64", "started": "2026-12-23T07:07:27Z", "open_ends": 0} stopping-42720247-6ef6-4d1e-8e67-b151899f818a
+]3008;end=fa5b5006aa014cb08ebc4a76931f8cde\[   65.681473] reboot: Restarting system
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[    0.807499] virt/tdx: TDX not supported by the host platform
+P+q6E616D65\[    6.029683] systemd[1]: Failed to initialize kmod context: Operation not supported
+[18t7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J]3008;start=ba906ae9b3d74e92ad8f3e3b2f02653a;user=root;hostname=annas-pc;machineid=0123456789abcdef0123456789abcdef;bootid=b2f85f0e81bc474891e4d9b56b1b5d2a;pid=1;pidfdid=1;comm=systemd;type=boot\P+q6E616D65\tgos-crash-report: automatic restart after a crash of this start: no: the crash of an earlier start could not be read
+tgos-crash-report: automatic restart after a crash of this start: yes
+P+q6E616D65\P+q6E616D65\P+q6E616D65\tgos-panic-restart-end: the health check passed; kernel.panic is '0' again (the system's own setting)
+tgos-panic-restart-end: a kernel panic is kept in the firmware (221704 bytes free) and restarts the PC after 10 s
+P+q6E616D65\LAB 16.16  start 7: tgos-crash-report active success 0 
+LAB 16.52  start 7: tgos-crash-shutdown active success 0 
+LAB 16.88  start 7: systemd-pstore inactive success 0 
+LAB 17.25  start 7: tgos-panic-restart-end active success 0 
+LAB 17.55  start 7: allow='yes' kernel.panic=10 store=efi_pstore kmsg_bytes=4096 room=221704*1
+LAB 17.68    /run/tgos-crash:
+LAB 17.73    total 8
+LAB 17.78    drwxr-xr-x 2 root root  80 Dec 23 07:08 .
+LAB 17.82    drwxr-xr-x 7 root root 140 Dec 23 07:08 ..
+LAB 17.87    -rw-r--r-- 1 root root   4 Dec 23 07:08 allow
+LAB 17.92    -rw-r--r-- 1 root root   3 Dec 23 07:08 restart
+LAB 17.97    
+LAB 18.02    /var/lib/tgos:
+LAB 18.06    total 0
+LAB 18.10    drwxr-xr-x 1 root root 26 Dec 23 07:02 .
+LAB 18.14    drwxr-xr-x 1 root root  8 Dec 23 07:02 ..
+LAB 18.18    drwxr-xr-x 1 root root 34 Dec 23 07:08 crash
+LAB 18.24    drwxr-xr-x 1 root root  0 Dec 23 07:02 problems
+LAB 18.28    
+LAB 18.33    /var/lib/tgos/crash:
+LAB 18.36    total 8
+LAB 18.40    drwxr-xr-x 1 root root  34 Dec 23 07:08 .
+LAB 18.44    drwxr-xr-x 1 root root  26 Dec 23 07:02 ..
+LAB 18.47    -rw------- 1 root root  37 Dec 23 07:08 armed
+LAB 18.51    -rw------- 1 root root 161 Dec 23 07:08 session.json
+LAB 18.54    
+LAB 18.58    /var/lib/tgos/problems:
+LAB 18.62    total 0
+LAB 18.65    drwxr-xr-x 1 root root  0 Dec 23 07:02 .
+LAB 18.69    drwxr-xr-x 1 root root 26 Dec 23 07:02 ..
+{"boot_id": "b2f85f0e-81bc-4748-91e4-d9b56b1b5d2a", "version": "0.1.99", "kernel": "7.3.9-ogc1.1.fc45.x86_64", "started": "2026-12-23T07:08:37Z", "open_ends": 0}
+LAB 21.81  keys 7000 ctrl-alt-delete
+P+q6E616D65\P+q6E616D65\tgos-panic-restart-end: the shutdown has begun: a kernel panic does not restart the PC any more
+P+q6E616D65\tgos-crash-report: noted that a shutdown began
+LAB 30.44  start 7: shutdown, kernel.panic=0 store=efi_pstore {"boot_id": "b2f85f0e-81bc-4748-91e4-d9b56b1b5d2a", "version": "0.1.99", "kernel": "7.3.9-ogc1.1.fc45.x86_64", "started": "2026-12-23T07:08:37Z", "open_ends": 0} stopping-b2f85f0e-81bc-4748-91e4-d9b56b1b5d2a
+]3008;end=ba906ae9b3d74e92ad8f3e3b2f02653a\[   30.995289] reboot: Restarting system
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[    0.534735] virt/tdx: TDX not supported by the host platform
+P+q6E616D65\[    5.921710] systemd[1]: Failed to initialize kmod context: Operation not supported
+[18t7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J]3008;start=5f0180abed164285854d18213575787f;user=root;hostname=annas-pc;machineid=0123456789abcdef0123456789abcdef;bootid=08c0b4e3e7694679bf582c3588cdffc0;pid=1;pidfdid=1;comm=systemd;type=boot\P+q6E616D65\tgos-crash-report: automatic restart after a crash of this start: no: the crash of an earlier start could not be read
+tgos-crash-report: automatic restart after a crash of this start: yes
+P+q6E616D65\P+q6E616D65\P+q6E616D65\tgos-panic-restart-end: the health check passed; kernel.panic is '0' again (the system's own setting)
+tgos-panic-restart-end: a kernel panic is kept in the firmware (218320 bytes free) and restarts the PC after 10 s
+P+q6E616D65\LAB 15.03  start 8: tgos-crash-report active success 0 
+LAB 15.31  start 8: tgos-crash-shutdown active success 0 
+LAB 15.59  start 8: systemd-pstore inactive success 0 
+LAB 15.88  start 8: tgos-panic-restart-end active success 0 
+LAB 16.10  start 8: allow='yes' kernel.panic=10 store=efi_pstore kmsg_bytes=4096 room=218320*1
+LAB 16.20    /run/tgos-crash:
+LAB 16.23    total 8
+LAB 16.27    drwxr-xr-x 2 root root  80 Dec 23 07:09 .
+LAB 16.30    drwxr-xr-x 7 root root 140 Dec 23 07:09 ..
+LAB 16.34    -rw-r--r-- 1 root root   4 Dec 23 07:09 allow
+LAB 16.38    -rw-r--r-- 1 root root   3 Dec 23 07:09 restart
+LAB 16.42    
+LAB 16.45    /var/lib/tgos:
+LAB 16.49    total 0
+LAB 16.53    drwxr-xr-x 1 root root 26 Dec 23 07:02 .
+LAB 16.56    drwxr-xr-x 1 root root  8 Dec 23 07:02 ..
+LAB 16.60    drwxr-xr-x 1 root root 34 Dec 23 07:09 crash
+LAB 16.64    drwxr-xr-x 1 root root  0 Dec 23 07:02 problems
+LAB 16.67    
+LAB 16.71    /var/lib/tgos/crash:
+LAB 16.75    total 8
+LAB 16.78    drwxr-xr-x 1 root root  34 Dec 23 07:09 .
+LAB 16.82    drwxr-xr-x 1 root root  26 Dec 23 07:02 ..
+LAB 16.86    -rw------- 1 root root  37 Dec 23 07:09 armed
+LAB 16.89    -rw------- 1 root root 161 Dec 23 07:09 session.json
+LAB 16.93    
+LAB 16.96    /var/lib/tgos/problems:
+LAB 17.00    total 0
+LAB 17.04    drwxr-xr-x 1 root root  0 Dec 23 07:02 .
+LAB 17.07    drwxr-xr-x 1 root root 26 Dec 23 07:02 ..
+{"boot_id": "08c0b4e3-e769-4679-bf58-2c3588cdffc0", "version": "0.1.99", "kernel": "7.3.9-ogc1.1.fc45.x86_64", "started": "2026-12-23T07:09:22Z", "open_ends": 0}
+LAB 20.49  start 8: power off
+[0;1;31mFailed to connect to system scope bus via local transport: No such file or directory[0m
+[0;1;31mFailed to connect to system scope bus via local transport: No such file or directory[0m
+P+q6E616D65\P+q6E616D65\tgos-panic-restart-end: the shutdown has begun: a kernel panic does not restart the PC any more
+P+q6E616D65\tgos-crash-report: noted that a shutdown began
+LAB 28.64  start 8: shutdown, kernel.panic=0 store=efi_pstore {"boot_id": "08c0b4e3-e769-4679-bf58-2c3588cdffc0", "version": "0.1.99", "kernel": "7.3.9-ogc1.1.fc45.x86_64", "started": "2026-12-23T07:09:22Z", "open_ends": 0} stopping-08c0b4e3-e769-4679-bf58-2c3588cdffc0
+]3008;end=5f0180abed164285854d18213575787f\[   29.202274] reboot: Power down
+LAB the machine is off
+ok: the keys are set, and SysRq is as the base has it
+ok: two seconds do nothing
+ok: nor do seven with a fourth key
+ok: nor with the right Ctrl key
+ok: nor do four with the three keys
+ok: seven do
+ok: a shutdown in order
+ok: and then a start
+ok: a shutdown that hangs
+ok: ends when the keys are pressed again
+ok: and the PC starts
+ok: the unit that runs again leaves the keys alone
+ok: and they work: not after four seconds
+ok: but after five
+ok: after a second write they do not (why the unit writes once)
+ok: after Ctrl+Alt+PrtSc, Ctrl and Alt are enough (a fault of the kernel)
+ok: and that was not the lab's own restart
+ok: or the three keys are dead (the same fault)
+ok: where the console reads the keyboard, a restart
+ok: that comes sooner, from systemd

@@ -3,7 +3,7 @@
 One report is one JSON file and, beside it, the same or more as plain text (`<id>.txt`). Two programs write them:
 
 * `tgos why --check` (tgos.whygame), as the player: a game that quit at its start or was refused by its anti-cheat. Folder
-  ~/.local/state/tgos/problems, kind "game_quit".
+  ~/.local/state/tgos/problems, kind "game_quit". And a graphics card that stopped answering (tgos.graphics), in the same folder, kind "graphics".
 * the PC's crash report, as root: a crash of the whole system. Folder /var/lib/tgos/problems, kind "system_crash". Its text file is the
   cleaned kernel log and only an administrator can read it.
 
@@ -29,7 +29,8 @@ from .evidence import strict_json_loads
 from .games import clean, shown_path
 
 FORMAT = "tgos-problem/1"
-KINDS = ("game_quit", "system_crash")
+KINDS_OF_USER, KINDS_OF_ROOT = ("game_quit", "graphics"), ("system_crash",)
+KINDS = KINDS_OF_USER + KINDS_OF_ROOT
 SYSTEM_DIR = Path("/var/lib/tgos/problems")
 USER_DIR = Path(".local/state/tgos/problems")      # below the home directory, or below $XDG_STATE_HOME
 ID = re.compile(r"[A-Za-z0-9-]{1,64}")
@@ -44,7 +45,7 @@ MAX_SECTIONS, MAX_LINES = 12, 60
 SHOWN = 30                   # reports on the dashboard's page; the newest of root's are always among them
 SHOWN_OF_ROOT = 5
 ABOUT = ("TGOS looks at what Steam and Epic's launcher write down about a game's start and end. After the end it looks at messages of the anti-cheat that lie in "
-         "files, at the system's list of crashes, and at its own security checks. It only reads files, and never touches a game. It says how sure it is, and it "
+         "files, at the system's list of crashes, at what the kernel writes about the graphics card, and at its own security checks. It only reads files, and never touches a game. It says how sure it is, and it "
          "says so when it does not know.")
 
 
@@ -201,7 +202,7 @@ def read_folder(folder: Path, owner: int, by_root: bool = False) -> tuple[list[P
                 if len(raw) > MAX_FILE:
                     raise ValueError("too large")
                 p = parse(strict_json_loads(raw.decode("utf-8")), name[:-5])
-                if p.kind != ("system_crash" if by_root else "game_quit"):          # each folder has one writer, and that one writes one kind
+                if p.kind not in (KINDS_OF_ROOT if by_root else KINDS_OF_USER):     # each folder has one writer, and that one writes only its own kinds
                     raise ValueError("a report of this kind does not belong in this folder")
             except (OSError, ValueError) as exc:
                 bad.append(f"{clean(name)}: {clean(getattr(exc, 'strerror', None) or str(exc), 120)}")
@@ -233,19 +234,22 @@ def read_all(home: Path, env=os.environ, system: Path = SYSTEM_DIR, root: int = 
 
 # --- writing the player's own ------------------------------------------------------------------------------------------------------------
 
-def _write(folder: Path, name: str, data: bytes) -> None:
+def _write(folder: Path, name: str, data: bytes, sync: bool = False) -> None:
     fd, tmp = tempfile.mkstemp(prefix=".new-", dir=folder)     # mode 0600
     try:
         with os.fdopen(fd, "wb") as f:
             f.write(data)
+            if sync:
+                f.flush()
+                os.fsync(f.fileno())
         os.replace(tmp, folder / name)
     except OSError:
         os.unlink(tmp)
         raise
 
 
-def save(p: Problem, folder: Path, keep: int = KEEP) -> Path:
-    """Write a report and its text, and remove the player's oldest ones beyond `keep`, and beyond KEEP_OF_ONE of the same game. The new one always
+def save(p: Problem, folder: Path, keep: int = KEEP, sync: bool = False) -> Path:
+    """Write a report and its text (`sync`: and wait for the disk, because the PC may be switched off next), and remove the player's oldest ones beyond `keep`, and beyond KEEP_OF_ONE of the same game. The new one always
     stays, and one with a time in the future goes first. Returns the JSON file."""
     if not ID.fullmatch(p.id):
         raise ValueError(f"not an id: {p.id!r}")
@@ -254,13 +258,13 @@ def save(p: Problem, folder: Path, keep: int = KEEP) -> Path:
     if len(data) > MAX_FILE:
         raise ValueError("too large")
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
-    _write(folder, f"{p.id}.txt", as_text(p).encode("utf-8", "replace"))   # first, so that a report never names a text that is not there
-    _write(folder, f"{p.id}.json", data)
+    _write(folder, f"{p.id}.txt", as_text(p).encode("utf-8", "replace"), sync)   # first, so that a report never names a text that is not there
+    _write(folder, f"{p.id}.json", data, sync)
     ids = {n.rsplit(".", 1)[0] for n in os.listdir(folder) if n.endswith((".json", ".txt")) and ID.fullmatch(n.rsplit(".", 1)[0]) and _age(n)} - {p.id}
     limit = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime(time.time() + AHEAD))
     newest = sorted(ids, key=lambda n: ("" if _age(n) > limit else _age(n), n), reverse=True)
-    game = p.id.partition(_age(p.id))[2]
-    same = [n for n in newest if n.partition(_age(n))[2] == game]
+    of = lambda n: n.partition(_age(n))[::2]  # noqa: E731 - what stands before the time and after it: the kind, and the game where its name has Latin letters
+    same = [n for n in newest if of(n) == of(p.id)]
     for old in {*newest[max(0, keep - 1):], *same[KEEP_OF_ONE - 1:]}:
         for end in (".json", ".txt"):
             (folder / f"{old}{end}").unlink(missing_ok=True)
