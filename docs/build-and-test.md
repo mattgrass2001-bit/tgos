@@ -693,7 +693,7 @@ those digests. The images are at `ghcr.io/OWNER/tgos` and `ghcr.io/OWNER/tgos-nv
 | Event | Jobs | Result |
 |---|---|---|
 | a pushed tag `vX.Y.Z` | `build tgos`, `build tgos-nvidia`: each image built and compared; it must equal the tested digest, or nothing is published; uploaded unsigned as `NAME:build-RUN`. Then `sign and publish`: signs exactly the tested digests as `NAME:VERSION`, and checks that the PCs of this version and of every version before accept the signature, and that another key is refused. A version that ships other keys than 0.1.10 must be signed by hand first ([D-360](decisions.md#d-360), [step 3](#publishing-a-version)): until `release/signatures/VERSION.json` is on `dev`, the job stops and says so | `tgos:VERSION`, `tgos-nvidia:VERSION`, signed. No PC follows them yet |
-| "Run workflow" by hand with `version` | `give VERSION to all PCs`: for each image, that a PC without a login can read it, that it is the tested digest, and that its signature is accepted with that version's keys and with those of the version that `stable` gives now; then both are copied to `:stable` | every installed PC takes it with its daily update |
+| "Run workflow" by hand with `version` | `give VERSION to all PCs`: for each image, that a PC without a login can read it, that it is the tested digest, and that its signature is accepted with that version's keys and with those of the version that `stable` gives now (going back past a change of keys only warns, D-360), and a warning for every earlier version whose PCs refuse it; then both are copied to `:stable` | every installed PC takes it with its daily update |
 | "Run workflow" by hand without `version` | `build tgos`, `build tgos-nvidia`: built and compared, nothing uploaded | a trial build |
 | a push to `dev` | the builds, uploaded unsigned as `NAME-dev:build-RUN`; then `publish the developer build`: signed as `NAME-dev:latest` and `NAME-dev:gCOMMIT` | developer builds, untested |
 | a pull request into `dev` or `main` from a branch of this repository that changes the image (`image/`, `src/`, `data/`, `packaging/`, the build scripts) | `.github/workflows/image-check.yml`: `build tgos`, `build tgos-nvidia` with every check of the image build (`rollback-check.py`, `udev-check.py`, ...), read access only, no secret, nothing uploaded (since 2026-12-15, E-133) | a pull request whose image does not build shows a failed check |
@@ -777,7 +777,8 @@ and `main`: a verifier acts on it once its own list has it, and a PC's `tgos sta
    a fault in the tagged commit now needs a new commit and a new version.
 
    **From the first version with new keys on ([D-360](decisions.md#d-360)):** (**[UNTESTED]** with a real version) the job `sign and publish` stops, because the version is
-   not signed yet. Give the maintainer both digests **from the release run's record** (`evidence/M5/VERSION/`), not from GitHub. The maintainer runs `sign` from
+   not signed yet. Give the maintainer both whole digests: the lines `tgos=sha256:...` and `tgos-nvidia=sha256:...` at the end of the release run's log, below "6. the digests for GitHub". Take them on the PC that ran it,
+   noted before the push; after a run on GitHub's machines there is no source apart from GitHub ([what that means](update-keys.md#at-every-release-sign-it)). The maintainer runs `sign` from
    the working stick ([guide](update-keys.md#at-every-release-sign-it)). Commit the `VERSION.json` it wrote to `release/signatures/` on `dev`, and start
    "Re-run failed jobs" on the tag's run.
 4. Add the release to `data/reference/boot-files.json` on `dev` before `stable` moves (step 6): a verifier that does not
@@ -853,7 +854,7 @@ and `main`: a verifier acts on it once its own list has it, and a PC's `tgos sta
 An installed PC looks at `stable` once a day. **To take a bad version back, publish the older content as a new version with a
 higher number.** From the version after 0.1.10 on, a PC does not take a version with a lower number by itself
 ([D-304](decisions.md#d-304)). A run by hand with an older version still helps at once: it keeps the bad version from the PCs that do
-not have it yet. It also takes PCs with 0.1.10 or an earlier version back, except two kinds of
+not have it yet. Start it on `dev` or on the newer version's tag: the list in the older tag does not know the newer version. It also takes PCs with 0.1.10 or an earlier version back, except two kinds of
 PC that the workflow's header and [install-and-recovery.md §6](install-and-recovery.md#6-updates) name. On GitHub this has
 never been done **[UNTESTED]**; it was shown with the real programs against a test registry (E-055,
 [record](../evidence/fixes/updates/taken-back/README.md)).
@@ -956,8 +957,8 @@ Every push to `dev` builds both images and publishes them at once, signed and un
 first good run was 48484399802 for 6a2dccd). Only a PC whose owner chose them follows them (`ujust tgos-updates dev`). A
 signature names its repository, so no PC accepts a developer build under the names `tgos`
 or `tgos-nvidia` ([data/update-source.json](../data/update-source.json)). Up to 0.1.10 they are signed with the same key as the tested versions, later with one of their own ([D-360](decisions.md#d-360)). As long as
-GitHub has both keys, it signs each developer build with both, so that PCs with 0.1.6 to 0.1.10 can take it. After that such a PC takes the tested version first; that also holds for the lab case that starts from an old installer
-(9.12 in [release-criteria-0.9.md](release-criteria-0.9.md)).
+GitHub has both keys, it signs each developer build with both, so that PCs with 0.1.6 to 0.1.10 can take it. After that such a PC cannot take one before it runs the version after 0.1.10. So the lab case that starts from an old installer
+(9.12 in [release-criteria-0.9.md](release-criteria-0.9.md)) has to run before `update-keys.py finish`.
 
 ## Physical validation
 

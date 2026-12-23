@@ -121,6 +121,28 @@ def test_signatures_by_hand_that_do_not_fit_stop_the_step(tmp_path, doc, env, sa
 def test_versions_that_are_left_behind_on_purpose_are_a_warning(tmp_path):
     r, _ = by_hand(tmp_path, signed_by_hand(leaves_behind=["0.1.9", "0.1.10"]), REFUSED='"keyDatas":["before')
     assert r.returncode == 0 and r.stdout.count("::warning::") == 2 and "0.1.10, 0.1.9, as its signatures file says on purpose" in r.stdout
+    r, _ = by_hand(tmp_path / "again", signed_by_hand(leaves_behind=["0.9.0", "0.1.9", "0.1.10"]), REFUSED='"keyDatas":["now')
+    assert r.returncode == 1 and "refused by every PC that runs 0.9.0" in r.stderr                                    # its own PCs are never left behind
+
+
+@linux
+def test_stable_names_every_pc_that_it_cuts_off(tmp_path):
+    keys = json.dumps({"0.1.9": ["before"], "0.1.10": ["before"], "0.9.0": ["now"], "0.9.1": ["now"]})
+    r, log = stable(tmp_path, NOW_STABLE="0.9.0", VERSION="0.9.1", KEYS=keys, REFUSED='"keyDatas":["before')
+    assert r.returncode == 0 and r.stdout.count("::warning::PCs with 0.1.10 refuse tgos") == 2 and r.stdout.count("::warning::") == 2
+    r, log = stable(tmp_path / "again", NOW_STABLE="0.9.0", VERSION="0.9.1", KEYS=keys)
+    assert r.returncode == 0 and "::warning::" not in r.stdout
+
+
+def test_the_update_helpers_test_opens_every_rule_of_the_project():
+    """lab/helper-harness.sh serves unsigned test images. With a key for the developer builds the image has two longer rules, which would win over the open one (release run, step 1)."""
+    if shutil.which("jq") is None:
+        pytest.skip("needs jq")
+    line = next(li for li in (REPO / "lab/helper-harness.sh").read_text().splitlines() if li.startswith("jq ") and "insecureAcceptAnything" in li)
+    program = re.match(r"jq '([^']*)' /etc/containers/policy.json", line)[1]
+    policy = {"default": [{"type": "reject"}], "transports": {"docker": {"": ANY, "ghcr.io/ublue-os": [{"type": "reject"}]} | us.rules_for(WITH_D)}}
+    got = json.loads(subprocess.run(["jq", program], input=json.dumps(policy), capture_output=True, text=True, check=True).stdout)
+    assert got["transports"]["docker"] == {"": ANY, "ghcr.io/ublue-os": [{"type": "reject"}], NS: ANY}
 
 
 def test_signatures_are_added_to_those_that_are_there(tmp_path):
@@ -200,7 +222,7 @@ def test_where_the_signatures_of_a_version_come_from(tmp_path, files, branch, se
         (tmp_path / "branches" / branch).write_text(branch)
     r, seen = on_the_host(tmp_path, "sign.sh", files, TAG="v0.9.0", SIGNING_KEY=secret)
     if how == "stops":
-        assert (r.returncode, seen) == (1, None) and "is not signed yet" in r.stderr
+        assert (r.returncode, seen) == (1, None) and "is not signed yet" in r.stderr and ("TGOS_SIGNING_KEY, which could sign this version" in r.stderr) is (files == SAME)
         return
     assert r.returncode == 0, r.stderr
     assert (tmp_path / "seen.signatures").read_text() == ("" if how == "secret" else how)
@@ -288,7 +310,9 @@ class World:
         monkeypatch.setattr(builtins, "input", self.answer)
         monkeypatch.setattr(uk, "say", lambda t="": self.said.append(t))
         monkeypatch.setattr(uk, "drives", lambda: [s for s in self.sticks if s.exists()])
-        monkeypatch.setattr(uk, "same_disk", lambda a, b: a == b)
+        self.disks = {s: str(n) for n, s in enumerate(self.sticks)}                                                  # which disk a folder is on; the kernel gives another number each time
+        monkeypatch.setattr(uk, "usb_disk", lambda p: next((n for s, n in self.disks.items() if p == s or s in p.parents), None))
+        monkeypatch.setattr(uk, "no_core_dump", lambda: None)
         monkeypatch.setattr(uk.time, "sleep", self.time_passes)
         monkeypatch.setattr(uk.subprocess, "run", self.program)
         monkeypatch.setattr(uk.urllib.request, "urlopen", self.web)
@@ -306,8 +330,10 @@ class World:
             return self.papers[m[1]]
         if "folder with the present keys" in question:
             return f"'{self.folder}'"
-        if "Its number, or its folder" in question:
-            return str(self.choices.pop(0))
+        if "Its number" in question:
+            offered = [t for t in self.said[max(n for n, t in enumerate(self.said) if t.startswith("  1  ")):] if t.startswith("  ")]
+            want = self.choices.pop(0)
+            return next((t.split()[0] for t in offered if f", {want})" in t), "")
         if m := re.search(r"Type (\w+) and press Enter", question):
             return m[1]
         return ""
@@ -321,6 +347,7 @@ class World:
             if self.damage:
                 self.damage(self.tmp / "in the hand" / uk.FOLDER)
             (self.tmp / "in the hand").rename(self.out)
+            self.disks[self.out] += "+"
             self.out = None
 
     def program(self, args, **kw):
@@ -345,8 +372,8 @@ class World:
     def tool(self, stick, *args):
         return uk.main([args[0], *args[1:], "--keys", str(self.sticks[stick] / uk.FOLDER)])
 
-    def publish(self, version, public, *, label=None, change=None, before=("0.1.6", "0.1.10")):
-        """The images of VERSION as GitHub's build uploads them, and release/tested-images.json at its tag. Returns the two digests."""
+    def publish(self, version, public, *, label=None, change=None, before=("0.1.6", "0.1.10"), suffix=""):
+        """The images of VERSION as GitHub's build uploads them, and release/tested-images.json at its tag. Returns the two digests. SUFFIX "-dev": the newest developer builds instead."""
         rules, files = uk.expected_rules(public)
         files = {"etc/containers/policy.json": json.dumps({"default": [{"type": "reject"}], "transports": {"docker": {"": ANY} | rules}}).encode(),
                  "usr/share/tgos/update-rules.json": json.dumps(rules).encode(), "etc/other": b"x"} | files
@@ -360,7 +387,7 @@ class World:
                 t.addfile(info, io.BytesIO(data))
         tested, digests = {v: {"tgos": A, "tgos-nvidia": B, "keys": [base64.b64encode(uk.pem(uk.FIRST[n])).decode() for n in ("first-main", "first-spare")]} for v in before}, {}
         for name in uk.IMAGES:
-            repo = f"https://ghcr.io/v2/mattgrass2001-bit/{name}"
+            repo = f"https://ghcr.io/v2/mattgrass2001-bit/{name}{suffix}"
 
             def blob(data, kind="blobs"):
                 d = "sha256:" + hashlib.sha256(data).hexdigest()
@@ -370,7 +397,10 @@ class World:
                         "layers": [{"mediaType": "x+zstd", "digest": "sha256:base"}, {"mediaType": "x.tar+gzip", **blob(gzip.compress(layer.getvalue()))},
                                    {"mediaType": "x.tar+gzip", **blob(gzip.compress(b"\0" * 1024))}]}
             digests[name] = blob(json.dumps(manifest).encode(), "manifests")["digest"]
-            self.pages[f"https://ghcr.io/token?scope=repository:mattgrass2001-bit/{name}:pull"] = b'{"token": "t"}'
+            self.pages[f"https://ghcr.io/token?scope=repository:mattgrass2001-bit/{name}{suffix}:pull"] = b'{"token": "t"}'
+            self.pages[f"{repo}/manifests/latest"] = json.dumps(manifest).encode()
+        if suffix:
+            return digests
         tested[version] = digests | {"keys": [base64.b64encode(uk.pem(public[n])).decode() for n in ("main", "spare")]}
         self.pages[f"{uk.RAW}/v{version}/release/tested-images.json"] = self.pages[f"{uk.RAW}/main/release/tested-images.json"] = json.dumps(tested).encode()
         self.tested = tested
@@ -418,22 +448,69 @@ def test_make_stops_when_a_present_key_is_missing_or_a_stick_is_damaged(world):
     assert not world.github and not (world.tmp / "update-keys.json").exists()                                         # nothing went out before both sticks were good
 
 
-def test_make_does_not_write_over_a_stick_or_take_the_same_one_twice(world):
+def test_make_does_not_write_over_a_stick_or_over_the_public_halves(world):
     world.make()
     first = {f: f.read_bytes() for s in world.sticks for f in s.rglob("*") if f.is_file()}
+    assert uk.main(["make", "--out", str(world.tmp)]) == 1 and "is there already, from another `make`" in world.said[-1]         # its public halves may be in the project
+    (world.tmp / "update-keys.json").unlink()
     world.choices = [world.sticks[0]]
     assert uk.main(["make", "--out", str(world.tmp)]) == 1 and "never writes over keys" in world.said[-1]
-    assert {f: f.read_bytes() for f in first} == first
-    for s in world.sticks:
-        shutil.rmtree(s / uk.FOLDER)
-    world.choices = [world.sticks[0], world.sticks[0], world.sticks[1]]
-    world.make()
-    assert any("must be on two different sticks" in t for t in world.said)
+    assert {f: f.read_bytes() for f in first} == first and not any("Tear up the papers" in t for t in world.said)
+
+
+@pytest.mark.parametrize("again", [False, True])
+def test_two_partitions_of_one_stick_are_not_two_sticks(world, again):
+    """Such a stick opens twice. Also when it was taken out and plugged in once more meanwhile, so that the kernel counts it as another disk."""
+    other = world.tmp / "safe, second partition"
+    other.mkdir()
+    world.sticks.insert(1, other)
+    world.disks[other] = "0"
+    real, asked = world.answer, []
+
+    def answer(question):
+        world.disks[other] = world.disks[world.sticks[0]]
+        if "Press Enter when it is plugged in and open" in question:
+            asked.append(question)
+            if again and len(asked) == 2:
+                world.disks[world.sticks[0]] = world.disks[other] = "9"
+            if len(asked) == 3:
+                raise EOFError
+        return real(question)
+    world.mp.setattr(builtins, "input", answer)
+    world.sticks.remove(world.tmp / "work")
+    world.choices = [world.sticks[0], other]
+    assert uk.main(["make", "--out", str(world.tmp)]) == 1 and any("There is no other USB stick" in t for t in world.said) and not list(other.iterdir())
+    assert any("Delete the folder TGOS-update-keys on: the safe stick. Tear up the papers" in t for t in world.said)           # it was stopped half way
+
+
+def test_two_sticks_with_one_name_can_follow_each_other(world):
+    """The second one appears under the same path, when the first one was taken out."""
+    kept, real = world.tmp / "the first one", world.answer
+
+    def answer(question):
+        if "Press Enter when it is plugged in and open" in question and (world.sticks[0] / uk.FOLDER).exists() and not kept.exists():
+            world.sticks[0].rename(kept)
+            world.sticks[0].mkdir()
+            world.disks[world.sticks[0]] = "7"
+            world.said.append("safe")                                                                                 # which stick World.time_passes takes out
+        return real(question)
+    world.mp.setattr(builtins, "input", answer)
+    world.mp.setattr(uk.time, "sleep", lambda _: ((world.said.__setitem__(-1, world.said[-1].replace("working", "safe").replace("stick out", "safe stick out")), world.time_passes(_))))
+    world.sticks.pop()
+    world.choices = [world.sticks[0], world.sticks[0]]
+    assert uk.main(["make", "--out", str(world.tmp)]) == 0, world.said[-1]
+    assert uk.Stick(kept / uk.FOLDER).kind == "safe" and uk.Stick(world.sticks[0] / uk.FOLDER).kind == "working"
+
+
+def test_a_stick_that_cannot_be_written_is_left_empty(world):
+    real = uk.write
+    world.mp.setattr(uk, "write", lambda f, d: (_ for _ in ()).throw(OSError(28, "No space left on device")) if f.name == "keys.json" else real(f, d))
+    assert uk.main(["make", "--out", str(world.tmp)]) == 1 and "No space left on device" in world.said[-1] and not list(world.sticks[0].iterdir())
 
 
 def sign(world, version="0.9.0", stick=1, digests=None, *more):
     digests = digests or {n: world.tested[version][n] for n in uk.IMAGES}
-    return world.tool(stick, "sign", version, *(digests[n][7:19] for n in uk.IMAGES), "--out", str(world.tmp), *more)
+    return world.tool(stick, "sign", version, *(digests[n] for n in uk.IMAGES), "--out", str(world.tmp), *more)
 
 
 def test_a_version_is_signed_for_its_own_pcs_and_for_all_before(world):
@@ -470,6 +547,8 @@ def test_what_else_stops_a_signature(world):
     digests = world.publish("0.9.0", public)
     world.asked.clear()
     assert sign(world, digests={"tgos": digests["tgos"], "tgos-nvidia": B}) == 1 and "you were told" in world.said[-1]      # GitHub names another digest than the release test
+    for part in (12, 31, 63):                                                                                         # 12 characters are 48 bits: another image with the same ones is found in hours
+        assert sign(world, digests={"tgos": digests["tgos"], "tgos-nvidia": digests["tgos-nvidia"][:7 + part]}) == 1 and "is not a whole digest" in world.said[-1]
     assert sign(world, "0.9.0", 1, None, "--with", "spare") == 1 and "no key spare" in world.said[-1]
     assert sign(world, "0.9.0", 1, None, "--with", "main") == 1 and "PCs with 0.1.6, 0.1.10 would refuse" in world.said[-1]
     assert sign(world, "0.9.0", 1, None, "--leave-behind", "0.1.6") == 1 and "does reach" in world.said[-1]
@@ -480,9 +559,12 @@ def test_what_else_stops_a_signature(world):
     good, world.pages[layer] = world.pages[layer], gzip.compress(gzip.decompress(world.pages[layer]), 1) + gzip.compress(b"")
     assert sign(world) == 1 and "the registry sent something else" in world.said[-1]                                  # a layer that can be read and is another one
     world.pages[layer] = good
+    world.mp.setattr(uk.urllib.request, "urlopen", lambda *a, **k: (_ for _ in ()).throw(urllib.error.URLError("no route to host")))
+    assert sign(world) == 1 and "no route to host" in world.said[-1]
+    world.mp.setattr(uk.urllib.request, "urlopen", world.web)
     world.publish("0.9.0", public, label="0.9.1")
     assert sign(world) == 1 and "says that it is version 0.9.1" in world.said[-1]
-    assert world.tool(1, "sign", "0.9.5", "a" * 12, "b" * 12) == 1 and "HTTP Error 404" in world.said[-1]
+    assert world.tool(1, "sign", "0.9.5", "a" * 64, "b" * 64) == 1 and "HTTP Error 404" in world.said[-1]
     assert not world.asked and not (world.tmp / "0.9.0.json").exists()
     world.publish("0.9.0", public)
     world.wrong = 3
@@ -490,24 +572,67 @@ def test_what_else_stops_a_signature(world):
     assert sign(world, "0.9.0", 1, None, "--with", "main", "--leave-behind", "0.1.10", "0.1.6") == 0
     assert json.loads((world.tmp / "0.9.0.json").read_text())["leaves_behind"] == ["0.1.6", "0.1.10"]
     assert sign(world, "0.9.0", 0, None, "--with", "spare", "--with", "first-spare") == 0                             # the main keys are lost: the safe stick
+    assert sign(world, "0.9.0", 1, None, "--with", "first-main", "--leave-behind", "0.9.0") == 1 and "its own PCs would refuse" in world.said[-1]
+    (world.sticks[1] / uk.FOLDER / "signed.json").write_text("")
+    assert sign(world) == 1 and "cannot be read" in world.said[-1]
+
+
+def test_a_repair_of_0_1_10_can_be_signed_before_the_change_of_keys_and_not_after_it(world):
+    """After `finish` GitHub cannot sign any more, and the next version with new keys may be weeks away."""
+    public = world.make()["public"]
+    first = {"main": uk.FIRST["first-main"], "spare": uk.FIRST["first-spare"]}
+    world.publish("0.1.11", first)
+    assert sign(world, "0.1.11") == 0 and any("still ships the first keys" in t for t in world.said)
+    assert json.loads((world.tmp / "0.1.11.json").read_text())["leaves_behind"] == []
+    world.publish("0.1.11", first, change=lambda f: f.update({"etc/pki/containers/tgos-dev.pub": b"a thief's"}))
+    (world.sticks[1] / uk.FOLDER / "signed.json").unlink()
+    assert sign(world, "0.1.11") == 1 and "do not belong there" in world.said[-1]
+    world.publish("0.9.1", first)
+    world.tested["0.9.0"] = {"tgos": A, "tgos-nvidia": B, "keys": uk.as_recorded(public)}
+    world.pages[f"{uk.RAW}/v0.9.1/release/tested-images.json"] = json.dumps(world.tested).encode()
+    assert sign(world, "0.9.1") == 1 and "rule for updates is not the one" in world.said[-1]                          # never back to them
+
+
+@pytest.mark.parametrize("name", ["etc//containers/policy.json", "./etc/./containers/policy.json", "x/../etc/containers/policy.json"])
+def test_a_file_with_an_odd_name_or_behind_the_end_of_a_layer_is_seen(world, tmp_path, name):
+    """skopeo and bootc unpack such a file as etc/containers/policy.json."""
+    def tar(files, end=True):
+        out = io.BytesIO()
+        with tarfile.open(fileobj=out, mode="w") as t:
+            for n, data in files.items():
+                info = tarfile.TarInfo(n)
+                info.size = len(data)
+                t.addfile(info, io.BytesIO(data))
+        return out.getvalue() if end else out.getvalue()[:1024 * len(files)]
+    world.pages["https://ghcr.io/token?scope=repository:mattgrass2001-bit/tgos:pull"] = b'{"token": "t"}'
+
+    def read(data):
+        digest = "sha256:" + hashlib.sha256(data := gzip.compress(data)).hexdigest()
+        world.pages[f"https://ghcr.io/v2/mattgrass2001-bit/tgos/blobs/{digest}"] = data
+        return uk.Registry("tgos").files(digest, uk.OF_THE_RULE)
+    assert read(tar({name: b"a thief's"})) == {"etc/containers/policy.json": b"a thief's"}
+    hidden = bytearray(tar({name: b"a thief's"}))
+    hidden[148:156] = b"garbage!"                                                                                     # a header that tarfile cannot read ends the archive for it
+    with pytest.raises(uk.Stop, match="something behind its end"):
+        read(tar({"etc/other": b"x"}, end=False) + bytes(hidden))
 
 
 def test_finish_takes_the_old_key_from_github_only_after_both_sticks_were_good(world):
     public = world.make()["public"]
-    older = world.publish("0.1.9", public, before=())
-    world.publish("0.1.10", public, before=("0.1.6",))
+    first = {"main": uk.FIRST["first-main"], "spare": uk.FIRST["first-spare"]}
+    older = world.publish("0.1.9", first, before=())
+    world.publish("0.1.10", first, before=("0.1.6",))
     world.tested["0.1.9"] = older | {"keys": []}
     world.pages[f"{uk.RAW}/main/release/tested-images.json"] = json.dumps(world.tested).encode()
     page = "https://ghcr.io/v2/mattgrass2001-bit/tgos/manifests/"
     stable = lambda v: world.pages.update({page + "stable": world.pages.get(page + world.tested[v]["tgos"], b"another")})
-    source = lambda keys: world.pages.update({f"{uk.RAW}/dev/data/update-source.json": json.dumps({"dev": keys}).encode()})
-    world.github.clear(), stable("0.1.6"), source({"keys": [D_FILE]})
+    world.github.clear(), stable("0.1.6"), world.publish("0.9.0", public, suffix="-dev")
     assert world.tool(1, "finish") == 1 and "wait until PCs get 0.1.10" in world.said[-1]
     stable("0.1.9")
     assert world.tool(1, "finish") == 1 and "PCs get 0.1.9 today" in world.said[-1]
-    stable("0.1.10"), source({})
-    assert world.tool(1, "finish") == 1 and "developer builds are still signed with that key" in world.said[-1]
-    source({"keys": [D_FILE]})
+    stable("0.1.10"), world.publish("0.9.0", first, suffix="-dev")
+    assert world.tool(1, "finish") == 1 and "developer build does not have the new keys yet" in world.said[-1]
+    world.publish("0.9.0", public, suffix="-dev")
     world.wrong = 3
     assert world.tool(1, "finish") == 1 and "three wrong tries" in world.said[-1]
     spare = world.sticks[0] / uk.FOLDER / "spare.key"
@@ -521,25 +646,76 @@ def test_finish_takes_the_old_key_from_github_only_after_both_sticks_were_good(w
     main.write_bytes(spare.read_bytes())
     assert world.tool(1, "finish") == 1 and "three wrong tries" in world.said[-1]
     main.write_bytes(kept)
-    safe = world.sticks[0] / uk.FOLDER                                                                                # a second copy of the working stick is not the safe one
+    safe = world.sticks[0] / uk.FOLDER
+
+    def nobody_brings_it(question, left=[]):
+        if "leave this one in" in "".join(world.said[-2:]) and "Press Enter when it is plugged in" in question:
+            left.append(1)
+            if len(left) % 2 == 0:
+                raise EOFError
+        return world.answer(question)
+
+    def missing():
+        world.said.clear()
+        world.mp.setattr(builtins, "input", nobody_brings_it)
+        got = world.tool(1, "finish")
+        world.mp.setattr(builtins, "input", world.answer)
+        return got == 1 and any("The other stick of this pair is not there" in t for t in world.said)
     safe.rename(world.tmp / "safe kept")
     shutil.copytree(world.sticks[1] / uk.FOLDER, safe)
-    (safe / "keys.json").write_text(json.dumps(uk.Stick(safe).about | {"id": "a copy"}))
-
-    def nobody_brings_it(question, left=iter(range(2))):
-        if "Press Enter when it is plugged in" in question and next(left, None) is None:
-            raise EOFError
-        return world.answer(question)
-    world.mp.setattr(builtins, "input", nobody_brings_it)
-    assert world.tool(1, "finish") == 1 and any("The other stick of this pair is not there" in t for t in world.said)
+    assert missing()                                                                                                  # a second copy of the working stick has no spare
     shutil.rmtree(safe)
     (world.tmp / "safe kept").rename(safe)
+    world.disks[world.sticks[0]], was = world.disks[world.sticks[1]], world.disks[world.sticks[0]]
+    assert missing()                                                                                                  # two partitions of one stick
+    world.disks[world.sticks[0]] = was
     world.mp.setattr(builtins, "input", lambda q: "yes" if "Delete the secret" in q else world.answer(q))              # not the word that was asked for
     assert world.tool(1, "finish") == 1 and "stopped, as asked" in world.said[-1]
     world.mp.setattr(builtins, "input", world.answer)
     assert not world.github
+    world.mp.setattr(uk.subprocess, "run", lambda *a, **k: (_ for _ in ()).throw(FileNotFoundError(2, "No such file", "gh")))
+    assert world.tool(1, "finish") == 1 and "By hand: https://github.com/" in world.said[-1]
+    world.mp.setattr(uk.subprocess, "run", world.program)
     assert world.tool(1, "finish") == 0 and [a[:4] for a, _ in world.github] == [["gh", "secret", "delete", "TGOS_SIGNING_KEY"], ["gh", "secret", "list", "--repo"]]
     assert world.folder.is_dir()                                                                                     # the folder on the PC is deleted by hand
+    shutil.rmtree(world.sticks[1] / uk.FOLDER)                                                                       # a copy of the safe stick in the place of a lost working one
+    shutil.copytree(safe, world.sticks[1] / uk.FOLDER)
+    world.papers["working"] = world.papers["safe"]
+    assert world.tool(1, "finish") == 0
+
+
+def test_check_says_whether_the_project_has_these_keys(world):
+    doc = world.make()
+    assert world.tool(0, "check") == 0 and "NOT compared" in world.said[-1]
+    page = f"{uk.RAW}/dev/release/update-keys.json"
+    world.pages[page] = json.dumps(doc).encode()
+    assert world.tool(0, "check") == 0 and "the keys that the project has" in world.said[-1]
+    world.pages[page] = json.dumps(doc | {"public": doc["public"] | {"spare": doc["public"]["main"]}}).encode()
+    assert world.tool(0, "check") == 1 and "OTHER keys than this stick" in world.said[-1]
+
+
+def test_without_gh_the_developer_key_is_shown_from_memory_and_then_forgotten(world):
+    seen, real = [], world.program
+    world.mp.setattr(uk.subprocess, "run", lambda args, **kw: (_ for _ in ()).throw(FileNotFoundError(2, "No such file", "gh")) if args[0] == "gh" else real(args, **kw))
+    world.mp.setattr(uk, "in_memory", lambda: world.tmp / "home")
+
+    def answer(question):
+        if "when GitHub has it" in question:
+            seen.extend((f, f.read_bytes(), f.stat().st_mode & 0o777) for f in (world.tmp / "home").iterdir())
+        return world.answer(question)
+    world.mp.setattr(builtins, "input", answer)
+    world.make()
+    (file, secret, mode), = seen
+    phrase, closed = secret.split(b"\n", 1)
+    assert mode == 0o600 and str(file) in "".join(world.said) and uk.open_cosign(uk.COSIGN.search(closed)[1], phrase) and not list((world.tmp / "home").iterdir())
+
+
+@linux
+def test_a_crash_writes_no_key_to_the_disk():
+    p = subprocess.run([shutil.which("python3"), "-I", "-c", f"""import importlib.util, resource, ctypes
+spec = importlib.util.spec_from_file_location("k", {str(REPO / "tools/update-keys.py")!r}); k = importlib.util.module_from_spec(spec); spec.loader.exec_module(k)
+k.no_core_dump(); print(resource.getrlimit(resource.RLIMIT_CORE), ctypes.CDLL(None).prctl(3, 0, 0, 0, 0))"""], capture_output=True, text=True)
+    assert p.stdout.strip() == "(0, 0) 0", p.stderr
 
 
 def test_only_a_person_at_a_terminal(world, monkeypatch):

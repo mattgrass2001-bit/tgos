@@ -795,7 +795,7 @@ esac
 
 def in_container(tmp_path: Path, script: str, signatures: dict | None = None, **env) -> tuple[subprocess.CompletedProcess, list[str]]:
     keys = tmp_path / "keys"
-    keys.mkdir()
+    keys.mkdir(parents=True)
     (tmp_path / "bin").mkdir()
     (tmp_path / "bin/skopeo").write_text(SKOPEO)
     (tmp_path / "bin/skopeo").chmod(0o755)
@@ -859,7 +859,7 @@ def test_the_signing_step_fails_if_anything_is_wrong(tmp_path, env, signs):
 
 
 @linux
-@pytest.mark.parametrize("now, checked_with", [("", ["seven"]), ("0.1.6", ["seven", "six"]), ("0.1.8", ["seven", "eight"])])
+@pytest.mark.parametrize("now, checked_with", [("", ["seven", "six"]), ("0.1.6", ["seven", "six", "six"]), ("0.1.8", ["seven", "eight", "six"])])
 def test_a_version_for_all_pcs_forwards_and_back(tmp_path, now, checked_with):
     r, log = stable(tmp_path, NOW_STABLE=now)
     assert r.returncode == 0, r.stderr

@@ -617,8 +617,8 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   restart, and then run `ujust tgos-updates`. `grep BUILD_ID /etc/os-release` names the commit a developer build was made from
   (`dev-g…`; a tested version says `release`). Developer builds are signed
   for addresses of their own, and a signature counts only for its address: a PC that follows the tested versions never
-  accepts one. From the version after 0.1.10 on they are signed with a key of their own ([D-360](decisions.md#d-360)). A PC with 0.1.10 or earlier, or with an older developer build, may then refuse the newest one ("signature"): take the
-  tested version first (`ujust tgos-updates`, restart), then `ujust tgos-updates dev`.
+  accepts one. From the version after 0.1.10 on they are signed with a key of their own ([D-360](decisions.md#d-360)). A PC with 0.1.10 or earlier, or with an older developer build, may then refuse the newest one ("signature"): follow the
+  tested versions (`ujust tgos-updates`), and go to the developer builds again when the PC runs the version after 0.1.10.
 
 - **A new version causes trouble:** **since 0.1.9** (E-170, E-201: UNIT, and a lab VM run without local rpm-ostree changes that passed after two fixes; **[UNTESTED]** on a
   PC): run `ujust tgos-updates back` in a terminal and restart, or use the button on the dashboard's page Updates, which runs the same

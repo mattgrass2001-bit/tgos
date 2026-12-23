@@ -2,6 +2,12 @@
 # Runs in the tool container of stable.sh. Environment: registry.sh's, and VERSION, D_tgos, D_nvidia, KEYS (JSON: version -> its public keys).
 source /registry.sh
 keys() { python3 -I -c 'import json, os, sys; print(json.dumps(json.loads(os.environ["KEYS"]).get(sys.argv[1], [])))' "$1"; }
+older_keys() { python3 -I -c 'import json, os
+n = lambda v: tuple(map(int, v.split(".")))
+groups = {}                                          # keys: the newest version up to VERSION that trusts them
+for v, k in json.loads(os.environ["KEYS"]).items():
+    if n(v) < n(os.environ["VERSION"]): groups[json.dumps(k)] = max(v, groups.get(json.dumps(k), v), key=n)
+print(*sorted(groups.values(), key=n), sep="\n")'; }
 DATE='{{.Created.Unix}} {{.Created.UTC.Format "2006-01-02T15:04:05Z"}}'
 newest() { [[ "$(printf '%s\n' "$1" "$2" | sort -V | tail -1)" == "$2" ]]; }          # newest A B: B is A or a later number
 older() {  # older REF NOW: only a warning. rpm-ostree, which updates a PC with local changes such as added packages, refuses an image dated before the one the PC runs (KI-09)
@@ -31,6 +37,9 @@ check() {  # check NAME DIGEST: can a PC load this version from the registry, wi
     newest "$now" "$VERSION" || newest "$now" 0.1.10 ||        # PCs with 0.1.10 or an earlier version do go back
       echo "::warning::$1:$VERSION has a lower number than $now. It stops $now from spreading, but a PC that already runs $now keeps it: an older version does not come by itself (D-304). To take those PCs back, publish the older content as a new version with a higher number (D-088)."
   fi
+  while read -r v; do                                # whoever is cut off from updates by this, on purpose or not, is named once more before PCs follow it
+    [[ -z "$v" ]] || accepts "$(keys "$v")" "$1:$VERSION" 2>/dev/null || echo "::warning::PCs with $v refuse $1:$VERSION: as long as it is stable, they get no update."
+  done < <(older_keys)
   echo "$ref: ${now:-nothing} -> $VERSION is possible"
 }
 check tgos "$D_tgos" || exit 1
