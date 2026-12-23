@@ -1,8 +1,8 @@
 """The base's own kernel in QEMU, with USB devices that are plugged in and pulled out while `tgos-devices-while-locked` runs. About two minutes, without KVM too.
 
-    python3 -I evidence/fixes/usb-while-locked/small-vm/run.py UNPACKED-BASE [pci]        (unpacked by tools/unpack-base.py)
+    python3 -I evidence/fixes/usb-while-locked/small-vm/run.py UNPACKED-BASE [pci | dock]        (unpacked by tools/unpack-base.py)
 
-guest.py is the first program in the VM; with "pci" it is evidence/fixes/pci-while-locked/small-vm/guest.py, with devices for PCI Express slots. A line "HOST: command {arguments}" of it is given to QEMU (QMP), and "ASLEEP: [[command, {arguments}], ...]" is done two seconds later, while the VM sleeps.
+guest.py is the first program in the VM; with "pci" or "dock" it is evidence/fixes/pci-while-locked/small-vm/guest.py, with devices for PCI Express slots. A line "HOST: command {arguments}" of it is given to QEMU (QMP), and "ASLEEP: [[command, {arguments}], ...]" is done two seconds later, while the VM sleeps.
 The screen is a stand-in there: a file says whether it is open."""
 import importlib.util
 import json
@@ -15,7 +15,7 @@ import tempfile
 import time
 from pathlib import Path
 
-HERE, PCI = Path(__file__).resolve().parent, sys.argv[2:] == ["pci"]
+HERE, PCI = Path(__file__).resolve().parent, sys.argv[2:] in (["pci"], ["dock"])
 REPO, BASE, L = HERE.parents[3], Path(sys.argv[1]), "usr/libexec/tgos/"
 SCREEN = b'#!/usr/bin/python3 -I\nimport os, sys\nsys.exit(0 if os.path.exists("/tmp/open") else 1)\n'
 SYSTEM = b'#!/usr/bin/python3 -I\nprint("running")\n'                                  # systemctl is-system-running
@@ -56,7 +56,7 @@ def main() -> int:
     # Slots with the hot plug of PCI Express itself, as in a Thunderbolt dock, not that of QEMU's ACPI tables.
     slots = [w for n in range(1, 7) for w in ("-device", f"pcie-root-port,id=rp{n},chassis={n},slot={n}")] + ["-global", "ICH9-LPC.acpi-pci-hotplug-with-bridge-support=off"] if PCI else ["-device", "qemu-xhci,id=x,p2=12,p3=12"]
     vm = subprocess.Popen(["qemu-system-x86_64", "-M", "q35", "-accel", "kvm", "-accel", "tcg,thread=multi", "-cpu", "max", "-smp", "2", "-m", "1500", "-nographic", "-no-reboot", "-net", "none", "-netdev", "user,id=n,restrict=on", "-monitor", "none",
-                           "-kernel", str(next((BASE / "usr/lib/modules").glob("*/vmlinuz"))), "-initrd", str(work / "initrd"), "-append", "console=ttyS0 quiet loglevel=4 panic=-1", "-serial", "stdio",
+                           "-kernel", str(next((BASE / "usr/lib/modules").glob("*/vmlinuz"))), "-initrd", str(work / "initrd"), "-append", "console=ttyS0 quiet loglevel=4 panic=-1 what=" + "".join(sys.argv[2:]), "-serial", "stdio",
                            "-qmp", f"unix:{work}/qmp,server,nowait", "-chardev", "null,id=nobody", *slots, *disks], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     end = time.monotonic() + 300
 

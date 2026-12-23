@@ -1,6 +1,7 @@
 #!/usr/bin/python3 -I
 """The first program in the small VM of evidence/fixes/usb-while-locked/small-vm/run.py with "pci": devices come to and leave slots of PCI Express, as at a Thunderbolt socket, while the stand-in for the screen is open or
-locked, and it looks which driver of the kernel each of them has."""
+locked, and it looks which driver of the kernel each of them has. With "dock" they are docks with eight devices each, and at last every slot of the VM is taken out and found again at once."""
+import collections
 import ctypes
 import json
 import os
@@ -76,14 +77,15 @@ def load() -> None:
     os.close(fd)
 
 
-try:
-    print("kernel", os.uname().release, flush=True)
-    Path("/sys/power/pm_test").write_text("devices")
-    Path("/sys/module/suspend/parameters/pm_test_delay").write_text("6")
-    load()
+def start() -> subprocess.Popen:
     screen(True)
     program = subprocess.Popen([PROGRAM])
     time.sleep(3)
+    return program
+
+
+def sockets() -> None:
+    program = start()
     add("nvme", 1, drive="d1", serial="ONE")
     add("e1000e", 2)
     check("screen open: an SSD and a network card work", {1: "nvme", 2: "e1000e"}, "1")
@@ -135,6 +137,81 @@ try:
     program.wait()
     time.sleep(2)
     check("it is stopped, and lets everything in", ALL | {5: "nvme"}, "1", ["-", "usbhid"])
+
+
+DOCK = {"xhci_hcd": 1, "e1000e": 5, "nvme": 2}
+
+
+def dock(slot: int, *behind: str) -> None:
+    """Eight devices at once. At its USB controller is a disk already, or nothing."""
+    for n, kind in reversed(list(enumerate(["qemu-xhci"] + ["e1000e"] * 5 + ["nvme"] * 2))):                       # the last one starts the socket
+        host("device_add", 0.1, driver=kind, id=f"in{slot}.{n}", bus=f"rp{slot}", addr=f"0.{n}", **({"serial": f"{slot}{n}"} if kind == "nvme" else {"multifunction": True} if n == 0 else {"romfile": ""}))
+    for drive in behind:
+        host("device_add", 0, driver="usb-storage", id=drive, bus=f"in{slot}.0.0", drive=drive)
+    time.sleep(15)
+
+
+def look(says: str, by_itself: str, behind: list, *more: dict) -> None:
+    """How many devices each driver has, but for those that were there when the VM started."""
+    got = collections.Counter((d / "driver").readlink().name if (d / "driver").exists() else "-" for d in (PCI / "devices").iterdir())
+    got.subtract(OWN)
+    wanted, switch = sum((collections.Counter(m) for m in more), collections.Counter()), (PCI / "drivers_autoprobe").read_text().strip()
+    good = {k: n for k, n in got.items() if n} == dict(wanted) and usb() == behind and switch == by_itself
+    if not good:
+        FAILED.append(says)
+    print("PASS" if good else "FAILED", says, "|", ", ".join(f"{k}: {n}" for k, n in got.items() if n), "| behind USB controllers:", " ".join(usb()) or "nothing", "" if switch == by_itself else f"| the switch is at {switch}", flush=True)
+
+
+def kernel_says(what: str) -> bool:
+    log = os.open("/dev/kmsg", os.O_RDONLY | os.O_NONBLOCK)
+    try:
+        while True:
+            if what.encode() in os.read(log, 8192):
+                return True
+    except BlockingIOError:
+        return False
+    finally:
+        os.close(log)
+
+
+def nothing_read(says: str) -> None:
+    if bad := kernel_says("USB Mass Storage"):
+        FAILED.append(says)
+    print("FAILED" if bad else "PASS", says, flush=True)
+
+
+def docks() -> None:
+    start()
+    dock(6)
+    look("screen open: every device in a dock works", "1", [], DOCK)
+    screen(False)
+    host("device_del", 12, id="in6.0")
+    look("locked: the dock is pulled out", "0", [])
+    dock(6, "d1")
+    look("locked: it comes back, and every device in it works. A USB disk that is new at it waits", "0", ["-"], DOCK)
+    nothing_read("the kernel had no driver for that disk, not for a moment either")
+    dock(5, "d2")
+    look("locked: of a new dock only the USB controller works. The disk at it waits", "0", ["-", "-"], DOCK, {"xhci_hcd": 1, "-": 7})
+    nothing_read("the kernel had no driver for that disk, not for a moment either")
+    for port in [d for d in (PCI / "devices").iterdir() if (d / "driver").exists() and (d / "driver").readlink().name == "pcieport"]:
+        (port / "remove").write_text("1")
+    time.sleep(4)
+    (PCI / "rescan").write_text("1")
+    time.sleep(15)
+    look("locked: every slot is taken out and found again, with what is in it: what works and what waits is as before", "0", ["-", "-"], DOCK, {"xhci_hcd": 1, "-": 7})
+    nothing_read("and the kernel had no driver for the disks")
+    screen(True)
+    time.sleep(4)
+    look("unlocked: everything works", "1", ["usb-storage", "usb-storage"], DOCK, DOCK)
+
+
+try:
+    print("kernel", os.uname().release, flush=True)
+    Path("/sys/power/pm_test").write_text("devices")
+    Path("/sys/module/suspend/parameters/pm_test_delay").write_text("6")
+    load()
+    OWN = collections.Counter((d / "driver").readlink().name if (d / "driver").exists() else "-" for d in (PCI / "devices").iterdir())
+    docks() if "what=dock" in Path("/proc/cmdline").read_text().split() else sockets()
     print("checks failed:", len(FAILED), flush=True)
 except Exception:
     traceback.print_exc()

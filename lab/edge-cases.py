@@ -2467,7 +2467,8 @@ def a_pci_device_waits_until_the_pc_is_unlocked(v: Edge):
     disk = v.dir / "edge-ssd.raw"
     with disk.open("wb") as f:
         f.truncate(16 << 20)
-    v.start(" ".join(f"-device pcie-root-port,id=rp{n},chassis={n + 10},slot={n + 10}" for n in range(1, 5)) + f" -blockdev driver=raw,node-name=ssd,file.driver=file,file.filename={disk}")
+    # The slots tell the kernel themselves of a new card, as they do on a PC and at a Thunderbolt cable. By default QEMU's firmware does it, and forgets it in a sleep.
+    v.start("-global ICH9-LPC.acpi-pci-hotplug-with-bridge-support=off " + " ".join(f"-device pcie-root-port,id=rp{n},chassis={n + 10},slot={n + 10}" for n in range(1, 5)) + f" -blockdev driver=raw,node-name=ssd,file.driver=file,file.filename={disk}")
     service = "tgos-devices-while-locked.service"
     kinds = {"SSD": ("nvme", 1, "0x1b36:0x0010", {"drive": "ssd", "serial": "LAB"}), "network card": ("e1000e", 2, "0x8086:0x10d3", {}), "USB controller": ("qemu-xhci", 3, "0x1b36:0x000d", {}), "second card": ("igb", 4, "0x8086:0x10c9", {})}
 
@@ -2484,6 +2485,7 @@ def a_pci_device_waits_until_the_pc_is_unlocked(v: Edge):
     def check(names: dict, says: str) -> None:
         got = {n: works(n, 20 if wanted not in ("", "-") else 1) for n, wanted in names.items()}
         v.r.check(got == names, f"{says}: " + ", ".join(f"{n} {d or 'is not there'}" for n, d in got.items()))
+    v.out("sudo systemctl unmask plasmalogin.service")
     v.out("printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
     v.restart()
     v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0 and shown(v) == "Class=user LockedHint=no", f"somebody has logged in: {shown(v)}")
