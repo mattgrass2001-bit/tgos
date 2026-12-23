@@ -29,7 +29,7 @@ The address that is asked is the one that the tool itself follows: `rpm-ostree` 
 | Which versions are left out and which are not; what a person loaded stays; no answer, a wrong answer, another answer a moment later; in every state of a small PC the question leaves out exactly what the look afterwards would remove; which addresses are asked; the two programs with stand-ins for their tools: arguments, exit codes, descriptor 3, every other call | UNIT, 79 tests. All 68 planted faults are noticed | `tests/test_ask_first.py` |
 | `skopeo` of the base against GitHub's registry: digest and version of 0.1.9 as published | the program of the base, in a container | [sizes](layers.txt) |
 | `uupd` 1.5.10 of the base takes both names from the environment | the program of the base, in a container | `uupd config-dump`, also in every image build (`image/build/build.sh`) |
-| @@SEEN606@@ |
+| The case `an-older-version-does-not-come-by-itself` with the whole image: with the address at an older version the daily update loads nothing, and the journal says why. The rest of the case is about the look afterwards ([E-605](../older-update/README.md)) | VIRTUAL, on a PC with KVM: 17 of 17 | [output](../older-update/vm/this-build.txt) |
 
 **[UNTESTED]** on a PC, and with GitHub's registry on a whole system.
 

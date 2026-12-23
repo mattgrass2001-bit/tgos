@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Days without a restart (edge case 5.13 and the criterion of seven days, docs/release-criteria-1.0.md), on machines that last a few hours each. LAB ONLY.
+"""Days without a restart (edge case 5.13 and the criterion of seven days, docs/release-criteria-0.9.md), on machines that last a few hours each. LAB ONLY.
 
   lab/long-run.py part KEPT HOURS ALL_HOURS [--every MINUTES]
 

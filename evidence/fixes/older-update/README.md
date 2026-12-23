@@ -21,7 +21,9 @@ This was known since the first review of the update path and left open on purpos
 | What | Level | How |
 |---|---|---|
 | Lower, equal and higher numbers (0.1.10 is newer than 0.1.9), another base, another address, no TGOS version; loaded by hand; after going back further; a full disk; a removal that does not work at first; at a shutdown; the list, the message and `back` | UNIT, 53 tests. All 69 planted faults are noticed | `tests/test_older_update.py`, `tests/test_update_source.py` |
-| @@SEEN605@@ |
+| The case `an-older-version-does-not-come-by-itself` with the whole image: the address goes back to a version with a lower number, and the daily update loads nothing; the person is told at the next login; without the question the update loads it and TGOS removes it; loaded by hand it stays and starts | VIRTUAL, on a PC with KVM: 17 of 17 | [output](vm/this-build.txt) |
+
+The image of the VM case was `dev` at `825197ae` with five changes that had not been merged yet, this one among them, and it told an older TGOS from a newer one by the numbers 0.1.10 and 0.1.11.
 
 **[UNTESTED]** on a PC and with GitHub's registry.
 

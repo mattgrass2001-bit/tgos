@@ -1,6 +1,6 @@
 # Updates and recovery on test PCs in the cloud (E-450 to E-455, D-210 to D-214, KI-250 to KI-254)
 
-The cases of sections 1, 2 and 11 of [release-criteria-1.0.md](../../docs/release-criteria-1.0.md), tried on 2026-12-22 on a cloud machine without
+The cases of sections 1, 2 and 11 of [release-criteria-0.9.md](../../docs/release-criteria-0.9.md), tried on 2026-12-22 on a cloud machine without
 KVM. The tools are in [lab/cloud](../../lab/cloud/README.md). Two kinds of PC were used:
 
 - **The soft PC (UNIT, with the real programs).** A disk with TGOS installed by the image's own `bootc install`. The real systemd, greenboot,

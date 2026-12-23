@@ -80,7 +80,8 @@ class Person:
             self.s.pump(1)
         self.key(mok.ENTER, until)
 
-    def visit(self, what: str) -> None:
+    def visit(self, what: str, meanwhile=lambda: None) -> None:
+        """MEANWHILE: what happens while the blue screen's menu is open and nobody presses a key."""
         found = self.wait(r"Press Esc once|Press any key to perform MOK management", 1500)
         if found.startswith("Press Esc"):
             self.shot("the-entry")
@@ -89,6 +90,7 @@ class Person:
         if what != "nothing":
             self.key(b" ", "Enroll key from disk")
             self.shot("blue-screen")
+            meanwhile()
         if what == "continue":
             self.s.s.sendall(mok.ENTER)
         elif what == "esc":
