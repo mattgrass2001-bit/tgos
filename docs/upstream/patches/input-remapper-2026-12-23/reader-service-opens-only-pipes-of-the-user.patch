@@ -1,8 +1,6 @@
-diff --git a/inputremapper/gui/reader_service.py b/inputremapper/gui/reader_service.py
-index c3b4cfd..19f287a 100644
 --- a/inputremapper/gui/reader_service.py
 +++ b/inputremapper/gui/reader_service.py
-@@ -118,8 +118,8 @@ class ReaderService:
+@@ -118,8 +118,8 @@
          self._start_time = time.time()
          self.groups = groups
          self.global_uinputs = global_uinputs
@@ -13,11 +11,9 @@ index c3b4cfd..19f287a 100644
          self._pipe = multiprocessing.Pipe()
  
          self._tasks: set[asyncio.Task] = set()
-diff --git a/inputremapper/ipc/pipe.py b/inputremapper/ipc/pipe.py
-index 7805749..e4b0aab 100644
 --- a/inputremapper/ipc/pipe.py
 +++ b/inputremapper/ipc/pipe.py
-@@ -37,12 +37,15 @@ even those written by themselves.
+@@ -37,12 +37,15 @@
  import asyncio
  import json
  import os
@@ -33,7 +29,7 @@ index 7805749..e4b0aab 100644
  
  
  class Pipe:
-@@ -55,8 +58,12 @@ class Pipe:
+@@ -55,8 +58,12 @@
  
      _handles: tuple[TextIO, ...] = ()
  
@@ -48,7 +44,7 @@ index 7805749..e4b0aab 100644
          self._path = path
          self._unread: list[Any] = []
          self._created_at = time.time()
-@@ -66,9 +73,10 @@ class Pipe:
+@@ -66,9 +73,10 @@
  
          paths = (f"{path}r", f"{path}w")
  
@@ -61,7 +57,7 @@ index 7805749..e4b0aab 100644
              logger.debug("Creating new pipes %s", paths)
              # The fd the link points to is closed, or none ever existed
              # If there is a link, remove it.
-@@ -88,11 +96,13 @@ class Pipe:
+@@ -88,11 +96,13 @@
          else:
              logger.debug("Using existing pipes %s", paths)
  
@@ -77,7 +73,7 @@ index 7805749..e4b0aab 100644
          )
  
          self._handles = (
-@@ -106,6 +116,23 @@ class Pipe:
+@@ -106,6 +116,23 @@
              leftover = self.recv()
              logger.debug('Cleared leftover message "%s"', leftover)
  
@@ -101,11 +97,31 @@ index 7805749..e4b0aab 100644
      def __del__(self) -> None:
          if self._transport:
              logger.debug("closing transport")
-diff --git a/tests/unit/test_ipc.py b/tests/unit/test_ipc.py
-index 606ef3f..7de446d 100755
+--- a/inputremapper/utils.py
++++ b/inputremapper/utils.py
+@@ -19,6 +19,7 @@
+ 
+ """Utility functions."""
+ 
++import os
+ import sys
+ from hashlib import md5
+ from typing import NewType
+@@ -29,7 +30,10 @@
+ 
+ 
+ def is_service() -> bool:
+-    return sys.argv[0].endswith("input-remapper-service")
++    # what runs as root for a user must not write to the user's folders
++    return "PKEXEC_UID" in os.environ or sys.argv[0].endswith(
++        ("input-remapper-service", "input-remapper-reader-service")
++    )
+ 
+ 
+ def get_device_hash(device: evdev.InputDevice) -> DeviceHash:
 --- a/tests/unit/test_ipc.py
 +++ b/tests/unit/test_ipc.py
-@@ -66,6 +66,37 @@ class TestPipe(unittest.IsolatedAsyncioTestCase):
+@@ -66,6 +66,37 @@
          self.assertFalse(p1.poll())
          self.assertEqual(p1.recv(), None)
  
@@ -143,3 +159,34 @@ index 606ef3f..7de446d 100755
      def test_pipe_duo(self):
          p1 = Pipe(os.path.join(tmp, "pipe"))
          p2 = Pipe(os.path.join(tmp, "pipe"))
+--- a/tests/unit/test_system_mapping.py
++++ b/tests/unit/test_system_mapping.py
+@@ -86,6 +86,28 @@
+             keyboard_layout.populate()
+             self.assertFalse(os.path.exists(path))
+ 
++    def test_services_dont_write_xmodmap_file(self):
++        # they run as root, and the config directory belongs to the user
++        def check_output(*args, **kwargs):
++            return b"keycode  38 = a A a A\n"
++
++        path = os.path.join(PathUtils.config_path(), XMODMAP_FILENAME)
++        if os.path.exists(path):
++            os.remove(path)
++
++        with patch.object(subprocess, "check_output", check_output):
++            for service in ["input-remapper-service", "input-remapper-reader-service"]:
++                with patch("sys.argv", [f"/usr/bin/{service}"]):
++                    KeyboardLayout().populate()
++                    self.assertFalse(os.path.exists(path))
++
++            with patch.dict(os.environ, {"PKEXEC_UID": "1000"}):
++                KeyboardLayout().populate()
++                self.assertFalse(os.path.exists(path))
++
++            KeyboardLayout().populate()
++            self.assertTrue(os.path.exists(path))
++
+     def test_correct_case(self):
+         keyboard_layout = KeyboardLayout()
+         keyboard_layout.clear()

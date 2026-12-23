@@ -231,7 +231,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-274](#d-274) | PCI Express and Thunderbolt devices that are plugged in while the PC is locked wait too, except bridges and USB controllers | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-275](#d-275) | SD cards, devices in the card slot, memory sticks and FireWire devices that are plugged in while the PC is locked wait too | accepted for the version after 0.1.10; @@LEVEL554S@@ | 2026-12-23 |
 | [D-276](#d-276) | While the PC is locked the kernel asks no empty card reader or DVD drive for a new card or disc | accepted for the version after 0.1.10; @@LEVEL555S@@ | 2026-12-23 |
-| [D-277](#d-277) | input-remapper's helper of root opens only pipes of its own window, in a folder that no other account can write to | accepted for the version after 0.1.10; @@LEVEL557S@@ | 2026-12-23 |
+| [D-277](#d-277) | input-remapper's helper of root opens only pipes that belong to the person, and writes no file; `pkexec` runs only the two commands that the window needs | accepted for the version after 0.1.10; @@LEVEL557S@@ | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -7146,19 +7146,23 @@ does (2026-12-22)**
 
 ### D-277
 
-**input-remapper's helper of root opens only pipes of its own window, in a folder that no other account can write to**
+**input-remapper's helper of root opens only pipes that belong to the person, and writes no file**
 
 - **Status:** accepted, for the version after 0.1.10 (E-557). @@LEVEL557@@; **[UNTESTED]** on a PC.
-- **Context:** input-remapper's window starts a helper as root, after the administrator's password, because only root may read keyboards and mice ([D-075](#d-075)). The two talk through four pipes in `/tmp/input-remapper-<home folder>`. The window makes them, as the person, so any program of
-  that person can put something else there while the password is typed. The helper opened what it found: it wrote its lines over the start of any existing file, and what it reads from a keyboard could go to another account ([KI-110](known-issues.md)). When the folder was missing it made it as root, step by step, and gave each part to the person.
-- **Decision:** the build changes two files of input-remapper (`image/build/remapper-pipes.py`):
-  1. The folder is `/run/user/<number of the account>/input-remapper`. systemd makes `/run/user/<number>` for each person who logs in, and no other account can write there.
-  2. The helper makes nothing. It looks at what lies there without opening it (`O_PATH`), goes on only with a pipe that belongs to the person, and opens exactly what it looked at.
-  3. The build stops when one of the two files is not the one that was read, so an update of the package is read before it is taken.
-- **Rejected:** (1) A drop-in or a line for systemd-tmpfiles that makes the folder as root: the window then cannot put its pipes there. (2) Taking input-remapper out of the image: people use it, and its service for key maps at the start is a different part. (3) Only the new folder: programs of the person still reach it. (4) Waiting for upstream: the change is
-  small, and is [prepared for them](upstream/input-remapper-pipes.md). [D-076](#d-076) had left changes of the Python code alone because an update of the package undoes them. In an image that cannot happen: the build makes the change again for each version, or stops.
-- **Consequences:** another program of the same person can still talk to the helper through the window's own pipes while the window is open, and read any keyboard that way. Only input-remapper can close that, by asking who talks to it. The advice stays: do not leave its window open while you type a password. A second person on the same PC can use the window now; before, the folder of the first one was in their way.
-- **Evidence:** E-557, [record](../evidence/fixes/remapper-pipes/README.md), `tests/test_remapper_pipes.py`, the VM case `input-remappers-window-and-its-helper-of-root`.
+- **Context:** input-remapper's window starts a helper as root, after the administrator's password, because only root may read keyboards and mice ([D-075](#d-075)). The helper trusted two folders that belong to the person ([KI-110](known-issues.md)):
+  1. The two talk through four pipes in `/tmp/input-remapper-<home folder>`, which the window makes. The helper opened whatever lay there. So a program of the person that put something else in their place had root write its lines over the start of any existing file, and another account that had made the folder first got what the helper reads.
+  2. Before the helper reads a mouse or a game controller, it asks the X program `xmodmap` for the names of the keys and saves them in the person's settings folder (`xmodmap.json`). It followed links there, too. The independent review found this one.
+- **Decision:** the build changes three files of input-remapper (`image/build/remapper-pipes.py`), and TGOS's rule for polkit gets a part more (`49-tgos-ask-first.rules`):
+  1. The pipes' folder is `/run/user/<number of the account>/input-remapper`. systemd makes `/run/user/<number>` for each person who logs in, and no other account can write there.
+  2. The helper makes no pipe and no folder. It looks at what lies there without opening it (`O_PATH`), goes on only with a pipe that belongs to the person, and opens exactly what it looked at.
+  3. What runs as root for a person, by `pkexec` or as the helper, saves no names of keys. input-remapper's service never did.
+  4. `pkexec` has root run two commands of `input-remapper-control`: the ones with which the window starts its helper and its service. Each asks for the password every time; before, one password was good for some minutes and for every command, some of which rename and write files in the person's settings folder. `sudo` still runs them all.
+  5. The build stops when one of the three files is not the one that was read. An update of the package that changes them is read before it is taken.
+- **Rejected:** (1) A line for systemd-tmpfiles that makes the folder as root: the window then cannot put its pipes there. (2) Taking input-remapper out of the image: people use it, and its service for key maps at the start is a different part. (3) Only the new folder: programs of the person still reach it. (4) Waiting for upstream: the change is
+  small, and is [prepared for them](upstream/input-remapper-pipes.md). [D-076](#d-076) had left the Python code alone because an update of the package undoes a change. In an image that cannot happen: the build makes the change again for each version, or stops.
+- **Consequences:** another program of the same person can still talk to the helper, through the window's pipes or, when the window is gone, through its own, and read any keyboard that way. Only input-remapper can close that, by asking who talks to it. The helper ends 15 minutes after it has found its pipes; until it finds them it waits. The advice stays: do not leave the
+  window open while you type a password. When the window starts its helper again after the 15 minutes, it asks for the password again. Where `/run/user/<number>` is missing the window does not start; systemd makes it at each login.
+- **Evidence:** E-557, [record](../evidence/fixes/remapper-pipes/README.md), `tests/test_remapper_pipes.py`, `tests/test_polkit_check.py`, the VM case `input-remappers-window-and-its-helper-of-root`.
 
 ### D-225
 

@@ -2527,18 +2527,19 @@ def a_new_sd_card_waits_until_the_pc_is_unlocked(v: Edge):
 @case("KI-110", 20)
 def input_remappers_window_and_its_helper_of_root(v: Edge):
     """input-remapper's window has a helper of root read the keyboards and mice, and talks to it through pipes in a folder of the person. The window still gets the list of devices. When something else than the window's pipes lies in
-    that folder, the helper leaves it alone (D-277): a file that only root may change, and a pipe of another account."""
+    that folder, the helper leaves it alone (D-277): a file that only root may change, and a pipe of another account. It does not save the names of the keys, either. `pkexec` has root run no other command of input-remapper."""
     v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf; "
-          "echo 'polkit.addRule(function(action, subject) { if (action.id == \"inputremapper\") return polkit.Result.YES; });' | sudo tee /etc/polkit-1/rules.d/10-lab.rules")
+          "echo 'polkit.addRule(function(action, subject) { var line = action.lookup(\"command_line\"); if (action.id != \"inputremapper\") return; polkit.log(\"lab: \" + line); if (/ start-/.test(line)) return polkit.Result.YES; });' "
+          "| sudo tee /etc/polkit-1/rules.d/10-lab.rules")
     v.restart()
     v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0, f"somebody has logged in: {shown(v)}")
     folder = v.out("python3 -B -c 'import os; from inputremapper.gui.reader_service import ReaderService as r; print(os.path.dirname(r.get_pipe_paths()[0]))' 2>/dev/null").strip().splitlines()[-1]
     v.out("systemd-run --user --quiet --collect --unit=lab-remap -E PYTHONUNBUFFERED=1 input-remapper-gtk -d")
     got = v.out("for i in $(seq 60); do journalctl --user -b -o cat --no-pager -u lab-remap.service | grep -m1 -o \"received .*'type': 'groups'.*\" && break; sleep 1; done").strip()
     v.r.check("QEMU" in got or "keyboard" in got.lower(), f"the window gets the list of keyboards and mice from its helper: {got[:300] or v.out('journalctl --user -b -o cat --no-pager -u lab-remap.service | tail -5')}")
-    v.r.check((said := v.out("ps -eo user=,args= | grep '[i]nput-remapper-reader-service' | grep -v 'pkexec\|sh -c'").strip()).startswith("root"), f"the helper runs as root: {said[:200]}")
+    v.r.check((said := v.out("ps -eo user=,args= | grep '[i]nput-remapper-reader-service' | grep -v -e pkexec -e 'sh -c'").strip()).startswith("root"), f"the helper runs as root: {said[:200]}")
     v.r.say(v.out(f"ls -ld '{folder}'; ls -l '{folder}'"))
-    v.out("systemctl --user stop lab-remap.service; sudo pkill -f input-remapper-reader-service; sleep 2; echo 'a file that only root may change' | sudo tee /etc/lab-file; sudo chmod 600 /etc/lab-file; touch lab-empty; "
+    v.out("systemctl --user stop lab-remap.service; sudo pkill -f '[i]nput-remapper-reader-service'; sleep 2; echo 'a file that only root may change' | sudo tee /etc/lab-file; sudo chmod 600 /etc/lab-file; touch lab-empty; "
           "sudo useradd lab2; sudo mkfifo -m 666 /run/lab-pipe; sudo chown lab2 /run/lab-pipe")
 
     def instead(behind: str) -> str:
@@ -2550,6 +2551,13 @@ def input_remappers_window_and_its_helper_of_root(v: Edge):
     v.out("sudo bash -c 'exec 3<>/run/lab-pipe; timeout 25 cat <&3 > /run/lab-heard' >/dev/null 2>&1 &")
     said = instead("/run/lab-pipe")
     v.r.check((text := v.out("sleep 1; sudo cat /run/lab-heard").strip()) == "", f"another account's pipe that lies there gets nothing: {text[:120] or 'nothing'} ({said[-200:]})")
+    said = v.out("mkdir -p .config/input-remapper-2; rm -f .config/input-remapper-2/xmodmap.json; ln -s /etc/lab-file .config/input-remapper-2/xmodmap.json; echo 'a file that only root may change' | sudo tee /etc/lab-file >/dev/null; "
+                 "sudo env USER=root PKEXEC_UID=$(id -u) $(systemctl --user show-environment | grep -E '^(DISPLAY|XAUTHORITY)=') python3 -B -c 'import sys; sys.argv[0] = \"/usr/bin/input-remapper-reader-service\"; "
+                 "from inputremapper.configs.keyboard_layout import keyboard_layout as k; print(\"names:\", len(list(k.list_names())))' 2>&1 | tail -1; rm .config/input-remapper-2/xmodmap.json").strip()
+    v.r.check((text := v.out("sudo cat /etc/lab-file").strip()) == "a file that only root may change", f"nor to one that lies where the names of the keys are saved: {text[:120]} ({said[-200:]})")
+    said = v.out("systemd-run --user --quiet --pipe --wait timeout 15 pkexec input-remapper-control --key-names 2>&1 | tail -2; journalctl -b -o cat --no-pager -u polkit.service | grep -o 'lab: .*'").strip()
+    v.r.check("Not authorized" in said, f"root runs no other command of input-remapper for the person: {said[:300]}")
+    v.r.check(bool(re.search(r"^lab: /usr/s?bin/input-remapper-control --command start-reader-service -d$", said, re.M)), "the command line of the window is one that TGOS's rule lets through")
     v.out(f"rm -rf '{folder}'; sudo rm -f /etc/lab-file; systemd-run --user --quiet --collect --unit=lab-remap2 -E PYTHONUNBUFFERED=1 input-remapper-gtk -d")
     got = v.out("for i in $(seq 60); do journalctl --user -b -o cat --no-pager -u lab-remap2.service | grep -m1 -o \"received .*'type': 'groups'.*\" && break; sleep 1; done").strip()
     v.r.check("groups" in got, f"afterwards the window works again: {got[:120] or 'no'}")

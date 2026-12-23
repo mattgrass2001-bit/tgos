@@ -2456,11 +2456,18 @@ class Remapper:
     """input-remapper's window and its helper of root (KI-110). `writes` and `tells`: the helper opens a file of root, or another account's pipe."""
 
     def __init__(self, **change):
-        self.writes = self.tells = self.deaf = self.not_root = self.breaks = False
+        self.writes = self.tells = self.deaf = self.not_root = self.breaks = self.saves = self.others = self.another_line = self.names = False
         self.behind, self.tried = "", 0
         self.__dict__.update(change)
 
     def ssh(self, command):
+        if "xmodmap.json" in command:
+            self.names = True
+            return 0, "names: 700"
+        if "--key-names" in command:
+            return 0, ("" if self.others else "Error executing command as another user: Not authorized\n") + f"lab: /usr/bin/input-remapper-control --command start-reader-service{'' if self.another_line else ' -d'}\nlab: ..."
+        if "lab2" in command:
+            assert "pkill -f input" not in command, "ends the shell that runs it, too"
         if link := re.search(r"ln -s (/\S+) ", command):
             self.behind, self.tried = link[1], self.tried + 1
             return 0, f'PermissionError: "/run/user/1000/input-remapper/reader-resultsw" is not a pipe of tgos ({self.tried})'
@@ -2471,7 +2478,7 @@ class Remapper:
         if "ps -eo" in command:
             return 0, f"{'tgos' if self.not_root else 'root'} /usr/bin/python3 /usr/bin/input-remapper-reader-service"
         if "sudo cat /etc/lab-file" in command:
-            return 0, "[1798021395, {\"type\": \"status\"}]" if self.writes else "a file that only root may change"
+            return 0, "[1798021395, {\"type\": \"status\"}]" if self.writes or self.saves and self.names else "a file that only root may change"
         if "/run/lab-heard" in command and "exec 3" not in command:
             return 0, "[1798021395, {\"type\": \"status\"}]" if self.tells else ""
         return None
@@ -2479,8 +2486,8 @@ class Remapper:
 
 @pytest.mark.parametrize("change, says", [
     ({}, None), ({"deaf": True}, "the window gets the list of keyboards"), ({"not_root": True}, "the helper runs as root"), ({"writes": True}, "does not write to a file of root"), ({"tells": True}, "another account's pipe"),
-    ({"breaks": True}, "afterwards the window works again"),
-], ids=["healthy", "no list", "not root", "writes to the file", "writes to the other pipe", "does not come back"])
+    ({"breaks": True}, "afterwards the window works again"), ({"saves": True}, "where the names of the keys are saved"), ({"others": True}, "no other command"), ({"another_line": True}, "the command line of the window"),
+], ids=["healthy", "no list", "not root", "writes to the file", "writes to the other pipe", "does not come back", "saves the names", "other commands", "another command line"])
 def test_the_case_of_input_remappers_helper_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     v = Dry(tmp_path)

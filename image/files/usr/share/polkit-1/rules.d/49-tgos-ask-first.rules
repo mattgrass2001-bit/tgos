@@ -14,8 +14,11 @@
 //   5. to every program of the person at the screen: a virtual machine or a container in systemd's list, which root keeps.
 //   6. to the same: the entry of the boot menu that the next start takes, where the boot loader lets systemd choose it. The GRUB
 //      of the base does not. One that does would let a program start an older TGOS, which 49-tgos-rpm-ostree.rules keeps behind the password.
+//   7. to a program for which somebody has typed the password within the last minutes: all commands of input-remapper-control, as
+//      root and with the person's own settings folder. input-remapper's window needs two of them, to start its helper and its
+//      service. Those ask each time now, and the others are refused; `sudo input-remapper-control` still does them (KI-110, D-277).
 // polkitd reads the rules files in the order of their names, and the first rule that answers decides: this file is read before
-// the base's. For 2 to 4 it gives back what the programs' own .policy files say. Nothing is forbidden, and root is never asked:
+// the base's. For 2 to 4 it gives back what the programs' own .policy files say. Only 7 forbids something, and root is never asked:
 // NetworkManager and Podman set their firewall rules as before.
 //
 // Left to the base: signed firmware, and reading the firewall. polkitd runs this file with duktape: ECMAScript 5.1 only (no let, const or arrow functions).
@@ -42,5 +45,9 @@ polkit.addRule(function(action, subject) {
         if ((unit == "uupd.service" || unit == "uupd-manual.service") && verb != "start" && verb != "ref") {
             return here ? polkit.Result.AUTH_ADMIN_KEEP : polkit.Result.AUTH_ADMIN;
         }
+    }
+    if (action.id == "inputremapper") {                                  // pkexec input-remapper-control ...
+        var asked = /^\/usr\/s?bin\/input-remapper-control --command start-(reader-service|daemon)( -d)?$/.test(action.lookup("command_line"));
+        return asked && subject.local ? polkit.Result.AUTH_ADMIN : polkit.Result.NO;
     }
 });

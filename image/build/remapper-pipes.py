@@ -1,11 +1,12 @@
 #!/usr/bin/python3
-"""input-remapper's reader, which runs as root, opens only pipes that the person's window made (KI-110, D-277).
+"""input-remapper's helper of root opens only pipes that belong to the person, and writes no file (KI-110, D-277).
 
 usage: remapper-pipes.py [ROOT]
 
 input-remapper's window has a helper of root read the keyboards and mice. The two talk through pipes in a folder under /tmp, which belongs to the person, or to whoever makes it first,
-and the helper opened whatever lay there. This changes two of input-remapper's files: the folder is in the person's own part of /run, where no other account can write, and the helper
-makes nothing itself and opens nothing but a pipe that belongs to that person.
+and the helper opened whatever lay there. Once it had a mouse to read, it also saved the names of the keys in the person's settings folder, as root and following links. This changes three
+of input-remapper's files: the folder is in the person's own part of /run, where no other account can write; the helper makes nothing itself and opens nothing but a pipe that belongs to that
+person; and it saves nothing, like input-remapper's service. Which commands the person's programs can have root run at all is in 49-tgos-ask-first.rules.
 The build stops when one of the files is no longer the one that was read (AS_READ). Whoever stops here reads the new files, looks whether the change still fits or is no longer needed,
 and writes their new SHA-256 into AS_READ.
 """
@@ -13,10 +14,11 @@ import hashlib
 import sys
 from pathlib import Path
 
-PIPE, READER = "ipc/pipe.py", "gui/reader_service.py"
+PIPE, READER, UTILS = "ipc/pipe.py", "gui/reader_service.py", "utils.py"
 AS_READ = {                                                                     # input-remapper 2.2.1, Bazzite 45.20261221
     PIPE: "3a172efe42463075ed7bfa0c6909bafdc5bfdab92f454cf03373dba9d74865de",
     READER: "6f7e6d2f78e5b5a2cb0c772b13da56bbf1e66484798e9674463ec29764e2cb7f",
+    UTILS: "f54dde38abb4435abee8a84ebfb7d198d74e7ccc8d89d089034e7326248df9b7",
 }
 CHANGES = {
     PIPE: [
@@ -47,6 +49,12 @@ CHANGES = {
          "        # a folder that only the user and root can write to\n        user_id = pwd.getpwnam(UserUtils.user).pw_uid\n        return (\n"
          "            f\"/run/user/{user_id}/input-remapper/reader-results\",\n            f\"/run/user/{user_id}/input-remapper/reader-commands\",\n"),
     ],
+    UTILS: [
+        ("import sys\nfrom hashlib import md5\n", "import os\nimport sys\nfrom hashlib import md5\n"),
+        ("    return sys.argv[0].endswith(\"input-remapper-service\")\n",
+         "    # what runs as root for a user must not write to the user's folders\n    return \"PKEXEC_UID\" in os.environ or sys.argv[0].endswith(\n"
+         "        (\"input-remapper-service\", \"input-remapper-reader-service\")\n    )\n"),
+    ],
 }
 
 
@@ -62,7 +70,7 @@ def main(root: Path, as_read: dict = AS_READ) -> str | None:
             return f"input-remapper's {name} is not there: read how its window and its helper talk now (KI-110)"
         text = file.read_bytes()
         if hashlib.sha256(text).hexdigest() != as_read[name]:
-            return f"input-remapper's {name} has changed: read it again, and whether its helper still opens what lies in the person's folder (KI-110)"
+            return f"input-remapper's {name} has changed: read it again, and what its helper of root opens and writes (KI-110)"
         text = text.decode()
         for old, instead in changes:
             if text.count(old) != 1:
@@ -81,4 +89,4 @@ if __name__ == "__main__":
     why = main(Path(sys.argv[1] if len(sys.argv) > 1 else "/"))
     if why:
         sys.exit(why)
-    print("input-remapper's helper of root opens only pipes of the person's window")
+    print("input-remapper's helper of root opens only pipes that belong to the person, and writes no file")

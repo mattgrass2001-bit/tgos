@@ -1,10 +1,12 @@
-"""input-remapper's helper of root opens only pipes that the person's window made (KI-110, D-277): the build's step, and what its change does to a class with the same lines as the base's."""
+"""input-remapper's helper of root opens only pipes that belong to the person, and writes no file (KI-110, D-277): the build's step, and what its change does to modules with the same lines as the base's."""
 import hashlib
 import importlib.util
 import os
 import pwd
 import re
+import socket
 import stat
+import subprocess
 import sys
 import types
 from pathlib import Path
@@ -82,15 +84,23 @@ class ReaderService:
             f"/tmp/input-remapper-{UserUtils.home}/reader-commands",
         )
 '''
-AS_READ = {name: hashlib.sha256(text.encode()).hexdigest() for name, text in ((rp.PIPE, PIPE), (rp.READER, READER))}
+UTILS = '''import sys
+from hashlib import md5
+
+
+def is_service() -> bool:
+    return sys.argv[0].endswith("input-remapper-service")
+'''
+FILES = {rp.PIPE: PIPE, rp.READER: READER, rp.UTILS: UTILS}
+AS_READ = {name: hashlib.sha256(text.encode()).hexdigest() for name, text in FILES.items()}
 
 
 @pytest.fixture
 def base(tmp_path):
-    """A root folder with the two files, and what Python made of the old ones."""
+    """A root folder with the three files, and what Python made of the old ones."""
     here = tmp_path / "root/usr/lib/python3.15/site-packages/inputremapper"
-    for name, text in ((rp.PIPE, PIPE), (rp.READER, READER)):
-        (here / name).parent.mkdir(parents=True)
+    for name, text in FILES.items():
+        (here / name).parent.mkdir(parents=True, exist_ok=True)
         (here / name).write_text(text)
         (here / name).parent.joinpath("__pycache__").mkdir()
         for kind in ("", ".opt-1"):
@@ -115,7 +125,7 @@ def remapper(base, tmp_path, monkeypatch):
         module = types.ModuleType(name)
         module.__dict__.update(inside)
         monkeypatch.setitem(sys.modules, name, module)
-    for name in (rp.PIPE, rp.READER):
+    for name in FILES:
         full = "inputremapper." + name.removesuffix(".py").replace("/", ".")
         module = types.ModuleType(full)
         monkeypatch.setitem(sys.modules, full, module)
@@ -157,6 +167,23 @@ def test_the_folder_is_in_the_persons_own_part_of_run(remapper):
     assert remapper.paths == tuple(f"/run/user/{os.getuid()}/input-remapper/reader-{kind}" for kind in ("results", "commands"))
 
 
+def test_root_looks_in_the_folder_of_the_person_and_not_in_its_own(base, remapper, monkeypatch):
+    """The helper runs as root: its own number says nothing about the person."""
+    monkeypatch.setattr(pwd, "getpwnam", lambda name: types.SimpleNamespace(pw_uid=4242 if name == ME else 0))
+    module = types.ModuleType("again")
+    exec((base / "usr/lib/python3.15/site-packages/inputremapper" / rp.READER).read_text(), module.__dict__)
+    assert {os.path.dirname(p) for p in module.ReaderService.get_pipe_paths()} == {"/run/user/4242/input-remapper"}
+
+
+@pytest.mark.parametrize("name, by_pkexec, root", [("input-remapper-service", False, True), ("input-remapper-reader-service", False, True), ("input-remapper-reader-service", True, True), ("input-remapper-control", True, True),
+                                                   ("input-remapper-gtk", False, False), ("input-remapper-control", False, False)])
+def test_what_runs_as_root_for_a_person_saves_no_names_of_keys(remapper, name, by_pkexec, root, monkeypatch):
+    """input-remapper saves the names of the keys in the person's settings folder, unless `is_service` says yes."""
+    monkeypatch.setattr(sys, "argv", [f"/usr/bin/{name}"])
+    monkeypatch.setenv("PKEXEC_UID", "1000") if by_pkexec else monkeypatch.delenv("PKEXEC_UID", raising=False)
+    assert sys.modules["inputremapper.utils"].is_service() is root
+
+
 def test_the_helper_makes_nothing_itself(remapper):
     with pytest.raises(FileNotFoundError):
         remapper.Reader()
@@ -169,18 +196,24 @@ def test_the_helper_makes_nothing_itself(remapper):
 
 @pytest.mark.parametrize("kind", ["results", "commands"])
 @pytest.mark.parametrize("end", ["r", "w"])
-@pytest.mark.parametrize("what", ["a file", "a link to a file", "a link to a device", "a folder", "a link to nothing"])
+@pytest.mark.parametrize("what", ["a file", "a link to a file", "a link to a device", "a folder", "a socket", "a link to nothing"])
 def test_the_helper_opens_nothing_but_a_pipe(remapper, kind, end, what, tmp_path, monkeypatch):
     kept = window(remapper)
     place, file = remapper.folder / f"reader-{kind}{end}", tmp_path / "a-file-of-root"
     file.write_text("only root may change this")
+    a_socket = tmp_path / "socket"
+    listening = socket.socket(socket.AF_UNIX)
+    monkeypatch.chdir(tmp_path)                                                           # a socket's path has to be short
+    listening.bind("socket")
     place.unlink()
     {"a file": lambda: place.write_text("only root may change this"), "a link to a file": lambda: place.symlink_to(file), "a link to a device": lambda: place.symlink_to("/dev/zero"), "a folder": place.mkdir,
+     "a socket": lambda: place.symlink_to(a_socket),
      "a link to nothing": lambda: place.symlink_to(tmp_path / "nothing")}[what]()
     opened = watched(monkeypatch)
     with pytest.raises(FileNotFoundError if what == "a link to nothing" else PermissionError):
         remapper.Reader()
     assert all(opened)                                                             # not opened and closed again, either: a device can do something when it is opened
+    listening.close()
     assert file.read_text() == "only root may change this" and not (tmp_path / "nothing").exists()
     assert kept
 
@@ -232,10 +265,11 @@ def test_what_python_made_of_the_old_files_goes(base):
 @pytest.mark.parametrize("change, says", [
     (lambda here: (here / rp.PIPE).write_text(PIPE + "# new\n"), "ipc/pipe.py has changed: read it again"),
     (lambda here: (here / rp.READER).write_text(READER + "# new\n"), "gui/reader_service.py has changed: read it again"),
+    (lambda here: (here / rp.UTILS).write_text(UTILS + "# new\n"), "utils.py has changed: read it again"),
     (lambda here: (here / rp.READER).unlink(), "gui/reader_service.py is not there"),
     (lambda here: here.rename(here.parent / "another"), "input-remapper is there 0 times"),
     (lambda here: (here.parents[2] / "python3.16/site-packages/inputremapper").mkdir(parents=True), "input-remapper is there 2 times"),
-], ids=["new pipes", "a new reader", "no reader", "no input-remapper", "two of them"])
+], ids=["new pipes", "a new reader", "another file", "no reader", "no input-remapper", "two of them"])
 def test_the_build_stops_at_files_that_nobody_has_read(base, change, says):
     here = base / "usr/lib/python3.15/site-packages/inputremapper"
     change(here)
@@ -253,5 +287,9 @@ def test_the_build_stops_when_a_place_is_gone(base, name, n):
     assert "has no single place for a change" in rp.main(base, now)
 
 
-def test_build_sh_runs_the_step():
-    assert 'python3 "$CTX/image/build/remapper-pipes.py"' in (REPO / "image/build/build.sh").read_text()
+def test_the_build_ends_when_the_step_does():
+    """The base's files are not here, so the step stops, with an exit code that build.sh does not pass over."""
+    lines = (REPO / "image/build/build.sh").read_text().splitlines()
+    assert lines.count('python3 "$CTX/image/build/remapper-pipes.py"') == 1 and any(re.match(r"set -\w*e", line) for line in lines)
+    done = subprocess.run([sys.executable, REPO / "image/build/remapper-pipes.py", REPO / "tests/vectors"], capture_output=True, text=True)
+    assert done.returncode == 1 and "input-remapper is there 0 times" in done.stderr

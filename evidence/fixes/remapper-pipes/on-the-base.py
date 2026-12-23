@@ -1,10 +1,11 @@
 #!/usr/bin/python3
-"""input-remapper's helper of root and its pipes, with the base's own files and Python, before and after image/build/remapper-pipes.py (KI-110).
+"""input-remapper's helper of root, its pipes and the file it saved, with the base's own files and Python, before and after image/build/remapper-pipes.py (KI-110).
 
 usage (as root, away from any PC in use): on-the-base.py UNPACKED-BASE
 
 It puts a layer over the unpacked base (tools/unpack-base.py), so the base stays as it is, and starts the helper there as `pkexec` does. A small program of an ordinary account with
-input-remapper's own class `Pipe` stands for the window. There are no keyboards in this layer, so the helper sends an empty list.
+input-remapper's own class `Pipe` stands for the window. There are no keyboards in this layer, so the helper sends an empty list, and it cannot be asked to read a mouse. So the last step runs the part of it that comes
+before a mouse is read, which asks for the names of the keys, as root and under the helper's name, with a stand-in for the X program `xmodmap`.
 """
 import os
 import re
@@ -33,6 +34,12 @@ commands.send("terminate")
 time.sleep(1)
 """
 FOLDER = "import os; from inputremapper.gui.reader_service import ReaderService; print(os.path.dirname(ReaderService.get_pipe_paths()[0]))"
+NAMES = """
+import sys
+sys.argv[0] = "/usr/bin/input-remapper-reader-service"
+from inputremapper.configs.keyboard_layout import keyboard_layout
+print(len(list(keyboard_layout.list_names())) > 100)
+"""
 PERSON = ["setpriv", "--reuid=1000", "--regid=1000", "--clear-groups", "env", "HOME=/var/home/lab", "USER=lab"]
 
 
@@ -95,12 +102,24 @@ def tries(root: str) -> None:
     print("  3. a pipe of another account lies there. The helper:", answer)
     print("     the other account", "reads what the helper sends" if got else "reads nothing")
 
+    settings = "/var/home/lab/.config/input-remapper-2"
+    inside(root, *PERSON, "mkdir", "-p", settings)
+    inside(root, *PERSON, "ln", "-s", "/run/a-file-of-root", f"{settings}/xmodmap.json")
+    os.path.exists(f"{root}/usr/bin/xmodmap") and os.unlink(f"{root}/usr/bin/xmodmap")
+    Path(f"{root}/usr/bin/xmodmap").write_text("#!/usr/bin/sh\necho 'keycode  38 = a A a A'\n"), os.chmod(f"{root}/usr/bin/xmodmap", 0o755)
+    secret.write_text("a file that only root may change\n")
+    names = inside(root, "env", "USER=root", "PKEXEC_UID=1000", "/usr/bin/python3", "-B", "-c", NAMES)
+    print("  4. a file of root lies where the names of the keys are saved. The helper knows the names of the keys:", names.stdout.strip() or names.stderr.strip()[-200:])
+    print("     the file is", "as it was" if secret.read_text() == "a file that only root may change\n" else "OVERWRITTEN")
+
 
 def main(base: str) -> None:
     if "INSIDE" not in os.environ:
-        os.execvpe("unshare", ["unshare", "--mount", "--propagation", "private", sys.executable, "-u", "-I", str(HERE), base], {**os.environ, "INSIDE": "1"})
+        with tempfile.TemporaryDirectory(prefix="remapper-") as folder:             # what is mounted in it is only there for the program inside
+            sys.exit(subprocess.run(["unshare", "--mount", "--propagation", "private", sys.executable, "-u", "-I", str(HERE), base], env={**os.environ, "INSIDE": folder}).returncode)
     for when in ("before", "after"):
-        top = tempfile.mkdtemp(prefix="remapper-")
+        top = f"{os.environ['INSIDE']}/{when}"
+        os.mkdir(top)
         subprocess.run(["mount", "-t", "tmpfs", "tmpfs", top], check=True)
         for name in ("upper", "work", "root"):
             os.mkdir(f"{top}/{name}")
