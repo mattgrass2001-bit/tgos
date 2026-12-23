@@ -1,10 +1,10 @@
-# Other launchers and the Windows pre-check: the second prover's findings and their fixes (2026-12-15)
+# Other launchers and the Windows pre-check: the second independent test's findings and their fixes (2026-12-15)
 
-The second prover checked the change that adds other launchers to `tgos games` (`f2f042e` on a local branch; the same change is the
-first commit of this pull request, `8835810`): Epic games from Heroic and legendary on Linux, and in `tools/check-windows-pc.py` the games of Steam, the
-Epic Games Launcher and the Riot Client on Windows. The prover did not write the code, and the engineer who wrote it made the fixes.
-The prover's report came back as a message in the engineer's session and was not saved as a file; the findings below are the
-engineer's short version of it, one row per finding, with the prover's severity. Every result here is **UNIT**: tests in a cloud
+A second independent test checked the change that adds other launchers to `tgos games` (`f2f042e` on a local branch; the same change is
+the first commit of this pull request, `8835810`): Epic games from Heroic and legendary on Linux, and in `tools/check-windows-pc.py`
+the games of Steam, the Epic Games Launcher and the Riot Client on Windows. The tester did not write the code, and the code's author
+made the fixes. The test's report came back as a message to the code's author and was not saved as a file; the findings below are the
+author's short version of it, one row per finding, with the tester's severity. Every result here is **UNIT**: tests in a cloud
 container (Python 3.13, just 1.40.0 from the pip package `rust-just`), without Windows, a real launcher or a real game. The launchers'
 files in the tests are written by the tests in the launchers' formats. The test log is [unit-tests.txt](unit-tests.txt).
 
@@ -26,7 +26,7 @@ files in the tests are written by the tests in the launchers' formats. The test 
 | 9 The documents still say "Steam only" (module docstring, `--home`, KI-70, the guide, status, D-045) and there is no log row | low | **Fixed** | [D-046](../../../docs/decisions.md#d-046), E-101, KI-70, status.md, install-and-recovery.md sections 1 and 3, architecture.md, physical-validation.md step 0, the help texts | - |
 | 10 Missing tests: `_tilde` with backslashes, Windows library paths, Epic add-ons, deep JSON; one test held finding 1 in place | low | **Fixed** | The tests above, `test_p2_f10_home_with_backslashes_and_windows_paths` (the Windows path part runs only on Windows) | - |
 
-The new and changed tests on the code that the prover checked: 11 failed, 56 passed. On the fixed code all pass, and the whole suite
+The new and changed tests on the code that the tester checked: 11 failed, 56 passed. On the fixed code all pass, and the whole suite
 passes. Both are in [unit-tests.txt](unit-tests.txt). `test_p2_f10` passes on the old code too: it adds a test that was missing, not a
 fix.
 

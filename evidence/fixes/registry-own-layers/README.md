@@ -48,11 +48,11 @@ files (`check_image_root`), so an image whose files differ from the list stops t
 The release steps changed with it (`docs/build-and-test.md`, "Publishing a version"). The release is added to the list in
 the new step 4, before `stable` moves. Until now that came after (old step 7), so PCs following `stable` could get `not_met`
 from a verifier that did not know the release yet. Each image is read by its digest in `release/tested-images.json`. The
-release thread asked for both changes.
+release work asked for both changes.
 
 ## Independent review
 
-A Sonnet reviewer, given the diff and the tests but not this record, tried to make the reader return digests that differ
+A reviewer, given the diff and the tests but not this record, tried to make the reader return digests that differ
 from the merged file system without refusing ([REPORT.md](review/REPORT.md), [its tests](review/test_review_registry.py)).
 
 | Id | Severity | Finding | What was done |

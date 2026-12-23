@@ -80,7 +80,7 @@ URL: https://launcher.epicgames.com/#faq-linux (store post: https://store.epicga
 4. On TGOS (Fedora-based, Bazzite) the launcher's supported format is the **AppImage**; Flatpak launchers need Epic's
    helper service.
 
-## 6. Re-read on 2026-12-15 (for the owner's report, [record](../owner-reports/fortnite-2026-12-15.md))
+## 6. Re-read on 2026-12-15 (for the first-hand report, [record](../owner-reports/fortnite-2026-12-15.md))
 
 The page in section 1 was fetched again on 2026-12-15 with a fetch tool that summarises the page, not in a rendered browser, so
 this is a weaker read than section 1. It says the same: the **Windows build of Fortnite** is available on Linux in **beta** since

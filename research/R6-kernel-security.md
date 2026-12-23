@@ -1,11 +1,11 @@
 # R6 - Linux kernel security mechanisms for anti-cheat integrity
 
-Researcher: R6. Date: 2026-12-01. Scope: mainline Linux as of late 2026 (master = 7.4-rc5), plus Fedora 43/44/45, Bazzite 45 (OGC kernel) and Ubuntu 26.04 LTS defaults, measured against Epic's Easy Anti-Cheat (EAC) Linux v2 requirements ([Epic, 2026-10-14](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2)).
+Research note: R6. Date: 2026-12-01. Scope: mainline Linux as of late 2026 (master = 7.4-rc5), plus Fedora 43/44/45, Bazzite 45 (OGC kernel) and Ubuntu 26.04 LTS defaults, measured against Epic's Easy Anti-Cheat (EAC) Linux v2 requirements ([Epic, 2026-10-14](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2)).
 
 Conventions:
-- "[src]" means read in primary source code or documentation. "[analysis]" means my inference from that source, not tested on hardware. "[secondary]" means news, blog or forum. "[unverified]" means from memory or not re-checked.
+- "[src]" means read in primary source code or documentation. "[analysis]" means our inference from that source, not tested on hardware. "[secondary]" means news, blog or forum. "[unverified]" means from memory or not re-checked.
 - Mainline files were fetched from `torvalds/linux` `master` on 2026-12-01; its Makefile reads `7.4-rc5` ([Makefile](https://raw.githubusercontent.com/torvalds/linux/master/Makefile)). Pin to tag `v7.4-rc5` when re-checking.
-- Categories: **technical_incompatibility**, **platform_security_deficiency**, **publisher_authorization** (as defined in the task).
+- Categories: **technical_incompatibility**, **platform_security_deficiency**, **publisher_authorization** (as defined in the brief for this note).
 
 ---
 
@@ -583,7 +583,7 @@ Windows-mechanism entries without a link are from general knowledge [unverified 
 - **Wine/Proton brokering** (wineserver ptrace and `process_vm_readv`) may limit what a BPF LSM can enforce. R7 should confirm how EAC handles it.
 - **Hardware variation.** Intel platform opt-in, buggy IOMMU firmware (boot slowdowns reported with `iommu=on`, [Bazzite 45 post](https://universal-blue.discourse.group/t/bazzite-45-is-here/12702)) and `efi=disable_early_pci_dma` breakage.
 - **BPF signing in distro kernels.** The verdict and keyring fields are documented for 7.4-rc mainline. Their presence and behaviour in 7.3.7 and 7.0 kernels are unverified.
-- **Some details remain [unverified]**: Ubuntu's exact `perf_event_paranoid` default; Fedora's `kptr_restrict`; Windows mapping details; the version that added `io_uring_disabled`. The WebSearch budget for this session ran out before these could be checked; direct fetches were used where URLs were known.
+- **Some details remain [unverified]**: Ubuntu's exact `perf_event_paranoid` default; Fedora's `kptr_restrict`; Windows mapping details; the version that added `io_uring_disabled`. The web searches ended before these could be checked; direct fetches were used where URLs were known.
 
 ---
 

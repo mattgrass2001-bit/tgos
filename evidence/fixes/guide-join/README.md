@@ -71,7 +71,7 @@ with the same results ([log](0.1.9-github-macos.txt)).
 
 ## Review
 
-An independent agent (Sonnet) tried to break the first version ([review.md](review.md)). Verdict "not ready": 1 high, 3 medium,
+An independent reviewer tried to break the first version ([review.md](review.md)). Verdict "not ready": 1 high, 3 medium,
 4 low findings, and test gaps. Answers:
 
 1. **High, Windows' swapped run would always fail:** `-eq` prints `False`, and PowerShell still ends with 0. On Windows the

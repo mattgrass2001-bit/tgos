@@ -1,11 +1,11 @@
 # What TGOS 1.0 has to pass
 
-The project's owner set these requirements on 2026-12-22, as "additional requirements before 1.0 can ever release", together with
+These requirements were set on 2026-12-22, as "additional requirements before 1.0 can ever release", together with
 one principle: **test combinations of failures**. A PC may survive a network outage, a full disk and a failed update one at a time and be
 beyond recovery when all three happen together.
 
 Version 1.0 is not released until every case below that the project can run is **shown**, and the [release criteria](#release-criteria)
-hold. The owner also asked that tests which the project's agents cannot run are left out instead of being handed to a person. Those are
+hold. Tests that automated work cannot run are left out instead of being handed to a person. Those are
 listed in [Left out](#left-out-nobody-is-asked): nothing is claimed about them, nobody is asked to run them, and they do not
 hold up a release.
 
@@ -13,7 +13,7 @@ This page is the home of the list and of each case's state. The evidence is in t
 
 ## How to read the tables
 
-**Priority:** P0 blocks a release, P1 is high, P2 is additional. The owner gave the cases of sections 5 and 9 to 11 no priority.
+**Priority:** P0 blocks a release, P1 is high, P2 is additional. The cases of sections 5 and 9 to 11 were given no priority.
 
 **Where a case can be run:**
 
@@ -164,7 +164,7 @@ E- numbers are rows of [DEVELOPMENT.md](../DEVELOPMENT.md) section 4, KI- number
 | 9.2 | A correct signature for the other edition | V | **shown** (VIRTUAL, E-037, E-041: a signature counts only for the image name it was made for; both editions are signed under names of their own) |
 | 9.3 | The published image is not the tested one | U, V | **shown** (E-055 to E-059: GitHub's build must have the tested digest, or nothing is published) |
 | 9.4 | The main signing key is lost | U, V | **shown** (UNIT, E-355; VIRTUAL with test keys, E-412, [VM](../evidence/edge-cases-1.0/vm/README.md)): the daily update takes a version signed with the spare alone, and the next one after it too ([D-177](decisions.md#d-177)) |
-| 9.5 | The spare key is used for the first time | U, V | **shown**, as 9.4. The real keys are the owner's, and none was used |
+| 9.5 | The spare key is used for the first time | U, V | **shown**, as 9.4. The real keys are the maintainer's, and none was used |
 | 9.6 | A key is revoked while an update that it signed is loaded | U, V | **shown** (UNIT, E-355; VIRTUAL with test keys, E-412, [VM](../evidence/edge-cases-1.0/vm/README.md)): the loaded update starts, takes the next one, and from then on the revoked key is refused. An older version that is started again trusts it again ([R8](threat-model.md)) |
 | 9.7 | A PC was off during several changes of keys | U, V | **shown** (UNIT, E-355; VIRTUAL with test keys, E-412, [VM](../evidence/edge-cases-1.0/vm/README.md)): after two changes the PC refuses the newest version, unless the old key signed that one too. By its number it still gets the version between, and from there the newest. The rules for a change of keys follow from that ([D-177](decisions.md#d-177)) |
 | 9.8 | The registry answers with old data | U, V | **shown** (UNIT, E-355; VIRTUAL with test keys, E-412, [VM](../evidence/edge-cases-1.0/vm/README.md)): an older version signed with a revoked key is refused, and so is a version without its signature or with another version's; the PC then takes the right answer. An older version signed with a key that the PC trusts is accepted (KI-11, as 9.1). Half a manifest: UNIT only |
@@ -198,7 +198,7 @@ project's own work: comparing the cost of TGOS with stock Bazzite (VIRTUAL, E-04
 
 ## Release criteria
 
-The owner's proposal of 2026-12-22, "engineering targets, not official certification standards".
+Our proposal of 2026-12-22, "engineering targets, not official certification standards".
 
 | Requirement | Target | State |
 |---|---|---|
@@ -213,8 +213,8 @@ The owner's proposal of 2026-12-22, "engineering targets, not official certifica
 | Supported ways of recovery that fail for good | 0 | None known since D-176 (UNIT, E-352, E-450; VIRTUAL for the cases of section 1, E-453, and for a forgotten key, E-451) |
 | An independent build with the same image digest | equal | Shown for each release: the lab's and GitHub's digests are equal, or nothing is published (E-055, E-059, [reproducibility](../evidence/M4/reproducibility.txt)). ISOs are not reproducible (KI-40) |
 
-The two rows that need people and hardware the project does not have (matches, physical PCs) are targets that the owner set and only the
-owner can change. They are not asked for here.
+The two rows that need people and hardware the project does not have (matches, physical PCs) are targets that only the
+maintainer can change. They are not asked for here.
 
 ## What the lab has to run
 
@@ -234,7 +234,7 @@ lab/edge-cases.py run --from m6-protected-0.1.8 p0
 ```
 
 `BY_HAND` in `lab/edge-cases.py` names the cases that need another script, and which. A test compares these lists with the tables above, so that no case is
-forgotten. The lab on the owner's PC is shared, so its runs wait in the release work's queue, and all VMs together stay under 8 GB.
+forgotten. The lab on the development PC is shared, so its runs wait their turn, and all VMs together stay under 8 GB.
 
 The update and recovery cases also run without the lab, on a machine without KVM ([lab/cloud](../lab/cloud/README.md), E-450, E-451): in PCs that run the image's real
 programs in namespaces (UNIT), and a few in a slow, wholly emulated PC (VIRTUAL). They take over the most tedious part, power cuts at every moment, and do not replace the
@@ -242,15 +242,15 @@ VM: Secure Boot, the TPM, SELinux and the desktop are only there.
 
 ## Left out: nobody is asked
 
-These need a real graphics card, monitor, game, account, or hardware that would have to be broken. The project's agents cannot run them.
-What happens to be known from the owner's own use is linked, and is no substitute.
+These need a real graphics card, monitor, game, account, or hardware that would have to be broken. Automated work cannot run them.
+What happens to be known from our own use is linked, and is no substitute.
 
 | No. | Case | Known |
 |---|---|---|
 | 1.9 | A start without a monitor, which is connected five minutes later | - |
 | 1.11 | Firmware that needs minutes for a broken USB device | GRUB has not started then, so nothing is counted (read from the sources) |
 | 4.1 to 4.3 | Graphics memory full together with RAM; a graphics reset in a protected match; a hang while the compositor recovers | KI-82, E-330: a full graphics memory can end the session. A full card alone (without full RAM) was tried with a test program: with the fix that 0.1.9 has the picture never stood still ([D-206](decisions.md#d-206), E-444, PHYSICAL, without tearing). Why the kernel refuses pictures and drawing work on a full card is read in the source and tried in a user-mode kernel (E-447 to E-449, KI-247, KI-248). A full card with tearing was tried with a program that only holds memory (E-446, PHYSICAL, [record](../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/README.md)): without the fix's setting the refusal was seen once, in one of six turns with tearing, and the picture did not stand still (KI-247). With the setting no buffer was moved off the card in the 7 traced turns. Not tried: a real game, and the installed service |
-| 4.4 to 4.9 | Monitor sleep in HDR, another cable, HDR on and off, two different monitors, another controller, updates at full graphics memory | The monitor wakes after a long sleep (PHYSICAL, the owner's report, E-129) |
+| 4.4 to 4.9 | Monitor sleep in HDR, another cable, HDR on and off, two different monitors, another controller, updates at full graphics memory | The monitor wakes after a long sleep (PHYSICAL, a first-hand report without a log, E-129) |
 | 4.10 | Two Proton versions at once | - |
 | 4.11 | Shader files fill the disk | The disk's side is 2.2 and 5.8 |
 | 4.12 | Another maker's graphics card without a new installation | - |

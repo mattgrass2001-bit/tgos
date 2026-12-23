@@ -11,7 +11,7 @@ Anaconda 45.30 writes the clock chip in its own step (`ConfigureHardwareClockTas
 no time zone, so that step writes UTC. Then it writes `LOCAL` into the new system's `/etc/adjtime` (`ConfigureTimezoneTask`, right
 after, `pyanaconda/modules/timezone/timezone.py:254-266`). TGOS's clock section (`image/installer/clock.ks`, `%post --nochroot`)
 writes the chip again, in local time, much later. An installation that stops in between left UTC in the chip of a PC with Windows,
-and Windows showed a wrong time (KI-51, THEORETICAL, installer prover F3).
+and Windows showed a wrong time (KI-51, THEORETICAL, installer test F3).
 
 ## The change
 
@@ -49,7 +49,7 @@ Its log is `/tmp/tgos-ks-clock-onerror.log` in the installer. Like the clock sec
 
 ## The review
 
-An independent review (Sonnet) said "ready", with 5 low findings ([review.md](review.md)). It checked the claims about Anaconda
+An independent review said "ready", with 5 low findings ([review.md](review.md)). It checked the claims about Anaconda
 45.30 and pykickstart in their sources, parsed both kickstarts with pykickstart, walked each path, and planted faults of its own.
 
 | Finding | Answer |

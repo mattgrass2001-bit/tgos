@@ -41,7 +41,7 @@ running PC is the running deployment, and applies the difference of the two karg
 `--delete-if-present`; a changed deployment is staged again and stays the loaded one; uupd runs `rpm-ostree upgrade` on this path and
 catches no signal.
 
-An independent review (a second agent that did not write the change) asked for eight changes, all made: the noted kargs.d instead of
+An independent review (a second reviewer who did not write the change) asked for eight changes, all made: the noted kargs.d instead of
 the running version's (two updates without a restart in between gave the wrong difference), acting only on an update that this run
 loaded (it re-applied the difference to a loaded update that the user had changed), no `.pyc` file in the image from the build check,
 the race with the other updater and with an update that goes away, an image without kargs.d, a correct message while rpm-ostree is

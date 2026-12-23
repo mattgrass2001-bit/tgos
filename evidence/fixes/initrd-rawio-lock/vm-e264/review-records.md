@@ -1,6 +1,6 @@
 # Review of the records of the audit's cases (b) to (e) and E-265's case on cb3eb86 (2026-12-22)
 
-Two reviewers (vm-e264; vm-e265), read-only, Sonnet, and a verifier each. 13 findings: 10 confirmed, 2 unsure, 1 refuted; all acted
+Two reviewers (vm-e264; vm-e265), read-only, and a verifier each. 13 findings: 10 confirmed, 2 unsure, 1 refuted; all acted
 on in the two READMEs (the refuted one's point was taken as a hypothesis).
 
 | # | Severity | Where | Finding | Verifier |

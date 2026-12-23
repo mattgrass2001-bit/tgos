@@ -10,7 +10,7 @@ Threat-model risk [R10](../docs/threat-model.md#r10--the-deployment-is-not-pinne
 measured boot ends at the initrd. Since 0.1.9 (on `dev`) K-10 pins the kernel and the initrd of a published release on TGOS
 protected boots ([D-106](../docs/decisions.md#d-106)). What the initrd then mounts as `/usr` is not pinned: any image
 built on a listed Bazzite base boots the same kernel and initrd and passes K-10. The planned remedy was upstream work: a
-sealed composefs image whose digest a signed UKI carries. The owner asked for a way that TGOS can build itself.
+sealed composefs image whose digest a signed UKI carries. This note looks for a way that TGOS can build itself.
 
 ## What 0.1.8 has today
 
@@ -128,7 +128,7 @@ What TGOS would add, all in its own image build:
 What stays open:
 - `/etc` and `/var`: a root process can still change configuration for the next boot (R10).
 - Runtime root after the boot.
-- A PC with layered packages: its digest is unknown. Whether Protected Gaming Mode may allow that is the owner's call.
+- A PC with layered packages: its digest is unknown. Whether Protected Gaming Mode may allow that is still to be decided.
 
 ## Questions the prototype must answer (in the lab VM, in this order)
 
@@ -152,7 +152,7 @@ What stays open:
 
 ## What the lab VM answered (E-231, VIRTUAL, 2026-12-16)
 
-The prototype (d1476ef), then the changes it led to, in the lab VM on the owner's PC. Records: the release thread's E-231
+The prototype (d1476ef), then the changes it led to, in the lab VM on the development PC. Records: the release work's E-231
 evidence (`evidence/pinning/E-231/`, its own pull request). The built change is E-258 ([D-115](../docs/decisions.md#d-115)).
 
 1. Bazzite's dracut procedure with `tgos-pin` gave the same initramfs in every build of one commit: three desktop builds
@@ -163,7 +163,7 @@ evidence (`evidence/pinning/E-231/`, its own pull request). The built change is 
    differed, in metadata only (origin and manifest digest; the content checksum is the same), and neither carries
    `ostree.composefs.digest.v0`: so one digest per image, and K-11 keys on the `.ostree.cfs` digest, not the commit. The
    fresh install had fs-verity on its objects and `.ostree.cfs` already (bootc's install, `fsverity=true`), on btrfs.
-   (Step 6; the records follow from the release thread.)
+   (Step 6; the records follow from the release work.)
 3. `ostree config set ex-integrity.fsverity maybe` and `ostree admin post-copy` gave fs-verity to all 245,935 objects and
    both `.ostree.cfs` in 7.6 minutes, with 1.19 GB (7.5 %) more disk use. The older deployment still started. New
    objects get fs-verity only while the setting stays. Without fs-verity on the objects, a protected start that required it
@@ -180,5 +180,5 @@ evidence (`evidence/pinning/E-231/`, its own pull request). The built change is 
    Without a TPM both units went on; the built change measures with `--graceful` only where the firmware has no TPM 2.0.
    A layered package (`cowsay`) installed and started with `verity=require`.
 
-The lab runs on the owner's PC: one VM at a time, within the 8 GB cap. The image build (`image/`) and the
-update and install code belong to other threads; the steps that touch them are agreed with those threads first.
+The lab runs on the development PC: one VM at a time, within the 8 GB cap. The image build (`image/`) and the
+update and install code belong to other lines of work; the steps that touch them are agreed there first.

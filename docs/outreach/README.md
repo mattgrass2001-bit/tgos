@@ -25,7 +25,7 @@ Before they were committed, an independent checker compared every claim with the
   KI-47 among them.
 - **No request to weaken, skip or trust anything on our word.** TGOS asks vendors for information and for decisions that
   are theirs. It never asks for an exception, and it never presents its own verifier's result as a vendor's verdict.
-- **No personal data.** The sender's name and contact address are left as `[to fill in]` for the project lead.
+- **No personal data.** The sender's name and contact address are left as `[to fill in]` for the sender.
 
 ## Before sending: check again
 

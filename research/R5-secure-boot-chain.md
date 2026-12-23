@@ -1,6 +1,6 @@
 # R5 - UEFI Secure Boot and the Linux boot chain (state as of 2026-12-01)
 
-Researcher: R5. All sources accessed 2026-12-01. Anything not backed by a URL is marked *(unverified)* or *(inference)*. "General background" marks well-known Windows facts that were not re-checked against a fetched source in this session.
+Research note: R5. All sources accessed 2026-12-01. Anything not backed by a URL is marked *(unverified)* or *(inference)*. "General background" marks well-known Windows facts that were not re-checked against a fetched source for this note.
 
 ---
 
@@ -127,7 +127,7 @@ The latest shim release is **16.1 (2025-08-13)**; there are no newer tags ([GitH
 
 ### 3. Vendor certificates embedded in shim and other "well-known" keys
 
-The fingerprints below were **computed in this session** from the files at the cited URLs. They should be re-checked against an independent copy, for example the vendor's installed `shimx64.efi` (`sbverify --list`), `/sys/firmware/efi/mok-variables/MokListRT`, or `mokutil --list-enrolled`.
+The fingerprints below were **computed for this note** from the files at the cited URLs. They should be re-checked against an independent copy, for example the vendor's installed `shimx64.efi` (`sbverify --list`), `/sys/firmware/efi/mok-variables/MokListRT`, or `mokutil --list-enrolled`.
 
 | Key (EAC list name) | Subject as found | Role | SHA-256 fingerprint | Validity | Source |
 |---|---|---|---|---|---|
@@ -198,7 +198,7 @@ Notes:
 - **What shim boots:** GRUB2, fwupd and `kernel-uki-virt` (SBAT `kernel-uki-virt.fedora`). The new submission was a 16.1 rebuild with NX set.
 - Sources: [Fedora shim-review README](https://github.com/vathpela/shim-review/tree/fedora-x64-20260527), [#556](https://github.com/rhboot/shim-review/issues/556).
 - Fedora Magazine confirms Fedora's signing server signs GRUB2, the kernel, fwupd and UKIs ([Fedora Magazine](https://fedoramagazine.org/expiration-of-microsoft-secure-boot-keys/)).
-- *Third-party drivers (unverified this session):* RPM Fusion's `akmod-nvidia` signs with a locally generated key that the user enrolls as a MOK. A key like that is never "well-known". The RPM Fusion and Fedora docs pages were behind an anti-bot challenge and were not read.
+- *Third-party drivers (unverified for this note):* RPM Fusion's `akmod-nvidia` signs with a locally generated key that the user enrolls as a MOK. A key like that is never "well-known". The RPM Fusion and Fedora docs pages were behind an anti-bot challenge and were not read.
 
 **6.2 Canonical.**
 - **Vendor CA:** kept **offline, split by Shamir secret sharing into 7 shares with 3 needed**, so issuing certificates requires international travel.
@@ -423,7 +423,7 @@ Categories: **TI** = technical_incompatibility, **PSD** = platform_security_defi
 - **Measurement fragility.** De-duplicated authority events, option ROM authorities before the separator, firmware log bugs, SM3 banks, and PCR 7 changes after every `db`/`dbx` update.
 - **Revocation lag.** Signed-but-vulnerable binaries (legacy shims, GRUB 2.14 with CVE-2026-97876, fwupd-efi < 2) stay bootable wherever `dbx`/`SbatLevel` has not been updated. "Latest" SBAT is opt-in.
 - **Bazzite/OGC kernel specifics are inferred**, not checked against the OGC monolithic patch: whether lockdown is enabled automatically under SB, and whether the `.platform` patch is present. Verify on a booted system with `/sys/kernel/security/lockdown` and `keyctl`.
-- **Fedora 44's shim state after June 2026 is unverified.** Bodhi, src.fedoraproject.org and the Fedora docs sat behind an Anubis anti-bot challenge. The Debian wiki and packages.debian.org sat behind a proof-of-work challenge. These were **not** bypassed. The web-search budget for this session also ran out partway through. Remaining facts came from direct fetches of primary repositories and pages, and some items are marked *(unverified)*.
+- **Fedora 44's shim state after June 2026 is unverified.** Bodhi, src.fedoraproject.org and the Fedora docs sat behind an Anubis anti-bot challenge. The Debian wiki and packages.debian.org sat behind a proof-of-work challenge. These were **not** bypassed. The web searches also ended partway through. Remaining facts came from direct fetches of primary repositories and pages, and some items are marked *(unverified)*.
 - **Fingerprints were computed here** from files on GitHub and Launchpad. Independent confirmation is needed before they are hard-coded into an allow-list.
 
 ---

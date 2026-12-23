@@ -40,7 +40,7 @@ breaking a relying party that pins a PC's AK, two runs at once, or the state dir
 
 ## Review
 
-An independent reviewer (Sonnet, "review this change") read the first version. Eight points:
+An independent reviewer ("review this change") read the first version. Eight points:
 
 - **RA80-1 (recorded):** a signed result still carries values that link two verifiers' results: the TPM's clock with its
   reset and restart counters (`quote.clock`; an AK in the endorsement hierarchy does not hide them), the digests over PCR

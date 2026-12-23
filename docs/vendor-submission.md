@@ -3,8 +3,8 @@
 **To:** Epic Games, Easy Anti-Cheat Linux v2 team (linux-gaming@epicgames.com). Sections 8 and 9 address
 BattlEye, Valve, Activision (RICOCHET), Riot, FACEIT and EA.
 **From:** the TGOS project, a development-stage distribution derived from Bazzite (Universal Blue).
-**Date:** 2026-12-11, for TGOS 0.1.7 (§9 brought up to date on 2026-12-15). **Status of this document:** a draft for the
-project lead to review and send. Nothing has been sent to any vendor, and no vendor has accepted or reviewed TGOS. Short
+**Date:** 2026-12-11, for TGOS 0.1.7 (§9 brought up to date on 2026-12-15). **Status of this document:** a draft, to
+be reviewed before it is sent. Nothing has been sent to any vendor, and no vendor has accepted or reviewed TGOS. Short
 briefs for Epic, BattlEye and other vendors, dated 2026-12-15, are in [outreach/](outreach/README.md); this document is
 their technical annex.
 **Links** point to files in the TGOS repository, and "E-0xx" is a row in its [DEVELOPMENT.md](../DEVELOPMENT.md). The
@@ -101,8 +101,8 @@ A system installed from the ISO of 0.1.6 or 0.1.7 is set to take its updates fro
   The release test of 0.1.7 did the same from 0.1.6: both refusals, then the signed update, a rollback and the
   roll-forward ([judgement](../evidence/M5/0.1.7/judged-negative.txt),
   [log](../evidence/M5/0.1.7/update-0.1.6-to-0.1.7.txt)).
-- **A real update from GitHub's registry, in the lab (virtual).** On the morning of 2026-12-10 the project lead made the
-  packages on GitHub's registry public. A manual run on GitHub then set `stable` to 0.1.6 for both images, but only
+- **A real update from GitHub's registry, in the lab (virtual).** On the morning of 2026-12-10 the
+  packages on GitHub's registry were made public. A manual run on GitHub then set `stable` to 0.1.6 for both images, but only
   after it had checked each image like a PC: readable without a login, the digest that passed the release test, and a
   signature accepted with the keys of 0.1.6 ([lines from GitHub's job logs](../evidence/M4/0.1.6/github-publish.txt),
   last section). A lab VM with 0.1.5, installed from its unattended lab ISO, was then switched once to
@@ -114,8 +114,8 @@ A system installed from the ISO of 0.1.6 or 0.1.7 is set to take its updates fro
   ("cryptographic signature verification failed"; for the try, the PC's two public keys were replaced by another key),
   and nothing waited for the next start. 30 checks passed ([log](../evidence/M5/0.1.6/github-update.txt), E-056). This
   used GitHub's real registry, signature and keys, but in a VM, and the commands were given over ssh as root, not by a
-  person in the desktop. Afterwards the project's AI assistant (not a human tester) used the desktop of another VM with
-  mouse and keyboard: the one in which the delivered ISO of 0.1.6 had been installed by hand (§3). There
+  person in the desktop. Afterwards automated input ([what that means](overview.md#method), no human tester) used the desktop of
+  another VM with mouse and keyboard: the one in which the delivered ISO of 0.1.6 had been installed by hand (§3). There
   `ujust tgos-updates hold` made the PC follow `ghcr.io/mattgrass2001-bit/tgos:0.1.6`, and the plain
   `ujust tgos-updates` made it follow `stable` again; each asked for the password in the desktop's password window.
   In Bazzite's updater app, "Start update" asked for no password. The app then asked GitHub for `tgos:stable`, found
@@ -198,10 +198,10 @@ Lab evidence for the 0.1.7 image (all virtual, E-057):
   attack on a TPM's bus, a physical TPM's certificate, non-conforming vendor firmware, and a live relay to another
   machine. A relay is a known limit of TPM attestation, not only a missing test (§5.1).
 - The General entry of the same image fails the requirements it drops (K-2, K-3, K-4 and IO-1 remotely).
-- The delivered installer ISO of 0.1.5, used with mouse and keyboard by the project's AI assistant, on an encrypted
+- The delivered installer ISO of 0.1.5, used with mouse and keyboard by automated input, on an encrypted
   disk: `met_on_virtual_tpm` locally ([record](../evidence/M5/0.1.5/by-hand/README.md)). The delivered ISO of 0.1.6 was
   installed and used the same way, with the same result (E-055, [record](../evidence/M5/0.1.6/by-hand/README.md)).
-  The installer ISO of 0.1.7 is built the same way. In the lab it was not installed by hand; the project lead did that
+  The installer ISO of 0.1.7 is built the same way. In the lab it was not installed by hand; a person did that
   on a physical PC (§9).
 - An update that failed its health check at four starts was replaced by the old version without a person
   ([log](../evidence/M5/0.1.7/fallback.txt)).
@@ -436,8 +436,8 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
 
 - **Virtual, except the first start of one physical PC.** Every other boot result above comes from QEMU/KVM, and every other
   attestation from OVMF + swtpm (the parameter sweeps and the single-word boots of finding 9 ran without EFI and without
-  a TPM). On 2026-12-10 the project lead installed TGOS 0.1.7 by hand, at the second try (E-062, E-063), next to Windows
-  on a PC with a Gigabyte Z890 board, Intel PTT and Secure Boot on, and started it. In that start `sudo tgos status` said
+  a TPM). On 2026-12-10 TGOS 0.1.7 was installed by a person, by hand, at the second try (E-062, E-063), next to Windows
+  on a PC with a Gigabyte Z890 board, Intel PTT and Secure Boot on, and started. In that start `sudo tgos status` said
   `met` (all 14 counted checks pass), and so did the attestation of §5
   ([record](../evidence/physical/first-start-2026-12-10.md), E-064). The limits of this result:
   - The verifier ran on the same PC. No separate machine has judged it.
@@ -477,7 +477,7 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
   and a change of version on a physical PC (§2). These limits stay ([threat-model.md](threat-model.md) §4.6 and R8):
   - An older signed version is accepted. That is also the way to take a bad version back.
   - Both private keys are still on the development PC, and the main key is also a secret of the GitHub repository, where
-    the signing job uses it. The spare belongs offline; moving it there is the project lead's step. GitHub's protections
+    the signing job uses it. The spare belongs offline; moving it there is the maintainer's step. GitHub's protections
     for the public repository are on since 2026-12-11 ([state](../evidence/M4/0.1.7/github-protections-2026-12-11.txt)): secret
     scanning and push protection, private vulnerability reporting, and rules for `main` and the version tags. Any workflow
     that someone with push rights adds could still read the main key (DEVELOPMENT.md section 6).

@@ -41,7 +41,7 @@ unauthenticated result 5.
    copies or uses the update-signing keys, types a password, creates an account, buys anything, or files a report with another
    project or a vendor. The one exception is the publishing workflow on GitHub, which holds a signing key as a secret. Throwaway
    keys, passwords and accounts inside the lab are not meant. What has to be done by hand is listed in
-   [docs/roadmap.md](docs/roadmap.md#waiting-for-the-owner).
+   [docs/roadmap.md](docs/roadmap.md#what-has-to-be-done-by-hand).
 
 ## Where things are
 

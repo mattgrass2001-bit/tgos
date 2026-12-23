@@ -1,6 +1,6 @@
 # The PC's name changes while it runs: seen on the development PC (2026-12-15)
 
-**Level: PHYSICAL, relayed.** Another thread of this project read the development PC's `hostnamectl` and journal on 2026-12-15 and passed on what they say. The raw
+**Level: PHYSICAL, relayed.** The development PC's `hostnamectl` and journal were read on 2026-12-15, and this note was written from an account of what they say, not from the output itself. The raw
 output is **not** in this repository: it holds the PC's names. The TGOS version and the mode of that start were not stated. Nothing here was run by the writer of this
 note.
 

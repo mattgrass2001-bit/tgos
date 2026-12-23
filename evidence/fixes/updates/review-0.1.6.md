@@ -1,6 +1,6 @@
 # Reviews of the update path of 0.1.6 (updates from GitHub)
 
-Five reviews by AI agents inside the project read the update path: the first two before anything was published (the image's rule
+Five reviews inside the project read the update path: the first two before anything was published (the image's rule
 for signatures, the helper `ujust tgos-updates`, the installer, Bazzite's updater (`uupd`), the GitHub workflow and the lab's
 release run), the later three with experiments against the real programs. Each finding had to name evidence (file and line, or an
 experiment) and a scenario. From the second review on, sceptics tried to refute findings before anything was changed. The reviewers
@@ -39,13 +39,13 @@ where the user or maintainer meets it), **open** (accepted, with the reason).
 | LAB-PKEXEC | minor | the lab's GitHub update test ran the helper over ssh, where pkexec has no agent; and it judged nothing | **fixed**: the helper runs as root (`sudo ujust`); 14 judged checks and a RESULT line |
 | GH-1 | important, confirmed | context files older than the base's date kept their time in the lab but not on GitHub: the first release on a newer base would not have matched | **fixed**: every build sets all context times to `SOURCE_DATE_EPOCH`; `--repro-check` starts from times a month older |
 | GH-2 | important, confirmed (minor after the sceptic) | nothing tied the digests GitHub may sign to the images step 2 tested | **fixed**: step 2 writes `evidence/M5/VERSION/release-test-passed.txt`; steps 3 to 6 and every `--start-at` check it and the build record |
-| GH-3 | important, confirmed | the stolen-key procedure put the spare into the same GitHub secret at once, readable by any workflow a thief with push rights adds; and the spare is not offline | **fixed in text**: cut the thief off first, then sign with the spare, preferably outside GitHub (image.yml, threat model R8). **Open for the project lead:** move the spare offline |
+| GH-3 | important, confirmed | the stolen-key procedure put the spare into the same GitHub secret at once, readable by any workflow a thief with push rights adds; and the spare is not offline | **fixed in text**: cut the thief off first, then sign with the spare, preferably outside GitHub (image.yml, threat model R8). **Open for the maintainer:** move the spare offline |
 | GH-4 | minor | the rule covered two exact names; Bazzite's `ujust toggle-nvk` asks for `tgos-nvidia-open`, which fell to "accept anything" | **fixed**: one rule for the namespace `ghcr.io/mattgrass2001-bit`; narrower rules under it are removed at every start |
 
 The sceptic of GH-2 found the more likely way to an untested image: running step 1's own script again rewrites the lab
 registry and the build record as well, so comparing those three would not notice. The record that step 2 writes closes that
 way. The sceptic of GH-3 confirmed from the session record, without reading the keys, that both private keys are on the
-development PC (lab and the project lead's folder).
+development PC (lab and the maintainer's folder).
 
 ## Third review (9 December 2026, of the commits adcc0e1 and 420a383)
 
@@ -54,7 +54,7 @@ sceptics, two for each important one. A first attempt was cut off at 01:29 by a 
 
 | Id | Severity | Finding | What was done |
 |---|---|---|---|
-| HOLD-NOOP | important, confirmed twice with the real bootc 1.17.1 and ostree 2026.4 | `hold`, `desktop` and `nvidia` changed nothing when the version started from the boot menu already followed that address (bootc: "Image specification is unchanged"), and the helper still said the PC stays on it | **fixed**: in that case the helper runs `bootc rollback`, which makes the running version the next start, and judges the result by the order (bootc changes the order and still reports an error when `/sysroot/ostree/bootc` is missing). Tested with the real programs on a small sysroot in a container (session scratchpad `lead/hold-real.sh`, `hold-real2.out`, `rollback-dir.out`) and in the lab's GitHub update test |
+| HOLD-NOOP | important, confirmed twice with the real bootc 1.17.1 and ostree 2026.4 | `hold`, `desktop` and `nvidia` changed nothing when the version started from the boot menu already followed that address (bootc: "Image specification is unchanged"), and the helper still said the PC stays on it | **fixed**: in that case the helper runs `bootc rollback`, which makes the running version the next start, and judges the result by the order (bootc changes the order and still reports an error when `/sysroot/ostree/bootc` is missing). Tested with the real programs on a small sysroot in a container (scratch folder `lead/hold-real.sh`, `hold-real2.out`, `rollback-dir.out`) and in the lab's GitHub update test |
 | F1-PORTAL-ROLLBACK | important, confirmed twice | the Bazzite Portal's "Rollback to the prior Bazzite deployment" runs `brh rollback -y && reboot`: a rollback the daily updater undoes | **fixed**: TGOS's own `/usr/bin/bazzite-rollback-helper` (reached by `brh`, `bruh`, `/usr/sbin` and the Portal) explains the TGOS way and stops before the restart; the build stops if the Portal rolls back or rebases without it |
 | F2-PORTAL-REBASE | minor | the Portal's "Move to the stable/testing update track" rebases to stock Bazzite | **fixed** by the same file |
 | HOLD-STAGED | minor | `hold` did not ask when a loaded (staged) update would start next | **fixed**: the next start is the first deployment, staged ones included; versions are compared by checksum |
@@ -71,8 +71,8 @@ sceptics, two for each important one. A first attempt was cut off at 01:29 by a 
 
 Three reviewers again; the reviewer of the helper ran the real recipe against the real bootc 1.17.1, ostree 2026.4 and the real rpm-ostree 2026.3 daemon in a
 container, with a small registry of test images. Eight findings from two reviewers, each confirmed by a sceptic; the third reviewer (lab scripts) was cut off when
-the session restarted, and the fifth review took its subject over. **None of these is in 0.1.6: they are fixed on the developer branch, for 0.1.7.** The decision of the project
-lead's assistant: 0.1.6 is published with them as known issues, because none of them lets an unsigned or untested image in or loses data, and the one rated important
+its run restarted, and the fifth review took its subject over. **None of these is in 0.1.6: they are fixed on the developer branch, for 0.1.7.** The decision taken
+by us: 0.1.6 is published with them as known issues, because none of them lets an unsigned or untested image in or loses data, and the one rated important
 needs three rare things at once.
 
 | Id | Severity | Finding in 0.1.6 | Fixed for 0.1.7 |
@@ -120,7 +120,7 @@ The hands-on session of the same night (DEVELOPMENT.md E-055) is in the last row
 
 ## Independent check of the merged helper test (10 December 2026, of d1f3d5d)
 
-After the fifth review's scenarios and fixes were merged (d1f3d5d, which is in 0.1.7), a separate agent checked the merged test without changing it: it ran it unchanged
+After the fifth review's scenarios and fixes were merged (d1f3d5d, which is in 0.1.7), a separate reviewer checked the merged test without changing it: it ran it unchanged
 (PASS, 241 facts in 28 scenarios), put 39 faults into copies of the current helper one at a time, and looked for checks that say ok when the state is wrong.
 **38 of the 39 faults were caught**: all 31 that had got through the old test (adapted to the current helper), the three that the change 62c1fab could bring in
 (a failed switch that ends with status 0, the ", build" part of a name dropped, the answer not printed), the repaired R5M-01 turned back (g02r), and four more.

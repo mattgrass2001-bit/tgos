@@ -1,6 +1,6 @@
 # Independent review of E-217 (D-108, the verifier's disk use)
 
-A reviewer agent (Sonnet) that did not write the change read the diff and `tests/test_verifier_disk.py`, ran the tests,
+A reviewer that did not write the change read the diff and `tests/test_verifier_disk.py`, ran the tests,
 a probe script and the command line, and tried to break the claim that the state directory stays under about
 `STORE_LIMIT + (AUDIT_KEEP + 1) * AUDIT_LIMIT` bytes. Its findings, shortened; line numbers are those of the reviewed
 working tree.

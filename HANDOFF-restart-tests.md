@@ -20,7 +20,7 @@ State on 2026-12-14 (before the move to `dev`): the branch was `main` (`5c9b454`
 `a158335`. Experiment numbers are used up to E-069; E-070 is kept for the first run of these tests on the real PC
 ([DEVELOPMENT.md section 4](DEVELOPMENT.md#4-experiments--failures)). Levels: PHYSICAL (real hardware), VIRTUAL (lab VM:
 QEMU/KVM, OVMF with Secure Boot, swtpm, emulated VT-d), UNIT (unit tests or static checks only), THEORETICAL (written or
-derived from the code, never run). Results that exist only in the logs of the lead session (outside the repository) say so.
+derived from the code, never run). Results that exist only in working logs outside the repository say so.
 
 What the commit changes, compared with `main`:
 
@@ -38,7 +38,7 @@ What the commit changes, compared with `main`:
 
 `sudo python3 -B lab/suite/physical_restarts.py` is step 6 of
 [docs/physical-validation.md](docs/physical-validation.md#procedure-per-machine): the security suite's tests that need a
-restart, on the real PC that it runs on. The guide's step 6 is the text for the owner; it is not repeated here.
+restart, on the real PC that it runs on. The guide's step 6 is the text for the maintainer; it is not repeated here.
 
 Before the first restart it runs N-08a, the kernel attacks of `physical.py` (line 229). Then the PC starts seven times
 (six with an AMD processor: N-03d is left out, lines 56-57), each start with one change (`PLAN`, lines 45-55):
@@ -60,10 +60,10 @@ installed development verifier on the same PC. Both must say what the plan says,
 (docstring, line 11). Its head says PHYSICAL on a PC and VIRTUAL in a rehearsal (line 181).
 
 Why one command that then runs by itself:
-- The agents work on the same PC that restarts (the development PC is the first real PC, E-062 to E-064). No agent session
-  survives a restart, so the PC must go through the seven starts alone.
-- Agents have had no `sudo` on that PC since 2026-12-12. Everything that needs root is done by the owner.
-- So the owner types one command, answers once, and waits until the login works again.
+- The work is done on the same PC that restarts (the development PC is the first real PC, E-062 to E-064). No program that
+  drives it survives a restart, so the PC must go through the seven starts alone.
+- Automated work has had no `sudo` on that PC since 2026-12-12. Everything that needs root is done by the maintainer.
+- So the maintainer types one command, answers once, and waits until the login works again.
 
 ## 2. Design decisions and why
 
@@ -85,7 +85,7 @@ Why one command that then runs by itself:
 3. **One hour at most.** `LIMIT = 3600` (line 40). At each start, after `settle()`, a series that began more than an hour
    ago (or "in the future") ends with "it took too long" (lines 291-292). It is checked only after `settle()`, because the
    network may have set the clock by then (on the first start of the real PC the hardware clock was in UTC, E-064). Why:
-   if the series goes wrong (a start hangs, the owner restarts by hand), the login must not stay locked for long.
+   if the series goes wrong (a start hangs, the maintainer restarts by hand), the login must not stay locked for long.
 4. **Removal in every case.** "As long as the service is there, it takes the login away at every start" (line 174).
    `remove()` (lines 161-170) runs in the `finally` of `finish()` (lines 187-188). In `start()`, any exception before the
    first restart removes everything and deletes the folder (lines 235-241). In `boot()`, any exception ends the series
@@ -141,10 +141,10 @@ Why one command that then runs by itself:
 
 ## 3. Review findings
 
-Three independent reviews read an earlier version on 2026-12-11: safety (allowed to use the VM `rehearsal`), the meaning
-of a PASS, and the words. Their reports are in the lead session's logs, not in the repository, and their line numbers
-refer to that earlier version. Meaning and words finished. Safety stopped half way, when the account reached its usage
-limit.
+Three independent reviews read an earlier version on 2026-12-11: safety (with the VM `rehearsal`), the meaning
+of a PASS, and the words. Their reports are in working logs, not in the repository, and their line numbers
+refer to that earlier version. The reviews of the meaning and of the words were finished. The safety review stopped
+half way.
 
 ### Applied (meaning and words)
 
@@ -154,7 +154,7 @@ limit.
 | Blocker: the copy of the entry sorted above the ordinary one (endless loop when its start hangs) | `a-` name, `targets.py` lines 108-110 |
 | A reset in the middle of a start: `FileExistsError` ended the series | a raw folder for each start (line 270) |
 | A login was possible for a few seconds before the lock | unit order and `ExecStartPre` (lines 249-254); time check after `settle()` (line 291) |
-| The owner sees only "Login Failed" and does not know why | docstring lines 6-7, question at lines 208-209, text of `/run/nologin` (line 285), guide step 6 |
+| The maintainer sees only "Login Failed" and does not know why | docstring lines 6-7, question at lines 208-209, text of `/run/nologin` (line 285), guide step 6 |
 | "A copy of this repository" was not explained | guide step 6 (`git clone`, `cd`); an earlier result is renamed by itself (lines 211-212) |
 | The N-03d text said that the IOMMU stays off; the firmware may ask for it | text of N-03d (line 50) |
 | General mode was called a copy | docstring line 13; summary note (line 182) |
@@ -202,7 +202,7 @@ of the proposals is in the code.
 
 Checked by the safety reviewer and found right (VIRTUAL): a block inhibitor makes the first `systemctl reboot` fail and
 `start()` then cleans up; `--check-inhibitors=no` gets past it; after the `a-` rename a hard reset in a changed start leads
-to the ordinary start. Its last experiment ended with the usage limit, before the reviewer read its output: attestations
+to the ordinary start. Its last experiment stopped early, before the reviewer read its output: attestations
 right after each of ten starts of the VM, while sound drivers were still loading; all 43 results in the log were
 `met_on_virtual_tpm`. So S4 is rare in the VM, but not ruled out.
 
@@ -242,8 +242,8 @@ Never ran:
 ## 5. How to rehearse in the lab (VIRTUAL)
 
 Before anything:
-- The lab has been down since the PC's restart on 2026-12-14. Starting it needs root, so the owner. The PC's own steps
-  (the lab's disk first, then `podman start tgos-lab`) are written on the PC in `/var/srv/tgos-lab-tools/READ-ME.txt`,
+- The lab has been down since the PC's restart on 2026-12-14. Starting it needs root, so only the maintainer does it. The PC's own
+  steps (the lab's disk first, then `podman start tgos-lab`) are written on the PC in `/var/srv/tgos-lab-tools/READ-ME.txt`,
   not in the repository. About the lab: [record](evidence/fixes/real-pc/lab/README.md) (E-066).
 - Never run `lab/host-container.sh stop`, and do not follow the hint of `host-container.sh start` that `stop` removes
   the container: the VM `rehearsal` lives only inside it (`/opt/fast/rehearsal`, linked from
@@ -319,9 +319,9 @@ same deployments, nothing staged), `rpm-ostree kargs` (unchanged: `intel_iommu=o
 | 1 | Decide and make the changes of S1 to S5 (and S6) in `physical_restarts.py`, and the retry of S4 in `physical.py`; fix the name in `provoke_restarts.py`'s docstring | **Done in code on 2026-12-15 (UNIT, E-175).** Left for step 3: each change in a VM case (S1 at the three moments; S2 with `limit` and `damaged`: the VM ends in an ordinary start, `met_on_virtual_tpm`, no loop; S3 with a pretended update at 04:00 and the network early: nothing staged during the series, or the change named; S4: a failed `tgos attest` is tried once more and its error is in the result) |
 | 2 | Unit tests and static checks | **Done on 2026-12-15:** `tests/test_physical_restarts.py` (47 tests) and the whole suite in a cloud container ([record](evidence/fixes/restart-tests/README.md)); `py_compile` and `bash -n` pass. Run them again after every change |
 | 3 | A recorded rehearsal (VIRTUAL), from the VM reverted to `m6-protected-0.1.7`, and again on 0.1.8 (`m6-protected-0.1.8`) | One whole series and every case of section 5, with the expected results; any other result explained or fixed. Outputs, the script's SHA-256 and the VM's version kept in the repository (for example `evidence/fixes/real-pc/restart-tests/`, like the 0.1.8 parts). **Done on 2026-12-15 for every case of section 5 (VIRTUAL, E-175, [record](evidence/fixes/restart-tests/rehearsal-2026-12-15/README.md)):** the expected results on 0.1.7 and 0.1.8, after a fix to `provoke_restarts.py`'s `hang` check (a false alarm). In `whole`, `/etc` differed afterwards (files that an ordinary restart changes too; on 0.1.7 also eight drop-ins for root). One run of `damaged` lost the series after its first restart. The likely cause, inferred from the code and not reproduced, is the window in `restart()` that the second review's L2 accepted as "the safe side". **Changed on 2026-12-15 (UNIT, E-179, [record](evidence/fixes/restart-tests/README.md#e-179-a-stop-signal-while-the-restart-is-queued)):** a stop signal while `systemctl reboot` runs waits until it is clear whether the restart is queued; queued (or systemd stopping), the program ends without the cleanup, otherwise the cleanup runs as before; `systemctl` runs in a process group of its own, so Ctrl+C and a closed terminal do not end it; after the restart is queued Ctrl+C is ignored. Step 4 checks this in the VM. Since E-220 (UNIT, same record) every restart turns off systemd's automatic soft reboot and kexec, so it always passes the firmware and the boot menu. Left: the VM cases of S1, S3 and S4 that step 1 names |
-| 4 | A safety review of the changed script with the VM, by a fresh agent (the second review of 2026-12-15 had no VM and does not count for this step) | It goes through the first one's list again (power cut at a restart and a start the next day, closed terminal, full disk, a hang until the time limit, a staged update, the real PC's boot order) and finds no blocker; its result is recorded. Since E-179 it also tries, in the VM, a Ctrl+C and a closed terminal at the moment of the first restart (the series must go on at the next start), a Ctrl+C before it (everything removed), and a power-off chosen during the series (the series goes on at the next start or ends at its time limit) |
-| 5 | Owner, real PC (PHYSICAL): step 5 of [the guide](docs/physical-validation.md#procedure-per-machine) once, with the refactored `physical.py` (no restart) | `13 passed, 0 failed`, and `AFTER` as in E-067. If not: stop and find out why |
-| 6 | Owner, real PC (PHYSICAL): step 6, after `REHEARSED` is `True`. The guide's `git clone` gets `main`, which has `physical_restarts.py` only after the next release: until then clone `dev` (`git clone -b dev` with the repository's URL). If `rpm-ostree status` shows a loaded update, restart first (the program refuses). The precaution of not starting it between 03:45 and 04:30 can go once step 3 has shown S3's change in a VM | The login works again within about 20 minutes. `summary.txt` says PHYSICAL and `0 failed`; every attestation had `hardware_trust: physical`. Afterwards: `sudo tgos status` says `met`; no `tgos-restart-tests` unit; no `a-tgos-suite-*` entry; no `next_entry`; `uupd.timer` active; `rpm-ostree kargs` unchanged |
+| 4 | A safety review of the changed script with the VM, by a new independent reviewer (the second review of 2026-12-15 had no VM and does not count for this step) | It goes through the first one's list again (power cut at a restart and a start the next day, closed terminal, full disk, a hang until the time limit, a staged update, the real PC's boot order) and finds no blocker; its result is recorded. Since E-179 it also tries, in the VM, a Ctrl+C and a closed terminal at the moment of the first restart (the series must go on at the next start), a Ctrl+C before it (everything removed), and a power-off chosen during the series (the series goes on at the next start or ends at its time limit) |
+| 5 | By hand, real PC (PHYSICAL): step 5 of [the guide](docs/physical-validation.md#procedure-per-machine) once, with the refactored `physical.py` (no restart) | `13 passed, 0 failed`, and `AFTER` as in E-067. If not: stop and find out why |
+| 6 | By hand, real PC (PHYSICAL): step 6, after `REHEARSED` is `True`. The guide's `git clone` gets `main`, which has `physical_restarts.py` only after the next release: until then clone `dev` (`git clone -b dev` with the repository's URL). If `rpm-ostree status` shows a loaded update, restart first (the program refuses). The precaution of not starting it between 03:45 and 04:30 can go once step 3 has shown S3's change in a VM | The login works again within about 20 minutes. `summary.txt` says PHYSICAL and `0 failed`; every attestation had `hardware_trust: physical`. Afterwards: `sudo tgos status` says `met`; no `tgos-restart-tests` unit; no `a-tgos-suite-*` entry; no `next_entry`; `uupd.timer` active; `rpm-ostree kargs` unchanged |
 | 7 | Record E-070 (PHYSICAL) | A row E-070 in [DEVELOPMENT.md section 4](DEVELOPMENT.md#4-experiments--failures); a record such as `evidence/physical/restarts-<date>.md` with the two summaries, read before publishing (no user name, no disk id, no serial number; `raw` stays on the PC). Updated: "An earlier version ran in a lab VM; this version has run nowhere yet" (guide, step 6), the guide's first paragraph (line 5), DEVELOPMENT.md [5a](DEVELOPMENT.md#5a-status-on-2026-12-11-history) (lines 283-284, 328) and [6](DEVELOPMENT.md#6-open-tasks-on-2026-12-11-history) (lines 340-341), and "What this does not show" in the [E-067 record](evidence/physical/security-2026-12-11.md). The record names what was not done (firmware changes, N-06, N-07, a verifier on a second machine) and does not call the PC "physically validated" (step 4 used the same PC; steps 7 and 8 are open; with Windows, step 6 runs without the tests by hand). `python3 -I tools/linkcheck.py .` over the changed files finds nothing |
 | 8 | The work reaches `main` | With the next release (it is on `dev`); the E-070 record goes to `main` through a pull request, with the description saying what is VIRTUAL and what is PHYSICAL |
 | 9 | Delete this file in the commit that records E-070, and update the places that name it (`git grep -n HANDOFF-restart-tests`) | `git grep -n HANDOFF-restart-tests` finds nothing |

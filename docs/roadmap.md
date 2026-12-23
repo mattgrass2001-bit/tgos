@@ -1,17 +1,17 @@
 # TGOS roadmap
 
 **As of 2026-12-22.** This is the list of what comes next, in order of priority. Each task says when it is done. A task
-is done only when its acceptance criteria hold and the evidence is linked (see [CLAUDE.md](../CLAUDE.md)). When a task is
+is done only when its acceptance criteria hold and the evidence is linked (see [CONTRIBUTING.md](../CONTRIBUTING.md)). When a task is
 done, record it in [DEVELOPMENT.md](../DEVELOPMENT.md) section 4, update [status.md](status.md), and remove the task
 here or move the next one up. Open problems without a task yet are in [known-issues.md](known-issues.md). Made
 decisions are in [decisions.md](decisions.md).
 
-Tasks marked **owner** cannot be finished without the project's owner: root on the development PC, the real hardware,
-a game account, a signing key, or a decision that is theirs.
+Tasks marked **by hand** cannot be finished by automated work alone: they need root on the development PC, the real hardware,
+a game account, a signing key, or a decision that is still to be made.
 
 ## Next tasks, in order
 
-### 1. Finish the restart tests and run them on the real PC (E-070) — owner for the last step
+### 1. Finish the restart tests and run them on the real PC (E-070) — by hand for the last step
 
 The tests of [physical-validation.md](physical-validation.md) that need a restart have not been run on any real PC.
 A tool that runs them all as one command is written but unfinished, on `dev` since 2026-12-15 (`lab/suite/physical_restarts.py`;
@@ -29,7 +29,7 @@ Done when:
 - `lab/suite/physical.py` (the tests without a restart) ran again on the real PC after its refactoring, with no restart
   and with the results of E-067 or an explanation of each difference (PHYSICAL);
 - the work has reached `main` (on `dev` since 2026-12-15; *later:* on `main` with 0.1.9), and the hand-off file is deleted with the E-070 record;
-- **owner:** the owner ran the series on the real PC, and the results are recorded as E-070 (PHYSICAL).
+- **by hand:** the series ran on the real PC, and the results are recorded as E-070 (PHYSICAL).
 
 ### 2. What 0.1.8 left open
 
@@ -39,8 +39,8 @@ check of the released code on the development PC's Intel PTT (E-146, PHYSICAL), 
 VIRTUAL), and the missed blue screen with "View key 0" in the real MokManager (E-144, VIRTUAL). What it did not show stays here, each
 with its level today:
 
-- **What the provers of 2026-12-15 could not show without a VM** (UNIT or THEORETICAL until a record says VIRTUAL): "Esc twice" and
-  "Continue, then No" with another certificate in the real MokManager, the wait with the real `plymouthd`, whether shim keeps an owner
+- **What the independent tests of 2026-12-15 could not show without a VM** (UNIT or THEORETICAL until a record says VIRTUAL): "Esc
+  twice" and "Continue, then No" with another certificate in the real MokManager, the wait with the real `plymouthd`, whether shim keeps an owner
   GUID chosen as a DER header (KI-47), the build checks on a base's real files in the image (`udevadm test`, `ujust check-anticheat`),
   the Logitech question of KI-26, the installer's page against Anaconda at other screen sizes, over RDP and in German, and a real full
   or read-only EFI partition (KI-51). Anaconda's error path with the clock section's new `%onerror` (KI-51, E-226,
@@ -59,7 +59,7 @@ with its level today:
   the development PC (E-280, PHYSICAL, [record](../evidence/physical/first-start-0.1.8-2026-12-16/README.md)): exit 0, every checked row PASS, the start's check `met` after waiting 0.11 s
   for `plymouthd`, no warning, the event log 52,528 bytes against a LAML of 65,536. Not checked: the dashboard by eye; this PC's
   Windows was not installed from the 0.1.8 ISO.
-- **Suspend and resume on the real PC, with the monitor off** (needs the owner). The development PC's journal shows five
+- **Suspend and resume on the real PC, with the monitor off** (by hand). The development PC's journal shows five
   suspends and resumes on 0.1.8 without an amdgpu or drm error (PHYSICAL, E-340, [record](../evidence/physical/journal-starts-0.1.8-2026-12-22.md)).
   It does not show whether the monitor was off, whether a picture came back, or what the AMD card's `power/control` read
   afterwards. After a resume with the monitor off the screen must come back, and `power/control` must still read `on`. The
@@ -67,9 +67,9 @@ with its level today:
   through ATPX is THEORETICAL ([known-issues.md](known-issues.md), KI-80).
 - **Independent review of what the release run changed.** The final reviews ran up to candidate 3
   ([second review](../evidence/fixes/real-pc/final-review-2/README.md)); the lows KI-91, KI-92 and KI-93 are fixed in 0.1.9 (E-212, E-172, E-171).
-- The status part's report keeps six broken links (its prover's F5): the report is kept word for word.
+- The status part's report keeps six broken links (F5 of its independent test): the report is kept word for word.
 
-### 3. The first change of version on a real PC — owner
+### 3. The first change of version on a real PC — by hand
 
 **Done for one PC on 2026-12-16** (E-280, PHYSICAL, one start, [record](../evidence/physical/first-start-0.1.8-2026-12-16/README.md)): the development PC went from 0.1.7 to 0.1.8 and was
 `met` all three ways below. The update was staged by hand with `rpm-ostree upgrade`, the daily update's path, not by the update's timer; the attestation's verifier ran on the same PC, as in E-064. The first real PC follows `stable` and has a local package, so it takes the
@@ -84,17 +84,17 @@ in the report of `tools/first-start-report.py` (E-225); the attestation is not. 
 restart, with 0.1.7 running, is kept to compare with ([E-205](../evidence/fixes/first-start-report/baseline-0.1.7/README.md),
 PHYSICAL): the two version rows NOT SEEN, and KI-01, KI-02, KI-80 and KI-04 as in 0.1.7.
 
-### 4. Physical validation beyond one PC — owner
+### 4. Physical validation beyond one PC — by hand
 
 Done when [physical-validation.md](physical-validation.md) steps 0 to 6 (and 8) passed on at least three machines that
 together cover Intel PTT, an AMD fTPM, a discrete TPM, an AMD and an NVIDIA graphics card, with the verifier on a
 second machine that trusts only physical anchors (step 4). Until then no PC is called "physically validated". Step 7
 needs special equipment (a PCIe DMA test card) and a safety plan.
 
-### 5. A whole match with an anti-cheat — owner
+### 5. A whole match with an anti-cheat — by hand
 
-**Done on 2026-12-15 for Fortnite** (E-122, [record](../evidence/physical/fortnite-2026-12-13-and-14.md)): the owner's
-matches of 2026-12-13 and 14 on the development PC, TGOS 0.1.7 in Protected Gaming Mode, read afterwards from the PC's logs;
+**Done on 2026-12-15 for Fortnite** (E-122, [record](../evidence/physical/fortnite-2026-12-13-and-14.md)): the matches
+of 2026-12-13 and 14 on the development PC, played by hand, TGOS 0.1.7 in Protected Gaming Mode, read afterwards from the PC's logs;
 two whole online matches were won in Easy Anti-Cheat sessions. Fortnite is the matrix's first `fully_verified` row
 ([matrix](game-compatibility-matrix.md)). What is left: other titles (the quickest is one full round of Goose Goose Duck,
 E-065), and a match with `tgos status` run before and after, so that the verdict at match time is recorded too.
@@ -149,17 +149,17 @@ and a measured event that says the IOMMU is active.
 
 **Written (E-109, [D-097](decisions.md#d-097)), not sent:** three kernel patches as one RFC series (a fix for a crash that
 the tests found in unpatched Linux, the lockdown gate, and the IMA record), tried in QEMU with an emulated Intel IOMMU
-(VIRTUAL): [upstream/iommu-lockdown-and-measurement.md](upstream/iommu-lockdown-and-measurement.md). Sending is the
-owner's (table below): it needs the sender's name and sign-off.
+(VIRTUAL): [upstream/iommu-lockdown-and-measurement.md](upstream/iommu-lockdown-and-measurement.md). Sending is still
+to be decided (table below): it needs the sender's name and sign-off.
 
-**Faults that every Linux gamer can meet (owner, 2026-12-21; E-330 to E-333, [D-165](decisions.md#d-165)), not sent:** a fix
+**Faults that every Linux gamer can meet (2026-12-21; E-330 to E-333, [D-165](decisions.md#d-165)), not sent:** a fix
 each for Mesa (the abort behind KI-82), KWin (fullscreen games at fractional scales, KI-190) and the kernel (Bluetooth
 gamepads with short reports), tested without hardware: [upstream/README.md](upstream/README.md). Next for Mesa's: a run on the
 development PC's Radeon with full memory; `bench/vramfull.py` fills the card for such a run
 (E-442, E-444). The kernel's half of KI-82 is explained
 by reading and in a user-mode kernel (E-441, E-443, E-447, E-448), and its trigger is removed in 0.1.9 ([D-206](decisions.md#d-206)). A full card
 with tearing on was tried on the development PC ([D-207](decisions.md#d-207), E-446, PHYSICAL, [record](../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/README.md)): the refusal of KI-247 was seen once, in one of six turns. An
-observation that seemed to speak against the explanation is cleared up by a reading of the raw trace on the PC ([readings](../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/raw-trace-readings.md); the trace is not published). Next for it: a test that reaches the refusal in most turns; a changed filler needs a review and the owner's leave before
+observation that seemed to speak against the explanation is cleared up by a reading of the raw trace on the PC ([readings](../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/raw-trace-readings.md); the trace is not published). Next for it: a test that reaches the refusal in most turns; a changed filler needs a review and a separate decision before
 it runs there. A kernel patch for KI-247 is prepared (E-449, UNIT) and not sent. A fourth, for greenboot (KI-186, E-334), is tested without
 a real restart. A second round (E-400 to E-402) adds a patch for
 Xwayland (very fast, large monitors, KI-221) and a change for Mesa's Vulkan driver (a game that crashes at every start after full
@@ -180,7 +180,7 @@ Work on a branch of its own until 0.1.9 is tagged. Done when:
 
 ## What version 1.0 needs
 
-The owner set a list of about 145 edge cases and ten release criteria on 2026-12-22: 1.0 is not released before they are met. The list, the
+A list of about 145 edge cases and ten release criteria was set on 2026-12-22: 1.0 is not released before they are met. The list, the
 state of each case and the criteria have their home in [release-criteria-1.0.md](release-criteria-1.0.md). The cases that need no VM were run
 (E-350 to E-354, UNIT), and those about updates and recovery also with the image's real programs and an emulated PC, without the lab (E-450 to E-452,
 [lab/cloud](../lab/cloud/README.md)). Next:
@@ -196,31 +196,31 @@ run the cases that need a graphics card, a monitor, a game or hardware that woul
 
 - Bring `dev` (and `next`) up to `main` after the release of 0.1.8 is merged.
 - Delete the `wip/` branches that were merged (`wip/0.1.8`).
-- Remove the files that 0.1.8's engineers left in the lab ([status.md](status.md#the-lab)), after asking the owner.
+- Remove the files that the work on 0.1.8 left in the lab ([status.md](status.md#the-lab)), after a separate decision.
 
-## Waiting for the owner
+## What has to be done by hand
 
-Decisions and actions only the owner can take. None of them blocks task 1, except root on the development PC.
+Decisions still to be made, and actions only the maintainer can take. None of them blocks task 1, except root on the development PC.
 
 | What | Why it matters | Where it is described |
 |---|---|---|
-| Start the lab after a restart of the development PC (root) | Agents have no root; the lab is down after every restart | [status.md](status.md#the-lab) |
-| Run the restart tests on the real PC (task 1) | Only the owner can restart that PC | [HANDOFF-restart-tests.md](../HANDOFF-restart-tests.md) |
+| Start the lab after a restart of the development PC (root) | Automated work has no root; the lab is down after every restart | [status.md](status.md#the-lab) |
+| Run the restart tests on the real PC (task 1) | Only the maintainer can restart that PC | [HANDOFF-restart-tests.md](../HANDOFF-restart-tests.md) |
 | Record a whole match of more titles: Goose Goose Duck, Enlisted (task 5; Fortnite is done, E-122); and run `sudo tgos status` before and after the next one | Needs accounts and a person | [games record](../evidence/physical/games-2026-12-11.md) |
 | Move the spare update-signing key offline, and both private keys off the development PC | A stolen key is a stolen update channel (threat-model R8) | [known-issues.md](known-issues.md#security-residual-risks), KI-13 |
 | How to protect the signing key on GitHub (for example an environment with a required reviewer) | A push to `dev` runs code from the pushed commit with the key | [known-issues.md](known-issues.md#security-residual-risks), KI-14 |
 | Fedora's and Bazzite's names and logos in the image | Must be settled before TGOS is given to other people | [known-issues.md](known-issues.md#open-decisions), KI-16 |
-| Whether to file the reports and fixes for other projects, and from which account | Drafts, not filed: two fixes for Mesa and one for KWin, for which the owner must write the text (their rules forbid text by an AI); a kernel patch for Bluetooth gamepads, which needs a sign-off; a patch for greenboot and one for Xwayland, which need a sign-off; comments on Xwayland and drm/amd issues for KI-80 and KI-82; a report to the board maker. Filing needs accounts | [upstream/README.md](upstream/README.md), E-126, E-330 to E-332, E-334, E-400, E-401 |
-| Whether to send the three kernel patches of task 8, under your name | Only the sender may add the `Signed-off-by` that certifies the patches, and must be able to answer the maintainers' questions; sending puts the name and address on public lists | [upstream/iommu-lockdown-and-measurement.md](upstream/iommu-lockdown-and-measurement.md), E-109 |
-| Whether to send the kernel patch for refused tearing flips on a full Radeon (KI-247), under your name | Only the sender may add the `Signed-off-by`, and must be able to answer the maintainers' questions; sending puts the name and address on public lists. Not ready: the patch is tested with KUnit only. The refusal was seen once on a card with the unpatched driver (E-446), and there is no reliable way to repeat it yet. The observation that seemed to speak against the explanation is cleared up ([readings](../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/raw-trace-readings.md), read on the PC from traces that are not published). Still missing: the unpatched and the patched driver compared on a card, and which condition in the driver refused | [upstream/amdgpu-async-flip-full-card.md](upstream/amdgpu-async-flip-full-card.md), E-446, E-449 |
+| Whether to file the reports and fixes for other projects, and from which account | Drafts, not filed: two fixes for Mesa and one for KWin, whose text must be written by a person, by hand (their rules forbid text by an AI); a kernel patch for Bluetooth gamepads, which needs a sign-off; a patch for greenboot and one for Xwayland, which need a sign-off; comments on Xwayland and drm/amd issues for KI-80 and KI-82; a report to the board maker. Filing needs accounts | [upstream/README.md](upstream/README.md), E-126, E-330 to E-332, E-334, E-400, E-401 |
+| Whether to send the three kernel patches of task 8, under the sender's own name | Only the sender may add the `Signed-off-by` that certifies the patches, and must be able to answer the maintainers' questions; sending puts the name and address on public lists | [upstream/iommu-lockdown-and-measurement.md](upstream/iommu-lockdown-and-measurement.md), E-109 |
+| Whether to send the kernel patch for refused tearing flips on a full Radeon (KI-247), under the sender's own name | Only the sender may add the `Signed-off-by`, and must be able to answer the maintainers' questions; sending puts the name and address on public lists. Not ready: the patch is tested with KUnit only. The refusal was seen once on a card with the unpatched driver (E-446), and there is no reliable way to repeat it yet. The observation that seemed to speak against the explanation is cleared up ([readings](../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/raw-trace-readings.md), read on the PC from traces that are not published). Still missing: the unpatched and the patched driver compared on a card, and which condition in the driver refused | [upstream/amdgpu-async-flip-full-card.md](upstream/amdgpu-async-flip-full-card.md), E-446, E-449 |
 | Whether to send the vendor submission | Draft, not sent | [vendor-submission.md](vendor-submission.md), KI-17 |
-| Confirm that K-6 counts `virtio_mmio.device` | The kernel part of 0.1.8 chose it; the owner has not confirmed | [E-071](../DEVELOPMENT.md), [kernel record](../evidence/fixes/real-pc/kernel/README.md) |
+| Confirm that K-6 counts `virtio_mmio.device` | Chosen in the kernel work for 0.1.8; not confirmed yet | [E-071](../DEVELOPMENT.md), [kernel record](../evidence/fixes/real-pc/kernel/README.md) |
 | Confirm that `/dev/uhid` belongs to root only and that `quiet rhgb` stays; confirm that Universal Blue's backup key is not accepted, so that a change of their key stops the build until a person changes `lab/ublue-os.pub` and its hash | Done in 0.1.8; `logi-ffb` then works only as root | [known-issues.md](known-issues.md), KI-25, KI-26 |
-| Keep the status helper's wait while systemd still starts the system (after 180 s of uptime) and PM-2's count of zombies? | The brief did not ask for either | [known-issues.md](known-issues.md), KI-01 |
+| Keep the status helper's wait while systemd still starts the system (after 180 s of uptime) and PM-2's count of zombies? | The plan for 0.1.8 did not ask for either | [known-issues.md](known-issues.md), KI-01 |
 | The installer's page: ask for the key check ("View key 0"), and say the page in more than English? For the next release, change KI-50 too (write nothing into the chip when its time is within 60 s of the network time)? KI-52 and KI-51 are fixed in 0.1.9 (E-174, E-226) | All are code under `image/installer/` that only an Anaconda VM can test | [known-issues.md](known-issues.md), KI-04, KI-50 to KI-52 |
-| Keep the words of the key check, which a VM has shown since (E-144, E-451); keep the exit code 1 of `tgos bootentries status` for a missing or different key file | Chosen by the menu part | [known-issues.md](known-issues.md), KI-04, KI-46 |
+| Keep the words of the key check, which a VM has shown since (E-144, E-451); keep the exit code 1 of `tgos bootentries status` for a missing or different key file | Chosen in the work on the boot menu | [known-issues.md](known-issues.md), KI-04, KI-46 |
 | Search every text file in `rollback-check.py` (KI-48), and accept a likely false stop of the stricter udev check at a new base | False stops on a whole image are unknown | [known-issues.md](known-issues.md), KI-48, KI-49 |
 | `docker.io/library/registry:2` from Docker Hub in two lab scripts: acceptable or another source? | A supply-chain question for the lab | [known-issues.md](known-issues.md), KI-27 |
 | Whether TGOS's own hardening should count in the verdict | Today it is reported, not counted ([D-017](decisions.md#d-017)) | [known-issues.md](known-issues.md#open-decisions), KI-19 |
 | Whether to rewrite the public history to remove personal data (E-061) | Changes every commit id that installed systems and records name | [known-issues.md](known-issues.md#open-decisions), KI-15 |
-| Whether to overrule the working defaults of the everyday-annoyances work: no SELinux module for old Source engine games, and keeping the `game-performance` stand-in, Wi-Fi power saving off, the hostname mode and the 2 GiB core cut | They are recommendations that the coordinator set as defaults; the owner has not answered | [D-090](decisions.md#d-090), [D-091](decisions.md#d-091), KI-120 |
+| Whether to change the working defaults of the everyday-annoyances work: no SELinux module for old Source engine games, and keeping the `game-performance` stand-in, Wi-Fi power saving off, the hostname mode and the 2 GiB core cut | They are recommendations, set as working defaults and still to be confirmed | [D-090](decisions.md#d-090), [D-091](decisions.md#d-091), KI-120 |

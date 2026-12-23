@@ -1,10 +1,10 @@
 # E-242: system credentials on the protected and the General entry, in a lab VM (KI-146, D-122, E-241, VIRTUAL)
 
-The lab case of E-241's record ([record](../README.md#lab-case-e-242-virtual-for-the-release-thread)), on `localhost/tgos:dev`
+The lab case of E-241's record ([record](../README.md#lab-case-e-242-virtual-for-the-release-work)), on `localhost/tgos:dev`
 built from `dev` at 750f390 (image `c999b500dcc9...`, served to the VM as `sha256:4ece4dc17840...`). Level: **VIRTUAL**, one run,
 2026-12-16 14:45 to 15:13 UTC ([e242.log](e242.log), [e242.sh](e242.sh)). The script was reviewed before its first run, and its
 5 points were changed ([review-script.md](review-script.md)). An independent review of these records found 9 points, all
-confirmed and all changed ([review.md](review.md)). A first run was stopped when the owner restarted the PC
+confirmed and all changed ([review.md](review.md)). A first run was stopped when the PC was restarted by hand
 ([e242-run1-stopped-by-restart.log](e242-run1-stopped-by-restart.log)); this run started again from the beginning.
 
 **RESULT: 20 of 21 checks ok.** The one that failed found a wrong message of TGOS's kernel-parameter step, not a credential that

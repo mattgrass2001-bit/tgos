@@ -12,7 +12,7 @@ So the older version must contain PR 195.
 
 | Run | Older version | Update | Result |
 |---|---|---|---|
-| 1 ([run-1-paused/](run-1-paused/)) | `cb3eb86` + `hello` | `c0e5c10` | Stopped after the update's first start answered (03:39:04) by the owner's pause (the stop time was not recorded); not used |
+| 1 ([run-1-paused/](run-1-paused/)) | `cb3eb86` + `hello` | `c0e5c10` | Stopped after the update's first start answered (03:39:04) by a pause by hand (the stop time was not recorded); not used |
 | 2 ([run-2-older-without-pr195/](run-2-older-without-pr195/)) | `cb3eb86` + `hello` | `c0e5c10` | The older version has no PR 195. The fault itself shows: no rollback, "manual intervention required" |
 | 3 ([run-3/](run-3/)) | `c0e5c10` + `hello` (from the snapshot `c0e-ready`) | `f5dfe0e` | The fix: greenboot's own rollback after four starts |
 
@@ -71,7 +71,7 @@ The same steps with `cb3eb86` + `hello` as the older version ([run-2-older-witho
 - Start 4, at `boot_counter=0`: "Boot counter exhausted but no rollback trigger set (neither greenboot_next_deployment_id nor
   greenboot_rollback_trigger) - manual intervention required". getty started, and the VM stayed in the failed update.
 
-The script stopped run 2 at its 30-minute wait for the older version, before it kept the journals. I kept them by hand
+The script stopped run 2 at its 30-minute wait for the older version, before it kept the journals. We kept them by hand
 with the same commands while the VM still ran (the `C3-*` files; `C3-per-start.txt` is a summary of each start). Since
 then `caseC.sh` keeps its records when no rollback comes.
 

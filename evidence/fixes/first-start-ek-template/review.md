@@ -61,7 +61,7 @@ tools/first-start-report.py:160-180. Two planted faults survive all 183 tests (r
 returned, the key would be made, and only afterwards an AttributeError would be caught as "the public area ... was not read"), and
 dropping the fallback to /usr/lib/tgos/src. test_the_check_is_this_checkouts_loaded_under_its_own_name only covers the checkout
 path, and test_without_check_endorsement_key_no_key_is_made replaces ek_checker with a stub. A test with a temporary tree holding a
-structures.py without check_endorsement_key (I checked by hand: origin/main's structures.py in (reviewer's scratch script, not kept) gives ("", None))
+structures.py without check_endorsement_key (we checked by hand: origin/main's structures.py in (reviewer's scratch script, not kept) gives ("", None))
 would pin "no key without the check" end to end.
 
 ## F5 (low) Smaller docstring claims that are not exactly true
@@ -111,7 +111,7 @@ Verdict: not ready
    password into an HMAC session (lib/tpm2_auth_util.c:473-475 "A hmac session will be created", unless the global -z), so
    tpm2_createek also sends 3 x TPM2_GetCapability(TPM_CAP_ALGS), 3 x TPM2_StartAuthSession and 3 more TPM2_FlushContext, and
    CreatePrimary is authorized by an HMAC session, not a password; the kernel RM adds TPM2_ContextLoad. Harmless, but an
-   under-statement of what touches the owner's TPM. Show: read the 5.8 sources (tools/tpm2_createek.c:490-527, lib/object.c:352-416,
+   under-statement of what touches the PC's TPM. Show: read the 5.8 sources (tools/tpm2_createek.c:490-527, lib/object.c:352-416,
    lib/tpm2_auth_util.c:188-251 and 436-477, lib/tpm2_session.c:340-365). Fix the text or add -z; save those library sources too.
 2. medium, tests/test_first_start_report.py (test_the_key_its_area_and_its_name_never_reach_the_folder): only the modulus,
    sha256(area) and sha1(area) are searched, and never stderr. Surviving planted faults (reviewer's scratch script, not kept), mut2.py): sha256 of the

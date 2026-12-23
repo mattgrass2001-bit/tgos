@@ -26,11 +26,11 @@ The scripts are in [tools/](tools). From the logs one line is taken out that pod
 
 ### Correction, 2026-12-15
 
-An independent prover found the two claims above too wide ([prover/PROVER.md](prover/PROVER.md), F1 and F2). The random rules of
+An independent tester found the two claims above too wide ([prover/PROVER.md](prover/PROVER.md), F1 and F2). The random rules of
 [udev-compared.txt](udev-compared.txt) use few words. With other words, 30 udev and tmpfiles lines gave `/dev/uhid`, `/dev/uinput` or input event nodes to every
 user, to a group, to uid 1000 or to the person at the screen in the real udev 255 or systemd-tmpfiles of a container, and `udev-check.py` passed them. Examples:
 `[[:alpha:]]` in a name, `./uhid` in a static node, `{uhid,uinput}` in tmpfiles, `GROUP="wheel"`, a program that root runs. `rollback-check.py` missed six
-forms, among them a script that a recipe calls, a systemd unit and a Python module. Both checks were changed, and the prover's lines are now tests:
+forms, among them a script that a recipe calls, a systemd unit and a Python module. Both checks were changed, and the tester's lines are now tests:
 [FIXES.md](FIXES.md). Three more forms came up while fixing them and are tests too. `udev-check.py` now names 21 read rules instead of the 15 of section 2: six
 of systemd's and the wheel package's own rules now count and were read. That is UNIT level, in a container. Bazzite's other rules were not at hand, so the first
 real build of a later version is where a false stop would show. This record's other results stand as they were.
@@ -150,4 +150,4 @@ And with both bases, [dashboard-needs.txt](builds/dashboard-needs.txt): the pack
 | The update helper's test failed in its first scenarios | its test registry must answer within some 15 seconds, and on the busy hard disk the first start of Python took 11 | its files are read once before ([helper-run.sh](tools/helper-run.sh)) |
 | The first build took 35 minutes, the second 7 | podman looks at the folders of all 256 layers, one after the other, and waited for its lock | [prefetch.sh](tools/prefetch.sh) reads them first, four at a time |
 | No trial image was started | the export for a virtual machine ran at 1 MB/s and held podman's lock for everybody in the lab (09:09 to 09:14 UTC), so it was stopped | left to the release test |
-| The GitHub scripts' test fetched `registry:2` from Docker Hub, which the brief does not allow as a source | the project's own script names that image, and it was not in the new lab yet | it is in the lab's storage now; the lead decides |
+| The GitHub scripts' test fetched `registry:2` from Docker Hub, which the brief does not allow as a source | the project's own script names that image, and it was not in the new lab yet | it is in the lab's storage now; still to be decided |

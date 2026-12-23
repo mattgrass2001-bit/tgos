@@ -1,7 +1,7 @@
 # Needs applied: part "kernel" (TGOS 0.1.8, 2026-12-15)
 
-The kernel part had no prover: none was planned (HANDOFF-0.1.8.md §3). This file has only the section that the other parts'
-`FIXES.md` end with. The engineer's record is [README.md](README.md), the report [REPORT.md](REPORT.md).
+The kernel part had no independent test: none was planned (HANDOFF-0.1.8.md §3). This file has only the section that the other parts'
+`FIXES.md` end with. The part's record is [README.md](README.md), the report [REPORT.md](REPORT.md).
 
 ## Needs applied, 2026-12-15
 
@@ -9,7 +9,7 @@ Applied in the documentation step of 0.1.8 (HANDOFF-0.1.8.md §6 step 4), in a c
 already applied by the other parts' work. Line numbers are those after that step. Everything here is UNIT (tests in that
 container) or a change of comments.
 
-From the engineer's [report](REPORT.md#needs-from-others-documents-lab-scripts-release-test):
+From the part's [report](REPORT.md#needs-from-others-documents-lab-scripts-release-test):
 
 | Need | State |
 |---|---|

@@ -19,7 +19,7 @@ the source. The existing trees were not changed. Extra tests ran in a folder of 
 
 ## Xwayland
 
-**What I did.** Read the patch, every caller of `xwayland_cvt()` and every place that uses `dotClock`, `hTotal`, `vTotal` and the sync
+**What we did.** Read the patch, every caller of `xwayland_cvt()` and every place that uses `dotClock`, `hTotal`, `vTotal` and the sync
 values. Ran `xmatrix.sh`, `wine.sh` and `clk.py` again. Wrote three tests: `rr11` (the refresh rate over RandR 1.1), `vm`
 (XF86VidMode: list, validate and switch to every mode), and a harness that compiles the real `xwayland-cvt.c`, old and new, with
 stubs and runs it over 21 sizes and 56,028 modes from 1 to 2500 Hz.
@@ -87,7 +87,7 @@ touch them. A maintainer may ask, so the page could say it.
 
 ## RADV
 
-**What I did.** Read the change and all callers. Ran `cachematrix.sh` on both builds, `single.sh`, and `asan.sh` with `LEAKS=1`, with and without the
+**What we did.** Read the change and all callers. Ran `cachematrix.sh` on both builds, `single.sh`, and `asan.sh` with `LEAKS=1`, with and without the
 planted leak. Wrote a second test program, `xtra`, with a wrapper like `fullmem.c` that can be switched on and off. It fills the
 shader memory with small shader objects, gives back 0, 1, 2, ... of them, and then creates one thing, so that the failure moves
 through every shader of that thing. Then it creates the same thing again with the memory free.
@@ -167,7 +167,7 @@ these numbers next to the logs. "Can crash at every later start" is what is show
 A program can keep a `VkPipelineCache` of its own and save it. On unpatched main, with a compute pipeline whose shader did not fit: the
 program saves its cache, the next start gets **an empty Mesa cache folder** and that file, and crashes. So deleting Mesa's folder is not enough
 for such a program. With the change nothing bad is saved. This is not shown for 26.3: on Fedora's
-26.3.2 my test already crashed while it filled the memory with shader objects. By `fedora45-26.3.2.log` that version crashes in the first
+26.3.2 our test already crashed while it filled the memory with shader objects. By `fedora45-26.3.2.log` that version crashes in the first
 start, before a simple program could save anything. One sentence on the page is enough.
 
 ### R5 (nit): "before anything gets into the cache"
@@ -208,7 +208,7 @@ pipeline that lacks a shader and no crash at its creation. That is worth a sente
 
 ## PipeWire and D-190
 
-**What I did.** Read the source at 1.6.11, 1.6.12 and main in the local clone. The test with FMOD's library was not run or replaced.
+**What we did.** Read the source at 1.6.11, 1.6.12 and main in the local clone. The test with FMOD's library was not run or replaced.
 
 ### P1 (should fix): one game in a report became "games with FMOD"
 
@@ -233,7 +233,7 @@ this differs from PulseAudio's policy, which supports the first row of the table
 - Without a microphone 1.6.12 names `@DEFAULT_SOURCE@` as the default source. 1.6.11 names a monitor. Asking 1.6.12 for a source of that name
   finds nothing.
 - The rules in `AGENTS.md` are as described.
-- D-190's reasons follow from what is known, and it says that the crash was not reproduced and that the owner has not answered.
+- D-190's reasons follow from what is known, and it says that the crash was not reproduced and that no answer has been given.
 
 ## Documents
 
@@ -245,14 +245,14 @@ this differs from PulseAudio's policy, which supports the first row of the table
 ### D2 (should fix): no evidence for the table "Since when" in the RADV page
 
 The table names the behaviour of "up to 26.0.0", 26.1.0, 26.2.0, 26.3.0 and 26.3.1, "by reading the source at the git tags". The local Mesa clone
-has no tags and only 400 commits, so I could not check a single row except main. No file under `evidence/` says which functions were read at which
-tag. "The lasting damage began with 26.1" is one of the facts that the owner is told to report. Suggestion: record
+has no tags and only 400 commits, so we could not check a single row except main. No file under `evidence/` says which functions were read at which
+tag. "The lasting damage began with 26.1" is one of the facts to be reported. Suggestion: record
 the functions and tags, or mark the table as not checked by a second person.
 
 ### D3 (should fix): PipeWire issue number
 
 `docs/upstream/README.md` says "issue 5665" for the unplugged USB sound device and names `fa192b519` as the fix. The commit's message says "See #5568".
-One of the two is probably wrong. I may not open the tracker, so the owner should look.
+One of the two is probably wrong. We may not open the tracker, so it should be looked up by hand.
 
 ### D4 (nit): Xwayland 26.1.0 is out
 
