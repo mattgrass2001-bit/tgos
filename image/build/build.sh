@@ -202,6 +202,9 @@ python3 "$CTX/image/build/card-wait.py"
 # input-remapper's helper of root opened whatever lay in a folder that any program of the person can fill. It opens only pipes that belong to the person now, and writes no file (KI-110, D-277).
 python3 "$CTX/image/build/remapper-pipes.py"
 bash -n /usr/libexec/tgos/tgos-screen-open; bash -n /usr/libexec/tgos/tgos-wait-for-unlock; bash -n /usr/libexec/hwsupport/block-device-event.sh; type loginctl pgrep gdbus >/dev/null
+# The base's virtual display for Sunshine was also offered to every computer in the network, with the same password on every PC. Nothing uses that (KI-347, D-301).
+python3 "$CTX/image/build/virtual-monitor.py"
+bash -n /usr/libexec/sunshine-start-vmon; bash -n /usr/libexec/sunshine-stop-vmon; type unshare krfb-virtualmonitor >/dev/null
 # No udev rule may give input devices to everybody, or run a program as root for a device that any program can make up (Bazzite 45.20261207 opened /dev/uhid).
 python3 "$CTX/image/build/udev-check.py"
 # 72-tgos-input-access.rules takes the tag "uaccess" from keyboards and mice. udev 260 and older still find a tag that a rule took away when the device has no database entry
