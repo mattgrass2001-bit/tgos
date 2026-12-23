@@ -65,7 +65,8 @@ Open faults and residual risks are in [known-issues.md](known-issues.md).
   (`mitigations=off`, `iommu=pt`) fail the check on purpose ([protected-gaming-mode.md](protected-gaming-mode.md)).
 - **Status check.** `sudo tgos status` judges the running start and says what to change. The verdict counts 12 checks for Epic's
   published requirements, the measured kernel command line (K-6), the runtime enforcement of Protected Gaming Mode (PM-2) and,
-  since 0.1.9, the kernel and initrd of a published release (K-10, [D-106](decisions.md#d-106)).
+  since 0.1.9, the kernel and initrd of a published release (K-10, [D-106](decisions.md#d-106)). In the version after 0.1.10 a start
+  that does not carry TGOS's mark is not met ([D-330](decisions.md#d-330)).
 - **Attestation.** `tgos attest` sends evidence signed by the TPM to a separate verifier in pure Python, `tgos verifier`. It
   checks the TPM's certificate, the quote and the boot log, and signs its result
   ([attestation-protocol.md](attestation-protocol.md)).

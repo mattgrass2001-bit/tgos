@@ -43,6 +43,19 @@ def test_a_published_initrds_record_decides_and_k11_still_waits():
         assert "does not rest on the attester's report" in c[name].detail and NOT_PROVEN[name] not in c[name].detail
 
 
+# What the development PC's initrd wrote on a start of the installed 0.1.9 (E-641, PHYSICAL: the measuring program's line in the journal).
+REAL_PC = ("tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;"
+           "iommus=2;groups=DMA:30;no_group=none;kernel=7.3.6-ogc4.1.fc45.x86_64;mem_encrypt=0;identity=none")
+
+
+@pytest.mark.parametrize("mode", ["remote", "local"])
+def test_the_word_of_a_real_pc_passes(mode):
+    """The one PC that TGOS runs on keeps its `met`. (The vector's kernel is another one, so the word gets that name.)"""
+    release = HEALTHY_POSTURE.split(";kernel=")[1].split(";")[0]
+    c, v = judge(boot(REAL_PC.replace("7.3.6-ogc4.1.fc45.x86_64", release)), RECORDS, mode)
+    assert v["state"] == "met" and c["K-13"].status == PASS and (c["IO-1"].basis, c["IO-1"].evidence["measured_state"]) == ("measured" if mode == "remote" else "measured+runtime", "shown")
+
+
 @pytest.mark.parametrize("mode", ["remote", "local"])
 @pytest.mark.parametrize("check, fields, why", CONTRADICTED)
 def test_a_record_that_contradicts_the_report_decides(check, fields, why, mode):

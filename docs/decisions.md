@@ -258,6 +258,9 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-257](#d-257) | The explanation says how it knows: written down, known about the game, likely, or not known; TGOS's checks are never shown as the game's, and a likely reason gets a notice only in the first two minutes | accepted, for the version after 0.1.10; UNIT | 2026-12-22 |
 | [D-258](#d-258) | The dashboard shows checks that do not count, and a PC without a verifier, in plain words: grey only where no PC can pass the check yet, a note for a real gap; the results themselves do not change | accepted, for the version after 0.1.10; UNIT, the pages drawn with GTK 4.14 | 2026-12-22 |
 | [D-325](#d-325) | The dashboard opens in a simple view in everyday words; the switch "Advanced" shows every check and its proof, and is remembered. The simple view is never milder than the result, and it cuts no advice | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
+| [D-330](#d-330) | A start without TGOS's mark on the measured line is no longer `met`: nothing then says which kernel and initrd ran, so K-10 is unknown there, on every system | accepted, for the version after 0.1.10; amends D-009 and D-106; UNIT | 2026-12-23 |
+| [D-331](#d-331) | A PC's own report of its IOMMU and BPF LSM no longer makes a pass: the record that the initrd of 0.1.9 and later writes decides, and 0.1.6 to 0.1.8 are believed until 2027-01-21 | accepted, for the version after 0.1.10; amends D-219 and D-121; UNIT | 2026-12-23 |
+| [D-332](#d-332) | A listed GRUB with published flaws can be refused from a day on, at the earliest 30 days after a stable version that brings a repaired one; no day is set yet | accepted, for the version after 0.1.10; amends D-183; UNIT | 2026-12-23 |
 | [D-290](#d-290) | The left Ctrl, the left Alt and Delete, held for five seconds, restart a PC whose screen is dead: the kernel's own key combination, switched on by TGOS | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-23 |
 | [D-291](#d-291) | TGOS tells the player that the graphics card stopped answering: during the game, as the reason when the game closes, and at the next login; by the kernel's log alone | accepted, for the version after 0.1.10; UNIT, VIRTUAL with written lines | 2026-12-23 |
 | [D-292](#d-292) | TGOS restarts nothing by itself after a hang of the graphics card, ends no program for it, and changes no setting of the drivers | accepted, for the version after 0.1.10 | 2026-12-23 |
@@ -471,6 +474,8 @@ Open decisions that only the maintainer can take are not recorded here until the
   - removing `tgos.mode=protected` makes PM-2 n/a, so the boot is judged like any distribution: Epic's 12 + K-6.
 - *Amended on 2026-12-15 by [D-106](#d-106) (E-211):* the verdict also counts K-10, the kernel and the initrd of a published
   TGOS release, on TGOS protected boots only (n/a elsewhere, like PM-2).
+- *Amended on 2026-12-23 by [D-330](#d-330) (E-640):* without `tgos.mode=protected` K-10 is unknown, not n/a, so such a boot is not
+  `met`, on any system.
 
 ### D-010
 
@@ -3373,7 +3378,7 @@ Open decisions that only the maintainer can take are not recorded here until the
      release's own statement.
 - **Consequences:**
   - A boot that drops `tgos.mode=protected` is judged like any distribution: an exchanged initrd then still gives `met`
-    (R10 stays open for that case, review RB-1). K-10 also does not read `ostree=`: any image built on a listed base
+    (R10 stays open for that case, review RB-1). *Closed by [D-330](#d-330) (E-640): such a boot is not `met` any more.* K-10 also does not read `ostree=`: any image built on a listed base
     boots the same files and passes K-10 (the deployment is not pinned; R10).
   - A PC with an initramfs built on it fails in Protected Gaming Mode: `rpm-ostree initramfs --enable`,
     `rpm-ostree initramfs-etc --track`, and a TPM disk unlock set up with `ujust setup-luks-tpm-unlock` (KI-135). This
@@ -5693,7 +5698,7 @@ patched packages (2026-12-22).**
   - Every current TGOS PC, and every Fedora 45 PC on 2.12-81 or 2.12-83, shows SB-5 as a warning until it starts a
     version whose GRUB is 2.12-84 and the EFI partition holds that GRUB. The verdict does not change.
   - Counting SB-5, or withdrawing a build from K-1, needs a new decision. The earliest is when a released TGOS version
-    with GRUB 2.12-84 has been the stable version for 30 days.
+    with GRUB 2.12-84 has been the stable version for 30 days. *Later:* [D-332](#d-332) is that decision; it sets no day yet.
   - The shim list has no such field yet.
   - Somebody must add the field when Fedora publishes the next GRUB fix; nothing does it by itself.
 - **Evidence:** E-381, [record](../evidence/boot-loaders/e381/README.md), `tests/test_grub_fixes.py`; review RG81-1 to
@@ -6505,9 +6510,10 @@ does (2026-12-22)**
 
 **The state that the initrd measured decides the checks that ask for it: K-2 to K-5, IO-1 and IO-2 (2026-12-22)**
 
-- **Status:** accepted and built (E-476, UNIT; in a VM E-477, VIRTUAL), for the version after 0.1.10. It reaches no released PC yet: it needs a
+- **Status:** accepted and built (E-476, UNIT; in a VM E-477, VIRTUAL), for the version after 0.1.10. It needs a
   word of version 2 ([D-216](#d-216)) from an initrd that `boot-files.json` marks `pins_deployment`, and no release's
-  initrd is marked.
+  initrd is marked. *Amended on 2026-12-23 by [D-331](#d-331) (E-641):* the mark `records_state` is enough, and the initrds of
+  0.1.9 and 0.1.10 have it.
 - **Context:** a remote pass of IO-1 or K-5 proved what the measured command line asked for. Whether the kernel did it
   came from the attester's report, which root writes (KI-30, [D-023](#d-023)). K-2, K-3 and K-4 rest on the line alone. So
   a PC whose IOMMU was off, with a report that says it was on, passed IO-1. Since [D-180](#d-180) the published initrd
@@ -7831,3 +7837,86 @@ does (2026-12-22)**
   Sleep: a sealed TGOS in a VM stopped both times when it went to sleep (E-572); on a real PC nothing was tried, and reports from Xen are mixed. Graphics: amdgpu behaves differently as soon as the processor reports a hypervisor.
 - **Consequences:** [architecture.md §8.1](architecture.md#81-the-structural-gap-no-hypervisor-enforced-kernel-integrity-on-bare-metal-linux) stays true. What TGOS can do meanwhile is what it does: keep the kernel from being broken into (current kernels, the short list of modules, lockdown), and say plainly what a vendor does not get.
 - **Evidence:** E-570 (the public code, read), E-571 (the trial), E-572 (a whole TGOS), E-573 (the cost), [record](../evidence/kernel-layer/README.md), [survey](../evidence/kernel-layer/survey.md).
+
+### D-330
+
+**A start without TGOS's mark is not met: K-10 is unknown there (2026-12-23)**
+
+- **Status:** accepted and built (E-640, UNIT on VIRTUAL vectors), for the version after 0.1.10. It amends [D-009](#d-009) and [D-106](#d-106).
+- **Context:** K-10 compares the kernel and the initrd with the published lists, and it did so only when the measured line carries `tgos.mode=protected`. Without that
+  word it said `n/a`, and `n/a` does not stand in the way of `met`. The line belongs to whoever has root's rights on the PC. So a PC with an exchanged initrd, or
+  with an old kernel that is still validly signed, had only to leave the mark out and keep every other option: the verdict was `met`. Review RB-1 had found this, and D-106 left it open.
+- **Decision:** K-10 is `unknown` on every start whose measured line does not carry the mark: General mode, no `tgos.mode=` at all, another distribution, and no measured line. An unknown
+  check that counts makes the verdict `not_met`, as always. The text says what is not known, and what to do. PM-2 stays `n/a` there.
+- **Why this is the honest answer:** the verdict says that the platform is in a known state. On such a start the verifier does not know which initrd ran, and the initrd runs before everything that it
+  could look at afterwards. "Not applicable" claimed more than was known.
+- **Who loses a `met` by it:** General mode was `not_met` already (it asks for no lockdown and no IOMMU). A stock Bazzite or Fedora whose line carries all the options that Epic publishes was
+  `met` until now and is not any more. That is right for TGOS's verdict: it has no list for their initrds, which are built on each PC. It says nothing about Epic's own service, and
+  the 12 checks for Epic's published list still show on their own whether each requirement is met.
+- **Rejected alternatives and why:**
+  1. Judge the kernel and the initrd whenever the kernel is one of TGOS's (D-106's first alternative). TGOS's kernel is Bazzite's: whoever exchanges the initrd would start another signed kernel.
+  2. A third state between `met` and `not_met` for "met, start not known". Every program that reads the verdict would have to learn it, and one that does not would take it for a yes.
+  3. Leave it to `tgos verify-result --require-baseline 1`, which asks for PM-1 and so refuses such a start since [D-215](#d-215). A relying party that reads the verdict alone still gets a wrong yes.
+- **Consequences:**
+  - A start without TGOS's mark no longer hides which kernel and initrd ran. Which *system files* run is a different question: K-11 shows it and does not count
+    ([KI-314](known-issues.md)).
+  - A verifier older than this still says `met`. The verifier decides, so relying parties have to update theirs.
+  - In the dashboard and in `tgos why` the start files of a General-mode start stand as "not checked", with the restart as the way back.
+- **Evidence:** E-640, [record](../evidence/judge-strictness/README.md), `tests/test_start_without_mark.py`, `tests/test_boot_files.py`.
+
+### D-331
+
+**The TPM's record decides about the IOMMU and the BPF LSM; the PC's own report no longer makes a pass (2026-12-23)**
+
+- **Status:** accepted and built (E-641, UNIT on VIRTUAL vectors; the published initrds were read), for the version after 0.1.10. It amends [D-219](#d-219), and [D-121](#d-121) where K-13 took over K-11's conditions.
+- **Context:** a remote pass of IO-1 (IOMMU) or K-5 (BPF LSM) needs the option on the measured line and a report of the running system. Root writes that report, so a PC whose IOMMU is off in the firmware
+  could say that it is on (seen in a VM, [E-477](../evidence/posture/e477/README.md)). The initrds of 0.1.9 and 0.1.10 write the true state into PCR 11 before any program of the installed system runs, and
+  [D-219](#d-219) lets that state decide. But it asked for the mark `pins_deployment`, which means that the initrd also proves the system files. No release has that mark, and [KI-314](known-issues.md) is why.
+  So the record was there, and no verdict read it. A PC could also start an old published initrd that writes no record, and then pass on its report.
+- **Decision:**
+  1. `boot-files.json` says of each initrd whether it writes this record: **`records_state`**. `tools/bootfiles.py` and the image build read it from the initrd itself: it holds the program that writes a word of version 2 or later, its
+     unit, and the link that starts it. K-13, and with it D-219's rules, need this mark. K-11 still needs `pins_deployment`. KI-314 is about files that change after the measurement; the kernel's own
+     state was measured before that.
+  2. In remote attestation, a pass of IO-1 or K-5 that rests on the report becomes `unknown` when the initrd is known and no record could be read. `unknown` counts as not met.
+  3. **PCs with 0.1.6 to 0.1.8 are not locked out at once.** Their entries carry a day, `report_refusal`: until 2027-01-21 their report is believed as before, and the text names the day. From that day on it is not. 0.1.9 has
+     been the stable version since 2026-12-22, so everybody had 30 days ([D-183](#d-183) used the same period).
+  4. An entry with neither mark is never believed. So a list that forgets to say it is strict, not lenient.
+  5. A record that is there but leaves something open (a device without a group, an AMD APU's GPU whose driver was not ready) changes nothing against D-219: the check keeps its pass, with the basis `measured+attester-reported`.
+  6. `tgos status` on the PC itself asks its own kernel. Without a record nothing changes there. A record that contradicts a check fails it, as before.
+- **Rejected alternatives and why:**
+  1. Wait for `pins_deployment`. It waits for a review that has no date, and it proves something else.
+  2. Refuse the report of 0.1.6 to 0.1.8 at once. Every PC that has not updated for a day would lose its `met`, with no warning.
+  3. Leave the choice to relying parties, who can ask for the basis `measured`. The default has to be the strict one.
+  4. Count K-13. It also fails on things that Epic does not ask for (D-219's first alternative).
+- **Consequences:**
+  - With 0.1.9 or 0.1.10 a remote pass of IO-1 and K-5 now has the basis `measured`: the TPM's quote holds it. PCR 11 or systemd's log withheld from the verifier means no pass.
+  - Devices that appear after the initrd looked are still not covered, and K-5's record is from the start.
+  - Judge and lists belong together: an older `boot-files.json` with this code says `unknown` for every remote IO-1. They are in one package.
+  - Developer builds get the mark from the build, which reads the initrd it just made.
+- **Evidence:** E-641, [record](../evidence/judge-strictness/README.md), `tests/test_own_report.py`, `tests/test_measured_state.py`, `tests/test_own_initramfs.py`.
+
+### D-332
+
+**A GRUB with published flaws can be refused from a day on; the day is set after a repaired one is stable (2026-12-23)**
+
+- **Status:** accepted and built (E-642, UNIT), for the version after 0.1.10. **No day is set:** no stable version brings a repaired GRUB yet. It amends [D-183](#d-183).
+- **Context:** GRUB 2.12-81 and 2.12-83 lack 16 published fixes, two of them for flaws that run code under Secure Boot (D-183). Such code can write PCR 8 and PCR 9 as a good start would. K-1 accepts these builds, and SB-5 only
+  shows it. D-183 left the refusal to a later decision, 30 days after a stable version with GRUB 2.12-84 at the earliest. 0.1.10 is to be that version.
+- **Decision:**
+  1. An entry of `grub-allowlist.json` that names missing fixes can carry `refusal`: the first day, the release that brings the repaired GRUB, and the day on which that release became stable. A first day that is less than 30 days
+     after that is an error, so the list cannot be written too early by mistake (`src/tgos/policy/refusal.py`; D-331 uses the same rule).
+  2. From that day on K-1 fails such a start and says why and what to do. Before it, SB-5 names the day.
+  3. The day is the verifier's, in UTC. A PC that judges itself uses its own clock. That is no weakness beyond the known one: a local result convinces nobody else.
+  4. Where several lists are installed, the earliest day counts. A refusal in the judge's own list that cannot be read stops the judge; in an additional list it makes SB-5 `unknown`.
+  5. `tools/refvalues.py grub-refuse --release VERSION --stable-since DAY` writes the field for every listed build that lacks fixes. It is a task of the [roadmap](roadmap.md) for the day on which 0.1.10 becomes stable, and the
+     change is then one of data alone.
+- **Rejected alternatives and why:**
+  1. Write a guessed day now. If 0.1.10 is late, PCs would be refused with nothing to install.
+  2. Let the judge count the 30 days from a release's date that it looks up. A verifier fetches nothing (D-119's reason), and the day has to be the same for all.
+  3. Take the builds out of the list. K-1 would then say "unknown GRUB", which sends people to look for a manipulation.
+- **Consequences:**
+  - Until the day, "a boot loader with known flaws" stays an open gap. SB-5 shows it.
+  - Some PCs may not get the new GRUB: with Secure Boot on and without Microsoft's certificate of 2023, bootupd refuses the update (KI-260). [D-217](#d-217) repairs that since 0.1.9 (seen in a VM, not on a PC), and
+    K-1's text says what else helps. How many PCs that are is not known.
+  - Fedora PCs are judged by the same day.
+- **Evidence:** E-642, [record](../evidence/judge-strictness/README.md), `tests/test_refusal_dates.py`, `tests/test_grub_fixes.py`.

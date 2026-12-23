@@ -70,8 +70,9 @@ counts (decision D-009):
 - the 12 checks for Epic's published list: TPM-1, MB-1, MB-2, SB-1 to SB-3, K-1 to K-5, IO-1;
 - **K-6**: no parameter on the measured command line that weakens the system or takes control of the boot (§3.3);
 - **PM-2**, on protected boots only: the runtime enforcement of §2 is in force;
-- **K-10** (since 0.1.9; [D-106](decisions.md#d-106)), on protected boots only: the kernel and the initrd are those of a
-  published TGOS release (§3.3).
+- **K-10** (since 0.1.9; [D-106](decisions.md#d-106)): the kernel and the initrd are those of a
+  published TGOS release (§3.3). In the version after 0.1.10 a start without `tgos.mode=protected` is `NOT_MET` for that reason alone
+  ([D-330](decisions.md#d-330)); up to 0.1.10 the check does not apply there.
 
 One counted check that fails, or that cannot be decided, makes the verdict `NOT_MET`. The other rows (for example K-7,
 K-9, IO-2, and since 0.1.9 K-11, the pinned deployment of §2, K-12, the kernel modules IMA recorded, K-13, the
