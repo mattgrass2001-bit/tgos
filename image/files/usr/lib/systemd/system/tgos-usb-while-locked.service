@@ -1,0 +1,38 @@
+# New USB devices wait while the PC is locked, except keyboards, mice and hubs (KI-320, D-273). To switch it off for good: sudo systemctl mask --now tgos-usb-while-locked.service
+[Unit]
+Description=Hold new USB devices back while the PC is locked
+Documentation=file:///usr/libexec/tgos/tgos-usb-while-locked
+# Not stopped at a shutdown: stopping it lets in whatever waits.
+DefaultDependencies=no
+After=sysinit.target dbus.socket systemd-logind.service display-manager.service
+ConditionPathExists=/sys/bus/usb/devices
+StartLimitBurst=5
+StartLimitIntervalSec=2min
+
+[Service]
+Type=notify
+ExecStart=/usr/libexec/tgos/tgos-usb-while-locked
+ExecStopPost=/usr/libexec/tgos/tgos-usb-while-locked release
+Restart=on-failure
+RestartSec=2
+WatchdogSec=3min
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+RuntimeDirectory=tgos-usb
+RuntimeDirectoryPreserve=yes
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+MemoryDenyWriteExecute=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service

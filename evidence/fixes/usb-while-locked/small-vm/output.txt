@@ -1,0 +1,38 @@
+kernel 7.3.9-ogc1.1.fc45.x86_64
+HOST: device_add {"driver": "usb-mouse", "id": "mouse", "bus": "x.0", "port": "1"}
+HOST: device_add {"driver": "usb-storage", "id": "one", "bus": "x.0", "port": "2", "drive": "d1", "serial": "ONE"}
+PASS screen open: a mouse and a disk work | port 1: usbhid, port 2: usb-storage
+New USB devices wait until the PC is unlocked
+PASS locked: what is there goes on | port 1: usbhid, port 2: usb-storage
+HOST: device_add {"driver": "usb-storage", "id": "two", "bus": "x.0", "port": "3", "drive": "d2", "serial": "TWO"}
+2-3:1.0 (kind 08, 46f4:0001) waits until the PC is unlocked
+PASS locked: a second disk waits | port 1: usbhid, port 2: usb-storage, port 3: -
+HOST: device_add {"driver": "usb-kbd", "id": "keys", "bus": "x.0", "port": "4"}
+PASS locked: a keyboard works | port 1: usbhid, port 4: usbhid, port 2: usb-storage, port 3: -
+HOST: device_add {"driver": "usb-mouse", "id": "liar", "bus": "x.0", "port": "5"}
+PASS locked: a mouse with numbers that the disks' driver takes goes to the keyboards' driver | port 1: usbhid, port 4: usbhid, port 5: usbhid, port 2: usb-storage, port 3: -
+HOST: device_add {"driver": "usb-hub", "id": "hub", "bus": "x.0", "port": "6"}
+HOST: device_add {"driver": "usb-kbd", "id": "far", "bus": "x.0", "port": "6.1"}
+PASS locked: a hub works, and a keyboard behind it | port 1: usbhid, port 4: usbhid, port 5: usbhid, port 6.1: usbhid, port 6: hub, port 2: usb-storage, port 3: -
+HOST: device_del {"id": "one"}
+PASS locked: the first disk is pulled out | port 1: usbhid, port 4: usbhid, port 5: usbhid, port 6.1: usbhid, port 6: hub, port 3: -
+HOST: device_add {"driver": "usb-storage", "id": "one", "bus": "x.0", "port": "2", "drive": "d1", "serial": "ONE"}
+2-2:1.0 was here before: it goes on
+PASS locked: it comes back at its port and works | port 1: usbhid, port 4: usbhid, port 5: usbhid, port 6.1: usbhid, port 6: hub, port 2: usb-storage, port 3: -
+HOST: device_del {"id": "one"}
+HOST: device_add {"driver": "usb-storage", "id": "one", "bus": "x.0", "port": "2", "drive": "d1", "serial": "OTHER"}
+2-2:1.0 (kind 08, 46f4:0001) waits until the PC is unlocked
+PASS locked: a disk with another serial number at that port waits | port 1: usbhid, port 4: usbhid, port 5: usbhid, port 6.1: usbhid, port 6: hub, port 2: -, port 3: -
+waiting: ['2-3:1.0', '2-2:1.0']
+The PC is unlocked: new USB devices work at once
+2-3:1.0 works now
+2-2:1.0 works now
+PASS unlocked: everything works | port 1: usbhid, port 4: usbhid, port 5: usbhid, port 6.1: usbhid, port 6: hub, port 2: usb-storage, port 3: usb-storage
+New USB devices wait until the PC is unlocked
+HOST: device_del {"id": "two"}
+HOST: device_add {"driver": "usb-storage", "id": "two", "bus": "x.0", "port": "7", "drive": "d2", "serial": "TWO"}
+2-7:1.0 (kind 08, 46f4:0001) waits until the PC is unlocked
+PASS locked again: the second disk at another port waits | port 1: usbhid, port 4: usbhid, port 5: usbhid, port 6.1: usbhid, port 6: hub, port 2: usb-storage, port 7: -
+2-7:1.0 works now
+PASS the program was killed, and its way back lets everything in | port 1: usbhid, port 4: usbhid, port 5: usbhid, port 6.1: usbhid, port 6: hub, port 2: usb-storage, port 7: usb-storage
+checks failed: 0

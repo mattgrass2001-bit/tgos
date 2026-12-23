@@ -573,7 +573,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
     v = Dry(tmp_path)
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
-    v.disks = {"an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
+    v.disks = {"a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
                "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: None)()
     ec.CASES[name][0](v)
@@ -2134,6 +2134,74 @@ def test_the_case_of_the_card_sees_what_is_wrong(change, says, tmp_path, monkeyp
     v = Dry(tmp_path)
     v.disks = Cards(v, **change)
     ec.a_card_waits_until_the_pc_is_unlocked(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else failed and says in failed[0], failed
+    assert not list(tmp_path.glob("edge-*"))
+
+
+class Usb:
+    """A PC with USB sockets, and the drivers that its devices get (KI-320)."""
+    DRIVERS = {"usb-storage": "usb-storage", "usb-audio": "snd-usb-audio", "usb-kbd": "usbhid"}
+
+    def __init__(self, v, **change):
+        self.v, self.login, self.locked, self.there, self.known, self.masked = v, False, False, {}, set(), False
+        self.at_login = self.while_locked = self.keyboard_waits = self.forgets = self.never = self.no_way_back = self.read = self.falls = self.open_too = False
+        self.__dict__.update(change)
+        v.qmp = self.qmp
+
+    def closed(self):
+        return not self.masked and (not self.login or self.locked)
+
+    def restarted(self):
+        pass
+
+    def qmp(self, command, **a):
+        if command == "device_del":
+            return self.there.pop(a["id"], None)
+        assert a["id"] not in self.there and a["port"] not in [p for p, *_ in self.there.values()], "the port is taken"
+        known = (a["driver"], a["port"]) in self.known and not self.forgets
+        waits = self.open_too or self.closed() and not known and (a["driver"] != "usb-kbd" or self.keyboard_waits) and not (self.while_locked if self.login else self.at_login)
+        self.there[a["id"]] = [a["port"], a["driver"], "" if waits else self.DRIVERS[a["driver"]]]
+
+    def lets_in(self):
+        for d in self.there.values():
+            d[2] = self.DRIVERS[d[1]]
+
+    def ssh(self, command):
+        if "90-lab.conf" in command:
+            self.login = True
+        if "loginctl lock-sessions" in command:
+            self.locked, self.known = True, {(kind, port) for port, kind, _ in self.there.values()}
+        if "loginctl unlock-sessions" in command:
+            self.locked = False
+            self.lets_in() if not self.never else None
+        if "loginctl show-session" in command:
+            return 0, f"LockedHint={'yes' if self.locked else 'no'}\nClass={'user' if self.login else 'greeter'}"
+        if "mask --now" in command and "unmask" not in command:
+            self.masked = True
+            self.lets_in() if not self.no_way_back else None
+        if "/dev/disk/by-id" in command:
+            return 0, "1" if self.read or self.there["disk2"][2] else "0"
+        if "/sys/bus/usb/devices/*/serial" in command:
+            what = {"LAB1": "disk1", "LAB2": "disk2", "QEMU USB Audio": "soundcard", "QEMU USB Keyboard": "keyboard"}[re.search("grep -lxsF '([^']+)'", command)[1]]
+            return 0, self.there.get(what, ["", "", ""])[2]
+        if "-p NRestarts" in command:
+            return 0, f"NRestarts={int(self.falls)}\nActiveState=active"
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"at_login": True}, "nobody has logged in: a keyboard works, and a disk waits: keyboard usbhid, disk 2 usb-storage"), ({"open_too": True}, "a disk waits: keyboard -"),
+    ({"while_locked": True}, "what was there goes on: keyboard usbhid, disk 2 usb-storage, sound card snd-usb-audio"), ({"keyboard_waits": True}, "nobody has logged in: a keyboard works, and a disk waits: keyboard -"),
+    ({"forgets": True}, "it comes back at its port while the screen is locked, and works: disk 1 -"), ({"never": True}, "once the screen is unlocked everything works: disk 2 -"),
+    ({"no_way_back": True}, "the help's way back lets it in at once: sound card -"), ({"read": True}, "the kernel has read nothing from the second disk: 1"), ({"falls": True}, "did not have to be started again"),
+], ids=["healthy", "works at the login screen", "waits always", "works while locked", "no keyboard", "a known disk waits", "never let in", "no way back", "read all the same", "the service falls over"])
+def test_the_case_of_the_usb_devices_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.disks = Usb(v, **change)
+    ec.a_usb_device_waits_until_the_pc_is_unlocked(v)
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert not failed if says is None else failed and says in failed[0], failed
