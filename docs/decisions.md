@@ -223,6 +223,10 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-266](#d-266) | systemd's home areas and the helper for Kerberos networks start only on a PC that uses them | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
 | [D-267](#d-267) | `systemd-resolved` does not ask every computer of a network for a name | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
 | [D-268](#d-268) | Twelve programs more lose rights of root that no program of the image needs | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
+| [D-269](#d-269) | The TPM opens an encrypted disk with a PIN, and no initramfs is built on the PC for it | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
+| [D-270](#d-270) | The PC does not obey ICMP redirects, and the numbers in programs' filters are hidden | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
+| [D-271](#d-271) | An SD card is mounted when the PC is unlocked, not before | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
+| [D-272](#d-272) | Only root and the group `render` use the AI processor | accepted for the version after 0.1.10; UNIT | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -3359,6 +3363,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   - A PC with an initramfs built on it fails in Protected Gaming Mode: `rpm-ostree initramfs --enable`,
     `rpm-ostree initramfs-etc --track`, and a TPM disk unlock set up with `ujust setup-luks-tpm-unlock` (KI-135). This
     fails closed (`not_met`, never a false `met`).
+    *(Corrected in E-547: the recipe has lines that would build one, but they never run here, [D-269](#d-269).)*
   - A verifier must know the PC's release: a verifier older than the release, and a release verifier judging a developer
     build on a newer base, give `not_met`. So a base change adds the base's entries first ([build-and-test.md, "Changing
     the base"](build-and-test.md#changing-the-base)), and a release publishes the list with its images.
@@ -6594,7 +6599,7 @@ does (2026-12-22)**
 - **Rejected alternatives and why:**
   1. The value 2, which takes `io_uring` from root too. Services such as `qemu-ga` may use it, and root has other ways into the kernel.
   2. Only in Protected Gaming Mode. A flaw that gives a program root in General mode can change what the next protected start finds on the disk.
-  3. `net.core.bpf_jit_harden=2`, no user namespaces, and `proc_mem.force_override`: the record says why each was left out.
+  3. `net.core.bpf_jit_harden=2`, no user namespaces, and `proc_mem.force_override`: the record says why each was left out. (Later: the value 1 of the first is set since [D-270](#d-270), after a measurement.)
 - **Consequences:**
   - A program that insists on `io_uring` fails. Known: Ghostty before 1.2.0, and a virtual machine whose disk is set to `io='io_uring'`. Programs in distrobox and toolbox lose it as well.
     SDL3, libuv and libev go on without it, and so do Steam's client and a Proton (seen); what a game brings itself is not known.
@@ -6966,6 +6971,86 @@ does (2026-12-22)**
   3. Replace `sudo` by `run0`, which has no setuid bit. Every guide for Bazzite says `sudo`; that is a decision of its own.
 - **Consequences:** `chage -l`, `chfn`, `gpasswd` and `arping` need `sudo` in front. In a VMware guest copy and paste with the host may stop. A script that calls one of them as an ordinary account gets an error, except from `grub2-set-bootflag`, which says that it does nothing and ends without one.
 - **Evidence:** E-546, [record](../evidence/fixes/root-programs/README.md), `tests/test_root_programs.py`, the VM case `programs-that-run-as-root-for-anybody`.
+
+### D-269
+
+**The TPM opens an encrypted disk with a PIN, and no initramfs is built on the PC for it (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-547). VIRTUAL: 13 of 13 checks with a developer build; the published 0.1.9 fails the one about the PIN; **[UNTESTED]** on a PC.
+- **Context:** Bazzite's `ujust setup-luks-tpm-unlock` lets the TPM hold a key for the encrypted disk. Its usual answers make a key without a PIN, bound to the PCRs 7 and 14, and every system that starts through the same certificates gets it from the TPM ([KI-316](known-issues.md)). The recipe also has lines that let the PC build an
+  initramfs of its own. They would end the verdict of Protected Gaming Mode and the updates by `bootc`. They do not run here, because a second fault in the script hides the first ([record](../evidence/fixes/disk-unlock/README.md)). Our records had said that they run ([KI-135](known-issues.md)).
+- **Decision:**
+  1. TGOS brings programs of its own at the recipes' places, `/usr/libexec/luks-enable-tpm2-autounlock` and `luks-disable-tpm2-autounlock`. The recipes and their names stay.
+  2. The first makes a key with a PIN. A key without one needs `WITHOUT PIN` typed out, after the text has said what that gives up.
+  3. It builds no initramfs, and offers to go back to the image's where the PC has one that was built for the TPM. The build of the image stops when its initramfs lacks what the TPM's key needs.
+  4. The key stays bound to the PCRs 7 and 14, as in Bazzite's program; systemd's own default is PCR 7.
+  5. Bazzite's warning about AMD's older processors stays in another form: it is shown on those only, and it says what it means for the PIN.
+- **Rejected alternatives and why:**
+  1. Take the recipe out. The start then asks for the passphrase each time, which is safe. But a short PIN that the TPM protects against guessing is easier to live with than a long passphrase, and people who type less are more likely to encrypt at all.
+  2. No way without a PIN. Some PCs must start by themselves, and `systemd-cryptenroll` would do it anyway, without the explanation.
+  3. Bind the key to more: the kernel and its command line (PCRs 4, 8, 9), or the deployment that [D-115](#d-115) measures into PCR 11. Each update would end it, and the passphrase would be asked for after each one. systemd's way around this, a policy that the maker of the image signs or one that is computed before each
+     update, needs a unified kernel image or a GRUB that measures in a way systemd can compute beforehand; TGOS has neither ([D-019](#d-019)).
+  4. Report the recipe's two faults and wait. The report is worth making, and the recipe would still ask for no PIN.
+- **Consequences:** the PIN is asked for at each start in place of the passphrase. Wrong PINs count in the TPM, also for Windows on the same PC. After a change of Secure Boot's keys or lists, which Windows updates bring too, the start asks for the passphrase after the PIN, and the recipe has to run again. A key that was made
+  without a PIN stays until then. Whoever forgot the PIN gets to the passphrase with a word on the kernel's line, and that one start fails the check K-6 ([help](when-something-goes-wrong.md)). `systemd-cryptenroll` keeps the TPM's storage key at the usual place (`0x81000001`) if none is there, as Windows does. The lab's rule
+  stays that such a program is never run on the development PC.
+- **Evidence:** E-547, [record](../evidence/fixes/disk-unlock/README.md), `tests/test_disk_unlock.py`, the VM case `an-encrypted-disk-and-the-security-chip`.
+
+### D-270
+
+**The PC does not obey ICMP redirects, and the numbers in programs' filters are hidden (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-548). VIRTUAL: 11 of 11 checks with a developer build; the published 0.1.9 fails 4 of them; **[UNTESTED]** on a PC.
+- **Context:** two settings of the kernel were open in the base and cost little. Linux obeys "ICMP redirects", with which a router tells a PC to use another router. Nothing in such a message proves who sent it, and in a study of 2023 another computer's traffic could be led away with a forged one in 109 of
+  122 real Wi-Fi networks ([KI-317](known-issues.md)). And the filters that programs give the kernel for their own system calls stand in the kernel's executable memory with the numbers that the program chose, which published attacks on other flaws have used ([record](../evidence/fixes/kernel-settings/README.md)).
+- **Decision:**
+  1. `accept_redirects = 0` for IPv4 and IPv6 and every network card, in `60-tgos-redirects.conf`, in every mode.
+  2. `net.core.bpf_jit_harden = 1` in `60-tgos-packet-filters.conf`. The filters of programs without root are hidden, those of root are not.
+  3. The build stops when a file of the base sets another value for a card that TGOS's pattern covers, by its name or by a pattern of its own.
+- **Rejected alternatives and why:**
+  1. Only redirects to routers that the PC knows (`secure_redirects`). It is on in the kernel and has no effect there, because `shared_media` is on too. With `shared_media=0` it refuses the forged message and the useful one alike, and there is no such setting for IPv6.
+  2. Off only in networks without a password. The study got around the encryption of the others too.
+  3. `bpf_jit_harden = 2`. It hides the numbers in root's programs too, which include the scheduler extensions for games and TGOS's own guards, and it gains nothing: root loads what it wants.
+  4. Wait for the kernel's own default. A proposal of July 2026 would switch the value 1 on for some kernels only.
+- **Consequences:** a network with two routers may need a route in its settings ([help](when-something-goes-wrong.md)). A filter costs a program without root a little more for each call that the filter looks at (7 ns for 300 comparisons, less than the noise for rules like Flatpak's), and up to 1.3 ms more once, when it is loaded. The names
+  of BPF programs are gone from `/proc/kallsyms`. Whoever switches `net.ipv4.ip_forward` on and off again has the kernel obey over IPv4 until the next restart or `systemctl restart systemd-sysctl`; the kernel does that by itself. A verifier sees neither setting.
+- **Evidence:** E-548, [record](../evidence/fixes/kernel-settings/README.md), `tests/test_sysctl_check.py`, the VM case `settings-of-the-kernel-that-the-base-leaves-open`.
+
+### D-271
+
+**An SD card is mounted when the PC is unlocked, not before (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-550). VIRTUAL: 17 of 17 checks with a developer build; the published 0.1.9 fails 4 of them; **[UNTESTED]** on a PC.
+- **Context:** Bazzite has root repair and mount every SD card, and every disk with the name `steamgames`, as soon as it is plugged in, so that games on it are ready. It does so also at the login screen and while the screen is locked
+  ([KI-318](known-issues.md)). The kernel's file systems are not made for disks that somebody prepared to do harm, and a stranger at a locked PC should not reach them. With an encrypted disk ([D-269](#d-269)) the lock screen is all that protects a PC that
+  runs.
+- **Decision:**
+  1. A line in the base's `block-device-event.sh` waits, before the repair and the mount, until the session at the PC's own screen is a person's and is not locked. Then everything goes on as before.
+  2. What `logind` does not answer counts as locked.
+  3. `logind` forgets that the screen is locked when it is started again, so Plasma's lock screen itself counts too.
+  4. The build stops when one of the base's five files for this has changed at all, when another file starts one of its scripts, or when another udev rule names a mount.
+- **Rejected alternatives and why:**
+  1. No mounting without a click. People who keep games on a card would lose what works today, also with the screen open.
+  2. Leave out what was plugged in while the PC was locked. The card would stay closed after the unlocking, and nobody would know why.
+  3. A udev rule that starts nothing while the screen is locked. A rule runs once, at the moment of plugging in, and cannot wait.
+  4. No new USB devices at all while the screen is locked, as GNOME does with USBGuard. A keyboard, a controller or a headset that is plugged in at the lock screen has to work, and a stranger's device can say that it is a keyboard. That needs its own look.
+- **Consequences:** a PC at whose login screen nobody logs in does not open its cards any more. A card that is in at the start is ready after the login, not before. A small program asks `logind` every two seconds while a card waits. Each new base with other files for this stops the build until somebody has read them.
+- **Evidence:** E-550, [record](../evidence/fixes/card-when-unlocked/README.md), `tests/test_card_wait.py`, the VM case `a-card-waits-until-the-pc-is-unlocked`.
+
+### D-272
+
+**Only root and the group `render` use the AI processor (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-551). UNIT; **[UNTESTED]** on a PC with such a processor.
+- **Context:** new processors from AMD and Intel have a part for AI calculations (NPU). The kernel loads its driver at the start, and systemd gives its device to every program (Fedora: mode 0666), as it does with the graphics card. A game needs the graphics
+  card. Nothing on this system needs the AI processor. Its drivers are young: the kernel's records name 40 flaws in AMD's, 37 of them in 2026, among them writes past the end of memory and uses of freed memory that begin with a program's request.
+- **Decision:** `72-tgos-ai-processor.rules` gives `/dev/accel/accel*` to root and the group `render`. The build stops when a rule of the base gives it to anybody else.
+- **Rejected alternatives and why:**
+  1. Not loading the drivers. The part would then stay switched on without anybody to switch it off, which could cost a handheld battery **[UNTESTED]**, and a program that uses it would need more than a group.
+  2. The same for `/dev/kfd`, the graphics card's part for calculations, with 104 published flaws, 67 of them in 2026. Programs that people do use on a gaming PC need it (Blender, video editors, local AI on an AMD card), and they would fall back to the processor without a word.
+  3. Leaving it, because the records name no flaw of the two drivers that is open in 7.3.9. The next one is a matter of weeks at this year's rate, and an update of the base takes longer.
+- **Consequences:** whoever runs an AI program on the NPU joins the group first ([help](when-something-goes-wrong.md)). Intel's guide asks for the same. That person's Flatpaks with access to all devices then reach it, and so does Distrobox; Podman without root needs `--group-add keep-groups` **[UNTESTED]**.
+- **Evidence:** E-551, [record](../evidence/fixes/ai-processor/README.md), `tests/test_ai_processor.py`.
 
 ### D-225
 

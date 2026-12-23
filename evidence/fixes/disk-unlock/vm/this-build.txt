@@ -1,0 +1,54 @@
+an-encrypted-disk-and-the-security-chip: cases KI-135. VIRTUAL. 2026-12-23 04:21:35Z, seed 1797999647, dbaacbb4a980497fd78f9024debda65cab585262
+kernel's line, --append=rd.luks.uuid=luks-UUID: Staging deployment...done
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
+the start asks: Please enter passphrase for disk luks-UUID::[    4.076545] dracut-initqueue[582]: Failed to start systemd-cryptsetup@luks\\x2dUUID.service: Unit systemd-cryptsetup@luks\\x2dUUID
++++ ok: the start asked for the passphrase, and it opens the disk
++++ ok: tgos status: exit 3
++++ ok: the chip gets a key for the disk: left alone: whoever has it can change
+the start or bring a system on a USB stick, and the chip opens the disk for that too.
+
+This PC has an AMD processor of a kind whose chip somebody with the PC, the tools and
+some hours can read. Then a short PIN is guessed quickly. If that worries you, take a long
+PIN with letters, or keep the passphrase and stop here (Ctrl+C).
+
+Use a PIN? [Y/n] 
+/dev/disk/by-uuid/UUID: first the passphrase of the disk, then the new PIN, twice.
+Argon2id benchmark: 2 iterations, 1422 MiB, 4 lanes, ~1914ms.
+New TPM2 token enrolled as key slot 1.
+
+Done. From the next start on, type the PIN when the start asks for the "LUKS2 token PIN".
+ended 0
++++ ok: with the usual answers the key asks for a PIN: [true]
+the start asks: Please enter LUKS2 token PIN::[    4.113647] dracut-initqueue[581]: Failed to start systemd-cryptsetup@luks\\x2dUUID.service: Unit systemd-cryptsetup@luks\\x2dUUID.service not found.
+the start asks: Please enter LUKS2 token PIN::
++++ ok: the start asks for the PIN; a wrong one opens nothing, and the chip counts it (0, then 1); the right one opens the disk
++++ ok: no initramfs was built on the PC: false
++++ ok: tgos status: exit 3
+the start asks: Please enter LUKS2 token PIN::[    4.094943] dracut-initqueue[577]: Failed to start systemd-cryptsetup@luks\\x2dUUID.service: Unit systemd-cryptsetup@luks\\x2dUUID.service not found.
+the start asks: Please enter passphrase for disk luks-UUID::
++++ ok: with Secure Boot off the PIN is not enough: the start asks for the passphrase after it
+kernel's line, --append=systemd.setenv=SYSTEMD_CRYPTSETUP_USE_TOKEN_MODULE=0: Staging deployment...done
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
+the start asks: Please enter passphrase for disk luks-UUID::[    4.150049] dracut-initqueue[579]: Failed to start systemd-cryptsetup@luks\\x2dUUID.service: Unit systemd-cryptsetup@luks\\x2dUUID
++++ ok: whoever forgot the PIN adds the help page's words to the kernel's line, and the start asks for the passphrase
+kernel's line, --delete=systemd.setenv=SYSTEMD_CRYPTSETUP_USE_TOKEN_MODULE=0: Staging deployment...done
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
++++ ok: a key that needs no PIN takes its place: assphrase and stop here (Ctrl+C).
+
+Use a PIN? [Y/n] To go on without one, type WITHOUT PIN: 
+/dev/disk/by-uuid/UUID: first the passphrase of the disk.
+New TPM2 token enrolled as key slot 2.
+Wiped slot 1.
+
+Done. From the next start on, the disk opens by itself.
+ended 0
+kernel's line, --append=lab.changed=1: Staging deployment...done
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
++++ ok: then the disk opens by itself, although the line in the boot menu has changed (KI-316)
++++ ok: tgos status: exit 3
+the start asks: Please enter passphrase for disk luks-UUID::[    4.062600] dracut-initqueue[580]: Failed to start systemd-cryptsetup@luks\\x2dUUID.service: Unit systemd-cryptsetup@luks\\x2dUUID
++++ ok: `ujust remove-luks-tpm-unlock` takes the key away, and the start asks for the passphrase: Take the chip's key away? From the next start on only the passphrase opens the disk. Do you have it? [y/N] Wiped slot 2.
+
+Done. The start asks for the passphrase.
+ended 0
+RESULT: PASS (13 checks passed, 0 failed)

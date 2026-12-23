@@ -1,0 +1,15 @@
+model name	: Intel(R) Xeon(R) Processor @ 2.30GHz
+6.18.44-fc-v5705
+25 rounds; medians in ns for one call: getppid (the kernel remembers the filter's answer), ioctl (the filter runs every time); then the time to load the filter, in microseconds
+no filter | 0 steps | user 1000 | bpf_jit_harden 0 | 69.2 | 96.3 | 0
+no filter | 0 steps | user 1000 | bpf_jit_harden 1 | 69.4 | 96.0 | 0
+no filter | 0 steps | user 0 | bpf_jit_harden 0 | 69.2 | 96.1 | 0
+no filter | 0 steps | user 0 | bpf_jit_harden 1 | 69.1 | 96.0 | 0
+rules like Flatpak's | 132 steps | user 1000 | bpf_jit_harden 0 | 78.4 | 114.3 | 234
+rules like Flatpak's | 132 steps | user 1000 | bpf_jit_harden 1 | 77.6 | 114.7 | 314
+rules like Flatpak's | 132 steps | user 0 | bpf_jit_harden 0 | 77.4 | 113.7 | 222
+rules like Flatpak's | 132 steps | user 0 | bpf_jit_harden 1 | 77.6 | 113.7 | 228
+300 comparisons | 610 steps | user 1000 | bpf_jit_harden 0 | 77.3 | 234.8 | 571
+300 comparisons | 610 steps | user 1000 | bpf_jit_harden 1 | 77.7 | 241.9 | 1896
+300 comparisons | 610 steps | user 0 | bpf_jit_harden 0 | 77.8 | 236.9 | 567
+300 comparisons | 610 steps | user 0 | bpf_jit_harden 1 | 77.5 | 234.6 | 581
