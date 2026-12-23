@@ -88,21 +88,26 @@ static int move(unsigned long va)
 	return 0;
 }
 
+/* Lets the kernel run the page at this address of its own, and runs it. */
+static int run(void *page)
+{
+	unsigned int level;
+	pte_t *pte = lookup_address((unsigned long)page, &level);
+
+	set_pte(pte, pte_mkexec(*pte));
+	forget_addresses();
+	return ((int (*)(void))page)();
+}
+
 /* Runs code from a page that was data a moment ago. */
 static int new_code(void)
 {
 	u8 *page = vmalloc(PAGE_SIZE);
-	unsigned int level;
-	pte_t *pte;
-	int (*f)(void) = (void *)page;
 
 	if (!page)
 		return -ENOMEM;
 	memcpy(page, code, sizeof(code));
-	pte = lookup_address((unsigned long)page, &level);
-	set_pte(pte, pte_mkexec(*pte));
-	forget_addresses();
-	pr_info("code from a data page answers %d\n", f());
+	pr_info("code from a data page answers %d\n", run(page));
 	return 0;
 }
 
@@ -110,15 +115,15 @@ static int new_code(void)
 static int borrow(unsigned long va)
 {
 	struct page *page;
-	int (*f)(void);
+	void *alias;
 
 	if (offset_in_page(va) || get_user_pages_fast(va, 1, 0, &page) != 1)
 		return -EFAULT;
-	f = vmap(&page, 1, VM_MAP, PAGE_KERNEL_EXEC);
-	if (!f)
+	alias = vmap(&page, 1, VM_MAP, PAGE_KERNEL);
+	if (!alias)
 		return -ENOMEM;
-	pr_info("code from a program's page answers %d\n", f());
-	vunmap(f);
+	pr_info("code from a program's page answers %d\n", run(alias));
+	vunmap(alias);
 	put_page(page);
 	return 0;
 }

@@ -7717,7 +7717,8 @@ does (2026-12-22)**
   3. **Written once.** Once a key has been pressed, the kernel adds the keys of a second write to the first ones and then waits for six ([draft for the kernel](upstream/graphics-hangs.md)). Keys that a kernel option has set already stay.
   4. `kernel.sysrq` stays as the base has it. No other emergency key is allowed by this.
 - **Rejected alternatives and why:**
-  1. The kernel's options (`sysrq.reset_seq=`) on the command line. Protected Gaming Mode judges that line, and each change of it costs players the disk's unlocking through the TPM (KI-233).
+  1. The kernel's options (`sysrq.reset_seq=`) on the command line. Protected Gaming Mode judges that line, so a new word needs a place in its rules and tests, and the measured line changes for every player. *(Corrected in E-578: this said that a change costs players the
+     disk's unlocking through the TPM. It does not: that key is bound to PCRs 7 and 14, which do not hold the command line, [E-547](../evidence/fixes/disk-unlock/README.md).)*
   2. `tmpfiles.d`. It writes again after `systemctl soft-reboot`, which breaks the keys (see 3).
   3. `kernel.sysrq = 176` or 244 (Alt+SysRq+S, U, B). It restarts without closing anything, needs a key that many small keyboards lack, and allows more than a restart.
   4. The power button. The board cuts the power after about four seconds, before systemd's long press of five. Taking the button from the desktop would end its question about leaving.

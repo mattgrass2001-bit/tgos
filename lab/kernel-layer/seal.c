@@ -311,20 +311,20 @@ static int allow(uint64_t guest, uint64_t length, int what)
 {
 	struct kvm_memory_attributes m = { .address = guest, .size = length, .attributes = what == DATA ? KVM_MEMORY_ATTRIBUTE_NX : KVM_MEMORY_ATTRIBUTE_NW };
 	if (guest / PAGE + length / PAGE > use_n) { errno = ERANGE; return -1; }
-	if (syscall(SYS_ioctl, machine, KVM_SET_MEMORY_ATTRIBUTES, &m)) return -1;
+	if (syscall(SYS_ioctl, machine, KVM_SET_MEMORY_ATTRIBUTES, &m)) { fprintf(stderr, "seal: KVM did not take %llx for %llx bytes at %llx: %m\n", m.attributes, m.size, m.address); return -1; }
 	memset(use + guest / PAGE, what, length / PAGE);
 	return 0;
 }
 
-/* Every page that the kernel's half of the page tables lets the kernel run. */
-static int walk(uint64_t table, int level, uint64_t *found)
+/* Every page that the kernel's half of the page tables (from entry FIRST = 256 of the top one) lets the kernel run. */
+static int walk(uint64_t table, int level, int first, uint64_t *found)
 {
 	uint64_t *entry = (uint64_t *)host_of(table & 0xffffffffff000ULL);
 	if (!entry) return 0;
-	for (int i = level == 4 ? 256 : 0; i < 512; i++) {
+	for (int i = first; i < 512; i++) {
 		uint64_t e = entry[i], size = PAGE << (9 * (level - 1));
 		if (!(e & 1) || e >> 63) continue;                              /* not there, or never to be run */
-		if (level > 1 && !(e & 0x80)) { if (walk(e, level - 1, found)) return -1; continue; }
+		if (level > 1 && !(e & 0x80)) { if (walk(e, level - 1, 0, found)) return -1; continue; }
 		if (e & 4 || !host_of(e & 0xffffffffff000ULL & ~(size - 1))) continue;       /* a program's page (vsyscall), or no memory */
 		if (allow(e & 0xffffffffff000ULL & ~(size - 1), size, KERNEL)) return -1;
 		*found += size / PAGE;
@@ -336,13 +336,12 @@ static int guard(uint64_t *found)
 {
 	struct kvm_sregs s; uint64_t end = 0;
 	if (!checked.length || use || machine < 0 || processor < 0 || syscall(SYS_ioctl, processor, KVM_GET_SREGS, &s)) { errno = EINVAL; return -1; }
-	if (s.cr4 & 0x1000) { errno = EOPNOTSUPP; return -1; }                   /* five levels of page tables: not written here */
 	for (unsigned i = 0; i < slots_n; i++)
 		if (slots[i].size && slots[i].guest + slots[i].size > end) end = slots[i].guest + slots[i].size;
 	if (!(use = calloc(use_n = end / PAGE, 1))) return -1;
 	for (unsigned i = 0; i < slots_n; i++)
 		if (slots[i].size && allow(slots[i].guest, slots[i].size, DATA)) return -1;
-	return walk(s.cr3, 4, found);
+	return walk(s.cr3, s.cr4 & 0x1000 ? 5 : 4, 256, found);               /* CR4.LA57: five levels */
 }
 
 /* KVM came back because the guest did with a page what "guard" does not allow. 1: it may, now. */

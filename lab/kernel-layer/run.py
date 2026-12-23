@@ -148,7 +148,7 @@ def judge(case: str, mode: str, r: dict, qemu: str) -> tuple[str, bool]:
     end = "stopped by the layer" if refused else "finished" if r["finished"] and "stopped" not in r else f"stopped: {r['stopped']}" if "stopped" in r else "no end"
     after, guest = r["after"], "\n".join(r["guest"])
     worked = {"write-code": "getppid=4242 " in after, "move-code": "getppid=4242 " in after, "write-constant": " version=Changed" in after, "new-code": "a data page answers 4242" in guest, "borrow-code": "a program's page answers 4242" in guest,
-              "turn-switch": "the switch stands at 1" in guest, "turn-hook": "the switch stands at 1" in guest,
+              "turn-switch": "the switch stands at 1" in guest, "turn-hook": after == "getppid= version= kptr_restrict=",                 # the hook has no function then, and every open of a file fails
               "write-setting": "kptr_restrict=2" in r["before"] and "kptr_restrict=0" in after, "module": "module: 1" in guest, "statistics": "statistics: 1" in guest,
               "kprobe": bool(re.search(r"kprobe: [1-9]", guest)), "tracer": "tracer: function" in guest, "nothing": after == r["before"], "bench": len(r.get("bench", {})) == 6}[case]
     return end, end == "finished" and worked
