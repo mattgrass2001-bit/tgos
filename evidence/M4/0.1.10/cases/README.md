@@ -69,7 +69,7 @@ the number of starts is smaller.
 ### The installer of the release run itself
 
 [Run 51289633271](https://github.com/mattgrass2001-bit/tgos/actions/runs/51289633271), 2026-12-23: the ISO that the release run of candidate 3 made
-(SHA-256 `d80dbdb2...`, the one in [release/](../../../../release/tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.sha256)) went through two of the cases above, before it was published. It gave the same answers.
+(SHA-256 `d80dbdb2...`, the one in [release/](../../../../release/tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.sha256)) went through two of the cases above. It gave the same answers.
 
 | Case | Row of the list | Result |
 |---|---|---|
@@ -95,7 +95,9 @@ commit (`g9fc421a`, image id `1836c76d...`). It has no NVIDIA card, so `nvidia-c
 
 ### Hardware that changes or fails
 
-[Run 51293511482](https://github.com/mattgrass2001-bit/tgos/actions/runs/51293511482), 2026-12-23, on the developer build of the desktop edition. The answers are those that the cases gave on the older base.
+[Run 51293511482](https://github.com/mattgrass2001-bit/tgos/actions/runs/51293511482), 2026-12-23, on the developer build of the desktop edition. Every check passed, as on the older base. Three answers differ, and none of the differences is known to come from the new base:
+systemd gave the NFS folder up after 45 seconds, its own limit, where the lab had set a longer one before; in one start the system itself came from the copied disk, which had not been seen before (E-410,
+KI-231); and both of the identical PCs passed K-10, because the list of boot files names this build.
 
 | Case | Row of the list | Result |
 |---|---|---|
@@ -114,7 +116,7 @@ commit (`g9fc421a`, image id `1836c76d...`). It has no NVIDIA card, so `nvidia-c
 ### Old boot menus and old certificates
 
 [Run 51294392117](https://github.com/mattgrass2001-bit/tgos/actions/runs/51294392117), 2026-12-23, on the developer build of the desktop edition. The PC of three of these cases has a boot menu that ostree
-still writes, as Fedora's image-based systems had until 2024. Two of them end as failed, on the same checks as on the older base (E-420, E-423): bootupd 0.3.2 cannot follow that menu's link. The base of 0.1.10 has the same bootupd.
+still writes, as Fedora's image-based systems had until 2024. Two of them end as failed, on the same checks as on the older base (E-420, E-423): bootupd 0.3.2 cannot follow that menu's link (KI-233), and it cannot read the note that 0.4.1 has written (KI-234). The base of 0.1.10 has the same bootupd.
 
 | Case | Belongs to | Result |
 |---|---|---|
@@ -132,11 +134,11 @@ still writes, as Fedora's image-based systems had until 2024. Two of them end as
 | [`a-month-without-the-internet`](release-build/a-month-without-the-internet.txt) | 2.8, 5.12 | 10 of 10 |
 | [`another-network-card-in-the-middle`](release-build/another-network-card-in-the-middle.txt) | 2.9 | 2 of 2. The first card went after 376 MB of the update, and it arrived over the second one |
 | [`a-release-during-a-download`](release-build/a-release-during-a-download.txt) | 2.13 | 3 of 3 |
-| [`others-while-the-files-get-fs-verity`](release-build/others-while-the-files-get-fs-verity.txt) | [KI-270](../../../../docs/known-issues.md) | 3 of 3. The walk took 7 minutes. A login took 1.76 seconds at worst meanwhile, and another program's write 0.99 |
+| [`others-while-the-files-get-fs-verity`](release-build/others-while-the-files-get-fs-verity.txt), on a disk that writes 15 MB per second | [KI-270](../../../../docs/known-issues.md) | 3 of 3. The walk took 7 minutes. A login took 1.76 seconds at worst meanwhile, and another program's write 0.99 |
 
 ### Update keys that change
 
-[Run 51299797124](https://github.com/mattgrass2001-bit/tgos/actions/runs/51299797124), 2026-12-23, `lab/key-cases.py`: ten small versions on the same developer build, signed with four keys that were made for this run.
+[Run 51299797124](https://github.com/mattgrass2001-bit/tgos/actions/runs/51299797124), 2026-12-23, `lab/key-cases.py`: ten small versions on the same developer build, with four keys that were made for this run (three of them sign, the fourth is only shipped as a spare).
 
 | Case | Row of the list | Result |
 |---|---|---|

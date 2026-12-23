@@ -757,7 +757,8 @@ and `main`: a verifier acts on it once its own list has it, and a PC's `tgos sta
 1. Commit the evidence of the release run and `release/tested-images.json` (for 0.1.7: 09bf0bb). From then until the tag is
    pushed, change nothing that goes into the images or their build (`image/`, `src/`, `data/`, `packaging/`,
    `lab/image-build.sh`, `lab/lib.sh`, `lab/bases.sh`, `lab/ublue-os.pub`): GitHub must build exactly what the lab tested.
-   Wait for its unit tests to pass. They fail when the version's kernel has not been examined
+   Wait for its unit tests to pass. `tests.yml` runs them only for a pull request, so a release line needs one, for example from
+   the records' branch into the candidate's own branch, closed without a merge when the tag is there. They fail when the version's kernel has not been examined
    ([Changing the base](#changing-the-base), [D-127](decisions.md#d-127)).
 2. If you want, a trial build first: "Run workflow" without a version. Last done for 0.1.6, run 48471839540, with the same
    two digests ([record](../evidence/M4/0.1.6/github-publish.txt), line 44).
@@ -838,8 +839,8 @@ and `main`: a verifier acts on it once its own list has it, and a PC's `tgos sta
 
    OLD-UNATTENDED-ISO is the previous version's `…-LAB-unattended.iso`; `--by-itself` is for a previous version that already
    follows the published address (0.1.6 and later). For 0.1.7 both passed, 33 and 17 checks, from 17:23 UTC on (E-059 c and d).
-8. Bring `main` to the released commit. For 0.1.7, `main` was merged into the developer line and then moved forward to it
-   ([branches](#branches)).
+8. Bring `main` to the released commit: merge the tag into a branch from `main` and open a pull request (0.1.9: #266). Never move `main`
+   to `dev` when `dev` already holds work for a later version. Merge the tag into `dev` too ([branches](#branches)).
 
 An installed PC looks at `stable` once a day. A run by hand with an older version takes every PC back, except two kinds of
 PC that the workflow's header and [install-and-recovery.md §6](install-and-recovery.md#6-updates) name. On GitHub this has

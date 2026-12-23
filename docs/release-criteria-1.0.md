@@ -100,7 +100,7 @@ E- numbers are rows of [DEVELOPMENT.md](../DEVELOPMENT.md) section 4, KI- number
 | 5.12 | No internet in the first week | U, V | **partly**: as 2.8 |
 | 5.13 | Seven days without a restart | V | **partly** (VIRTUAL, E-422, [VM](../evidence/edge-cases-1.0/vm/five-hours-without-a-restart.txt)): five hours with the desktop open, nothing grows but a little memory. The seven days run since 2026-12-22 in a VM that moves from machine to machine ([D-197](decisions.md#d-197), E-425) |
 | 5.14 | The time zone changes while an update is scheduled | U | **shown** (UNIT, the image's own systemd, E-354): the timer moves to 4 o'clock of the new zone without a restart |
-| 5.15 | A network folder with games that cannot be reached at the start | V | **shown** (VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md)): with an NFS and a Windows share that do not answer, both without `nofail`, the desktop's target is reached after 18 s and the start is healthy. systemd tries the NFS share for two minutes more in the background |
+| 5.15 | A network folder with games that cannot be reached at the start | V | **shown** (VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md)): with an NFS and a Windows share that do not answer, both without `nofail`, the desktop's target is reached after 18 s and the start is healthy. systemd gives the NFS share up after 45 s, in the background (0.1.10's build, [output](../evidence/M4/0.1.10/cases/release-build/a-network-folder-that-is-not-there.txt)) |
 | 5.16 | The dashboard is started 30 times at once | U | **shown** (UNIT, real GTK, E-351): one window, one process at the end |
 
 ## 6. Secure Boot and TPM

@@ -1159,20 +1159,20 @@ def test_a_year_that_nobody_can_write_ends_nothing(pc, monkeypatch, capsys):
     assert rc == 0 and "Call of Duty closed after 14 seconds" in out.out
 
 
-def test_a_log_full_of_short_starts_is_read_quickly(pc):
-    """20,000 starts took three seconds once, each start with a look at all those after it (third review). Eight times the starts may take about eight times as long, not
-    sixty-four. A limit in seconds failed on a busy machine of GitHub (3.3 s of processor time, where another machine needs 1.2 s)."""
-    def takes(n: int) -> float:
-        pc.log.write_text("".join(f"[{stamp(T0 + 2 * i)}] AppID 5 adding PID 5 as a tracked process x\n[{stamp(T0 + 2 * i + 1)}] Remove 5 from running list\n" for i in range(n)))
-        best = 1e9
-        for _ in range(2):
-            t = time.process_time()
-            found = W.sessions(pc.home)
-            best = min(best, time.process_time() - t)
-            assert len(found) == n and [s.start for s in found] == sorted(s.start for s in found)
-        return best
-    few, many = takes(1500), takes(12000)
-    assert many < 16 * few, f"1,500 starts: {few:.2f} s, 12,000 starts: {many:.2f} s"
+def test_a_log_full_of_short_starts_is_read_quickly(pc, monkeypatch):
+    """20,000 starts took three seconds once, each start with a look at all those after it (third review). The looks are counted here, not the seconds: a limit of 3 s
+    failed on a slow machine of GitHub (3.3 s)."""
+    looks, n = [0], 2000
+
+    def least(*what, **more):
+        what = list(what[0]) if len(what) == 1 else what
+        looks[0] += len(what)
+        return min(what, **more)
+    monkeypatch.setattr(W, "min", least, raising=False)
+    pc.log.write_text("".join(f"[{stamp(T0 + 2 * i)}] AppID 5 adding PID 5 as a tracked process x\n[{stamp(T0 + 2 * i + 1)}] Remove 5 from running list\n" for i in range(n)))
+    found = W.sessions(pc.home)
+    assert len(found) == n and [s.start for s in found] == sorted(s.start for s in found)
+    assert n <= looks[0] < 10 * n, f"{looks[0]} looks for {n} starts"
 
 
 def test_a_name_that_reads_like_a_sentence_stands_in_quotation_marks(pc):

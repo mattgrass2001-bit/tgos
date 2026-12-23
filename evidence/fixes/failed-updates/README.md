@@ -132,12 +132,13 @@ another program holds ostree's lock, and greenboot's `bootc status` holds it at 
 
 **The same shutdown in a VM, before and after the repair (E-507, 2026-12-23, VIRTUAL).** The case `a-failed-version-comes-again-at-the-shutdown` in `lab/edge-cases.py` takes a PC with an
 added package and a version that has failed its four starts there. In each round the daily update loads that version again, and the PC is shut down before the updater has ended: while
-bootc is asked all the time, or after rpm-ostree's service has ended by itself, or as an ordinary restart.
+bootc is asked all the time, or after rpm-ostree's service has ended by itself, or as an ordinary restart. The lab keeps the updater's service open after its own
+work (`sleep`), so that every shutdown comes while it still runs. On a PC the second kind needs an updater that is still busy, for example with other programs, more than a minute after rpm-ostree was last used.
 
 | Build | Rounds | Result |
 |---|---|---|
-| The developer build of 0.1.10, without the repair ([output](shutdown-in-a-vm/before.txt), [run](https://github.com/mattgrass2001-bit/tgos/actions/runs/51273912194)) | 2 | Round 1 (bootc asked all the time): removed. **Round 2 (rpm-ostree's service had ended): TGOS could not tell what was loaded, said so in the journal, and the version that had failed started again.** The rounds after it had nothing to test |
+| The developer build of 0.1.10, without the repair ([output](shutdown-in-a-vm/before.txt), [run](https://github.com/mattgrass2001-bit/tgos/actions/runs/51273912194)) | 2 | Round 1 (bootc asked all the time): removed. **Round 2 (rpm-ostree's service had ended): TGOS could not tell what was loaded, said so in the journal, and the version that had failed started again.** That start did not hang: the lab's version fails only through a kernel parameter, TGOS does not apply parameters during a shutdown (D-060), and so it passed the health check and left the list. The rounds after it had nothing to test |
 | The same build with the repair ([output](shutdown-in-a-vm/after.txt), [run](https://github.com/mattgrass2001-bit/tgos/actions/runs/51284656194)) | 8 | The version stayed out all eight times. In five rounds TGOS removed it. In the three where rpm-ostree's service had ended, ostree kept it out of the boot menu |
 
-So the rest of KI-55 on a PC with added packages was seen, and its repair too. **The refusal that KI-283 is about was not seen:** rpm-ostree was refused ostree's lock 0 times in the ten rounds,
-although bootc was asked without a pause in four of them. The case asks for at least one refusal, so it ends as failed. The new tries after a refusal stay shown by unit tests only.
+So the rest of KI-55 on a PC with added packages was seen, and its repair too. **The refusal that KI-283 is about was not seen:** rpm-ostree was refused ostree's lock 0 times in the six rounds
+in which it was asked to remove the version, although bootc was asked without a pause in four of them. The case asks for at least one refusal, so it ends as failed. The new tries after a refusal stay shown by unit tests only.

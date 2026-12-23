@@ -1,5 +1,5 @@
-# Before the repair: the developer build of 0.1.10 (g9fc421a). From the log of job 158385189091 (run 51273912194), the case's output up to round 2's boot menu, then its last lines.
-# Left out (marked with ...): the end of the journal and of the console after the shutdown of round 2.
+# Before the repair: the developer build of 0.1.10 (g9fc421a). From the log of job 158385189091 (run 51273912194), the case's output.
+# Left out (marked with ...): the rest of the journal and the console of round 2, the journals of the three starts around it (but for one line), and the updater's output of round 3.
 a-failed-version-comes-again-at-the-shutdown: cases 2.5. VIRTUAL. 2026-12-23 07:47:23Z, seed 1798011009, ccee8162d65d37959ba9df2edd27b2d7893a4bfe
 cowsay-3.8.4-6.fc45.noarch
   perl-File-Find-1.44-527.fc45.noarch
@@ -66,11 +66,16 @@ round 1: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-o
 [  427.071666] audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-bootentries-finalize comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
 [  427.074066] kernel: audit: type=1131 audit(1798014429.031:1844): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-bootentries-finalize comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
 ...
+[  399.354662] tgos-update-kargs[3175]: the PC is shutting down: the kernel parameters of a loaded update are not checked now
+...
 +++ ok: round 2: no service is started again and again
 round 2: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
 +++ FAILED: round 2 (boot menu: *hang | older; check passed: True; grubenv: boot_success=0 tgos_left=dcd8b69f2d2e6ac4008d48ac9452256f05b63c9d271ee2f442dc358939bfafc3 tgos_counted=running:237fb6a30e575b206795ea16084708fc3f92e1cb76e3d811750559d9ae6a8812 greenboot_next_deployment_id=237fb6a30e575b206795ea16084708fc3f92e1cb76e3d811750559d9ae6a8812 boot_counter=4)
+... start 0:
+[   26.702400] greenboot[2360]:  INFO  greenboot::greenboot > version 45.20261221-tgos.0.1.12 (registry.tgos.lab:5000/tgos:edge-cases, sha256:1c07d24fcb7a) started healthy now; updates load it again
 ...
 +++ FAILED: round 3: the update is loaded again, and the updater still runs (*hang | older, activating)
+...
 +++ FAILED: rpm-ostree was refused ostree's lock at least once in these rounds (0 times), so they tried what KI-283 is about
 +++ FAILED: in 0 round(s) rpm-ostree's service was gone and ostree itself kept the version out of the boot menu
 RESULT: FAIL (12 checks passed, 5 failed)

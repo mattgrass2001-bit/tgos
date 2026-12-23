@@ -66,8 +66,18 @@ It should follow 0.1.9 soon, so nothing goes into it that does not need to be th
    4. `lsmod | grep -w tls` prints nothing after a start on a PC without one of the network cards that need it.
    5. `full-disk` and `the-login-screen-on-a-full-disk --rounds 10` on the release build: the change for full disks (KI-235) was seen in VMs with the old base only.
    6. TGOS's icon in the menu or in a notice, in a picture of a VM with the release build (E-522).
-9. **Publishing**, as for 0.1.9: the tag, the lists for K-10, K-11 and K-12, the start on the development PC ([D-140](docs/decisions.md#d-140)),
-   `stable`, the ISO, `main`.
+9. **Publishing** ([the steps and commands](docs/build-and-test.md#publishing-a-version)). The tag and `stable` each need the maintainer's word ([D-140](docs/decisions.md#d-140)). It was given on 2026-12-23
+   for the case that the repeats do not show KI-284 again: publish the update then. The start on the development PC still comes before `stable`. In this order:
+   1. the unit tests on the final commit of the release line: `tests.yml` runs only for a pull request, so open one from the records' branch into `release/0.1.10-candidate-3`, and close it when the tag is there;
+   2. the tag `v0.1.10` on that commit. The release line takes this file, the notes and the records from the pull request that follows #288, and nothing that goes into the images;
+   3. on `dev`: the lists for K-10, K-11 and K-12;
+   4. the start on the development PC, which gives the sentence PC-START in the notes. The page's text comes from the notes with it, so from a later commit than the tag, as for 0.1.9;
+   5. `stable`, then the update test `published-0.1.9` in `lab.yml`;
+   6. the release page: a draft with the four parts and a `SHA256SUMS`, then public ([the commands of 0.1.8](evidence/M4/0.1.8/iso/publication.txt)). The installer is the artifact `installer` of run 51256063808, which
+      **GitHub deletes on 2027-01-06**; it cannot be built again bit for bit (KI-40);
+   7. `main`: merge the tag, not `dev`, into a branch from `main`, and open a pull request, as for 0.1.9 (#266). Ten documents conflict with main's later wording; `9e5d8c05` on `dev` solved the same rewrite. Merge the tag into `dev` too;
+   8. `iso.yml` on `main`, which needs the public page and the checksum file on `main`;
+   9. the guide's section 2 names the new installer: a pull request of its own into `main`, which starts `guide-join.yml` on the published parts.
 10. **After `stable` has moved:** the guide's way out for 0.1.8 ([install-and-recovery.md](docs/install-and-recovery.md), §7.4) says "until
    0.1.10"; [KI-261](docs/known-issues.md) gets its last line; decide whether the kernels 7.3.5 and 7.3.6 are withdrawn from the lists
    ([changing the base](docs/build-and-test.md#changing-the-base), last paragraph). A withdrawn kernel gives `not_met` to every PC that has
