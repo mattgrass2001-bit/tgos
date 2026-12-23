@@ -164,7 +164,7 @@ none", "helper says none for a truncated descriptor") were rewritten for the hel
   whose system bus is filtered) can still do all of section 2 to their own session. Owning the name and calling it from other accounts is closed.
   The service itself still has no caller check, `set_config_dir` still takes any folder, and preset names are still not cleaned: those need
   input-remapper ([draft](upstream-drafts/input-remapper-dbus.md)). Whether input-remapper's issue tracker already has a report was not checked
-  (GitHub's API was not reachable from this session). The GUI's root reader-service reads any device named on its pipes under `/tmp`, for up to
+  (GitHub's API was not reachable during this work). The GUI's root reader-service reads any device named on its pipes under `/tmp`, for up to
   15 minutes; every program of the person's account can use the pipes, and another account can make them first (KI-110, medium, the review's RI-6;
   THEORETICAL, read in 2.2.1, section 9); the bus policy does not touch that.
 
@@ -231,7 +231,7 @@ was used.
 | systemd `hwdb.d/60-input-id.hwdb` | `v262.2`; `fae575e3...` (`tests/fixtures/udev/`) | 13 entries, 14 property lines, that set `ID_INPUT_JOYSTICK=1` or clear `ID_INPUT_KEY`, `ID_INPUT_KEYBOARD` or `ID_INPUT_MOUSE` (pedals, rudders, an RC adapter, an Xbox controller, LED controllers, Logitech keyboards and mice) |
 | systemd `src/udev/udev-builtin-input_id.c` | `v262.2` (the review's copy, `41f2bee4...`) | Which properties input_id sets; a device with four or more well-known keys counts as a keyboard, not a joystick |
 | libwacom `tools/libwacom-update-db.py` | `master`; `f65c31d1...` | The hardware database it writes: `ID_INPUT_TABLET=1` and `ID_INPUT_JOYSTICK=0` for tablets, `ID_INPUT_TOUCHPAD=1` or `ID_INPUT_TOUCHSCREEN=1` for their touch parts, `ID_INPUT_TABLET_PAD=1`, and `ID_INPUT_TABLET=0` for nodes named "... Keyboard" and "... Mouse" |
-| gamescope `src/wlserver.cpp` | `master`; `6a1d2414...` | `wlr_session_create` and `wlr_libinput_backend_create(session)`: input through a wlroots session (logind). wlroots' own side was not read: its server (`gitlab.freedesktop.org`) was not reachable from this session |
+| gamescope `src/wlserver.cpp` | `master`; `6a1d2414...` | `wlr_session_create` and `wlr_libinput_backend_create(session)`: input through a wlroots session (logind). wlroots' own side was not read: its server (`gitlab.freedesktop.org`) was not reachable during this work |
 | input-remapper `inputremapper/gui/reader_service.py`, `ipc/pipe.py`, `user.py`, `configs/paths.py` | `2.2.1`; `6f7e6d2f...`, `3a172efe...`, `1c9908c8...`, `4846bdac...` | The reader-service runs as root (`pkexec ... start-reader-service`), talks through `/tmp/input-remapper-<home folder>/reader-results` and `reader-commands`, and a command that names a device group makes it read that group and send its events. `PathUtils.mkdir` returns when the folder exists; `Pipe` opens the paths it finds, following links, and warns that "existing pipes might have open permissions" (KI-110) |
 | Bazzite `build_files/` | `main`, 2026-12-15 (the review's copy) | Installs `input-remapper`, `openrgb-udev-rules` and `ds-inhibit`; no piper or libratbag; no Bazzite rule sets an `ID_INPUT_*` property |
 

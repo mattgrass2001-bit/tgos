@@ -63,7 +63,7 @@ and word-list tests. `tests/pm2_support.py` holds no vector and is unchanged.
 
 ## Review
 
-An independent agent that did not write the change ([report](review/REPORT.md), [its faults](review/myfaults.py)): the claim
+An independent reviewer who did not write the change ([report](review/REPORT.md), [its faults](review/myfaults.py)): the claim
 holds, no high or medium finding. It mapped every `0.1.1` test id back to the old tree and found exactly the old set (467
 ids before, 607 after), no assertion removed or loosened, no fixed event number left in a 0.1.8 case, and the planted-fault
 output reproduced. Its own faults: a PCR 4 marker after the kernel (G1) and the pre-shim branch (G2) are caught on both boots;

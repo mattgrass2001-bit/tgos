@@ -1,4 +1,4 @@
-# Prover's report: commit 2bfd1dd ("Show this PC's TPM type and name faulty TPM firmware"), on dev 377d374
+# Report of the independent test: commit 2bfd1dd ("Show this PC's TPM type and name faulty TPM firmware"), on dev 377d374
 
 Worked only in `/tmp/prover3-wt` (worktree at 2bfd1dd, left unchanged: `git status` is empty) and `/tmp/prover3/`.
 Environment: a Docker container (`systemd-detect-virt` says `docker`, kernel 6.18), running as root, with no TPM (`/dev/tpm*` and `/dev/vtpmx` are absent), no Windows and no GTK.
@@ -7,7 +7,7 @@ Nothing here ran against a real TPM. All TPM behaviour below comes from fakes, f
 Full suite at 2bfd1dd: `PYTHONPATH=src /tmp/venv/bin/python -m pytest -q -p no:cacheprovider tests/ bench/tests/` gave **2312 passed, 58 skipped** (74.6 s).
 `tests/test_tpm_info.py` and `tests/test_check_windows_pc.py` together gave 62 passed.
 
-Scratch files (in the prover's container only, not kept): `fuzz_parse.py`/`.out`, `ibm_none.py`/`.out`, `render_overview.py`/`.out` (with a stand-in `fakegi/gi`), `build_tpm_sources.out`, `build_model_odd.out`, `fdleak.py`/`.out`, `select_fd1024.out`, `mutate.py`/`.out`, `classify.out`, `precheck_json.out`, `status-container*.json`.
+Scratch files (in the tester's container only, not kept): `fuzz_parse.py`/`.out`, `ibm_none.py`/`.out`, `render_overview.py`/`.out` (with a stand-in `fakegi/gi`), `build_tpm_sources.out`, `build_model_odd.out`, `fdleak.py`/`.out`, `select_fd1024.out`, `mutate.py`/`.out`, `classify.out`, `precheck_json.out`, `status-container*.json`.
 Kernel sources (v6.2, v6.3, v6.4, v6.5, v6.12, v6.17) are in `src/`, and fwupd's sources are in `web/`.
 
 ## Findings
@@ -32,7 +32,7 @@ The same `status` output could then say `met` and also say that the checks never
 
 ### 2. MEDIUM: the AMD-FTPM-STUTTER note says more than its sources, and its numbers disagree with the kernel comment it links
 
-a. **"AMD names this fTPM firmware as a cause of short pauses".** AMD PA-410 ("Intermittent System Stutter Experienced with fTPM Enabled on Windows 10 and 11") names no fTPM firmware version. It names only "AMD AGESA 1207 (or newer)" and "AMD Ryzen system configurations". I read it through WebFetch, from a stored copy dated 2026-12-14.
+a. **"AMD names this fTPM firmware as a cause of short pauses".** AMD PA-410 ("Intermittent System Stutter Experienced with fTPM Enabled on Windows 10 and 11") names no fTPM firmware version. It names only "AMD AGESA 1207 (or newer)" and "AMD Ryzen system configurations". We read it through WebFetch, from a stored copy dated 2026-12-14.
    The versions come only from the Linux kernel's constants in `tpm_amd_is_rng_defective` (v6.3 and v6.4). An AMD employee wrote that patch (the mailing-list post of 2023-02-20; link left out here because its address contains an e-mail address), but PA-410, the link given for the claim, does not contain the versions.
 
 b. **The thresholds are not written "in this form" by any source.** The linked file, `drivers/char/tpm/tpm-chip.c` in v6.4 (lines 513 to 519), says in its own comment: "Fixes are available in two series of fTPM firmware: 6.x.y.z series: 6.0.18.6 + / 3.x.y.z series: 3.57.y.5 +". The code compares against `0x0006000000180006` and `0x0003005700000005`.
@@ -42,7 +42,7 @@ b. **The thresholds are not written "in this form" by any source.** The linked f
    For firmware between 3.57 and 3.86 (decimal) the two readings give opposite results. The code follows the constant, and the tests check that, which is the safer choice, but the note should say so.
 
 c. **"A BIOS update based on AGESA 1.2.0.7 or newer brings the fixed firmware".** The same LKML report shows the opposite case: an MSI B350M MORTAR with "BIOS 1.O7 05/09/2023", which includes "AGESA ComboAm4v2PI 1.2.0.A" (newer than 1.2.0.7). The kernel still flagged its fTPM as `0x3005700000004`, which TGOS shows as 3.87.0.4 with the STUTTER warning.
-   A player who follows the advice can update and still see the warning. Also, no cited source ties AGESA 1207 to the 6.x series; my understanding is that 1.2.0.7 is the AM4 AGESA line, but I did not verify that from a primary source.
+   A player who follows the advice can update and still see the warning. Also, no cited source ties AGESA 1207 to the 6.x series; our understanding is that 1.2.0.7 is the AM4 AGESA line, but we did not verify that from a primary source.
 
 d. (Judgement, low.) The note is level `warn`, so the dashboard card turns to a warning. Yet the note itself says that Linux 6.5 and newer does not use the AMD fTPM for random numbers, which is the use Linux tied to the stutter. On TGOS the effect is Windows-only, or unmeasured.
 
@@ -62,7 +62,7 @@ d. (Judgement, low.) The note is level `warn`, so the dashboard card turns to a 
 
 ### 4. LOW: the 5 s timeout does not bound the time on `/dev/tpmrm0`; the docstring claims it does
 
-Source reading of `drivers/char/tpm/tpm-dev-common.c` (v6.17; the logic is the same in v6.4 and v6.12), `tpmrm-dev.c` and `fs/select.c`. I did not run this: there is no TPM here.
+Source reading of `drivers/char/tpm/tpm-dev-common.c` (v6.17; the logic is the same in v6.4 and v6.12), `tpmrm-dev.c` and `fs/select.c`. We did not run this: there is no TPM here.
 
 - With `O_NONBLOCK`, `write()` queues `tpm_dev_async_work`. That work takes `priv->buffer_mutex` and holds it across `tpm_try_get_ops()`, which waits for `chip->tpm_mutex` (held by any other TPM user), and across `tpm_dev_transmit()`.
 - `select()` calls `tpm_common_poll()`, which does `mutex_lock(&priv->buffer_mutex)` (uninterruptible). After the select timeout expires, `do_select` polls every fd once more before it returns. See the `for (;;)` loop and `if (retval || timed_out ...) break;` after the poll pass, fs/select.c around lines 512 to 576.
@@ -190,7 +190,7 @@ Also missing: a test for finding 1 (IBM with virtualization `none`) and one for 
 **Windows pre-check.**
 - Its tests pass. `collect()` catches `OSError` (what `submit` raises), `TpmInfoError` and `struct.error` around the TPM read, and closes the TBS context in `finally`.
 - `tpminfo` imports on Windows: `os.O_NONBLOCK` and `O_CLOEXEC` appear only inside `send_linux`.
-- Exit status 0 with and without the TPM lines (test plus my run). The JSON entries contain only the texts (`precheck_json.out`).
+- Exit status 0 with and without the TPM lines (test plus our run). The JSON entries contain only the texts (`precheck_json.out`).
 
 **Tests against the old code.**
 - On 377d374, `tests/test_tpm_info.py` fails at collection (no module).

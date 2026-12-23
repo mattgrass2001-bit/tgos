@@ -11,7 +11,7 @@ check, it starts the previous version. A count only goes on when the PC starts a
 A start that ends in a kernel panic stays stopped on the panic. The kernel waits for ever (`kernel.panic` = 0), and
 nothing in the published image sets another value (read below).
 
-The release thread's review of PR 178 found such a start. The system's init opens, but an object behind one of its
+The release review of PR 178 found such a start. The system's init opens, but an object behind one of its
 libraries is missing; Linux 7.3.6's overlayfs answers `ENOENT` ([KI-152](../../../docs/known-issues.md)). The new PID 1
 then ends at once, and the kernel panics ("Attempted to kill init!"). The initramfs's `CrashAction=reboot` (E-262) does not
 cover this, because the initramfs's systemd has already handed PID 1 over. A new kernel that panics in a driver stops the
@@ -44,7 +44,7 @@ Nothing was executed. Output: [image-0.1.8-panic-settings.txt](image-0.1.8-panic
 | `image/files/usr/lib/dracut/modules.d/99tgos-pin/tgos-panic-restart.sh`, `.service` | In the initramfs, on every start (GRUB counts General starts too). Runs before `systemd-modules-load`, dracut's pre-udev hook and udev. Where `kernel.panic` is 0, it writes 30 and the note `/run/tgos-panic-restart`. Skipped when the command line names `panic`, `sysctl.kernel.panic` or `sysctl/kernel/panic`. A value set before TGOS is left alone. |
 | `module-setup.sh` | Installs both and links the unit into `sysinit.target.wants`. |
 | `image/files/usr/libexec/tgos/tgos-panic-restart-end`, `image/files/usr/lib/systemd/system/tgos-panic-restart-end.service` | In the real root, linked into `greenboot-success.target.wants` by `build.sh` section 5, with `Requisite=` and `After=` that target. greenboot 0.16.7 reaches it only after a passed check ([stored units](../boot-counting/sources/)). Where `kernel.panic` still has the noted value, it writes 0 and runs `systemd-sysctl --prefix=kernel.panic`, so a sysctl.d value wins again. A value changed since is left alone. A note TGOS did not write fails the unit and changes nothing. |
-| `tgos-initrd-smart.sh` | `smartctl -n standby`: a disk the firmware left asleep is not woken. Waking can take longer than the 8 s limit, and a `smartctl` killed while waiting in the kernel would still hold `CAP_SYS_RAWIO` when the deployment is measured (release thread's note on PR 178). Such a disk answers exit status 2, and the real root calls it "unknown ... or found it asleep" for this start. |
+| `tgos-initrd-smart.sh` | `smartctl -n standby`: a disk the firmware left asleep is not woken. Waking can take longer than the 8 s limit, and a `smartctl` killed while waiting in the kernel would still hold `CAP_SYS_RAWIO` when the deployment is measured (release review's note on PR 178). Such a disk answers exit status 2, and the real root calls it "unknown ... or found it asleep" for this start. |
 
 ## Tests
 
@@ -64,10 +64,10 @@ Nothing was executed. Output: [image-0.1.8-panic-settings.txt](image-0.1.8-panic
 
 ## Review
 
-The release thread's review of the `image/` part (2026-12-16 23:42 UTC) asked for a longer wait: with `CONFIG_DRM_PANIC` the panic screen is a QR code, and 10 s is short for a person to scan it, while nothing keeps the panic's text after the restart. The wait is now 30 s; four counted starts take about two minutes longer.
+The release review of the `image/` part (2026-12-16 23:42 UTC) asked for a longer wait: with `CONFIG_DRM_PANIC` the panic screen is a QR code, and 10 s is short for a person to scan it, while nothing keeps the panic's text after the restart. The wait is now 30 s; four counted starts take about two minutes longer.
 
 
-An independent review (Sonnet, [report](review/REPORT.md)) found nothing high.
+An independent review ([report](review/REPORT.md)) found nothing high.
 
 | # | Finding | What was done |
 |---|---|---|
@@ -81,7 +81,7 @@ An independent review (Sonnet, [report](review/REPORT.md)) found nothing high.
 | RP-8 | No planted fault for a wrong value set back. | Added ("another value than 0 set back"), caught. |
 | RP-9 | Small points: locale; the build link tested as text; no `systemd-analyze verify` of the units; `smartctl`'s JSON on a sleeping disk unknown; a red start keeps 10. | `LC_ALL=C` in both scripts. The image build's own `systemd-analyze verify` covers the real-root unit. A missing or empty JSON is "unknown" too. The rest is for the lab case. |
 
-## The lab case (asked of the release thread, to run on a dev build with this change)
+## The lab case (asked of the release work, to run on a dev build with this change)
 
 1. A General start whose object behind `libsystemd-shared` is moved aside. Expected: the panic, a restart after 30 s,
    counted, and the previous version after four starts.

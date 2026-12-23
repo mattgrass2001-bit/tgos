@@ -41,7 +41,7 @@ fixed after 7.3.6 that a program without root can reach by its CVE's text or its
 
 ## The independent review
 
-A Claude session that had not seen the work reviewed the first version (`e33b27e4`), with the kernel's, kmod's and NetworkManager's sources. Its points:
+A reviewer who had not seen the work reviewed the first version (`e33b27e4`), with the kernel's, kmod's and NetworkManager's sources. Its points:
 
 | Point | What was wrong | What came of it |
 |---|---|---|

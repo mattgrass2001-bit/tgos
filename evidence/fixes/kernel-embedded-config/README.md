@@ -47,7 +47,7 @@ The tool for the registry check is [tools/real_kernel.py](tools/real_kernel.py),
 
 ## Review
 
-An independent review (Sonnet; [review/REPORT.md](review/REPORT.md), probes in
+An independent review ([review/REPORT.md](review/REPORT.md), probes in
 [review/test_review371.py](review/test_review371.py)) found no HIGH. Its points:
 
 | Id | Severity | Point | Done |

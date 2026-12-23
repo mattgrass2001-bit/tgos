@@ -1,15 +1,15 @@
-# Prover report: udev-check.py relaxations (e633d6c -> 0a9dc70)
+# Report of the independent test: udev-check.py relaxations (e633d6c -> 0a9dc70)
 
 Verdict: **needs_fixes**
 
 Where it was run: a cloud container (VIRTUAL). systemd/udevadm there is **255**, not the base's version. The real base
-and the development PC were not used. I also read the systemd source at v255, v258 and main (fetched 2026-12-15). The
+and the development PC were not used. We also read the systemd source at v255, v258 and main (fetched 2026-12-15). The
 repo was not changed. The scratch copy with the fix is `/tmp/prover-udev/repo-copy`.
 
 Scripts:
 - `harness.py`: builds each test root and runs the old and new check.
 - `make_cases.py`: writes `cases.json`. `cases-all.json` also has the control cases.
-- `harness-fix.py`: runs the new check against the prover fix.
+- `harness-fix.py`: runs the new check against the tester's fix.
 - `sysattr_paths.py`: asks libsystemd 255 for sysfs attributes.
 - `proverfix.diff`, `proverfix-test.diff`: the suggested fix and its one test change.
 

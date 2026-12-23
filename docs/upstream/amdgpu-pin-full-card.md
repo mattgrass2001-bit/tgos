@@ -1,6 +1,6 @@
 # The game boost and amdgpu: the picture stands still when the card's memory is full (KI-82, KI-245)
 
-**Status: notes for the owner. Nothing has been filed, and there is no patch for the faults on this page.** Parts A and B: the reasons, with the places in the source, are in the [record](../../evidence/fixes/vram-full/README.md). Both were shown with the kernel's own
+**Status: notes. Nothing has been filed, and there is no patch for the faults on this page.** Parts A and B: the reasons, with the places in the source, are in the [record](../../evidence/fixes/vram-full/README.md). Both were shown with the kernel's own
 memory manager in a user-mode kernel without a card (E-443, UNIT, [kernel-run](../../evidence/fixes/vram-full/kernel-run/README.md)), and the first one on a Radeon RX 9070 XT
 ([E-444](../../evidence/fixes/vram-full/README.md#5-the-run-on-the-development-pc-e-444-physical), PHYSICAL). This is the kernel's half of KI-82; Mesa's half is [mesa-enomem-retry.md](mesa-enomem-retry.md).
 

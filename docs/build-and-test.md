@@ -239,7 +239,7 @@ their logs hold the player's name and ids and are never published as they are), 
 | `lab/github-nvidia-test.sh` | `[VM]` (`tgos-iso`) | `ujust tgos-updates nvidia` from GitHub, and back; `evidence/M5/VERSION/github-nvidia.txt` |
 | `lab/bazzite-switch-test.sh` | `[STOCK-UNATTENDED-ISO]` | deletes `tgos-iso`, installs a stock Bazzite in it (builds that ISO if none is given) and runs `tools/switch-from-bazzite.py` as guide §2.1 says, with a refused switch under other keys, and back with `bootc rollback`; `evidence/fixes/first-boot/bazzite-switch.txt`; its first run passed (E-147, VIRTUAL) |
 | `lab/cloud/` ([README](../lab/cloud/README.md)) | see there | the same kinds of cases on a machine without KVM, for example a cloud container: PCs that run the image's real programs in namespaces and can lose their power at any moment (`soft-edge.py`, UNIT), and a whole PC in QEMU's emulation (VIRTUAL, slow); `evidence/update-recovery-edges/`; ran on 2026-12-22 (E-450, E-451) |
-| `lab/edge-cases.py` | `list`, or `run --from SNAPSHOT [--installed] [--image IMAGE [--before IMAGE]] [--rounds 5] [--hours 168] [--seed N] CASE...\|p0\|all` | the owner's edge cases for 1.0 that need a VM ([release-criteria-1.0.md](release-criteria-1.0.md)): images made from IMAGE (default `localhost/tgos:dev`) at the lab registry, `tgos-dev` reverted for each case; with `--installed` the version that the VM has is tested and no image is made; with `--before` the VM has an older version or the other edition and gets IMAGE as its update. `evidence/edge-cases-1.0/vm/CASE.txt` |
+| `lab/edge-cases.py` | `list`, or `run --from SNAPSHOT [--installed] [--image IMAGE [--before IMAGE]] [--rounds 5] [--hours 168] [--seed N] CASE...\|p0\|all` | the edge cases for 1.0 that need a VM ([release-criteria-1.0.md](release-criteria-1.0.md)): images made from IMAGE (default `localhost/tgos:dev`) at the lab registry, `tgos-dev` reverted for each case; with `--installed` the version that the VM has is tested and no image is made; with `--before` the VM has an older version or the other edition and gets IMAGE as its update. `evidence/edge-cases-1.0/vm/CASE.txt` |
 | `lab/install-cases.py` | `list`, or `run [--iso ISO] CASE...\|all` | the cases that install (3.1, 3.2, 3.3, 3.5, 5.3, 9.12, 11.10): the unchanged ISO as a USB stick in the VM `tgos-install`, which it makes anew for each case, and the answers on a second drive with the label `OEMDRV`; `evidence/edge-cases-1.0/vm/CASE.txt`, pictures of the screen beside it |
 | `lab/key-cases.py` | `make STORE ROOT`, `run STORE [--from SNAPSHOT] CASE...\|all` | the cases that change the update keys (9.4 to 9.8, 9.1): `make` makes four signing keys and ten small versions on the unpacked image ROOT, `run` serves them to `tgos-dev`, which must have version `one`. The project's own keys are never used |
 | `lab/github/run.sh` | `machine`, `ready TAG CASE...`, `cases CASE...` | the three scripts above on one of GitHub's machines ([The lab on GitHub's machines](#the-lab-on-githubs-machines)). LAB ONLY: it changes the machine it runs on |
@@ -296,7 +296,7 @@ the last command in the checkout itself. Expected on the development PC, which t
   `test-files.sh`, 1 the kernel image in the lab, 1 `CAP_SYS_RAWIO`, and 1 never applies (no GRUB command line in UKI boots).
   `-rs` prints each reason.
 
-Show that a new test fails on the old code before it counts ([CLAUDE.md](../CLAUDE.md), "Prove, then claim").
+Show that a new test fails on the old code before it counts ([CONTRIBUTING.md](../CONTRIBUTING.md), "Prove, then claim").
 
 **Fuzzing.** `tests/test_fuzz_regression.py` runs a fixed number of mutated inputs through every parser, the policy and
 the verifier's HTTP front end in each unit run (E-218). For a longer run of the same targets, from the repository's root:
@@ -312,13 +312,13 @@ with the results shown.
 
 | Check | Command | Expected |
 |---|---|---|
-| Links and heading anchors in Markdown | `python3 -I tools/linkcheck.py . README.md CLAUDE.md DEVELOPMENT.md docs/*.md evidence/README.md` | last line `0 broken links` and exit status 0; a broken link gives 1 (E-221). The unit tests check the main documents with it (`tests/test_linkcheck.py`) |
+| Links and heading anchors in Markdown | `python3 -I tools/linkcheck.py . README.md CONTRIBUTING.md CLAUDE.md DEVELOPMENT.md docs/*.md evidence/README.md` | last line `0 broken links` and exit status 0; a broken link gives 1 (E-221). The unit tests check the main documents with it (`tests/test_linkcheck.py`) |
 | The game matrix is valid and up to date | `python3 -I bench/gen_game_matrix.py --check` | `OK: 124 games valid, docs/game-compatibility-matrix.md up to date`; exit code 1 if it is out of date |
 | shim reference list | `python3 -I tools/refvalues.py verify` | `20 allowlisted shim builds`, `OK` |
 | GRUB reference list | `python3 -I tools/refvalues.py verify-grub` | `3 allowlisted GRUB builds`, `OK` |
 | Well-known keys | `python3 -I tools/wellknown_keys.py verify` | `13 keys, 9 Epic owners` and `OK: every SPKI and certificate pin matches; every Epic-listed owner is covered` |
 | Shell syntax | `for f in lab/*.sh lab/*/*.sh lab/suite/guest/*.sh bench/*.sh .github/scripts/*.sh tools/*.sh image/build/*.sh image/files/usr/lib/dracut/modules.d/*/*.sh; do bash -n "$f" \|\| echo "FAIL $f"; done` | no output (94 scripts at 0.1.9, 2026-12-22) |
-| Personal data in a diff | the command in [CLAUDE.md](../CLAUDE.md), rule 4 | no output |
+| Personal data in a diff | the command in [CONTRIBUTING.md](../CONTRIBUTING.md), rule 4 | no output |
 
 - On 5c9b454, before the documents of the hand-off, the link check without `CLAUDE.md` gave `0 broken links`. Over every
   Markdown file in git, `python3 -I tools/linkcheck.py . $(git ls-files '*.md')`, it found 43 broken links on `dev` on
@@ -569,7 +569,7 @@ those digests. The images are at `ghcr.io/OWNER/tgos` and `ghcr.io/OWNER/tgos-nv
 Runs for tags and runs by hand go one at a time. Pushes to `dev` have a group of their own, in which a newer push cancels
 the run of an older one. The image checks have a group for each pull request and each `release/...` branch, in which a newer
 push to the same one replaces its run. The only secret is `TGOS_SIGNING_KEY` (its first line the passphrase, then the private key), used
-by `sign and publish` and by `publish the developer build`. It is the owner's ([CLAUDE.md](../CLAUDE.md), rule 6); what to
+by `sign and publish` and by `publish the developer build`. It is the maintainer's ([CONTRIBUTING.md](../CONTRIBUTING.md), rule 6); what to
 do if it is lost or stolen stands in the workflow's header. The settings of the repository since 2026-12-11: `main` cannot be
 deleted or rewritten, version tags can never be moved or deleted, workflows may use only GitHub's own actions, pinned by
 commit, and the default token reads only. No rule requires a pull request
@@ -679,7 +679,7 @@ and `main`: a verifier acts on it once its own list has it, and a PC's `tgos sta
 5. Try the version on one PC: `sudo bootc switch --enforce-container-sigpolicy ghcr.io/OWNER/tgos:VERSION`
    **[UNTESTED]**: no run of this step is on record.
    Since [D-140](decisions.md#d-140) this PC is the development PC, and `stable` moves only after `tgos attest` there gave K-10's pass
-   and `met` on a counted protected start of the version. The restart is the owner's. On a PC with added packages `bootc switch`
+   and `met` on a counted protected start of the version. Only the maintainer restarts it. On a PC with added packages `bootc switch`
    refuses (KI-08); D-140 gives the `rpm-ostree rebase` there (done for 0.1.9, with the new kernel parameters added by hand:
    [record](../evidence/M5/0.1.9/real-pc/README.md)) and back.
 6. "Run workflow" by hand with `version` set to the version, on the version's tag (the job reads that commit's
@@ -784,8 +784,8 @@ machine. What the first PC has passed is in that document's introduction. On the
 attacks on the attestation that need no restart are one command, `sudo python3 -B lab/suite/physical.py --out DIR` (13 passed,
 0 failed, in three minutes, on 2026-12-11; E-067). `--only N-08a` runs the test of the kernel, which leaves traces until the
 next restart, so it belongs right before one. The tests that need a restart, as one command, are unfinished work on
-`dev` (`lab/suite/physical_restarts.py`, [HANDOFF-restart-tests.md](../HANDOFF-restart-tests.md)); E-070 is reserved for their first run on the real PC. The rules for the development PC (no restart by an agent, the TPM's stored
-state and Windows' partitions left alone) are in [CLAUDE.md](../CLAUDE.md), rule 5. `DIR/raw` holds the TPM's certificate and
+`dev` (`lab/suite/physical_restarts.py`, [HANDOFF-restart-tests.md](../HANDOFF-restart-tests.md)); E-070 is reserved for their first run on the real PC. The rules for the development PC (no restart except by the maintainer, the TPM's stored
+state and Windows' partitions left alone) are in [CONTRIBUTING.md](../CONTRIBUTING.md), rule 5. `DIR/raw` holds the TPM's certificate and
 stays private; only `DIR/summary.txt` and `DIR/summary.json` are made for publishing.
 
 ## Recording results
@@ -850,10 +850,10 @@ why, and what was not shown. A choice between alternatives also gets a record in
    `scsi-`, `usb-...-0:0`), a certificate, a private key or a PGP block, in a name, a header or a member (in a binary member,
    in its printable strings). Serial numbers in free text and the names of a TPM's keys are still not looked for, in archives
    or outside them. What else is not read: [record](../evidence/fixes/archive-privacy-2026-12-15/README.md#not-covered).
-2. Scan the diff for personal data ([CLAUDE.md](../CLAUDE.md), rule 4), run the link check on the changed documents, and run
+2. Scan the diff for personal data ([CONTRIBUTING.md](../CONTRIBUTING.md), rule 4), run the link check on the changed documents, and run
    the unit tests if code or data changed.
 3. When a fact about the current state changes, update [status.md](status.md) and search the other documents for the old
-   wording ([CLAUDE.md](../CLAUDE.md), "Record it").
+   wording ([CONTRIBUTING.md](../CONTRIBUTING.md), "Record it").
 
 ## Branches
 
@@ -863,7 +863,7 @@ why, and what was not shown. A choice between alternatives also gets a record in
 | `dev` | the developer line: every change of the image lands here first | Every push builds and publishes developer images ([above](#developer-builds)). Bring it up to `main` before the next push of work ([roadmap.md](roadmap.md)) |
 | `next` | the developer line's other name while 0.1.7 was made: `main` was merged into it three times (`Merge branch 'main' into next`: 2e44512, f28a325, fe189a8), and 0.1.7's release ran from a worktree of it (E-057; the folder's name is in the first line of [its log](../evidence/M5/0.1.7/release-run.log)) | Unused since; no workflow or script reads it |
 | `vX.Y.Z` | a released version: `v0.1.6` is fc33963, `v0.1.7` is b6a30b4, `v0.1.8` is 44c552c | Pushing one starts the signing. Never moved or deleted (since 2026-12-11) |
-| `wip/...` | unfinished work, saved before a session can stop | What each holds: [status.md](status.md#branches) |
+| `wip/...` | unfinished work, saved before a long run can stop | What each holds: [status.md](status.md#branches) |
 | other names | the branches of pull requests | |
 
 When `dev` is an ancestor of `main`, it moves up without a merge. When it is not (on 2026-12-22 each held commits that the

@@ -1,6 +1,6 @@
 # Independent review of E-216 (KI-41)
 
-A reviewer agent (Sonnet) that did not write the change read the new text against `src/tgos/policy/checks.py`,
+A reviewer that did not write the change read the new text against `src/tgos/policy/checks.py`,
 `src/tgos/verifier/service.py`, `src/tgos/dashboard/model.py` and INV-04, and planted one variant in a copy of `src/`.
 Its report, shortened to its findings; line numbers are those of the reviewed working tree.
 

@@ -88,11 +88,12 @@ The whole design: [architecture.md](architecture.md). The requirement behind eac
 - **A game is not called supported because it launches.** It needs a whole match in a session that the anti-cheat protects.
 - **What only a publisher can change is written down, not worked around.**
 - **A change is reviewed before it counts.** The rule for a fix is a test that fails on the old code, and a second review, not by
-  the author of the change, that tries to break it. These reviews are the project's own. There has been no outside audit.
+  the author of the change, that tries to break it. The reviewers are the project's own (some records say "tester", "skeptic" or
+  "auditor"). There has been no outside audit.
 - **AI tools did much of the work.** Much of the code and text was written with them ([NOTICE](../NOTICE)), and they did most of
   the reviews and lab runs. "Automated input" in a record means that software, often such a tool, moved the mouse and typed on a
-  VM's screen, and that no human tester took part. A person installed TGOS on the physical PC and
-  played the Fortnite matches there.
+  VM's screen, and that no human tester took part. "By hand" in a record of a lab VM means such input too. A person installed
+  TGOS on the physical PC and played the Fortnite matches there.
 
 ## For anti-cheat vendors and publishers
 

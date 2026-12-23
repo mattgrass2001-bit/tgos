@@ -2,7 +2,7 @@
 
 The six lines that [cmdline.md](../cmdline.md) says need a lab VM booted with them ("These need a lab VM booted with the line"), booted
 in the container lab on the development PC, one boot per line; lines 2 and 3 once more (a trial of the driver, and line 3 with vfio
-unloaded first), and CMD-1's own measured line as case 1b after an independent review (below). Nothing ran on the owner's PC.
+unloaded first), and CMD-1's own measured line as case 1b after an independent review (below). Nothing ran on the development PC.
 
 **The system.** VM `tgos-dev`, reverted before every case to its snapshot `m6-protected-0.1.8`. For cases 1 to 6 (09:14 to 09:47 UTC)
 that was TGOS 0.1.8 of candidate 2 (`ae04419`, image `45.20261207-tgos.0.1.8`, kernel 7.3.6-ogc4.1, systemd 262.2, dracut 111, kmod of the base),

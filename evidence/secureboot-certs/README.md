@@ -59,6 +59,6 @@ only the 2023 signature (Microsoft's signing article, "Update 6/26/26").
 
 ## Also in this change
 
-From the release review of 0.1.8 (coordinator, 09:38 UTC): the Games page's tooltip for a way of playing through another Steam game
+From the release review of 0.1.8 (09:38 UTC): the Games page's tooltip for a way of playing through another Steam game
 ended mid-sentence; the dashboard's default note and `data/games/anticheat-test-environments.yaml` still said that no Fortnite match was
 recorded (E-122 recorded eight). Fixed, with two tests that fail on the old code.

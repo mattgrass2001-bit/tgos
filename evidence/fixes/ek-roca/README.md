@@ -43,7 +43,7 @@ refusal for the EK checks. The verifier accepted the key: before this change a s
 
 ## Independent review
 
-A reviewer who did not write the change (Sonnet) found no blocker and no way around the checks: the EK that credential
+A reviewer who did not write the change found no blocker and no way around the checks: the EK that credential
 activation uses is the one tested, `parse_public` refuses a modulus whose length differs from its stated size, every
 exception in the EK check ends in `untrusted`, and the evidence must carry the session's own EK and AK. It confirmed the
 masks equal the detector's constants. What was fixed:

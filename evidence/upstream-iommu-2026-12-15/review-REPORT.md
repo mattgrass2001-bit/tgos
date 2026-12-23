@@ -1,6 +1,6 @@
 # Independent review of the first version (E-109, 2026-12-15)
 
-A separate assistant session, which had not written the patches, reviewed the first two-patch version (the lockdown
+An independent reviewer, who had not written the patches, reviewed the first two-patch version (the lockdown
 gate and the IMA record) against v7.4-rc7. It read the code, built it with other configurations and ran its own QEMU
 tests. This file sums up its findings from its report, which is not kept word for word, and says what was done about
 each. Two of its logs are kept as [logs/fault-1-first-version-dedup.log](logs/fault-1-first-version-dedup.log) and

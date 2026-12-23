@@ -12,7 +12,7 @@
 **Method and limits.**
 - Vendor pages were fetched directly. Valve's public Steam Deck compatibility endpoint was queried. Linux kernel facts were checked against mainline source (v7.4-rc5 on the day of access).
 - Secondary sources are labelled "(secondary)". They include GamingOnLinux, PC Gamer, Windows Latest, Help Net Security, GameRiv, Windows Central and a reverse-engineering blog.
-- The session's web-search budget ran out near the end, so two planned sweeps were not done:
+- The web searches ended early, so two planned sweeps were not done:
   - BattlEye's own social-media posts after 2026-10-14.
   - The current status of hypervisor-enforced kernel-integrity work for Linux, such as "Heki".
 - Items marked **(background, unverified)** come from general knowledge and must be checked before anyone relies on them.
@@ -28,13 +28,13 @@
      - Modern Warfare 4 and Warzone block all online modes without TPM 2.0 and Secure Boot.
      - Black Ops 7 restricts non-compliant players to limited playlists and separate pools.
      - Only Windows 10 22H2+ and Windows 11 are supported ([Activision support](https://support.activision.com/articles/trusted-platform-module-and-secure-boot)).
-   - **Linux:** I found no Activision statement about Linux. The attestation client uses Windows-only APIs and Microsoft's AIK enrollment (`enrollaik.exe`).
+   - **Linux:** We found no Activision statement about Linux. The attestation client uses Windows-only APIs and Microsoft's AIK enrollment (`enrollaik.exe`).
    - **Possible opening:** MAA itself documents Linux TPM evidence (TCG and IMA logs) ([Microsoft Learn](https://learn.microsoft.com/en-us/azure/attestation/tpm-attestation-concepts)). A Linux path is therefore technically conceivable, but it is entirely Activision's decision (`publisher_authorization`) plus vendor engineering.
 2. **BattlEye's Linux model is per-title opt-in, and the bottleneck is publishers.**
    - On Windows it uses the kernel driver BEDaisy. On Linux, BattlEye installs nothing system-wide ([BattlEye FAQ](https://battleye.com/support/faq)) and runs via Valve's Proton BattlEye Runtime.
    - Each title needs a manual configuration step requested by the developer ([Valve Steamworks](https://partner.steamgames.com/doc/steamdeck/proton)).
    - On 2026-12-01, Valve's own compatibility data showed Rainbow Six Siege, Destiny 2, Marathon and GTA V Enhanced as **Unsupported** with the token `UnsupportedAntiCheatConfiguration` (Valve endpoint, see Sources).
-   - I found **no public BattlEye statement** about Linux attestation or an EAC-v2-like mode.
+   - We found **no public BattlEye statement** about Linux attestation or an EAC-v2-like mode.
 3. **The industry has converged on a common platform baseline, enforced in tiers by risk.**
    - TPM 2.0 + Secure Boot is near-universal: RICOCHET, Vanguard, FACEIT, EA, Ubisoft (R6), Delta Force.
    - Remote or hardware attestation is spreading: RICOCHET/MAA, FACEIT, Vanguard's driver attestation, and Microsoft's new attestation token.
@@ -118,7 +118,7 @@
 
 #### 1.4 Stance on Linux, Proton and Steam Deck
 
-- **I found no Activision statement** about Linux, Proton or Steam Deck in 2025-2026 primary sources. Activision's requirement documents list only Windows 10 22H2+ / Windows 11 ([Activision support](https://support.activision.com/articles/trusted-platform-module-and-secure-boot); [MW4 PC specs](https://www.callofduty.com/blog/2026/09/call-of-duty-modern-warfare-4-pc-trailer-tech-specs-features)).
+- **We found no Activision statement** about Linux, Proton or Steam Deck in 2025-2026 primary sources. Activision's requirement documents list only Windows 10 22H2+ / Windows 11 ([Activision support](https://support.activision.com/articles/trusted-platform-module-and-secure-boot); [MW4 PC specs](https://www.callofduty.com/blog/2026/09/call-of-duty-modern-warfare-4-pc-trailer-tech-specs-features)).
 - **Valve's compatibility data** (2026-12-01):
   - The **Call of Duty HQ** app (1938090) is *Unsupported* on Steam Deck, SteamOS and Steam Machine with token `UnsupportedAntiCheat_Other`.
   - The BO7 (3606480) and MW4 (4435490) store entries return no rating ("Unknown").
@@ -187,11 +187,11 @@ Sources: Valve's `ajaxgetdeckappcompatibilityreport` endpoint (see Sources) and 
 - **Marathon (Bungie, 2026)** shipped without Linux enablement. Bungie did not answer press questions ([GOL, Jan 2026](https://www.gamingonlinux.com/2026/01/marathon-from-bungie-is-out-march-5th-likely-unplayable-on-steamos-linux), secondary). A petition dated 2026-11-12 asks Bungie to enable it (seen in search results only; not relied on).
 - **Rainbow Six Siege, Year 11 (announced 2026-01-30).** Ubisoft adds the "**R6 ShieldGuard Secure Platform**", a layer "built around Secure Boot". It rolls out first to the high-level "Top of the Ladder" playlist, with a limited test phase before broader deployment ([Ubisoft](https://www.ubisoft.com/en-us/game/rainbow-six/siege/news-updates/7czNpwEkWYwtxFclCtso1F/player-protection-in-year-11)). A search-result summary of a Japanese Ubisoft page said it also relies on TPM and VBS/HVCI; I did not verify that.
 - **Windows platform friction:** BattlEye's driver is blocked when Windows 11's kernel-mode hardware-enforced stack protection is on ([BattlEye FAQ](https://battleye.com/support/faq)).
-- BattlEye's website news section has not been updated since 2017 ([battleye.com/news](https://www.battleye.com/news/)). Announcements appear to go through social media, which I could not fetch.
+- BattlEye's website news section has not been updated since 2017 ([battleye.com/news](https://www.battleye.com/news/)). Announcements appear to go through social media, which we could not fetch.
 
 #### 2.5 Has BattlEye said anything about Linux attestation or an EAC-v2-like approach?
 
-**No public statement found** as of 2026-12-01 (BattlEye site, FAQ, press search). Because the search budget ran out, BattlEye's social-media posts after Epic's 2026-10-14 announcement were not checked. This needs a follow-up.
+**No public statement found** as of 2026-12-01 (BattlEye site, FAQ, press search). Because the web searches ended early, BattlEye's social-media posts after Epic's 2026-10-14 announcement were not checked. This needs a follow-up.
 
 #### 2.6 BattlEye: technical need vs publisher authorisation
 
@@ -260,7 +260,7 @@ Sources: Valve's `ajaxgetdeckappcompatibilityreport` endpoint (see Sources) and 
   - Valve rates BF6 (2807960) Unsupported with `SteamOSDoesNotSupport` (Valve endpoint).
   - EA blocked **Apex Legends** on Linux and Steam Deck in October 2024. EA said Linux is a path for "impactful exploits and cheats" and that it could not reliably tell a legitimate Steam Deck from a cheat claiming to be one ([PC Gamer, 2024-10-31](https://www.pcgamer.com/games/battle-royale/apex-legends-ditches-steam-deck-support-ea-says-linux-is-a-path-for-a-variety-of-impactful-exploits-and-cheats/), secondary quoting EA's post at [forums.ea.com](https://forums.ea.com/blog/apex-legends-game-info-hub-en/dev-team-update-linux--anti-cheat/9468053), which returned HTTP 403 to automated fetch).
   - That is a `publisher_authorization` decision with a stated technical rationale: no attestable device identity on Linux.
-- **Kernel-level status of Javelin:** EA's pages do not state it explicitly in what I read. Press groups Javelin with kernel-level systems ([Windows Central](https://www.windowscentral.com/gaming/pc-gaming/steam-machine-anti-cheat-woes-will-it-ever-get-better), secondary).
+- **Kernel-level status of Javelin:** EA's pages do not state it explicitly in what we read. Press groups Javelin with kernel-level systems ([Windows Central](https://www.windowscentral.com/gaming/pc-gaming/steam-machine-anti-cheat-woes-will-it-ever-get-better), secondary).
 
 ### 6. Other data points
 
@@ -299,7 +299,7 @@ Sources: Valve's `ajaxgetdeckappcompatibilityreport` endpoint (see Sources) and 
 | Hardware identity for bans (TPM EK) | "stronger hardware banning" | (global bans) | EK as non-fungible HWID; fTPM only when restricted | - | HWID spoofing listed as threat | - | - |
 | Linux client exists | No | Yes (user-space, per title) | No (refused 2024) | No | No (Apex blocked 2024) | Yes (v2 piloting with Fortnite) | n/a |
 
-"-" means I found no published requirement.
+"-" means we found no published requirement.
 
 ---
 
@@ -322,7 +322,7 @@ Notes:
 | 9 | Remote attestation of boot state to a vendor-chosen verifier | RICOCHET → MAA ([S04](https://www.callofduty.com/blog/2026/06/call-of-duty-black-ops-7-warzone-ricochet-anti-cheat-season-04)); FACEIT ([FAQ](https://support.faceit.com/hc/en-us/articles/23117181142556)); MS baseline token ([MS](https://techcommunity.microsoft.com/blog/windows-itpro-blog/a-verifiable-security-state-with-windows-baseline-protection/4572654)); EAC v2 (anchor) | technical_incompatibility (Windows-only client stacks: `Tbsi_Get_TCG_Log_Ex`, NCrypt claims) + publisher_authorization (policy must accept Linux evidence) | MAA TPM attestation; Windows Device Health; baseline token | TPM quote + TCG log (`/sys/kernel/security/tpm0/binary_bios_measurements`, bg) + IMA log. MAA documents Linux TCG+IMA evidence ([MAA](https://learn.microsoft.com/en-us/azure/attestation/tpm-attestation-concepts)) | Not verified here | `tpm2_quote` + `tpm2_checkquote` with nonce, event-log replay; Keylime as independent verifier (bg) |
 | 10 | Measured-boot event log present and consistent ("TCG Event Log failure") | RICOCHET ([support](https://support.activision.com/articles/trusted-platform-module-and-secure-boot)); EAC v2 #4 | platform_security_deficiency | Windows WBCL / TCG log | Firmware log exposed by kernel; GRUB and systemd-boot/stub measure kernel, initrd and cmdline (anchor; PCR details bg) | Epic: systemd-boot and GRUB measure by default (anchor) | Replay log against PCRs (`tpm2_eventlog`, `systemd-analyze pcrs`, bg) |
 | 11 | OS currency / version floor | CoD Win10 22H2+ ([support](https://support.activision.com/articles/trusted-platform-module-and-secure-boot)); Vanguard Pre-Check Win11 25H2+ ([Riot](https://support.riotgames.com/en-us/riot/performance/vanguard-pre-check)); FACEIT Win10 22H2+ESU, then Win11 ([FAQ](https://support.faceit.com/hc/en-us/articles/23117181142556)); MS baseline is versioned | technical_incompatibility (Windows build requirement) + platform_security_deficiency (Linux analogue: patched-kernel floor) | Windows build/servicing | Attested kernel version (IMA `CRITICAL_DATA`/kernel version; MAA `kernelVersions` claim) plus SBAT/revocation of old signed kernels | Not verified | `uname -r` locally; remotely from IMA log ([MAA](https://learn.microsoft.com/en-us/azure/attestation/tpm-attestation-concepts)) |
-| 12 | VBS (hypervisor-isolated security environment) | Vanguard Pre-Check ([Riot](https://www.riotgames.com/en/news/vanguard-on-demand)); FACEIT ([FAQ](https://support.faceit.com/hc/en-us/articles/23117181142556)); EA listed ([S4](https://www.ea.com/games/battlefield/battlefield-6/news/battlefield-6-anticheat-update-season-4)); MS baseline | technical_incompatibility as specified; property-level platform_security_deficiency (no mainline Linux equivalent) | Hyper-V VTL1 secure kernel | None in mainline (bg). KVM/pKVM-based research only; status not checked (search budget) | None (bg) | Windows: `msinfo32` "Virtualization-based security: Running" (bg). Linux: n/a |
+| 12 | VBS (hypervisor-isolated security environment) | Vanguard Pre-Check ([Riot](https://www.riotgames.com/en/news/vanguard-on-demand)); FACEIT ([FAQ](https://support.faceit.com/hc/en-us/articles/23117181142556)); EA listed ([S4](https://www.ea.com/games/battlefield/battlefield-6/news/battlefield-6-anticheat-update-season-4)); MS baseline | technical_incompatibility as specified; property-level platform_security_deficiency (no mainline Linux equivalent) | Hyper-V VTL1 secure kernel | None in mainline (bg). KVM/pKVM-based research only; status not checked (the web searches ended early) | None (bg) | Windows: `msinfo32` "Virtualization-based security: Running" (bg). Linux: n/a |
 | 13 | HVCI / memory integrity (hypervisor-enforced kernel code integrity) | Vanguard Pre-Check; FACEIT some players; EA listed; MS baseline; Windows default from Oct 2026 ([MC1465669](https://mc.merill.net/message/MC1465669)) | technical_incompatibility as specified; property-level platform_security_deficiency | HVCI in VTL1 | Partial only: enforced module signing + lockdown integrity + IPE LSM ([kernel doc](https://raw.githubusercontent.com/torvalds/linux/master/Documentation/admin-guide/LSM/ipe.rst)) + strict kernel W^X (bg). No hypervisor enforcement | None equivalent (bg) | Windows: `msinfo32` services "Hypervisor enforced Code Integrity" (bg). Linux: `cat /sys/kernel/security/lockdown`; module.sig_enforce |
 | 14 | Block known-vulnerable (but signed) kernel drivers | BattlEye ([FAQ](https://battleye.com/support/faq)); Vanguard local blocklist and VBS blocklist ([Riot](https://www.riotgames.com/en/news/vanguard-on-demand)); MS baseline | platform_security_deficiency (no standard Linux revocation list for signed modules) | Microsoft Vulnerable Driver Blocklist (with VBS/HVCI) | Not standard. Candidates: distro module-hash denylist enforced via IPE or BPF LSM; key revocation; kernel version floor | None (bg) | n/a today; future: signed denylist in measured boot plus attested policy |
 | 15 | Only properly signed kernel code (no test-signing / unsigned modules) | BattlEye ([FAQ](https://battleye.com/support/faq)); MS baseline; Windows April 2026 kernel trust policy ([MS](https://techcommunity.microsoft.com/blog/windows-itpro-blog/advancing-windows-driver-security-removing-trust-for-the-cross-signed-driver-pro/4504818)); EAC v2 #1 | platform_security_deficiency (config) + publisher_authorization (key recognition, e.g., Epic's well-known list) | DSE, WHCP signing, no test-signing | Module signature enforcement (`LOCKDOWN_MODULE_SIGNATURE` in integrity mode, [security.h](https://raw.githubusercontent.com/torvalds/linux/master/include/linux/security.h)); MOK hygiene | Not verified | `cat /proc/sys/kernel/tainted`; `modinfo -F signer <mod>`; `mokutil --list-enrolled` (bg) |
@@ -381,7 +381,7 @@ Notes:
 ## Risks and unknowns
 
 - **Can MAA accept Linux clients?** MAA documents Linux evidence formats. The AIK-certificate path it validates (`aikValidated`) is documented only through Windows tooling. Whether Microsoft's AIK service, or a tenant-configured trust root, can certify a Linux-generated AIK is **unknown**.
-- **BattlEye's intentions are unknown.** I found no statement on attestation or an EAC-v2-like model, and could not check its social-media posts after 2026-10-14 (search budget exhausted).
+- **BattlEye's intentions are unknown.** We found no statement on attestation or an EAC-v2-like model, and could not check its social-media posts after 2026-10-14 (the web searches ended early).
 - **Requirements keep rising, on Windows timelines.**
   - EA may enforce HVCI/VBS at any time for some cohorts.
   - VALORANT expands TPM/SB through 2027.
@@ -390,7 +390,7 @@ Notes:
   - Microsoft is versioning a baseline and auto-enabling memory integrity.
   
   Each step widens the gap between "Linux can match EAC v2" and "Linux can match what Windows-only vendors now demand", especially on VBS/HVCI, where Linux has no mainline equivalent.
-- **Linux HVCI analogue not assessed.** The status of hypervisor-enforced kernel-integrity work (e.g., Heki) was not checked because the search budget ran out. IPE exists in mainline, but no distro default use was verified.
+- **Linux HVCI analogue not assessed.** The status of hypervisor-enforced kernel-integrity work (e.g., Heki) was not checked because the web searches ended early. IPE exists in mainline, but no distro default use was verified.
 - **Firmware undermines every OS's claims.** Examples: the AMD fTPM attestation bug; pre-boot DMA CVEs on ASUS, MSI and ASRock boards; MSI Secure Boot defaults that do not enforce. Platform attestation is only as good as the firmware.
 - **Privacy tension.** Hardware bans keyed on the TPM EK (Riot; Activision's "stronger hardware banning") conflict with privacy-preserving attestation designs. Vendors are unlikely to accept anonymised attestation for bans.
 - **Data discrepancies to resolve.**
@@ -399,7 +399,7 @@ Notes:
   - BO7 and MW4 store entries have no Valve rating.
   - FACEIT's history page says Windows 11 has been mandatory since November 2025, while its FAQ (updated 2026-11-18) says Windows 10 22H2+ESU is usable until October 2027.
 - **Reliance on secondary sources.** These cover per-title BattlEye status (GOL), EA's Apex statement (PC Gamer; EA forum returned 403), the For Honor statement (GOL), BEDaisy internals (s4dbrd blog) and memory-integrity enablement (Help Net Security; Message Center mirror).
-- **Steam Deck / Steam Machine.** Epic says Steam Deck lacks EAC v2's required features. Valve has not published an attestation plan in anything I read. Valve's ratings also show kernel-level titles stay Unsupported.
+- **Steam Deck / Steam Machine.** Epic says Steam Deck lacks EAC v2's required features. Valve has not published an attestation plan in anything we read. Valve's ratings also show kernel-level titles stay Unsupported.
 
 ---
 

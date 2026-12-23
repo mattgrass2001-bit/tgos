@@ -1,4 +1,4 @@
-> Kept as written on 2026-12-11 by the lead (brief) or the part's engineer (report). Paths in it are relative to the repository's root. The state and the remaining steps are in HANDOFF-0.1.8.md at the root of this branch.
+> Written on 2026-12-11 and kept, with only the words about who did the work changed since. Paths in it are relative to the repository's root. The state and the remaining steps are in HANDOFF-0.1.8.md at the root of this branch.
 
 # Brief: TGOS 0.1.8 (read all of "Rules" and "Lab", then your own section)
 
@@ -7,13 +7,13 @@ platform requirements for Easy Anti-Cheat Linux v2 honestly. 0.1.7 is released. 
 (evidence/physical/first-install-2026-12-10.md in this tree; the record of the first start is in W/tgos/evidence/physical/first-start-2026-12-10.md, read-only for you).
 That showed faults that the VMs never showed. 0.1.8 = those fixes + the newer Bazzite base (evidence/M4/0.1.8/base/README.md, DEVELOPMENT.md E-060).
 
-W = <the lead's session folder>
+W = <the work folder>
 Work tree for everybody: W/tgos-dev (branch fix/real-pc-findings). Read DEVELOPMENT.md there: section "How we work" / house rules, and the log rows named in your section.
 
 ## Rules
 - Edit ONLY the files that your section owns. Others work in the same tree at the same time. If you need a change in somebody else's file, write it into your result ("needs").
-- No git commit, push, stash, checkout, branch or reset: the lead commits. No GitHub, no uploads, no sign-ins. Downloads only from Fedora, Universal Blue/ghcr.io, kernel.org/GitHub sources.
-- This PC is the project lead's own PC, in use. Never change it: no rpm-ostree/bootc/kargs, no /boot, no EFI variables, no TPM, no Secure Boot, no systemd units on it, nothing under /etc,
+- No git commit, push, stash, checkout, branch or reset: commits are made separately. No GitHub, no uploads, no sign-ins. Downloads only from Fedora, Universal Blue/ghcr.io, kernel.org/GitHub sources.
+- This PC is the development PC, in use. Never change it: no rpm-ostree/bootc/kargs, no /boot, no EFI variables, no TPM, no Secure Boot, no systemd units on it, nothing under /etc,
   nothing on its disks outside your scratch folder and the lab. `sudo` on the PC is allowed for exactly one command: `sudo -n W/tgos-dev/lab/host-container.sh run CMD...`.
 - Honest results. House rule: nothing is complete without linked evidence; say VIRTUAL or PHYSICAL; never claim more than was seen. If a step failed or was skipped, say so with its output.
   A test must be able to fail: show that your new test fails on the old code (git stash is forbidden: copy the old file with `git show HEAD:path > /scratch`).
@@ -30,7 +30,7 @@ Work tree for everybody: W/tgos-dev (branch fix/real-pc-findings). Read DEVELOPM
 - VMs: lab/vm-create.sh, vm-start.sh, vm-ssh.sh, vm-stop.sh, vm-display.py (pictures, mouse, keyboard; add `--extra "-device qemu-xhci -device usb-tablet"` for the mouse), mokmanager-enroll.py.
   Name your VMs with your section's prefix (status-, inst-, menu-, base-, kern-). Never touch another prefix. At most ONE running VM per section, `--mem 3072` (4096 only if it fails with less and you say why).
 - MEMORY: the lab container may use 22 GB for everybody together. Section kernel: at most 6 GB in all its small VMs; section base: at most one image build at a time and no VM while it builds. Look at
-  `cat /sys/fs/cgroup/memory.current` (bytes, page cache included) and `free -m` before you start a VM; if an agent's VM dies without a reason in its log, look for the OOM killer there and say so. Stop a VM when you do not use it.
+  `cat /sys/fs/cgroup/memory.current` (bytes, page cache included) and `free -m` before you start a VM; if a part's VM dies without a reason in its log, look for the OOM killer there and say so. Stop a VM when you do not use it.
 - State of the lab on 2026-12-11, 01:05 CST: the lab is proven equal to the old one: 0.1.7 rebuilt from its tag gave the published image bit for bit (image id fee3ac3c...). The 0.1.7 media are being built right now from the tag's source
   (/srv/tgos-lab/src/v0.1.7, read-only for you): /srv/tgos-lab/images/tgos/ will hold tgos-45.20261125-tgos.0.1.7-x86_64-LAB.qcow2 (user tgos, lab key; base image for VMs with `vm-create.sh NAME --base FILE`; never write to it),
   ...-installer.iso (interactive) and ...-LAB-unattended.iso, each with a .sha256 when finished. Both new Bazzite bases are being pulled (see `podman images --digests`). Do the reading, the code and the unit tests first and look again later.
@@ -77,7 +77,7 @@ Facts already found (Anaconda 45.30; its packages are unpacked in the lab under 
    local time (`-rtc base=localtime`; the VM's clock can be read through QMP) with a Windows-like disk, with chronyd synchronised for longer than 11 minutes: the old ISO shows the fault, the new one does not.
    If the fault cannot be reproduced in the VM, say why and what was shown instead.
 2. **No administrator without a password.** Policy without `empty`, through product.img. Prove with pictures of the interactive ISO: the switch is on and grey.
-3. **The kernel key.** The blue screen (MokManager) after the installation asks for a password (universalblue) that stands nowhere at that moment; the project lead did not know it and the installation did not start (E-063).
+3. **The kernel key.** The blue screen (MokManager) after the installation asks for a password (universalblue) that stands nowhere at that moment; we did not know it and the installation did not start (E-063).
    a) The interactive installer must tell the person before the restart: what will come, which entries to choose, the password, and "write it down or take a photo". Find the best place that works: an Anaconda add-on in product.img (/usr/share/anaconda/addons, the
       supported way to add a page: its own page on the overview that must be visited or is always shown), a window at the end of the installation (the installer's environment has Python and GTK; gnome-kiosk is the compositor;
       scripts do not run in the main process), or a text that its configuration allows on its own pages. No patched copy of Anaconda's own files. It must never block an installation without a screen, in text mode, over VNC/RDP, or unattended (a time limit, and no window in the unattended ISO), must not steal the installation's result if it fails, and only
@@ -86,13 +86,13 @@ Facts already found (Anaconda 45.30; its packages are unpacked in the lab under 
       /etc/pki/akmods/certs/akmods-ublue.der. "Enroll key from disk" asks for no password. The section "menu" adds the boot menu entry that leads there and keeps the file present on installed systems; agree on exactly
       this name. Copy it in a %post (both ISOs), not fatal.
 4. **shared-efi.ks** (E-062) is not yet proven in the INTERACTIVE ISO, whose text is in interactive-defaults.ks: prove that its %pre-install runs there (a disk with a stale EFI/fedora/grub.cfg; lab/beside-windows-test.sh and
-   lab/windows-disk.sh show how such disks are made; the real EFI image of the lead's PC is NOT available and not needed: make one with a fake Windows folder and an old grub.cfg).
+   lab/windows-disk.sh show how such disks are made; the real EFI image of the development PC is NOT available and not needed: make one with a fake Windows folder and an old grub.cfg).
 Update the guide (docs/install-and-recovery.md) where it describes the password, the blue screen, the clock and the user page, for 0.1.8, marked as 0.1.8 where 0.1.7 differs.
 For experiments do not rebuild the whole ISO: take the interactive ISO of 0.1.7 and run your changed lab/iso-interactive-finish.sh steps or exchange product.img/osbuild.ks in a copy with xorriso.
 
 ## Section "menu" (prefix menu-)
 Owns: src/tgos/bootentries.py, image/files/usr/lib/systemd/system/tgos-bootentries*.service, tests/test_bootentries.py, and, only if the policy engine wrongly objects to the new lines, the PCR 8 grammar in
-src/tgos/policy/measured.py together with a test (tell the lead before: section "status" edits the certificate reading in the same file; keep your edit small and separate).
+src/tgos/policy/measured.py together with a test (announce it first: section "status" edits the certificate reading in the same file; keep your edit small and separate).
 **A way back to the key screen.** If the kernel key is not enrolled, GRUB says `bad shim signature` / `you need to load the kernel first` and returns to the menu; the only ways back to MokManager were Secure Boot off or another
 system (E-063). Design:
 - TGOS's block in /boot/grub2/custom.cfg (managed by `tgos bootentries regenerate`, run at boot, at shutdown and by the installer) gets one more entry, id `tgos-enroll-key`, titled so that a person in that situation picks it

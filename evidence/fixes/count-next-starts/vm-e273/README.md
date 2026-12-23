@@ -1,6 +1,6 @@
 # E-273 lab case on dev's head cb3eb86 (VIRTUAL, 2026-12-22)
 
-The steps of [the lab case for the release thread](../README.md#lab-case-for-the-release-thread-e-273-lab-virtual), steps 1 to 4, run on `dev`'s head
+The steps of [the release lab case](../README.md#lab-case-for-the-release-work-e-273-lab-virtual), steps 1 to 4, run on `dev`'s head
 **cb3eb86** (E-273/D-135 with #174; also E-262 and E-264 with #178 and E-265 with #180), built in the lab as `localhost/tgos:pin-cb3eb86`
 ([build/](build/); `dev`'s image run on GitHub for cb3eb86 passed: [github-image-run-cb3eb86.json](build/github-image-run-cb3eb86.json)).
 **VIRTUAL**, the lab VM `tgos-dev` with a software TPM, Secure Boot on, one run of each step. Step 5 (the rpm-ostree path, optional) was

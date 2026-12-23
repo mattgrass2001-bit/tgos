@@ -1,9 +1,9 @@
-> Kept as written on 2026-12-15 by an independent prover agent that did not write the code. It ran in a cloud container without a VM, a
+> Kept as written on 2026-12-15, apart from words about who did the work, by an independent tester that did not write the code. It ran in a cloud container without a VM, a
 > lab or a TPM, and without a real Steam library, so its results are UNIT or THEORETICAL. It checked the branch
 > `claude/project-thread-glasp7` at `8f42d39` (two commits on `dev` at `37794b8`). What was fixed after it is in [../FIXES.md](../FIXES.md).
 > Its scripts were throwaway files in the container and are not kept.
 
-# Prover's result: `tgos games`
+# Result of the independent test: `tgos games`
 
 **Nothing critical or high.** Two medium robustness bugs, then several smaller ones.
 
@@ -21,7 +21,7 @@
    - Where: games.py:316-321 and 331.
 
 2. **Medium-low: read errors are not caught per file.**
-   - `read_vdf` turns only `os.open` errors into VdfError. An error from `fstat` or `read` passes through (games.py:193-202). I
+   - `read_vdf` turns only `os.open` errors into VdfError. An error from `fstat` or `read` passes through (games.py:193-202). We
      simulated EIO by monkeypatching `os.fdopen`, and `read_library` raised OSError.
    - On Python 3.13, `Path.exists()` raises PermissionError. As a non-root user with `steamapps` at mode 000, `read_library`
      crashed at games.py:257.
@@ -36,7 +36,7 @@
      Protontricks matches this name in any case.
    - Snap's hidden-folder layout (`.snap/data/steam/...`) is also missing.
 
-4. **Low-medium: FACEIT is counted as an installed game.** I tried it with only Counter-Strike 2 installed.
+4. **Low-medium: FACEIT is counted as an installed game.** We tried it with only Counter-Strike 2 installed.
    - Dashboard message: "2 of your installed Steam games are on TGOS's list; 0 other games are not on it."
    - "Counter-Strike 2 on FACEIT" gets the "ON THIS PC" badge with the tooltip "Found in your Steam library". FACEIT is not in the
      Steam library.

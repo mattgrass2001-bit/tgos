@@ -1,12 +1,12 @@
-# `tgos games`: the prover's findings and their fixes (2026-12-15)
+# `tgos games`: the independent test's findings and their fixes (2026-12-15)
 
-The prover's report is [prover/PROVER.md](prover/PROVER.md). It checked `8f42d39`. The fixes are in `0100322`, written by the engineer
-who wrote the feature, not by the prover. Every result here is **UNIT**: tests and scripts in a cloud container (Python 3.13, just
+The tester's report is [prover/PROVER.md](prover/PROVER.md). It checked `8f42d39`. The fixes are in `0100322`, written by the author
+who wrote the feature, not by the tester. Every result here is **UNIT**: tests and scripts in a cloud container (Python 3.13, just
 1.40.0 from the pip package `rust-just`), without a VM, a TPM, GTK or a real Steam library. The Steam files in the tests are written
 by the tests in Steam's formats. The test log is [unit-tests.txt](unit-tests.txt).
 
 The records were first written as D-035, E-081 and KI-54. Other work took those numbers on `dev` first, so they are
-D-045, E-100 and KI-70 (2026-12-15). The prover's report keeps the old numbers.
+D-045, E-100 and KI-70 (2026-12-15). The tester's report keeps the old numbers.
 
 | Finding | Severity | State | What changed | Test (`tests/test_games_library.py`) |
 |---|---|---|---|---|
@@ -21,9 +21,9 @@ D-045, E-100 and KI-70 (2026-12-15). The prover's report keeps the old numbers.
 | 9 Fixed counts of 45; tests read the developer's library; home paths and game names in the output | low | **Fixed** in part | Counts come from the list; `test_dump_model_does_not_need_gtk` passes `--no-library`; paths in the output show the home directory as `~`. Game names stay in `tgos games --json` and `--dump-model`: they are what the command is for. [install-and-recovery.md §3](../../docs/install-and-recovery.md) says so | `test_cli_text_and_json` (no home path in the output) |
 | 10 D-035 (now D-045) and the documents are missing | low | **Fixed** | D-045, E-100, KI-70, status.md, install-and-recovery.md §3, architecture.md, CLAUDE.md | - |
 
-The tests on the code that the prover checked, with the new recipe copied in: 10 failed, 49 passed. With that code's own recipe, the
+The tests on the code that the tester checked, with the new recipe copied in: 10 failed, 49 passed. With that code's own recipe, the
 recipe tests: 10 failed, 6 passed; the real just ran the injected word there. Both are in [unit-tests.txt](unit-tests.txt). The 49
-that pass on the old code test what the prover found sound.
+that pass on the old code test what the tester found sound.
 
 Not shown, and not possible here:
 

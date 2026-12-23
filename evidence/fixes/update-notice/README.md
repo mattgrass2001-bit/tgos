@@ -68,7 +68,7 @@ What the person reads:
 
 ## The review's findings
 
-An independent review (Sonnet) said "not ready", with no blocker ([review.md](review.md)).
+An independent review said "not ready", with no blocker ([review.md](review.md)).
 
 | Finding | Answer |
 |---|---|

@@ -1,6 +1,6 @@
 # Review of E-244 (commit 985bd64): systemd_split() against a real systemd
 
-Reviewer: independent, read-only. I ran the tool (300 lines, seed 5: 1,884 conditions, 0 mismatches, 7 s), probed
+Reviewer: independent, read-only. We ran the tool (300 lines, seed 5: 1,884 conditions, 0 mismatches, 7 s), probed
 `systemd-analyze condition` by hand, and compared the v255 sources of proc-cmdline.c, condition.c and extract-word.c with
 v262.1 (extract-word.c).
 
@@ -14,24 +14,24 @@ not vacuous. The overclaims are small, and one filter hides a class that could b
   (line 167). `condition_test_kernel_command_line()` (condition.c:110-141) calls `proc_cmdline_strv()`.
 - `expected()` is exactly the condition's rule: `strchr(param,'=')` selects `streq`. Otherwise it is `startswith` followed by
   `\0` or `=`. The two forms are equivalent.
-- No distortion of the parameter by the unit parser for normal words. By hand I checked: embedded quotes, backslashes, `\r`,
+- No distortion of the parameter by the unit parser for normal words. By hand we checked: embedded quotes, backslashes, `\r`,
   `\t`, a trailing newline, a trailing space (not stripped, so `"a b "` is distinguished from `a b`), raw bytes 0xFF/0x85/0xA0
   and 0x01 (all passed through unchanged), and a word with an embedded newline. Only a leading space is stripped.
-- Not vacuous: I reran the generator, and 8,538 of the 32,172 conditions (27%) are true. So "always false" cannot pass.
-- The v255 to v262.1 comparison is accurate. The one differing line is in the `if (backslash)` branch (v255 line 91). I read
+- Not vacuous: We reran the generator, and 8,538 of the 32,172 conditions (27%) are true. So "always false" cannot pass.
+- The v255 to v262.1 comparison is accurate. The one differing line is in the `if (backslash)` branch (v255 line 91). We read
   the context: that branch is only entered through `backslash = true`, which the code guards with
   `!(flags & EXTRACT_RETAIN_ESCAPE)`. The same holds for the quote branch.
 - Planted-fault numbers are plausible. The oracle does detect faults.
 - The test: `" 0 mismatches"` cannot match `" 10 mismatches"`, and the exit code is also checked. The seed is fixed, so it is
   deterministic. It takes about 4 s. Skip logic is correct. `systemd-analyze condition` only evaluates, and the line comes
-  from the env var, so the owner's real /proc/cmdline and system are untouched. It needs no root and no bus.
+  from the env var, so the PC's real /proc/cmdline and system are untouched. It needs no root and no bus.
 - Generator reach: unclosed quote at end of line, quote mid-word, backslash then quote, `""` and `''` empty words, `\r`,
   `\n` mid-line, and U+00A0 and é are all reachable (a quote weight of 5/~60 per piece, 1 to 24 pieces).
 
 ## Findings
 
 ### RV44-1 (medium): the "!"/"|"/"%" filters hide a class that can be tested, and the generator never produces it
-tools/systemd_oracle.py:51 (`testable`), PIECES at :37-38. PIECES has no `%`, `!` or `|`. I counted over the 5,000 lines:
+tools/systemd_oracle.py:51 (`testable`), PIECES at :37-38. PIECES has no `%`, `!` or `|`. We counted over the 5,000 lines:
 the skipped candidates are only "empty" (181) and "leading white space" (939; 234 of them are the port's own words).
 The `%`, `!` and `|` filters never fire. So the README sentence "A candidate ... with `%`, starting with `!`, `|`" describes a
 filter that is dead code, and words with those characters are not covered at all. The security relevance is real: kernel
@@ -48,7 +48,7 @@ that they are filtered.
 README "The check" lists `0xA0`. PIECES contains the str `"\xa0"` (U+00A0), which `.encode("utf-8")` turns into the two bytes
 c2 a0. A lone byte 0xA0, lone 0x85, 0x0B, 0x0C or invalid UTF-8 are never generated. Real /proc/cmdline can hold any byte,
 and the port reads it as latin-1 (the tool even says so). By hand, systemd 255 treats these bytes as ordinary
-(`a\xa0b`, `a\x85b`, `a\x0bb` are single words), so I expect agreement, but the run does not show it. Fix: add raw
+(`a\xa0b`, `a\x85b`, `a\x0bb` are single words), so we expect agreement, but the run does not show it. Fix: add raw
 bytes (`b"\xa0"`, `b"\x85"`, `b"\x0b"`, `b"\x0c"`, `b"\xff"`) to the generator (build the line from bytes, not str) or
 reword the README to "U+00A0 as UTF-8".
 
@@ -90,7 +90,7 @@ note: README line "Level: UNIT" matches the project's levels, no overclaim.
   backslash-removed. This is accurate.
 - The README "Not covered" does not list the words with `%`, `!`, `|` (see RV44-1) or raw non-UTF-8 bytes (RV44-2). Add them.
 
-## Safety on the owner's PC
+## Safety on the development PC
 Safe. `systemd-analyze condition` evaluates one condition in-process, with no bus, no writes, no TPM and no network. The test
-spawns about 900 short processes in about 4 s (about 1,000 conditions per 4 s). It does not touch the owner's programs or
+spawns about 900 short processes in about 4 s (about 1,000 conditions per 4 s). It does not touch other programs or
 Windows. On a gaming PC the CPU load is small and brief.
