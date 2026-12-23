@@ -5,6 +5,8 @@ Each case names words of the reason with which the verifier or the TPM must refu
 """
 from __future__ import annotations
 
+import time
+
 import pytest
 
 import softpc
@@ -85,6 +87,18 @@ def test_the_attacks_from_general_mode_and_a_verifier_that_forgot_the_session(su
     assert r.outcome == "ERROR" and "unknown, expired or already used session" in r.notes[0], (r.outcome, r.caught_by, r.notes)
     ctx.guest_verifier = ctx.verifier.url
     passes(ctx, "n09b")
+
+
+def test_a_verifier_that_was_started_again_shows_nothing_about_late_evidence(suite, monkeypatch):
+    """The verifier has one sentence for a late, a used and an unknown session, so P-04 also asks whether it is the same process."""
+    ctx, sleep = suite("tgos-0.1.8-protected"), time.sleep
+    monkeypatch.setattr(cases, "fresh_run_problems", lambda runs: [])
+    monkeypatch.setattr(cases, "verifier_process", lambda: str(ctx.verifier.proc.pid))
+    monkeypatch.setattr(cases.time, "sleep", lambda s: (ctx.verifier.kill(), ctx.verifier.start()) if s > 100 else sleep(min(s, 0.1)))
+    ctx.attest = lambda: (None, "")
+    r = cases.p04(ctx)
+    assert r.outcome == "ERROR" and len(r.notes) == 1 and "same verifier" in r.notes[0], (r.outcome, r.notes)
+    assert r.caught_by == ["verifier refused: unknown, expired or already used session"]
 
 
 @pytest.mark.parametrize("name, line, runtime", [

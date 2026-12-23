@@ -149,7 +149,10 @@ def test_p04_late_evidence_is_refused_because_it_is_late(guest, monkeypatch):
     late = recorded("P-04/stale-session")["submit"]
     other = copy.deepcopy(late)
     other["steps"][-1]["response"] = {"error": "unsupported evidence format"}
-    for answer, want in ((late, "PASS"), (other, "ERROR"), (NO_SSH, "ERROR"), ({"steps": [as_step(recorded("P-02/remote-attestation"))]}, "FAIL")):
+    accepted = {"steps": [as_step(recorded("P-02/remote-attestation"))]}
+    for answer, processes, want in ((late, "77", "PASS"), (late, "78", "ERROR"), (late, ["", ""], "ERROR"), (other, "77", "ERROR"), (NO_SSH, "77", "ERROR"), (accepted, "77", "FAIL")):
+        left = iter(processes)                                                                    # before the wait and after it. In "78" the verifier was started again
+        monkeypatch.setattr(cases, "verifier_process", lambda left=left: next(left))
         ctx = guest()
         ctx.attest = lambda: (recorded("P-04/attestation-1"), "")
         r = attack(ctx, "p04", [{}, answer])

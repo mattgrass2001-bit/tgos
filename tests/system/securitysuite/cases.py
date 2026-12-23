@@ -420,10 +420,16 @@ def fresh_run_problems(runs: list[dict]) -> list[str]:
     return []
 
 
+def verifier_process() -> str:
+    """The lab verifier's process, "" when systemd does not know it. One that was started again knows no session, and refuses each with the words for a late one."""
+    pid = subprocess.run(["systemctl", "show", "-P", "MainPID", os.environ.get("VERIFIER_UNIT", "tgos-verifier")], capture_output=True, text=True).stdout.strip()
+    return "" if pid == "0" else pid
+
+
 @test("P-04", "Quote freshness: every attestation uses a new session nonce; stale sessions are refused", "positive",
       "D-004 (nonce = SHA-256('tgos-attest-v1'||session||activated secret)); replay resistance",
       "Two consecutive honest attestations; then correct evidence for a new session is built at once but submitted 125 s later (measured on the verifier's clock), i.e. after the 120 s session lifetime",
-      "both fresh attestations verified (met_on_virtual_tpm) with distinct sessions and quote clocks increasing within one TPM reset; the late submission is refused (HTTP 400)")
+      "both fresh attestations verified (met_on_virtual_tpm) with distinct sessions and quote clocks increasing within one TPM reset; the late submission is refused (HTTP 400) by the verifier that opened the session")
 def p04(ctx: Ctx) -> Result:
     r = new(p04, ctx)
     runs, probs = [], []
@@ -443,6 +449,7 @@ def p04(ctx: Ctx) -> Result:
     # Stale session: correct evidence is built at once but submitted only after the 120 s session lifetime. The wait is
     # measured on the lab clock (= the verifier's clock): the nested guest's monotonic clock does not run at the same
     # rate (measured below), so a guest-side sleep would not be a reliable 125 s for the verifier.
+    asked = verifier_process()
     prep = ctx.tamper("prepare-session", "--save", f"{GUEST_OUT}/late-evidence.json")
     t_ready = time.monotonic()
     g0 = float(ctx.lab.ssh("cut -d' ' -f1 /proc/uptime")[1].strip() or 0)
@@ -459,6 +466,8 @@ def p04(ctx: Ctx) -> Result:
     step = [s for s in late.get("steps", []) if s["step"] == "submit saved evidence"]
     late_probs, r.caught_by, _ = judge_tamper(ctx.pubkey, late, refused=("expired or already used session",))
     probs += late_probs
+    if not asked or verifier_process() != asked:
+        probs.append(f"{NOT_TESTED}not known to be the same verifier as before the wait: one that was started again refuses every session")
     r.observed = {"fresh_runs": runs, "late_submission": step_summary(step[0]) if step else late,
                   "lab_seconds_between_prepare_and_submit": waited, "guest_clock_rate_vs_lab_clock": rate}
     if rate and abs(rate - 1) > 0.02:
