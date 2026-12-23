@@ -79,3 +79,11 @@ def test_the_main_documents_have_no_broken_link():
              *(p.name for p in REPO.glob("HANDOFF-*.md")), *(f"docs/{p.name}" for p in sorted((REPO / "docs").glob("*.md")))]
     r = check(REPO, *files)
     assert r.returncode == 0, r.stdout
+
+
+def test_no_document_still_waits_for_a_result():
+    """While a run goes on, `@@NAME@@` holds the place of its result. None may be left when a pull request merges."""
+    said = subprocess.run(["git", "-C", str(REPO), "grep", "-nE", "@@[A-Z0-9_]+@@", "--", "*.md"], capture_output=True, text=True, timeout=60)
+    if said.returncode > 1:
+        pytest.skip("not a checkout of git")
+    assert not said.stdout, said.stdout

@@ -379,7 +379,7 @@ relying party can refuse a rollback to a known kernel without waiting for every 
 an older release shares with VERSION pass, and the deployment is not covered (K-11).
 `--require-fixes DAYS` (for the version after 0.1.10, E-662, [D-340](decisions.md#d-340)) needs K-15 and SB-5 once each, decided on
 such a basis: neither the kernel nor GRUB may lack a published repair that has been out for more than DAYS days, and the
-verifier's list of kernel repairs must not be older than that either. How old its list for GRUB is, the result does not say. A kernel or a list that the verifier does not know is refused. It goes by the
+verifier's list of kernel repairs must not be older than that either (DAYS takes the place of K-15's own eight days). How old its list for GRUB is, the result does not say. A kernel or a list that the verifier does not know is refused. It goes by the
 kernel's version number.
 
 **TGOS baselines** (since 0.1.9, E-470, [D-215](decisions.md#d-215)). `verdicts.tgos_baseline_v1` judges the same checks
@@ -640,7 +640,7 @@ or 0x01; its value is informational. Any further PCR 14 event fails MB-2 and K-1
 - **K-15** (for the version after 0.1.10) looks the kernel that PCR 4 holds up in `kernel-fixes.json` and names the published repairs
   it lacks: `warn` with the first one and its day, `pass` when none is missing and the list was read at most eight days before the
   verifier's day, `unknown` for a kernel of no TGOS version, without a list, with a list older than eight days that names no missing
-  repair, or when MB-2 finds something else on the way of the start. It is shown and not counted ([D-340](decisions.md#d-340), E-662).
+  repair, or when MB-2 does not accept the way of the start. It is shown and not counted ([D-340](decisions.md#d-340), E-662).
 - **K-5 (remote)** passes if the measured `lsm=` requests bpf and the attester reports bpf as active. Only the request is
   proven; whether the kernel has `CONFIG_BPF_LSM` is attester-reported (threat-model R14). Without a measured `lsm=` or
   without the report K-5 is `unknown`. With K-13's word the active LSMs are measured (above).

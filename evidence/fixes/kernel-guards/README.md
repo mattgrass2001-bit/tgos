@@ -54,7 +54,7 @@ Each part is opened by an empty file `/etc/tgos/programs-may-use-NAME` and a res
 
 @@VM661@@
 
-How long the guards may read was the hard part of E-661. The kernel proves that a guard ends before it takes it, by following each way through it. With a counter it gave up at about 60 rounds. The guard now asks the kernel in each round whether it may go on (`may_goto`, Linux 6.9 and later), and where it may not, it says no. The kernel followed 447 instructions for it (162 are there), and 460 for the loading of modules (238 are there); a million is the limit.
+How long the guards may read was the hard part of E-661. The kernel proves that a guard ends before it takes it, by following each way through it. With a counter it gave up at about 60 rounds. The guard now asks the kernel in each round whether it may go on (`may_goto`, Linux 6.9 and later), and where it may not, it says no. The kernel followed 447 instructions for it (162 are there), and 449 for the loading of modules (230 are there); a million is the limit.
 
 Three settings that look like a simpler way were tried in small VMs with the same kernel and do not do it: `kernel.perf_event_paranoid=4` changed nothing; with `net.mptcp.enabled=0` a program in a network of its own had MPTCP again; `crypto.af_alg_restrict=2` refused the encryption service to root as well.
 

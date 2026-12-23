@@ -138,8 +138,8 @@ def kernel_fixes_check(mb, boot_path, wk, now: datetime.date):
                     evidence | {"kernel_authenticode_sha256": kernel.sha256})
     name = evidence["kernel_version"] = names[0]
     if boot_path.problems:
-        return said(UNKNOWN, f"GRUB started the kernel {name}, but the record of the start shows something else on its way too, so another kernel may run now. MB-2 says what it is.",
-                    "Nothing is needed for K-15: it is not counted. MB-2 says what to do.", evidence)
+        return said(UNKNOWN, f"GRUB started the kernel {name}, but MB-2 does not accept the way this PC started, so TGOS does not say which kernel runs now.",
+                    "Nothing is needed for K-15: it is not counted. MB-2 says what it found and what to do.", evidence)
     if listed.problem or name not in listed.kernels:
         why = f"cannot be used: {listed.problem}" if listed.problem else f"does not name the kernel {name}"
         return said(UNKNOWN, f"TGOS's list of kernel repairs ({listed.label}) {why}.",
@@ -188,7 +188,8 @@ def missing_fixes_problems(checks: list, days: int, tpm_bound: frozenset | set |
             problems.append(f"{cid} is in the result {len(found)} times, and --require-fixes needs it once" + (" (verifiers before 0.9 do not have it)" if cid == "K-15" and not found else ""))
             continue
         c = found[0]
-        if c.get("status") not in ("pass", "warn"):
+        old_and_none = cid == "K-15" and c.get("status") == "unknown" and isinstance(c.get("evidence"), dict) and c["evidence"].get("fix_count") == 0      # only the list's age: `days` decides that here
+        if c.get("status") not in ("pass", "warn") and not old_and_none:
             problems.append(f"{cid} is {str(c.get('status'))[:40]!r}: which repairs {what} lacks is not known")
             continue
         if c.get("basis") not in tpm_bound:

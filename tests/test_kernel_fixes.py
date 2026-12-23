@@ -180,7 +180,7 @@ def test_another_kernel_started_after_the_listed_one_makes_it_unknown(tmp_path, 
     wk = WellKnownKeys.load()
     wk.kernelfixes = loaded(tmp_path, listing(*lacks))
     by = {c.id: c for c in evaluate(measured.interpret(tcg.parse(then_another_kernel())), STOCK_RUNTIME, wk, EvalContext(mode="local", log_bound=True))}
-    assert by["MB-2"].status == "fail" and by["K-15"].status == UNKNOWN and "another kernel may run now. MB-2" in by["K-15"].detail and "lacks_fixes" not in by["K-15"].evidence
+    assert by["MB-2"].status == "fail" and by["K-15"].status == UNKNOWN and "TGOS does not say which kernel runs now" in by["K-15"].detail and "lacks_fixes" not in by["K-15"].evidence
 
 
 def test_a_digest_that_two_kernels_claim_names_none(monkeypatch):
@@ -202,8 +202,8 @@ def test_a_verifier_reads_the_list_beside_its_own_shim_list(tmp_path):
 
 
 def test_eight_days_are_the_limit_that_the_documents_name():
-    """The longest time between two versions of Linux 7.3 with repairs, in the list itself; a longer limit would let a list pass that must have missed one."""
-    days = sorted({f.published for lacks in kf.KernelFixes.load(kf.DEFAULT_LIST).kernels.values() for f in lacks if f.fixed_in.startswith("7.3.")})
+    """The documents say that a newer Linux with repairs came out every four to eight days from 7.3.3 to 7.3.11 (2026-12-23)."""
+    days = sorted({f.published for lacks in kf.KernelFixes.load(kf.DEFAULT_LIST).kernels.values() for f in lacks if f.fixed_in.startswith("7.3.") and str(f.published) <= "2026-12-23"})
     assert max((b - a).days for a, b in zip(days, days[1:])) <= kf.MAX_AGE == 8
     assert all("older than eight days" in (ROOT / name).read_text() for name in ("docs/attestation-protocol.md", "docs/decisions.md", "data/reference/README.md"))
 
@@ -282,13 +282,16 @@ def test_the_oldest_missing_repair_decides(tmp_path, capsys):
 
 @pytest.mark.parametrize("read, code", [(30, 0), (31, 1), (-1, 0), (-2, 1)])
 def test_a_list_older_than_the_limit_cannot_show_it(tmp_path, capsys, read, code):
-    got, out = ask(tmp_path, capsys, k15(read=ago(read)), sb5())
-    assert got == code and (code == 0 or "the verifier's list of kernel repairs is of" in out), out
+    """K-15 itself says `unknown` after eight days when it knows of no missing repair; here the relying party's own limit counts, as it does with a missing one."""
+    for one in (k15(read=ago(read)), k15(read=ago(read), status="unknown"), k15(fix("7.3.10", ago(3)), read=ago(read))):
+        got, out = ask(tmp_path, capsys, one, sb5())
+        assert got == code and (code == 0 or "the verifier's list of kernel repairs is of" in out), out
 
 
 @pytest.mark.parametrize("checks, said", [
     ([sb5()], "K-15 is in the result 0 times"), ([k15()], "SB-5 is in the result 0 times"), ([k15(), k15(), sb5()], "K-15 is in the result 2 times"),
-    ([k15(status="unknown"), sb5()], "K-15 is 'unknown'"), ([k15(status="n/a"), sb5()], "K-15 is 'n/a'"), ([k15(status="fail"), sb5()], "'fail'"), ([k15(), sb5(status="n/a")], "SB-5 is 'n/a'"),
+    ([k15(status="unknown", fix_count=None), sb5()], "K-15 is 'unknown'"), ([{**k15(status="unknown"), "evidence": None}, sb5()], "K-15 is 'unknown'"), ([k15(fix(), status="unknown"), sb5()], "K-15 is 'unknown'"),
+    ([k15(), {**k15(status="unknown"), "id": "SB-5"}], "SB-5 is 'unknown'"), ([k15(status="n/a"), sb5()], "K-15 is 'n/a'"), ([k15(status="fail"), sb5()], "'fail'"), ([k15(), sb5(status="n/a")], "SB-5 is 'n/a'"),
     ([k15(status=["pass"]), sb5()], "which repairs the kernel lacks is not known"), ([k15(basis="attester-reported"), sb5()], "the TPM does not bind"), ([k15(), sb5(basis="runtime")], "the TPM does not bind"),
     ([k15(basis=["measured"]), sb5()], "the TPM does not bind"), ([k15(evidence=None, fix_count=None), sb5()], "does not say which"), ([k15(fix_count=1), sb5()], "does not say which"),
     ([k15(fix_count=False), sb5()], "does not say which"), ([k15(fix_count=-1), sb5()], "does not say which"), ([k15(lacks_fixes="none"), sb5()], "does not say which"),
@@ -322,6 +325,8 @@ def test_it_says_when_nobody_asked_for_the_tpm(tmp_path, capsys):
 def test_the_real_verifiers_result(vfy, tmp_path, capsys, monkeypatch):  # noqa: F811
     """A verified quote of the genuine protected start of 0.1.8: the signed result names what its kernel and its GRUB lack, the verdict does not count it, and the relying party's limit decides."""
     monkeypatch.setattr(kf, "today", lambda: datetime.date(2026, 12, 23))
+    lists = {"now": loaded(tmp_path, listing(fix("7.3.7", "2026-11-30"), fix("7.3.10", "2026-12-19")))}
+    monkeypatch.setattr(kf, "kernel_fixes_for", lambda wk, kernel="": lists["now"])
     signed = signed_of(vfy, TGOS)
     c = next(c for c in signed["result"]["checks"] if c["id"] == "K-15")
     assert c["status"] == WARN and c["evidence"]["kernel_version"] == KERNEL and S.state(signed["result"]) == "met_on_virtual_tpm"
@@ -329,6 +334,13 @@ def test_the_real_verifiers_result(vfy, tmp_path, capsys, monkeypatch):  # noqa:
     code, out = run(capsys, path, *pin, "--require-fixes", "7")
     assert code == 1 and "the kernel lacks repairs that came out on 2026-11-30 with 7.3.7" in out and "the boot loader lacks repairs" in out, out
     assert run(capsys, path, *pin, "--require-fixes", "60")[0] == 0
+    lists["now"] = loaded(tmp_path, listing(read="2026-12-13"))                # ten days old, and it knows of nothing that is missing
+    signed = signed_of(vfy, TGOS)
+    assert next(c for c in signed["result"]["checks"] if c["id"] == "K-15")["status"] == UNKNOWN
+    path = write_signed(tmp_path, signed, "old-list")
+    assert run(capsys, path, *pin, "--require-fixes", "60")[0] == 0
+    code, out = run(capsys, path, *pin, "--require-fixes", "9")
+    assert code == 1 and "the verifier's list of kernel repairs is of 2026-12-13, older than 9 days" in out, out
 
 
 # === 4. the tool that writes the list =========================================================================================================================
