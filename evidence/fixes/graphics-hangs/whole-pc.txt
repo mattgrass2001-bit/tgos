@@ -1,0 +1,178 @@
+lab/edge-cases.py run a-dead-screen-and-three-keys, on a GitHub machine with KVM (Actions run 51280291817, commit 5e0f7c7b).
+The graphics driver's lines were written into the kernel's log by root: a VM's card cannot hang. The game is a stand-in in Steam's log.
+
+a-dead-screen-and-three-keys: cases D-290, D-291. VIRTUAL. 2026-12-23 08:11:51Z, seed 1798013470, 5e0f7c7bfd9c49740fbfd5cfdf505c31bdf60e1d
++++ ok: the desktop is open
++++ ok: the keys are set, and the kernel's other keys are as the base has them: ['active', '29,56,111', '5000', '16']
+picture: keys-a-short-press.png
++++ ok: one second restarts nothing
++++ ok: a short press of the power button brings Plasma's question: 0, 1
++++ ok: the desktop has taken the message about the graphics card
+picture: card-came-back.png
++++ ok: it says:
+Started tgos-game-check@graphics-now-1798013654-steam-289070-1798013643.service - TGOS: why did this game close? (graphics-now-1798013654-steam-289070-1798013643).
+The graphics card stopped answering
+===================================
+2026-12-23 08:14
+That was at 08:14, while Steam's game 289070 was running, and the driver restarted the part of it that had stopped. If the game's picture stands still, close it with Alt and F4 and start it again.
+What happened
+-------------
+  The graphics card stopped answering while Steam's game 289070 was running, and the driver restarted the part of it that had stopped. The program whose work was stopped loses its picture then, and most games end or stand still.
+  How sure this is: the stop of the graphics card is recorded. What caused it is not known.
+What you can do
+---------------
+  If the picture of Steam's game 289070 stands still, close the game (Alt and F4) and start it again. If it does not close, press Stop in Steam, or say yes if the system asks whether to end it. The same holds for Steam and for any other program that stands still or has closed.
+  Once in a while this happens on any system, and nothing needs repair.
+  If it happens again and again: undo any overclock or undervolt of the graphics card and any memory profile (XMP or EXPO), and look at the card's temperature. In the game, try it without ray tracing and without frame generation.
+  If it began with an update of TGOS, the page Updates of the TGOS Security Dashboard says whether this PC can go back.
+What TGOS saw
+-------------
+  At 08:14:14 the graphics driver (amdgpu) wrote: "ring gfx_0.0.0 timeout, signaled seq=2698804, emitted seq=2698806".
+  Its last line about it: "Ring gfx_0.0.0 reset succeeded".
+  It named the program whose work it stopped: "game.exe". That is no proof of a fault in it: the game, the driver or the card itself can be the cause.
+picture: card-came-back-a-minute-later.png
++++ ok: after a minute an ordinary message takes its place and is not closed, so it leaves the screen and stays in the desktop's list: 2 member=Notify
++++ ok: tgos why, after the game has closed:
+Steam's game 289070 closed after 100 seconds: the graphics card had stopped answering
+=====================================================================================
+2026-12-23 08:15
+
+89 seconds before the end the graphics card stopped answering, and the driver restarted the part of it that had stopped. The program whose work was stopped loses its picture then, and most games end or stand still. That is the most likely reason, and no sign of a failed security check. This is a virtual machine, and anti-cheats may refuse those. This virtual machine passed all 15 of TGOS's own security checks.
+
+Why it closed
+-------------
+  89 seconds before the end of the game the graphics card stopped answering, and the driver restarted the part of it that had stopped. The program whose work was stopped loses its picture then, and most games end or stand still.
+  At 08:14:14 the graphics driver (amdgpu) wrote: "ring gfx_0.0.0 timeout, signaled seq=2698804, emitted seq=2698806".
+  Its last line about it: "Ring gfx_0.0.0 reset succeeded".
+  It named the program whose work it stopped: "game.exe". That was the game. That is no proof of a fault in it: the game, the driver or the card itself can be the cause.
+  That the game closed because of it is likely, not proven: the game itself did not say why.
+  How sure this is: the stop of the graphics card is recorded. What caused it is not known.
+
+What you can do
+---------------
+  Start the game again. Once in a while this happens on any system, and nothing needs repair.
+  If it happens again and again: undo any overclock or undervolt of the graphics card and any memory profile (XMP or EXPO), and look at the card's temperature. In the game, try it without ray tracing and without frame generation.
+  If it began with an update of TGOS, the page Updates of the TGOS Security Dashboard says whether this PC can go back.
+
+Security checks of this PC
+--------------------------
+  This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.
+  ✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it is a real chip (TPM-1). What to do: Virtual TPM: validates the software path only.
+  ✔ Passed: The start of the PC was recorded in the security chip (MB-1)
+  ✔ Passed: The record names every part that started the PC (MB-2)
+  ✔ Passed: Secure Boot is on (SB-1)
+  ✔ Passed: Only software signed with well-known keys started the PC (SB-2)
+  ✔ Passed: No unknown keys were added to Secure Boot (SB-3)
+  ✔ Passed: The system's kernel is signed with a well-known key (K-1)
+  ✔ Passed: Only signed drivers can be loaded (K-2)
+  ✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)
+  ✔ Passed: The kernel cannot be swapped while the PC runs (kexec is off from the start) (K-4)
+  ✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)
+  ✔ Passed: Devices cannot read the PC's memory freely (IOMMU) (IO-1)
+  ✔ Passed: No start option weakens the protection (K-6)
+  ✔ Passed: Protected Gaming Mode is in force (PM-2)
+  ✔ Passed: The system's start files are those of a published TGOS version (K-10)
+  Measured at 08:13 on 2026-12-23.
+  These are TGOS's own checks of this PC. The game makes its own checks and did not tell TGOS their results, so TGOS cannot say that one of these stopped the game.
+
+What TGOS saw
+-------------
+  It started at 08:14:03 and ended at 08:15:43, after 100 seconds.
+  The system recorded no crash of the game.
+  The launcher wrote the code 1 for its end. A game that is closed as usual ends with the code 0.
+  TGOS does not know whether this game has an anti-cheat: its list of games does not name one, and TGOS found no files of one that it knows.
++++ ok: the desktop has taken the message about the graphics card
+picture: card-is-gone.png
++++ ok: it says:
+Started tgos-game-check@graphics-now-1798013770-steam-730-1798013759.service - TGOS: why did this game close? (graphics-now-1798013770-steam-730-1798013759).
+The graphics card stopped answering
+===================================
+2026-12-23 08:16
+That was at 08:16, while Counter-Strike 2 (Valve matchmaking) was running, and the driver could not restart it. Save what you can, and restart the PC.
+What happened
+-------------
+  The graphics card stopped answering while Counter-Strike 2 (Valve matchmaking) was running, and the driver could not restart it. Every open program can lose its picture then, and most games end or stand still.
+  How sure this is: the stop of the graphics card is recorded. What caused it is not known.
+What you can do
+---------------
+  Save what you can in other programs.
+  Restart the PC before you play again. If the screen stays black, hold the left Ctrl key, the left Alt key and the Delete key down together for five seconds, once, and wait two minutes: the PC should close everything and restart. Pressed again, the keys restart it at once, and what is not saved is lost. If they do nothing, hold the power button.
+  If it happens again and again: undo any overclock or undervolt of the graphics card and any memory profile (XMP or EXPO), and look at the card's temperature. In the game, try it without ray tracing and without frame generation.
+  If it began with an update of TGOS, the page Updates of the TGOS Security Dashboard says whether this PC can go back.
+What TGOS saw
+-------------
+  At 08:16:10 the graphics driver (amdgpu) wrote: "ring gfx_0.0.0 timeout, signaled seq=5, emitted seq=7".
+  Its last line about it: "GPU Recovery Failed: -62".
++++ ok: the desktop draws nothing more: Tl
+picture: card-dead-screen.png
++++ ok: with a desktop that draws nothing, a short press of the power button does nothing
++++ ok: the desktop has taken the message about the graphics card
+picture: card-the-next-login.png
++++ ok: it says:
+Started tgos-game-check@graphics-login-1798013880.service - TGOS: why did this game close? (graphics-login-1798013880).
+The graphics card stopped answering before the PC was restarted
+===============================================================
+2026-12-23 08:16
+On 23 December at 08:16 it stopped answering, and the driver could not restart it. Soon after that the PC was restarted or switched off. If the screen was black then, next time hold the left Ctrl key, the left Alt key and the Delete key down together for five seconds, once, and wait two minutes: the PC should close everything and restart.
+What happened
+-------------
+  On 23 December at 08:16 the graphics card stopped answering, and the driver could not restart it. Soon after that the PC was restarted or switched off.
+  After such a stop the screen can stay black although the rest of the PC still works. The start after it begins afresh, so nothing of it is left.
+  How sure this is: the stop of the graphics card is recorded. What caused it is not known.
+What you can do
+---------------
+  If the screen was black then, next time hold the left Ctrl key, the left Alt key and the Delete key down together for five seconds, once, and wait two minutes: the PC should close everything and restart. Pressed again, the keys restart it at once, and what is not saved is lost. If they do nothing, hold the power button.
+  If it happens again and again: undo any overclock or undervolt of the graphics card and any memory profile (XMP or EXPO), and look at the card's temperature. In the game, try it without ray tracing and without frame generation.
+  If it began with an update of TGOS, the page Updates of the TGOS Security Dashboard says whether this PC can go back.
+What TGOS saw
+-------------
+  At 08:16:10 the graphics driver (amdgpu) wrote: "ring gfx_0.0.0 timeout, signaled seq=5, emitted seq=7".
+  Its last line about it: "GPU Recovery Failed: -62".
++++ ok: the three keys shut the PC down in order and restarted it, 68 s until it was up again:
+tgos-crash-shutdown.service: Deactivated successfully.
+Stopped tgos-crash-shutdown.service - TGOS: note that a shutdown began, so that the next start does not count this one as a crash or a power cut.
+SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-crash-shutdown comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Reached target shutdown.target - Shutdown.
+Reached target shutdown.target - System Shutdown.
+Reached target final.target - Late Shutdown Services.
+Reached target reboot.target - System Reboot.
+Journal stopped
++++ ok: after the keys: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 200464 bytes free in the firmware)
++++ ok: TGOS does not call it a crash
+audit records of this start: 406 in auditd's log, 487 in the journal
++++ ok: SELinux refused none of it; what it refused in this start:
+AVC avc:  denied  { mac_admin } for  pid=1396 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1397 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1698 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1703 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+type=AVC msg=audit(1798013871.465:220): avc:  denied  { mac_admin } for  pid=1396 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+type=AVC msg=audit(1798013871.503:222): avc:  denied  { mac_admin } for  pid=1397 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+type=AVC msg=audit(1798013874.409:301): avc:  denied  { mac_admin } for  pid=1698 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+type=AVC msg=audit(1798013874.483:310): avc:  denied  { mac_admin } for  pid=1703 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
++++ ok: while a program forbids a shutdown, holding the keys does nothing
++++ ok: the next press, a short one, restarts the PC at once, without closing anything
++++ ok: after that: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 196208 bytes free in the firmware)
+[
+ {
+  "format": "tgos-problem/1",
+  "kind": "system_crash",
+  "id": "unclean-end-20261223T081741Z",
+  "time": "2026-12-23T08:17:41Z",
+  "boot_id": "",
+  "title": "This PC stopped without being shut down",
+  "summary": "The session that began on 23 December at 08:17 ended without a shutdown, and there is no crash report.",
+  "sections": [
+   {
+    "heading": "What is known",
+    "lines": [
+     "A freeze, a power cut and a held power button look the same afterwards."
+    ]
+   }
+  ]
+ }
+]
++++ ok: after all of it: no service is started again and again
+after all of it: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: after all of it (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
+RESULT: PASS (24 checks passed, 0 failed)

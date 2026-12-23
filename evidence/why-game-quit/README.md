@@ -96,6 +96,7 @@ Read on 2026-12-22, and each point checked by a second reader.
   game's.
 - A Windows game can crash without a record: Wine catches the fault and ends normally
   ([its source](https://github.com/ValveSoftware/wine/blob/experimental_11.0/dlls/ntdll/unix/thread.c)). The report says so where it names "no crash".
+- Since 2026-12-23 the explanation also knows a graphics card that stopped answering shortly before the game's end, by the kernel's log: [E-580](../fixes/graphics-hangs/README.md), [D-291](../../docs/decisions.md#d-291).
 - No vendor says in writing that reading log files is harmless. It is an inference: what they object to is reading or changing a game's memory, loading code into it and
   made-up input. TGOS does none of it, and reads after the game has ended ([D-256](../../docs/decisions.md#d-256)).
 
