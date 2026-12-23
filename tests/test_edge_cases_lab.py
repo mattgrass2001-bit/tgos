@@ -11,6 +11,7 @@ import random
 import re
 import shlex
 import socket
+import struct
 import subprocess
 import sys
 import tarfile
@@ -624,7 +625,7 @@ class Dry(ec.Edge):
         self.awake = self.awake or command in ("send-key", "set_link")
         if isinstance(self.disks, DeadScreen):
             self.disks.qmp(command, **arguments)
-        if hasattr(self.disks, "key"):
+        if hasattr(self.disks, "key") and command == "send-key":
             self.disks.key(arguments["keys"][0]["data"])
         if command == "system_reset" and self.crashes.ended == "shutdown":
             self.crashes.ended = "reset"
@@ -657,6 +658,172 @@ def without_a_vm(tmp_path, monkeypatch):
     monkeypatch.setenv("LAB_CA", str(tmp_path / "ca"))
 
 
+class Desk:
+    """A desktop with what is plugged in and who sits at it. LACKS: what this PC does not do as it should."""
+
+    def __init__(self, v, monkeypatch, *lacks):
+        self.v, self.lacks, self.monitor, self.at_the_seat, self.who, self.second, self.desktop = v, lacks, "connected", "tgos", "tgos", False, 100
+        self.reports, self.sound, self.recording = 0, True, 0
+        monkeypatch.setattr(ec, "Monitor", lambda path: self)
+        monkeypatch.setattr(ec, "at_the_blue_screen", lambda v: self)
+        self.s = self
+
+    def pull(self):
+        self.monitor = "disconnected"
+
+    def size(self, width, height):
+        self.monitor = "connected" if width and "a monitor that comes late" not in self.lacks else "disconnected"
+        self.desktop += "a desktop that stays" in self.lacks
+
+    def visit(self, what, meanwhile):
+        self.v.awake = "a screen that waits" in self.lacks
+        meanwhile()
+        self.v.awake = True
+        if "a key that is taken" in self.lacks:
+            raise TimeoutError("'Reboot' was not on the screen")
+
+    def close(self):
+        pass
+
+    def key(self, key):
+        self.second = self.second or self.at_the_seat == "plasmalogin"
+        if key == "ret":
+            self.at_the_seat = self.who
+
+    def ssh(self, command):
+        if "xargs" in command and "/sys/class/drm/card*-*/status" in command:
+            return 0, self.monitor + ("\n1920x1080" if "modes" in command else "")
+        if "xargs" in command and "--failed" in command:
+            return 0, ""
+        if found := re.search(r"PreselectedUser=([\w-]+)", command):
+            self.who = found[1]
+        if "SwitchToGreeter" in command:
+            self.at_the_seat = "plasmalogin"
+        if "loginctl show-session $(" in command:
+            return 0, self.at_the_seat
+        if command.startswith("sudo -u lab-second"):
+            self.second, self.at_the_seat = False, "plasmalogin"
+            self.reports = 0 if "a program that goes on" in self.lacks else self.reports
+        if command == "pgrep -u lab-second -x plasmashell":
+            return int(not self.second), ""
+        if "grep -c 'frames in'" in command:
+            self.reports += "a program that goes on" not in self.lacks or not any("SwitchToGreeter" in a[1] for a in self.v.asked if a[0] == "ssh")
+            return 0, str(self.reports)
+        if "-x plasmashell; " in command or command.endswith("-x plasmashell"):
+            return 0, str(self.desktop)
+        if command.startswith("echo 1 | sudo tee /sys/bus/pci/devices/"):
+            self.sound = False
+        if "/sys/bus/pci/rescan" in command:
+            self.sound = "devices that come back" not in self.lacks
+        if command == "cat /proc/asound/cards":
+            return 0, " 0 [chip]" if self.sound else "--- no soundcards ---"
+        if command.startswith("pactl list short"):
+            kind = command.split()[3]
+            names = {"sinks": ["alsa_output.a", "alsa_output.b", "alsa_output.c"], "sources": ["alsa_output.a.monitor", "alsa_input.c"]}.get(kind, []) if self.sound else ["auto_null"]
+            return 0, "7" if "cut -f2" in command else names[0] if "awk" in command else "\n".join(f"{n}\t{name}\tPipeWire" for n, name in enumerate(names))
+        if "ActiveState -P NRestarts lab-plays" in command:
+            return 0, "active 0 active 0" if self.sound or "programs without sound" not in self.lacks else "failed 0 active 0"
+        if "lab-recording.raw 2" in command:
+            self.recording += 1000
+            return 0, str(self.recording)
+        if "wineserver" in command:
+            return 0, "\n".join(f"/x/{p}/files/bin/wineserver" for p in ("GE", "UMU")[:1 if "a Proton of its own" in self.lacks else 2])
+        if "said.txt" in command:
+            return 0, "60"
+        return None
+
+
+DESKS = ("a-start-without-a-monitor", "two-protons-at-once", "another-person-at-the-screen", "the-sound-devices-go", "hours-at-the-screen-for-the-key")
+
+
+@pytest.mark.parametrize("name, lacks, said", [
+    ("a-start-without-a-monitor", "a monitor that comes late", "the monitor is connected: disconnected"),
+    ("a-start-without-a-monitor", "a desktop that stays", "and the desktop is the same one"),
+    ("two-protons-at-once", "a Proton of its own", "each with a Wine of its own"),
+    ("another-person-at-the-screen", "a program that goes on", "and the program goes on drawing"),
+    ("the-sound-devices-go", "programs without sound", "both programs still run without one"),
+    ("the-sound-devices-go", "devices that come back", "the devices are back"),
+    ("hours-at-the-screen-for-the-key", "a screen that waits", "nobody has pressed a key"),
+])
+def test_a_desk_that_lacks_something_does_not_pass(name, lacks, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Desk(v, monkeypatch, lacks)
+    ec.CASES[name][0](v)
+    assert v.r.bad and any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
+
+
+def test_a_key_that_is_not_taken_ends_the_case(tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Desk(v, monkeypatch, "a key that is taken")
+    with pytest.raises(ec.Failed, match="the key could not be enrolled"):
+        ec.hours_at_the_screen_for_the_key(v)
+
+
+def test_the_monitor_speaks_to_qemus_vnc_server(tmp_path):
+    """The server's side as in RFC 6143, and each size as the client's message SetDesktopSize: 0 by 0 is a pulled cable."""
+    got = []
+
+    def serve(listener):
+        s, _ = listener.accept()
+        with s, s.makefile("rb") as f:
+            s.sendall(b"RFB 003.008\n")
+            got.append(f.read(12))
+            s.sendall(b"\1\1")
+            got.append(f.read(1))
+            s.sendall(bytes(4))
+            got.append(f.read(1))
+            s.sendall(struct.pack(">HH16xI", 1280, 800, 4) + b"QEMU")
+            got.append(f.read(8))
+            got.append(f.read(3 * 24))
+    with socket.socket(socket.AF_UNIX) as listener:
+        listener.bind(str(tmp_path / "vnc.sock"))
+        listener.listen()
+        server = threading.Thread(target=serve, args=(listener,))
+        server.start()
+        monitor = ec.Monitor(tmp_path / "vnc.sock")
+        monitor.pull()
+        monitor.size(1920, 1080)
+        server.join(10)
+    assert got[:4] == [b"RFB 003.008\n", b"\1", b"\1", struct.pack(">BxHi", 2, 1, -308)]
+    assert [struct.unpack(">BxHHBxIHHHHI", got[4][n:n + 24])[1:3] for n in (0, 24, 48)] == [(1280, 800), (0, 0), (1920, 1080)]
+    assert {got[4][n] for n in (0, 24, 48)} == {251}
+
+
+@pytest.mark.parametrize("online", [False, True])
+def test_the_first_week_without_the_internet_is_one(online, tmp_path, monkeypatch):
+    """The installation and seven days later each start are without a way out, each a day further; only the last start is not. A PC that reaches the internet does not pass."""
+    monkeypatch.setattr(ic.time, "sleep", lambda s: None)
+    monkeypatch.setattr(ic.Pc, "answers", lambda self, partitions: tmp_path / "oemdrv.iso")
+    v, started, asked = ic.Pc(ec.Report(tmp_path / "case.txt"), tmp_path / "x.iso"), [], []
+    v.dir = tmp_path
+    (tmp_path / "logs").mkdir()
+
+    def start(extra="", wait=True, **env):
+        started.append((re.search(r"base=(\S+?)T", extra), env))
+        if "x.iso" in extra:
+            (tmp_path / "logs/serial.log").write_text(ic.DONE)
+
+    def ssh(command, timeout=900):
+        assert subprocess.run(["bash", "-n", "-c", command], capture_output=True).returncode == 0, command
+        if command != ec.AGAIN:
+            asked.append(command)
+        for ask, answer in (("/dev/tcp/1.1.1.1", (0 if online else 1, "")), ("start uupd.service", (0, "exit 1")), ("bootc upgrade --check", (0, "exit 0")), ("--failed", (0, "")), (ec.AGAIN, (0, "")),
+                            ("sudo tgos status", (3, "")), ("/etc/subuid", (0, "tgos:100000:65536\ntgos:100000:65536")), ("-x plasmashell", (0, "100"))):
+            if ask in command:
+                return answer
+        return 0, ""
+    v.start, v.ssh, v.up, v.off, v.picture, v.running, v.qmp = start, ssh, lambda *a: "", lambda: None, lambda name: None, lambda: False, lambda *a, **kw: {}
+    ic.CASES["the-first-week-without-the-internet"][0](v)
+    assert v.r.bad == (7 if online else 0)
+    assert [env.get("LAB_NET") for _, env in started] == ["restrict=on"] * 8 + [None]
+    days = [calendar.timegm(time.strptime(base[1], "%Y-%m-%d")) for base, _ in started[:8]]
+    assert [b - a for a, b in zip(days, days[1:])] == [86400] * 7 and started[8][0] is None
+    assert sum("start uupd.service" in c for c in asked) == 2 and "bootc upgrade --check" in asked[-1]
+    assert "${LAB_NET:+,$LAB_NET}" in (REPO / "lab/vm-start.sh").read_text()
+
+
 @pytest.mark.parametrize("name", ec.CASES)
 def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
@@ -665,7 +832,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
         v.now = v.next = v.last = "before"
     v.disks = {"a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
-               "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: None)()
+               "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
     ec.CASES[name][0](v)
     assert v.r.good and not v.r.bad, "a check that a healthy PC does not pass"
     for kind, *rest in v.asked:
@@ -689,7 +856,7 @@ def test_all_leaves_out_the_cases_that_take_as_long_as_they_are_told():
     """`all` is for the cases that end by themselves; --hours is a week by default."""
     text = (REPO / "lab/edge-cases.py").read_text()
     assert '"all" in a.cases and c[3])' in text
-    assert {n for n, c in ec.CASES.items() if not c[3]} == {"days-without-a-restart", "starts-until-one-waits", "hours-at-the-boot-menu", "hours-at-the-login-screen"}
+    assert {n for n, c in ec.CASES.items() if not c[3]} == {"days-without-a-restart", "starts-until-one-waits", "hours-at-the-boot-menu", "hours-at-the-login-screen", "hours-at-the-screen-for-the-key"}
 
 
 @pytest.mark.parametrize("without, bad", [("set", 1), ("told", 7), ("second", 2), ("ordered", 1), ("frozen", 1), ("locks", 2), ("kept", 1)])

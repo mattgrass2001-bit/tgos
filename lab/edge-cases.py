@@ -37,6 +37,7 @@ import re
 import shlex
 import shutil
 import socket
+import struct
 import subprocess
 import sys
 import tarfile
@@ -4580,6 +4581,205 @@ def a_dead_screen_and_three_keys(v: Edge):
     v.verdict()
 
 
+# --- a monitor, sound devices, a second person, two Protons ------------------------------------------------------------------------------
+PASSWORD = "1357924680"                                    # digits have the same keys on every keyboard
+
+
+def type_the_password(v: Edge) -> None:
+    """At the login screen, by the keys of the PC. The first key wakes the picture."""
+    for key in ("shift", *PASSWORD, "ret"):
+        v.qmp("send-key", keys=[{"type": "qcode", "data": key}])
+        time.sleep(5 if key == "shift" else 0.3)
+
+
+def desktops_of(v: Edge, who: str) -> list[str]:
+    """The process numbers of WHO's desktops, once one is there."""
+    return v.out(f"for i in $(seq 180); do pgrep -u {who} -x plasmashell >/dev/null && break; sleep 1; done; sleep 20; pgrep -u {who} -x plasmashell").split()
+
+
+class Monitor:
+    """The VM's monitor. QEMU's VNC server hands the size that a viewer asks for to the graphics card, and 0 by 0 is a pulled cable: the card tells the system of both, as a real one does."""
+
+    def __init__(self, path: Path):
+        self.s = socket.socket(socket.AF_UNIX)
+        self.s.settimeout(60)
+        self.s.connect(str(path))
+        f = self.s.makefile("rb")
+        f.read(12)
+        self.s.sendall(b"RFB 003.008\n")
+        f.read(f.read(1)[0])
+        self.s.sendall(b"\1")                               # no password
+        f.read(4)
+        self.s.sendall(b"\1")
+        f.read(20)
+        f.read(struct.unpack(">I", f.read(4))[0])
+        self.s.sendall(struct.pack(">BxHi", 2, 1, -308))   # a viewer that knows of other sizes
+
+    def size(self, width: int, height: int) -> None:
+        self.s.sendall(struct.pack(">BxHHBxIHHHHI", 251, width, height, 1, 0, 0, 0, width, height, 0))
+
+    def pull(self) -> None:
+        self.size(1280, 800)                               # QEMU hands on only what is new, and it begins with 0 by 0
+        self.size(0, 0)
+
+
+@case("1.9", 20)
+def a_start_without_a_monitor(v: Edge):
+    """The PC is switched on without a monitor. Five minutes later one is connected: the login screen is on it, and the desktop opens. Then its cable is pulled for a minute."""
+    v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service")
+    v.off()
+    v.start(f"-vnc unix:{v.dir}/run/vnc.sock", wait=False)
+    monitor, there = Monitor(v.dir / "run/vnc.sock"), "cat /sys/class/drm/card*-*/status | xargs"
+    monitor.pull()
+    v.up()
+    v.r.check((now := v.out(there)) == "disconnected", f"the PC has started without a monitor: {now}")
+    v.runs("older", "without a monitor")
+    v.verdict()
+    time.sleep(300)
+    v.r.check((now := v.out(there)) == "disconnected", f"five minutes later there is still none: {now}")
+    v.r.say(v.out("systemctl show -p ActiveState,NRestarts plasmalogin.service; ps -o pid,etimes,args -u plasmalogin | cut -c1-150; coredumpctl --no-pager --no-legend 2>&1 | tail -5"))
+    monitor.size(1920, 1080)
+    modes = "cat /sys/class/drm/card*-*/modes | head -1"   # empty until a program has asked for them
+    came = v.out(f"for i in $(seq 30); do [ \"$({modes})\" = 1920x1080 ] && break; sleep 1; done; {there}; {modes}").split()
+    v.r.check(came == ["connected", "1920x1080"], f"the monitor is connected: {' '.join(came)}")
+    v.r.check(v.ssh(OPENS.format("plasmalogin", "plasma-login-greeter"))[0] == 0, "the login screen is there")
+    v.picture("monitor-1-the-login-screen-after-five-minutes")
+    type_the_password(v)
+    desktop = desktops_of(v, "tgos")
+    v.r.check(len(desktop) == 1, "the password is typed, and the desktop opens")
+    v.picture("monitor-2-the-desktop")
+    monitor.size(0, 0)
+    wait(60)
+    v.r.check((now := v.out(there)) == "disconnected", f"the cable is pulled while the desktop is open: {now}")
+    monitor.size(1920, 1080)
+    wait(20)
+    v.r.check((now := v.out(there)) == "connected" and desktops_of(v, "tgos") == desktop, f"a minute later it is back ({now}), and the desktop is the same one")
+    v.picture("monitor-3-the-desktop-after-the-cable-was-pulled")
+    v.runs("older", "after all of it")
+
+
+@case("4.10", 40)
+def two_protons_at_once(v: Edge):
+    """Two Windows programs at the same time, each with a Windows folder of its own and another Proton: the newest of UMU and the newest of GE, which umu-run fetches. They draw nothing. Needs the internet."""
+    v.out("sudo loginctl enable-linger $USER")
+    here, turns = {"one": "UMU-Proton", "two": "GE-Proton"}, 60
+    umu = "env WINEPREFIX=$HOME/lab-{0} PROTONPATH={1} GAMEID=umu-default " + SCREEN + " cage -- umu-run"
+    batch = (f"for /L %%i in (1,1,{turns}) do (\r\ncopy /b /y C:\\in.bin C:\\out.bin > nul\r\nping -n 2 127.0.0.1 > nul\r\necho %%i >> C:\\said.txt\r\n)\r\n")
+    for name, proton in here.items():
+        said = v.out(f"cd ~ && timeout 1500 {umu.format(name, proton)} cmd.exe /c ver 2>&1 | tail -20", 1700)
+        if not v.r.check(v.ssh(f"test -f ~/lab-{name}/drive_c/windows/system32/ntdll.dll")[0] == 0, f"umu-run fetched {proton} and made a Windows folder"):
+            v.r.say(said)
+        v.out(f"cd ~/lab-{name}/drive_c && head -c 50000000 /dev/urandom >in.bin; echo {base64.b64encode(batch.encode()).decode()} | base64 -d >lab.bat")
+    for name, proton in here.items():
+        v.out(f"systemd-run --user --unit=lab-{name} --working-directory=$HOME {umu.format(name, proton)} cmd.exe /c 'C:\\lab.bat'")
+    wait(60)
+    servers = v.out("ls -l /proc/[0-9]*/exe 2>/dev/null | grep -oE '/[^ ]*wineserver[^ ]*' | sort -u").splitlines()
+    v.r.check(len(servers) == 2 and v.ssh("systemctl --user is-active -q lab-one && systemctl --user is-active -q lab-two")[0] == 0,
+              "both run at the same moment, each with a Wine of its own: " + ", ".join(servers))
+    v.out("for i in $(seq 600); do [ \"$(systemctl --user is-active lab-one lab-two | sort -u)\" = inactive ] && break; sleep 1; done", 1000)
+    for name, proton in here.items():
+        lines, same = v.out(f"grep -c . ~/lab-{name}/drive_c/said.txt"), v.ssh(f"cmp ~/lab-{name}/drive_c/in.bin ~/lab-{name}/drive_c/out.bin")[0] == 0
+        if not v.r.check(lines == str(turns) and same, f"the program with {proton} did all its {turns} turns ({lines}), and its last copy is right"):
+            v.r.say(v.out(f"journalctl --user -b -o cat --no-pager -u lab-{name} | tail -40"))
+    v.verdict()
+
+
+@case("5.6", 25)
+def another_person_at_the_screen(v: Edge):
+    """A program in full screen runs in the desktop of the first person. A second one logs in at the same screen ("Switch user"), logs out again, and the first one goes on where they were."""
+    def preselect(who: str) -> None:
+        v.out(f"printf '[Greeter]\nPreselectedUser={who}\n' | sudo tee /etc/plasmalogin.conf.d/91-lab-who.conf")
+
+    v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf; "
+          f"sudo useradd -m lab-second; printf '%s:{PASSWORD}\n' $USER lab-second | sudo chpasswd")
+    v.restart()
+    desktop = desktops_of(v, "tgos")
+    v.r.check(len(desktop) == 1, "the first person's desktop is open")
+    v.out("systemd-run --user --unit=lab-game glxgears -fullscreen")
+    wait(20)
+    frames = "journalctl --user -b -o cat --no-pager -u lab-game | grep -c 'frames in'"
+    v.r.check((before := int(v.out(frames) or 0)) > 0, f"the program draws ({before} reports)")
+    v.picture("switch-1-the-program")
+    preselect("lab-second")
+    seat = "sudo busctl call org.freedesktop.DisplayManager /org/freedesktop/DisplayManager/Seat0 org.freedesktop.DisplayManager.Seat SwitchToGreeter"
+    v.r.check(v.ssh(seat)[0] == 0 and v.ssh(OPENS.format("plasmalogin", "plasma-login-greeter"))[0] == 0, "the login screen is there for the second person")
+    v.picture("switch-2-the-login-screen")
+    type_the_password(v)
+    second = desktops_of(v, "lab-second")
+    v.r.check(len(second) == 1, "the second person's desktop is open")
+    v.picture("switch-3-the-second-desktop")
+    front = "loginctl show-session $(loginctl show-seat seat0 -P ActiveSession) -P Name"
+    v.r.check(v.out(front) == "lab-second" and v.ssh("systemctl --user is-active -q lab-game")[0] == 0 and desktops_of(v, "tgos") == desktop,
+              "the second one is at the screen, and the first one's program and desktop still run")
+    v.verdict()
+    preselect("tgos")
+    v.out("sudo -u lab-second env XDG_RUNTIME_DIR=/run/user/$(id -u lab-second) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u lab-second)/bus "
+          "qdbus-qt6 org.kde.Shutdown /Shutdown org.kde.Shutdown.logout; for i in $(seq 90); do pgrep -u lab-second -x plasmashell >/dev/null || break; sleep 1; done; sleep 10")
+    v.r.check(v.ssh("pgrep -u lab-second -x plasmashell")[0] != 0, "the second person has logged out")
+    v.picture("switch-4-after-the-second-one-has-logged-out")
+    if v.out(front) != "tgos":                             # the login screen, and not the first one's desktop
+        v.ssh(OPENS.format("plasmalogin", "plasma-login-greeter"))
+        type_the_password(v)
+        wait(20)
+    v.picture("switch-5-the-first-one-is-back")
+    v.r.check(v.out(front) == "tgos" and desktops_of(v, "tgos") == desktop, "the first person is at the screen again, in the same desktop")
+    then = int(v.out(frames) or 0)
+    wait(20)
+    v.r.check(v.ssh("systemctl --user is-active -q lab-game")[0] == 0 and int(v.out(frames) or 0) > then, "and the program goes on drawing")
+    v.r.check(not (failed := v.out("systemctl --user --failed --plain --no-legend | cut -d' ' -f1 | xargs")), f"nothing of the first person's has failed{': ' + failed if failed else ''}")
+    v.runs("older", "after it")
+
+
+QUIET = "audiodev=quiet"
+
+
+@case("5.10", 15)
+def the_sound_devices_go(v: Edge):
+    """A headset and speakers at USB and a sound chip, all pulled out while one program plays and one records, as in a call. Half a minute later they are back."""
+    def devices(kind: str) -> list[str]:
+        return [name for line in v.out(f"pactl list short {kind}").splitlines() if (name := line.split("\t")[1]).startswith("alsa_") and not name.endswith(".monitor")]
+
+    def recorded() -> int:
+        return int(v.out("stat -c %s ~/lab-recording.raw 2>/dev/null") or 0)
+
+    v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    v.off()
+    v.start(f"-audiodev none,id=quiet -device qemu-xhci,id=sound -device usb-audio,id=headset,{QUIET},bus=sound.0 -device usb-audio,id=speakers,{QUIET},bus=sound.0 "
+            f"-device ich9-intel-hda,id=chip -device hda-duplex,{QUIET},bus=chip.0")
+    desktop = desktops_of(v, "tgos")
+    outputs, inputs = devices("sinks"), devices("sources")
+    v.r.check(len(outputs) == 3 and len(inputs) == 1, f"three devices to hear, one to speak: {', '.join(outputs + inputs)}")
+    programs = "systemctl --user show -P ActiveState -P NRestarts lab-plays lab-records | xargs"
+    v.out("systemd-run --user --unit=lab-plays bash -c 'exec paplay --raw --channels=2 --rate=48000 --format=s16le /dev/urandom'; "
+          "systemd-run --user --unit=lab-records bash -c 'exec parecord --raw ~/lab-recording.raw'; sleep 10")
+    first = recorded()
+    wait(5)
+    v.r.check(v.out(programs) == "active 0 active 0" and recorded() > first > 0, f"one program plays, and one records ({first} bytes)")
+
+    chip = v.out("lspci -D -d ::0403 | cut -d' ' -f1")
+    for name in ("headset", "speakers"):
+        v.qmp("device_del", id=name)
+    v.out(f"echo 1 | sudo tee /sys/bus/pci/devices/{chip}/remove; sleep 10")
+    v.r.check("no soundcards" in v.out("cat /proc/asound/cards") and not devices("sinks") + devices("sources"), "every sound device is gone")
+    wait(30)
+    v.r.check(v.out(programs) == "active 0 active 0", "both programs still run without one")
+    v.picture("sound-without-a-device")
+
+    for name in ("headset", "speakers"):
+        v.qmp("device_add", driver="usb-audio", id=name, audiodev="quiet", bus="sound.0")
+    v.out("echo 1 | sudo tee /sys/bus/pci/rescan; sleep 20")
+    outputs, inputs = devices("sinks"), devices("sources")
+    v.r.check(len(outputs) == 3 and len(inputs) == 1, f"the devices are back: {', '.join(outputs + inputs)}")
+    again = recorded()
+    wait(5)
+    number = v.out("pactl list short sink-inputs | cut -f2 | head -1")
+    on = v.out(f"pactl list short sinks | awk '$1 == \"{number}\" {{print $2}}'")
+    v.r.check(v.out(programs) == "active 0 active 0" and recorded() > again and on in outputs, f"the same programs play and record with them again, on {on or 'none'}")
+    v.r.check(desktops_of(v, "tgos") == desktop and not (failed := v.out("systemctl --user --failed --plain --no-legend | cut -d' ' -f1 | xargs")), "the desktop is the same one, and nothing of the person's has failed")
+    v.runs("older", "after it")
+
+
+
 # --- the release criteria --------------------------------------------------------------------------------------------------------------
 
 @case("", 60)
@@ -4673,11 +4873,51 @@ def hours_at_the_boot_menu(v: Edge):
     v.runs("good", "and it stays")
 
 
+def at_the_blue_screen(v: Edge):
+    """The person of lab/cloud/key-screen.py, who reads the console and presses its keys."""
+    spec = importlib.util.spec_from_file_location("key_screen", REPO / "lab/cloud/key-screen.py")
+    screen = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(screen)
+    return screen.Person(v.name)
+
+
+@case("11.7", 0)
+def hours_at_the_screen_for_the_key(v: Edge):
+    """The firmware has forgotten the kernel's key in the restart into an update. Somebody opens the blue screen that enrolls it, and comes back after --hours. The key is taken, and the update is still what starts."""
+    v.update("good")
+    old = v.out(BOOT_ID)
+    v.off()
+    run("virt-fw-vars", "--inplace", *v.dir.glob("vars-sb.*"), "--delete", "MokList", check=True)
+
+    def meanwhile() -> None:
+        for _ in range(int(v.hours * 6)):
+            time.sleep(600)
+            v.qmp("query-status")
+        v.r.check(v.ssh("true", 15)[0] != 0, f"nobody has pressed a key for {v.hours:g} hours")
+        v.picture("the-screen-for-the-key-after-these-hours")
+
+    v.start(wait=False)
+    person = at_the_blue_screen(v)
+    try:
+        person.visit("enroll", meanwhile)
+    except TimeoutError as exc:
+        v.picture("the-screen-for-the-key-stuck")
+        raise Failed(f"the key could not be enrolled: {exc}") from exc
+    finally:
+        person.s.s.close()                                 # the console takes one reader at a time
+    v.another_start(old)
+    v.r.check(True, "the key was enrolled after these hours")
+    v.runs("good", "the update, once its kernel's key is enrolled")
+    v.verdict()
+    v.restart()
+    v.runs("good", "and it stays")
+
+
 @case("11.7", 0)
 def hours_at_the_login_screen(v: Edge):
     """Nobody logs in for --hours. Then a person types the password, and the desktop opens."""
-    screen, word = OPENS.format("plasmalogin", "plasma-login-greeter"), "1357924680"
-    v.out(f"echo \"$USER:{word}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service")
+    screen = OPENS.format("plasmalogin", "plasma-login-greeter")
+    v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service")
     v.restart()
     v.r.check(v.ssh(screen)[0] == 0, "the login screen opens")
     v.r.say("at the start: " + v.out(GROWS))
@@ -4686,9 +4926,7 @@ def hours_at_the_login_screen(v: Edge):
         time.sleep(3600)
         hour_without_a_restart(v, since)
     v.r.check(v.ssh(screen)[0] == 0, "the login screen is still there")
-    for key in ("shift", *word, "ret"):                    # the first key wakes the picture
-        v.qmp("send-key", keys=[{"type": "qcode", "data": key}])
-        time.sleep(5 if key == "shift" else 0.3)
+    type_the_password(v)
     v.r.check(v.ssh("for i in $(seq 180); do pgrep -u tgos -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0, "the password is typed, and the desktop opens")
     v.runs("older", "after these hours")
 
