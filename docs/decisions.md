@@ -234,7 +234,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-277](#d-277) | input-remapper's helper of root opens only pipes that belong to the person, and writes no file; `pkexec` runs only the two commands that the window needs | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-278](#d-278) | Shells run Homebrew's programs only for the account that Homebrew's folder belongs to, and `sudo` does not look for programs there | accepted for 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-279](#d-279) | The daily update leaves Homebrew's programs to a service that is never root | accepted for 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
-| [D-301](#d-301) | Sunshine's virtual display gets a network that leads nowhere | accepted for the version after 0.1.10; @@LEVEL602S@@ | 2026-12-23 |
+| [D-301](#d-301) | Sunshine's virtual display gets a network that leads nowhere | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -7202,7 +7202,7 @@ does (2026-12-22)**
 
 **Sunshine's virtual display gets a network that leads nowhere (2026-12-23)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-602). @@LEVEL602@@; **[UNTESTED]** on a PC, and with Sunshine itself.
+- **Status:** accepted, for the version after 0.1.10 (E-602). Shown in a VM with the whole image (8 of 8 checks); **[UNTESTED]** on a PC, and with Sunshine itself.
 - **Context:** Sunshine sends the picture of a PC to another device. `ujust setup-sunshine` can add an entry "Virtual Monitor", which gives such a stream a display of its own with the size of the other device's screen. The base makes that display with `krfb-virtualmonitor`. This program is made for something else: it shows the
   new display to other computers over VNC, at every address of the PC. The base's script gave it the same password on every PC, and the firewall lets the port in on a network that asks for a password ([KI-347](known-issues.md)). Sunshine takes the picture from the desktop and needs nothing of that.
 - **Decision:** the build changes two scripts of the base (`sunshine-start-vmon` and `sunshine-stop-vmon`).

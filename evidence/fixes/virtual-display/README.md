@@ -21,11 +21,11 @@ file with the program's number moves from `/tmp` to the person's own folder in `
 | What | Where | Output |
 |---|---|---|
 | The changed scripts with stand-ins for the program and for `unshare`: another network, another password each time, a start without the right to a network of its own, and the end of the stream. 20 tests; all 26 planted faults are noticed | UNIT | `tests/test_virtual_monitor.py` |
-| @@SEEN602@@ | | |
+| The case `a-virtual-display-is-not-on-the-network` with the whole image, in Plasma: the display is made, the other one goes off, the program listens in a network of its own, and nothing answers at the PC's address. When the stream ends, all is as before. The published 0.1.9 fails two of the eight checks, as expected | VIRTUAL, on GitHub's machines with KVM: 8 of 8 | [this build](vm/this-build.txt), [0.1.9](vm/0.1.9.txt) |
 
 ## What was not shown
 
-- That a stranger could watch the display before the change was read in the script and the source@@TRIED602@@
+- That a stranger could watch the display before the change was read in the script and the source. In a VM with 0.1.9 the program answered at the address of the PC. Nobody looked at the picture that way.
 - No real PC, and no stream with Sunshine, which is not in the image.
 - "Fix Error 503" in the same menu switches off KWin's question whether a program may see the screen, for every program. It is the person's own choice there and stays as it is.
 
