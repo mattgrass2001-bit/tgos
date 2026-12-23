@@ -122,7 +122,7 @@ UNIT), which ran in two lab VMs (E-231 steps 8b and 9, VIRTUAL). The first start
 ends `degraded` (E-231 steps 8b and 9); with the fix, E-263, the first start was usable in lab VMs (E-231 step 11, VIRTUAL: logins at 13 to 14 s,
 no `bootc` timeout), but the migration's write-back still delayed one power-profile switch by 18.6 s. Since E-269 the walk syncs its
 filesystem as it goes (UNIT, a btrfs stand-in: peak Dirty about six times lower, remounts about three times faster); in a lab VM the profile switches during the walk then took at most 2.07 s, and the walk about 1.9 times as long (VIRTUAL, one run; whether the pacing made the switches faster is not shown, [records](../evidence/fixes/verity-pacing/vm/README.md)); for the version after 0.1.9 it goes by inode and rests after each sync, and writes a sixth as much (VIRTUAL, [D-238](decisions.md#d-238)). Left:
-listing the first release that way; a lab run of the first release build, then `pins_deployment`; a physical protected start (in lab VMs a stopped start ended in the previous version after four counted starts, E-273's lab case,
+listing the first release that way; a review of the repair for [KI-314](known-issues.md) by somebody who did not write it, then a lab run of the first release build with it, then `pins_deployment`; a physical protected start (in lab VMs a stopped start ended in the previous version after four counted starts, E-273's lab case,
 [KI-151](known-issues.md), and a start that panics restarted after 30 s, E-265's, [D-130](decisions.md#d-130), both VIRTUAL); what a protected
 start should do when the system's init is missing (a protected start now restarts and is counted, E-372, VIRTUAL, one run, [records](../evidence/fixes/init-restart/vm/README.md); General starts and 0.1.8 still stop at the shell, [KI-152](known-issues.md)); what a choice of 0.1.8 in the boot menu during a count should do (it makes 0.1.8 the default, E-273's
 lab case, [D-135](decisions.md#d-135)); and the decision to count K-11 ([D-121](decisions.md#d-121)).
@@ -197,6 +197,18 @@ events of D-285 has happened. `kvm.git`'s `next` is the first place: the no-writ
 
 Protected Gaming Mode refuses this driver in the version after 0.1.10 ([D-243](decisions.md#d-243)). Every PC with an older version loads it at each start, so K-12 must not name it before those PCs had time to update.
 Done when, 30 days after that version is out, `tools/kernelmodules.py withdraw` has written the driver's digests of every listed kernel into `data/reference/kernel-modules.json`, with a test and an experiment row.
+
+### 13. Hardening that waits for the version after 0.9
+
+None of these is an open hole that is known. They make a flaw that somebody may find later lead less far, so 0.9 does not wait for them.
+
+- Limits as `wpa_supplicant` and `avahi-daemon` get for 0.9, for other services of root that programs of the person may call: input-remapper's, `ratbagd`, and `nvidia-powerd` on the NVIDIA edition.
+- A disk in an eSATA socket waits while the PC is locked, as USB devices, cards and Thunderbolt devices do ([D-273](decisions.md#d-273) to [D-276](decisions.md#d-276)).
+- Names without a dot are not asked of the whole network by Samba's client either ([KI-315](known-issues.md)).
+- The older interface of the kernel's packet filter is closed in Protected Gaming Mode, if nothing in the image needs it.
+- `tgos status` says when the processor runs with old microcode.
+
+Done when each is either in a version, with a record, or rejected in one.
 
 ## What version 0.9 needs, and what is left for 1.0
 
