@@ -199,15 +199,15 @@ def test_a_try_that_worked_later_ends_the_words_about_the_failed_one(pc, verifie
     pc.config(net.url, verifier.key)
     net.before = lambda path, body: "cut"
     assert pc.helper("attest").returncode == 1
-    assert "The last try did not work" in remote(pc, net, verifier) and "unreachable" in remote(pc, net, verifier)
+    assert "The last try didn't work" in remote(pc, net, verifier) and "unreachable" in remote(pc, net, verifier)
     net.before = lambda path, body: None
     pc.time_offset = verifier.time_offset = 60
     assert state(attest(pc, net.url, verifier.key)) == VIRTUAL
     pc.helper("status")
-    assert remote(pc, net, verifier).startswith("MET ON VIRTUAL TPM") and "The last try did not work" not in remote(pc, net, verifier)
+    assert remote(pc, net, verifier).startswith("MET ON VIRTUAL TPM") and "The last try didn't work" not in remote(pc, net, verifier)
     net.before = lambda path, body: "cut"
     for pc.time_offset in (120, -3600):                 # a try that fails after a good one is still told, also when the PC's clock was an hour ahead until then
-        assert pc.helper("attest").returncode == 1 and "The last try did not work" in remote(pc, net, verifier)
+        assert pc.helper("attest").returncode == 1 and "The last try didn't work" in remote(pc, net, verifier)
 
 
 @needs_tpm
@@ -219,7 +219,7 @@ def test_the_uptime_of_an_earlier_start_says_nothing_about_this_one(pc, verifier
     (pc.disk / "var/attestation/latest.json").write_text(json.dumps({**old, "quoted_at": old["quoted_at"] + 7 * 86400}))
     pc.power_on()
     net.before, pc.time_offset = (lambda path, body: "cut"), -6 * 365 * 86400
-    assert pc.helper("attest").returncode == 1 and "The last try did not work" in remote(pc, net, verifier)
+    assert pc.helper("attest").returncode == 1 and "The last try didn't work" in remote(pc, net, verifier)
     net.before, pc.time_offset = (lambda path, body: None), 0
     assert state(attest(pc, net.url, verifier.key)) == VIRTUAL and pc.latest()["boot_id"] == pc.boot_id
 
