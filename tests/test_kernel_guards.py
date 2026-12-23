@@ -243,7 +243,8 @@ def send(g, who, what, network=1, protocol=ROUTE, unreadable=False, rounds=None)
     machine.put("other ns", "user_namespace", "level", network, 4)
     machine.put("skb", "sk_buff", "len", len(what), 4)
     machine.put("skb", "sk_buff", "data", at["data"])
-    machine.memory[at["data"]:at["data"] + len(what)] = what
+    behind = attribute(21) * 64                                                 # what lies in memory behind the message must not count
+    machine.memory[at["data"]:at["data"] + len(what) + len(behind)] = what + behind
     return machine.run(guard(g, "traffic"), at["sock"], at["skb"])
 
 

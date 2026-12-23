@@ -52,3 +52,14 @@ What it does not say:
 - It does not say that a flaw can be used on this PC. More than one in five are in files that the kernel leaves out, and others are closed.
 - It trusts the measurement of the start. A program that has taken over the kernel after an honest start changes nothing in it. K-15 says how much reason there is to fear that, and no more.
 - Once a list is older than eight days, K-15 never passes: it warns when the list names a missing repair, and is `unknown` when it names none. A newer Linux with repairs came out every four to eight days since 7.3.3. So a verifier that nobody updates does not call an old kernel good.
+
+## Review
+
+Three independent reviewers read the check, the tools and the texts, and tried them with made-up registries, logs and lists. What they found, and what changed:
+
+- **K-15 passed when GRUB had started another kernel after the listed one.** MB-2 fails on such a start, but `--require-fixes` alone was satisfied. K-15 is `unknown` now as soon as something else is on the way of the start.
+- **A page of kernel.org that was older than the records emptied a kernel's line without a word,** and an empty line reads as "nothing is missing". The program stops now.
+- **An old list passed for 30 days,** although a newer Linux with repairs came out every four to eight days. It is eight days now. `--require-fixes` does not know how old the verifier's list for GRUB is; the texts say so now.
+- **The step for a new base wrote `lab/bases.sh` first.** When something failed after that, a second run said that there was nothing to do. It is written last now. What the registry says about an image is checked before it gets into that file, because a shell reads it.
+- The test of the list of boot files had become too kind: it no longer noticed a second entry for a published version. It does again.
+- Smaller points: a wrong reason in the everyday text, no day in its warning, a sample in a test that could have come true, the first version of a new series of Linux, one title for two states of the daily look.

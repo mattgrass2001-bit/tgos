@@ -239,6 +239,9 @@ def test_an_older_version_is_judged_by_the_newest_installed_list(tmp_path, monke
     monkeypatch.setattr(bootfiles, "OSTREE_BOOTED", booted)
     assert str(kf.kernel_fixes_for(wk, KERNEL).read) == "2026-12-20" and kf.kernel_fixes_for(wk, KERNEL).kernels[KERNEL]
     assert str(kf.kernel_fixes_for(wk).read) == "2026-12-22" == str(kf.kernel_fixes_for(wk, "7.3.5").read)      # no list names it: the newest
+    log = measured.interpret(tcg.parse((VECTORS / TGOS / "eventlog.bin").read_bytes()))
+    c = kf.kernel_fixes_check(log, measured.tgos_boot_path(log, wk.shims, measured.grub_allowlist_for(wk)), wk, READ)
+    assert c.status == WARN and c.evidence["list_read"] == "2026-12-20"
 
 
 # === 3. verify-result --require-fixes =========================================================================================================================

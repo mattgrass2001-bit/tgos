@@ -167,9 +167,10 @@ def test_the_one_issue(tmp_path, news, there, right, asked):
     """tools/base-news-issue.sh with stand-ins for the tool and for `gh`."""
     (tmp_path / "base-news-issue.sh").write_text((Path(__file__).resolve().parents[1] / "tools/base-news-issue.sh").read_text())
     (tmp_path / "base-news.py").write_text("def broken(:" if news == "broken" else f"print('NEWER: 45.1'); raise SystemExit({news})")      # Python ends with 1 at a mistake in the program
+    listed = [{"number": 5, "title": "Another issue"}] + [{"number": int(n), "title": "Bazzite has another stable image than the base of dev"} for n in [there] if n.isdigit()]
     (tmp_path / "gh").write_text(f"""#!/bin/bash
 echo "$*" >>"{tmp_path}/asked"
-[[ "$2" != *state=open* ]] || {{ {'exit 1' if there == 'fails' else f'echo {there}'}; }}
+[[ "$2" != *state=open* ]] || {{ {'exit 1' if there == 'fails' else f"echo '{json.dumps(listed)}' | jq -r " + '"$4"'}; }}
 """)
     (tmp_path / "gh").chmod(0o755)
     p = subprocess.run(["bash", tmp_path / "base-news-issue.sh"], env=os.environ | {"PATH": f"{tmp_path}:{os.environ['PATH']}", "GITHUB_REPOSITORY": "o/r"}, capture_output=True, text=True, timeout=30)

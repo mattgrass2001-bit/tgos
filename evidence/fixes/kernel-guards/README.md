@@ -50,6 +50,7 @@ Each part is opened by an empty file `/etc/tgos/programs-may-use-NAME` and a res
 | The instructions of each guard in a small model of the kernel's machine; the places in the kernel's structures, read from made-up descriptions of its types; how `lab/small-kernel-vm.py` judges what a VM says | UNIT | `tests/test_kernel_guards.py` |
 | The real kernel of 0.1.10, with its real description of its types, and with nothing but Python: 683 answers in each of the two modes, all as expected ([output](small-vm.txt); 389 in the first form of E-542). Four kinds of programs (one without root, the same in a user namespace, root, root in a user namespace) ask for each part before the guards, with them, with everything opened, with only the network tools open, and with all closed again. Ordinary TCP, UDP, local sockets, questions about the network and what Flatpak's sandbox does with its own network go on. A third VM starts with an `lsm=` that leaves BPF out: nothing is closed, and the program says so | VIRTUAL | `lab/small-kernel-vm.py`, about a minute, without KVM too |
 | A whole PC with the image of E-542 | VIRTUAL: 18 of 18 checks with a developer build ([output](vm/this-build.txt)), and 8 of 8 for Android's driver, whose guard this program now puts in ([output](vm/android-this-build.txt)). The published 0.1.9 fails 6 of the 18 ([output](vm/published-0.1.9.txt)). A container on a network that podman made is refused in Protected Gaming Mode and works in General Mode | the VM cases `kernel-parts-that-no-game-needs` and `androids-driver-and-programs` |
+| podman's helper `pasta` on a PC with two routers, whose route has several ways: it works with the guards in both modes ([output](two-routers.txt)) | VIRTUAL | the same kernel with the base's `ip` and `pasta`, in a small VM |
 
 @@VM661@@
 
@@ -78,3 +79,12 @@ An independent review read the change, ran the real kernel in small VMs with que
 - **A failed restart could leave no guard at all.** The new guard takes the place of the old one in one step now, and a failure leaves the old one in.
 - `curl --mptcp` does not take plain TCP; the encryption service does have a setting; the older interface of iptables stays open; containers that root starts with a user namespace, and Docker without root, are affected too. The texts said otherwise or nothing.
 - 10 of its 35 faults went unnoticed, most of them in the lab's own judgement. Tests were added. Afterwards 26 faults were planted, those 10 or their like among them; three went unnoticed at first, and all are noticed now.
+
+A second review read the change of E-661, also in small VMs with the real kernel. What it found, and what changed:
+
+- **A PC with two routers would have lost podman's network.** The first form refused every route with several ways, because one of them can hold a tunnel. `pasta` copies such a route from the PC and gave up. The guard now reads each way.
+- **A route with a tunnel could still be taken away,** and the kernel sets the tunnel up from the program's own words before it looks for the route. That is refused now as the making is.
+- **A program could still have the kernel load the part for NFQUEUE,** though not use it. That is closed.
+- The record named one kind of socket too many as still loaded, and an old number.
+
+Afterwards 90 faults were planted in the guards, in K-15 and in the tools for a new base, one at a time. 85 are noticed by the tests; the other five change nothing that anybody could see.
