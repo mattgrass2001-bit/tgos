@@ -227,6 +227,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-270](#d-270) | The PC does not obey ICMP redirects, and the numbers in programs' filters are hidden | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
 | [D-271](#d-271) | An SD card is mounted when the PC is unlocked, not before | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
 | [D-272](#d-272) | Only root and the group `render` use the AI processor | accepted for the version after 0.1.10; UNIT | 2026-12-23 |
+| [D-273](#d-273) | A USB device that is plugged in while the PC is locked waits until it is unlocked, except keyboards, mice and hubs | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -7036,7 +7037,8 @@ does (2026-12-22)**
   1. No mounting without a click. People who keep games on a card would lose what works today, also with the screen open.
   2. Leave out what was plugged in while the PC was locked. The card would stay closed after the unlocking, and nobody would know why.
   3. A udev rule that starts nothing while the screen is locked. A rule runs once, at the moment of plugging in, and cannot wait.
-  4. No new USB devices at all while the screen is locked, as GNOME does with USBGuard. A keyboard, a controller or a headset that is plugged in at the lock screen has to work, and a stranger's device can say that it is a keyboard. That needs its own look.
+  4. No new USB devices at all while the screen is locked, as GNOME does with USBGuard. It would not have been enough here, because an SD card in the PC's own reader need not be a USB device. *Later (the same day):* new USB devices wait too, except keyboards, mice and hubs
+     ([D-273](#d-273)).
 - **Consequences:** a PC at whose login screen nobody logs in does not open its cards any more. A card that is in at the start is ready after the login, not before. A small program asks `logind` every two seconds while a card waits. Each new base with other files for this stops the build until somebody has read them.
 - **Evidence:** E-550, [record](../evidence/fixes/card-when-unlocked/README.md), `tests/test_card_wait.py`, the VM case `a-card-waits-until-the-pc-is-unlocked`.
 
@@ -7054,6 +7056,31 @@ does (2026-12-22)**
   3. Leaving it, because the records name no flaw of the two drivers that is open in 7.3.9. The next one is a matter of weeks at this year's rate, and an update of the base takes longer.
 - **Consequences:** whoever runs an AI program on the NPU joins the group first ([help](when-something-goes-wrong.md)). Intel's guide asks for the same. That person's Flatpaks with access to all devices then reach it, and so does Distrobox; Podman without root needs `--group-add keep-groups` **[UNTESTED]**.
 - **Evidence:** E-551, [record](../evidence/fixes/ai-processor/README.md), `tests/test_ai_processor.py`.
+
+### D-273
+
+**A USB device that is plugged in while the PC is locked waits until it is unlocked, except keyboards, mice and hubs (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-552). Shown in a VM with the whole image (42 of 42 checks) and in a small VM with the base's own kernel (28 of 28); **[UNTESTED]** on a PC and with real devices.
+- **Context:** the kernel gives a new USB device to one of about 350 drivers, and the device says which. A stranger at a locked PC reaches all of them past the lock screen ([KI-320](known-issues.md)). In 2025 this was described as the way by which a commercial tool opened locked Android phones. In 2026
+  alone the kernel's records name 305 flaws in USB drivers that are no HID drivers, and 103 in HID drivers for single models.
+- **Decision:**
+  1. While nobody is logged in at the PC's own screen or that screen is locked, no driver and no program gets a new USB device. When somebody unlocks the PC the device works, without a question.
+  2. HID devices (keyboards, mice, security keys) and hubs work at once. They are bound to the kernel's driver for them by name, and HID devices get the plain driver, not the one for their model, until the PC is unlocked.
+  3. A device that was there before, at the same port and with the same description and serial number, goes on. A PC wakes up at the lock screen, and what lost its power in the sleep has to come back.
+  4. Nothing waits in the first minute after a start.
+  5. When the program dies, it starts again and what waited still waits. Only when it fails for good is everything let in.
+  6. Each part of a device is let in once, so what an administrator or a rule of `udev`'s switches off stays off.
+  7. It is on for everybody, with one line in the [help](when-something-goes-wrong.md) that switches it off.
+- **Rejected alternatives and why:**
+  1. USBGuard. It decides for whole devices, has a list of rules that a person has to keep, and does not know Plasma's lock screen. For the same end the kernel's switch for the parts of a device needs no list, and a keyboard with a disk in it stays a keyboard.
+  2. Holding back keyboards too. Whoever has only one, and unplugs it, would be locked out.
+  3. Letting in Bluetooth adapters as well, for people whose only keyboard is wireless. The adapter that is there goes on. A new one opens a large part of the kernel to whoever built it, and any USB keyboard or a restart helps the person.
+  4. A notice when a device waits. The lock screen cannot show one, and after the unlocking the device works.
+  5. Switched off by default, as in GNOME. Nobody who needs it would know that it is there. With the screen open nothing changes.
+- **Consequences:** a headset, a stick, a printer or an Xbox controller that is plugged in at the lock screen works a moment later, after the unlocking. PCs at whose screen nobody logs in have to switch it off to use a new device. A small service runs on every PC; it sleeps until a device comes or `logind` says something,
+  and looks at the screen every 30 seconds.
+- **Evidence:** E-552, [record](../evidence/fixes/usb-while-locked/README.md), `tests/test_usb_while_locked.py`, the VM case `a-usb-device-waits-until-the-pc-is-unlocked`.
 
 ### D-225
 
