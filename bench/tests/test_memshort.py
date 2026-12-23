@@ -65,6 +65,11 @@ def test_the_browser_has_to_open_its_pages():
     assert judged(SAID, kill=KILL.format("hog"), scenario="pages")["complete"] is True                                 # the first program was ended before the browser came to it: nobody should be
 
 
+@pytest.mark.parametrize("before, own, complete", [("files of the start before: 1638 MiB\n", 0, True), ("files of the start before: 1638 MiB\n", 1638, False), ("files of the start before: 0 MiB\n", 0, False), ("", 0, False)])
+def test_a_second_start_has_its_files_from_the_first(before, own, complete):
+    assert judged(SAID, run=before + RUN.replace(" full:0.00\nscores", f" files:{own},0,{own},0,0,0 full:0.00\nscores"), scenario="second")["complete"] is complete
+
+
 def test_a_setting_without_the_program_needs_no_word_of_it():
     assert judged(setting="as-it-is")["complete"] and judged(setting="noswap")["program_ok"]
 
@@ -85,7 +90,9 @@ def test_the_vm_reads_every_word_that_it_gets(scenario):
 def test_the_table_of_the_evidence_marks_what_it_leaves_out(tmp_path):
     table = Path(__file__).resolve().parents[2] / "evidence/fixes/memory-shortage/table.py"
     rows = ['{"scenario": "pc", "setting": "tgos", "round": 1, "game_longest_ms": 34, "game_lost_s": 0.1, "desk_longest_ms": 9, "killed": ["hog"], "game_swapped_mib": 0, "complete": true}',
+            '{"scenario": "second", "setting": "tgos", "round": 1, "game_longest_ms": 34, "game_lost_s": 0.1, "desk_longest_ms": 9, "killed": ["hog"], "at_its_limit": ["hog"], "let_go": ["too large"], "game_swapped_mib": 0, "complete": true}',
             '{"scenario": "pc", "setting": "tgos", "round": 2, "game_longest_ms": 9999, "game_lost_s": 77, "desk_longest_ms": 9, "killed": [], "game_swapped_mib": 5, "complete": false}']
     (tmp_path / "x.jsonl").write_text("\n".join(rows))
     out = subprocess.run(["python3", "-I", table, tmp_path / "x.jsonl"], capture_output=True, text=True, check=True).stdout
-    assert "`pc.tgos` | 1 (and 1 that shows nothing) | 34 / 34 / 34 | 0.1 / 0.1 / 0.1 | 0 |" in out and "9999" not in out
+    assert "`pc.tgos` | 1 (and 1 that shows nothing) | 34 / 34 / 34 | 0.1 / 0.1 / 0.1 | 0 | 9 / 9 / 9 |  | hog 1× |\n" in out and "9999" not in out
+    assert out.endswith("| hog 1×; at a limit of its own 1×; not held, too large, 1× |\n")

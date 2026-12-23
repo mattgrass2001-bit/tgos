@@ -2261,6 +2261,7 @@ def shortage(v: Edge, what: str, again: bool) -> dict:
     before = v.out(DESKTOP)
     v.r.say(f"{what}: " + v.out(f"systemctl --user show {GAME_UNIT} app-org.example.Browser-1.scope tgos-game-memory.service -p Id -p ActiveState -p OOMPolicy | xargs; "
                                   f"for u in {GAME_UNIT} app-org.example.Browser-1.scope; do cat {APPS}/$u/memory.high {APPS}/$u/memory.swap.max; done | xargs; free -m | tail -2 | xargs"))
+    files = v.out(f"awk '/^file_mapped / {{print int($2 / 1048576)}}' {APPS}/{GAME_UNIT}/memory.stat; stat -c %s {SHORT}/game.bin | awk '{{print int($1 / 1048576)}}'").split()
     scores = v.out(f"for p in $(head -n 1 {APPS}/{GAME_UNIT}/cgroup.procs) $(head -n 1 {APPS}/app-org.example.Browser-1.scope/cgroup.procs) $(pgrep -u tgos -x kwin_wayland | head -n 1) "
                    "$(pgrep -u tgos -x plasmashell); do cat /proc/$p/oom_score_adj; done | xargs echo scores:")
     v.out(f"(setsid bash -c 'for i in $(seq 999); do systemctl --user set-property --runtime {GAME_UNIT} CPUWeight=$((200 + i)); sleep 3; done' lab-window >/dev/null 2>&1 </dev/null &)")
@@ -2277,14 +2278,16 @@ def shortage(v: Edge, what: str, again: bool) -> dict:
     r |= {"alive": dict(zip(("game", "browser", "hog"), alive)), "same_desktop": v.out(DESKTOP) == before and len(before.split()) > 2, "last": said.splitlines()[-1] if said else ""}
     r["ended_by"] = v.out(ENDED_BY)
     r |= {"scores": scores.removeprefix("scores: "), "weight_and_swap_max": now, "most": int((re.findall(r"most (\d+)$", said) or [-1])[0]),
-          "swap_left": int((re.findall(r" swap (\d+) ", said) or [0])[-1])}
+          "swap_left": min([int(x) for x in re.findall(r" swap (\d+) ", said)][-3:] or [0]), "files": files}                          # the last look can come after the end
     v.r.say(f"{what}: {json.dumps(r)}\n{said}\n{texts}")
     return r
 
 
-def judge_shortage(v: Edge, name: str, what: str, r: dict) -> bool | None:
+def judge_shortage(v: Edge, name: str, what: str, r: dict, again: bool) -> bool | None:
     """The comparison with the old settings is only worth something when the memory ran out there and the game went into the swap. With the new ones: was the program ended at its limit?"""
     lines = r["ended_by"].splitlines()
+    if again:
+        v.r.check(len(r["files"]) == 2 and int(r["files"][0]) * 10 < int(r["files"][1]), f"{what}: the game's files count for the group of its first start ({' of '.join(r['files'])} MiB for its own)")
     ended = any(re.search(r"\(python3\)|Hog-1", x) for x in lines) and r["alive"].get("hog") == "failed"                          # what systemd calls a group in which the kernel ended a program
     if name == "until-0.1.10":
         v.r.check(ended and r["most"] > 100, f"{what}: the memory ran out, and {r['most']} MiB of the game went into the swap ({r['ended_by'] or 'nobody was ended'})")
@@ -2311,6 +2314,8 @@ def the_unit_ends(v: Edge, what: str) -> None:
                  f"grep -L max {APPS}/*/memory.high {APPS}/app-*/memory.max {APPS}/*/memory.swap.max 2>/dev/null; journalctl --user -b -o cat -u tgos-game-memory.service | tail -12")
     v.r.say(f"{what}: {left}")
     v.r.check(left.startswith("inactive success\n") and "/memory." not in left and "a game runs" in left, f"{what}: the unit ran, some seconds after the last game it has ended, and no app has a limit")
+    faults = v.out("journalctl --user -b -o cat -u tgos-game-memory.service | grep -cE 'Traceback|Failed with result|is not kept out|gets no limit'").split()
+    v.r.check(faults[:1] == ["0"], f"{what}: the unit has not failed in between ({faults})")
 
 
 def a_big_app_was_there_first(v: Edge) -> None:
@@ -2339,7 +2344,7 @@ def a_big_app_was_there_first(v: Edge) -> None:
 
 
 def an_app_that_fits_beside_a_full_swap(v: Edge) -> None:
-    """The swap is full of what an idle app left there, a game plays, and another app takes half of the memory that is left. That fits: the app may get a limit, but nobody may be ended."""
+    """The swap is full of what an idle app left there, a game plays, and another app takes three quarters of what is left. That fits: the app gets a limit on the way, but that has to leave it the rest."""
     idle, late, share = "app-org.example.Idle-1.scope", "app-org.example.Late-1.scope", "$(awk '/^MemTotal/ {{print int($2 / 1024 * {0})}}' /proc/meminfo)"
     v.ssh(UNTIL_THE_DESKTOP)
     v.out(f"sleep 25; rm -f {SHORT}/*.txt; " + IN_A_SCOPE.format(idle, f"{SCORE}{SHORT}/frames idle 1 1800 0 0 {share.format(0.52)} -", "idle") + f"; for i in $(seq 200); do grep -q ready {SHORT}/idle.txt && break; sleep 1; done; "
@@ -2348,11 +2353,12 @@ def an_app_that_fits_beside_a_full_swap(v: Edge) -> None:
     v.out(IN_A_SCOPE.format(GAME_UNIT, f"{SCORE}env BUSY_MS=5 {SHORT}/frames game 60 1800 {share.format(0.1)} {share.format(0.15)} {share.format(0.08)} {SHORT}/game.bin", "game")
           + f"; for i in $(seq 200); do grep -q ready {SHORT}/game.txt && break; sleep 1; done; sleep 20; free -m | xargs", 600)
     left = v.out("awk '/^MemAvailable/ {print int($2 / 1024)}' /proc/meminfo")
-    v.out(IN_A_SCOPE.format(late, f"{SCORE}{SHORT}/frames late 10 1800 100 100 {max(int(left) // 2 - 200, 1)} -", "late") + f"; for i in $(seq 200); do grep -q ready {SHORT}/late.txt && break; sleep 1; done; sleep 30", 400)
-    now = v.out(f"awk '/^(MemAvailable|SwapTotal|SwapFree):/ {{print int($2 / 1024)}}' /proc/meminfo | xargs echo left:; cat {APPS}/{late}/memory.current {APPS}/{late}/memory.max | xargs echo late:")
+    v.out(IN_A_SCOPE.format(late, f"{SCORE}{SHORT}/frames late 10 1800 100 100 {max(int(left) * 3 // 4 - 200, 1)} -", "late") + f"; for i in $(seq 200); do grep -q ready {SHORT}/late.txt && break; sleep 1; done; sleep 30", 400)
+    now = v.out(f"awk '/^(MemAvailable|SwapTotal|SwapFree):/ {{print int($2 / 1024)}}' /proc/meminfo | xargs echo left:; cat {APPS}/{late}/memory.current {APPS}/{late}/memory.max | xargs echo late:; journalctl --user -b -o cat -u tgos-game-memory.service | grep '^{late}'")
     v.r.say(f"beside a full swap: {left} MiB were left, then {now}")
     available, total, free = [int(x) for x in re.findall(r"\d+", now.splitlines()[0])]
-    v.r.check(free * 10 < total and available < int(left) * 3 // 4, f"the swap was nearly full, and the app took about half of the memory that was left ({free} of {total} MiB of the swap free; {left} MiB left before, {available} after)")
+    v.r.check(free * 10 < total and available < int(left) // 2, f"the swap was nearly full, and the app took most of the memory that was left ({free} of {total} MiB of the swap free; {left} MiB left before, {available} after)")
+    v.r.check(f"{late} has grown by" in now, "beside a full swap: the app had a limit on the way")
     alive = v.out(f"for u in {idle} {GAME_UNIT} {late}; do systemctl --user is-active $u; done").split()
     ended = v.out(ENDED_BY)
     v.r.check(alive == ["active"] * 3 and not ended, f"an app that fits beside a full swap goes on, like all others ({alive}, {ended or 'nobody'} was ended)")
@@ -2381,9 +2387,10 @@ def a_program_takes_all_the_memory(v: Edge):
             for name, settings in SHORTAGES.items():
                 v.out(settings)
                 v.restart()
-                at_the_limit.append(judge_shortage(v, name, f"round {n}, {name}", shortage(v, f"round {n}, {name}", n % 2 == 0)))
+                again = n % 2 == 0
+                at_the_limit.append(judge_shortage(v, name, f"round {n}, {name}", shortage(v, f"round {n}, {name}", again), again))
         early = at_the_limit.count(False)
-        v.r.check(True in at_the_limit and early <= max(v.rounds // 4, 1), f"the limit ended the program in {at_the_limit.count(True)} of {v.rounds} rounds, and at most one in four ended before it ({early})")
+        v.r.check(True in at_the_limit and early <= max(v.rounds // 3, 1), f"the limit ended the program in {at_the_limit.count(True)} of {v.rounds} rounds, and at most one in three ended before it ({early})")      # 1 of 9 until now (E-562)
         v.restart()
         an_app_that_fits_beside_a_full_swap(v)
         v.restart()

@@ -224,6 +224,9 @@ def judge(text: str, setting: str = "as-it-is", scenario: str = "pc") -> dict:
     r["complete"] = "\nEND" in text and r["program_ok"] and ran_out and r["hog"] != "ended by itself" and ("game_lost_s" in r or "game" in r["killed"]) and (windows > 0) == (s["focus"] > 0)
     if any("pages" in x for x in SCENARIOS[scenario][5:]):
         r["complete"] = r["complete"] and ("\npages start " in text or bool(r["killed"]))          # an end before the pages says enough
+    if any("second" in x for x in SCENARIOS[scenario][5:]):                                    # the files have to be in the memory, and count for a group that is gone
+        before, own = re.search(r"^files of the start before: (\d+) MiB$", text, re.M), re.search(r" files:\d+,\d+,(\d+),", text)
+        r["complete"] = r["complete"] and bool(before and own) and int(before[1]) > 100 and int(own[1]) * 10 < int(before[1])
     return r
 
 

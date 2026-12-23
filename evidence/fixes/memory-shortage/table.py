@@ -23,6 +23,8 @@ for name, every in rows.items():
         silent = [d for d in runs if "game_lost_s" not in d and not {"frames", "game"} & set(d["killed"])]    # the VM ended before the game's stand-in could write its numbers
         # The first runs name the program, "frames", and only the missing numbers say that it was the game's.
         ended = ["**the game**" if k == "game" or k == "frames" and "game_lost_s" not in d else k for d in runs for k in d["killed"]]
+        limited = sum(any(k in d.get("at_its_limit", []) for k in d["killed"]) for d in runs)                  # the first runs do not say it
+        remark = (f"; at a limit of its own {limited}×" if limited else "") + "".join(f"; not held, {word}, {n}×" for word in ("too large", "left open") if (n := sum(word in d.get("let_go", []) for d in runs)))
         rounds = f"{len(runs)}{f' (and {len(every) - len(runs)} that shows nothing)' if len(runs) < len(every) else ''}{f', {len(silent)} without numbers' if silent else ''}"
         print(f"| `{name}` | {rounds} | {three(runs, 'game_longest_ms')} | {three(runs, 'game_lost_s')} | {max((d['game_swapped_mib'] for d in runs), default='')} | {three(runs, 'desk_longest_ms')} | {three(runs, 'browser_longest_ms').replace('none', '')} | "
-              f"{', '.join(f'{k} {ended.count(k)}×' for k in sorted(set(ended))) or 'nobody'} |")
+              f"{', '.join(f'{k} {ended.count(k)}×' for k in sorted(set(ended))) or 'nobody'}{remark} |")

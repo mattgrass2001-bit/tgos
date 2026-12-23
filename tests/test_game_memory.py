@@ -68,10 +68,11 @@ class Pc:
     def score(self, pid):
         return (self.proc / str(pid) / "oom_score_adj").read_text().strip()
 
-    def total(self, mapped=0, taken=0):
-        """What app.slice says of all its groups together, and of those that are gone (`mapped`, `taken`)."""
-        stats = [self.m.numbers(g / "memory.stat") for g in self.apps.iterdir() if g.is_dir()]
-        (self.apps / "memory.stat").write_text(f"file_mapped {mapped + sum(x.get('file_mapped', 0) for x in stats)}\npgsteal {taken + sum(x.get('pgsteal', 0) for x in stats)}\n")
+    def maps(self, pid, files, addresses, anon=0, shmem=0, name="game"):
+        """A process that has FILES bytes of files in its memory, of ADDRESSES bytes that belong to files or to nothing."""
+        (self.proc / str(pid)).mkdir(exist_ok=True)
+        (self.proc / str(pid) / "status").write_bytes(b"Name:\t" + name.encode()[:15] + f"\nUmask:\t0022\nPid:\t{pid}\nGroups:\t10 1000 \nVmPeak:\t99999999 kB\nVmSize:\t{int(addresses + anon + shmem) // 1024:8} kB\n"
+                                                      f"VmRSS:\t{int(files + anon + shmem) // 1024:8} kB\nRssAnon:\t{anon // 1024:8} kB\nRssFile:\t{int(files) // 1024:8} kB\nRssShmem:\t{shmem // 1024:8} kB\nThreads:\t3\n".encode())
 
     def gone(self, name):
         for file in (self.apps / name).iterdir():
@@ -337,10 +338,10 @@ class Shortage:
     be had beside these two. Each step is a quarter of a second. What is taken comes from that half GiB first, then from the swap, and after that from the game's files, which must not happen. An app that has all that
     its limit allows is ended, as the kernel does it."""
 
-    def __init__(self, pc, swap_free=1.0, spare=0.5, files=2.0, cold=0.0, hog=200, total=32, swap=None, packed=0.0, hog_had=9.0, blind=False, charged=GAME):
+    def __init__(self, pc, swap_free=1.0, spare=0.5, files=2.0, cold=0.0, hog=200, total=32, swap=None, packed=0.0, hog_had=9.0, blind=False, group=GAME):
         self.pc, self.swap, self.total, self.of_swap, self.packed, self.cold = pc, pc.m.Last(), total, total / 2 if swap is None else swap, packed, cold
         self.left, self.spare, self.files, self.outside = swap_free * GIB, spare * GIB, files * GIB, 0
-        self.taken, self.charged = 0.0, charged                                                                                    # of the game's files, by the kernel; the group that they count for
+        self.taken, self.group = 0.0, group                                                                                        # of the game's files, by the kernel; the group that they count for
         self.blind = blind                                                                                                         # once the swap is full the kernel takes the game's files as soon as others
         self.sizes, self.grows, self.ended = {BROWSER: 3 * GIB, HOG: hog_had * GIB}, {BROWSER: 0, HOG: hog * MIB}, {}
         self.played = [pc.apps / GAME]
@@ -369,19 +370,9 @@ class Shortage:
         self.swap.look(self.pc.apps, self.played if played is None else played)
 
     def meminfo(self):
-        self.pc.group(GAME, 6 * GIB, files=int(self.files), swap="0")
-        if self.charged is None:                                                                                                   # a group that is gone: only app.slice still knows them
-            (self.pc.apps / GAME / "memory.stat").write_text(f"anon {6 * GIB}\nshmem 0\nfile_mapped 0\n"); self.pc.total(int(self.files), int(self.taken) // 4096)
-        else:
-            self.of_files()
+        self.pc.group(GAME, 6 * GIB, files=int(self.files) if self.group == GAME else 0, swap="0", pids=(4711, 4712, 4713))
+        self.pc.maps(4711, 0.03 * GIB, 3 * GIB); self.pc.maps(4712, self.files, self.files + self.taken + 1 * GIB, 6 * GIB)       # the game and a helper; a third process has just ended
         self.pc.memory(self.total, 2, zram=(self.of_swap - self.left / GIB) * self.packed, swap_free=self.left / GIB, available=(self.spare + self.files) / GIB + self.cold, swap=self.of_swap)
-
-    def of_files(self):
-        if self.charged != GAME:
-            self.pc.group(self.charged); (self.pc.apps / GAME / "memory.stat").write_text(f"anon {6 * GIB}\nshmem 0\nfile_mapped 0\n")
-        stat = self.pc.apps / self.charged / "memory.stat"
-        stat.write_text(f"anon {6 * GIB if self.charged == GAME else 0}\nfile {int(self.files + self.cold * GIB)}\nshmem 0\nfile_mapped {int(self.files)}\nactive_file {int(self.files / 5)}\ninactive_file {int(self.files * 1.8 + self.cold * GIB)}\npgsteal {int(self.taken) // 4096}\n")
-        self.pc.total()
 
     def steps(self, n):
         for _ in range(n):
@@ -437,21 +428,47 @@ def test_what_the_kernel_has_taken_is_forgotten_when_the_game_does_not_need_it(p
     s.steps(480); assert s.swap.missed == pytest.approx(0.5 * GIB, rel=0.08)                                                       # after two minutes half of it
     s.files = 1.25 * GIB; s.steps(8); assert s.swap.missed == pytest.approx(0.25 * GIB, rel=0.25)                                  # what has come back is not missed
     s.files = 2.0 * GIB; s.steps(8); assert s.swap.missed == 0
-    s.files = 1.0 * GIB; s.taken += 1.0 * GIB; s.steps(8); s.step(played=[]); assert (s.swap.missed, s.swap.files) == (0, None)    # and the next game begins anew
+    s.files = 1.0 * GIB; s.taken += 1.0 * GIB; s.steps(8); s.step(played=[]); assert (s.swap.missed, s.swap.files) == (0, {})      # and the next game begins anew
 
 
-@pytest.mark.parametrize("group", [None, "app-steam@1.service", r"app-bazzite\x2dsteam\x2dbpm@1.service"], ids=["the game was started before", "Steam", "Steam from Bazzite's entry"])
-def test_the_games_files_count_wherever_they_were_read_first(pc, group):
+def test_the_games_files_count_wherever_they_were_read_first(pc):
     """The kernel counts a file for the group that read it first. At the second start of a game that is a group that is gone, and after an update it is Steam's. The game's own number is 0 then."""
-    s = Shortage(pc, charged=group, spare=0.4, blind=True); s.steps(80)
+    s = Shortage(pc, group=None, spare=0.4, blind=True); s.steps(80)
     assert list(s.ended) == [HOG] and s.files > 1.7 * GIB
 
 
 def test_the_files_of_another_app_are_not_the_games(pc):
-    s = Shortage(pc, charged=NEW, hog=0, spare=0, files=2.0); s.steps(2)
-    assert s.swap.files[1:] == (0, 0)
-    pc.group(OTHER, files=3 * GIB); s.steps(8)                                                                                     # nor those of a game that nobody plays
-    assert s.swap.files[1:] == (0, 0)
+    """An app that maps a file of 3 GiB was closed and opened again. Its files count for a group that is gone, like those of a game at its second start (seventh review)."""
+    s = Shortage(pc, swap_free=0.4, spare=3, hog=0); (pc.apps / "memory.stat").write_text(f"file_mapped {5 * GIB}\npgsteal 0\n"); pc.group(OTHER, files=3 * GIB); s.steps(4)
+    s.sizes[NEW], s.grows[NEW] = 0, 250 * MIB; s.steps(44); s.grows[NEW] = 0; s.steps(20)
+    assert s.ended == {} and s.files == 2 * GIB and s.swap.use(pc.apps, s.played, pc.clock) == pytest.approx(2 * GIB, abs=4096)    # nor those of a game that nobody plays
+
+
+def test_the_files_of_the_largest_process_stand_for_the_game(pc):
+    """The others map the same ones. A launcher that has ended, or a game that has just begun, gives nothing back and misses nothing."""
+    swap, game = pc.m.Last(), [pc.apps / GAME]; pc.group(GAME, pids=(1, 2, 3))
+    pc.maps(1, 300 * MIB, 1 * GIB); pc.maps(2, 200 * MIB, 1 * GIB)
+    assert (swap.use(pc.apps, game, 1), swap.missed) == (300 * MIB, 0)
+    pc.maps(2, 900 * MIB, 4 * GIB); assert (swap.use(pc.apps, game, 2), swap.missed) == (900 * MIB, 0)
+    shutil.rmtree(pc.proc / "1"); assert (swap.use(pc.apps, game, 3), swap.missed) == (900 * MIB, 0)
+    pc.maps(3, 300 * MIB, 1 * GIB); pc.maps(2, 100 * MIB, 4 * GIB); assert swap.use(pc.apps, game, 4) == 300 * MIB and swap.missed == 0   # another one is the largest: what the first has lost is not known to be needed
+
+
+@pytest.mark.parametrize("change, missed", [(dict(), 1024), (dict(anon=1 * GIB), 1024), (dict(shmem=1 * GIB), 1024), (dict(addresses=5 * GIB), 0), (dict(addresses=5.5 * GIB), 512), (dict(addresses=9 * GIB), 1024)],
+                         ids=["nothing else", "the game frees memory of its own", "or shared memory", "it has given the files back", "a half of them", "and it has mapped new ones"])
+def test_who_has_taken_the_files(pc, change, missed):
+    """Of 2 GiB of files one is gone. When the game gives files back its address space shrinks, and when the kernel takes them it does not."""
+    swap, game = pc.m.Last(), [pc.apps / GAME]; pc.group(GAME, pids=(1,)); before = dict(files=2 * GIB, addresses=6 * GIB, anon=3 * GIB, shmem=2 * GIB)
+    pc.maps(1, **before); swap.use(pc.apps, game, 1); pc.maps(1, **before | dict(files=1 * GIB) | change); swap.use(pc.apps, game, 1.01)
+    assert swap.missed / MIB == pytest.approx(missed, abs=1)
+
+
+def test_a_process_whose_name_was_cut_in_the_middle_of_a_letter(pc):
+    """Windows games keep the name of their program. The kernel cuts it after 15 bytes, and a letter outside of English has two or more."""
+    pc.group(GAME, 6 * GIB, pids=(1, 2, 3)); pc.maps(1, 7 * MIB, 9 * MIB, name="ЛетоВДеревне.exe"); pc.process(1, 200); pc.process(2, 200); (pc.proc / "2/status").write_text("Name:\tended\nThreads:\t1\n")
+    with pytest.raises(UnicodeDecodeError):
+        (pc.proc / "1/status").read_text(encoding="utf-8")
+    assert pc.m.mapped(pc.apps / GAME) == {"1": (7 * MIB, 9 * MIB)}                                                                 # the second has ended and waits for its parent, the third is gone
 
 
 def test_what_can_be_had_beside_the_games_files_is_part_of_what_is_left(pc):
@@ -482,13 +499,14 @@ def test_a_slower_one_is_stopped_later(pc):
     assert s.until_a_limit() == pytest.approx(76, abs=2) and s.left / MIB == pytest.approx(220, abs=30)
 
 
-@pytest.mark.parametrize("hog, total", [(4, 32), (2, 32), (3, 32), (9, 64), (5, 64), (2, 16), (1.2, 16)])
+@pytest.mark.parametrize("hog, total", [(4, 32), (2, 32), (1, 32), (0.6, 32), (9, 64), (5, 64), (1.2, 64), (2, 16), (0.4, 16)])
 def test_a_leak_gets_a_limit_when_nothing_is_left(pc, capsys, hog, total):
-    """240 MiB in a minute. It fills the swap in an hour, and then it takes the game's files bit by bit."""
-    s = Shortage(pc, swap_free=0.2, spare=0, hog=hog, total=total); s.until_a_limit()
+    """A program that takes 1 MiB each second fills the swap in hours, and then it takes the game's files bit by bit."""
+    s = Shortage(pc, swap_free=0.05, spare=0, hog=hog, total=total); s.until_a_limit()
     assert HOG not in s.ended and s.left < 150 * MIB
-    s.steps(260)
-    assert list(s.ended) == [HOG] and s.files > 1.8 * GIB and len(capsys.readouterr().out.splitlines()) < 5                        # not one limit after the other
+    while not s.ended:
+        s.step(); assert pc.clock < 87000
+    assert list(s.ended) == [HOG] and s.files > 1.7 * GIB and len(capsys.readouterr().out.splitlines()) < 6                        # not one limit after the other
 
 
 @pytest.mark.parametrize("change", [dict(spare=2), dict(files=0, spare=2.5), dict(hog=1)], ids=["other files can go first", "the game has no files", "it grows slowly"])
@@ -496,8 +514,8 @@ def test_as_long_as_there_is_enough_no_app_gets_a_limit(pc, capsys, change):
     s = Shortage(pc, **change); s.steps(13)
     assert (s.limit(HOG), s.marked(HOG), capsys.readouterr().out) == ("max", False, "")
     if "hog" in change:
-        s.left, s.spare = 0.02 * GIB, 0; s.steps(200)
-        assert s.limit(HOG) == "max" and s.left == 0                                                                              # 12 MiB in twelve seconds: under 16 it never counts
+        s.grows[HOG] = 0.3 * MIB; s.left, s.spare = 0, 0; s.steps(200)
+        assert s.limit(HOG) == "max"                                                                                              # nothing is left, but 3 MiB in ten seconds can be anybody
 
 
 @pytest.mark.parametrize("total", [8, 16, 32])
@@ -507,7 +525,7 @@ def test_an_app_that_needs_less_than_what_is_left_gets_it(pc, need, total):
     s = Shortage(pc, swap_free=0.095 * total / 2, spare=1.2 - 0.095 * total / 2, hog=0, total=total, hog_had=2); s.steps(48)
     s.sizes[NEW], s.grows[NEW] = 0, need / 6 * MIB; s.steps(24)
     s.grows[NEW] = 0; s.steps(20); s.grows[NEW] = (1200 - need) / 4 * MIB; s.steps(4); s.grows[NEW] = 0; s.steps(300)
-    assert s.ended == {} and s.files == 2 * GIB and s.limit(NEW) == "max"
+    assert s.ended == {} and s.files == 2 * GIB and (s.limit(NEW) == "max") == (s.left + s.spare > total * GIB / 512 or need < 1200)      # a limit stays when nothing is left
 
 
 @pytest.mark.parametrize("leak, had", [(20, 9), (50, 9), (100, 9), (150, 9), (100, 0.1)])
@@ -627,12 +645,10 @@ def test_the_code_of_the_desktop_is_kept_as_well(pc):
 
 
 def test_memory_that_the_game_shares_is_no_file(pc):
-    """An Intel graphics driver keeps textures there. It cannot be had, and the kernel does not say so."""
-    s = Shortage(pc, spare=1.5, files=0.5, hog=0); before = s.swap.look
-    def shared(apps, played):
-        stat = pc.apps / GAME / "memory.stat"; stat.write_text(f"anon {6 * GIB}\nfile {int(2.5 * GIB)}\nshmem {2 * GIB}\nfile_mapped {int(2.5 * GIB)}\nactive_file {GIB // 4}\ninactive_file {GIB // 4 * 3}\n"); before(apps, played)
-    s.swap.look = shared; s.grows[HOG] = 200 * MIB; s.steps(20)
-    assert s.limit(HOG) == "max"
+    """An emulator keeps the memory of its guest there. The kernel calls it mapped, but it cannot be read again, and `MemAvailable` does not contain it."""
+    s = Shortage(pc, swap_free=0.02, spare=2.0, hog=0); maps = pc.maps; pc.maps = lambda *a, **k: maps(*a, **k, shmem=2 * GIB); s.steps(4)
+    s.sizes[NEW], s.grows[NEW] = 0, 200 * MIB; s.steps(28); s.grows[NEW] = 0; s.steps(20)
+    assert s.ended == {} and s.files == 2 * GIB
 
 
 def test_what_the_graphics_driver_can_give_back_is_left_too(pc):
@@ -654,22 +670,13 @@ def test_what_the_swap_takes_from_the_memory_itself_is_not_left(pc):
     assert HOG in s.ended and s.files > 1.9 * GIB
 
 
-def test_shared_memory_is_mapped_too_but_it_is_no_file(pc):
-    """An emulator keeps the memory of its guest there. What a graphics driver keeps there without mapping it (Intel's) takes nothing off."""
-    pc.group(GAME, files=7 * MIB, shmem=5 * MIB, pids=(11, 12, 13)); pc.total()
-    for pid, kb in ((11, 1024), (12, 3072)):
-        (pc.proc / str(pid)).mkdir(); (pc.proc / str(pid) / "status").write_text(f"Name:\tgame\nVmRSS:\t   90000 kB\nRssFile:\t   70000 kB\nRssShmem:\t    {kb} kB\nThreads:\t3\n")
-    assert (pc.m.shared(pc.apps / GAME), pc.m.in_use(pc.apps, [pc.apps / GAME])) == (3 * MIB, (7 * MIB, 0))                        # two processes with the same memory; the third has just ended
-    pc.group(GAME, files=7 * MIB, shmem=2 * MIB, pids=(11, 12)); assert pc.m.shared(pc.apps / GAME) == 2 * MIB                     # another group's
-    swap = pc.m.Last(); swap.shared = 3 * MIB; assert swap.use(pc.apps, [pc.apps / GAME], 1.0) == 4 * MIB
-    swap.shared = 9 * MIB; assert swap.use(pc.apps, [pc.apps / GAME], 1.0) == 0
-
-
 def test_kdes_files_count_without_its_shared_memory(pc):
-    desk = pc.apps.parent / "session.slice"; desk.mkdir(); pc.group(GAME); pc.total()
-    for mapped, shmem, used in ((9, 2, 7), (2, 9, 0)):
-        (desk / "memory.stat").write_text(f"file_mapped {mapped}\nshmem {shmem}\npgsteal 5\n")
-        assert pc.m.in_use(pc.apps, [pc.apps / GAME]) == (used, 5 * 4096)
+    """What a program writes to /tmp is shared memory that nobody has mapped. There can be more of it than files, and then at least those of the window manager count."""
+    desk = pc.apps.parent / "session.slice"; assert pc.m.of_the_desktop(desk) == 0
+    kwin = desk / "plasma-kwin_wayland.service"; kwin.mkdir(parents=True); (kwin / "cgroup.procs").write_text("21\n22\n"); pc.maps(21, 3 * MIB, 9 * MIB); pc.maps(22, 1 * MIB, 99 * MIB)
+    for files, shmem, used in ((9, 2, 7), (2, 9, 3), (4, 2, 3)):
+        (desk / "memory.stat").write_text(f"file_mapped {files * MIB}\nshmem {shmem * MIB}\n")
+        assert pc.m.of_the_desktop(desk) == used * MIB
 
 
 def test_a_limit_is_whole_pages(pc):
@@ -705,7 +712,7 @@ def test_a_game_never_gets_a_limit(pc):
 
 def test_the_files_of_all_held_games_are_kept(pc):
     """The files of the second one were not known to be in use before it was played."""
-    s = Shortage(pc, files=1, spare=1.5, cold=1.1); pc.group(OTHER, 1 * GIB, files=int(2.2 * GIB), swap="0"); s.steps(26)
+    s = Shortage(pc, files=1, spare=1.5, cold=1.1); pc.group(OTHER, 1 * GIB, swap="0", pids=(5,)); pc.maps(5, 2.2 * GIB, 3 * GIB); s.steps(26)
     assert s.limit(HOG) == "max"
     s.played.append(pc.apps / OTHER); s.steps(1)
     assert s.limit(HOG) != "max"
