@@ -32,7 +32,7 @@ IN_PLACE = '''    fd, tmp = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.p
 # file of the tests: (what is taken away, the file, what stands there, what stands there instead, which tests: pytest's -k)
 TAKEN_AWAY = {
     "updates": [
-        ("going back does not compare the installation with the approved one", UPDATES, 'p["good"].get("checksum") != good_checksum', "False", "two_installations"),
+        ("going back does not compare the installation with the approved one", UPDATES, 'entry_of(p["good"]) != good_entry', "False", "two_installations"),
         ("the note names the two versions the wrong way round", UPDATES, '"left": label(left, now) if left else "", "now": label(now, left) if now else ""}', '"left": label(now, left) if now else "", "now": label(left, now) if left else ""}', "came_back_to"),
         ("two builds with one number get one name", UPDATES, "        return f\"{short(d)} (build {digest(d)[7:19] or 'unknown'})\"\n", "        pass\n", "came_back_to"),
         ("no version counts as older", UPDATES, "    return a is not None and b is not None and a < b and address(new or {}) == address(now or {})", "    return False", "restored or internet"),
