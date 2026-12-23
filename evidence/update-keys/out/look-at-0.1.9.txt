@@ -1,0 +1,12 @@
+Version 0.1.9, with the keys of the working stick.
+  This version still ships the first keys, like 0.1.10. PCs with it go on trusting those.
+  reading tgos as GitHub built it ...
+    it is tgos 0.1.9, it is the one that you were told, and PCs will trust exactly the right keys with it
+    sha256:739541a962cbec927c2d5f45e79c84da82e792b11db83acda05d406ea607ea9c
+  reading tgos-nvidia as GitHub built it ...
+    it is tgos-nvidia 0.1.9, it is the one that you were told, and PCs will trust exactly the right keys with it
+    sha256:90dea79ce647222cec51689e31008bd5eb5676207f88a5756dde6601075758bb
+Passphrase of the working stick, from the paper: 
+STOP: stopped by you.
+ 
+exit 1

@@ -166,7 +166,7 @@ machine reports, and one that meets it makes the basis `measured` (D-219, E-476,
 | # | Requirement | TGOS mechanism | Where it is measured | Check | Lab result (virtual) |
 |---|---|---|---|---|---|
 | 1 | Kernel and modules signed with well-known keys | Unchanged Bazzite kernel and modules; `module.sig_enforce=1` + `lockdown=integrity` | PCR 7 authority events (`db`, `MokListRT`); PCR 4 Authenticode digests and order (listed shim, listed GRUB build, one kernel); PCR 8 parameters | K-1, K-2 (the keys: SB-2, SB-3) | PASS |
-| 2 | TPM 2.0 | EK certificate chain classified physical / virtual / untrusted; AK residency by MakeCredential / ActivateCredential | EK cert NV index, credential activation | TPM-1 | WARN = virtual (by design) |
+| 2 | TPM 2.0 | EK certificate chain classified physical / virtual / untrusted; AK residency by MakeCredential / ActivateCredential, for 0.9 also by TPM2_Certify with one-time keys, which holds on a TPM with CVE-2026-6726 ([D-365](decisions.md#d-365)) | EK cert NV index, credential activation, for 0.9 the key proof | TPM-1 | WARN = virtual (by design) |
 | 3 | Secure Boot, only well-known keys | Factory keys; installer queues only the Universal Blue MOK | PCR 7 (`SecureBoot`, PK/KEK/db/dbx, authorities), PCR 14 (`MokList*`) | SB-1, SB-2, SB-3 | PASS |
 | 4 | Measured boot | Firmware TCG log + shim + GRUB `tpm` module; IMA boot_aggregate seals PCR 0-9 | PCR 0-9, 14; PCR 10 (IMA) | MB-1, MB-2 | PASS |
 | 5 | IOMMU on, no passthrough (non-handheld) | `intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma` | PCR 8 (parameters); PCR 7 (a firmware `DMA Protection Disabled` event fails IO-1) | IO-1 (IO-2 strict) | PASS |
@@ -184,7 +184,7 @@ is informational) and two more (since 0.1.9 three):
   only the attester's word for it. PM-2 can add a failure; it never proves enforcement. An attester that reports
   nothing about it gets `n/a`, which does not fail.
 - **K-10**, since 0.1.9 and on TGOS protected boots only: the kernel and the initrd are those of a published
-  TGOS release (D-106).
+  TGOS release (D-106). In the version after 0.1.10 a boot without TGOS's mark is `not_met` (D-330).
 
 Any other missing or unknown result in a counted check means `not_met`.
 
@@ -235,7 +235,9 @@ TGOS includes an attester and a development verifier, both with source in this r
 - the full TCG event log and IMA's runtime measurement list;
 - the raw `MokListRT`, `MokListXRT`, `MokListTrustedRT` and `SbatLevelRT` variables;
 - facts about the running system, which the result labels as attester-reported;
-- since 0.1.9, the PCR 11 records of systemd's measurement log (D-121).
+- since 0.1.9, the PCR 11 records of systemd's measurement log (D-121);
+- for 0.9, the TPM's own statement that the AK is in it, certified with three one-time keys of the verifier. A vendor's verifier needs such a step
+  too, because since CVE-2026-6726 (August 2026) ActivateCredential alone does not show it on every TPM ([D-365](decisions.md#d-365)).
 
 Results are Ed25519-signed, carry `expires_at`, and are authenticated against a pinned verifier key. The verifier is a
 development tool, not a production service: it keeps every appraised evidence body on disk (since 0.1.9 within a size
@@ -429,8 +431,8 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
 5. **Command line and revocation.** Beyond the required parameters, which additional ones make EAC v2 refuse a boot?
    How would Epic react to a compromised well-known key, or to a vulnerable signed kernel? Is there a minimum SBAT
    level or a kernel deny-list?
-6. **Virtual machines.** TGOS labels virtual TPMs and VMs honestly (`met_on_virtual_tpm`, VIRT-1). We assume EAC
-   v2 rejects them and do not ask otherwise.
+6. **Virtual machines.** TGOS labels virtual TPMs and VMs honestly (`met_on_virtual_tpm`, VIRT-1). Epic's
+   documentation says that the client part does not support virtual machines. We do not ask otherwise.
 
 ## 8. Other vendors
 

@@ -61,9 +61,9 @@ def assert_counted(argv: list[str], word: str, mode: str = "remote"):
 
 
 def assert_not_counted(argv: list[str], word: str = "", mode: str = "remote"):
-    """[control] K-6 passes and the verdict is met (word is honest or judged elsewhere)."""
+    """[control] K-6 passes and nothing else counts against the line (word is honest or judged elsewhere)."""
     _, c, v = cs.appraise(argv, mode)
-    assert c["K-6"].status == PASS and v["state"] == "met", (word, mode, c["K-6"].detail, v["failing"])
+    assert c["K-6"].status == PASS and cs.clean(argv, v), (word, mode, c["K-6"].detail, v["failing"])
     return c, v
 
 

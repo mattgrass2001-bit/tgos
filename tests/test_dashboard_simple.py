@@ -134,7 +134,7 @@ def commands(text: str) -> set[str]:
     return set(PROGRAMS.findall(text))
 
 
-ONLY_A_RESTART = {C.REMEDIATION[k] for k in ("lockdown", "kexec", "iommu_restart")}
+ONLY_A_RESTART = {C.REMEDIATION[k] for k in ("lockdown", "kexec", "iommu_restart", "no_mark_general")}
 
 
 def hides_nothing(m) -> S.SimpleView:
@@ -152,9 +152,11 @@ def hides_nothing(m) -> S.SimpleView:
     if verdict.available:
         # every failed or unclear check that counts has a line of its own, or is counted in one because another failure explains it, or is what General mode itself switches off
         silent = wrong - set(lines)
-        off = {i for i in silent if m.mode.current == "general" and i in failed and i in by and by[i].remediation in ONLY_A_RESTART}
+        off = {i for i in silent if m.mode.current == "general" and i in by and by[i].remediation in ONLY_A_RESTART}
+        off -= {"K-10"} if failed & {"TPM-1", "MB-1", "SB-1"} else set()                                               # then one of these explains it, and it is counted there
         assert len(silent - off) == counted, (silent, off, counted, [x.title for x in v.attention])
-        assert not off or v.title.count("General mode") == 1 and (("1 protection is" if len(off) == 1 else f"{len(off)} protections are") in v.text or not verdict.state == "not_met"), (off, v.text)
+        n = len(off & failed)                                                                                          # the start files (K-10) are not compared there: nothing of them is off
+        assert not off or v.title.count("General mode") == 1 and (("some protection is" if not n else "1 protection is" if n == 1 else f"{n} protections are") in v.text or not verdict.state == "not_met"), (off, v.text)
         assert not [i for i in silent if i in by and C.REMEDIATION["unsigned_module"] in by[i].remediation]          # evidence of its own
         assert not (silent - off) or any(x.look != "unknown" or "no result" in x.title for x in v.attention), silent
     for i in wrong & set(lines):
@@ -285,7 +287,7 @@ def test_a_verdict_and_its_rows_that_disagree_are_never_met(cases):
     ("after a reset of the BIOS", "fail", "This PC does not meet the security requirements", "refresh", ["SB-1", "TPM-1", "IO-1", ""]),
     ("General mode", "fail", "This PC is in General mode", "protected", []),
     ("General mode, IOMMU off in the BIOS", "fail", "This PC is in General mode", "protected", ["IO-1"]),
-    ("no marker of TGOS", "fail", "This PC does not meet the security requirements", "refresh", ["PM-1", "IO-1", "K-3", "K-4"]),
+    ("no marker of TGOS", "fail", "This PC does not meet the security requirements", "refresh", ["PM-1", "IO-1", "K-3", "K-4", "K-10"]),
     ("a virtual machine", "warn", "This virtual machine passed the checks", "", []),
     ("General mode, with a tweak for games", "fail", "This PC is in General mode", "protected", ["K-6"]),
     ("General mode, with an unsigned driver", "fail", "This PC is in General mode", "protected", ["K-2"]),
@@ -494,10 +496,10 @@ def test_an_advice_is_never_cut():
 # --- what is good to know ---------------------------------------------------------------------------------------------------------------------
 
 def test_every_warning_about_the_hardware_has_plain_words():
-    names = ("tpminfo", "boardinfo", "sbcerts", "ekroca")
+    names = ("tpminfo", "tpmrefcode", "boardinfo", "sbcerts", "ekroca")
     source = "\n".join((REPO / f"src/tgos/status/{n}.py").read_text() for n in names)
-    warned = set(re.findall(r"Note\(\s*\"([A-Z0-9-]+)\",\s*\"warn\"", source))
-    assert warned == set(S.NOTES) and len(warned) > 10
+    warned = set(re.findall(r"(?:Note|return )\(\s*\"([A-Z0-9-]+)\",\s*\"warn\"", source))
+    assert warned == set(S.NOTES) and {"TPM-REF-CODE", "TPM-REF-CODE-ME", "TPM-REF-CODE-CHIP"} < warned and len(warned) > 12
     for i, (title, text, do) in S.NOTES.items():
         x = S._known((title, text, do), "warn")
         assert not re.search("BIOS|fwupdmgr|firmware from", x.do) or x.do.startswith(f"What to do: {S.BITLOCKER}"), i

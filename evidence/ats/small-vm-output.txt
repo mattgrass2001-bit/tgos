@@ -1,0 +1,161 @@
+===== AMD, no parameters (General mode)
+c[?7l[2J[    0.279673] AMD-Vi: [Firmware Bug]: : No southbridge IOAPIC found
+[    0.280422] AMD-Vi: Disabling interrupt remapping
+[    0.952516] virt/tdx: TDX not supported by the host platform
+KERNEL 7.3.9-ogc1.1.fc45.x86_64 | console=ttyS0 quiet loglevel=4 panic=-1
+IOMMU units: ['ivhd0']
+DEVICE 0000:00:02.0 1b36:000c group DMA | ACS can 0x005f, control 0x001d: blocking of translated requests off
+DEVICE 0000:01:00.0 1af4:1041 group DMA | ATS control 0x0000: off
+LOG AMD-Vi: Using global IVHD EFR:0x0, EFR2:0x0
+LOG AMD-Vi: [Firmware Bug]: : No southbridge IOAPIC found
+LOG AMD-Vi: Disabling interrupt remapping
+LOG iommu: Default domain type: Translated
+LOG iommu: DMA domain TLB invalidation policy: lazy mode
+LOG AMD-Vi: Using strict mode due to virtualization
+LOG AMD-Vi: Extended features (0x29d3, 0x0): PreF PPR GT IA GA HE
+END
+[    5.306004] reboot: Power down
+Could not access KVM kernel module: No such file or directory
+qemu-system-x86_64: -accel kvm: failed to initialize kvm: No such file or directory
+qemu-system-x86_64: falling back to tcg
+qemu-system-x86_64: warning: nic virtio-net-pci.0 has no peer
+===== AMD, the protected line
+c[?7l[2J[    0.320622] AMD-Vi: [Firmware Bug]: : No southbridge IOAPIC found
+[    0.321384] AMD-Vi: Disabling interrupt remapping
+[    0.988713] virt/tdx: TDX not supported by the host platform
+KERNEL 7.3.9-ogc1.1.fc45.x86_64 | console=ttyS0 quiet loglevel=4 panic=-1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma
+IOMMU units: ['ivhd0']
+DEVICE 0000:00:02.0 1b36:000c group DMA | ACS can 0x005f, control 0x001d: blocking of translated requests off
+DEVICE 0000:01:00.0 1af4:1041 group DMA | ATS control 0x0000: off
+LOG DMAR: IOMMU enabled
+LOG AMD-Vi: Using global IVHD EFR:0x0, EFR2:0x0
+LOG AMD-Vi: [Firmware Bug]: : No southbridge IOAPIC found
+LOG AMD-Vi: Disabling interrupt remapping
+LOG iommu: Default domain type: Translated (set via kernel command line)
+LOG iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line)
+LOG AMD-Vi: Using strict mode due to virtualization
+LOG AMD-Vi: Extended features (0x29d3, 0x0): PreF PPR GT IA GA HE
+END
+[    5.618445] reboot: Power down
+Could not access KVM kernel module: No such file or directory
+qemu-system-x86_64: -accel kvm: failed to initialize kvm: No such file or directory
+qemu-system-x86_64: falling back to tcg
+qemu-system-x86_64: warning: nic virtio-net-pci.0 has no peer
+===== AMD, the protected line without force_isolation
+c[?7l[2J[    0.294257] AMD-Vi: [Firmware Bug]: : No southbridge IOAPIC found
+[    0.295031] AMD-Vi: Disabling interrupt remapping
+[    0.877329] virt/tdx: TDX not supported by the host platform
+KERNEL 7.3.9-ogc1.1.fc45.x86_64 | console=ttyS0 quiet loglevel=4 panic=-1 intel_iommu=on iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma
+IOMMU units: ['ivhd0']
+DEVICE 0000:00:02.0 1b36:000c group DMA | ACS can 0x005f, control 0x001d: blocking of translated requests off
+DEVICE 0000:01:00.0 1af4:1041 group DMA | ATS control 0x0000: off
+LOG DMAR: IOMMU enabled
+LOG AMD-Vi: Using global IVHD EFR:0x0, EFR2:0x0
+LOG AMD-Vi: [Firmware Bug]: : No southbridge IOAPIC found
+LOG AMD-Vi: Disabling interrupt remapping
+LOG iommu: Default domain type: Translated (set via kernel command line)
+LOG iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line)
+LOG AMD-Vi: Using strict mode due to virtualization
+LOG AMD-Vi: Extended features (0x29d3, 0x0): PreF PPR GT IA GA HE
+END
+[    5.202774] reboot: Power down
+Could not access KVM kernel module: No such file or directory
+qemu-system-x86_64: -accel kvm: failed to initialize kvm: No such file or directory
+qemu-system-x86_64: falling back to tcg
+qemu-system-x86_64: warning: nic virtio-net-pci.0 has no peer
+===== AMD, no parameters but pci=noats
+c[?7l[2J[    0.276459] AMD-Vi: [Firmware Bug]: : No southbridge IOAPIC found
+[    0.277191] AMD-Vi: Disabling interrupt remapping
+[    0.885869] virt/tdx: TDX not supported by the host platform
+KERNEL 7.3.9-ogc1.1.fc45.x86_64 | console=ttyS0 quiet loglevel=4 panic=-1 pci=noats
+IOMMU units: ['ivhd0']
+DEVICE 0000:00:02.0 1b36:000c group DMA | ACS can 0x005f, control 0x001f: blocking of translated requests ON
+DEVICE 0000:01:00.0 1af4:1041 group DMA | ATS control 0x0000: off
+LOG AMD-Vi: Using global IVHD EFR:0x0, EFR2:0x0
+LOG AMD-Vi: [Firmware Bug]: : No southbridge IOAPIC found
+LOG AMD-Vi: Disabling interrupt remapping
+LOG iommu: Default domain type: Translated
+LOG iommu: DMA domain TLB invalidation policy: lazy mode
+LOG AMD-Vi: Using strict mode due to virtualization
+LOG AMD-Vi: Extended features (0x29d3, 0x0): PreF PPR GT IA GA HE
+END
+[    5.216094] reboot: Power down
+Could not access KVM kernel module: No such file or directory
+qemu-system-x86_64: -accel kvm: failed to initialize kvm: No such file or directory
+qemu-system-x86_64: falling back to tcg
+qemu-system-x86_64: warning: nic virtio-net-pci.0 has no peer
+===== AMD, the protected line and pci=noats
+[    0.009000] AMD-Vi: Disabling interrupt remapping
+[    0.610623] virt/tdx: TDX not supported by the host platform
+KERNEL 7.3.9-ogc1.1.fc45.x86_64 | console=ttyS0 quiet loglevel=4 panic=-1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma pci=noats
+IOMMU units: ['ivhd0']
+DEVICE 0000:00:02.0 1b36:000c group DMA | ACS can 0x005f, control 0x001f: blocking of translated requests ON
+DEVICE 0000:01:00.0 1af4:1041 group DMA | ATS control 0x0000: off
+LOG DMAR: IOMMU enabled
+LOG AMD-Vi: Using global IVHD EFR:0x0, EFR2:0x0
+LOG AMD-Vi: [Firmware Bug]: : No southbridge IOAPIC found
+LOG AMD-Vi: Disabling interrupt remapping
+LOG iommu: Default domain type: Translated (set via kernel command line)
+LOG iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line)
+LOG AMD-Vi: Using strict mode due to virtualization
+LOG AMD-Vi: Extended features (0x29d3, 0x0): PreF PPR GT IA GA HE
+END
+[    6.833901] reboot: Power down
+Could not access KVM kernel module: No such file or directory
+qemu-system-x86_64: -accel kvm: failed to initialize kvm: No such file or directory
+qemu-system-x86_64: falling back to tcg
+qemu-system-x86_64: warning: nic virtio-net-pci.0 has no peer
+===== Intel, the protected line
+c[?7l[2J[    0.752403] virt/tdx: TDX not supported by the host platform
+KERNEL 7.3.9-ogc1.1.fc45.x86_64 | console=ttyS0 quiet loglevel=4 panic=-1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma
+IOMMU units: ['dmar0']
+DEVICE 0000:00:01.0 1b36:000c group DMA | ACS can 0x005f, control 0x001d: blocking of translated requests off
+DEVICE 0000:01:00.0 1af4:1041 group DMA | ATS control 0x8000: ON
+LOG ACPI: DMAR 0x000000005DBE2374 000078 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+LOG ACPI: Reserving DMAR table memory at [mem 0x5dbe2374-0x5dbe23eb]
+LOG DMAR: IOMMU enabled
+LOG DMAR: Host address width 39
+LOG DMAR: DRHD base: 0x000000fed90000 flags: 0x0
+LOG DMAR: dmar0: reg_base_addr fed90000 ver 1:0 cap d2008c22260206 ecap f00f4e
+LOG DMAR: ATSR flags: 0x1
+LOG DMAR-IR: IOAPIC id 0 under DRHD base  0xfed90000 IOMMU 0
+LOG DMAR-IR: Enabled IRQ remapping in xapic mode
+LOG iommu: Default domain type: Translated (set via kernel command line)
+LOG iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line)
+LOG DMAR: No RMRR found
+LOG DMAR: No SATC found
+LOG DMAR: dmar0: Using Queued invalidation
+LOG DMAR: Intel(R) Virtualization Technology for Directed I/O
+END
+[    5.839722] reboot: Power down
+Could not access KVM kernel module: No such file or directory
+qemu-system-x86_64: -accel kvm: failed to initialize kvm: No such file or directory
+qemu-system-x86_64: falling back to tcg
+qemu-system-x86_64: warning: nic virtio-net-pci.0 has no peer
+===== Intel, the protected line and pci=noats
+c[?7l[2J[    0.950943] virt/tdx: TDX not supported by the host platform
+KERNEL 7.3.9-ogc1.1.fc45.x86_64 | console=ttyS0 quiet loglevel=4 panic=-1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma pci=noats
+IOMMU units: ['dmar0']
+DEVICE 0000:00:01.0 1b36:000c group DMA | ACS can 0x005f, control 0x001f: blocking of translated requests ON
+DEVICE 0000:01:00.0 1af4:1041 group DMA | ATS control 0x0000: off
+LOG ACPI: DMAR 0x000000005DBE2374 000078 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+LOG ACPI: Reserving DMAR table memory at [mem 0x5dbe2374-0x5dbe23eb]
+LOG DMAR: IOMMU enabled
+LOG DMAR: Host address width 39
+LOG DMAR: DRHD base: 0x000000fed90000 flags: 0x0
+LOG DMAR: dmar0: reg_base_addr fed90000 ver 1:0 cap d2008c22260206 ecap f00f4e
+LOG DMAR: ATSR flags: 0x1
+LOG DMAR-IR: IOAPIC id 0 under DRHD base  0xfed90000 IOMMU 0
+LOG DMAR-IR: Enabled IRQ remapping in xapic mode
+LOG iommu: Default domain type: Translated (set via kernel command line)
+LOG iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line)
+LOG DMAR: No RMRR found
+LOG DMAR: No SATC found
+LOG DMAR: dmar0: Using Queued invalidation
+LOG DMAR: Intel(R) Virtualization Technology for Directed I/O
+END
+[    5.818415] reboot: Power down
+Could not access KVM kernel module: No such file or directory
+qemu-system-x86_64: -accel kvm: failed to initialize kvm: No such file or directory
+qemu-system-x86_64: falling back to tcg
+qemu-system-x86_64: warning: nic virtio-net-pci.0 has no peer

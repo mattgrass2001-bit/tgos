@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Keys that are lost, stolen and changed, and a registry that answers with old data (the owner's edge cases 9.4 to 9.8).
+"""Keys that are lost, stolen and changed, and a registry that answers with old data (the edge cases 9.4 to 9.8), and the keys
+since D-360: none for tested versions on GitHub, and one that counts only for the developer builds.
 
   sudo python3 key_changes.py BASE_ROOT        (the unpacked base: tools/unpack-base.py)
 
@@ -9,6 +10,7 @@ The rule is the one that image/build/update-source.py writes into the image, and
 its start. The keys are made here and are gone at the end. Nothing is installed and nothing starts: "starts" means that /etc gets the files of
 the version, as ostree does it for files that nobody changed, and that `tgos-update-rule` runs.
 """
+import base64
 import hashlib
 import importlib.util
 import json
@@ -24,7 +26,7 @@ from pathlib import Path
 
 ROOT, REPO = Path(sys.argv[1]).resolve(), Path(__file__).resolve().parents[3]
 T = Path(tempfile.mkdtemp(prefix="keys-"))
-MAIN, SPARE = "tgos-updates.pub", "tgos-updates-backup.pub"
+MAIN, SPARE, DEV = "tgos-updates.pub", "tgos-updates-backup.pub", "tgos-dev.pub"
 
 
 def module(name, path):
@@ -35,6 +37,7 @@ def module(name, path):
 
 sys.dont_write_bytecode = True
 source, rule = module("source", REPO / "image/build/update-source.py"), module("rule", REPO / "image/files/usr/libexec/tgos/tgos-update-rule")
+stick, attach = module("stick", REPO / "tools/update-keys.py"), module("attach", REPO / ".github/scripts/attach.py")
 rule.log = lambda prio, msg: None
 
 
@@ -124,14 +127,15 @@ def must(p):
     return p
 
 
-KEYS = "ABCD"
+KEYS = "ABCDEFG"
 (T / "pass").write_text("only for this test\n")
 for k in KEYS:
     must(skopeo("generate-sigstore-key", "--output-prefix", f"/tmp/{k}", "--passphrase-file", "/tmp/pass"))
 
 
-def publish(version, ships, signed, tags, name=NAME):
-    """An image that names its version and holds the public keys SHIPS (main, spare), signed with each key of SIGNED."""
+def publish(version, ships, signed, tags, name=NAME, by_hand=False):
+    """An image that names its version and holds the public keys SHIPS (main, spare, and since D-360 one for the developer builds), signed with each key of SIGNED. BY_HAND: skopeo gets
+    no key. The signatures come from tools/update-keys.py, and .github/scripts/attach.py puts them next to the image, before it gets its tags."""
     d = T / f"image-{version}"
     if not d.exists():
         (d / "blobs/sha256").mkdir(parents=True)
@@ -150,6 +154,16 @@ def publish(version, ships, signed, tags, name=NAME):
         (d / "index.json").write_text(json.dumps(index))
         (d / "oci-layout").write_text('{"imageLayoutVersion": "1.0.0"}')
     src = f"oci:/tmp/image-{version}"
+    if by_hand:
+        copy = ("copy", "--quiet", "--dest-tls-verify=false", "--preserve-digests", "--policy", "/tmp/open.json")
+        must(skopeo(*copy, src, f"docker://{HOST}/{name}:build-1"))
+        digest, short, lists = Registry.tags[f"{name}:build-1"], name.split("/")[1], T / f"signatures-{version}"
+        text = stick.signed_text(short, version, digest)
+        keys = [stick.open_cosign(stick.COSIGN.search((T / f"{k}.private").read_bytes())[1], b"only for this test") for k in signed]
+        doc = {"images": {short: {"digest": digest, "signatures": [{"payload": base64.b64encode(text).decode(), "signature": stick.sign(k, text)} for k in keys]}}}
+        attach.attach(lists, attach.signatures(doc, short, digest), True)
+        must(skopeo(*copy, f"dir:/tmp/{lists.name}", f"docker://{HOST}/{name}:{digest.replace(':', '-')}.sig"))
+        signed = ""
     for tag in tags:
         for k in signed or [None]:
             sign = ["--sign-by-sigstore-private-key", f"/tmp/{k}.private", "--sign-passphrase-file", "/tmp/pass"] if k else []
@@ -160,6 +174,8 @@ def publish(version, ships, signed, tags, name=NAME):
 (T / "open.json").write_text('{"default": [{"type": "insecureAcceptAnything"}]}')
 (T / "rd").mkdir()
 SRC = {"namespace": f"{HOST}/owner", "keys": [f"/etc/pki/containers/{MAIN}", f"/etc/pki/containers/{SPARE}"]}
+OWN_DEV = SRC | {"dev": {"desktop": f"{HOST}/{NAME}-dev", "nvidia-open": f"{HOST}/{NAME}-nvidia-dev", "keys": [f"/etc/pki/containers/{DEV}"]}}
+stick.NAMESPACE = SRC["namespace"]
 (T / "rd/tgos.yaml").write_text(source.registries(SRC))
 BASE_POLICY = json.loads((ROOT / "etc/containers/policy.json").read_text())
 
@@ -172,17 +188,17 @@ class Pc:
         self.starts(version, ships)
 
     def starts(self, version, ships):
-        self.version = version
+        self.version, src = version, OWN_DEV if len(ships) == 3 else SRC
         for top in ("etc", "usr/etc"):
             pki, containers = self.root / top / "pki/containers", self.root / top / "containers"
             shutil.rmtree(self.root / top, ignore_errors=True)
             pki.mkdir(parents=True)
             containers.mkdir(parents=True)
-            for name, k in zip((MAIN, SPARE), ships):
+            for name, k in zip((MAIN, SPARE, DEV), ships):
                 (pki / name).write_bytes((T / f"{k}.pub").read_bytes())
-            (containers / "policy.json").write_text(json.dumps(source.with_rules(BASE_POLICY, SRC)))
+            (containers / "policy.json").write_text(json.dumps(source.with_rules(BASE_POLICY, src)))
             shutil.copytree(T / "rd", containers / "registries.d")
-        (self.root / "rules.json").write_text(json.dumps(source.rules_for(SRC)))
+        (self.root / "rules.json").write_text(json.dumps(source.rules_for(src)))
         rule.RULES, rule.POLICY, rule.FROM_IMAGE = self.root / "rules.json", self.root / "etc/containers/policy.json", self.root / "usr/etc/containers/policy.json"
         rule.ETC, rule.IMAGE_ETC, rule.ROOTS_OWN = self.root / "etc", self.root / "usr/etc", self.root / "none"
         assert not rule.main()
@@ -217,6 +233,7 @@ class Pc:
 
 bad = 0
 REFUSED, NO_KEY = "refused: Source image rejected", "refused: Source image rejected: None of the signatures were accepted"
+WRONG = REFUSED + ": cryptographic signature verification failed"          # skopeo's words when there is only one signature, and it is of another key
 
 
 def expect(what, got, want):
@@ -286,6 +303,38 @@ Registry.blobs[five] = good[:-20]
 expect("half a manifest", now.updates(), "refused")
 Registry.blobs[five] = good
 expect("the right answers again", now.updates(), "loaded 5")
+
+print("\n== D-360: no key for tested versions on GitHub. A and B are the keys of 0.1.6 to 0.1.10; the version after them ships E, F and G, and G is only for the developer builds")
+A_DEV = NAME + "-dev"
+publish("10", "AB", "A", ["10", "stable"])
+publish("20", "EFG", "EA", ["20", "stable"], by_hand=True)
+pc = Pc("10", "AB")
+expect("a PC with version 10 (AB) and version 20, signed by hand with E, and with A too", pc.updates(), "loaded 20")
+pc.starts("20", "EFG")
+expect("... after its start the same version again", pc.updates(), "loaded 20")
+publish("21", "EFG", "E", ["21", "stable"], by_hand=True)
+expect("... and version 21, signed with E alone", pc.updates(), "loaded 21")
+expect("a PC with version 10 does not get version 21, so A has to sign along", Pc("10", "AB").updates(), WRONG)
+publish("22", "EFG", "F", ["22", "stable"], by_hand=True)
+expect("version 22, signed with the new spare F", pc.updates(), "loaded 22")
+publish("66", "AB", "A", ["66", "stable"])
+expect("a thief has A, the key that was on GitHub, and signs version 66: a PC with version 20", pc.updates(), NO_KEY)
+expect("... a PC with version 10 still takes it", Pc("10", "AB").updates(), "loaded 66")
+publish("67", "EFG", "G", ["67", "stable"])
+expect("a thief has G, the key for developer builds, and signs version 67 as a tested version: a PC with version 20", pc.updates(), NO_KEY)
+expect("... a PC with version 10", Pc("10", "AB").updates(), NO_KEY)
+publish("d1", "EFG", "GA", ["latest"], name=A_DEV)
+expect("the first developer build with these keys, signed with G and A: a PC on an older developer build (AB)", Pc("10", "AB").updates(":latest", A_DEV), "loaded d1")
+expect("... a PC with version 20", pc.updates(":latest", A_DEV), "loaded d1")
+publish("d2", "EFG", "G", ["latest"], name=A_DEV)
+expect("the next one, signed with G alone: a PC with version 20", pc.updates(":latest", A_DEV), "loaded d2")
+expect("... a PC with version 10 does not get it, and has to take the tested version first", Pc("10", "AB").updates(":latest", A_DEV), WRONG)
+d2 = Registry.tags[f"{A_DEV}:latest"]
+sig = d2.replace(":", "-") + ".sig"
+Registry.tags[f"{NAME}:stable"], Registry.tags[f"{NAME}:{sig}"] = d2, Registry.tags[f"{A_DEV}:{sig}"]
+expect("that developer build with its signature under the address of the tested versions", pc.updates(), WRONG)
+Registry.tags[f"{NAME}:stable"] = Registry.tags[f"{NAME}:21"]
+expect("... and version 21 there again", pc.updates(), "loaded 21")
 
 server.shutdown()
 for f in T.glob("*.private"):

@@ -49,7 +49,7 @@ THEORETICAL ([definitions](status.md#verification-levels)). Numbers such as E-06
   publishes platform requirements for these paths, so TGOS checked only what Proton itself needs (VIRTUAL). Two of the 71 were
   started on TGOS, Goose Goose Duck and Unturned, and none was played to the end of a match.
 - **Protection of the update signing key.** A push to `dev` runs code from the pushed commit with the key, so whoever has push
-  rights or a stolen push token can use it. Both private keys are still on the development PC
+  rights or a stolen push token can use it. The way out is built and waits for steps by hand ([D-360](decisions.md#d-360), [guide](update-keys.md)). Both private keys are still on the development PC
   ([KI-13 and KI-14](known-issues.md#security-residual-risks), [threat model](threat-model.md)).
 
 Open faults and residual risks are in [known-issues.md](known-issues.md).
@@ -65,7 +65,8 @@ Open faults and residual risks are in [known-issues.md](known-issues.md).
   (`mitigations=off`, `iommu=pt`) fail the check on purpose ([protected-gaming-mode.md](protected-gaming-mode.md)).
 - **Status check.** `sudo tgos status` judges the running start and says what to change. The verdict counts 12 checks for Epic's
   published requirements, the measured kernel command line (K-6), the runtime enforcement of Protected Gaming Mode (PM-2) and,
-  since 0.1.9, the kernel and initrd of a published release (K-10, [D-106](decisions.md#d-106)).
+  since 0.1.9, the kernel and initrd of a published release (K-10, [D-106](decisions.md#d-106)). In the version after 0.1.10 a start
+  that does not carry TGOS's mark is not met ([D-330](decisions.md#d-330)).
 - **Attestation.** `tgos attest` sends evidence signed by the TPM to a separate verifier in pure Python, `tgos verifier`. It
   checks the TPM's certificate, the quote and the boot log, and signs its result
   ([attestation-protocol.md](attestation-protocol.md)).

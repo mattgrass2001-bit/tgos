@@ -1,0 +1,38 @@
+a whole TGOS, check. VIRTUAL. 2026-12-23 17:55:45Z
+State: idle
+BootedDeployment:
+* ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+                   Digest: sha256:761f5c952b9dcb8c35d40626e052f0b686668672b9019665ccd64925ada48dbf
+                  Version: 45.20261221-tgos.0.1.10 (2026-12-21T04:44:46Z)
+7.3.9-ogc1.1.fc45.x86_64
+Current boot: protected
+Next boot:    the boot menu settings are readable by root only here: run `sudo tgos mode status`
+  available: tgos-general-0: TGOS (Bazzite-based) (ostree:0) - General (developer) mode
+BOOT_IMAGE=(hd0,gpt2)/boot/ostree/default-5715788e1bbca69da4c5e940a3d0c0a817cb46905bf96e5baba2677c357a7e21/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=66e769df-f057-4e83-a4a0-08788dafebb3 rw boot=UUID=19dbda41-e2f3-416d-8ed4-ee55c8807fe5 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_data module_blacklist=ryzen_smu tgos.mode=protected rootflags=subvol=root console=tty0 console=ttyS0 bluetooth.disable_ertm=1 tsc=directsync ostree=/ostree/boot.1/default/5715788e1bbca69da4c5e940a3d0c0a817cb46905bf96e5baba2677c357a7e21/0
+rules: 8639 switches, 9740 that never turn after the start, 10933 static calls, 163627 functions
+check: code 25268 KiB, constants 19480 KiB
+nothing for a minute: done; let through: netstamp_needed_key 132
+nothing for a minute, the time service off: done; let through: netstamp_needed_key 132
+tgos status: done
+a second login: done
+a sandboxed program (bwrap): done
+a unit with its own network rules: done
+the network again: done
+the firewall again: done
+a USB stick is put in and taken out: failed (None)
+drivers are loaded (loop, dummy): done
+a file system is mounted: done
+another profile of TuneD, and back: done
+a CPU goes and comes back, as in every sleep: done
+a scheduler of sched_ext (scx_bpfland) for ten seconds: internal-error; let through: __SCT__tp_func_sched_wakeup 3, __SCK__tp_func_sched_wakeup 9, __tracepoint_sched_wakeup+0x8 9, __SCT__tp_func_sched_wakeup_new 3, __SCK__tp_func_sched_wakeup_new 3, __tracepoint_sched_wakeup_new+0x8 3, __SCT__tp_func_sched_switch 3, __SCK__tp_func_sched_switch 3, __tracepoint_sched_switch+0x8 3, __SCT__tp_func_bpf_trace_printk 3, __SCK__tp_func_bpf_trace_printk 6, __tracepoint_bpf_trace_printk+0x8 6; refused: 4b1544 cc no switch and no static call is here
+  error: kvm run failed Bad address; RDI=000074e73fc4e544; RIP=ffffffff96d5027f
+check: code 25268 KiB, constants 19480 KiB
+the desktop starts: done; let through: netstamp_needed_key 264, __cfs_bandwidth_used 72
+the time service again: done
+sleep and back: done; let through: freezer_active 180, netstamp_needed_key 1254
+at the end: running
+[   89.481192] [drm:virtio_gpu_dequeue_ctrl_func [virtio_gpu]] *ERROR* response 0x1203 (command 0x104)
+[   89.987567] [drm:virtio_gpu_dequeue_ctrl_func [virtio_gpu]] *ERROR* response 0x1203 (command 0x105)
+[   89.987596] [drm:virtio_gpu_dequeue_ctrl_func [virtio_gpu]] *ERROR* response 0x1203 (command 0x103)
+[   89.987600] [drm:virtio_gpu_dequeue_ctrl_func [virtio_gpu]] *ERROR* response 0x1203 (command 0x104)
+[   90.203452] [drm:virtio_gpu_dequeue_ctrl_func [virtio_gpu]] *ERROR* response 0x1203 (command 0x105)

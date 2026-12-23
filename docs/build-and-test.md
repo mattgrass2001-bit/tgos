@@ -251,9 +251,9 @@ their logs hold the player's name and ids and are never published as they are), 
 | `lab/release-all.sh` | `--from SNAPSHOT [--start-at STEP] [--stages LIST]` | the whole release |
 | `lab/release-build.sh` | `[--skip-tests] [--skip-nvidia]` | step 1; `evidence/M4/VERSION/` |
 | `lab/release-test.sh` | `VERSION --from SNAPSHOT [--vm VM] [--stages update,fallback,runtime,suite,leave,nvidia]` | step 2; `evidence/M5/VERSION/`, `evidence/M6/tgos-dev-VERSION/` |
-| `lab/release_judge.py` | `update\|negative\|fallback\|leave\|nvidia\|suite\|build\|deployments ...` | decides each stage from the facts the scripts recorded |
+| `lab/release_judge.py` | `update\|negative\|fallback\|leave\|nvidia\|suite\|restarts\|stages\|build\|deployments ...` | decides each stage from the facts the scripts recorded; `update` and `nvidia` need `--build evidence/M4/VERSION/release.txt`, which names the images that the VM has to run |
 | `lab/record-deployments.sh` | `VM FILE` | runs a copy of `tools/deployments.py read` in a running VM and keeps its JSON in FILE (E-284); `lab/release-test.sh` and `lab/image-install-test.sh` call it |
-| `lab/github-scripts-test.sh` | `[--scripts DIR] [--out FILE]` | runs the scripts that sign and publish on GitHub against a throw-away registry; `evidence/M4/VERSION/github-scripts.txt` |
+| `lab/github-scripts-test.sh` | `[--scripts DIR] [--tools-root DIR] [--out FILE]` | runs the scripts that sign and publish on GitHub against a throw-away registry, with keys made for it, also a version signed by hand and a change of keys; `--tools-root`: take `skopeo` from an unpacked base instead of the lab's tool image; `evidence/M4/VERSION/github-scripts.txt` |
 | `lab/github-update-test.sh` | `OLD-UNATTENDED-ISO [--by-itself]`, or `--installed VM [--by-itself]` | deletes `tgos-iso`, installs the previous version in it and lets it update from GitHub's registry; with `--installed`, VM has the previous version already; `evidence/M5/VERSION/github-update.txt` |
 | `lab/github-nvidia-test.sh` | `[VM]` (`tgos-iso`) | `ujust tgos-updates nvidia` from GitHub, and back; `evidence/M5/VERSION/github-nvidia.txt` |
 | `lab/bazzite-switch-test.sh` | `[STOCK-UNATTENDED-ISO]` | deletes `tgos-iso`, installs a stock Bazzite in it (builds that ISO if none is given) and runs `tools/switch-from-bazzite.py` as guide §2.1 says, with a refused switch under other keys, and back with `bootc rollback`; `evidence/fixes/first-boot/bazzite-switch.txt`; its first run passed (E-147, VIRTUAL) |
@@ -264,7 +264,7 @@ their logs hold the player's name and ids and are never published as they are), 
 | `lab/stop-an-update.py` | `tight`, `rounds N KIND`, `restart N KIND`, `walk`, `listen`, `who`; root, inside the VM | what the case `an-update-is-stopped-while-it-is-loaded` runs in its PC: it stops an update in the moment when the kernel switches fs-verity on for its largest file, or has just been given all of it (KI-285). Not for a real PC: it fills the disk and restarts |
 | `lab/long-run.py` | `part KEPT HOURS ALL_HOURS [--every 60]` | days without a restart (case 5.13) on machines that last a few hours each: at the end of a part the VM stands still, and its memory goes into a file for the next one ([Runs longer than a job](#runs-longer-than-a-job)) |
 | `lab/install-cases.py` | `list`, or `run [--iso ISO] CASE...\|all` | the cases that install (3.1, 3.2, 3.3, 3.5, 5.3, 9.12, 11.10): the unchanged ISO as a USB stick in the VM `tgos-install`, which it makes anew for each case, and the answers on a second drive with the label `OEMDRV`; `evidence/edge-cases-1.0/vm/CASE.txt`, pictures of the screen beside it |
-| `lab/key-cases.py` | `make STORE ROOT`, `run STORE [--from SNAPSHOT] CASE...\|all` | the cases that change the update keys (9.4 to 9.8, 9.1): `make` makes four signing keys and ten small versions on the unpacked image ROOT, `run` serves them to `tgos-dev`, which must have version `one`. The project's own keys are never used |
+| `lab/key-cases.py` | `make STORE ROOT`, `run STORE [--from SNAPSHOT] CASE...\|all` | the cases that change the update keys (9.4 to 9.8, 9.1): `make` makes the signing keys and small versions on the unpacked image ROOT, `run` serves them to `tgos-dev`, which must have version `one`. The project's own keys are never used |
 | `lab/github/run.sh` | `machine`, `ready TAG CASE...`, `cases CASE...` | the three scripts above on one of GitHub's machines ([The lab on GitHub's machines](#the-lab-on-githubs-machines)). LAB ONLY: it changes the machine it runs on |
 | `lab/updates-back-test.sh` | `--from SNAPSHOT [IMAGE]` | reverts `tgos-dev` to SNAPSHOT (for example `m6-protected-0.1.8`; the snapshot is kept), serves two versions made from IMAGE (default `localhost/tgos:dev`, which must have `back`: 0.1.8's candidate 4 has none; GitHub's developer build has it) one after the other at one lab address, and runs `ujust tgos-updates back` in six cases: the newer version running, the daily update after it (and back while it runs), the older version starting next, the newer one started once from the boot menu, "try it once more", and the older one started from the boot menu; a seventh case restarts the VM while the daily update still runs after bootc loaded the skipped version, with rpm-ostree's service ended (E-173, D-086); an eighth publishes a third version that fails a lab-only health check, lets greenboot go back by itself and checks that the next daily update removes it again (E-087, D-036); `evidence/fixes/updates-back/lab-TAG/vm.txt` (TAG: IMAGE's); ran once on 2026-12-15 (VIRTUAL, E-170): 81 checks ok, 3 failed (case 1's line order, and KI-116 in cases 7 and 8; [record](../evidence/fixes/updates-back/README.md#the-lab-run-virtual-2026-12-15)); again on 2026-12-15 on `dev` at `ca69862` with E-178's fixes (VIRTUAL, E-201): 88 of 88 checks ([record](../evidence/fixes/updates-back/e201/README.md)) |
 | `lab/rpmostree-shutdown-test.sh` | `--from SNAPSHOT [--guide] [IMAGE] [PACKAGE]` | reverts `tgos-dev` to SNAPSHOT, serves two versions made from IMAGE (default `localhost/tgos:0.1.8`) at the lab address `tgos:rpmostree-test`, layers PACKAGE (default `cowsay`) so that the daily update takes rpm-ostree's path, lets greenboot take the later version back, and then restarts the VM while the daily update holds that version loaded, up to four times until greenboot's shutdown unit names it; it watches the next two starts (KI-116, D-089) | `evidence/fixes/rpmostree-shutdown/IMAGE-TAG[-guide]/vm.txt`; ran on 2026-12-15 (VIRTUAL, E-202): 0.1.8 made the failed version the default again, `dev` at `ca69862` passed; with `--guide` it then follows the guide's way out for 0.1.8 (E-203: it worked, [record](../evidence/fixes/rpmostree-shutdown/0.1.8-guide/README.md)) ([record](../evidence/fixes/rpmostree-shutdown/README.md)) |
@@ -272,7 +272,9 @@ their logs hold the player's name and ids and are never published as they are), 
 | `lab/takeback-image.sh` | `OLD-TAG FLOOR` | builds OLD-TAG's code on its own base, dated FLOOR, and pushes it signed to the lab registry as `tgos:VERSION-floor`; `evidence/M5/takeback/OLD-TAG/`; ran on 2026-12-15 (VIRTUAL, E-200) |
 | `lab/count-starts-test.sh` | `--from SNAPSHOT [IMAGE]` | reverts `tgos-dev` to SNAPSHOT, serves three versions made from IMAGE (default `localhost/tgos:dev`, which must have `tgos-failed-updates arm`) at the lab address `tgos:count-test`: one with, LAB ONLY, `systemd.unit=emergency.target` in its kargs.d, whose every start is reset from outside, and one that a lab-only health check fails; checks greenboot's count of starts with `arm` (KI-10, D-112, E-224) and the order at the shutdowns | `evidence/fixes/count-starts/lab-TAG/vm.txt` (TAG: IMAGE's); ran on 2026-12-15 (VIRTUAL, E-204): PASS, 31 checks ([record](../evidence/fixes/count-starts/vm-e204/README.md)) |
 | `tools/unpack-base.py` | `FOLDER [desktop\|nvidia]` | downloads the base pinned in `lab/bases.sh` from its registry, checks every part against the digest and unpacks it (11 GB, up to 15 GB while it runs, about a minute; in FOLDER.partial until it is complete), so that a check can read or run the base's files without a PC or the lab (E-290). Links that lead out of FOLDER may arrive as plain files, and `tar` says so |
-| `tools/tested-images.py` | `show VERSION NAME`, `keys VERSION`, `before VERSION`, `add VERSION NAME=DIGEST...`, `shipped` | reads and writes `release/tested-images.json` |
+| `tools/tested-images.py` | `show VERSION NAME`, `keys VERSION`, `before VERSION`, `add VERSION NAME=DIGEST...`, `pcs VERSION`, `shipped`, `shipped-dev` | reads and writes `release/tested-images.json` |
+| `tools/update-keys.py` | `make`, `sign VERSION DIGEST DIGEST`, `check`, `finish` | **only the maintainer, by hand** (CONTRIBUTING.md, rule 6): the private keys for updates, on two USB sticks. It asks at a terminal and refuses to run without one. [The guide](update-keys.md) |
+| `tools/new-update-keys.py` | `[--check]` | puts the public keys of `release/update-keys.json` into the image, `data/update-source.json` and `tools/switch-from-bazzite.py`; only when each has a good proof and the source has a version number that is not published yet ([D-360](decisions.md#d-360)) |
 | `tools/deployments.py` | `read [--sysroot DIR]`, `add --image NAME --release VERSION (--sysroot DIR [--deployment ID] \| --cfs-sha256 HEX)`, `verify` | reads the deployments of a system; writes `data/reference/deployments.json` ([Publishing a version](#publishing-a-version) step 4) |
 | `tools/kernelmodules.py` | `read IMAGE@sha256:... \| --root DIR`, `add --image NAME [--release VERSION] (IMAGE@sha256:... \| --root DIR)`, `withdraw --kernel KERNEL [--module PATH] --reason TEXT`, `verify` | reads every kernel module of an image (registry layers checked against their digests, or a mounted build); writes `data/reference/kernel-modules.json` for K-12 ([Publishing a version](#publishing-a-version), [D-133](decisions.md#d-133)); `withdraw` marks one listed module (or a kernel's whole list) as withdrawn, with the reason ([D-134](decisions.md#d-134)) |
 
@@ -450,8 +452,8 @@ keys keys all
 | `published-VERSION` (alone, no cases after it) | a PC with that published version, which then uses GitHub's real registry: `lab/github-update-test.sh` and `lab/github-nvidia-test.sh`, step 7 of [Publishing a version](#publishing-a-version). The branch must have the version that `stable` gives |
 | `on-this-build` | a PC with the whole image, built on that machine from this branch on the desktop base of `lab/bases.sh`, which comes in with Universal Blue's signature only: for a new base, before it is on `dev`. The digest differs from GitHub's build |
 | `memory` | no PC: a small VM with the Bazzite base's kernel that runs out of memory while stand-ins for a game and the desktop draw frames, for each `SCENARIO.SETTING` that follows ([bench/memshort/run.py](../bench/memshort/run.py)) |
-| `kernel-layer [ROUNDS]` | no PC: a small VM with the base's kernel whose code is sealed from outside, while a stand-in for a broken-into kernel tries to change it, and what the seal costs ([lab/kernel-layer/run.py](../lab/kernel-layer/run.py), E-571, E-573) |
-| `kernel-layer-whole [audit] [seal]` | a PC with the newest developer build, whose kernel is watched or sealed from outside while ordinary things are done ([lab/kernel-layer/whole.py](../lab/kernel-layer/whole.py), E-572) |
+| `kernel-layer [ROUNDS]` | no PC: a small VM with the base's kernel whose code is sealed from outside, or whose changes are checked one by one, while a stand-in for a broken-into kernel tries to change it, and what that costs ([lab/kernel-layer/run.py](../lab/kernel-layer/run.py), E-571, E-573, E-575) |
+| `kernel-layer-whole [audit] [seal] [check]` | a PC with the newest developer build, whose kernel is watched, sealed or checked from outside while ordinary things are done ([lab/kernel-layer/whole.py](../lab/kernel-layer/whole.py), E-572, E-576) |
 | `to-this-build` | a PC with the newest developer build, and a registry with the image built from this branch, for the cases marked `--before`: the update across a change of the base |
 | `to-this-build-from-VERSION` | the same, but the PC has that published version: the update of a PC that skipped the versions between |
 | `compare-bases VERSION` | no PC: the two Bazzite bases of that version against those of this branch (`lab/compare-bases/`); the output is in the log, packed |
@@ -593,7 +595,9 @@ bash lab/suite/run-suite.sh --target tgos-bootc --vm tgos-dev --out evidence/M6/
 ```
 
 Last run: 2026-12-15 in the release run of 0.1.8 (container lab, E-144): 30 pass, 5 cannot run in a VM lab, in about 10
-minutes ([report](../evidence/M6/tgos-dev-0.1.8/security-report.md), [log](../evidence/M5/0.1.8/suite.log)). By hand, take a
+minutes ([report](../evidence/M6/tgos-dev-0.1.8/security-report.md), [log](../evidence/M5/0.1.8/suite.log)). In a release
+`lab/release_judge.py suite` wants a result for each of the 35 names, no failure, no error, and no passed test that left a part of its
+attack out ([D-370](decisions.md#d-370)). By hand, take a
 snapshot of the stopped VM first and give `--revert-to` that name (the suite reverts the VM to it at the end) and `--out` a
 new folder: the default `--out` is `evidence/M6`, whose files are records of the Fedora prototype. The script needs root; the
 lab shell is root.
@@ -654,10 +658,12 @@ bash lab/release-all.sh --start-at STEP          # STEP 3, 4 or 5
   they must also be the ones that passed step 2.
 - When one stage of step 2 failed because of a fault of the test itself, `--start-at 2 --stages suite` (or another list of
   stages) runs only that stage again, on the same images. Step 2 has then passed when the last run of every stage on this build
-  passed: `lab/release_judge.py stages` reads all runs in `evidence/M5/VERSION/summary.txt` and writes `judged-stages.txt`. Say in the
+  passed: `lab/release_judge.py stages` reads all runs in `evidence/M5/VERSION/summary.txt` and writes `judged-stages.txt`. A run counts
+  when it began after the build, and a stage after `update` only on the VM whose `update` ran last. Say in the
   release record which stage ran twice, and why. A stage that failed because of the image needs a new image, so step 1. After
   `update` has run again, the stages after it have to run again too (they start from its snapshot). The suite's earlier results are
   kept in `evidence/M6/VM-VERSION-earlier-N/`.
+- A build made with `lab/release-build.sh --skip-tests` cannot be continued: `release.txt` has to name the unit tests that passed.
 - A continuation starts the lab registry again, and the verifier from the code that step 1 froze.
 - The judgement of the installation and steps 5 and 6 run in every continuation.
 
@@ -691,8 +697,8 @@ those digests. The images are at `ghcr.io/OWNER/tgos` and `ghcr.io/OWNER/tgos-nv
 
 | Event | Jobs | Result |
 |---|---|---|
-| a pushed tag `vX.Y.Z` | `build tgos`, `build tgos-nvidia`: each image built and compared; it must equal the tested digest, or nothing is published; uploaded unsigned as `NAME:build-RUN`. Then `sign and publish`: signs exactly the tested digests as `NAME:VERSION`, and checks that a PC with this version and one with the version before accept the signature, and that another key is refused | `tgos:VERSION`, `tgos-nvidia:VERSION`, signed. No PC follows them yet |
-| "Run workflow" by hand with `version` | `give VERSION to all PCs`: for each image, that a PC without a login can read it, that it is the tested digest, and that its signature is accepted with that version's keys and with those of the version that `stable` gives now; then both are copied to `:stable` | every installed PC takes it with its daily update |
+| a pushed tag `vX.Y.Z` | `build tgos`, `build tgos-nvidia`: each image built and compared; it must equal the tested digest, or nothing is published; uploaded unsigned as `NAME:build-RUN`. Then `sign and publish`: signs exactly the tested digests as `NAME:VERSION`, and checks that the PCs of this version and of every version before accept the signature, and that another key is refused. A version that ships other keys than 0.1.10 must be signed by hand first ([D-360](decisions.md#d-360), [step 3](#publishing-a-version)): until `release/signatures/VERSION.json` is on `dev`, the job stops and says so | `tgos:VERSION`, `tgos-nvidia:VERSION`, signed. No PC follows them yet |
+| "Run workflow" by hand with `version` | `give VERSION to all PCs`: for each image, that a PC without a login can read it, that it is the tested digest, and that its signature is accepted with that version's keys and with those of the version that `stable` gives now (going back past a change of keys only warns, D-360), and a warning for every earlier version whose PCs refuse it; then both are copied to `:stable` | every installed PC takes it with its daily update |
 | "Run workflow" by hand without `version` | `build tgos`, `build tgos-nvidia`: built and compared, nothing uploaded | a trial build |
 | a push to `dev` | the builds, uploaded unsigned as `NAME-dev:build-RUN`; then `publish the developer build`: signed as `NAME-dev:latest` and `NAME-dev:gCOMMIT` | developer builds, untested |
 | a pull request into `dev` or `main` from a branch of this repository that changes the image (`image/`, `src/`, `data/`, `packaging/`, the build scripts) | `.github/workflows/image-check.yml`: `build tgos`, `build tgos-nvidia` with every check of the image build (`rollback-check.py`, `udev-check.py`, ...), read access only, no secret, nothing uploaded (since 2026-12-15, E-133) | a pull request whose image does not build shows a failed check |
@@ -704,9 +710,10 @@ those digests. The images are at `ghcr.io/OWNER/tgos` and `ghcr.io/OWNER/tgos-nv
 
 Runs for tags and runs by hand go one at a time. Pushes to `dev` have a group of their own, in which a newer push cancels
 the run of an older one. The image checks have a group for each pull request and each `release/...` branch, in which a newer
-push to the same one replaces its run. The only secret is `TGOS_SIGNING_KEY` (its first line the passphrase, then the private key), used
-by `sign and publish` and by `publish the developer build`. It is the maintainer's ([CONTRIBUTING.md](../CONTRIBUTING.md), rule 6); what to
-do if it is lost or stolen stands in the workflow's header. The settings of the repository since 2026-12-11: `main` cannot be
+push to the same one replaces its run. The only secret so far is `TGOS_SIGNING_KEY` (its first line the passphrase, then the private key), used
+by `sign and publish` and by `publish the developer build`. `TGOS_DEV_SIGNING_KEY`, for the developer builds only, is to take its place
+([D-360](decisions.md#d-360)). Both are the maintainer's ([CONTRIBUTING.md](../CONTRIBUTING.md), rule 6). Which key is where, and what to
+do if one is lost or stolen, is in [update-keys.md](update-keys.md). The settings of the repository since 2026-12-11: `main` cannot be
 deleted or rewritten, version tags can never be moved or deleted, workflows may use only GitHub's own actions, pinned by
 commit, and the default token reads only. No rule requires a pull request
 ([record](../evidence/M4/0.1.7/github-protections-2026-12-11.txt)).
@@ -756,6 +763,14 @@ it, then `verify`. It withdraws the digests the path has in the list then; a fix
 withdrawn. K-12 names the module and the reason wherever a start read it ([D-134](decisions.md#d-134)). Commit it to `dev`
 and `main`: a verifier acts on it once its own list has it, and a PC's `tgos status` with its next update.
 
+The notes, `release/notes-VERSION.md`, name the hardware that nothing was shown on, as the criteria for [0.9](release-criteria-0.9.md) and
+[1.0](release-criteria-1.0.md) promise. For the versions after 0.1.10 `tests/test_release_notes.py` wants this paragraph on one line:
+
+> **Not shown on real hardware:** the NVIDIA edition with an NVIDIA card, PCs with an AMD processor, PCs with a separate TPM chip.
+
+They are the rows of the [equipment matrix](physical-validation.md#equipment-matrix-minimum) without a record of a real PC. When one gets its first record, take
+it out here, in the test's `KINDS` and in the next notes.
+
 1. Commit the evidence of the release run and `release/tested-images.json` (for 0.1.7: 09bf0bb). From then until the tag is
    pushed, change nothing that goes into the images or their build (`image/`, `src/`, `data/`, `packaging/`,
    `lab/image-build.sh`, `lab/lib.sh`, `lab/bases.sh`, `lab/ublue-os.pub`): GitHub must build exactly what the lab tested.
@@ -774,6 +789,12 @@ and `main`: a verifier acts on it once its own list has it, and a PC's `tgos sta
    For 0.1.7, run 48599177880 signed both images; its jobs' lines run from 16:57 to 17:13 UTC. The tags of 0.1.6 and 0.1.7 were
    each moved once, to a commit that fixed the publishing scripts or the workflow (E-054, E-059). That is no longer possible:
    a fault in the tagged commit now needs a new commit and a new version.
+
+   **From the first version with new keys on ([D-360](decisions.md#d-360)):** (**[UNTESTED]** with a real version) the job `sign and publish` stops, because the version is
+   not signed yet. Give the maintainer both whole digests: the lines `tgos=sha256:...` and `tgos-nvidia=sha256:...` at the end of the release run's log, below "6. the digests for GitHub". Take them on the PC that ran it,
+   noted before the push; after a run on GitHub's machines there is no source apart from GitHub ([what that means](update-keys.md#at-every-release-sign-it)). The maintainer runs `sign` from
+   the working stick ([guide](update-keys.md#at-every-release-sign-it)). Commit the `VERSION.json` it wrote to `release/signatures/` on `dev`, and start
+   "Re-run failed jobs" on the tag's run.
 4. Add the release to `data/reference/boot-files.json` on `dev` before `stable` moves (step 6): a verifier that does not
    know a PC's release gives `not_met` (K-10). Read each image by its digest in `release/tested-images.json`, never by a tag,
    and record that digest as published:
@@ -847,7 +868,7 @@ and `main`: a verifier acts on it once its own list has it, and a PC's `tgos sta
 An installed PC looks at `stable` once a day. **To take a bad version back, publish the older content as a new version with a
 higher number.** From the version after 0.1.10 on, a PC does not take a version with a lower number by itself
 ([D-304](decisions.md#d-304)). A run by hand with an older version still helps at once: it keeps the bad version from the PCs that do
-not have it yet. It also takes PCs with 0.1.10 or an earlier version back, except two kinds of
+not have it yet. Start it on `dev` or on the newer version's tag: the list in the older tag does not know the newer version. It also takes PCs with 0.1.10 or an earlier version back, except two kinds of
 PC that the workflow's header and [install-and-recovery.md §6](install-and-recovery.md#6-updates) name. On GitHub this has
 never been done **[UNTESTED]**; it was shown with the real programs against a test registry (E-055,
 [record](../evidence/fixes/updates/taken-back/README.md)).
@@ -890,7 +911,8 @@ python3 -I tools/bootfiles.py verify
 
 Each `NEW_..._BASE` is the pinned reference from `lab/bases.sh` (`ghcr.io/ublue-os/bazzite@sha256:...`). `--registry` streams
 only the kernel and initramfs layers, and for a TGOS image also the layers TGOS's own build added (E-257, [record](../evidence/fixes/registry-own-layers/README.md));
-Bazzite's layers are zstd, so the `zstd` command must be installed. It checks every digest; `--root DIR` reads a mounted image instead (`podman image mount`). Both also read the kernel's
+Bazzite's layers are zstd, so the `zstd` command must be installed. It checks every digest; `--root DIR` reads a mounted image instead (`podman image mount`). `add` also reads from the
+initramfs whether it writes the security state into the TPM's record (`records_state`, [D-331](decisions.md#d-331)). Both also read the kernel's
 `usr/lib/modules/<version>/config`: `add` refuses a kernel built with an initramfs, kernel parameters or a boot
 configuration of its own, because K-10's D-125 rule does not hold for it, and the image build stops on such a kernel too
 (E-254, [record](../evidence/fixes/ki150/README.md#the-build-gate-e-254)). The file is taken only when it is the config the
@@ -947,9 +969,11 @@ run `tools/bootfiles.py verify`, and publish a version and a verifier with the c
 
 Every push to `dev` builds both images and publishes them at once, signed and untested, as `tgos-dev:latest` and
 `tgos-nvidia-dev:latest` (also `:gCOMMIT`). That takes about 45 minutes of GitHub's machines (DEVELOPMENT.md section 5a; the
-first good run was 48484399802 for 6a2dccd). Only a PC whose owner chose them follows them (`ujust tgos-updates dev`). They
-are signed with the same key, but a signature names its repository, so no PC accepts a developer build under the names `tgos`
-or `tgos-nvidia` ([data/update-source.json](../data/update-source.json)).
+first good run was 48484399802 for 6a2dccd). Only a PC whose owner chose them follows them (`ujust tgos-updates dev`). A
+signature names its repository, so no PC accepts a developer build under the names `tgos`
+or `tgos-nvidia` ([data/update-source.json](../data/update-source.json)). Up to 0.1.10 they are signed with the same key as the tested versions, later with one of their own ([D-360](decisions.md#d-360)). As long as
+GitHub has both keys, it signs each developer build with both, so that PCs with 0.1.6 to 0.1.10 can take it. After that such a PC cannot take one before it runs the version after 0.1.10. So the lab case that starts from an old installer
+(9.12 in [release-criteria-0.9.md](release-criteria-0.9.md)) has to run before `update-keys.py finish`.
 
 ## Physical validation
 

@@ -1,6 +1,6 @@
 {
   "format": "tgos-boot-files/1",
-  "description": "Reference values for the kernel and the initrd of each TGOS release (D-106, check K-10). TGOS boots the kernel of its Bazzite base unchanged. Up to 0.1.8 it booted the base's initramfs too, so one entry covers every image built on that base; since 0.1.9 it builds its own (D-115, image/build/build-initramfs.sh). vmlinuz_authenticode_sha256 is what PCR 4 holds for the kernel, vmlinuz_sha256 and initrd what GRUB measures into PCR 9. Written by tools/bootfiles.py from the published images' files; a non-empty 'withdrawn' refuses an entry.",
+  "description": "Reference values for the kernel and the initrd of each TGOS release (D-106, check K-10). TGOS boots the kernel of its Bazzite base unchanged. Up to 0.1.8 it booted the base's initramfs too, so one entry covers every image built on that base; since 0.1.9 it builds its own (D-115, image/build/build-initramfs.sh). vmlinuz_authenticode_sha256 is what PCR 4 holds for the kernel, vmlinuz_sha256 and initrd what GRUB measures into PCR 9. Written by tools/bootfiles.py from the published images' files; a non-empty 'withdrawn' refuses an entry. 'records_state' (D-331) is read from the initramfs: whether it holds TGOS's program that measures the PC's security state into PCR 11; 'report_refusal' is the day from which a PC with an older initrd no longer passes on its own report of that state (src/tgos/policy/refusal.py).",
   "entries": [
     {
       "image": "tgos",
@@ -23,7 +23,13 @@
         "ghcr.io/mattgrass2001-bit/tgos@sha256:6f0df29a09950a0e76e1b9409467933d1678f872b2b90b7731be5f293441532e",
         "ghcr.io/mattgrass2001-bit/tgos@sha256:2f3b51216dadbe918aed5335729beeba2026ec08b0cd77e66478d166a19b3822"
       ],
-      "withdrawn": ""
+      "withdrawn": "",
+      "records_state": false,
+      "report_refusal": {
+        "from": "2027-01-21",
+        "release": "0.1.9",
+        "stable_since": "2026-12-22"
+      }
     },
     {
       "image": "tgos-nvidia",
@@ -46,7 +52,13 @@
         "ghcr.io/mattgrass2001-bit/tgos-nvidia@sha256:c688e5b281e9a2061b1992f59b6fd6c2001cb604639d03184ae04c4e76a9a074",
         "ghcr.io/mattgrass2001-bit/tgos-nvidia@sha256:aa0e9781e7fe7ab8e62a85df2de97b495fa03e8e26dd2779e44d0120fcae5177"
       ],
-      "withdrawn": ""
+      "withdrawn": "",
+      "records_state": false,
+      "report_refusal": {
+        "from": "2027-01-21",
+        "release": "0.1.9",
+        "stable_since": "2026-12-22"
+      }
     },
     {
       "image": "tgos",
@@ -67,7 +79,13 @@
       "published_images": [
         "ghcr.io/mattgrass2001-bit/tgos@sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73"
       ],
-      "withdrawn": ""
+      "withdrawn": "",
+      "records_state": false,
+      "report_refusal": {
+        "from": "2027-01-21",
+        "release": "0.1.9",
+        "stable_since": "2026-12-22"
+      }
     },
     {
       "image": "tgos-nvidia",
@@ -88,7 +106,13 @@
       "published_images": [
         "ghcr.io/mattgrass2001-bit/tgos-nvidia@sha256:c0022207d58f9f22c6ecf0041f5bbcf9562b0e7ce608ce0c585a6ebba4da6f6a"
       ],
-      "withdrawn": ""
+      "withdrawn": "",
+      "records_state": false,
+      "report_refusal": {
+        "from": "2027-01-21",
+        "release": "0.1.9",
+        "stable_since": "2026-12-22"
+      }
     },
     {
       "image": "tgos",
@@ -109,7 +133,8 @@
       "published_images": [
         "ghcr.io/mattgrass2001-bit/tgos@sha256:739541a962cbec927c2d5f45e79c84da82e792b11db83acda05d406ea607ea9c"
       ],
-      "withdrawn": ""
+      "withdrawn": "",
+      "records_state": true
     },
     {
       "image": "tgos-nvidia",
@@ -130,7 +155,8 @@
       "published_images": [
         "ghcr.io/mattgrass2001-bit/tgos-nvidia@sha256:90dea79ce647222cec51689e31008bd5eb5676207f88a5756dde6601075758bb"
       ],
-      "withdrawn": ""
+      "withdrawn": "",
+      "records_state": true
     },
     {
       "image": "tgos",
@@ -148,8 +174,11 @@
       "releases": [
         "0.1.10"
       ],
-      "published_images": [],
-      "withdrawn": ""
+      "published_images": [
+        "ghcr.io/mattgrass2001-bit/tgos@sha256:221fb451b233c1b4900556e849d68af84f3297f3976f57afcf1e1df5e10b4319"
+      ],
+      "withdrawn": "",
+      "records_state": true
     },
     {
       "image": "tgos-nvidia",
@@ -167,8 +196,11 @@
       "releases": [
         "0.1.10"
       ],
-      "published_images": [],
-      "withdrawn": ""
+      "published_images": [
+        "ghcr.io/mattgrass2001-bit/tgos-nvidia@sha256:e07207a3777448271fd3c37f17aeac7e45574dd7b1fa9346562b003456a90ebf"
+      ],
+      "withdrawn": "",
+      "records_state": true
     }
   ]
 }

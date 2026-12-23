@@ -1,0 +1,23 @@
+first, systemd's own answer
+  TPM-1  warn    /dev/tpm0 present=True, TPM major version=2; running under qemu, so this TPM is virtual/emulated. Genuineness is only established by remote attestation (EK certificate).
+  VIRT-1 warn    Running under qemu. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.
+  MB-1   pass    Event log replay equals the TPM's PCR 0,1,2,3,4,5,6,7,8,9,14 (SHA-256).
+  MB-2   fail    fewer than two boot applications measured in PCR 4; no boot-loader measurements of the kernel command line (PCR 8) or UKI (PCR 11); event-log structure shows post-boot PCR extension or an ambiguous boot: #17: firmware action 'Calling EFI Application from Boot Option' in PCR 4 after the first boot application (#14) - a boot application returned to the firmware and another boot attempt followed, or PCR 4 was extended after boot: the chain that started the kernel is ambiguous
+
+first, systemd's answer is none
+  TPM-1  pass    /dev/tpm0 present=True, TPM major version=2. Genuineness is only established by remote attestation (EK certificate).
+  VIRT-1 no row
+  MB-1   pass    Event log replay equals the TPM's PCR 0,1,2,3,4,5,6,7,8,9,14 (SHA-256).
+  MB-2   fail    fewer than two boot applications measured in PCR 4; no boot-loader measurements of the kernel command line (PCR 8) or UKI (PCR 11); event-log structure shows post-boot PCR extension or an ambiguous boot: #17: firmware action 'Calling EFI Application from Boot Option' in PCR 4 after the first boot application (#14) - a boot application returned to the firmware and another boot attempt followed, or PCR 4 was extended after boot: the chain that started the kernel is ambiguous
+
+handed on, systemd's own answer
+  TPM-1  warn    /dev/tpm0 present=True, TPM major version=2; running under qemu, so this TPM is virtual/emulated. Genuineness is only established by remote attestation (EK certificate).
+  VIRT-1 warn    Running under qemu. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.
+  MB-1   fail    Replay mismatch in PCR [0, 1, 2, 3, 4, 5, 6, 7, 9]; unreadable PCR [].
+  MB-2   fail    fewer than two boot applications measured in PCR 4; no boot-loader measurements of the kernel command line (PCR 8) or UKI (PCR 11); event-log structure shows post-boot PCR extension or an ambiguous boot: #17: firmware action 'Calling EFI Application from Boot Option' in PCR 4 after the first boot application (#14) - a boot application returned to the firmware and another boot attempt followed, or PCR 4 was extended after boot: the chain that started the kernel is ambiguous; I
+
+handed on, systemd's answer is none
+  TPM-1  pass    /dev/tpm0 present=True, TPM major version=2. Genuineness is only established by remote attestation (EK certificate).
+  VIRT-1 no row
+  MB-1   fail    Replay mismatch in PCR [0, 1, 2, 3, 4, 5, 6, 7, 9]; unreadable PCR [].
+  MB-2   fail    fewer than two boot applications measured in PCR 4; no boot-loader measurements of the kernel command line (PCR 8) or UKI (PCR 11); event-log structure shows post-boot PCR extension or an ambiguous boot: #17: firmware action 'Calling EFI Application from Boot Option' in PCR 4 after the first boot application (#14) - a boot application returned to the firmware and another boot attempt followed, or PCR 4 was extended after boot: the chain that started the kernel is ambiguous; I

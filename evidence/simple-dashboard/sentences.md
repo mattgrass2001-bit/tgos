@@ -44,6 +44,16 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 - Engine: The TPM works, but the firmware's measurement log has no SHA-256 values. Enable the SHA-256 PCR bank in firmware setup (under TPM, Security Device or Trusted Computing) or update the firmware. If Windows with BitLocker is on this PC, have its recovery key ready first.
 - Simple: If Windows is on this PC, first get its BitLocker recovery key (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. The security chip works, but the PC's firmware does not record the start in the form that is needed. Turn on the "SHA-256 PCR bank" in the BIOS settings (under TPM, Security Device or Trusted Computing), or install the newest BIOS.
 
+**key_proof_missing**
+
+- Engine: Update TGOS on the PC being checked to version 0.9 or newer: only then does it send the proof that this verifier asks for. No firmware setting is needed.
+- Simple: Update TGOS on the PC that is checked to version 0.9 or newer. No other setting has to be changed.
+
+**key_proof_failed**
+
+- Engine: Check this PC again. If it fails again, update TGOS and install the newest BIOS from the maker of the board or PC. If it still fails, report the TPM model and the detail to the verifier's operator.
+- Simple: If Windows is on this PC, first get its BitLocker recovery key (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Check this PC again. If it fails again, update TGOS, and install the newest BIOS from the maker of the board or PC. If it still fails, tell the people who run the check the name of the security chip and what is written here.
+
 **no_log**
 
 - Engine: The system has no measurement log of this start (without root it cannot be read: run tgos status with sudo). If this kernel was started by kexec, a fast restart that leaves the firmware out, restart the PC fully. Otherwise the firmware hands over no log: check that the TPM is enabled in firmware setup and that the PC starts in UEFI mode, not CSM or legacy, then update the firmware.
@@ -83,6 +93,36 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 - Engine: Enable the TPM 2.0 (Intel PTT / AMD fTPM / discrete TPM) in firmware setup.
 - Simple: If Windows is on this PC, first get its BitLocker recovery key (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Turn on the TPM 2.0 in the BIOS settings. It is also called Intel PTT or AMD fTPM.
+
+**no_mark_general**
+
+- Engine: Restart into Protected Gaming Mode, the default start of TGOS.
+- Simple: Restart into Protected Gaming Mode, the normal start of TGOS.
+
+**no_mark**
+
+- Engine: Restart into Protected Gaming Mode, the default start of TGOS. If this was the default start of TGOS, its boot entry has lost the protected parameters: run ujust tgos-restore-parameters, then restart. On another system this verifier has no list to compare with, so it cannot say that the start is known.
+- Simple: Restart the PC in the normal way. If this comes back, the normal start of TGOS has lost a protection setting: in Konsole, run `ujust tgos-restore-parameters`. Then restart.
+
+**no_record**
+
+- Engine: Update TGOS to the newest version, restart into Protected Gaming Mode and attest again: the start of version 0.1.9 and later writes this state into the TPM's record. If this stays, report it to TGOS.
+- Simple: Install TGOS's updates and restart in the normal way. Then have the PC checked once more. If this stays, report it to TGOS.
+
+**no_import_word**
+
+- Engine: The default boot entry has lost systemd.import_credentials=no: run ujust tgos-restore-parameters, restart into Protected Gaming Mode and attest again.
+- Simple: The normal start of TGOS has lost a protection setting, and a restart alone does not bring it back. In Konsole, run `ujust tgos-restore-parameters`. Then restart.
+
+**old_grub**
+
+- Engine: Make sure the EFI partition holds that GRUB: `sudo bootupctl status` shows the build there, and `sudo bootupctl update` copies the running version's GRUB to it. On another distribution, install its GRUB update and update the EFI partition's copy the same way.
+- Simple: In Konsole, `sudo bootupctl update` puts the newer boot program in the place that the PC starts from, and `sudo bootupctl status` shows which one is there. Then restart.
+
+**a sentence of one check**
+
+- Engine: This PC's firmware db (as the TPM measured it) lacks Microsoft UEFI CA 2023. While Secure Boot is on, bootupd 0.3.2 then refuses `bootupctl update`, because a new shim that only that certificate signed would not start here, and it writes no new GRUB either (KI-260). From the TGOS version that carries D-217 on, bootloader-update.service still updates GRUB at the next start when every other boot file stays the same [UNTESTED]; on older versions and on other systems nothing updates it here until db holds the certificate. Windows Update adds it on many PCs that also run Windows, a firmware update from the PC's maker may add it, and fwupd can install Microsoft's signed update of db (`fwupdmgr refresh`, then `fwupdmgr update`) where it offers one [UNTESTED].
+- Simple: If Windows is on this PC, first get its BitLocker recovery key (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If that changes nothing: this PC's firmware lacks a newer Secure Boot certificate, and the new boot program may need it. Windows Update brings it on many PCs that also run Windows. In TGOS, `fwupdmgr refresh` and then `fwupdmgr update` in Konsole can bring it, and so can a newer BIOS.
 
 **mok**
 
@@ -258,6 +298,9 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 - Engine (a pattern): `This start carries no TGOS marker\. If it was the default start of TGOS, its boot entry has lost the protected parameters: run ujust tgos-restore-parameters, then restart\.`
 - Simple: Restart the PC in the normal way. If this comes back, the normal start of TGOS has lost a protection setting: in Konsole, run `ujust tgos-restore-parameters`. Then restart.
 
+- Engine (a pattern): `Once an update of this system carries a GRUB with these fixes \(the list names [^()\n]+\), install it\.`
+- Simple: Install TGOS's updates.
+
 - Engine (a pattern): `Remove [^\n:]+? from the default boot entry: (?P<cmd>sudo rpm-ostree kargs [^\n]+?), then reboot\.`
 - Simple: A start option was added to TGOS that weakens the protection. In Konsole, run `{cmd}`. Then restart.
 
@@ -293,13 +336,19 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 ## Warnings about the hardware
 
-**SOFTWARE-TPM: The security chip looks like a software one** It names a maker (IBM) whose code imitated chips use. TGOS saw no virtual machine, so it counts it like a real chip. Only a remote check of its certificate can tell.
+**SOFTWARE-TPM: The security chip looks like a software one** It names a maker (IBM) whose code imitated chips use. That is a sign of a virtual machine, so TGOS does not count it as a real chip.
 
 **AMD-FTPM-ATTEST: The security chip's firmware has a known problem** On Windows it can fail when a game checks it, and the game may then turn off features such as ranked play. Whether it also fails on Linux is not known. Install the newest BIOS from the support page of the PC's or board's maker.
 
 **INTC-302-303: The security chip's firmware may be too old for a game** Activision says that it may need an update for Call of Duty. Install the newest BIOS from the support page of the PC's or board's maker.
 
 **ST-TPM-FAIL: The security chip's firmware has a known flaw** It can give away a secret key by how long it takes to answer (TPM-Fail). Get the update of the TPM's firmware from the PC's maker.
+
+**TPM-REF-CODE: The security chip is missing a security fix** Two flaws of the chip's program became known in August 2026. Somebody with administrator rights on this PC could make the chip vouch for a key that is not in it, so an anti-cheat may refuse this PC. Install the newest BIOS from the support page of the PC's or board's maker. If there is no newer one yet, look again later.
+
+**TPM-REF-CODE-ME: The security chip is missing a security fix** Two flaws of the chip's program became known in August 2026. Somebody with administrator rights on this PC could make the chip vouch for a key that is not in it, so an anti-cheat may refuse this PC. On the support page of the PC's or board's maker, look for the newest BIOS and for an update of "Intel ME" or "CSME", and install what is newer than what the PC has. If there is nothing yet, look again later.
+
+**TPM-REF-CODE-CHIP: The security chip is missing a security fix** Two flaws of the chip's program became known in August 2026. Somebody with administrator rights on this PC could make the chip vouch for a key that is not in it, so an anti-cheat may refuse this PC. Get the update of the TPM's firmware from the PC's or board's maker. If there is none yet, look again later.
 
 **ROCA: The security chip has a weak key** With enough computing power somebody could make software pass as this chip (ROCA), so an anti-cheat may refuse it. No update repairs a key that was made at the factory. Ask the maker of the PC or of the chip for a replacement.
 
@@ -374,6 +423,8 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 - A driver without a valid signature was loaded
 
 - The keys that were added to Secure Boot could not be read
+
+- The PC started with an old boot program that has known security holes
 
 - It shows whether this PC meets the security requirements, as TGOS measured it on this PC. That is not a decision of an anti-cheat's maker or of a game's publisher.
 

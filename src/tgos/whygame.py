@@ -80,6 +80,7 @@ PLAIN = {
     "K-10": ("The system's start files are those of a published TGOS version", "The system's start files are not those of a published TGOS version"),
 }
 WARNED = {"TPM-1": "A TPM 2.0 answers, but nothing shows that it is a real chip", "SB-1": "Secure Boot is on, but its main key is a test key that is publicly known"}
+OLD_LOADER = "The PC started with an old boot program that has known security holes"         # K-1 on a signed GRUB that the list refuses by now (D-332)
 # In a few words, in the order in which a notice names them: first what a player can know and change.
 SHORT = {"SB-1": "Secure Boot", "TPM-1": "the TPM security chip", "IO-1": "the memory protection IOMMU", "PM-2": "Protected Gaming Mode", "K-3": "the kernel lock", "K-4": "the lock against swapping the kernel",
          "K-2": "the lock against unsigned drivers", "K-5": "the guard for kernel programs", "SB-3": "the added Secure Boot keys", "SB-2": "the signatures of the start", "K-1": "the signature of the kernel",
@@ -112,6 +113,8 @@ NOT_OURS = ("These are TGOS's own checks of this PC. The game makes its own chec
             "stopped the game.")
 OURS = "These are TGOS's own checks of this PC, not the game's. The game did not tell TGOS the results of its own."
 VIRTUAL = "This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines."
+SIGNS = ("TGOS sees signs of a virtual machine (the check VIRT-1 names them). In one, the results describe the virtual machine, not a real PC, and anti-cheats may refuse "
+         "virtual machines.")
 IF_YOU = " If you closed the game yourself, it did not fail."
 MORE_THAN_A_RESTART = re.compile(r"(?i)firmware|\bremove\b")      # in the advice for a check that General mode fails anyway
 
@@ -127,9 +130,19 @@ class Checks:
     at: float = 0.0                                          # when they were measured
     warned: list[str] = field(default_factory=list)          # those of `passed` that hold with a warning
     virtual: bool = False                                    # a virtual machine, or a virtual TPM: nothing here describes a real PC
+    by_signs: bool = False                                   # systemd names no virtual machine, TGOS sees signs of one (D-355)
     blind: list[str] = field(default_factory=list)           # those of `failed` that failed only because the measured start options are missing
     restarted: bool = False                                  # there is no result because the game ran before this start of the PC
     rests: dict[str, str] = field(default_factory=dict)      # those of `open` that the engine took back because another check failed, each with that one
+
+    @property
+    def vm(self) -> str:
+        return "TGOS sees signs of a virtual machine" if self.by_signs else "This is a virtual machine"
+
+    @property
+    def not_here(self) -> str:
+        return ("In a virtual machine, play it on a real PC. If this is a real PC, look at the signs that the dashboard's Advanced view lists under VIRT-1." if self.by_signs else
+                "Play it on a real PC. TGOS never pretends to be one.")
 
     @property
     def known(self) -> bool:
@@ -219,6 +232,8 @@ def read_checks(status: object, boot_id: str | None = None) -> Checks:
             if cid in out.failed and r.get("basis") != "runtime" and REMEDIATION["no_cmdline"] in fix and REMEDIATION["unsigned_module"] not in fix:
                 out.blind.append(cid)
     out.virtual = by.get("VIRT-1", {}).get("status") in ("warn", "fail") or verdict.get("state") == "met_on_virtual_tpm"
+    seen = by.get("VIRT-1", {}).get("evidence")
+    out.by_signs = out.virtual and isinstance(seen, dict) and bool(seen.get("signs")) and seen.get("attester_virtualization") in (None, "", "none", "unknown")
     pm1 = by.get("PM-1", {}).get("evidence")
     mode = pm1.get("mode") if isinstance(pm1, dict) else None
     out.mode = mode if isinstance(mode, str) and mode in ("protected", "general", "unmarked") else ""
@@ -252,10 +267,10 @@ def checks_in_short(c: Checks, vm_said: bool = False) -> str:
     total = len(c.passed) + len(c.failed) + len(c.open)
     if not c.known:
         return NO_RESULT[c.restarted]
-    vm = "This is a virtual machine, and anti-cheats may refuse those. " if c.virtual and not vm_said else ""
+    vm = f"{c.vm}, and anti-cheats may refuse those. " if c.virtual and not vm_said else ""
     if not c.failed and not c.open:
         warned = f", {len(c.warned)} of them with a warning" if c.warned and not c.virtual else ""
-        return f"{vm}This {'virtual machine' if c.virtual else 'PC'} passed all {total} of TGOS's own security checks{warned}."
+        return f"{vm}This {'virtual machine' if c.virtual and not c.by_signs else 'PC'} passed all {total} of TGOS's own security checks{warned}."
     said = []
     unproven = c.unproven
     own, unclear = [i for i in c.failed if i not in unproven], [i for i in c.open if i not in unproven]
@@ -268,13 +283,18 @@ def checks_in_short(c: Checks, vm_said: bool = False) -> str:
     return f"{vm}Of TGOS's own {total} security checks of this PC, {len(c.passed)} passed, {words(said)}."
 
 
+def failed_name(c: Checks, i: str) -> str:
+    from .policy.checks import REMEDIATION
+    return OLD_LOADER if i == "K-1" and REMEDIATION["old_grub"] in c.fixes.get(i, "") else PLAIN[i][1]
+
+
 def checks_section(c: Checks, note: str) -> Section:
     if not c.known:
         return Section("Security checks of this PC", [f"{NO_RESULT[c.restarted]} For the checks of now, open the TGOS Security Dashboard, or run: ujust tgos-status"])
     unproven = c.unproven
-    lines = [VIRTUAL] if c.virtual else []
+    lines = [SIGNS if c.by_signs else VIRTUAL] if c.virtual else []
     todo = {i: f". What to do: {fix}" for i, fix in c.fixes.items()}
-    lines += [f"\u2718 Failed: {PLAIN[i][1]} ({i}){todo.get(i, '.')}" for i in c.failed if i not in unproven]
+    lines += [f"\u2718 Failed: {failed_name(c, i)} ({i}){todo.get(i, '.')}" for i in c.failed if i not in unproven]
     lines += [f"? Not proven, because {why}: \"{PLAIN[i][0]}\" ({i})" for i, why in unproven.items()]
     lines += [f"? Not clear: \"{PLAIN[i][0]}\" ({i}){todo.get(i, '')}" for i in c.open if i not in unproven]
     lines += [f"\u2714 Passed, with a warning: {WARNED.get(i, PLAIN[i][0])} ({i}){todo.get(i, '')}" if i in c.warned else f"\u2714 Passed: {PLAIN[i][0]} ({i})" for i in c.passed]
@@ -464,14 +484,14 @@ def _not_ready(f: Facts, found: list[str], asked: list[str], when: str, soon: bo
     c = f.checks
     general = c.mode == "general" and not c.virtual and any(i in OF_THE_MODE for i in [*asked, *(EPIC_NAMES[n][1] for n in (f.ready.failing if found else []) if n in EPIC_NAMES)])
     vm = c.virtual and not found
-    title = ("this is a virtual machine" if vm else "TGOS is in General mode" if general else "this PC does not meet Easy Anti-Cheat's requirements" if found else
+    title = (c.vm.replace("This", "this") if vm else "TGOS is in General mode" if general else "this PC does not meet Easy Anti-Cheat's requirements" if found else
              "this PC does not meet all of Easy Anti-Cheat's requirements")
     start = ("Easy Anti-Cheat does not support virtual machines." if vm else "Its anti-cheat needs protections that are off in General mode." if general else
              f"Epic's launcher checked this PC for Easy Anti-Cheat and found: {words(found)}." if found else
              f"Easy Anti-Cheat for Linux asks for more than this PC has. What fails here: {words(short(asked))}.")
     other = [i for i in c.failed if (i not in OF_THE_MODE and i not in c.unproven) or _more_than_a_restart(c, i)] if general else []
     also = f" A restart alone does not repair {words(short(other))}: the report says what does." if other else ""
-    reason = ["This is a virtual machine. Easy Anti-Cheat does not support virtual machines."] if c.virtual else []
+    reason = [f"{c.vm}. Easy Anti-Cheat does not support virtual machines."] if c.virtual else []
     if found:
         reason.append(f"Before this start, Epic's launcher wrote what does not fit Easy Anti-Cheat for Linux on this PC: {words(found)} (in its log: {', '.join(clean(n, 40) for n in f.ready.failing)}).")
         apart = [i for n in f.ready.failing if n in EPIC_NAMES for i in [EPIC_NAMES[n][1]] if i in c.passed]
@@ -483,7 +503,7 @@ def _not_ready(f: Facts, found: list[str], asked: list[str], when: str, soon: bo
         reason.append("This start of the PC is General mode, which switches some of these protections off.")
     return Why("not_ready", "found" if found else "likely", f"{f.name} closed{when}: {title}",
                f"{start} That is the most likely reason. {f'{MODE_FIX}{also} ' if general else ''}{checks_in_short(c, vm)}{ifyou}", reason + ["So the game may have been turned away."],
-               ["Play it on a real PC. TGOS never pretends to be one."] if c.virtual else _fixes(f), True, soon)
+               [c.not_here] if c.virtual else _fixes(f), True, soon)
 
 
 def _graphics(f: Facts, when: str, else_: str, first: list[str]) -> Why:
@@ -532,7 +552,7 @@ def _fixes(f: Facts) -> list[str]:
     # General mode switches some protections off itself; of those only the IOMMU can also need a change in the firmware. (A normal start that has lost its options
     # is another case, mode "unmarked": there a restart changes nothing, and the check says what does.)
     general = c.mode == "general"
-    todo = [f"{PLAIN[i][1]}: {c.fixes[i]}" for i in failed if i in c.fixes and i not in unproven and (not general or i not in OF_THE_MODE or _more_than_a_restart(c, i))]
+    todo = [f"{failed_name(c, i)}: {c.fixes[i]}" for i in failed if i in c.fixes and i not in unproven and (not general or i not in OF_THE_MODE or _more_than_a_restart(c, i))]
     return [MODE_FIX, *todo] if general else todo or ["Open the TGOS Security Dashboard: it says what to do about each failed check."]
 
 
@@ -555,7 +575,7 @@ def _refused(f: Facts, said: Said, kind: str, shut: bool = False, found: list[st
         if shut:
             likely, more, todo = f"Most likely reason: {_list_says(f, kind, words(anti_cheats(f)) or 'its anti-cheat')}.", "", [ONLY_WINDOWS, *_windows_too(f)]
         elif c.virtual and v2:
-            likely, more, todo = "Most likely reason: this is a virtual machine, and Easy Anti-Cheat does not support those.", "", ["Play it on a real PC. TGOS never pretends to be one."]
+            likely, more, todo = f"Most likely reason: {c.vm.replace('This', 'this')}, and Easy Anti-Cheat does not support those.", "", [c.not_here]
         elif found or asked:
             likely = (f"Most likely reason: before this start, Epic's launcher found this problem for Easy Anti-Cheat on this PC: {words(found)}." if found else
                       f"Most likely reason: Easy Anti-Cheat for Linux asks for more than this PC has. What fails here: {words(short(asked))}.")
@@ -631,7 +651,7 @@ def asks_for(f: Facts) -> Section | None:
     """What the publisher says it asks for (Secure Boot, a TPM, attestation), and what this PC has."""
     lines, c = [], f.checks
     for t in [t for e in f.entries for t in games.trust_statements(e)]:
-        have = ["This is a virtual machine, not a real PC."] if c.virtual else []
+        have = [f"{c.vm}{'' if c.by_signs else ', not a real PC'}."] if c.virtual else []
         for sig, cid, name in SIGNALS_HERE:
             if sig in t.signals and cid in c.passed + c.failed:
                 have.append(f"{WARNED[cid]}." if cid in c.warned and cid in WARNED else f"This PC has {name}: {'yes' if cid in c.passed else 'no'}.")

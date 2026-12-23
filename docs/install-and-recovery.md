@@ -568,7 +568,7 @@ nothing is loaded over a metered connection. A new TGOS on the same Bazzite is 1
   `ghcr.io/mattgrass2001-bit`, only with a signature of the project's key or of its spare. Anything else is refused, and the
   PC stays as it is.
 - **A PC that was switched off for a very long time** can refuse every update with a signature error: that happens when TGOS changed its keys twice
-  meanwhile. (TGOS has never changed them so far.) The release notes then name a version between the two changes. Load it by its number,
+  meanwhile. (TGOS has never changed them so far. The version after 0.1.10 is planned to ship new ones, and is signed so that every PC from 0.1.6 on accepts it: [D-360](decisions.md#d-360).) The release notes then name a version between the two changes. Load it by its number,
   restart, and follow the updates again: `sudo bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:X.Y.Z` (NVIDIA:
   `tgos-nvidia:X.Y.Z`), restart, `ujust tgos-updates`, restart. These steps were tried in a VM with test keys
   (E-412, VIRTUAL, [D-177](decisions.md#d-177)), not on a PC.
@@ -615,9 +615,10 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   build does not start properly, the plain `ujust tgos-updates` makes that version the next start (scenario devplain of the
   same log). On 0.1.6 it does nothing there (an issue of 0.1.6, §8): run `ujust tgos-updates hold` there, answer yes,
   restart, and then run `ujust tgos-updates`. `grep BUILD_ID /etc/os-release` names the commit a developer build was made from
-  (`dev-g…`; a tested version says `release`). Developer builds are signed with the project's key like the tested versions,
-  but for addresses of their own, and a signature counts only for its address: a PC that follows the tested versions never
-  accepts one.
+  (`dev-g…`; a tested version says `release`). Developer builds are signed
+  for addresses of their own, and a signature counts only for its address: a PC that follows the tested versions never
+  accepts one. From the version after 0.1.10 on they are signed with a key of their own ([D-360](decisions.md#d-360)). A PC with 0.1.10 or earlier, or with an older developer build, may then refuse the newest one ("signature"): follow the
+  tested versions (`ujust tgos-updates`), and go to the developer builds again when the PC runs the version after 0.1.10.
 
 - **A new version causes trouble:** **since 0.1.9** (E-170, E-201: UNIT, and a lab VM run without local rpm-ostree changes that passed after two fixes; **[UNTESTED]** on a
   PC): run `ujust tgos-updates back` in a terminal and restart, or use the button on the dashboard's page Updates, which runs the same
@@ -754,7 +755,7 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
 - If you changed `/etc/containers/policy.json` yourself, TGOS puts its own rule for updates back at every start
   (`tgos-update-rule.service`) and leaves your rules alone, except rules for single images under `ghcr.io/mattgrass2001-bit`:
   they would win over TGOS's rule, so they are removed, and the journal names them. Since 0.1.9 (UNIT only; KI-101,
-  D-072) it also puts back TGOS's two keys in `/etc/pki/containers` (`tgos-updates.pub`, `tgos-updates-backup.pub`) if they
+  D-072) it also puts back TGOS's keys in `/etc/pki/containers` (`tgos-updates.pub`, `tgos-updates-backup.pub`; after 0.1.10 also `tgos-dev.pub`, for the developer builds) if they
   were changed, removed or made links: a key of your own there is replaced at the next start **[UNTESTED]**. For images of your
   own, use another address with a key file of another name. Anything at these paths that is not a regular file of a sane size
   (a FIFO, a device, a `policy.json` of more than 1 MiB, a key larger than the image's copy) is replaced by the image's copy too, and the journal names it. So is a link at these paths, a file with a second name, one that is not root's or one that group or others may write; a link at `policy.json` is replaced by a file with the same rules **[UNTESTED]**.

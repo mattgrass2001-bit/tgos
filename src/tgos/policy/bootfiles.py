@@ -52,7 +52,9 @@ from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from tgos.policy import initramfs
 from tgos.policy.authenticode import authenticode_digest
+from tgos.policy.refusal import Refusal, parse_refusal
 
 FORMAT = "tgos-boot-files/1"
 DEFAULT_BOOT_FILES = Path(__file__).resolve().parents[3] / "data" / "reference" / "boot-files.json"
@@ -83,6 +85,13 @@ class BootFiles:
     # by tools/bootfiles.py; without it PCR 11 proves nothing about the deployment (an initrd that measures nothing
     # leaves PCR 11 to whoever gets root).
     pins_deployment: bool = False
+    # D-331: the initrd holds TGOS's program that measures the PC's security state into PCR 11 (initramfs.records_state(), read from the
+    # file by tools/bootfiles.py and the image build; no lab run needed). Not proof that it measured before anything else could run:
+    # that is pins_deployment. Without it, a state in PCR 11 is not this initrd's.
+    records_state: bool = False
+    # D-331: an initrd that records nothing, whose PCs' own report of the IOMMU and the BPF LSM still counts until this day, because
+    # they need time to update. An entry that has neither this nor records_state never gets a pass on the PC's word alone.
+    report_refusal: Refusal | None = None
 
     @property
     def label(self) -> str:
@@ -115,11 +124,18 @@ def _entry(raw: object) -> BootFiles:
     pins = raw.get("pins_deployment", False)
     if not isinstance(pins, bool):
         raise ValueError("'pins_deployment' must be true or false")
+    records = raw.get("records_state", False)
+    if not isinstance(records, bool):
+        raise ValueError("'records_state' must be true or false")
+    refusal = parse_refusal(raw.get("report_refusal"))
+    if refusal is not None and (records or pins):
+        raise ValueError("'report_refusal' is only for an initrd that records no state")
     return BootFiles(image=text("image"), kernel_version=text("kernel_version", _KVER),
                      vmlinuz_sha256=text("vmlinuz_sha256", _HEX64),
                      vmlinuz_authenticode_sha256=text("vmlinuz_authenticode_sha256", _HEX64),
                      initrd_sha256=tuple(digests), releases=tuple(releases), base=text("base", optional=True),
-                     withdrawn=text("withdrawn", optional=True), pins_deployment=pins)
+                     withdrawn=text("withdrawn", optional=True), pins_deployment=pins, records_state=records,
+                     report_refusal=refusal)
 
 
 @dataclass
@@ -837,7 +853,8 @@ def own_initramfs_entries(root: Path, image: str, reference: BootFilesList, base
     """Entries for the image's own copy of the list: one for each kernel of the image at `root` that `reference` holds for
     `image` (same version, file and Authenticode digests; not withdrawn anywhere) but not with this initramfs. Each is the
     kernel's values with the image's initramfs, and its only release name is BUILD_RELEASE_PREFIX + `build`, which no
-    version number has, so the entry can never count as a release (tests/test_own_initramfs.py)."""
+    version number has, so the entry can never count as a release (tests/test_own_initramfs.py). ValueError when the
+    initramfs cannot be read (D-331 `records_state`): the build then stops."""
     out = []
     for b in image_boot_files(root):
         kernel = [e for e in reference.entries if e.image == image and e.kernel_version == b["kernel_version"]
@@ -850,5 +867,6 @@ def own_initramfs_entries(root: Path, image: str, reference: BootFilesList, base
         out.append({"image": image, "kernel_version": b["kernel_version"], "base": base,
                     "vmlinuz_sha256": b["vmlinuz_sha256"], "vmlinuz_authenticode_sha256": b["vmlinuz_authenticode_sha256"],
                     "vmlinuz_size": b["vmlinuz_size"], "initrd": b["initrd"],
-                    "releases": [(BUILD_RELEASE_PREFIX + build)[:64]], "published_images": [], "withdrawn": ""})
+                    "releases": [(BUILD_RELEASE_PREFIX + build)[:64]], "published_images": [], "withdrawn": "",
+                    "records_state": initramfs.file_records_state(Path(root) / "usr/lib/modules" / b["kernel_version"] / "initramfs.img")})
     return out
