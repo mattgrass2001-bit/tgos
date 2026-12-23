@@ -1,5 +1,5 @@
 # The release run on one of GitHub's machines (.github/workflows/lab-release.yml): one line with the version before, for example 0.1.9. The version that is tested is the one of
 # src/tgos/__init__.py on this branch. A push of a branch wip/... or release/... that changes this file starts it. With comments only, no machine for a run is started; before a merge
 # it goes back to that. A new run after a fix needs a change here in the same push, for example in a comment.
-# Candidate 3: candidate 2 with the initramfs of 0.1.10 in the list of boot files (E-505). The images differ from those of candidate 2 in that list only.
-0.1.9
+# "after rpmostree-shutdown-test" (or another of the three tests that follow a release run, or several) builds the version again and repeats only that test.
+after rpmostree-shutdown-test

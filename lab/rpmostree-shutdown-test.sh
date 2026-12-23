@@ -205,12 +205,20 @@ step "4: the daily update loads it again, and the PC shuts down while the update
 # Which of the two reads rpm-ostree's deployments first at the shutdown, greenboot's unit or TGOS's cleanup, is a race (they are not
 # ordered); the first run in the lab (dev, 2026-12-15) saw greenboot read 30 ms before the cleanup began. So the case is tried up to
 # TRIES times, until greenboot's unit names the loaded version; each try that it does not is recorded, and the case answers nothing then.
-TRIES=4; RACE=0
+# On 0.1.10's base the cleanup was first in four of four tries (E-505), so from the third try on the lab holds it back until greenboot has said which version it names, and no longer:
+# when the update is still loaded as greenboot's unit ends, `arm` counts its starts, and the next start takes another way (D-112, E-224) than the one this test is about (D-089).
+TRIES=4; RACE=0; LATE=/run/tgos-lab-after-greenboot.sh
 for try in $(seq 1 $TRIES); do
   echo "--- try $try of $TRIES"
+  late=""; (( try < 3 )) || { late=$LATE; note "in this try TGOS's cleanup waits until greenboot has named a version (lab only)"; }
   o=$(gssh 'sudo bash -s' <<EOF 2>&1 || true
 mkdir -p ${HOLD%/*}
+after=\$(systemctl cat uupd.service | grep '^ExecStopPost=')
 printf '[Service]\nExecStart=\nExecStart=/bin/sh -c "/usr/bin/uupd --log-level=debug --json; exec /usr/bin/sleep 900"\n' >$HOLD
+if [ -n "$late" ]; then
+  echo 'grep -qm1 "Setting rollback trigger" < <(exec timeout 60 journalctl -b -u greenboot-set-rollback-trigger.service -o cat -n all -f 2>/dev/null)' >$LATE
+  printf 'ExecStopPost=\nExecStopPost=-/usr/bin/bash %s\n%s\n' "$late" "\$after" >>$HOLD
+fi
 systemctl daemon-reload; systemctl cat uupd.service | grep '^ExecStart=' | tail -1; systemctl start --no-block uupd.service
 for i in \$(seq 1 360); do
   s=\$(rpm-ostree status --json 2>/dev/null | python3 -I -c 'import json, sys
@@ -235,11 +243,14 @@ EOF
   o=$(gssh "sudo journalctl -b -1 -S '$SINCE UTC' -o short-iso-precise --no-pager 2>&1 | grep -iE 'tgos-failed-updates|greenboot|rollback trigger|next_deployment|fallback=|No staged deployment|System detected as|txn cleanup|Initiated txn|inaliz|uupd.service' | grep -v 'audit\[' | cut -c1-400; true" 2>&1 || true)
   echo "--- the shutdown (the journal of the start before this one, from $SINCE UTC on):"; echo "$o"
   says "$o" "It was removed again" "TGOS removed the loaded version at the shutdown"
-  if [[ -n "$CK" ]] && grep -qE "Setting rollback trigger for deployment: ($DC|$CK)|greenboot_next_deployment_id=($DC|$CK)" <<<"$o"; then
+  if grep -qF "greenboot counts its starts (boot_counter=" <<<"$o"; then
+    note "try $try: the update was still loaded when greenboot's unit ended, so its starts were counted: another case than this test's (D-112)"
+  elif [[ -n "$CK" ]] && grep -qE "Setting rollback trigger for deployment: ($DC|$CK)|greenboot_next_deployment_id=($DC|$CK)" <<<"$o"; then
     ok "greenboot's shutdown unit named the loaded version as the next start: the race this test is about happened (try $try)"
     RACE=1; break
+  else
+    note "try $try: greenboot's shutdown unit did not name the loaded version (it read the deployments after the cleanup, or not at all)"
   fi
-  note "try $try: greenboot's shutdown unit did not name the loaded version (it read the deployments after the cleanup, or not at all)"
   expect_state "*$A | $C" "the older version runs, the failing version is not loaded"
 done
 (( RACE )) || bad "the race was not reproduced in $TRIES tries: no answer for this image from this run"
