@@ -232,6 +232,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-275](#d-275) | SD cards, devices in the card slot, memory sticks and FireWire devices that are plugged in while the PC is locked wait too | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-276](#d-276) | While the PC is locked the kernel asks no empty card reader or DVD drive for a new card or disc | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-277](#d-277) | input-remapper's helper of root opens only pipes that belong to the person, and writes no file; `pkexec` runs only the two commands that the window needs | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
+| [D-302](#d-302) | "Boot Windows" in Steam may choose the next start without a password, and nothing else | accepted for the version after 0.1.10; @@LEVEL603S@@ | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -7163,6 +7164,21 @@ does (2026-12-22)**
 - **Consequences:** another program of the same person can still talk to the helper, through the window's pipes or, when the window is gone, through its own, and read any keyboard that way. Only input-remapper can close that, by asking who talks to it. The helper ends 15 minutes after it has found its pipes, or up to a minute later while it reads; until it finds them it waits. The advice stays: do not leave the
   window open while you type a password. When the window starts its helper again after the 15 minutes, it asks for the password again. Where `/run/user/<number>` is missing the window does not start; systemd makes it at each login.
 - **Evidence:** E-557, [record](../evidence/fixes/remapper-pipes/README.md), `tests/test_remapper_pipes.py`, `tests/test_polkit_check.py`, the VM case `input-remappers-window-and-its-helper-of-root`.
+
+### D-302
+
+**"Boot Windows" in Steam may choose the next start without a password, and nothing else (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-603). @@LEVEL603@@; **[UNTESTED]** on a PC.
+- **Context:** the base's `ujust setup-boot-windows-steam` puts the program `boot-windows` into Steam. It sets the firmware's choice for the next start to Windows, and restarts. Only root may set that, and Steam cannot ask for a password in Game Mode, so the recipe writes a rule for `sudo`. The rule gave every administrator account the whole of
+  `efibootmgr` without a password, with any arguments. So every program of such an account could also delete the PC's boot entries, make others or change their order ([KI-348](known-issues.md)).
+- **Decision:**
+  1. The recipe writes a rule for `efibootmgr -n` with four hexadecimal digits, and nothing before or after them. That is the one command that `boot-windows` runs as root.
+  2. Where the wide rule stands as an earlier version wrote it, `tgos-boot-windows-rule.service` puts the narrow one in its place at the next start. A rule that somebody has changed stays.
+  3. The build stops when the recipe writes another rule, or when `boot-windows` runs another command.
+- **Rejected:** (1) A program of root that looks for Windows by itself: one more program with root's rights, and what it would prevent, a start of another entry that is in the firmware anyway, is not worth it. (2) No rule at all: "Boot Windows" in Steam would do nothing. (3) A rule for the one number that Windows has today: firmware changes these numbers.
+- **Consequences:** whoever has used the rule for other commands of `efibootmgr` is asked for the password again. A program of the person can still choose which entry of the firmware starts next.
+- **Evidence:** E-603, [record](../evidence/fixes/boot-windows/README.md), `tests/test_boot_windows.py`, the VM case `boot-windows-in-steam-may-only-choose-the-next-start`.
 
 ### D-225
 

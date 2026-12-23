@@ -2570,6 +2570,35 @@ def input_remappers_window_and_its_helper_of_root(v: Edge):
     v.verdict()
 
 
+@case("KI-348", 15)
+def boot_windows_in_steam_may_only_choose_the_next_start(v: Edge):
+    """`ujust setup-boot-windows-steam` lets "Boot Windows" in Steam choose the next start without a password. The base gave every administrator account all of efibootmgr for that (D-302). A second
+    administrator, whose password nobody knows, and a boot entry named Windows show what is allowed. `steam` and `reboot` are stand-ins, so the PC does not restart into the entry."""
+    v.out("sudo mkdir -p /run/lab-bin; printf '#!/bin/sh\\nexit 0\\n' | sudo tee /run/lab-bin/steam; printf '#!/bin/sh\\necho would restart\\n' | sudo tee /run/lab-bin/reboot; sudo chmod 755 /run/lab-bin/*; "
+          "sudo useradd -G wheel lab2; part=$(findmnt -nro SOURCE /boot/efi | head -n1); "
+          "sudo efibootmgr -q -C -d /dev/$(lsblk -ndo PKNAME $part) -p $(lsblk -ndo PARTN $part) -L 'Windows Boot Manager' -l '\\EFI\\lab\\none.efi'")
+    entry = v.out("efibootmgr | sed -nE 's/^Boot([0-9A-F]{4})[* ] Windows Boot Manager.*/\\1/p'").strip()
+    v.r.check(re.fullmatch("[0-9A-F]{4}", entry) is not None, f"the firmware has an entry named Windows: {entry}")
+    as_lab2 = lambda command: v.out(f"cd /; sudo -u lab2 env PATH=/run/lab-bin:$PATH {command} 2>&1").strip()
+    v.r.check("password is required" in (said := as_lab2("sudo -n efibootmgr")), f"without the recipe the second administrator needs a password: {said[-200:]}")
+    said = v.out("PATH=/run/lab-bin:$PATH ujust setup-boot-windows-steam 2>&1; sudo visudo -cq && echo valid")
+    v.r.check(said.strip().endswith("valid"), f"the recipe runs, and its rule is one that sudo takes: {said[-300:]}")
+    chosen = lambda: v.out("efibootmgr | sed -n 's/^BootNext: //p'").strip()
+    said = as_lab2("boot-windows")
+    v.r.check(said.endswith("would restart") and chosen() == entry, f"then `boot-windows` chooses Windows for the next start without a password: {chosen()}, {said[-200:]}")
+    v.out("sudo efibootmgr -q -N")
+    refused = lambda: [args for args in ("-v", "-N", f"-n {entry} -v") if "password is required" not in as_lab2(f"sudo -n efibootmgr {args}")]
+    v.r.check(not (more := refused()), f"and no other command of efibootmgr: {more}")
+    v.out("echo '%wheel ALL=(root) NOPASSWD: /usr/sbin/efibootmgr' | sudo tee /etc/sudoers.d/efibootmgr-config")
+    v.restart()
+    v.out("sudo mkdir -p /run/lab-bin; printf '#!/bin/sh\\necho would restart\\n' | sudo tee /run/lab-bin/reboot; sudo chmod 755 /run/lab-bin/*")
+    v.r.check(not (more := refused()), f"a PC that has the wide rule from an earlier version has the narrow one after a start: {more}")
+    said = as_lab2("boot-windows")
+    v.r.check(said.endswith("would restart") and chosen() == entry, f"and `boot-windows` still works: {chosen()}, {said[-200:]}")
+    v.out(f"sudo efibootmgr -q -N; sudo efibootmgr -q -B -b {entry}")
+    v.verdict()
+
+
 @case("KI-323", 20)
 def a_card_in_a_usb_reader_waits_until_the_pc_is_unlocked(v: Edge):
     """A card reader that is a USB disk to the PC, as many built-in ones are (D-276). A card is in use when the screen is locked. Somebody takes it out: the kernel sees that, and udisks takes its folder away. Then they put another one in, and

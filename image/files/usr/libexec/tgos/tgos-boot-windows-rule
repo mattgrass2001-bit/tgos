@@ -1,0 +1,19 @@
+#!/bin/bash
+# TGOS (D-302): `ujust setup-boot-windows-steam` of an earlier version let every administrator account run efibootmgr as root without a password, with any arguments.
+export LC_ALL=C
+# Where that rule stands as it was written, it is narrowed to the one command that "Boot Windows" in Steam runs. A rule that somebody has changed stays as it is.
+set -euo pipefail
+umask 077
+FILE=${1:-/etc/sudoers.d/efibootmgr-config}
+WIDE='%wheel ALL=(root) NOPASSWD: /usr/sbin/efibootmgr'
+NARROW='%wheel ALL=(root) NOPASSWD: /usr/sbin/efibootmgr ^-n [0-9A-F]{4}$'
+
+[[ -f $FILE && ! -L $FILE && "$(< "$FILE")" == "$WIDE" ]] || exit 0
+new=$(mktemp "${FILE%/*}/.tgos-XXXXXX.new")              # sudo passes over a file with a dot in its name
+trap 'rm -f "$new"' EXIT
+printf '%s\n' "$NARROW" > "$new"
+chmod 0440 "$new"
+visudo -cqf "$new"
+sync "$new"
+mv -fT "$new" "$FILE"
+echo 'tgos-boot-windows-rule: "Boot Windows" in Steam may choose the next start without a password, and nothing else'
