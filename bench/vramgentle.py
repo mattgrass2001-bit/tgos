@@ -100,7 +100,10 @@ result.json, every field. Times named ..._monotonic are seconds of CLOCK_MONOTON
   slice_gone            true if the cgroup folder of tgosvramtest.slice was gone after the turn
   balloon               {exit_code, top_asked_mib, top_resident_mib, last_phase}; exit_code is null if it was not started
   seen_live             how many lines of each kind the journal's follower saw (the names of PATTERNS)
-  signs_without_balloon how many signs came before the balloon's first log line with numbers or after its end; they are not acted on
+  signs_without_balloon how many signs this program read before it knew the balloon's first log line with numbers, or after the balloon's end; they are not
+                        acted on. A line is judged by when it is read, not by when the journal got it. So a line from just before the balloon that is read
+                        only after the balloon's first line counts as first_sign and stops the balloon: the cautious side. The few MiB and the short time
+                        in first_sign show such a case
   window_activated      whether the test's window was the active one at the end; null: not known
   at_first_sign         null, or {started_monotonic, exit_code, still_running, error} of --at-first-sign's command
 
@@ -716,7 +719,10 @@ class Watch:
                 except ValueError:
                     pass
         self.read_log(now)
-        for entry in self.follower.new():
+        entries = self.follower.new()
+        if entries and self.row is None:                                      # this program may have stood still since it read the log, and the balloon may have begun and brought
+            self.read_log(now)                                                # these lines about: without its first line they would not count as signs, and it would grow on
+        for entry in entries:
             if found := classify(entry):
                 name, kind = found
                 self.seen[name] += 1
@@ -816,6 +822,18 @@ def write_whole(path: Path, text: str) -> None:
 
 
 # ------------------------------------------------------------------------------------------------ one turn
+def both_clocks() -> tuple[float, float]:
+    """The monotonic clock and UTC at one moment: of three pairs the one that took the least time. This program may stand still between the two questions, and every
+    time in UTC of the turn, and which of KWin's lines count as written during the squeeze, would be off by that."""
+    pairs = []
+    for _ in range(3):
+        t = time.monotonic()
+        utc = time.time()
+        pairs.append((time.monotonic() - t, t, utc))
+    _, t, utc = min(pairs)
+    return t, utc
+
+
 def turn(pc: Pc, n: int, mode: str, arm: str, folder: Path, o: argparse.Namespace, run_cap: int | None, before: int, start: Start) -> dict:
     clean_slice(pc)
     fill_to, cap = levels(pc, o.reserve_mib, o.cap_mib, run_cap)
@@ -823,7 +841,7 @@ def turn(pc: Pc, n: int, mode: str, arm: str, folder: Path, o: argparse.Namespac
     further = 2 * o.after_sign_mib / o.step_mib_per_s                         # the most seconds it may go on growing after the first sign
     kwin0, xwayland0 = start.kwin, start.xwayland                             # the run's, so that one that was replaced between two turns is seen
     folder.mkdir()
-    t0, began = time.monotonic(), time.time()
+    t0, began = both_clocks()
     ahead = began - t0                                                        # UTC = monotonic + ahead
     shown, log = folder / "shown.csv", folder / "balloon.csv"
     env = {**os.environ, "PYTHONPATH": str(BENCH), "PYTHONDONTWRITEBYTECODE": "1"}

@@ -176,10 +176,11 @@ with log as f:
 sys.exit(w.get("last_code", 0))
 """
 
+# It begins at the file's end, or at the place that it is told: journalctl's --since=now. A test's program that starts slowly must not miss what is written meanwhile.
 JOURNAL = """
 import sys, time
 with open(sys.argv[1]) as f:
-    f.seek(0, 2)
+    f.seek(int(sys.argv[2])) if len(sys.argv) > 2 else f.seek(0, 2)
     while True:
         line = f.readline()
         if line:
@@ -275,7 +276,7 @@ def install(monkeypatch, world):
     monkeypatch.setattr(vramgentle, "stop_command", lambda: [sys.executable, "-c", ""])
     monkeypatch.setattr(vramfull, "count_messages", world.count_messages)
     monkeypatch.setattr(vramgentle, "systemctl", world.systemctl)
-    monkeypatch.setattr(vramgentle, "journal_command", lambda: [sys.executable, "-c", JOURNAL, str(world.root / "journal")])
+    monkeypatch.setattr(vramgentle, "journal_command", lambda: [sys.executable, "-c", JOURNAL, str(world.root / "journal"), str((world.root / "journal").stat().st_size)])
     monkeypatch.setattr(vramgentle, "journal_since", lambda since: [sys.executable, "-c", QUERY, str(world.root / "journal")])
     for name, value in (("AT_END", 0.1), ("BEFORE", 0.2), ("AFTER", 0.25), ("BETWEEN", 0.05), ("SIGN_STILL", 0.5), ("ALARM_STILL", 1.5), ("TICK", 0.05), ("SAMPLE", 0.1), ("WHO", 0.1), ("STILL_RUNS", 0.4),
                         ("BALLOON_GONE", 1.0), ("BALLOON_SILENT", 1.0), ("SLICE_WAIT", 0.3)):
@@ -715,19 +716,65 @@ def test_a_tearing_turn_stops_the_balloon_at_the_first_sign_and_records_everythi
 
 
 def test_no_sign_is_not_an_error_and_the_run_goes_on_with_the_same_cap(pc, root, monkeypatch, tmp_path, capsys):
-    """tearing:B: the desktop is protected, the balloon saturates. vsync:A: it reaches its cap and nothing fails (the world has no events for it)."""
+    """tearing:B and vsync:B: the desktop is protected, the balloon saturates and nothing fails. tearing:A between them has the claim's sign.
+    A process that stands still on a busy machine changes nothing here. The driver's looks wait for what the window and the journal's follower still owe, and the numbers are
+    compared with the driver's own clock and with the window's file."""
     world = install(monkeypatch, World(pc, root, at=claim(root)))
+    for name in ("SIGN_STILL", "ALARM_STILL", "BALLOON_SILENT", "BALLOON_GONE"):          # a stand-in that gets no time is no sign and no alarm (SIGN_STILL's rule is asked below)
+        monkeypatch.setattr(vramgentle, name, 60)
+
+    look, looks, waited = vramgentle.Watch.look, {}, set()                    # looks: per turn (begin, end, the balloon's phase, was it running) of each look
+
+    def wait_for(what):
+        give_up = time.monotonic() + 30
+        while not what() and time.monotonic() < give_up:
+            time.sleep(0.002)
+
+    def patient(self, now):
+        """In the B turns the second look of the hold and the first look after the balloon wait for 6 pictures. In the A turn a look that finds the balloon at its cap without
+        the sign waits for the journal's line, which was written before the balloon got there."""
+        name, begin = self.pictures.path.parent.name, time.monotonic()
+        part, limit = (name, self.balloon is None), vramgentle.SIGN_STILL
+        if name.endswith("B") and self.row and self.row["phase"] == "hold" and part not in waited:
+            waited.add(part)
+            fresh = lambda: [t for t in vramfull.read_shown(self.pictures.path)[0] if t > begin]          # noqa: E731
+            wait_for(lambda: len(fresh()) >= 6 or self.window.poll() is not None)
+            now = time.monotonic()
+            vramgentle.SIGN_STILL = now - (fresh() or [begin])[0]             # newer pictures than this one are there: only a driver that does not count from the last one sees a sign
+        look(self, now)
+        vramgentle.SIGN_STILL = limit
+        if name.endswith("A") and self.balloon is not None and self.row and self.row["phase"] == "hold" and not self.seen["commit_failed"]:
+            wait_for(lambda: not self.follower.queue.empty())
+            look(self, time.monotonic())
+        looks.setdefault(name, []).append((begin, time.monotonic(), self.row and self.row["phase"], self.balloon is not None))
+    monkeypatch.setattr(vramgentle.Watch, "look", patient)
     real = pc.sample
     seen_low = []
     monkeypatch.setattr(pc, "sample", lambda scope=None: (seen_low.append(pc.low(pc.session)), real(scope))[1])
     assert vramgentle.run(pc, tmp_path / "out", options(plan="tearing:B,tearing:A,vsync:B", hold=0.3, cap_mib=14500)) == 0
     b, a, v = (result(tmp_path / "out", name) for name in ("00-tearing-B", "01-tearing-A", "02-vsync-B"))
     assert (b["first_sign"], b["alarm"], b["saturated_at_mib"], b["counts"]["commit_invalid"], b["balloon"]["last_phase"]) == (None, None, FREE, 0, "hold")
-    assert b["pictures"]["squeeze_and_hold_begins_with"] == "the balloon's hold" and b["pictures"]["squeeze_and_hold"]["longest_gap_s"] < 0.2 and b["first_eviction"] is None
-    assert 0.3 <= b["pictures"]["squeeze_and_hold"]["end_monotonic"] - b["pictures"]["squeeze_and_hold"]["begin_monotonic"] < 5          # it held for --hold seconds
+    assert b["pictures"]["squeeze_and_hold_begins_with"] == "the balloon's hold" and b["first_eviction"] is None
+    ms = 0.001                                                                # the result's times are rounded
+    for name, r in (("00-tearing-B", b), ("02-vsync-B", v)):
+        held, after = r["pictures"]["squeeze_and_hold"], r["pictures"]["after"]
+        begin, end = held["begin_monotonic"], held["end_monotonic"]
+        # It held for --hold seconds, from the look that saw it at its level. There is no upper limit in seconds, because a driver that stands still holds longer. But no look
+        # begins after the hold is over, except the one that finds it over (it may begin late) and the one after the end.
+        *passes, last = [x for x in looks[name] if x[3] and x[2] == "hold"]
+        assert end - begin >= 0.3 - ms and passes[0][1] - ms <= begin <= [*passes, last][1][0] + ms and passes[-1][1] - ms <= end <= last[0] + ms
+        assert all(x[0] < begin + 0.3 + ms for x in passes[:-1])
+        assert after["end_monotonic"] - after["begin_monotonic"] >= 0.25 - ms and after["begin_monotonic"] >= end
+        # The pictures went on in the hold and after the balloon. How many and how evenly is the window's matter: the driver has to say what the window's file says.
+        shown = vramfull.read_shown(tmp_path / "out" / name / "shown.csv")[0]
+        for x in (held, after):
+            begin, end = x["begin_monotonic"], x["end_monotonic"]
+            inside = [t for t in shown if begin < t < end]
+            assert x["pictures"] > 5 and sum(begin + ms < t < end - ms for t in shown) <= x["pictures"] <= sum(begin - ms < t < end + ms for t in shown)
+            assert x["longest_gap_s"] == pytest.approx(max(q - p for p, q in zip([begin, *inside], [*inside, end])), abs=2.5 * ms)
     assert b["memory"]["kwin"] == {"start_mib": 389, "least_mib": 389, "after_mib": 389}
     assert a["first_sign"]["kind"] == "commit_failed" and a["counts"]["commit_invalid"] == 1 and (b["cap_mib"], a["cap_mib"], v["cap_mib"]) == (14500, 14500, 14500)
-    assert (v["first_sign"], v["alarm"], v["mode"]) == (None, None, "vsync") and v["pictures"]["before"]["without_vsync"] == 0 and v["pictures"]["after"]["pictures"] > 5
+    assert (v["first_sign"], v["alarm"], v["mode"]) == (None, None, "vsync") and v["pictures"]["before"]["without_vsync"] == 0 and v["pictures"]["before"]["pictures"] > 0
     assert [(p, low) for _, p, _, low in world.started] == [("tgosbench.wlframes", FULL), ("tgosbench.vramballoon", FULL), ("tgosbench.wlframes", 0), ("tgosbench.vramballoon", 0),
                                                             ("tgosbench.wlframes", FULL), ("tgosbench.vramballoon", FULL)]          # setting B only in the B turns
     assert [w[3:-2] for w in world.args("tgosbench.wlframes")] == [("--fullscreen", "--tearing"), ("--fullscreen", "--tearing"), ("--fullscreen",)]
@@ -737,6 +784,54 @@ def test_no_sign_is_not_an_error_and_the_run_goes_on_with_the_same_cap(pc, root,
     assert world.systemctl_calls.count(("is-active", "tgos-ki82-balloon.scope")) >= 4          # before the run, after each turn, at the end
     text = capsys.readouterr().out
     assert "1/3 tearing:B: no sign" in text and "Every tearing:A turn that counts (1) had" in text and "Every tearing:B and vsync turn that counts (2) had none." in text
+
+
+def test_the_times_in_utc_are_right_when_the_driver_stands_still_between_its_two_clocks(pc, root, monkeypatch, tmp_path):
+    """A turn compares the monotonic clock with UTC at its begin, and the difference dates everything after it: the result's times in UTC, and which of KWin's lines came
+    during the squeeze. Here the driver stands still for 0.3 s right before its first question for UTC in the turn."""
+    install(monkeypatch, World(pc, root))
+    levels, stalls = vramgentle.levels, []
+
+    class Clocks:
+        """The module time with the standstill."""
+        def __getattr__(self, name):
+            return getattr(time, name)
+
+        def time(self):
+            if stalls == ["next"]:
+                stalls.append("over")
+                time.sleep(0.3)
+            return time.time()
+    monkeypatch.setattr(vramgentle, "time", Clocks())
+    monkeypatch.setattr(vramgentle, "levels", lambda *a: (stalls.append("next"), levels(*a))[1])          # the turn's last step before it reads its clocks
+    vramgentle.run(pc, tmp_path / "out", options(plan="vsync:B", hold=0.1))
+    assert stalls == ["next", "over"]
+    between = lambda: (time.monotonic(), time.time(), time.monotonic())       # noqa: E731
+    first, utc, _ = min((between() for _ in range(20)), key=lambda x: x[2] - x[0])          # the same comparison, by the one of 20 that took the least time
+    for x in result(tmp_path / "out", "00-vsync-B")["times"].values():
+        for edge in ("begin", "end"):
+            assert vramgentle.dt.datetime.fromisoformat(x[f"{edge}_utc"]).timestamp() - x[f"{edge}_monotonic"] == pytest.approx(utc - first, abs=0.05)
+
+
+def test_a_sign_is_not_lost_when_the_driver_stands_still_before_it_knows_the_balloon_s_first_line(pc, root, monkeypatch, tmp_path):
+    """The driver reads the balloon's log before the journal. Here it finds no line with numbers yet and then stands still until the sign's line has reached it."""
+    world = install(monkeypatch, World(pc, root, at=claim(root)))
+    for name in ("SIGN_STILL", "ALARM_STILL", "BALLOON_SILENT", "BALLOON_GONE"):
+        monkeypatch.setattr(vramgentle, name, 60)
+    read_log, begun = vramgentle.Watch.read_log, []
+
+    def slow(self, now):
+        read_log(self, now)
+        if self.started is not None and not begun:
+            begun.append(self.row)
+            give_up = time.monotonic() + 30
+            while self.follower.queue.empty() and time.monotonic() < give_up:
+                time.sleep(0.005)
+    monkeypatch.setattr(vramgentle.Watch, "read_log", slow)
+    assert vramgentle.run(pc, tmp_path / "out", options()) == 0
+    r = result(tmp_path / "out")
+    assert begun == [None] and r["first_sign"]["kind"] == "commit_failed" and r["first_sign"]["asked_mib"] >= FREE + 200 and r["signs_without_balloon"] == 0
+    put_back_in_order(world)
 
 
 def test_a_cap_that_shrinks_stays_for_the_later_turns(pc, root, monkeypatch, tmp_path):
@@ -1054,27 +1149,76 @@ def test_a_scope_that_stays_after_its_turn_is_stopped_and_one_that_cannot_be_sto
     assert [p.name for p in sorted((tmp_path / "out2").glob("0*"))] == ["00-vsync-B"] and pc.low(pc.session) == 0
 
 
+def handed_over(world):
+    """Wait until a line of the journal is in the driver's queue, where the driver's next look finds it. Only the driver's own thread takes lines out, and that waits here."""
+    follower, give_up = world.kids["journal"], time.monotonic() + 30
+    while not follower.queue.qsize() and follower.alive() and time.monotonic() < give_up:
+        time.sleep(0.002)
+    assert follower.queue.qsize(), "the journal's follower did not hand the line over"
+
+
 def line_before_the_balloon(pc, root, monkeypatch, world, entry):
-    """Write a line into the made-up journal while the window is up and the balloon is not."""
+    """Write a line into the made-up journal while the window is up and the balloon is not, and wait until the journal's follower has handed it to the driver. The
+    driver looks at least once between this place and the balloon's start, so it reads the line before the balloon, however slow a process is."""
     real = pc.sample
     done = []
 
     def sample(scope=None):
         if not done and not (pc.user / "tgosvramtest.slice/tgos-ki82-balloon.scope").exists() and (pc.app / "tgos-vramgentle-window.scope").exists() and world.kids.get("journal"):
-            time.sleep(0.15)                                                 # the stand-in for journalctl is at the file's end
-            done.append(open(root / "journal", "a").write(json.dumps({**entry, "__REALTIME_TIMESTAMP": str(int(time.time() * 1e6))}) + "\n"))
+            done.append(log_line(root, entry))
+            handed_over(world)
         return real(scope)
     monkeypatch.setattr(pc, "sample", sample)
     return done
 
 
 def test_a_sign_before_the_balloon_holds_anything_is_counted_and_not_acted_on(pc, root, monkeypatch, tmp_path):
+    """The driver reads the line before it starts the balloon."""
+    sent = signals_sent(monkeypatch)
     world = install(monkeypatch, World(pc, root))
+    for name in ("SIGN_STILL", "ALARM_STILL", "BALLOON_SILENT"):              # a window or a balloon that gets no time is no sign and no alarm here: this test is about the journal
+        monkeypatch.setattr(vramgentle, name, 60)
+    runs, by_then = vramgentle.Watch.balloon_runs, []                         # how many such signs the driver had counted when it started the balloon
+    monkeypatch.setattr(vramgentle.Watch, "balloon_runs", lambda self, *a: (by_then.append(self.other_signs), runs(self, *a))[1])
     done = line_before_the_balloon(pc, root, monkeypatch, world, INVALID)
     assert vramgentle.run(pc, tmp_path / "out", options(plan="vsync:B", hold=0.2, at_first_sign="false")) == 0
     r = result(tmp_path / "out", "00-vsync-B")
-    assert done and (r["first_sign"], r["at_first_sign"], r["signs_without_balloon"], r["seen_live"]["commit_failed"], r["counts"]["commit_invalid"]) == (None, None, 1, 1, 1)
+    assert done and by_then == [1]
+    assert (r["first_sign"], r["at_first_sign"], r["signs_without_balloon"], r["seen_live"]["commit_failed"], r["counts"]["commit_invalid"]) == (None, None, 1, 1, 1)
     assert "# signal" not in (tmp_path / "out/00-vsync-B/balloon.csv").read_text()
+    # The balloon writes a signal down only while it grows, and only if it gets time for one more step. So the driver's side is looked at too.
+    assert r["asked_mib_at_signal"] is None and signal.SIGUSR1 not in [sig for sig, *_ in sent]
+
+
+@pytest.mark.parametrize("written", ["before the balloon", "after its first line"])
+def test_a_sign_that_is_read_after_the_balloon_s_first_line_stops_it_whenever_it_was_written(pc, root, monkeypatch, tmp_path, written):
+    """The driver stands still right after it has started the balloon, until the balloon has logged a line and the journal's line has come. Its next look reads both at once.
+    A line is judged by when it is read. One that was written just before the balloon began is then taken for the balloon's doing: that is not exact, and it is the
+    cautious side, because the balloon is stopped and not let grow. The driver's description of signs_without_balloon says so."""
+    world = install(monkeypatch, World(pc, root))
+    for name in ("SIGN_STILL", "ALARM_STILL", "BALLOON_SILENT"):              # as above: only the journal's line can be a sign here
+        monkeypatch.setattr(vramgentle, name, 60)
+    node, runs = vramgentle.render_node, vramgentle.Watch.balloon_runs
+
+    def before(pc):                                                           # with the follower there, the driver asks for it only after its last look before the balloon, to start the balloon
+        if written == "before the balloon" and world.kids.get("journal"):
+            log_line(root, INVALID)
+        return node(pc)
+
+    def stand_still(self, balloon, now):
+        runs(self, balloon, now)
+        log, give_up = tmp_path / "out/00-vsync-B/balloon.csv", time.monotonic() + 30
+        while not (log.exists() and rows_of(tmp_path / "out", "00-vsync-B")) and time.monotonic() < give_up:
+            time.sleep(0.002)
+        if written != "before the balloon":
+            log_line(root, INVALID)
+        handed_over(world)
+    monkeypatch.setattr(vramgentle, "render_node", before)
+    monkeypatch.setattr(vramgentle.Watch, "balloon_runs", stand_still)
+    assert vramgentle.run(pc, tmp_path / "out", options(plan="vsync:B", hold=0.2)) == 0
+    r = result(tmp_path / "out", "00-vsync-B")
+    kind = r["first_sign"] and r["first_sign"]["kind"]
+    assert (kind, r["signs_without_balloon"], r["seen_live"]["commit_failed"]) == ("commit_failed", 0, 1)
 
 
 def test_pictures_that_stop_before_the_balloon_mean_that_it_never_starts(pc, root, monkeypatch, tmp_path):
