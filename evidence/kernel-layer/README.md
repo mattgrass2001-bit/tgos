@@ -1,6 +1,6 @@
 # Can a layer under the kernel keep the kernel's code when the kernel itself is broken into? (E-570 to E-573, D-285)
 
-2026-12-23. **VIRTUAL**, in throw-away VMs. Nothing of it is in the image, and nothing ran on a PC that somebody uses.
+2026-12-23. **VIRTUAL**, in throw-away VMs. Nothing of it is in the image, and nothing ran on a real PC.
 
 Windows has such a layer: a small hypervisor (VBS) with "memory integrity" (HVCI). TGOS has none, because Linux has none on a normal PC ([architecture.md §8.1](../../docs/architecture.md#81-the-structural-gap-no-hypervisor-enforced-kernel-integrity-on-bare-metal-linux)).
 The question was whether a layer made of parts that exist would help, and what it would cost. The answer is in [D-285](../../docs/decisions.md#d-285): wait for upstream.
@@ -34,7 +34,7 @@ only readable into the guest, in the second level of page tables that the guest 
 **The guest** is TGOS's real kernel (`7.3.9-ogc1.1.fc45`, from Bazzite 45.20261221) with a tiny system and no security modules (`lsm=`). **The attacker** is a module ([layer_probe.c](../../lab/kernel-layer/probe/layer_probe.c)) that plays a kernel which is already broken into. It is no way in: whoever
 loads it has every right already. It changes one harmless thing that a program can see, so each attack shows by itself whether it worked.
 
-Four runs of each on one of GitHub's machines (AMD EPYC 9V45, KVM inside Microsoft's cloud, 2 CPUs for the guest), all four alike. The emulated machine gave the same (one or two runs of each):
+Eight runs of each on two of GitHub's machines, four on an AMD EPYC 9V45 and four on an Intel Xeon 6975P-C (KVM inside a cloud's own virtual machine, 2 CPUs for the guest), all alike. The emulated machine gave the same (one or two runs of each):
 
 | What the broken-into kernel does | Without the layer | With the layer |
 |---|---|---|
@@ -46,7 +46,7 @@ Four runs of each on one of GitHub's machines (AMD EPYC 9V45, KVM inside Microso
 
 So the layer does what it says, and an attacker goes around it. The first two lines show that a layer below the kernel holds although the kernel is lost. The last three show why Windows' layer also decides what may be *executed*.
 
-The same with the kernel's ordinary work (four runs each on GitHub's machine, all alike). "Page writes" are the changes that a watching layer (`audit`) saw. It is a lower bound: several writes to one page within about 2 ms count as one, so a slower machine gives a higher number
+The same with the kernel's ordinary work (eight runs each on the same two machines, all alike). "Page writes" are the changes that a watching layer (`audit`) saw. It is a lower bound: several writes to one page within about 2 ms count as one, so a slower machine gives a higher number
 (the kprobe: 30 in the emulated one).
 
 | Ordinary work | Without the layer | With the layer | Page writes |
@@ -61,11 +61,33 @@ Linux switches many of its features by writing into its own code. A layer that f
 
 ## A whole TGOS (E-572)
 
-WHOLE
+The same layer under a whole installed TGOS (`tgos-dev`, Secure Boot on, a TPM in software, Protected Gaming Mode), with a list of ordinary things done one after the other. Two runs: the first on an Intel machine with the developer build of 0.1.9 and a
+shorter list, whose checks could miss a failed command; the second on an AMD machine with the developer build of 0.1.10 and a list in which each thing must succeed ([whole.py](../../lab/kernel-layer/whole.py)). Both have the kernel `7.3.9-ogc1.1.fc45`.
+
+| Ordinary thing | Page writes seen, first and second run | With the layer |
+|---|---|---|
+| Nothing for a minute | 49 and 27: the switch for the arrival times of packets (`netstamp_needed_key`) | went on in both runs |
+| The same with the time service stopped | not tried; 27, the same switch | went on |
+| `tgos status` | 191, the same switch; 0 | **stopped** in the first run, went on in the second |
+| A second login, a sandboxed program, a unit with its own network rules, the network and the firewall set again, a USB stick in and out, two drivers loaded, a file system mounted, a CPU off and on; in the second run also another profile of TuneD | 0 each | went on |
+| A scheduler of `sched_ext` (`scx_bpfland`, which the base carries) for ten seconds | not tried; 476 in 114 functions | **stopped** |
+| The desktop starts | not tried; 293 in 26 functions: the switch for packets, and one for limits of processor time (`__cfs_bandwidth_used`) | **stopped** |
+| The time service started again | not tried; 0 | **stopped** |
+| Sleep and back | 1,249 in 38 functions; 150 in 28: the switch that lets the kernel freeze its threads (`freezer_active`), in the first run also the one for packets | **stopped** in both runs |
+
+The switches' names are inferred from the functions that were changed. Two more things of the first run, a container and a recording with `perf`, are left out: whether their commands worked was not checked.
+
+**A sealed TGOS does not live long.** It stopped twice in the first run and four times in the second, and going to sleep stopped it both times. Each stop was KVM's refused write, at an address that fits the kernel's `text_poke_memcpy`, the function that changes code. Nothing here was an attack: Linux keeps many switches in
+its code ("static keys") and turns them while it runs.
+
+**What a stop does not say:** that the thing on its line caused it. The switch for packets turns by itself: it was seen with `tgos status` in one run and not in the other, and the time service, which was started again without a change of code, still stopped a sealed PC that had been started just before. Which program turns it
+we did not find; it turned with the time service stopped as well. For the scheduler, the desktop and sleep the changed functions name the cause.
+
+**What it means for a real layer:** it has to let such changes through and to know for each whether it is right. There are few of them, dozens to about a thousand page writes for a thing, so checking them need not cost time (THEORETICAL). The hard part is the knowledge: which switch, at which places, with which bytes.
 
 ## What it costs (E-573)
 
-Twelve pairs of runs of [bench.c](../../lab/kernel-layer/bench.c) on the same machine, each pair one run without the layer and then one with it. The middle of the runs:
+Twelve pairs of runs of [bench.c](../../lab/kernel-layer/bench.c) on the AMD machine, each pair one run without the layer and then one with it. The middle of the runs:
 
 | Work | Without (ns) | With (ns) | Difference | 95 % range |
 |---|---|---|---|---|
@@ -77,7 +99,10 @@ Twelve pairs of runs of [bench.c](../../lab/kernel-layer/bench.c) on the same ma
 | Walk through 64 MiB | 146 | 145 | -0.6 % | -2.8 to +1.7 % |
 
 "Difference" is the middle of the twelve differences within a pair, not the difference of the two columns; the range is for that middle (bootstrap), not for a single run. No difference was seen; one of up to about 4 % would have stayed hidden. That fits how it works: a sealed page costs nothing until somebody writes to it. **This is not the price of such a layer for a gaming PC.** Both sides of the comparison run in a VM, so the price of being in a VM at all is in both.
-Windows' layer, which also controls execution, does cost speed in games ([survey.md](survey.md)). And here both runs of a pair always came in the same order (`run.py` changes the order in every second round since). (`lab/kernel-layer/cost.py evidence/kernel-layer/github/cost.jsonl` makes the table.)
+Windows' layer, which also controls execution, does cost speed in games ([survey.md](survey.md)). (`lab/kernel-layer/cost.py evidence/kernel-layer/github/cost.jsonl` makes the table.)
+
+On the Intel machine, with the order changed in every second pair, twelve more pairs show the same: five of the six kinds of work between 0.0 and +0.1 %, with ranges inside ±0.6 % (starting a program: -2.1 to +0.9 %). The walk through memory varied too much there to say anything (-1.1 %, range -22 to +11 %)
+(`cost-2.jsonl`).
 
 ## What this does not show
 
@@ -93,5 +118,6 @@ Windows' layer, which also controls execution, does cost speed in games ([survey
 - [survey.md](survey.md): what exists, with sources.
 - `emulated/`: the first runs, in a machine without `/dev/kvm`: a computed PC with an AMD processor (QEMU's TCG) and KVM inside it ([nested.sh](../../lab/kernel-layer/nested.sh)). They show what happens, never how fast.
   Each row's `how` was added by hand. Left out: two runs of `bench` that had no end in time, and a kprobe on a function that this kernel does not have.
-- `github/`: the runs on GitHub's machines, with a real processor's virtualization.
+- `github/`: the runs on GitHub's machines, with a real processor's virtualization. [machines.txt](github/machines.txt) names the machine, the run and the commit of the tools for each file. `small-vm.jsonl` and `small-vm-2.jsonl`: each run of E-571. `consoles-1.txt` and `consoles-2.txt`: what the guest and QEMU
+  said in the first round of each. `cost.jsonl` and `cost-2.jsonl`: E-573. `whole-1.txt`, `whole-2.txt` and `whole-2-audit.json`: E-572. The `.writes` files: what the audit saw, one page write for each line, from the first round. The later rounds' were the same in number, and the tracer's lists (16,201 lines each) stayed in GitHub's logs.
 - The tools: [lab/kernel-layer/](../../lab/kernel-layer/), the words `kernel-layer` and `kernel-layer-whole` in `lab/github/request.txt`, and `tests/test_kernel_layer.py`, which tries the seal on a process's own memory.

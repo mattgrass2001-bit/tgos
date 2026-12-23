@@ -1,0 +1,63 @@
+a whole TGOS, audit. VIRTUAL. 2026-12-23 01:17:27Z
+State: idle
+BootedDeployment:
+* ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+                   Digest: sha256:3bd17fa94b07775d6cee1fbd2bbe275eda949c8e2f8d257dc3ac3b807d94bc6d
+                  Version: 45.20261221-tgos.0.1.9 (2026-12-21T04:44:46Z)
+7.3.9-ogc1.1.fc45.x86_64
+Current boot: protected
+Next boot:    the boot menu settings are readable by root only here: run `sudo tgos mode status`
+  available: tgos-general-0: TGOS (Bazzite-based) (ostree:0) - General (developer) mode
+BOOT_IMAGE=(hd0,gpt2)/boot/ostree/default-3727c4e1ce30c7176b12f12019483c9bf024a8e1c234f47dc32eb353511e1d5f/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=efbbc351-70a0-4b0d-a9a1-a6ef3babd9ac rw boot=UUID=04c80202-e1f5-4774-8e5a-1bd339cf5fec quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_data tgos.mode=protected rootflags=subvol=root console=tty0 console=ttyS0 bluetooth.disable_ertm=1 tsc=directsync ostree=/ostree/boot.1/default/3727c4e1ce30c7176b12f12019483c9bf024a8e1c234f47dc32eb353511e1d5f/0
+audit: code 25268 KiB, constants 19480 KiB
+nothing for a minute: done; 49 changes in 10 places: code dev_queue_xmit_nit 5, code netif_rx_internal 5, code __netif_receive_skb_core.constprop.0 5, code netif_receive_skb 5, code netif_receive_skb_list_internal 5, code ip_local_deliver_finish 5, code ip6_input_finish 5, code __ioam6_fill_trace_data 5, code packet_rcv 5, code tpacket_rcv 4
+tgos status: done; 191 changes in 10 places: code tpacket_rcv 20, code dev_queue_xmit_nit 19, code netif_rx_internal 19, code __netif_receive_skb_core.constprop.0 19, code netif_receive_skb 19, code netif_receive_skb_list_internal 19, code ip_local_deliver_finish 19, code ip6_input_finish 19, code __ioam6_fill_trace_data 19, code packet_rcv 19
+a second login: done; 0 changes in 0 places: 
+a program in a container: done; 0 changes in 0 places: 
+a sandboxed program (bwrap): done; 0 changes in 0 places: 
+a unit with its own network rules: done; 0 changes in 0 places: 
+the network again: done; 0 changes in 0 places: 
+the firewall again: done; 0 changes in 0 places: 
+a USB stick is put in and taken out: done; 0 changes in 0 places: 
+a driver is loaded (loop, dummy): done; 0 changes in 0 places: 
+a file system is mounted: done; 0 changes in 0 places: 
+a CPU goes and comes back, as in every sleep: done; 0 changes in 0 places: 
+a recording with perf: done; 0 changes in 0 places: 
+sleep and back: done; 1249 changes in 39 places: code dev_queue_xmit_nit 108, code netif_rx_internal 108, code __netif_receive_skb_core.constprop.0 108, code netif_receive_skb 108, code netif_receive_skb_list_internal 108, code ip_local_deliver_finish 108, code ip6_input_finish 108, code __ioam6_fill_trace_data 108, code packet_rcv 108, code tpacket_rcv 108, code try_to_freeze_tasks 6, code ksgxd 6, code recalc_sigpending 6, code get_signal 6, code usermodehelper_read_trylock 6, code kthread_worker_fn 6, code kthread_freezable_should_stop 6, code freeze_task 6, code set_freezable 6, code __refrigerator 6, code alarmtimer_do_nsleep 6, code update_if_frozen 6, code kswapd_try_to_sleep 6, code ksm_scan_thread 6, code coredump_wait 6, code ext4_trim_interrupted 6, code ext4_lazyinit_thread.part.0 6, code kjournald2 6, code btrfs_issue_discard 6, code btrfs_trim_free_extents_throttle.constprop.0 6, code trim_bitmaps 6, code trim_no_bitmap 6, code should_cancel_scrub 6, code disk_zone_wplugs_worker 6, code khvcd 6, code wait_for_tpm_stat 6, code __tpm_tis_request_locality 6, code pccardd 6, code (no byte changed) 1
+at the end: running
+[  138.134634] [drm:virtio_gpu_dequeue_ctrl_func [virtio_gpu]] *ERROR* response 0x1203 (command 0x104)
+[  138.622975] [drm:virtio_gpu_dequeue_ctrl_func [virtio_gpu]] *ERROR* response 0x1203 (command 0x105)
+[  138.623045] [drm:virtio_gpu_dequeue_ctrl_func [virtio_gpu]] *ERROR* response 0x1203 (command 0x103)
+[  138.623050] [drm:virtio_gpu_dequeue_ctrl_func [virtio_gpu]] *ERROR* response 0x1203 (command 0x104)
+[  138.627452] [drm:virtio_gpu_dequeue_ctrl_func [virtio_gpu]] *ERROR* response 0x1203 (command 0x105)
+a whole TGOS, seal. VIRTUAL. 2026-12-23 01:20:03Z
+State: idle
+BootedDeployment:
+* ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+                   Digest: sha256:3bd17fa94b07775d6cee1fbd2bbe275eda949c8e2f8d257dc3ac3b807d94bc6d
+                  Version: 45.20261221-tgos.0.1.9 (2026-12-21T04:44:46Z)
+7.3.9-ogc1.1.fc45.x86_64
+Current boot: protected
+Next boot:    the boot menu settings are readable by root only here: run `sudo tgos mode status`
+  available: tgos-general-0: TGOS (Bazzite-based) (ostree:0) - General (developer) mode
+BOOT_IMAGE=(hd0,gpt2)/boot/ostree/default-3727c4e1ce30c7176b12f12019483c9bf024a8e1c234f47dc32eb353511e1d5f/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=efbbc351-70a0-4b0d-a9a1-a6ef3babd9ac rw boot=UUID=04c80202-e1f5-4774-8e5a-1bd339cf5fec quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_data tgos.mode=protected rootflags=subvol=root console=tty0 console=ttyS0 bluetooth.disable_ertm=1 tsc=directsync ostree=/ostree/boot.1/default/3727c4e1ce30c7176b12f12019483c9bf024a8e1c234f47dc32eb353511e1d5f/0
+seal: code 25268 KiB, constants 19480 KiB
+nothing for a minute: done
+tgos status: internal-error
+  error: kvm run failed Bad address; RIP=ffffffff89f5027f
+seal: code 25268 KiB, constants 19480 KiB
+a second login: done
+a program in a container: done
+a sandboxed program (bwrap): done
+a unit with its own network rules: done
+the network again: done
+the firewall again: done
+a USB stick is put in and taken out: done
+a driver is loaded (loop, dummy): done
+a file system is mounted: done
+a CPU goes and comes back, as in every sleep: done
+a recording with perf: done
+it did not sleep (successes before: 0, after: Connection timed out during banner exchange):
+Connection timed out during banner exchange
+sleep and back: internal-error
+  error: kvm run failed Bad address; RIP=ffffffff8715027f
