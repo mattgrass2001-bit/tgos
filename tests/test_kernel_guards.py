@@ -107,7 +107,7 @@ class Machine:
     PLACES = {"task": 0x1000, "cred": 0x2000, "ns": 0x3000, "sb": 0x4000, "sock": 0x5000, "net": 0x6000, "skb": 0x7000, "data": 0x8000, "other ns": 0xC000, "ctx": 0xD000, "stack": 0xE000, "name": 0xF000}
 
     def __init__(self, level=0, euid=0, caps=0):
-        self.memory, self.steps, self.unreadable = bytearray(1 << 16), 0, False
+        self.memory, self.steps, self.unreadable, self.rounds = bytearray(1 << 16), 0, False, 1 << 23      # rounds: how often the kernel lets a loop go on (BPF_MAX_LOOPS)
         at = self.PLACES
         self.put("task", "task_struct", "cred", at["cred"])
         self.put("cred", "cred", "euid", euid, 4)
@@ -153,7 +153,8 @@ class Machine:
                 return r[0] - (1 << 64) if r[0] >> 63 else r[0]
             else:
                 has, low = r[dst] if op != 0x05 else 0, 0xFFFFFFFF
-                at += offset * {0x05: True, 0x15: has == wide, 0x55: has != wide, 0x45: bool(has & wide), 0xA5: has < wide, 0x25: has > wide, 0xE5: False, 0x2D: has > r.get(src, 0), 0x3D: has >= r.get(src, 0), 0x16: has & low == number & low, 0x56: has & low != number & low}[op]
+                self.rounds -= op == 0xE5                                       # may_goto: it jumps once the kernel has had enough
+                at += offset * {0x05: True, 0x15: has == wide, 0x55: has != wide, 0x45: bool(has & wide), 0xA5: has < wide, 0x25: has > wide, 0xE5: self.rounds < 0, 0x2D: has > r.get(src, 0), 0x3D: has >= r.get(src, 0), 0x16: has & low == number & low, 0x56: has & low != number & low}[op]
 
 
 def guard(g, name, closed=None):
@@ -226,9 +227,10 @@ def message(kind, more=b"", length=None):
     return struct.pack("<IHHII", 16 + len(more) if length is None else length, kind, 5, 1, 0) + more + bytes(-len(more) % 4)
 
 
-def send(g, who, what, network=1, protocol=ROUTE, unreadable=False):
+def send(g, who, what, network=1, protocol=ROUTE, unreadable=False, rounds=None):
     machine = Machine(*who)
     machine.unreadable = unreadable
+    machine.rounds = machine.rounds if rounds is None else rounds
     at = machine.PLACES
     common = STRUCTS["sock"]["__sk_common"] + STRUCTS["sock_common"]["skc_net"]
     machine.memory[at["sock"] + common:at["sock"] + common + 8] = at["net"].to_bytes(8, "little")
@@ -297,6 +299,12 @@ LONG = 1 << 14 | 1 << 15                                                        
 def test_a_route_that_puts_packets_into_others_is_found_wherever_the_kernel_would_read_it(g, what, answer):
     """nlmsg_parse_deprecated() in net/ipv4/fib_frontend.c and net/ipv6/route.c takes one attribute after the other and stops at the first that cannot be one (nla_ok(), nla_next())."""
     assert send(g, INSIDE, what) == answer and send(g, ROOT, what) == 0
+
+
+@pytest.mark.parametrize("what, needs", [(ASK * 5, 5), (new_route(PLACE), 3)], ids=["messages", "the parts of a route"])
+def test_what_the_kernel_does_not_let_it_read_to_the_end_is_refused(g, what, needs):
+    """The kernel ends a loop after some eight million rounds. More than that is no honest request, and what stands behind it was not read."""
+    assert send(g, INSIDE, what, rounds=needs) == 0 and {send(g, INSIDE, what, rounds=n) for n in range(needs)} == {-1}
 
 
 def asks_for(g, who, name, closed=None, unreadable=False):

@@ -14,7 +14,7 @@
     {
      "fixed_in": "7.3.6",
      "published": "2026-11-23",
-     "flaws": 827
+     "flaws": 828
     },
     {
      "fixed_in": "7.3.7",
@@ -24,12 +24,12 @@
     {
      "fixed_in": "7.3.8",
      "published": "2026-12-06",
-     "flaws": 367
+     "flaws": 368
     },
     {
      "fixed_in": "7.3.9",
      "published": "2026-12-14",
-     "flaws": 256
+     "flaws": 257
     },
     {
      "fixed_in": "7.3.10",
@@ -54,17 +54,17 @@
     {
      "fixed_in": "7.3.8",
      "published": "2026-12-06",
-     "flaws": 367
+     "flaws": 368
     },
     {
      "fixed_in": "7.3.9",
      "published": "2026-12-14",
-     "flaws": 256
+     "flaws": 257
     },
     {
      "fixed_in": "7.3.10",
      "published": "2026-12-19",
-     "flaws": 547
+     "flaws": 548
     },
     {
      "fixed_in": "7.4",
@@ -79,7 +79,7 @@
     {
      "fixed_in": "7.3.10",
      "published": "2026-12-19",
-     "flaws": 547
+     "flaws": 548
     },
     {
      "fixed_in": "7.4",

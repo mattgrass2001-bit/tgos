@@ -53,9 +53,10 @@ def first_repair(record: dict, version: tuple[int, ...], days: dict[tuple[int, .
     """The first finished version after this one, by its day, that the record names as repaired. None: no finished version yet."""
     later = set()
     for product in record["containers"]["cna"].get("affected", ()):
-        for v in product.get("versions", ()):
-            if v.get("versionType") != "git" and v.get("status") == "unaffected" and re.fullmatch(r"[0-9]+(\.[0-9]+)+", v["version"]):
-                later.add(kernel.number(v["version"]))
+        for v in product.get("versions", ()):                             # repaired from "version" on, or, in some records, affected only below "lessThan"
+            named = v.get("version") if v.get("status") == "unaffected" else v.get("lessThan")
+            if v.get("versionType") != "git" and re.fullmatch(r"[0-9]+(\.[0-9]+)+", named or ""):
+                later.add(kernel.number(named))
     later = {v for v in later if v > version and v in days and not kernel.affected(record, v)}
     return min(later, key=lambda v: (days[v], v), default=None)
 

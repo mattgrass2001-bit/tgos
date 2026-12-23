@@ -109,7 +109,7 @@ parser, `tgos.attestconf` (KI-105).
   from `tgos.policy.checks` (decision D-009: Epic's published list plus K-6 and, on TGOS protected boots, PM-2 and, on
   `dev`, K-10, D-106); the dashboard keeps no copy. K-6 (boot parameters), PM-2 (Protected Gaming Mode enforcement) and
   K-10 (kernel and initrd) also have overview tiles.
-* K-11, K-12, K-13 and SB-5 do not count. They begin with plain words (`src/tgos/dashboard/plain.py`) and carry DOES NOT
+* K-11, K-12, K-13, K-15 and SB-5 do not count. They begin with plain words (`src/tgos/dashboard/plain.py`) and carry DOES NOT
   COUNT; their own title, status and text open with a click. Only two cases that the policy engine names in the evidence look
   milder than their status (`only_unproven`, `only_unsealed`; D-258).
 * Virtual platforms (VIRT-1 WARN or FAIL, vTPM) are labelled VIRTUAL on the banner, verdict, tiles and games. A VIRT-1

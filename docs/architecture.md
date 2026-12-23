@@ -274,7 +274,7 @@ flowchart TB
 
 | Component | Path | Status |
 |---|---|---|
-| **Policy engine** — the 27 check IDs of 0.1.9 (23 in 0.1.8; K-10, K-11, K-12 and K-13 are new); local and remote paths share all but MB-3, which is remote only | [policy/checks.py](../src/tgos/policy/checks.py), `cmdline.py`, `measured.py`, `wellknown.py`; since 0.1.9 also `bootfiles.py`, `deployment.py`, `authenticode.py`, `kernelmodules.py` | **[VERIFIED]** unit suite: 1,717 passed, 1 skipped ([0.1.7](../evidence/M4/0.1.7/unit-tests.txt)) |
+| **Policy engine** — the 27 check IDs of 0.1.9 (23 in 0.1.8; K-10, K-11, K-12 and K-13 are new; K-15 comes with the version after 0.1.10); local and remote paths share all but MB-3, which is remote only | [policy/checks.py](../src/tgos/policy/checks.py), `cmdline.py`, `measured.py`, `wellknown.py`; since 0.1.9 also `bootfiles.py`, `deployment.py`, `authenticode.py`, `kernelmodules.py` | **[VERIFIED]** unit suite: 1,717 passed, 1 skipped ([0.1.7](../evidence/M4/0.1.7/unit-tests.txt)) |
 | **Collectors** — runtime security state from kernel interfaces, plus the state of TGOS's enforcement units | [status/collectors.py](../src/tgos/status/collectors.py) | **[VERIFIED, virtual]** on the TGOS image (E-028, E-052, E-054) |
 | **TPM type** — the TPM's maker and firmware (one TPM2_GetCapability) and firmware on a list of faulty versions; faulTPM by processor; ROCA in an Infineon TPM's EK certificate (NV_ReadPublic, NV_Read only without lockout counting); shown by `tgos status`, the dashboard and the Windows pre-check, never part of the verdict | [status/tpminfo.py](../src/tgos/status/tpminfo.py), [status/ekroca.py](../src/tgos/status/ekroca.py) | UNIT only (E-102, E-103, [D-047](decisions.md#d-047), [D-048](decisions.md#d-048)) |
 | **Board and BIOS** — the board's maker and model, the BIOS's version and date, the chipset, the Kernel DMA Protection flag, and the pre-boot DMA flaw (CERT VU#382314) by the makers' chipset lists; shown the same way, never part of the verdict | [status/boardinfo.py](../src/tgos/status/boardinfo.py) | UNIT only (E-103, [D-048](decisions.md#d-048)) |
@@ -671,8 +671,9 @@ well. It does not change the verdict or the exit codes.
 
 All other checks (MB-3, SB-4, K-7, K-8, K-9, IO-2, CPU-1, PM-1, VIRT-1, and since 0.1.9 K-11, the deployment in PCR 11,
 [D-121](decisions.md#d-121), K-12, the kernel modules in IMA's list, [D-133](decisions.md#d-133), K-13, the security
-state the initrd measured, [D-180](decisions.md#d-180), and SB-5, the published fixes the boot path's GRUB build lacks,
-[D-183](decisions.md#d-183)) are informational. For the version after 0.1.10 the states behind K-13 also decide K-2 to K-5, IO-1
+state the initrd measured, [D-180](decisions.md#d-180), SB-5, the published fixes the boot path's GRUB build lacks,
+[D-183](decisions.md#d-183), and for the version after 0.1.10 K-15, the published repairs the kernel lacks,
+[D-340](decisions.md#d-340)) are informational. For the version after 0.1.10 the states behind K-13 also decide K-2 to K-5, IO-1
 and IO-2 ([D-219](decisions.md#d-219), E-476).
 
 | EAC req | TGOS checks | Basis | Status on the protected boot |

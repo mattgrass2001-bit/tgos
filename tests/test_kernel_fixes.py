@@ -1,4 +1,4 @@
-"""K-15 and `tgos verify-result --require-fixes DAYS` (E-660, D-340): a kernel that lacks published repairs is named, and a relying party can refuse it.
+"""K-15 and `tgos verify-result --require-fixes DAYS` (E-662, D-340): a kernel that lacks published repairs is named, and a relying party can refuse it.
 
 UNIT: the genuine start of 0.1.8 (tests/vectors, recorded in a VM), Fedora's own starts, results signed by a test key and by the real Verifier with a simulated TPM. The list's facts are the kernel
 project's CVE records of 2026-12-23. FAILS before D-340: there is no K-15 and no such option.
@@ -6,9 +6,11 @@ project's CVE records of 2026-12-23. FAILS before D-340: there is no K-15 and no
 from __future__ import annotations
 
 import copy
+import dataclasses
 import datetime
 import importlib.util
 import json
+import time
 from pathlib import Path
 
 import pytest
@@ -164,6 +166,28 @@ def test_the_kernel_is_looked_up_without_tgos_s_mark_too(monkeypatch):
     assert kf.kernel_fixes_check(log, path, wk, READ).status == NA
 
 
+def test_a_digest_that_two_kernels_claim_names_none(monkeypatch):
+    """Two entries of boot-files.json with one kernel file and two names: one of them is wrong."""
+    wk = WellKnownKeys.load()
+    listed = bootfiles.boot_files_for(wk)
+    entry = next(e for e in listed.entries if e.kernel_version == KERNEL)
+    wk.bootfiles = dataclasses.replace(listed, entries=[*listed.entries, dataclasses.replace(entry, kernel_version="7.3.9-ogc1.1.fc45.x86_64")])
+    log = measured.interpret(tcg.parse((VECTORS / TGOS / "eventlog.bin").read_bytes()))
+    assert kf.kernel_fixes_check(log, measured.tgos_boot_path(log, wk.shims, measured.grub_allowlist_for(wk)), wk, READ).status == UNKNOWN
+
+
+def test_a_verifier_reads_the_list_beside_its_own_shim_list(tmp_path):
+    wk = WellKnownKeys.load()
+    wk.shims.source = str(tmp_path / "shim-allowlist.json")
+    assert kf.kernel_fixes_for(wk).label == kf.KernelFixes.load(kf.DEFAULT_LIST).label      # it has none of its own
+    (tmp_path / kf.NAME).write_text(json.dumps(listing(read="2026-01-02")))
+    assert str(kf.kernel_fixes_for(wk).read) == "2026-01-02"
+
+
+def test_thirty_days_are_the_limit_that_the_documents_name():
+    assert kf.MAX_AGE == 30 and "older than 30 days" in (ROOT / "docs/attestation-protocol.md").read_text() + (ROOT / "docs/decisions.md").read_text()
+
+
 def test_k15_does_not_count(tmp_path, monkeypatch):
     assert "K-15" not in VERDICT_CHECKS
     a, b = appraise(fixes=loaded(tmp_path, GOOD), monkeypatch=monkeypatch), appraise(fixes=loaded(tmp_path, listing()), monkeypatch=monkeypatch)
@@ -293,13 +317,27 @@ def record(first: str, *repaired: str) -> dict:
     return {"containers": {"cna": {"affected": [{"defaultStatus": "affected", "versions": versions}]}}}
 
 
-DAYS = {(7, 3, 9): datetime.date(2026, 12, 14), (7, 3, 10): datetime.date(2026, 12, 19), (7, 4): datetime.date(2026, 12, 21), (7, 3, 11): datetime.date(2026, 12, 23)}
+DAYS = {(7, 2, 4): datetime.date(2026, 11, 1), (7, 3, 9): datetime.date(2026, 12, 14), (7, 3, 10): datetime.date(2026, 12, 19), (7, 4): datetime.date(2026, 12, 21), (7, 3, 11): datetime.date(2026, 12, 23)}
 
 
 @pytest.mark.parametrize("record_, first", [(record("7.1", "7.3.10", "7.4"), (7, 3, 10)), (record("7.1", "7.3.11", "7.4"), (7, 4)), (record("7.1", "7.3.11"), (7, 3, 11)), (record("7.1", "7.3.12", "7.5-rc1"), None),
                                             (record("7.1", "7.2.4", "7.4"), (7, 4))])
 def test_a_flaw_counts_for_the_first_version_that_repairs_it(record_, first):
     assert tool.first_repair(record_, (7, 3, 9), DAYS) == first
+
+
+def test_a_record_may_name_only_where_the_flaw_ends():
+    """As CVE-2026-157687 does: affected from 7.3.6 to below 7.3.10, and no line that says what is repaired."""
+    only = {"containers": {"cna": {"affected": [{"defaultStatus": "unaffected", "versions": [{"version": "7.3.6", "lessThan": "7.3.10", "status": "affected", "versionType": "semver"}]}]}}}
+    assert tool.first_repair(only, (7, 3, 9), DAYS) == (7, 3, 10)
+    assert dict(tool.lacks([only], (7, 3, 9), DAYS)[0]) == {(7, 3, 10): 1} and not tool.lacks([only], (7, 3, 10), DAYS)[0]
+
+
+def test_a_version_that_is_repaired_in_one_file_only_does_not_count():
+    """A record can name several products; the flaw is repaired where none of them says "affected" any more."""
+    both = record("7.1", "7.3.10", "7.4")
+    both["containers"]["cna"]["affected"] += record("7.1", "7.3.11", "7.4")["containers"]["cna"]["affected"]
+    assert tool.first_repair(both, (7, 3, 9), DAYS) == (7, 4)
 
 
 def test_a_flaw_without_a_repair_is_counted_apart():
@@ -335,7 +373,16 @@ def written(tmp_path, records, monkeypatch, page=PAGE, *words):
     return tool.main(["--records", str(tmp_path / "records"), "--releases", str(tmp_path), "--out", str(out), *words]), out
 
 
-def test_the_tool_writes_a_list_that_k15_reads(tmp_path, monkeypatch, capsys):
+@pytest.fixture
+def new_york(monkeypatch):
+    monkeypatch.setenv("TZ", "America/New_York")
+    time.tzset()
+    yield
+    monkeypatch.undo()
+    time.tzset()
+
+
+def test_the_tool_writes_a_list_that_k15_reads(tmp_path, monkeypatch, capsys, new_york):
     code, out = written(tmp_path, [record("7.1", "7.3.10", "7.4")], monkeypatch)
     listed = kf.KernelFixes.load(out)
     assert code == 0 and str(listed.read) == "2026-12-23"                                    # the records' day in UTC, not the day of the run
@@ -347,3 +394,10 @@ def test_the_tool_writes_a_list_that_k15_reads(tmp_path, monkeypatch, capsys):
 def test_the_tool_writes_nothing_from_nothing(tmp_path, monkeypatch, capsys, records, page):
     code, out = written(tmp_path, records, monkeypatch, page)
     assert code == 2 and not out.exists() and "kernel-fixes:" in capsys.readouterr().err
+
+
+def test_the_tool_keeps_the_old_list_when_the_new_one_cannot_be_read_again(tmp_path, monkeypatch, capsys):
+    (tmp_path / "out.json").write_text("the old one")
+    monkeypatch.setattr(tool, "FORMAT", "another form")
+    code, out = written(tmp_path, [record("7.1", "7.3.10", "7.4")], monkeypatch)
+    assert code == 2 and out.read_text() == "the old one" and "cannot be read again" in capsys.readouterr().err and not list(tmp_path.glob("*.new"))

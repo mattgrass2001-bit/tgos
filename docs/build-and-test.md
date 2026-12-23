@@ -873,6 +873,17 @@ number than one that came after 0.1.10, because the PCs that run that one keep i
 ### Changing the base
 
 `python3 -I tools/base-news.py` says in a few seconds whether there is a newer base, and with which kernel. With `--records` and a clone of the kernel project's CVE records (about 700 MB) it also counts the published flaws that this kernel repairs (E-549, [record](../evidence/fixes/base-news/README.md)).
+For the version after 0.1.10 it also names the newest Linux of the same series, and `.github/workflows/base-news.yml` runs it each morning and keeps an issue open while there is a newer base ([D-342](decisions.md#d-342)). GitHub starts that run from `main` only, and it looks at the bases of `dev`.
+
+**In one step** (E-663, [record](../evidence/fixes/kernel-in-time/README.md)):
+
+```
+git clone --depth 1 https://git.kernel.org/pub/scm/linux/security/vulns.git RECORDS
+python3 -I tools/new-base.py NEXT_VERSION --records RECORDS
+```
+
+It changes `lab/bases.sh`, the lists of boot files and modules, two of the new kernel's three tables and the list of missing repairs (K-15), in about ten minutes, and refuses a base that is older or whose two editions do not match. Then it prints the lines for `lab/github/request.txt` that
+compare the bases and sweep the new kernel, and what a person has to read. What each part is for, and how to do one alone:
 
 The two Bazzite bases stand only in `lab/bases.sh`. TGOS boots each base's kernel unchanged. It booted the base's initramfs
 too until D-115; since 0.1.9 it builds its own (`image/build/build-initramfs.sh`). Since 0.1.9 every image lists what it boots
@@ -938,8 +949,24 @@ It finds the parts by the kernel's own build files, which Bazzite's image holds 
 
 When the driver for Fanatec wheels comes back, `udev-check.py` will stop at two lines of `71-fanatec.rules`: read them, then add them to its list.
 
+`data/reference/kernel-fixes.json` says which published repairs each kernel lacks (K-15, [D-340](decisions.md#d-340)). `python3 -I tools/kernel-fixes.py --records RECORDS` writes it again in five seconds. Run it with a new base, before a release run, and before a verifier is updated: a list older than 30 days makes K-15
+`unknown` at best.
+
 To refuse a released kernel (a vulnerable one, threat-model R10), set `withdrawn` of its entries to the reason by hand,
 run `tools/bootfiles.py verify`, and publish a version and a verifier with the changed list.
+
+### A version that only brings a newer kernel
+
+For a published flaw with which a program without root can become root or change protections, or when the next version is more than two weeks away ([D-342](decisions.md#d-342)). It is the last published version with a new base and nothing else, so its tests can be few. **[UNTESTED]**: no version was made this way yet.
+
+1. A branch `wip/kernel-VERSION` from the tag of the last version. When that version does not have the step yet (0.1.10 and older), take it from `dev`: `git checkout origin/dev -- tools/new-base.py tools/base-news.py tools/kernel-flaws.py tools/unpack-base.py`.
+2. `python3 -I tools/new-base.py VERSION`, and the version raised ([above](#the-image-and-the-isos)).
+3. The two bases compared and the kernel swept on GitHub's machines (the lines that the step prints; about 35 minutes with four machines). Every finding is read, and the kernel's change log. A finding that needs more than a line in a list means a version of the usual kind.
+4. The unit tests, and TGOS's own initramfs in the list ([Publishing a version](#publishing-a-version)).
+5. The release run (about 105 minutes), and beside it the VM cases that a kernel can break: `kernel-parts-that-no-game-needs`, `androids-driver-and-programs` and `networks-that-people-use`, where the version has them.
+6. Published and tried on one PC before `stable` moves, as every version ([D-140](decisions.md#d-140)).
+
+The change of the base goes to `dev` as well, in a pull request of its own, unless `dev` has it already.
 
 ### Developer builds
 

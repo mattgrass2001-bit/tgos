@@ -8,7 +8,7 @@ news=$(python3 -I "$(dirname "${BASH_SOURCE[0]}")/base-news.py") || rc=$?
 echo "$news"
 (( rc < 2 )) || exit 1
 issues=repos/$GITHUB_REPOSITORY/issues
-open=$(gh api "$issues?state=open&creator=github-actions%5Bbot%5D&per_page=100" --jq "[.[] | select(.title == \"$title\" and .pull_request == null) | .number] | first // empty")
+open=$(gh api "$issues?state=open&creator=github-actions%5Bbot%5D&per_page=100" --jq "[.[] | select(.title == \"$title\") | .number] | first // empty")
 if (( rc == 0 )); then
   [[ -z "$open" ]] || gh api -X PATCH "$issues/$open" -f state=closed -f state_reason=completed --jq '"closed: \(.html_url)"'
   exit

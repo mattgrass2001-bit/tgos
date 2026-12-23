@@ -319,3 +319,12 @@ On 2026-12-22 (E-374): 7.3.6-ogc4.1.fc45.x86_64 from the published 0.1.8 images 
 `tgos.policy.kernelmodules.KernelModulesList` loads it as K-10 loads `boot-files.json`: a missing or unreadable file lists
 nothing, a bad entry is skipped (and K-12 then judges nothing, since the skipped entry may have withdrawn a kernel), a
 verifier with a copy next to its shim allowlist reads only that, and local status adds every installed deployment's list.
+
+## `kernel-fixes.json`: the published repairs that a release's kernel lacks (K-15, D-340)
+
+Format `tgos-kernel-fixes-1`. `read` is the day of the CVE records, `source` names them with their commit. One entry per kernel of
+`boot-files.json` (`kernel_version`) with `lacks_fixes`: each later version of Linux that was the first to repair published flaws which this kernel has
+(`fixed_in`), the day it came out (`published`) and how many flaws (`flaws`). `tools/kernel-fixes.py --records RECORDS` writes the whole file; do not
+edit it. It goes by version numbers, so a repair that the kernel's makers took in early counts as missing, and a flaw that no finished version repairs yet is left out.
+`tgos.policy.kernelfixes.KernelFixes` loads it. A file that cannot be read, or with one line of another form, is no list, and K-15 is then `unknown`. A
+verifier with a copy next to its shim allowlist reads only that. Local status takes the newest list of the installed deployments. A list older than 30 days never gives a pass.
