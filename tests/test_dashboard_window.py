@@ -901,6 +901,18 @@ def test_after_the_switch_the_pages_start_at_their_top_and_the_age_is_todays(app
     assert at["overview"] == at["games"] == 0.0 and "updates" not in at
 
 
+def test_the_remaining_time_of_an_attestation_moves_on(app, screen, measured, monkeypatch):
+    """The row of the page Attestation counts down while the window stands open, and says so when the result has expired."""
+    s = screen("--page", "attestation")
+    said = []
+    a = s.win.model.attestation
+    a.lifetime, a.issued_at, a.expires_at = "valid", 100, 400
+    monkeypatch.setattr(s.win, "lifetime_row", types.SimpleNamespace(set_subtitle=said.append))
+    for now in (200.0, 500.0):
+        s.win.tell_ages(now)
+    assert said == [app.lifetime_now(a, now) for now in (200.0, 500.0)] and "EXPIRED" in said[1] and "EXPIRED" not in said[0]
+
+
 def test_a_narrow_window_shows_the_pages_at_its_lower_edge(app, screen, measured, monkeypatch):
     monkeypatch.setattr(app.Adw, "BreakpointCondition", types.SimpleNamespace(parse=lambda text: text), raising=False)
     s = screen("--page", "overview")
