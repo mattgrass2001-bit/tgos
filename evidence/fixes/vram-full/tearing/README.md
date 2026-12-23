@@ -96,11 +96,12 @@ instead of 0.3 s in the failed test, which fits a driver that stood still for 0.
 little before the driver had read the line. The level written down for the first sign came from the log as it was read before the journal. Now the driver reads the
 balloon's log once more when it has seen the first sign and takes the time after that. The hold counts from a reading taken after the signal was sent, or after the balloon
 was seen at its level, and its end is asked of the clock anew. Unless an alarm, a request to stop or the balloon's own end cuts it short, a hold now lasts at least `--hold`.
-Four new test cases make the driver stand still at these places; they fail on the driver of the run. A fifth counts the passes of a hold when every look is slow: no
-pass more than the time asks for. The first eviction's time and the times in `samples.csv` are still those of the pass's begin.
+Four new test cases and the changed test of the growth by time make the driver stand still at these places; the five fail on the driver of the run. One more counts the
+passes of a hold when every look is slow: no pass more than the time asks for. The first eviction's time and the times in `samples.csv` are still those of the pass's begin.
 
-How much this was on the PC, from the published files of the 15 turns: 784 of the 825 gaps between two lines of `samples.csv` are 0.300 to 0.310 s, which is three pauses
-of 0.1 s and the work of three passes, and the longest gap is 0.346 s. So a pass's work took a few thousandths of a second. In the one turn with a signal, the three passes
+How much this was on the PC, from the published files of the 15 turns that have a `samples.csv` (the turn by hand has none): 784 of the 825 gaps between two lines are
+0.300 to 0.310 s, which is three pauses of 0.1 s and the work of three passes. So a pass's work took a few thousandths of a second. Of the other gaps, 33 are shorter, and
+the 8 longer ones (at most 0.346 s) each begin with the sample at the balloon's end and include ending the balloon. In the one turn with a signal, the three passes
 around the sign took 0.309 s together, the balloon wrote the signal down at 70330.806 and was ended at 70334.813: the hold after the signal lasted at least 4.007 s for the
 4 s asked. The level 16022 MiB would be the same with today's driver: the balloon's next line came at 70330.806, later than that pass. The begin of a counted span can move
 by those few thousandths of a second, which can move a count of pictures by one. `first_sign.monotonic` is and was the time when the driver saw the sign, not when KWin
@@ -472,7 +473,7 @@ traces are made by a generator that copies those functions. In the real traces o
   its end, no sign in `main`, the three signals, KWin gone, a slice left behind, a `gemwatch.py` that does not end at its stop file, a program that is gone
   afterwards, and the refusal of `PLAN=heavy`. After an independent review: each refused check tied to its framebuffer, its buffer and its place; the names of other
   programs in no published file; harm in the journal between two runs and after the last; options that the driver would refuse; Ctrl+Z. After the run on the PC: a name inside the test's own fixed names, and the driver's limit for `THROUGH_MIB`.
-- [`test_vramgentle.py`](../../../../bench/tests/test_vramgentle.py) (127 tests, two of them for a `systemd-run` that waits, five in which the driver stands still or is slow, and one for pictures that stop before the balloon), [`test_vramgentle_with_balloon.py`](../../../../bench/tests/test_vramgentle_with_balloon.py) (6, in one of them the balloon stands still),
+- [`test_vramgentle.py`](../../../../bench/tests/test_vramgentle.py) (127 tests, two of them for a `systemd-run` that waits, six in which the driver stands still or is slow, and one for pictures that stop before the balloon), [`test_vramgentle_with_balloon.py`](../../../../bench/tests/test_vramgentle_with_balloon.py) (6, in one of them the balloon stands still),
   [`test_vramballoon.py`](../../../../bench/tests/test_vramballoon.py) (69) and [`test_wlframes_pace.py`](../../../../bench/tests/test_wlframes_pace.py) (8): the driver and the
   balloon against a made-up PC.
 - **Each new test fails when what it tests is broken.** For the first plan's tools, faults were planted one at a time, each a change of one place in one of the six

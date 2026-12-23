@@ -374,8 +374,9 @@ def rows_of(out, name="00-tearing-A"):
 
 
 def signals_sent(monkeypatch, stall=0.0, order=None):
-    """Every signal that this process sends to a child, as (the signal, the monotonic clock just before it is sent). `stall`: the driver stands still for so long right
-    before SIGUSR1. `order`: a list that gets "signal" for each SIGUSR1. Call it before install(), which puts a function in the place of subprocess.Popen."""
+    """Every signal that this process sends to a child, as (the signal, the monotonic clock just before it is sent, the clock right after, the child). `stall`: the
+    driver stands still for so long right before SIGUSR1. `order`: a list that gets "signal" for each SIGUSR1. Call it before install(), which puts a function in the
+    place of subprocess.Popen."""
     sent, send = [], subprocess.Popen.send_signal
 
     def spy(self, sig):
@@ -383,8 +384,9 @@ def signals_sent(monkeypatch, stall=0.0, order=None):
             time.sleep(stall)
         if sig == signal.SIGUSR1 and order is not None:
             order.append("signal")
-        sent.append((sig, time.monotonic()))
-        return send(self, sig)
+        before = time.monotonic()
+        send(self, sig)
+        sent.append((sig, before, time.monotonic(), self))
     monkeypatch.setattr(subprocess.Popen, "send_signal", spy)
     return sent
 
@@ -1399,13 +1401,16 @@ def test_with_after_sign_mib_the_balloon_grows_on_before_it_is_told_to_stop(pc, 
     r = result(tmp_path / "out")
     sign, at = r["first_sign"], r["asked_mib_at_signal"]
     assert r["after_sign_mib"] == 50 and sign["asked_mib"] + 50 <= at <= r["cap_mib"] and at <= r["balloon"]["top_asked_mib"]
+    [(told, sent_by, to)] = [(before, after, child) for sig, before, after, child in sent if sig == signal.SIGUSR1]
+    assert to is world.kids["balloon"]                                        # one SIGUSR1, and to the balloon
     log = (tmp_path / "out/00-tearing-A/balloon.csv").read_text().partition("# signal SIGUSR1")
     before = [vramgentle.balloon_row(x) for x in log[0].splitlines() if not x.startswith("#")]
-    # The signal came only then. The stand-in writes the signal down only while it grows: on a machine so busy that the balloon is at its cap before the driver gets to
-    # the signal, the line is missing, and the last level before it is the cap.
-    assert (log[1] or r["balloon"]["top_asked_mib"] == r["cap_mib"]) and before[-1]["asked_mib"] >= sign["asked_mib"] + 50
-    [told] = [t for sig, t in sent if sig == signal.SIGUSR1]
-    assert r["times"]["balloon"]["end_monotonic"] - told >= 0.3 - 0.001       # and the hold of 0.3 s counts from it (0.001: the result's times are rounded)
+    # The signal came only then. The stand-in writes the signal down at its next step, and only while it grows. So the line is missing when the balloon was at its cap
+    # already (the driver got to the signal that late), and when the balloon got no time for a further step before it was ended (at most the line of the step in which
+    # the signal came is later than the signal then). Both happen on a busy machine only.
+    assert log[1] or r["balloon"]["top_asked_mib"] == r["cap_mib"] or sum(x["t"] > sent_by for x in rows_of(tmp_path / "out")) <= 1
+    assert before[-1]["asked_mib"] >= sign["asked_mib"] + 50
+    assert r["times"]["balloon"]["end_monotonic"] - sent_by >= 0.3 - 0.001    # and the hold of 0.3 s counts from it (0.001: the result's times are rounded)
     assert sign["monotonic"] <= r["at_first_sign"]["started_monotonic"] < told
     assert order.count("command") == 1 == order.count("signal") and "look" in order[order.index("command"):order.index("signal")]          # the command starts at the sign, passes before the signal
     put_back_in_order(world)
