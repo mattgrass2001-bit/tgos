@@ -2526,8 +2526,8 @@ def a_new_sd_card_waits_until_the_pc_is_unlocked(v: Edge):
 
 @case("KI-323", 20)
 def a_card_in_a_usb_reader_waits_until_the_pc_is_unlocked(v: Edge):
-    """A card reader that is a USB disk to the PC, as many built-in ones are. While the screen is locked the kernel does not ask it for a new card, so it reads nothing of one (D-276). When somebody unlocks the PC the kernel sees the new
-    card, and it is mounted."""
+    """A card reader that is a USB disk to the PC, as many built-in ones are (D-276). A card is in use when the screen is locked. Somebody takes it out: the kernel sees that, and udisks takes its folder away. Then they put another one in, and
+    the kernel reads nothing of it. When the PC is unlocked the other card is there, and holds what it held before. After that the screen is locked with an empty reader, and the kernel reads nothing of a new card either."""
     v.off()
     cards = {"card 1": v.dir / "edge-labone.raw", "card 2": v.dir / "edge-labtwo.raw"}
     for n, (name, path) in enumerate(cards.items(), 1):
@@ -2563,18 +2563,36 @@ def a_card_in_a_usb_reader_waits_until_the_pc_is_unlocked(v: Edge):
     put_in("card 1")
     check("64", "with the screen open the kernel sees a card")
     v.r.check((at := mounted("labone")).endswith("ext4"), f"and it is mounted: {at or 'no'}")
-    v.out("sudo umount /dev/disk/by-label/labone; true")
+    v.out("sudo dd if=/dev/urandom of=/run/media/tgos/labone/before bs=1M count=8 && sync")
     screen(v, "lock-sessions", "Class=user LockedHint=yes")
     wait(5)
-    before = reader("64")
+    check("64", "with the screen locked it goes on")
+    v.r.check((said := v.out("sudo dd if=/dev/urandom of=/run/media/tgos/labone/after bs=1M count=8 status=none && sync && sudo cat /run/media/tgos/labone/before /run/media/tgos/labone/after | wc -c").strip()) == str(16 << 20), f"and a program goes on writing to it: {said}")
+    was = cards["card 2"].read_bytes()
     take_out()
-    wait(5)
+    check("0", "it is taken out, and the kernel knows it")
+    v.r.check(not (at := v.out("for i in $(seq 20); do at=$(findmnt -nro TARGET /run/media/tgos/labone) || break; sleep 1; done; echo $at").strip()), f"its folder is gone: {at or 'yes'}")
+    before = reader("0", 1)
     put_in("card 2")
-    wait(15)                                                                      # the kernel asks every two seconds, if it asks
-    v.r.check((got := reader("64", 1)) == before, f"with the screen locked the kernel sees and reads nothing of another one: {got}, before {before}")
+    wait(15)                                                                      # the kernel asked every two seconds, if it asked
+    v.r.check((got := reader("0", 1)) == before, f"with the screen locked the kernel reads nothing of another card: {got}, before {before}")
+    v.r.check(cards["card 2"].read_bytes() == was, "nothing was written to it")
     screen(v, "unlock-sessions", "Class=user LockedHint=no")
-    check("128", "once the screen is unlocked it does")
+    check("128", "once the screen is unlocked the kernel sees it")
     v.r.check((at := mounted("labtwo")).endswith("ext4"), f"and it is mounted: {at or 'no'}")
+    v.r.check((said := v.out("sudo ls -A /run/media/tgos/labtwo | tr '\n' ' '").strip()) == "lost+found", f"it holds what it held before: {said}")
+    v.out("sudo umount /dev/disk/by-label/labtwo; true")
+    take_out()
+    check("0", "it is taken out")
+    screen(v, "lock-sessions", "Class=user LockedHint=yes")
+    wait(5)
+    before = reader("0", 1)
+    put_in("card 1")
+    wait(15)
+    v.r.check((got := reader("0", 1)) == before, f"the screen was locked with an empty reader: the kernel reads nothing of a new card: {got}, before {before}")
+    screen(v, "unlock-sessions", "Class=user LockedHint=no")
+    check("64", "once the screen is unlocked it does")
+    v.r.check((at := mounted("labone")).endswith("ext4"), f"and it is mounted: {at or 'no'}")
     v.r.say(v.out("journalctl -b -u tgos-devices-while-locked.service --no-pager -o cat | tail -12"))
     v.verdict()
     v.off()

@@ -2453,11 +2453,11 @@ def test_the_case_of_the_new_sd_card_sees_what_is_wrong(change, says, tmp_path, 
 
 
 class UsbReader:
-    """A PC with a card reader at USB (KI-323). "seen" is the size in MB that the kernel knows; it is out of date until the kernel asks the reader."""
+    """A PC with a card reader at USB (KI-323). "seen" is the size in MB that the kernel knows, and "mounted" the card whose folder is there."""
 
     def __init__(self, v, **change):
-        self.v, self.login, self.locked, self.card, self.tray, self.seen, self.reads = v, False, False, "", False, 0, 0
-        self.asks = self.never = self.no_mount = self.only_reads = False
+        self.v, self.login, self.locked, self.card, self.tray, self.seen, self.reads, self.mounted, self.files = v, False, False, "", False, 0, 0, "", 0
+        self.asks = self.sleeps = self.never = self.no_mount = self.only_reads = self.folder_stays = self.writes = self.asks_an_empty_one = False
         self.__dict__.update(change)
         v.qmp = self.qmp
 
@@ -2468,6 +2468,10 @@ class UsbReader:
         size = 64 * int(self.card[1]) if self.card and not self.tray else 0
         self.reads += size not in (0, self.seen)
         self.seen = size
+        if not size and not self.folder_stays:
+            self.mounted = ""
+        if size and not self.locked and not self.no_mount:
+            self.mounted = self.card
 
     def qmp(self, command, **a):
         assert a["id"] == "reader"
@@ -2480,9 +2484,11 @@ class UsbReader:
         if command == "blockdev-insert-medium":
             assert not self.card, "a card is in it"
             self.card = a["node-name"]
+            if self.locked and self.writes:
+                (self.v.dir / "edge-labtwo.raw").write_bytes(b"x")
         if command == "blockdev-close-tray":
             self.tray = False
-        if self.asks or not self.locked:
+        if self.asks or not self.locked or self.seen and not self.sleeps or self.asks_an_empty_one and not self.mounted and self.card == "c1":
             self.looks()
         elif self.only_reads:
             self.reads += 1
@@ -2499,15 +2505,24 @@ class UsbReader:
             return 0, f"LockedHint={'yes' if self.locked else 'no'}\nClass={'user' if self.login else 'greeter'}"
         if "/sys/block/sd*" in command:
             return 0, f"{self.seen} MB, {self.reads} reads"
+        if "labone/after" in command:
+            return 0, str(16 << 20) if self.mounted == "c1" else ""
+        if "ls -A /run/media/tgos/labtwo" in command:
+            return 0, "lost+found "
+        if "sudo umount" in command:
+            self.mounted = ""
+        if "findmnt -nro TARGET /run/media/tgos/labone" in command:
+            return 0, "/run/media/tgos/labone" if self.mounted == "c1" else ""
         if label := re.search(r"-S LABEL=lab(one|two)", command):
-            return 0, "/run/media/x ext4" if self.seen == {"one": 64, "two": 128}[label[1]] and not self.no_mount else ""
+            return 0, "/run/media/x ext4" if self.mounted == {"one": "c1", "two": "c2"}[label[1]] else ""
         return None
 
 
 @pytest.mark.parametrize("change, says", [
-    ({}, None), ({"asks": True}, "sees and reads nothing of another one: 128 MB, 2 reads, before 64 MB, 1 reads"), ({"only_reads": True}, "sees and reads nothing of another one: 64 MB"), ({"never": True}, "once the screen is unlocked it does: 64 MB"),
-    ({"no_mount": True}, "and it is mounted: no"),
-], ids=["healthy", "asked while locked", "read while locked", "never asked again", "it is not mounted"])
+    ({}, None), ({"asks": True}, "with the screen locked the kernel reads nothing of another card: 128 MB, 2 reads, before 0 MB, 1 reads"), ({"only_reads": True}, "the kernel reads nothing of another card: 0 MB"),
+    ({"sleeps": True}, "it is taken out, and the kernel knows it: 64 MB"), ({"folder_stays": True}, "its folder is gone: /run/media/tgos/labone"), ({"writes": True}, "nothing was written to it"),
+    ({"never": True}, "once the screen is unlocked the kernel sees it: 0 MB"), ({"no_mount": True}, "and it is mounted: no"), ({"asks_an_empty_one": True}, "the screen was locked with an empty reader: the kernel reads nothing of a new card: 64 MB"),
+], ids=["healthy", "asked while locked", "read while locked", "the card in use is not asked for", "the folder stays", "something writes to it", "never asked again", "it is not mounted", "an empty one is asked"])
 def test_the_case_of_the_usb_card_reader_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     v = Dry(tmp_path)
