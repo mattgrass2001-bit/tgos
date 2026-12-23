@@ -9,7 +9,7 @@
  "tests": {
   "d3d9_tri": {
    "rc": 0,
-   "seconds": 45.2,
+   "seconds": 55.7,
    "result": {
     "api": "d3d9",
     "result": "pass",
@@ -27,7 +27,7 @@
   },
   "d3d10_tri": {
    "rc": 0,
-   "seconds": 4.0,
+   "seconds": 4.6,
    "result": {
     "api": "d3d10",
     "result": "pass",
@@ -44,7 +44,7 @@
   },
   "d3d11_tri": {
    "rc": 0,
-   "seconds": 3.7,
+   "seconds": 4.0,
    "result": {
     "api": "d3d11",
     "result": "pass",
@@ -62,7 +62,7 @@
   },
   "d3d12_tri": {
    "rc": 0,
-   "seconds": 4.2,
+   "seconds": 4.5,
    "result": {
     "api": "d3d12",
     "result": "pass",
@@ -79,7 +79,7 @@
   },
   "xproc_mem": {
    "rc": 0,
-   "seconds": 3.9,
+   "seconds": 4.2,
    "result": {
     "api": "xproc",
     "result": "pass",

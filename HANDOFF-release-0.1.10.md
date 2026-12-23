@@ -44,7 +44,7 @@ It should follow 0.1.9 soon, so nothing goes into it that does not need to be th
    editions was first read from the developer builds of `6294a11e`, which still called themselves 0.1.9. The initramfs holds that number, so the list was wrong and the release run failed
    (E-505, [the difference](evidence/M4/0.1.10/second-trial/initramfs.txt)). The digests now come from the builds of `9fc421af`, and the images of the release run have the same ones. Bazzite's own
    initramfs, which stood there for the base change, is no longer listed for 0.1.10, because 0.1.10 never ships it.
-7. **C4-STATE:** the release run of candidate 4 (`release/0.1.10-candidate-4`, `9647aeef`), [run](https://github.com/mattgrass2001-bit/tgos/actions/runs/51347325272). Candidate 3 (`3b7be172`) passed every step on 2026-12-23 (E-506), and so did the three tests after it. It is not published: on its code an update was gone after 2 of 64 restarts
+7. **Done:** the release run of candidate 4 (`release/0.1.10-candidate-4`, `9647aeef`) passed every step on 2026-12-23 (E-509), [run](https://github.com/mattgrass2001-bit/tgos/actions/runs/51347325272). Candidate 3 (`3b7be172`) passed every step on 2026-12-23 (E-506), and so did the three tests after it. It is not published: on its code an update was gone after 2 of 64 restarts
    ([KI-284](docs/known-issues.md), E-508). Candidate 4 adds the repair of that and the one of Homebrew's programs (KI-324), and nothing else that goes into the images. How a run is started: from the snapshot of 0.1.9, on GitHub's machines: a line `0.1.9` in `lab/github/release.txt` on the candidate's branch
    ([how](docs/build-and-test.md#the-release-run-on-githubs-machines)). It makes the run and, on a second machine, the three tests below, so it needs no hours on
    the development PC. If that does not work, in the lab: `bash lab/release-all.sh --from m6-protected-0.1.9`. Plan about four hours: 0.1.9's took 3 h 15 min of work. 0.1.9 goes through all its files
@@ -68,7 +68,7 @@ It should follow 0.1.9 soon, so nothing goes into it that does not need to be th
    5. `full-disk` and `the-login-screen-on-a-full-disk --rounds 10` on the release build: the change for full disks (KI-235) was seen in VMs with the old base only.
    6. TGOS's icon in the menu or in a notice, in a picture of a VM with the release build (E-522).
 9. **Publishing** ([the steps and commands](docs/build-and-test.md#publishing-a-version)). The tag and `stable` each need the maintainer's word ([D-140](docs/decisions.md#d-140)). It was given on 2026-12-23
-   for the case that KI-284 does not show again. It did, and it is repaired in candidate 4; so the tag waits for candidate 4's release run and for the restarts with the repair. The start on the development PC still comes before `stable`. In this order:
+   for the case that KI-284 does not show again. It did, and it is repaired in candidate 4: candidate 4 passed its release run (E-509), and no update was lost in 176 restarts with the repair (E-508). So the tag may be made. The start on the development PC still comes before `stable`. In this order:
    1. the unit tests on the final commit of the release line: `tests.yml` runs only for a pull request, so open one from the records' branch into `release/0.1.10-candidate-4`, and close it when the tag is there;
    2. the tag `v0.1.10` on that commit. The release line takes this file, the notes and the records from the pull request that follows #288, and nothing that goes into the images;
    3. on `dev`: the lists for K-10, K-11 and K-12;

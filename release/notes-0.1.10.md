@@ -1,4 +1,4 @@
-<!-- DRAFT for the release page of 0.1.10, not published. Words in CAPITALS with dashes (PC-START, and the installer's size and SHA-256, which are still candidate 3's) are placeholders for results that are still to come;
+<!-- DRAFT for the release page of 0.1.10, not published. PC-START is a placeholder for the start on the development PC, which is still to come;
      the open points are in HANDOFF-release-0.1.10.md. Raise a level only from the release run's own record. -->
 
 TGOS 0.1.10 is a research prototype: a Linux gaming system built on Bazzite, made to meet the platform requirements that anti-cheat vendors publish, legitimately. Read the [README](https://github.com/mattgrass2001-bit/tgos#readme) and the [install guide](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/install-and-recovery.md) before you install it. Use a spare PC: the installation erases the disk you choose unless TGOS goes into free space next to Windows.
@@ -16,7 +16,7 @@ TGOS 0.1.10 is a research prototype: a Linux gaming system built on Bazzite, mad
 - **The BIOS:** a newer one helped on two of these boards, but on one of them the kernel of 0.1.8 and 0.1.9 then no longer started. So do not update the BIOS while you stay on 0.1.9.
 - A later version is to have the repaired kernel, as soon as a stable Bazzite has one. `ujust tgos-updates` then follows the updates again.
 
-**What was tested.** 0.1.10 passed every step of its release run in lab VMs with a virtual TPM (VIRTUAL; [judged results](https://github.com/mattgrass2001-bit/tgos/blob/main/evidence/M5/0.1.10/judged-stages.txt), [E-506 in the log of experiments](https://github.com/mattgrass2001-bit/tgos/blob/main/DEVELOPMENT.md)). The installer below was used in VMs too: on the second of two equal disks, and next to Windows' files on a nearly full EFI partition (VIRTUAL, [outputs](https://github.com/mattgrass2001-bit/tgos/blob/main/evidence/M4/0.1.10/cases/README.md)). PC-START What is shown, and at which level, is in [docs/status.md](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/status.md). The known issues are in [docs/known-issues.md](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/known-issues.md).
+**What was tested.** 0.1.10 passed every step of its release run in lab VMs with a virtual TPM (VIRTUAL; [judged results](https://github.com/mattgrass2001-bit/tgos/blob/main/evidence/M5/0.1.10/judged-stages.txt), [E-509 in the log of experiments](https://github.com/mattgrass2001-bit/tgos/blob/main/DEVELOPMENT.md)). The installer below was used in VMs too: on the second of two equal disks, and next to Windows' files on a nearly full EFI partition (VIRTUAL, [outputs](https://github.com/mattgrass2001-bit/tgos/blob/main/evidence/M4/0.1.10/cases/README.md)). PC-START What is shown, and at which level, is in [docs/status.md](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/status.md). The known issues are in [docs/known-issues.md](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/known-issues.md).
 
 **What changed since 0.1.9.** The level after each point says how far it was tried. UNIT: tests and build checks only, nothing booted. VIRTUAL: seen in a VM. PHYSICAL: seen on one real PC, the development PC. **[UNTESTED]**: nobody has tried it.
 
@@ -52,18 +52,18 @@ TGOS 0.1.10 is a research prototype: a Linux gaming system built on Bazzite, mad
 - **Mostly with packages that you added with `rpm-ostree install`:** a version that failed on your PC, and that the PC took back by itself, can start again when you shut down or restart while the daily update is still at work. After four failed starts the PC takes it back once more. 0.1.9 does the same. On 0.1.8 that version can become the default again, and the PC then does not take it back (KI-116; [the way out](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/install-and-recovery.md#6-updates)). The repair comes with the version after this one (KI-283; VIRTUAL, with an added package).
 - Lines "fs-verity ... FILE CORRUPTED!" in the kernel's log of 0.1.8 and 0.1.9 were false alarms where the hash was that of an empty block and no program got a read error. If you see one now, test the disk (KI-279; VIRTUAL: none with the new kernel, where the old one wrote 41).
 
-**The installer ISO comes in four parts**, because GitHub takes no file of 2 GiB or more. The ISO is 6.91 GB. Download `tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part1`, `.part2`, `.part3` and `.part4` into one folder. Joining needs about 14 GB of free space; delete the parts afterwards. Join them in order and check the result against the ISO's SHA-256, `d80dbdb2ce5f44e6b2793adb16c1e2719a8bad4f562ff9017483268db69b8144`:
+**The installer ISO comes in four parts**, because GitHub takes no file of 2 GiB or more. The ISO is 6.91 GB. Download `tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part1`, `.part2`, `.part3` and `.part4` into one folder. Joining needs about 14 GB of free space; delete the parts afterwards. Join them in order and check the result against the ISO's SHA-256, `89598fa01c931c01095f297bf7795f9203d9399763c99586aa0402e781a40c5c`:
 
 - **Windows** (PowerShell in that folder; the same lines worked with 0.1.9's four parts on GitHub's Windows Server 2025 machine; not yet tried with these parts, nor on a Windows 10 or 11 PC):
   ```powershell
   cmd /c copy /b tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part1 + tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part2 + tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part3 + tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part4 tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso
-  (Get-FileHash tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso).Hash -eq 'd80dbdb2ce5f44e6b2793adb16c1e2719a8bad4f562ff9017483268db69b8144'
+  (Get-FileHash tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso).Hash -eq '89598fa01c931c01095f297bf7795f9203d9399763c99586aa0402e781a40c5c'
   ```
   The second line must print `True`.
 - **Linux:**
   ```sh
   cat tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part1 tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part2 tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part3 tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part4 > tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso
-  echo "d80dbdb2ce5f44e6b2793adb16c1e2719a8bad4f562ff9017483268db69b8144  tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso" | sha256sum -c
+  echo "89598fa01c931c01095f297bf7795f9203d9399763c99586aa0402e781a40c5c  tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso" | sha256sum -c
   ```
   The second line must print `tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso: OK`.
 

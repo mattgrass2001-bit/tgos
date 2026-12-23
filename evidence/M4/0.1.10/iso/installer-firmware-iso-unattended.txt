@@ -1,4 +1,4 @@
-# ISO: tgos-45.20261221-tgos.0.1.10-x86_64-LAB-unattended.iso (6911508480 bytes)
+# ISO: tgos-45.20261221-tgos.0.1.10-x86_64-LAB-unattended.iso (6911510528 bytes)
 # images/pxeboot/initrd.img: 271536076 bytes, sha256 a57d02e368f5f12428276c47323f722043d6d7a7352e14f0dae55e7a007a89bc
 kernel: 7.3.10-300.fc45.x86_64; graphics drivers: amdgpu i915 nouveau radeon xe
       MediaTek Wi-Fi drivers: mt7921s
@@ -8,7 +8,7 @@ PASS  initrd: firmware files for i915: 46
 PASS  initrd: firmware files for xe: 10
 PASS  initrd: firmware files for nvidia (discrete): 222
       folders under nvidia/: ad102 ga100 ga102 ga103 ga104 ga106 ga107 gb100 gb202 gh100 gm200 gm204 gm206 gp100 gp102 gp104 gp106 gp107 gp108 gv100 tu102 tu104 tu106 tu116 tu117
-# images/install.img: 1374728192 bytes, sha256 5f2344b94ac0ec67a22d19b8e8f35289052deaafa39c61e70007889213e09e79
+# images/install.img: 1374728192 bytes, sha256 9cce9d8c01da2458d563c39a7f2e3b697a4fa3352afb78103ce44472e52947d4
 kernel: 7.3.10-300.fc45.x86_64; graphics drivers: amdgpu i915 nouveau radeon xe
       MediaTek Wi-Fi drivers: mt7921e mt7921s mt7921u mt7925e mt7925u
 PASS  install.img: firmware files for amdgpu: 593
