@@ -52,6 +52,10 @@ PROGRAM = "/usr/libexec/tgos/tgos-failed-updates"
 SLOWER = float(os.environ.get("LAB_SLOWER", "1"))
 EMERGENCY, LOGIN = "You are in emergency mode", "login: "
 BOOT_ID = "cat /proc/sys/kernel/random/boot_id"
+# systemd's own example of the rule that lets root ignore a program's lock. UPower gave that right to all of root until 1.91.5; since 1.91.6 (the base of
+# 0.1.10) only to itself, and polkit then asks for a password that nobody can type here.
+ROOT_MAY = ("sudo ln -s /usr/share/polkit-1/rules.d/10-systemd-logind-root-ignore-inhibitors.rules.example /etc/polkit-1/rules.d/10-tgos-lab-root-may.rules; "
+            "for i in $(seq 20); do sudo sh -c 'pkcheck -a org.freedesktop.login1.suspend-ignore-inhibit -p $$' >/dev/null 2>&1 && break; sleep 1; done; ")
 MET_IN_A_VM = 3                                            # `tgos status`: met_on_virtual_tpm
 WRITABLE = "ro=$(findmnt -no OPTIONS {0} | grep -cE '^ro(,|$)'); [ \"$ro\" != 1 ] || sudo mount -o remount,rw {0}"
 # Services that systemd started again more than twice, or that wait for another try. systemd prints the properties in its own order.
@@ -390,13 +394,15 @@ class Edge(Vm):
         count = "cat /sys/power/suspend_stats/success"
         before, after = self.out(count), ""
         # A unit of its own, and two seconds for the answer to get here: `systemctl suspend` may answer only after the sleep.
-        self.out("sudo systemctl stop lab-sleep.service 2>/dev/null; sudo systemctl reset-failed lab-sleep.service 2>/dev/null; "
+        self.out((ROOT_MAY if whatever_objects else "") + "sudo systemctl stop lab-sleep.service 2>/dev/null; sudo systemctl reset-failed lab-sleep.service 2>/dev/null; "
                  "sudo systemd-run --quiet --unit=lab-sleep --property=RemainAfterExit=yes bash -c 'sleep 2; exec systemctl suspend"
                  + (" --check-inhibitors=no'" if whatever_objects else "'"))
         end = time.time() + (seconds + 120) * SLOWER
         while self.ssh("true", 5)[0] == 0 and time.time() < end:                             # until it answers no more
             if self.ssh("systemctl is-failed -q lab-sleep.service", 10)[0] == 0:
-                self.r.say("the sleep was refused: " + self.out("journalctl -b -o cat --no-pager -u lab-sleep.service | head -4; systemd-inhibit --list --no-pager"))
+                self.r.say("the sleep was refused: " + self.out(
+                    "journalctl -b -o cat --no-pager -u lab-sleep.service | tail -4; systemd-inhibit --list --no-pager; echo; echo '--- logind, polkit and SELinux in the last minute:'; "
+                    "sudo journalctl -b -S -1min -o short-monotonic --no-hostname --no-pager | grep -E 'logind|polkit|avc: |PM: |systemd-sleep' | tail -12 | cut -c1-300"))
                 return False
             time.sleep(1)
         time.sleep(seconds)
@@ -872,6 +878,45 @@ def an_extra_package_does_not_fit(v: Edge):
     v.update("clash")
     v.restart()
     v.runs("clash", "without the package the update arrives")
+
+
+@case("2.5", 90)
+def a_failed_version_comes_again_at_the_shutdown(v: Edge):
+    """A PC with an extra package takes its updates through rpm-ostree. A version that never finished a start is loaded again by the daily update, and the PC
+    is restarted while the updater still runs, --rounds times: TGOS removes it at the shutdown (D-036), and no start of it follows. In every second round
+    `bootc status` runs over and over during the shutdown: it holds ostree's lock while it reads, and rpm-ostree does not wait for that lock (KI-283). The whole
+    journal of a shutdown that did not remove the version is kept."""
+    v.r.say(v.out("sudo rpm-ostree install cowsay 2>&1 | tail -3", 1800))
+    v.restart()
+    v.runs("older", "with the package")
+    v.update("hang")
+    v.ssh("sudo systemctl reboot --no-block", 60)
+    seen = v.until_login()
+    v.runs("older", f"the version that hangs was tried {seen.count('stopped')} times")
+    v.update("hang", arrives=False)
+    # The updater stays "at work" after its own command, so that what TGOS does after it happens at the shutdown.
+    v.out("sudo mkdir -p /run/systemd/system/uupd.service.d; printf '[Service]\\nExecStart=\\nExecStart=/bin/sh -c \"/usr/bin/uupd --log-level=debug --json; exec /usr/bin/sleep 900\"\\n' "
+          "| sudo tee /etc/tgos-lab-uupd.conf; printf 'for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do bootc status --json >/dev/null; done\\n' | sudo tee /etc/tgos-lab-asks.sh")
+    for n in range(1, v.rounds + 1):
+        v.out("sudo mkdir -p /run/systemd/system/uupd.service.d; sudo cp /etc/tgos-lab-uupd.conf /run/systemd/system/uupd.service.d/90-lab.conf; sudo systemctl daemon-reload; "
+              "sudo systemctl reset-failed uupd.service; sudo systemctl start --no-block uupd.service")
+        until = time.time() + 900 * SLOWER
+        while not any(e["staged"] for e in v.menu()) and time.time() < until:
+            time.sleep(5)
+        old, at, there = v.out(BOOT_ID), v.out("date +%s"), v.names()
+        if not v.r.check(there.startswith("+hang"), f"round {n}: the update is loaded again, and the updater still runs ({there}, {v.out('systemctl is-active uupd.service')})"):
+            break
+        if asks := n % 2 == 0:
+            v.out("sudo systemd-run --unit=lab-asks --property=Type=oneshot --property=RemainAfterExit=yes --property='ExecStop=/bin/bash /etc/tgos-lab-asks.sh' true")
+        v.ssh("sudo systemctl reboot --no-block", 60)
+        seen = v.until_login()
+        journal = f"sudo journalctl _BOOT_ID={old.replace('-', '')} -S @{at} -o short-monotonic --no-hostname --no-pager"
+        said = v.out(f"{journal} | grep -c 'It was removed again'")
+        named = v.out(f"{journal} | grep -c 'Setting rollback trigger for deployment'")
+        if not v.r.check(seen == ["login"] and said == "1", f"round {n}{', bootc asked all the time' if asks else ''}: TGOS removed it at the shutdown (greenboot had {'' if named != '0' else 'not '}named it as the next start), "
+                                                             f"and the next start was the version that works ({seen})"):
+            v.r.say("--- the journal of that shutdown:\n" + v.out(f"{journal} | cut -c1-400 | grep -v 'audit\\[' | head -700"))
+        v.runs("older", f"round {n}")
 
 
 @case("2.6 11.1", 30, p0=True, before=True)

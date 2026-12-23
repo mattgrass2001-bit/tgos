@@ -95,11 +95,17 @@ def bootc(kargs, old, new):
     return out
 
 
+WORKS = "error: Transaction in progress: upgrade (uupd)\n You can cancel the current transaction with `rpm-ostree cancel`"
+HELD = "error: System transaction in progress"
+
+
 class PC:
     """rpm-ostree and the deployments' folders of one PC."""
 
     def __init__(self, tmp, kargsd, kargs, local_changes=None):
         self.tmp, self.state, self.calls, self.busy, self.vanish = tmp, "running", [], 0, False
+        self.why = WORKS
+        self.held = 0                                       # so many times `cleanup` finds ostree's lock with another program
         self.local = LAYERED[0] if local_changes is None else local_changes
         self.stage_kargs, self.commits = True, 0
         self.deps, self.kargs, self.files = [], {}, {}
@@ -156,6 +162,9 @@ class PC:
         if cmd == ["rpm-ostree", "status", "--json"]:
             return ok(json.dumps({"deployments": self.deps}))
         if cmd == ["rpm-ostree", "cleanup", "--pending"]:          # every deployment before the running one, staged or not
+            if self.held:
+                self.held -= 1
+                return ok("", 1, HELD)
             i = next(i for i, d in enumerate(self.deps) if d["booted"])
             self.deps = self.deps[i:]
             return ok()
@@ -163,7 +172,7 @@ class PC:
             assert all(re.fullmatch(r"--(append-if-missing|delete-if-present)=\S+", a) for a in cmd[3:]), cmd
             if self.busy:
                 self.busy -= 1
-                return ok("", 1, "error: Transaction in progress: upgrade (uupd)\n You can cancel the current transaction with `rpm-ostree cancel`")
+                return ok("", 1, self.why)
             if self.vanish:                                 # the loaded update goes away just before this command
                 self.vanish = False
                 self.deps = [d for d in self.deps if not d.get("staged")]
@@ -517,9 +526,11 @@ def test_a_missing_deployment_folder_is_not_read_as_no_parameters(uk, tmp_path):
     assert kargs_calls(pc) == []
 
 
-def test_it_waits_while_another_rpm_ostree_command_is_at_work(uk, tmp_path):
+@pytest.mark.parametrize("why", [WORKS, HELD], ids=["rpm-ostree works for another client", "another program holds ostree's lock"])
+def test_it_waits_while_another_rpm_ostree_command_is_at_work(uk, tmp_path, why):
+    """KI-283: the second refusal was taken for an error that stays, and the new version started without its kernel parameters."""
     pc = pc_with(uk, tmp_path)
-    pc.busy = 2
+    pc.busy, pc.why = 2, why
     assert daily(uk, pc, "0.1.9", kd(PROTECTED + ["init_on_free=1"])) == 0
     assert pc.of(pc.staged())[-1] == "init_on_free=1" and uk.slept == [10, 10]
 
@@ -557,6 +568,17 @@ def test_if_the_loaded_update_went_away_the_copy_of_the_running_version_is_remov
         assert any(p == 3 and "sudo rpm-ostree cleanup --pending" in msg for p, msg in uk.logged)
     else:
         assert pc.staged() is None and ["rpm-ostree", "cleanup", "--pending"] in pc.calls
+
+
+@pytest.mark.parametrize("held", [2, 99])
+def test_the_copy_is_removed_once_the_lock_is_free(uk, tmp_path, held, layering):
+    if layering:
+        return                                              # that copy is left to the user (KI-165, the test above)
+    pc = pc_with(uk, tmp_path)
+    pc.vanish, pc.held = True, held
+    assert daily(uk, pc, "0.1.9", kd(PROTECTED + ["init_on_free=1"])) == 1
+    assert (pc.staged() is None) == (held == 2) and len(uk.slept) == (2 if held == 2 else 5)
+    assert any("System transaction in progress" in msg and "run: sudo rpm-ostree cleanup --pending" in msg for p, msg in uk.logged if p == 3) == (held == 99)
 
 
 def test_errors_never_stop_an_update(uk):

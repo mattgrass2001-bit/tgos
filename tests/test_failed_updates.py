@@ -74,6 +74,7 @@ class PC:
         self.busy = False                                   # rpm-ostree works for another client (the updater app, for example)
         self.units = set()                                  # the updaters' units that run now (bootc's update is no rpm-ostree transaction)
         self.bootc, self.download_only, self.lock_file = True, True, None   # bootc can tell; it shows downloadOnly (newer bootc)
+        self.held = 0                                       # so many times rpm-ostree finds ostree's lock with another program, and gives up at once
         self.failed, self.bootc_says = set(), {}            # units that failed; what bootc says differently of the loaded deployment
         self.stages_meanwhile = None                        # (digest, version) loaded by someone else right before the lock
         self.grubenv = {"boot_success": "1"}                # GRUB's environment, as grub2-editenv lists it (None: it cannot be read)
@@ -95,6 +96,9 @@ class PC:
         if cmd[:3] == ["rpm-ostree", "cleanup", "--pending"]:
             # rpm-ostree removes every deployment that is not pinned and comes before the running one, not only a loaded update
             # (rpmostree_syscore_filter_deployments, src/daemon/rpmostree-sysroot-core.cxx; ostree's own "pending").
+            if self.held:
+                self.held -= 1
+                raise subprocess.CalledProcessError(1, cmd, "", "error: System transaction in progress\n")
             at = next(n for n, d in enumerate(self.deps) if d["booted"])
             self.deps = [d for d in self.deps[:at] if d.get("pinned")] + self.deps[at:]
             return ""
@@ -1346,6 +1350,64 @@ def test_the_daily_update_does_not_load_a_listed_version_again(fu):
     assert any("was removed again" in msg for _, msg in fu.logged)
 
 
+def of_a_listed_version(fu, state="running"):
+    """The update has loaded a version that is on the list, and the updater has ended (or the PC shuts down)."""
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    fu.main(["x", "record"])
+    assert fu.main(["x", "before", "uupd"]) == 0
+    pc.update(BAD, "0.1.9")
+    pc.state = state
+    return pc
+
+
+@pytest.mark.parametrize("state", ["running", "stopping"])
+def test_a_program_that_holds_ostrees_lock_for_a_moment_does_not_keep_the_listed_version(fu, state):
+    """KI-283: every `bootc status` holds ostree's lock while it reads, greenboot asks it at the shutdown, and rpm-ostree does not wait for the lock."""
+    pc = of_a_listed_version(fu, state)
+    pc.held = 3
+    assert fu.main(["x", "after", "uupd"]) == 0
+    assert pc.next_start() == GOOD and not any(d.get("staged") for d in pc.deps) and fu.clock["now"] == 1003
+    assert any("It was removed again" in msg for _, msg in fu.logged)
+
+
+def test_a_lock_that_stays_held_is_named_and_the_wait_ends(fu):
+    pc = of_a_listed_version(fu, "stopping")
+    pc.held = 10 ** 6
+    assert fu.main(["x", "after", "uupd"]) == 1 and pc.next_start() == BAD
+    assert fu.BUSY_WAIT <= fu.clock["now"] - 1000 <= fu.BUSY_WAIT + 1
+    assert [msg for p, msg in fu.logged if p == 3 and "could not be removed again (error: System transaction in progress): it starts next" in msg]
+
+
+def test_another_reason_of_rpm_ostree_is_named_and_not_tried_again(fu):
+    pc = of_a_listed_version(fu)
+    real, asked = pc.run, []
+
+    def broken(cmd, timeout=30):
+        if cmd[:2] == ["rpm-ostree", "cleanup"]:
+            asked.append(cmd)
+            raise subprocess.CalledProcessError(1, cmd, "", "error: No space left on device\n")
+        return real(cmd, timeout)
+    fu.run = broken
+    assert fu.main(["x", "after", "uupd"]) == 1 and len(asked) == 1
+    assert [msg for p, msg in fu.logged if p == 3 and "could not be removed again (error: No space left on device)" in msg]
+
+
+def test_a_version_that_somebody_loads_during_the_wait_is_not_removed(fu):
+    pc = of_a_listed_version(fu)
+    pc.held = 1
+    real = pc.run
+
+    def run(cmd, timeout=30):
+        try:
+            return real(cmd, timeout)
+        except subprocess.CalledProcessError:
+            pc.update(NEXT, "0.1.10")                       # an administrator, in the second before the next try
+            raise
+    fu.run = run
+    assert fu.main(["x", "after", "uupd"]) == 0
+    assert pc.next_start() == NEXT and [c for c in pc.calls if c[:2] == ["rpm-ostree", "cleanup"]] == [["rpm-ostree", "cleanup", "--pending"]]
+
+
 def test_without_the_list_the_bad_version_starts_next_again(fu):
     """What the PC did before (and does without this program): the update loads the version that greenboot took back."""
     pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)]))
@@ -1476,7 +1538,7 @@ def test_a_removal_that_does_not_work_names_no_replaced_change(fu, monkeypatch):
     fu.save([{"digest": BAD}])
     assert fu.main(["x", "before", "uupd"]) == 0
     pc.update(BAD, "0.1.9")
-    monkeypatch.setattr(fu, "drop_loaded", lambda: None)
+    monkeypatch.setattr(fu, "drop_loaded", lambda new: None)
     assert fu.main(["x", "after", "uupd"]) == 1 and pc.next_start() == BAD
     assert not [m for _, m in fu.logged if "before this update" in m] and [m for _, m in fu.logged if "could not be removed again" in m]
 

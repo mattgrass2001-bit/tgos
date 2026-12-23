@@ -136,6 +136,9 @@ KEEP = 20                                                  # the newest entries;
 SETTLE = 120                                               # s: at shutdown, the wait for an update that outlived the updater
 SELF = "/usr/libexec/tgos/tgos-failed-updates"            # run again as root for back-now
 UPDATERS = ["uupd.service", "uupd-manual.service", "bootc-fetch-apply-updates.service"]   # bootc's update is no rpm-ostree transaction
+# What rpm-ostree says when it gives up at once: "Transaction in progress: ..." while its own service works for another client, and "System
+# transaction in progress" while another program holds ostree's lock (rpm-ostree 2026.3, rpmostreed-sysroot.cxx and rpmostreed-transaction.cxx).
+BUSY, BUSY_WAIT = "ransaction in progress", 60             # s: how long `after` tries again
 LOCK = "after.lock"                                       # in BEFORE: one `after` at a time (the daily update and the updater app)
 DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
 # ostree's own mark that the loaded deployment is not to be written into the boot menu at the shutdown (ostree-sysroot-private.h,
@@ -825,9 +828,14 @@ def after_locked(unit: str, entries: dict) -> int:
         gone = ("It does not start: the PC shuts down, and ostree was told not to write it into the boot menu (`ostree admin "
                 "lock-finalization`);")
     else:
-        drop_loaded()
+        refused = ""
+        try:
+            drop_loaded(new)
+        except subprocess.SubprocessError as exc:
+            said = getattr(exc, "stderr", None)
+            refused = f" ({' '.join((said if isinstance(said, str) and said.strip() else repr(exc)).split())[:300]})"
         if digest(loaded(deployments())) == digest(new):
-            log(3, f"version {name(new)} failed on this PC on {e.get('failed_at')}, but it could not be removed again: it starts next")
+            log(3, f"version {name(new)} failed on this PC on {e.get('failed_at')}, but it could not be removed again{refused}: it starts next")
             return 1
         gone = "It was removed again;"
     why = (f"which was left with `ujust tgos-updates back` on {e.get('failed_at')}" if e.get("by") == "user" else
@@ -1404,20 +1412,30 @@ def tgos_version(d: dict) -> tuple[int, int, int] | None:
     return tuple(int(x) for x in m.groups()) if m else None
 
 
-def drop_loaded() -> None:
-    """Remove the loaded (staged) update, and nothing else. rpm-ostree's `cleanup --pending` removes every deployment that comes before the
+def drop_loaded(new: dict) -> None:
+    """Remove NEW, the loaded (staged) update, and nothing else. rpm-ostree's `cleanup --pending` removes every deployment that comes before the
     running one, which is only the loaded update when the running one starts next. Otherwise ostree's own rule is used: a loaded
     deployment that is not first when the boot menu is written is dropped, so the version that starts next is put first again by its
-    index in the whole list (`ostree admin set-default`). The list is read right before, and nothing is done without a loaded update:
-    unlike the cleanup, the same call on an old list would move another entry (review S-2)."""
-    deps = deployments()
-    rest = [d for d in deps if d.get("staged") is not True]
-    if loaded(deps) is None or not rest:
-        return
-    if rest[0].get("booted") is True:
-        run(["rpm-ostree", "cleanup", "--pending"], 90)
-    else:
-        run(["ostree", "admin", "set-default", str(deps.index(rest[0]))], 120)
+    index in the whole list (`ostree admin set-default`). The list is read right before, and nothing is done once NEW is not loaded any more:
+    unlike the cleanup, the same call on an old list would move another entry (review S-2).
+    rpm-ostree does not wait for ostree's lock, and every `bootc status` holds it while it reads. greenboot asks bootc at the shutdown, in the same
+    moment as this program removes the update there, so a refusal for that reason is tried again, each time on a list read anew (KI-283)."""
+    deadline = time.monotonic() + BUSY_WAIT
+    while True:
+        deps = deployments()
+        rest = [d for d in deps if d.get("staged") is not True]
+        if digest(loaded(deps)) != digest(new) or not rest:
+            return
+        try:
+            if rest[0].get("booted") is True:
+                run(["rpm-ostree", "cleanup", "--pending"], 90)
+            else:
+                run(["ostree", "admin", "set-default", str(deps.index(rest[0]))], 120)
+            return
+        except subprocess.CalledProcessError as exc:
+            if BUSY not in (exc.stderr or "") or time.monotonic() >= deadline:
+                raise
+        time.sleep(1)
 
 
 def updating() -> bool:
