@@ -146,7 +146,7 @@ printed. The script and its outputs leave the lines' sources as they are.
 
 *Later (E-244, [record](../../fixes/cmdline-oracles/README.md)):* the systemd reading was run against a real systemd 255 on 5,000 random lines, with 0 mismatches. systemd 262 splits the same way (sources compared). dracut's and kmod's readings are still unchecked against their programs.
 
-These need a lab VM booted with the line (never the owner's PC: each needs a restart). Each says what the reader applied.
+These need a lab VM booted with the line (never the development PC: each needs a restart). Each says what the reader applied.
 
 - `p='"' systemd.debug_shell=1 '"'` on an unprotected entry: `systemctl status debug-shell.service` and a shell on tty9.
 - `-- vfio.enable_unsafe_noiommu_mode=1`, then `modprobe vfio`: `/sys/module/vfio/parameters/enable_unsafe_noiommu_mode` reads `Y`.
@@ -238,7 +238,7 @@ From the sources of systemd 262:
   account is locked, and `coreos-sulogin-force-generator` opens sulogin for exactly these words
   ([facts](../../fixes/round4/verdict/systemd_dracut_facts.txt)). IMG-1 and D-009 judge them only on the protected entry,
   because a distribution may boot with `systemd.unit=` of its own. Whether they should count on every line is a change to
-  D-009 and is left to the lead: **an open question**.
+  D-009 and is not decided yet: **an open question**.
 - **Not counted off the protected entry (unchanged):** the other unit-control words of `UNIT_CONTROL` (`systemd.mask=`,
   `systemd.run=`, `systemd.setenv=`, `systemd.set_credential=`, ...), and `systemd.wants=` of any other unit. A getty asks
   for a login. The recorded lines of `coreos-sulogin-force-generator` react only to the words above, so `emergency.service`
@@ -297,7 +297,7 @@ From the sources of systemd 262:
   line.
 - [D-009](../../../docs/decisions.md#d-009), Consequences: K-6 counts on every line the debug units named by `systemd.wants=`,
   `rd.systemd.wants=`, `systemd.unit=`, `rd.systemd.unit=` and systemd's `--unit`. The open question above (emergency and
-  rescue words off the protected entry) for the lead.
+  rescue words off the protected entry) is still to be decided.
 - [docs/requirements-matrix.md](../../../docs/requirements-matrix.md), the CMDLINE definition ("Tokens are read exactly as the
   kernel reads ..."): add the user-space readings (kmod: every C space separates; dracut: the kernel's `isspace()`, no `--`
   stop; systemd: `'` and `"` quote, with the trailing newline).

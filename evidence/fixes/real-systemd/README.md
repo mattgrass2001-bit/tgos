@@ -15,7 +15,7 @@ The KI-186 fix was later also run in a lab VM, with a real update, layered packa
 | [`clock.sh`](clock.sh) | With the installer's `/etc/chrony.conf` that names only the router, chronyd also reads Fedora's servers from the helper's file. | the `/etc/chrony.conf`, made with the pattern of Anaconda's code; no network, so no server answered |
 
 The output is in [`runs.txt`](runs.txt). The other half of the findings, what the real PC's journal said, is described in DEVELOPMENT.md (E-325 to E-329); the journal
-itself is not published, because it names the owner's programs.
+itself is not published, because it names the programs of the development PC.
 
 **How to repeat it.** Unpack an image into a folder on a throwaway Linux machine with cgroup2, copy the files of `image/files/` over it, and as root run
 `bash boot.sh FOLDER retry.sh`. For `trigger.sh` make an ext4 file first: `truncate -s 64M FOLDER/tmp-boot.img; mkfs.ext4 -q FOLDER/tmp-boot.img`.

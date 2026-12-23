@@ -195,7 +195,7 @@ def test_two_threads_that_load_at_once_leave_the_warning_filters_as_they_were(mo
     """The verifier answers in threads, and warnings.catch_warnings() changes the filters of the whole process (unless Python
     runs with context-aware warnings). Thread A came in, then B, then A left and restored the filters it had found, and then B
     restored the ones it had found, A's filter among them: that one then stayed for good, and B's certificate was loaded
-    without it (status prover F2). Here A waits inside for B, 1 s at most: with one loader at a time, B comes in only after A
+    without it (status tester F2). Here A waits inside for B, 1 s at most: with one loader at a time, B comes in only after A
     has left."""
     load = x509.load_der_x509_certificate
     a_inside, b_inside, a_left = threading.Event(), threading.Event(), threading.Event()
@@ -229,7 +229,7 @@ def test_two_threads_that_load_at_once_leave_the_warning_filters_as_they_were(mo
     assert [found[n].subject for n in "AB"] == [f"CN={NAME.decode()}"] * 2
 
 
-# --- the same loader for the agent and the EK certificate checks (status prover F4) ----------------------------------------
+# --- the same loader for the agent and the EK certificate checks (status tester F4) ----------------------------------------
 def online_ek_certificate(tmp_path, monkeypatch, pem: bytes) -> bytes | None:
     """agent._online_ek_certificate() with a TPM vendor's service that sends `pem`."""
     def tools(args, cwd, input_=None):

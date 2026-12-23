@@ -1,4 +1,4 @@
-"""Round 4, verdict engineer: decision D-009 (what gates the verdict) and the findings F1, IMG-1, IMG-2, IMG-3, L4,
+"""Round 4: decision D-009 (what gates the verdict) and the findings F1, IMG-1, IMG-2, IMG-3, L4,
 FF3-2, FF3-5, FF3-7 and FF3-9 (evidence/fixes/round3/review-summary.md, evidence/fixes/round4/lead-brief.md).
 
 Genuine data: tests/vectors/tgos-dev-protected (the real TGOS 0.1.1 Protected Gaming Mode boot: shim 16.1-7 -> GRUB

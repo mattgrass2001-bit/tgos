@@ -1,7 +1,7 @@
 # Review of the records (E-269 in a lab VM)
 
-An independent reviewer (Sonnet) checked the README against the raw files and E-231 step 11's records; a second agent
-(Sonnet) tried to refute each point.
+An independent reviewer checked the README against the raw files and E-231 step 11's records; a second
+reviewer tried to refute each point.
 
 | # | Point | Verdict | Done |
 |---|---|---|---|

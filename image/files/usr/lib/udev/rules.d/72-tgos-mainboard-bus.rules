@@ -1,4 +1,4 @@
-# TGOS: the buses of the mainboard belong to root, unless the owner has said otherwise (KI-265, D-237).
+# TGOS: the buses of the mainboard belong to root, unless the PC's owner has said otherwise (KI-265, D-237).
 #
 # openrgb-udev-rules of the base gives every I2C bus of the PC to every program of the person at the screen (60-openrgb.rules: KERNEL=="i2c-[0-99]*", TAG+="uaccess"), for
 # one program that lights memory modules and mainboards. The memory modules' own description (SPD), voltage regulators, fan controllers and, in laptops, touchpads and

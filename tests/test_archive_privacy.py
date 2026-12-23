@@ -2,7 +2,7 @@
 
 Part 1 tests the checker, tools/archive_privacy.py, and tools/redact.py's use of it, with small archives made here. Part 2 reads
 every archive that is in the repository. Every personal-looking string is built from pieces or made up (alice, example.org):
-the diff grep of CLAUDE.md rule 4 must stay empty. `git ls-files` is not used: CI runs as root where git refuses the checkout.
+the diff grep of CONTRIBUTING.md rule 4 must stay empty. `git ls-files` is not used: CI runs as root where git refuses the checkout.
 """
 import bz2
 import gzip

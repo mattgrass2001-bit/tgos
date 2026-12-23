@@ -1,4 +1,4 @@
-# Documentation pass for TGOS 0.1.2: lead brief (2026-12-08)
+# Documentation pass for TGOS 0.1.2: brief (2026-12-08)
 
 The code is frozen for 0.1.2. The documents still describe, in places, the state before review rounds 3, 4, 4b and 4c. This pass
 brings every document up to the code and the evidence, and an independent auditor then checks the result claim by claim.
@@ -12,7 +12,7 @@ brings every document up to the code and the evidence, and an independent audito
 | user | `docs/protected-gaming-mode.md`, `docs/install-and-recovery.md`, `README.md` |
 | vendor | `docs/vendor-submission.md`, `docs/performance.md`, `docs/game-compatibility-matrix.md`, `docs/research-report.md` |
 
-The lead owns `DEVELOPMENT.md` and `docs/final-report.md`.
+No writer edits `DEVELOPMENT.md` and `docs/final-report.md`.
 
 **Do not edit anything else.** The code is frozen for 0.1.2, and the released images contain `src/`, `data/`, `image/` and `packaging/` exactly
 as they are now. If one of those files says something wrong (for example
@@ -24,7 +24,7 @@ and run nothing heavy in the lab: it has 8 GB for everything. Reading files and 
 1. `evidence/fixes/round3/doc-changes-proposed.md` (37 changes).
 2. The sections "Proposed doc changes" in `evidence/fixes/round4/review-summary.md`, `evidence/fixes/round4b/review-summary.md` and
    `evidence/fixes/round4c/review-summary.md`. Also read their "Not closed / notes" and "Known limits", which often belong in a document.
-3. The lead patch and the parameter sweep after round 4c: DEVELOPMENT.md E-044 and `evidence/fixes/round4c/lead/`.
+3. The last patch and the parameter sweep after round 4c: DEVELOPMENT.md E-044 and `evidence/fixes/round4c/lead/`.
 
 Treat them as proposals written at that moment. Later rounds changed some of the behaviour. **The current code decides**
 (`src/tgos`, `image/`, `data/`), then the evidence. Where a proposal says "D-008" for the verdict, the decision is now **D-009**.

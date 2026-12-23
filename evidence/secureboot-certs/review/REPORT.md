@@ -1,6 +1,6 @@
 # Independent review of the Secure Boot certificate check (E-105, D-080)
 
-2026-12-15. The reviewer was an independent agent that had not written the code. It read the change (commit 7a857b1 against `dev`
+2026-12-15. The reviewer was independent and had not written the code. It read the change (commit 7a857b1 against `dev`
 5145914), attacked it with fuzzing and planted faults in a copy, and checked the texts against their sources. It did not
 edit the repository. Its verdict: **needs_fixes**. Below, first what was changed for each finding, then its report as it was given.
 

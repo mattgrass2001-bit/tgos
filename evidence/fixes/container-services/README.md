@@ -30,7 +30,7 @@ Who uses the services without root: `machinectl`, `importctl`, `storagectl`, `sy
 
 ## What was done
 
-- `image/files/usr/lib/systemd/system/<unit>.socket.d/50-tgos-root-only.conf`, `SocketMode=0600`, for the eight that were open and for `sshd-unix-local.socket`. Each names the owner's way back.
+- `image/files/usr/lib/systemd/system/<unit>.socket.d/50-tgos-root-only.conf`, `SocketMode=0600`, for the eight that were open and for `sshd-unix-local.socket`. Each names the PC owner's way back.
 - `image/files/usr/share/dbus-1/system.d/org.freedesktop.{machine1,import1,portable1,sysupdate1}.conf` replace systemd's files: only root calls the four. `image/build/dbus-check.py` checks it, for the group `wheel` too. The same names on a person's own bus are other programs, without root, and stay as they are.
 - `image/build/sockets-check.py` reads every `.socket` unit with its drop-ins, as systemd does. It stops the build when one of the ten is open or listens elsewhere, and when another open one does not stand in `image/build/open-sockets.txt`. 39 stand there, with what answers behind each. The check replaces three lines of `build.sh` that did this for
   `systemd-mountfsd` alone.
@@ -54,7 +54,7 @@ Not shown: libvirt and virt-manager with these files; the Nvidia edition's socke
 
 ## Review
 
-An agent that did not write the change read it, systemd's source of this version, and the base's units, and planted faults. The counts, the state of each unit and the statements about the CVEs were right. What it found, and what was done:
+A reviewer who did not write the change read it, systemd's source of this version, and the base's units, and planted faults. The counts, the state of each unit and the statements about the CVEs were right. What it found, and what was done:
 
 - **`systemd-importd` was still open on the system bus.** So were `systemd-portabled` and `systemd-sysupdated`. All three are closed now, as `systemd-machined` is.
 - **`sshd-unix-local.socket` had been missed**, because no file of the image holds it. It is closed, the check looks at its drop-in, and the VM case compares the list with the sockets of a running PC.

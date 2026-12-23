@@ -263,7 +263,7 @@ All VIRTUAL, one VM (`tgos-dev`; step 9 a new VM, `e231-iso`), one run of each c
   `tgos-deployment:composefs-verity:cfs-sha256:<D>`, `leave-initrd`, `sysinit`, `ready`, with `<D>` the booted `.ostree.cfs`'s
   SHA-256 and the replay equal to PCR 11 (step 5). A locally layered deployment's word names its own image, not the image's
   release (K-11 at d9236014 fails for every deployment here, so it tells nothing more).
-- **The audit thread's questions:** the word lands between `enter-initrd` and `leave-initrd` (case A's breakpoint, step 5). Without a
+- **The security audit's questions:** the word lands between `enter-initrd` and `leave-initrd` (case A's breakpoint, step 5). Without a
   TPM the protected start does not wait and comes up with nothing measured (5b: `systemd-pcrextend --graceful`, "exiting
   gracefully"; 42 s to a running system against 48 s with the TPM). With the measuring unit masked (7d) it comes up without the word,
   and K-6 fails on the mask (the other checks' results and the verdict's failing list were not recorded). A word extended by hand after `ready` (7e) appears a second time; only the one between `enter-initrd`

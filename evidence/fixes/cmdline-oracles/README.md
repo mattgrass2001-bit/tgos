@@ -55,7 +55,7 @@ check of how those units read the line. Fedora's patches and Ubuntu's were not r
 
 - dracut's reading (`dracut-getarg`, `getcmdline()` in `dracut-lib.sh`) and kmod's (`modprobe`'s options from the command
   line). This container has neither program in the versions TGOS ships. Building dracut 111's `dracut-util` from its downloaded
-  source was refused by this session's safety rules. The lab can run both from the image (below).
+  source was refused by the safety rules of the environment. The lab can run both from the image (below).
 - Which systemd component applies which word. As before, each word counts in every reading (fail closed).
 - Words that only systemd's split would make and no other reading does (review RV44-3), and words starting with white space.
 - Only the `$SYSTEMD_PROC_CMDLINE` path was run. It calls the same split as the `/proc/cmdline` path (source read).

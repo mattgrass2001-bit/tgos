@@ -1,8 +1,8 @@
-> Written on 2026-12-15 by the session that finishes 0.1.8, not by the part's engineer. Paths in it are relative to the repository's root. The state of 0.1.8 is in [docs/status.md](../../../../docs/status.md), and what is still open is in [docs/known-issues.md](../../../../docs/known-issues.md).
+> Written on 2026-12-15 during the finishing of 0.1.8, not by the part's author. Paths in it are relative to the repository's root. The state of 0.1.8 is in [docs/status.md](../../../../docs/status.md), and what is still open is in [docs/known-issues.md](../../../../docs/known-issues.md).
 
 # Report for "installer" (0.1.8 work, 2026-12-11)
-**The installer's engineer stopped at a usage limit before it wrote a report.** This report was written afterwards, on 2026-12-15, from the engineer's code and its record only:
-[README.md](README.md) and the raw files beside it in this folder. It claims nothing that the record does not show. Where the record does not say who or how, this report says so. The independent prover
+**The work on the installer stopped before a report was written.** This report was written afterwards, on 2026-12-15, from the part's code and its record only:
+[README.md](README.md) and the raw files beside it in this folder. It claims nothing that the record does not show. Where the record does not say who or how, this report says so. The independent tester
 ran afterwards, on 2026-12-15, without a VM: [prover/PROVER.md](prover/PROVER.md). See [docs/status.md](../../../../docs/status.md) and [docs/known-issues.md](../../../../docs/known-issues.md).
 
 ## Summary
@@ -17,7 +17,7 @@ Everything was shown in lab VMs (VIRTUAL) with the ISOs of 0.1.7, into which the
 `tests/test_installer.py` run the kickstart sections themselves with stand-ins for the chip, `chronyd` and the firmware, and the pages with stand-ins for Anaconda and GTK. They and three changed
 tests fail on the old code, and 48 of 48 planted faults were caught.
 
-## Proven (by the engineer)
+## Proven (by the author of the change)
 
 - VIRTUAL, the fault ([old-chip.txt](old-chip.txt), [old-installer-clock.txt](old-installer-clock.txt), [old-first-start.txt](old-first-start.txt)): the interactive ISO of 0.1.7 wrote UTC into a chip on
   Chicago's time 65 s after the first network answer, again every 11 minutes, and once more in Anaconda's last step. TGOS's first start was six hours ahead for 191 s.
@@ -63,7 +63,7 @@ tests fail on the old code, and 48 of 48 planted faults were caught.
 - If the installation stops between Anaconda's clock step and TGOS's section, UTC stays in the chip (THEORETICAL). Only Anaconda's own steps and the `bootc switch` of `bootc-image-builder` run in
   between.
 - The page over RDP; on screens other than 1280x800 inside the installer (800x600 to 3840x2160 were only drawn outside it); in another language (its text is English only); read from a chair.
-- That the administrator still needs a password after a person goes back to the user page and changes it (a prover's attack point, not tried).
+- That the administrator still needs a password after a person goes back to the user page and changes it (a tester's attack point, not tried).
 - An installation by a person in text mode after `xconfig --startxonboot` was added.
 - That a person cannot be led to enrol a wrong `TGOS-KERNEL-KEY.cer` (see the menu part, and HANDOFF section 3).
 - The automatic installation and a fault inside the page: unit tests with stand-ins for Anaconda (`test_the_page_never_holds_up_a_finished_installation`,
@@ -72,7 +72,7 @@ tests fail on the old code, and 48 of 48 planted faults were caught.
 
 ## Open
 
-- The installer's page and its text-mode words are in English only, in every language of the installer. A decision for the owner (HANDOFF section 7).
+- The installer's page and its text-mode words are in English only, in every language of the installer. Still to be decided (HANDOFF section 7).
 - The steps on the page lead through "Enroll MOK" with the password. The way through "Enroll key from disk" is not on the page; it is the menu part's way back.
 - Optional, asked by the menu part: one sentence on the page, that the PC shows the way back if the question is missed
   (`image/installer/product/usr/share/anaconda/addons/org_tgos_kernel_key/gui/spokes/kernel_key.py`).
@@ -110,7 +110,7 @@ Line numbers are those of the tree on 2026-12-15 (`main` merged into the 0.1.8 w
   pictures and `tools/`." (Together with the other parts' folders, which have no line either.)
 - **file:** docs/known-issues.md; **change:** at the release: KI-03 (line 16), KI-04 (line 17, together with the menu part) and KI-07 (line 46) move from "on `wip/0.1.8`" to "repaired in 0.1.8,
   VIRTUAL; PHYSICAL open". KI-05 (line 18): `shared-efi.ks` is in the ISOs of 0.1.8.
-- **file:** docs/status.md; **change:** line 174, the installer's row: "no report, unfinished" becomes "report written afterwards", and the prover's result once it exists.
+- **file:** docs/status.md; **change:** line 174, the installer's row: "no report, unfinished" becomes "report written afterwards", and the test's result once it exists.
 - **file:** release test (HANDOFF section 6, step 8): one installation by hand from the interactive ISO of 0.1.8 next to a Windows-like disk ([tools/disk.sh](tools/disk.sh)), with the chip on local time and
   [tools/rtc-watch.py](tools/rtc-watch.py), and one where the blue screen is missed on purpose (the menu part's step).
 
@@ -137,7 +137,7 @@ network and when only looking around, and TGOS's first start was right. The pass
 `met_on_virtual_tpm`. An old Linux's GRUB file no longer stops the interactive ISO; a Linux that still starts from `EFI/fedora` stops it, with nothing changed. 25 new unit tests and 3 changed ones
 fail on the old code; 48 of 48 planted faults caught | **Not shown:** a real PC, an ISO with the 0.1.8 image, RDP, other screen sizes inside the installer, other languages (the page is English
 only), a person's text-mode installation after the last change, whether a person can be led to enrol a wrong key file. Anaconda's own clock step still writes UTC; TGOS's section corrects it 3 s
-later. The engineer stopped before its report; this row was written from its record. Anaconda 45.30's text mode with a network stops with an error (also in 0.1.7).
+later. The work stopped before its report; this row was written from its record. Anaconda 45.30's text mode with a network stops with an error (also in 0.1.7).
 
 ## Evidence
 

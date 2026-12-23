@@ -7,8 +7,8 @@ the lab (its GitHub image run passed; the build's facts are in
 
 The VM starts from the snapshot `c0e-ready`: `c0e5c10` first (`a4c14c04…`), 0.1.8 second (`cba976f5…`,
 `sha256:9a5aacfd78cf`), migrated, the protected start pinned. Neither entry is pinned by ostree, and there is no
-`kept-version.json` ([run-2/E1-before.txt](run-2/E1-before.txt)): the pin comes from step 1. Script: [caseE.sh](caseE.sh). Run 1 was stopped at step 3 for another
-thread's use of the PC ([run-1-stopped/](run-1-stopped/)). It also showed that the script's first `dep()` followed the
+`kept-version.json` ([run-2/E1-before.txt](run-2/E1-before.txt)): the pin comes from step 1. Script: [caseE.sh](caseE.sh). Run 1 was stopped at step 3 because
+the PC was needed for other work ([run-1-stopped/](run-1-stopped/)). It also showed that the script's first `dep()` followed the
 start's `ostree=` link, which names the other deployment after `set-default`. The fix reads the `*` line of
 `ostree admin status`. Run 2 is the whole case ([run-2/](run-2/), [run-2/caseE.log](run-2/caseE.log)).
 

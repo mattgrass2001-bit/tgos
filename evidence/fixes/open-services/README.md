@@ -57,7 +57,7 @@ The first try in a VM with `cardwired` closed failed at one check ([output](vm/n
 
 ## Review
 
-Another agent (Opus 5.6) reviewed the first version on 2026-12-22 by reading and with unit tests. Both closures held. What it found, and what changed:
+An independent reviewer checked the first version on 2026-12-22 by reading and with unit tests. Both closures held. What it found, and what changed:
 
 - The check of the bus passed rules that name no service, took a rule for "requested replies" for one about replies only, counted a refusal with a condition that the bus does not know or that fits only some calls, and did not look at rules for a
   group. It reads them now, and each has a test.

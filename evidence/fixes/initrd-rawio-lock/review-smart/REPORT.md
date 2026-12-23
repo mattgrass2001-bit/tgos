@@ -1,4 +1,4 @@
-# Independent review of the SATA health reading in the initramfs (Sonnet, 2026-12-16)
+# Independent review of the SATA health reading in the initramfs (2026-12-16)
 
 A reviewer that did not write the change read commit `475b7be` with systemd v262's and Linux v7.3.6's source, and ran the
 three test files in a copy (200 passed). Nothing ran in a VM or on hardware. Its report, shortened:

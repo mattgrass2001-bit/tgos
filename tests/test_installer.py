@@ -52,7 +52,7 @@ STAND_INS = {
     # The chip is two files, as the kernel shows it. hwclock without a time zone in its environment takes UTC for local time, like in the installer. And as long as the kernel is in its sync
     # mode ("synced"), it writes UTC over whatever hwclock has written.
     # It refuses what util-linux 2.39's hwclock refuses (sys-utils/hwclock.c; its messages): an unknown option, two functions, --utc with --localtime, and --noadjfile without --utc or
-    # --localtime or with --adjfile or --update-drift. A long option may be cut short while it stays unique (getopt_long), as Anaconda's --local. Only --systohc is played (installer prover F1).
+    # --localtime or with --adjfile or --update-drift. A long option may be cut short while it stays unique (getopt_long), as Anaconda's --local. Only --systohc is played (installer tester F1).
     "hwclock": '''#!/usr/bin/bash
 echo "hwclock TZ=${TZ:-} $*" >>"$T/log"
 refuse() { echo "hwclock: $*" >&2; exit 1; }
@@ -372,7 +372,7 @@ def test_a_chip_that_cannot_be_set_does_not_make_the_error_worse(tmp_path):
 ])
 def test_the_stand_in_for_hwclock_refuses_what_util_linux_refuses(tmp_path, args, refused):
     """The stand-in once wrote the chip whatever it was given. A clock section without --localtime then passed every test, although the real hwclock refuses that call and leaves
-    UTC in the chip (installer prover F1). What util-linux 2.39.3 says to each call: evidence/fixes/real-pc/installer/fixes/hwclock-util-linux.txt."""
+    UTC in the chip (installer tester F1). What util-linux 2.39.3 says to each call: evidence/fixes/real-pc/installer/fixes/hwclock-util-linux.txt."""
     pc = Pc(tmp_path, "", windows=True)
     r = pc.run("TZ=:/usr/share/zoneinfo/America/Chicago hwclock " + args)
     assert (r.returncode, refused in r.stderr) == ((1, True) if refused else (0, True)) and bool(r.stderr) == bool(refused), r.stderr
@@ -432,7 +432,7 @@ def test_a_missing_key_or_efi_partition_only_gives_a_message(tmp_path):
 
 def test_a_file_that_is_not_the_key_does_not_stay_when_the_copy_fails(tmp_path):
     """A full or read-only EFI partition: the copy fails. A file under the key's name that is not the key would stay and be offered as the key, and the guide sends people to enrol
-    exactly that file. It is removed, and only it: the partition is shared with Windows (installer prover F4). The same on a real FAT32 file system:
+    exactly that file. It is removed, and only it: the partition is shared with Windows (installer tester F4). The same on a real FAT32 file system:
     evidence/fixes/real-pc/installer/fixes/f4-keyfile-attacks.txt."""
     key, other = b"\x30\x82certificate", b"an older key"
     (tmp_path / "akmods-ublue.der").write_bytes(key)
@@ -477,7 +477,7 @@ def test_a_file_that_is_not_the_key_does_not_stay_when_the_copy_fails(tmp_path):
 
 
 def test_the_lab_install_test_shows_what_the_clock_and_key_file_sections_did(tmp_path):
-    """A release run must leave a record of the clock chip and of the key file (installer prover F5): the install test prints both logs of the installed system and the file itself."""
+    """A release run must leave a record of the clock chip and of the key file (installer tester F5): the install test prints both logs of the installed system and the file itself."""
     text = (REPO / "lab/image-install-test.sh").read_text()
     step = text[text.index('step "what the installer produced"'):text.index('step "where the installed system gets its updates from"')]
     logs = {m[1] for options, _ in sections(kickstart(tmp_path, "unattended"), "post") if (m := re.search(r"--log=(?:/mnt/sysroot)?/root/([\w-]+\.log)", options))}

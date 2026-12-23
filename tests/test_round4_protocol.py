@@ -238,7 +238,7 @@ def test_a_session_whose_tpm_chain_holds_the_csme_intermediate_is_not_refused(tm
 
 
 def test_the_tpm1_detail_names_the_ek_chain_problem(tmp_path):
-    """Interface for the TPM-1 remediation (verdict engineer, FF3-2): when the AK is bound and the quote verified but the
+    """Interface for the TPM-1 remediation (FF3-2): when the AK is bound and the quote verified but the
     EK chain is incomplete, TPM-1's detail says why, so the policy can call it a trust-store gap."""
     tpm = ph.QNTPM(tmp_path / "t")
     v = service.Verifier(ekcert.TrustStore(), ph.WK, tmp_path / "state", qualified_signer="enforce")   # no anchors

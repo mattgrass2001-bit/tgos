@@ -32,7 +32,7 @@ update into the boot menu. So a version that ran well and then stops was started
   - no count runs and greenboot's trigger is not set;
   - bootc says which deployment is the boot menu's first entry: the running one (`rollbackQueued` false), or bootc's entry of the
     previous deployment (`rollbackQueued` true: the running one was chosen in the boot menu, or `ujust tgos-updates back` made the
-    other one the next start). Counting that one keeps a menu choice from ending the protection against the loop (the release thread's
+    other one the next start). Counting that one keeps a menu choice from ending the protection against the loop (the release review's
     point 1, after the review). No answer, another value, or a deployment of another stateroot in `otherDeployments` counts nothing.
 - How `arm-next` names the version: greenboot's id, read from `bootc status --format=json` alone. greenboot takes the bootc path when bootc
   names an image for the running deployment, and then uses the image's digest. Otherwise it uses rpm-ostree's `checksum`. That is the
@@ -73,36 +73,36 @@ update into the boot menu. So a version that ran well and then stops was started
   and not listed; no name, `arm`'s name, another version's name or an unreadable environment list the version as before.
 - `tests/test_login_notice.py`: the notice's words. It must not say that updates skip the version.
 - On the code before E-273: 53 of the 73 new test ids fail. The 20 that pass are controls and guards for behaviour that must stay
-  ([old-code.txt](old-code.txt)). The fixes after the release thread's reading: 11 of their new cases fail on the branch before them
+  ([old-code.txt](old-code.txt)). The fixes after the release review's reading: 11 of their new cases fail on the branch before them
   (`868f7a0`), and so do the two changed tests (the program's word rule and the restart tests' unit).
-- `tests/test_physical_restarts.py`: the restart tests' unit waits for greenboot's check (the release thread's point 2).
+- `tests/test_physical_restarts.py`: the restart tests' unit waits for greenboot's check (the release review's point 2).
 - Planted faults: 52 of 52 caught, a copy without a fault passes (519 passed) ([mutants.py](mutants.py), [output](mutants.txt)).
-- Whole suite: 6,804 passed, 56 skipped (after the review's fixes, the release thread's points and a merge of `dev` at 49fbbd8).
+- Whole suite: 6,804 passed, 56 skipped (after the review's fixes, the release review's points and a merge of `dev` at 49fbbd8).
 
 ## Independent review
 
-A reviewer who did not write the change (a Sonnet agent) read it against the saved greenboot, ostree and bootc sources, ran the tests,
+A reviewer who did not write the change read it against the saved greenboot, ostree and bootc sources, ran the tests,
 ran them on the old code, and ran `systemd-analyze verify` on the unit (systemd 255: no ordering cycle). Verdict: ready for `dev` at
-UNIT level, not for a release; no high-severity defect. Then the release thread read the `image/` part: no blocker, four points.
+UNIT level, not for a release; no high-severity defect. Then the release review read the `image/` part: no blocker, four points.
 Findings and what was done: [review.md](review.md).
 
 ## Not shown
 
 - A real shutdown and start: the unit's order at a shutdown with and without a loaded update, `bootc status` during a shutdown, and
-  GRUB's count on a counted protected start. This also covers K-10 and `tgos status` on such a start, which the audit thread asked to see
+  GRUB's count on a counted protected start. This also covers K-10 and `tgos status` on such a start, which the security audit asked to see
   (the extra PCR 8 commands come before the kernel load; `_pcr8_grammar` does not count them). K-10's PASS on a counted protected start
   must be shown before a release carries this change, because every protected start is a counted one then.
 - The cases of review R-5 (an update loaded before a counted start's check passed), R-6 (the previous version's own check fails after
   the fallback) and R-7 (a pending `tgos mode general` at the start where a count ends) are read in the sources only (D-135).
-- A freeze ends only when someone presses the power button, until the initramfs restarts instead (`CrashAction=reboot`, the audit
-  thread's next change in `99tgos-pin`).
+- A freeze ends only when someone presses the power button, until the initramfs restarts instead (`CrashAction=reboot`, the security
+  audit's next change in `99tgos-pin`).
 - Still looping, as written in D-135:
   - the first start after an install;
   - a PC whose greenboot check never passes;
   - a fault that the previous version shares;
   - two deployments of one image on the bootc path.
 
-## Lab case for the release thread (E-273 lab, VIRTUAL)
+## Lab case for the release work (E-273 lab, VIRTUAL)
 
 *Again with D-176 (2026-12-22, VIRTUAL, `c49ddf4`, one run):* steps 1 to 4 and a new step 5, a single version whose check always fails; all as expected before the run, 4b not run ([records](vm-d176/README.md)).
 
@@ -114,7 +114,7 @@ then updated to this one, so that it has two TGOS deployments and the new one is
    - `journalctl -b -1 -u tgos-count-next-starts.service` should say "the next starts of ... are counted (boot_counter=4)";
    - `grub2-editenv /boot/grub2/grubenv list` before greenboot's check (or `journalctl -b 0 -u greenboot-healthcheck.service`);
    - the GRUB event log of this counted start: `decrement boot_counter` and `save_env boot_counter` in PCR 8;
-   - `sudo tgos status --json`: K-10's result and the verdict (`met_on_virtual_tpm` expected in a VM). The audit thread asked for this
+   - `sudo tgos status --json`: K-10's result and the verdict (`met_on_virtual_tpm` expected in a VM). The security audit asked for this
      start, and a release with this change needs K-10's PASS here.
 2. A counted version whose protected starts stop. Restart once more so that a count is armed. Then make the new deployment's protected
    start stop as in E-231 7b: put an older `.ostree.cfs` in its place, which freezes the start. Force the VM off and on four times after
@@ -144,4 +144,4 @@ then updated to this one, so that it has two TGOS deployments and the new one is
 5. Optional, the rpm-ostree path: one layered package (`rpm-ostree install` of a small package, then a restart), then step 1. The trigger
    should name rpm-ostree's checksum of the deployment, and the shutdown's journal should show no rpm-ostree error.
 
-Send the result to the install thread, which marks E-273 and D-135 VIRTUAL. Send K-10's line to the audit thread.
+The result goes to the installer work, which marks E-273 and D-135 VIRTUAL. K-10's line goes to the security audit.

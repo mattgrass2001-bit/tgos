@@ -879,7 +879,7 @@ def test_a_system_whose_init_does_not_open_is_not_pinned_and_restarts(tmp_path, 
 
 
 def test_the_reason_for_the_restart_reaches_the_kernels_log_at_error_level(tmp_path):
-    """The release thread's review of E-372: the restart throws the initrd's journal away, so the reason goes to the
+    """The release review of E-372: the restart throws the initrd's journal away, so the reason goes to the
     kernel's log too, at error level (<3>), which the console shows even with 'quiet'. A healthy start writes nothing."""
     run(tmp_path, "tgos-measure-deployment.sh", PROTECTED_LINE, tpm2=True, sysroot=fake_sysroot(tmp_path, init="missing"))
     lines = (tmp_path / "kmsg").read_text().splitlines()
@@ -956,7 +956,7 @@ def test_the_measuring_unit_ends_before_the_switch_and_its_failure_counts():
 def test_the_unit_whose_failure_restarts_runs_on_protected_starts_only():
     """E-372: the restart for a missing init comes from the measuring unit's FailureAction, and that unit runs on
     protected starts only. A General start keeps systemd's fallback shell, the last way in when both versions share the
-    broken file (the release thread's review)."""
+    broken file (the release review)."""
     unit = (PIN / "tgos-measure-deployment.service").read_text().splitlines()
     assert "FailureAction=reboot-force" in unit
     assert "ConditionKernelCommandLine=tgos.mode=protected" in unit

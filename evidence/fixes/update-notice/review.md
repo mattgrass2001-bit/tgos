@@ -1,4 +1,4 @@
-# Independent review of E-222 (Sonnet, 2026-12-15), as written
+# Independent review of E-222 (2026-12-15), as written
 
 Paths of the reviewer's scratch copies are replaced by `<copy>` and `<worktree>`. The answers to each finding are in [README.md](README.md#the-reviews-findings).
 

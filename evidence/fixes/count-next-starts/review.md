@@ -1,6 +1,6 @@
 # Independent review of E-273 (KI-151, D-135)
 
-A reviewer who did not write the change (a Sonnet agent, 2026-12-16) read the branch at `ee7384f1` against the saved sources of greenboot
+A reviewer who did not write the change (2026-12-16) read the branch at `ee7384f1` against the saved sources of greenboot
 0.16.4 to 0.16.7 ([boot-counting sources](../boot-counting/sources/)), ostree v2026.4 and bootc v1.17.1 ([sources](sources/)).
 
 ## What the reviewer ran
@@ -41,9 +41,9 @@ What the reviewer confirmed in the sources:
 
 The reviewer did not rerun the whole suite or the planted faults; both were run again after these fixes (README).
 
-## The release thread's reading of `image/` (2026-12-16, after the review)
+## The release review's reading of `image/` (2026-12-16, after the review)
 
-The release thread read the unit, the build's guards, `arm-next`, `booted_by_bootc`, `counted_next`, `record` and `unfinalized` for PR 174.
+The release review read the unit, the build's guards, `arm-next`, `booted_by_bootc`, `counted_next`, `record` and `unfinalized` for PR 174.
 It found no blocker. It checked the shutdown order against D-061: the unit stops after `basic.target`, so after uupd and rpm-ostreed have
 stopped, and no update can be loaded after `arm-next` looked. Its points:
 
@@ -51,5 +51,5 @@ stopped, and no update can be loaded after `arm-next` looked. Its points:
 |---|---|---|
 | 1 | The way out by the menu: after the person picks the previous entry once during a count, `unfinalized` clears the count. At that start's shutdown `arm-next` counted nothing, because bootc says `rollbackQueued` (the running deployment is not first). The failing default then started again uncounted, and KI-151's loop was back until the next menu choice. | Fixed. `arm-next` counts the deployment that starts next, the boot menu's first entry: bootc's entry of the previous deployment when `rollbackQueued` is true. Nothing is counted when bootc cannot tell, or when a deployment of another stateroot exists (`otherDeployments` with another or no stateroot), because bootc's status does not say where it sorts. New tests: the first entry counted on the bootc and rpm-ostree paths, the whole way out by the menu (four more stops, then the previous version as the default), seven cases where nothing can be told, and a pinned deployment of the same stateroot that does not stop the count. 11 of them fail on `868f7a0` (the pinned-deployment case is a guard). The program's word rule (no quoted command word) allows exactly one read of bootc's field of that name. Four planted faults. D-135 says what this means after `ujust tgos-updates back`. |
 | 2 | The restart tests' unit is not ordered after `greenboot-healthcheck.service`. A series that restarts four times in a row before the check passes would end in the previous version, which greenboot makes the default. | Fixed: `After=... greenboot-healthcheck.service` in `lab/suite/physical_restarts.py`'s unit (`After=`, so a failed check does not hold the series back). `HANDOFF-restart-tests.md` section 7 says what changes in a rehearsal on a build with E-273. A planted fault. Not run in a VM. |
-| 3 | The release notes of 0.1.9 must give the cost that everyone pays, in D-135's words. | The release thread takes the line from D-135. |
-| 4 | Its older lab scripts (`count-starts-test.sh`, `rpmostree-shutdown-test.sh`, `updates-back-test.sh`) will see a trigger at shutdowns without an update. | The release thread allows for it if they are run again. |
+| 3 | The release notes of 0.1.9 must give the cost that everyone pays, in D-135's words. | The release takes the line from D-135. |
+| 4 | Its older lab scripts (`count-starts-test.sh`, `rpmostree-shutdown-test.sh`, `updates-back-test.sh`) will see a trigger at shutdowns without an update. | To be allowed for by the release work if they are run again. |

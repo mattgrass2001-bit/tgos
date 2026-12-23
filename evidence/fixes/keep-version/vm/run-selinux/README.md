@@ -6,7 +6,7 @@ nothing about auditd's log. What the run does show: SELinux was enforcing, TGOS'
 none of the 19 denials in the journal names `ostree`. Whether auditd's log had a denial of that step is not shown. The
 text below is left as it was written; where it says that auditd's log held no AVC record, it is wrong.
 
-Run on 2026-12-22, 09:35–09:54 UTC, before the release thread's note to skip it reached this machine. The same step 3 as
+Run on 2026-12-22, 09:35–09:54 UTC, before the release review's note to skip it reached this machine. The same step 3 as
 [../README.md](../README.md), from the snapshot `c0e-ready` (`dev` at `c0e5c10`), with [caseE3s.sh](caseE3s.sh): the
 package with a lab unit that restarts each start of its deployment before greenboot's check; after GRUB's fallback the
 start's SELinux records, unfiltered ([E3-fallback-greenboot.txt](E3-fallback-greenboot.txt)).
@@ -20,7 +20,7 @@ start's SELinux records, unfiltered ([E3-fallback-greenboot.txt](E3-fallback-gre
 
 So ausearch saw no denial while the journal held 19. The 19 denials' text was not kept (the script counted them).
 
-## Records review (release thread, 2026-12-22)
+## Records review (release review, 2026-12-22)
 
 The lab's first reading said that whether auditd ran was not recorded, and that a denial of the green script's
 `ostree admin set-default` could be among the 19. Both are answered by files of this run:

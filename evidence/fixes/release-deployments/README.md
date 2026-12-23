@@ -36,7 +36,7 @@ release cannot list its own digest. "Publishing a version" step 4 in
   read's exit status comes through.
 - Planted faults: 18 of 18 caught ([planted-faults.txt](planted-faults.txt), [tools/planted_faults.py](tools/planted_faults.py)).
 
-An independent review (Sonnet) found no blocker and four smaller points. All four changed:
+An independent review found no blocker and four smaller points. All four changed:
 - the failure names the unproven assumption, and the step 4 paragraph says it too;
 - a read nested too deeply fails cleanly;
 - the VM's copy is removed by a trap;

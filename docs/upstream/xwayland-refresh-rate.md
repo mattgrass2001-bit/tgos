@@ -59,7 +59,7 @@ the case is tested. The reviewer also ran 56,028 modes through the first version
 Not shown: a real monitor of this kind, Steam, Chrome or a game; and whether some program is troubled by a mode without
 blanking. None was found by reading, but only `xrandr`'s way of computing and Wine's were tried.
 
-## If the owner wants to send it
+## Before sending it
 
 1. A merge request at [xorg/xserver](https://gitlab.freedesktop.org/xorg/xserver) that refers to #1936. It needs an account
    there. Replace the draft author line and add your `Signed-off-by`.

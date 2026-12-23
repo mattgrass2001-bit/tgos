@@ -16,9 +16,9 @@ reach whatever waits on the PC: a game that hosts, Steam, KDE Connect, a program
 | Wi-Fi without a password (no key at all) | `public`: nobody gets in but to `sshd` (off in the base), names of devices (mDNS) and DHCPv6 |
 | Wi-Fi with encryption and without a password (OWE, "Enhanced Open") | `public` |
 | Wi-Fi with a password, WEP's old one too, or a company's sign-in | as before |
-| A network whose zone the owner has set | the owner's |
+| A network whose zone the PC's owner has set | the PC owner's |
 | The PC as a hotspot | NetworkManager's own, `nm-shared` |
-| Every network, if the owner has changed the firewall's usual zone, or uses another firewall | as before |
+| Every network, if the PC's owner has changed the firewall's usual zone, or uses another firewall | as before |
 
 `image/build/build.sh`, step 6g, stops when the base has another usual zone, no zone `public`, or does not start NetworkManager's scripts.
 
@@ -39,11 +39,11 @@ Not shown: a real Wi-Fi card and a real access point; a hotel's sign-in page; IP
   has a line of `nm-dispatcher`.
 - Whoever changes the zone or "metered connection" of the network in its settings while connected gives it the usual zone again until the next connection, unless they chose another one (tried with 1.46).
 - A Wi-Fi with one password for all guests, a cable in a hotel, and a phone network keep the usual zone. The PC cannot tell them from home.
-- A program of the owner can choose a zone for a network by itself: NetworkManager asks for no password for that ([D-239](../../../docs/decisions.md#d-239)).
+- A program of the PC's owner can choose a zone for a network by itself: NetworkManager asks for no password for that ([D-239](../../../docs/decisions.md#d-239)).
 
 ## Review
 
-An agent that did not write the change read it, NetworkManager's source of the same version, and the tests, and planted faults. What it found, and what was done:
+A reviewer who did not write the change read it, NetworkManager's source of the same version, and the tests, and planted faults. What it found, and what was done:
 
 - **`firewall-cmd --reload` gave the network the usual zone again**, because NetworkManager hands out the zones that it knows. The script tells NetworkManager now, and the VM case reloads the firewall.
 - The usual zone holds during the whole wait for an address, not "a moment". The text above says so.

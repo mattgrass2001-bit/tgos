@@ -4,7 +4,7 @@
 processor's Intel graphics enabled (`0000:00:02.0`, `i915`) and a Radeon RX 9070 XT (`0000:03:00.0`, `amdgpu`) that
 drives the only monitor over DisplayPort. Read on 2026-12-15 from the PC's journal, without root.
 
-## What the owner saw
+## The first-hand report
 
 When the monitor slept, or its cable was out, for a long time, the screen never came back. Only a hard reset helped.
 
@@ -127,7 +127,7 @@ What was shown, and how well:
 
 **On 0.1.8 (PHYSICAL).** At the first start of 0.1.8 on this PC (2026-12-16) the rule ran: "runtime power management switched
 off for this boot", `power/control` `on`, and no `amdgpu.runpm=0` on the command line ([E-280](../../../physical/first-start-0.1.8-2026-12-16/README.md)).
-On 2026-12-22 the owner reported that the monitor now wakes properly after a long sleep on 0.1.8 (E-129; the owner's words, relayed in
+A first-hand report without a log, 2026-12-22: the monitor now wakes properly after a long sleep on 0.1.8 (E-129; the words of the report, relayed in
 the project's chat; when and how long the sleep was is not recorded).
 
 Not shown: a laptop or a second desktop; that a picture is on the screen after a suspend and resume (the journal shows five

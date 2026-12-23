@@ -1,17 +1,17 @@
-> Kept as written on 2026-12-15 by an independent prover agent that did not write the code. It ran in a cloud container without VMs, a lab or a TPM, so its results are UNIT or THEORETICAL. Paths to logs and scripts are relative to this folder; other paths are relative to the repository's root. What was fixed after it is recorded in HANDOFF-0.1.8.md and the experiment log.
+> Written on 2026-12-15 by an independent tester that did not write the code; only words about who did what changed since. The test ran in a cloud container without VMs, a lab or a TPM, so its results are UNIT or THEORETICAL. Paths to logs and scripts are relative to this folder; other paths are relative to the repository's root. What was fixed after it is recorded in HANDOFF-0.1.8.md and the experiment log.
 
-# Prover's result: installer (TGOS 0.1.8, branch `claude/project-thread-thmbd0`, commit `bb04c6c`)
+# Result of the independent test: installer (TGOS 0.1.8, branch `claude/project-thread-thmbd0`, commit `bb04c6c`)
 
 Levels: **UNIT** (tests, scripts, real files and processes in this container) and **THEORETICAL** (read in the code or in the
 sources of Anaconda 45.30, simpleline 1.9.2 and util-linux). Nothing here is VIRTUAL or PHYSICAL: this container has no VM,
-no UEFI firmware, no RTC and no TPM. Raw output is in `logs/`, the prover's own scripts in
+no UEFI firmware, no RTC and no TPM. Raw output is in `logs/`, the tester's own scripts in
 `attack/`.
 
 ## 1. Verdict
 
 **good.**
 
-The clock section did what the record says in every case I could build. I used my own stand-ins, not the engineer's. I tried
+The clock section did what the record says in every case I could build. I used my own stand-ins, not the part's. I tried
 a chip on UTC, chronyd never in sync, no network, a missing RTC, a missing `hwclock`, `chronyc` or `systemctl`, a chip that
 refuses writes, no `/etc/adjtime`, a missing zone file, a zone east of UTC, and Anaconda's clock floor. The section never
 stopped an installation, because it always ended with exit 0. It wrote a wrong time only in cases that need a broken premise:
@@ -23,7 +23,7 @@ read-only one and one with odd names on it.
 The password rule and both add-ons match Anaconda 45.30's own code paths. The GUI rule blocks an empty password on every
 visit to the page. Text mode gets TGOS's page.
 
-The 25 new cases and the 3 changed tests fail on the old code. I repeated the engineer's 48 planted faults, and all 48 were
+The 25 new cases and the 3 changed tests fail on the old code. I repeated the part's 48 planted faults, and all 48 were
 caught.
 
 All six findings are low. One is a test gap: the tests accept an `hwclock` call that the real program refuses. One is a
@@ -84,7 +84,7 @@ documented gap with a concrete fix (`%onerror`). One is a judgement case: Window
 - **Problem:** Take an EFI partition that already holds `TGOS-KERNEL-KEY.cer` with other content, and a `cp` that fails
   (full or read-only partition). The section warns in `/root/tgos-ks-key-file.log`, which nobody reads, and leaves the
   foreign file under the key's name. The guide (§2 step 5, "Without the password") then sends the person to enrol exactly
-  that file. This adds to the menu prover's point "a person can be led to enrol a wrong key" (HANDOFF §3).
+  that file. This adds to the menu test's point "a person can be led to enrol a wrong key" (HANDOFF §3).
 - **Proof:** (UNIT, real FAT32 through fusefat) `logs/keyfile-attacks.txt`, case 2: `cp: error
   writing '…/TGOS-KERNEL-KEY.cer.new'`, `WARNING`, then `key file: NOT the key`. Windows' files are unchanged in every case.
 - **Fix:** In the `else` branch, also run `cmp -s "$KEY" "$FILE" || rm -f "$FILE"`, so that no wrong file is offered under the
@@ -122,22 +122,22 @@ open lines of §4.
 | Point | Answer | Proof |
 |---|---|---|
 | Install from the changed ISO like a newcomer, in a VM, next to Windows and on an empty disk | **not testable here** (no KVM) | |
-| Does the key notice appear, and is it readable? | **not testable here** (needs a GUI installer). The code shows it only if the installed key is in `MokNew` (`kernel_key.py:36-39`), which matches the engineer's screenshot | THEORETICAL |
+| Does the key notice appear, and is it readable? | **not testable here** (needs a GUI installer). The code shows it only if the installed key is in `MokNew` (`kernel_key.py:36-39`), which matches the part's screenshot | THEORETICAL |
 | Can the notice block or break an installation: no screen | **refuted.** Without a GUI Anaconda runs the text pages. A person who never presses "Reboot System" stays on Anaconda's own last page, as with 0.1.7 | source: `pyanaconda/ui/gui/__init__.py:823-886`, `anaconda.py:40-72` |
 | … text mode | **refuted.** The text page comes before the installation, only with Secure Boot on and with a person there (`completed` is checked when the text UI is set up, `pyanaconda/ui/tui/__init__.py:186-207`). Its input: Enter goes on, `q` quits, everything else is refused (simpleline `input_manager.py:194-206`) | THEORETICAL; the engineer's tests (UNIT) |
 | … the time limit | **refuted.** The timers use GLib's monotonic seconds, so the clock section's `date -s` does not move them. A fault while the page is filled means no page plus an idle "continue" | THEORETICAL; tests |
-| … a second screen size, German | **not testable here.** The text is English only, in every language (an open question for the owner, HANDOFF §7). The letter size follows the window (`px = max(13, …)`) | |
+| … a second screen size, German | **not testable here.** The text is English only, in every language (an open question, HANDOFF §7). The letter size follows the window (`px = max(13, …)`) | |
 | Clock: chip on UTC | **confirmed as designed, see F2.** Without a network the chip stays on UTC. With a network it gets local time | `logs/clock-attacks.txt` B, C |
 | Clock: chronyd never in sync | **holds.** The chip goes on as Windows left it | `logs/clock-attacks.txt` D |
 | Clock: no network | **holds**, also with Anaconda's clock floor (floor at 60 s: `-6:00`) | `logs/clock-attacks-2.txt` K1 |
 | Clock: the script fails | **holds.** It always exits 0, never stops the installation, and warns. Missing `hwclock`/`chronyc`/`systemctl`, a refusing chip and no RTC at all were tried. Under `set -e` (which Anaconda does not use) it stops early, but without `--erroronfail` that is harmless | `logs/clock-attacks.txt` F-H, N; `logs/clock-attacks-2.txt` F2, F3 |
-| Clock: chronyd in sync, then Anaconda's `hwclock --hctosys` puts the clock back | **refuted in practice.** In my rig the section would write a wrong time (case E: `-12:00`) if chronyd still said "Normal". The engineer's VM journal shows chrony 4.9 going to "Can't synchronise" after a backward jump (`new-order-of-the-real-pc.txt`) | UNIT + VIRTUAL record |
+| Clock: chronyd in sync, then Anaconda's `hwclock --hctosys` puts the clock back | **refuted in practice.** In my rig the section would write a wrong time (case E: `-12:00`) if chronyd still said "Normal". The part's VM journal shows chrony 4.9 going to "Can't synchronise" after a backward jump (`new-order-of-the-real-pc.txt`) | UNIT + VIRTUAL record |
 | Clock: Anaconda's floor applied more than 15 minutes after the start | a wrong time would be written (`-7:53`), but Anaconda applies the floor only once, in `time_initialize`, right after the first disk scan (`pyanaconda/timezone.py:57-95`; 43 s in the VM journal) | `logs/clock-attacks-2.txt` K2, THEORETICAL |
 | Administrator forced to have a password, also when going back | **confirmed** for the GUI: without `empty` the switch is set and greyed (`pyanaconda/ui/gui/spokes/user.py:375-381`). The empty-password check cannot be waived as long as a user name is there (`:614-618`, `:569`). For text mode: Anaconda's text page ignores the rule (`pyanaconda/ui/tui/spokes/user.py:222-230`, `:284-292`). TGOS's page comes after the overview, so there is no way back to change it. `PasswordDialog.run()` returns a crypted password (`tuiobject.py:209-310`), so `is_crypted=True` is right. Root never had `empty`, and an empty root password leaves root locked (`root_password.py:107-110`) | THEORETICAL; tests |
 | Unattended LAB ISO and the other fragments unharmed | **confirmed.** Both kickstart texts, built with `lab/image-iso.sh`'s own functions, pass `ksvalidator -v F46`, old and new alike. The new text only adds the clock `%pre`, the `%post --nochroot`, `xconfig --startxonboot` and the key-file `%post`, and nothing becomes fatal. The unattended ISO does not get `product.img` (`lab/image-iso.sh:239` finishes only the interactive one). `xconfig` wins over the text-mode default (`startup_utils.py:663`) | `logs/ksvalidator-*.txt`, THEORETICAL |
 | §4: key file on a full / read-only / shared EFI partition | **holds**, except F4. Windows' files were unchanged in all 8 cases. A folder named like the key or the temporary file only ends in a warning | `logs/keyfile-attacks.txt` |
 | §4: the record's claims against its raw logs | **confirmed.** 0.1.7: UTC 65 s after the step (08:14:19 → 08:15:24), then every 11 minutes, Anaconda at 08:30:54. 0.1.8: 09:23:15 UTC, 09:23:18 back to -6:00, restart at 09:53:43, 30 minutes after "shown" at 09:23:41. Without a network: the floor and a chip that goes on | the files in `evidence/fixes/real-pc/installer/` |
-| §4: tests fail on the old code, 48 of 48 faults caught | **confirmed** (17 failed and 11 errors on the old code: 25 + 3; the 48 faults repeated with the engineer's `mutate.py`: `48 faults, 0 not noticed`) | `logs/new-tests-on-old-code.txt`, `logs/mutations-repeat.txt` |
+| §4: tests fail on the old code, 48 of 48 faults caught | **confirmed** (17 failed and 11 errors on the old code: 25 + 3; the 48 faults repeated with the part's `mutate.py`: `48 faults, 0 not noticed`) | `logs/new-tests-on-old-code.txt`, `logs/mutations-repeat.txt` |
 
 ## 4. Tested and not tested
 
@@ -173,7 +173,7 @@ open lines of §4.
   RDP and in German, and whether a newcomer understands it (VIRTUAL at least).
 - The real `hwclock`, chronyd and kernel 11-minute mode on a real RTC with HPET, and Windows reading the result
   (*needs physical*).
-- The GUI page against Anaconda itself (only the engineer's VM run, 45.30). Its behaviour with another Anaconda version.
+- The GUI page against Anaconda itself (only the part's VM run, 45.30). Its behaviour with another Anaconda version.
 - A real full or read-only Windows EFI partition in the firmware, and MokManager's "Enroll key from disk" with a foreign file
   (the menu part).
 - An ISO with the 0.1.8 image: every installer run so far used the 0.1.7 image.

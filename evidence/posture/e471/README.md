@@ -27,7 +27,7 @@ released kernel before 7.4 ([KI-210](../../../docs/known-issues.md)). Linux 7.4 
   state. The wait lasts at most five seconds (`GPU_WAIT=50`, review RV471-2). Every other PC reads at once.
   A device with no driver at all counts as waiting. So on Linux 7.4 and later an APU's PC that starts with `nomodeset`,
   or whose `amdgpu` refuses the GPU or is missing, waits the full five seconds at every protected start, and K-13 says
-  `unknown` (the release thread's review of PR 248). Linux 7.3 translates the APU's GPU under `amd_iommu=force_isolation`
+  `unknown` (the release review of PR 248). Linux 7.3 translates the APU's GPU under `amd_iommu=force_isolation`
   (KI-210), so nothing waits there.
 - `src/tgos/policy/posture.py` reads versions 1 and 2. It rejects a version 2 word whose devices do not fit its count of
   identity groups. `judge()` exempts a group as IO-1 does, with one more rule: the GPU's driver must have registered a
@@ -54,7 +54,7 @@ released kernel before 7.4 ([KI-210](../../../docs/known-issues.md)). Linux 7.4 
   for the two it missed (a group of the GPU and an unbound function; a version 1 word without `force_isolation`).
   [planted-faults.txt](planted-faults.txt) is the full run after the review: see its last line
   ([tools/planted_faults.py](tools/planted_faults.py)).
-- [review.md](review.md): an independent review (Sonnet) of the change before the review's fixes. Its probe is
+- [review.md](review.md): an independent review of the change before the review's fixes. Its probe is
   [review-probe.py](review-probe.py). All six points were taken:
   - **RV471-1:** with more identity devices than the word names, every group became `unknown`, so a PC with passthrough
     in effect no longer failed. Now one group is `unknown` and the others fail. Test:
@@ -81,4 +81,4 @@ released kernel before 7.4 ([KI-210](../../../docs/known-issues.md)). Linux 7.4 
   GPU driver, an APU PC on 7.4 loses five seconds at every protected start.
 - The Linux 7.4 rule itself was read in source by review DV-R08 (round 4b, `evidence/fixes/round4b/review-summary.md`).
   It was not read again here: git.kernel.org refused this container (403).
-- The release thread reviews the `image/` part.
+- The release review covers the `image/` part.

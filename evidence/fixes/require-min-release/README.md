@@ -35,14 +35,14 @@ Tests: [tests/test_verify_result_release.py](../../../tests/test_verify_result_r
 
 ## Independent review
 
-A reviewer that did not write the change (Sonnet) read it and tried to break it: [review/REPORT.md](review/REPORT.md).
+A reviewer that did not write the change read it and tried to break it: [review/REPORT.md](review/REPORT.md).
 It found no way to make a result pass a floor it should not, and no high finding.
 
 | Finding | What | Answer |
 |---|---|---|
 | RM-1, medium | "any listed release at or above the floor" is easy to over-read: the floor is about the files that started the PC, not the userland; and it is only as right as the verifier's list | Kept, because K-10 proves files: refusing files that 0.1.8 and 0.1.9 both shipped would refuse 0.1.9 itself. The help, the protocol text and D-131's consequences now say both points |
 | RM-2, medium | Every accepted case listed the latest name last or alone | Tests with the latest name first, a refused list in reverse order, junk next to a good name. Planted fault "the last listed name counts" is caught |
-| RM-3, medium | Records missing | D-131, E-266, status, protocol, threat model (R10, BYOVK and rollback rows), protected-gaming-mode exit codes, this README. Numbers from this thread's fifth block (E-250..269, D-125..134) |
+| RM-3, medium | Records missing | D-131, E-266, status, protocol, threat model (R10, BYOVK and rollback rows), protected-gaming-mode exit codes, this README. Numbers from this work's fifth block (E-250..269, D-125..134) |
 | RM-4, low | Only the basis `measured` was tested | `tpm` and `measured+attester-reported` accepted, `attester-reported`, `runtime`, a missing and a list basis refused |
 | RM-5, low | `--require-pass K-10` with the floor and a K-10 twice prints two similar lines | Left as is: both lines are true, and the result is refused |
 | RM-6, low | The "older than" line printed every name; a direct caller with a bad floor got a `TypeError` | The line names the latest 3 names and "(and N older)"; `_release_floor_problem` returns a refusal for a bad floor |

@@ -1,7 +1,7 @@
 # Independent review of case 7 of lab/updates-back-test.sh (first version, before the fixes below)
 
 Checked: `bash -n` passes (shellcheck is not installed here); tests/test_failed_updates.py: 148 passed. Mutation: in a scratch copy
-of the repository I changed the words "It does not start" in the program: the pairing test fails (and 3 others). Upstream read:
+of the repository we changed the words "It does not start" in the program: the pairing test fails (and 3 others). Upstream read:
 uupd.service and drv/system/system.go (ublue-os/uupd main), ostree-sysroot-deploy.c (ostree main).
 
 ## Verified, no finding
@@ -64,7 +64,7 @@ version", which is right. Info only: case 2 already depends on the same behaviou
 **F6 (low) "with E-174's PR" in DEVELOPMENT.md (E-173 row), evidence/fixes/bootc-shutdown/README.md and updates-back/README.md.**
 In DEVELOPMENT.md E-174 is the Anaconda-flags experiment (KI-52, D-087), which has nothing to do with this test. If the PR carrying
 case 7 is that branch's, the sentence reads as if the Anaconda change contained it. Say "with the PR of this commit" or name the PR when
-it exists, and do not number it by an experiment of another thread. (The E-173 row also says "[UNTESTED]; case 7 ... not run": good.)
+it exists, and do not number it by an experiment of another line of work. (The E-173 row also says "[UNTESTED]; case 7 ... not run": good.)
 
 **F7 (info) the D-085 note check relies on `record` having run at the next start.**
 `record` runs from greenboot's green.d (`50-tgos-failed-updates`); the case reads the file after `is-system-running --wait`, the same

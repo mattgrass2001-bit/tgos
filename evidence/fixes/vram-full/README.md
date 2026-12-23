@@ -78,7 +78,7 @@ ahead of the card, so the wait of section 3 should happen; whether a given game 
 
 ## 5. The run on the development PC (E-444, PHYSICAL)
 
-2026-12-22, 06:41 to 06:48 UTC. Radeon RX 9070 XT (16 GB), 4K picture, TGOS 0.1.8 (`7.3.6-ogc4.1.fc45`), idle desktop, no game. The owner had allowed it. One short trial, then five turns each, order ABBAABBAAB, 25 s
+2026-12-22, 06:41 to 06:48 UTC. Radeon RX 9070 XT (16 GB), 4K picture, TGOS 0.1.8 (`7.3.6-ogc4.1.fc45`), idle desktop, no game. It was allowed beforehand. One short trial, then five turns each, order ABBAABBAAB, 25 s
 per turn, the filling program 512 MiB larger than the card. Raw files, reports and all messages: [pc-run-2026-12-22/](pc-run-2026-12-22/).
 
 | Per turn | A: `session.slice` 0, as today | B: the whole card |
@@ -125,15 +125,15 @@ A trap: `systemctl --user mask --now` hides the unit's stop command before it st
 ## 7. The independent reviews
 
 
-An agent that had not written it read the code and the sources and tried the tool with stand-ins. It found one blocker (a closed terminal sends its signal twice, and the second one cut the step that puts the
+A reviewer that had not written it read the code and the sources and tried the tool with stand-ins. It found one blocker (a closed terminal sends its signal twice, and the second one cut the step that puts the
 setting back), ten faults and seven smaller points. Three of the faults were wrong statements here: the change in 7.3 was missing, RADV's memory was said to be named in every submission, and GNOME's reports were taken as proof
-that the booster is not the only cause. 28 of its 33 planted faults were not noticed by the first tests. A second agent looked at the corrected tool before it ran on the PC, and found two more blockers (the guard died with
+that the booster is not the only cause. 28 of its 33 planted faults were not noticed by the first tests. A second reviewer looked at the corrected tool before it ran on the PC, and found two more blockers (the guard died with
 the shell that had started the test, and behind a locked or sleeping screen the test would have filled the card and called it a standstill), four faults and six smaller points. All blockers and faults are corrected.
 
-A third agent looked at the service of section 6 and recomputed section 5's table from the raw files with its own code; the values agree. It found one blocker (the documented way to switch it off did not), five faults (among them: it would have taken back
+A third reviewer looked at the service of section 6 and recomputed section 5's table from the raw files with its own code; the values agree. It found one blocker (the documented way to switch it off did not), five faults (among them: it would have taken back
 a value that a later version of the boost had set, a logout while it waited counted as a failure, and the tests missed 18 of 38 planted faults) and five smaller points. All are corrected, and the faults were planted again.
 
-A fourth agent tried only the corrections, on the image's systemd: it found no way to leave a wrong value behind in a login, logout, restart or stop of the user's systemd, and five sentences here and in the decision that said more than their evidence. They are corrected.
+A fourth reviewer tried only the corrections, on the image's systemd: it found no way to leave a wrong value behind in a login, logout, restart or stop of the user's systemd, and five sentences here and in the decision that said more than their evidence. They are corrected.
 It also showed that a stray SIGTERM while the service waits ends it as a success without the protection; the unit's comment says so.
 
 ## 8. What held the picture, and what ended Xwayland (E-447, E-448)
@@ -143,7 +143,7 @@ Found on 2026-12-22, after the sections above: the sources were read again (Linu
 [record](tearing/pc-run-2026-12-22/README.md). With the desktop unprotected amdgpu refused three tearing requests of KWin in one of six tearing turns, and in all three checks the new picture lay in the PC's memory. With the whole card as the desktop's share no buffer left the card
 in 7 of 7 turns with a trace; without it picture-sized buffers left it in 8 of 8.
 
-**The raw traces of that test were read on the PC** ([readings](tearing/pc-run-2026-12-22/raw-trace-readings.md), PHYSICAL; one session's reading, the traces are not published). Of the tearing checks 3 had the picture off the card, and all 3 were refused; 14172 had it on the card, and none was. The 3 are one
+**The raw traces of that test were read on the PC** ([readings](tearing/pc-run-2026-12-22/raw-trace-readings.md), PHYSICAL; one reading, the traces are not published). Of the tearing checks 3 had the picture off the card, and all 3 were refused; 14172 had it on the card, and none was. The 3 are one
 event. In another turn a pin brought a picture back from the PC's memory although no flip had been refused. That looked like a case against step 2 and is none: the picture was pushed out 29 ms after the check
 ([more](tearing/pc-run-2026-12-22/README.md#4-the-open-observation-cleared-up-in-the-raw-trace)). The refused commit's picture was pushed out by another program in `app.slice`, which brought a buffer back onto the card that the balloon had filled.
 

@@ -1096,7 +1096,7 @@ def test_a_running_count_or_greenboots_trigger_is_left_as_it_is(fu, env):
 def test_when_bootc_cannot_tell_the_boot_menus_first_entry_nothing_is_counted(fu, says):
     """The trigger must name the deployment that starts next: greenboot takes any other one at that start for GRUB's fallback and makes
     it the default. bootc cannot tell it without rollbackQueued, or when a deployment of another stateroot (or of an unknown one) may sort
-    ahead of both (review of the release thread, point 1)."""
+    ahead of both (release review, point 1)."""
     checked(fu)
     pc = on(fu, PC([d(RUNNING, booted=True), d(OLDER)], {"boot_success": "1"}))
     pc.bootc_says = {} if says == "no-field" else says
@@ -1111,7 +1111,7 @@ def test_when_bootc_cannot_tell_the_boot_menus_first_entry_nothing_is_counted(fu
 def test_when_the_running_version_is_not_the_first_entry_the_first_entrys_next_starts_are_counted(fu, local_changes):
     """The previous version runs, chosen in the boot menu (or `ujust tgos-updates back` made the other one the next start): bootc says
     rollbackQueued, and its "rollback" is the boot menu's first entry, which starts next. Its starts are counted, so that a choice in the
-    menu does not end the protection against KI-151's loop (the release thread's point 1)."""
+    menu does not end the protection against KI-151's loop (the release review's point 1)."""
     checked(fu)
     pc = on(fu, PC([d(RUNNING), d(OLDER, booted=True)], {"saved_entry": "x", "boot_success": "1"}, local_changes=local_changes))
     first = RUNNING[7:] if local_changes else RUNNING

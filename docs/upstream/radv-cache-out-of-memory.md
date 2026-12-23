@@ -1,6 +1,6 @@
 # Mesa (RADV): after one moment of full graphics memory a game can crash at every start
 
-**Status: a tested code change and notes for the owner. Nothing has been filed.** Mesa does not accept text written by
+**Status: a tested code change and notes. Nothing has been filed.** Mesa does not accept text written by
 an AI in code comments, commit messages or GitLab comments ([the rules](README.md#what-each-project-says-about-ai)). So
 the sections below are notes to understand the fault, **not text to paste**.
 
@@ -81,7 +81,7 @@ Not shown:
   promises is that the next start works.
 - Every pipeline of the driver's own. It has many small ones for copying and clearing. Five kinds were tested.
 
-## If the owner wants to send it
+## Before sending it
 
 1. Build Mesa with the change and run it on the development PC first. Mesa expects the sender to have tested the change and to
    understand it.

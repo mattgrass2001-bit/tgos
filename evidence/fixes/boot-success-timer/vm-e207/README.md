@@ -59,7 +59,7 @@ So, in a VM:
   `/boot` is read-only. `grub2-editenv` could not write 0 ("Read-only file system"). The rest was seen all the same: the drop-in's skip
   line, and the control's "Finished" with `Result=success` on a read-only `/boot` while `boot_success` was already 1: `grub2-set-bootflag`
   returns 0 before writing when the flag is already set ([source](../sources/fedora-45-grub-set-bootflag.c), lines 185 to 186).
-- **Run 2** stopped during case B-ro's login when the owner needed the PC (about 03:43 UTC, from the hand-off; the log's last time is
+- **Run 2** stopped during case B-ro's login when the PC was needed (about 03:43 UTC, from the hand-off; the log's last time is
   03:39:26). The trap printed its RESULT line ("stopped early"); the log does not show the VM's stop, which the pause's own check saw
   (no QEMU left). Cases A and B of run 2 had ended. Run 3 ran case B-ro alone at 13:33 UTC, with the same functions.
 

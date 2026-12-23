@@ -10,7 +10,7 @@ from systemd-detect-virt, and "level unknown" when that does not answer.
 
   version       which version runs, which one is the other boot entry, and which one is loaded (rpm-ostree status --json); a change
                 of version is the running version, as the default entry, after an older one. Local rpm-ostree changes are counted,
-                never named (they are the owner's private setup).
+                never named (they are a private setup).
   first start   the previous start of Linux ran another kernel and initramfs (the ostree= path of its kernel command line, in the
                 journal), so this is the first start of the running deployment
   status        tgos-status.service's own run at this start (its first run in this start's journal): the verdict of the snapshot
@@ -61,7 +61,7 @@ tpm2_createek's standard output and the key's Name (or any other digest of it) i
 
 Only text read from the PC is changed before it is written: the PC's network names and user names (from /etc/passwd, three letters
 or longer), their home folders, UUIDs (disk and partition ids, the boot id), MAC addresses, disk ids, e-mail addresses,
-certificates and the TPM's reset count. Then every file is searched with the kinds of CLAUDE.md rule 4's pattern and for the names;
+certificates and the TPM's reset count. Then every file is searched with the kinds of CONTRIBUTING.md rule 4's pattern and for the names;
 a hit names the file and line, never the text, and the report then says that the folder is NOT ready to commit. The folder is made
 by this program and belongs to the person who ran sudo (SUDO_UID); only they can read it.
 
@@ -121,7 +121,7 @@ TGOS_VERSION = re.compile(r"-tgos\.(\d+)\.(\d+)\.(\d+)$")
 VERDICT_LINE = re.compile(r"EAC v2 local verdict (\S+?)(?:;|$)")
 WARNING = re.compile(r":\d+: CryptographyDeprecationWarning: ")          # Python's form: <file>:<line>: <category>: <text>
 COMMAND_LINE = re.compile(r"^(?:Kernel )?[Cc]ommand line: (.*)$")
-# The kinds of CLAUDE.md rule 4's pattern: home folders, e-mail addresses, MAC addresses, disk ids (as whole words here, so that "data-" is
+# The kinds of CONTRIBUTING.md rule 4's pattern: home folders, e-mail addresses, MAC addresses, disk ids (as whole words here, so that "data-" is
 # not one, and also in systemd's escaped form) and certificates
 PRIVATE = re.compile(r"/home/|/var/home|@[a-z0-9.-]+\.(com|org|net)|([0-9a-f]{2}:){5}|(?<![A-Za-z0-9])(ata|wwn)(-|\\x2d)|BEGIN CERTIFICATE",
                      re.I)
@@ -601,7 +601,7 @@ def check_event_log(pc: PC, status: dict) -> Check:
         return Check(name, NOT_SEEN, f"event log {len(log):,} bytes; the ACPI TPM2 table names no log area (or could not be read)")
     room = area[0] - len(log)
     seen = (f"event log {len(log):,} bytes; the firmware's minimum log area (LAML) {area[0]:,} bytes; {room:,} bytes left. The key entry "
-            "of 0.1.8 adds about 1,422 bytes to every start (E-076's prover)")
+            "of 0.1.8 adds about 1,422 bytes to every start (E-076's tester)")
     if room > 0:
         return Check(name, PASS, seen)
     mb1 = next((c.get("status") for c in status.get("checks") or [] if c.get("id") == "MB-1"), None)
@@ -840,7 +840,7 @@ def main(argv: list[str] | None = None, pc: PC | None = None, when: float | None
         return 2
     hits = search(files, found)
     files["report.md"] += "\n## Ready to commit?\n\n" + (
-        "Yes: the search of CLAUDE.md rule 4's kinds and for this PC's names found nothing.\n" if not hits else
+        "Yes: the search of CONTRIBUTING.md rule 4's kinds and for this PC's names found nothing.\n" if not hits else
         f"**NO.** The search found {len(hits)} places that still look private (file:line): {', '.join(hits[:30])}. Read them "
         "before anything is committed.\n")
     write_folder(out, files)

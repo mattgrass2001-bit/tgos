@@ -1,6 +1,6 @@
 # KWin: X11 games get a wrong screen size at many scale settings (KI-190)
 
-**Status: a tested code change and notes for the owner. Nothing has been filed.** KWin's own rules for AI tools
+**Status: a tested code change and notes. Nothing has been filed.** KWin's own rules for AI tools
 (`AGENTS.md` in its repository) forbid an AI to submit anything, and to write commit messages, merge requests, analyses for
 bug reports or answers in a review ([the rules](README.md#what-each-project-says-about-ai)). So this page is a record for
 TGOS, **not text for KDE**.
@@ -75,7 +75,7 @@ In System Settings, Display Configuration, either of these avoids the wrong size
 - set "Legacy applications (X11)" to "Scaled by the system". Games are then drawn at the smaller logical size and look
   less sharp.
 
-## If the owner wants to send it
+## Before sending it
 
 Test it on a PC with such a scale first. Then open a merge request at KDE under your own name, with your own description
 of the bug and the change, and answer the reviewers yourself. KWin is under GPL-2.0-or-later, and so is this change.

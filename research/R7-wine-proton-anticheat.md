@@ -5,7 +5,7 @@ Anchor: Epic, "Awesome Gaming on Linux Without Cheating" (2026-10-14), https://o
 
 Conventions used here:
 - **[primary]** = vendor docs, source code, or the maintainers' own channels. **[secondary]** = news, blogs, community trackers. Unlabelled links are primary.
-- **Inference** = my analysis, not a vendor statement. **Unverified** = I could not confirm it against a primary source in this session.
+- **Inference** = our analysis, not a vendor statement. **Unverified** = we could not confirm it against a primary source for this note.
 - Categories: `technical_incompatibility`, `platform_security_deficiency`, `publisher_authorization` (definitions as in the project brief).
 - Source code was read at fixed revisions: Wine `wine-11.23` (tag dated 2026-11-27), Valve's Proton Wine fork branch `proton_11.0` at commit `957ac7cfa4f5` (2026-11-19), Proton `proton_11.0` at `e78e12322b45` (2026-11-20).
 
@@ -54,7 +54,7 @@ Conventions used here:
 
     The full list is in §8.
 
-Session limitation: the shared web-search budget ran out late in this session. A few details are therefore marked unverified, notably the Steam app IDs of the EAC/BattlEye runtime tools and the exact file contents of those runtimes.
+Limitation: the web searches ended before everything was looked up. A few details are therefore marked unverified, notably the Steam app IDs of the EAC/BattlEye runtime tools and the exact file contents of those runtimes.
 
 ---
 
@@ -77,8 +77,8 @@ Session limitation: the shared web-search budget ran out late in this session. A
 **1.2 Mechanism: the Proton anti-cheat runtimes.**
 - In Valve's Wine fork, `set_dll_path()` reads `PROTON_BATTLEYE_RUNTIME` and `PROTON_EAC_RUNTIME`. It appends `…/v1/lib/wine/` and `…/v1/lib64/wine/` (BattlEye) and `…/v2/lib32/` and `…/v2/lib64/` (EAC) to Wine's DLL search path ([loader.c @957ac7c](https://github.com/ValveSoftware/wine/blob/957ac7cfa4f533fe995b3cccdddf9646b25f16f0/dlls/ntdll/unix/loader.c)).
 - The Proton launcher script for 11.0 contains no anti-cheat logic ([proton script](https://github.com/ValveSoftware/Proton/blob/proton_11.0/proton)). So the variables are set by the caller: the Steam client, or a third-party launcher.
-- Inference: the runtimes supply Wine-side replacements for the anti-cheat client DLLs. These bridge to the vendor's native Linux module, for example the `easyanticheat_x64.so` Valve tells developers to ship. I did not inspect the runtime binaries (downloading executables was out of scope), so the file list and DLL load-order details are **unverified**.
-- Steam installs the runtimes as separate "Proton EasyAntiCheat Runtime" and "Proton BattlEye Runtime" tools ([secondary: GamingOnLinux 2021](https://www.gamingonlinux.com/2021/11/supporting-linux-proton-and-the-steam-deck-with-battleye-is-just-an-email-away/page=2)). Their app IDs could not be verified in this session.
+- Inference: the runtimes supply Wine-side replacements for the anti-cheat client DLLs. These bridge to the vendor's native Linux module, for example the `easyanticheat_x64.so` Valve tells developers to ship. We did not inspect the runtime binaries (downloading executables was out of scope), so the file list and DLL load-order details are **unverified**.
+- Steam installs the runtimes as separate "Proton EasyAntiCheat Runtime" and "Proton BattlEye Runtime" tools ([secondary: GamingOnLinux 2021](https://www.gamingonlinux.com/2021/11/supporting-linux-proton-and-the-steam-deck-with-battleye-is-just-an-email-away/page=2)). Their app IDs could not be verified for this note.
 - Valve's Wine also contains small EAC-specific workarounds. For example, it forces an en-US UI locale when the launched binary is `start_protected_game.exe` or `RocketLeague_EAC.exe` ([env.c @957ac7c](https://github.com/ValveSoftware/wine/blob/957ac7cfa4f533fe995b3cccdddf9646b25f16f0/dlls/ntdll/unix/env.c)).
 
 **1.3 Outside Steam.**
@@ -107,7 +107,7 @@ The statement is quoted in full by [secondary: GamingOnLinux](https://www.gaming
 **1.6 EAC Linux v2 and Proton (unknown, with inference).**
 - Epic says games that already have "existing EAC Linux support" may choose between the old implementation and v2 ([anchor](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2)).
 - Existing Linux support covers Wine/Proton games, which use the Linux client module (§1.1). This *suggests* v2 will apply to Proton titles too. Epic has not said so explicitly.
-- As of 2026-12-01 the EOS developer docs I fetched do not mention EAC Linux v2, a systemd service or eBPF.
+- As of 2026-12-01 the EOS developer docs we fetched do not mention EAC Linux v2, a systemd service or eBPF.
 - Epic has not said whether Fortnite on Linux will be a native build or run via Proton ([secondary: PC Gamer](https://www.pcgamer.com/games/battle-royale/fortnite-is-coming-to-linux-once-epic-improves-easy-anti-cheat/)). The Linux EGL Preview runs Windows games through GE-Proton (§7).
 
 ### 2. Steam Linux Runtime (pressure-vessel) and a host-side anti-cheat service
@@ -123,7 +123,7 @@ The statement is quoted in full by [secondary: GamingOnLinux](https://www.gaming
   Sources: [steam-runtime README](https://github.com/ValveSoftware/steam-runtime/blob/master/README.md), [goals.md](https://github.com/ValveSoftware/steam-runtime/blob/master/doc/goals.md).
 - Older docs called a Debian 12-based prototype Steam Runtime 4 "medic". The released runtime is documented as `steamrt4`, with no codename ([secondary: search summaries of older steam-runtime-tools docs and GamingOnLinux comments](https://www.gamingonlinux.com/2025/11/valve-put-up-a-new-steam-linux-runtime-4-0-with-a-move-towards-64-bit/)).
 
-**2.2 What pressure-vessel shares with the host.** Source: steam-runtime-tools docs and source. I read them via the GitHub mirror [aphrody-labs/steam-runtime-tools @e8724b3](https://github.com/aphrody-labs/steam-runtime-tools), which describes itself as an unmodified mirror, because `gitlab.steamos.cloud` blocked automated access. Official paths are given.
+**2.2 What pressure-vessel shares with the host.** Source: steam-runtime-tools docs and source. We read them via the GitHub mirror [aphrody-labs/steam-runtime-tools @e8724b3](https://github.com/aphrody-labs/steam-runtime-tools), which describes itself as an unmodified mirror, because `gitlab.steamos.cloud` blocked automated access. Official paths are given.
 - pressure-vessel is described as a simplified Flatpak for Steam games. The container root is a tmpfs, the runtime is mounted on `/usr`, and selected host paths appear under `/run/host` ([pressure-vessel.md](https://gitlab.steamos.cloud/steamrt/steam-runtime-tools/-/blob/main/docs/pressure-vessel.md)).
 - **IPC namespace and `/dev/shm` must be shared**, because the Steam client and games communicate through shared memory and SysV semaphores ([pressure-vessel.md](https://gitlab.steamos.cloud/steamrt/steam-runtime-tools/-/blob/main/docs/pressure-vessel.md)).
 - **PID namespace is shared by default** (`--share-pid`). Unsharing it is documented to break Steam↔game IPC, and the code warns it "is not expected to work" ([wrap.1.md](https://gitlab.steamos.cloud/steamrt/steam-runtime-tools/-/blob/main/pressure-vessel/wrap.1.md), [wrap.c](https://gitlab.steamos.cloud/steamrt/steam-runtime-tools/-/blob/main/pressure-vessel/wrap.c)).
@@ -171,7 +171,7 @@ The statement is quoted in full by [secondary: GamingOnLinux](https://www.gaming
 
 ### 4. Windows platform-state APIs anti-cheats query, and what Wine returns
 
-Wine 11.23 behaviour was read from source. Windows semantics are from Microsoft Learn. The "Linux truth source" column is my mapping (inference) of where a *Linux-native* agent would read the real state.
+Wine 11.23 behaviour was read from source. Windows semantics are from Microsoft Learn. The "Linux truth source" column is our mapping (inference) of where a *Linux-native* agent would read the real state.
 
 | Windows API / class | Windows meaning | Wine 11.23 behaviour | Linux truth source (for a Linux-native agent) |
 |---|---|---|---|
@@ -351,7 +351,7 @@ Each item lists the work that only the vendor or publisher can do, and why OS en
 
 ## Requirements discovered
 
-Default status columns: **F** = Fedora (Workstation 43/44), **B** = Bazzite (2026-12-01 main branch), **U** = Ubuntu (24.04 LTS+). "nv" = not verified in this session.
+Default status columns: **F** = Fedora (Workstation 43/44), **B** = Bazzite (2026-12-01 main branch), **U** = Ubuntu (24.04 LTS+). "nv" = not verified for this note.
 
 | ID | Requirement | Required by (URL) | Category | Windows mechanism | Linux equivalent | Default status F / B / U | How to verify independently |
 |---|---|---|---|---|---|---|---|
@@ -406,7 +406,7 @@ Default status columns: **F** = Fedora (Workstation 43/44), **B** = Bazzite (202
 
 - **EAC v2 for Proton titles is not confirmed.** Epic has published no IPC design, no packaging format for the service, and no Flatpak/Snap support statement. EOS developer docs do not yet mention v2 (checked 2026-12-01).
 - **wineserver vs eBPF memory protection.** Unknown how Epic will handle it. A naive policy either breaks Wine or leaves a same-prefix read path open (inference).
-- **Runtime contents and IDs unverified.** I did not inspect the EAC/BattlEye Proton runtime file contents or load order (binary download avoided). The Steam app IDs of these runtime tools are unverified because the web-search budget was exhausted.
+- **Runtime contents and IDs unverified.** We did not inspect the EAC/BattlEye Proton runtime file contents or load order (binary download avoided). The Steam app IDs of these runtime tools are unverified because the web searches ended early.
 - **Third-party runtime redistribution** (Lutris-hosted copies from 2024) may be stale or unauthorized. Status unknown.
 - **EGL Linux details are secondary.** They come from GamingOnLinux quoting Epic's FAQ; Epic's store and help pages returned HTTP 403 to automated fetches. Unknown whether EGL will install the EAC v2 service or set the EAC Proton runtime for Epic-store Windows games, and whether Fortnite will be native or Proton.
 - **Steam Deck / SteamOS.** Epic says the Deck lacks the required features. Bazzite's checker refuses Valve hardware because of Secure Boot firmware limits. The timeline depends on Valve.

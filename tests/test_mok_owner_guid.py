@@ -1,4 +1,4 @@
-"""An owner GUID that the attacker chose must not change the certificate TGOS reads (status prover F1, 2026-12-15:
+"""An owner GUID that the attacker chose must not change the certificate TGOS reads (status tester F1, 2026-12-15:
 evidence/fixes/real-pc/status/prover/PROVER.md; the fix: evidence/fixes/real-pc/status/FIXES.md).
 
 A db, vendor_db, devdb or MokList authority is an EFI_SIGNATURE_DATA: a 16-byte owner GUID, then the certificate C that the
@@ -8,7 +8,7 @@ payload parses as a version-1 certificate that shows the Universal Blue kernel k
 and its subject, issuer and key sit in a private extension of C. C itself is a normal certificate of the attacker's own key.
 The real verifier then said `met_on_virtual_tpm` for a kernel signed with that key, in 0.1.7 and in 0.1.8.
 
-These tests build such an entry as the prover's scripts/spoof.py did. On the genuine TGOS vectors (VIRTUAL: OVMF + swtpm; the
+These tests build such an entry as the tester's scripts/spoof.py did. On the genuine TGOS vectors (VIRTUAL: OVMF + swtpm; the
 dev build's protected boot and, since review RV18-5 of E-214, 0.1.8's) they
 show that the entry reads as the attacker's key, through evaluate() as `tgos status` runs it and through the real Verifier.
 They fail on the code before the fix. Not shown here: that a real shim measures such an entry and that MokManager keeps an
@@ -55,7 +55,7 @@ def protected_boot(request, monkeypatch):
     return request.param
 
 
-# --- the crafted entry (the prover's scripts/spoof.py) -----------------------------------------------------------------
+# --- the crafted entry (the tester's scripts/spoof.py) -----------------------------------------------------------------
 def _elements(body: bytes) -> list[bytes]:
     """The DER elements in `body`, each with its tag and length."""
     out, i = [], 0
