@@ -24,7 +24,7 @@
 #                                          "memory SCENARIO.SETTING...": a small VM with the base's kernel that runs out of memory while a game's stand-in plays
 #                                          (bench/memshort/run.py); no TGOS PC either
 #                                          "kernel-layer [ROUNDS]": a small VM with the base's kernel whose code is sealed from outside while a stand-in for a broken-into kernel tries to
-#                                          change it (lab/kernel-layer/run.py); "kernel-layer-whole [audit|seal]": the same seal under the TGOS PC (lab/kernel-layer/whole.py)
+#                                          change it (lab/kernel-layer/run.py); "kernel-layer-whole [audit] [seal] [check]": the same seal under the TGOS PC (lab/kernel-layer/whole.py)
 #   lab/github/run.sh part KEPT KIND HOURS ALL_HOURS [MINUTES]    one part of a run that is longer than a job may be (.github/workflows/lab-long.yml). KIND: "pc", a PC
 #                                          that is not restarted (lab/long-run.py), or "prompt", the disk's password prompt that nobody answers. What the next part
 #                                          needs is left in the folder KEPT: kept.tar, and from the first part of "pc" base.tar.zst, the disk as installed
@@ -265,12 +265,12 @@ cases() {
     step "the stand-in for a broken-into kernel"; "$REPO/lab/kernel-layer/probe/build.sh" "$W/base" "$W/probe"
     step "attacks and ordinary work, without the layer and with it: $rounds rounds"
     "${run[@]}" --out "$W/layer" --rounds "$rounds" || echo "+++ FAILED: a run that did not start or had no end"
-    step "what it costs"; "${run[@]}" --out "$W/layer-cost" --rounds $((rounds * 3)) --limit 300 bench.none bench.seal
+    step "what it costs"; "${run[@]}" --out "$W/layer-cost" --rounds $((rounds * 3)) --limit 300 bench.none bench.seal bench.check
     step "the runs' own words, first round"; tail -v -n +1 "$W"/layer/*.1.txt "$W"/layer/*.writes | grep -vE '^(XMM|YMM|FPR|DR|[CDEFGS]S |LDT|TR |[GI]DT)' | cut -c1-300
     return
   fi
   if [[ $1 == kernel-layer-whole ]]; then
-    shift; step "a whole TGOS whose kernel is watched, then sealed"; python3 "$REPO/lab/kernel-layer/whole.py" --out "$W/layer-whole" "$@"
+    shift; step "a whole TGOS whose kernel is watched, sealed or checked: $*"; python3 "$REPO/lab/kernel-layer/whole.py" --out "$W/layer-whole" "$@"
     tail -v -n +1 "$W"/layer-whole/*.json
     return
   fi
