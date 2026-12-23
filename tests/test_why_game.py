@@ -104,6 +104,7 @@ def pc(tmp_path, monkeypatch):
     monkeypatch.delenv("XDG_STATE_HOME", raising=False)
     monkeypatch.setattr(W, "this_pcs_checks", lambda: (W.Checks(list(ALL), [], [], {}, "protected", T0 - 900.0), ""))
     monkeypatch.setattr(W, "_started_before", lambda s: False)
+    monkeypatch.setattr(W.graphics, "can_read", lambda: False)                                      # nor its journal (tests/test_graphics.py has the graphics card)
     monkeypatch.setattr(P.read_all, "__defaults__", ({}, tmp_path / "root", os.geteuid()))          # never the reports of the PC that runs the tests
     return Pc(tmp_path)
 
@@ -2239,6 +2240,8 @@ def example(title, name, entries, whole=False, **k) -> str:
     launcher, code = k.pop("launcher", "steam"), k.pop("code", 0)
     s = L.Session(launcher, "5", T0, T0 + k.pop("lasted", 14), code, proton=k.pop("proton", True), signal=k.pop("by_signal", None), flatpak=k.pop("flatpak", False),
                   clock_moved=k.pop("clock_moved", False))
+    k.setdefault("graphics_read", True)
+    s.pids = k.pop("pids", set())
     f = W.Facts(s, name, entries, checks=k.pop("checks", None) or W.Checks(list(ALL), mode="protected", at=T0 - 900), signal=k.pop("crash", 0), **k)
     w = W.explain(f)
     lines = P.as_text(W.report(f, w)).splitlines()
@@ -2247,6 +2250,19 @@ def example(title, name, entries, whole=False, **k) -> str:
         lines = [f"  ({len(passed)} line{'' if len(passed) == 1 else 's'}: Passed)" if passed and i == passed[0] else x for i, x in enumerate(lines) if i not in passed[1:]]
     kept = "saved, with a notice" if w.notify else "saved, no notice" if w.save else "only for `tgos why`"
     return f"## {title}\n\nReason from: {w.source}. {kept[0].upper()}{kept[1:]}.\n\n```\n" + "\n".join(lines).strip() + "\n```\n"
+
+
+def hung(pid, name="game.exe", at=T0 + 280, whole=False, failed=False):
+    """A graphics card that stopped answering, by the lines that the kernel's driver writes (tests/test_graphics.py)."""
+    lines = ["ring gfx_0.0.0 timeout, signaled seq=100, emitted seq=102", f" Process {name} pid {pid} thread {name[:9]}:cs0 pid {pid + 4}", "Starting gfx_0.0.0 ring reset"]
+    lines += (["Ring gfx_0.0.0 reset failed", "GPU reset begin!. Source:  1", "VRAM is lost due to GPU reset!", "GPU reset(1) succeeded!"] if whole else
+              ["Ring gfx_0.0.0 reset failed", "GPU reset begin!. Source:  1", "GPU reset end with ret = -110", "GPU Recovery Failed: -110"] if failed else ["Ring gfx_0.0.0 reset succeeded"])
+    (stop,) = W.graphics.stops_in([W.graphics.Row(at + i / 10, f"amdgpu 0000:03:00.0: {x}") for i, x in enumerate(lines)])
+    return stop
+
+
+def example_of_the_card(title, p) -> str:
+    return f"## {title}\n\nReason from: recorded. Saved, with a notice.\n\n```\n{P.as_text(p).strip()}\n```\n"
 
 
 def examples() -> str:
@@ -2311,7 +2327,15 @@ def examples() -> str:
         example("Epic's launcher names a signal", "Game X", OPEN, launcher="epic", code=None, by_signal=11),
         example("A crash an hour after Easy Anti-Cheat had not reached its server", "Game X", OPEN, crash=11, lasted=4000,
                 said=eac(505, "Could not reach the Easy Anti-Cheat CDN, launching with null client")),
-        example("Fortnite closed in order after half a minute", "Fortnite", EPIC, launcher="epic", code=None, lasted=3000, shut=T0 + 30.0, crashed_after=T0 + 2990.0)])
+        example("The graphics card stopped answering, and the driver named the game", "Game X", OPEN, lasted=3000, crash=6, pids={5000}, graphics=hung(5000, at=T0 + 2988)),
+        example("The whole graphics card had to be restarted", "Game X", OPEN, lasted=300, code=1, graphics=hung(4000, "kwin_wayland", whole=True)),
+        example("The graphics card did not come back", "Game X", [], lasted=3000, code=137, graphics=hung(5000, at=T0 + 2910, failed=True)),
+        example("Only a browser's work was stopped", "Game X", OPEN, code=1, graphics_other=hung(4000, "firefox", at=T0 + 3)),
+        example("Fortnite closed in order after half a minute", "Fortnite", EPIC, launcher="epic", code=None, lasted=3000, shut=T0 + 30.0, crashed_after=T0 + 2990.0),
+        example_of_the_card("While a game runs: the graphics card was restarted (a notice over the game)", W.graphics.in_the_game(hung(5000), "Game X")),
+        example_of_the_card("While a game runs: the graphics card did not come back", W.graphics.in_the_game(hung(5000, failed=True), "Game X")),
+        example_of_the_card("At the next login: the desktop had ended", W.graphics.at_the_login(hung(4000, "kwin_wayland", whole=True), True)),
+        example_of_the_card("At the next login: the PC was restarted after that", W.graphics.at_the_login(hung(5000, failed=True), False))])
 
 
 def test_what_a_player_reads_is_written_down(monkeypatch):
@@ -2329,11 +2353,11 @@ def test_what_a_player_reads_is_written_down(monkeypatch):
 
 def test_it_never_touches_a_process():
     """D-256: log files only. No /proc of a process, no signal, no trace, no window of the game."""
-    for name in ("gamelogs.py", "whygame.py"):
+    for name in ("gamelogs.py", "whygame.py", "graphics.py"):
         code = re.sub(r'"""[\s\S]*?"""', "", (REPO / "src/tgos" / name).read_text())
         assert set(re.findall(r"/proc[/\w]*", code)) <= {"/proc/uptime"}, name
         assert not re.search(r"os\.kill|ptrace|pidfd|/cmdline|/maps|LD_PRELOAD|/dev/|pkexec ", code), name
-    ran = set(re.findall(r'\[\s*"([a-z-]+)", "--', "".join((REPO / "src/tgos" / n).read_text() for n in ("gamelogs.py", "whygame.py"))))
+    ran = set(re.findall(r'\[\s*"([a-z-]+)", "--', "".join((REPO / "src/tgos" / n).read_text() for n in ("gamelogs.py", "whygame.py", "graphics.py"))))
     assert ran == {"journalctl", "systemctl", "systemd-run"}
 
 

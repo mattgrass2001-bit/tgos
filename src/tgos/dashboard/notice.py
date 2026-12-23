@@ -26,6 +26,7 @@ right after a crash may see no login at all. It stays on the screen until it is 
 Seen only with stand-ins for the desktop's notification service and for greenboot (UNIT)."""
 from __future__ import annotations
 
+import contextlib
 import datetime as dt
 import os
 import re
@@ -68,6 +69,7 @@ class LoginNotice:
     body: str
     page: str = "overview"            # the dashboard's page that a click opens
     on_screen: int = 0                # seconds on the screen; 0: the desktop's own time; STAYS: until it is closed
+    urgent: bool = False              # also over a program that fills the screen, where Plasma keeps every other notice back. Such a notice has no time of its own there
 
 
 def notice_for(status: dict) -> LoginNotice | None:
@@ -240,7 +242,7 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=Non
         caps = bus.call_sync(name, path, name, "GetCapabilities", None, GLib.VariantType("(as)"), Gio.DBusCallFlags.NONE,
                              10000, None).unpack()[0]
         body = GLib.markup_escape_text(notice.body, -1) if "body-markup" in caps else notice.body
-        hints = {"desktop-entry": GLib.Variant("s", "org.tgos.Dashboard"), "urgency": GLib.Variant("y", 1)}
+        hints = {"desktop-entry": GLib.Variant("s", "org.tgos.Dashboard"), "urgency": GLib.Variant("y", 2 if notice.urgent else 1)}
         # "default" is a click on the notice itself (KDE Plasma shows no button for it); "open" is a button where the service
         # shows buttons. The last number: -1 is the service's own time on the screen, 0 is no end. After its time, Plasma keeps the notice in its history.
         actions = ["default", "Open the dashboard", "open", "Open the dashboard"]
@@ -253,6 +255,12 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=Non
         return False
     if on_sent:
         on_sent()
+    if notice.urgent and notice.on_screen > 0:              # Plasma 6.8.4 shows an urgent one until it is closed, whatever time was asked for (libnotificationmanager)
+        def close():
+            with contextlib.suppress(Exception):
+                bus.call_sync(name, path, name, "CloseNotification", GLib.Variant("(u)", (sent[0],)), None, Gio.DBusCallFlags.NONE, 10000, None)
+            return False
+        GLib.timeout_add_seconds(notice.on_screen, close)
     GLib.timeout_add_seconds(seconds, lambda: (loop.quit(), False)[1])
     loop.run()
     return True

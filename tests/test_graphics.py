@@ -1,0 +1,528 @@
+"""A graphics card that stopped answering: src/tgos/graphics.py, and what `tgos why` makes of it (E-580, D-291).
+
+The lines are the drivers' own texts in the source of the image's kernel (7.3.9) and of NVIDIA's open modules 620.85.02, or from public reports at gitlab.freedesktop.org/drm/amd (by number).
+None is from a PC with TGOS. evidence/fixes/graphics-hangs/README.md says what was checked against how many of them."""
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import types
+
+import pytest
+from test_why_game import ALL, ENTRIES, OPEN, REPO, T0, Pc, epic_lines, hung, pc, stamp  # noqa: F401 - pc is a fixture
+
+from tgos import gamelogs as L
+from tgos import graphics as C
+from tgos import problems as P
+from tgos import whygame as W
+from tgos.dashboard import notice
+
+AMD, I915, XE, NV = "amdgpu 0000:03:00.0: ", "i915 0000:00:02.0: [drm] ", "xe 0000:03:00.0: [drm] ", "NVRM: Xid (PCI:0000:01:00): "
+BOOT, OLD = "1" * 32, "2" * 32
+
+PART = [AMD + x for x in ("Dumping IP State", "Dumping IP State Completed", "[drm] AMDGPU device coredump file has been created", "ring gfx_0.0.0 timeout, signaled seq=2698804, emitted seq=2698806",
+                          " Process BLUE PRINCE.exe pid 5000 thread dxvk-submit pid 5051", "Starting gfx_0.0.0 ring reset", "Ring gfx_0.0.0 reset succeeded", "[drm] device wedged, but no recovery needed")]
+WHOLE = [AMD + x for x in ("ring gfx_0.0.0 timeout, signaled seq=5, emitted seq=7", " Process WoWClassic.exe pid 5000 thread dxvk-submit pid 5051", "Starting gfx_0.0.0 ring reset", "MES(1) failed to respond to msg=RESET",
+                           "Ring gfx_0.0.0 reset failed", "GPU reset begin!. Source:  1", "MODE1 reset", "GPU mode1 reset", "GPU reset succeeded, trying to resume", "VRAM is lost due to GPU reset!", "GPU reset(1) succeeded!",
+                           "[drm] device wedged, but no recovery needed")]
+DEAD = [AMD + x for x in ("ring gfx_0.0.0 timeout, signaled seq=5, emitted seq=7", "Ring gfx_0.0.0 reset failed", "GPU reset begin!. Source:  1", "resume of IP block <smu> failed -62", "GPU reset end with ret = -62",
+                          "GPU Recovery Failed: -62")]
+CASES = [       # name, lines, (state, card, all, video, screen), names
+    ("one part of the card (#5798)", PART, ("recovered", False, False, False, False), [("BLUE PRINCE.exe", 5000)]),
+    ("the whole card (#5732)", WHOLE, ("recovered", True, True, False, False), [("WoWClassic.exe", 5000)]),
+    ("a card that does not come back (#6202)", DEAD, ("failed", True, False, False, False), []),
+    ("the reset succeeds and then the test of it fails", WHOLE[:8] + [AMD + "GPU reset succeeded, trying to resume", AMD + "ib ring test failed (-110)."], ("open", True, False, False, False), [("WoWClassic.exe", 5000)]),
+    ("a card that is gone from the bus (#6126)", [AMD + "device lost from bus!"], ("failed", True, False, False, False), []),
+    ("a small chip in the processor keeps its memory (#6166)", [x for x in WHOLE if "VRAM" not in x], ("recovered", True, False, False, False), [("WoWClassic.exe", 5000)]),
+    ("a restart, and then no picture (#6160)", WHOLE + [AMD + "[drm] *ERROR* [CRTC:77:crtc-0] flip_done timed out"], ("recovered", True, True, False, True), [("WoWClassic.exe", 5000)]),
+    ("only the part for video (#6158)", [AMD + "ring vcn_unified_0 timeout, signaled seq=3, emitted seq=5", AMD + " Process spectacle pid 9 thread spectacle:cs0 pid 10", AMD + "Ring vcn_unified_0 reset succeeded"],
+     ("recovered", False, False, True, False), [("spectacle", 9)]),
+    ("an old card that only stopped a shader (#6294)", [AMD + "ring comp_1.2.0 timeout, but soft recovered"], ("recovered", False, False, False, False), []),
+    ("the older form of the lines", ["[drm] amdgpu 0000:03:00.0: nothing"] + [x.replace(AMD, AMD + "amdgpu: ") for x in WHOLE], ("recovered", True, True, False, False), [("WoWClassic.exe", 5000)]),
+    ("i915, one engine", [I915 + "Resetting rcs0 for preemption time out", I915 + "game.exe[5000] context reset due to GPU hang", I915 + "GPU HANG: ecode 12:1:84dffffb, in game.exe [5000]"],
+     ("recovered", False, False, False, False), [("game.exe", 5000)]),
+    ("i915, the whole chip", [I915 + "GPU HANG: ecode 12:1:84dffffb, in game.exe [5000]", I915 + "GT0: Resetting chip for stopped heartbeat on rcs0"], ("recovered", True, False, False, False), [("game.exe", 5000)]),
+    ("i915, lost", [I915 + "GT0: Resetting chip for stopped heartbeat on rcs0", I915 + "*ERROR* GT0: Failed to reset chip", I915 + "device wedged, needs recovery"], ("failed", True, False, False, False), []),
+    ("xe, one engine", [XE + "Tile0: GT0: Engine reset: engine_class=rcs, logical_mask: 0x1, guc_id=6, state=0x1", XE + "Tile0: GT0: Timedout job: seqno=5, lrc_seqno=5, guc_id=6, flags=0x0 in game.exe [5000]"],
+     ("recovered", False, False, False, False), [("game.exe", 5000)]),
+    ("xe, a job of the driver's own", [XE + "Tile0: GT0: Timedout job: seqno=5, lrc_seqno=5, guc_id=6, flags=0x0 in no process [-1]", XE + "Tile0: GT0: reset started", XE + "Tile0: GT0: reset done"],
+     ("recovered", True, False, False, False), []),
+    ("xe, lost", [XE + "Tile0: GT0: reset started", XE + "*ERROR* Tile0: GT0: reset failed (-ETIMEDOUT)", XE + "*ERROR* CRITICAL: Xe has declared device 0000:03:00.0 as wedged.\nIOCTLs and executions are blocked."],
+     ("failed", True, False, False, False), []),
+    ("NVIDIA, one program", [NV + "109, pid=5000, name=game.exe, channel 0x0000001a, errorString CTX SWITCH TIMEOUT, Info 0x2c011"], ("recovered", False, False, False, False), [("game.exe", 5000)]),
+    ("NVIDIA, a program without a name", [NV + "31, pid='<unknown>', name=<unknown>, channel 0x1, intr 1. MMU Fault"], ("recovered", False, False, False, False), []),
+    ("NVIDIA, gone from the bus", [NV + "79, GPU has fallen off the bus."], ("failed", True, True, False, False), []),
+    ("NVIDIA, its firmware does not answer", [NV + "119, Timeout after 6s of waiting for RPC response from GPU0 GSP!"], ("open", True, False, False, False), []),
+    ("NVIDIA, and then it asks for a restart", [NV + "119, pid=5000, name=game.exe, Timeout after 6s of waiting for RPC response from GPU0 GSP!", NV + "154, GPU recovery action changed from 0x0 (None) to 0x2 (Node Reboot)"],
+     ("failed", True, True, False, False), [("game.exe", 5000)]),
+    ("NVIDIA, and then no picture", [NV + "109, pid=5000, name=game.exe, channel 0x1", "nvidia-modeset: ERROR: GPU:0: Idling display engine timed out: 0x0000c67d:0:0:417"], ("recovered", False, False, False, True), [("game.exe", 5000)]),
+]
+NOTHING = [AMD + "[gfxhub] page fault (src_id:0 ring:24 vmid:7 pasid:14)", AMD + " Process kwin_wayland pid 9 thread kwin_wayla:cs0 pid 10", AMD + "[drm] *ERROR* flip_done timed out", AMD + "GPU reset(1) succeeded!",
+           AMD + "Ring gfx_0.0.0 reset succeeded", NV + "154, GPU recovery action changed from 0x1 (PF FLR) to 0x0 (None)", NV + "45, pid=5, name=x, Ch 00000008", "nvidia-modeset: ERROR: GPU:0: Idling display engine timed out: 1",
+           "ring gfx_0.0.0 timeout, signaled seq=1, emitted seq=2", "wlan0: amdgpu 0000:03:00.0: ring gfx timeout", "usb 1-2: reset high-speed USB device", ""]
+
+
+def rows(lines, at=T0, boot=BOOT, step=0.1):
+    return [C.Row(at + i * step, x, boot) for i, x in enumerate(lines)]
+
+
+def kernel(*groups, rc=0, last=None):
+    """A stand-in for journalctl with these records of the kernel: it honours the time, the order and the number of lines that are asked for. `last`: when each start's journal ends."""
+    asked = []
+
+    def run(argv, **k):
+        asked.append(argv)
+        opt = dict(x[2:].split("=", 1) for x in argv if x.startswith("--") and "=" in x)
+        one = lambda r: json.dumps({"MESSAGE": r.text, "__REALTIME_TIMESTAMP": str(int(r.at * 1e6)), "_BOOT_ID": r.boot})  # noqa: E731
+        if "boot" in opt:
+            out = [one(C.Row(last[opt["boot"]], "the last record", opt["boot"]))] if last and opt["boot"] in last else []
+        elif "_TRANSPORT=kernel" not in argv:
+            out = []                                          # no crash
+        else:
+            out = [one(r) for r in sorted((r for g in groups for r in g), key=lambda r: r.at) if int(opt["since"][1:]) <= r.at <= int(opt["until"][1:])]
+            out = list(reversed(out))[:int(opt["lines"])] if "--reverse" in argv else out[-int(opt["lines"]):]
+        return types.SimpleNamespace(returncode=rc, stdout="\n".join(out), stderr="")
+    run.asked = asked
+    return run
+
+
+@pytest.fixture
+def readable(monkeypatch):
+    monkeypatch.setattr(C, "can_read", lambda: True)
+
+
+# --- the drivers' lines ------------------------------------------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("name,lines,want,names", CASES, ids=[c[0] for c in CASES])
+def test_what_the_drivers_lines_mean(name, lines, want, names):
+    (s,) = C.stops_in(rows(lines))
+    assert (s.state, s.card, s.all, s.video, s.screen) == want and s.named == names
+    assert C.begins(next(x for x in lines if C.meaning(x)))
+    assert not any(re.match(r"(amdgpu|i915|xe) 0000:", w) for w in s.words)
+
+
+@pytest.mark.parametrize("line", NOTHING)
+def test_a_line_that_is_no_stop(line):
+    assert C.stops_in(rows([line])) == [] and not C.begins(line)
+
+
+def test_two_stops_two_cards_and_two_starts_of_the_pc_are_kept_apart():
+    other = [x.replace("0000:03:00.0", "0000:0a:00.0") for x in DEAD]
+    found = C.stops_in(sorted(rows(PART) + rows(other, T0 + 0.05) + rows(WHOLE, T0 + 200), key=lambda r: r.at))
+    assert [(s.device, s.state, s.at) for s in found] == [("0000:03:00.0", "recovered", T0 + 0.30000000000000004), ("0000:0a:00.0", "failed", T0 + 0.05), ("0000:03:00.0", "recovered", T0 + 200)] or \
+        [(s.device, s.state) for s in found] == [("0000:0a:00.0", "failed"), ("0000:03:00.0", "recovered"), ("0000:03:00.0", "recovered")]
+    assert len(C.stops_in(rows(PART) + rows(PART, T0 + 30))) == 1 and len(C.stops_in(rows(PART) + rows(PART, T0 + 30, OLD))) == 2
+
+
+def test_a_second_try_counts_and_the_last_word_is_the_last_line():
+    (s,) = C.stops_in(rows(PART) + rows([PART[3]], T0 + 20))
+    assert s.state == "open"                                   # it came back once, and then stopped again
+    (s,) = C.stops_in(rows(DEAD) + rows(WHOLE, T0 + 20))
+    assert (s.state, s.words[1]) == ("recovered", "GPU reset(1) succeeded!")
+    (s,) = C.stops_in(rows(WHOLE + [AMD + "[drm] *ERROR* flip_done timed out"]) + rows(PART, T0 + 9))
+    assert s.fine                                              # the screen waited, and after the next restart it did not
+
+
+def test_the_name_of_a_program_cannot_speak_for_tgos():
+    evil = 'x". Infected \x1b['                               # the kernel keeps 15 characters of a name
+    (s,) = C.stops_in(rows([PART[3], AMD + f" Process {evil} pid 5000 thread x pid 5"]))
+    text = " ".join(C.seen(s))
+    assert s.named[0][1] == 5000 and '"' not in s.named[0][0] and "\x1b" not in text and "Infected" in text
+    (s,) = C.stops_in(rows([PART[3], AMD + " Process a pid 1 thread b pid 2 thread c pid 3"]))
+    assert s.named == [("a", 1)]
+
+
+def test_which_stop_touches_a_game():
+    def one(lines):
+        return C.stops_in(rows(lines))[0]
+    assert C.touches(one(PART), {5000}) is True and C.touches(one(PART), {1}) is None
+    assert C.touches(one(WHOLE), {1}) is True and C.touches(one(DEAD), set()) is True
+    for name, hit in (("firefox-bin", False), ("RDD Process", False), ("chrome", False), ("Code Vein", False), ("Codevein.exe", None), ("kwin_wayland", None), ("Xwayland", None), ("ZenlessZoneZero", None)):
+        assert C.touches(one([x.replace("BLUE PRINCE.exe", name) for x in PART]), {1}) is hit, name
+    assert C.touches(one(CASES[7][1]), {1}) is False and C.touches(one([CASES[7][1][0], CASES[7][1][2]]), {1}) is False      # a part for video, named or not
+
+
+# --- reading the journal -----------------------------------------------------------------------------------------------------------------------------------
+
+def test_the_journal_is_read_within_limits(readable):
+    run = kernel(rows(PART))
+    (s,) = C.stops(T0 - 5, T0 + 5, run)
+    (argv,) = run.asked
+    assert s.named and argv[0] == "journalctl" and "_TRANSPORT=kernel" in argv and f"--lines={C.LINES}" in argv and f"--since=@{T0 - 5}" in argv and "--reverse" in argv
+    assert not any(a.startswith("PRIORITY") for a in argv)
+    run = kernel(rows([AMD + "Dumping IP State"] * 3 * C.LINES, T0 - 700) + rows(PART))
+    assert len(C.stops(T0 - 900, T0 + 5, run)) == 1            # of too many lines the newest are kept
+    C.kernel_rows(T0, T0 + 1, run, notable=True)
+    assert {f"PRIORITY={n}" for n in range(6)} <= set(run.asked[-1]) and "PRIORITY=6" not in run.asked[-1]
+
+
+def test_what_cannot_be_read_is_not_called_nothing(readable, monkeypatch):
+    def gone(argv, **k):
+        raise FileNotFoundError("journalctl")
+    assert C.stops(T0, T0 + 1, kernel(rows(PART), rc=1)) is None and C.stops(T0, T0 + 1, gone) is None and C.stops(T0, T0 + 1, kernel()) == []
+    monkeypatch.setattr(C, "can_read", lambda: False)
+    assert C.stops(T0, T0 + 1, kernel(rows(PART))) is None
+
+
+@pytest.mark.parametrize("line", ["", "{", "[]", "[" * 100000, "null", '{"MESSAGE": "x"}', '{"MESSAGE": [97, 98], "__REALTIME_TIMESTAMP": "1"}', '{"MESSAGE": "x", "__REALTIME_TIMESTAMP": 5}',
+                                  '{"MESSAGE": "x", "__REALTIME_TIMESTAMP": "' + "9" * 30 + '"}', b"\xff\xfe"])
+def test_a_line_of_journalctl_that_is_none(line):
+    assert C.row(line) is None
+
+
+def test_who_may_read_the_journal(tmp_path):
+    (tmp_path / "id").write_text("ab" * 16 + "\n")
+    there = tmp_path / "journal" / ("ab" * 16)
+    assert not C.can_read((tmp_path / "journal",), tmp_path / "id") and not C.can_read((tmp_path / "journal",), tmp_path / "none")
+    there.mkdir(parents=True)
+    (there / "system.journal").write_text("")
+    assert C.can_read((tmp_path / "none", tmp_path / "journal"), tmp_path / "id")
+
+
+def follower(tmp_path, body):
+    """NewLines with a program of the test in place of journalctl."""
+    script = tmp_path / "journalctl.py"
+    script.write_text(body)
+    started = []
+
+    def popen(argv, **k):
+        started.append(argv)
+        return subprocess.Popen([sys.executable, str(script)], **k)
+    return C.NewLines(popen, lambda: True), started
+
+
+def until(what, limit=10.0):
+    end = time.monotonic() + limit
+    while time.monotonic() < end:
+        if got := what():
+            return got
+        time.sleep(0.02)
+    raise AssertionError("nothing came")
+
+
+def test_new_lines_come_without_waiting_for_them(tmp_path):
+    line = json.dumps({"MESSAGE": PART[3], "__REALTIME_TIMESTAMP": str(T0 * 10**6)})
+    log, started = follower(tmp_path, f"import sys, time\nsys.stdout.write({line!r}[:40]); sys.stdout.flush(); time.sleep(0.3)\nprint({line!r}[40:], flush=True)\ntime.sleep(60)\n")
+    began = time.monotonic()
+    assert log.rows() == [] and time.monotonic() - began < 0.25                                   # it does not block
+    assert [r.text for r in until(log.rows)] == [PART[3]]                                          # a line that came in two pieces is one line
+    p = log.p
+    log.close()
+    assert p.poll() is not None and log.p is None and len(started) == 1 and "--follow" in started[0] and "--lines=0" in started[0]
+
+
+def test_a_follower_that_ends_is_not_started_for_ever(tmp_path):
+    log, started = follower(tmp_path, "")
+    for _ in range(400):
+        log.rows()
+        time.sleep(0.005 if len(started) < 3 else 0)
+    assert len(started) <= 3 and log.p is None
+    log, started = C.NewLines(lambda *a, **k: (_ for _ in ()).throw(OSError("no such program")), lambda: True), []
+    assert log.rows() == [] and log.rows() == [] and log.left == 0
+    assert C.NewLines(None, lambda: False).rows() == []                                            # who may not read the journal starts nothing
+
+
+# --- why a game closed -------------------------------------------------------------------------------------------------------------------------------------
+
+def why(pc, lines, at, start=T0, lasted=3000, run=None, **k):
+    pc.game("5", "Game X")
+    pc.ran("5", start, lasted, **k)
+    s = W.sessions(pc.home)[-1]
+    f = W.gather(s, pc.home, ENTRIES, W.Checks(list(ALL)), run or kernel(rows(lines, at)))
+    w = W.explain(f)
+    return f, w, P.as_text(W.report(f, w)) if w.title else W.in_a_line(f, w)
+
+
+def test_a_game_that_closes_after_the_card_stopped(pc, readable):
+    f, w, text = why(pc, PART, T0 + 2990, code=0)
+    assert (w.cause, w.source, w.save, w.notify) == ("graphics", "recorded", True, True) and w.title == "Game X closed after 50 minutes: the graphics card had stopped answering"
+    assert '"BLUE PRINCE.exe". That was the game.' in text and "10 seconds before the end" in text and "ring gfx_0.0.0 timeout" in text
+    assert "How sure this is: the stop of the graphics card is recorded. What caused it is not known." in text and C.RESTART not in text
+    assert "Alt" not in w.summary and len(w.summary) <= P.MAX_SUMMARY
+
+
+@pytest.mark.parametrize("lines,before,k,cause", [
+    (WHOLE, 170, dict(code=0), "graphics"), (WHOLE, 190, dict(code=0), "normal"), (DEAD, 100, dict(code=137), "graphics"),       # Steam's Stop button after a picture that stood still
+    ([x for x in PART if "Process" not in x], 50, dict(code=0), "graphics"), ([x for x in PART if "Process" not in x], 100, dict(code=0), "normal"),
+    ([x for x in PART if "Process" not in x], 100, dict(code=1), "graphics"), ([x.replace("BLUE PRINCE.exe pid 5000", "firefox pid 9") for x in PART], 10, dict(code=1), "error"),
+    ([x.replace("BLUE PRINCE.exe pid 5000", "kwin_wayland pid 9") for x in PART], 10, dict(code=1), "graphics"), (PART, 170, dict(code=0), "graphics"),
+    (PART, 10, dict(code=0, lasted=20), "graphics"), ([], 0, dict(code=0), "normal")])
+def test_when_a_stop_is_the_reason(pc, readable, lines, before, k, cause):
+    lasted = k.pop("lasted", 3000)
+    f, w, text = why(pc, lines, T0 + lasted - before, lasted=lasted, **k)
+    assert w.cause == cause, text
+    if cause != "graphics" and lines and before < 180:
+        assert "the graphics card had stopped answering, and the driver restarted" in text       # it is not hidden: TGOS says that it sees no sign
+
+
+def test_a_stop_after_the_end_or_before_the_start_is_not_the_reason(pc, readable):
+    assert why(pc, WHOLE, T0 + 3005)[1].cause == "normal"
+    assert why(Pc(pc.home / "b"), WHOLE, T0 - 10, lasted=30)[1].cause == "unknown"
+
+
+def test_the_words_of_an_anti_cheat_come_first_and_a_crash_does_not(pc, readable):
+    f = W.Facts(L.Session("steam", "5", T0, T0 + 20, 0), "Game X", OPEN, signal=11, graphics=hung(5000, at=T0 + 10), graphics_read=True)
+    assert W.explain(f).cause == "graphics" and "signal 11" in P.as_text(W.report(f, W.explain(f)))
+    f.said = [L.Said("Easy Anti-Cheat", False, "No anti-cheat module has been found for this game and platform.", 204)]
+    assert W.explain(f).cause == "refused"
+
+
+def test_what_tgos_could_not_look_into_is_said(pc, monkeypatch, readable):
+    f, w, text = why(pc, [], T0, lasted=20)
+    assert "The graphics card did not stop answering before the end, by the kernel's log." in text
+    monkeypatch.setattr(C, "can_read", lambda: False)
+    assert "TGOS could not read the kernel's log" in why(Pc(pc.home / "b"), [], T0, lasted=20)[2]
+
+
+def test_a_game_in_epics_launcher(pc, readable):
+    (pc.epic / "logs").mkdir(parents=True)
+    (pc.epic / "logs/EpicGamesLauncher_2026-12-16_05-00-00.log").write_text("\n".join(epic_lines(T0, 3000)) + "\n")
+    s = W.sessions(pc.home)[-1]
+    f = W.gather(s, pc.home, ENTRIES, W.Checks(list(ALL)), kernel(rows(PART, T0 + 2995)))
+    assert W.explain(f).cause == "graphics" and "TGOS cannot" not in W.explain(f).summary
+
+
+# --- while a game runs -------------------------------------------------------------------------------------------------------------------------------------
+
+class Lines:
+    def __init__(self):
+        self.next, self.closed = [], 0
+
+    def rows(self):
+        out, self.next = self.next, []
+        return out
+
+    def close(self):
+        self.closed += 1
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    now = types.SimpleNamespace(t=100.0)
+    monkeypatch.setattr(W.time, "monotonic", lambda: now.t)
+    return now
+
+
+def game(start=T0, app="5"):
+    return L.Session("steam", app, start, pids={5000})
+
+
+def test_the_card_is_handed_over_once_while_the_game_runs(clock):
+    told, log = [], Lines()
+    c = W.Card(told.append, log)
+    log.next = rows(PART)
+    c.look(game())
+    clock.t += C.SETTLE - 1
+    c.look(game())
+    assert told == []
+    clock.t += 1
+    c.look(game())
+    assert told == [f"graphics-now-{T0}-steam-5-{T0}"] and C.INSTANCE.fullmatch(told[0])
+    log.next = rows(PART, T0 + 60)
+    c.look(game())
+    clock.t += 60
+    c.look(game())
+    assert len(told) == 1                                      # once for each start of a game
+    log.next = rows(PART, T0 + 900)
+    c.look(game(T0 + 800))
+    clock.t += 60
+    c.look(game(T0 + 800))
+    assert len(told) == 2
+
+
+def test_a_game_that_has_ended_by_then_is_told_as_that(clock):
+    told, log = [], Lines()
+    c = W.Card(told.append, log)
+    log.next = rows(WHOLE)
+    c.look(game())
+    clock.t += 3
+    c.look(None)
+    clock.t += 60
+    c.look(game(T0 + 70))
+    clock.t += 60
+    c.look(game(T0 + 70))
+    assert told == [] and log.closed == 1                      # and without a game nothing listens
+    log.next = rows(NOTHING)
+    c.look(game(T0 + 70))
+    clock.t += 60
+    c.look(game(T0 + 70))
+    assert told == []
+
+
+def test_which_game_runs(pc, monkeypatch):
+    monkeypatch.setattr(W.time, "time", lambda: T0)
+    w = W.Watcher(pc.home, lambda s: None)
+
+    def add(*lines):
+        with pc.log.open("a") as f:
+            f.write("\n".join(lines) + "\n")
+        w.look()
+        return w.runs()
+    begin = lambda app, at, pid: f'[{stamp(at)}] AppID {app} adding PID {pid} as a tracked process "x waitforexitandrun /x/{app}.exe"'  # noqa: E731
+    assert add(begin(1, T0 - 900, 10)) is None                 # started before this login: Steam died with the desktop, and its log has no end for it
+    assert add(begin(5, T0 + 10, 20)).app == "5"
+    assert add(begin(6, T0 + 20, 30)).app == "6"
+    assert add(f"[{stamp(T0 + 30)}] AppID 6 no longer tracking PID 30, exit code 0", f"[{stamp(T0 + 30)}] Remove 6 from running list") is None      # the other one began before one that has ended
+
+
+def now_check(pc, monkeypatch, lines, at=T0 + 100, ended=False, notices=True):
+    monkeypatch.setattr(W.time, "time", lambda: at + 15)
+    if not (pc.root / "steamapps/common/Game X").exists():
+        pc.game("5", "Game X")
+    for old in P.user_dir(pc.home).glob("*"):
+        old.unlink()
+    pc.ran("5", T0, 104) if ended else pc.log.write_text(f'[{stamp(T0)}] AppID 5 adding PID 5000 as a tracked process "x waitforexitandrun /x/game.exe"\n')
+    W.set_notices(pc.home, notices)
+    shown = []
+    assert W.check(f"graphics-now-{at}-steam-5-{T0}", pc.home, ENTRIES, lambda p, sent: (shown.append(p), sent()), kernel(rows(lines, at))) == 0
+    return shown, P.read_all(pc.home)[0]
+
+
+def test_the_notice_in_the_game_and_none_at_its_end(pc, monkeypatch, readable):
+    shown, saved = now_check(pc, monkeypatch, PART)
+    assert [p.title for p in shown] == ["The graphics card stopped answering"] and "while Game X was running" in shown[0].summary and "close it with Alt and F4" in shown[0].summary
+    assert [p.kind for p in saved] == ["graphics"]
+    pc.log.write_text("")
+    pc.ran("5", T0, 130, code=137)                             # the player closed it, 30 seconds later
+    told = []
+    assert W.check(f"steam-5-{T0}", pc.home, ENTRIES, told.append, kernel(rows(PART, T0 + 100))) == 0
+    assert told == [] and "graphics card had stopped answering" in P.read_all(pc.home)[0][0].title           # a report, no second notice
+
+
+def test_a_card_that_does_not_come_back_asks_for_a_restart(pc, monkeypatch, readable):
+    (p,), _ = now_check(pc, monkeypatch, DEAD)
+    assert "restart the PC" in p.summary and "Alt and F4" not in P.as_text(p) and C.KEYS in P.as_text(p)
+
+
+def test_no_notice_in_the_game(pc, monkeypatch, readable):
+    assert now_check(pc, monkeypatch, PART, ended=True) == ([], [])
+    assert now_check(pc, monkeypatch, [x.replace("BLUE PRINCE.exe pid 5000", "firefox pid 9") for x in PART]) == ([], [])
+    shown, saved = now_check(pc, monkeypatch, PART, notices=False)
+    assert shown == [] and len(saved) == 1 and C.told(pc.home) == []
+
+
+@pytest.mark.parametrize("name", ["graphics-now-1-steam-5", "graphics-now--steam-5-1", "graphics-login-", "graphics-login-1-2", "graphics-now-1-steam-5-1;x", "graphics-now-1-gog-5-1"])
+def test_another_name_is_refused(pc, name):
+    assert W.check(name, pc.home, ENTRIES) == 2
+
+
+# --- at the next login ---------------------------------------------------------------------------------------------------------------------------------------
+
+def login(pc, run, now=T0 + 300, boot=BOOT):
+    shown = []
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr("tgos.dashboard.sources.local_boot_id", lambda: f"{boot[:8]}-{boot[8:12]}-{boot[12:16]}-{boot[16:20]}-{boot[20:]}")
+        assert W.check(f"graphics-login-{now}", pc.home, ENTRIES, lambda p, sent: (shown.append(p), sent()), run) == 0
+    return [p.title for p in shown]
+
+
+BEFORE_LOGIN, BEFORE_RESTART = "The graphics card stopped answering before this login", "The graphics card stopped answering before the PC was restarted"
+
+
+def test_the_login_after_a_black_screen_says_why(pc, readable):
+    run = kernel(rows(DEAD, boot=OLD), last={OLD: T0 + 90})
+    assert login(pc, run) == [BEFORE_RESTART] and login(pc, run) == []                                 # once
+    (p,) = P.read_all(pc.home)[0]
+    assert p.kind == "graphics" and C.KEYS in p.summary and "could not restart it" in p.summary
+    assert any("--boot=" + OLD in a for a in run.asked)
+
+
+def test_a_start_that_went_on_after_the_stop_is_not_told(pc, readable):
+    assert login(pc, kernel(rows(PART, boot=OLD), last={OLD: T0 + 3 * 3600}), now=T0 + 4 * 3600) == []
+    assert login(pc, kernel(rows(PART, boot=OLD), last={})) == []                                      # nobody knows when that start ended
+    assert login(pc, kernel(rows(DEAD, boot=OLD), last={OLD: T0 + 90}), now=T0 + 3 * C.DAY) == []
+
+
+def test_the_login_after_the_desktop_had_ended(pc, readable):
+    assert login(pc, kernel(rows(WHOLE)), now=T0 + 60) == [BEFORE_LOGIN]
+    assert login(Pc(pc.home / "b"), kernel(rows(WHOLE)), now=T0 + 3600) == []
+
+
+def test_what_a_notice_in_the_game_said_is_told_again_only_if_the_card_did_not_come_back(pc, readable):
+    for lines, want in ((PART, []), (DEAD, [BEFORE_RESTART])):
+        home = Pc(pc.home / lines[-1][-4:].strip("-. "))
+        C.note(home.home, C.stops_in(rows(lines, boot=OLD))[0], "game")
+        assert login(home, kernel(rows(lines, boot=OLD), last={OLD: T0 + 90})) == want
+
+
+def test_the_file_of_told_stops_stays_small_and_survives_rubbish(pc):
+    C.told_path(pc.home).parent.mkdir(parents=True)
+    C.told_path(pc.home).write_bytes(b"\xff\xff x\n1 game\nxx login\n5 elsewhere\n")
+    assert C.told(pc.home) == [(1.0, "game")]
+    for i in range(60):
+        C.note(pc.home, C.Stop(T0 + 1000 * i, T0 + 1000 * i, "xe", "x"), "login")
+    assert len(C.told(pc.home)) == C.KEEP
+
+
+def test_the_watcher_asks_once_for_each_login(pc, monkeypatch, tmp_path):
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path / "run"))
+    monkeypatch.setattr("tgos.dashboard.sources.local_boot_id", lambda: "b")
+    asked = []
+    for _ in range(2):                                         # systemd starts the watcher again after an error
+        W.watch(pc.home, ended=asked.append, sleep=lambda s: None, turns=1, log=Lines())
+    assert len(asked) == 1 and re.fullmatch(r"graphics-login-[0-9]+", asked[0])
+    ran = []
+    W.start_check(asked[0], run=lambda argv, **k: ran.append(argv))
+    assert ran[0][-1] == f"tgos-game-check@{asked[0]}.service"
+
+
+# --- the report's folder, and the notice -----------------------------------------------------------------------------------------------------------------------
+
+def test_a_report_about_the_card_belongs_into_the_players_folder(tmp_path, monkeypatch):
+    synced = []
+    real = os.fsync
+    monkeypatch.setattr(P.os, "fsync", lambda fd: (synced.append(fd), real(fd)))
+    p = C.in_the_game(hung(5000), "Game X")
+    P.save(p, tmp_path / "mine", sync=True)
+    assert len(synced) == 2 and [x.kind for x in P.read_folder(tmp_path / "mine", os.geteuid())[0]] == ["graphics"]
+    found, bad = P.read_folder(tmp_path / "mine", os.geteuid(), by_root=True)
+    assert found == [] and "does not belong" in bad[0]
+    P.save(p, tmp_path / "again")
+    assert len(synced) == 2
+
+
+class Bus:
+    """The desktop's notification service, as far as notice.show() uses it."""
+    def __init__(self):
+        self.calls, self.timers, self.handler = [], [], None
+
+    def signal_subscribe(self, *a):
+        self.handler = a[-1]
+
+    def call_sync(self, _n, _p, _i, member, args, *rest):
+        self.calls.append((member, args))
+        return types.SimpleNamespace(unpack=lambda: (["body"],) if member == "GetCapabilities" else (7,))
+
+
+def fake_gi(bus):
+    loop = types.SimpleNamespace(run=lambda: [f() for _, f in sorted(bus.timers, key=lambda t: t[0])], quit=lambda: None)
+    glib = types.SimpleNamespace(MainLoop=lambda: loop, Variant=lambda t, v: (t, v), VariantType=lambda t: t, markup_escape_text=lambda t, n: t, timeout_add_seconds=lambda s, f: bus.timers.append((s, f)))
+    gio = types.SimpleNamespace(bus_get_sync=lambda *a: bus, BusType=types.SimpleNamespace(SESSION=1), DBusSignalFlags=types.SimpleNamespace(NONE=0), DBusCallFlags=types.SimpleNamespace(NONE=0))
+    return gio, glib
+
+
+@pytest.mark.parametrize("urgent", [True, False])
+def test_the_notice_is_shown_over_a_game_and_taken_away_again(urgent):
+    bus = Bus()
+    assert notice.show(notice.LoginNotice("t", "b", on_screen=60, urgent=urgent), fake_gi(bus))
+    sent = next(a for m, a in bus.calls if m == "Notify")[1]
+    assert sent[6]["urgency"] == ("y", 2 if urgent else 1)
+    closed = [a for m, a in bus.calls if m == "CloseNotification"]
+    assert closed == ([("(u)", (7,))] if urgent else []) and (60 in [s for s, _ in bus.timers]) == urgent
+
+
+def test_the_card_is_told_urgently_and_tried_again(monkeypatch):
+    shown = []
+    monkeypatch.setattr(notice, "show", lambda n, **k: (shown.append(n), len(shown) == 3)[1])
+    monkeypatch.setattr(W.time, "sleep", lambda s: None)
+    W._tell_card(C.in_the_game(hung(5000), "Game X"), lambda: None)
+    assert len(shown) == 3 and shown[0].urgent and shown[0].page == "problems" and shown[0].on_screen == W.ON_SCREEN
+
+
+def test_the_units_say_what_they_do():
+    watch = (REPO / "image/files/usr/lib/systemd/user/tgos-game-watch.service").read_text()
+    assert "kernel's log" in watch and int(re.search(r"TasksMax=(\d+)", watch)[1]) >= 4
