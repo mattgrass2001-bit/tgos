@@ -1,4 +1,4 @@
-# The way back does what was approved, and names what goes with it (E-729, E-730)
+# The way back does what was approved, and names what goes with it (E-729, E-730, E-737)
 
 For the version after 0.1.10, 2026-12-23. Level: UNIT. Nothing here ran with the real ostree, rpm-ostree, greenboot or a password window. The decisions are [D-376](../../../docs/decisions.md#d-376) and
 [D-377](../../../docs/decisions.md#d-377); the known issues are KI-416 and KI-417 in [known-issues.md](../../../docs/known-issues.md).
@@ -10,6 +10,7 @@ Each case was seen first with the code of `dev` at 3ee4245a, by a test that fail
 | What happens | What the old code did | Test |
 |---|---|---|
 | The boot menu has 0.1.9 twice from one commit, with and without a kernel parameter, and the person keeps the one that runs | The other one was put first, and the program said "Done" | `tests/test_way_back_approved.py` |
+| The boot menu has 0.1.9 twice from one commit, and the two change places between the question and the password (E-737; seen with `dev` at b578cfae, after the first repair) | The old yes was accepted, the other one starts next, and the program said "Done" | the same |
 | A package is loaded between the question and the password | Going back dropped it without a word | the same |
 | An update is loaded while the next starts are counted | It was dropped; the program said only that the older version could not be put first | the same |
 | An update is loaded or still loading, or a package is still being added, behind the password window of `ujust tgos-updates` or its `hold` | Another entry was put first and the update or the package dropped, or the order was changed in the middle of the update | the same, with the real recipe |

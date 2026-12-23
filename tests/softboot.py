@@ -306,7 +306,7 @@ class PC:
         """`ujust tgos-updates back`, confirmed: its part that runs as root. Returns whether the older version is the next start now."""
         with contextlib.redirect_stdout(io.StringIO()):
             what = self.fu.plan(self.fu.status(), {e["digest"] for e in self.listed})
-            return isinstance(what, dict) and self.fu.back_now(digest_of(what["bad"]), what["good"]["checksum"]) == 0
+            return isinstance(what, dict) and self.fu.back_now(digest_of(what["bad"]), self.fu.entry_of(what["good"])) == 0
 
     def shut_down(self, load=None, written=True, locked=False):
         """A restart in order. load: the version that is loaded (staged) for the next start; written: ostree writes it into the boot menu
