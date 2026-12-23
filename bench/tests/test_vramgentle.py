@@ -279,7 +279,9 @@ def install(monkeypatch, world):
     monkeypatch.setattr(vramgentle, "systemctl", world.systemctl)
     monkeypatch.setattr(vramgentle, "journal_command", lambda: [sys.executable, "-c", JOURNAL, str(world.root / "journal"), str((world.root / "journal").stat().st_size)])
     monkeypatch.setattr(vramgentle, "journal_since", lambda since: [sys.executable, "-c", QUERY, str(world.root / "journal")])
-    for name, value in (("AT_END", 0.1), ("BEFORE", 0.2), ("AFTER", 0.25), ("BETWEEN", 0.05), ("SIGN_STILL", 0.5), ("ALARM_STILL", 1.5), ("TICK", 0.05), ("SAMPLE", 0.1), ("WHO", 0.1), ("STILL_RUNS", 0.4),
+    # SIGN_STILL and BALLOON_SILENT are twice 0.5 s: a window or a balloon that gets no time for half a second is no sign and no alarm in a test that is not about that
+    # (the test of the standstill's rule sets 0.5 s itself and asks the rule look by look)
+    for name, value in (("AT_END", 0.1), ("BEFORE", 0.2), ("AFTER", 0.25), ("BETWEEN", 0.05), ("SIGN_STILL", 1.0), ("ALARM_STILL", 1.5), ("TICK", 0.05), ("SAMPLE", 0.1), ("WHO", 0.1), ("STILL_RUNS", 0.4),
                         ("BALLOON_GONE", 1.0), ("BALLOON_SILENT", 1.0), ("SLICE_WAIT", 0.3)):
         monkeypatch.setattr(vramgentle, name, value)
     pc, kids, ends = world.pc, world.kids, world.ends
@@ -922,7 +924,7 @@ def test_a_picture_that_stands_still_is_a_sign_and_one_that_stands_too_long_an_a
     (the card has 16 MiB less than the balloon fills fast), so every sign comes after the first eviction. The balloon needs 15 s and more to its cap, so no hold begins
     before the sign. When the sign and the alarm have to come is computed for each look from the clock reading and the picture that this look had."""
     world = install(monkeypatch, World(pc, root, at=[[0, {"touch": str(root / "still")}, None]], speed=0.5, free=FILL_TO - 16))
-    for name, value in (("AFTER", 0.8), ("SAMPLE", 0), ("BALLOON_SILENT", 60), ("ALARM_STILL", 60)):          # a sample in every pass; and in the first run no alarm while the balloon is there, however slow the machine is
+    for name, value in (("AFTER", 0.8), ("SAMPLE", 0), ("BALLOON_SILENT", 60), ("SIGN_STILL", 0.5), ("ALARM_STILL", 60)):          # a sample in every pass; and in the first run no alarm while the balloon is there, however slow the machine is
         monkeypatch.setattr(vramgentle, name, value)
     look, end_balloon, looks = vramgentle.Watch.look, vramgentle.end_balloon, []
 

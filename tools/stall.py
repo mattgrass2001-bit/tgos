@@ -6,14 +6,15 @@
   PYTHONPATH=src python3 tools/stall.py --seed 3 -- python3 -m pytest -q -p no:cacheprovider bench/tests/test_vramgentle.py
 
 COMMAND is started as a child. Every --every seconds one process is drawn from COMMAND's own process and all its descendants, stopped with SIGSTOP for a time drawn
-evenly from --stall, and continued with SIGCONT. A process that was continued is left alone for --rest seconds, so no process stands still longer than the larger
-number of --stall in one piece. Zombies and processes that are stopped already are left out. --not-self leaves COMMAND's own process alone and stalls only its
-descendants. The same --seed draws the same numbers; which process they hit still differs from run to run, because the processes come and go.
+evenly from --stall, and continued with SIGCONT. It is continued at the tool's first round after that time, so a stall can last longer than drawn by up to --every
+and the time the tool needs to read /proc (measured: 3 ms for 144 processes). A process that was continued is left alone for --rest seconds, so no process
+stands still longer than that in one piece. Zombies and processes that are stopped already are left out. --not-self leaves COMMAND's own process alone and
+stalls only its descendants. The same --seed draws the same numbers; which process they hit still differs from run to run, because the processes come and go.
 
-What it shows and what not: a test that fails under it failed because one of its processes stood still for at most the larger number of --stall, once or several
-times. That happens on a busy machine too, and a 4-core GitHub runner with 4 test workers was seen to stall single processes for 0.13 s. A test that passes N runs
-under it can still fail in a schedule that these N runs did not draw: it is a search, not a proof. A test that cannot survive ANY stall at some place (it measures real
-time on purpose) has to say so and be made as short and as tolerant as its purpose allows.
+What it shows and what not: a test that fails under it failed because one of its processes stood still for at most the larger number of --stall (and one round
+more, as said above), once or several times. That happens on a busy machine too, and a 4-core GitHub runner with 4 test workers was seen to stall single processes
+for 0.13 s. A test that passes N runs under it can still fail in a schedule that these N runs did not draw: it is a search, not a proof. A test that cannot
+survive ANY stall at some place (it measures real time on purpose) has to say so and be made as short and as tolerant as its purpose allows.
 
 A program that is stopped by this tool cannot handle any signal until it is continued. Do not use it on a program that holds something that others wait for.
 At the end, and when this tool is ended with Ctrl+C or SIGTERM or fails by a fault of its own, every process it stopped is continued, and in the last three cases

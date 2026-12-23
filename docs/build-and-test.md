@@ -309,6 +309,11 @@ only a wider number. Whether the test or the tool is at fault is asked each time
 ([record](../evidence/fixes/vram-full/tearing/README.md)). Never use the tool on the real card test or on anything else that holds
 something on the development PC: a stopped program cannot answer until it is continued.
 
+Three traps of such runs. A run that is started in the background (`&`, `nohup`) ignores SIGINT and SIGHUP, and tests that send these
+signals to their children then fail for a reason that is not theirs: start it as `env --default-signal=INT,HUP python3 tools/stall.py ...`.
+Each of several runs at the same time needs a `--basetemp` of its own. And after every change to the tool under test the whole file
+runs under stalls again: in PR 276 a correction of the driver made a test of PR 271 depend on timing, and only such a run showed it.
+
 **Fuzzing.** `tests/test_fuzz_regression.py` runs a fixed number of mutated inputs through every parser, the policy and
 the verifier's HTTP front end in each unit run (E-218). For a longer run of the same targets, from the repository's root:
 `PYTHONPATH=src python3 evidence/fixes/parser-fuzz/campaign.py SECONDS SEED [TARGET,...]`. It exits with 1 on a finding
