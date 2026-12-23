@@ -152,7 +152,7 @@ class Dry(ec.Edge):
         self.asked.append((script, *args))
         return 'Running\n{"public_key": "x"}\n' if script == "verifier-start.sh" else ""
 
-    programs = {"xwininfo -root -tree": '0x20000a "Sign in to Steam": ("steamwebhelper" "steam")', "pgrep -c steamwebhelper": "7",
+    programs = {"journalctl -b -o cat --no-pager -u tgos-verity-migrate.service": "stopped early: systemd asked it to stop, the next start does the rest", "xwininfo -root -tree": '0x20000a "Sign in to Steam": ("steamwebhelper" "steam")', "pgrep -c steamwebhelper": "7",
                 "cat $HOME/lab-prefix/drive_c/said.txt": "Microsoft Windows 10.0.19045", "podman run --rm quay.io/podman/hello": "!... Hello Podman World ...!"}
 
     def second(self, name):
