@@ -2,7 +2,8 @@
 all run on the unchanged copy. At the end every test that no change made fail is listed. The result is in mutants.txt.
 
 From the repository's root, with the Python that runs the unit tests:  python evidence/together/mutants.py [part of a name ...]        JOBS=2 runs two at a time.
-With "by-hand" as the first word it does the same for the tests in by-hand/, which need root with CAP_SYS_ADMIN, polkitd and systemd."""
+With "by-hand" as the first word it does the same for the tests in by-hand/, which need root with CAP_SYS_ADMIN, polkitd and systemd. With "single" it does it for the nine
+files about protections of single programs (E-733)."""
 from __future__ import annotations
 
 import os
@@ -138,6 +139,79 @@ BY_HAND = {
     ],
 }
 
+# Protections of single programs. Before E-733 each of these changes was made, and no test of the repository failed.
+HARDENING, SYSCTL, MODE_HELPER = (BIN + "tgos-" + x for x in ("protected-hardening", "protected-sysctl", "mode"))
+MODE, SOURCES, BUILD = SRC + "mode.py", SRC + "dashboard/sources.py", "image/build/"
+SAME_KEYS = "same_keys = ev.ak_public == sess.ak_public_raw and s.parse_public(ev.ek_public).raw == sess.ek.raw"
+CHECKS_DO = "tests/test_build_checks_end_with_1.py"
+SINGLE = {
+    "tests/test_protected_hardening_says_no.py": [
+        ("PID 1 keeps the right, and that is no problem", HARDENING, '[[ $pid1_rawio == no ]] || problems+=("PID 1 still has CAP_SYS_RAWIO in its bounding set (CapBnd $bnd_after)")', ":", "degraded"),
+        ("the kernel's helpers keep it", HARDENING, '[[ $umh_rawio == no ]] || problems+=("kernel usermode-helper bounding set still contains CAP_SYS_RAWIO ($umh)")', ":", "degraded"),
+        ("a new process gets it", HARDENING, "[[ $st_rawio == no ]] || problems+=", "[[ $st_rawio == no ]] || ignored=", "degraded"),
+        ("the self-test's write was accepted", HARDENING, 'refused*"Permission denied"*|skipped*) ;;', 'refused*"Permission denied"*|skipped*|accepted*) ;;', "degraded"),
+        ("the self-test has no result", HARDENING, '  *) problems+=("IOMMU type write self-test: ${st_write:-no result}") ;;', "  *) ;;", "degraded"),
+        ("systemd did not read the new setting", HARDENING, 'reexec="FAILED"; problems+=("systemctl daemon-reexec failed")', 'reexec="FAILED"', "degraded"),
+        ("nobody ever has the right", HARDENING, 'has_rawio() { [[ -n "$1" ]] && (( (16#$1 >> CAP_SYS_RAWIO) & 1 )); }', "has_rawio() { false; }", "degraded"),
+        ("a problem is no failure of the unit", HARDENING, 'for p in "${problems[@]}"; do log 3 "$p"; done\nexit 1', 'for p in "${problems[@]}"; do log 3 "$p"; done\nexit 0', "degraded"),
+        ("the messages come in the PC's language", HARDENING, "export LC_ALL=C\n", "\n", "control"),
+        ("the right is not taken from systemd", HARDENING, '"[Manager]" "CapabilityBoundingSet=~CAP_SYS_RAWIO"', '"[Manager]"', "control"),
+        ("a word that begins like the mode's counts", HARDENING, r"tgos\.mode=protected([[:space:]]|$)", r"tgos\.mode=protected", "another_start"),
+        ("the setting for terminals stays", HARDENING, "sysctl -q -w dev.tty.ldisc_autoload=0", "true", "control"),
+        ("an answer that an earlier self-test left counts for this one", HARDENING, 'rm -f "$SELFTEST_OUT"\n', "", "degraded"),
+        ("helpers whose rights cannot be read count as without them", HARDENING, "umh_rawio=unknown\n", "umh_rawio=no\n", "degraded"),
+        ("the self-test calls an accepted write refused", HARDENING, 'then res="accepted group=${g##*/}"', 'then res="refused group=${g##*/} error=Permission denied"', "self_test"),
+        ("the self-test always says that the right is gone", HARDENING, 'echo "capbnd=$(capbnd self)"', 'echo "capbnd=0000000000000000"', "self_test"),
+        ("the self-test writes to a group without a driver", HARDENING, '[[ -e "$d/driver" ]] || bound=0', ":", "self_test"),
+    ],
+    "tests/test_protected_sysctl_says_no.py": [
+        ("a value that is not in force counts as in force", SYSCTL, 'return "error" not in item and same_value(item.get("after", ""), item["measured"])', 'return "error" not in item', "does_not_keep"),
+        ("a file of another file system is taken", SYSCTL, "if resolved.stat().st_dev != root.stat().st_dev:", "if False:", "file_system"),
+    ],
+    "tests/test_pm2_a_value_nobody_reports.py": [("a value that nobody reports is in force", CHECKS, "        if not haves or bad:", "        if bad:", "")],
+    "tests/test_verifier_one_session_one_result.py": [
+        ("the second look at a session lets everything through", SERVICE, "            if self.sessions.get(sid) is not sess or sess.used or _uptime() - sess.created > SESSION_TTL:", "            if False:", "twice"),
+        ("another endorsement key is taken", SERVICE, SAME_KEYS, SAME_KEYS.split(" and ")[0], "endorsement"),
+    ],
+    "tests/test_failed_updates_no_means_no.py": [
+        ("bootc says that nothing is locked, and that counts as locked", UPDATES, 'return now["finalization-locked"] is True', "return True", "does_not_see"),
+        ("without an answer the lock counts as held", UPDATES, "        return LOCKED.exists()  ", "        return True  ", "cannot_be_asked"),
+        ("a note about one version is one about each", UPDATES, 'unknown = note["digest"] == "" and note.get("was")', 'unknown = note.get("was")', "another_one"),
+        ("the other updater's note is always cleared", UPDATES, 'if f.read_text().split("\\n", 1)[0].strip() == gone:', "if True:", "clears"),
+        ("what greenboot noted stays like a person's choice", UPDATES, 'elif mine is not None and mine.get("by") == "user" and gap:', "elif mine is not None and gap:", "healthy"),
+        ("a version that nobody left counts as left", UPDATES, 'mine = any(e["digest"] == digest(bad) and e.get("by") == "user" for e in entries)', 'mine = any(e.get("by") == "user" for e in entries)', "already_done"),
+    ],
+    "tests/test_mode_helper_grammar.py": [
+        ("the words behind the mode are dropped", MODE_HELPER, "    return mode_main(argv)\n", "    return mode_main(actions)\n", "control"),
+        ("the root helper takes any option", MODE_HELPER, " or any(f not in ALLOWED_FLAGS for f in flags)", "", "refused"),
+        ("the root helper takes any word", MODE_HELPER, " or any(a not in ALLOWED_ACTIONS for a in actions)", "", "refused"),
+        ("the root helper takes two words", MODE_HELPER, "len(actions) > 1 or ", "", "refused"),
+        ("the root helper takes a folder to write to", MODE_HELPER, 'ALLOWED_FLAGS = {"--reboot", "--json"}', 'ALLOWED_FLAGS = {"--reboot", "--json", "--boot", "--sysroot", "--boot-sync"}', "refused"),
+    ],
+    "tests/test_mode_switch_that_was_not_written.py": [
+        ("a failed write is passed over", MODE, "            pass\n        raise\n    dfd", "            pass\n    dfd", "not_written"),
+        ("half a file stays", MODE, "            os.unlink(tmp)\n        except FileNotFoundError", "            pass\n        except FileNotFoundError", "not_written"),
+        ("another system's choice is taken back", MODE, 'if env.get("next_entry", "").startswith(be.ENTRY_ID_PREFIX):', 'if "next_entry" in env:', "own_choice"),
+    ],
+    "tests/test_dashboard_never_better_than_measured.py": [
+        ("green although a check is missing", MODEL, 'if st == "pass" and (undetermined or not_eval):', 'if st == "pass" and undetermined:', "every_check"),
+        ("green although a check is unknown", MODEL, 'if st == "pass" and (undetermined or not_eval):', 'if st == "pass" and not_eval:', "every_check"),
+        ("the hypervisor that root saw does not count beside an unknown", MODEL, '        if what not in ("", "unknown", "none"):          # the local root helper saw', "        if False:          # the local root helper saw", "virtual_machine"),
+        ("the hypervisor that root saw does not count", MODEL, '    if what != "none":\n        return PlatformView(True, what', "    if False:\n        return PlatformView(True, what", "virtual_machine"),
+        ("a tile of two checks is green with one", MODEL, "        if missing:\n            text += ", "        if False:\n            text += ", "tile"),
+        ("a snapshot without a time is fresh", MODEL, "elif gen is None and inp.status is not None:", "elif False:", "does_not_say_when"),
+        ("the start's number never arrives", SOURCES, 'return Path("/proc/sys/kernel/random/boot_id").read_text().strip() or None', "return None", "boot_id"),
+        ("a refused record is passed over", SOURCES, "if run_err or run_refusal:", "if run_err:", "refused_record"),
+        ("an attestation that is not current counts", MODEL, "        if att.usable and att.current:", "        if att.usable:", "not_current"),
+        ("any state with a physical TPM is MET", MODEL, '    elif view.state == "met" and trust == "physical" and view.platform_virtual is not True:', '    elif trust == "physical" and view.platform_virtual is not True:', "not_met"),
+        ("a result of another format is read", MODEL, '    if r.get("format") != RESULT_FORMAT:', "    if False:", "another_format"),
+    ],
+    CHECKS_DO: [
+        *((f"{c}-check finds something and ends with 0", f"{BUILD}{c}-check.py", f"return 1 if {v} else 0", "return 0", "with_1") for c, v in (("dbus", "bad"), ("rollback", "found"), ("udev", "bad"))),
+        ("the build goes on after a finding", BUILD + "build.sh", 'python3 "$CTX/image/build/rollback-check.py"\n', 'python3 "$CTX/image/build/rollback-check.py" || true\n', "build_ends"),
+    ],
+}
+
 
 def where(name: str) -> str:
     return name if "/" in name else f"tests/test_together_{name}.py"
@@ -155,7 +229,8 @@ def tests(tree: Path, name: str, only: str) -> tuple[set[str], set[str], str]:
 
 def main(want: list[str]) -> int:
     jobs, trees = int(os.environ.get("JOBS", "1")), queue.Queue()
-    groups, want = (BY_HAND, want[1:]) if want[:1] == ["by-hand"] else (TAKEN_AWAY, want)
+    more = {"by-hand": BY_HAND, "single": SINGLE}.get(want[0] if want else "")
+    groups, want = (TAKEN_AWAY, want) if more is None else (more, want[1:])
     with tempfile.TemporaryDirectory(prefix="mutants-") as room, ThreadPoolExecutor(jobs) as pool:
         files = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", ":!evidence"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\0")
         for n in range(jobs):

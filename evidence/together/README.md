@@ -45,6 +45,7 @@ real PC is in it. "VIRTUAL" in the table is older evidence of the lab, not a run
 - **By hand, as root:** `PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider evidence/together/by-hand`: 8 passed. `test_polkit_people.py` asks the real polkitd (124) with three made-up accounts;
   `test_refresh_beside_an_update.py` runs the real units under a systemd (255) of their own. Both work in namespaces and change nothing outside. They need `CAP_SYS_ADMIN`, so GitHub's container cannot run them.
   `mutants.py by-hand` takes seven protections away for them, each noticed (the second part of [the output](mutants.txt)).
+- **Protections of single programs (E-733):** `mutants.py single` takes 51 away, one at a time, for the nine files of that row. Each is noticed, and each of their tests fails for at least one (the third part of [the output](mutants.txt)).
 
 ## What is not shown
 

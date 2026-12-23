@@ -277,6 +277,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-291](#d-291) | TGOS tells the player that the graphics card stopped answering: during the game, as the reason when the game closes, and at the next login; by the kernel's log alone | accepted, for the version after 0.1.10; UNIT, VIRTUAL with written lines | 2026-12-23 |
 | [D-292](#d-292) | TGOS restarts nothing by itself after a hang of the graphics card, ends no program for it, and changes no setting of the drivers | accepted, for the version after 0.1.10 | 2026-12-23 |
 | [D-378](#d-378) | A name that TGOS did not write stands in quotation marks, unless TGOS's list has it as the title of that app; a message at the login names nobody's program; what is "my" crash is decided by the account | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
+| [D-379](#d-379) | What should happen where no document said it: no new approval while the verifier is away, notices fit for a stranger's eyes, hardware that nobody tried does not hold a release | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
 
 ## Records
 
@@ -8064,6 +8065,28 @@ does (2026-12-22)**
   4. No name of a program while a game runs either. The name tells a browser from the game, and that is most of what such a report can say.
 - **Consequences:** most games without an anti-cheat are not in the list, so their names now have quotation marks in every message. Whoever uses the PC alone does not read the program's name after a login any more; the kernel's log has it (`journalctl -k`). Limits: [KI-419](known-issues.md).
 - **Evidence:** E-731, [record](../evidence/fixes/diagnosis/README.md), `tests/test_diagnosis.py`, `tests/test_launchers.py`.
+
+### D-379
+
+**What should happen where no document said it, from the 24 combined cases (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-720). The sentences are rules for documents and later changes; what is tested of each stands in [the record](../evidence/together/README.md).
+- **Context:** in six of the 24 cases ([record](../evidence/together/README.md)) no document said what should happen. Two of them are decided elsewhere: closing the window ends an attestation without a network ([D-375](#d-375)), and a version is taken back by a new one
+  with a higher number ([D-304](#d-304)).
+- **Decision:**
+  1. **The verifier cannot be reached (case 08).** A game or its server gives no new approval without a fresh result. An approval that it has given stays good until the result behind it expires, and no longer. "Cannot be asked now" is told as such,
+     never as a failed check. TGOS's own pages do this already.
+  2. **Proof instead of request (case 09).** Where the initrd records the state, a remote pass of IO-1 already rests on the record ([D-331](#d-331)). Only the report of 0.1.6 to 0.1.8 is still believed, until 2027-01-21. Who wants the proof from
+     those as well asks for K-13 too: `tgos verify-result --require-pass IO-1 --require-pass K-13`.
+  3. **A PC that runs a version which was taken back (case 10)** learns it by the next update, not by a list. A game that cannot wait raises its minimum release ([D-131](#d-131)), and its refusal then names the release.
+  4. **Saved reports (case 11)** keep their date and do not name the mode of their start, except where General mode is the reason. The page shows no saved report as the state of now.
+  5. **A shared screen (case 18).** Every notice must be fit for a stranger's eyes: no account name, no home directory, no serial number, no address. It may name the game, the model of a disk and a keyboard. A test holds each program that shows one to it.
+  6. **A kind of hardware that nobody has tried (case 24)** does not hold a release. Its claim stays "not shown", in the notes of the version by name ([D-370](#d-370)) and on the page for [1.0](release-criteria-1.0.md).
+- **Rejected alternatives and why:**
+  1. To let the last good result count while the verifier is away, for a day. A PC that was changed in that day would play on, and switching the verifier off would be the way to do it.
+  2. A signed list of versions that were taken back, asked for once a day. It would be one more key and one more file to keep, for what the daily update does.
+  3. To hide every notice while the screen is shared. TGOS cannot see that for every program that records, and a warning about a failing disk would be lost.
+- **Consequences:** a server that follows point 1 lets nobody new in while its verifier is down. That is its operator's risk to plan for; TGOS cannot take it away without making the check worth less.
 
 ### D-281
 
