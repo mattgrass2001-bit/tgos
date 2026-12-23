@@ -57,6 +57,7 @@ EMERGENCY, LOGIN = "You are in emergency mode", "login: "
 BOOT_ID = "cat /proc/sys/kernel/random/boot_id"
 # systemd's own example of the rule that lets root ignore a program's lock. UPower gave that right to all of root until 1.91.5; since 1.91.6 (the base of
 # 0.1.10) only to itself, and polkit then asks for a password that nobody can type here.
+ENDS = LOGIN.strip(), EMERGENCY, "Kernel panic", "Freezing execution"      # `console` keeps no blanks at the end of a line
 ROOT_MAY = ("sudo ln -s /usr/share/polkit-1/rules.d/10-systemd-logind-root-ignore-inhibitors.rules.example /etc/polkit-1/rules.d/10-tgos-lab-root-may.rules; "
             "for i in $(seq 20); do sudo sh -c 'pkcheck -a org.freedesktop.login1.suspend-ignore-inhibit -p $$' >/dev/null 2>&1 && break; sleep 1; done; ")
 # The kernel writes everything to the console, answers Alt+SysRq, and names a task that waits for more than 20 seconds.
@@ -255,25 +256,21 @@ class Vm:
         self.up()
 
     def restart_and_watch(self, seconds: float) -> str:
-        """A restart that may not come to its end, watched on the console: how long until the login prompt or the end of the watch, and what systemd waited for."""
+        """A restart that may not come to its end, watched on the console: how long until the login prompt or the end of the watch, and how long systemd waited for which device."""
         self.console_from = self.console_length()
         self.ssh("sudo systemctl reboot", 60)
-        begun, since, waited, came = None, time.time(), {}, ""
+        begun, since, came, waited = None, time.time(), "", {}
         while time.time() - since < (seconds + 120) * SLOWER and not came:
             time.sleep(1)
-            said = self.console(100000)
+            said = self.console(100000, repeats=True)
             if "BdsDxe:" not in said and "Booting `" not in said:
                 continue
             begun = begun or time.time()
-            said = re.split(r"BdsDxe:|Booting `", said)[-1]
-            now = time.time() - begun
-            for device in re.findall(r"(?:Job|for) (\S+\.device|/dev/\S+)", said):
-                waited.setdefault(device, now)
-            came = next((w for w in (LOGIN, EMERGENCY, "Kernel panic", "Freezing execution") if w in said), "")
-            if now > seconds * SLOWER:
+            came, waited = what_a_start_says(re.split(r"BdsDxe:|Booting `", said)[-1])
+            if time.time() - begun > seconds * SLOWER:
                 break
-        return (f"{came.strip(': ') or 'neither login nor emergency shell'} after {time.time() - (begun or since):.0f} s" + ("" if begun else ", and no new start")
-                + "; waited for: " + (", ".join(f"{d} (seen from {t:.0f} s on)" for d, t in waited.items()) or "no device"))
+        return (f"{came or 'neither login nor emergency shell'} after {time.time() - (begun or since):.0f} s" + ("" if begun else ", and no new start")
+                + "; waited for: " + (", ".join(f"{d} {s} s" for d, s in waited.items()) or "no device"))
 
     def until_login(self, most: int = 9, limit: float = 600, choose_at: int | None = None, up: bool = True) -> list[str]:
         """From now on: each start that stops in the emergency shell is reset, as a person presses the reset button. Ends at the first start
@@ -344,8 +341,8 @@ class Vm:
         log = self.dir / "logs/serial.log"
         return log.stat().st_size if log.exists() else 0
 
-    def console(self, most: int = 150) -> str:
-        """What came on the serial console since the last `restart`, without colours, and without the lines that systemd repeats while it waits."""
+    def console(self, most: int = 150, repeats: bool = False) -> str:
+        """What came on the serial console since the last `restart`, without colours, and without the lines that systemd repeats while it waits (unless REPEATS)."""
         if not self.console_length():
             return ""
         with (self.dir / "logs/serial.log").open("rb") as f:
@@ -354,7 +351,7 @@ class Vm:
         lines, last = [], ""
         for x in (x.strip() for x in re.split(r"[\r\n]+", text)):
             alike = re.sub(r"\d+|^[\[\] *]+", "", x)
-            if len(x) > 3 and alike != last:
+            if len(x) > 3 and (repeats or alike != last):
                 lines.append(x[:300])
                 last = alike
         return "\n".join(lines[-most:])
@@ -365,6 +362,14 @@ class Vm:
             self.r.say(f"{what}: failed units: {failed}\n" + self.out(
                 f"for u in {failed}; do journalctl -b -o short-monotonic --no-hostname --no-pager -u $u | tail -12; done; "
                 "journalctl -b -o short-monotonic --no-hostname --no-pager | grep -iE 'zram|udev|modprobe|timed out|Dependency failed' | head -40"))
+
+
+def what_a_start_says(console: str) -> tuple[str, dict[str, int]]:
+    """How the start of whose console this is ended ("" while it has not), and for each device the seconds that systemd says it has waited. A short wait is part of a start that is well."""
+    waited: dict[str, int] = {}
+    for device, minutes, seconds in re.findall(r"Job (\S+\.device)/start running \((?:(\d+)min ?)?(?:(\d+)s ?)?/ ", console):
+        waited[device] = max(waited.get(device, 0), 60 * int(minutes or 0) + int(seconds or 0))
+    return next((w.strip(":") for w in ENDS if w in console), ""), waited
 
 
 class Edge(Vm):
@@ -2082,8 +2087,9 @@ def starts_until_one_waits(v: Edge):
 # Gives the update that is loaded the state that a stopped walk of tgos-verity-migrate leaves: its image requires fs-verity, and of the repository's files only those have it whose names are
 # below UPTO (the walk of that time went by name, and names are hashes). A FILE is then given fs-verity too ("with"), or it is the only thing that is changed: it loses its own ("without").
 # "marked": the mark (D-214) is set by hand, because without it a start requires nothing. fs-verity cannot be taken from a file, so "without" puts a copy in its place.
+# "pause" SHARE changes nothing: it stops the walk itself where that SHARE of the files has fs-verity, as a slower disk would have it there. "as-it-is" only says how things are.
 AS_A_STOPPED_WALK_LEFT_IT = r"""
-import bisect, importlib.machinery, importlib.util, os, subprocess, sys
+import bisect, importlib.machinery, importlib.util, os, subprocess, sys, time
 upto, how, mark, *files = sys.argv[1:]
 loader = importlib.machinery.SourceFileLoader("walk", "/usr/libexec/tgos/tgos-verity-migrate")
 walk = importlib.util.module_from_spec(importlib.util.spec_from_loader("walk", loader))
@@ -2107,10 +2113,15 @@ def has(name):
 def named(path):
     inode = os.stat(image.removesuffix(".ostree.cfs") + path).st_ino
     return next(n for n, i in objects if i == inode)
-if upto == "as-it-is":                       # quickly, for the walk goes on: the first place where most of nine neighbours have none (the update's own new files have it already)
-    first = bisect.bisect(range(len(objects) - 8), False, key=lambda i: sum(has(n) for n, _ in objects[i:i + 9]) < 5)
-    print("the walk has come to", objects[first + 4][0][:8] if first < len(objects) - 8 else "its end", "of", len(objects), "files; the update's image:", walk.verity_state(image))
-said = {give(name) for name, _ in objects if name < upto} - {"enabled", "had"} if upto != "as-it-is" else set()
+looks = upto in ("pause", "as-it-is")
+if upto == "pause":                          # of every hundredth file or so, because the walk goes on meanwhile
+    some, end = [n for n, _ in objects[::len(objects) // 400 + 1]], time.monotonic() + 1500
+    while sum(map(has, some)) < float(how) * len(some):
+        if time.monotonic() > end:
+            raise SystemExit(f"the walk does not come to {how} of the files")
+        time.sleep(0.1)
+    subprocess.run(["systemctl", "kill", "--signal=SIGSTOP", "tgos-verity-migrate.service"], check=True)
+said = {give(name) for name, _ in objects if name < upto} - {"enabled", "had"} if not looks else set()
 for name in map(named, files):
     if how == "with":
         said |= {give(name)} - {"enabled", "had"}
@@ -2120,23 +2131,25 @@ for name in map(named, files):
 if mark == "marked":
     os.chmod(image, os.stat(image).st_mode | 0o1000)
 print("; ".join(f"{path} is {named(path)[:8]}, {'has fs-verity' if has(named(path)) else 'has none'}" for path in ("/usr/lib64/libgcc_s.so.1", "/usr/lib/systemd/system-generators/zram-generator", "/usr/lib/udev/rules.d/99-systemd.rules")))
-if upto != "as-it-is":
-    without = [n for n, _ in objects if not has(n)]
-    print(f"without fs-verity: {len(without)} of {len(objects)} files, the first {min(without, default='-')[:8]}; the update's image: {walk.verity_state(image)}, {mark}; not possible: {sorted(said)}")
+without = [n for n, _ in objects if not has(n)]
+print(f"without fs-verity: {len(without)} of {len(objects)} files, the first {min(without, default='-')[:8]}; the update's image: {walk.verity_state(image)}, {mark}; not possible: {sorted(said)}")
+if not looks:
     subprocess.run(["sync"])
 """
 FOR_SYSTEMD = "/usr/lib/udev/rules.d/99-systemd.rules"      # udev's rules that tell systemd of a device
 # What the walk had reached, and the file that is given or taken fs-verity. In the builds in which KI-232 was seen the names of the three files that decide are b524..., a8cf... and c5f1....
-STOPPED_WALKS = (("g", "without", FOR_SYSTEMD), ("c0", "with"), ("c5f1", "with"), ("c5f2", "with"), ("c0", "with", FOR_SYSTEMD), ("g", "with"), ("b0", "with"), ("b8", "with"), ("d0", "with"), ("e0", "with"), ("f0", "with"),
-                 ("fe", "with"), ("a0", "with"), ("80", "with"))
+STOPPED_WALKS = (("c0", "with"), ("c0", "with", FOR_SYSTEMD), ("g", "without", FOR_SYSTEMD), ("g", "with"), ("b8", "with"), ("b0", "with"), ("d0", "with"), ("c5f1", "with"), ("c5f2", "with"), ("80", "with"), ("a0", "with"),
+                 ("e0", "with"), ("f0", "with"), ("fe", "with"))
+PAUSED_WALKS = 0.75, 0.4, 0.72, 0.9, 0.76, 0.6
 
 
 def in_the_pc(v: Edge, *words: str) -> str:
     return v.out(f"base64 -d <<<{base64.b64encode(AS_A_STOPPED_WALK_LEFT_IT.encode()).decode()} | sudo python3 -I - {' '.join(words)}", 1800)
 
 
-def waits(said: str) -> bool:
-    return "zram0" in said.partition("waited for: ")[2]
+def waits(said: str, least: int = 60) -> bool:
+    """For the compressed memory, and long: systemd gives a device 90 s, and names one on the console after a few."""
+    return any("zram0" in device and int(seconds) >= least for device, seconds in re.findall(r"(\S+) (\d+) s(?:,|$)", said.partition("waited for: ")[2]))
 
 
 def would_wait(files: str) -> bool:
@@ -2147,19 +2160,38 @@ def would_wait(files: str) -> bool:
     return found == ["has fs-verity", "has fs-verity", "has none"]
 
 
-def stopped_walk(v: Edge, upto: str, how: str, mark: str, files: list[str]) -> tuple[str, str, bool]:
-    """The update "good" is loaded with its files in the state of AS_A_STOPPED_WALK_LEFT_IT, and started: the state's name, what the console said of the start, and whether a wait was to be expected."""
-    v.revert("edge-base")
+def before_any_walk(v: Edge) -> None:
+    """The PC right after its installation, as in E-413: only there have the files no fs-verity. `edge-base` is no such state when the walk was quick or the first update slow."""
+    v.revert("installed")
     v.start()
-    v.out("sudo systemctl stop tgos-verity-migrate.timer tgos-verity-migrate.path tgos-verity-migrate.service; sudo ostree config --repo=/sysroot/ostree/repo set ex-integrity.fsverity maybe")
+    v.lab("image-update-test.sh", "guest-trust", VM=v.name)
+    v.serve("good")
+    v.out("sudo systemctl disable --now uupd.timer")
     black_box(v)
-    v.update("good")
+
+
+def loaded(v: Edge) -> None:
+    v.r.say(v.out(f"sudo bootc switch --enforce-container-sigpolicy {ADDRESS} 2>&1 | tail -1", 1800))
+    v.r.check(any(e["staged"] and e["digest"] == v.images["good"] for e in v.menu()), f"the first update is loaded ({v.names()})")
+
+
+def stopped_walk(v: Edge, upto: str, how: str, mark: str, files: list[str]) -> tuple[str, str, bool]:
+    """The first update is loaded with its files in the state of AS_A_STOPPED_WALK_LEFT_IT, and started: the state's name, what the console said of the start, and whether a wait was to be expected."""
+    before_any_walk(v)
+    v.out("sudo systemctl stop tgos-verity-migrate.timer tgos-verity-migrate.path tgos-verity-migrate.service 2>&1; sudo ostree config --repo=/sysroot/ostree/repo set ex-integrity.fsverity maybe")
+    loaded(v)
     what = f"the walk stopped at {upto}" + (f", {how} {' '.join(files)}" if files else "")
     state = in_the_pc(v, upto, how, mark, *files)
     v.r.say(f"=== {what}\n{state}")
     said = v.restart_and_watch(200)
     v.r.say("--- the console:\n" + v.console(60))
     return what, said, would_wait(state)
+
+
+def what_the_pc_says_of_it(v: Edge) -> None:
+    if v.ssh("true", 15)[0] == 0:
+        v.r.say("--- " + v.out("cat /proc/swaps; systemctl show -P ActiveState dev-zram0.device; journalctl -b -o cat --no-pager -u lab-black-box.service | cut -c1-300 | head -150"))
+        v.r.say("--- " + v.out("journalctl -b -o short-monotonic --no-hostname --no-pager | grep -iE 'zram|fs-verity|rules file|Input/output' | cut -c1-300 | head -40"))
 
 
 @case("KI-232", 150)
@@ -2169,34 +2201,34 @@ def a_start_whose_files_have_no_fs_verity_yet(v: Edge):
     for upto, how, *files in STOPPED_WALKS[:v.rounds]:
         what, said, expected = stopped_walk(v, upto, how, "marked", files)
         v.r.check(waits(said) == expected, f"{what}: {said}")
-        if v.ssh("true", 15)[0] == 0:
-            v.r.say("--- " + v.out("cat /proc/swaps; systemctl show -P ActiveState dev-zram0.device; journalctl -b -o cat --no-pager -u lab-black-box.service | cut -c1-300 | head -150"))
-            v.r.say("--- " + v.out("journalctl -b -o short-monotonic --no-hostname --no-pager | grep -iE 'zram|fs-verity|rules file|Input/output' | cut -c1-300 | head -40"))
+        what_the_pc_says_of_it(v)
 
 
 @case("KI-232", 25)
 def a_start_after_a_walk_that_stopped(v: Edge):
     """Two of the same places without the mark, as a PC has them since D-214: the start requires no fs-verity, waits for no device and has its compressed memory."""
-    for upto, how, *files in (STOPPED_WALKS[1], STOPPED_WALKS[0]):
+    for upto, how, *files in (STOPPED_WALKS[0], STOPPED_WALKS[2]):
         what, said, would = stopped_walk(v, upto, how, "not-marked", files)
-        v.r.check(would and said.startswith("login") and said.endswith("waited for: no device"), f"{what}, and nothing requires fs-verity: {said}")
+        v.r.check(would and said.startswith("login") and not waits(said), f"{what}, and nothing requires fs-verity: {said}")
         v.up()
         v.r.check("/dev/zram0" in v.out("cat /proc/swaps"), "the start has its compressed memory")
 
 
-@case("KI-232", 120)
-def an_update_right_after_a_start_that_walks(v: Edge):
-    """As it came about in E-413: the PC starts, an update is loaded, two minutes after the start tgos-verity-migrate begins its walk, and the PC restarts as soon as the update is
-    ready. --rounds times: how far the walk had come, and what the update's first start did. With D-214 every round ends at the login; before it, few do."""
+@case("KI-232", 90)
+def an_update_during_the_first_walk(v: Edge):
+    """As it came about in E-413, with nothing made by hand but the moment: two minutes after the first start tgos-verity-migrate begins its walk, an update is loaded, and the PC
+    restarts before the walk has ended. The walk is held where a slower disk would have it (PAUSED_WALKS), --rounds times. With D-214 every round ends at the login; before it, few do."""
     for n in range(1, v.rounds + 1):
-        v.revert("edge-base")
-        v.start()
-        v.update("good")
+        before_any_walk(v)
+        share = PAUSED_WALKS[(n - 1) % len(PAUSED_WALKS)]
+        v.r.say(f"=== round {n}: the walk is held where {share:.0%} of the files have fs-verity\n" + in_the_pc(v, "pause", str(share), "not-marked"))
+        loaded(v)
         state = in_the_pc(v, "as-it-is", "with", "not-marked")
-        v.r.say(f"=== round {n}: {state}, {v.out('cut -d. -f1 /proc/uptime')} s after the start")
-        said = v.restart_and_watch(150)
-        if not v.r.check(said.startswith("login") and not waits(said), f"round {n}: {said}"):
-            v.r.say("--- the console:\n" + v.console(40))
+        v.r.say("when the update is loaded:\n" + state)
+        said = v.restart_and_watch(200)
+        if not v.r.check(said.startswith("login") and not waits(said), f"round {n}, where a start that requires fs-verity {'waits' if would_wait(state) else 'does not wait'} for the compressed memory: {said}"):
+            v.r.say("--- the console:\n" + v.console(60))
+            what_the_pc_says_of_it(v)
 
 
 @case("KI-267", 10)

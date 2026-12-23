@@ -302,13 +302,13 @@ class DeadScreen:
 
 
 class StoppedWalk:
-    """A PC whose update has files without fs-verity (KI-232). REQUIRES: whether its start asks for it, by what the mark is. AS_IT_CAME: where the walk is when nobody stops it."""
+    """A PC whose update has files without fs-verity (KI-232). REQUIRES: whether its start asks for it, by what the mark is. AS_IT_CAME: where the walk is held, if not where the case holds it."""
     MARK = base64.b64encode(ec.AS_A_STOPPED_WALK_LEFT_IT.encode()).decode()
     NAMES = "b52405aa", "a8cf13aa", "c5f16593"
 
     def __init__(self, **change):
-        self.requires, self.as_it_came, self.waits, self.swap, self.there = (lambda mark: mark == "marked"), "c0", True, "/dev/zram0 partition 3014652 0 100", [True] * 3
-        self.asks = False
+        self.requires, self.as_it_came, self.waits, self.swap, self.there = (lambda mark: mark == "marked"), "", True, "/dev/zram0 partition 3014652 0 100", [True] * 3
+        self.asks, self.held = False, ""
         vars(self).update(change)
 
     def ssh(self, command):
@@ -317,7 +317,9 @@ class StoppedWalk:
         if self.MARK not in command:
             return None
         upto, how, mark, *files = command.split("sudo python3 -I - ")[1].split()
-        self.there = [name < (self.as_it_came if upto == "as-it-is" else upto) for name in self.NAMES]
+        if upto == "pause":
+            self.held = self.as_it_came or f"{int(float(how) * 65536):04x}"
+        self.there = [name < (self.held if upto in ("pause", "as-it-is") else upto) for name in self.NAMES]
         if files:
             self.there[2] = how == "with"
         self.asks = self.requires(mark)
@@ -327,7 +329,7 @@ class StoppedWalk:
         if self.asks and not self.there[0]:
             return "Kernel panic after 5 s; waited for: no device"
         waits = self.asks and self.there == [True, True, False] and self.waits
-        return "login after 20 s; waited for: " + ("dev-zram0.device (seen from 12 s on)" if waits else "no device")
+        return "login after 20 s; waited for: " + ("dev-ttyS0.device 6 s, dev-zram0.device 88 s" if waits else "dev-zram0.device 7 s")
 
 
 class Dry(ec.Edge):
@@ -396,6 +398,7 @@ class Dry(ec.Edge):
             self.at_the_shutdown = again and "90-lab.conf" in command
             self.next = self.now if again and not self.at_the_shutdown else self.served
         self.switched = self.switched or "bootc switch" in command
+        self.next = self.served if "sudo bootc switch" in command else self.next
         if "tgos-updates desktop" in command:
             self.next = self.served
         if "nmcli dev disconnect" in command:
@@ -680,7 +683,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
     v.disks = {"a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
-               "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-right-after-a-start-that-walks": StoppedWalk,
+               "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
                "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: None)()
     ec.CASES[name][0](v)
@@ -2608,14 +2611,45 @@ def test_a_restart_after_a_hanging_report_that_is_taken_for_a_crash_does_not_pas
     ("a-start-whose-files-have-no-fs-verity-yet", {"waits": False}, 4),                       # nobody waits: the file alone, b8, c0 and c5f1
     ("a-start-after-a-walk-that-stopped", {"requires": lambda mark: True}, 2),                # as before D-214
     ("a-start-after-a-walk-that-stopped", {"swap": ""}, 2),
-    ("an-update-right-after-a-start-that-walks", {"requires": lambda mark: True}, 14),
-    ("an-update-right-after-a-start-that-walks", {"requires": lambda mark: True, "as_it_came": "80"}, 14),
-    ("an-update-right-after-a-start-that-walks", {"requires": lambda mark: True, "as_it_came": "c8"}, 0)])
+    ("an-update-during-the-first-walk", {}, 0),
+    ("an-update-during-the-first-walk", {"requires": lambda mark: True}, 12),                 # all but the two rounds at 90 %, whose three files have it
+    ("an-update-during-the-first-walk", {"requires": lambda mark: True, "as_it_came": "80"}, 14),
+    ("an-update-during-the-first-walk", {"requires": lambda mark: True, "as_it_came": "c8"}, 0)])
 def test_the_cases_of_the_stopped_walk_see_a_start_that_waits(name, change, bad, tmp_path):
     v = Dry(tmp_path)
     v.disks, v.rounds = StoppedWalk(**change), 14
     ec.CASES[name][0](v)
     assert v.r.bad == bad and v.r.good >= (0 if bad == 14 else 1)
+
+
+WELL = """BdsDxe: starting Boot0004
+] Job dev-zram0.device/start running (6s / 1min 30s)
+] Job dev-ttyS0.device/start running (7s / 1min 30s)
+[  OK  ] Finished systemd-user-sessions.service - Permit User Sessions.
+TGOS (Bazzite-based)
+Kernel 7.3.9-ogc1.1.fc45.x86_64 on x86_64 (ttyS0)
+
+tgos-lab login: """
+
+
+@pytest.mark.parametrize("console, came, waited, long", [
+    (WELL, "login", "dev-zram0.device 6 s, dev-ttyS0.device 7 s", False),
+    (WELL.replace("] Job", "] Job dev-zram0.device/start running (1min 2s / 1min 30s)\n] Job", 1).replace("(6s", "(1min 28s"), "login", "dev-zram0.device 88 s, dev-ttyS0.device 7 s", True),
+    (WELL.replace("(6s / 1min 30s)", "(14min 31s / 15min)").split("[  OK")[0], "neither login nor emergency shell", "dev-zram0.device 871 s, dev-ttyS0.device 7 s", True),
+    (WELL.replace("(6s", "(1min").split("[  OK")[0] + "You are in emergency mode. After logging in", "You are in emergency mode", "dev-zram0.device 60 s, dev-ttyS0.device 7 s", True),
+    (WELL.replace("zram0", "ttyS1").replace("(6s", "(1min 28s"), "login", "dev-ttyS1.device 88 s, dev-ttyS0.device 7 s", False),
+    (WELL.split("] Job")[0] + "tgos-lab login: ", "login", "no device", False)])
+def test_the_console_says_how_a_start_went(console, came, waited, long, tmp_path, monkeypatch):
+    """What `restart_and_watch` reads is what `console` makes of the serial line, which keeps no blank at the end: a login prompt has to be found there."""
+    now = iter(range(0, 100000, 10))
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    monkeypatch.setattr(ec.time, "time", lambda: next(now))
+    v = Dry(tmp_path)
+    serial = tmp_path / "logs/serial.log"
+    serial.write_text("the start before\ntgos-lab login: ")
+    v.ssh = lambda command, *a, **kw: serial.write_text(serial.read_text() + "\x1b[0;1;31m" + console.replace("] Job", "]\x1b[0m Job", 1)) and (0, "")
+    said = ec.Edge.restart_and_watch(v, 200)
+    assert said.startswith(came + " after ") and said.endswith("waited for: " + waited) and ec.waits(said) == long
 
 
 def test_a_pc_that_says_nothing_of_the_three_files_ends_the_case(tmp_path):
@@ -2625,7 +2659,7 @@ def test_a_pc_that_says_nothing_of_the_three_files_ends_the_case(tmp_path):
 
 
 def stopped_walk(tmp_path, *words):
-    """AS_A_STOPPED_WALK_LEFT_IT on a made-up repository. fs-verity belongs to a file's inode, so a list of inodes stands for it."""
+    """AS_A_STOPPED_WALK_LEFT_IT on a made-up repository. fs-verity belongs to a file's inode, so a list of inodes stands for it. The walk that goes on gives one file more at each look."""
     top, deployments, verity = tmp_path / "objects", tmp_path / "deploy", tmp_path / "verity"
     code = ec.AS_A_STOPPED_WALK_LEFT_IT
     for real, here in (("/sysroot/ostree/repo/objects", top), ("/sysroot/ostree/deploy/default/deploy", deployments), ("/usr/libexec/tgos/tgos-verity-migrate", REPO / "image/files/usr/libexec/tgos/tgos-verity-migrate")):
@@ -2643,6 +2677,13 @@ def enable(fd, name):
     return "enabled"
 walk.enable_verity, walk.writable_sysroot = enable, lambda run: None
 walk.verity_state = lambda path: "enabled" if str(os.stat(path).st_ino) in kept.read_text().split() else "missing"
+def goes_on(seconds):
+    kept.write_text(kept.read_text() + str(next(i for _, i in objects if str(i) not in kept.read_text().split())) + " ")
+time.sleep = goes_on
+def systemctl(argv, **kw):
+    assert argv in (["systemctl", "kill", "--signal=SIGSTOP", "tgos-verity-migrate.service"], ["sync"]) or argv[0] == "cp", argv
+    print(*argv) if argv[0] == "systemctl" else really(argv, **kw)
+really, subprocess.run = subprocess.run, systemctl
 """
     assert code.count("loader.exec_module(walk)\n") == 1
     code = code.replace("loader.exec_module(walk)\n", "loader.exec_module(walk)\n" + stand_in)
@@ -2674,7 +2715,10 @@ def test_an_update_gets_the_state_of_a_stopped_walk(tmp_path):
     assert says(True, True, False) in said and f"{len(left)} of 400 files, the first {left[0][:8]}" in said and "not possible: []" in said and ec.would_wait(said)
     assert not os.stat(new / ".ostree.cfs").st_mode & 0o1000
     said = stopped_walk(tmp_path, "as-it-is", "with", "not-marked")
-    assert f"come to {left[0][:8]} of 400" in said and says(True, True, False) in said
+    assert f"{len(left)} of 400 files, the first {left[0][:8]}" in said and says(True, True, False) in said and "systemctl" not in said
+    said = stopped_walk(tmp_path, "pause", "0.6", "not-marked")
+    assert "systemctl kill --signal=SIGSTOP" in said and "without fs-verity: 161 of 400 files" in said                  # it looks at every second file
+    left = sorted(names)[239:]
     said = stopped_walk(tmp_path, "80", "with", "marked", ec.FOR_SYSTEMD)
     assert says(True, True, True) in said and f"{len(left) - 1} of 400 files" in said and not ec.would_wait(said)
     assert os.stat(new / ".ostree.cfs").st_mode & 0o1000 and not os.stat(old / ".ostree.cfs").st_mode & 0o1000
@@ -2683,6 +2727,6 @@ def test_an_update_gets_the_state_of_a_stopped_walk(tmp_path):
 def test_one_file_alone_can_lose_its_fs_verity(tmp_path):
     test_an_update_gets_the_state_of_a_stopped_walk(tmp_path)
     assert not ec.would_wait(stopped_walk(tmp_path, "g", "with", "marked"))
-    assert "its end of 400" in stopped_walk(tmp_path, "as-it-is", "with", "not-marked")
+    assert "without fs-verity: 0 of 400 files, the first -;" in stopped_walk(tmp_path, "as-it-is", "with", "not-marked")
     said = stopped_walk(tmp_path, "g", "without", "marked", ec.FOR_SYSTEMD)
     assert "1 of 400 files, the first c" in said and ec.would_wait(said)
