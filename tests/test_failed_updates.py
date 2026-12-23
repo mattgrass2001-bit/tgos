@@ -2813,7 +2813,7 @@ def test_two_updaters_that_stop_together_do_not_undo_back(fu, monkeypatch):
         assert fu.main(["x", "before", unit]) == 0
     pc.deps = [dep(v("0.1.9"), BAD, staged=True, checksum="c" * 64)] + pc.deps
     snapshot = json.loads(json.dumps(pc.deps))
-    monkeypatch.setattr(fu, "settled", lambda: json.loads(json.dumps(snapshot)))
+    monkeypatch.setattr(fu, "settled", lambda patient=True: json.loads(json.dumps(snapshot)))
     for unit in ("uupd", "uupd-manual"):
         assert fu.main(["x", "after", unit]) == 0
     assert [d["version"] for d in pc.deps] == [v("0.1.8"), v("0.1.9")] and pc.next_start() == GOOD

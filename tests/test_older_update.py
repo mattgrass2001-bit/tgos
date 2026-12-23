@@ -140,6 +140,50 @@ def test_an_older_version_that_cannot_be_removed_is_told_and_tried_again(fu):
     assert pc.next_start() == GOOD
 
 
+def test_an_older_version_that_nobody_could_look_at_is_looked_at_by_the_next_update(fu):
+    """Review: rpm-ostree gave no answer after the update for so long that `after` gave up. The next update must not take the version for a person's choice."""
+    pc = pc_with(fu)
+    fu.main(["x", "before", "uupd"])
+    pc.update(BAD, OLD)
+    pc.service = False
+    assert fu.main(["x", "after", "uupd"]) == 1
+    pc.service = True
+    assert daily_update(fu, pc, BAD, OLD) == 0
+    assert pc.next_start() == GOOD and listed(fu) == [BAD]
+
+
+def test_the_same_for_an_update_that_was_loaded_by_hand_before(fu):
+    pc = pc_with(fu)
+    pc.update(BAD, OLD)
+    fu.main(["x", "before", "uupd"])
+    pc.service = False
+    assert fu.main(["x", "after", "uupd"]) == 1
+    pc.service = True
+    daily_update(fu, pc, BAD, OLD)
+    assert pc.next_start() == BAD
+
+
+def test_without_a_note_from_before_the_update_nothing_is_compared(fu):
+    """Review: `before` failed, and a person may have loaded the older version."""
+    pc = pc_with(fu)
+    pc.update(BAD, OLD)
+    assert fu.main(["x", "after", "uupd"]) == 0
+    assert pc.next_start() == BAD and listed(fu) == []
+
+
+def test_what_a_person_left_meanwhile_stays_on_the_list(fu, monkeypatch):
+    """`ujust tgos-updates back` writes the list while `after` waits for rpm-ostree."""
+    pc = pc_with(fu)
+    settled = fu.settled
+
+    def meanwhile(patient=True):
+        fu.save([{"digest": NEXT, "by": "user"}])
+        return settled(patient)
+    monkeypatch.setattr(fu, "settled", meanwhile)
+    daily_update(fu, pc, BAD, OLD)
+    assert [(e["digest"], e["by"]) for e in fu.load()] == [(NEXT, "user"), (BAD, "older")]
+
+
 def test_a_full_disk_does_not_keep_it_in(fu, monkeypatch):
     pc = pc_with(fu)
     monkeypatch.setattr(fu, "save", lambda entries: (_ for _ in ()).throw(OSError(28, "No space left on device")))
@@ -200,7 +244,7 @@ def test_the_person_is_told_once_at_the_next_start(desk):
     kept = pc.deps
     assert started(desk, kept) == ("older_offered", "0.1.9", "0.1.10")
     say = notice.update_notice_for(told(desk))
-    assert say.title == "TGOS did not install an older version" and "now names 0.1.9, and this PC runs 0.1.10." in say.body and say.page == "updates"
+    assert say.title == "TGOS did not install an older version" and "An update brought 0.1.9, and this PC runs 0.1.10." in say.body and say.page == "updates"
     assert started(desk, kept)[0] == "none"
     daily_update(desk, on(desk, pc), BAD, OLD)              # the next day, the same offer
     assert started(desk, kept)[0] == "none"
@@ -222,9 +266,35 @@ def test_an_offer_that_is_not_older_any_more_is_not_told(desk):
     assert started(desk, [dep(v("0.1.8"), NEXT, booted=True)])[0] == "none"
 
 
+def test_an_offer_before_a_newer_version_came_is_not_told(desk):
+    """Review: 0.1.9 one day, 0.1.11 the next, and only then a restart."""
+    pc = pc_with(desk)
+    daily_update(desk, pc, BAD, OLD)
+    daily_update(desk, pc, NEXT, v("0.1.11"))
+    assert listed(desk) == []
+    new = [dep(v("0.1.11"), NEXT, booted=True), dep(NEW, GOOD)]
+    assert started(desk, new)[0] == "updated" and started(desk, new)[0] == "none"
+
+
+def test_an_update_that_brings_nothing_does_not_forget_the_offer(desk):
+    """No network the next day: nothing is loaded, which says nothing about the address."""
+    pc = pc_with(desk)
+    daily_update(desk, pc, BAD, OLD)
+    daily_update(desk, pc, GOOD, NEW)
+    assert started(desk, pc.deps)[0] == "older_offered"
+
+
+def test_an_offer_that_cannot_be_marked_as_told_is_told_and_the_journal_says_what_failed(desk, monkeypatch):
+    pc = pc_with(desk)
+    daily_update(desk, pc, BAD, OLD)
+    monkeypatch.setattr(desk, "save", lambda entries: (_ for _ in ()).throw(OSError(28, "No space left on device")))
+    assert started(desk, pc.deps)[0] == "older_offered"
+    assert any("the message about the older version comes again at the next start" in m for m in said(desk, 4)) and not any("the note for the desktop" in m for m in said(desk))
+
+
 def test_the_notice_without_versions_still_reads_well():
     say = notice.update_notice_for({"format": notice.UPDATE_FORMAT, "kind": "older_offered", "left": "", "now": None})
-    assert "now names an older version, and this PC runs a newer one." in say.body
+    assert "An update brought an older version, and this PC runs a newer one." in say.body
 
 
 def test_status_says_why_it_is_skipped_and_offers_the_way_back(fu):
@@ -244,6 +314,45 @@ def test_at_a_shutdown_ostree_is_told_not_to_write_it(fu):
     assert shutdown_after_bootc(fu, pc, BAD, OLD) == 0
     assert ["ostree", "admin", "lock-finalization"] in pc.calls and pc.next_start() == GOOD
     assert any("is older than the running version" in m and "It does not start: the PC shuts down" in m for m in said(fu, 4))
+
+
+@pytest.mark.parametrize("entries, waits", [([], False), ([{"digest": NEXT, "by": "older", "version": OLD}], False), ([{"digest": NEXT}], True)], ids=["nothing", "an older one", "a failed one"])
+def test_a_shutdown_waits_for_rpm_ostree_only_when_a_version_failed_here(fu, entries, waits):
+    """Review: without that every PC would wait up to two minutes when it is switched off during an update by rpm-ostree."""
+    pc = pc_with(fu)
+    fu.save(entries)
+    fu.main(["x", "before", "uupd"])
+    pc.state, pc.working, pc.units = "stopping", {"steps": 40, "update": (BAD, OLD)}, {"rpm-ostreed.service"}
+    pc.calls.clear()
+    assert fu.main(["x", "after", "uupd"]) == 0
+    assert (fu.clock["now"] > 1000) is waits and (["rpm-ostree", "status", "--json"] in pc.calls) is waits
+
+
+def test_at_a_shutdown_a_listed_older_version_is_known_by_its_digest(fu):
+    """With added packages bootc names no version, only the image's digest (built_on)."""
+    pc = pc_with(fu)
+    daily_update(fu, pc, BAD, OLD)
+    fu.main(["x", "before", "uupd"])
+    pc.update(BAD, OLD)
+    pc.deps[0]["requested-packages"] = ["cowsay"]
+    pc.state, pc.service = "stopping", False
+    assert fu.main(["x", "after", "uupd"]) == 0
+    assert pc.next_start() == GOOD
+
+
+def test_the_other_updaters_note_keeps_the_running_version(fu):
+    """Review: two updaters at once, and a shutdown on bootc's path while the second one works."""
+    pc = pc_with(fu)
+    fu.main(["x", "before", "uupd"])
+    pc.update(BAD, OLD)
+    fu.before_file("uupd-manual").write_text("\n".join([BAD, "{}", json.dumps({"version": NEW, "container-image-reference": REF})]) + "\n")
+    fu.main(["x", "after", "uupd"])
+    note = fu.before_file("uupd-manual").read_text().splitlines()
+    assert note[:2] == ["", ""] and json.loads(note[2])["version"] == NEW
+    pc.update(BAD, OLD)
+    pc.state, pc.service = "stopping", False
+    fu.main(["x", "after", "uupd-manual"])
+    assert pc.next_start() == GOOD
 
 
 def test_at_a_shutdown_a_newer_version_is_written(fu):

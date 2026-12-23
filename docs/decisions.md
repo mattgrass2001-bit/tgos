@@ -1705,7 +1705,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 - **Consequences:** a shutdown that comes while rpm-ostree is at work can take up to 120 s longer, plus one question to rpm-ostree
   (at most 30 s). *Corrected on 2026-12-15 (final review B-6, UNIT with a fake clock):* the wait can last up to
   about 165 s, and about 285 s with the removal; still within `TimeoutStopSec=600`. *Later (E-503):* up to about 530 s,
-  because the removal itself is tried again for up to 180 s ([KI-283](known-issues.md)); D-060's limit of 600 s per command still holds it (UNIT with a fake clock). That happens only when this PC has a failed version on its list. The wait is for any transaction, also one that
+  because the removal itself is tried again for up to 180 s ([KI-283](known-issues.md)); D-060's limit of 600 s per command still holds it (UNIT with a fake clock). That happens only when this PC has a failed version on its list; one that is listed only because it is older than the running one ([D-304](#d-304)) does not count. The wait is for any transaction, also one that
   the user started, because the program cannot tell them apart. D-060's drop-in (`30-`, read after this one) sets 600 s per stop
   command, more than the `20-` drop-in's 180 s.
   Still open: on the bootc path, `bootc upgrade` runs inside the updater and needs no service. rpm-ostree's service ends 60 s
@@ -5406,7 +5406,7 @@ patched packages (2026-12-22).**
     project's address. After a theft the release notes have to say: do not go back past this version.
   - An update that was signed with a key before its revocation and is loaded already starts: a loaded version is not checked again. It then takes the
     next version as usual.
-  - Old data in the registry is accepted when it is signed with a key that the PC still trusts ([KI-11](known-issues.md)), and refused when it is not.
+  - Old data in the registry is accepted when it is signed with a key that the PC still trusts ([KI-11](known-issues.md)), and refused when it is not. *Later (2026-12-23):* the version after 0.1.10 removes an older version that an update brings ([D-304](#d-304)).
 - **Evidence:** E-355, [key_changes.py](../evidence/edge-cases-1.0/tools/key_changes.py); E-412, [lab/key-cases.py](../lab/key-cases.py).
 
 ### D-178
@@ -7225,10 +7225,10 @@ does (2026-12-22)**
   that a release repairs would come back with an older version.
 - **Decision:**
   1. After each update `tgos-failed-updates` compares the number of the version that was loaded with the running one's. At the same address a lower number is removed again, in the way that [D-036](#d-036) removes a version that failed here.
-  2. The person is told once at the next login, and `ujust tgos-updates status` and the page Updates name the version and the reason.
+  2. The person is told once, at the first login after the next restart, and `ujust tgos-updates status` and the page Updates name the version and the reason.
   3. What a person does by hand counts: `ujust tgos-updates back`, a version loaded with `sudo bootc upgrade`, and a change of the address.
   4. A bad version is taken back by publishing the older content under a higher number. Moving `stable` back still helps at once: it keeps the bad version from the PCs that do not have it yet. The run says both.
-- **What it costs:** a PC that already runs the bad version does not go back the next day by itself. It waits for the new number, which needs a build and a release run, some hours. The daily update looks once a day, so for most PCs that is the same day or one later. Until then the message at the login tells how to go back with one command.
+- **What it costs:** a PC that already runs the bad version does not go back the next day by itself. It waits for the new number, which needs a build and a release run, some hours. The daily update looks once a day, so for most PCs that is the same day or one later. Until then nothing tells such a PC that its version was taken back, except the page for releases: the message at the login comes after a restart and names the page Updates, which shows how to go back. A PC that has loaded the bad version and not started it yet starts it at the next restart, as before, and now stays on it.
 - **Rejected:** (1) A second signature that says "this older version may replace that newer one". It would keep the quick way, but the job that moves `stable` would need the signing key, which is kept to one job, and each PC would need a reader of its own for such statements. (2) To compare dates, as rpm-ostree does: TGOS's images carry the date of their Bazzite base, and a later version may have
   an older base (D-088). (3) A lowest version that is stored on the PC. It would also hold after a person has gone back, and would then refuse the updates in between; the running version is what a person chose. (4) To stop the update before it loads anything: that needs a question of our own to the registry before each update, and a way to switch off one part of `uupd` for one run. It would save the download that is thrown away, also for a version that failed here, and can come later.
 - **Consequences:** the threat model's row is **[PARTIAL]** now, no longer open. What stays is in the [record](../evidence/fixes/older-update/README.md#what-stays). The most important: whoever changes what the address names can still withhold newer versions, and nothing tells the PC.

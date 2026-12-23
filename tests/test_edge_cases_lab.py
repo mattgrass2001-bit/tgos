@@ -1174,7 +1174,7 @@ def test_the_cases_of_the_keys_hold_together(name, tmp_path, monkeypatch):
             if command == "rpm-ostree status --json":
                 return 0, json.dumps({"deployments": [{"version": "x", "container-image-reference-digest": self.images[n], "booted": n == self.now, "staged": n == self.staged}
                                                       for n in dict.fromkeys(filter(None, (self.staged, self.now)))]})
-            if "systemctl start uupd.service" in command:
+            if "systemctl start uupd.service" in command and not (self.careful and list(kc.VERSIONS).index(self.stable) < list(kc.VERSIONS).index(self.now)):      # D-304
                 self.load(self.stable)
             if m := re.search(r"bootc switch .*:(\S+) 2>&1", command):
                 self.load(self.stable if m[1] == "stable" else list(kc.VERSIONS)[int(m[1][-1])])

@@ -99,11 +99,12 @@ def name(d: dict, digest: str) -> str:
 
 
 def skipped() -> set[str]:
+    """The versions that failed here or were left. One that updates skip only because it is older than the running one (D-304) is a good way back."""
     try:
-        return {e["digest"] for e in json.loads(SKIPPED.read_text())["entries"]}
+        return {e["digest"] for e in json.loads(SKIPPED.read_text())["entries"] if e.get("by") != "older"}
     except FileNotFoundError:
         return set()
-    except (OSError, ValueError, KeyError, TypeError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         log(4, f"{SKIPPED} cannot be read ({exc}); no version counts as skipped")
         return set()
 

@@ -444,11 +444,15 @@ def record() -> int:
         kind, left = "older_offered", offered
     try:
         tell(kind, left, running, why)
-        if kind == "older_offered":
-            offered["told"] = True                          # once, not at every start for as long as the address names it
-            save(entries)
     except OSError as exc:
         log(4, f"the note for the desktop could not be written ({exc}); no notice at the login")
+        kind = ""
+    if kind == "older_offered":
+        offered["told"] = True                              # once, not at every start for as long as the address names it
+        try:
+            save(entries)
+        except OSError as exc:
+            log(4, f"{STATE} cannot be written ({exc}): the message about the older version comes again at the next start")
     if unsaved is not None:
         raise unsaved
     forget_ended()
@@ -703,12 +707,11 @@ def before(unit: str) -> int:
     before_file(unit).unlink(missing_ok=True)
     note = still_note()                                     # read first: `after` of the other updater may remove the version while rpm-ostree answers
     deps = deployments()
-    new = loaded(deps)
-    if still(new, note) is not None:
+    new, booted = loaded(deps), next((d for d in deps if d.get("booted") is True), None)
+    if still(new, note, booted) is not None:
         new = None                                          # an update loaded it, not a person, and `after` has not removed it (yet)
     else:
         forget_still()                                      # it went in another way: who loads that version from now on wants it
-    booted = next((d for d in deps if d.get("booted") is True), None)
     info = loaded_by_hand(new, booted) if new is not None else None
     now = {k: str((booted or {}).get(k) or "") for k in ("version", "container-image-reference")}
     before_file(unit).write_text(digest(new) + "\n" + (json.dumps(info) if info else "") + "\n" + json.dumps(now) + "\n")
@@ -723,16 +726,16 @@ def still_note() -> dict:
         return {}
 
 
-def still(new: dict | None, note: dict) -> dict | None:
+def still(new: dict | None, note: dict, now: dict | None = None) -> dict | None:
     """NOTE (`still_note`) if NEW, the loaded deployment, is a listed version that an update of this start loaded and that `after` has not removed: it is still
     at it (up to BUSY_WAIT, and the other updater may start meanwhile), or it could not. Without this note that version would pass for one that a person
     loaded. {"digest": ..., "info": what the update replaced, "refused": true once the removal failed}; "digest" is "" when `after` could not even ask what
-    was loaded: then it stands for every listed version but "was", the one that was loaded before that update."""
+    was loaded: then it stands for every listed version, and every one that is older than NOW, the running one, but "was", the one that was loaded before that update."""
     if new is None or "digest" not in note:
         return None
     if note["digest"] == digest(new):
         return note
-    unknown = note["digest"] == "" and note.get("was") != digest(new) and digest(new) in {e["digest"] for e in load(quiet=True)}
+    unknown = note["digest"] == "" and note.get("was") != digest(new) and (older(new, now) or digest(new) in {e["digest"] for e in load(quiet=True)})
     return note if unknown else None
 
 
@@ -754,16 +757,20 @@ def forget_still(gone: str = "") -> None:
     for f in BEFORE.glob("loaded-before-*") if gone else ():
         try:
             if f.read_text().split("\n", 1)[0].strip() == gone:
-                f.write_text("\n\n")
+                f.write_text("\n\n" + "".join(f.read_text().splitlines(keepends=True)[2:]))
         except OSError:
             continue
 
 
-def settled() -> list[dict]:
+def settled(patient: bool = True) -> list[dict]:
     """The deployments once rpm-ostree's service has finished what it is doing, if the PC shuts down. A shutdown stops the updater, and
     with it its `rpm-ostree upgrade`, but rpm-ostree's service goes on loading the update without its client (rpm-ostree 2026.3 cancels
     only a transaction whose client went away before it started). The drop-in orders the updater after the service, so the service
-    stops only after this program (After=rpm-ostreed.service, D-036). ostree writes a loaded update into the boot menu later still."""
+    stops only after this program (After=rpm-ostreed.service, D-036). ostree writes a loaded update into the boot menu later still.
+    Not PATIENT: no version failed here, so an update can only be older than the running version. A shutdown does not wait for that (D-304): bootc is asked, unless
+    rpm-ostree's service still works, and what cannot be told is not compared."""
+    if not patient and stopping():
+        return ([] if service_alive() else bootc_loaded()) or []
     try:
         doc = status()
         deadline = time.monotonic() + SETTLE
@@ -900,16 +907,23 @@ def running_then(note: list[str]) -> dict | None:
         return None
 
 
-def note_older(new: dict, now: dict | None, entries: dict) -> dict:
+def note_older(new: dict, now: dict | None) -> dict:
     """Put NEW on the list as older than the running version, for `status`, the dashboard and one notice at the login. One such entry at a time.
     The removal does not need it: the numbers are compared at every update."""
     e = {"digest": digest(new), "image": str(new.get("container-image-reference") or ""), "version": str(new.get("version") or ""),
          "failed_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "came_back_to": str((now or {}).get("version") or ""), "by": OLDER}
     try:
-        save([*failed_here(list(entries.values())), e])
+        save([*[x for x in failed_here(load()) if x["digest"] != e["digest"]], e])           # read again: `back-now` does not wait for `after`
     except OSError as exc:
         log(4, f"{STATE} cannot be written ({exc}): nothing but the journal tells of the older version")
     return e
+
+
+def forget_older() -> None:
+    """The update brought a version that is not older, so an older one that came before is no news any more."""
+    entries = load()
+    if len(kept := failed_here(entries)) < len(entries):
+        save(kept)
 
 
 def after(unit: str) -> int:
@@ -936,7 +950,7 @@ def after_locked(unit: str, entries: dict) -> int:
     while True:
         asked = time.monotonic()
         try:
-            deps = settled()
+            deps = settled(patient=bool(failed_here(list(entries.values()))))
             break
         except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):      # in a running system; `main` logs why
             if time.monotonic() - begun >= BUSY_WAIT:       # what this update loaded is not known
@@ -948,15 +962,19 @@ def after_locked(unit: str, entries: dict) -> int:
         time.sleep(5)
     new = loaded(deps)
     now = next((d for d in deps if d.get("booted") is True), None) or running_then(note)
-    if entries.get(digest(new), {}).get("by") == OLDER and not older(new, now):
+    e = entries.get(digest(new), {})
+    seen = new | {"version": e.get("version"), "container-image-reference": e.get("image")} if e and not new.get("version") else new      # bootc, with local changes
+    if e.get("by") == OLDER and not older(seen, now):
         del entries[digest(new)]                            # this PC went back meanwhile; `record` takes it off the list when it runs
-    if digest(new) and digest(new) != was and digest(new) not in entries and older(new, now):
-        entries[digest(new)] = note_older(new, now, entries)
+    if note and digest(new) and digest(new) != was and digest(new) not in entries and older(new, now):       # no note: perhaps a person loaded it
+        entries[digest(new)] = note_older(new, now)
     if digest(new) not in entries:
         if deps:                                            # [] at a shutdown: perhaps nobody could be asked
             forget_still()
+        if new is not None and digest(new) != was:
+            forget_older()
         return 0
-    again = still(new, still_note())
+    again = still(new, still_note(), now)
     if again is not None:                                   # an earlier update of this start loaded it; what that one replaced is in its note
         was, info = "", again.get("info") or (info if was != digest(new) else None)
     if was == digest(new):

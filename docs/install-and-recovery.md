@@ -675,7 +675,8 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   ever, so somebody who can change what the address names could otherwise bring back a version whose flaws are known. If an
   update brings one, TGOS removes it, tells you at the next login, and `ujust tgos-updates status` names it. If the version you run was taken
   back, [the page for releases](https://github.com/mattgrass2001-bit/tgos/releases) says so. A new version with a higher number then comes like every
-  update. You need not wait for it: `ujust tgos-updates back`, or `sudo bootc upgrade` and a restart if the older version is no longer on the PC.
+  update. A PC that has loaded the bad version but not started it yet starts it at the next
+  restart; `sudo rpm-ostree cleanup -p` before the restart avoids that. You need not wait for the new version: `ujust tgos-updates back`, or `sudo bootc upgrade` and a restart if the older version is no longer on the PC.
 - **When the project gives an older version back to all PCs**, because a new one was bad, a PC with 0.1.10 or an earlier version gets it the next day like an
   update. Two kinds of PC need a hand. One that has already loaded the bad version but not restarted starts it once; run
   `sudo rpm-ostree cleanup -p` before restarting, which removes the loaded update. One with local rpm-ostree changes (see
