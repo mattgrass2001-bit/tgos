@@ -76,14 +76,16 @@ def main(argv: list[str] | None = None, now: datetime.datetime | None = None) ->
             else:
                 print(f"{line}. NEWER: {today['version']} (kernel {today['kernel']}, {age(today)}), {today['digest']}")
                 newer = True
-                if kernel.number(today["kernel"]) == kernel.number(pinned["kernel"]):
-                    print("  the kernel has the same version; other packages can still bring repairs")
+                if today["kernel"] == pinned["kernel"]:
+                    print("  the kernel is the same; other packages can still bring repairs")
+                elif kernel.number(today["kernel"]) == kernel.number(pinned["kernel"]):
+                    print("  the kernel is another build of the same version; what Bazzite changed in it stands in no record of the kernel project")
                 elif records:
                     count = repaired(records, pinned["kernel"], today["kernel"])
                     print(f"  its kernel repairs {count.total()} published flaws: " + ", ".join(f"{count[g]} in the group \"{g}\"" for g in kernel.GROUPS))
             if (coming := about(registry, "testing"))["kernel"] != today["kernel"]:
                 print(f"  Bazzite's `testing` ({coming['version']}) has kernel {coming['kernel']}")
-    except (OSError, ValueError, KeyError, SystemExit) as e:
+    except (Exception, SystemExit) as e:                                         # whatever goes wrong must not look like exit status 1, "there is a newer one"
         print(f"base-news: {type(e).__name__}: {e}", file=sys.stderr)
         return 2
     return int(newer)

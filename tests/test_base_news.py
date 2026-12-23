@@ -1,5 +1,6 @@
 """tools/base-news.py: is there a newer Bazzite than the pinned base (E-549)?"""
 import datetime
+import http.client
 import importlib.util
 import io
 import json
@@ -13,6 +14,7 @@ spec.loader.exec_module(bn)
 
 NOW = datetime.datetime(2026, 12, 28, 12, tzinfo=datetime.UTC)
 IMAGES = {"old": ("45.20261214", "2026-12-14T04:00:00Z", "7.3.7-ogc1.1.fc45.x86_64"), "now": ("45.20261221", "2026-12-21T04:44:46Z", "7.3.9-ogc1.1.fc45.x86_64"), "new": ("45.20261228", "2026-12-28T04:44:46Z", "7.3.10-ogc1.1.fc45.x86_64"),
+          "packages": ("45.20261222", "2026-12-22T04:44:46Z", "7.3.9-ogc1.1.fc45.x86_64"), "no zone": ("45.20261222", "2026-12-22T04:44:46", "7.3.9-ogc1.1.fc45.x86_64"),
           "rebuilt": ("45.20261222", "2026-12-22T04:44:46Z", "7.3.9-ogc2.1.fc45.x86_64")}
 
 
@@ -20,7 +22,7 @@ class Answer(io.BytesIO):
     headers: dict = {}
 
 
-def registry(stable: str, testing: str = "", broken: bool = False):
+def registry(stable: str, testing: str = "", broken: Exception | None = None, labels: bool = True):
     """The pinned digest is the image `now`; `stable` names STABLE, and `testing` the same unless said otherwise."""
     class Fake:
         def __init__(self, repo):
@@ -28,12 +30,14 @@ def registry(stable: str, testing: str = "", broken: bool = False):
 
         def open(self, kind, name):
             if broken:
-                raise OSError("no network")
+                raise broken
             if kind == "manifests":
                 image = {"stable": stable, "testing": testing or stable}.get(name, "now")
                 answer = Answer(json.dumps({"config": {"digest": image}, "layers": []}).encode())
                 answer.headers = {"Docker-Content-Digest": PINNED if image == "now" else f"sha256:{image}"}
                 return answer
+            if not labels:
+                return Answer(b'{"config": {"Labels": null}}')
             version, made, kernel = IMAGES[name]
             return Answer(json.dumps({"config": {"Labels": {"org.opencontainers.image.version": version, "org.opencontainers.image.created": made, "ostree.linux": kernel}}}).encode())
     return Fake
@@ -82,14 +86,18 @@ def test_a_newer_one_and_what_its_kernel_repairs(ask, tmp_path):
 
 def test_the_same_kernel_and_an_older_image(ask, tmp_path):
     code, said, _ = ask("rebuilt", "--records", str(tmp_path))
-    assert code == 1 and "the kernel has the same version; other packages can still bring repairs" in said
+    assert code == 1 and "another build of the same version" in said and "repairs" not in said
+    code, said, _ = ask("packages")
+    assert code == 1 and "the kernel is the same; other packages can still bring repairs" in said
     code, said, _ = ask("old")
     assert code == 1 and "`stable` names an older image today: 45.20261214" in said and "NEWER" not in said
 
 
 def test_without_an_answer_it_says_so(ask, tmp_path):
-    code, _, wrong = ask("now", broken=True)
-    assert code == 2 and "no network" in wrong
+    for broken in (OSError("no network"), http.client.IncompleteRead(b"{"), json.JSONDecodeError("cut off", "", 0)):
+        code, _, wrong = ask("now", broken=broken)
+        assert code == 2 and type(broken).__name__ in wrong
+    assert ask("now", labels=False)[0] == 2 and ask("no zone")[0] == 2             # not 1, which says that there is a newer one
     code, _, wrong = ask("new", "--records", str(tmp_path))
     assert code == 2 and "has no records" in wrong
 
