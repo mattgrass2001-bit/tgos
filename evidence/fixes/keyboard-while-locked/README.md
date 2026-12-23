@@ -16,7 +16,7 @@ While the PC is locked, new devices wait, except keyboards, mice and hubs ([E-55
 
 | What | Level | How |
 |---|---|---|
-| Which devices are named: a new keyboard, two of them, one without a name; not a mouse, a headset, a disk, a keyboard from before, also at another port. The message: once, only for the person at the screen, only within five minutes, and no name can change its form | UNIT, 16 tests. All 32 planted faults are noticed | `tests/test_devices_while_locked.py`, `tests/test_keyboard_notice.py` |
+| Which devices are named: a new keyboard, two of them, one without a name; not a mouse, a headset, a disk, a keyboard from before, also at another port. The message: once, only for the person at the screen, only within five minutes, and no name can change its form | UNIT, 19 tests. All 32 planted faults are noticed | `tests/test_devices_while_locked.py`, `tests/test_keyboard_notice.py` |
 | @@SEEN604@@ |
 
 **[UNTESTED]** on a PC, with a real keyboard, and with a device that types by itself.
