@@ -302,38 +302,55 @@ class DeadScreen:
 
 
 class StoppedWalk:
-    """A PC whose update has files without fs-verity (KI-232). REQUIRES: whether its start asks for it, by what the mark is. AS_IT_CAME: where the walk is held, if not where the case holds it."""
+    """A PC whose update has files without fs-verity (KI-232), with the names that they have in the build of E-413. REQUIRES: whether its start asks for it, by what the mark is. AS_IT_CAME: where
+    the walk is held, if not where the case holds it. LETTER: what the kernel says of the walk's process, when it is held and when the update is loaded. BESIDE: whether the walk and its timer run while the case makes a state."""
     MARK = base64.b64encode(ec.AS_A_STOPPED_WALK_LEFT_IT.encode()).decode()
     NAMES = "b5240572", "a8cf130c", "ed248c6c", "ec4246ea", "c5f16593"
 
     def __init__(self, **change):
         self.requires, self.as_it_came, self.waits, self.swap, self.there = (lambda mark: mark == "marked"), "", True, "/dev/zram0 partition 3014652 0 100", [True] * 5
-        self.asks, self.held, self.reached = False, "", "g"
+        self.asks, self.held, self.reached, self.letter, self.beside, self.loads, self.takes = False, "", "g", "T", "inactive\ninactive", True, True
         vars(self).update(change)
 
     def ssh(self, command):
         if command == "cat /proc/swaps":
             return 0, self.swap
+        if "is-active tgos-verity-migrate" in command:
+            assert "for u in timer path service; do sudo systemctl stop tgos-verity-migrate.$u; done" in command and "set ex-integrity.fsverity maybe" in command
+            return 0, "Failed to stop tgos-verity-migrate.path: Unit tgos-verity-migrate.path not loaded.\n" + self.beside
+        if "sudo bootc switch" in command and not self.loads:
+            return 0, "error: no room"
+        assert "/etc/lab-black-box.sh" not in command, "the box would end the wait that the case looks for"
         if self.MARK not in command:
             return None
         upto, how, mark, *files = command.split("sudo python3 -I - ")[1].split()
         if upto == "pause":
+            assert float(files.pop()) >= 1500
             self.held = self.as_it_came or f"{int(float(how) * 65536):04x}"
         self.reached = self.held if upto in ("pause", "as-it-is") else upto
         self.there = [name < self.reached for name in self.NAMES]
-        for f in files:
+        for f in files if self.takes else ():
             self.there[{ec.FOR_UDEVD: 2, ec.FOR_EMERGENCY: 3, ec.FOR_SYSTEMD: 4}[f]] = how == "with"
         self.asks = self.requires(mark)
-        return 0, "; ".join(f"/usr/lib/x is {name}, {'has fs-verity' if there else 'has none'}" for name, there in zip(self.NAMES, self.there))
+        left = max(0, int((1 - int(self.reached.ljust(4, "0"), 16) / 65536) * 172252)) if self.reached < "g" else len(files) * (how == "without")
+        return 0, ("; ".join(f"/usr/lib/x is {name}, {'has fs-verity' if there else 'has none'}" for name, there in zip(self.NAMES, self.there))
+                   + f"\nwithout fs-verity: {left} of 172252 files, the first {self.reached}; the newest image: enabled, not marked; the walk: {self.letter[-1 if upto == 'as-it-is' else 0]}; not possible: []")
 
     def watched(self):
-        if self.asks and not self.there[0]:
-            return "Kernel panic after 5 s; waited for: no device"
-        if self.asks and self.reached < "bf":
-            return "neither login nor emergency shell after 330 s; waited for: no device"
+        """What the build of E-413 did (evidence/fixes/zram-wait/)."""
         udevd, emergency, rules = self.there[2:]
-        waits = self.asks and (not rules or not udevd and not emergency) and self.waits
-        return "login after 20 s; waited for: " + ("dev-ttyS0.device 6 s, dev-zram0.device 88 s" if waits else "dev-zram0.device 7 s")
+        waited = "dev-ttyS0.device 6 s, dev-zram0.device 88 s" if self.waits else "no device"
+        if not self.asks or self.reached == "g" and all(self.there) or "fe" <= self.reached < "g":
+            return "login after 35 s; waited for: dev-zram0.device 7 s"
+        if self.reached < "b0" or "f0" <= self.reached < "g":
+            return "login after 195 s, at start 5; waited for: no device"
+        if self.reached < "b5":
+            return "Kernel panic after 16 s; waited for: no device"
+        if self.reached < "bf":
+            return "neither login nor emergency shell after 720 s; waited for: no device"
+        if emergency:
+            return f"{ec.EMERGENCY} after 109 s; waited for: " + (waited if udevd else "no device")
+        return "neither login nor emergency shell after 720 s; waited for: " + waited
 
 
 class Dry(ec.Edge):
@@ -610,8 +627,13 @@ class Dry(ec.Edge):
         self.restart()
 
     def restart_and_watch(self, seconds):
+        assert seconds >= 300                                                     # a start that waits needs 90 s, and a good one with a slow disk is no failure
         self.restart()
-        return self.disks.watched() if hasattr(self.disks, "watched") else "login after 20 s; waited for: no device"
+        said = self.disks.watched() if hasattr(self.disks, "watched") else "login after 20 s; waited for: no device"
+        if ", at start" in said:                                                  # after a few starts the version before is chosen
+            self.last, self.now = self.now, self.last
+            self.next = self.now
+        return said
 
     def restart_and_look(self, old):
         self.lines, self.switched = "2" if self.switched else "1", False         # ostree's own unit stops only when an update is loaded
@@ -637,6 +659,7 @@ class Dry(ec.Edge):
         return "restarted" if self.again_now and self.ends == "system" and not self.r.good else self.ends
 
     def revert(self, snapshot):
+        self.asked.append(("revert", snapshot))
         self.now = self.next = self.last = "older"
 
     def running(self):
@@ -2963,20 +2986,49 @@ def test_a_restart_after_a_hanging_report_that_is_taken_for_a_crash_does_not_pas
     assert v.r.bad == 1
 
 
+STOPPED = "a-start-whose-files-have-no-fs-verity-yet", "a-start-after-a-walk-that-stopped", "an-update-during-the-first-walk"
+AS_BEFORE = {"requires": lambda mark: True}                                                    # as before D-214
+
+
 @pytest.mark.parametrize("name, change, bad", [
-    ("a-start-whose-files-have-no-fs-verity-yet", {}, 0),
-    ("a-start-whose-files-have-no-fs-verity-yet", {"waits": False}, 6),                       # nobody waits: c0 (twice), d0, e0, and the two rounds in which only single files are without
-    ("a-start-after-a-walk-that-stopped", {"requires": lambda mark: True}, 2),                # as before D-214
-    ("a-start-after-a-walk-that-stopped", {"swap": ""}, 2),
-    ("an-update-during-the-first-walk", {}, 0),
-    ("an-update-during-the-first-walk", {"requires": lambda mark: True}, 14),
-    ("an-update-during-the-first-walk", {"requires": lambda mark: True, "as_it_came": "80"}, 14),
-    ("an-update-during-the-first-walk", {"requires": lambda mark: True, "as_it_came": "f0"}, 0)])
+    (STOPPED[0], {}, 0),
+    (STOPPED[0], {"waits": False}, 6),
+    (STOPPED[0], {"requires": lambda mark: False}, 11),                                 # every start is well
+    (STOPPED[0], {"beside": "inactive\nactive"}, 13), (STOPPED[0], {"beside": ""}, 13), (STOPPED[0], {"beside": "active\ninactive"}, 13),
+    (STOPPED[1], {}, 0),
+    (STOPPED[1], AS_BEFORE, 3),
+    (STOPPED[1], {"swap": ""}, 3),
+    (STOPPED[1], {"takes": False}, 2),                                                         # the files have fs-verity after all, so nothing was tried
+    (STOPPED[1], {"beside": "active\ninactive"}, 3),
+    (STOPPED[2], {}, 0),
+    (STOPPED[2], AS_BEFORE, 14),
+    *((STOPPED[2], AS_BEFORE | {"as_it_came": x}, 14) for x in ("80", "b0", "b8", "f0")),      # no wait in these, and no login of the update
+    (STOPPED[2], {"letter": "-"}, 14), (STOPPED[2], {"letter": "S"}, 14), (STOPPED[2], {"letter": "TS"}, 14), (STOPPED[2], {"as_it_came": "g"}, 14)])
 def test_the_cases_of_the_stopped_walk_see_a_start_that_waits(name, change, bad, tmp_path):
     v = Dry(tmp_path)
     v.disks, v.rounds = StoppedWalk(**change), 14
     ec.CASES[name][0](v)
-    assert v.r.bad == bad and v.r.good >= (0 if bad == 14 else 1)
+    assert v.r.bad == bad and v.r.good >= 1
+    assert {x[1] for x in v.asked if x[0] == "revert"} == {"installed"}                          # in the other snapshot the walk has been through
+
+
+@pytest.mark.parametrize("name", STOPPED)
+def test_an_update_that_is_not_loaded_ends_the_case(name, tmp_path):
+    v = Dry(tmp_path)
+    v.disks = StoppedWalk(loads=False)
+    with pytest.raises(ec.Failed, match="without the update"):
+        ec.CASES[name][0](v)
+    assert v.r.bad == 1
+
+
+@pytest.mark.parametrize("said, runs, ended", [
+    ("login after 35 s; waited for: no device", "good", ec.UPDATE_RUNS), ("login after 195 s, at start 5; waited for: no device", "older", ec.OLDER_RUNS),
+    ("login after 35 s; waited for: no device", "older", "a login, but *older"), ("login after 95 s, at start 2; waited for: no device", "good", "a login, but *good"),
+    ("Kernel panic after 16 s; waited for: no device", "older", "Kernel panic"), ("neither login nor emergency shell after 720 s, and no new start; waited for: no device", "older", "neither login nor emergency shell")])
+def test_a_login_of_the_version_before_is_not_one_of_the_update(said, runs, ended, tmp_path):
+    v = Dry(tmp_path)
+    v.now = v.next = runs
+    assert ec.how_it_ended(v, said) == ended
 
 
 WELL = """BdsDxe: starting Boot0004
@@ -2989,36 +3041,60 @@ Kernel 7.3.9-ogc1.1.fc45.x86_64 on x86_64 (ttyS0)
 tgos-lab login: """
 
 
+WAITS = WELL.split("[  OK")[0].replace("(6s", "(1min 28s")
+
+
 @pytest.mark.parametrize("console, came, waited, long", [
-    (WELL, "login", "dev-zram0.device 6 s, dev-ttyS0.device 7 s", False),
-    (WELL.replace("] Job", "] Job dev-zram0.device/start running (1min 2s / 1min 30s)\n] Job", 1).replace("(6s", "(1min 28s"), "login", "dev-zram0.device 88 s, dev-ttyS0.device 7 s", True),
-    (WELL.replace("(6s / 1min 30s)", "(14min 31s / 15min)").split("[  OK")[0], "neither login nor emergency shell", "dev-zram0.device 871 s, dev-ttyS0.device 7 s", True),
-    (WELL.replace("(6s", "(1min").split("[  OK")[0] + "You are in emergency mode. After logging in", "You are in emergency mode", "dev-zram0.device 60 s, dev-ttyS0.device 7 s", True),
-    (WELL.replace("zram0", "ttyS1").replace("(6s", "(1min 28s"), "login", "dev-ttyS1.device 88 s, dev-ttyS0.device 7 s", False),
-    (WELL.replace("(6s", "(1min 28s").split("[  OK")[0] + "BdsDxe: loading Boot0004\n" + WELL, "login", "dev-zram0.device 88 s, dev-ttyS0.device 7 s", True),
-    (WELL.split("] Job")[0] + "tgos-lab login: ", "login", "no device", False)])
+    ({2: WELL}, "login", "dev-zram0.device 6 s, dev-ttyS0.device 7 s", False),
+    ({2: WELL.split("[  OK")[0], 41: WELL.split("7s / 1min 30s)")[1]}, "login", "dev-zram0.device 6 s, dev-ttyS0.device 7 s", False),
+    ({2: WELL.replace("] Job", "] Job dev-zram0.device/start running (1min 2s / 1min 30s)\n] Job", 1).replace("(6s", "(1min 28s")}, "login", "dev-zram0.device 88 s, dev-ttyS0.device 7 s", True),
+    ({2: WAITS + "\n] Job dev-zram0.device/start running (3s / 1min 30s)\ntgos-lab login: "}, "login", "dev-zram0.device 88 s, dev-ttyS0.device 7 s", True),      # it waits for it twice
+    ({2: WELL.split("[  OK")[0], 60: "] Job dev-zram0.device/start running (59s / 1min 30s)\ntgos-lab login: "}, "login", "dev-zram0.device 59 s, dev-ttyS0.device 7 s", False),
+    ({2: WELL.replace("(6s / 1min 30s)", "(14min 31s / 15min)").split("[  OK")[0]}, "neither login nor emergency shell", "dev-zram0.device 871 s, dev-ttyS0.device 7 s", True),
+    ({2: WELL.replace("(6s", "(1min").split("[  OK")[0], 90: "You are in emergency mode. After logging in"}, "You are in emergency mode", "dev-zram0.device 60 s, dev-ttyS0.device 7 s", True),
+    ({2: WELL.replace("zram0", "ttyS1").replace("(6s", "(1min 28s")}, "login", "dev-ttyS1.device 88 s, dev-ttyS0.device 7 s", False),
+    ({2: WAITS, 110: "BdsDxe: loading Boot0004\n" + WELL}, "login", "dev-zram0.device 88 s, dev-ttyS0.device 7 s", True),                                       # the wait is in the first of two starts
+    ({2: WELL.split("] Job")[0], 14: "[    4.3] Kernel panic - not syncing: Attempted to kill init!"}, "Kernel panic", "no device", False),
+    ({2: WELL.split("] Job")[0] + "tgos-lab login: "}, "login", "no device", False),
+    ({}, "neither login nor emergency shell", "no device", False)])
 def test_the_console_says_how_a_start_went(console, came, waited, long, tmp_path, monkeypatch):
-    """What `restart_and_watch` reads is what `console` makes of the serial line, which keeps no blank at the end: a login prompt has to be found there."""
-    now = iter(range(0, 100000, 10))
-    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
-    monkeypatch.setattr(ec.time, "time", lambda: next(now))
-    v = Dry(tmp_path)
-    serial = tmp_path / "logs/serial.log"
-    serial.write_text("the start before\ntgos-lab login: ")
-    v.ssh = lambda command, *a, **kw: serial.write_text(serial.read_text() + "\x1b[0;1;31m" + console.replace("] Job", "]\x1b[0m Job", 1)) and (0, "")
+    """What `restart_and_watch` reads is what `console` makes of the serial line, which keeps no blank at the end: a login prompt has to be found there. CONSOLE: what comes when, in seconds after
+    the restart. The log keeps what earlier starts said."""
+    clock, v = [1000.0], Dry(tmp_path)
+    serial, due = tmp_path / "logs/serial.log", {}
+    serial.write_text("BdsDxe: starting Boot0004\n] Job dev-zram0.device/start running (1min 11s / 1min 30s)\ntgos-lab login: ")
+
+    def sleep(seconds):
+        clock[0] += seconds
+        for at in [x for x in due if x <= clock[0]]:
+            serial.write_text(serial.read_text() + "\x1b[0;1;31m" + due.pop(at).replace("] Job", "]\x1b[0m Job", 1))
+    monkeypatch.setattr(ec.time, "sleep", sleep)
+    monkeypatch.setattr(ec.time, "time", lambda: clock[0])
+    v.ssh = lambda command, *a, **kw: (0, "") if due.update({clock[0] + at: text + "\n" for at, text in console.items()} if command == "sudo systemctl reboot" else {}) is None else None
     said = ec.Edge.restart_and_watch(v, 200)
-    assert said.startswith(came + " after ") and said.endswith("waited for: " + waited) and ec.waits(said) == long and (", at start 2;" in said) == (console.count("starting") == 2)
+    starts = sum(x.count("starting") for x in console.values())
+    assert said.startswith(came + " after ") and said.endswith("waited for: " + waited) and ec.waits(said) == long and (", at start 2;" in said) == (starts == 2) and (", and no new start" in said) == (not starts)
+    assert not due and (came == "login" or clock[0] < 1330)
+    assert len(v.starts(2)) == starts and all(len(x.splitlines()) <= 2 for x in v.starts(2))
+
+
+def test_a_slower_vm_may_wait_longer(monkeypatch):
+    monkeypatch.setattr(ec, "SLOWER", 10)
+    assert not ec.waits("login after 330 s; waited for: dev-zram0.device 70 s") and ec.waits("login after 1300 s; waited for: dev-zram0.device 880 s")
 
 
 def test_a_pc_that_says_nothing_of_the_five_files_ends_the_case(tmp_path):
     v = Dry(tmp_path)
-    with pytest.raises(ec.Failed, match="no answer about the five files"):
+    with pytest.raises(ec.Failed, match="without the update|no answer about the five files"):
         ec.CASES["a-start-whose-files-have-no-fs-verity-yet"][0](v)
+    with pytest.raises(ec.Failed, match="no answer about the five files"):
+        ec.lacks("; ".join(["/usr/lib/x is b5240572, has fs-verity"] * 4))
 
 
 def stopped_walk(tmp_path, *words):
     """AS_A_STOPPED_WALK_LEFT_IT on a made-up repository. fs-verity belongs to a file's inode, so a list of inodes stands for it. The walk that goes on gives one file more at each look."""
     top, deployments, verity = tmp_path / "objects", tmp_path / "deploy", tmp_path / "verity"
+    walk = subprocess.Popen(["sleep", "100"]) if words[0] == "pause" else None
     code = ec.AS_A_STOPPED_WALK_LEFT_IT
     for real, here in (("/sysroot/ostree/repo/objects", top), ("/sysroot/ostree/deploy/default/deploy", deployments), ("/usr/libexec/tgos/tgos-verity-migrate", REPO / "image/files/usr/libexec/tgos/tgos-verity-migrate")):
         assert real in code
@@ -3039,13 +3115,21 @@ def goes_on(seconds):
     kept.write_text(kept.read_text() + str(next(i for _, i in objects if str(i) not in kept.read_text().split())) + " ")
 time.sleep = goes_on
 def systemctl(argv, **kw):
-    assert argv in (["systemctl", "kill", "--signal=SIGSTOP", "tgos-verity-migrate.service"], ["sync"]) or argv[0] == "cp", argv
-    print(*argv) if argv[0] == "systemctl" else really(argv, **kw)
+    if argv == ["systemctl", "show", "-P", "MainPID", "tgos-verity-migrate.service"]:
+        return really(["echo", "{walk.pid if walk else 0}"], **kw)
+    if argv == ["systemctl", "kill", "--signal=SIGSTOP", "tgos-verity-migrate.service"]:
+        print(*argv)
+        return really(["kill", "-STOP", "{walk.pid if walk else 0}"], **kw)
+    assert argv == ["sync"] or argv[0] == "cp", argv
+    return really(argv, **kw)
 really, subprocess.run = subprocess.run, systemctl
 """
     assert code.count("loader.exec_module(walk)\n") == 1
     code = code.replace("loader.exec_module(walk)\n", "loader.exec_module(walk)\n" + stand_in)
     done = subprocess.run([sys.executable, "-I", "-", *words], input=code, capture_output=True, text=True)
+    if walk:
+        walk.kill()
+        walk.wait()
     assert done.returncode == 0, done.stderr
     return done.stdout
 
@@ -3074,12 +3158,16 @@ def test_an_update_gets_the_state_of_a_stopped_walk(tmp_path):
     assert not os.stat(new / ".ostree.cfs").st_mode & 0o1000
     said = stopped_walk(tmp_path, "as-it-is", "with", "not-marked")
     assert f"{len(left)} of 400 files, the first {left[0][:8]}" in said and says(True, True, False, False, False) in said and "systemctl" not in said
-    said = stopped_walk(tmp_path, "pause", "0.6", "not-marked")
-    assert "systemctl kill --signal=SIGSTOP" in said and "without fs-verity: 161 of 400 files" in said                  # it looks at every second file
+    assert "not marked; the walk: -;" in said and not ec.the_walk_is_held(said)
+    said = stopped_walk(tmp_path, "pause", "0.6", "not-marked", "1500")
+    assert "systemctl kill --signal=SIGSTOP" in said and "without fs-verity: 161 of 400 files" in said and ec.the_walk_is_held(said)      # it looks at every second file
+    with pytest.raises(AssertionError, match="the walk does not come to 0.9 of the files"):
+        stopped_walk(tmp_path, "pause", "0.9", "not-marked", "0")
     left = sorted(names)[239:]
     said = stopped_walk(tmp_path, "80", "with", "marked", ec.FOR_SYSTEMD)
     assert says(True, True, False, False, True) in said and f"{len(left) - 1} of 400 files" in said and ec.lacks(said) == [False, False, True, True, False]
     assert os.stat(new / ".ostree.cfs").st_mode & 0o1000 and not os.stat(old / ".ostree.cfs").st_mode & 0o1000
+    assert "the newest image: enabled, marked;" in said.replace("missing", "enabled") and ", marked;" in stopped_walk(tmp_path, "as-it-is", "with", "not-marked")     # what it is, not what was asked for
 
 
 @pytest.mark.parametrize("files, first, without", [([ec.FOR_SYSTEMD], "c", [4]), ([ec.FOR_UDEVD], "e", [2]), ([ec.FOR_UDEVD, ec.FOR_EMERGENCY], "d", [2, 3])])
