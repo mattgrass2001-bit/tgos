@@ -6,6 +6,7 @@ import json
 import os
 import random
 import re
+import shutil
 import socket
 from pathlib import Path
 
@@ -229,6 +230,7 @@ def pc(tmp_path, monkeypatch):
     monkeypatch.setattr(uw, "HID", tmp_path / "hid")
     monkeypatch.setattr(uw, "PLAIN", tmp_path / "ignore_special_drivers")
     monkeypatch.setattr(uw, "STATE", tmp_path / "run/state")
+    monkeypatch.setattr(uw, "KEYBOARDS", tmp_path / "run/keyboards")
     monkeypatch.setattr(uw, "write", k.write)
     monkeypatch.setattr(uw, "which", lambda one: (one.name, int(uw.read(one / "number") or 0)))
     monkeypatch.setattr(uw.time, "sleep", lambda seconds: None)
@@ -316,6 +318,74 @@ def test_a_keyboard_that_came_in_the_sleep_starts_again_with_the_plain_driver(pc
     pc.plug("1-1", KEYS)
     pc.close_at_once()
     assert pc.hids() == {"1-1:1.0": "hid-generic"} and set(pc.drivers().values()) == {"usbhid"}
+
+
+ALL_KEYS = "1000000000007 ff9f207ac14057ff febeffdfffefffff fffffffffffffffe"                       # /sys/.../capabilities/key of a keyboard, and of the buttons of a mouse and of a headset
+MOUSE_BUTTONS, VOLUME = "ff0000 0 0 0 0", "c000000000000 0"
+
+
+def types(pc, name: str, keys: str):
+    """The kernel has made an input device of this HID device, with these keys."""
+    of = next((pc.root / "devices" / f"{name}:1.0").glob("0003:*")) / "input/input7/capabilities"
+    pc.no_hid = lambda i, remove=type(pc).no_hid: ([shutil.rmtree(h / "input", ignore_errors=True) for h in i.glob("0003:*")], remove(pc, i))
+    of.mkdir(parents=True)
+    (of / "key").write_text(keys + "\n")
+
+
+def told(pc) -> list:
+    return uw.KEYBOARDS.read_text().splitlines() if uw.KEYBOARDS.exists() else []
+
+
+def test_a_keyboard_that_came_while_the_pc_was_locked_is_named_at_the_unlocking(pc, capsys):
+    pc.plug("1-1", KEYS, says=b"the keyboard of the house", product="House")
+    types(pc, "1-1", ALL_KEYS)
+    pc.door.close()
+    pc.plug("1-2", KEYS, says=b"new", product="Keys <b>of a stranger</b>\u202e\x07 with a name that does not come to an end")
+    pc.plug("1-3", KEYS, says=b"a mouse", product="Mouse")
+    pc.plug("1-4", KEYS, says=b"a headset", product="Headset")
+    pc.plug("1-5", DISK, product="Disk")
+    pc.door.look()
+    for name, keys in (("1-2", ALL_KEYS), ("1-3", MOUSE_BUTTONS), ("1-4", VOLUME)):
+        types(pc, name, keys)
+    assert told(pc) == [] and pc.hids()["1-2:1.0"] == "hid-generic"
+    pc.door.open()
+    assert told(pc) == ["Keys <b>of a stranger</b> with a name th"] and "can type: Keys <b>" in capsys.readouterr().out
+    uw.KEYBOARDS.unlink()
+    pc.door.close()                                                               # known now, also at another port
+    pc.pull("1-2")
+    pc.plug("1-6", KEYS, says=b"new", product="Keys")
+    pc.door.look()
+    types(pc, "1-6", ALL_KEYS)
+    pc.door.open()
+    assert not uw.KEYBOARDS.exists()
+
+
+@pytest.mark.parametrize("keys, can", [(ALL_KEYS, True), ("10000", True), ("4000000000000", True), ("1 0", False), ("0", False), ("", False), (MOUSE_BUTTONS, False), (VOLUME, False), ("8000 3fe", False)])
+def test_what_can_type(pc, keys, can):
+    """One letter is enough. Digits, volume keys and mouse buttons are none."""
+    assert {key for key in range(256) if uw.LETTERS >> key & 1} == {*range(16, 26), *range(30, 39), *range(44, 51)}         # 26: linux/input-event-codes.h
+    pc.plug("1-1", KEYS)
+    types(pc, "1-1", keys)
+    assert uw.can_type(pc.root / "devices/1-1") == can
+
+
+def test_two_new_keyboards_and_one_without_a_name(pc):
+    pc.door.close()
+    for name, product in (("1-1", " \n"), ("1-2", "Second")):
+        pc.plug(name, KEYS, says=name.encode(), product=product)
+        pc.door.look()
+        types(pc, name, ALL_KEYS)
+    pc.door.open()
+    assert told(pc) == ["without a name", "Second"] and [p.name for p in uw.KEYBOARDS.parent.iterdir() if "new" in p.name] == []
+
+
+def test_a_keyboard_that_was_there_at_the_start_of_the_pc_is_not_named(pc):
+    pc.plug("1-1", KEYS)
+    types(pc, "1-1", ALL_KEYS)
+    pc.door.remember()
+    pc.close_at_once()
+    pc.door.open()
+    assert told(pc) == []
 
 
 def test_whoever_wants_the_plain_driver_for_good_keeps_it(pc):

@@ -120,6 +120,8 @@ ln -sfn ../tgos-controller-activity.service /usr/lib/systemd/user/graphical-sess
 ln -sfn ../tgos-desktop-vram.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-desktop-vram.service
 ln -sfn ../tgos-game-watch.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-game-watch.service
 ln -sfn ../tgos-crash-notice.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-crash-notice.service
+ln -sfn ../tgos-keyboard-notice.path /usr/lib/systemd/user/graphical-session.target.wants/tgos-keyboard-notice.path
+ln -sfn ../tgos-keyboard-notice.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-keyboard-notice.service
 # Unit syntax check: fail only on diagnostics about our own unit files. (/run is a tmpfs during this RUN step, so
 # the state systemd-analyze leaves in /run never reaches the image; bootc lint: nonempty-run-tmp.)
 systemd-analyze verify --man=no /usr/lib/systemd/system/tgos-*.service /usr/lib/systemd/system/tgos-*.{timer,path} >"$REPORT_DIR/systemd-analyze-verify.txt" 2>&1 \

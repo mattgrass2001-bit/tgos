@@ -1,0 +1,9 @@
+[Unit]
+Description=TGOS: wait for news of a keyboard that was plugged in while the PC was locked (D-303)
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# Static user unit, linked into graphical-session.target.wants by the image build. tgos-devices-while-locked writes the file at the unlocking.
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Path]
+PathChanged=/run/tgos-devices/keyboards

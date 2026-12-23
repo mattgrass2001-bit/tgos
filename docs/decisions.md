@@ -232,6 +232,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-275](#d-275) | SD cards, devices in the card slot, memory sticks and FireWire devices that are plugged in while the PC is locked wait too | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-276](#d-276) | While the PC is locked the kernel asks no empty card reader or DVD drive for a new card or disc | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-277](#d-277) | input-remapper's helper of root opens only pipes that belong to the person, and writes no file; `pkexec` runs only the two commands that the window needs | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
+| [D-303](#d-303) | A keyboard that was plugged in while the PC was locked is named in a message after the unlocking | accepted for the version after 0.1.10; @@LEVEL604S@@ | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -7163,6 +7164,23 @@ does (2026-12-22)**
 - **Consequences:** another program of the same person can still talk to the helper, through the window's pipes or, when the window is gone, through its own, and read any keyboard that way. Only input-remapper can close that, by asking who talks to it. The helper ends 15 minutes after it has found its pipes, or up to a minute later while it reads; until it finds them it waits. The advice stays: do not leave the
   window open while you type a password. When the window starts its helper again after the 15 minutes, it asks for the password again. Where `/run/user/<number>` is missing the window does not start; systemd makes it at each login.
 - **Evidence:** E-557, [record](../evidence/fixes/remapper-pipes/README.md), `tests/test_remapper_pipes.py`, `tests/test_polkit_check.py`, the VM case `input-remappers-window-and-its-helper-of-root`.
+
+### D-303
+
+**A keyboard that was plugged in while the PC was locked is named in a message after the unlocking (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-604). @@LEVEL604@@; **[UNTESTED]** on a PC and with a real keyboard.
+- **Context:** [D-273](#d-273) lets a new keyboard work at the lock screen, since whoever has only one could not unlock the PC otherwise. Small devices are sold that say they are a keyboard and type what somebody has written into them. Behind the lock screen such a device reaches nothing. It can wait for the unlocking, and then it types
+  in the person's name ([KI-349](known-issues.md)).
+- **Decision:**
+  1. At the unlocking `tgos-devices-while-locked` looks for devices at USB that the kernel can take letters from, and that were not at the PC while it was unlocked. Their names go into a file in `/run`.
+  2. A desktop message for the person at the screen names them, and says to pull out what they did not plug in. It stays until it is closed. Each unlocking is told of once.
+  3. A keyboard that was there before is not named, also not at another port: the ports of a dock can change.
+- **Rejected:** (1) The keyboard works only after a click. Whoever puts a laptop into its dock while it is locked would find the keyboard there dead, every time. (2) A message for each new keyboard, also with the screen open: the person has just plugged it in. (3) A list of trusted keyboards that outlives a start: a copy of one of them would then never be named, and
+  the list would say which devices a person has had.
+- **Consequences:** a laptop that is put into a dock while it is locked shows the message once after each start of the PC. Mice for games often have a keyboard inside for their extra buttons, and are named too.
+- **Limits:** the message comes after the unlocking, and a device that types at once is faster. A device can also pretend to be a mouse at first and a keyboard later, or copy the description of the keyboard that is there. A new keyboard at a wireless receiver that was there before, or over Bluetooth, is not named.
+- **Evidence:** E-604, [record](../evidence/fixes/keyboard-while-locked/README.md), `tests/test_keyboard_notice.py`, `tests/test_devices_while_locked.py`, the VM case `a-keyboard-at-a-locked-pc-is-named-after-the-unlocking`.
 
 ### D-225
 
