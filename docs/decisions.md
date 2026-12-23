@@ -228,7 +228,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-271](#d-271) | An SD card is mounted when the PC is unlocked, not before | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
 | [D-272](#d-272) | Only root and the group `render` use the AI processor | accepted for the version after 0.1.10; UNIT | 2026-12-23 |
 | [D-273](#d-273) | A USB device that is plugged in while the PC is locked waits until it is unlocked, except keyboards, mice and hubs | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
-| [D-274](#d-274) | PCI Express and Thunderbolt devices that are plugged in while the PC is locked wait too, except bridges and USB controllers | accepted for the version after 0.1.10; @@LEVEL553S@@ | 2026-12-23 |
+| [D-274](#d-274) | PCI Express and Thunderbolt devices that are plugged in while the PC is locked wait too, except bridges and USB controllers | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-275](#d-275) | SD cards, devices in the card slot, memory sticks and FireWire devices that are plugged in while the PC is locked wait too | accepted for the version after 0.1.10; @@LEVEL554S@@ | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
@@ -7088,7 +7088,7 @@ does (2026-12-22)**
 
 **PCI Express and Thunderbolt devices that are plugged in while the PC is locked wait too, except bridges and USB controllers (2026-12-23)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-553). @@LEVEL553@@; **[UNTESTED]** on a PC and with Thunderbolt.
+- **Status:** accepted, for the version after 0.1.10 (E-553). Shown in a VM with the whole image (18 of 18 checks) and in a small VM with the base's own kernel (25 of 25); **[UNTESTED]** on a PC and with Thunderbolt.
 - **Context:** [D-273](#d-273) left PCI Express open. A Thunderbolt or USB4 socket carries it, and a new device there reaches 592 drivers ([KI-321](known-issues.md)). `boltd` lets a new device in without a question when the firmware protects the memory with the IOMMU.
 - **Decision:**
   1. While nobody is logged in at the PC's own screen or that screen is locked, `drivers_autoprobe` of the buses `pci` and `thunderbolt` is 0. At the unlocking every device that waited gets its driver.
