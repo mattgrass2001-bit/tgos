@@ -305,7 +305,7 @@ def test_a_value_that_cannot_be_set_back_fails_the_unit_and_leaves_no_store_on(t
 
 @pytest.mark.parametrize("allow", ["no: other store", None])
 def test_a_store_that_somebody_else_switched_on_stays_on(tmp_path, allow):
-    """The owner's own setting on the command line, or a system in which tgos-crash-report did not run."""
+    """This PC's own setting on the command line, or a system in which tgos-crash-report did not run."""
     rc, said, panic, mark, calls = end(tmp_path, "30", "30\n", allow=allow, backend="efi_pstore")
     assert rc == 0 and store_on(tmp_path) and panic.read_text().strip() == "0" and steps(tmp_path) == []
 

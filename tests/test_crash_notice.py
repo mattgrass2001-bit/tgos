@@ -131,14 +131,22 @@ def test_where_this_systems_own_setting_restarts_the_pc_nothing_else_is_said(tmp
     assert notice.stays_stopped(tmp_path / "allow", tmp_path / "panic") is stopped
 
 
-@pytest.mark.parametrize("value, early, stopped", [("30\n", "30\n", True), ("5\n", "30\n", False), ("30\n", None, False)])
-def test_a_login_before_the_health_check_is_told_the_same(tmp_path, value, early, stopped):
-    """Until the check has passed kernel.panic is TGOS's own 30, noted in /run/tgos-panic-restart. Then tgos-panic-restart-end sets it to 0 and arms nothing."""
+@pytest.mark.parametrize("ends_after, then, stopped", [(3, "0\n", True), (3, "30\n", False), (3, "5\n", False), (None, None, False)])
+def test_a_login_before_the_health_check_waits_for_its_end(tmp_path, ends_after, then, stopped):
+    """Until the check has passed kernel.panic is TGOS's own 30, noted in /run/tgos-panic-restart. Then tgos-panic-restart-end puts the system's own setting back and
+    deletes the note. After a failed check it never does (D-135), and a crash goes on restarting the PC."""
     (tmp_path / "allow").write_text("no: 3 starts in a row ended without a shutdown\n")
-    (tmp_path / "panic").write_text(value)
-    if early:
-        (tmp_path / "early").write_text(early)
-    assert notice.stays_stopped(tmp_path / "allow", tmp_path / "panic", tmp_path / "early") is stopped
+    for name in ("panic", "early"):
+        (tmp_path / name).write_text("30\n")
+    slept = []
+
+    def sleep(seconds):
+        slept.append(seconds)
+        if len(slept) == ends_after:
+            (tmp_path / "panic").write_text(then)
+            (tmp_path / "early").unlink()
+    assert notice.stays_stopped(tmp_path / "allow", tmp_path / "panic", tmp_path / "early", sleep) is stopped
+    assert sum(slept) == (ends_after or 120)
     initramfs = (REPO / "image/files/usr/lib/dracut/modules.d/99tgos-pin/tgos-panic-restart.sh").read_text()
     assert f"MARK={notice.EARLY_PANIC}\n" in initramfs and "WAIT=30\n" in initramfs
 
@@ -159,7 +167,7 @@ def test_the_whole_way_from_the_reports_to_the_words(pc, tmp_path, monkeypatch, 
     folder, sent = pc.root / "var/lib/tgos/problems", []
     folder.chmod(0o755)
     monkeypatch.setattr(notice.crashes, "__defaults__", (folder, read))
-    monkeypatch.setattr(notice.stays_stopped, "__defaults__", (pc.root / "run/tgos-crash/allow", pc.root / "panic", pc.root / "early"))
+    monkeypatch.setattr(notice.stays_stopped, "__defaults__", (pc.root / "run/tgos-crash/allow", pc.root / "panic", pc.root / "early", None))
     monkeypatch.setattr(notice.running_version, "__defaults__", (pc.root / "etc/os-release",))
     assert notice.crash_main(tmp_path, {}, now=lambda: pc.clock, show=lambda n, **k: sent.append(n) or True) == 0
     assert [(n.title, n.page) for n in sent] == [("This PC crashed and had to restart", "problems")]

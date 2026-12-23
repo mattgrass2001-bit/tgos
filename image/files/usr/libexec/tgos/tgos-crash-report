@@ -134,7 +134,7 @@ def shutdown_note(boot_id: str) -> Path:
 
 
 def forget_shutdowns() -> None:
-    """They are about older starts, so nothing waits until this is on the disk."""
+    """They are about other starts, so nothing waits until this is on the disk."""
     try:
         for note in at("/var/lib/tgos/crash").glob("stopping-*"):
             note.unlink(missing_ok=True)
@@ -710,6 +710,8 @@ def collect() -> int:
     dump = waiting() or again and watched                    # efivarfs does not list what the kernel wrote after the start
     mine = {"boot_id": boot, "version": version_here(), "kernel": os.uname().release, "started": utc(now), "open_ends": ends}
     try:
+        if again:                                            # first: the new note is about the same id, and with it this deletion is on the disk
+            shutdown_note(boot).unlink(missing_ok=True)
         put(session_file(), json.dumps(mine).encode(), 0o600)
     except OSError as exc:                                   # without this note the starts cannot be counted, so nothing may restart by itself
         print(f"tgos-crash-report: this start cannot be noted: {exc}", flush=True)
@@ -770,9 +772,15 @@ def stop() -> int:
             os.close(fd)
         print("tgos-crash-report: noted that a shutdown began" + ("" if done else "; the disk is busy and writes the note later"), flush=True)
     except OSError as exc:                                   # a full disk: without session.json the next start counts nothing and reports no sudden end
-        print(f"tgos-crash-report: the shutdown could not be noted ({exc}); the note about this start is deleted", flush=True)
+        print(f"tgos-crash-report: the shutdown could not be noted: {exc}", flush=True)
         note.unlink(missing_ok=True)
-        session_file().unlink(missing_ok=True)
+        try:
+            mine = read_session().get("boot_id") == boot     # else this start could not be noted either, and the file is about an earlier one
+        except Damaged:
+            mine = False
+        if mine:
+            session_file().unlink(missing_ok=True)
+            print("tgos-crash-report: the note about this start is deleted", flush=True)
     return 0
 
 

@@ -312,6 +312,35 @@ def test_a_note_about_an_earlier_start_is_not_closed_by_this_one(pc):
     assert pc.prog.main(["stop"]) == 0 and pc.prog.read_session()["state"] == "open"
 
 
+def test_a_full_disk_at_the_start_and_at_the_shutdown_leaves_the_earlier_crash_its_note(pc):
+    """Seen on a btrfs with no room even for an empty file: the note about the start that crashed went away with the shutdown of the next one, which it does not name."""
+    pc.before("open")
+    pc.crashed(panic(*NULL, *FATAL))
+    with pc.mp.context() as m:
+        m.setattr(pc.prog.os, "fsync", lambda fd: (_ for _ in ()).throw(OSError(errno.ENOSPC, "No space left on device")))
+        assert pc.collect() == 1 and pc.prog.main(["stop"]) == 0
+    pc.boot("33333333-3333-4333-8333-333333333333")
+    pc.collect()
+    assert pc.report()["crash"]["version"] == "0.1.10" and pc.report()["crash"]["notice"] and json.loads(pc.session.read_text())["open_ends"] == 1
+
+
+def test_a_damaged_note_does_not_break_the_shutdown_on_a_full_disk(pc):
+    pc.session.write_text("{")
+    pc.mp.setattr(pc.prog.os, "fsync", lambda fd: (_ for _ in ()).throw(OSError(errno.ENOSPC, "No space left on device")))
+    assert pc.prog.main(["stop"]) == 0 and pc.noted() == ["session.json"]
+
+
+def test_after_a_restart_without_the_kernel_the_note_about_the_shutdown_goes_first(pc):
+    """The new note is about the same start: if the power goes before the deletion is on the disk, the older note would call the sudden end a shutdown."""
+    pc.collect()
+    pc.prog.main(["stop"])
+    before_the_new_note = []
+    real = os.rename
+    pc.mp.setattr(pc.prog.os, "rename", lambda a, b: (before_the_new_note.append(pc.noted()), real(a, b)))
+    pc.collect()
+    assert before_the_new_note == [["session.json", "session.json.new"]]
+
+
 def test_without_the_id_of_the_start_nothing_is_noted(pc, capsys):
     pc.before("open")
     pc.boot("")

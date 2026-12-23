@@ -6,7 +6,7 @@
 # kernel.panic still has that value, it goes back to 0 (the kernel's own default) and then to whatever the system's sysctl.d files say
 # (`systemd-sysctl --prefix=kernel.panic`, for example Bazzite's ramoops recipe writes kernel.panic = 5). Where something else changed it since, it
 # stays as it is. The real root's systemd-sysctl.service applies the sysctl.d files at sysinit, long before greenboot's check: a kernel.panic line there
-# wins from then on, and `kernel.panic = 0` there ends the restarts at sysinit (the owner's setting; review RP-1).
+# wins from then on, and `kernel.panic = 0` there ends the restarts at sysinit (this PC's own setting).
 #
 # Then, if that left 0, the two parts of D-250 are switched on together or not at all: the kernel's store in the firmware (efi_pstore), and the restart
 # WAIT seconds after a panic. Not without the answer "yes" of tgos-crash-report (it says no after three starts in a row without a shutdown), not over

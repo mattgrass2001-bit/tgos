@@ -57,6 +57,7 @@ CRASH_WAIT = 12 * 60 * 60         # how long a click on that notice can open the
 CRASH_ANSWER = Path("/run/tgos-crash/allow")              # tgos-crash-report's answer for this start: does a crash restart this PC?
 KERNEL_PANIC = Path("/proc/sys/kernel/panic")              # seconds until the kernel restarts the PC after a crash; 0 means never
 EARLY_PANIC = Path("/run/tgos-panic-restart")               # what TGOS set there in the initramfs; deleted when the health check has passed
+CHECK_WAIT = 120                                           # seconds; the check waits up to 60 s for the network
 CRASHES_IN_A_ROW = re.compile(r"no: [0-9]+ starts in a row ended without a shutdown\n?")
 TOLD_KEPT = 20                    # ids of reports in a user's crash-told
 
@@ -333,14 +334,18 @@ def on_the_clock(when: float, day_only: bool = False) -> str:
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 
 
-def stays_stopped(answer: Path = CRASH_ANSWER, setting: Path = KERNEL_PANIC, early: Path = EARLY_PANIC) -> bool:
+def stays_stopped(answer: Path = CRASH_ANSWER, setting: Path = KERNEL_PANIC, early: Path = EARLY_PANIC, sleep=time.sleep) -> bool:
     """Would a crash in this start stop the PC, because the starts before it ended one after the other without a shutdown? Not where this system's own
-    setting restarts it. A login can come before the health check has passed: until then kernel.panic has the value that TGOS set in the initramfs and noted in
-    `early`, and after it 0."""
-    def text(path: Path) -> str:
-        return path.read_text("ascii", "replace").strip()
+    setting restarts it. A login can come before the health check has passed: only when that is over, and `early` with it, is the setting known. Where the check
+    fails, `early` stays and a crash restarts the PC."""
     try:
-        return bool(CRASHES_IN_A_ROW.fullmatch(text(answer))) and ((now := text(setting)) == "0" or now == text(early))
+        if not CRASHES_IN_A_ROW.fullmatch(answer.read_text("ascii", "replace")):
+            return False
+        for _ in range(CHECK_WAIT):
+            if not early.exists():
+                break
+            sleep(1)
+        return setting.read_text("ascii", "replace").strip() == "0"
     except OSError:
         return False
 
@@ -394,9 +399,11 @@ def crash_main(home: Path | None = None, env=os.environ, sleep=time.sleep, now=t
     """`tgos-dashboard --crash-notice`: one notice per crash and user."""
     path = told_path(home or Path.home(), env)
     told, reports = told_about(path), found()
-    say = crash_notice_for(reports, version(), now(), frozenset(told), stopped())
+    say = crash_notice_for(reports, version(), now(), frozenset(told))
     if say is None:
         return 0
+    if stopped():                                           # asked only now: it can take as long as the health check
+        say = crash_notice_for(reports, version(), now(), frozenset(told), True) or say
     notice, _report = say
 
     def note() -> None:                                     # as soon as it is on the screen: a session that ends without a click has seen it
