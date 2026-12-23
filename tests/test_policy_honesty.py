@@ -150,7 +150,7 @@ def test_remote_io1_pass_names_its_basis():
     assert io1.status == PASS and io1.basis == "measured+attester-reported", (io1.basis, io1.detail)
     assert io1.detail.startswith("Measured (TPM-bound): the kernel command line requests DMA remapping")
     assert "attester-reported and not TPM-bound (it can only add failures): 6 IOMMU groups" in io1.detail
-    assert "Not provable remotely: that the hardware IOMMU is active" in io1.detail
+    assert "Not proven by this: that the hardware IOMMU is active" in io1.detail
     assert io1.evidence["hardware_state_basis"] == "attester-reported" and v["state"] == "met"
 
 

@@ -209,14 +209,15 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   A module that a release withdrew (`withdrawn_modules`) fails K-12 by the rule of an unknown module, and a withdrawal in any
   list wins ([D-134](decisions.md#d-134); `tests/test_module_withdrawal.py`).
 - **K-13** (since 0.1.9, not counted in the verdict; its states decide six other checks, last sentence) judges the initrd's posture word only where K-11's words prove something
-  (`pcr11_reading()` in `checks.py`: K-10 matched a `pins_deployment` initrd, K-6 passes, systemd's own reading holds
+  (`pcr11_reading()` in `checks.py`: K-10 matched an initrd that writes the record, `records_state` ([D-331](decisions.md#d-331)), K-6 passes, systemd's own reading holds
   `tgos.mode=protected`, PCR 11 is TPM-bound and its log replays), only in the place right after `enter-initrd`, and
   proves the IOMMU groups' types only with a deployment word measured after D-129's check (`posture.AFTER_LOCK`). The
   initrd measures the word only after that check ([D-180](decisions.md#d-180); `tests/test_posture.py`, for example
-  `::test_k13_needs_k11s_preconditions`, `::test_a_posture_proves_the_lock_only_with_a_word_from_after_the_check`,
+  `::test_k13_needs_a_record_and_k11s_other_preconditions`, `::test_a_posture_proves_the_lock_only_with_a_word_from_after_the_check`,
   `::test_the_lock_words_after_the_posture_are_the_verifiers_list`). K-2 to K-5, IO-1 and IO-2 take its states only after
   the downgrades of this rule, and only while K-10 still passes ([D-219](decisions.md#d-219);
-  `tests/test_measured_state.py::test_a_word_that_rests_on_an_unverified_k10_decides_nothing`).
+  `tests/test_measured_state.py::test_a_word_that_rests_on_an_unverified_k10_decides_nothing`). A remote pass of IO-1 or K-5
+  needs them, on a line with `systemd.import_credentials=no`: the attester's report alone leaves the check unknown ([D-331](decisions.md#d-331); `tests/test_own_report.py`).
 - **Why:** [D-007](decisions.md#d-007);
   [R1](threat-model.md#r1--post-boot-pcr-8--pcr-14-append--mitigated-e-018-e-020-e-034-live-proofs-e-023-e-036),
   [threat model §4.3](threat-model.md#43-measured-boot-event-log); requirements EAC-4 and TGOS-LOG-1.
@@ -245,10 +246,14 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 **A quote is fresh, used once and bound to its session.**
 
 - **Rule:** the quote's nonce is SHA-256 over `tgos-attest-v1`, the session id, the secret that only the certified TPM
-  could recover, and the relying party's challenge. A session lives 120 s and can be used once. The values of PCR 0 to 9
+  could recover, and the relying party's challenge. A proof for a player's connection (for the version after 0.1.10,
+  [D-350](decisions.md#d-350)) has the label `tgos-attest-session-v1` instead, and the binding to that connection in the
+  challenge's place: the result names the two in different fields, and an answer to a challenge never counts for a
+  connection. A session lives 120 s and can be used once. The values of PCR 0 to 9
   and 14 that the policy uses come from the replay of the event log, which the quote must match; PCR 10 is bound
   through the replay of the IMA list. Values that the attester states are never used.
-- **Details:** the session id (16 bytes) and the secret (32 bytes) are random; a challenge has 8 to 64 bytes. Evidence
+- **Details:** the session id (16 bytes) and the secret (32 bytes) are random; a challenge has 8 to 64 bytes, a `session_binding` 32, and a
+  request with both is refused. Evidence
   that names another session, carries other keys, or whose quote is not the session's activation token is refused before
   the session is used up. The quote must come from the TPM (`TPM_GENERATED`), be signed with a scheme and hash of SHA-256
   or stronger, and cover the required PCRs with a digest of the exact size. Since 0.1.8 the quote may select only the SHA-256
@@ -256,12 +261,13 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   does not is refused before the session is used up (audit TPM-1, TPM-3).
 - **Why:** [D-004](decisions.md#d-004); [threat model §4.5](threat-model.md#45-development-verifier);
   [protocol §7](attestation-protocol.md#7-cryptographic-bindings-the-core-of-the-protocol); requirement TGOS-ATT-1. A
-  live relay to another, compliant PC is not prevented
-  ([R6](threat-model.md#r6--relay--cuckoo-attestation--partial--out-of-scope-fixable)).
+  live relay to another, compliant PC passes with a challenge. A binding refuses it unless that PC's administrator, or a
+  program with administrator rights on it, gives the TPM the other connection's value. That helper has to stay for the next
+  question: up to 420 seconds later with the numbers a game server starts with (KI-390, [R6](threat-model.md#r6--relay--cuckoo-attestation--partial--out-of-scope-fixable)).
 - **Enforced in:** `src/tgos/evidence.py` `derive_nonce`, `REQUIRED_BOUND_PCRS`; `src/tgos/verifier/service.py`
   `SESSION_TTL`, `Verifier.create_session`, `Verifier._open_session`, `Verifier._consume`, `Verifier._admit`,
   `Verifier.appraise`, `PCR_BANKS`; `src/tgos/tpm/quote.py` `verify_quote`; `src/tgos/tpm/structures.py`
-  `parse_pcr_selection_list`.
+  `parse_pcr_selection_list`. The binding: `src/tgos/session.py` `binding`, `PlayerSessions`.
 - **Tests:** `tests/test_vectors_core.py::test_wrong_nonce_rejected`,
   `tests/test_vectors_core.py::test_modified_quote_rejected`,
   `tests/test_vectors_core.py::test_quote_verifies_with_replayed_and_quoted_pcrs`,
@@ -270,12 +276,14 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_review_regressions.py::test_tpm3_pcr_length_smuggling_on_the_genuine_quote_fails_closed`,
   `tests/test_review_regressions.py::test_verifier6_sha1_attestation_keys_and_quotes_are_refused`,
   `tests/test_audit_verifier.py::test_tpm1_a_quote_over_a_bank_the_verifier_does_not_use_is_refused_before_the_session_is_used`,
-  `tests/test_audit_verifier.py::test_tpm3_a_quote_with_an_sm3_bank_is_refused_before_the_session_is_used` (0.1.8). No unit test sends
+  `tests/test_audit_verifier.py::test_tpm3_a_quote_with_an_sm3_bank_is_refused_before_the_session_is_used` (0.1.8),
+  `tests/test_player_session.py` (the label and the field of a binding, and every refusal of a game server). No unit test sends
   evidence after the 120 s; P-04 does.
 - **Level:** PHYSICAL: with the real TPM, evidence handed in after 125 s was refused (P-04), accepted evidence sent again
   in three ways was refused (N-09ap), and a correctly signed quote over PCR 0 to 7 only failed MB-1 and TPM-1 (N-09f)
   ([record](../evidence/physical/security-2026-12-11.md), E-067). VIRTUAL: P-04, N-09a, N-09f (PCR 8, 9 and 14 left
-  out) ([report](../evidence/M6/tgos-dev-0.1.7/security-report.md)). Not executable in the lab: a relay (X-05).
+  out) ([report](../evidence/M6/tgos-dev-0.1.7/security-report.md)). Not executable in the security suite: a relay (X-05).
+  The binding to a player's connection: UNIT (E-680) and VIRTUAL (E-681), not with a physical TPM.
 - **If broken:** old or borrowed evidence passes as the PC's present state.
 
 ## INV-08
@@ -734,16 +742,19 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `uupd-manual`, `rpm-ostreed` and `bootc-fetch-apply-updates` read `/etc/containers/policy.json`, not a file in root's
   home. On GitHub only the two signing steps get the private key: tested versions are signed only from a tag and only
   with the digest in `release/tested-images.json`, developer builds only under names that end in `-dev`, and `stable`
-  moves only after each image was checked as a PC would check it. No private key is in the repository.
-- **Why:** [D-012](decisions.md#d-012); [threat model §4.6](threat-model.md#46-signing-anchors--supply-chain-a5),
+  moves only after each image was checked as a PC would check it. No private key is in the repository. From the version after
+  0.1.10, once it ships new keys ([D-360](decisions.md#d-360)): the developer builds have a third key, which the rule names for `tgos-dev` and
+  `tgos-nvidia-dev` only; **no key that a PC with that version accepts for a tested version is on GitHub**, and the job `sign` publishes the signatures
+  that the maintainer made ([guide](update-keys.md)); a new public key enters the source only with a proof by its private half.
+- **Why:** [D-012](decisions.md#d-012), [D-360](decisions.md#d-360); [threat model §4.6](threat-model.md#46-signing-anchors--supply-chain-a5),
   [R8](threat-model.md#r8--compromised-signing-key--open-by-nature); requirements TGOS-UPD-1, TGOS-KEY-1; the signing keys
   are the maintainer's ([CONTRIBUTING.md](../CONTRIBUTING.md)).
 - **Enforced in:** `image/build/update-source.py`; `image/files/usr/libexec/tgos/tgos-update-rule` and
   `tgos-update-rule.service`; the drop-ins `10-tgos-policy.conf` in `image/files/usr/lib/systemd/system/`;
   `image/files/usr/share/polkit-1/rules.d/49-tgos-rpm-ostree.rules` and `image/build/polkit-check.py` (since 0.1.9);
   `.github/workflows/image.yml`; `.github/scripts/sign.sh`, `sign-in-container.sh`, `dev-in-container.sh`,
-  `stable-in-container.sh`, `registry.sh`.
-- **Tests:** `tests/test_update_source.py::test_every_image_of_the_namespace_needs_the_projects_signature_and_nothing_else_changes`,
+  `stable-in-container.sh`, `attach.py`, `registry.sh`; `tools/update-keys.py`, `tools/new-update-keys.py`.
+- **Tests:** `tests/test_update_keys.py` (the keys of the version after 0.1.10); `tests/test_update_source.py::test_every_image_of_the_namespace_needs_the_projects_signature_and_nothing_else_changes`,
   `tests/test_update_source.py::test_a_base_with_other_rules_stops_the_build`,
   `tests/test_update_source.py::test_both_public_keys_are_there_and_no_private_one`,
   `tests/test_update_source.py::test_a_changed_file_gets_the_rule_of_this_version_back`,

@@ -1,0 +1,67 @@
+The changed and new tests of E-640 to E-644 against the code of `dev` before the change (8ee318c3), 2026-12-23. UNIT.
+The old code got the new module policy/refusal.py (nothing there imports it), and a conftest.py that leaves out the three fields it does not know. Everything else is old, the lists too.
+So a test fails here because the old code judges otherwise, or because a function is missing (the tests of the tools and of `records_state`).
+
+169 failed, 1418 passed, 13 skipped, 1 error in 48.26s
+
+      1 ERROR tests/test_dashboard_simple.py
+      5 FAILED tests/test_audit_cmdline.py::test_cmd1_control_words_no_reader_applies_stay_uncounted
+      6 FAILED tests/test_audit_cmdline.py::test_cmd2_control_harmless_module_options_stay_uncounted
+      6 FAILED tests/test_audit_cmdline.py::test_debug_unit_control_other_units_stay_uncounted
+      1 FAILED tests/test_boot_files.py::test_any_start_without_the_mark_leaves_k10_unknown
+      1 FAILED tests/test_boot_files.py::test_the_genuine_protected_boot_of_the_0_1_7_base_passes
+      7 FAILED tests/test_measured_state.py::test_a_word_that_k13_does_not_read_contradicts_nothing_and_backs_no_report
+      3 FAILED tests/test_measured_state.py::test_where_the_initrd_could_not_read_the_state_the_pcs_own_word_does_not_fill_the_gap
+      1 FAILED tests/test_measured_state.py::test_without_the_lock_on_group_types_io1_is_unknown
+      2 FAILED tests/test_own_report.py::test_a_build_says_what_the_initramfs_it_just_made_records
+      2 FAILED tests/test_own_report.py::test_a_later_version_of_the_word_records_it_too
+      1 FAILED tests/test_own_report.py::test_a_line_that_switches_the_recording_off_gets_no_yes_either
+      4 FAILED tests/test_own_report.py::test_a_malformed_entry_is_skipped_so_its_pcs_do_not_pass
+      5 FAILED tests/test_own_report.py::test_a_pc_that_keeps_its_record_back_gets_no_yes
+      1 FAILED tests/test_own_report.py::test_a_published_initrds_record_decides_and_k11_still_waits
+     12 FAILED tests/test_own_report.py::test_a_record_that_contradicts_the_report_decides
+      1 FAILED tests/test_own_report.py::test_an_entry_that_does_not_say_what_its_initrd_records_is_not_believed
+      1 FAILED tests/test_own_report.py::test_an_initrd_that_the_list_says_nothing_of_is_never_believed
+      1 FAILED tests/test_own_report.py::test_before_the_day_an_older_release_passes_and_is_told
+      1 FAILED tests/test_own_report.py::test_every_published_initrd_records_the_state_or_has_a_day
+      4 FAILED tests/test_own_report.py::test_from_the_day_on_it_does_not
+      5 FAILED tests/test_own_report.py::test_one_without_a_part_of_it_does_not
+      1 FAILED tests/test_own_report.py::test_the_day_is_the_judges_own_and_not_the_pcs
+      1 FAILED tests/test_own_report.py::test_the_initramfs_that_the_build_makes_records_the_state
+      2 FAILED tests/test_own_report.py::test_the_word_of_a_real_pc_passes
+      1 FAILED tests/test_own_report.py::test_two_entries_with_the_same_files_must_say_the_same
+      1 FAILED tests/test_refusal_dates.py::test_a_build_that_lacks_nothing_cannot_be_refused
+      1 FAILED tests/test_refusal_dates.py::test_adding_a_listed_build_again_keeps_its_day
+      1 FAILED tests/test_refusal_dates.py::test_an_extra_list_with_a_day_that_cannot_be_read_keeps_its_builds_and_says_so
+      1 FAILED tests/test_refusal_dates.py::test_another_reason_of_k1_keeps_its_own_remedy
+      4 FAILED tests/test_refusal_dates.py::test_from_the_day_on_k1_refuses_the_build_and_says_what_to_do
+      1 FAILED tests/test_refusal_dates.py::test_the_day_is_utc
+      1 FAILED tests/test_refusal_dates.py::test_the_earliest_day_of_any_installed_list_counts
+      2 FAILED tests/test_refusal_dates.py::test_the_judges_own_list_with_a_bad_day_is_refused_whole
+      1 FAILED tests/test_refusal_dates.py::test_the_tool_sets_the_day_on_every_build_that_lacks_fixes
+      3 FAILED tests/test_refusal_dates.py::test_the_tool_writes_nothing_that_breaks_the_rule
+      2 FAILED tests/test_refusal_dates.py::test_until_the_day_nothing_changes_but_the_warning_that_names_it
+      4 FAILED tests/test_round4c.py::test_d4bp4_hardening_and_on_values_are_not_counted
+      2 FAILED tests/test_start_without_mark.py::test_a_start_that_leaves_the_mark_out_is_not_met_and_only_for_that
+      1 FAILED tests/test_start_without_mark.py::test_a_stock_distribution_is_judged_by_the_same_rule
+      1 FAILED tests/test_start_without_mark.py::test_the_real_verifier_says_no_to_an_exchanged_initrd_with_and_without_the_mark
+      4 FAILED tests/test_start_without_mark.py::test_the_word_must_be_the_mark_itself
+      1 FAILED tests/test_start_without_mark.py::test_without_a_measured_line_nothing_shows_what_started
+      2 FAILED tests/test_verdict_r4.py::test_honest_but_weakening_parameters_now_fail_the_verdict
+      1 FAILED tests/test_verdict_r4.py::test_k6_reads_values_like_their_parsers
+      2 FAILED tests/test_verdict_r4b.py::test_dv_r02_control_without_the_marker_the_line_is_judged_like_any_distribution
+      4 FAILED tests/test_verdict_r4b.py::test_dv_r02_harmless_initcalls_still_pass
+     40 FAILED tests/test_verdict_r4b.py::test_dv_r04b_honest_values_do_not_count
+      1 FAILED tests/test_verify_result_release.py::test_the_real_verifier_on_a_general_boot_gives_no_release
+      1 FAILED tests/test_verify_result_require.py::test_the_real_verifier_on_the_0_1_8_general_boot
+      1 FAILED tests/test_why_game.py::test_a_check_is_unproven_only_when_the_one_it_rests_on_failed
+      1 FAILED tests/test_why_game.py::test_a_driver_without_a_signature_is_seen_without_the_security_chip
+      1 FAILED tests/test_why_game.py::test_a_failed_switch_does_not_make_false_statements_about_the_rest
+      1 FAILED tests/test_why_game.py::test_after_a_reset_of_the_firmware_every_switch_is_named_with_what_to_do
+      2 FAILED tests/test_why_game.py::test_nobody_is_told_to_delete_a_key_because_the_list_could_not_be_read
+      1 FAILED tests/test_why_game.py::test_only_a_list_of_keys_that_was_read_leads_to_removing_one
+      1 FAILED tests/test_why_game.py::test_what_a_restart_does_not_repair_is_named_in_general_mode_too
+      4 FAILED tests/test_why_game.py::test_what_rests_on_a_record_that_is_not_proven_is_no_finding_of_its_own
+
+tests/test_dashboard_simple.py cannot be read there: it imports a text that the change adds.
+The tests of the three new files that pass there are controls: the rule for the dates itself (its module was added), "locally a missing record changes nothing", "the published list sets no day".

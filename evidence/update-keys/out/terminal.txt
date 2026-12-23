@@ -1,0 +1,8 @@
+Python and skopeo of the base: 3.15.3 1.25.1
+make: exit 0
+sticks: {'safe': ['READ-ME.txt', 'first-main.key', 'first-spare.key', 'keys.json', 'main.key', 'spare.key', 'to-print.txt', 'update-keys.py'], 'working': ['READ-ME.txt', 'first-main.key', 'keys.json', 'main.key', 'update-keys.py']}
+gh: gh secret set TGOS_DEV_SIGNING_KEY --repo mattgrass2001-bit/tgos | secret: 693 bytes
+public halves: ['main', 'spare', 'first-main', 'first-spare', 'developer']
+check safe : exit 0
+check working : exit 0
+check with the other paper: exit 1

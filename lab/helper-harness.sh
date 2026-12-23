@@ -123,7 +123,8 @@ EOF
 python3 -I "$W/registry.py" "$W/reg" > "$W/registry.out" 2>&1 &
 mkdir -p /etc/containers/registries.conf.d
 printf '[[registry]]\nprefix = "ghcr.io/mattgrass2001-bit"\nlocation = "127.0.0.1:5000/mattgrass2001-bit"\ninsecure = true\n' > /etc/containers/registries.conf.d/99-helper-test.conf
-jq '.transports.docker["ghcr.io/mattgrass2001-bit"] = [{"type": "insecureAcceptAnything"}]' /etc/containers/policy.json > "$W/policy.json" && cp "$W/policy.json" /etc/containers/policy.json
+# every rule under the namespace goes, also those for the developer builds: the longest name wins
+jq '.transports.docker |= with_entries(select(.key | startswith("ghcr.io/mattgrass2001-bit") | not)) | .transports.docker["ghcr.io/mattgrass2001-bit"] = [{"type": "insecureAcceptAnything"}]' /etc/containers/policy.json > "$W/policy.json" && cp "$W/policy.json" /etc/containers/policy.json
 # The test registry has to answer before a scenario starts. --no-tags: otherwise skopeo also asks for the list of tags, which registries.conf does not redirect, at the
 # real ghcr.io (fifth review, HARN-10 and R5M-10: every scenario printed an error here and nothing judged it). 300 tries (60 s), not 50: on the lab's
 # hard disk the first start of Python alone took 11 s (0.1.8 base part). The loop ends at the first answer.

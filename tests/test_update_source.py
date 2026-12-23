@@ -31,6 +31,7 @@ def module(name: str, path: Path):
 us = module("update_source", REPO / "image" / "build" / "update-source.py")
 ti = module("tested_images", REPO / "tools" / "tested-images.py")
 SRC = us.load_source(REPO / "data" / "update-source.json")
+KEY_FILES = sorted({k for rules in us.rules_for(SRC).values() for r in rules for k in r["keyPaths"]})              # with the key of the developer builds, once there is one (D-360)
 ANY = [{"type": "insecureAcceptAnything"}]
 # /etc/containers/policy.json of Bazzite 45.20261125, shortened to one rule of each kind
 BAZZITE = {"default": [{"type": "reject"}], "transports": {
@@ -49,7 +50,9 @@ def test_every_image_of_the_namespace_needs_the_projects_signature_and_nothing_e
     """One rule for the whole namespace (second review, GH-4): Bazzite's `ujust toggle-nvk` derives names such as tgos-nvidia-open, which a rule for two exact names left to the
     rule that accepts anything."""
     out = us.with_rules(BAZZITE, SRC)
-    assert out["transports"]["docker"].pop(SRC["namespace"]) == RULE and out == BAZZITE
+    docker = out["transports"]["docker"]
+    ours = {scope: docker.pop(scope) for scope in us.rules_for(SRC)}
+    assert ours == us.rules_for(SRC) and ours[SRC["namespace"]] == RULE and out == BAZZITE
     assert SRC["namespace"].count("/") == 1 and all(SRC[v].startswith(SRC["namespace"] + "/") for v in ("desktop", "nvidia-open"))
 
 
@@ -81,7 +84,7 @@ def base(tmp_path, monkeypatch, *updater, variant="desktop"):
     for d in updater:
         (tmp_path / d / "config.ini").write_text(UPDATER)
     (tmp_path / "usr/share/tgos/image-info.json").write_text('{"name": "TGOS"}')
-    for k in SRC["keys"]:
+    for k in KEY_FILES:
         shutil.copy(FILES / k.lstrip("/"), tmp_path / "etc/pki/containers")
     monkeypatch.setattr("sys.argv", ["update-source.py", "--source", str(REPO / "data/update-source.json"), "--variant", variant, "--root", str(tmp_path)])
 
@@ -120,9 +123,9 @@ def test_two_pages_of_bazzites_updater_are_off(change):
 @pytest.mark.parametrize("change", [lambda d: d.update(desktop="ghcr.io/mattgrass2001-bit/tgos"), lambda d: d.update({"nvidia-open": "ghcr.io/mattgrass2001-bit/tgos-nvidia"}),
                                     lambda d: d.update(desktop="ghcr.io/someone-else/tgos-dev"), lambda d: d.update({"nvidia-open": d["desktop"]}), lambda d: d.update(tag="")])
 def test_the_developer_builds_have_addresses_of_their_own(tmp_path, change):
-    """The developer builds are signed with the same key as the tested versions. What keeps them apart is the repository: a signature names it, and the rule of every PC
-    (matchRepository) accepts a signature only for the repository it loads from. So their addresses must never be those of the tested versions."""
-    assert SRC["dev"] == {"desktop": SRC["desktop"] + "-dev", "nvidia-open": SRC["nvidia-open"] + "-dev", "tag": "latest"}
+    """A signature names its repository, and the rule of every PC (matchRepository) accepts it only for the repository it loads from. For PCs with 0.1.6 to 0.1.10, which trust one key for
+    everything, that alone keeps the developer builds apart; later versions have a key of their own for them, too (D-360). So their addresses must never be those of the tested versions."""
+    assert {k: v for k, v in SRC["dev"].items() if k != "keys"} == {"desktop": SRC["desktop"] + "-dev", "nvidia-open": SRC["nvidia-open"] + "-dev", "tag": "latest"}
     assert all(r["signedIdentity"] == {"type": "matchRepository"} for rules in us.rules_for(SRC).values() for r in rules)
     src = json.loads((REPO / "data/update-source.json").read_text())
     change(src["dev"])
@@ -162,7 +165,7 @@ def rule(tmp_path: Path, policy, monkeypatch, default=None):
     for name, f in (("RULES", "rules.json"), ("POLICY", "etc/policy.json"), ("FROM_IMAGE", "default.json"), ("ROOTS_OWN", "roots-own.json"),
                     ("ETC", "etc"), ("IMAGE_ETC", "usr-etc")):
         monkeypatch.setattr(m, name, tmp_path / f)
-    for k in SRC["keys"]:                                       # the keys that the rule names, the PC's and the image's (KI-101), both as shipped
+    for k in KEY_FILES:                                         # the keys that the rule names, the PC's and the image's (KI-101), both as shipped
         for d in ("etc", "usr-etc"):
             (tmp_path / d / k[len("/etc/"):]).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(FILES / k.lstrip("/"), tmp_path / d / k[len("/etc/"):])
@@ -191,9 +194,10 @@ def test_a_changed_file_gets_the_rule_of_this_version_back(tmp_path, monkeypatch
     rc, text, written = rule(tmp_path, policy, monkeypatch)
     docker = json.loads(text)["transports"]["docker"]
     out = capsys.readouterr().out
-    put_back, narrower = rules.get(SRC["namespace"]) != RULE, any(k != SRC["namespace"] for k in rules)
+    put_back, narrower = any(rules.get(k) != v for k, v in us.rules_for(SRC).items()), any(k != SRC["namespace"] for k in rules)
     assert rc == 0 and written and ("put back the rule" in out) is put_back and ("would have won over TGOS's rule:" in out) is narrower   # the journal says which (F4)
-    assert docker.pop(SRC["namespace"]) == RULE and docker == BAZZITE["transports"]["docker"] | OWN                    # and the owner's own rule is still there
+    assert docker.pop(SRC["namespace"]) == RULE                                                                       # and the owner's own rule is still there
+    assert docker == BAZZITE["transports"]["docker"] | OWN | {k: v for k, v in us.rules_for(SRC).items() if k != SRC["namespace"]}
 
 
 def test_a_policy_in_roots_home_is_named_in_the_journal(tmp_path, monkeypatch, capsys):
@@ -660,12 +664,16 @@ def test_the_list_of_tested_images(tmp_path, capsys):
     assert out("show", "0.1.6", "tgos-nvidia") == (0, B) and json.loads(out("keys", "0.1.6")[1]) == ti.shipped_keys()
     assert out("add", "0.1.6", f"tgos={A}", f"tgos-nvidia={B}")[0] == 0                                             # the same again is fine
     assert out("add", "0.1.6", f"tgos={B}", f"tgos-nvidia={B}")[0] == 1                                             # a published version never changes
-    assert json.loads(out("shipped")[1]) == ti.shipped_keys() and len(ti.shipped_keys()) == 2                       # for the developer builds, which are not recorded
+    assert json.loads(out("shipped")[1]) == ti.shipped_keys() and len(ti.shipped_keys()) == 2
+    assert json.loads(out("shipped-dev")[1]) == ti.shipped_keys(dev=True) and ti.shipped_keys(dev=True)[-2:] == ti.shipped_keys()     # for the developer builds, which are not recorded
     for bad in (["add", "0.1.7", f"tgos={A}"], ["add", "0.1.7", f"tgos={A}", "tgos-nvidia=latest"], ["add", "next", f"tgos={A}", f"tgos-nvidia={B}"], ["add"], []):
         assert ti.main(bad, f) == 2
     for v in ("0.1.10", "0.1.9"):
         assert out("add", v, f"tgos={A}", f"tgos-nvidia={B}")[0] == 0
     assert [out("before", v)[1] for v in ("0.1.11", "0.1.10", "0.1.9", "0.1.6")] == ["0.1.10", "0.1.9", "0.1.6", ""]      # by number, not by letter
+    assert json.loads(out("pcs", "0.1.9")[1]) == [[["0.1.9", "0.1.6"], ti.shipped_keys()]]
+    f.write_text(json.dumps({v: {"keys": k} for v, k in {"0.1.9": "AB", "0.1.10": "AB", "0.9.0": "CD", "0.9.1": "CD", "1.0.0": "AB"}.items()}))
+    assert json.loads(out("pcs", "0.9.1")[1]) == [[["0.9.1", "0.9.0"], "CD"], [["0.1.10", "0.1.9"], "AB"]]                 # every version before it, not only the last one; none after it
 
 
 def test_the_recorded_keys_are_those_of_the_image():
@@ -688,7 +696,8 @@ def test_the_workflow_gives_away_as_little_as_possible():
             if "uses" in step:
                 assert re.fullmatch(r"actions/checkout@[0-9a-f]{40}", step["uses"]) and step["with"] == {"persist-credentials": False}
             assert "${{" not in step.get("run", "")                                                                 # values reach the scripts through the environment only
-    assert [j for j, job in JOBS.items() if "secrets." in json.dumps(job)] == ["sign", "dev"]
+    assert {j: set(re.findall(r"secrets\.(\w+)", json.dumps(job))) for j, job in JOBS.items()} == {
+        "build": set(), "sign": {"TGOS_SIGNING_KEY"}, "dev": {"TGOS_DEV_SIGNING_KEY", "TGOS_SIGNING_KEY"}, "stable": set()}
 
 
 def test_a_pull_request_runs_the_image_builds_checks_and_gets_nothing_else():
@@ -755,13 +764,13 @@ def test_every_variable_reaches_the_container_and_no_secret_is_on_a_command_line
         text = (GITHUB / "scripts" / name).read_text()
         passed = re.findall(r" -e ([A-Z_]+)(?= |$)", text, re.M)
         assert passed and set(passed) <= set(kept), name
-        assert not re.search(r"-e (TOKEN|SIGNING_KEY)=", text)
+        assert not re.search(r"-e (TOKEN|\w*SIGNING_KEY)=", text)
     steps = [s for job in JOBS.values() for s in job["steps"] if "env" in s]
     assert {k for s in steps for k in s["env"]} - {"MUST_MATCH", "TAG", "VERSION", "DEV", "SHA", "SUFFIX"} <= set(kept)
 
 
 KEYS = json.dumps(["a key"])
-SKOPEO = """#!/usr/bin/env bash
+SKOPEO = r"""#!/usr/bin/env bash
 # stand-in: writes down what it was asked to do (with the keys of the rule in use), and answers like a registry that holds $UPLOADED
 policy=""; [[ "$1" == --policy ]] && policy=" [$(grep -o '"keyDatas":[^]]*' "$2")]"
 echo "$*$policy" >>"$LOG"
@@ -771,6 +780,9 @@ case "$*$policy" in
   *inspect*--no-creds*Created*tgos-nvidia:*) echo "${NEW_DATE_NVIDIA:-$NEW_DATE}" ;;
   *inspect*--no-creds*Created*) echo "$NEW_DATE" ;;
   *inspect*--no-creds*) [[ "$PRIVATE" != 1 ]] || { echo denied >&2; exit 1; }; echo "$UPLOADED" ;;
+  *inspect*--raw*) [[ -d "$HAS_LIST" ]] || exit 1 ;;
+  copy*"docker://"*".sig dir:"*) cp -r "$HAS_LIST" "$(sed 's/.* dir://' <<<"$*")" ;;
+  copy*dir:*) cp -r "$(sed -E 's/.* dir:(\S+) .*/\1/' <<<"$*")" "$TMP_KEYS/../pushed-$(sed -E 's/.*\/(tgos[a-z-]*):.*/\1/' <<<"$*")" ;;
   *inspect*io.tgos.version*) [[ -n "$NOW_STABLE" ]] || exit 1; echo "$NOW_STABLE" ;;
   *inspect*) echo "$UPLOADED" ;;
   generate-sigstore-key*) echo x >"$TMP_KEYS/other.pub" ;;
@@ -781,17 +793,20 @@ esac
 """
 
 
-def in_container(tmp_path: Path, script: str, **env) -> tuple[subprocess.CompletedProcess, list[str]]:
+def in_container(tmp_path: Path, script: str, signatures: dict | None = None, **env) -> tuple[subprocess.CompletedProcess, list[str]]:
     keys = tmp_path / "keys"
-    keys.mkdir()
+    keys.mkdir(parents=True)
     (tmp_path / "bin").mkdir()
     (tmp_path / "bin/skopeo").write_text(SKOPEO)
     (tmp_path / "bin/skopeo").chmod(0o755)
+    (tmp_path / "signatures.json").write_text(json.dumps(signatures) if signatures else "")
+    shutil.copy(GITHUB / "scripts/attach.py", tmp_path)
     for name in (script, "registry.sh"):
-        text = (GITHUB / "scripts" / name).read_text().replace("/keys", str(keys)).replace("/etc/containers/registries.d", str(tmp_path)).replace("source /registry.sh", f"source '{tmp_path}/registry.sh'")
+        text = (GITHUB / "scripts" / name).read_text().replace("/signatures.json", str(tmp_path / "signatures.json")).replace("/attach.py", str(tmp_path / "attach.py"))
+        text = text.replace("/keys", str(keys)).replace("/etc/containers/registries.d", str(tmp_path)).replace("source /registry.sh", f"source '{tmp_path}/registry.sh'")
         (tmp_path / name).write_text(text)
     e = {"PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}", "LOG": str(tmp_path / "log"), "TMP_KEYS": str(keys), "UPLOADED": A, "TOKEN": "t", "OWNER": "somebody", "REGISTRY": "ghcr.io",
-         "PRIVATE": "0", "NOW_STABLE": "", "REFUSED": "nothing", "D_tgos": A, "D_nvidia": A} | env
+         "PRIVATE": "0", "NOW_STABLE": "", "HAS_LIST": "", "REFUSED": "nothing", "D_tgos": A, "D_nvidia": A} | env
     r = subprocess.run(["bash", str(tmp_path / script)], env=e, capture_output=True, text=True)
     return r, (tmp_path / "log").read_text().splitlines() if (tmp_path / "log").exists() else []
 
@@ -801,7 +816,8 @@ def dev(tmp_path, **env):
 
 
 def sign(tmp_path, **env):
-    return in_container(tmp_path, "sign-in-container.sh", **({"SIGNING_KEY": "the passphrase\nline 1 of the key\nline 2\n", "RUN": "77", "VER": "0.1.7", "KEYS_NOW": '["now"]', "BEFORE": "0.1.6", "KEYS_BEFORE": '["before"]'} | env))
+    return in_container(tmp_path, "sign-in-container.sh", **({"SIGNING_KEY": "the passphrase\nline 1 of the key\nline 2\n", "RUN": "77", "VER": "0.1.7",
+                                                              "PCS": '[[["0.1.7"], ["now"]], [["0.1.6", "0.1.5"], ["before"]]]'} | env))
 
 
 DEC07, NOV25 = "1796618635 2026-12-07T04:43:55Z", "1795621235 2026-11-25T15:40:35Z"                                # 0.1.8's and 0.1.7's desktop images on ghcr.io
@@ -826,24 +842,24 @@ def test_the_signing_step_signs_the_tested_digest_and_moves_nothing(tmp_path):
 
 @linux
 def test_the_first_version_has_no_version_before(tmp_path):
-    r, log = sign(tmp_path, BEFORE="", KEYS_BEFORE="")
+    r, log = sign(tmp_path, PCS='[[["0.1.7"], ["now"]]]')
     assert r.returncode == 0 and len([c for c in log if "--policy" in c]) == 4
 
 
 @linux
 @pytest.mark.parametrize("env, signs", [({"UPLOADED": B}, False), ({"D_tgos": ""}, False), ({"D_nvidia": "stable"}, True), ({"D_nvidia": B}, True), ({"WRONG_KEY_RC": "0"}, True),
-                                        ({"REFUSED": '"keyDatas":["now'}, True), ({"REFUSED": '"keyDatas":["before'}, True)])
+                                        ({"REFUSED": '"keyDatas":["now'}, True), ({"REFUSED": '"keyDatas":["before'}, True), ({"PCS": "[]"}, False), ({"PCS": '[[["0.1.6"], ["before"]]]'}, False)])
 def test_the_signing_step_fails_if_anything_is_wrong(tmp_path, env, signs):
-    """Another image in the registry, a digest that is missing or none, the second image wrong, a check that accepts every key, a secret that is none of the keys in the image, or a new key that
-    no installed PC knows (review UY-5: every check was green, and every PC would have refused the update)."""
+    """Another image in the registry, a digest that is missing or none, the second image wrong, a check that accepts every key, a secret that is none of the keys in the image, a new key that
+    no installed PC knows (review UY-5: every check was green, and every PC would have refused the update), or a list of PCs that does not begin with this version."""
     r, log = sign(tmp_path, **env)
     assert r.returncode != 0 and bool([c for c in log if "--sign-by-sigstore-private-key" in c]) is signs
     if "before" in env.get("REFUSED", ""):
-        assert "refused by every PC that runs 0.1.6" in r.stderr
+        assert "refused by every PC that runs 0.1.6, 0.1.5" in r.stderr
 
 
 @linux
-@pytest.mark.parametrize("now, checked_with", [("", ["seven"]), ("0.1.6", ["seven", "six"]), ("0.1.8", ["seven", "eight"])])
+@pytest.mark.parametrize("now, checked_with", [("", ["seven", "six"]), ("0.1.6", ["seven", "six", "six"]), ("0.1.8", ["seven", "eight", "six"])])
 def test_a_version_for_all_pcs_forwards_and_back(tmp_path, now, checked_with):
     r, log = stable(tmp_path, NOW_STABLE=now)
     assert r.returncode == 0, r.stderr
@@ -922,7 +938,7 @@ def test_the_first_stable_compares_no_dates(tmp_path):
 
 # --- the developer builds --------------------------------------------------------------------------------------------------------------------------------------------------------
 def test_developer_builds_come_only_from_the_dev_branch_and_tested_versions_only_from_a_tag():
-    """The developer branch gets every build, before any test (decided on 2026-12-09). The key is the same as for the tested versions, so everything rests on
+    """The developer branch gets every build, before any test (decided on 2026-12-09). For PCs up to 0.1.10 the key is the same as for the tested versions, so everything rests on
     the names: the job "dev" writes only to repositories that end in -dev, and a push to the branch can reach neither the job that signs releases nor the one that moves stable."""
     is_dev = "github.event_name == 'push' && github.ref == 'refs/heads/dev'"
     assert JOBS["dev"]["if"] == is_dev and JOBS["dev"]["needs"] == "build" and "refs/heads" not in JOBS["sign"]["if"] + JOBS["stable"]["if"]
@@ -931,9 +947,9 @@ def test_developer_builds_come_only_from_the_dev_branch_and_tested_versions_only
     assert env["DEV"] == "${{ " + is_dev + " && '1' || '0' }}"
     assert WORKFLOW["concurrency"] == {"group": "${{ " + is_dev + " && 'tgos-image-dev' || 'tgos-image' }}", "cancel-in-progress": "${{ " + is_dev + " }}"}
     script = (GITHUB / "scripts/dev-in-container.sh").read_text()
-    assert 'local ref="$REGISTRY/$OWNER/$1-dev"' in script and set(re.findall(r'"docker://([^"]+)"', script)) == {"$ref:build-$RUN", "$ref@$digest", "$ref:$tag"}
+    assert 'local ref="$REGISTRY/$OWNER/$1-dev"' in script and set(re.findall(r'"docker://([^"]+)"', script)) == {"$ref:build-$RUN", "$ref@$digest", "$ref:$COMMIT", "$ref:latest"}
     host = (GITHUB / "scripts/dev.sh").read_text()
-    assert "stable" not in script and '-e KEYS_NOW="$(list shipped)"' in host and not re.search(r"\$\((tested|list (show|keys|before)) ", host)   # it asks no list of tested images
+    assert "stable" not in script and '-e KEYS_NOW="$(list shipped-dev)"' in host and not re.search(r"\$\((tested|list (show|keys|before)) ", host)   # it asks no list of tested images
     build = (GITHUB / "scripts/build.sh").read_text()
     assert 'BUILD_ID=release; [[ "${DEV:-0}" == 1 ]] && BUILD_ID="dev-g${SHA:0:7}"' in build and '--build-id "${BUILD_ID:?}"' in (GITHUB / "scripts/build-in-container.sh").read_text()
     upload = (GITHUB / "scripts/upload.sh").read_text()
@@ -1029,7 +1045,7 @@ _GH_RUNS = {   # what GitHub knows in each kind of run; every other name the wor
     "trial":  {"github.event_name": "workflow_dispatch", "github.ref": "refs/heads/main", "github.ref_type": "branch", "github.ref_name": "main", "inputs.version": ""},
     "stable": {"github.event_name": "workflow_dispatch", "github.ref": "refs/heads/main", "github.ref_type": "branch", "github.ref_name": "main", "inputs.version": "0.1.7"},
 }
-_GH_OTHER = {n: "x" for n in ("matrix.name", "matrix.variant", "github.repository_owner", "github.run_id", "github.token", "github.sha", "secrets.TGOS_SIGNING_KEY")}
+_GH_OTHER = {n: "x" for n in ("matrix.name", "matrix.variant", "github.repository_owner", "github.run_id", "github.token", "github.sha", "secrets.TGOS_SIGNING_KEY", "secrets.TGOS_DEV_SIGNING_KEY")}
 
 
 def _gh(run: str, expr: str):
@@ -1063,14 +1079,15 @@ def test_every_expression_of_the_workflow_can_be_read():
 def test_the_developer_step_signs_only_names_that_end_in_dev(tmp_path):
     r, log = dev(tmp_path)
     assert r.returncode == 0, r.stderr
-    signed = [c.split("docker://", 1)[1] for c in log if "--sign-by-sigstore-private-key" in c]
-    assert signed == [f"ghcr.io/somebody/{n}-dev@{A} docker://ghcr.io/somebody/{n}-dev:{t}" for n in ("tgos", "tgos-nvidia") for t in ("g0123abc", "latest")]
+    written = [(("--sign-by-sigstore-private-key" in c), c.split("docker://", 1)[1]) for c in log if c.startswith("copy")]
+    assert written == [(t != "latest", f"ghcr.io/somebody/{n}-dev@{A} docker://ghcr.io/somebody/{n}-dev:{t}") for n in ("tgos", "tgos-nvidia") for t in ("g0123abc", "latest")]     # "latest" last
     assert all("-dev" in d for c in log for d in re.findall(r"docker://(\S+)", c)) and not [c for c in log if ":stable" in c]
     assert [re.search(r'"keyDatas":\["(\w+)', c)[1] for c in log if "--policy" in c] == ["now", "eAo"] * 2          # like a PC with this source, and with a key that did not sign
 
 
 @linux
-@pytest.mark.parametrize("env, signs", [({"UPLOADED": "nothing"}, False), ({"COMMIT": "main"}, False), ({"WRONG_KEY_RC": "0"}, True), ({"REFUSED": '"keyDatas":["now'}, True)])
+@pytest.mark.parametrize("env, signs", [({"UPLOADED": "nothing"}, False), ({"COMMIT": "main"}, False), ({"WRONG_KEY_RC": "0"}, True), ({"REFUSED": '"keyDatas":["now'}, True),
+                                        ({"SIGNING_KEY": ""}, False)])
 def test_the_developer_step_fails_if_anything_is_wrong(tmp_path, env, signs):
     r, log = dev(tmp_path, **env)
     assert r.returncode != 0 and bool([c for c in log if "--sign-by-sigstore-private-key" in c]) is signs
@@ -1169,7 +1186,7 @@ def test_the_check_after_signing_runs_with_the_real_tools_in_the_lab():
     reg = (GITHUB / "scripts/registry.sh").read_text()
     assert re.search(r'skopeo --policy /keys/policy\.json copy [^\n]*--remove-signatures [^\n]*"oci:/oci/check:', reg)
     test = (REPO / "lab/github-scripts-test.sh").read_text()
-    assert "tools sign-in-container.sh" in test and "tools stable-in-container.sh" in test and '--entrypoint bash "$TOOLS" /run.sh' in test
+    assert "tools sign-in-container.sh" in test and "tools stable-in-container.sh" in test and '--entrypoint bash "${ROOT[@]:-$TOOLS}" /run.sh' in test
     assert "is refused there" in test and "failed == 0 && okn >= min" in test
     assert "tools dev-in-container.sh" in test and "nothing changed under the names of the tested versions" in test
     build = (REPO / "lab/release-build.sh").read_text()
