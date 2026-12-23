@@ -188,7 +188,7 @@ Switching modes is **reboot-only**. There is no in-place transition into a prote
 - **kexec is disabled in protected mode** (`sysctl.kernel.kexec_load_disabled=1`), so a protected boot cannot
   hand off to another kernel without a fresh, measured boot.
 - **kexec in general mode cannot forge a protected measurement.** kexec does not reset the TPM PCRs: after a
-  `kexec` the PCRs (and the firmware event log) still describe the *original* boot
+  `kexec` the PCRs still describe the *original* boot, and so does the firmware event log, which a kernel since 7.3.8 no longer reads then
   ([research/R1 §2.8](../research/R1-eac-linux-v2.md), [research/R4 §F6](../research/R4-tpm-measured-boot.md)).
   So a user who kexecs from General into a "protected-looking" kernel still presents **General-mode PCR 8**,
   and the measured command line still lacks the protected tokens → the attestation correctly fails. This is one
@@ -198,7 +198,9 @@ Switching modes is **reboot-only**. There is no in-place transition into a prote
   `/proc/cmdline` with the measured `kernel_cmdline`. A difference (kexec or tampering after boot) fails the check. A
   match is reported as *unknown*, because the attester supplies `/proc/cmdline`: MB-3 can reveal a mismatch, never prove
   a match. It does not count in the verdict. After a kexec from General mode the verdict fails anyway, on the measured
-  General command line.
+  General command line. A kernel since 7.3.8 that was started by kexec ignores the event log of the PC's start (VIRTUAL,
+  E-502): the agent on it has nothing to send, and the local status fails without a measured line (MB-1, K-2, K-3, K-4).
+  A log saved before the kexec does not help, because PCR 8 still holds the General command line (N-09g).
 
 > A distinct path is a root attacker *appending* a forged `kernel_cmdline:` event to PCR 8 after a General-mode
 > boot. It is closed in four layers:
@@ -252,7 +254,7 @@ flowchart TB
     POL1["policy engine<br/>(policy/*.py)"]
     DASH["security dashboard<br/>(GUI + root helper)"]
     AGENT["agent/agent.py<br/>(attester; tpm2-tools)"]
-    CLI["cli.py<br/>tgos status | attest | verifier |<br/>verify-result | mode | bootentries | games"]
+    CLI["cli.py<br/>tgos status | attest | verifier |<br/>verify-result | mode | bootentries | games | why"]
     COLL --> POL1 --> DASH
     COLL --> CLI
     AGENT --> CLI
@@ -283,6 +285,7 @@ flowchart TB
 | **Event-log core** — TCG crypto-agile parse, replay, data↔digest binding; IMA list and seal; since 0.1.9 systemd's PCR 11 records (`systemd_log.py`, UNIT) | [eventlog/*.py](../src/tgos/eventlog/) | **[VERIFIED]** E-006/E-008, E-023 |
 | **CLI** — `tgos status`, `attest`, `verifier`, `verify-result`, `mode`, `bootentries` | [cli.py](../src/tgos/cli.py) | **[VERIFIED, virtual]** (E-028, E-052, E-054) |
 | **`games`** — which installed games (Steam, and since 0.1.9 the launchers that `launchers.py` reads: Epic's for Linux, Heroic, Lutris, Bottles, GOG, itch and others, and the Windows launchers in Wine prefixes) are on the game list, and what their status means for a player, and what a game's publisher said about Secure Boot, a TPM or attestation (the dashboard puts this PC's checks next to it); the dashboard's Games page and the Windows pre-check use the same code | [games.py](../src/tgos/games.py), [launchers.py](../src/tgos/launchers.py) | UNIT; PHYSICAL on one PC for Steam and Epic's launcher (E-431) (E-100, [D-045](decisions.md#d-045); E-101, [D-046](decisions.md#d-046); E-108, [D-096](decisions.md#d-096); E-430, [D-200](decisions.md#d-200), [D-201](decisions.md#d-201)) |
+| **`why`** (for the version after 0.1.10) — why a game closed at its start: reads the logs of Steam, the Epic Games Launcher and Easy Anti-Cheat after the game's end, systemd's list of crashes and the last result of `tgos status`, and names one reason with its source; the watcher and the notice are user units; reports in the format `tgos-problem/1`, which the crash report of the PC shares ([D-255](decisions.md#d-255) to [D-257](decisions.md#d-257)) | [whygame.py](../src/tgos/whygame.py), [gamelogs.py](../src/tgos/gamelogs.py), [problems.py](../src/tgos/problems.py) | **[IMPLEMENTED]**: UNIT (E-530) |
 | **Security dashboard** — GUI + root status helper | `src/tgos/dashboard/**`, `packaging/dashboard/**` | **[VERIFIED, virtual]**: its pages were rendered without a screen on the 0.1.7 image in both modes (E-057, pictures: [protected](../evidence/dashboard/screens/tgos-0.1.7-protected/), [General](../evidence/dashboard/screens/tgos-0.1.7-general/)); its two restart buttons were used by hand on 0.1.4 (E-051, [pictures](../evidence/M5/0.1.4/by-hand/README.md)) |
 | **`bootentries` / `mode`** — General-entry generator, mode switch | [mode.py](../src/tgos/mode.py), [bootentries.py](../src/tgos/bootentries.py) | **[VERIFIED, virtual]** on the TGOS image (E-028, E-051, E-052, E-054) |
 | **Protected-mode runtime units** — IOMMU domain-type lock, measured-sysctl re-apply, MOK hygiene check | `image/files/usr/libexec/tgos/*` | **[VERIFIED, virtual]** (E-022, E-028, E-029, E-052, E-054) |

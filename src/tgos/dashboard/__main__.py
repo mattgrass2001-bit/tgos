@@ -34,9 +34,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--refresh", action="store_true",
                    help="re-measure at startup without asking for a password (works where polkit allows it)")
     p.add_argument("--screenshot", metavar="DIR", help="render each page to PNG files in DIR, then exit")
-    # Without "updates": the release run counts the pictures (lab/release-all.sh), and that page asks rpm-ostree, not the files of the others.
-    p.add_argument("--pages", default="overview,checks,games,attestation", help="pages for --screenshot (also: updates)")
-    p.add_argument("--page", choices=("overview", "checks", "games", "updates", "attestation"), help="open the window on this page")
+    # Without "updates" and "problems": the release run counts the pictures (lab/release-all.sh), the first asks rpm-ostree, not the files of the others,
+    # and the second shows what this person played.
+    p.add_argument("--pages", default="overview,checks,games,attestation", help="pages for --screenshot (also: updates, problems)")
+    p.add_argument("--page", choices=("overview", "checks", "games", "updates", "problems", "attestation"), help="open the window on this page")
     p.add_argument("--size", default="1280x900", help="window size WxH")
     p.add_argument("--dark", action="store_true", help="force the dark colour scheme")
     p.add_argument("--login-notice", action="store_true",

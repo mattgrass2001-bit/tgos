@@ -222,7 +222,8 @@ REMEDIATION = {
     # Honest-machines review HW-1, HW-2, U2: what helps depends on the cause, and a restart that cannot help must not be advised.
     "no_cmdline": "The measured kernel command line is not available, so this cannot be judged here: solve MB-1 and MB-2 first.",
     "sha256_bank": "The TPM works, but the firmware's measurement log has no SHA-256 values. Enable the SHA-256 PCR bank in firmware setup (under TPM, Security Device or Trusted Computing) or update the firmware. If Windows with BitLocker is on this PC, have its recovery key ready first.",
-    "no_log": "The firmware hands over no measurement log (without root it cannot be read: run tgos status with sudo). Check that the TPM is enabled in firmware setup and that the PC starts in UEFI mode, not CSM or legacy, then update the firmware.",
+    # The kexec comes first: since 7.3.8 a kernel that is started by kexec ignores the log (E-502, KI-282), and no firmware setting changes that.
+    "no_log": "The system has no measurement log of this start (without root it cannot be read: run tgos status with sudo). If this kernel was started by kexec, a fast restart that leaves the firmware out, restart the PC fully. Otherwise the firmware hands over no log: check that the TPM is enabled in firmware setup and that the PC starts in UEFI mode, not CSM or legacy, then update the firmware.",
     "log_mismatch": "Restart once, without using the firmware's setup or boot menu. If the same PCR differs after every restart, the log of this PC's own firmware is incomplete, which is a firmware bug: update the firmware, and on an AMD PC that offers both choose the AMD fTPM instead of Pluton. If Windows with BitLocker is on this PC, have its recovery key ready first.",
     "log_gap": "Restart once, without using the firmware's setup or boot menu. If the same PCR differs after every "
                "restart, this PC's firmware most likely leaves measurements out of the log it hands to the system. "
@@ -796,6 +797,11 @@ def systemd_reads_protected(cmd: kcmd.KernelCmdline) -> bool:
     return all(PROTECTED_WORD in kcmd.systemd_split(line, retain_escape=keep) for keep in (True, False))
 
 
+# The problem that every protected start of a version has until a lab run showed that its initrd measures the deployment (review RV40-1).
+UNPROVEN_INITRD = ("the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json "
+                   "'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root")
+
+
 def pcr11_reading(cmd: kcmd.KernelCmdline, ctx: EvalContext, earlier: list[Check], reference):
     """What K-11 and K-13 need before PCR 11's words prove anything, and deployment.judge()'s reading of them: (problems,
     finding). The order in PCR 11 proves something only if the initrd measured from the start: so K-10 must match an
@@ -811,9 +817,7 @@ def pcr11_reading(cmd: kcmd.KernelCmdline, ctx: EvalContext, earlier: list[Check
         problems.append("K-10 does not pass, so the initrd is not a published release's and PCR 11 proves nothing: an "
                         "initrd that measures nothing leaves PCR 11 to whoever gets root")
     elif matched.get("pins_deployment") is not True:
-        problems.append("the published initrd that K-10 matched is not one that a lab run showed to measure the "
-                        "deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that "
-                        "measures nothing leaves PCR 11 to whoever gets root")
+        problems.append(UNPROVEN_INITRD)
     if k6 is None or k6.status not in (PASS, WARN):
         problems.append("K-6 does not pass: a word on the measured command line can switch systemd's measuring off "
                         "(SYSTEMD_FORCE_MEASURE=0, a masked pcrphase unit), so PCR 11 proves nothing")
@@ -853,6 +857,11 @@ def deployment_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk
     evidence = {"applies": True, "counted": False, "reference": reference.label, "problems": problems,
                 "words": finding.words if finding else [], "mode": finding.mode if finding else None,
                 "cfs_sha256": finding.cfs_sha256 if finding else None, "matched": None}
+    # For the reader only, they change no status (D-258): the check stands open for nothing but the missing lab run (a release cannot list
+    # its own deployment either), or for nothing but that and files without fs-verity, which every first start of a new version has.
+    others = [p for p in problems if p != UNPROVEN_INITRD]
+    evidence["only_unproven"] = len(others) < len(problems) and (not others or (len(others) == 1 and finding is not None and finding.unlisted))
+    evidence["only_unsealed"] = len(others) == 1 and finding is not None and finding.mode == "composefs"
     if finding is not None and finding.ok and not problems:
         e = finding.entry
         evidence["matched"] = {"image": e.image, "releases": list(e.releases)}
@@ -893,7 +902,7 @@ def posture_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: W
         return Check("K-13", title, NA, "measured", "Not a measured TGOS Protected Gaming Mode boot: TGOS's initrd does "
                      "not measure its state.", "", req, {"applies": False, "counted": False})
     problems, finding = pcr11_reading(cmd, ctx, earlier, deployments_for(wk))
-    evidence: dict = {"applies": True, "counted": False, "problems": problems, "word": None, "facts": None}
+    evidence: dict = {"applies": True, "counted": False, "problems": problems, "word": None, "facts": None, "only_unproven": False}
     reason = finding.unpinned_reason if finding is not None and finding.mode == "unpinned" else None
     if finding is not None and not finding.sequence_ok:
         problems = problems + finding.problems
@@ -909,7 +918,7 @@ def posture_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: W
              "security state"] if reason is not None and reason not in AFTER_LOCK else
             ["PCR 11 holds no posture word after enter-initrd: the initrd is older than E-377"])
     if problems:
-        evidence["problems"] = problems
+        evidence["problems"], evidence["only_unproven"] = problems, problems == [UNPROVEN_INITRD]      # D-258, as in K-11
         return Check("K-13", title, UNKNOWN, "measured", "; ".join(problems) + ". Shown, not counted (D-180).", "", req,
                      evidence)
     evidence["word"] = finding.posture

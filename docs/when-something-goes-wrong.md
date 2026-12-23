@@ -75,6 +75,20 @@ This is not a crash. The PC is asking whether to trust the key that TGOS's syste
 No such screen or menu line? Use the other way in
 [section 7.2](install-and-recovery.md#72-bad-shim-signature-the-kernels-key-is-missing).
 
+## "A game closes right after it starts, and says nothing"
+
+This needs a version after 0.1.10. **[UNTESTED]**
+
+1. About ten seconds after the game has closed (after many quick tries: about a minute), TGOS shows a notice with the reason, as far as it can tell. Click it, or open the **TGOS Security
+   Dashboard** and choose **Problems** at the top. In a terminal: `ujust tgos-why`.
+2. The report says what TGOS saw, why the game closed, how sure that is, which security checks this PC passed and failed, and what you can do.
+3. The checks are TGOS's own. A game does not tell which of its checks failed. If the report says "Most likely reason", it is not proven.
+
+If it says that the anti-cheat runs on Windows only, nothing on this PC helps: play that game on Windows. If it says that the game crashed,
+start it again; if it crashes every time, let Steam check its files (the game's Properties, Installed Files, Verify integrity).
+
+You do not want these notices? `ujust tgos-why notices-off`, or the button at the bottom of the page Problems.
+
 ## "A game says my PC does not meet the requirements" or TGOS says NOT MET
 
 Click the first icon in the bottom bar, type `TGOS` and open the **TGOS Security Dashboard**. It shows MET or NOT MET, the

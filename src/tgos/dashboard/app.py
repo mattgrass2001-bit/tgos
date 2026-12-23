@@ -1,6 +1,6 @@
 """GTK4 + libadwaita front end of the TGOS security dashboard. Runs UNPRIVILEGED.
 
-It renders tgos.dashboard.model.DashboardModel and nothing else: no status is computed here. Privileged work
+It renders tgos.dashboard.model.DashboardModel, and the pages Updates (tgos.dashboard.updates) and Problems (tgos.problems): no status is computed here. Privileged work
 (re-measuring, attestation, boot-mode switch) is delegated to systemd units / pkexec (see actions.py).
 """
 from __future__ import annotations
@@ -21,7 +21,9 @@ from gi.repository import Adw, Gdk, Gio, GLib, Graphene, Gtk, Pango  # noqa: E40
 
 from .. import __version__  # noqa: E402
 from .. import games as _games  # noqa: E402
+from .. import problems, whygame  # noqa: E402
 from . import actions as act  # noqa: E402
+from . import plain  # noqa: E402
 from . import updates as upd  # noqa: E402
 from .model import (BASIS, GATING_TEXT, PROVENANCE, STATUS_LABEL, CheckRow, DashboardModel, build_model,  # noqa: E402
                     lifetime_now, look_again, outdated, source_text)
@@ -36,7 +38,7 @@ STATUS_CSS = {"pass": "success", "fail": "error", "warn": "warning", "unknown": 
 WATCH_SECONDS = 10               # between two looks at whether an open window still tells the truth (KI-205)
 PAGES = (("overview", "Overview", "security-high-symbolic"), ("checks", "All checks", "view-list-symbolic"),
          ("games", "Games", "input-gaming-symbolic"), ("updates", "Updates", "tgos-updates-symbolic"),
-         ("attestation", "Attestation", "network-server-symbolic"))
+         ("problems", "Problems", "tgos-problems-symbolic"), ("attestation", "Attestation", "network-server-symbolic"))
 
 UPDATES_AGAIN = 15               # seconds between two looks at a running update, while the Updates page is on the screen
 
@@ -191,10 +193,32 @@ def group(title: str, description: str = "") -> Adw.PreferencesGroup:
     return g
 
 
-def check_row(r: CheckRow) -> Adw.ActionRow:
+def details_row(title: str, text: str, status: str | None = None) -> Adw.ExpanderRow:
+    """A row in plain words. The caller adds the technical text to it: it opens with a click."""
+    row = Adw.ExpanderRow()
+    row.set_use_markup(False)
+    row.set_title(title)
+    row.set_subtitle(text)
+    row.set_subtitle_lines(0)
+    row.set_title_lines(0)
+    if status is not None:
+        row.add_prefix(status_icon(status, 20))
+    return row
+
+
+def check_row(r: CheckRow) -> Adw.ActionRow | Adw.ExpanderRow:
     sub = r.detail
     if r.remediation and r.status != "pass":
         sub += f"\nRemediation: {r.remediation}"
+    if r.plain:                          # shown and not counted: plain words first, the technical text one click away (D-258)
+        row = details_row(r.plain_title, r.plain, r.shown)
+        row.add_suffix(flag_badge("DOES NOT COUNT", "tgos-basis-other", plain.NOTES_TEXT))      # an ExpanderRow puts the last one first
+        row.add_suffix(status_word(r.shown, r.shown_label))
+        inner = action_row(f"{r.id}  {r.title}", f"Technical result: {r.status_label}. {sub}")
+        inner.add_suffix(basis_badge(r.basis_kind, r.basis_label, BASIS.get(r.basis, ("", "", ""))[2]))
+        inner.add_suffix(provenance_badge(r.provenance))
+        row.add_row(inner)
+        return row
     row = action_row(f"{r.id}  {r.title}", sub, r.status)
     row.add_suffix(status_word(r.status))
     row.add_suffix(basis_badge(r.basis_kind, r.basis_label, BASIS.get(r.basis, ("", "", ""))[2]))
@@ -287,7 +311,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.reload()
         self.connect("notify::is-active", lambda *_: self.on_return())
         GLib.timeout_add_seconds(WATCH_SECONDS, self.watch)
-        self.stack.connect("notify::visible-child-name", lambda *_: self.read_updates())
+        self.stack.connect("notify::visible-child-name", lambda *_: self.page_changed())
         self.show_page(getattr(args, "page", None))
 
     # ---- data ---------------------------------------------------------------------------------------------------
@@ -364,7 +388,18 @@ class DashboardWindow(Adw.ApplicationWindow):
             return
         if self.stack.get_visible_child_name() == name:
             self.read_updates()                    # a click on a notice, with the page on the screen already
+            self.read_problems()
         self.stack.set_visible_child_name(name)
+
+    def page_changed(self):
+        self.read_updates()
+        GLib.idle_add(self.read_problems)          # not inside the stack's own signal: the bar above would go on marking the page before
+
+    def read_problems(self) -> bool:
+        """The page Problems came into view: with the reports that are there now."""
+        if self.stack.get_visible_child_name() == "problems":
+            self.render_page("problems")
+        return False
 
     def read_updates(self):
         """Ask tgos-failed-updates what updates do: each time the Updates page comes into view, on a refresh, after going back, and every
@@ -430,8 +465,15 @@ class DashboardWindow(Adw.ApplicationWindow):
         content.set_margin_bottom(24)
         content.set_margin_start(12)
         content.set_margin_end(12)
-        {"overview": self.build_overview, "checks": self.build_checks, "games": self.build_games,
-         "updates": self.build_updates, "attestation": self.build_attestation}[name](content)
+        build = {"overview": self.build_overview, "checks": self.build_checks, "games": self.build_games,
+                 "updates": self.build_updates, "problems": self.build_problems, "attestation": self.build_attestation}[name]
+        try:
+            build(content)
+        except Exception as exc:  # noqa: BLE001 - any program of the player can write into the folder this page reads: the security pages open all the same
+            if name != "problems":
+                raise
+            print(f"tgos-dashboard: the page Problems could not be shown: {type(exc).__name__}: {exc}", file=sys.stderr)
+            content = vbox(18, card(hbox(10, status_icon("unknown", 22), label("The saved reports could not be shown. The other pages are not affected.")), css="tgos-tile"))
         clamp = Adw.Clamp()
         clamp.set_maximum_size(1160)
         clamp.set_tightening_threshold(900)
@@ -522,14 +564,22 @@ class DashboardWindow(Adw.ApplicationWindow):
 
         # problems
         g = group("Failed and warning checks", "Every check that did not pass, with the remediation reported by the policy engine.")
-        if not m.problems:
-            g.add(action_row("No failed or warning checks", "" if m.groups else "No status data.", "pass" if m.groups else "unknown"))
-        for r in m.problems:
+        notes = [r for r in m.problems if r.plain]
+        failed = [r for r in m.problems if not r.plain]
+        if not failed:
+            g.add(action_row("No failed or warning checks" + (", apart from the notes below" if notes else ""), "" if m.groups else "No status data.",
+                             "pass" if m.groups else "unknown"))
+        for r in failed:
             row = check_row(r)
             if r.status != "pass" and not r.remediation:
                 row.set_subtitle(r.detail + "\nRemediation: none needed (informational).")
             g.add(row)
         box.append(g)
+        if notes:
+            g = group(plain.NOTES_TITLE, plain.NOTES_TEXT)
+            for r in notes:
+                g.add(check_row(r))
+            box.append(g)
         self.add_legend(box)
 
     def add_legend(self, box: Gtk.Box):
@@ -605,8 +655,8 @@ class DashboardWindow(Adw.ApplicationWindow):
             g = group(gm.title, f"{gm.publisher} - anti-cheat: {ac}")
             if gm.on_this_pc and gm.played_through:
                 g.set_header_suffix(flag_badge("PLAYED THROUGH A GAME ON THIS PC", "tgos-installed",
-                                               f"Played through {gm.played_through}, which is in your Steam library. This way of playing has no "
-                                               "Steam app of its own, so TGOS cannot tell whether you use it."))
+                                               f"Played through {gm.played_through}, which is in your Steam library. It has no "
+                                               "entry of its own there, so TGOS cannot tell whether you use it."))
             elif gm.on_this_pc:
                 g.set_header_suffix(flag_badge("ON THIS PC", "tgos-installed", "Found in your game library"))
             pr = action_row("Platform readiness on this machine", gm.platform.label, gm.platform.status)
@@ -692,28 +742,89 @@ class DashboardWindow(Adw.ApplicationWindow):
             g.add(action_row(u.skipped_note or "None"))
         box.append(g)
 
+    def build_problems(self, box: Gtk.Box):
+        """Saved reports about games that quit and crashes of the PC (tgos.problems; E-530, D-255): this person's own and root's, newest first.
+        Always about this machine, so not with test data on the other pages. Every text in a report is data and is shown as plain text."""
+        a = self.args
+        if a.status_file or getattr(a, "testing_env_run_dir", False):
+            box.append(card(hbox(10, status_icon("unknown", 22), label("Showing a status file, not this machine: the reports about this PC are not read.")),
+                            css="tgos-tile"))
+            return
+        home = Path.home()
+        found, bad = problems.read_all(home)
+        for i, p in enumerate(problems.to_show(found)):
+            if i == 0:
+                parts = [label(p.title, "title-3"), label(problems.local_time(p.time), "dim-label"), label(p.summary, selectable=True)]
+                for s in p.sections:
+                    head = label(s.heading, "tgos-tile-title")
+                    head.set_margin_top(10)
+                    parts += [head, *(label(line, selectable=True) for line in s.lines)]
+                parts.append(label(f"{problems.written_by(p)} {problems.where(p, home)}", "dim-label", "tgos-section-note", selectable=True))
+                box.append(card(*parts, spacing=8, css="tgos-verdict"))
+                continue
+            if i == 1:
+                earlier = group("Earlier")
+                box.append(earlier)
+            row = Adw.ExpanderRow()
+            row.set_use_markup(False)
+            row.set_title(p.title)
+            row.set_subtitle(problems.local_time(p.time))
+            row.add_row(action_row("In short", p.summary))
+            for s in p.sections:
+                row.add_row(action_row(s.heading, "\n".join(s.lines)))
+            row.add_row(action_row(problems.written_by(p), problems.where(p, home)))
+            earlier.add(row)
+        if not found:
+            box.append(card(hbox(10, status_icon("pass", 22), label("Nothing to show: TGOS has saved no report about a game or a crash of this PC.")), css="tgos-tile"))
+        if bad:
+            g = group("Could not be read")
+            for text in bad[:10]:
+                g.add(action_row(text))
+            box.append(g)
+
+        on = whygame.notices_on(home)
+        b = Gtk.Button(label="Turn these notices off" if on else "Turn these notices on")
+        b.connect("clicked", lambda *_: self.on_game_notices(not on))
+        b.set_halign(Gtk.Align.START)
+        box.append(card(label("When a game closes and nobody says why", "title-4"), label(problems.ABOUT),
+                        label("TGOS shows a notice when that happens." if on else "The notices are off. The reports are still saved here."), b, spacing=8, css="tgos-tile"))
+
+    def on_game_notices(self, on: bool):
+        try:
+            whygame.set_notices(Path.home(), on)
+        except OSError as exc:
+            self.toast(f"Could not save the setting: {exc.strerror or exc}")
+            return
+        self.render_page("problems")
+
     def build_attestation(self, box: Gtk.Box):
         self.lifetime_row: Adw.ActionRow | None = None  # its countdown goes on in watch()
         m = self.model
         a = m.attestation
         head = hbox(10, status_icon(a.status, 32),
-                    vbox(2, label("Last remote attestation", "tgos-tile-title"), label(a.headline, "title-3", STATUS_CSS.get(a.status, ""))))
+                    vbox(2, label("Remote attestation" if a.not_set_up else "Last remote attestation", "tgos-tile-title"), label(a.headline, "title-3", STATUS_CSS.get(a.status, ""))))
         head.append(Gtk.Box(hexpand=True))
-        head.append(provenance_badge("verifier"))
+        if not a.not_set_up:
+            head.append(provenance_badge("verifier"))
         if a.verifier_mode:
             head.append(flag_badge(a.verifier_mode.upper(), "tgos-dev", "Verifier mode reported in the signed result"))
         if a.tpm_virtual:
             head.append(flag_badge("VIRTUAL TPM", "tgos-virtual", a.tpm_label))
         parts = [head]
+        if a.explanation:
+            parts.append(label(a.explanation))
         st = self.action_state("attest")
         btn = Gtk.Button(label="Run attestation")
         btn.set_sensitive(bool(st and st.enabled) and not self.busy)
         btn.set_tooltip_text(st.reason if st else "")
         btn.connect("clicked", lambda *_: self.on_attest())
-        parts.append(hbox(10, btn, label(st.reason if st else "", "dim-label")))
+        if not a.not_set_up:             # without a verifier the button could never work
+            parts.append(hbox(10, btn, label(st.reason if st else "", "dim-label")))
         box.append(card(*parts, spacing=8, css="tgos-verdict"))
+        if a.not_set_up:
+            box.append(self.no_verifier_details(a, st.reason if st else ""))
 
-        if a.present:
+        if a.present and not a.not_set_up:
             g = group("Result")
             # PASS only when the PINNED verifier key verified the signature (model.signature_status; review verifier-4)
             g.add(action_row("Signature", f"{a.signature_text}. {a.key_text}"
@@ -761,6 +872,19 @@ class DashboardWindow(Adw.ApplicationWindow):
             for r in a.checks:
                 g.add(check_row(r))
             box.append(g)
+
+    def no_verifier_details(self, a, reason: str) -> Adw.PreferencesGroup:
+        """What the page says to a person who wants to know more, on a PC without a verifier (D-258)."""
+        g = group("")
+        row = details_row("Technical details", "For people who run a verifier of their own.")
+        row.add_row(action_row("Verifier", f"{reason} To use a verifier of your own, set VERIFIER_URL and VERIFIER_PUBLIC_KEY there."))
+        if a.present:
+            row.add_row(action_row("Signature of the saved result", f"{a.signature_text}. {a.key_text}"
+                                   + (f" Key fingerprint (SHA-256): {a.key_fingerprint}" if a.key_fingerprint else ""), a.signature_status))
+            if a.path:
+                row.add_row(action_row("Result file", a.path))
+        g.add(row)
+        return g
 
     # ---- actions ----------------------------------------------------------------------------------------------
     def set_busy(self, busy: bool):
