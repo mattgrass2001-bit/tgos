@@ -1,0 +1,99 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: AUTHOR NAME <author@invalid>
+Date: Wed, 23 Dec 2026 13:30:00 +0000
+Subject: [PATCH] btrfs: do not let a fatal signal fail the rollback of fs-verity
+
+FS_IOC_ENABLE_VERITY stops with -EINTR when a fatal signal is pending, and
+btrfs then removes the items that it has written in rollback_verity(). That
+needs a transaction for each item. If the metadata space is tight, the
+reservation has to wait for a ticket, and wait_reserve_ticket() waits in
+TASK_KILLABLE. The signal is still pending, so the wait ends at once with
+-EINTR, rollback_verity() takes that for an error of the filesystem, and
+the filesystem goes read-only:
+
+  fs-verity (vda, inode 11363): Error -4 building Merkle tree
+  BTRFS: error (device vda) in rollback_verity:467: errno=-4 unknown (failed to drop verity items in rollback 11363)
+  BTRFS info (device vda state E): forced readonly
+
+A program that is killed at a shutdown while it enables fs-verity is enough
+for that. Everything that is written later during the shutdown is lost. On a
+system that is updated with ostree this includes the boot loader entry of
+the update.
+
+Nothing is wrong with the filesystem, and the space is there after some
+flushing. Retry the reservation with BTRFS_RESERVE_FLUSH_EVICT, which
+flushes in the context of the caller and does not wait killably. It can
+steal from the global reserve like the first attempt. The caller holds no
+transaction, and the inode lock is held while the other modes flush too.
+
+Fixes: 146054090b08 ("btrfs: initial fsverity support")
+Assisted-by: LLM
+---
+ fs/btrfs/transaction.c | 14 ++++++++++++++
+ fs/btrfs/transaction.h |  3 +++
+ fs/btrfs/verity.c      | 10 +++++++++-
+ 3 files changed, 26 insertions(+), 1 deletion(-)
+
+diff --git a/fs/btrfs/transaction.c b/fs/btrfs/transaction.c
+--- a/fs/btrfs/transaction.c
++++ b/fs/btrfs/transaction.c
+@@ -853,6 +853,20 @@
+ 				 BTRFS_RESERVE_FLUSH_ALL_STEAL, false);
+ }
+ 
++/*
++ * Start a transaction for a cleanup that has to be finished even by a task that
++ * is being killed. The other flush modes wait for their ticket killably, so they
++ * fail with -EINTR as soon as a fatal signal is pending. This one flushes on its
++ * own like eviction does, and may take the space from the global reserve too.
++ */
++struct btrfs_trans_handle *btrfs_start_transaction_cleanup(
++					struct btrfs_root *root,
++					unsigned int num_items)
++{
++	return start_transaction(root, num_items, TRANS_START,
++				 BTRFS_RESERVE_FLUSH_EVICT, false);
++}
++
+ struct btrfs_trans_handle *btrfs_join_transaction(struct btrfs_root *root)
+ {
+ 	return start_transaction(root, 0, TRANS_JOIN, BTRFS_RESERVE_NO_FLUSH,
+diff --git a/fs/btrfs/transaction.h b/fs/btrfs/transaction.h
+--- a/fs/btrfs/transaction.h
++++ b/fs/btrfs/transaction.h
+@@ -311,6 +311,9 @@
+ struct btrfs_trans_handle *btrfs_start_transaction_fallback_global_rsv(
+ 					struct btrfs_root *root,
+ 					unsigned int num_items);
++struct btrfs_trans_handle *btrfs_start_transaction_cleanup(
++					struct btrfs_root *root,
++					unsigned int num_items);
+ struct btrfs_trans_handle *btrfs_join_transaction(struct btrfs_root *root);
+ struct btrfs_trans_handle *btrfs_join_transaction_spacecache(struct btrfs_root *root);
+ struct btrfs_trans_handle *btrfs_join_transaction_nostart(struct btrfs_root *root);
+diff --git a/fs/btrfs/verity.c b/fs/btrfs/verity.c
+--- a/fs/btrfs/verity.c
++++ b/fs/btrfs/verity.c
+@@ -100,11 +100,19 @@
+  * reservation may come from the global reserve when the filesystem is full
+  * (-ENOSPC) and is not subject to the qgroup limit (-EDQUOT). Otherwise a
+  * failed enable could never be cleaned up in either situation.
++ *
++ * Most often a rollback happens because the task is being killed, and then it
++ * must not give up waiting for space: that would be an error of the filesystem.
+  */
+ static struct btrfs_trans_handle *start_verity_cleanup_trans(struct btrfs_root *root,
+ 							     unsigned int num_items)
+ {
+-	return btrfs_start_transaction_fallback_global_rsv(root, num_items);
++	struct btrfs_trans_handle *trans;
++
++	trans = btrfs_start_transaction_fallback_global_rsv(root, num_items);
++	if (trans == ERR_PTR(-EINTR))
++		trans = btrfs_start_transaction_cleanup(root, num_items);
++	return trans;
+ }
+ 
+ /*
+--
+2.51.0

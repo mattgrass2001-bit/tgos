@@ -1,0 +1,1 @@
+bootupd-record: bootupd's records are right: {'grub2': '1:2.12-84.fc45', 'shim': '16.1-7'}

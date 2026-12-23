@@ -1,0 +1,85 @@
+installed-again-over-itself: cases 11.10. VIRTUAL. 2026-12-23 07:40:36Z, tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso (sha256 51a034f802f2059d37b025f00e5481f39b59ee6ea4ef8aa8d3e195d1346996c2), 88f9707cede5143a2a2c4fb9505dc5af8f607467
+    TGOS: ostree leaves the boot loader configuration to bootupd (sysroot.bootloader=none)
+the first installation: the installer has finished after 522 s
++++ ok: the first installation: the installation goes through
++++ ok: the first installation, the first start: the start is healthy
++++ ok: the first installation, the first start: tgos status: exit 3
++++ ok: the first installation, the next start: the start is healthy
++++ ok: the first installation, the next start: tgos status: exit 3
+NAME    SIZE FSTYPE LABEL MOUNTPOINTS
+sr0    1024M
+zram0   2,9G swap   zram0 [SWAP]
+vda      44G
+├─vda1  600M vfat         /boot/efi
+├─vda2    2G ext4         /boot
+├─vda3 29,3G btrfs  tgos  /var
+│                         /sysroot/ostree/deploy/default/var
+│                         /sysroot
+│                         /etc
+└─vda4 12,1G ext4         /var/home
+vdb       8G ext4   GAMES
+/dev/vda4 ext4
+BootCurrent: 0003
+Timeout: 0 seconds
+BootOrder: 0003,0002,0000
+Boot0000* UiApp	FvVol(7cb8bdc9-f8eb-4f34-aaea-3ee4af6516a1)/FvFile(462caa21-7614-4503-836e-8ab6f4662331)
+Boot0002* UEFI Misc Device	PciRoot(0x0)/Pci(0x1,0x0){auto_created_boot_option}
+Boot0003* Bazzite	HD(1,GPT,9a97193d-e9db-4c5b-96c7-d8095c45fe95,0x800,0x12c000)/\EFI\fedora\shimx64.efi
+11c0cafe181551fd4ceedd1be89c9eae3f44446c949f60de1dc4ecbcb2568822  /home/tgos/save-game
+LABEL=GAMES /var/mnt/games ext4 defaults,nofail 0 2
+a-game
+/boot is mounted read-only; remounted read-write in a private mount namespace
+next boot (once): tgos-general-0 = TGOS (Bazzite-based) (ostree:0) - General (developer) mode
++++ ok: the first installation was left in General mode
+    TGOS: the boot partition has files of a Linux that is no longer on this PC (26b78c3b-6928-4cd6-a453-c07565ddf4a8); TGOS replaces them
+    TGOS: ostree leaves the boot loader configuration to bootupd (sysroot.bootloader=none)
+the second installation, over the first: the installer has finished after 537 s
++++ ok: the second installation, over the first: the installation goes through
++++ ok: the second installation, the first start: the start is healthy
++++ ok: the second installation, the first start: tgos status: exit 3
++++ ok: the second installation, the next start: the start is healthy
++++ ok: the second installation, the next start: tgos status: exit 3
+before: ['11c0cafe181551fd4ceedd1be89c9eae3f44446c949f60de1dc4ecbcb2568822  /home/tgos/save-game', 'c198182dae764c2ea8e1786ccb2e8ab8', 'AAAAC3NzaC1lZDI1NTE5AAAAIOzYuzh8UelbzdNv6BeljJ2qiBXRQXClERIodvC9UPe7', '3']
+after:  ['11c0cafe181551fd4ceedd1be89c9eae3f44446c949f60de1dc4ecbcb2568822  /home/tgos/save-game', '1df1b5e60572485b83a0a624f0e9899a', 'AAAAC3NzaC1lZDI1NTE5AAAAIDt6D91K65N7TUq5vhSesRs0F8QbuOes17RuaZFikhoo', '3']
+BootCurrent: 0003
+Timeout: 0 seconds
+BootOrder: 0003,0002,0000
+Boot0000* UiApp	FvVol(7cb8bdc9-f8eb-4f34-aaea-3ee4af6516a1)/FvFile(462caa21-7614-4503-836e-8ab6f4662331)
+Boot0002* UEFI Misc Device	PciRoot(0x0)/Pci(0x1,0x0){auto_created_boot_option}
+Boot0003* Bazzite	HD(1,GPT,9a97193d-e9db-4c5b-96c7-d8095c45fe95,0x800,0x12c000)/\EFI\fedora\shimx64.efi
+/boot/efi/EFI:
+BOOT
+fedora
+
+/boot/efi/EFI/BOOT:
+BOOTIA32.EFI
+BOOTX64.EFI
+fbia32.efi
+fbx64.efi
+
+/boot/efi/EFI/fedora:
+BOOTIA32.CSV
+bootuuid.cfg
+BOOTX64.CSV
+grub.cfg
+grubia32.efi
+grubx64.efi
+mmia32.efi
+mmx64.efi
+shim.efi
+shimia32.efi
+shimx64.efi
+insgesamt 4
+-rw-r--r--. 1 root root 1074 23. Dez 09:01 ostree-1.conf
+error: /boot/grub2 is readable by root only on this system: run as root to see the General (developer) mode entries
+BLS entries: /boot/loader.1/entries
+  [protected] TGOS (Bazzite-based) (ostree:0)  (ostree-1.conf; TGOS, General entry tgos-general-0)
+/boot/grub2/custom.cfg: unknown (run as root)
++++ ok: the files at home are there, with their owner
++++ ok: the PC has a new machine number and new ssh keys
++++ ok: no more firmware entries than before (['3'], ['3'])
++++ ok: nothing of the first system's settings is left
++++ ok: it starts in Protected Gaming Mode, whatever the first was left in
++++ ok: one version is in the boot menu
++++ ok: the disk with games is untouched
+RESULT: PASS (18 checks passed, 0 failed)

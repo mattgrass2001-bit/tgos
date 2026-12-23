@@ -34,7 +34,7 @@ greenboot left is the next start's second choice after the running one, because 
 base of 0.1.7 has greenboot 0.16.4 and that of 0.1.8 0.16.6 (`evidence/M4/0.1.8/base/logs/compare/userspace.txt`). The image build
 stops on any other greenboot version until a person has read it (`image/build/build.sh`).
 
-An independent review (a second agent that did not write the change) asked for these points, all taken in: the stop timeout, a note
+An independent review (a second reviewer that did not write the change) asked for these points, all taken in: the stop timeout, a note
 per updater, not noting GRUB's choice (at first it was noted), ordering after greenboot's check, an exact journal question in the
 tests, a priority prefix only where stdout is the journal, and no claim about a uupd setting that the base's uupd 1.5.9 does not have.
 
@@ -106,7 +106,7 @@ Results:
   - without it outside a shutdown, it is an error as before.
 - [mutants.txt](mutants.txt): M23 to M27 change the new parts, and each is noticed. The program of E-087 alone fails 6 of the 44.
 
-An independent review (a second agent) found the ordering and the program sound. Its notes are taken in: an error while the
+An independent review (a second reviewer) found the ordering and the program sound. Its notes are taken in: an error while the
 program waits is now handled like one before the wait, and D-061 says that the wait is for any transaction and how long it can
 take.
 
@@ -125,3 +125,20 @@ Not shown:
   on the rpm-ostree path, with a package layered, it held in a VM too, and 0.1.8 without it made the failed version the default again (E-202,
   [record](../rpmostree-shutdown/README.md)).*
 - A transaction that runs longer than 120 s.
+
+**A removal that was refused (E-503, 2026-12-23).** In one of four tries in a VM the listed version was still loaded after a shutdown and started again
+([output](../../M4/0.1.10/first-trial/rpmostree-shutdown.txt), VIRTUAL). [ostree-lock.txt](ostree-lock.txt) has what the sources say about it: rpm-ostree gives up at once while
+another program holds ostree's lock, and greenboot's `bootc status` holds it at the same moment of every shutdown. The program now tries again (KI-283, UNIT).
+
+**The same shutdown in a VM, before and after the repair (E-507, 2026-12-23, VIRTUAL).** The case `a-failed-version-comes-again-at-the-shutdown` in `lab/edge-cases.py` takes a PC with an
+added package and a version that has failed its four starts there. In each round the daily update loads that version again, and the PC is shut down before the updater has ended: while
+bootc is asked all the time, or after rpm-ostree's service has ended by itself, or as an ordinary restart. The lab keeps the updater's service open after its own
+work (`sleep`), so that every shutdown comes while it still runs. On a PC the second kind needs an updater that is still busy, for example with other programs, more than a minute after rpm-ostree was last used.
+
+| Build | Rounds | Result |
+|---|---|---|
+| The developer build of 0.1.10, without the repair ([output](shutdown-in-a-vm/before.txt), [run](https://github.com/mattgrass2001-bit/tgos/actions/runs/51273912194)) | 2 | Round 1 (bootc asked all the time): removed. **Round 2 (rpm-ostree's service had ended): TGOS could not tell what was loaded, said so in the journal, and the version that had failed started again.** That start did not hang: the lab's version fails only through a kernel parameter, TGOS does not apply parameters during a shutdown (D-060), and so it passed the health check and left the list. The rounds after it had nothing to test |
+| The same build with the repair ([output](shutdown-in-a-vm/after.txt), [run](https://github.com/mattgrass2001-bit/tgos/actions/runs/51284656194)) | 8 | The version stayed out all eight times. In five rounds TGOS removed it. In the three where rpm-ostree's service had ended, ostree kept it out of the boot menu |
+
+So the rest of KI-55 on a PC with added packages was seen, and its repair too. **The refusal that KI-283 is about was not seen:** rpm-ostree was refused ostree's lock 0 times in the six rounds
+in which it was asked to remove the version, although bootc was asked without a pause in four of them. The case asks for at least one refusal, so it ends as failed. The new tries after a refusal stay shown by unit tests only.

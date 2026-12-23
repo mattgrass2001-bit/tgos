@@ -1,0 +1,13 @@
+others-while-the-files-get-fs-verity: cases KI-270. VIRTUAL. 2026-12-23 13:55:52Z, seed 1798032135, db7bc6e23fae080206e603dc09eb0edf6beca2f9
+192304 files copied
+173458
+[none] mq-deadline kyber bfq
+1
+75000
+the walk took 427 s: {"begin": 118.3, "end": 545.55, "written_mib": 682, "disk_mib": 2329, "enabled": 173458, "had": 0, "skipped": 0, "left": 0, "stop": null, "syncs": {"own": 65, "dirty": 0, "end": 1}, "sync_s": 145.5, "longest_s": 3.1, "rest_s": 144.9, "portions": [8388608, 8388608], "pacing_off": null}
++++ ok: 173458 files got fs-verity
+the other program before the walk: 108 times, median 0.00 s, 9 of 10 within 0.00 s, worst 0.01 s
+logins before the walk: 10 times, median 0.18 s, 9 of 10 within 0.20 s, worst 0.20 s
++++ ok: another program's write during the walk: 1679 times, median 0.00 s, 9 of 10 within 0.26 s, worst 1.68 s
++++ ok: a login during the walk: 179 times, median 0.19 s, 9 of 10 within 1.19 s, worst 2.00 s
+RESULT: PASS (3 checks passed, 0 failed)

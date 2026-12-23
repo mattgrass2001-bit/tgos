@@ -1,0 +1,4 @@
+checks-under-load: cases 7.13. VIRTUAL. 2026-12-23 06:37:42Z, seed 1798006280, c56ea44bae8d6dece3d0f4408210164148bc3f4b
++++ ok: tgos status: exit 3
++++ ok: tgos status took 1 s with 32 busy processes and a full memory
+RESULT: PASS (2 checks passed, 0 failed)

@@ -2057,9 +2057,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 - **Status:** accepted. UNIT.
 - **Decided:** 2026-12-15 (E-154, KI-84).
-- **Context:** input-remapper's bus policy file allows every user to own `inputremapper.Control` and call it; the service runs as root (enabled by
-  Bazzite) and does not check the caller, so any account could make it grab devices and type into the session of the person at the screen
-  ([KI-84](known-issues.md)). Its users: the GUI and the autoload at login, which run as the person at the screen and call over the system bus; the
+- **Context:** input-remapper's bus policy file lets more accounts call its service than need to; the service runs as root (enabled by
+  Bazzite) and relies on that file ([KI-84](known-issues.md)). Its users: the GUI and the autoload at login, which run as the person at the screen and call over the system bus; the
   udev rule and the service, which run as root. TGOS's installer puts the person into `wheel`. dbus-broker reads `at_console` only for users compiled
   into it.
 - **Decision:** TGOS replaces `/usr/share/dbus-1/system.d/inputremapper.Control.conf`: default `deny own` and `deny send_destination`; root
@@ -2073,10 +2072,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   silently; it is left to upstream (draft in the record).
 - **Consequences:** other users and service accounts get `AccessDenied` and cannot own the name. A member of `wheel`, and so every program of the
   person at the screen, can still call every method; the session is not protected from its own programs (as with `/dev/uinput`). A second account
-  that should use input-remapper must be in `wheel`. `rpm -V input-remapper` reports the file as changed. The bus is not the only way in: the
-  GUI's reader-service runs as root for up to 15 minutes after the GUI starts it and reads any device named on a pipe under `/tmp`. Every program
-  of the person's account can use those pipes, and another account can make them first ([KI-110](known-issues.md), medium; the independent
-  review's RI-6). This decision does not change that.
+  that should use input-remapper must be in `wheel`. `rpm -V input-remapper` reports the file as changed. The bus is not the only way to
+  a program of input-remapper that runs as root: see [KI-110](known-issues.md) (medium; the independent review's RI-6). This decision does not change that.
 - **Evidence:** E-154; [record](../evidence/input-devices-2026-12-15/README.md); `tests/test_input_access.py`;
   [dbus runs](../evidence/input-devices-2026-12-15/dbus/summary.txt).
 
@@ -6101,6 +6098,9 @@ names it (2026-12-22).**
      (`/run/ostree/staged-deployment`), so that the update's first start is pinned. A deployment that comes during a walk gets another walk in the same run, five at most.
 - **Why this weakens nothing:** the mark is not evidence and is not measured. `tgos-measure-deployment` still reads what was mounted. A mark that root sets by hand can only stop a start; one
   that root takes away gives a start that is measured as not pinned, as removing ostree's setting always did.
+- *Later (E-508):* the program ends only between two files, and systemd waits for it up to 15 minutes ([KI-284](known-issues.md)): a kill in the middle of a file can make the whole btrfs read-only. Two other ways were
+  rejected. Without `maybe`, only this program would switch fs-verity on, and no killed `bootc` could do the same harm ([KI-285](known-issues.md), open); but then the files of an update have none until the walk is done, and more first starts are not pinned.
+  Without `post-copy`, the program would do the images of the deployments itself and ostree's lock would not be held; that is a larger change than a release candidate should take.
 - **Rejected alternatives:**
   1. One file for the whole system that says "the migration has finished" (this thread's first plan). It would be stale for a deployment that came from a program with the old setting
      (the audit thread's review).
@@ -6548,6 +6548,7 @@ does (2026-12-22)**
   `stable` does not move if that start shows the VM's slowness, that is, if the work takes more than five minutes or a sync takes more than a second at the average.
 - **Why:**
   - It happens once on a PC. Nothing fails, nothing is lost, and a restart in the middle of it is safe (VIRTUAL: E-231 step 10, [D-214](#d-214)).
+    *Later (E-508):* a restart in the middle of it was not safe on btrfs: in 2 of 64 restarts in VMs the kernel made the file system read-only, and the update that was waiting was lost ([KI-284](known-issues.md)). Fixed in 0.1.10.
   - The VM's disk is a file on another btrfs and tells the kernel that it is a spinning disk, so each sync costs far more than an NVMe SSD's. How much more is not known **[UNTESTED]**.
   - A change to the walk is a change to the image: a new candidate, and the whole run again. The fixes that wait in 0.1.9 (KI-254, [KI-261](known-issues.md)) matter more than some slow minutes.
 - **Rejected alternatives:**
@@ -6704,11 +6705,10 @@ does (2026-12-22)**
 **Shells run Homebrew's programs only for the account that Homebrew's folder belongs to**
 
 - **Status:** accepted, for 0.1.10 (E-558). Shown in a VM with the whole image (10 of 10 checks) and with the base's own shells; **[UNTESTED]** on a PC.
-- **Context:** at the first start the base unpacks Homebrew into `/home/linuxbrew` and gives the folder to the account with the number 1000, the first one. Three of the base's files then have each shell run something out of it: `brew.sh` and `brew-bash-completion.sh` in `/etc/profile.d`, and a file for `fish`. The first is read when a desktop starts, too. So
-  every account that logs in runs files that the first account can change, and so does a shell of root (`sudo -i`, `su -`, the emergency shell). `sudo` also looks there for a program that the system does not have. A harmful program of the first account could so act as another person of the PC, or as root ([KI-324](known-issues.md)).
+- **Context:** at the first start the base unpacks Homebrew into `/home/linuxbrew` and gives the folder to the account with the number 1000, the first one. The base then trusted that folder for other accounts too ([KI-324](known-issues.md)). The makers of that part get the details first; they are added here afterwards.
 - **Decision:** the three files ask `/usr/libexec/tgos/tgos-own-homebrew` first. It says yes to the account that owns the folder, never to root. The upper folder, `/home/linuxbrew`, has to belong to the same account or to root, because its owner can put something else in the place of the folder at any moment. The build takes the folder out of `secure_path` in
   `/etc/sudoers`. `image/build/homebrew-owner.py` makes the changes, and stops the build when one of the three files is not the one that was read, or when a file for logins, services, the menu or `ujust` names the folder in a new way.
-- **Rejected:** (1) No Homebrew: people use it, and `ujust` installs programs with it. (2) A yes for every account but root: another person, perhaps an administrator, would still run the first account's files by logging in. Homebrew itself is made for one account. (3) A yes when nobody but the owner can write there, whoever asks: the owner is the one it is about.
+- **Rejected:** (1) No Homebrew: people use it, and `ujust` installs programs with it. (2) A yes for every account but root: Homebrew itself is made for one account. (3) A yes when nobody but the owner can write there, whoever asks: the owner is the one it is about.
   (4) Asking only for shells that are interactive: a desktop's start is not, and it is the one that everybody passes.
 - **Consequences:** a second account does not find programs that the first one installed with Homebrew. Whoever trusts them adds one line to their own `~/.bashrc`: `eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"`. `sudo NAME` does not find a program of Homebrew; `sudo "$(command -v NAME)"` does. `ujust setup-sunshine` has root look for the program that Homebrew installed, to give it the right to see the screen. That script (`/usr/libexec/sunshine-postinst`) now names Homebrew's folder itself, so this still works, and that file is the one thing of the first account that root still
   trusts when somebody asks for it. A click in the Bazzite Portal or in the shop, and `ujust`, start `brew` for whoever asks, also for a second account. Whoever changed `/etc/sudoers` or one of the two files in
@@ -6720,11 +6720,10 @@ does (2026-12-22)**
 **The daily update leaves Homebrew's programs to a service that is never root**
 
 - **Status:** accepted, for 0.1.10 (E-559). Shown in a VM with the whole image and the real Homebrew; **[UNTESTED]** on a PC.
-- **Context:** `uupd` updates the system, the programs from Flathub and those of Homebrew, once a day and whenever somebody asks for it. It runs as root, and its part for Homebrew trusts something that the first account controls ([KI-324](known-issues.md)). This was read in the source of `uupd`; its makers get the
-  details before anybody else.
+- **Context:** `uupd` updates the system, the programs from Flathub and those of Homebrew, once a day and whenever somebody asks for it. Its part for Homebrew has more rights than it needs ([KI-324](known-issues.md)). Its makers get the details first.
 - **Decision:** `/usr/lib/uupd/config.json` switches that part off (`modules.brew.disable`). `tgos-homebrew-update.service` does the same work, `brew update` and `brew upgrade`, after each successful update of the system. It starts as the account with the number 1000 (`User=`), to which the base gives Homebrew's folder, and cannot get more rights (`NoNewPrivileges=`). The build asks
   `uupd config-dump` whether the setting arrived, and stops when it did not.
-- **Rejected:** (1) To keep `uupd`'s part and guard it from outside: nothing that was thought of closes it for certain. (2) To repair `uupd` here: it is a compiled program of another project, and gets a report. (3) The base's own `brew-update.timer` and `brew-upgrade.timer`, which also work as account 1000: they run every six and eight hours, also in the middle of a
+- **Rejected:** (1) To keep `uupd`'s part and guard it from outside: nothing that was thought of is certain. (2) To repair `uupd` here: it is a compiled program of another project, and gets a report. (3) The base's own `brew-update.timer` and `brew-upgrade.timer`, which also work as account 1000: they run every six and eight hours, also in the middle of a
   game.
 - **Consequences:** Homebrew's programs are updated after the system and no longer when the system's update failed; the next successful one brings them. `ujust update` ends before they are done, and does not show their lines: `journalctl -u tgos-homebrew-update` does. The message that a program needs `sudo` for its update is in that journal too, no longer on the screen. Where Homebrew belongs to another
   account than number 1000, nothing updates it, and its owner runs `brew upgrade`. A file `/etc/uupd/config.json` replaces the whole setting: whoever makes one has to put `"brew": {"disable": true}` into it.
