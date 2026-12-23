@@ -3,8 +3,8 @@ driver=virtio-pci
 unbind_rc=0
 write_identity_rc=1 bash: line 9: echo: write error: Permission denied
 type_after=DMA
-dmesg: [   21.622893] Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
-dmesg: [   21.622915] Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
-dmesg: [  169.145984] Loading of unsigned module is rejected
-dmesg: [  169.156263] Loading of module with unavailable key is rejected
-dmesg: [  169.900520] ptrace attach of "sleep 60"[4193] was attempted by "/usr/sbin/python3 /var/tmp/tgos-suite/guest/enforce_probe.py ptrace-pid 4193"[4196]
+dmesg: [   25.670437] Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+dmesg: [   25.670462] Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+dmesg: [  175.835057] Loading of unsigned module is rejected
+dmesg: [  175.847361] Loading of module with unavailable key is rejected
+dmesg: [  177.208939] ptrace attach of "sleep 60"[4303] was attempted by "/usr/sbin/python3 /var/tmp/tgos-suite/guest/enforce_probe.py ptrace-pid 4303"[4306]

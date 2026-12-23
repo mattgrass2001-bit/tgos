@@ -1,0 +1,22 @@
+a-disk-with-read-errors: cases 3.9. VIRTUAL. 2026-12-23 09:51:10Z, seed 1798017529, 5015d54527e1dbcf34c0f2f0ac2cc3b3b6656d0c
++++ ok: the kernel saw read errors: 22
++++ ok: tgos status with a disk that fails: exit 3
+[/dev/vda3].write_io_errs    0
+[/dev/vda3].read_io_errs     9
+[/dev/vda3].flush_io_errs    0
+[/dev/vda3].corruption_errs  0
+[/dev/vda3].generation_errs  0
+Scrub started:    Wed Dec 23 09:52:21 2026
+Status:           finished
+Duration:         0:01:09
+Total to scrub:   12.41GiB
+Rate:             184.15MiB/s
+Error summary:    read=244592
+  Corrected:      239966
+  Uncorrectable:  4626
+  Unverified:     0
++++ ok: the next start, without errors: no service is started again and again
+the next start, without errors: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 157; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the next start, without errors (boot menu: *older | 0.1.10; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e greenboot_next_deployment_id=sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e boot_counter=4)
++++ ok: tgos status: exit 3
+RESULT: PASS (5 checks passed, 0 failed)

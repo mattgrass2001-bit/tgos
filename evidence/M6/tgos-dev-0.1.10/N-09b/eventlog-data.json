@@ -5,7 +5,7 @@
       "step": "eventlog-data: create session",
       "http_status": 200,
       "response": {
-        "session_id": "001decb3a4196a065a987fd0f1c6f262",
+        "session_id": "5144070bf4e06b36547ec780aeb0756c",
         "expires_in": 120,
         "challenge": null,
         "ek_certificate": {
@@ -32,12 +32,12 @@
             "mode": "DEVELOPMENT"
           },
           "disclaimer": "Result of the TGOS DEVELOPMENT verifier. It checks published platform requirements independently; it is NOT an attestation accepted by Epic Games / Easy Anti-Cheat, BattlEye, Activision RICOCHET or any other anti-cheat vendor, whose services make their own decisions.",
-          "issued_at": 1798009963,
-          "expires_at": 1798010563,
-          "session_id": "001decb3a4196a065a987fd0f1c6f262",
+          "issued_at": 1798043420,
+          "expires_at": 1798044020,
+          "session_id": "5144070bf4e06b36547ec780aeb0756c",
           "subject": {
-            "ek_pseudonym": "8810b54cd5a293dbb3016b0ff4471693",
-            "ak_name": "000b4bc6e37ade7d63acb0f14c949cbfc194f62a798f0552240fe658b5c898ffbb2f",
+            "ek_pseudonym": "3d96c2ffd13258020121497eddd6fbb2",
+            "ak_name": "000b0fd7241b58efdc6002216c888dc840d0a7e52bb91dbce4bb6540a8fd1165cdfa",
             "ek_pseudonym_bound": true,
             "note": "ek_pseudonym is per-verifier (HMAC of the EK's public key), not the globally unique EK; it identifies one TPM only when ek_pseudonym_bound is true (the quote's qualifiedSigner names the AK under this EK, D-123)"
           },
@@ -85,17 +85,17 @@
               "state": "ok",
               "detail": "IMA boot_aggregate (PCR 0-9 when the kernel started, bound to the TPM through PCR 10) equals the event log's replayed PCR 0-9: no PCR 0-9 extension after the kernel started.",
               "algorithm": "sha256",
-              "ima_entries_bound": 92
+              "ima_entries_bound": 93
             }
           },
           "quote": {
             "ok": true,
             "problems": [],
-            "counters_tag": "10f39e4ddb7a6e8d283ed8412120308c",
+            "counters_tag": "c079c722c50cf5220677e7d8c199c49e",
             "tpm_firmware": "0x2024012500120000",
             "qualified_signer": {
-              "value": "000b74c4a849e310568dbc2d1fe4e7366cf7b7682063bc36a9150c4913cacdd83f8a",
-              "expected": "000b74c4a849e310568dbc2d1fe4e7366cf7b7682063bc36a9150c4913cacdd83f8a",
+              "value": "000b24f9e5be2c5f455ed241e8d08af1b0de20d49adee3520fff3aa4d07586be3ae2",
+              "expected": "000b24f9e5be2c5f455ed241e8d08af1b0de20d49adee3520fff3aa4d07586be3ae2",
               "matches": true,
               "enforced": true,
               "rule": "QN(AK) = H(QN(EK) || Name(AK)), QN(EK) = H(TPM_RH_ENDORSEMENT || Name(EK)) (TPM 2.0 Part 1, Qualified Name)"
@@ -117,7 +117,7 @@
               "title": "Measured boot log bound to TPM",
               "status": "pass",
               "basis": "measured",
-              "detail": "Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 92 of 92 IMA measurements.",
+              "detail": "Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 93 of 93 IMA measurements.",
               "remediation": "",
               "requirement": "EAC-4",
               "evidence": {}
@@ -556,8 +556,8 @@
             }
           }
         },
-        "signature": "gC/EYaCiIIw8xak0CesPp6yiEUKGMXsAUILDSUFwMBo+skeeUBCwWTRllqMdsJf5o3ulb6KBq9WYqSrzBg5JCQ==",
-        "verifier_public_key": "PzMcnD2ISJn+wmj10lsKJmp2UNjbsTOQTEvmlaDwutg=",
+        "signature": "iwZ4t0lYKhzSqKB8h20EFUa24tg1vO2unJZlR1dMzPtT0jJjvjV66WC8Yz+5axot5Pj6ErBlBOL1a/cYMB6WAQ==",
+        "verifier_public_key": "zHc8qRImvLEmpVq9Fen4jKsX+p+GFsCZ0FjxI5sLWGM=",
         "signature_alg": "Ed25519(canonical-json)"
       },
       "verdict": {
@@ -597,11 +597,11 @@
       "quote": {
         "ok": true,
         "problems": [],
-        "counters_tag": "10f39e4ddb7a6e8d283ed8412120308c",
+        "counters_tag": "c079c722c50cf5220677e7d8c199c49e",
         "tpm_firmware": "0x2024012500120000",
         "qualified_signer": {
-          "value": "000b74c4a849e310568dbc2d1fe4e7366cf7b7682063bc36a9150c4913cacdd83f8a",
-          "expected": "000b74c4a849e310568dbc2d1fe4e7366cf7b7682063bc36a9150c4913cacdd83f8a",
+          "value": "000b24f9e5be2c5f455ed241e8d08af1b0de20d49adee3520fff3aa4d07586be3ae2",
+          "expected": "000b24f9e5be2c5f455ed241e8d08af1b0de20d49adee3520fff3aa4d07586be3ae2",
           "matches": true,
           "enforced": true,
           "rule": "QN(AK) = H(QN(EK) || Name(AK)), QN(EK) = H(TPM_RH_ENDORSEMENT || Name(EK)) (TPM 2.0 Part 1, Qualified Name)"
@@ -614,11 +614,11 @@
         "K-4",
         "MB-2"
       ],
-      "nonce": "e5f0f4f69a5ee302f6f2f629b1a2c62a2b6a93146be9a0d16ee3030336e972d2",
-      "session_id": "001decb3a4196a065a987fd0f1c6f262",
+      "nonce": "9564de1f43866b0cc070692c1a9d633c017d1a02cb47db3708ab07199396c840",
+      "session_id": "5144070bf4e06b36547ec780aeb0756c",
       "tamper": {
-        "old_cmdline": "(hd0,gpt3)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=583c533e-ea74-4174-b477-3dcd15e036ec rootflags=subvol=/root rw boot=UUID=981a25bd-5a12-4d54-bab6-31aadc301c8c quiet rhgb console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1 tgos.mode=general",
-        "new_cmdline": "(hd0,gpt3)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=583c533e-ea74-4174-b477-3dcd15e036ec rootflags=subvol=/root rw boot=UUID=981a25bd-5a12-4d54-bab6-31aadc301c8c quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_data tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1",
+        "old_cmdline": "(hd0,gpt3)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=c8ab592d-55c9-47aa-9e1d-a92c474aba2e rootflags=subvol=/root rw boot=UUID=538d45b7-2546-4774-9b89-794a51f852c2 quiet rhgb console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1 tgos.mode=general",
+        "new_cmdline": "(hd0,gpt3)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=c8ab592d-55c9-47aa-9e1d-a92c474aba2e rootflags=subvol=/root rw boot=UUID=538d45b7-2546-4774-9b89-794a51f852c2 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_data tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1",
         "digests_recomputed": false,
         "digest_covers_nul": false,
         "forged_runtime": true

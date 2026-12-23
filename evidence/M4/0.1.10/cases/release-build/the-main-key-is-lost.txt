@@ -1,0 +1,17 @@
+the-main-key-is-lost: cases 9.4, 9.5. VIRTUAL. 2026-12-23 09:56:44Z, dd1575432672f3bf15dd0bacf246fffb97ac7f5e
+--- stable leads to "two" (ships BC, signed with B): A is lost, and the spare B signs for the first time
+uupd.service: exit 0
++++ ok: the update "two" is loaded (+two | *one)
++++ ok: "two" runs: no service is started again and again
+"two" runs: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: "two" runs (boot menu: *two | one; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:67cd8b935990db74da7cc69ebff11ded0d3fe30baf3b2fa13f9f329478443048 greenboot_next_deployment_id=sha256:67cd8b935990db74da7cc69ebff11ded0d3fe30baf3b2fa13f9f329478443048 boot_counter=4)
++++ ok: the PC trusts BC now
+--- stable leads to "three" (ships BC, signed with B): B is the main key now
+uupd.service: exit 0
++++ ok: the update "three" is loaded (+three | *two | one)
++++ ok: "three" runs: no service is started again and again
+"three" runs: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: "three" runs (boot menu: *three | two; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:5592e26eec71d219249c63557d8520f02c064944237175b2c1959b1c45ab429d greenboot_next_deployment_id=sha256:5592e26eec71d219249c63557d8520f02c064944237175b2c1959b1c45ab429d boot_counter=4)
++++ ok: the PC trusts BC now
++++ ok: tgos status: exit 3
+RESULT: PASS (9 checks passed, 0 failed)

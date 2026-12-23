@@ -95,9 +95,15 @@ only once the PC runs a version that has it: if that version is the one that fai
 - A version that a person left with `back` (only on `dev`) on this path. The fix does not depend on which list named the version.
 - The NVIDIA image.
 
-## 0.1.10 (2026-12-23, VIRTUAL, E-505 and E-506)
+## 0.1.10 (2026-12-23, VIRTUAL, E-505, E-506 and E-509)
 
-On 0.1.10's base TGOS's cleanup was faster than greenboot in eight tries of eight, four with [candidate 2](../../M4/0.1.10/second-trial/rpmostree-shutdown.txt) and four with
-[candidate 3](0.1.10/first-run-no-answer.txt). The failed version was removed each time, but the case was not answered. A later run of candidate 3, the image that is
-released, had the other order in its second try and passed with 29 checks ([vm.txt](0.1.10/vm.txt)): greenboot named the loaded version, TGOS removed it and cleared
-greenboot's trigger at the next start, and the older version kept running over two more starts.
+On 0.1.10's base TGOS's cleanup was faster than greenboot in twelve tries of twelve: four each with [candidate 2](../../M4/0.1.10/second-trial/rpmostree-shutdown.txt),
+[candidate 3](0.1.10/first-run-no-answer.txt) and [candidate 4](0.1.10/candidate-4-first-run-no-answer.txt), the image that is released. The failed version was removed each time, but the case was not
+answered. A later run of candidate 3 had the other order in its second try and passed with 29 checks ([candidate-3.txt](0.1.10/candidate-3.txt)).
+
+A later run of candidate 4 ([vm.txt](0.1.10/vm.txt), [run](https://github.com/mattgrass2001-bit/tgos/actions/runs/51375687652)) answers it too, and ends as failed for another reason:
+
+- **Try 1: the failed version was not removed at the shutdown and started again.** Four starts failed their check, and greenboot went back to the older version by itself. That is [KI-283](../../../docs/known-issues.md), which 0.1.8 and 0.1.9
+  have too and which is repaired for the version after 0.1.10. The journal of that shutdown is not in the output, so its reason is not known here. Try 2 fell into those starts and says nothing.
+- **Try 3: the order that the case asks about.** From the third try on the lab holds TGOS's cleanup back until greenboot has named a version. greenboot named the loaded version, TGOS removed it and cleared
+  greenboot's trigger at the next start, and the older version ran in that start and in the one after it. All checks of this part passed.
