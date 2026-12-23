@@ -12,7 +12,7 @@ from tgos.policy.checks import FAIL, PASS
 WORD = "amd_iommu=force_isolation"
 WITHOUT = [w for w in T.ARGV if w != WORD]
 INTEL, AMD, SILENT = {"cpu_vendor": "GenuineIntel"}, {"cpu_vendor": "AuthenticAMD"}, {"cpu_vendor": None}
-OPEN = "a card in an Intel PC sends no ready-made addresses"
+OPEN = "Open on Intel PCs: ready-made addresses"
 
 
 @pytest.mark.parametrize("vendor, mode, passes", [(AMD, "remote", False), (INTEL, "remote", False), (SILENT, "remote", False),

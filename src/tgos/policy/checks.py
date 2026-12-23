@@ -1810,8 +1810,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
                 measured_r.append("amd_iommu=force_isolation missing from measured command line: on an AMD PC a card may then send "
                                   "ready-made addresses, which the IOMMU does not check (ATS)")
             elif vendor != "AuthenticAMD" or remote:
-                notes.append("Not shown: that a card in an Intel PC sends no ready-made addresses, which the IOMMU does not check (ATS). "
-                             "TGOS refuses them on AMD PCs alone (KI-374).")
+                notes.append("Open on Intel PCs: ready-made addresses from a card, which the IOMMU does not check (ATS, KI-374).")
             # Review DV-R02 (case pci_iommu_init): the request alone is no pass when the same line keeps the IOMMU from starting
             measured_r += kcmd.iommu_prevented(cmd)
         if rt.iommu_groups is not None:
