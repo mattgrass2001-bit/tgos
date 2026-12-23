@@ -268,16 +268,17 @@ def load(quiet: bool = False) -> list[dict]:
         if not quiet:
             log(4, f"{STATE} cannot be read ({exc}); no version is skipped")
         return []
-    entries = doc.get("entries") if isinstance(doc, dict) and doc.get("format") == FORMAT else None
-    return [e for e in entries if isinstance(e, dict) and isinstance(e.get("digest"), str) and e["digest"].startswith("sha256:")] \
-        if isinstance(entries, list) else []
+    lists = [doc.get("entries"), doc.get("offered")] if isinstance(doc, dict) and doc.get("format") == FORMAT else []
+    return [e for entries in lists if isinstance(entries, list)
+            for e in entries if isinstance(e, dict) and isinstance(e.get("digest"), str) and e["digest"].startswith("sha256:")]
 
 
 def save(entries: list[dict]) -> None:
+    """TGOS 0.1.8 to 0.1.10, which may be the version to go back to, skip every version under "entries" as one that failed here (D-377)."""
     STATE.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=STATE.parent, prefix=".failed-updates.")
     with os.fdopen(fd, "w") as f:
-        json.dump({"format": FORMAT, "entries": entries[-KEEP:]}, f, indent=1)
+        json.dump({"format": FORMAT, "entries": failed_here(entries)[-KEEP:], "offered": [e for e in entries if e.get("by") == OLDER]}, f, indent=1)
         f.write("\n")
     os.chmod(tmp, 0o644)
     os.replace(tmp, STATE)
@@ -931,6 +932,11 @@ def note_older(new: dict, now: dict | None) -> dict:
     return e
 
 
+def unsaid(e: dict | None, now: dict | None) -> bool:
+    """Whether E, what the list says of an older version, does not say yet that it was offered to NOW, the running one."""
+    return not e or e.get("by") == OLDER and e.get("came_back_to") != str((now or {}).get("version") or "")
+
+
 def forget_older() -> None:
     """The update brought a version that is not older, so an older one that came before is no news any more."""
     entries = load()
@@ -960,11 +966,11 @@ def offered(tool: str) -> int:
     if e is None or e.get("by") == OLDER:
         if not older(new, now):
             return 0
-        e = note_older(new, now) if e is None else e
+        e = note_older(new, now) if unsaid(e, now) else e
     log(4, f"{address(source)} names {'version ' if new['version'] else ''}{name(new)} now, which {on_list(e)}. It was not loaded: " +
            ("an older version does not come by itself, also with a good signature, and the next newer version is loaded as usual. If the version that runs was "
             "taken back, TGOS's page for releases says so." if e.get("by") == OLDER else "the next version that is published is loaded as usual.") +
-           " To load it all the same: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.")
+           f" To load it all the same: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade{' --allow-downgrade' if e.get('by') == OLDER else ''}), then restart.")
     return UNWANTED
 
 
@@ -1008,7 +1014,7 @@ def after_locked(unit: str, entries: dict) -> int:
     seen = new | {"version": e.get("version"), "container-image-reference": e.get("image")} if e and not new.get("version") else new      # bootc, with local changes
     if e.get("by") == OLDER and not older(seen, now):
         del entries[digest(new)]                            # this PC went back meanwhile; `record` takes it off the list when it runs
-    if note and digest(new) and digest(new) != was and digest(new) not in entries and older(new, now):       # no note: perhaps a person loaded it
+    if note and digest(new) and digest(new) != was and unsaid(entries.get(digest(new)), now) and older(new, now):       # no note: perhaps a person loaded it
         entries[digest(new)] = note_older(new, now)
     if digest(new) not in entries:
         if deps:                                            # [] at a shutdown: perhaps nobody could be asked
@@ -1068,7 +1074,7 @@ def after_locked(unit: str, entries: dict) -> int:
         log(4, f"the update loaded version {name(new)}, which {on_list(e)}. {gone} an older version does not come by itself, also with a good "
                "signature, and the next newer version is loaded as usual. If the version that runs was taken back, TGOS's page for releases says so: "
                "`ujust tgos-updates back` goes to the older version if it is still on this PC. To load it all the same: sudo bootc upgrade (with "
-               "local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.")
+               "local rpm-ostree changes: sudo rpm-ostree upgrade --allow-downgrade), then restart.")
         if isinstance(info, dict) and info.get("name"):
             log(4, replaced(info))
         return 0

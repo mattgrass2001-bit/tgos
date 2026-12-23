@@ -108,6 +108,28 @@ def test_an_older_version_is_not_downloaded_even_once(desk):
     assert started(desk, pc.deps) == ("older_offered", "0.1.9", "0.1.10") and started(desk, pc.deps)[0] == "none"
 
 
+@pytest.mark.parametrize("asks", [True, False], ids=["not downloaded", "removed again"])
+def test_the_command_for_a_pc_with_added_packages_lets_rpm_ostree_go_down(fu, asks):
+    """rpm-ostree refuses an image with an older date without that word (evidence/M5/0.1.8/layered-update/downgrade-refusal.txt)."""
+    pc = pc_with(fu, **({} if asks else {"broken": "", "loads": (BAD, OLD)}))
+    assert day(fu, pc, tool="rpm-ostree") is not asks and pc.next_start() == GOOD
+    assert any("To load it all the same: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade --allow-downgrade), then restart." in m for p, m in fu.logged if p == 4)
+
+
+def test_the_command_for_a_newer_version_is_as_before(fu):
+    pc = pc_with(fu, dep(NEW, BAD), running=OLD, names=(BAD, NEW))
+    failed(fu, pc)
+    assert not day(fu, pc, tool="rpm-ostree") and "(with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart." in warned(fu)[0]
+
+
+def test_an_offer_that_was_made_to_another_version_is_a_new_one(desk):
+    """The person went back since, or the list came from a backup."""
+    pc = pc_with(desk)
+    desk.save([{"digest": BAD, "version": OLD, "image": REF, "by": "older", "told": True, "came_back_to": NEWER, "failed_at": "2026-12-01T04:00:00Z"}])
+    assert not day(desk, pc) and f"is older than the running version, {NEW}" in warned(desk)[0]
+    assert started(desk, pc.deps) == ("older_offered", "0.1.9", "0.1.10") and started(desk, pc.deps)[0] == "none"
+
+
 def test_a_version_that_a_person_left_is_not_downloaded(fu):
     pc = pc_with(fu, running=OLD, names=(BAD, NEW))
     fu.save([{"digest": BAD, "version": NEW, "by": "user", "failed_at": "2026-12-20T10:00:00Z"}])
