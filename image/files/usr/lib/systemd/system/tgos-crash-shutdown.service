@@ -27,6 +27,8 @@ StateDirectory=tgos/crash
 CapabilityBoundingSet=
 NoNewPrivileges=yes
 ProtectSystem=strict
+# strict leaves /run open beside ProtectKernelTunables= and ProtectControlGroups= (E-607).
+ReadOnlyPaths=/run
 ProtectKernelTunables=yes
 InaccessiblePaths=-/var/lib/tgos/aks
 ProtectHome=yes

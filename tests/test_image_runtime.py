@@ -241,6 +241,18 @@ def test_sysctl_unit_is_part_of_systemd_sysctl_and_may_write_run_sysctl_d():
     assert "read by the dashboard" not in doc and "/run/sysctl.d/99-tgos-protected.conf" in doc and "boot_id" in doc
 
 
+def test_a_unit_with_a_closed_file_system_closes_run_too():
+    """With ProtectKernelTunables= or ProtectControlGroups= systemd leaves /run open below ProtectSystem=strict (E-607, E-728), and there lie the loaded update and the folder for systemd's own units.
+    The folders of RuntimeDirectory= stay writable. tgos-update-rule.service is still to follow."""
+    open_, closed = set(), set()
+    for f in [*UNITS.glob("*.service"), *(REPO / "packaging/dashboard").glob("*.service")]:
+        has = set(f.read_text().splitlines())
+        if "ProtectSystem=strict" in has and has & {"ProtectKernelTunables=yes", "ProtectControlGroups=yes"}:
+            (closed if "ReadOnlyPaths=/run" in has else open_).add(f.name)
+    assert closed >= {f"tgos-{n}.service" for n in ("attest", "crash-report", "crash-shutdown", "disk-health", "mok-check", "protected-sysctl", "status")}
+    assert open_ <= {"tgos-update-rule.service"}
+
+
 # --- IMG-3 ---------------------------------------------------------------------------------------------------------
 def test_sysctl_refuses_targets_outside_proc_sys(fake):
     """IMG-3: `sysctl..<path>` made sysctl_path() return an absolute path, and Path('/proc/sys') / '/x' is '/x': the
