@@ -2583,7 +2583,7 @@ def a_virtual_display_is_not_on_the_network(v: Edge):
     v.r.say(f"displays before: {before}")
     v.out("systemd-run --user --quiet --collect --unit=lab-vmon -p Type=oneshot -p RemainAfterExit=yes -E SUNSHINE_CLIENT_WIDTH=1280 -E SUNSHINE_CLIENT_HEIGHT=720 -E SUNSHINE_CLIENT_FPS=60 /usr/libexec/sunshine-start-vmon; sleep 3")
     now = screens()
-    v.r.check([s for s in now if "sunshine" in s] and [s for s in now if "sunshine" not in s] == [s for s in now if s.endswith(" false")], f"the stream has a display of its own, and the others are off: {now}")
+    v.r.check(any("sunshine" in s for s in now) and [s for s in now if "sunshine" not in s] == [s for s in now if s.endswith(" false")], f"the stream has a display of its own, and the others are off: {now}")
     said = v.out("pgrep -c -x krfb-virtualmon; grep output_name .config/sunshine/sunshine.conf").split("\n")
     v.r.check(said[:2] == ["1", "output_name = Virtual-sunshine-vmon"], f"the program runs, and Sunshine is told which display to take: {said}")
     said = v.out("p=$(pgrep -x krfb-virtualmon); [ \"$(readlink /proc/$p/ns/net)\" != \"$(readlink /proc/self/ns/net)\" ] && echo alone; grep -ci ':1711 ' /proc/$p/net/tcp").split()       # 5905
