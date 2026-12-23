@@ -2,6 +2,7 @@
 project's main documents free of broken links on every run of the suite, in CI too."""
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -83,7 +84,6 @@ def test_the_main_documents_have_no_broken_link():
 
 def test_no_document_still_waits_for_a_result():
     """While a run goes on, `@@NAME@@` holds the place of its result. None may be left when a pull request merges."""
-    said = subprocess.run(["git", "-C", str(REPO), "grep", "-nE", "@@[A-Z0-9_]+@@", "--", "*.md"], capture_output=True, text=True, timeout=60)
-    if said.returncode > 1:
-        pytest.skip("not a checkout of git")
-    assert not said.stdout, said.stdout
+    documents = [p for p in REPO.rglob("*.md") if not any(part.startswith(".") for part in p.relative_to(REPO).parts)]
+    assert len(documents) > 100
+    assert [f"{p.relative_to(REPO)}: {place}" for p in documents for place in re.findall(r"@@[A-Z0-9_]+@@", p.read_text(errors="replace"))] == []
