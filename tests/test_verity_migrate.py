@@ -1,6 +1,6 @@
-"""D-115: tgos-verity-migrate gives the deployment's files fs-verity (ostree's own `admin post-copy`), and the initramfs asks for
+"""D-115: tgos-verity-migrate gives the deployment's files fs-verity, as the only program that does (D-320), and the initramfs asks for
 fs-verity only for a deployment that the program has marked (D-214). The ostree commands and the kernel's answer are faked here; what
-ostree and the kernel do is VIRTUAL (E-231) or read in their source (ostree 2026.4, Linux 7.3)."""
+ostree and the kernel do is VIRTUAL (E-231, E-620) or read in their source (ostree 2026.4, Linux 7.3)."""
 from __future__ import annotations
 
 import contextlib
@@ -38,16 +38,16 @@ m = _module()
 
 @pytest.fixture(autouse=True)
 def _no_namespace(monkeypatch):
-    """The tests never unshare pytest's own mount namespace: by default the object walk is refused, as where unshare fails,
-    and post-copy does all of it. The tests of the walk pass their own `sysroot`."""
-    monkeypatch.setattr(m, "writable_sysroot", lambda runner: "test: no mount namespace", raising=False)
+    """The tests never unshare pytest's own mount namespace, and wait for nobody who writes a file."""
+    monkeypatch.setattr(m, "writable_sysroot", lambda runner: None)
+    monkeypatch.setattr(m, "PAUSE", 0.0)
 
 
 class Ostree:
     """A fake `ostree`: the repository config value, and whether each command succeeds."""
 
-    def __init__(self, value=None, set_ok=True, post_copy_ok=True, greenboot="active"):
-        self.value, self.set_ok, self.post_copy_ok, self.calls = value, set_ok, post_copy_ok, []
+    def __init__(self, value=None, set_ok=True, greenboot="active"):
+        self.value, self.set_ok, self.calls = value, set_ok, []
         self.greenboot, self.asked = greenboot, []
 
     def __call__(self, argv):
@@ -63,8 +63,6 @@ class Ostree:
             if self.set_ok:
                 self.value = argv[5]
             return subprocess.CompletedProcess(argv, 0 if self.set_ok else 1, "", "" if self.set_ok else "read-only file system")
-        if argv[1:] == ["admin", "post-copy"]:
-            return subprocess.CompletedProcess(argv, 0 if self.post_copy_ok else 1, "", "" if self.post_copy_ok else "EIO")
         raise AssertionError(argv)
 
     def did(self):
@@ -80,120 +78,105 @@ def _root(tmp_path, cmdline=f"BOOT_IMAGE=(hd0,gpt2)/vmlinuz root=UUID=x ostree={
     return tmp_path
 
 
-def _states(*answers):
-    """The kernel's answer for the composefs image, before and after post-copy."""
-    seen = list(answers)
+def _ready(tmp_path):
+    (tmp_path / "sysroot/ostree/repo/objects").mkdir(parents=True)
+    return _root(tmp_path)
 
+
+def _state(answer):
+    """The kernel's answer for the composefs image of the deployment that runs."""
     def state(path):
         assert str(path).endswith("/sysroot" + TARGET + "/.ostree.cfs"), path
-        return seen.pop(0) if len(seen) > 1 else seen[0]
+        return answer
     return state
+
+
+def _nothing(*a):
+    raise AssertionError("the repository was touched")
 
 
 def test_a_pc_from_before_the_pin_is_migrated(tmp_path, capsys):
     ostree = Ostree(value=None)
-    assert m.main(_root(tmp_path), ostree, _states("missing", "enabled")) == 0
-    assert ostree.did() == ["get", "set", "admin post-copy"] and ostree.value == "maybe"
+    assert m.main(_ready(tmp_path), ostree, _state("missing")) == 0
+    assert ostree.did() == ["get", "set"] and ostree.value == "no"
     assert "next protected start mounts the deployment with fs-verity required" in capsys.readouterr().out
 
 
 def test_the_setting_is_the_one_ostree_reads():
-    """ostree 2026.4 reads [ex-integrity] fsverity (yes/no/maybe) of the system repository; without it post-copy does nothing
-    (ostree_sysroot_update_post_copy returns at once), and 'yes' would stop updates on a filesystem without fs-verity."""
+    """ostree 2026.4 reads [ex-integrity] fsverity (yes/no/maybe) of the repository (_ostree_repo_parse_fsverity_config). With "yes" or "maybe" it switches fs-verity on for each file that it
+    writes, and dies there at a restart (KI-285). Without a value [ex-integrity] composefs decides, so the "no" is written out."""
     assert m.SETTING == "ex-integrity.fsverity" and m.REPO == "/sysroot/ostree/repo"
-    assert "\"maybe\"]" in HELPER.read_text()
 
 
-@pytest.mark.parametrize("value", ["maybe", "yes", "true", "1"])
-def test_a_config_that_asks_already_is_left_alone(tmp_path, value):
+@pytest.mark.parametrize("value", ["no", "false", "0"])
+def test_a_config_that_says_no_already_is_left_alone(tmp_path, value):
     ostree = Ostree(value=value)
-    assert m.main(_root(tmp_path), ostree, _states("missing", "enabled")) == 0
-    assert ostree.did() == ["get", "admin post-copy"] and ostree.value == value
+    assert m.main(_ready(tmp_path), ostree, _state("missing")) == 0
+    assert ostree.did() == ["get"] and ostree.value == value
 
 
-@pytest.mark.parametrize("value", [None, "no", "false", "0"])
-def test_a_config_that_does_not_ask_is_set_to_maybe(tmp_path, value):
+@pytest.mark.parametrize("value", [None, "maybe", "yes", "true", "1", "Maybe", "anything"])
+def test_ostree_is_told_to_leave_fs_verity_to_this_program(tmp_path, value):
     ostree = Ostree(value=value)
-    assert m.main(_root(tmp_path), ostree, _states("missing", "enabled")) == 0
-    assert ostree.did() == ["get", "set", "admin post-copy"] and ostree.value == "maybe"
+    assert m.main(_ready(tmp_path), ostree, _state("missing")) == 0
+    assert ostree.did() == ["get", "set"] and ostree.value == "no"
 
 
 def test_a_migrated_pc_does_nothing(tmp_path, capsys):
-    ostree = Ostree(value="maybe")
-    assert m.main(_root(tmp_path), ostree, _states("enabled")) == 0
+    ostree = Ostree(value="no")
+    assert m.main(_root(tmp_path), ostree, _state("enabled"), sysroot=_nothing, enable=_nothing) == 0
     assert ostree.did() == ["get"] and "have fs-verity already" in capsys.readouterr().out
 
 
-def test_an_image_with_verity_but_no_config_still_gets_the_config(tmp_path):
-    """New objects get fs-verity only with the setting; the image's own fs-verity is not enough."""
-    ostree = Ostree(value=None)
-    assert m.main(_root(tmp_path), ostree, _states("enabled", "enabled")) == 0
-    assert ostree.did() == ["get", "set", "admin post-copy"]
+@pytest.mark.parametrize("why", ["all is done", "no image", "no fs-verity here", "greenboot's check failed"])
+def test_the_setting_comes_before_everything_else(tmp_path, why):
+    """A PC that has nothing to do for its files, or must leave them alone at this start, loads its next update too. After a way back to 0.1.9 or 0.1.10, whose program sets "maybe", all files
+    have fs-verity and only the setting is wrong."""
+    ostree = Ostree(value="maybe", greenboot="failed" if why == "greenboot's check failed" else "active")
+    answer = {"all is done": "enabled", "no image": "absent", "no fs-verity here": "unsupported"}.get(why, "missing")
+    assert m.main(_root(tmp_path), ostree, _state(answer), sysroot=_nothing, enable=_nothing) == 0
+    assert ostree.did() == ["get", "set"] and ostree.value == "no"
 
 
-def test_a_failed_set_stops_before_post_copy(tmp_path, capsys):
+def test_an_updater_asks_for_the_setting_only(tmp_path):
+    """`tgos-verity-migrate setting`, before uupd loads an update: no word of the command line, no image and no object is looked at."""
+    for value in (None, "maybe", "no"):
+        ostree = Ostree(value=value)
+        root = tmp_path / str(value)
+        (root / "run").mkdir(parents=True)
+        (root / "run/ostree-booted").write_text("")
+        assert m.main(root, ostree, _nothing, sysroot=_nothing, enable=_nothing, only_setting=True) == 0
+        assert ostree.value == "no" and ostree.asked == []
+    tail = HELPER.read_text().split('if __name__ == "__main__":')[1]
+    assert 'main(only_setting=sys.argv[1:] == ["setting"])' in tail
+
+
+@pytest.mark.parametrize("name", ["uupd", "uupd-manual"])
+def test_the_updaters_leave_fs_verity_to_this_program(name):
+    """In the first two minutes of a version's first start its timer has not run yet. "-": an updater runs also when this fails."""
+    assert _unit(f"{name}.service.d/60-tgos-fs-verity.conf") == ["[Service]", "ExecStartPre=-/usr/libexec/tgos/tgos-verity-migrate setting"]
+
+
+@pytest.mark.parametrize("only_setting", [False, True])
+def test_a_failed_set_stops_before_anything_else(tmp_path, capsys, only_setting):
     ostree = Ostree(value=None, set_ok=False)
-    assert m.main(_root(tmp_path), ostree, _states("missing")) == 1
+    assert m.main(_root(tmp_path), ostree, _nothing, sysroot=_nothing, enable=_nothing, only_setting=only_setting) == 1
     assert ostree.did() == ["get", "set"] and "read-only file system" in capsys.readouterr().out
 
 
-def test_a_failed_post_copy_fails_the_unit(tmp_path):
-    ostree = Ostree(value="maybe", post_copy_ok=False)
-    assert m.main(_root(tmp_path), ostree, _states("missing")) == 1
-
-
-def test_a_post_copy_that_gives_no_fs_verity_does_not_fail_the_unit(tmp_path, capsys):
-    """With "maybe" ostree goes on quietly where it cannot give a file fs-verity. The unit must not fail at every start for
-    that."""
-    ostree = Ostree(value=None)
-    assert m.main(_root(tmp_path), ostree, _states("missing", "missing")) == 0
-    out = capsys.readouterr().out
-    assert "not pinned" in out and "Not tried again for this deployment" in out
-    assert (tmp_path / m.TRIED).read_text() == TARGET + "\n"
-
-
-def test_post_copy_is_not_repeated_at_every_start_for_the_same_deployment(tmp_path, capsys):
-    """Review RP-3: post-copy reads every object (7.6 minutes in E-231 B) and holds the sysroot lock; once it gave this
-    deployment's image no fs-verity, the next starts leave it."""
-    root = _root(tmp_path)
-    assert m.main(root, Ostree(value=None), _states("missing", "missing")) == 0
-    for _ in range(2):
-        again = Ostree(value="maybe")
-        assert m.main(root, again, _states("missing")) == 0
-        assert "admin post-copy" not in again.did(), "full-repository scan at every start"
-    assert "ran for this deployment once" in capsys.readouterr().out
-
-
-def test_the_next_deployment_is_tried_again(tmp_path):
-    root = _root(tmp_path)
-    (tmp_path / m.TRIED).parent.mkdir(parents=True)
-    (tmp_path / m.TRIED).write_text("/ostree/boot.1/default/fedcba98/0\n")      # an earlier deployment
-    ostree = Ostree(value="maybe")
-    assert m.main(root, ostree, _states("missing", "enabled")) == 0
-    assert ostree.did() == ["get", "admin post-copy"]
-
-
-def test_the_note_never_stops_putting_the_setting_back(tmp_path):
-    """The note only spares a full read for an image without fs-verity; a removed setting is set again whatever it says."""
-    root = _root(tmp_path)
-    (tmp_path / m.TRIED).parent.mkdir(parents=True)
-    (tmp_path / m.TRIED).write_text(TARGET + "\n")
-    ostree = Ostree(value=None)
-    assert m.main(root, ostree, _states("enabled", "enabled")) == 0
-    assert ostree.did() == ["get", "set", "admin post-copy"]
-
-
-def test_a_note_that_cannot_be_written_does_not_fail_the_unit(tmp_path, capsys):
-    root = _root(tmp_path)
-    (tmp_path / "var").write_text("not a directory")
-    assert m.main(root, Ostree(value=None), _states("missing", "missing")) == 0
-    assert "runs again at the next start" in capsys.readouterr().out
+def test_the_note_of_the_older_program_goes(tmp_path):
+    """0.1.9 and 0.1.10 wrote down for which deployment `ostree admin post-copy` had been in vain, and left that one alone. Nothing reads it any more."""
+    root = _ready(tmp_path)
+    for _ in range(2):                                                     # and the second time there is none
+        assert m.main(root, Ostree(value="no"), _state("missing")) == 0
+        assert not (root / m.TRIED).exists()
+        (root / m.TRIED).parent.mkdir(parents=True, exist_ok=True)
+        (root / m.TRIED).write_text(TARGET + "\n")
+    assert m.main(root, Ostree(value="no"), _state("missing")) == 0 and not (root / m.TRIED).exists()
 
 
 def test_a_filesystem_that_answers_unsupported_is_left_alone(tmp_path):
-    ostree = Ostree(value=None)
-    assert m.main(_root(tmp_path), ostree, _states("unsupported")) == 0
-    assert ostree.did() == ["get"]
+    assert m.main(_root(tmp_path), Ostree(value="no"), _state("unsupported"), sysroot=_nothing, enable=_nothing) == 0
 
 
 @pytest.mark.parametrize("case", ["not-ostree", "no-word", "not-under-ostree", "no-image"])
@@ -201,8 +184,8 @@ def test_nothing_to_do(tmp_path, case):
     ostree = Ostree(value=None)
     cmdline = {"no-word": "root=UUID=x rw", "not-under-ostree": "ostree=/sysroot/x rw"}.get(case, f"ostree={TARGET} rw")
     root = _root(tmp_path, cmdline=cmdline, booted=case != "not-ostree")
-    assert m.main(root, ostree, _states("absent")) == 0
-    assert ostree.calls == []
+    assert m.main(root, ostree, _state("absent"), sysroot=_nothing, enable=_nothing) == 0
+    assert ostree.value == (None if case == "not-ostree" else "no")
 
 
 def test_the_first_ostree_word_counts():
@@ -289,7 +272,7 @@ def _unit(name):
 
 
 def test_the_migration_starts_after_the_start_has_finished():
-    """E-263 (E-231 step 8b, VIRTUAL): run as part of the start, post-copy held ostree's sysroot lock for minutes, and greenboot's
+    """E-263 (E-231 step 8b, VIRTUAL): run as part of the start, `ostree admin post-copy` held ostree's sysroot lock for minutes, and greenboot's
     check (`tgos-failed-updates unfinalized`, 30 s) and tuned timed out on bootc calls that waited for it. A timer starts it two
     minutes in, after greenboot's check and tuned; no link from multi-user.target, which greenboot's check runs after (a cycle)."""
     unit = _unit("tgos-verity-migrate.service")
@@ -319,7 +302,7 @@ def test_an_update_is_looked_at_when_it_is_loaded():
     assert build.index("/usr/lib/systemd/system/paths.target.wants\n") < build.index("ln -sfn ../tgos-verity-migrate.path")
 
 
-# --- E-263: the objects get fs-verity without the sysroot lock, then post-copy ------------------------------------------------
+# --- E-263: the objects get fs-verity without the sysroot lock, then the images (D-320) ------------------------------------------
 def _repo(root, objects=("ab/" + "c" * 62 + ".file", "ab/" + "d" * 62 + ".file", "0f/" + "e" * 62 + ".file")):
     base = root / "sysroot/ostree/repo/objects"
     for rel in objects:
@@ -328,52 +311,43 @@ def _repo(root, objects=("ab/" + "c" * 62 + ".file", "ab/" + "d" * 62 + ".file",
     return base
 
 
-def test_the_objects_get_fs_verity_before_post_copy(tmp_path, capsys):
-    root = _root(tmp_path)
-    base = _repo(root)
+def test_the_objects_get_fs_verity_before_the_images(tmp_path, capsys):
+    pc, old = _old_pc(tmp_path)
+    base = _repo(pc.root)
     (base / "ab" / ("1" * 62 + ".dirtree")).write_bytes(b"x")                   # not a content object
     (base / "zz").mkdir()
     (base / "zz" / ("2" * 62 + ".file")).write_bytes(b"x")                    # not a two-hex directory
-    log = []
-    ostree = Ostree(value=None)
-    inner = ostree.__call__
-
-    def runner(argv):
-        log.append(" ".join(argv[1:3]))
-        return inner(argv)
-
-    def enable(dir_fd, name):
-        log.append("enable " + name[:2])
-        return "enabled"
-    namespaced = []
-    assert m.main(root, runner, _states("missing", "enabled"), sysroot=lambda r: namespaced.append(r) or None,
-                  enable=enable) == 0
-    assert log[:3] + sorted(log[3:-1]) + log[-1:] == ["config --repo=" + m.REPO, "show --property=ActiveState", "config --repo=" + m.REPO, "enable cc", "enable dd",
-                                                      "enable ee", "admin post-copy"], log
-    assert namespaced == [runner]
-    assert "fs-verity switched on for 3 objects without the sysroot lock (0 had it, 0 skipped, 0 left without)" in capsys.readouterr().out
+    log, inner = [], pc.run
+    pc.run = lambda argv: log.append(" ".join(argv[:2] + argv[3:4])) or inner(argv)
+    with pytest.MonkeyPatch.context() as patch:
+        assert pc.migrate(patch, lambda fd, name: log.append(name) or pc.enable(fd, name), sysroot=lambda r: log.append("namespace")) == 0
+    assert log[:4] == ["ostree config get", "ostree config set", "systemctl show --value", "namespace"]
+    assert sorted(log[4:-1]) == sorted(p.name for p in base.glob("[0-9a-f][0-9a-f]/*.file")) and log[-1] == ".ostree.cfs"
+    assert "fs-verity switched on for 6 objects without the sysroot lock (0 had it, 0 skipped, 0 left without)" in capsys.readouterr().out
+    assert pc.marked(old) and pc.starts(old)
 
 
-def test_without_a_writable_sysroot_post_copy_does_all_of_it(tmp_path, capsys):
-    root = _root(tmp_path)
-    _repo(root)
-    ostree = Ostree(value="maybe")
-    called = []
-    assert m.main(root, ostree, _states("missing", "enabled"), sysroot=lambda r: "unshare refused",
-                  enable=lambda fd, n: called.append(n) or "enabled") == 0
-    assert called == [] and ostree.did()[-1] == "admin post-copy"
-    assert "unshare refused; post-copy switches fs-verity on for every object" in capsys.readouterr().out
+def test_without_a_writable_sysroot_the_unit_fails_and_nothing_is_marked(tmp_path, monkeypatch, capsys):
+    pc, old = _old_pc(tmp_path)
+    assert pc.migrate(monkeypatch, _nothing, sysroot=lambda r: "unshare refused") == 1
+    assert "unshare refused, so no file can get fs-verity" in capsys.readouterr().out and not pc.marked(old)
+    assert pc.setting == "no" and pc.migrate(monkeypatch) == 0 and pc.marked(old)
 
 
-def test_a_walk_that_stops_leaves_the_rest_to_post_copy(tmp_path, capsys):
-    root = _root(tmp_path)
-    _repo(root)
-    answers = iter(["had", "stop:Read-only file system"])
-    ostree = Ostree(value="maybe")
-    assert m.main(root, ostree, _states("missing", "enabled"), sysroot=lambda r: None, enable=lambda fd, n: next(answers)) == 0
-    assert ostree.did()[-1] == "admin post-copy"
-    out = capsys.readouterr().out
-    assert "for 0 objects without the sysroot lock (1 had it, 0 skipped, 0 left without); stopped early: Read-only file system" in out
+@pytest.mark.parametrize("where", ["object", "image"])
+def test_a_walk_that_the_kernel_ends_fails_the_unit(tmp_path, monkeypatch, capsys, where):
+    """Nothing else goes on after it, as `ostree admin post-copy` did once. The unit runs again at the next start."""
+    pc, old = _old_pc(tmp_path)
+    refused = pc.object("5b").name if where == "object" else ".ostree.cfs"
+    asked = []
+
+    def enable(fd, name):
+        asked.append(name)
+        return "stop:No space left on device" if name == refused else pc.enable(fd, name)
+    assert pc.migrate(monkeypatch, enable) == 1 and asked[-1] == refused and asked.count(refused) == 1
+    assert "; stopped early: No space left on device, the next run does the rest" in capsys.readouterr().out
+    assert not pc.marked(old) and pc.starts(old)
+    assert pc.migrate(monkeypatch) == 0 and pc.marked(old)
 
 
 def test_the_walk_follows_no_link(tmp_path):
@@ -436,7 +410,7 @@ def test_the_kernels_answers_to_the_request(tmp_path, monkeypatch):
 
 def test_the_namespace_is_made_before_the_remount(monkeypatch):
     """The unit's process gets a mount namespace of its own before /sysroot is remounted writable, so the system keeps its
-    read-only /sysroot; any refusal leaves the objects to post-copy."""
+    read-only /sysroot; any refusal ends the program."""
     calls = []
 
     def runner(argv):
@@ -468,26 +442,21 @@ def test_the_build_needs_no_package_from_the_network():
     assert "fsverity" not in setup.replace("fs-verity", "")
 
 
-@pytest.mark.parametrize("value", [None, "maybe"])
-def test_nothing_runs_at_a_start_whose_greenboot_check_failed(tmp_path, capsys, value):
+def test_nothing_runs_at_a_start_whose_greenboot_check_failed(tmp_path, capsys):
     """greenboot rolls back or restarts inside its check (greenboot 0.16.7 health_check); a check that failed and left the PC
-    running waits for the owner. The migration neither sets the config nor reads the repository there (review RE263-3)."""
-    root = _root(tmp_path)
-    ostree = Ostree(value=value, greenboot="failed")
-    walked = []
-    assert m.main(root, ostree, _states("missing"), sysroot=lambda r: walked.append("ns"),
-                  enable=lambda d, n: walked.append(n) or "enabled") == 0
-    assert ostree.did() == ["get"] and walked == [] and ostree.asked
+    running waits for the owner. The migration does not read the repository there (review RE263-3)."""
+    ostree = Ostree(value="no", greenboot="failed")
+    assert m.main(_root(tmp_path), ostree, _state("missing"), sysroot=_nothing, enable=_nothing) == 0
+    assert ostree.did() == ["get"] and ostree.asked
     assert "greenboot's check failed at this start" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("state", ["active", "inactive", "activating", ""])
 def test_a_check_that_did_not_fail_lets_it_run(tmp_path, state):
     """Only "failed" holds it back: a PC without greenboot (systemctl answers "inactive" for a unit it does not know) migrates."""
-    root = _root(tmp_path)
-    ostree = Ostree(value=None, greenboot=state)
-    assert m.main(root, ostree, _states("missing", "enabled")) == 0
-    assert ostree.did() == ["get", "set", "admin post-copy"]
+    called = []
+    assert m.main(_ready(tmp_path), Ostree(value=None, greenboot=state), _state("missing"), sysroot=lambda r: called.append(r)) == 0
+    assert len(called) == 1
 
 
 def test_the_unit_still_orders_after_greenboot_and_never_requires_it():
@@ -498,8 +467,8 @@ def test_the_unit_still_orders_after_greenboot_and_never_requires_it():
     assert "greenboot-healthcheck.service" in next(x for x in unit if x.startswith("After="))
 
 
-def test_a_walk_that_cannot_read_a_directory_still_leaves_post_copy_to_run(tmp_path, monkeypatch, capsys):
-    """An error while listing the objects ends the walk, not the program: post-copy still runs (review RE263-4)."""
+def test_a_walk_that_cannot_read_a_directory_fails_the_unit(tmp_path, monkeypatch, capsys):
+    """An error while listing the objects ends the walk, and says so (review RE263-4)."""
     root = _root(tmp_path)
     _repo(root)
     real = os.listdir
@@ -509,15 +478,12 @@ def test_a_walk_that_cannot_read_a_directory_still_leaves_post_copy_to_run(tmp_p
             raise OSError(errno.EIO, "Input/output error")
         return real(path)
     monkeypatch.setattr(m.os, "listdir", listdir)
-    ostree = Ostree(value="maybe")
-    assert m.main(root, ostree, _states("missing", "enabled"), sysroot=lambda r: None) == 0
-    assert ostree.did() == ["get", "admin post-copy"]
+    assert m.main(root, Ostree(value="no"), _state("missing"), enable=_nothing) == 1
     assert "stopped early: reading the objects failed (Input/output error)" in capsys.readouterr().out
 
 
 def test_a_folder_that_cannot_be_read_costs_its_own_files_and_the_mark(tmp_path, monkeypatch, capsys):
-    """The other files still get fs-verity without the lock. ostree does not read the folder either here, so a mark would make the next protected start stop (review RE263-4, second review of
-    E-487)."""
+    """The other files still get fs-verity. A mark would make the next protected start stop (review RE263-4, second review of E-487)."""
     pc, old = _old_pc(tmp_path)
     real, broken = os.scandir, pc.object("5b").parent
 
@@ -526,19 +492,10 @@ def test_a_folder_that_cannot_be_read_costs_its_own_files_and_the_mark(tmp_path,
             raise OSError(errno.EIO, "Input/output error")
         return real(path)
     monkeypatch.setattr(m.os, "scandir", scandir)
-    run = pc.run
-
-    def post_copy_misses_it_too(argv):
-        before = set(pc.verity)
-        done = run(argv)
-        if argv[1:3] == ["admin", "post-copy"] and pc.object("5b").stat().st_ino not in before:
-            pc.verity.discard(pc.object("5b").stat().st_ino)
-        return done
-    pc.run = post_copy_misses_it_too
     walked = []
-    pc.migrate(monkeypatch, lambda fd, name: walked.append(name) or pc.enable(fd, name))
-    assert sorted(walked) == [pc.object("0a").name, pc.object("c3").name]
-    assert not pc.marked(old) and pc.starts(old)
+    assert pc.migrate(monkeypatch, lambda fd, name: walked.append(name) or pc.enable(fd, name)) == 0
+    assert set(walked) == {pc.object("0a").name, pc.object("c3").name}
+    assert not pc.marked(old) and pc.starts(old) and "The next run looks again" in capsys.readouterr().out
 
 
 def test_an_object_is_looked_at_before_it_is_opened(tmp_path, monkeypatch):
@@ -579,7 +536,7 @@ def test_each_line_reaches_the_journal_when_it_is_printed():
     """E-231 step 9 (VIRTUAL): under systemd stdout is a pipe, and Python buffers it, so every line got the time of the exit."""
     text = (FILES / "usr/libexec/tgos/tgos-verity-migrate").read_text()
     tail = text[text.index('if __name__ == "__main__":'):]
-    assert tail.index("sys.stdout.reconfigure(line_buffering=True)") < tail.index("sys.exit(main())")
+    assert tail.index("sys.stdout.reconfigure(line_buffering=True)") < tail.index("sys.exit(main(")
 
 
 # --- the mark (KI-254, D-214) ------------------------------------------------------------------------------------------------
@@ -602,7 +559,7 @@ class Stopped(BaseException):
 
 class Pc:
     """A repository and deployments as files, and what the kernel and ostree do with fs-verity: ostree gives it to what it writes
-    when the setting asked for it as the command began, and `admin post-copy` gives it to every object, then to every image."""
+    when the setting asked for it as the command began."""
 
     def __init__(self, root, setting=None):
         self.root = _root(root)
@@ -616,7 +573,7 @@ class Pc:
         if not path.exists():                                              # ostree never writes an object twice
             path.parent.mkdir(exist_ok=True)
             path.write_bytes(b"x")
-            if setting == "maybe":
+            if setting in ("maybe", "yes"):
                 self.verity.add(path.stat().st_ino)
         return path
 
@@ -673,9 +630,8 @@ class Pc:
         self.at()
         if argv[0] == "systemctl":
             return subprocess.CompletedProcess(argv, 0, "active\n", "")
-        if argv[1:3] == ["admin", "post-copy"]:
-            self.verity |= {p.stat().st_ino for p in (*self.objects.glob("*/*.file"), *self.uses)}
-        elif argv[3] == "set":
+        assert argv[1] == "config", argv
+        if argv[3] == "set":
             self.setting = argv[5]
         elif self.setting is None:
             return subprocess.CompletedProcess(argv, 1, "", "error: key not found")
@@ -707,8 +663,8 @@ def _old_pc(tmp_path):
 
 
 def test_an_update_that_comes_before_a_stopped_migration_is_finished_starts(tmp_path, monkeypatch):
-    """KI-254 (VIRTUAL, E-453): the PC restarts while the first migration walks. The setting is there already, so ostree writes the
-    next update's image with fs-verity, and the files that it shares with the old version have none. The old rule, the image's own
+    """KI-254 (VIRTUAL, E-453): the PC restarts while the first migration walks. The older program had told ostree to give fs-verity to what it writes, so the
+    next update's image has it, and the files that it shares with the old version have none. The old rule, the image's own
     fs-verity, required it for all of them, and the update did not start."""
     pc, old = _old_pc(tmp_path)
     seen = []
@@ -720,7 +676,8 @@ def test_an_update_that_comes_before_a_stopped_migration_is_finished_starts(tmp_
         return pc.enable(dir_fd, name)
     with pytest.raises(Stopped):
         pc.migrate(monkeypatch, enable)
-    assert pc.setting == "maybe" and not pc.marked(old)
+    assert pc.setting == "no" and not pc.marked(old)
+    pc.setting = "maybe"                                                   # a way back to the older program, or its updater was at work already
     update = pc.deploy(pc.pull(["0a", "5b", "d4"]))
     assert not pc.starts(update, needs_mark=False), "the simulation does not show the fault"
     assert pc.starts(update) and not pc.marked(update)
@@ -734,7 +691,7 @@ def test_a_migrated_pc_marks_an_update_while_it_waits(tmp_path, monkeypatch, cap
     assert pc.migrate(monkeypatch) == 0 and pc.marked(old)
     assert pc.migrate(monkeypatch) == 0 and "have fs-verity already" in capsys.readouterr().out
     update = pc.deploy(pc.pull(["0a", "d4"]))
-    assert not pc.marked(update)
+    assert not pc.marked(update) and pc.state(update) == pc.state(pc.object("d4")) == "missing", "ostree has switched fs-verity on"
     assert pc.migrate(monkeypatch) == 0                                    # what tgos-verity-migrate.path starts
     assert pc.marked(update) and pc.starts(update)
 
@@ -759,24 +716,42 @@ def test_the_running_version_is_done_also_when_its_link_leads_to_another_one(tmp
     assert all(pc.marked(c) and pc.starts(c) for c in (old, update))
 
 
-@pytest.mark.parametrize("answer", ["left", "stop:Input/output error"])
-def test_nothing_is_marked_after_a_walk_that_left_a_file(tmp_path, monkeypatch, capsys, answer):
-    """A file that is open for writing (ETXTBSY), or a walk that ended early: post-copy still runs, and the next run looks again."""
+def test_a_file_that_is_open_for_writing_is_tried_again(tmp_path, monkeypatch):
+    """ostree can link a new object into place before it closes it, and the kernel answers ETXTBSY until then."""
     pc, old = _old_pc(tmp_path)
-    assert pc.migrate(monkeypatch, lambda fd, name: answer if name.startswith("5") else pc.enable(fd, name)) == 0
-    assert not pc.marked(old) and "The next run looks again" in capsys.readouterr().out
+    rests, busy = [], [2]
+    monkeypatch.setattr(m, "PAUSE", 5.0)
+    monkeypatch.setattr(m, "rest", rests.append)
+
+    def enable(fd, name):
+        if name.startswith("5") and busy[0]:
+            busy[0] -= 1
+            return "left"
+        assert name != ".ostree.cfs" or not busy[0], "the image before its files"
+        return pc.enable(fd, name)
+    assert pc.migrate(monkeypatch, enable) == 0
+    assert pc.marked(old) and pc.starts(old) and rests == [5.0, 5.0]
+
+
+def test_nothing_is_marked_while_a_file_is_left(tmp_path, monkeypatch, capsys):
+    pc, old = _old_pc(tmp_path)
+    rests = []
+    monkeypatch.setattr(m, "rest", rests.append)
+    assert pc.migrate(monkeypatch, lambda fd, name: "left" if name.startswith("5") else pc.enable(fd, name)) == 0
+    assert not pc.marked(old) and pc.state(old) == "missing" and "The next run looks again" in capsys.readouterr().out
+    assert len(rests) == m.ROUNDS - 1                                      # and none after the last walk
     assert pc.migrate(monkeypatch) == 0 and pc.marked(old)
 
 
-def test_without_a_writable_sysroot_nothing_is_marked_and_post_copy_runs_once(tmp_path, monkeypatch, capsys):
+def test_a_deployment_that_goes_before_its_image_is_done_harms_nothing(tmp_path, monkeypatch):
     pc, old = _old_pc(tmp_path)
-    calls = []
-    run = pc.run
-    pc.run = lambda argv: calls.append(argv[1:3]) or run(argv)
-    for _ in range(3):
-        assert pc.migrate(monkeypatch, sysroot=lambda r: "unshare refused") == 0
-    assert calls.count(["admin", "post-copy"]) == 1 and not pc.marked(old)
-    assert "unshare refused, so no deployment can be marked" in capsys.readouterr().out
+    gone = pc.deploy(pc.pull(["0a", "d4"]))
+
+    def enable(fd, name):
+        if gone in pc.uses:
+            pc.remove(gone)
+        return pc.enable(fd, name)
+    assert pc.migrate(monkeypatch, enable) == 0 and pc.marked(old) and not gone.parent.exists()
 
 
 def test_the_files_are_on_the_disk_before_the_mark(tmp_path, monkeypatch):
@@ -811,12 +786,10 @@ def test_only_a_regular_file_with_a_deployments_name_is_marked(tmp_path, monkeyp
 
 
 def test_an_image_that_got_no_fs_verity_gets_no_mark(tmp_path, monkeypatch, capsys):
-    """With "maybe" ostree says nothing when it could not give a file fs-verity."""
+    """Its own answer counts, not that the program has asked for it."""
     pc, old = _old_pc(tmp_path)
-    run = pc.run
-    pc.run = lambda argv: subprocess.CompletedProcess(argv, 0, "", "") if argv[1:3] == ["admin", "post-copy"] else run(argv)
-    assert pc.migrate(monkeypatch) == 0
-    assert not pc.marked(old) and "Not tried again for this deployment" in capsys.readouterr().out
+    assert pc.migrate(monkeypatch, lambda fd, name: "left" if name == ".ostree.cfs" else pc.enable(fd, name)) == 0
+    assert not pc.marked(old) and "The next run looks again" in capsys.readouterr().out
 
 
 def test_an_update_that_is_loaded_during_the_walk_is_marked_by_the_same_run(tmp_path, monkeypatch):
@@ -848,7 +821,7 @@ def test_a_deployment_that_came_during_the_walk_waits_for_the_next_one(tmp_path,
             if same_name:
                 pc.remove(waiting)
             pc.write(pc.object("1b"), None)
-            came.append(pc.deploy(pc.pull(["1b", "e4"]), name=1001 if same_name else 1002))
+            came.append(pc.deploy(pc.pull(["1b", "e4"]), "maybe", name=1001 if same_name else 1002))
             assert not pc.starts(came[0], needs_mark=False)
         assert not came or not pc.marked(came[0]) or pc.starts(came[0])
         return pc.enable(dir_fd, name)
@@ -871,6 +844,7 @@ def test_no_deployment_is_marked_too_early_whatever_happens_meanwhile(tmp_path, 
     finds it on every file. In the end everything is marked."""
     dice = random.Random(seed)
     pc, old = _old_pc(tmp_path)
+    pc.setting = dice.choice([None, "no", "maybe", "maybe", "yes"])        # as an older version left it
     fans = ["0a", "2e", "5b", "9d", "c3", "f0"]
     updaters = []                                                          # [setting, files still to write, files written]
 
@@ -1039,8 +1013,8 @@ def test_below_both_limits_or_without_proc_it_never_syncs_during_the_walk():
     assert q.synced == []
 
 
-def test_the_walk_ends_with_a_sync_so_post_copy_starts_clean(tmp_path):
-    """Post-copy holds the sysroot lock; what the walk left dirty would be written while it holds it."""
+def test_the_walk_ends_with_a_sync(tmp_path):
+    """Whoever holds ostree's lock next does not wait for what the walk left dirty."""
     p = Proc()
     counts = m.enable_objects(_many_objects(tmp_path, 5), lambda fd, n: "enabled", p.pacer)
     assert len(p.synced) == 1 and counts["syncs"] == {"own": 0, "dirty": 0, "end": 1}
@@ -1172,7 +1146,7 @@ def test_the_report_names_the_portions(tmp_path, capsys):
     def enable(fd, name):
         p.mine += m.PACE_LEAST * 2 // m.PACE_EVERY
         return "enabled"
-    assert m.main(root, Ostree(value="maybe"), _states("missing", "enabled"), sysroot=lambda r: None, enable=enable, pacer=p.pacer) == 0
+    assert m.main(root, Ostree(value="no"), _state("missing"), enable=enable, pacer=p.pacer) == 0
     out = capsys.readouterr().out
     assert "synced its filesystem 3 times in 0.3 s (2 for its own data in portions of 8 to 16 MiB, 0 for the system's Dirty, 1 at its end), the longest 0.1 s, and rested 0.2 s\n" in out, out
 
@@ -1194,9 +1168,7 @@ def _main_with(tmp_path, p: Proc, n: int):
         d = base / f"{i % 256:02x}"
         d.mkdir(parents=True, exist_ok=True)
         (d / (f"{i:062x}" + ".file")).write_bytes(b"x")
-    rc = m.main(root, Ostree(value="maybe"), _states("missing", "enabled"), sysroot=lambda r: None,
-                enable=lambda fd, name: "enabled", pacer=p.pacer)
-    return rc
+    return m.main(root, Ostree(value="no"), _state("missing"), enable=lambda fd, name: "enabled", pacer=p.pacer)
 
 
 def test_the_walk_paces_each_object_and_reports_it(tmp_path, capsys):
@@ -1274,7 +1246,7 @@ def test_the_limits_keep_what_a_remount_waits_for_small():
 
 
 # KI-284: a program that is killed while the kernel switches fs-verity on for a file can make the whole file system read-only (btrfs, Linux 7.3). So the
-# program ends between two files, and nothing that it starts hears the signal either.
+# program ends between two files, and it is the only one that switches fs-verity on (KI-285).
 
 @pytest.fixture
 def listening(monkeypatch):
@@ -1301,41 +1273,44 @@ def test_a_stop_during_the_walk_ends_after_the_file_it_came_in(tmp_path, monkeyp
     pc.run = lambda argv: ran.append(argv[1:3]) or inner(argv)
     assert pc.migrate(monkeypatch, enable) == 0                            # the unit does not fail for a restart
     assert len(done) == 1 and len(pc.verity) == 1, "the file is finished, and no other one is begun"
-    assert ["admin", "post-copy"] not in ran and not pc.marked(old)
-    out = capsys.readouterr().out
-    assert f"stopped early: {m.STOPPED}, the next start does the rest" in out and "post-copy" not in out
+    assert ran == [["config", f"--repo={m.REPO}"]] * 2 + [["show", "--property=ActiveState"]] and not pc.marked(old)
+    assert f"stopped early: {m.STOPPED}, the next start does the rest" in capsys.readouterr().out
     monkeypatch.setattr(NoPace, "finish", lambda self: None)
-    _next_start_does_the_rest(pc, old, monkeypatch, inner)
+    _next_start_does_the_rest(pc, old, monkeypatch)
 
 
-def _no_post_copy(pc):
-    inner = pc.run
-    pc.run = lambda argv: pytest.fail("post-copy") if argv[1:3] == ["admin", "post-copy"] else inner(argv)
-    return inner
-
-
-def _next_start_does_the_rest(pc, old, monkeypatch, run):
-    """No note says that this deployment was tried in vain, which would keep it from ever being pinned."""
-    assert not (pc.root / m.TRIED).exists()
+def _next_start_does_the_rest(pc, old, monkeypatch):
     m._asked.clear()
-    pc.run = run
     assert pc.migrate(monkeypatch) == 0 and pc.marked(old) and pc.starts(old)
 
 
-def test_a_stop_in_the_last_file_marks_nothing_and_starts_no_post_copy(tmp_path, monkeypatch, capsys, listening):
+@pytest.mark.parametrize("last", ["object", "image", "second image"])
+def test_a_stop_in_the_last_file_marks_nothing(tmp_path, monkeypatch, capsys, listening, last):
     pc, old = _old_pc(tmp_path)
-    left = [len({*pc.objects.glob("*/*.file")})]
-    assert left[0] == 3
+    other = pc.deploy(pc.pull(["0a"]))
+    left, asked = [{"object": 3, "image": 4, "second image": 5}[last]], []
 
     def enable(dir_fd, name):
         left[0] -= 1
+        asked.append(name)
         if not left[0]:
             os.kill(os.getpid(), signal.SIGTERM)
         return pc.enable(dir_fd, name)
-    inner = _no_post_copy(pc)
-    assert pc.migrate(monkeypatch, enable) == 0 and not left[0] and not pc.marked(old)
-    assert "the next start does the rest" in capsys.readouterr().out
-    _next_start_does_the_rest(pc, old, monkeypatch, inner)
+    assert pc.migrate(monkeypatch, enable) == 0 and left == [0], "a file was begun after the signal"
+    assert asked.count(".ostree.cfs") == ("object", "image", "second image").index(last) and not pc.marked(old) and not pc.marked(other)
+    assert capsys.readouterr().out.count("the next start does the rest") == 1
+    _next_start_does_the_rest(pc, old, monkeypatch)
+    assert pc.marked(other)
+
+
+def test_a_stop_while_it_waits_for_a_writer_begins_no_new_walk(tmp_path, monkeypatch, capsys, listening):
+    pc, old = _old_pc(tmp_path)
+    monkeypatch.setattr(m, "rest", lambda seconds: os.kill(os.getpid(), signal.SIGTERM))
+    asked = []
+    assert pc.migrate(monkeypatch, lambda fd, name: asked.append(name) or ("left" if name.startswith("5") else pc.enable(fd, name))) == 0
+    assert len(asked) == 3 and "the next start does the rest" in capsys.readouterr().out
+    monkeypatch.setattr(m, "rest", lambda seconds: None)
+    _next_start_does_the_rest(pc, old, monkeypatch)
 
 
 def test_after_a_stop_the_walk_waits_for_no_sync(tmp_path, listening):
@@ -1353,28 +1328,9 @@ def test_after_a_stop_the_walk_waits_for_no_sync(tmp_path, listening):
 
 def test_a_stop_before_the_walk_begins_nothing(tmp_path, monkeypatch, capsys, listening):
     pc, old = _old_pc(tmp_path)
-
-    def namespace(runner):
-        os.kill(os.getpid(), signal.SIGTERM)
-        return "unshare refused"                                           # where post-copy would do all of it, for minutes
-    inner = _no_post_copy(pc)
-    assert pc.migrate(monkeypatch, sysroot=namespace) == 0 and not pc.verity
+    assert pc.migrate(monkeypatch, sysroot=lambda runner: os.kill(os.getpid(), signal.SIGTERM)) == 0 and not pc.verity
     assert "the next start does the rest" in capsys.readouterr().out
-    _next_start_does_the_rest(pc, old, monkeypatch, inner)
-
-
-def test_a_stop_during_post_copy_waits_for_it_and_begins_no_new_round(tmp_path, monkeypatch, listening):
-    pc, old = _old_pc(tmp_path)
-    inner, walked = pc.run, []
-
-    def run(argv):
-        if argv[1:3] == ["admin", "post-copy"]:
-            os.kill(os.getpid(), signal.SIGTERM)
-            pc.deploy(pc.pull(["0a", "d4"]))                               # one more to do, which would be the next round
-        return inner(argv)
-    pc.run = run
-    assert pc.migrate(monkeypatch, lambda fd, name: walked.append(name) or pc.enable(fd, name)) == 0
-    assert len(walked) == 3 and pc.marked(old)
+    _next_start_does_the_rest(pc, old, monkeypatch)
 
 
 def test_the_commands_do_not_hear_the_signals():
@@ -1396,7 +1352,7 @@ def test_a_rest_ends_at_a_signal(listening):
 SLOW_KERNEL = '''
 import errno, sys
 from pathlib import Path
-helper, root, end = *sys.argv[1:], "sys.exit(main())"
+helper, root, end = *sys.argv[1:], 'sys.exit(main(only_setting=sys.argv[1:] == ["setting"]))'
 program = Path(helper).read_text()
 assert program.count(end) == 1
 program = program.replace(end, """
@@ -1410,26 +1366,23 @@ def ioctl(fd, number, *more):
     print("ends", flush=True)
 
 fcntl.ioctl = ioctl
-sys.exit(main(Path(sys.argv[2]), sysroot=lambda r: why_not))
-""".replace("why_not", repr(None if "walk" in root else "no namespace")))
+sys.exit(main(Path(sys.argv[2]), sysroot=lambda r: None))
+""")
 exec(compile(program, "tgos-verity-migrate", "exec"), {"__name__": "__main__"})
 '''
-# ostree and systemctl for the program's own runner: post-copy says when it begins and ends, and which signals it does not hear
+# ostree and systemctl for the program's own runner
 OSTREE = """#!/bin/sh
-case "$1 $2" in
-  "admin post-copy") exec >/proc/$PPID/fd/1; echo begins; grep SigIgn /proc/self/status; sleep 1; echo ends ;;
-  config*) echo maybe ;;
+case "$1" in
+  config) echo no ;;
   *) echo active ;;
 esac
 """
 
 
-@pytest.mark.parametrize("part", ["walk", "post-copy"])
-def test_the_program_itself_finishes_its_work_when_systemd_stops_it(tmp_path, part):
+def test_the_program_itself_finishes_its_work_when_systemd_stops_it(tmp_path):
     """The whole program with its own runner, and SIGTERM from outside, three times, to it and to all that it started: in the middle of the kernel's work for a file (a slow
-    stand-in for it), and in the middle of post-copy."""
-    (tmp_path / part).mkdir()
-    pc, old = _old_pc(tmp_path / part)
+    stand-in for it)."""
+    pc, old = _old_pc(tmp_path)
     (tmp_path / "bin").mkdir()
     for name in ("ostree", "systemctl"):
         (tmp_path / "bin" / name).write_text(OSTREE)
@@ -1445,14 +1398,12 @@ def test_the_program_itself_finishes_its_work_when_systemd_stops_it(tmp_path, pa
                 time.sleep(0.1)
     assert p.wait(30) == 0, said
     assert said.count("begins") == said.count("ends") == 1, said
-    ignored = [int(x.split()[1], 16) for x in said if x.startswith("SigIgn")]
-    assert len(ignored) == (part == "post-copy") and all(ignored[0] & 1 << number - 1 for number in m.SIGNALS if ignored), said
 
 
 def test_the_commands_have_no_limit_after_which_they_are_killed(monkeypatch):
     asked = []
     monkeypatch.setattr(m.subprocess, "run", lambda *a, **k: asked.append(k))
-    m.run(["ostree", "admin", "post-copy"])
+    m.run(["ostree", "config"])
     assert asked == [{"capture_output": True, "text": True, "preexec_fn": m._deaf}]
     assert inspect.signature(m.main).parameters["runner"].default is m.run
     assert inspect.getsource(m).count("subprocess.run(") == 1
@@ -1463,4 +1414,4 @@ def test_systemd_waits_for_the_program_and_nothing_else_ends_it():
     unit = _unit("tgos-verity-migrate.service")
     service = [x.split("=", 1) for x in unit[unit.index("[Service]") + 1:]]
     ends = [(k, v) for k, v in service if k.startswith(("Kill", "Send", "Timeout", "Watchdog", "RuntimeMax", "FinalKill", "RestartKill", "OOM", "ManagedOOM", "Memory", "ExecStop", "Slice", "JobTimeout"))]
-    assert sorted(ends) == [("ManagedOOMPreference", "omit"), ("MemoryHigh", "512M"), ("OOMScoreAdjust", "-900"), ("TimeoutStopSec", "15min")]
+    assert sorted(ends) == [("ManagedOOMPreference", "omit"), ("MemoryHigh", "512M"), ("OOMScoreAdjust", "-900"), ("TimeoutStopSec", "5min")]

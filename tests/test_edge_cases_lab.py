@@ -411,7 +411,7 @@ class Dry(ec.Edge):
         if command == "cat /run/tgos-lab-full-said":
             return 0, "no room for one line"
         if "sudo python3 -I -" in command and "https://" not in command:
-            return 0, "3 of 9 files of the repository have no fs-verity; ostree's setting: maybe"
+            return 0, "3 of 9 files of the repository have no fs-verity; ostree's setting: no"
         if "tgos-measure-deployment.service" in command:
             return 0, "tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:00' into PCR 11"
         if "NextElapseUSecRealtime uupd.timer" in command:

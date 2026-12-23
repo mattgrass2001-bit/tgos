@@ -723,17 +723,20 @@ def fs_verity(v: Edge) -> str:
 @case("2.2 1.1", 20, p0=True)
 def an_update_while_the_files_get_fs_verity(v: Edge):
     """After an update from a version without D-115, tgos-verity-migrate gives every file fs-verity. A restart stops it halfway, and in the next session an update that works is
-    loaded before it runs again. The update has to start at once, and to be pinned once the rest is done (KI-254). The next update is looked at while it waits for its restart, so its
+    loaded before it runs again, by an ostree that still has the setting of 0.1.9 and 0.1.10. The update has to start at once, and to be pinned once the rest is done (KI-254). The next update is looked at while it waits for its restart, so its
     first start is pinned (D-214)."""
     fs_verity(v)
-    v.out("sudo systemctl start --no-block tgos-verity-migrate.service; for i in $(seq 600); do sudo ostree config --repo=/sysroot/ostree/repo get ex-integrity.fsverity 2>/dev/null "
-          "| grep -q maybe && break; sleep 0.1; done; sleep 2; sudo systemctl stop tgos-verity-migrate.service")       # as a restart does; SIGKILL could end the btrfs too (KI-284)
-    v.r.check("maybe" in fs_verity(v), "it has begun")
+    v.out("sudo systemctl start --no-block tgos-verity-migrate.service; for i in $(seq 600); do systemctl is-active -q tgos-verity-migrate.service && break; sleep 0.1; done; sleep 3; "
+          "sudo systemctl stop tgos-verity-migrate.service")                # as a restart does; SIGKILL could end the btrfs too (KI-284)
+    v.r.check("setting: no" in fs_verity(v), "it has begun, and ostree switches fs-verity on for nothing")
     said = v.out("sudo journalctl -b -o cat --no-pager -u tgos-verity-migrate.service")
     v.r.check("the next start does the rest" in said, f"it ended between two files, before all were done:\n{said}")
     v.restart()
     v.out("sudo systemctl stop tgos-verity-migrate.timer tgos-verity-migrate.path 2>&1")
-    v.update("good")
+    # 0.1.9 and 0.1.10 told ostree to give fs-verity to what it writes. uupd would set that right first (D-320), a command typed by hand does not.
+    v.serve("good")
+    v.r.say("bootc upgrade: " + v.out("sudo ostree config --repo=/sysroot/ostree/repo set ex-integrity.fsverity maybe && sudo bootc upgrade 2>&1 | tail -1", 1800))
+    v.r.check("+good" in v.names(), f"the update is loaded ({v.names()})")
     fs_verity(v)
     v.restart()
     v.runs("good", "the update that was loaded meanwhile")
