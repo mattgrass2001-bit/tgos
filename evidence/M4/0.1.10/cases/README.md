@@ -3,6 +3,21 @@
 `lab/edge-cases.py` on GitHub's machines, with a virtual TPM (VIRTUAL). Each file is the output of one case; what a case does stands in its description
 (`python3 lab/edge-cases.py list`, and the text above each case). Which requirement it belongs to is in [the 1.0 list](../../../../docs/release-criteria-1.0.md).
 
+## On the images of 0.1.10
+
+The images that 0.1.10 is to be published with: the developer build of `9fc421af` (tag `g9fc421a`; image id of the
+desktop edition `a6e0fe4669d1...`). [Run 51228708127](https://github.com/mattgrass2001-bit/tgos/actions/runs/51228708127), 2026-12-23, outputs in [release-build/](release-build/).
+
+| Case | Row of the list | Result |
+|---|---|---|
+| [`a-new-grub-with-the-update`](release-build/a-new-grub-with-the-update.txt), from 0.1.9, with both of Microsoft's certificates in the firmware | KI-275 | 17 of 17 checks. GRUB went from 2.12-83 to 2.12-84 at the update's first start, SB-5, K-1 and K-10 passed, `ujust tgos-updates back` went back to 0.1.9, which left the newer GRUB in place, and the next update arrived |
+| [the same](release-build/a-new-grub-with-the-update-and-the-2011-certificates.txt) with the certificates of 2011 only | KI-275, KI-260 | 17 of 17 |
+| [`an-old-version-loads-one-that-hangs`](release-build/an-old-version-loads-one-that-hangs.txt), from 0.1.9 | 2.6, 1.1 | 10 of 10. The update stopped at each of its four starts, then 0.1.9 started by itself, stayed, and took the next version |
+| [`full-disk`](release-build/full-disk.txt) | 2.2, 5.8 | 22 of 22, with 700 MB, 50 MB and 0 bytes free |
+| [`the-login-screen-on-a-full-disk`](release-build/the-login-screen-on-a-full-disk.txt), ten rounds | 5.8, KI-229, KI-235 | 61 of 61. The login screen opened in ten of ten starts without a free block |
+| [`the-desktop-on-a-full-disk`](release-build/the-desktop-on-a-full-disk.txt) | 5.8 | 15 of 15. KDE Connect and the start picture crash while the disk is full; the desktop opens |
+| [`what-a-program-can-make-the-kernel-load`](release-build/what-a-program-can-make-the-kernel-load.txt) | D-221 | 22 of 22. None of the 89 closed modules came when a program without root asked for it |
+
 ## On the developer build of `6294a11e`
 
 This build has the whole base (kernel 7.3.9, GRUB 2.12-84), but it still called itself 0.1.9, and it lacked the repairs that came afterwards

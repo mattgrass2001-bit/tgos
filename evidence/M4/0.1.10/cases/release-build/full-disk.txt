@@ -1,0 +1,108 @@
+full-disk: cases 2.2, 5.8. VIRTUAL. 2026-12-23 03:11:24Z, seed 1797994519, 9385c52005b0de102134b12d3128b5d4ea3c9d08
++++ ok: /var is full but for 733986816 bytes
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "big" is not loaded (*older | 0.1.10)
++++ ok: with 700 MB free: no service is started again and again
+with 700 MB free: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: with 700 MB free (boot menu: *older | 0.1.10; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e greenboot_next_deployment_id=sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e boot_counter=4)
++++ ok: tgos status: exit 3
++++ ok: /var is full but for 52273152 bytes
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "big" is not loaded (*older | 0.1.10)
++++ ok: with 50 MB free: no service is started again and again
+with 50 MB free: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: with 50 MB free (boot menu: *older | 0.1.10; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e greenboot_next_deployment_id=sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e boot_counter=4)
++++ ok: tgos status: exit 3
++++ ok: /var is full but for 0 bytes
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "big" is not loaded (*older | 0.1.10)
++++ ok: a file of one line had no room when greenboot's check began: no room for one line
++++ ok: with 0 MB free: no service is started again and again
+with 0 MB free: failed units: systemd-random-seed.service systemd-update-utmp.service
+[    7.739406] systemd[1]: Starting systemd-random-seed.service - Load/Save OS Random Seed...
+[    7.915602] systemd-random-seed[865]: Failed to write new random seed file: No space left on device
+[    7.922710] systemd[1]: systemd-random-seed.service: Main process exited, code=exited, status=1/FAILURE
+[    7.922985] systemd[1]: systemd-random-seed.service: Failed with result 'exit-code'.
+[    7.923315] systemd[1]: Failed to start systemd-random-seed.service - Load/Save OS Random Seed.
+[    8.495869] systemd[1]: Starting systemd-update-utmp.service - Record System Boot/Shutdown in UTMP...
+[    8.769309] systemd-update-utmp[924]: Failed to write utmp record: No space left on device
+[    8.788451] systemd[1]: systemd-update-utmp.service: Main process exited, code=exited, status=1/FAILURE
+[    8.788745] systemd[1]: systemd-update-utmp.service: Failed with result 'exit-code'.
+[    8.789170] systemd[1]: Failed to start systemd-update-utmp.service - Record System Boot/Shutdown in UTMP.
+[    6.784299] kernel: zram: Added device: zram0
+[    6.784392] systemd[1]: Created slice system-systemd\x2dzram\x2dsetup.slice - Slice /system/systemd-zram-setup.
+[    6.784493] systemd[1]: Expecting device dev-zram0.device - /dev/zram0...
+[    6.785217] systemd[1]: Listening on systemd-udevd-varlink.socket - udev Varlink Socket.
+[    6.785333] systemd[1]: modprobe@configfs.service - Load Kernel Module configfs skipped, unmet condition check ConditionKernelModuleLoaded=!configfs
+[    6.785355] systemd[1]: modprobe@drm.service - Load Kernel Module drm skipped, unmet condition check ConditionKernelModuleLoaded=!drm
+[    6.785366] systemd[1]: modprobe@efi_pstore.service - Load Kernel Module efi_pstore skipped, unmet condition check ConditionKernelModuleLoaded=!efi_pstore
+[    6.785377] systemd[1]: modprobe@fuse.service - Load Kernel Module fuse skipped, unmet condition check ConditionKernelModuleLoaded=!fuse
+[    6.785605] systemd[1]: Starting systemd-udev-load-credentials.service - Load udev Rules from Credentials...
+[    6.785616] systemd[1]: Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+[    6.785738] systemd[1]: Finished systemd-udev-load-credentials.service - Load udev Rules from Credentials.
+[    6.970159] systemd[1]: Finished systemd-udev-trigger.service - Coldplug All udev Devices.
+[    6.969095] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-trigger comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    6.971089] kernel: audit: type=1130 audit(1797995706.042:11): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-trigger comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    7.222391] systemd[1]: Starting systemd-udevd.service - Rule-based Manager for Device Events and Files...
+[    7.264653] systemd-udevd[813]: Using default interface naming scheme 'v261'.
+[    7.485805] systemd[1]: Started systemd-udevd.service - Rule-based Manager for Device Events and Files.
+[    7.484095] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udevd comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    7.506648] systemd[1]: Found device dev-zram0.device - /dev/zram0.
+[    7.509194] systemd[1]: Starting systemd-zram-setup@zram0.service - Create swap on /dev/zram0...
+[    7.530671] systemd[1]: modprobe@configfs.service - Load Kernel Module configfs skipped, unmet condition check ConditionKernelModuleLoaded=!configfs
+[    7.534310] kernel: zram0: detected capacity change from 0 to 6029312
+[    7.545853] systemd-makefs[846]: Formatting /dev/zram0 as swap
+[    7.548677] systemd[1]: modprobe@fuse.service - Load Kernel Module fuse skipped, unmet condition check ConditionKernelModuleLoaded=!fuse
+[    7.555856] systemd-makefs[846]: /dev/zram0 successfully formatted as swap (label "zram0", uuid 52ae1db8-a75f-4fb1-9760-94b362e776d7)
+[    7.558790] systemd[1]: Finished systemd-zram-setup@zram0.service - Create swap on /dev/zram0.
+[    7.557095] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-zram-setup@zram0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    7.561148] systemd[1]: Activating swap dev-zram0.swap - Compressed Swap on /dev/zram0...
+[    7.598051] kernel: Adding 3014652k swap on /dev/zram0.  Priority:100 extents:1 across:3014652k SSDsc
+[    7.598599] systemd[1]: Activated swap dev-zram0.swap - Compressed Swap on /dev/zram0.
+[    7.612548] systemd[1]: modprobe@overlay.service - Load Kernel Module overlay skipped, unmet condition check ConditionKernelModuleLoaded=!overlay
+[    7.616099] systemd[1]: Starting modprobe@tun.service - Load Kernel Module tun...
+[    7.739839] systemd[1]: modprobe@tun.service: Deactivated successfully.
+[    7.740162] systemd[1]: Finished modprobe@tun.service - Load Kernel Module tun.
+[    7.739095] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=modprobe@tun comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    7.739095] audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=modprobe@tun comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    7.970161] (udev-worker)[835]: sr0: Process '/usr/sbin/pktsetup -i -d 11:0' failed with exit code 1.
+[   10.220441] (udev-worker)[841]: event4: Process '/bin/input-remapper-control --command autoload --device /dev/input/event4' failed with exit code 1.
+[   10.262104] (udev-worker)[840]: event1: Process '/bin/input-remapper-control --command autoload --device /dev/input/event1' failed with exit code 1.
+[   10.285739] (udev-worker)[833]: event0: Process '/bin/input-remapper-control --command autoload --device /dev/input/event0' failed with exit code 1.
+with 0 MB free: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: with 0 MB free (boot menu: *older | 0.1.10; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e greenboot_next_deployment_id=sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e boot_counter=4)
++++ ok: tgos status: exit 3
++++ ok: greenboot's line for the login is in memory: Enforcing
+lrwxrwxrwx. 1 root root system_u:object_r:etc_t:s0 23 Dec 23 03:09 /etc/motd.d/boot-status -> /run/motd.d/boot-status
+-rw-r--r--. 1 root root system_u:object_r:motd_var_run_t:s0 47 Dec 23 03:15 /etc/motd.d/boot-status
+Greenboot healthcheck passed - status is GREEN.
+audit records of this start: 0 in auditd's log, 676 in the journal
++++ ok: SELinux refused neither the link nor the line; what it refused in this start:
+AVC avc:  denied  { mac_admin } for  pid=1383 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1384 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1419 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1422 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1439 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1441 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1448 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1449 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1500 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1501 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+uupd.service: exit 0
++++ ok: the update "big" is loaded (+big | *older | 0.1.10)
++++ ok: every file of every version is whole: fsck objects (240145/243273) 98%
+fsck objects (241661/243273) 99%
+fsck objects (242958/243273) 99%
+fsck objects (243273/243273) 100%
+object fsck of 262 commits completed successfully - no errors found.
+fsck exit 0
++++ ok: with room again the update arrives: no service is started again and again
+with room again the update arrives: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: with room again the update arrives (boot menu: *big | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:38b293d70640b396727e255e4217ababd6d036c677d158c853989a3ec7f26101 greenboot_next_deployment_id=sha256:38b293d70640b396727e255e4217ababd6d036c677d158c853989a3ec7f26101 boot_counter=4)
+RESULT: PASS (22 checks passed, 0 failed)
