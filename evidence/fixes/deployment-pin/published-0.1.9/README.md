@@ -1,6 +1,6 @@
 # E-388: the published 0.1.9 measures the system that it starts, and stops when it cannot
 
-**Level: @@LEVEL388@@.** Decision: [D-261](../../../../docs/decisions.md#d-261), after point 4 of [D-121](../../../../docs/decisions.md#d-121).
+**Level: VIRTUAL.** Decision: [D-261](../../../../docs/decisions.md#d-261), after point 4 of [D-121](../../../../docs/decisions.md#d-121).
 
 ## The question
 
@@ -19,7 +19,20 @@ start ended before it had a journal. When asked, it answers the N-th measurement
 
 ## What was seen
 
-@@SEEN388@@
+Run 51198310283 of `lab.yml`, 2026-12-23, commit 0d6c423a of the branch. The two VMs gave the same answers: 47 of 48 checks passed.
+
+| What was tried | What the TPM was given | What the PC did |
+|---|---|---|
+| A start before `tgos-verity-migrate.service` has given the files fs-verity | | It starts. K-11 is `fail`: the files are not checked when they are read |
+| An ordinary start after that | `enter-initrd`, the security state, `tgos-deployment:composefs-verity:cfs-sha256:...`, `leave-initrd`, then `sysinit` and `ready`, in this order and nothing else | K-10, K-11 and K-13 are `pass` at the verifier, and K-11 on the PC itself |
+| One bit of an unimportant file changed, once without and once with fs-verity of its own | the same | It starts, and whoever reads the file gets `Input/output error` |
+| One bit of the system's init changed; the init removed | the first two words, then `tgos-deployment:unpinned:init` | It starts again by itself, twice in a row, and never comes to its system |
+| The TPM refuses the first, the second, the third or the fourth word | the words before it | The same |
+| One package added with `rpm-ostree install` | a deployment that no list names | It starts. K-11 is `fail` at the verifier, and `unknown` on the PC, which names the added package |
+| The package taken out again | the published deployment | K-11 is `pass` |
+
+**The check that failed.** The case wanted to see that the kernel's helpers start without `CAP_SYS_RAWIO`, and read `/proc/sys/kernel/usermodehelper/bset` without root, which the kernel refuses. The mistake is the case's own. It
+reads the file as root now, and was not run again for it, so this run says nothing about the helpers. That the system's init has lost the capability was seen (`000001fffffdffff`).
 
 ## What this does not show
 

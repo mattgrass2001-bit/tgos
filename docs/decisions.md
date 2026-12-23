@@ -6669,7 +6669,7 @@ does (2026-12-22)**
 
 **0.1.9's initrds may prove which system they start; a PC with added packages does not pass K-11, and that stays so (2026-12-22)**
 
-- **Status:** accepted. @@LEVEL261@@; **[UNTESTED]** on a PC.
+- **Status:** accepted. VIRTUAL (E-388, both editions of 0.1.9); **[UNTESTED]** on a PC.
 - **Context:** K-11 says from PCR 11 which published system a protected start runs. It believes PCR 11 only for an initrd that a lab run showed to measure what it starts, and to stop when it cannot
   ([D-121](#d-121), point 4). No initrd had that mark. 0.1.9 is the first release with TGOS's own initrd, and the first whose digests are in the verifier's lists (E-491). On the development PC its second start measured a
   digest that no list names (E-492, PHYSICAL), most likely because of the PC's added packages.
