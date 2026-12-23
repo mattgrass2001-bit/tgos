@@ -32,11 +32,11 @@ class Shop:
 
 
 class Pc(kc.Pc):
-    """DOWN: the version at whose turn the registry does not answer bootc. `judged`: the versions whose signature bootc has looked at."""
+    """DOWN: the version at whose turn bootc fails for another reason, INSTEAD. `judged`: the versions whose signature bootc has looked at."""
 
-    def __init__(self, path, fu, down=""):  # noqa: F811
+    def __init__(self, path, fu, down="", instead=NO_REGISTRY):  # noqa: F811
         super().__init__(ec.Report(path), Shop())
-        self.fu, self.down, self.journal, self.judged, self.clock = fu, down, [], [], 100
+        self.fu, self.down, self.instead, self.journal, self.judged, self.clock = fu, down, instead, [], [], 100
         self.now, self.staged, self.stable, self.asks_first = "one", "", "one", True
 
     def serve(self, n):
@@ -58,7 +58,7 @@ class Pc(kc.Pc):
             if answer == UNWANTED:
                 return 0
         if n == self.down:
-            self.write(FAILS % NO_REGISTRY)
+            self.write(FAILS % self.instead)
             return 1
         self.judged.append(n)
         if set(kc.VERSIONS[self.now][0][:2]) & set(kc.VERSIONS[n][1]):       # the third key is for the developer builds only
@@ -100,8 +100,8 @@ class Pc(kc.Pc):
 def play(tmp_path, fu, monkeypatch):  # noqa: F811
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
 
-    def run(case, down=""):
-        pc = Pc(tmp_path / f"{down or 'all'}.txt", fu, down)
+    def run(case, down="", **other):
+        pc = Pc(tmp_path / f"{down or 'all'}.txt", fu, down, **other)
         kc.CASES[case][0](pc)
         return pc, (tmp_path / f"{down or 'all'}.txt").read_text()
     return run
@@ -124,3 +124,10 @@ def test_a_registry_that_is_down_is_no_refusal(case, name, play):
     """Nothing is loaded then either, and the reason of the try before still stands in the journal of this start."""
     pc, said = play(case, down=name)
     assert name not in pc.judged and "+++ FAILED: and the journal says" in said, said
+
+
+@pytest.mark.parametrize("case, name", [(case, name) for case, names in REFUSED.items() for name in names])
+def test_a_refusal_for_another_reason_does_not_count(case, name, play):
+    """A version without a signature that is refused for its key was not refused for what the case names, and the other way round."""
+    _, said = play(case, down=name, instead=OTHER_KEY if name in SAYS else SAYS["unsigned"])
+    assert said.count("+++ FAILED: and the journal says") == 1, said

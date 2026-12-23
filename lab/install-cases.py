@@ -148,7 +148,7 @@ class Pc(edge.Vm):
         """This start of the installed PC."""
         self.r.say(f"{what}: {self.image()}")
         good = self.ssh("systemctl is-active -q greenboot-success.target")[0] == 0
-        failed, again = self.out("systemctl --failed --no-legend --plain | cut -d' ' -f1 | tr '\\n' ' '"), self.out(edge.AGAIN)
+        failed, again = self.answer("systemctl --failed --no-legend --plain | cut -d' ' -f1 | tr '\\n' ' '"), self.answer(edge.AGAIN)
         self.r.check(good and not failed and not again, f"{what}: the start is healthy" + (f" (failed: {failed}; again and again: {again})" if failed or again else ""))
         rc, text = self.ssh("sudo tgos status")
         self.r.check(rc == edge.MET_IN_A_VM, f"{what}: tgos status: exit {rc}" + ("" if rc == edge.MET_IN_A_VM else "\n" + text[-1500:]))

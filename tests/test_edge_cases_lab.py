@@ -989,7 +989,7 @@ def test_the_monitor_speaks_to_qemus_vnc_server(tmp_path):
     assert {got[4][n] for n in (0, 24, 48)} == {251}
 
 
-@pytest.mark.parametrize("wrong, bad", [("", 0), ("online", 7), ("the clock stands still", 7), ("another service fails", 2), ("it does not switch off", 7), ("no answer about the network", 7), ("no answer about the services", None), ("no answer about the desktop", None)])
+@pytest.mark.parametrize("wrong, bad", [("", 0), ("online", 7), ("the clock stands still", 7), ("another service fails", 2), ("it does not switch off", 7), ("no answer about the network", 7), ("no answer about a start", None), ("no answer about the services", None), ("no answer about the desktop", None)])
 def test_the_first_week_without_the_internet_is_one(wrong, bad, tmp_path, monkeypatch):
     """The installation and seven days later each start are without a way out, each a day further; only the last start has one."""
     monkeypatch.setattr(ic.time, "sleep", lambda s: None)
@@ -1013,7 +1013,7 @@ def test_the_first_week_without_the_internet_is_one(wrong, bad, tmp_path, monkey
             on.clear()
         broken = "uupd.service other.service" if wrong == "another service fails" and "start uupd.service" in " ".join(asked[-2:-1]) else ""
         for ask, answer in (("/dev/tcp/1.1.1.1", ({"online": 0, "no answer about the network": 255}.get(wrong, 1), "")), ("start uupd.service", (0, "exit 1")), ("bootc upgrade --check", (0, "exit 0")), ("systemctl --failed", (255 if wrong == "no answer about the services" and "start uupd.service" in " ".join(asked[-2:-1]) else 0, broken)),
-                            ("date +%s", (0, str(int(time.time()) if wrong == "the clock stands still" else on and on[0] - 3600 + 90))), ("--failed", (255 if wrong == "no answer about the desktop" else 0, "")), (ec.AGAIN, (0, "")),
+                            ("date +%s", (0, str(int(time.time()) if wrong == "the clock stands still" else on and on[0] - 3600 + 90))), ("--failed", (255 if wrong == "no answer about the desktop" else 0, "")), (ec.AGAIN, (255 if wrong == "no answer about a start" else 0, "")),
                             ("sudo tgos status", (3, "")), ("rpm-ostree status --json", (0, '{"deployments": []}')), ("/etc/subuid", (0, "tgos:100000:65536\ntgos:100000:65536")), ("-x plasmashell", (0, "100"))):
             if ask in command:
                 return answer
@@ -1064,18 +1064,18 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
 
 
 @pytest.mark.parametrize("name, part", [
-    ("an-update-while-the-files-get-fs-verity", "base64 -d <<<"), ("an-update-while-the-files-get-fs-verity", 'grep "avc:  denied"'), ("a-month-without-the-internet", "/dev/tcp/registry"), ("full-disk", "avc: +denied"), ("services-go-and-come", "ActiveState systemd-journald"),
+    ("fifty-starts", "systemctl --failed --no-legend"), ("a-network-folder-that-is-not-there", "NRestarts"), ("an-update-while-the-files-get-fs-verity", "base64 -d <<<"), ("an-update-while-the-files-get-fs-verity", 'grep "avc:  denied"'), ("a-month-without-the-internet", "/dev/tcp/registry"), ("full-disk", "avc: +denied"), ("services-go-and-come", "ActiveState systemd-journald"),
     ("the-desktop-on-a-full-disk", "test -e /run/systemd/journal/flushed"), ("a-network-folder-that-is-not-there", "findmnt /var/mnt/nas"), ("the-dashboard-ends", "pgrep -f bin/tgos-dashboard"),
-    ("what-a-program-can-make-the-kernel-load", MODULES), ("what-a-program-can-make-the-kernel-load", "socket.socket(2"), ("steam-and-a-windows-program-start", MODULES), ("steam-and-a-windows-program-start", CLOSED),
-    ("steam-and-a-windows-program-start", "sys_io_uring_setup"), ("disks-that-a-person-or-a-program-brings", MODULES), ("disks-that-a-person-or-a-program-brings", "udisksctl mount --no-user"), ("what-root-does-without-a-password", "IPAddressDeny uupd"),
+    ("what-a-program-can-make-the-kernel-load", MODULES), ("what-a-program-can-make-the-kernel-load", "socket.socket(2"), ("what-a-program-can-make-the-kernel-load", "type bond"), ("networks-that-people-use", "PREROUTING -j TEE"), ("steam-and-a-windows-program-start", MODULES), ("steam-and-a-windows-program-start", CLOSED),
+    ("steam-and-a-windows-program-start", "sys_io_uring_setup"), ("disks-that-a-person-or-a-program-brings", MODULES), ("disks-that-a-person-or-a-program-brings", "udisksctl mount --no-user"), ("disks-that-a-person-or-a-program-brings", "loop[0-9]+: p1"), ("what-root-does-without-a-password", "IPAddressDeny uupd"),
     ("what-root-does-without-a-password", "-u polkit.service"), ("networks-that-people-use", MODULES), ("networks-that-people-use", CLOSED), ("a-card-waits-until-the-pc-is-unlocked", "findmnt -nro"), ("a-card-waits-until-the-pc-is-unlocked", "list-units --failed"),
     ("a-usb-device-waits-until-the-pc-is-unlocked", "grep -lxsF"), ("a-new-sd-card-waits-until-the-pc-is-unlocked", "/sys/block/mmcblk*"), ("input-remappers-window-and-its-helper-of-root", "sleep 1; sudo cat /run/lab-heard"),
     ("homebrews-folder-is-run-only-for-its-owner", "echo; cat /run/lab-who"), ("steams-folders-are-made-on-an-sd-card", "findmnt -n"), ("steams-folders-are-made-on-an-sd-card", "Steam's folders on"), ("a-keyboard-at-a-locked-pc-is-named-after-the-unlocking", "It calls itself"),
-    ("a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked", "findmnt -nro"), ("a-pci-device-waits-until-the-pc-is-unlocked", "/sys/bus/pci/devices/*; do echo"),
+    ("a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked", "findmnt -nro"), ("a-pci-device-waits-until-the-pc-is-unlocked", "/sys/bus/pci/devices/*; do echo"), ("a-pci-device-waits-until-the-pc-is-unlocked", "ls /sys/class/net"),
     ("a-driver-that-hands-out-the-processor", MODULES), ("a-driver-that-hands-out-the-processor", "tgos mode status"), ("programs-that-read-each-other", "tgos mode status"), ("what-programs-get-of-virtual-machines", MODULES),
     ("sockets-of-root-that-any-program-reaches", "ListHomes"), ("general-mode-chosen-and-taken-back", "grub2-editenv - list | sort"), ("a-new-grub-with-the-update", "sha256sum /boot/efi"),
     ("an-old-boot-menu-and-new-kernel-arguments", "test -s /boot/grub2/grub.cfg"), ("a-crash-is-kept-and-told", "[t]gos-dashboard --crash-notice'"), ("a-crash-is-kept-and-told", "system-crash-*.raw"), ("a-crash-on-a-full-disk", "cat /sys/firmware/efi/efivars/dump"),
-    ("another-person-at-the-screen", "pgrep -u lab-second -x plasmashell"), ("another-person-at-the-screen", "systemctl --user --failed"), ("the-sound-devices-go", "pactl list short sources"), ("the-sound-devices-go", "systemctl --user --failed")])
+    ("another-person-at-the-screen", "pgrep -u lab-second -x plasmashell"), ("another-person-at-the-screen", "systemctl --user --failed"), ("another-person-at-the-screen", "grep -c 'frames in'"), ("the-sound-devices-go", "pactl list short sources"), ("the-sound-devices-go", "systemctl --user --failed")])
 def test_a_lost_connection_is_not_the_answer_nothing(name, part, tmp_path, monkeypatch):
     """KI-411: "no module is loaded" and "nobody answered" were the same to these checks. Each answer to the question is lost once, and the case must not pass then."""
     def passes(lost: int) -> tuple[bool, int]:
@@ -1098,6 +1098,16 @@ def test_a_lost_connection_is_not_the_answer_nothing(name, part, tmp_path, monke
     good, times = passes(0)
     assert good and times
     assert [n for n in range(1, times + 1) if passes(n)[0]] == []
+
+
+def test_a_new_start_can_only_be_told_from_a_known_one(tmp_path, monkeypatch):
+    """KI-411: when the question which start this is got no answer, the start that still ran counted as the new one."""
+    v = ec.Vm(ec.Report(tmp_path / "case.txt"))
+    v.ssh, v.up = lambda command, timeout=900: (0, "the start that still runs"), lambda: ""
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v.another_start("the start before")
+    with pytest.raises(ec.Failed):
+        v.another_start("")
 
 
 def test_a_boot_menu_that_does_not_wait_is_a_failure(tmp_path, monkeypatch):

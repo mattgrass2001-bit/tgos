@@ -250,6 +250,8 @@ class Vm:
 
     def another_start(self, old: str, limit: float = 360) -> None:
         """Until a start other than OLD has ended. The console cannot tell: its login prompt comes again whenever an address of the PC changes."""
+        if not old:
+            raise Failed("the PC did not say which start it is in, so a new one cannot be told from it")
         for _ in range(int(limit / 3)):
             wait(3)
             rc, new = self.ssh(BOOT_ID, 15)
@@ -425,8 +427,8 @@ class Edge(Vm):
         ok = m.split(" | ")[0] == "*" + name
         env = self.out("sudo grub2-editenv - list | tr '\\n' ' '")
         rc = self.ssh("systemctl is-active -q greenboot-success.target")[0]
-        again = self.out(AGAIN)                            # `systemctl --failed` does not list a service that systemd starts again and again (KI-228)
-        self.r.check(not again, f"{what}: no service is started again and again" + (f", but {again}" if again else ""))
+        code, again = self.ssh(AGAIN)                      # `systemctl --failed` does not list a service that systemd starts again and again (KI-228)
+        self.r.check(code == 0 and not again, f"{what}: no service is started again and again" + (f", but {again or f'no answer came: exit {code}'}" if code or again else ""))
         self.failed_units(what)
         # No check, because some cases damage a file themselves: only the kernels 7.2 to 7.3.7 say it of files that are fine (KI-279).
         self.r.say(f"{what}: each start's kernel, its lines FILE CORRUPTED, its read errors: " + self.out(
@@ -1756,7 +1758,7 @@ def what_a_program_can_make_the_kernel_load(v: Edge):
     v.r.check((now := settings()) == ("1", "ring", "32"), is_set.format(*now))
     v.verdict()
     v.r.check(v.ssh("sudo modprobe sctp && sudo modprobe sch_hfsc")[0] == 0 and {"sctp", "sch_hfsc"} <= loaded(), "root still loads closed modules by their names")
-    v.r.check(v.ssh("sudo ip link add lab-bond type bond")[0] != 0 and "bonding" not in loaded(), "a network bond is refused, for root too")
+    v.r.check(v.ssh("sudo ip link add lab-bond type bond")[0] in range(1, 124) and "bonding" not in loaded(), "a network bond is refused, for root too")
     ways_back = {"60-tgos-io-uring.conf": "kernel.io_uring_disabled = 0", "60-tgos-address-layout.conf": "vm.mmap_rnd_bits = 28"}
     for name, line in ways_back.items():                   # the initrd has set the image's values by then, so a file without a line would change nothing
         v.out(f"echo '{line}' | sudo tee /etc/sysctl.d/{name} >/dev/null")
@@ -1920,7 +1922,7 @@ def disks_that_a_person_or_a_program_brings(v: Edge):
         said = v.out("cd /var/tmp && truncate -s 64M lab-parts && printf 'label: gpt\n,,linux-root-x86-64\n' | sfdisk -q lab-parts && systemd-run --user --pipe --wait -q "
                      "timeout 60 varlinkctl --no-ask-password --push-fd=/var/tmp/lab-parts call /run/systemd/io.systemd.MountFileSystem io.systemd.MountFileSystem.MountImage "
                      "'{\"imageFileDescriptor\":0}' 2>&1 | tail -3")
-        return said.strip(), v.ssh("journalctl -k -b --no-pager -o cat | grep -E '^ ?loop[0-9]+: p1'")[0] == 0
+        return said.strip(), bool(v.answer("journalctl -k -b --no-pager -o cat | grep -E '^ ?loop[0-9]+: p1'"))
 
     v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
     desktop()
@@ -2085,7 +2087,7 @@ def networks_that_people_use(v: Edge):
         code, said = v.ssh(f"echo {base64.b64encode(('set -e' + chr(10) + rules).encode()).decode()} | base64 -d | sudo ip netns exec lab bash -x 2>&1")
         v.r.check(code == 0, f"rules of {what} can be set" + ("" if code == 0 else f": {said[-800:]}"))
     tee = "sudo ip netns exec lab iptables -t mangle -A PREROUTING -j TEE --gateway 192.0.2.1"
-    v.r.check(v.ssh(tee)[0] != 0 and v.ssh(f"sudo modprobe xt_TEE && {tee} && sudo ip netns exec lab iptables -t mangle -F && sudo rmmod xt_TEE")[0] == 0,
+    v.r.check(v.ssh(tee)[0] in range(1, 124) and v.ssh(f"sudo modprobe xt_TEE && {tee} && sudo ip netns exec lab iptables -t mangle -F && sudo rmmod xt_TEE")[0] == 0,
               "and a rule with a closed part (TEE) is refused, for root too, until root loads the part by its name")
     v.out("sudo nmcli con add type dummy ifname lab1 con-name lab1 ipv4.method shared ipv4.addresses 10.77.0.1/24 ipv6.method disabled")
     code, said = v.ssh("sudo nmcli con up lab1 2>&1 && sleep 2 && sudo nft list ruleset | grep -A9 nm-shared-lab1")
@@ -3186,7 +3188,7 @@ def a_pci_device_waits_until_the_pc_is_unlocked(v: Edge):
     keys = v.out("grep -lx 'QEMU USB Keyboard' /sys/bus/usb/devices/*/product | while read p; do for i in ${p%/*}/*:*; do basename $(readlink $i/driver || echo -); done; done").split()
     v.r.check("usbhid" in keys, f"and a keyboard at that controller works: {keys}")
     cards = "ls /sys/class/net | wc -l"
-    before = v.out(cards).strip()
+    before = v.answer(cards).strip()
     v.qmp("device_del", id="SSD")
     v.r.check(v.ssh("for i in $(seq 30); do [ -e /dev/nvme0n1 ] || exit 0; sleep 1; done; exit 1")[0] == 0, "the SSD is pulled out")
     wait(3)
@@ -3627,7 +3629,7 @@ def sockets_of_root_that_any_program_reaches(v: Edge):
     v.r.check(state() == ["inactive", "inactive"], f"home areas and the helper for Kerberos do not run on a PC that uses neither: {state()}")
     begin = time.time()
     code, said = v.ssh(HOMES)
-    v.r.check(code not in (0, 255) and time.time() - begin < 3, f"a program that asks for home areas is told no at once ({time.time() - begin:.1f} s): {said[-200:]}")
+    v.r.check(code in range(1, 124) and time.time() - begin < 3, f"a program that asks for home areas is told no at once ({time.time() - begin:.1f} s): {said[-200:]}")
     begin = time.time()
     code, said = v.ssh("sudo systemd-run --quiet --wait --pipe -p PAMName=systemd-user -p User=tgos true 2>&1")
     v.r.check(code == 0 and time.time() - begin < 3, f"a new session of an ordinary account does not wait for them ({time.time() - begin:.1f} s) {said[-200:]}")
@@ -5218,7 +5220,7 @@ def another_person_at_the_screen(v: Edge):
     wait(20)
     v.picture("switch-5-the-first-one-is-back")
     v.r.check(v.out(front) == "tgos" and shown(v) == "Class=user LockedHint=no" and desktops_of(v, "tgos") == desktop, f"the first person is at the screen again, in the same desktop: {shown(v)}")
-    then = int(v.out(frames) or 0)
+    then = int(v.answer(frames) or 0)
     wait(20)
     v.r.check(v.ssh("systemctl --user is-active -q lab-game")[0] == 0 and int(v.out(frames) or 0) > then, "and the program goes on drawing")
     v.r.check(not (failed := v.answer("systemctl --user --failed --plain --no-legend | cut -d' ' -f1 | xargs")), f"nothing of the first person's has failed{': ' + failed if failed else ''}")
@@ -5281,9 +5283,9 @@ def the_sound_devices_go(v: Edge):
 def fifty_starts(v: Edge):
     for n in range(1, max(v.rounds, 50) + 1):
         v.restart()
-        failed = v.out("systemctl --failed --no-legend --plain | cut -d' ' -f1 | tr '\\n' ' '")
+        code, failed = v.ssh("systemctl --failed --no-legend --plain | cut -d' ' -f1 | tr '\\n' ' '")
         rc = v.ssh("sudo tgos status >/dev/null")[0]
-        v.r.check(rc == MET_IN_A_VM and not failed and v.names().split(" | ")[0] == "*older", f"start {n}: tgos status exit {rc}, failed units: {failed or 'none'}")
+        v.r.check(rc == MET_IN_A_VM and code == 0 and not failed and v.names().split(" | ")[0] == "*older", f"start {n}: tgos status exit {rc}, failed units: {failed or ('none' if code == 0 else 'no answer')}")
 
 
 @case("", 60)
