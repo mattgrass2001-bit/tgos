@@ -1,4 +1,4 @@
-"""Plain words for the checks that are shown and do not count (K-11, K-12, K-13, SB-5), and for a PC without a verifier.
+"""Plain words for the checks that are shown and do not count (K-11, K-12, K-13, K-15, SB-5), and for a PC without a verifier.
 
 Only words and the look of a row: a check's status, its technical text, the verdict and what a verifier reports stay as they are (D-258).
 Two rows can look milder than their status, and only where the policy engine's own evidence says why, never by a text: K-11 and K-13 are grey
@@ -25,6 +25,7 @@ TITLES = {
     "K-11": "Proof of which system files were started",
     "K-12": "Kernel modules (drivers) come from this TGOS version",
     "K-13": "Security settings recorded while the PC started",
+    "K-15": "Security fixes of the kernel",
     "SB-5": "Security fixes of the boot loader",
 }
 TEXTS = {
@@ -40,6 +41,10 @@ TEXTS = {
     ("K-13", "pass"): "The PC's security chip (TPM) recorded that the kernel's protections were on when the system started.",
     ("K-13", "fail"): "The record from the start of the PC shows a kernel protection that was not on. The details name it.",
     ("K-13", "unknown"): "TGOS could not read this record. The settings themselves are also judged by other checks (K-3, K-5 and IO-1).",
+    ("K-15", "pass"): "The kernel, the innermost part of the system, has every published security fix that TGOS's list knows.",
+    ("K-15", "warn"): "Newer versions of the kernel, the innermost part of the system, have security fixes that this PC does not have yet. That is normal for some "
+                      "days after each new kernel. It matters when it lasts: a harmful program could use such a flaw.",
+    ("K-15", "unknown"): "TGOS cannot say whether this kernel has every published security fix: its list is too old, or does not know this kernel.",
     ("SB-5", "pass"): "The boot loader (GRUB) has every security fix that TGOS's list knows.",
     ("SB-5", "warn"): "The boot loader (GRUB) lacks published security fixes. This is a real gap: somebody who already controls this PC, or has its disk in "
                       "their hands, could use it to start changed software without these checks noticing.",
@@ -51,6 +56,8 @@ UNSEALED = ("On this start the system's files were not sealed yet, so a changed 
 UNSEALED_TO_DO = ("TGOS normally seals them by itself, beginning a few minutes after a start, and a later restart uses the seal. If this note is still here "
                   "after two more restarts, the details and this command say why: journalctl -u tgos-verity-migrate")
 TO_DO = {
+    ("K-15", "warn"): "What to do: install TGOS's updates when they come.",
+    ("K-15", "unknown"): "What to do: install TGOS's updates when they come.",
     ("SB-5", "warn"): "What to do: install TGOS's updates when they come. If this note stays after an update, the details say how to look further.",
     ("K-12", "fail"): "What to do: install TGOS's updates. If you added a driver yourself, that is the likely reason.",
 }

@@ -1,0 +1,92 @@
+{
+ "format": "tgos-kernel-fixes-1",
+ "about": "Written by tools/kernel-fixes.py, not by hand. For each kernel of a TGOS release: the later versions of Linux that were the first to repair published flaws which this kernel still has, the day each came out, and how many flaws. By the kernel project's CVE records and the version's number: a repair that was taken in early still counts as missing. `read` is the day of the records.",
+ "read": "2026-12-23",
+ "source": {
+  "records": "https://git.kernel.org/pub/scm/linux/security/vulns.git",
+  "commit": "78dc2a5b540e1f9bc8bb1b84ef66721c7c8e04d5",
+  "releases": "https://cdn.kernel.org/pub/linux/kernel/"
+ },
+ "kernels": [
+  {
+   "kernel_version": "7.3.5-ogc3.1.fc45.x86_64",
+   "lacks_fixes": [
+    {
+     "fixed_in": "7.3.6",
+     "published": "2026-11-23",
+     "flaws": 827
+    },
+    {
+     "fixed_in": "7.3.7",
+     "published": "2026-11-30",
+     "flaws": 490
+    },
+    {
+     "fixed_in": "7.3.8",
+     "published": "2026-12-06",
+     "flaws": 367
+    },
+    {
+     "fixed_in": "7.3.9",
+     "published": "2026-12-14",
+     "flaws": 256
+    },
+    {
+     "fixed_in": "7.3.10",
+     "published": "2026-12-19",
+     "flaws": 547
+    },
+    {
+     "fixed_in": "7.4",
+     "published": "2026-12-21",
+     "flaws": 1
+    }
+   ]
+  },
+  {
+   "kernel_version": "7.3.6-ogc4.1.fc45.x86_64",
+   "lacks_fixes": [
+    {
+     "fixed_in": "7.3.7",
+     "published": "2026-11-30",
+     "flaws": 490
+    },
+    {
+     "fixed_in": "7.3.8",
+     "published": "2026-12-06",
+     "flaws": 367
+    },
+    {
+     "fixed_in": "7.3.9",
+     "published": "2026-12-14",
+     "flaws": 256
+    },
+    {
+     "fixed_in": "7.3.10",
+     "published": "2026-12-19",
+     "flaws": 547
+    },
+    {
+     "fixed_in": "7.4",
+     "published": "2026-12-21",
+     "flaws": 1
+    }
+   ]
+  },
+  {
+   "kernel_version": "7.3.9-ogc1.1.fc45.x86_64",
+   "lacks_fixes": [
+    {
+     "fixed_in": "7.3.10",
+     "published": "2026-12-19",
+     "flaws": 547
+    },
+    {
+     "fixed_in": "7.4",
+     "published": "2026-12-21",
+     "flaws": 1
+    }
+   ]
+  }
+ ]
+}

@@ -28,6 +28,8 @@ Good to know
       TGOS could not prove from the PC's security chip (TPM) which system files were started. The Advanced view's details say what was missing. It does not change this PC's result. You do not need to do anything.
   ! Security fixes of the boot loader (SB-5)
       The boot loader (GRUB) lacks published security fixes. This is a real gap: somebody who already controls this PC, or has its disk in their hands, could use it to start changed software without these checks noticing. It does not change this PC's result. What to do: install TGOS's updates when they come. If this note stays after an update, the Advanced view's details say how to look further.
+  ! Security fixes of the kernel (K-15)
+      Newer versions of the kernel, the innermost part of the system, have security fixes that this PC does not have yet. That is normal for some days after each new kernel. It matters when it lasts: a harmful program could use such a flaw. It does not change this PC's result. What to do: install TGOS's updates when they come.
   ? Kernel modules (drivers) come from this TGOS version (K-12)
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
@@ -72,6 +74,8 @@ Good to know
       TGOS could not prove from the PC's security chip (TPM) which system files were started. The Advanced view's details say what was missing. It does not change this PC's result. You do not need to do anything.
   ! Security fixes of the boot loader (SB-5)
       The boot loader (GRUB) lacks published security fixes. This is a real gap: somebody who already controls this PC, or has its disk in their hands, could use it to start changed software without these checks noticing. It does not change this PC's result. What to do: install TGOS's updates when they come. If this note stays after an update, the Advanced view's details say how to look further.
+  ! Security fixes of the kernel (K-15)
+      Newer versions of the kernel, the innermost part of the system, have security fixes that this PC does not have yet. That is normal for some days after each new kernel. It matters when it lasts: a harmful program could use such a flaw. It does not change this PC's result. What to do: install TGOS's updates when they come.
   ? Kernel modules (drivers) come from this TGOS version (K-12)
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
@@ -118,6 +122,8 @@ Good to know
       TGOS could not prove from the PC's security chip (TPM) which system files were started. The Advanced view's details say what was missing. It does not change this PC's result. You do not need to do anything.
   ! Security fixes of the boot loader (SB-5)
       The boot loader (GRUB) lacks published security fixes. This is a real gap: somebody who already controls this PC, or has its disk in their hands, could use it to start changed software without these checks noticing. It does not change this PC's result. What to do: install TGOS's updates when they come. If this note stays after an update, the Advanced view's details say how to look further.
+  ! Security fixes of the kernel (K-15)
+      Newer versions of the kernel, the innermost part of the system, have security fixes that this PC does not have yet. That is normal for some days after each new kernel. It matters when it lasts: a harmful program could use such a flaw. It does not change this PC's result. What to do: install TGOS's updates when they come.
   ? Kernel modules (drivers) come from this TGOS version (K-12)
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
@@ -190,6 +196,8 @@ Good to know
   ! The memory protection is not in its strictest setting (IO-2)
       For a short moment a device could still reach memory that it had to give back.
       What to do: Restart into Protected Gaming Mode: it uses the strictest setting.
+  ! Security fixes of the kernel (K-15)
+      Newer versions of the kernel, the innermost part of the system, have security fixes that this PC does not have yet. That is normal for some days after each new kernel. It matters when it lasts: a harmful program could use such a flaw. It does not change this PC's result. What to do: install TGOS's updates when they come.
 ```
 
 ## General mode, IOMMU off in the BIOS
@@ -227,6 +235,8 @@ Good to know
   ! The memory protection is not in its strictest setting (IO-2)
       For a short moment a device could still reach memory that it had to give back.
       What to do: Restart into Protected Gaming Mode: it uses the strictest setting.
+  ! Security fixes of the kernel (K-15)
+      Newer versions of the kernel, the innermost part of the system, have security fixes that this PC does not have yet. That is normal for some days after each new kernel. It matters when it lasts: a harmful program could use such a flaw. It does not change this PC's result. What to do: install TGOS's updates when they come.
 ```
 
 ## Start options were lost
@@ -271,6 +281,8 @@ Good to know
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
       TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
+  ? Security fixes of the kernel (K-15)
+      TGOS cannot say whether this kernel has every published security fix: its list is too old, or does not know this kernel. It does not change this PC's result. What to do: install TGOS's updates when they come.
 ```
 
 ## No marker of TGOS
@@ -314,6 +326,8 @@ Good to know
   ! The memory protection is not in its strictest setting (IO-2)
       For a short moment a device could still reach memory that it had to give back.
       What to do: Restart the PC in the normal way. If this comes back, the normal start of TGOS has lost a protection setting: in Konsole, run `ujust tgos-restore-parameters`. Then restart.
+  ? Security fixes of the kernel (K-15)
+      TGOS cannot say whether this kernel has every published security fix: its list is too old, or does not know this kernel. It does not change this PC's result. What to do: install TGOS's updates when they come.
 ```
 
 ## An unsigned driver
@@ -354,6 +368,8 @@ Good to know
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
       TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
+  ? Security fixes of the kernel (K-15)
+      TGOS cannot say whether this kernel has every published security fix: its list is too old, or does not know this kernel. It does not change this PC's result. What to do: install TGOS's updates when they come.
 ```
 
 ## A start option was added
@@ -397,6 +413,8 @@ Good to know
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
       TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
+  ? Security fixes of the kernel (K-15)
+      TGOS cannot say whether this kernel has every published security fix: its list is too old, or does not know this kernel. It does not change this PC's result. What to do: install TGOS's updates when they come.
 ```
 
 ## A virtual machine
@@ -426,6 +444,8 @@ Good to know
       TGOS could not prove from the PC's security chip (TPM) which system files were started. The Advanced view's details say what was missing. It does not change this PC's result. You do not need to do anything.
   ! Security fixes of the boot loader (SB-5)
       The boot loader (GRUB) lacks published security fixes. This is a real gap: somebody who already controls this PC, or has its disk in their hands, could use it to start changed software without these checks noticing. It does not change this PC's result. What to do: install TGOS's updates when they come. If this note stays after an update, the Advanced view's details say how to look further.
+  ! Security fixes of the kernel (K-15)
+      Newer versions of the kernel, the innermost part of the system, have security fixes that this PC does not have yet. That is normal for some days after each new kernel. It matters when it lasts: a harmful program could use such a flaw. It does not change this PC's result. What to do: install TGOS's updates when they come.
   ? Kernel modules (drivers) come from this TGOS version (K-12)
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
@@ -468,6 +488,8 @@ Good to know
   ! The memory protection is not in its strictest setting (IO-2)
       For a short moment a device could still reach memory that it had to give back.
       What to do: Restart into Protected Gaming Mode: it uses the strictest setting.
+  ? Security fixes of the kernel (K-15)
+      TGOS cannot say whether this kernel has every published security fix: its list is too old, or does not know this kernel. It does not change this PC's result. What to do: install TGOS's updates when they come.
 ```
 
 ## General mode, with an unsigned driver
@@ -505,6 +527,8 @@ Good to know
   ! The memory protection is not in its strictest setting (IO-2)
       For a short moment a device could still reach memory that it had to give back.
       What to do: Restart into Protected Gaming Mode: it uses the strictest setting.
+  ! Security fixes of the kernel (K-15)
+      Newer versions of the kernel, the innermost part of the system, have security fixes that this PC does not have yet. That is normal for some days after each new kernel. It matters when it lasts: a harmful program could use such a flaw. It does not change this PC's result. What to do: install TGOS's updates when they come.
 ```
 
 ## A key was added to Secure Boot
@@ -542,6 +566,8 @@ Good to know
       TGOS could not prove from the PC's security chip (TPM) which system files were started. The Advanced view's details say what was missing. It does not change this PC's result. You do not need to do anything.
   ! Security fixes of the boot loader (SB-5)
       The boot loader (GRUB) lacks published security fixes. This is a real gap: somebody who already controls this PC, or has its disk in their hands, could use it to start changed software without these checks noticing. It does not change this PC's result. What to do: install TGOS's updates when they come. If this note stays after an update, the Advanced view's details say how to look further.
+  ! Security fixes of the kernel (K-15)
+      Newer versions of the kernel, the innermost part of the system, have security fixes that this PC does not have yet. That is normal for some days after each new kernel. It matters when it lasts: a harmful program could use such a flaw. It does not change this PC's result. What to do: install TGOS's updates when they come.
   ? Kernel modules (drivers) come from this TGOS version (K-12)
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
@@ -582,6 +608,8 @@ Good to know
       TGOS could not prove from the PC's security chip (TPM) which system files were started. The Advanced view's details say what was missing. It does not change this PC's result. You do not need to do anything.
   ! Security fixes of the boot loader (SB-5)
       The boot loader (GRUB) lacks published security fixes. This is a real gap: somebody who already controls this PC, or has its disk in their hands, could use it to start changed software without these checks noticing. It does not change this PC's result. What to do: install TGOS's updates when they come. If this note stays after an update, the Advanced view's details say how to look further.
+  ! Security fixes of the kernel (K-15)
+      Newer versions of the kernel, the innermost part of the system, have security fixes that this PC does not have yet. That is normal for some days after each new kernel. It matters when it lasts: a harmful program could use such a flaw. It does not change this PC's result. What to do: install TGOS's updates when they come.
   ? Kernel modules (drivers) come from this TGOS version (K-12)
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
@@ -627,6 +655,8 @@ Good to know
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
       TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
+  ? Security fixes of the kernel (K-15)
+      TGOS cannot say whether this kernel has every published security fix: its list is too old, or does not know this kernel. It does not change this PC's result. What to do: install TGOS's updates when they come.
 ```
 
 ## A start option with quotation marks
@@ -670,6 +700,8 @@ Good to know
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
       TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
+  ? Security fixes of the kernel (K-15)
+      TGOS cannot say whether this kernel has every published security fix: its list is too old, or does not know this kernel. It does not change this PC's result. What to do: install TGOS's updates when they come.
 ```
 
 ## An unsigned driver, and no security chip
@@ -739,6 +771,8 @@ Good to know
       TGOS could not prove from the PC's security chip (TPM) which system files were started. The Advanced view's details say what was missing. It does not change this PC's result. You do not need to do anything.
   ! Security fixes of the boot loader (SB-5)
       The boot loader (GRUB) lacks published security fixes. This is a real gap: somebody who already controls this PC, or has its disk in their hands, could use it to start changed software without these checks noticing. It does not change this PC's result. What to do: install TGOS's updates when they come. If this note stays after an update, the Advanced view's details say how to look further.
+  ! Security fixes of the kernel (K-15)
+      Newer versions of the kernel, the innermost part of the system, have security fixes that this PC does not have yet. That is normal for some days after each new kernel. It matters when it lasts: a harmful program could use such a flaw. It does not change this PC's result. What to do: install TGOS's updates when they come.
   ? Kernel modules (drivers) come from this TGOS version (K-12)
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
@@ -774,6 +808,8 @@ Good to know
       TGOS could not prove from the PC's security chip (TPM) which system files were started. The Advanced view's details say what was missing. It does not change this PC's result. You do not need to do anything.
   ! Security fixes of the boot loader (SB-5)
       The boot loader (GRUB) lacks published security fixes. This is a real gap: somebody who already controls this PC, or has its disk in their hands, could use it to start changed software without these checks noticing. It does not change this PC's result. What to do: install TGOS's updates when they come. If this note stays after an update, the Advanced view's details say how to look further.
+  ! Security fixes of the kernel (K-15)
+      Newer versions of the kernel, the innermost part of the system, have security fixes that this PC does not have yet. That is normal for some days after each new kernel. It matters when it lasts: a harmful program could use such a flaw. It does not change this PC's result. What to do: install TGOS's updates when they come.
   ! The security chip has a weak key
       With enough computing power somebody could make software pass as this chip (ROCA), so an anti-cheat may refuse it. No update repairs a key that was made at the factory.
       What to do: Ask the maker of the PC or of the chip for a replacement.
@@ -833,7 +869,7 @@ Good to know
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
       TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
-  ? 4 other checks have no proof either
+  ? 5 other checks have no proof either
       The reason is the same record of the start. The Advanced view names them.
 ```
 
@@ -869,7 +905,7 @@ What was checked
       It is off: this is General mode.
 
 Good to know
-  ? 7 other checks have no proof either
+  ? 8 other checks have no proof either
       The reason is the same record of the start. The Advanced view names them.
 ```
 
@@ -911,7 +947,7 @@ Good to know
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
       TGOS could not read this record. The settings themselves are also judged by other checks. It does not change this PC's result. You do not need to do anything.
-  ? 4 other checks have no proof either
+  ? 5 other checks have no proof either
       The reason is the same record of the start. The Advanced view names them.
 ```
 
@@ -947,7 +983,7 @@ What was checked
       It is off: this is General mode.
 
 Good to know
-  ? 7 other checks have no proof either
+  ? 8 other checks have no proof either
       The reason is the same record of the start. The Advanced view names them.
 ```
 
@@ -985,6 +1021,8 @@ Good to know
       TGOS could not prove from the PC's security chip (TPM) which system files were started. The Advanced view's details say what was missing. It does not change this PC's result. You do not need to do anything.
   ! Security fixes of the boot loader (SB-5)
       The boot loader (GRUB) lacks published security fixes. This is a real gap: somebody who already controls this PC, or has its disk in their hands, could use it to start changed software without these checks noticing. It does not change this PC's result. What to do: install TGOS's updates when they come. If this note stays after an update, the Advanced view's details say how to look further.
+  ! Security fixes of the kernel (K-15)
+      Newer versions of the kernel, the innermost part of the system, have security fixes that this PC does not have yet. That is normal for some days after each new kernel. It matters when it lasts: a harmful program could use such a flaw. It does not change this PC's result. What to do: install TGOS's updates when they come.
   ? Kernel modules (drivers) come from this TGOS version (K-12)
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
@@ -1025,6 +1063,8 @@ Good to know
       TGOS could not prove from the PC's security chip (TPM) which system files were started. The Advanced view's details say what was missing. It does not change this PC's result. You do not need to do anything.
   ! Security fixes of the boot loader (SB-5)
       The boot loader (GRUB) lacks published security fixes. This is a real gap: somebody who already controls this PC, or has its disk in their hands, could use it to start changed software without these checks noticing. It does not change this PC's result. What to do: install TGOS's updates when they come. If this note stays after an update, the Advanced view's details say how to look further.
+  ! Security fixes of the kernel (K-15)
+      Newer versions of the kernel, the innermost part of the system, have security fixes that this PC does not have yet. That is normal for some days after each new kernel. It matters when it lasts: a harmful program could use such a flaw. It does not change this PC's result. What to do: install TGOS's updates when they come.
   ? Kernel modules (drivers) come from this TGOS version (K-12)
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
@@ -1066,6 +1106,8 @@ Good to know
       TGOS could not prove from the PC's security chip (TPM) which system files were started. The Advanced view's details say what was missing. It does not change this PC's result. You do not need to do anything.
   ! Security fixes of the boot loader (SB-5)
       The boot loader (GRUB) lacks published security fixes. This is a real gap: somebody who already controls this PC, or has its disk in their hands, could use it to start changed software without these checks noticing. It does not change this PC's result. What to do: install TGOS's updates when they come. If this note stays after an update, the Advanced view's details say how to look further.
+  ! Security fixes of the kernel (K-15)
+      Newer versions of the kernel, the innermost part of the system, have security fixes that this PC does not have yet. That is normal for some days after each new kernel. It matters when it lasts: a harmful program could use such a flaw. It does not change this PC's result. What to do: install TGOS's updates when they come.
   ? Kernel modules (drivers) come from this TGOS version (K-12)
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
@@ -1107,6 +1149,8 @@ Good to know
       TGOS could not prove from the PC's security chip (TPM) which system files were started. The Advanced view's details say what was missing. It does not change this PC's result. You do not need to do anything.
   ! Security fixes of the boot loader (SB-5)
       The boot loader (GRUB) lacks published security fixes. This is a real gap: somebody who already controls this PC, or has its disk in their hands, could use it to start changed software without these checks noticing. It does not change this PC's result. What to do: install TGOS's updates when they come. If this note stays after an update, the Advanced view's details say how to look further.
+  ! Security fixes of the kernel (K-15)
+      Newer versions of the kernel, the innermost part of the system, have security fixes that this PC does not have yet. That is normal for some days after each new kernel. It matters when it lasts: a harmful program could use such a flaw. It does not change this PC's result. What to do: install TGOS's updates when they come.
   ? Kernel modules (drivers) come from this TGOS version (K-12)
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
@@ -1140,6 +1184,8 @@ Good to know
       TGOS could not prove from the PC's security chip (TPM) which system files were started. The Advanced view's details say what was missing. It does not change this PC's result. You do not need to do anything.
   ! Security fixes of the boot loader (SB-5)
       The boot loader (GRUB) lacks published security fixes. This is a real gap: somebody who already controls this PC, or has its disk in their hands, could use it to start changed software without these checks noticing. It does not change this PC's result. What to do: install TGOS's updates when they come. If this note stays after an update, the Advanced view's details say how to look further.
+  ! Security fixes of the kernel (K-15)
+      Newer versions of the kernel, the innermost part of the system, have security fixes that this PC does not have yet. That is normal for some days after each new kernel. It matters when it lasts: a harmful program could use such a flaw. It does not change this PC's result. What to do: install TGOS's updates when they come.
   ? Kernel modules (drivers) come from this TGOS version (K-12)
       TGOS could not compare the loaded kernel modules with its own list. It does not change this PC's result. You do not need to do anything.
   ? Security settings recorded while the PC started (K-13)
@@ -1185,6 +1231,8 @@ Good to know
       TGOS could not prove from the PC's security chip (TPM) which system files were started. The Advanced view's details say what was missing. It does not change this PC's result. You do not need to do anything.
   ! Security fixes of the boot loader (SB-5)
       The boot loader (GRUB) lacks published security fixes. This is a real gap: somebody who already controls this PC, or has its disk in their hands, could use it to start changed software without these checks noticing. It does not change this PC's result. What to do: install TGOS's updates when they come. If this note stays after an update, the Advanced view's details say how to look further.
+  ! Security fixes of the kernel (K-15)
+      Newer versions of the kernel, the innermost part of the system, have security fixes that this PC does not have yet. That is normal for some days after each new kernel. It matters when it lasts: a harmful program could use such a flaw. It does not change this PC's result. What to do: install TGOS's updates when they come.
   ! The PC's list of blocked start programs is out of date
       Old start programs with known flaws can still run here with Secure Boot on, and malware could use them.
       What to do: If Windows is on this PC, first get its BitLocker recovery key (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Windows Update brings it on most PCs that also run Windows. In TGOS, run `fwupdmgr refresh` and then `fwupdmgr update` in Konsole. If that offers nothing, there is no such update for this PC yet. A newer BIOS can bring it too.

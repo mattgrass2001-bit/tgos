@@ -27,7 +27,7 @@ from dataclasses import asdict, dataclass, field
 from ..eventlog import uefi
 from ..status import dbxlist
 from . import cmdline as kcmd
-from . import measured
+from . import kernelfixes, measured
 from .measured import MeasuredBoot, mok_certificates
 from .wellknown import WellKnownKeys
 
@@ -1422,6 +1422,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
                       f"SbatLevel {mb.sbat_level.splitlines()[0] if mb.sbat_level else ''} (minimum {ctx.minimum_sbat}).",
                       "" if st == PASS else "Apply shim/SBAT updates (fwupd / distro updates).", "TGOS-SB-4"))
         add(grub_fixes_check(mb, boot_path))
+        add(kernelfixes.kernel_fixes_check(mb, boot_path, wk, kernelfixes.today()))
 
     # --- Kernel ------------------------------------------------------------------------------------------------------
     if mb is not None:

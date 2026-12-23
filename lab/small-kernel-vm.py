@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Start the base's own kernel in a small VM, with this checkout's tgos-kernel-guards, and see what programs get from it before and after (KI-268, KI-313, D-264). It takes about a minute, and it
+"""Start the base's own kernel in a small VM, with this checkout's tgos-kernel-guards, and see what programs get from it before and after (KI-268, KI-313, KI-380, D-264, D-341). It takes about a minute, and it
 needs neither KVM nor root nor an installed system: only QEMU (`qemu-system-x86_64`), 5 GB of memory and a base unpacked by tools/unpack-base.py.
 
     python3 -I lab/small-kernel-vm.py BASE [OUTPUT]     exit 0: every answer is the expected one. OUTPUT keeps what the VMs said
@@ -26,6 +26,11 @@ for kind, where in (("proc", "/proc"), ("sysfs", "/sys"), ("devtmpfs", "/dev"), 
     if libc.mount(b"none", where.encode(), kind.encode(), 0, None):
         print("cannot mount", kind, os.strerror(ctypes.get_errno()))
 os.chmod("/tmp", 0o1777)
+os.makedirs("/asked")                                                           # there are no modules here: the kernel's own list of what it was asked for, open to the programs below
+if libc.mount(b"none", b"/asked", b"tracefs", 0, b"gid=1000,mode=750"):
+    print("cannot mount tracefs", os.strerror(ctypes.get_errno()))
+with open("/asked/events/module/module_request/enable", "w") as f:
+    f.write("1")
 read = lambda f: open(f).read().strip()
 print("kernel", os.uname().release, "security modules", read("/sys/kernel/security/lsm"), "lockdown", read("/sys/kernel/security/lockdown"), flush=True)
 
@@ -63,7 +68,7 @@ finally:
 '''
 
 # what is asked: (a program, a program in a namespace of its own, root, root in a namespace of its own), each "without the guards -> with them", or one answer that they do not change
-EPERM, NO_ALG, NO_MPTCP = "EPERM", "yes -> EAFNOSUPPORT", "yes -> EPROTONOSUPPORT"
+EPERM, NO_ALG, NO_MPTCP, LOOKED = "EPERM", "yes -> EAFNOSUPPORT", "yes -> EPROTONOSUPPORT", "its module is looked for"
 SAME = lambda answer: (answer,) * 4
 CHANGE = lambda alone, own: (f"the kernel says {alone}" if alone else "-", f"{own} -> EPERM", own, f"{own} -> EPERM")
 EXPECTED = {
@@ -84,12 +89,25 @@ EXPECTED = {
     "traffic control: a queue behind 200 messages": ("told", "told -> EPERM", "told", "told -> EPERM"),
     "traffic control: a filter": CHANGE("EPERM", "the kernel says EINVAL"),
     "traffic control: a chain": CHANGE("EPERM", "the kernel says EINVAL"),
+    "encryption between networks": ("yes", "yes -> EPERM", "yes", "yes -> EPERM"),
+    "an ordinary route": ("the kernel says EPERM", "done", "done", "done"),
+    "a route into other packets": CHANGE("EPERM", "the kernel says ENOTSUP"),  # the first four are refused by this kernel as they stand: it has read them, and knows no such kind or has not all it needs
+    "a route into other packets, segments": CHANGE("EPERM", "the kernel says EINVAL"),
+    "a route into other packets, behind three questions": ("told", "told -> EPERM", "told", "told -> EPERM"),
+    "a route into other packets, the last of 30 parts": CHANGE("EPERM", "the kernel says ENOTSUP"),
+    "a route with several ways": CHANGE("EPERM", "the kernel says ENOTSUP"),
+    "a way for many routes": CHANGE("EPERM", "done"),
+    "packets for a program": CHANGE("EPERM", "the kernel says EINVAL"),
+    **{what: ("the kernel says EPERM", f"{LOOKED} -> its module is not looked for", LOOKED, f"{LOOKED} -> its module is not looked for") for what in ("a tunnel", "a tunnel, another kind", "a kind of device that nobody knows")},
+    **{what: ("the kernel says EPERM", LOOKED, LOOKED, LOOKED) for what in ("a pair of cables", "a bridge")},
+    **{what: (f"{LOOKED} -> its module is not looked for", f"{LOOKED} -> its module is not looked for", LOOKED, f"{LOOKED} -> its module is not looked for") for what in ("a rare kind of network", "disks over the network")},
+    "Bluetooth": SAME(LOOKED),
     "a file system in memory": (None, "yes", "yes", "yes"), "Android's driver": (None, "yes -> EPERM", "yes", "yes -> EPERM"),
     "a child's network: a question": ("told", None, "told", None), "a child's network: a queue": ("done -> EPERM", None, "done", None),
 }
 WHO = ("program", "namespace", "root", "root's namespace")
 STEPS = ("before", "after", "opened", "half", "again")
-NETWORK = ("packets by hand", "the firewall", "traffic control:", "a child's network")
+NO_NETWORK = ("performance counters", "the kernel's encryption", "multipath TCP", "Android's driver")      # what programs-may-use-network-tools does not open
 
 
 def initrd(base: Path, to: Path) -> None:
@@ -134,7 +152,7 @@ def expected(when: str, who: str, what: str, protected: bool) -> str | None:
         return None
     without, _, closed = answer.partition(" -> ")
     closed = closed if closed and (protected or what != "the firewall") else without
-    return {"before": without, "after": closed, "opened": without, "half": without if what.startswith(NETWORK) else closed, "again": closed}[when]
+    return {"before": without, "after": closed, "opened": without, "half": closed if what.startswith(NO_NETWORK) else without, "again": closed}[when]
 
 
 def unexpected(got: dict, asked: list, protected: bool) -> list:
