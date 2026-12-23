@@ -174,6 +174,12 @@ python3 "$CTX/image/build/polkit-check.py"
 python3 "$CTX/image/build/modules-check.py"
 # Two programs of the base lose the right to run as root for everybody, and the build stops at any other one that nobody has read (D-231).
 python3 "$CTX/image/build/root-programs.py"
+# Shells ran `brew` out of the first account's folder for everybody who logs in, also for root, and sudo looked there too. Now only for the folder's owner (KI-324, D-278). The daily update,
+# which is root, leaves Homebrew to a service that is not (D-279); uupd itself is asked whether it understood that.
+python3 "$CTX/image/build/homebrew-owner.py"
+visudo -cf /etc/sudoers
+sh -n /usr/libexec/tgos/tgos-own-homebrew; bash -n /usr/libexec/tgos/tgos-homebrew-update
+[[ $(uupd config-dump | jq .modules.brew.disable) == true ]] || { echo "uupd still updates Homebrew as root: read how it is told what to update now (KI-324)" >&2; exit 1; }
 
 # No start may hold an ordering cycle. systemd breaks one by leaving jobs out of the start, says so only in the journal, and chooses the jobs itself: with one wrong
 # After= planted in a TGOS unit it left out NetworkManager, tuned and greenboot's check (E-321). `systemd-analyze verify` names a cycle and still exits with 0. The

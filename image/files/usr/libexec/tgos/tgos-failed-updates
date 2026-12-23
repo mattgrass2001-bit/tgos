@@ -136,18 +136,13 @@ KEEP = 20                                                  # the newest entries;
 SETTLE = 120                                               # s: at shutdown, the wait for an update that outlived the updater
 SELF = "/usr/libexec/tgos/tgos-failed-updates"            # run again as root for back-now
 UPDATERS = ["uupd.service", "uupd-manual.service", "bootc-fetch-apply-updates.service"]   # bootc's update is no rpm-ostree transaction
-# What rpm-ostree says when it gives up at once: "Transaction in progress: ..." while its own service works for another client, and "System
-# transaction in progress" while another program holds ostree's lock (rpm-ostree 2026.3, rpmostreed-sysroot.cxx and rpmostreed-transaction.cxx).
-# s: how long `after` tries again (a person's `rpm-ostree install` may take minutes). With `settled` and the last questions it ends within 530 s.
-BUSY, BUSY_WAIT = "ransaction in progress", 180
 LOCK = "after.lock"                                       # in BEFORE: one `after` at a time (the daily update and the updater app)
-STILL = "not-removed"                                     # in BEFORE: a listed version that an update loaded, until `after` has removed it (`still`)
 DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
 # ostree's own mark that the loaded deployment is not to be written into the boot menu at the shutdown (ostree-sysroot-private.h,
 # _OSTREE_SYSROOT_RUNSTATE_STAGED_LOCKED). `ostree admin lock-finalization` writes it next to the mark in the loaded deployment's own data.
 LOCKED = Path("/run/ostree/staged-deployment-locked")
 # s: the waits at a shutdown on the bootc path (E-173). With rpm-ostree's status (30 s), systemctl (2 x 10 s), bootc (2 x 30 s) and
-# the lock (2 x 60 s) they end within 230 s, or 410 s where ostree has to name the image (6 x 30 s, `built_on`), inside the updaters' TimeoutStopSec= of 600 s (30-tgos-update-kargs.conf).
+# the lock (2 x 60 s) they end within 230 s, inside the updaters' TimeoutStopSec= of 600 s (30-tgos-update-kargs.conf).
 BOOTC_WAIT, LOCK_WAIT = 30, 60
 CHECKSUM = re.compile(r"[0-9a-f]{64}")
 # greenboot 0.16.4 to 0.16.7 (src/lib/grub.rs GRUB_PATH, set_next_deployment_id, set_fallback; src/lib/handler.rs detect_os_deployment):
@@ -679,60 +674,11 @@ def before(unit: str) -> int:
     replaces it. An earlier run's note is removed first, so that a run that fails here leaves none behind (review of E-172, F-5)."""
     BEFORE.mkdir(mode=0o755, parents=True, exist_ok=True)
     before_file(unit).unlink(missing_ok=True)
-    note = still_note()                                     # read first: `after` of the other updater may remove the version while rpm-ostree answers
     deps = deployments()
     new = loaded(deps)
-    if still(new, note) is not None:
-        new = None                                          # an update loaded it, not a person, and `after` has not removed it (yet)
-    else:
-        forget_still()                                      # it went in another way: who loads that version from now on wants it
     info = loaded_by_hand(new, next((d for d in deps if d.get("booted") is True), None)) if new is not None else None
     before_file(unit).write_text(digest(new) + "\n" + (json.dumps(info) if info else "") + "\n")
     return 0
-
-
-def still_note() -> dict:
-    try:
-        note = json.loads((BEFORE / STILL).read_text())
-        return note if isinstance(note, dict) else {}
-    except (OSError, ValueError):
-        return {}
-
-
-def still(new: dict | None, note: dict) -> dict | None:
-    """NOTE (`still_note`) if NEW, the loaded deployment, is a listed version that an update of this start loaded and that `after` has not removed: it is still
-    at it (up to BUSY_WAIT, and the other updater may start meanwhile), or it could not. Without this note that version would pass for one that a person
-    loaded. {"digest": ..., "info": what the update replaced, "refused": true once the removal failed}; "digest" is "" when `after` could not even ask what
-    was loaded: then it stands for every listed version but "was", the one that was loaded before that update."""
-    if new is None or "digest" not in note:
-        return None
-    if note["digest"] == digest(new):
-        return note
-    unknown = note["digest"] == "" and note.get("was") != digest(new) and digest(new) in {e["digest"] for e in load(quiet=True)}
-    return note if unknown else None
-
-
-def remember(note: dict) -> None:
-    """Write that note. It only helps the next update, so the removal goes on when it cannot be written (/run is full)."""
-    try:
-        (BEFORE / STILL).write_text(json.dumps(note) + "\n")
-    except OSError as exc:
-        log(4, f"{BEFORE / STILL} cannot be written ({exc})")
-
-
-def forget_still(gone: str = "") -> None:
-    """No listed version is loaded by an update any more. The note for the next start (`unchecked`) goes too if a failed removal wrote it. GONE: the digest that
-    `after` has just removed. An updater that began before that noted it as loaded before its own update, and would keep it when it loads it again."""
-    refused = still_note().get("refused")
-    (BEFORE / STILL).unlink(missing_ok=True)
-    if refused:
-        unchecked_file().unlink(missing_ok=True)
-    for f in BEFORE.glob("loaded-before-*") if gone else ():
-        try:
-            if f.read_text().split("\n", 1)[0].strip() == gone:
-                f.write_text("\n\n")
-        except OSError:
-            continue
 
 
 def settled() -> list[dict]:
@@ -778,17 +724,13 @@ def bootc_loaded() -> list[dict] | None:
     """At a shutdown without rpm-ostree's service: what is loaded for the next start, as bootc says it, in rpm-ostree's words as far as
     `after` needs them; [] if nothing is loaded. On the bootc path, `bootc upgrade` runs inside the updater and needs no service, and rpm-ostree's
     service cannot be started while the PC shuts down (KI-55, D-061). bootc reads ostree itself and needs no service either; uupd reads the same
-    field to see what it loaded (`bootc status --format=json`, `.status.staged.image.imageDigest`, drv/system/system.go). Of a loaded deployment
-    with local rpm-ostree changes bootc names only the commit, and ostree then says which image it was made from (`built_on`). None if neither
-    can tell."""
+    field to see what it loaded (`bootc status --format=json`, `.status.staged.image.imageDigest`, drv/system/system.go). None if bootc
+    cannot tell: an error, or a loaded deployment with local rpm-ostree changes, which bootc does not name (the rpm-ostree path)."""
     try:
         staged = json.loads(run(["bootc", "status", "--format=json"], BOOTC_WAIT))["status"]["staged"]
         if staged is None:
             return []
         image = staged["image"]
-        if image is None and staged.get("incompatible") is True:
-            return [{"staged": True, "booted": False, "version": "", "container-image-reference": "", "finalization-locked": staged.get("downloadOnly"),
-                     "container-image-reference-digest": built_on(staged["ostree"]["checksum"]), "read-by": "bootc"}]
         if staged.get("incompatible") is not False or not isinstance(image, dict) or not DIGEST.fullmatch(str(image.get("imageDigest"))):
             return None
         ref = image.get("image") if isinstance(image.get("image"), dict) else {}
@@ -798,24 +740,6 @@ def bootc_loaded() -> list[dict] | None:
                  "finalization-locked": staged.get("downloadOnly"), "read-by": "bootc"}]   # None: an older bootc
     except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, AttributeError):
         return None
-
-
-def built_on(checksum: str) -> str:
-    """The digest of the image that a deployment with local rpm-ostree changes was made from. The image's commit carries it, where rpm-ostree reads it too
-    (`ostree.manifest-digest`). It is the deployment's own commit when the image has all that the person asked for, and otherwise the parent of the commit
-    that rpm-ostree makes for the changes, which has no such key (rpm-ostree 2026.3, rpmostree-sysroot-upgrader.cxx, rpmostree_context_commit). A
-    ValueError if ostree gives something else."""
-    if not CHECKSUM.fullmatch(checksum):
-        raise ValueError(f"no commit: {checksum!r}")
-    show = ["ostree", "show", "--print-metadata-key=ostree.manifest-digest"]
-    try:
-        said = run([*show, checksum], BOOTC_WAIT)
-    except subprocess.CalledProcessError:                   # "No such metadata key"
-        said = run([*show, run(["ostree", "rev-parse", checksum + "^"], BOOTC_WAIT).strip()], BOOTC_WAIT)
-    said = said.strip().strip("'")
-    if not DIGEST.fullmatch(said):
-        raise ValueError(f"no image digest: {said[:100]!r}")
-    return said
 
 
 def keep_out(new: dict) -> bool:
@@ -873,6 +797,10 @@ def after(unit: str) -> int:
 
 
 def after_locked(unit: str, entries: dict) -> int:
+    deps = settled()
+    new = loaded(deps)
+    if digest(new) not in entries:
+        return 0
     try:
         note = before_file(unit).read_text().splitlines()
     except OSError:
@@ -882,35 +810,11 @@ def after_locked(unit: str, entries: dict) -> int:
         info = json.loads(note[1]) if len(note) > 1 and note[1].strip() else None
     except ValueError:
         info = None
-    begun = time.monotonic()
-    while True:
-        asked = time.monotonic()
-        try:
-            deps = settled()
-            break
-        except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):      # in a running system; `main` logs why
-            if time.monotonic() - begun >= BUSY_WAIT:       # what this update loaded is not known
-                if was not in entries:
-                    unchecked()
-                if note and not (BEFORE / STILL).exists():  # without `before`'s note nobody knows whether a person had loaded something
-                    remember({"digest": "", "was": was, "info": info, "refused": True})
-                raise
-        time.sleep(5)
-    new = loaded(deps)
-    if digest(new) not in entries:
-        if deps:                                            # [] at a shutdown: perhaps nobody could be asked
-            forget_still()
-        return 0
-    again = still(new, still_note())
-    if again is not None:                                   # an earlier update of this start loaded it; what that one replaced is in its note
-        was, info = "", again.get("info") or (info if was != digest(new) else None)
     if was == digest(new):
         log(5, f"version {name(new)} failed on this PC before, but it was loaded before this update (by hand?): it stays")
         return 0
     e = entries[digest(new)]
     if new.get("read-by") == "bootc":                       # at a shutdown, without rpm-ostree's service (E-173)
-        if not new["version"]:                              # with local changes bootc names neither the version nor its address
-            new = new | {"version": e.get("version"), "container-image-reference": e.get("image")}
         # The note as for an update that could not be checked, also when the lock holds: until a VM has shown the lock at a real shutdown,
         # a person's entry must not end if the version starts after all (review of E-173, L2). If it does not start, the note does nothing.
         unchecked()
@@ -921,33 +825,10 @@ def after_locked(unit: str, entries: dict) -> int:
         gone = ("It does not start: the PC shuts down, and ostree was told not to write it into the boot menu (`ostree admin "
                 "lock-finalization`);")
     else:
-        refused, went = "", None
-        kept = {"digest": digest(new), "info": info, "refused": bool(again and again.get("refused"))}
-        remember(kept)
-        try:
-            went = drop_loaded(new, BUSY_WAIT - (asked - begun))
-        except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
-            refused = f" ({reason(exc)})"
-        try:
-            there = digest(loaded(deployments())) == digest(new)
-        except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
-            there, refused = True, refused or f" ({reason(exc)})"
-        if there:
-            # A person's entry must not end because this version starts (as in `settled`), and the next update of this start tries again.
-            unchecked()
-            remember(kept | {"refused": True})
-            log(3, f"version {name(new)} failed on this PC on {e.get('failed_at')}, but it could not be removed again{refused}: it starts next")
+        drop_loaded()
+        if digest(loaded(deployments())) == digest(new):
+            log(3, f"version {name(new)} failed on this PC on {e.get('failed_at')}, but it could not be removed again: it starts next")
             return 1
-        forget_still(digest(new))
-        if went is None and not refused:
-            log(4, f"the update loaded version {name(new)} again, which failed on this PC on {e.get('failed_at')}. Another program removed or replaced it "
-                   "before TGOS could: nothing was removed here.")
-            return 0
-        # What the person added while the update ran goes with it, because it was put on this version (KI-92 for what was added before).
-        own = own_changes(went, next((d for d in deps if d.get("booted") is True), None)) if went else ""
-        if own and own != (info.get("own") if isinstance(info, dict) else ""):
-            log(4, f"{own}: added on this PC and not in the running version, so it went with the update. Make it again (`sudo rpm-ostree install NAME` "
-                   "for a package), then restart.")
         gone = "It was removed again;"
     why = (f"which was left with `ujust tgos-updates back` on {e.get('failed_at')}" if e.get("by") == "user" else
            f"which did not finish starting on this PC on {e.get('failed_at')}, so that GRUB started the previous version"
@@ -1523,50 +1404,20 @@ def tgos_version(d: dict) -> tuple[int, int, int] | None:
     return tuple(int(x) for x in m.groups()) if m else None
 
 
-def reason(exc: Exception) -> str:
-    """What a command said when it failed, on one line and without the bus's own words around it; otherwise the error itself."""
-    said = getattr(exc, "stderr", None)
-    said = said if isinstance(said, str) and said.strip() else repr(exc)
-    return re.sub(r"GDBus\.Error:[\w.]+: ", "", " ".join(said.split()))[:300]
-
-
-def drop_loaded(new: dict, wait: float) -> dict | None:
-    """Remove NEW, the loaded (staged) update, and nothing else. rpm-ostree's `cleanup --pending` removes every deployment that comes before the
+def drop_loaded() -> None:
+    """Remove the loaded (staged) update, and nothing else. rpm-ostree's `cleanup --pending` removes every deployment that comes before the
     running one, which is only the loaded update when the running one starts next. Otherwise ostree's own rule is used: a loaded
     deployment that is not first when the boot menu is written is dropped, so the version that starts next is put first again by its
-    index in the whole list (`ostree admin set-default`). The list is read right before, and nothing is done once NEW's image is not loaded any
-    more: unlike the cleanup, the same call on an old list would move another entry (review S-2). A small gap stays: ostree itself waits for its
-    lock, up to the 120 s here, and uses the index then.
-    rpm-ostree does not wait for ostree's lock, and every `bootc status` holds it while it reads. greenboot asks bootc at the shutdown, in the same
-    moment as this program removes the update there, so a refusal for that reason is tried again for WAIT seconds, each time on a list read anew (KI-283); so is
-    a list that rpm-ostree does not give, five times at most.
-    Returns the deployment that it removed (NEW's image, perhaps with a package added meanwhile), or None."""
-    deadline, tries, unanswered = time.monotonic() + wait, 0, 0
-    while True:
-        try:
-            deps = deployments()
-        except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
-            unanswered += 1
-            if unanswered > 5 or time.monotonic() >= deadline:      # a service that is gone at a shutdown does not come back
-                raise
-            time.sleep(5)
-            continue
-        rest = [d for d in deps if d.get("staged") is not True]
-        if digest(loaded(deps)) != digest(new) or not rest:
-            return None
-        try:
-            if rest[0].get("booted") is True:
-                run(["rpm-ostree", "cleanup", "--pending"], 90)
-            else:
-                run(["ostree", "admin", "set-default", str(deps.index(rest[0]))], 120)
-            if tries:
-                log(5, f"rpm-ostree was busy with something else {tries} time(s) before the version could be removed")
-            return loaded(deps)
-        except subprocess.CalledProcessError as exc:
-            if BUSY not in (exc.stderr or "") or time.monotonic() >= deadline:
-                raise
-            tries += 1
-        time.sleep(1)
+    index in the whole list (`ostree admin set-default`). The list is read right before, and nothing is done without a loaded update:
+    unlike the cleanup, the same call on an old list would move another entry (review S-2)."""
+    deps = deployments()
+    rest = [d for d in deps if d.get("staged") is not True]
+    if loaded(deps) is None or not rest:
+        return
+    if rest[0].get("booted") is True:
+        run(["rpm-ostree", "cleanup", "--pending"], 90)
+    else:
+        run(["ostree", "admin", "set-default", str(deps.index(rest[0]))], 120)
 
 
 def updating() -> bool:

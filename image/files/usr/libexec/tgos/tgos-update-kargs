@@ -33,9 +33,7 @@ from pathlib import Path
 
 DEPLOY = Path("/ostree/deploy")                       # <osname>/deploy/<checksum>.<serial>: the files of every deployment
 STATE = Path("/run/tgos")                             # kargs-before-<unit>, kargs-followed (deployments of this start), kargs.lock
-# "Transaction in progress: ...": rpm-ostree's service works for another client (rpm-ostree 2026.3, rpmostreed-sysroot.cxx). "System transaction in
-# progress": another program holds ostree's lock, as every `bootc status` does while it reads (rpmostreed-transaction.cxx; KI-283).
-BUSY = "ransaction in progress"
+BUSY = "Transaction in progress"                      # rpm-ostree 2026.3, src/daemon/rpmostreed-sysroot.cxx
 KARGS_D = Path("usr/lib/bootc/kargs.d")
 PROTECTED_CONF = Path("/usr/lib/tgos/data/protected-kargs.conf")   # Protected Gaming Mode's parameters, as this version knows them
 ARCH = os.uname().machine                             # bootc compares match-architectures with Rust's names: x86_64, aarch64
@@ -192,9 +190,7 @@ def before(unit: str) -> int:
     return 0
 
 
-def kargs(added: list[str], removed: list[str], new: dict) -> subprocess.CompletedProcess | None:
-    """Change the boot entry of NEW, the loaded update. rpm-ostree changes whatever starts next, so before every further try the list is read again:
-    None if another program loaded or removed something in the meantime (nothing was changed then)."""
+def kargs(added: list[str], removed: list[str]) -> subprocess.CompletedProcess:
     cmd = ["rpm-ostree", "kargs", "--unchanged-exit-77", *[f"--append-if-missing={w}" for w in added],
            *[f"--delete-if-present={w}" for w in removed]]
     for attempt in range(6):                           # the other updater or a command of the user's may be at work
@@ -202,37 +198,7 @@ def kargs(added: list[str], removed: list[str], new: dict) -> subprocess.Complet
         if p.returncode in (0, 77) or BUSY not in p.stderr or attempt == 5:
             return p
         time.sleep(10)
-        if stopping():
-            return p
-        try:
-            now = image(next((d for d in deployments() if d.get("staged") is True), None))
-        except (RuntimeError, OSError, ValueError, KeyError, subprocess.SubprocessError):
-            return p                                   # what is loaded is not known now: the caller names the parameters and the command
-        if now != image(new):
-            return None
     raise AssertionError("not reached")
-
-
-def drop_copy(booted: dict) -> None:
-    """Remove the copy of the running version that starts next, as long as it is that (tried again like `kargs`, each time on a list read anew)."""
-    why = ""
-    for attempt in range(6):
-        if attempt:
-            time.sleep(10)
-        try:
-            deps = deployments()
-            if not deps or deps[0].get("booted") is True or deps[0].get("checksum") != booted.get("checksum"):
-                return
-            p = run(["rpm-ostree", "cleanup", "--pending"], 120)
-        except (RuntimeError, OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
-            why = repr(exc)[:300]
-            break
-        if p.returncode == 0:
-            return
-        why = f"rpm-ostree cleanup: exit {p.returncode}: {p.stderr.strip()[:300]}"
-        if BUSY not in p.stderr:
-            break
-    log(3, f"the copy of the running version could not be removed ({why}). Before the restart, run: sudo rpm-ostree cleanup --pending")
 
 
 def apply(unit: str) -> int:
@@ -272,11 +238,7 @@ def apply(unit: str) -> int:
         return 0
     what = ", ".join([f"+{w}" for w in added] + [f"-{w}" for w in removed])
     by_hand = " ".join(["sudo rpm-ostree kargs", *[f"--append-if-missing={w}" for w in added], *[f"--delete-if-present={w}" for w in removed]])
-    p = kargs(added, removed, new)
-    if p is None:
-        log(4, f"the loaded update {name} went away before its kernel parameters could be changed ({what}); nothing was changed. If another version is "
-               "loaded now, tgos status names a missing parameter after the restart")
-        return 1
+    p = kargs(added, removed)
     if p.returncode == 77:
         follow(new)
         log(6, f"{name} already has the kernel parameters of its kargs.d ({what})")
@@ -291,7 +253,7 @@ def apply(unit: str) -> int:
         # The loaded update went away between the two questions (removed by the other updater, or by the user), and rpm-ostree put
         # the change on a copy of the running version instead: that copy must not start.
         if now is not None and now.get("checksum") == booted.get("checksum"):
-            drop_copy(booted)
+            run(["rpm-ostree", "cleanup", "--pending"], 120)
         elif now is not None and now.get("osname") == booted.get("osname") and image(now) == image(booted):
             # With layered packages that copy has a commit of its own, and so has a change the user made meanwhile with `rpm-ostree
             # install`: the two cannot be told apart here, so nothing is removed (KI-165).
@@ -314,8 +276,7 @@ def main(argv: list[str]) -> int:
     try:
         STATE.mkdir(mode=0o755, parents=True, exist_ok=True)
         with open(STATE / "kargs.lock", "w") as lock:      # the two updaters one after the other, but never wait for ever
-            # apply: 240 s here, then up to 300 s for rpm-ostree and 50 s of waiting stay within the drop-in's TimeoutStopSec=600. Removing a copy
-            # of the running version (`drop_copy`) comes on top; it fits unless all the others took their whole time.
+            # apply: 240 s here, then up to 300 s for rpm-ostree and 50 s of waiting stay within the drop-in's TimeoutStopSec=600
             deadline = time.monotonic() + (60 if argv[1] == "before" else 240)
             while True:
                 try:

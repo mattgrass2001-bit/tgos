@@ -8,4 +8,8 @@
 # "sweep DIGEST intel|amd I N" for part I of N of a kernel's parameter sweep (docs/build-and-test.md, "Changing the base").
 # "memory SCENARIO.SETTING..." for a small VM that runs out of memory while a game's stand-in plays (bench/memshort/run.py), without a PC.
 # A push that changes this file starts them; an empty list starts nothing.
-restart-early updates an-ordinary-restart-right-after-the-first-update --rounds 34
+restart-1 on-this-build updates an-ordinary-restart-right-after-the-first-update --rounds 22
+restart-2 on-this-build updates an-ordinary-restart-right-after-the-first-update --rounds 22
+restart-3 on-this-build updates an-ordinary-restart-right-after-the-first-update --rounds 22
+restart-4 on-this-build updates an-ordinary-restart-right-after-the-first-update --rounds 22
+verity on-this-build updates an-update-while-the-files-get-fs-verity others-while-the-files-get-fs-verity
