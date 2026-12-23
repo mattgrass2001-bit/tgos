@@ -1304,7 +1304,7 @@ def test_the_page_hears_of_a_loaded_update_and_waits_for_it(fu, capsys):
 
 @pytest.mark.parametrize("deps, says", [
     ([dep(v("0.1.9"), BAD, booted=True)], "There is no other version on this PC to go back to. After the next update, 0.1.9 stays"),
-    ([dep(v("0.1.9"), BAD, checksum="d" * 64), dep(v("0.1.9"), BAD, booted=True)], "tried four times at every restart. There is no other version on this PC"),
+    ([dep(v("0.1.9"), BAD, checksum="d" * 64), dep(v("0.1.9"), BAD, booted=True)], "tries it four times at every restart before it comes back to this one. There is no other version on this PC"),
     ([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.9"), NEXT)], "cannot be told"),
     ([dep(v("0.1.9"), "", booted=True), dep(v("0.1.8"), GOOD)], "Updates cannot skip version 0.1.9"),
     ([dep(v("0.1.8"), GOOD, staged=True, checksum="d" * 64), dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)], "A change of 0.1.8 is loaded"),
@@ -2650,7 +2650,7 @@ def test_a_set_default_that_does_not_take_is_not_called_done(fu, monkeypatch, ca
     def broken(cmd, timeout=120):
         if cmd[0] == "ostree":
             if ostree == "fails":
-                raise subprocess.CalledProcessError(1, cmd)
+                raise subprocess.CalledProcessError(1, cmd, "", "error: No space left on device\n")
             if staged:                                      # moved, but the loaded copy is still there
                 pc.deps = [pc.deps[0], pc.deps[2], pc.deps[1]]
             return ""
@@ -2659,9 +2659,10 @@ def test_a_set_default_that_does_not_take_is_not_called_done(fu, monkeypatch, ca
     ask(fu, monkeypatch, "y")
     assert fu.main(["x", "back"]) == 1
     out = capsys.readouterr().out
-    assert ("could not change the order" in out) is (ostree == "fails") and "Done" not in out and not fu.STATE.exists(), out
+    assert ("could not change the order of the boot menu (error: No space left on device)" in out) is (ostree == "fails") and "Done" not in out and not fu.STATE.exists(), out
     assert ("could not be made the next start" in out) is (ostree != "fails"), out
     assert ("The next start runs the loaded 45.20261207-tgos.0.1.9" if staged else "The next start runs 45.20261207-tgos.0.1.9") in out, out
+    assert ("is not loaded any more" in out) is ("Run it again." in out) is (ostree == "does nothing"), out            # not beside "runs the loaded ..."
 
 
 @pytest.mark.parametrize("other", [{"checksum": "d" * 64}, {"serial": 1}], ids=["a package", "a kernel parameter"])
@@ -2814,7 +2815,7 @@ def test_a_set_default_that_runs_out_of_time_is_said_with_what_starts_next(fu, m
     ask(fu, monkeypatch, "y")
     assert fu.main(["x", "back"]) == 1
     out = capsys.readouterr().out
-    assert "could not change the order of the boot menu (TimeoutExpired). The next start runs 45.20261207-tgos.0.1.9" in out
+    assert "could not change the order of the boot menu (TimeoutExpired(" in out and "The next start runs 45.20261207-tgos.0.1.9" in out
     assert "back-now:" not in out and not fu.STATE.exists()
 
 

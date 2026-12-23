@@ -150,7 +150,7 @@ KEEP = 20                                                  # the newest entries;
 SETTLE = 120                                               # s: at shutdown, the wait for an update that outlived the updater
 SELF = "/usr/libexec/tgos/tgos-failed-updates"            # run again as root for back-now
 # Said after `ostree admin set-default` put another entry first: the list changed while ostree waited for its lock, and a loaded version went with it.
-MEANWHILE = "If an update was loaded in that moment, it is not loaded any more; the next daily update loads it again."
+MEANWHILE = "What was loaded in that moment is not loaded any more: the next daily update loads an update again, and a package has to be added again."
 UPDATERS = ["uupd.service", "uupd-manual.service", "bootc-fetch-apply-updates.service"]   # bootc's update is no rpm-ostree transaction
 # What rpm-ostree says when it gives up at once: "Transaction in progress: ..." while its own service works for another client, and "System
 # transaction in progress" while another program holds ostree's lock (rpm-ostree 2026.3, rpmostreed-sysroot.cxx and rpmostreed-transaction.cxx).
@@ -1812,7 +1812,8 @@ def twin(deps: list[dict]) -> str:
     if me is None or first is me or digest(first) != digest(me) or loaded(deps) is not None:
         return ""
     return (f"The next start runs {short(first)} with other packages or kernel parameters than now. If the one that runs now works, "
-            f"`sudo {SELF} put-first` makes it the next start instead. Without that, one that does not start is tried four times at every restart.")
+            f"`sudo {SELF} put-first` makes it the next start instead. Otherwise, if the other one does not start, the PC tries it four times at every restart "
+            "before it comes back to this one.")
 
 
 def missing(p: dict) -> str:
@@ -2149,14 +2150,15 @@ def back_now(bad_digest: str, good_checksum: str, drop_checksum: str = "") -> in
             run(["ostree", "admin", "set-default", str(i)], 120)
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
             count_again()
-            print(f"ostree could not change the order of the boot menu ({type(exc).__name__}). {now_starts()} The list of skipped "
+            print(f"ostree could not change the order of the boot menu ({reason(exc)}). {now_starts()} The list of skipped "
                   "versions was not changed.")
             return 1
         count_again()
         after_deps = deployments()
         first = next_start(after_deps) or {}
         if any(first.get(k) != good.get(k) for k in ("checksum", "serial")) or loaded(after_deps) is not None:
-            print(f"{name(good)} could not be made the next start. {now_starts()} The list of skipped versions was not changed. {MEANWHILE}")
+            print(f"{name(good)} could not be made the next start. {now_starts()} The list of skipped versions was not changed."
+                  + ("" if loaded(after_deps) else f" {MEANWHILE} Run it again."))
             return 1
     mine = next((e for e in entries if e["digest"] == bad_digest), None)
     if mine is None:
