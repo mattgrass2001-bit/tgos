@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 import shutil
 import signal
 import subprocess
@@ -723,7 +724,7 @@ def test_a_tearing_turn_stops_the_balloon_at_the_first_sign_and_records_everythi
     monkeypatch.setattr(vramgentle.Watch, "look", noted_look)
     monkeypatch.setattr(vramgentle, "start_at_first_sign", lambda *a: (steps.append(("command",)), command(*a))[1])
     monkeypatch.setattr(vramgentle, "time", SimpleNamespace(monotonic=time.monotonic, time=time.time, sleep=lambda s: (steps.append(("pause", s)), time.sleep(s))[1]))
-    hook = f"{sys.executable} -c \"import os, sys; print('hook', os.getsid(0) == os.getpid(), sys.argv[1])\" 'two words'"
+    hook = f"{shlex.quote(sys.executable)} -c \"import os, sys; print('hook', os.getsid(0) == os.getpid(), sys.argv[1])\" 'two words'"
     began = time.monotonic()
     assert vramgentle.run(pc, tmp_path / "out", options(at_first_sign=hook)) == 0
     r = result(tmp_path / "out")
@@ -1467,7 +1468,7 @@ def test_the_command_at_the_first_sign_is_never_ended_and_one_that_cannot_start_
     monkeypatch.setattr(vramgentle.Watch, "look", lambda self, now: (look(self, now), order.append(("look", bool(self.sign))))[0])
     monkeypatch.setattr(vramgentle, "start_at_first_sign", lambda *a: (order.append("command"), command(*a))[1])
     flag = tmp_path / "flag"
-    slow = f"{sys.executable} -c \"import os, sys, time; open(sys.argv[1], 'w').write(str(os.getpid())); time.sleep(30)\" {flag}"
+    slow = f"{shlex.quote(sys.executable)} -c \"import os, sys, time; open(sys.argv[1], 'w').write(str(os.getpid())); time.sleep(30)\" {shlex.quote(str(flag))}"          # the temp folder's name may hold a space or a quote
     t = time.monotonic()
     assert vramgentle.run(pc, tmp_path / "out", options(at_first_sign=slow)) == 0
     r = result(tmp_path / "out")
