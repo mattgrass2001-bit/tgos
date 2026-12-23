@@ -186,6 +186,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-196](#d-196) | An old installation's boot loader (KI-233) waits for the base's newer bootupd; TGOS does not move the menu itself | accepted; VIRTUAL | 2026-12-22 |
 | [D-197](#d-197) | Runs of days in a VM that moves between GitHub's machines: the hours in which it runs count for the 1.0 criteria | accepted | 2026-12-22 |
 | [D-198](#d-198) | With less than 64 MB free on a btrfs, the journal of a start stays in memory | accepted; VIRTUAL | 2026-12-22 |
+| [D-199](#d-199) | 0.9 needs everything that the project can test by itself, the rest is left for 1.0; and when testing ends | accepted | 2026-12-23 |
 | [D-200](#d-200) | Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher names it | accepted; extends D-046 | 2026-12-22 |
 | [D-201](#d-201) | A launcher's database is read from a copy, all launchers together get a time limit, and Steam's games never wait for them | accepted | 2026-12-22 |
 | [D-205](#d-205) | The image leaves the desktop without a share of the graphics card's memory until a test on a real card has shown what a share does | done: the test ran (E-444), and D-206 follows from it | 2026-12-22 |
@@ -5262,7 +5263,7 @@ patched packages (2026-12-22).**
 
 - **Status:** accepted. UNIT (E-350, [record](../evidence/edge-cases-1.0/README.md)), with the real programs, the real verifier over
   HTTP and software TPMs.
-- **Decided:** 2026-12-22 (E-350), from the list of edge cases for 1.0 ([release-criteria-1.0.md](release-criteria-1.0.md), 6.12,
+- **Decided:** 2026-12-22 (E-350), from the list of edge cases for 1.0 ([release-criteria-0.9.md](release-criteria-0.9.md), 6.12,
   8.2, 8.5, 8.7, 11.1, 11.5), and agreed with the security audit, which covers the verifier.
 - **Context:** a result carries `issued_at` and `expires_at`, both by the verifier's clock and both signed. The reader compared only
   `expires_at` with its own clock. A PC whose clock chip had gone back to 2001 called every old result of that start valid, and a verifier
@@ -5299,7 +5300,7 @@ patched packages (2026-12-22).**
   greenboot's way back followed a failed count, and a single failing version came to rest at `boot_counter=-2`. Not run: both
   entries with D-176's code (E-273's step 4b). Not shown: a PC, power cuts (every restart was clean), a count with `tgos_left`,
   `rest` not written in the failed start (as after a power cut), the count's PCR 8 events, what a version at rest shows on the desktop. It amends [D-112](#d-112) and [D-135](#d-135).
-- **Decided:** 2026-12-22 (E-352), from the list of edge cases ([release-criteria-1.0.md](release-criteria-1.0.md), section 1) and its principle to
+- **Decided:** 2026-12-22 (E-352), from the list of edge cases ([release-criteria-0.9.md](release-criteria-0.9.md), section 1) and its principle to
   test combinations of failures. Two independent reviews found seven faults in the first version and five in
   the second; each is handled ([review](../evidence/edge-cases-1.0/review.md)). **Amended** on the same day (E-356): the PC comes to rest with a count of
   -2 instead of `boot_success=1`, also with a single version, and an update that is loaded after a failed check is counted. **Amended** once
@@ -5381,7 +5382,7 @@ patched packages (2026-12-22).**
   bootc's own code for signed addresses. VIRTUAL (E-412, [outputs](../evidence/edge-cases-1.0/vm/README.md)): a PC in a VM went through the same changes by its daily
   update. No key of TGOS was ever changed. It adds
   to [D-028](#d-028) and to the steps in `.github/workflows/image.yml`; risk R8 in [threat-model.md](threat-model.md).
-- **Decided:** 2026-12-22, from the edge cases 9.4 to 9.8 ([release-criteria-1.0.md](release-criteria-1.0.md)).
+- **Decided:** 2026-12-22, from the edge cases 9.4 to 9.8 ([release-criteria-0.9.md](release-criteria-0.9.md)).
 - **Context:** each version ships two public keys, the main one and the spare, and a PC accepts an update signed with one of the two that its
   running version ships. With the pairs AB, BC, CD in a row, each version can follow the one before. A PC that was switched off during two changes
   knows A and B, and the newest version is signed with C: it refuses every update from then on, and the updater only says "Some System
@@ -5414,7 +5415,7 @@ patched packages (2026-12-22).**
 
 - **Status:** accepted. UNIT (E-360): the image's own systemd, Plasma and login screen on a real btrfs, no screen, no PC, and SELinux only
   read (the image's policy allows it to `xdm_t` and `unconfined_t`).
-- **Decided:** 2026-12-22, from edge case 5.8 ([release-criteria-1.0.md](release-criteria-1.0.md)).
+- **Decided:** 2026-12-22, from edge case 5.8 ([release-criteria-0.9.md](release-criteria-0.9.md)).
 - **Context:** KDE keeps pictures in files that KWin and the panel map into memory (`~/.cache/*.kcache`, KDE's `KSharedDataCache`). btrfs writes a
   change to a new place. With no free block left it cannot, and a write to mapped memory has no way to report that: the kernel ends the program
   with SIGBUS. So on a full disk KWin crashed eleven times in two seconds and gave up, and the person saw no desktop, or not even the login screen ([KI-229](known-issues.md)).
@@ -5441,7 +5442,7 @@ patched packages (2026-12-22).**
 **Boot files go to a shared EFI partition only when they fit (2026-12-22)**
 
 - **Status:** accepted. VIRTUAL: the installer's part with real ISOs (E-365), the update's part on a PC in a VM (E-368).
-- **Decided:** 2026-12-22, from edge case 3.2 ([release-criteria-1.0.md](release-criteria-1.0.md)).
+- **Decided:** 2026-12-22, from edge case 3.2 ([release-criteria-0.9.md](release-criteria-0.9.md)).
 - **Context:** an installation next to Windows on the same disk uses the EFI partition that Windows made, often 100 MB. TGOS's boot files take 14 MB
   there. Neither Anaconda nor bootupd, which copies them at the very end, looks whether they fit. With 3 MB free the ISO of 0.1.8 worked for nine minutes and
   then stopped with "failed to write boot loader configuration"; two of its files stayed on the full partition, Windows' files were as before.
@@ -5791,7 +5792,7 @@ patched packages (2026-12-22).**
 **A copy of the system's disk is told at each login (2026-12-22)**
 
 - **Status:** accepted. UNIT.
-- **Decided:** 2026-12-22, from edge case 3.6 ([release-criteria-1.0.md](release-criteria-1.0.md)).
+- **Decided:** 2026-12-22, from edge case 3.6 ([release-criteria-0.9.md](release-criteria-0.9.md)).
 - **Context:** people move to a larger disk by copying the old one block by block, and leave both in the PC. Every UUID then exists twice: the EFI
   partition's, `/boot`'s, the system's. In a VM the running system came from the one disk and `/boot` from the other (E-410, KI-231).
 - **Decision:** the user unit `tgos-twin-disk.service` runs at the start of the desktop session. When `/boot`'s UUID is on more than one disk it shows a
@@ -5829,7 +5830,7 @@ patched packages (2026-12-22).**
 **Runs of days are done in a VM that moves between GitHub's machines, and its running hours count (2026-12-22)**
 
 - **Status:** accepted.
-- **Decided:** 2026-12-22, from the edge cases 1.2, 5.13 and 11.7 and the criterion of seven days without a restart ([release-criteria-1.0.md](release-criteria-1.0.md)).
+- **Decided:** 2026-12-22, from the edge cases 1.2, 5.13 and 11.7 and the criterion of seven days without a restart ([release-criteria-0.9.md](release-criteria-0.9.md)).
 - **Context:** no machine of the project stays on for a week. The development PC is a private PC in everyday use and is not available for such a run, a cloud container ends when nobody
   works in it (that ended the first try of twelve hours at the password prompt), and GitHub ends a job after six hours.
 - **Decision:** at the end of a job QEMU stops the VM and writes its memory into a file; the next job goes on with it on another machine
@@ -5839,7 +5840,7 @@ patched packages (2026-12-22).**
   1. A clock in the VM that runs faster. QEMU's `-icount` was tried in five runs for the password prompt, and none was usable; and memory that a service loses
      grows with the work done, not with the clock.
   2. Several runs of five hours, added up. A fault that needs a day to grow would never show.
-  3. A week on the development PC. Tests that a person would have to run are left out ([Left out](release-criteria-1.0.md#left-out-nobody-is-asked)).
+  3. A week on the development PC. Tests that a person would have to run are left out ([Left out](release-criteria-1.0.md)).
 - **Consequences:**
   - The states of the VM are artifacts of a public workflow run for a day, the disk as installed for ten. They hold the published developer build and keys made for this one VM.
   - Each move is a pause of about ten minutes that the VM's clock does not see. The lab sets the time of day afterwards, so a fault that comes from a wrong clock would be the lab's.
@@ -5851,7 +5852,7 @@ patched packages (2026-12-22).**
 **With a full disk the journal of a start stays in memory (2026-12-22)**
 
 - **Status:** accepted. VIRTUAL (E-426); the parts with the image's own systemd on a btrfs, UNIT. On `dev`, unreleased.
-- **Decided:** 2026-12-22, from edge case 5.8 ([release-criteria-1.0.md](release-criteria-1.0.md)).
+- **Decided:** 2026-12-22, from edge case 5.8 ([release-criteria-0.9.md](release-criteria-0.9.md)).
 - **Context:** at each start `systemd-journal-flush.service` lets the journal service move its files from memory to `/var/log/journal`. The service writes the new file
   through a memory mapping, and it does nothing else until the move is done. On a btrfs without a free block the kernel looks for room at each page's first
   write, also in a file that keeps its place (attribute C) and whose room is reserved (`btrfs_page_mkwrite`, seen in the kernel's stack 44 times in a row). When
@@ -5875,6 +5876,34 @@ patched packages (2026-12-22).**
     (**[UNTESTED]**).
   - btrfs may have room for data and none for its own records. `df` then says 0 as well, and the program calls that a full disk.
 - **Evidence:** E-424, E-426, `tests/test_journal_room.py`, `the-login-screen-on-a-full-disk` in [lab/edge-cases.py](../lab/edge-cases.py).
+
+### D-199
+
+**0.9 needs everything that the project can test by itself, and testing has an end (2026-12-23)**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-23. The list of 2026-12-22 asked for all of it before 1.0.
+- **Context:** the list mixed two kinds of cases. Most can be tried in a VM or in a test. Others need a graphics card, a game, an account or PCs that the project does not have, and
+  nobody is asked to run them; so 1.0 could not be reached by work. And nothing said when a VM has been tried enough: rare faults (KI-232, KI-235, KI-284) were found by hundreds of
+  starts, and more starts can always be made.
+- **Decision:**
+  1. What can be tried well enough to judge it is required for **0.9**, the version after 0.1.10 ([release-criteria-0.9.md](release-criteria-0.9.md)). The rest stays for **1.0**
+     ([release-criteria-1.0.md](release-criteria-1.0.md)), and 0.9 names it as not shown.
+  2. "Well enough" is about the part that is TGOS's or the system's. Where a VM shows that part and only a real card or game shows the rest, the case is in both lists, each with its part.
+     So four cases that were left out are in 0.9 now (1.9, 4.10, 5.6, 5.10).
+  3. After the freeze there is one pass of everything on the version itself, with 200 restarts for the rare faults, and after a repair only what it touches
+     ([When testing ends](release-criteria-0.9.md#when-testing-ends)). The seven days without a restart are measured once, before it.
+  4. A fault that was seen once and does not come back within that does not hold the release, unless it can lose data, stop a PC from starting or let a security check pass wrongly.
+- **Why 200 restarts:** none in 100 means, with 95 % confidence, that the fault comes in fewer than about 3 of 100; one that comes in 1 of 70 is still seen three times in
+  four. Half of the 200 go into an update or right after one: KI-284 lost an update there, and ordinary restarts would not have shown it.
+- **Rejected alternatives and why:**
+  1. Everything stays required for 1.0, and versions before it promise nothing. Then no version says what it was tested for.
+  2. The seven days without a restart again on the version itself. They would hold each candidate for a week; five hours with the same measurements show whether something grows faster.
+  3. No limit for the rare faults. A fault in one of a thousand restarts needs about 3000 restarts to be ruled out, and there is always a rarer one.
+- **Consequences:** 0.9 can be released with a rare fault that nobody has seen, or that was seen once and is written down. The verdict in a VM that hides itself (KI-42) and a verifier for the
+  public (KI-31) are limits that 0.9 names. "Twelve hours at every prompt" (11.7) is twelve at the disk password and five at the others, because one job on GitHub's machines ends after
+  355 minutes.
+- **Evidence:** the counts are those of E-364, E-421, E-424 and the records of KI-284.
 
 ### D-200
 **Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher

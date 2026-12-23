@@ -1,7 +1,7 @@
 # Edge cases for 1.0 (E-350 to E-356, D-175 to D-177)
 
-On 2026-12-22 a list of about 145 edge cases was set that TGOS has to pass before 1.0. The list, the state of each case and the
-release criteria are in [docs/release-criteria-1.0.md](../../docs/release-criteria-1.0.md). This page holds what was tried without a whole PC. What ran on a
+On 2026-12-22 a list of about 145 edge cases was set that TGOS has to pass before 1.0; since 2026-12-23 most of them are required for 0.9 ([D-199](../../docs/decisions.md#d-199)). The list, the state of each case and the
+release criteria are in [docs/release-criteria-0.9.md](../../docs/release-criteria-0.9.md). This page holds what was tried without a whole PC. What ran on a
 whole PC in a VM, on GitHub's machines, is in [vm/](vm/README.md).
 
 Level: **UNIT**, with two parts that are **VIRTUAL** (the real GRUB, and the disk password's prompt, both in QEMU without KVM). No TGOS system
