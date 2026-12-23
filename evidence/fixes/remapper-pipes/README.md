@@ -27,7 +27,7 @@ saves nothing.
 
 The build stops when one of the four files is not the one that was read (input-remapper 2.2.1). The other files of the package are not compared.
 
-`49-tgos-ask-first.rules` now also decides what `pkexec` has root do with `input-remapper-control`. The window needs two commands, to start its helper and its service. Each asks for the administrator's password every time. The others are refused; before, one password was good for all of them for some minutes, and some rename and write files in the
+`49-tgos-ask-first.rules` now also decides what `pkexec` has root do with `input-remapper-control`. The window needs two commands, to start its helper and its service. Each asks for the administrator's password every time. The others are refused; before, a program that had got the password once could have root run all of them for five minutes (polkit keeps the answer for the process that asked, not for others), and some rename and write files in the
 person's settings folder. `sudo input-remapper-control` still does them. The rule is about `input-remapper-control` alone. For any other program, `pkexec` asks for the administrator's password, as before.
 
 ## What stays
