@@ -1220,6 +1220,9 @@ OPENS = ("for i in $(seq 180); do [ -n \"$(pgrep -u {0} -f {1})\" ] && break; sl
          "[ -n \"$(pgrep -u {0} -f '^/usr/bin/kwin_wayland')\" ] && [ -n \"$(pgrep -u {0} -f {1})\" ]")
 
 
+FLUSHED = "/run/systemd/journal/flushed"                    # systemd's own note that the journal of this start has moved to the disk
+
+
 def nothing_free_at_the_login(v: Edge) -> None:
     """The next start has a full disk, and the login screen comes up when not one block is free. Says what took long: most of these starts are up in 25 seconds, a few needed two minutes more."""
     rest = "for n in 1 2 3; do sudo dd if=/dev/urandom of=/var/tgos-lab-full-{0}$n bs=4k status=none; sync; done"
@@ -1234,6 +1237,8 @@ def nothing_free_at_the_login(v: Edge) -> None:
     free = v.out("df --output=avail -B1 /var | tail -1")
     v.r.check(free.isdigit() and int(free) < 1 << 20, f"free on /var while the screen comes up: {free} bytes")
     v.r.say(f"the restart took {up - began:.0f} s, the end of the first login screen {stopped - up:.0f} s, filling the disk and the start of the second {time.time() - stopped:.0f} s")
+    v.r.check(v.ssh(f"test -e {FLUSHED}")[0] != 0 and "stays in memory" in v.out("journalctl -b -o cat -u systemd-journal-flush.service"),
+              "the journal of this start stays in memory, and it says so (KI-235)")
     if time.time() - began > 90 * SLOWER:
         v.r.say(v.out("systemd-analyze; systemd-analyze blame --no-pager | head -12; systemctl --failed --no-legend --plain; systemctl list-jobs --no-pager; "
                       "echo '--- what waited or gave up'; sudo journalctl -b -o short-monotonic --no-hostname --no-pager | "
@@ -1275,12 +1280,15 @@ def the_login_screen_on_a_full_disk(v: Edge):
     for n in range(1, v.rounds + 1):
         v.out(f"sudo systemctl {'enable' if n % 2 else 'disable'} systemd-journald-audit.socket")
         v.restart()
+        v.r.check(v.ssh(f"test -e {FLUSHED}")[0] == 0, f"round {n}: with room the journal goes to the disk")
         v.r.check(v.ssh(screen)[0] == 0, f"round {n}: with room the login screen opens")
         nothing_free_at_the_login(v)
         v.r.check(opened := v.ssh(screen)[0] == 0, f"round {n}: with no free block the login screen opens")
         if not opened:
             why_no_login_screen(v)
         v.empty("/var")
+    v.r.check(v.ssh(f"sudo systemctl start systemd-journal-flush.service && test -e {FLUSHED} && sudo journalctl -D /var/log/journal -b -k -o cat | grep -q 'Linux version'")[0] == 0,
+              "with room again, the command that the journal names brings the log of this whole start to the disk")
 
 
 @case("5.8", 15)

@@ -493,6 +493,12 @@ def cmd_games(args) -> int:
     return cli_main(args)
 
 
+def cmd_why(args) -> int:
+    from .whygame import cli_main
+
+    return cli_main(args)
+
+
 def cmd_bootentries(args) -> int:
     from .bootentries import cli_main
 
@@ -592,6 +598,10 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("games", help="which of your installed games have a Linux path, and which need Windows (reads the lists of Steam, the Epic Games Launcher, Heroic, Lutris and other launchers)",
                        epilog="Exit codes: 0 a game library was read, or --find found a game on the list, 1 neither, 2 the game list could not be read, or run as root.")
     _games.add_arguments(s); s.set_defaults(fn=cmd_games)
+    from . import whygame as _why
+    s = sub.add_parser("why", help="why did my game quit? What the anti-cheat wrote, what is known about the game, and this PC's security checks, in plain words",
+                       epilog="Exit codes: 0 done, 1 no such game in the logs, 2 wrong use, or run as root.")
+    _why.add_arguments(s); s.set_defaults(fn=cmd_why)
     args = p.parse_args(argv)
     return args.fn(args)
 

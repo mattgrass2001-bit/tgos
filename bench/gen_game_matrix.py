@@ -87,7 +87,7 @@ TRUST_KINDS = OrderedDict([
 REQUIREMENT_ROWS = REPO / "docs/requirements-matrix.md"
 REQUIRED = ("id", "title", "publisher", "anti_cheat", "profile", "status", "blocker", "sources", "last_reviewed")
 OPTIONAL = ("steam_appid", "valve", "linux_path", "trust_signals", "steamos_only", "aliases", "other_names", "launcher_ids", "played_via_steam_appid", "runs",
-            "reports", "evidence")
+            "reports", "evidence", "offline_play")
 WEB = re.compile(r"https?://[^\s|<>\"/]+\.[^\s|<>\"]+")       # an address that a table of the matrix can hold
 STEAM_APP = re.compile(r"^https://store\.steampowered\.com/(?:app/(\d+)|saleaction/ajaxgetdeckappcompatibilityreport\?nAppID=(\d+))")
 

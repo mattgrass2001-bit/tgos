@@ -202,13 +202,13 @@ def test_every_page_of_the_window_can_be_opened_and_photographed_by_name():
     tree = ast.parse(APP)
     pages = next(ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == "PAGES")
     names = [name for name, _title, _icon in pages]
-    assert names == ["overview", "checks", "games", "updates", "attestation"]
-    assert dash_main.parse_args([]).pages.split(",") == [n for n in names if n != "updates"]      # what the release run counts
+    assert names == ["overview", "checks", "games", "updates", "problems", "attestation"]
+    assert dash_main.parse_args([]).pages.split(",") == [n for n in names if n not in ("updates", "problems")]      # what the release run counts
     assert [dash_main.parse_args(["--page", n]).page for n in names] == names and dash_main.parse_args([]).page is None
     with pytest.raises(SystemExit):
         dash_main.parse_args(["--page", "none-such"])
-    icon = next(i for name, _t, i in pages if name == "updates")
-    assert ET.parse(REPO / f"src/tgos/dashboard/icons/{icon}.svg").getroot().tag.endswith("svg")
+    for icon in [i for _n, _t, i in pages if i.startswith("tgos-")]:
+        assert ET.parse(REPO / f"src/tgos/dashboard/icons/{icon}.svg").getroot().tag.endswith("svg")
 
 
 def test_the_program_finds_the_systems_commands_and_not_the_users():

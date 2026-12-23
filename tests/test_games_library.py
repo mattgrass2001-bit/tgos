@@ -804,7 +804,7 @@ def test_publisher_statements_are_read_as_the_list_holds_them_and_change_no_advi
     assert [t.kind for t in riot] == ["said_missing_on_linux", "required_on_windows"]
     assert "no verifier of Riot Games is known to check a TGOS PC" in riot[0].meaning and "attest boot state" in riot[0].said
     assert "not which kernel modules were loaded" in riot[0].meaning              # TGOS does not attest them (VAN-1, TGOS-IMA-1)
-    assert "game list records no Linux path" in riot[1].meaning
+    assert "changes nothing for the game on Linux" in riot[1].meaning
     assert "ujust tgos-status" in G.trust_statements(by_id["fortnite"])[0].meaning
 
 

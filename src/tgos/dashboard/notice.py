@@ -50,6 +50,7 @@ class LoginNotice:
     title: str
     body: str
     page: str = "overview"            # the dashboard's page that a click opens
+    on_screen: int = 0                # seconds on the screen; 0: the desktop's own time
 
 
 def notice_for(status: dict) -> LoginNotice | None:
@@ -224,9 +225,9 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=Non
         body = GLib.markup_escape_text(notice.body, -1) if "body-markup" in caps else notice.body
         hints = {"desktop-entry": GLib.Variant("s", "org.tgos.Dashboard"), "urgency": GLib.Variant("y", 1)}
         # "default" is a click on the notice itself (KDE Plasma shows no button for it); "open" is a button where the service
-        # shows buttons. -1: the service's own time on the screen, after which Plasma keeps the notice in its history.
+        # shows buttons. -1: the service's own time on the screen. After its time, Plasma keeps the notice in its history.
         actions = ["default", "Open the dashboard", "open", "Open the dashboard"]
-        args = GLib.Variant("(susssasa{sv}i)", (APP, 0, ICON, notice.title, body, actions, hints, -1))
+        args = GLib.Variant("(susssasa{sv}i)", (APP, 0, ICON, notice.title, body, actions, hints, notice.on_screen * 1000 or -1))
         sent.append(bus.call_sync(name, path, name, "Notify", args, GLib.VariantType("(u)"), Gio.DBusCallFlags.NONE, 10000,
                                   None).unpack()[0])
     except Exception as exc:  # noqa: BLE001 - no PyGObject or no notification service: nothing to show, nothing to break

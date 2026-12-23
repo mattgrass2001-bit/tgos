@@ -29,6 +29,24 @@ tgos-games WHAT="":
     rc=$?
     [[ $rc == 1 ]] || exit $rc
 
+# Why did my game close? What its anti-cheat wrote, what is known about it, and which security checks this PC passed and failed. Add a word of the game's name, or: list, notices-off, notices-on
+[group("tgos")]
+tgos-why WHAT="":
+    #!/usr/bin/bash
+    # Not through pkexec: the command reads the logs of the user who runs it, and refuses root. Exit 1 (no such game in the logs) is an
+    # answer, not an error of this recipe. quote(): the word reaches bash as one quoted string, never as code.
+    what={{ quote(WHAT) }}
+    case "$what" in
+        "") args=() ;;
+        list) args=(--list) ;;
+        notices-off) args=(--notices off) ;;
+        notices-on) args=(--notices on) ;;
+        *) args=(-- "$what") ;;
+    esac
+    /usr/bin/tgos why "${args[@]}"
+    rc=$?
+    [[ $rc == 1 ]] || exit $rc
+
 # Restart into Protected Gaming Mode or General (developer) mode
 [group("tgos")]
 tgos-mode MODE="":

@@ -1,0 +1,35 @@
+# The kernel's fs-verity lines of every start of 0.1.9 on the development PC (PHYSICAL), read 2026-12-22 at about 22:42 UTC with
+#   journalctl -k -b N -o short-iso-precise --utc --no-hostname --grep fs-verity      (under systemd-run --user --scope -p MemoryMax=300M -p MemorySwapMax=0, nice 19)
+# Starts of 0.1.9: start 1 (boot -1, began 21:46:45 UTC, ended 21:54:56 UTC): 0 lines. Start 2 (boot 0, began 21:55 UTC): 20 lines, below.
+# All 20: "FILE CORRUPTED!", level=-1 (a data block), device nvme0n1p6 (the system partition), ONE inode, 8250564, 16 different positions.
+#   real_hash = sha256:ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7 (an empty, all-zero 4 KiB block): 18 lines; another hash: 2 lines.
+#   They came in two bursts: 22:08:25.240-22:08:25.241 UTC (10 lines; this was during the PC's `rpm-ostree rebase` to tgos:stable, which ran
+#   22:07:14-22:08:27 UTC) and 22:35:45.364-22:35:45.365 UTC (10 lines; another session of the project read the whole file then).
+# Inode 8250564 is /usr/share/rpm/rpmdb.sqlite of the booted deployment: the ostree object of that path in the booted commit (`ostree ls -C`)
+#   has inode 8250564 (`stat -c %i` of the object file), 136,359,936 bytes. The booted deployment is rpm-ostree's own commit on top of 0.1.9's
+#   image, because this PC has added packages; its rpm database is written on the PC, not in the image. Also looked up: the base image's
+#   /usr/lib/sysimage/rpm-ostree-base-db/rpmdb.sqlite, inode 4546440, not among the lines. Other files: not looked up.
+# In the same period, `journalctl -b N --since 21:46 UTC --grep "I/O error|SIGBUS|Input/output error|EIO"` (kernel and system journal, both
+#   starts): no line of btrfs and no line of a program reading a system file. The only 2 matches are this reading's own systemd-run scope lines,
+#   whose command line holds the search words.
+# Fields: time (UTC), device, inode, pos, level, want_hash, real_hash.
+2026-12-22T22:08:25.240154+00:00 nvme0n1p6 8250564 499712 -1 sha256:03c3ceb1444ebf38e5de69dba86a278b74f0ce96ec18f9f9557d5d2d19727328 sha256:ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+2026-12-22T22:08:25.240284+00:00 nvme0n1p6 8250564 499712 -1 sha256:03c3ceb1444ebf38e5de69dba86a278b74f0ce96ec18f9f9557d5d2d19727328 sha256:d47202ee1793f987edc7a0f71733fea2667a9e63cfc0ca002905f97f87e8d116
+2026-12-22T22:08:25.240298+00:00 nvme0n1p6 8250564 503808 -1 sha256:f13eb6fb3ab8db620fea1d5c1f71b3bf54c0e3da2f648b1fd46b466abdedeac5 sha256:ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+2026-12-22T22:08:25.240308+00:00 nvme0n1p6 8250564 647168 -1 sha256:13dbdffd82123a5eb160dd34bf898a5410d1ac897316f67a5aa3db40e8e70c95 sha256:ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+2026-12-22T22:08:25.240318+00:00 nvme0n1p6 8250564 647168 -1 sha256:13dbdffd82123a5eb160dd34bf898a5410d1ac897316f67a5aa3db40e8e70c95 sha256:ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+2026-12-22T22:08:25.240326+00:00 nvme0n1p6 8250564 1048576 -1 sha256:6daa7777a4a7221e60170434bc6cf613e4dfb5fff4c83d318a29e5e8ec9ccaec sha256:ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+2026-12-22T22:08:25.240335+00:00 nvme0n1p6 8250564 1269760 -1 sha256:d56eb4e90f6a98c576d570daaf7e43788ff6f972f07faaa5397c008fe3874434 sha256:ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+2026-12-22T22:08:25.240347+00:00 nvme0n1p6 8250564 1269760 -1 sha256:d56eb4e90f6a98c576d570daaf7e43788ff6f972f07faaa5397c008fe3874434 sha256:ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+2026-12-22T22:08:25.241184+00:00 nvme0n1p6 8250564 1552384 -1 sha256:fae2b4ec90f2e09fc120617e40225a186f0369a45997478e73038c50f0c8f7f8 sha256:ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+2026-12-22T22:08:25.241208+00:00 nvme0n1p6 8250564 1933312 -1 sha256:85891de6f23540eaf485736398badc1db515791bc760d60f8c47a5eb8fd065dc sha256:ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+2026-12-22T22:35:45.364077+00:00 nvme0n1p6 8250564 1617920 -1 sha256:65499095d40a6f5714809805b80b808d401f1448d085c0a9333b9a3a5d4e1c1c sha256:ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+2026-12-22T22:35:45.364092+00:00 nvme0n1p6 8250564 1265664 -1 sha256:302551f9daafee1db06e2db3c5c2b5ee0f3e904f9177c925b10a990567c3814d sha256:e992825e5ba0d1ff290a81512b5868c1635b64d70df3b2a545a4b6b512e90891
+2026-12-22T22:35:45.365028+00:00 nvme0n1p6 8250564 1634304 -1 sha256:82734ce58ad4c66e68a27f705eafcc041243ee491ed11adac0c714617e0d5009 sha256:ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+2026-12-22T22:35:45.365074+00:00 nvme0n1p6 8250564 1708032 -1 sha256:b5d457bfd341835ba76769566d974922a011f31caf5a48fe2779243f01e70b5b sha256:ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+2026-12-22T22:35:45.365081+00:00 nvme0n1p6 8250564 1953792 -1 sha256:0f7687690dc3a1d43cd583f53ec999ede13865211337789c891f061820867638 sha256:ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+2026-12-22T22:35:45.365096+00:00 nvme0n1p6 8250564 1802240 -1 sha256:4458e6714391833c8e3a1618ae69ac967b51a59cb76eb47a9a8748d41248adb0 sha256:ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+2026-12-22T22:35:45.365109+00:00 nvme0n1p6 8250564 1839104 -1 sha256:a8391ebd20132b8ff01061c069d55822c5f2b97ca931327ba6db5158ad3cf2f2 sha256:ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+2026-12-22T22:35:45.365121+00:00 nvme0n1p6 8250564 1814528 -1 sha256:b37d39ad3c58af21cd83d4851a52fe611071b46fa6c76cf42af11018a3405f3a sha256:ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+2026-12-22T22:35:45.365134+00:00 nvme0n1p6 8250564 1933312 -1 sha256:85891de6f23540eaf485736398badc1db515791bc760d60f8c47a5eb8fd065dc sha256:ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+2026-12-22T22:35:45.365142+00:00 nvme0n1p6 8250564 1925120 -1 sha256:2a06948d4ee4179bbfb06e6531bc55c1016032d471d9979074b23806098e6d3a sha256:ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7

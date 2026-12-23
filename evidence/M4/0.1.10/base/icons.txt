@@ -1,0 +1,20 @@
+# Which icons the desktop finds in the two bases, with TGOS's icon laid where the build lays it (E-522, UNIT: programs of the unpacked bases, no PC).
+# kiconfinder6 is KDE's own program that prints the file of an icon. Every file of an image has the time 1970-01-01, so the folder never looks newer than its list.
+
+Bazzite 45.20261207 (KDE Frameworks 6.32.0), the base of 0.1.8 and 0.1.9
+  kiconfinder6 org.tgos.Dashboard: /usr/share/icons/hicolor/scalable/apps/org.tgos.Dashboard.svg
+  kiconfinder6 steam: /usr/share/icons/hicolor/48x48/apps/steam.png
+
+Bazzite 45.20261221 (KDE Frameworks 6.33.0), the base of 0.1.10
+  kiconfinder6 org.tgos.Dashboard: (nothing)
+  kiconfinder6 steam: /usr/share/icons/hicolor/48x48/apps/steam.png
+hicolor 812 names on the disk, 811 in the cache, 1 missing: ['org.tgos.Dashboard']
+
+The same after: gtk-update-icon-cache --force --quiet /usr/share/icons/hicolor
+  kiconfinder6 org.tgos.Dashboard: /usr/share/icons/hicolor/scalable/apps/org.tgos.Dashboard.svg
+  kiconfinder6 steam: /usr/share/icons/hicolor/48x48/apps/steam.png
+hicolor 812 names on the disk, 812 in the cache, 0 missing: []
+
+Whether two builds make the same list, which the release needs (the lab's and GitHub's image must have one digest): six copies of the new base's folder (without TGOS's icon) in a
+tmpfs, folders and files made in another order each time, then the base's own gtk-update-icon-cache. All six lists are the same bytes, and the same as the base's own (46,864 bytes,
+SHA-256 2bdb9b375a986a52...).
