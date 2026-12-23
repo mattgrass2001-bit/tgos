@@ -44,10 +44,17 @@ The next mount cleans up: `btrfs_orphan_cleanup()` removes the half-done file's 
 ## Reproducer
 
 [btrfs-verity-kill.py](patches/btrfs-verity-2026-12-23/btrfs-verity-kill.py): a btrfs of 1 GB whose block groups are all given out, three programs that make and remove small files, and one that enables fs-verity and is killed after 0.3 to 2 seconds.
-REPRO-RESULT
+
+VIRTUAL, on Linux 7.3.9 from kernel.org without any patch, in a small VM without KVM ([results](patches/btrfs-verity-2026-12-23/results.txt)): in 10 of 17 rounds of at most a minute each,
+the file system went read-only, after 1 to 50 kills. A round begins with an emptied file system.
+The kernel has [these options](patches/btrfs-verity-2026-12-23/kernel-config-fragment) on top of `tinyconfig`, and [vm-init.py](patches/btrfs-verity-2026-12-23/vm-init.py) is the VM's only program besides the reproducer.
 
 ## A trial patch
 
-[The patch](patches/btrfs-verity-2026-12-23/0001-btrfs-do-not-let-a-fatal-signal-fail-the-rollback-of-verity.patch) PATCH-RESULT
+[The patch](patches/btrfs-verity-2026-12-23/0001-btrfs-do-not-let-a-fatal-signal-fail-the-rollback-of-verity.patch) tries again when the reservation ends with `-EINTR`, with
+`BTRFS_RESERVE_FLUSH_EVICT`. That mode makes room in the caller's own context and does not wait killably; the eviction of an inode uses it too.
+
+With it, the same kernel in the same VM stayed writable in all 13 rounds (20 minutes together), through 608 kills. 207 of them ended the ioctl halfway ("Error -4 building Merkle tree"), against 185 of 603 without the patch.
+**Not shown:** the patch on a real PC, on a full kernel, with quotas, or with btrfs' own tests (`fstests`). Whether the makers would rather make the wait itself unkillable for a rollback is theirs to say.
 
 **In TGOS:** `tgos-verity-migrate` ends only between two files since 0.1.10 (KI-284). ostree itself can still be killed there (KI-285).

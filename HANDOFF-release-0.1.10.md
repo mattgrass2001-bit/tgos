@@ -44,7 +44,7 @@ It should follow 0.1.9 soon, so nothing goes into it that does not need to be th
    editions was first read from the developer builds of `6294a11e`, which still called themselves 0.1.9. The initramfs holds that number, so the list was wrong and the release run failed
    (E-505, [the difference](evidence/M4/0.1.10/second-trial/initramfs.txt)). The digests now come from the builds of `9fc421af`, and the images of the release run have the same ones. Bazzite's own
    initramfs, which stood there for the base change, is no longer listed for 0.1.10, because 0.1.10 never ships it.
-7. **C4-STATE:** the release run of candidate 4 (`release/0.1.10-candidate-4`, `4b267bac`), [run](https://github.com/mattgrass2001-bit/tgos/actions/runs/51338908322). Candidate 3 (`3b7be172`) passed every step on 2026-12-23 (E-506), and so did the three tests after it. It is not published: on its code an update was gone after 2 of 64 restarts
+7. **C4-STATE:** the release run of candidate 4 (`release/0.1.10-candidate-4`, `9647aeef`), [run](https://github.com/mattgrass2001-bit/tgos/actions/runs/51347325272). Candidate 3 (`3b7be172`) passed every step on 2026-12-23 (E-506), and so did the three tests after it. It is not published: on its code an update was gone after 2 of 64 restarts
    ([KI-284](docs/known-issues.md), E-508). Candidate 4 adds the repair of that and the one of Homebrew's programs (KI-324), and nothing else that goes into the images. How a run is started: from the snapshot of 0.1.9, on GitHub's machines: a line `0.1.9` in `lab/github/release.txt` on the candidate's branch
    ([how](docs/build-and-test.md#the-release-run-on-githubs-machines)). It makes the run and, on a second machine, the three tests below, so it needs no hours on
    the development PC. If that does not work, in the lab: `bash lab/release-all.sh --from m6-protected-0.1.9`. Plan about four hours: 0.1.9's took 3 h 15 min of work. 0.1.9 goes through all its files
@@ -74,7 +74,7 @@ It should follow 0.1.9 soon, so nothing goes into it that does not need to be th
    3. on `dev`: the lists for K-10, K-11 and K-12;
    4. the start on the development PC, which gives the sentence PC-START in the notes. The page's text comes from the notes with it, so from a later commit than the tag, as for 0.1.9;
    5. `stable`, then the update test `published-0.1.9` in `lab.yml`;
-   6. the release page: a draft with the four parts and a `SHA256SUMS`, then public ([the commands of 0.1.8](evidence/M4/0.1.8/iso/publication.txt)). The installer is the artifact `installer` of run 51338908322, which
+   6. the release page: a draft with the four parts and a `SHA256SUMS`, then public ([the commands of 0.1.8](evidence/M4/0.1.8/iso/publication.txt)). The installer is the artifact `installer` of run 51347325272, which
       **GitHub deletes two weeks after the run**; it cannot be built again bit for bit (KI-40);
    7. `main`: merge the tag, not `dev`, into a branch from `main`, and open a pull request, as for 0.1.9 (#266). Ten documents conflict with main's later wording; `9e5d8c05` on `dev` solved the same rewrite. Merge the tag into `dev` too;
    8. `iso.yml` on `main`, which needs the public page and the checksum file on `main`;

@@ -34,6 +34,9 @@ From then on nothing is written: not the journal, not what other programs had ju
 mounts it as it was a few seconds before. In the source of Linux 7.3.9 the way is `rollback_verity` and `drop_verity_items` in `fs/btrfs/verity.c`, and `wait_reserve_ticket` in `fs/btrfs/space-info.c`,
 which waits `TASK_KILLABLE`. 7.3.6, the kernel of 0.1.8 and 0.1.9, and 7.3.10 have the same lines, and so has the development version of 2026-12-23. The program came with 0.1.9 ([D-115](../../../../docs/decisions.md#d-115)).
 
+A kernel from kernel.org without any patch does the same (VIRTUAL): in a small VM with Linux 7.3.9 a program that is killed again and again while it switches fs-verity on made the file system read-only in 10 of 17 rounds of at
+most a minute. With a trial patch it did so in none of 13 ([results](../../../../docs/upstream/patches/btrfs-verity-2026-12-23/results.txt), [draft of the report](../../../../docs/upstream/btrfs-verity-rollback-killed.md), not sent).
+
 **The repair (VIRTUAL in a small VM, UNIT for the whole program):** the program ends only between two files. SIGTERM sets a mark, the walk stops after the file it is at, and the next start does
 the rest. ostree's `post-copy`, which does the same work for what is left, does not hear the signal. systemd waits up to 15 minutes; the base's own limit is 15 seconds. A `post-copy` that has to do every file took
 7.6 minutes in a VM (E-231).
