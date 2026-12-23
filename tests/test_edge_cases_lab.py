@@ -248,6 +248,50 @@ class Crashes:
         return 0, ""
 
 
+class Lock:
+    """KI-286: a PC on which a program's lock refuses a restart to root, and systemd's own target does not."""
+    refuses, restarts = "both", True
+
+    def __init__(self, v):
+        self.v, self.starts, self.held = v, 1, False
+        (v.dir / "logs/serial.log").touch()
+
+    def ssh(self, command):
+        if command.endswith(ec.BOOT_ID):
+            return 0, f"start-{self.starts}"
+        if "--unit=lab-lock" in command:
+            self.held = True
+        elif command.startswith("systemd-inhibit --list"):
+            return 0, "lab 0 root 1234 systemd-inhibit shutdown the case block" if self.held else ""
+        elif "systemctl reboot" in command:
+            assert "sudo systemd-run --quiet --wait --pipe --collect" in command, "with a terminal somebody could be asked"
+            if self.refuses == "neither starts":
+                return 124, ""
+            if self.refuses == "both" or "--check-inhibitors=no" not in command:
+                return 1, "The current polkit policy does not allow root to ignore inhibitors" if "=no" in command else "Operation denied due to active block inhibitor"
+            self.starts += 1
+        elif "reboot.target" in command and self.restarts:
+            self.starts += 1
+            with (self.v.dir / "logs/serial.log").open("a") as f:
+                f.write("[  100.1] reboot: Restarting system\n")
+        else:
+            return None
+        return 0, ""
+
+
+@pytest.mark.parametrize("refuses, restarts, bad", [("both", True, 0), ("the first", True, 1), ("neither starts", True, 1), ("both", False, 2)])
+def test_a_lock_that_refuses_less_or_more_is_told(refuses, restarts, bad, tmp_path, monkeypatch):
+    """The base of 0.1.9 let root ignore the lock; a systemd that also refused its own target would leave the restart tests without a way. A command that fails for another reason has
+    shown nothing."""
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Lock(v)
+    v.disks.refuses, v.disks.restarts = refuses, restarts
+    ec.CASES["a-restart-past-a-lock"][0](v)
+    assert v.r.bad == bad
+    assert any("start --no-block" in x[1] for x in v.asked if x[0] == "ssh") == (refuses == "both"), "after a wrong answer the case goes no further"
+
+
 class DeadScreen:
     """D-290 and D-291 on a PC as it should be. Each of the first ones below is False for a PC that lacks it: the keys, the messages, the second message only, a restart in order, a program that is really stopped, a lock that holds, a message that stays in the list."""
     BOOT = "cat /proc/sys/kernel/random/boot_id"
@@ -384,6 +428,7 @@ class Dry(ec.Edge):
             self.iommu = "off" not in args[-2:]
         if script == "verifier-start.sh":
             self.old_verifier = "VERIFIER_SRC" in kw
+            self.takes_no_proof = kw.get("VERIFIER_KEY_PROOF") == "report"
         if script == "verifier-start.sh" and "VERIFIER_DATA" in kw:
             self.pinned = [e["releases"] for e in json.loads((Path(kw["VERIFIER_DATA"]) / "reference/boot-files.json").read_text())["entries"] if e["pins_deployment"]]
         if script == "verifier-start.sh" and "VERIFIER_STATE" in kw:                   # the evidence that it will keep
@@ -436,7 +481,10 @@ class Dry(ec.Edge):
             assert shlex.split(command)[:2] == ["sudo", "tgos"] or lies and shlex.split(command)[:5] == ["sudo", "python3", "-I", "-c", ec.LIAR]
             io1 = self.io1.get((self.old_verifier, self.iommu, lies), ("pass", "measured"))
             failing = self.failing or (["IO-1"] if io1[0] == "fail" else [])
+            if not (self.old_verifier or self.proves or self.takes_no_proof):                                      # D-365
+                failing = ["TPM-1", *failing]
             return 1 if failing else 3 if lies else rc, json.dumps({"result": {
+                **({} if self.old_verifier else {"attestation_key": {"proof": self.proof or ("certified" if self.proves else "missing")}}),
                 "subject": {"ak_name": self.name, "ek_pseudonym": self.name}, "verdicts": {"eac_linux_v2_platform_requirements": {"failing": failing}},
                 "checks": [{"id": "K-13", "status": status, "basis": "measured", "detail": detail}, {"id": "IO-1", "status": io1[0], "basis": io1[1], "detail": "x"}]}})
         if "tpm2-measure.log" in command:
@@ -552,6 +600,8 @@ class Dry(ec.Edge):
             return 0, "kept" if self.keeps else ""
         if command.startswith("grep -q '^def count_measured_state' /usr/lib/tgos/src/"):
             return int(not self.knows), ""
+        if command.startswith("grep -q '^def prove_key(' /usr/lib/tgos/src/"):
+            return int(not self.proves), ""
         if command.startswith("sudo sha256sum /usr/lib/modules/"):
             return 0, f"{self.initrd}  /usr/lib/modules/x/initramfs.img"
         if command == "ls /sys/bus/pci/devices":
@@ -585,6 +635,7 @@ class Dry(ec.Edge):
     asks, removed, lock_is_met, wrong, switched = False, False, True, "", False
     service, had_service, stays = True, True, False
     old_verifier, initrd, knows = False, "bb", False
+    takes_no_proof, proves, proof = False, True, None
     iommu, listed = True, {"0.1.8": "aa", "image build 45-tgos.0.1.9": "bb"}
     judged = {True: (3, "pass", "all measured"), False: (1, "fail", "no IOMMU was running")}
     # (the installed version's verifier, an IOMMU, a report that lies): IO-1's status and basis
@@ -765,7 +816,7 @@ class OtherPc:
 
     def ssh(self, command):
         if " attest --verifier " in command:
-            return 1, json.dumps({"result": {"verdicts": {"eac_linux_v2_platform_requirements": {"failing": ["K-2"]}}}})
+            return 1, json.dumps({"result": {"attestation_key": {"proof": "certified"}, "verdicts": {"eac_linux_v2_platform_requirements": {"failing": ["K-2"]}}}})
         if "player.py" not in command:
             return None
         account = re.search(r"--account (\w+)", command)[1]
@@ -979,6 +1030,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
         v.now = v.next = v.last = "before"
     v.disks = {"an-older-version-does-not-come-by-itself": lambda: OlderUpdate(v), "a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
+               "a-restart-past-a-lock": lambda: Lock(v),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
                "a-clean-pc-answers-for-another": lambda: Players(v, monkeypatch), "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
     ec.CASES[name][0](v)
@@ -1161,6 +1213,22 @@ def test_a_version_that_has_the_newer_verifier_must_see_the_lie_too(change, wron
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED: the version's own verifier")]
     assert len(failed) == len(wrong) and all(w in line for w, line in zip(wrong, failed))
+
+
+@pytest.mark.parametrize("proves", [True, False])
+def test_this_checkout_s_verifier_takes_a_version_before_0_9_and_says_that_the_key_proof_is_missing(proves, tmp_path, monkeypatch):
+    """D-365: this checkout's verifier insists on the key proof of a version that has one, and a case that starts from an older version still has a verdict to look at."""
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.proves = proves
+    ec.CASES["a-report-that-hides-an-iommu-that-is-off"][0](v)
+    assert v.takes_no_proof is (not proves)
+    v.iommu = True
+    v.proof = "missing" if proves else "certified"                                       # the answer does not say what the version can do
+    ec.own_verifier(v)(v)
+    v.r.file.flush()
+    said = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++")]
+    assert [line for line in said if "FAILED" in line] == [said[-1]] and "the key proof is " + v.proof in said[-1]
 
 
 def test_only_the_case_that_shows_what_the_initrd_measures_marks_it_and_only_its_own(tmp_path, monkeypatch):

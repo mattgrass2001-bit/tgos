@@ -174,7 +174,9 @@
       "releases": [
         "0.1.10"
       ],
-      "published_images": [],
+      "published_images": [
+        "ghcr.io/mattgrass2001-bit/tgos@sha256:221fb451b233c1b4900556e849d68af84f3297f3976f57afcf1e1df5e10b4319"
+      ],
       "withdrawn": "",
       "records_state": true
     },
@@ -194,7 +196,9 @@
       "releases": [
         "0.1.10"
       ],
-      "published_images": [],
+      "published_images": [
+        "ghcr.io/mattgrass2001-bit/tgos-nvidia@sha256:e07207a3777448271fd3c37f17aeac7e45574dd7b1fa9346562b003456a90ebf"
+      ],
       "withdrawn": "",
       "records_state": true
     }
