@@ -176,7 +176,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-177](#d-177) | A new pair of update keys comes with a version that a key of the pair before signs; an old key that is not stolen signs along; version tags stay | accepted; VIRTUAL with test keys; no real key was changed | 2026-12-22 |
 | [D-178](#d-178) | KDE's cache folder gets btrfs's attribute C (changed in place), so that the desktop opens on a full disk | accepted; UNIT with the image's own Plasma | 2026-12-22 |
 | [D-179](#d-179) | TGOS writes boot files to a shared EFI partition only when they fit: the installer asks for 30 MB there, and an update of the boot loader is put off without room | accepted; VIRTUAL | 2026-12-22 |
-| [D-180](#d-180) | TGOS's initrd measures the start's security state into PCR 11 (lockdown, security modules, module signatures, the kexec latch, the IOMMU groups' types, PCI devices without a group), once no process can hold CAP_SYS_RAWIO; check K-13 shows it, not counted (`TGOS-MB-4`) | accepted; UNIT; no start has measured it | 2026-12-22 |
+| [D-180](#d-180) | TGOS's initrd measures the start's security state into PCR 11 (lockdown, security modules, module signatures, the kexec latch, the IOMMU groups' types, PCI devices without a group), once no process can hold CAP_SYS_RAWIO; check K-13 shows it, not counted (`TGOS-MB-4`) | accepted; VIRTUAL; no PC has measured it | 2026-12-22 |
 | [D-181](#d-181) | `tgos attest` sends the firmware's events that name the PC without their data (GPT, boot entries, handoff tables, PCR 1, 3, 5 and 6), and an image's device path only as far as the checks show it; signed results hide the file-system identifiers of GRUB's text (`TGOS-PRIV-1`) | accepted; 0.1.9 | 2026-12-22 |
 | [D-182](#d-182) | `tgos attest` keeps one attestation key per verifier, so the results of two verifiers name two AKs (`TGOS-PRIV-1`) | accepted; 0.1.9 | 2026-12-22 |
 | [D-183](#d-183) | A listed GRUB build that lacks published security fixes stays accepted by K-1; SB-5 shows what it lacks, not counted | accepted; 0.1.9 | 2026-12-22 |
@@ -201,6 +201,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-216](#d-216) | Version 2 of the initrd's posture word names the devices of identity groups, and K-13 exempts an AMD APU's GPU as IO-1 does, once its driver has registered a card | accepted | 2026-12-22 |
 | [D-217](#d-217) | The boot loader is updated where db lacks Microsoft UEFI CA 2023 when the update changes no file the firmware checks: bootupd's check is skipped only when every file but GRUB is on the EFI partition already, byte for byte | accepted | 2026-12-22 |
 | [D-218](#d-218) | TGOS's evidence goes to other verifiers as tpm2-tools' files, checked by a tool without TGOS's code; a withheld firmware event keeps an empty header that tpm2-tools reads | accepted; UNIT | 2026-12-22 |
+| [D-219](#d-219) | The state that the published initrd measured into PCR 11 decides K-2 to K-5, IO-1 and IO-2: one that contradicts a check fails it whatever is reported, one that meets it takes the attester's report out of a remote pass | accepted; UNIT | 2026-12-22 |
 | [D-220](#d-220) | TGOS's image keeps programs from making the kernel load `tls` (CVE-2026-145930, "Dirty Wrap") and the protocols SCTP, RDS, RxRPC and PF_KEY: `blacklist` lines, a check in the build, and `tls.ko` of 7.3.6 withdrawn; a network bond stops working | accepted; VIRTUAL | 2026-12-22 |
 | [D-221](#d-221) | No program without root brings one of 89 rarely used modules into the kernel, and TLS and bonding stay closed with the fixed kernel too | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
 | [D-222](#d-222) | Only root may use io_uring, and memory addresses are drawn from the largest range | accepted, for the version after 0.1.9; VIRTUAL on the base with kernel 7.3.9, Steam's start and a Proton among it | 2026-12-22 |
@@ -220,6 +221,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-263](#d-263) | Only root asks systemd's services for containers, virtual machines, images and disks, and every open socket among the base's units is on a list that was read | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-22 |
 | [D-264](#d-264) | Performance counters, the kernel's encryption service, multipath TCP, and network tools in user namespaces are closed to programs without root, by small guards in the kernel | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
 | [D-266](#d-266) | systemd's home areas and the helper for Kerberos networks start only on a PC that uses them | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
+| [D-267](#d-267) | `systemd-resolved` does not ask every computer of a network for a name | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
+| [D-268](#d-268) | Twelve programs more lose rights of root that no program of the image needs | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -829,6 +832,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   the running command line differs from the measured one, never that it matches ([architecture.md](architecture.md)
   §4.1). Handhelds are never exempted in remote attestation ([threat-model.md](threat-model.md) R12). A virtual TPM
   never gives `met` (D-004).
+- *Later (E-476, [D-219](#d-219)):* where the published initrd measured a state into PCR 11, the state is measured, not
+  reported, and it decides K-2 to K-5, IO-1 and IO-2. This record stands for everything the attester reports.
 - **Evidence:** E-021; [security report](../evidence/M6/security-report.md) (FIX-5, FIX-6);
   [checks.py](../src/tgos/policy/checks.py) (module docstring and IO-1).
 - Written down on 2026-12-14 from: DEVELOPMENT.md E-021, D-009; evidence/M6/security-report.md lines 102-103;
@@ -3032,7 +3037,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Decision:**
   - A drop-in of the user unit, `/usr/lib/systemd/user/grub-boot-success.service.d/20-tgos-greenboot.conf`, adds
     `ConditionPathExists=!/usr/libexec/greenboot/greenboot`. Where greenboot's program is installed, systemd skips Fedora's service.
-    Without greenboot it runs as Fedora wrote it.
+    Without greenboot it runs as Fedora wrote it. (Later: from the version after 0.1.10 on it has no effect there either, because its program has no right to write, [D-268](#d-268).)
   - The build fails if greenboot's program is not executable there, if greenboot's health check is not enabled, if a file under
     `/usr/lib/systemd`, `/usr/local/lib/systemd` or `/etc/systemd` other than Fedora's unit names `grub2-set-bootflag` on a line that is
     not a comment, or if another drop-in for that unit is in the image.
@@ -5457,8 +5462,8 @@ patched packages (2026-12-22).**
 
 - **Status:** accepted and built (E-377, UNIT). A lab VM's protected start measured it (VIRTUAL, `c49ddf4`, one run,
   [records](../evidence/posture/e377/vm/README.md)), with an emulated IOMMU (`iommus=1;groups=DMA:6`) and without one (`iommus=0`). K-13 said `unknown` in
-  both, because the published initrd that K-10 matched has no `pins_deployment: true`, so its own verdict is **[UNTESTED]**.
-  No PC has measured it. K-13 is shown and not counted.
+  both, because the published initrd that K-10 matched has no `pins_deployment: true`. With that mark set for a developer build's initrd in the verifier's copy of the list,
+  K-13 said `pass` with the IOMMU and `fail` without one (VIRTUAL, version 2 of the word, [E-475](../evidence/posture/e475/README.md)). No PC has measured it. K-13 is shown and not counted.
 - **Context:** Epic asks for an IOMMU, the BPF LSM, enforced module signatures, lockdown and no kexec (EAC v2), and
   Vanguard and FACEIT ask for an IOMMU. TGOS proved only what the measured command line asked for (K-3, K-4, K-5, IO-1).
   Whether the kernel did it came from the attester's report, which can add a failure but never prove a pass (KI-30,
@@ -5519,7 +5524,7 @@ patched packages (2026-12-22).**
   - The word does not say whether the kernel has `CONFIG_BPF_LSM`: the list of running modules shows whether bpf runs,
     which is the state K-5 asks for.
   - Later, after a start has measured it, IO-1, K-3, K-4 and K-5 could take the word as proof on the remote path. That
-    needs its own decision, because it changes [D-023](#d-023).
+    needs its own decision, because it changes [D-023](#d-023). *Later (E-476):* [D-219](#d-219) is that decision.
 - **Evidence:** E-377, [record](../evidence/posture/e377/README.md), `tests/test_posture.py`, `tests/test_pin_initrd_scripts.py`;
   the Linux v7.3 source lines in the record.
 
@@ -6224,7 +6229,7 @@ names it (2026-12-22).**
 **Version 2 of the initrd's posture word names the devices of identity groups, and K-13 exempts an AMD APU's GPU as IO-1
 does (2026-12-22)**
 
-- **Status:** accepted and built (E-471, UNIT). No start has measured version 2: not a lab VM, not a PC. K-13 stays shown
+- **Status:** accepted and built (E-471, UNIT). A lab VM's protected start measured version 2 (VIRTUAL, [E-475](../evidence/posture/e475/README.md)), without an `identity` group; no PC has. K-13 stays shown
   and not counted ([D-180](#d-180)). The exemption has not met a real AMD APU on Linux 7.4 **[UNTESTED]**, and whether
   its GPU driver has registered the card when the initrd reads the state, or within the wait below, is not known
   **[UNTESTED]**: where it has not, K-13 says `unknown` on that PC.
@@ -6292,6 +6297,7 @@ does (2026-12-22)**
   - On an AMD APU PC with Linux 7.4 whose GPU driver is slow, a protected start can take up to five seconds longer.
 - **Not solved:** an Intel or other GPU that a future kernel puts into an identity domain; the word names it, and K-13
   fails it. A device that appears later is still not covered (D-180).
+- *Later (E-476, [D-219](#d-219)):* K-2 to K-5, IO-1 and IO-2 take a version 2 word's states; K-13 stays shown.
 - **Evidence:** E-471, [record](../evidence/posture/e471/README.md), `tests/test_posture.py` (section 4, and the same
   decision as IO-1 on the same `/sys`), `tests/test_pin_initrd_scripts.py`; review RV471-1 to RV471-6 in the record.
 
@@ -6374,7 +6380,8 @@ does (2026-12-22)**
 **TGOS's evidence goes to other verifiers as the files of tpm2-tools, checked by a tool without TGOS's code; a withheld firmware event keeps an empty header (2026-12-22)**
 
 - **Status:** accepted and built (E-473, UNIT). Checked on the eight genuine lab vectors (made in lab VMs with swtpm, so
-  VIRTUAL by origin) and on the bundle of the real agent with a software TPM. No vendor has used it.
+  VIRTUAL by origin) and on the bundle of the real agent with a software TPM. Run once in a lab VM's TGOS on that
+  PC's own evidence, with tpm2-tools 5.8 (VIRTUAL, [E-475](../evidence/posture/e475/README.md)). No vendor has used it.
 - **Context:** the protocol said that another verifier can appraise the standard parts of TGOS's evidence (the quote, the
   TCG log, IMA's list, the EK certificate), but that the JSON around them is TGOS's own: "another verifier needs a
   converter; none has been written or tested" ([protocol §13](attestation-protocol.md#13-how-a-commercial-vendor-could-consume-or-replace-this)).
@@ -6445,6 +6452,65 @@ does (2026-12-22)**
   - No vendor has said that it will read these files.
 - **Evidence:** E-473, [record](../evidence/attestation/e473/README.md), `tests/test_evidence_files.py`,
   `tests/test_firmware_log_privacy.py`; the independent review RE-1 to RE-9 in the record.
+
+### D-219
+
+**The state that the initrd measured decides the checks that ask for it: K-2 to K-5, IO-1 and IO-2 (2026-12-22)**
+
+- **Status:** accepted and built (E-476, UNIT; in a VM E-477, VIRTUAL), for the version after 0.1.10. It reaches no released PC yet: it needs a
+  word of version 2 ([D-216](#d-216)) from an initrd that `boot-files.json` marks `pins_deployment`, and no release's
+  initrd is marked.
+- **Context:** a remote pass of IO-1 or K-5 proved what the measured command line asked for. Whether the kernel did it
+  came from the attester's report, which root writes (KI-30, [D-023](#d-023)). K-2, K-3 and K-4 rest on the line alone. So
+  a PC whose IOMMU was off, with a report that says it was on, passed IO-1. Since [D-180](#d-180) the published initrd
+  measures the states themselves into PCR 11, after [D-129](#d-129)'s check and before any program of the installed
+  system runs. K-13 showed them and nothing else read them. D-180 left the use of the word as proof to a decision of its
+  own, after a start had measured it. Lab VMs have (VIRTUAL): version 1 in E-377, version 2 in E-475.
+- **Decision:**
+  1. `count_measured_state()` in `checks.py` runs at the end of the evaluation. It acts only where K-13 read a word of
+     version 2, K-10 still passes and K-6 passes or warns. Nothing changes anywhere else: older initrds, version 1, a word
+     in the wrong place, a PCR 11 that the quote does not cover, a log that does not replay.
+  2. **A measured state that contradicts a check fails it**, locally and remotely, whatever the attester reports, and the
+     check says so. Then the basis is `measured`. The states: no lockdown (K-3), no lockdown and unenforced signatures
+     (K-2), kexec not disabled (K-4), no BPF LSM (K-5), no IOMMU, IOMMUs without a group, or an `identity` group that is
+     not an AMD APU's GPU (IO-1). A group that flushes lazily (`DMA-FQ`) gives IO-2 its own warning: IO-1 asks for
+     translation, and EAC v2 does not name `iommu.strict`.
+  3. **A measured state that meets a check takes the attester's report out of a remote pass.** The basis becomes
+     `measured` instead of `measured+attester-reported`, and the check no longer says that the state is not proven.
+  4. **It never turns a fail, a warning or an unknown into a pass.** The measured command line must still ask for the
+     state, and a failure that the attester reports still counts.
+  5. A state that the word leaves open decides nothing: a field read as `?`, lockdown `confidentiality` for K-3 (which
+     asks for `integrity`), a device without a group or an unknown kind of group for IO-1, a deployment word that does not
+     show D-129's lock for IO-1 and IO-2.
+  6. IO-1's pass says what the word cannot cover: devices that appear after the initrd looked.
+  7. A handheld that the verifier's own policy exempts from the IOMMU rule stays exempted, and the text names the
+     measured state.
+  8. K-13 itself is still shown and not counted. It also fails on things that no counted check asks for.
+- **Why this does not break [D-023](#d-023):** the word is not a report. It is a measurement made by a program whose digest
+  K-10 found in a release's list, at a point where nothing of the installed system has run. D-023 stands for everything the
+  attester reports.
+- **Rejected alternatives and why:**
+  1. Count K-13 in the verdict. A device without a group or a lazily flushing one would then refuse a PC that meets every
+     requirement Epic publishes, and the player would read one failed row for five different causes.
+  2. Let the measured state alone give a pass, without the request on the command line. The line is what the firmware's
+     and GRUB's log proves for every start, and a kernel default can change with an update.
+  3. Read version 1 too. It names no device of an `identity` group, so an AMD APU on Linux 7.4 would fail ([D-216](#d-216)).
+  4. Fail IO-1 on lazy flushing. The device is still translated; TGOS baseline 1 asks for IO-2 and so refuses it.
+  5. Decide while the rows are made. The rules at the end of `evaluate()` can still take K-10 back (an unbound log, a
+     broken seal), and PCR 11 proves nothing without K-10 (review RS476-1).
+- **Consequences:**
+  - A root that starts an older published kernel and initrd, which measure version 1 or nothing, still passes IO-1 and
+    K-5 on its report, with the basis `measured+attester-reported`. A relying party closes this by reading the basis or
+    with `tgos verify-result --require-min-release` (review RS476-9). TGOS baseline 1 accepts both bases
+    ([D-215](#d-215)) and does not change; a baseline 2 can ask for `measured`.
+  - A PC where the state in the initrd differs from the state later can lose a `met`: another driver holds an APU's GPU
+    in the initrd, or an IOMMU whose groups appear later. The review built both by hand and knows no PC that does
+    either.
+  - What it does not cover stays with the report: devices that appear later, a device that gives a false class to hide
+    without a group ([D-180](#d-180)), and K-8's `randomize_va_space`.
+- **Evidence:** E-476, [record](../evidence/posture/e476/README.md), `tests/test_measured_state.py`; the independent
+  review RS476-1 to RS476-10 in the record. E-477, [record](../evidence/posture/e477/README.md) (VIRTUAL): a VM without an
+  IOMMU whose report says that it has one gets `met_on_virtual_tpm` from 0.1.9's verifier and fails IO-1 with this change.
 
 ### D-220
 
@@ -6853,6 +6919,53 @@ does (2026-12-22)**
 - **Consequences:** the first home area needs one more command before it ([the page for players](when-something-goes-wrong.md)), and so does an area that comes from another PC without its key. `gssproxy` with settings of one's own and a key in another place than `/etc/krb5.keytab` stays off until an empty drop-in of the same name in `/etc` switches it on. When something asks for `systemd-homed` on the bus (the session of an account's services and `run0` do, over
   `pam_systemd_home`), systemd passes the start over and the answer is no; the VM case measures how long that takes and fails over 3 s.
 - **Evidence:** E-544, [record](../evidence/fixes/services-when-used/README.md), `tests/test_when_used.py`, the VM case `sockets-of-root-that-any-program-reaches`.
+
+### D-267
+
+**`systemd-resolved` does not ask every computer of a network for a name (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-545). VIRTUAL: 7 of 7 checks with a developer build; the published 0.1.9 fails 2 of them; **[UNTESTED]** on a PC.
+- **Context:** `systemd-resolved` asks all computers of a network for a name without a dot (LLMNR), believes the first answer, and waits on port 5355 for others ([KI-315](known-issues.md), [record](../evidence/fixes/open-ports/README.md#e-545-names-that-every-computer-may-answer)). [D-242](#d-242) had
+  left it on, so that a PC finds a Windows PC by its bare name. [Microsoft](https://techcommunity.microsoft.com/blog/networkingblog/aligning-on-mdns-ramping-down-netbios-name-resolution-and-llmnr/3290816) announced in 2022 that it wants to switch LLMNR off by default in favour of mDNS, the way behind names that end in `.local`. A [proposal](https://fedoraproject.org/wiki/Changes/Disable_LLMNR_name_resolution) to switch it off in Fedora was announced and not decided; its page was last changed in 2024.
+- **Decision:** `/usr/lib/systemd/resolved.conf.d/90-tgos-no-llmnr.conf` sets `LLMNR=no`. The setting holds for every network: systemd takes the stricter one of this value and the one of a connection.
+- **Rejected alternatives and why:**
+  1. Leave it as it is, because `LLMNR=resolve` answers no questions. The danger is in the answers that the PC believes, not in the ones that it gives.
+  2. Off only on public networks. NetworkManager can say it for each connection, but a hostile device at home, a hacked camera for example, can answer as well, and the gain of LLMNR at home is small.
+  3. Close Samba's own way too. A program that opens a network drive by a bare name asks all computers by NetBIOS when nothing else knows the name (`name resolve order` in `smb.conf`, by its default). That happens only when a person opens a drive by such a name, and for older network drives it is the way that
+     works. It stays open and is listed in KI-315.
+  4. Switch Avahi off too. Printers, streaming between PCs and KDE's lists need it, and its names are at least asked for on purpose, by their ending.
+- **Consequences:** where the router does not give the network's domain, a computer is found as `NAME.local` or by its address, and not as `NAME` any more, except by Samba. How to bring it back is in the [player's help](when-something-goes-wrong.md).
+- **Evidence:** E-545, [record](../evidence/fixes/open-ports/README.md#e-545-names-that-every-computer-may-answer), `tests/test_bare_names.py`, the VM case `what-another-computer-reaches`.
+
+### D-268
+
+**Twelve programs more lose rights of root that no program of the image needs (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-546). VIRTUAL: 7 of 7 checks with a developer build of the desktop edition; the published 0.1.9 fails 2 of them; **[UNTESTED]** on a PC, and of the NVIDIA edition's program only the manual was read.
+- **Context:** a setuid program runs as root whoever starts it, so a flaw in one makes any program root. [D-231](#d-231) put all of them on a list and took the right from the two that the new base had brought. The others had stayed because they had always been there. Every program could start 19 of them,
+  and 21 on the NVIDIA edition. One hands out more than it should without any flaw: `grub2-set-bootflag boot_success` tells GRUB that this start went well, and GRUB does not count the next one. [D-113](#d-113) keeps Fedora's service from saying so before greenboot's check, but any program could say
+  it directly. One that did so at each start, on a PC where `/boot` is writable and the start gets as far as a login, kept the version before from coming back when an update does not work ([KI-117](known-issues.md)).
+- **Decision:** `image/build/root-programs.py` takes the setuid bit or the file capabilities from these, and the check of the finished image refuses them afterwards:
+
+  | Program | What it is for | Why it needs no right here |
+  |---|---|---|
+  | `grub2-set-bootflag` | tells GRUB that a start went well | only greenboot's check may say that, and it runs as root |
+  | `chage`, `chfn`, `gpasswd` | the age of the own password, the own full name, a group with an administrator of its own | behind `sudo` they work as before. `chfn` refused everybody but root already (`login.defs` has no `CHFN_RESTRICT`), and System Settings uses AccountsService |
+  | `pam_timestamp_check` | passwords that Fedora's old configuration programs remember | the base has none of those programs |
+  | `vmware-user-suid-wrapper` | copy and paste in a VMware guest | TGOS is made for real PCs |
+  | `lxc-user-nic` | network cards for LXC containers without root | the base allows nobody one; Waydroid starts its container as root |
+  | `Xorg.wrap` (NVIDIA edition) | an X server as root, where the graphics driver cannot set the mode in the kernel ([manual](https://man.archlinux.org/man/Xorg.wrap.1)) | the desktop and the game mode use Wayland |
+  | `dbus-daemon-launch-helper` | starts services for `dbus-daemon` | the system bus is `dbus-broker` |
+  | `arping`, `clockdiff`, GStreamer's `gst-ptp-helper` (capabilities) | network tools, and the clock of sound studios | `sudo`, or nobody |
+
+- **What keeps the right, and why:** `sudo`, `su`, `pkexec` and polkit's helper; `passwd` and `unix_chkpwd` (the lock screen); `mount`, `umount` and `mount.nfs`, because the file manager opens a network drive that `/etc/fstab` allows to everybody; `fusermount` and `fusermount3` (AppImages, Flatpak's files);
+  `newgrp`, which many guides name after `usermod -aG`; and NVIDIA's `nvidia-modprobe`. These are 13, one of them on the NVIDIA edition only.
+- **Rejected alternatives and why:**
+  1. Take the packages out. Others need them, and a base that brings one back would bring the right back too.
+  2. Take the right from `mount` and `mount.nfs` as well. People who keep games or films on a network drive would get an error at a click.
+  3. Replace `sudo` by `run0`, which has no setuid bit. Every guide for Bazzite says `sudo`; that is a decision of its own.
+- **Consequences:** `chage -l`, `chfn`, `gpasswd` and `arping` need `sudo` in front. In a VMware guest copy and paste with the host may stop. A script that calls one of them as an ordinary account gets an error, except from `grub2-set-bootflag`, which says that it does nothing and ends without one.
+- **Evidence:** E-546, [record](../evidence/fixes/root-programs/README.md), `tests/test_root_programs.py`, the VM case `programs-that-run-as-root-for-anybody`.
 
 ### D-225
 

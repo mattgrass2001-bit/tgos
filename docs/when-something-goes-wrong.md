@@ -144,6 +144,12 @@ From version 0.1.9 on, TGOS keeps programs away from parts of the kernel that ga
 
 To close it again, delete the file and restart.
 
+## "My PC no longer finds another computer by its name"
+
+From the version after 0.1.10 on, your PC does not ask every device of the network who has a name such as `nas`, because any of them could answer. Write `.local` behind the name, for example `nas.local`, or use the address **[UNTESTED]**. Network drives in the file manager (`smb://nas`) look for the name in a second way, which has not changed.
+
+To bring the old way back: `sudo mkdir -p /etc/systemd/resolved.conf.d && sudo touch /etc/systemd/resolved.conf.d/90-tgos-no-llmnr.conf`, then restart the PC **[UNTESTED]**.
+
 ## "On this Wi-Fi another device does not find my PC"
 
 From the version after 0.1.10 on, TGOS treats a Wi-Fi network without a password as a public place. Other devices there cannot reach games that you host, Remote Play or KDE Connect on your PC. Online games and everything that your PC starts itself work as always.
