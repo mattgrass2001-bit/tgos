@@ -741,11 +741,14 @@ def said(player: subprocess.Popen, seconds: int = 60) -> str:
 
 @whole_pcs
 def test_a_player_on_a_clean_pc_plays_and_is_asked_again(table):
-    """The third proof is waited for: how many proofs fit into a number of moves depends on the machine (seen on GitHub: 2 in 15 moves)."""
     table.serve("--lab", "--ask-every", "0.5")
-    player = table.play("anna", table.pc())
-    table.wait_for(r"(?s)(?:anna: the PC has proved itself.*){3}", 60)
-    assert player.poll() is None, said(player) + table.log.read_text()          # and is still in the game
+    pc = table.pc()
+    player = table.play("anna", pc, "--moves", "15")
+    out = said(player)
+    assert player.returncode == 0 and "played 15 moves" in out, out + table.log.read_text()
+    longer = table.play("anna", pc)                       # without an end: how many proofs fit into 15 moves depends on how fast the machine is
+    table.wait_for(r"(?s)2 anna: connected.*" + r"anna: the PC has proved itself.*" * 3, 60)
+    assert longer.poll() is None, said(longer) + table.log.read_text()
 
 
 @whole_pcs
