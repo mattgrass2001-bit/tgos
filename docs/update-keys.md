@@ -1,7 +1,7 @@
 # The keys that sign TGOS's updates
 
 Every PC with TGOS takes an update only with a signature of a key that its running version names. This page says which keys there are, where
-they are, how a version is signed, and what to do when a key is lost or stolen. The reasons are in [D-360](decisions.md#d-360), the risk in
+they are, how a version is signed, and what to do when a key is lost or stolen. The reasons are in [D-360](decisions.md#d-360) and [D-361](decisions.md#d-361), the risk in
 the [threat model, R8](threat-model.md#r8--compromised-signing-key--open-by-nature).
 
 **State on 2026-12-23:** the tools are ready and tried with test keys (UNIT, VIRTUAL). The new keys do not exist yet, so everything is still as before: the
@@ -18,13 +18,15 @@ Every step below that uses a real key is **[UNTESTED]**.
 | `first-spare` | nothing | PCs with 0.1.6 to 0.1.10 | safe stick only |
 | `developer` | the developer builds | PCs with the version after 0.1.10 and later, and only for `tgos-dev` and `tgos-nvidia-dev` | GitHub (secret `TGOS_DEV_SIGNING_KEY`) |
 
+Who has only one USB stick keeps the safe copy as a closed file instead ([below](#with-one-usb-stick)). Where this page says "safe stick", that file is meant too.
+
 Which PCs with TGOS on them a thief could give a false update. With a key alone they still need a way to hand it out, as a rule the right to publish under the project's address:
 
 | Stolen | Today | After all steps of this page, for PCs with the version after 0.1.10 |
 |---|---|---|
 | a login of the GitHub account, or a token that can push | every PC: a workflow can read the main key, and the same login can publish | only PCs that chose the developer builds |
 | the files on the development PC | every PC: both keys are there | only PCs that chose the developer builds: the token for GitHub is there |
-| the working stick without its passphrase | (there is none) | none |
+| the working stick or the safe copy without its passphrase | (there is none) | none |
 | the working stick with its passphrase, and the GitHub login | (there is none) | every PC, until a version signed with `spare` replaces the key |
 
 **New installations are another matter.** With the GitHub login a thief can also replace the installer, `tools/switch-from-bazzite.py` or this guide. A PC that is installed from those trusts the thief's keys from its first start. No signing key
@@ -32,7 +34,7 @@ can stop that ([below](#what-this-does-not-solve)).
 
 ## Once: make the keys
 
-About ten minutes. It needs two USB sticks (the files on them stay), paper, and a PC with TGOS. Nothing is deleted. Take the program from the commit that was reviewed, not from a checkout that has moved on: `git log -1` has to name it.
+About ten minutes. It needs two USB sticks (the files on them stay), paper, and a PC with TGOS. A USB hard disk, or a memory card in a USB reader, counts as a stick; for one stick there is [another way](#with-one-usb-stick). Nothing is deleted. Take the program from the commit that was reviewed, not from a checkout that has moved on: `git log -1` has to name it.
 
 ```
 python3 -I tools/update-keys.py make
@@ -49,7 +51,29 @@ write `update-keys.json` and send the developer key to GitHub. That file has onl
 
 **When `make` stops half way,** nothing is lost: the present keys are as they were. The new ones are worth nothing. Delete the folder `TGOS-update-keys` on the stick that the program names, tear up the papers, and start again.
 
-Afterwards:
+### With one USB stick
+
+```
+python3 -I tools/update-keys.py make --one-stick
+```
+
+The stick becomes the working stick. The safe copy becomes one file, `TGOS-safe-copy.zip`, in the folder for downloads. Every key in it is closed with the passphrase "safe".
+
+1. Put the file in a place that is neither this PC nor GitHub: a cloud drive that you use already (upload it in the browser), or a phone. Two-step login should be on for that account.
+2. The program then deletes the PC's own copy and asks for the file again. Download it from its place and give it to the program, which opens it with the passphrase from the paper and lets every key sign. Only what came back counts.
+3. The rest is as with two sticks. When a `make --one-stick` stops half way, delete the uploaded file too.
+
+**Never keep the passphrase "safe" where the file is, or anywhere online:** no photo of the paper, no note on the phone, no password manager that is synced. The file and that passphrase together are all four keys. Write it on two papers, and keep one of
+them in another house than the stick: after a fire the file is worth nothing without it.
+
+What this gives up, compared with a second stick:
+
+- The file is not offline. Whoever gets into the account can copy it, and nobody would notice. From then on only the passphrase protects it. It is chosen at random with 100 bits, which is out of reach of guessing, but it cannot be changed for a copy that is already gone.
+- When the account is lost or closed, or the file is deleted there, the safe copy is lost without a sign. So the yearly check matters more.
+
+**A second stick later** needs no new keys: download the file, unpack it onto the new stick (the folder `TGOS-update-keys`), and try that with `check --keys FOLDER` and the paper "safe". It is then a safe stick. Delete the file from its place after that.
+
+### Afterwards
 
 - The working stick stays at hand, not in the PC. The safe stick and its paper go to two other places. `to-print.txt` on the safe stick is the same keys
   for paper, in case the stick fails; it is worth nothing without the passphrase.
@@ -92,7 +116,7 @@ The program runs from the stick and not from a checkout, because whoever can pus
 python3 -I /run/media/$USER/STICK/TGOS-update-keys/update-keys.py finish
 ```
 
-It stops unless PCs get 0.1.10 or later and the newest developer builds have the new keys. Then it checks both sticks with their passphrases, and only after that deletes the
+It stops unless PCs get 0.1.10 or later and the newest developer builds have the new keys. Then it checks both sticks with their passphrases (a safe copy that is a file is downloaded for it and given to the program), and only after that deletes the
 secret `TGOS_SIGNING_KEY`. **GitHub cannot give a key back.** The last step is by hand: delete the folder with the old keys on the PC, and every other copy (another system on the same PC, the bin, a backup, a cloud folder).
 
 From then on a PC that runs a developer build from before the change, or 0.1.10 or an earlier version, cannot take a developer build: it does not know their key. It can follow the tested versions (`ujust tgos-updates`), and it can go to the developer
@@ -106,10 +130,11 @@ Do these two as well. They close the way by which a key was most likely to leave
 
 ## Once a year: check
 
-`python3 -I …/update-keys.py check` on each stick, with its paper. It also says whether these are the keys that the project has.
+`python3 -I …/update-keys.py check` on each stick, with its paper. For the file: download it from its place, run `check --keys TGOS-safe-copy.zip` from the working stick, and delete the download. `check` also says whether these are the keys that the project has.
 
-- **The working stick fails:** copy the folder of the safe stick to a new one. It then has the safe stick's passphrase, and the spare is on it too.
-- **The safe stick fails:** a copy of the working stick does **not** replace it, because the spare is not on that. Type the printed page into files again, or do what the table says for a lost safe stick.
+- **The working stick fails:** copy the folder of the safe stick to a new one, or unpack the file onto it. It then has the safe stick's passphrase, and the spare is on it too. The file has no program in it, because whoever gets into its place could change it: take the
+  program from a commit that was reviewed, and name the folder with `--keys`.
+- **The safe stick or the file fails:** a copy of the working stick does **not** replace it, because the spare is not on that. Type the printed page into files again, or do what the table says for a lost safe stick.
 
 ## When something goes wrong
 
