@@ -420,7 +420,8 @@ def the_first_week_without_the_internet(v: Pc):
         time.sleep(60)
         v.up()
         now = v.out("date +%s")
-        v.r.check(now.isdigit() and 0 <= int(now) - began - n * 86400 < 3600, f"day {n}: the PC says {v.out('date -u')}")
+        # Not to the hour: the lab's installation takes the PC's clock for local time, as it is next to Windows.
+        v.r.check(now.isdigit() and abs(int(now) - began - n * 86400) < 43200, f"day {n}: the PC says {v.out('date -u; sed -n 3p /etc/adjtime')}")
         v.r.check(v.ssh("timeout 10 bash -c '</dev/tcp/1.1.1.1/443'")[0] != 0, f"day {n}: there is no way to the internet")
         v.healthy(f"day {n}")
         if n in (1, 7):

@@ -22,7 +22,7 @@ NUMBER = {n: i for i, n in enumerate(kc.VERSIONS, 1)}
 
 class Shop:
     def name(self, n):
-        return "sha256:" + f"{NUMBER[n]:x}" * 64
+        return "sha256:" + f"{NUMBER[n]:02x}" * 32
 
     def public(self, k):
         return f"key {k}\n".encode()
@@ -61,7 +61,7 @@ class Pc(kc.Pc):
             self.write(FAILS % NO_REGISTRY)
             return 1
         self.judged.append(n)
-        if set(kc.VERSIONS[self.now][0]) & set(kc.VERSIONS[n][1]):
+        if set(kc.VERSIONS[self.now][0][:2]) & set(kc.VERSIONS[n][1]):       # the third key is for the developer builds only
             self.staged = n
             return 0
         self.write(FAILS % SAYS.get(n, OTHER_KEY))
@@ -84,6 +84,10 @@ class Pc(kc.Pc):
             return 0, subprocess.run(["bash", "-c", "cat " + m[2]], input="\n".join(lines) + "\n", capture_output=True, text=True, check=True).stdout.strip()
         if "cat tgos-updates.pub" in command:
             return 0, "".join(f"key {k}\n" for k in kc.VERSIONS[self.now][0]).strip()
+        if command == "sudo cat /etc/containers/policy.json":
+            return 0, json.dumps({"transports": {"docker": json.loads(kc.rules(kc.VERSIONS[self.now][0], {"transports": {"docker": {}}})[kc.RULE_FILES[1]])}})
+        if "ujust tgos-updates" in command:
+            self.staged = "dev-build" if "tgos-updates dev" in command else self.stable
         if m := re.search(r"bootc switch .*:(\S+) 2>&1", command):
             self.staged = "three" if m[1] == "0.1.4" else self.stable
         return (3 if "tgos status" in command else 0), ""
@@ -103,7 +107,8 @@ def play(tmp_path, fu, monkeypatch):  # noqa: F811
     return run
 
 
-REFUSED = {"the-registry-answers-with-old-or-wrong-data": ["two", "unsigned", "mixed-up"], "a-key-is-revoked-while-its-update-is-loaded": ["thief"], "off-during-two-changes-of-keys": ["four"]}
+REFUSED = {"the-registry-answers-with-old-or-wrong-data": ["two", "unsigned", "mixed-up"], "a-key-is-revoked-while-its-update-is-loaded": ["thief"], "off-during-two-changes-of-keys": ["four"],
+           "no-key-for-tested-versions-on-github": ["eight", "old-thief", "dev-thief"]}
 
 
 @pytest.mark.parametrize("case", REFUSED)
@@ -111,7 +116,7 @@ def test_the_rule_for_signatures_is_what_refuses_each_wrong_version(case, play):
     """A version that TGOS leaves out for its lower number says nothing about its signature: since D-305 that is what happened to "two". The case ends with an update that is loaded."""
     pc, said = play(case)
     assert pc.r.good and not pc.r.bad, said
-    assert [n for n in pc.judged if n in REFUSED[case]] == REFUSED[case], "bootc was never asked for one of them"
+    assert list(dict.fromkeys(n for n in pc.judged if n in REFUSED[case])) == REFUSED[case], "bootc was never asked for one of them"
 
 
 @pytest.mark.parametrize("case, name", [(case, name) for case, names in REFUSED.items() for name in names])

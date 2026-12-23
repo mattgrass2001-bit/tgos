@@ -1,0 +1,300 @@
+an-update-during-the-first-walk: cases KI-232. VIRTUAL. 2026-12-23 11:00:17Z, seed 1798022565, 7ee388b5efde29c7f0e6ccc52cf6a3eca4cd49d9
+=== round 1: the walk is held where 75% of the files have fs-verity
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has none
+without fs-verity: 43263 of 172252 files, the first bf9a24a6; the update's image: missing, not-marked; not possible: []
+Digest: sha256:3ed49d5477cc5d616b559fab0b192335506a81801c714ff7ae6c8cc1adf1a04e
++++ ok: the first update is loaded (+good | *0.1.8)
+when the update is loaded:
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has none
+without fs-verity: 43263 of 172252 files, the first bf9a24a6; the update's image: enabled, not-marked; not possible: []
++++ FAILED: round 1, where a start that requires fs-verity waits for the compressed memory: neither login nor emergency shell after 200 s; waited for: dev-zram0.device 61 s
+--- the console:
+(stemd-tmpfiles)[752]: systemd-tmpfiles-setup.service: Failed to execute /usr/bin/systemd-tmpfiles: Input/output error
+(stemd-tmpfiles)[752]: systemd-tmpfiles-setup.service: systemd-tmpfiles-setup.service: Failed at step EXEC spawning systemd-tmpfiles: Input/output error
+FAILED
+] Failed to start
+systemd-tmpfiles-s…
+reate System Files and Directories.
+See 'systemctl status systemd-tmpfiles-setup.service' for details.
+FAILED
+] Failed to start
+tgos-protected-har…
+lock: no CAP_SYS_RAWIO this boot).
+See 'systemctl status tgos-protected-hardening.service' for details.
+Starting
+systemd-udevd.service
+- R…ager for Device Events and Files...
+(systemd-udevd)[774]: systemd-udevd.service: Failed to set up mount namespacing: /proc/sys/kernel/domainname: Operation not supported
+(systemd-udevd)[774]: systemd-udevd.service: systemd-udevd.service: Failed at step NAMESPACE spawning /usr/lib/systemd/systemd-udevd: Operation not supported
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+Starting
+systemd-udevd.service
+- R…ager for Device Events and Files...
+(systemd-udevd)[775]: systemd-udevd.service: Failed to set up mount namespacing: /proc/sys/kernel/domainname: Operation not supported
+(systemd-udevd)[775]: systemd-udevd.service: systemd-udevd.service: Failed at step NAMESPACE spawning /usr/lib/systemd/systemd-udevd: Operation not supported
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+Starting
+systemd-udevd.service
+- R…ager for Device Events and Files...
+(systemd-udevd)[776]: systemd-udevd.service: Failed to set up mount namespacing: /proc/sys/kernel/domainname: Operation not supported
+(systemd-udevd)[776]: systemd-udevd.service: systemd-udevd.service: Failed at step NAMESPACE spawning /usr/lib/systemd/systemd-udevd: Operation not supported
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+Starting
+systemd-udevd.service
+- R…ager for Device Events and Files...
+(systemd-udevd)[777]: systemd-udevd.service: Failed to set up mount namespacing: /proc/sys/kernel/domainname: Operation not supported
+(systemd-udevd)[777]: systemd-udevd.service: systemd-udevd.service: Failed at step NAMESPACE spawning /usr/lib/systemd/systemd-udevd: Operation not supported
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+] Job dev-zram0.device/start running (2s / 1min 30s)
+] Job dev-zram0.device/start running (1min / 1min 30s)
+] Job dev-zram0.device/start running (1min 1s / 1min 30s)
+=== round 2: the walk is held where 40% of the files have fs-verity
+/usr/lib64/libgcc_s.so.1 is b5240572, has none; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has none; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has none
+without fs-verity: 103656 of 172252 files, the first 6681d471; the update's image: missing, not-marked; not possible: []
+Digest: sha256:3ed49d5477cc5d616b559fab0b192335506a81801c714ff7ae6c8cc1adf1a04e
++++ ok: the first update is loaded (+good | *0.1.8)
+when the update is loaded:
+/usr/lib64/libgcc_s.so.1 is b5240572, has none; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has none; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has none
+without fs-verity: 103656 of 172252 files, the first 6681d471; the update's image: enabled, not-marked; not possible: []
++++ ok: round 2, where a start that requires fs-verity does not wait for the compressed memory: login after 193 s; waited for: no device
+=== round 3: the walk is held where 72% of the files have fs-verity
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has none
+without fs-verity: 48502 of 172252 files, the first b799cecf; the update's image: missing, not-marked; not possible: []
+Digest: sha256:3ed49d5477cc5d616b559fab0b192335506a81801c714ff7ae6c8cc1adf1a04e
++++ ok: the first update is loaded (+good | *0.1.8)
+when the update is loaded:
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has none
+without fs-verity: 48502 of 172252 files, the first b799cecf; the update's image: enabled, not-marked; not possible: []
++++ FAILED: round 3, where a start that requires fs-verity waits for the compressed memory: neither login nor emergency shell after 201 s; waited for: no device
+--- the console:
+Stopping
+plymouth-start.service
+] Stopped
+plymouth-switch-root.service
+] Stopped
+systemd-fsck-root.service
+- File System Check on Root Device.
+] Reached target
+local-fs.target
+- Local File Systems.
+Starting
+bootc-update-crypto-polic…
+o-policies backend configuration...
+Starting
+plymouth-read-write.servi…
+ymouth To Write Out Runtime Data...
+Starting
+systemd-journal-flush.ser…
+sh Journal to Persistent Storage...
+Starting
+systemd-modules-load.service
+- Load Kernel Modules...
+Starting
+systemd-network-generator…
+k Units from Kernel Command Line...
+Starting
+systemd-random-seed.service
+- Load/Save OS Random Seed...
+Starting
+systemd-udev-trigger.service
+- Coldplug All udev Devices...
+] Stopped
+systemd-vconsole-setup.service
+- Virtual Console Setup.
+Starting
+tgos-disk-health.service
+…once, before the capability lock...
+] Stopped
+tgos-pin-config.service
+] Finished
+plymouth-read-write.servi…
+Plymouth To Write Out Runtime Data.
+FAILED
+] Failed to start
+systemd-journal-fl…
+lush Journal to Persistent Storage.
+See 'systemctl status systemd-journal-flush.service' for details.
+FAILED
+] Failed to start
+systemd-modules-load.service
+- Load Kernel Modules.
+See 'systemctl status systemd-modules-load.service' for details.
+] Finished
+systemd-network-generator…
+ork Units from Kernel Command Line.
+FAILED
+] Failed to start
+systemd-random-see…service
+- Load/Save OS Random Seed.
+See 'systemctl status systemd-random-seed.service' for details.
+=== round 4: the walk is held where 90% of the files have fs-verity
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has fs-verity
+without fs-verity: 17402 of 172252 files, the first e6088c49; the update's image: missing, not-marked; not possible: []
+Digest: sha256:3ed49d5477cc5d616b559fab0b192335506a81801c714ff7ae6c8cc1adf1a04e
++++ ok: the first update is loaded (+good | *0.1.8)
+when the update is loaded:
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has fs-verity
+without fs-verity: 17402 of 172252 files, the first e6088c49; the update's image: enabled, not-marked; not possible: []
++++ FAILED: round 4, where a start that requires fs-verity does not wait for the compressed memory: neither login nor emergency shell after 200 s; waited for: dev-zram0.device 59 s, dev-ttyS0.device 59 s
+--- the console:
+(systemd-udevd)[803]: systemd-udevd.service: systemd-udevd.service: Failed at step NAMESPACE spawning /usr/lib/systemd/systemd-udevd: Operation not supported
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+Starting
+systemd-udevd.service
+- R…ager for Device Events and Files...
+(systemd-udevd)[804]: systemd-udevd.service: Failed to set up mount namespacing: /proc/sys/kernel/domainname: Operation not supported
+(systemd-udevd)[804]: systemd-udevd.service: systemd-udevd.service: Failed at step NAMESPACE spawning /usr/lib/systemd/systemd-udevd: Operation not supported
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+] (1 of 2) Job dev-zram0.device/start running (2s / 1min 30s)
+] (2 of 2) Job dev-ttyS0.device/start running (4s / 1min 30s)
+] (1 of 2) Job dev-zram0.device/start running (5s / 1min 30s)
+] (2 of 2) Job dev-ttyS0.device/start running (7s / 1min 30s)
+] (1 of 2) Job dev-zram0.device/start running (8s / 1min 30s)
+] (2 of 2) Job dev-ttyS0.device/start running (10s / 1min 30s)
+] (1 of 2) Job dev-zram0.device/start running (11s / 1min 30s)
+] (2 of 2) Job dev-ttyS0.device/start running (13s / 1min 30s)
+] (1 of 2) Job dev-zram0.device/start running (14s / 1min 30s)
+] (2 of 2) Job dev-ttyS0.device/start running (16s / 1min 30s)
+] (1 of 2) Job dev-zram0.device/start running (17s / 1min 30s)
+] (2 of 2) Job dev-ttyS0.device/start running (19s / 1min 30s)
+] (1 of 2) Job dev-zram0.device/start running (20s / 1min 30s)
+] (2 of 2) Job dev-ttyS0.device/start running (22s / 1min 30s)
+] (1 of 2) Job dev-zram0.device/start running (23s / 1min 30s)
+] (2 of 2) Job dev-ttyS0.device/start running (25s / 1min 30s)
+] (1 of 2) Job dev-zram0.device/start running (26s / 1min 30s)
+] (2 of 2) Job dev-ttyS0.device/start running (28s / 1min 30s)
+] (1 of 2) Job dev-zram0.device/start running (29s / 1min 30s)
+] (2 of 2) Job dev-ttyS0.device/start running (31s / 1min 30s)
+] (1 of 2) Job dev-zram0.device/start running (32s / 1min 30s)
+] (2 of 2) Job dev-ttyS0.device/start running (34s / 1min 30s)
+] (1 of 2) Job dev-zram0.device/start running (35s / 1min 30s)
+] (2 of 2) Job dev-ttyS0.device/start running (37s / 1min 30s)
+] (1 of 2) Job dev-zram0.device/start running (38s / 1min 30s)
+] (2 of 2) Job dev-ttyS0.device/start running (40s / 1min 30s)
+] (1 of 2) Job dev-zram0.device/start running (41s / 1min 30s)
+] (2 of 2) Job dev-ttyS0.device/start running (43s / 1min 30s)
+] (1 of 2) Job dev-zram0.device/start running (44s / 1min 30s)
+] (2 of 2) Job dev-ttyS0.device/start running (46s / 1min 30s)
+] (1 of 2) Job dev-zram0.device/start running (47s / 1min 30s)
+] (2 of 2) Job dev-ttyS0.device/start running (49s / 1min 30s)
+] (1 of 2) Job dev-zram0.device/start running (50s / 1min 30s)
+] (2 of 2) Job dev-ttyS0.device/start running (52s / 1min 30s)
+] (1 of 2) Job dev-zram0.device/start running (53s / 1min 30s)
+] (2 of 2) Job dev-ttyS0.device/start running (55s / 1min 30s)
+] (1 of 2) Job dev-zram0.device/start running (56s / 1min 30s)
+] (2 of 2) Job dev-ttyS0.device/start running (58s / 1min 30s)
+] (1 of 2) Job dev-zram0.device/start running (59s / 1min 30s)
+=== round 5: the walk is held where 76% of the files have fs-verity
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has none
+without fs-verity: 41594 of 172252 files, the first c21757a1; the update's image: missing, not-marked; not possible: []
+Digest: sha256:3ed49d5477cc5d616b559fab0b192335506a81801c714ff7ae6c8cc1adf1a04e
++++ ok: the first update is loaded (+good | *0.1.8)
+when the update is loaded:
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has none
+without fs-verity: 41594 of 172252 files, the first c21757a1; the update's image: enabled, not-marked; not possible: []
++++ FAILED: round 5, where a start that requires fs-verity waits for the compressed memory: neither login nor emergency shell after 200 s; waited for: dev-zram0.device 60 s
+--- the console:
+FAILED
+] Failed to start
+systemd-tmpfiles-s…
+reate System Files and Directories.
+See 'systemctl status systemd-tmpfiles-setup.service' for details.
+] Finished
+systemd-udev-trigger.service
+- Coldplug All udev Devices.
+FAILED
+] Failed to start
+tgos-protected-har…
+lock: no CAP_SYS_RAWIO this boot).
+See 'systemctl status tgos-protected-hardening.service' for details.
+Starting
+systemd-udevd.service
+- R…ager for Device Events and Files...
+(systemd-udevd)[792]: systemd-udevd.service: Failed to set up mount namespacing: /proc/sys/kernel/domainname: Operation not supported
+(systemd-udevd)[792]: systemd-udevd.service: systemd-udevd.service: Failed at step NAMESPACE spawning /usr/lib/systemd/systemd-udevd: Operation not supported
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+Starting
+systemd-udevd.service
+- R…ager for Device Events and Files...
+(systemd-udevd)[794]: systemd-udevd.service: Failed to set up mount namespacing: /proc/sys/kernel/domainname: Operation not supported
+(systemd-udevd)[794]: systemd-udevd.service: systemd-udevd.service: Failed at step NAMESPACE spawning /usr/lib/systemd/systemd-udevd: Operation not supported
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+Starting
+systemd-udevd.service
+- R…ager for Device Events and Files...
+(systemd-udevd)[795]: systemd-udevd.service: Failed to set up mount namespacing: /proc/sys/kernel/domainname: Operation not supported
+(systemd-udevd)[795]: systemd-udevd.service: systemd-udevd.service: Failed at step NAMESPACE spawning /usr/lib/systemd/systemd-udevd: Operation not supported
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+Starting
+systemd-udevd.service
+- R…ager for Device Events and Files...
+(systemd-udevd)[796]: systemd-udevd.service: Failed to set up mount namespacing: /proc/sys/kernel/domainname: Operation not supported
+(systemd-udevd)[796]: systemd-udevd.service: systemd-udevd.service: Failed at step NAMESPACE spawning /usr/lib/systemd/systemd-udevd: Operation not supported
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+] Job dev-zram0.device/start running (2s / 1min 30s)
+] Job dev-zram0.device/start running (1min / 1min 30s)
+=== round 6: the walk is held where 60% of the files have fs-verity
+/usr/lib64/libgcc_s.so.1 is b5240572, has none; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has none; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has none
+without fs-verity: 69174 of 172252 files, the first 9935f07f; the update's image: missing, not-marked; not possible: []
+Digest: sha256:3ed49d5477cc5d616b559fab0b192335506a81801c714ff7ae6c8cc1adf1a04e
++++ ok: the first update is loaded (+good | *0.1.8)
+when the update is loaded:
+/usr/lib64/libgcc_s.so.1 is b5240572, has none; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has none; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has none
+without fs-verity: 69174 of 172252 files, the first 9935f07f; the update's image: enabled, not-marked; not possible: []
++++ ok: round 6, where a start that requires fs-verity does not wait for the compressed memory: login after 193 s; waited for: no device
+RESULT: FAIL (8 checks passed, 4 failed)
