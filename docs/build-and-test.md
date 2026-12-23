@@ -459,7 +459,9 @@ Then:
 3. Put the installer together: `cat NAME.part* >NAME && sha256sum -c NAME.sha256`.
 4. Before the branch is merged, `release.txt` goes back to its comments only.
 
-A run that stopped begins again from the start, on a new machine: "Re-run" on GitHub takes the same commit, and a push with a fix must also change `release.txt`.
+When a run stops in the ISOs, the installation or Proton (steps 3 to 5, which download from Fedora, GitHub and Valve), it goes on from there once, on the same machine and with
+the images that passed the release test **[UNTESTED]**. `release-run.log` then has a line `SECOND TRY`, with the first stop above it. Read why the first try stopped before the
+version is published: a second try that passed excuses a refused download, and never a fault of the image. Any other run that stopped begins again from the start, on a new machine: "Re-run" on GitHub takes the same commit, and a push with a fix must also change `release.txt`.
 
 What is different from a run in the lab:
 

@@ -4,7 +4,8 @@
 #
 #   lab/github/release-run.sh machine            packages, room on the disk, the lab's container
 #   lab/github/release-run.sh previous VERSION   the VM tgos-dev with that published version, installed anew, and its snapshot m6-protected-VERSION
-#   lab/github/release-run.sh run VERSION        lab/release-all.sh --from m6-protected-VERSION; its whole output is kept as evidence/M5/NEW/release-run.log
+#   lab/github/release-run.sh run VERSION        lab/release-all.sh --from m6-protected-VERSION; its whole output is kept as evidence/M5/NEW/release-run.log. When it stops in the
+#                                                ISOs, the installation or Proton (steps 3 to 5), it goes on from there once: the machine and the tested images are gone otherwise
 #   lab/github/release-run.sh fresh              the checkout's own version, built as the release run builds it, on tgos-dev, installed anew, and its snapshot m6-protected-NEW
 #   lab/github/release-run.sh after              the three tests that follow a release run and revert the same VM (greenboot's count, the way back, rpm-ostree at a shutdown)
 #   lab/github/release-run.sh keep DIR           what the run made, for the workflow to keep: lab-logs.tar.zst, evidence.tar.zst (every file of the repository that is new or
@@ -107,18 +108,27 @@ after() {
   [[ -z $bad ]] || { echo "FAILED:$bad"; return 1; }
 }
 
+chain() { local rc=0; lab BIB_CPUS="0-$(($(nproc) - 1))" lab/release-all.sh "$@" 2>&1 || rc=$?; echo "##### $(date -u +%T) chain exit $rc"; }
+
 run() {
-  local old=$1 log="$REPO/evidence/M5/$VER/release-run.log" rc=0 watch
+  local old=$1 log="$REPO/evidence/M5/$VER/release-run.log" at watch
+  ended() { sed -n 's/^##### [0-9:]* chain exit //p' "$log" | tail -1; }
   mkdir -p "${log%/*}"
   ( while sleep 300; do echo "[$(date -u +%T)] disk $(df --output=used,avail -BG / | tail -1 | xargs), memory $(free -m | sed -n 2p | awk '{print $3 " of " $2 " MB"}')"; done ) >"$DIR/room.log" 2>&1 & watch=$!
   {
     echo "##### TIME start: release-all.sh --from m6-protected-$old, $(date -Is), on GitHub's machine (commit $(git -C "$REPO" -c safe.directory="$REPO" rev-parse HEAD))"
     echo "##### m6-protected-$old is the published image, installed anew on this machine for the run: $(grep -o 'the published .*), installed' "$DIR/installed.log" 2>/dev/null || echo "see installed.log")"
-    lab BIB_CPUS="0-$(($(nproc) - 1))" lab/release-all.sh --from "m6-protected-$old" 2>&1 || rc=$?
-    echo "##### $(date -u +%T) chain exit $rc"
+    chain --from "m6-protected-$old"
   } | tee "$log"
+  # Steps 3 to 5 download from Fedora, GitHub and Valve, and one refused file would cost the whole run. release-all.sh goes on only with the images that passed step 2. Proton needs
+  # a fresh installation in Protected Gaming Mode, so after a stop in step 5 it begins with step 4. The step has 300 minutes, and a second try takes up to 80.
+  at=$(sed -n "s/^.*=== TGOS ${VER//./\\.}: \([1-6]\)\. .*/\1/p" "$log" | tail -1)
+  if [[ $(ended) != 0 && $at == [345] ]] && ((SECONDS < ${SECOND_TRY_UNTIL:-13200})); then
+    { echo "##### SECOND TRY from step $((at == 3 ? 3 : 4)): step $at stopped. Why stands above, and has to be read before this version is published."
+      chain --start-at "$((at == 3 ? 3 : 4))"; } | tee -a "$log"
+  fi
   kill "$watch"; step "room on the disk and memory, every five minutes"; cat "$DIR/room.log"
-  return "$(sed -n 's/^##### [0-9:]* chain exit //p' "$log" | tail -1)"
+  return "$(ended)"
 }
 
 keep() {

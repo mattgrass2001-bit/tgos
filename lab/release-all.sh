@@ -136,20 +136,25 @@ python3 -I "$L/release_judge.py" deployments --to "$VER" --need tgos=2 --need tg
 
 log "=== TGOS $VER: 5. Proton and dashboard on the installed system"
 gssh() { "$L/vm-ssh.sh" "$VM" "$@"; }
+shots() {
+  local out="$LAB_ROOT/build/logs/dashboard-shots-$1.log"
+  "$L/dashboard-shots.sh" "$VM" "$REPO/evidence/dashboard/screens/tgos-$VER-$1" >"$out" 2>&1 || { tail -20 "$out"; die "no dashboard pictures in $1 mode"; }
+}
 "$L/vm-start.sh" "$VM" --sb on --tpm on --iommu on --wait-ssh 600 2>&1 | tail -1
 gssh 'timeout 300 systemctl is-system-running --wait' || true
 "$L/proton-test.sh" "$VM" "$REPO/evidence/M7/proton-tgos-$VER" | tail -1
-"$L/dashboard-shots.sh" "$VM" "$REPO/evidence/dashboard/screens/tgos-$VER-protected" >/dev/null 2>&1
+shots protected
 OLD=$(gssh 'cat /proc/sys/kernel/random/boot_id')
-gssh 'sudo tgos mode general --reboot' >/dev/null 2>&1 || true
+gssh 'sudo tgos mode general --reboot' 2>&1 | tail -5 || true      # a restart that is refused says why
 for _ in $(seq 1 90); do
   sleep 5
   NEW=$(gssh 'cat /proc/sys/kernel/random/boot_id' 2>/dev/null || true)
   [[ -n "$NEW" && "$NEW" != "$OLD" ]] && break
 done
+[[ -n "$NEW" && "$NEW" != "$OLD" ]] || die "the VM did not restart into General mode"
 gssh 'timeout 300 systemctl is-system-running --wait' || true
 "$L/proton-test.sh" "$VM" "$REPO/evidence/M7/proton-tgos-$VER" | tail -1
-"$L/dashboard-shots.sh" "$VM" "$REPO/evidence/dashboard/screens/tgos-$VER-general" >/dev/null 2>&1
+shots general
 "$L/vm-stop.sh" "$VM" 2>&1 | tail -1
 for m in protected general; do
   n=$(find "$REPO/evidence/dashboard/screens/tgos-$VER-$m" -name '*.png' | wc -l)
