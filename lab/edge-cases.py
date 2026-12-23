@@ -126,7 +126,7 @@ class Report:
 
 class Vm:
     """tgos-dev, through the lab's own scripts."""
-    name = "tgos-dev"
+    name, said = "tgos-dev", ""                            # SAID: what the last restart at a chosen moment said of it
 
     def __init__(self, report: Report):
         self.r, self.dir, self.console_from = report, LAB / "vms" / self.name, 0
@@ -221,11 +221,16 @@ class Vm:
         self.ssh("sudo systemctl reboot", 60)
         self.another_start(old)
 
-    def restart_and_look(self, old: str) -> tuple[float, str]:
-        """A restart from the start OLD: the seconds until the kernel ended it, and "" or what went wrong. While it takes longer than 25 s, Alt+SysRq+W is pressed now and then: the
+    def restart_and_look(self, old: str, how: str = "sudo systemctl reboot") -> tuple[float, str]:
+        """A restart from the start OLD by HOW, which may wait for its moment first: the seconds until the kernel ended it, and "" or what went wrong. While it takes longer than 25 s, Alt+SysRq+W is pressed now and then: the
         kernel names the tasks that wait. Where the watchdog stopped the VM (KEEP_A_CRASH) the processors' registers are kept, and the VM is reset as the watchdog would have done."""
         self.console_from, since, shown, wrong = self.console_length(), time.time(), 0, "the kernel did not end it"
-        self.ssh("sudo systemctl reboot", 60)
+        if how == "sudo systemctl reboot":
+            self.ssh(how, 60)
+        else:
+            self.said = self.ssh(how, 300)[1]              # what it says of the moment is the caller's to judge
+            self.r.say(self.said)
+            since = time.time()
         while time.time() - since < 700 * SLOWER:
             said = self.console(100000)
             if "reboot: Restarting" in said:
@@ -769,17 +774,20 @@ def fs_verity(v: Edge) -> str:
 @case("2.2 1.1", 20, p0=True)
 def an_update_while_the_files_get_fs_verity(v: Edge):
     """After an update from a version without D-115, tgos-verity-migrate gives every file fs-verity. A restart stops it halfway, and in the next session an update that works is
-    loaded before it runs again. The update has to start at once, and to be pinned once the rest is done (KI-254). The next update is looked at while it waits for its restart, so its
+    loaded before it runs again, by an ostree that still has the setting of 0.1.9 and 0.1.10. The update has to start at once, and to be pinned once the rest is done (KI-254). The next update is looked at while it waits for its restart, so its
     first start is pinned (D-214)."""
     fs_verity(v)
-    v.out("sudo systemctl start --no-block tgos-verity-migrate.service; for i in $(seq 600); do sudo ostree config --repo=/sysroot/ostree/repo get ex-integrity.fsverity 2>/dev/null "
-          "| grep -q maybe && break; sleep 0.1; done; sleep 2; sudo systemctl stop tgos-verity-migrate.service")       # as a restart does; SIGKILL could end the btrfs too (KI-284)
-    v.r.check("maybe" in fs_verity(v), "it has begun")
+    v.out("sudo systemctl start --no-block tgos-verity-migrate.service; for i in $(seq 600); do systemctl is-active -q tgos-verity-migrate.service && break; sleep 0.1; done; sleep 3; "
+          "sudo systemctl stop tgos-verity-migrate.service")                # as a restart does; SIGKILL could end the btrfs too (KI-284)
+    v.r.check("setting: no" in fs_verity(v), "it has begun, and ostree switches fs-verity on for nothing")
     said = v.out("sudo journalctl -b -o cat --no-pager -u tgos-verity-migrate.service")
     v.r.check("the next start does the rest" in said, f"it ended between two files, before all were done:\n{said}")
     v.restart()
     v.out("sudo systemctl stop tgos-verity-migrate.timer tgos-verity-migrate.path 2>&1")
-    v.update("good")
+    # 0.1.9 and 0.1.10 told ostree to give fs-verity to what it writes. The start sets that right (D-320), so it is set wrong by hand here.
+    v.serve("good")
+    v.r.say("bootc upgrade: " + v.out("sudo ostree config --repo=/sysroot/ostree/repo set ex-integrity.fsverity maybe && sudo bootc upgrade 2>&1 | tail -1", 1800))
+    v.r.check("+good" in v.names(), f"the update is loaded ({v.names()})")
     fs_verity(v)
     v.restart()
     v.runs("good", "the update that was loaded meanwhile")
@@ -790,8 +798,19 @@ def an_update_while_the_files_get_fs_verity(v: Edge):
     v.restart()
     v.runs("good", "the start after the rest is done")
     pinned(v)
+    # The first start after 0.1.10, or after a way back to it: the start sets ostree right before anything can load an update (D-320).
+    copy_lab_stop(v)
+    v.out("sudo ostree config --repo=/sysroot/ostree/repo set ex-integrity.fsverity maybe")
+    v.restart()
+    said = v.out("sudo journalctl -b -o short-monotonic --no-hostname --no-pager -u tgos-ostree-setting.service")
+    v.r.check("ex-integrity.fsverity = no (was maybe)" in said and "setting: no" in fs_verity(v), f"the start set ostree right:\n{said}")
+    v.r.say(v.out("sudo systemctl stop tgos-verity-migrate.timer tgos-verity-migrate.path tgos-verity-migrate.service 2>&1"))
+    v.r.say(lab_stop(v, "listen"))
     v.update("big")
-    v.out("for i in $(seq 120); do sudo find /sysroot/ostree/deploy/default/deploy -maxdepth 2 -name .ostree.cfs ! -perm -1000 | grep -q . || break; sleep 5; done")
+    who = last_line(lab_stop(v, "who"))
+    v.r.check(not who, f"the daily update switched fs-verity on for no file (files by program: {who})")
+    v.out("sudo systemctl start tgos-verity-migrate.path tgos-verity-migrate.timer; sudo systemctl start --no-block tgos-verity-migrate.service")
+    until_every_version_has_its_mark(v)
     v.r.check("mark: False" not in fs_verity(v), "the next update has its mark before the restart")
     v.restart()
     v.runs("big", "the first start of the next update")
@@ -844,6 +863,96 @@ def an_ordinary_restart_right_after_the_first_update(v: Edge):
                 v.r.say("--- QEMU:\n" + (v.dir / "logs/qemu.log").read_text()[-3000:] if (v.dir / "logs/qemu.log").exists() else "--- QEMU said nothing")
             elif took > 40 * SLOWER:
                 v.r.say("--- a slow shutdown, the console:\n" + v.console(1500))
+
+
+def by_itself(v: Edge) -> str:
+    """tgos-verity-migrate until it has ended, and what it said."""
+    return v.out("sudo systemctl start tgos-verity-migrate.service; while systemctl is-active -q tgos-verity-migrate.service; do sleep 1; done; "
+                 "sudo journalctl -b -o short-monotonic --no-hostname --no-pager -u tgos-verity-migrate.service", 1800)
+
+
+def lab_stop(v: Edge, *words: object, timeout: float = 900) -> str:
+    """What lab/stop-an-update.py says, as root in the PC."""
+    return v.out(f"sudo python3 -I /var/tmp/lab-stop.py {' '.join(map(str, words))}", timeout)
+
+
+def copy_lab_stop(v: Edge) -> None:
+    v.out(f"echo {base64.b64encode((REPO / 'lab/stop-an-update.py').read_bytes()).decode()} | base64 -d > /var/tmp/lab-stop.py")
+
+
+def last_line(said: str) -> dict:
+    try:
+        return json.loads(said.splitlines()[-1])
+    except (ValueError, IndexError):
+        raise Failed(f"the program in the PC gave no numbers: {said[-600:]}") from None
+
+
+def until_every_version_has_its_mark(v: Edge) -> None:
+    v.out("for i in $(seq 120); do sudo find /sysroot/ostree/deploy/default/deploy -maxdepth 2 -name .ostree.cfs ! -perm -1000 | grep -q . || break; sleep 5; done")
+
+
+@case("12.5 KI-285", 75, p0=True)
+def an_update_is_stopped_while_it_is_loaded(v: Edge):
+    """A restart, the end of uupd.service or rpm-ostreed.service, or Ctrl+C in `bootc upgrade`, at the worst moment of the loading: when the kernel would switch fs-verity on for the update's
+    biggest file. A program that is killed there can make the whole btrfs read-only, when its metadata has little room (lab/stop-an-update.py). The disk was full once, small files took most of
+    what was left for the metadata, and three other programs write more of them. --rounds times a restart, and four times as many stops without one. The moment "written": all of the big file has
+    just been written, and nobody asked for fs-verity. "switch": the kernel is in the middle of it. Then the update arrives, and TGOS's own program is stopped in the middle of the same file,
+    which it finishes first (KI-285, D-320); the small files are gone by then, because the new version needs room.
+    On a version from before D-320 the case fails: there an updater asks for the switch, and is killed in the middle of it. That is the check that tells the versions apart. Whether such a stop
+    also makes the file system read-only is partly chance, so "it stayed writable" alone would say little."""
+    copy_lab_stop(v)
+    v.out("sudo systemctl stop uupd.timer tgos-update-retry.timer 2>&1")
+    v.r.say(by_itself(v))
+    v.r.say(lab_stop(v, "listen"))
+    v.update("good")
+    until_every_version_has_its_mark(v)
+    who = last_line(lab_stop(v, "who"))
+    v.r.check(set(who) == {"tgos-verity-mig"}, f"only TGOS's own program, which ends between two files, switches fs-verity on (files by program: {who})")
+    v.r.say("seconds from the loaded update to its mark: " + v.out("sudo sh -c 'echo $(stat -c %.Z /sysroot/ostree/deploy/default/deploy/*/.ostree.cfs | sort -n | tail -1) - $(stat -c %.Y "
+                                                                   "/run/ostree/staged-deployment)' | bc"))
+    v.r.say(v.out("sudo journalctl -b -o short-monotonic --no-hostname --no-pager -u tgos-verity-migrate.service | tail -5"))
+    v.restart()
+    v.runs("good", "an update that nobody stopped")
+    pinned(v)
+    v.serve("big")
+    said = lab_stop(v, "tight")
+    v.r.say(said)
+    v.r.check(last_line(said)["room"] <= 80, f"the disk's metadata has little room: {last_line(said)['room']} MB")
+    many, kinds = (4 * v.rounds + 2) // 3, ("uupd", "bootc", "rpm-ostree")
+    for kind in kinds:
+        said = lab_stop(v, "rounds", many, kind, timeout=300 * many + 600)
+        v.r.say(said)
+        did = last_line(said)
+        v.r.check(not did["read-only"] and did["room"] <= 120, f"{kind}: no stop made the file system read-only, with {did['room']} MB of room for its metadata")
+        v.r.check(did["written"] >= many - many // 4 and not did["switch"] + did["switched"], f"{kind} did not ask for the switch, and most stops came when the big file had just been written: {did}")
+        if did["read-only"]:
+            v.restart()
+    for n in range(1, v.rounds + 1):
+        kind = kinds[n % 3]
+        old = v.out(f"{TELL_THE_CONSOLE} >/dev/null; {BOOT_ID}")
+        took, wrong = v.restart_and_look(old, f"sudo python3 -I /var/tmp/lab-stop.py restart {n} {kind}")
+        kept, now, when = v.out("sudo cat /var/lab-just-before 2>/dev/null || echo gone"), v.names(), (re.findall("^(switch|written|ended|too late)$", v.said, re.M) or ["it said nothing"])[-1]
+        broken = [x for x in v.console(100000).splitlines() if re.search(r"lab-stop:|building Merkle tree|rollback_verity|forced readonly|BTRFS (error|critical)", x)]
+        wrong = "; ".join(filter(None, [wrong, *broken[:4]]))
+        v.r.check(when == "written" and now.startswith("*good") and kept == f"kept-{n}" and not wrong, f"restart {n}, while {kind} loads the update, at the moment \"{when}\", took {took:.0f} s"
+                  f"{', ' + wrong if wrong else ''}; the version that runs: {now}; what was saved right before the restart: {kept}")
+        if took > 10:
+            v.r.say("--- a slow shutdown, the end of its journal:\n" + v.out("sudo journalctl -b -1 -o short-monotonic --no-hostname --no-pager | tail -60 | cut -c1-220"))
+    v.out("sudo rm -rf /var/lab-fill/small-*")             # this update arrives whole, and its new version needs room for metadata
+    v.out("sudo systemctl stop tgos-verity-migrate.timer; sudo systemd-run --unit=lab-walk --collect sh -c 'exec python3 -I /var/tmp/lab-stop.py walk >/var/tmp/lab-walk.json'")
+    v.update("big")
+    v.out("for i in $(seq 300); do systemctl is-active -q lab-walk.service || break; sleep 2; done")
+    did = last_line(v.out("cat /var/tmp/lab-walk.json"))
+    v.r.check(did["when"] == "switch" and did["finished"] and not did["read-only"], f"TGOS's own program was stopped in the middle of the big file, and finished it first: {did}")
+    v.r.say(v.out("sudo journalctl -b -o short-monotonic --no-hostname --no-pager -u tgos-verity-migrate.service | tail -5"))
+    v.restart()
+    v.runs("big", "the update after all these stops")
+    v.r.say(by_itself(v))
+    v.r.check("mark: False" not in fs_verity(v), "every version has its mark")
+    v.restart()
+    v.runs("big", "the start after that")
+    pinned(v)
+
 
 
 def pinned(v: Edge):

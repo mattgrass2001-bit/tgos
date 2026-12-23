@@ -92,7 +92,7 @@ development PC the walk took 35 s (E-492, PHYSICAL). It was not seen on a real P
 **ostree switches fs-verity on for every new file of an update too, while it loads it, and can be killed there.** Since 0.1.9 the repository asks for that ([D-115](../../../../docs/decisions.md#d-115)). The base's own
 `bootc`, which loaded a container image into such a repository in a small VM with the base's kernel and systemd, was stopped 57 times with `systemctl stop` while it worked: **once the file system was read-only** ([output](real-bootc/console.txt), [the unit](real-bootc/units/pull.service), [what it did](real-bootc/part-pull.py);
 VIRTUAL, with little room for metadata made on purpose). SIGTERM kills `bootc` at once; what `rpm-ostreed` does was not tried. The stand-in for ostree above did it in 9 of 28 stops, because it does nothing but write files. So a restart, or
-Ctrl+C, while an update is being loaded can do the same harm. It was never seen on a whole PC, neither in a VM nor on a real one. The loading takes a few minutes, for most of which it downloads and unpacks, and it comes back
+Ctrl+C, while an update is being loaded can do the same harm. It was never seen on a whole PC, neither in a VM nor on a real one. (Later, on 2026-12-23: seen on whole PCs in VMs, and closed for 0.9, [E-620](../../../fixes/update-stopped/README.md).) The loading takes a few minutes, for most of which it downloads and unpacks, and it comes back
 with every update.
 
 At a restart the PC loses what is written during the shutdown itself, and an older update that was waiting; the daily update loads the new one again. After Ctrl+C the PC can write nothing until it is restarted.

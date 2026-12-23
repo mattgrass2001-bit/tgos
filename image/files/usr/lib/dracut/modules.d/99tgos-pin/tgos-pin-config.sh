@@ -5,12 +5,12 @@
 # setting.
 #
 # Until the files have fs-verity - the first protected start after the update that brings this initramfs, until
-# tgos-verity-migrate.service on the running system has run `ostree admin post-copy` - the initramfs's own
+# tgos-verity-migrate.service on the running system has given it to them - the initramfs's own
 # configuration stays (composefs without fs-verity), and tgos-measure-deployment measures 'composefs' instead of
 # 'composefs-verity', so K-11 shows the deployment as not pinned. Requiring fs-verity on files that lack it stops the
 # start: PID 1 cannot run /sbin/init (E-231 A, VIRTUAL). The image's own fs-verity is no sign that the files have it:
-# ostree writes the image of a new deployment with fs-verity as soon as the migration has begun, and the files that the
-# deployment shares with older ones get theirs later (KI-254, D-214). So tgos-verity-migrate marks a deployment once it
+# ostree of 0.1.9 and 0.1.10 writes the image of a new deployment with fs-verity as soon as the migration has begun, and the files
+# that the deployment shares with older ones get theirs later (KI-254, D-214). So tgos-verity-migrate marks a deployment once it
 # has seen every file of it with fs-verity: the sticky bit of its .ostree.cfs. The mark is no evidence. Without it the
 # start is measured as not pinned, and a mark that somebody sets by hand can only stop the start. The measurement reads
 # what was mounted (/proc/self/mountinfo), not this decision.
