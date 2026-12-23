@@ -1,7 +1,7 @@
 # E-258: the deployment pin built into the image (D-115)
 
 Cloud container, `dev` at `2b0cec5`, 2026-12-16. UNIT here; the lab VM runs behind it are E-231 (VIRTUAL, the release
-thread's [records](../E-231/README.md)). The change is [D-115](../../../docs/decisions.md#d-115) as built, after the prototype (`d1476ef`, PR 130,
+lab's [records](../E-231/README.md)). The change is [D-115](../../../docs/decisions.md#d-115) as built, after the prototype (`d1476ef`, PR 130,
 closed) and the lab's answers ([note](../../../research/deployment-pinning.md#what-the-lab-vm-answered-e-231-virtual-2026-12-16)).
 
 ## What changes
@@ -30,8 +30,8 @@ Not taken, with the reasons in D-115: `CrashAction=reboot` (a restart loop in E-
 |---|---|
 | [old-code-new-tests.txt](old-code-new-tests.txt) | The new and changed test files on `dev` `24f0820`, before the change. `test_own_initramfs.py` 11 failed; `test_pin_initrd_scripts.py` 33 of 34 failed; `test_verity_migrate.py` cannot be collected (no helper); `test_release_judge.py` 1 failed (the D-115 case; its refusals pass there, as nothing is accepted); `test_deployment_pin.py` 16 failed (K-11's new rule); `test_k10_initrd_command.py` 1 failed (its control now needs no measured-OS word). |
 | [review-fixes-old-code.txt](review-fixes-old-code.txt) | The tests for the independent review's points on the change before them (`fb45b6b`): 14 cap cases (RP-2), 5 migration cases (RP-3) and 4 judge cases (RP-5) failed. |
-| [release-review-old-code.txt](release-review-old-code.txt) | The tests after the release thread's review, on PR 167's first head (`3b886e6`): 27 initrd-script cases, 3 migration and build cases, 10 K-11 cases and the K-10/K-11 control failed. |
-| [planted-faults.txt](planted-faults.txt) | 33 of 33 planted faults caught ([tools/planted_faults.py](tools/planted_faults.py)), 7 of them for the independent review's fixes and 15 for the release thread's. |
+| [release-review-old-code.txt](release-review-old-code.txt) | The tests after the release review, on PR 167's first head (`3b886e6`): 27 initrd-script cases, 3 migration and build cases, 10 K-11 cases and the K-10/K-11 control failed. |
+| [planted-faults.txt](planted-faults.txt) | 33 of 33 planted faults caught ([tools/planted_faults.py](tools/planted_faults.py)), 7 of them for the independent review's fixes and 15 for the release review's. |
 | [suite.txt](suite.txt) | The whole unit suite after the change. |
 
 `tests/test_pin_initrd_scripts.py` runs copies of the two initrd scripts in a sandbox. A fake `systemd-pcrextend` stands
@@ -40,7 +40,7 @@ protected, General and last-word-wins command lines; the cap's failure.
 
 ## Review
 
-An independent review (Sonnet, "review this change" brief, [report](review/REPORT.md), [its tests](review/test_rp.py)) found
+An independent review ("review this change" brief, [report](review/REPORT.md), [its tests](review/test_rp.py)) found
 no high-severity problem. Its points:
 
 | Point | What | Done |
@@ -51,13 +51,13 @@ no high-severity problem. Its points:
 | RP-4, low | No shell before udev made `/dev/tpmrm0` on a measured start with a TPM 2.0 | Intended (fail closed): [KI-151](../../../docs/known-issues.md). |
 | RP-5, low | `judge_build` kept the last of several digest lines | Fixed: exactly one `image:` and one `record:` line, both well formed. That the record sits in the image remains: `judge_build` compares the image with its own build's note, and K-10 judges the initramfs by `boot-files.json`. |
 
-## Review of the image parts (release thread, on PR 167's first head `3b886e6`)
+## Review of the image parts (release review, on PR 167's first head `3b886e6`)
 
 | Point | What | Done |
 |---|---|---|
 | B1, blocker | `systemd.tpm2_measured_os=1` switches systemd's measured-OS mode on, and in systemd v262 that also starts `systemd-tpm2-setup-early` and `systemd-tpm2-setup`: an SRK at 0x81000001 and an EK at 0x81010001 made persistent where none is, NV indexes for NvPCRs. E-231's protected starts ran both units (software TPM). On a TPM that Windows shares that breaks [CLAUDE.md](../../../CLAUDE.md) rule 5. | Confirmed in v262's source (`src/tpm2-setup/tpm2-setup.c`, the unit files), and wider: `systemd-pcrproduct` (an NvPCR), `systemd-tpm2-clear` (behind `factory-reset.target`), and in an initrd that carried them `systemd-pcrosseparator` (PCRs 0-7, 9, 12-14) and `systemd-pcrnvdone` (PCR 9). Fixed by keeping the mode off: the word is gone from the protected entry; drop-ins run the three PCR 11 barriers on `tgos.mode=protected` starts with `SYSTEMD_FORCE_MEASURE=1` (read first by `efi_measured_os()`), as does `tgos-measure-deployment`; K-11 asks for the whole word `tgos.mode=protected` in systemd's reading. Not yet run: the lab's step 8b compares the TPM's persistent handles and NV indexes before and after a protected start. Never exposed: no release and no PC outside the lab VM had the word. |
 | B2, build failure | `fsverity-utils` was installed at build time, but the image is built without network, and a download would tie the release digest to a mirror | Confirmed: both image checks of `3b886e6` failed at `dnf -y install fsverity-utils` (could not resolve the mirror). `tgos-pin-config` reads `FS_VERITY_FL` with `lsattr` (e2fsprogs, in the base; btrfs and ext4 report it); nothing is downloaded. |
-| M1 | `bootc install` of an image whose `prepare-root.conf` says `enabled = verity` gives every object fs-verity and sets `ex-integrity.fsverity = true` (bootc 1.17.1, read in source by the release thread), so it fails on xfs or on ext4 without `verity` | Written into D-115's consequences and the install guide (custom partitioning), **[UNTESTED]**. |
+| M1 | `bootc install` of an image whose `prepare-root.conf` says `enabled = verity` gives every object fs-verity and sets `ex-integrity.fsverity = true` (bootc 1.17.1, read in source by the release review), so it fails on xfs or on ext4 without `verity` | Written into D-115's consequences and the install guide (custom partitioning), **[UNTESTED]**. |
 
 Not shown: an image built from this change (the image checks of its pull request build one; the lab's VM runs used the
 prototype's image, with the fs-verity migration done by hand); a physical PC. The note's question 2 was answered by the lab's E-231 step 6 (VIRTUAL) after this record was written.

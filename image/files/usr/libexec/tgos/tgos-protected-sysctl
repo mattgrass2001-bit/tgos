@@ -16,8 +16,10 @@ tgos-protected-hardening) this unit
    systemd-sysctl` (Bazzite's `ujust reisub enable|disable` runs it), `sysctl --system`, tuned's reapply_sysctl.
    systemd-sysctl and procps order the files of all sysctl.d directories by file name, and a later assignment wins;
    99-tgos-protected.conf sorts after every file the TGOS images ship (the last of them, /etc/sysctl.d/99-sysctl.conf,
-   is empty). Every line carries sysctl.d's '-' prefix, so a value that can no longer be set (a ptrace_scope raised
-   to 3 is locked) is logged and skipped instead of failing systemd-sysctl.service. An administrator's file that
+   is empty). Every value stands there twice. The line with sysctl.d's '-' prefix lets a value that can no longer be
+   set (a ptrace_scope raised to 3 is locked) be logged and skipped instead of failing systemd-sysctl.service, which
+   takes two lines with the same value as one. TuneD does not know the prefix and reads the plain line: without it, a
+   lower value in the PC owner's /etc/sysctl.d came back with the profiles Performance and Power Saver (D-244). An administrator's file that
    sorts later, or /etc/sysctl.conf under `sysctl --system` (procps applies it last), still wins: that is drift after
    boot, which `tgos status` reports. /run is per boot, so a General mode boot never sees this file;
 3. runs again whenever systemd-sysctl.service is restarted (PartOf= in the unit), repeating 1 and 2.
@@ -159,7 +161,8 @@ def write_dropin(entries: list[tuple[str, str]], dropin: Path = DROPIN) -> dict:
             "# The measured sysctl.* kernel parameters of this boot. This file sorts after the distribution's sysctl.d\n"
             "# files, so systemd-sysctl, `sysctl --system` and tuned re-apply these values instead of lowering them.\n"
             "# '-': a value that can no longer be set is logged and skipped instead of failing systemd-sysctl.\n"
-            + "".join(f"-{k} = {v}\n" for k, v in entries))
+            "# The line without it is for tuned, which does not know the prefix.\n"
+            + "".join(f"{k} = {v}\n-{k} = {v}\n" for k, v in entries))
     try:
         dropin.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
         tmp = dropin.with_name("." + dropin.name + ".tmp")     # not *.conf: never read by sysctl.d readers

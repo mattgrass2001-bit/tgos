@@ -1,0 +1,11 @@
+# TGOS: only root and the group kvm open the kernel's helpers for virtual machines (KI-214, D-260).
+#
+# systemd's 50-udev-default.rules gives /dev/vhost-net and /dev/vhost-vsock to every program (Fedora: MODE="0666"), and opening one makes the kernel load the driver behind it.
+# Virtual machines with the usual network (user mode), as GNOME Boxes, quickemu and virt-manager's Flatpak make them, use neither. /dev/kvm, which they all need, stays open.
+# An owner whose virtual machines need the two without root joins the group. On this system it has to be written into /etc/group first:
+#   grep -q '^kvm:' /etc/group || grep '^kvm:' /usr/lib/group | sudo tee -a /etc/group
+#   sudo usermod -aG kvm $USER          (then restart)
+#
+# The files are there before their drivers are loaded ("static nodes"). tmpfiles.d/zz-tgos-vm-devices.conf says the same for systemd-tmpfiles.
+KERNEL=="vhost-net", GROUP="kvm", MODE="0660", OPTIONS+="static_node=vhost-net"
+KERNEL=="vhost-vsock", GROUP="kvm", MODE="0660", OPTIONS+="static_node=vhost-vsock"

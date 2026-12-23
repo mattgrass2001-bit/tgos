@@ -44,7 +44,7 @@ def props(maker: bytes, v1: int, v2: int, vendor: bytes = b"") -> dict[int, int]
     return out
 
 
-# TPMA_NV (TPM 2.0 Library, Part 2, 13.4) as literals, so that a wrong constant in ekroca.py cannot hide behind the fake TPM (prover,
+# TPMA_NV (TPM 2.0 Library, Part 2, 13.4) as literals, so that a wrong constant in ekroca.py cannot hide behind the fake TPM (tester,
 # finding 9): PPWRITE 0, OWNERWRITE 1, PPREAD 16, OWNERREAD 17, AUTHREAD 18, NO_DA 25, READLOCKED 28, WRITTEN 29; TPM_NT bits 4 to 7.
 PPWRITE, OWNERWRITE, PPREAD, OWNERREAD, AUTHREAD, NO_DA, READLOCKED, WRITTEN = (1 << 0, 1 << 1, 1 << 16, 1 << 17, 1 << 18, 1 << 25,
                                                                                1 << 28, 1 << 29)
@@ -178,7 +178,7 @@ def test_an_infineon_tpm_whose_certificate_has_the_fingerprint_gets_a_warning():
     (n,) = i.notes
     assert (n.id, n.level, i.status) == ("ROCA", "warn", "warn")
     assert "CVE-2017-15361" in n.text and R.CVE in n.sources
-    assert "TGOS will go on showing this warning" in n.text and "firmware update or a replacement" not in n.text   # prover, finding 6
+    assert "TGOS will go on showing this warning" in n.text and "firmware update or a replacement" not in n.text   # tester, finding 6
     assert tpm.codes() == [0x17A, 0x169, 0x17A] + [0x14E] * -(-len(der) // 768)       # read in parts of TPM_PT_NV_BUFFER_MAX
     assert str(roca_modulus())[:20] not in json.dumps(i.to_dict()) and der.hex()[:40] not in json.dumps(i.to_dict())
 
@@ -363,7 +363,7 @@ def test_an_amd_ftpm_of_zen_1_to_3_gets_the_faultpm_note(cpu, which):
 def test_no_faultpm_note_for_zen_4_and_5_or_an_unknown_processor(cpu, monkeypatch):
     monkeypatch.setattr(T, "read_cpu", lambda *a, **k: None)   # cpu=None reads /proc/cpuinfo: GitHub's AMD EPYC runners are Zen 2 or 3
     i = amd(cpu)
-    assert i.read and not i.error and ids(i) == []                                # prover, finding 10: not an error that hides a note
+    assert i.read and not i.error and ids(i) == []                                # tester, finding 10: not an error that hides a note
 
 
 def test_no_faultpm_note_in_a_vm_or_for_another_tpm():
@@ -384,7 +384,7 @@ def test_the_processor_is_read_from_cpuinfo(tmp_path):
 def test_the_faultpm_note_says_no_more_than_the_paper():
     text = T.faultpm_note(2).text
     assert "two to three hours" in text and "less than 200 USD" in text and "in hand" in text
-    assert "complete internal state" in text and "TGOS concludes, which the paper does not test" in text   # prover, finding 3
+    assert "complete internal state" in text and "TGOS concludes, which the paper does not test" in text   # tester, finding 3
     for word in ("remote", "any PC", "guarantee", "banned"):
         assert word not in text
 
@@ -416,7 +416,7 @@ def test_the_pci_ids_are_those_of_pci_ids():
     ("B860M Pro RS", "B860"), ("Pro WS W790-ACE", "W790"), ("Z790I EDGE WIFI", "Z790"), ("PRO Z690-A DDR4(MS-7D25)", "Z690"),
     ("ROG MAXIMUS XIII HERO", ""), ("MS-7C02", ""), ("To be filled by O.E.M.", ""), ("B550 AORUS ELITE", "B550"),
     ("Z790 and B760 combo", ""), ("X99-A", ""), ("TRX40 DESIGNARE", ""),
-    ("Pro WS W790E-SAGE SE", "W790"), ("B450A PRO MAX", "B450"), ("MAG X670E TOMAHAWK WIFI (MS-7E12)", "X670E"),   # prover, finding 2
+    ("Pro WS W790E-SAGE SE", "W790"), ("B450A PRO MAX", "B450"), ("MAG X670E TOMAHAWK WIFI (MS-7E12)", "X670E"),   # tester, finding 2
     ("AZ790 X", ""), ("Z7900", ""), ("1Z790", ""), ("z790 lower case", "Z790"), ("H610E-IM", "H610")])
 def test_the_chipset_in_a_boards_name(name, chipset):
     assert B.chipset_from_name(name) == chipset
@@ -448,7 +448,7 @@ def test_only_a_bios_from_before_2025_is_known_to_lack_the_fix(date, level):
     (GIGABYTE, "B550", False), (GIGABYTE, "A620A", True), (GIGABYTE, "X570", False),
     (MSI, "H610", True), (MSI, "H770", True), (MSI, "Z590", False), (MSI, "Z890", False), (MSI, "B650", False), (MSI, "W790", False),
     (ASROCK, "H510", True), (ASROCK, "W880", True), (ASROCK, "Z490", False), (ASROCK, "B650", False),
-    ("ASRockRack", "Z790", True), ("ASRockRack", "W680", True), ("ASRockRack", "Z490", False),           # prover, finding 7
+    ("ASRockRack", "Z790", True), ("ASRockRack", "W680", True), ("ASRockRack", "Z490", False),           # tester, finding 7
     ("Dell Inc.", "Z790", False), ("LENOVO", "B760", False)])
 def test_the_makers_lists(vendor, chipset, listed):
     notes = board(vendor, f"{chipset} BOARD", "01/01/2023").notes
@@ -456,7 +456,7 @@ def test_the_makers_lists(vendor, chipset, listed):
 
 
 def test_each_makers_whole_list_is_the_sources():
-    """Prover, finding 9: the lists, as CERT VU#382314 (ASUS), GIGABYTE's advisory 2338, TWCERT (MSI), ASRock's and ASRock Rack's
+    """Tester, finding 9: the lists, as CERT VU#382314 (ASUS), GIGABYTE's advisory 2338, TWCERT (MSI), ASRock's and ASRock Rack's
     security pages give them."""
     def chips(adv):
         return sorted(B.ADVISORIES[adv].chipsets)
@@ -508,7 +508,7 @@ def test_a_listed_maker_without_a_known_chipset_gets_a_hint_and_others_get_nothi
     assert board("Dell Inc.", "0XYZ12").notes == [] and board("Valve", "Jupiter").notes == []
 
 
-def test_a_laptop_gets_no_hint():                                                 # prover, finding 8
+def test_a_laptop_gets_no_hint():                                                 # tester, finding 8
     def laptop(chassis: str) -> B.BoardInfo:
         return B.describe({"board_vendor": ASUS, "board_name": "GA402RJ", "bios_version": "1", "bios_date": "01/01/2023",
                            "chassis_type": chassis}, [], {}, "none")
@@ -516,7 +516,7 @@ def test_a_laptop_gets_no_hint():                                               
     assert [n.id for n in laptop("3").notes] == ["PREBOOT-DMA"] and [n.id for n in laptop("x").notes] == ["PREBOOT-DMA"]
 
 
-def test_windows_remembers_old_devices_so_there_the_name_wins():                # prover, finding 1
+def test_windows_remembers_old_devices_so_there_the_name_wins():                # tester, finding 1
     def win(name: str, pci) -> B.BoardInfo:
         return B.describe({"board_vendor": ASUS, "board_name": name, "bios_version": "1", "bios_date": "01/01/2024"}, pci, {}, "none",
                           pci_current=False)

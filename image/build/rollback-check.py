@@ -31,7 +31,7 @@ COMMAND = re.compile(r"\b(rpm-ostree\s+(?:rollback|rebase|deploy)|bootc\s+(?:rol
 TIP = re.compile(r"roll(?:ing)?[ _-]?back|rebase|\bbrh\b|\bbruh\b", re.I)
 SCAN = ("usr/bin", "usr/libexec", "usr/share/ublue-os", "usr/share/yafti", "usr/share/applications", "usr/lib/systemd", "etc/systemd", "etc/xdg/autostart", "etc/profile.d",
         "usr/lib/ujust", "usr/lib/kernel/install.d", "usr/lib/tuned", "etc/tuned", "usr/lib/python3*/site-packages", "usr/lib64/python3*/site-packages")
-# Also searched: a just file that a searched one imports, and a script that a searched file starts by its whole path (prover of 0.1.8, F2)
+# Also searched: a just file that a searched one imports, and a script that a searched file starts by its whole path (tester of 0.1.8, F2)
 IMPORT = re.compile(r"^[ \t]*(?:import\??|mod\??[ \t]+\w+)[ \t]+(?:'([^']+)'|\"([^\"]+)\")", re.M)
 CALLED = re.compile(r"(?<![\w.$/-])(/(?:usr|etc|opt)/[^\s'\"`;|&<>(){}$\\]+)")
 SHELL = re.compile(r"(?:\b(?:bash|sh|zsh|dash|source|python3?|perl)|(?:^|[;&|(])[ \t]*\.)[ \t]+(?:-\S+[ \t]+)*['\"]?(/(?:usr|etc|opt)/[^\s'\"`;|&<>(){}$\\]+)", re.M)
@@ -138,7 +138,7 @@ def inside(root: Path, here: Path, name: str) -> Path:
 def followed(root: Path, files: set[Path]) -> tuple[set[Path], set[Path]]:
     """The files to search, with every just file that one of them imports, every file that a shell or Python is told to run, and every script that one of them names by
     its whole path (text that begins with #!, or a name that ends in .sh, .py or .just), as long as new ones come. And which of them are just files. (Before, a recipe could
-    run `bash /usr/share/x/unset.sh` or import a just file from another folder, and neither was read. Prover of 0.1.8, F2.)"""
+    run `bash /usr/share/x/unset.sh` or import a just file from another folder, and neither was read. Tester of 0.1.8, F2.)"""
     justfiles = {p for p in files if is_just(p)}
     todo, seen = sorted(files), set(files)
     while todo:

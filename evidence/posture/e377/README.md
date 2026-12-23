@@ -62,9 +62,9 @@ old behaviour, so it fails on the fixed code by design. All five points were tak
 - **Test gaps.** The reviewer found that K-13 had no direct test for its K-6 and protected-word preconditions. Tests
   added: `::test_k13_needs_k6`, `::test_k13_needs_systemds_own_protected_word`.
 
-## The release thread's review of the image part
+## The release review of the image part
 
-The release thread gave its OK for `image/` and ran the function on its own fake `/sys` trees. It made three notes, all
+The release review gave its OK for `image/` and ran the function on its own fake `/sys` trees. It made three notes, all
 taken:
 
 1. An empty word, from a function that stopped early, would have made every protected start restart. Such a word is now

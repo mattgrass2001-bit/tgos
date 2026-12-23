@@ -9,7 +9,8 @@ Every check states its *basis*:
   measured+runtime / measured+attester-reported - a pass that rests on measured boot parameters (the REQUEST) while
               the state it requested (IOMMU hardware, active LSMs, ASLR) is only reported by the running kernel - locally,
               or by the attester, not TPM-bound, in remote attestation. Those reports are not proof: they can add
-              failures, and a pass never rests on them alone.
+              failures, and a pass never rests on them alone. Where TGOS's published initrd measured the state itself
+              (K-13), the pass rests on that and its basis is `measured` (count_measured_state(), D-219).
   attester-reported - (remote) facts the attesting machine's software reports about its running state, not bound to
               the TPM quote (PM-2): they can add a failure; a PASS on this basis says only what the attester claims.
 Requirement IDs (EAC-n, TGOS-n) refer to docs/requirements-matrix.md.
@@ -222,7 +223,8 @@ REMEDIATION = {
     # Honest-machines review HW-1, HW-2, U2: what helps depends on the cause, and a restart that cannot help must not be advised.
     "no_cmdline": "The measured kernel command line is not available, so this cannot be judged here: solve MB-1 and MB-2 first.",
     "sha256_bank": "The TPM works, but the firmware's measurement log has no SHA-256 values. Enable the SHA-256 PCR bank in firmware setup (under TPM, Security Device or Trusted Computing) or update the firmware. If Windows with BitLocker is on this PC, have its recovery key ready first.",
-    "no_log": "The firmware hands over no measurement log (without root it cannot be read: run tgos status with sudo). Check that the TPM is enabled in firmware setup and that the PC starts in UEFI mode, not CSM or legacy, then update the firmware.",
+    # The kexec comes first: since 7.3.8 a kernel that is started by kexec ignores the log (E-502, KI-282), and no firmware setting changes that.
+    "no_log": "The system has no measurement log of this start (without root it cannot be read: run tgos status with sudo). If this kernel was started by kexec, a fast restart that leaves the firmware out, restart the PC fully. Otherwise the firmware hands over no log: check that the TPM is enabled in firmware setup and that the PC starts in UEFI mode, not CSM or legacy, then update the firmware.",
     "log_mismatch": "Restart once, without using the firmware's setup or boot menu. If the same PCR differs after every restart, the log of this PC's own firmware is incomplete, which is a firmware bug: update the firmware, and on an AMD PC that offers both choose the AMD fTPM instead of Pluton. If Windows with BitLocker is on this PC, have its recovery key ready first.",
     "log_gap": "Restart once, without using the firmware's setup or boot menu. If the same PCR differs after every "
                "restart, this PC's firmware most likely leaves measurements out of the log it hands to the system. "
@@ -329,7 +331,7 @@ def _first_token(problem: str) -> str:
 
 
 def _boot_remediation(problem: str) -> str | None:
-    """measured.boot_problem_remediation (review FF3-9 interface, owned by the boot-path engineer) when it exists."""
+    """measured.boot_problem_remediation (review FF3-9) when it exists."""
     from . import measured
     fn = getattr(measured, "boot_problem_remediation", None)
     if fn is None or not isinstance(problem, str):
@@ -342,8 +344,8 @@ def _boot_remediation(problem: str) -> str | None:
 
 
 def _device_authority_warning(mb, wk) -> str | None:
-    """SB-2's disclosure of SPDM device authorities (review FF3-8): measured.device_authority_warning() (boot-path
-    engineer). Should it be missing or fail while the log has device authorities, a generic text still discloses them -
+    """SB-2's disclosure of SPDM device authorities (review FF3-8): measured.device_authority_warning().
+    Should it be missing or fail while the log has device authorities, a generic text still discloses them -
     a lookup problem must never hide them."""
     from . import measured
     auths = list(getattr(mb, "device_authorities", None) or [])
@@ -365,7 +367,7 @@ def _device_authority_warning(mb, wk) -> str | None:
 
 def _boot_path_summary(bp) -> str:
     """The accepted boot path with its PCR 4 event numbers, from the places measured.tgos_boot_path() found (review P-MM:
-    never mb.boot_apps[1], which is MokManager when a MOK request was pending). BootPath.summary (boot-path engineer)
+    never mb.boot_apps[1], which is MokManager when a MOK request was pending). BootPath.summary
     when it has one, else built from shim_app/mokmanager/grub_app/kernel; '' if the path is incomplete."""
     s = getattr(bp, "summary", None)
     if isinstance(s, str) and s:
@@ -379,7 +381,7 @@ def _boot_path_summary(bp) -> str:
 
 
 def _k6_seal_findings(cmd: kcmd.KernelCmdline) -> list[str]:
-    """The measured.ima_seal_params() findings (boot-path engineer's classification) that count in K-6.
+    """The measured.ima_seal_params() findings that count in K-6.
 
     On every line: what keeps IMA from extending PCR 10 or weakens its seal (disables, weakens), and - review DV-R02 - every
     initcall_blacklist= finding of protected_only:
@@ -403,7 +405,7 @@ def _k6_seal_findings(cmd: kcmd.KernelCmdline) -> list[str]:
 
 def _kexec_sysctl_blocked(cmd: kcmd.KernelCmdline | None) -> list[str]:
     """Review DV-R02: the measured initcall_blacklist= entries that keep /proc/sys/kernel/kexec_load_disabled from being
-    registered: kcmd.kexec_sysctl_blocked() and whatever measured.blocked_sysctls() (the boot-path engineer's table of
+    registered: kcmd.kexec_sysctl_blocked() and whatever measured.blocked_sysctls() (the table of
     measured sysctls and the initcalls that register them) names. The table can only add: K-4 does not depend on it."""
     from . import measured
     fn = getattr(measured, "blocked_sysctls", None)
@@ -796,6 +798,11 @@ def systemd_reads_protected(cmd: kcmd.KernelCmdline) -> bool:
     return all(PROTECTED_WORD in kcmd.systemd_split(line, retain_escape=keep) for keep in (True, False))
 
 
+# The problem that every protected start of a version has until a lab run showed that its initrd measures the deployment (review RV40-1).
+UNPROVEN_INITRD = ("the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json "
+                   "'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root")
+
+
 def pcr11_reading(cmd: kcmd.KernelCmdline, ctx: EvalContext, earlier: list[Check], reference):
     """What K-11 and K-13 need before PCR 11's words prove anything, and deployment.judge()'s reading of them: (problems,
     finding). The order in PCR 11 proves something only if the initrd measured from the start: so K-10 must match an
@@ -811,9 +818,7 @@ def pcr11_reading(cmd: kcmd.KernelCmdline, ctx: EvalContext, earlier: list[Check
         problems.append("K-10 does not pass, so the initrd is not a published release's and PCR 11 proves nothing: an "
                         "initrd that measures nothing leaves PCR 11 to whoever gets root")
     elif matched.get("pins_deployment") is not True:
-        problems.append("the published initrd that K-10 matched is not one that a lab run showed to measure the "
-                        "deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that "
-                        "measures nothing leaves PCR 11 to whoever gets root")
+        problems.append(UNPROVEN_INITRD)
     if k6 is None or k6.status not in (PASS, WARN):
         problems.append("K-6 does not pass: a word on the measured command line can switch systemd's measuring off "
                         "(SYSTEMD_FORCE_MEASURE=0, a masked pcrphase unit), so PCR 11 proves nothing")
@@ -853,6 +858,11 @@ def deployment_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk
     evidence = {"applies": True, "counted": False, "reference": reference.label, "problems": problems,
                 "words": finding.words if finding else [], "mode": finding.mode if finding else None,
                 "cfs_sha256": finding.cfs_sha256 if finding else None, "matched": None}
+    # For the reader only, they change no status (D-258): the check stands open for nothing but the missing lab run (a release cannot list
+    # its own deployment either), or for nothing but that and files without fs-verity, which every first start of a new version has.
+    others = [p for p in problems if p != UNPROVEN_INITRD]
+    evidence["only_unproven"] = len(others) < len(problems) and (not others or (len(others) == 1 and finding is not None and finding.unlisted))
+    evidence["only_unsealed"] = len(others) == 1 and finding is not None and finding.mode == "composefs"
     if finding is not None and finding.ok and not problems:
         e = finding.entry
         evidence["matched"] = {"image": e.image, "releases": list(e.releases)}
@@ -876,6 +886,19 @@ def deployment_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk
                  "is needed first.", req, evidence)
 
 
+LSM_REQUEST_ONLY = ("A measured lsm= proves the request only: the kernel enables bpf only if it was built with "
+                    "CONFIG_BPF_LSM=y (lsm_order_parse() silently skips names that are not built in), and kernel build "
+                    "options are not measured (threat-model R14).")
+# What a remote pass that rests on the request says it cannot show. Where the initrd measured the state, it is not said (D-219).
+NOT_PROVEN = {
+    "K-5": " - the attester's report is not proof that this kernel was built with CONFIG_BPF_LSM. " + LSM_REQUEST_ONLY,
+    "IO-1": (" Not provable remotely: that the hardware IOMMU is active - only firmware that implements Microsoft's Kernel "
+             "DMA Protection requirement logs that PCR 7 event, and no TPM measurement records the IOMMU state."),
+}
+STATE_NOT_IN_EFFECT = ("The measured command line asks for this state, and the kernel did not have it when TGOS's initrd "
+                       "looked. No setting of yours does that: restart, and report it to TGOS if it stays.")
+
+
 def posture_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: WellKnownKeys, ctx: EvalContext,
                   earlier: list[Check]) -> Check:
     """K-13 (TGOS-MB-4, D-180, E-377): on a measured TGOS Protected Gaming Mode boot, the security state that the
@@ -883,8 +906,9 @@ def posture_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: W
     enforced module signatures and the IOMMU's groups. States, where K-3, K-5 and IO-1 see what the command line asked
     for. The word proves something only where K-11's words do (pcr11_reading()), whether or not the deployment is listed.
     From word version 2 (E-471, D-216) an identity group that holds an AMD APU's GPU is exempted as IO-1 exempts it, on
-    the measured line's amd_iommu=force_isolation and mem_encrypt= (posture.judge). Shown and NOT counted in the verdict
-    (D-180)."""
+    the measured line's amd_iommu=force_isolation and mem_encrypt= (posture.judge). K-13 itself is shown and NOT counted
+    in the verdict (D-180); count_measured_state() counts what a word of version 2 says of the states that K-2 to K-5,
+    IO-1 and IO-2 ask for (D-219)."""
     from .deployment import deployments_for
     from . import posture as ps
     from .posture import AFTER_LOCK, LOCK_MISSING, judge, parse
@@ -893,7 +917,7 @@ def posture_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: W
         return Check("K-13", title, NA, "measured", "Not a measured TGOS Protected Gaming Mode boot: TGOS's initrd does "
                      "not measure its state.", "", req, {"applies": False, "counted": False})
     problems, finding = pcr11_reading(cmd, ctx, earlier, deployments_for(wk))
-    evidence: dict = {"applies": True, "counted": False, "problems": problems, "word": None, "facts": None}
+    evidence: dict = {"applies": True, "counted": False, "problems": problems, "word": None, "facts": None, "only_unproven": False}
     reason = finding.unpinned_reason if finding is not None and finding.mode == "unpinned" else None
     if finding is not None and not finding.sequence_ok:
         problems = problems + finding.problems
@@ -909,7 +933,7 @@ def posture_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: W
              "security state"] if reason is not None and reason not in AFTER_LOCK else
             ["PCR 11 holds no posture word after enter-initrd: the initrd is older than E-377"])
     if problems:
-        evidence["problems"] = problems
+        evidence["problems"], evidence["only_unproven"] = problems, problems == [UNPROVEN_INITRD]      # D-258, as in K-11
         return Check("K-13", title, UNKNOWN, "measured", "; ".join(problems) + ". Shown, not counted (D-180).", "", req,
                      evidence)
     evidence["word"] = finding.posture
@@ -920,6 +944,11 @@ def posture_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: W
     f = judge(p, rawio_locked=reason is None or reason in AFTER_LOCK, force_isolation=kcmd.amd_force_isolation(cmd),
               mem_encrypt_requested=kcmd.mem_encrypt_requested(cmd))
     evidence["facts"] = f.facts
+    closing = "Shown, not counted (D-180)."
+    if p.version >= 2:                                 # version 1 names no device: no exemption of an AMD APU's GPU (D-216)
+        evidence["requirements"] = {c: [FAIL, f.short[c]] if f.short.get(c) else [PASS, []] if f.shows(c)
+                                    else [UNKNOWN, f.open.get(c, [])] for c in ps.STATE_CHECKS}
+        closing = "K-13 itself is shown, not counted (D-180); what it says of a state counts in K-2 to K-5, IO-1 and IO-2 (D-219)."
     groups = ", ".join(f"{n} {k}" for k, n in sorted((p.groups or {}).items())) or "none"
     ungrouped = ("?" if p.no_group is None else ", ".join(
         f"{n} of class {k}" + (f" ({ps.UNGROUPED_ACCEPTED[k]})" if k in ps.UNGROUPED_ACCEPTED else "")
@@ -939,17 +968,57 @@ def posture_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: W
                   "a PASID-capable device without amd_iommu=force_isolation on the measured line") +
                  "; IO-1's exemption): " + ", ".join(f.exempt))
     if f.bad:
-        return Check("K-13", title, FAIL, "measured", f"{seen}; " + "; ".join(f.bad) + ". Shown, not counted (D-180).",
-                     "Nothing to do for the verdict: K-13 is not counted. Compare with K-3, K-5 and IO-1, which judge "
-                     "what the command line asked for.", req, evidence)
+        return Check("K-13", title, FAIL, "measured", f"{seen}; " + "; ".join(f.bad) + ". " + closing,
+                     "Nothing to do for K-13 itself: it is not counted. Compare with K-2 to K-5 and IO-1.", req, evidence)
     if f.unread:
         return Check("K-13", title, UNKNOWN, "measured", f"{seen}; the initrd could not read " + ", ".join(f.unread) +
-                     ". Shown, not counted (D-180).", "", req, evidence)
+                     ". " + closing, "", req, evidence)
     return Check("K-13", title, PASS, "measured", f"{seen}. These states hold for the rest of the start: lockdown only "
                  "rises, the security modules are fixed at boot, signatures stay enforced, kexec stays disabled, and "
                  "D-129's lock keeps every process from changing a group's type. A device that appears later is not "
-                 "covered: its group gets the type the kernel and the IOMMU driver choose then. Shown, not counted "
-                 "(D-180).", "", req, evidence)
+                 "covered: its group gets the type the kernel and the IOMMU driver choose then. " + closing, "", req, evidence)
+
+
+def count_measured_state(checks: list[Check], ctx: EvalContext) -> None:
+    """D-219 (E-476): the state that the published initrd measured decides the checks that ask for it (posture.STATE_CHECKS:
+    K-2 to K-5, IO-1 and IO-2), where K-13 reads it from a word of version 2 and K-10 and K-6 still hold at the end. A
+    measured state that contradicts a check fails it, whatever the attester reports (IO-2, whose own shortfall is a
+    warning, warns). A measured state that meets it takes the attester's report out of a remote pass, whose basis is then
+    "measured". It never turns a failure, a warning or an unknown into a pass, and where K-13 reads nothing (an older
+    initrd, one that boot-files.json does not mark `pins_deployment`) nothing changes."""
+    from .posture import NO_IOMMU
+    by = {c.id: c for c in checks}
+    k13, k10, k6 = by.get("K-13"), by.get("K-10"), by.get("K-6")
+    if k13 is None or k10 is None or k10.status != PASS or k6 is None or k6.status not in (PASS, WARN):
+        return
+    for name, (verdict, why) in k13.evidence.get("requirements", {}).items():
+        c = by.get(name)
+        if c is None:
+            continue
+        c.evidence["measured_state"] = {PASS: "shown", FAIL: "contradicted"}.get(verdict, "not shown")
+        met = verdict == PASS and ctx.mode == "remote" and c.status == PASS
+        if verdict == FAIL or met:
+            c.detail = c.detail.replace(NOT_PROVEN.get(name, "\0"), "." if name == "K-5" else "")
+            if "hardware_state_basis" in c.evidence:
+                c.evidence["hardware_state_basis"] = "measured"
+        if met:
+            c.basis = "measured"
+            c.detail += (" The published initrd measured this state into PCR 11 (K-13): the pass does not rest on the "
+                         "attester's report.")
+            if name == "IO-1":
+                c.detail += (" It holds for the devices that were there when the initrd looked: one that appears later (behind "
+                             "Thunderbolt or USB4, or an Intel VMD whose driver loads later) is only in the attester's report.")
+        elif verdict == FAIL:
+            c.detail += f" [measured by the initrd, K-13] {'; '.join(why)}."
+            if name == "IO-1" and c.evidence.get("handheld"):          # exempted whatever is reported (review RS476-2)
+                if c.status == PASS:
+                    c.status, c.detail = NA, "Handheld exemption applied (Epic exempts handhelds from the IOMMU rule): " + c.detail
+                continue
+            if c.status in (PASS, UNKNOWN):
+                c.status = WARN if name == "IO-2" else FAIL
+                c.remediation = (REMEDIATION["bpf"] if name == "K-5" else
+                                 REMEDIATION["iommu_fw"] if NO_IOMMU in why else STATE_NOT_IN_EFFECT)
+            c.basis = "measured"
 
 
 MAX_SHOWN_K12 = 20
@@ -1151,7 +1220,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
         cmdline_problems = kcmd.integrity_problems(mb.kernel_cmdline)  # policy-1/6: malformed, bootconfig, unclean line
         problems += cmdline_problems
         queue += [("cmdline", p) for p in cmdline_problems]
-        # Round 3 (prover residual "IMA never extended PCR 10"): anchors that hold without the IMA seal. A GRUB kernel
+        # Round 3 (tester residual "IMA never extended PCR 10"): anchors that hold without the IMA seal. A GRUB kernel
         # load in PCR 8 must be backed by the TPM-bound PCR 4 path shim -> allowlisted GRUB -> one kernel (and by GRUB's
         # PCR 9 file measurements: labels only), and the measured line must not keep IMA from extending PCR 10.
         from .measured import grub_allowlist_for, ima_seal_params, tgos_boot_path
@@ -1362,7 +1431,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
         # anywhere in PCR 7 (firmware logs each authority once, so an option ROM verified first by the same CA
         # carries it). Option-ROM-only authorities are not boot-path authorities (policy-9).
         #
-        # Round 3 (prover residual "IMA never extended PCR 10"): both anchors below are TPM-bound without IMA.
+        # Round 3 (tester residual "IMA never extended PCR 10"): both anchors below are TPM-bound without IMA.
         #  * PCR 4: TGOS accepts exactly one path, shim -> allowlisted GRUB build -> one kernel (measured.tgos_boot_path):
         #    a kernel or UKI that shim started directly is the second application, and root can only append after it.
         #  * PCR 7 order: firmware logs its 'db' authority when it verifies shim (LoadImage, before shim runs); shim's
@@ -1564,16 +1633,14 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
         # listed name that is BUILT IN: lsm_order_parse() compares the names with the registered LSMs and silently skips
         # the rest (mainline, checked 2026-12-03). A measured lsm=...,bpf therefore proves the REQUEST only. Whether the
         # kernel has CONFIG_BPF_LSM=y is a build option no measurement shows (threat-model R14), so activation comes from
-        # the running kernel - in remote attestation from the attester, not TPM-bound (review verifier-5).
+        # the running kernel - in remote attestation from the attester, not TPM-bound (review verifier-5) - or, on a start
+        # whose published initrd measured it, from PCR 11 (count_measured_state(), D-219).
         remote = ctx.mode == "remote"
         lsms = [str(x) for x in rt.lsm] if isinstance(rt.lsm, (list, tuple)) else []   # attester JSON: any type
         lsm_param = cmd.last("lsm") if cmd is not None and not cmd_malformed else None
         runtime_bpf = "bpf" in lsms
         active = ",".join(lsms) or "not reported"
         source = "attester-reported, not TPM-bound" if remote else "reported by the running kernel"
-        request_only = ("A measured lsm= proves the request only: the kernel enables bpf only if it was built with "
-                        "CONFIG_BPF_LSM=y (lsm_order_parse() silently skips names that are not built in), and kernel build "
-                        "options are not measured (threat-model R14).")
         unused = f" The measured command line is malformed ({cmd_malformed}): its lsm= is not used." if cmd_malformed else ""
         if lsm_param is not None and "bpf" not in lsm_param.split(","):
             st, basis, why = FAIL, "measured", f"lsm={lsm_param} on the measured command line omits bpf."
@@ -1585,8 +1652,8 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
         elif runtime_bpf and lsm_param is not None:
             st, basis = PASS, ("measured+attester-reported" if remote else "measured+runtime")
             why = (f"Measured (TPM-bound): lsm={lsm_param} requests bpf. Active LSMs {active} ({source})"
-                   + (" - the attester's report is not proof that this kernel was built with CONFIG_BPF_LSM. " if remote
-                      else " - the running kernel confirms the BPF LSM is active. ") + request_only)
+                   + (NOT_PROVEN["K-5"] if remote
+                      else " - the running kernel confirms the BPF LSM is active. " + LSM_REQUEST_ONLY))
         elif runtime_bpf:      # local only: the kernel's default CONFIG_LSM list includes bpf
             st, basis = PASS, "runtime"
             why = f"Active LSMs {active} ({source}; kernel default CONFIG_LSM, no lsm= measured)." + unused
@@ -1597,7 +1664,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
                 f"; the measured lsm={lsm_param} requests bpf, but the kernel did not enable it (built without "
                 "CONFIG_BPF_LSM?)." if lsms else
                 f"; the measured lsm={lsm_param} requests bpf, but whether the kernel enabled it is unknown. "
-                + request_only) + unused
+                + LSM_REQUEST_ONLY) + unused
         add(Check("K-5", "BPF LSM loaded and active", st, basis, why, "" if st == PASS else REMEDIATION["bpf"], "EAC-8"))
 
     # --- IOMMU ---------------------------------------------------------------------------------------------------
@@ -1613,8 +1680,9 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
     #  * the IOMMU hardware state (groups, domain types, DMAR/IVRS): reported by the running kernel. In remote
     #    attestation it is attester-reported, not TPM-bound: it can add failures but never make a pass.
     # A remote PASS therefore rests on the measured request and on the absence of the firmware event, which only firmware
-    # implementing Microsoft's requirement logs. No TPM measurement shows that the hardware IOMMU is active, and any
-    # remote verifier (Epic's included) has the same evidence, so the basis and detail say exactly that.
+    # implementing Microsoft's requirement logs. No measurement of the firmware's or the kernel's shows that the hardware
+    # IOMMU is active, so the basis and detail say exactly that. TGOS's published initrd measures it (K-13): there
+    # count_measured_state() puts that in their place (D-219).
     # The SMBIOS chassis type is attester-reported: in remote attestation it must not grant the handheld exemption
     # (only an explicit verifier-side policy can). (M6 N-09j)
     remote = ctx.mode == "remote"
@@ -1718,10 +1786,8 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
             requested = " ".join(k if v is None else f"{k}={v}" for k, v in kcmd.iommu_params(cmd))
             detail = (f"Measured (TPM-bound): the kernel command line requests DMA remapping with translation "
                       f"({requested}) and the firmware logged no 'DMA Protection Disabled' event in PCR 7. "
-                      + (f"IOMMU hardware state, attester-reported and not TPM-bound (it can only add failures): {hw}. "
-                         "Not provable remotely: that the hardware IOMMU is active - only firmware that implements "
-                         "Microsoft's Kernel DMA Protection requirement logs that PCR 7 event, and no TPM measurement "
-                         "records the IOMMU state." if remote else
+                      + (f"IOMMU hardware state, attester-reported and not TPM-bound (it can only add failures): {hw}."
+                         + NOT_PROVEN["IO-1"] if remote else
                          f"IOMMU state reported by this machine's running kernel: {hw}."))
         # Remediation by cause (reviews FF3-5, FF3-7): the firmware's own 'DMA Protection Disabled' event is fixed in
         # firmware setup; IOMMU parameters outside the allowlist are removed from the default entry; everything else
@@ -1954,6 +2020,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
             if c.id != "MB-1" and c.basis.startswith("measured") and c.status in (PASS, WARN, NA):
                 c.status = UNKNOWN
                 c.detail = f"UNVERIFIED: {why}. " + c.detail
+    count_measured_state(checks, ctx)              # after the rules above: it rests on K-10, which they may take back
     for c in checks:
         c.remediation = with_bitlocker_note(c.remediation)
     return checks

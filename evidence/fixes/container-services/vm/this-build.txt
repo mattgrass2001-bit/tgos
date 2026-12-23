@@ -1,0 +1,16 @@
+systemds-services-for-containers: cases KI-311. VIRTUAL. 2026-12-23 00:55:31Z, seed 1797987038, efc33c091648471474c686ec96d483f0f4869c22
++++ ok: a program without root reaches none of the 10 sockets: {'/run/systemd/io.systemd.Import': 'EACCES', '/run/systemd/machine/io.systemd.Machine': 'EACCES', '/run/systemd/io.systemd.MountFileSystem': 'EACCES', '/run/systemd/io.systemd.NamespaceResource': 'EACCES', '/run/systemd/io.systemd.StorageProvider/block': 'EACCES', '/run/systemd/io.systemd.StorageProvider/fs': 'EACCES', '/run/systemd/io.systemd.sysext': 'EACCES', '/run/systemd/io.systemd.SysInstall': 'EACCES', '/run/systemd/io.systemd.SysUpdate': 'EACCES', '/run/ssh-unix-local/socket': 'EACCES'}
++++ ok: and its tries started nothing: ['inactive', 'inactive', 'inactive', 'inactive'], then ['inactive', 'inactive', 'inactive', 'inactive']
++++ ok: nor org.freedesktop.machine1 on the system bus: Call failed: Access denied
++++ ok: nor org.freedesktop.import1 on the system bus: Call failed: Access denied
++++ ok: nor org.freedesktop.portable1 on the system bus: Call failed: Access denied
++++ ok: nor org.freedesktop.sysupdate1 on the system bus: Call failed: Access denied
+the bus starts a service that is asleep before it refuses the call; the service never sees it. Now: ['active', 'active', 'active', 'active']
++++ ok: 20 sockets of the running system are open to every program, and each stands in the list of those that were read
++++ ok: names of accounts are found, and a container without root runs
++++ ok: root reaches all of them: {'/run/systemd/io.systemd.Import': 'open', '/run/systemd/machine/io.systemd.Machine': 'open', '/run/systemd/io.systemd.MountFileSystem': 'open', '/run/systemd/io.systemd.NamespaceResource': 'open', '/run/systemd/io.systemd.StorageProvider/block': 'open', '/run/systemd/io.systemd.StorageProvider/fs': 'open', '/run/systemd/io.systemd.sysext': 'open', '/run/systemd/io.systemd.SysInstall': 'open', '/run/systemd/io.systemd.SysUpdate': 'open', '/run/ssh-unix-local/socket': 'open'}
++++ ok: root is answered on the bus: {'org.freedesktop.machine1': 'a(ssso) 1 ".host" "host" "" "/org/freedesktop/machine1/machine/_2ehost"', 'org.freedesktop.import1': 'a(usssdo) 0', 'org.freedesktop.portable1': 'a(ssbtttso) 0', 'org.freedesktop.sysupdate1': 'a(sso) 0'}
++++ ok: root's tools for containers and images answer
++++ ok: with the owner's empty file and a restart that one is open, and no other: {'/run/systemd/io.systemd.Import': 'EACCES', '/run/systemd/io.systemd.MountFileSystem': 'EACCES', '/run/systemd/io.systemd.NamespaceResource': 'EACCES', '/run/systemd/io.systemd.StorageProvider/block': 'EACCES', '/run/systemd/io.systemd.StorageProvider/fs': 'EACCES', '/run/systemd/io.systemd.sysext': 'EACCES', '/run/systemd/io.systemd.SysInstall': 'EACCES', '/run/systemd/io.systemd.SysUpdate': 'EACCES', '/run/ssh-unix-local/socket': 'EACCES'}
++++ ok: tgos status: exit 3
+RESULT: PASS (13 checks passed, 0 failed)

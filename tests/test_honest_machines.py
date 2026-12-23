@@ -99,7 +99,7 @@ def test_the_restore_recipe_adds_exactly_the_parameters_of_the_image(tmp_path, k
     from tgos import bootentries as be
     want = be.load_kargs_toml(toml, arch="x86_64")
     assert r.returncode == 0 and out[:3] == ["SHELL=/usr/bin/bash", "rpm-ostree", "kargs"], (out, r.stderr)
-    assert out[3:-1] == [f"--append-if-missing={k}" for k in want] and len(want) == 17 and "tgos.mode=protected" in want and "systemd.import_credentials=no" in want and "ima_policy=critical_data" in want
+    assert out[3:-1] == [f"--append-if-missing={k}" for k in want] and len(want) == 18 and "module_blacklist=ryzen_smu" in want and "tgos.mode=protected" in want and "systemd.import_credentials=no" in want and "ima_policy=critical_data" in want
 
 
 # --- HW-1, HW-2, HW-3: the firmware's log ---------------------------------------------------------------------------------------------------
@@ -120,7 +120,10 @@ def test_a_tpm_without_sha256_values_gets_the_setting_that_helps(detail):
 
 def test_no_log_at_all():
     c = no_log("Event log unreadable (run as root) or not provided by firmware.")
-    assert "hands over no measurement log" in c["MB-1"].remediation and "sudo" in c["MB-1"].remediation
+    advice = c["MB-1"].remediation
+    assert "hands over no log" in advice and "sudo" in advice
+    # KI-282: since Linux 7.3.8 a kexec ends here too, on a PC whose firmware is in order, so the full restart is named before the firmware
+    assert 0 < advice.index("started by kexec") < advice.index("restart the PC fully") < advice.index("update the firmware")
 
 
 def test_a_firmware_log_that_does_not_match_the_tpm():
@@ -232,7 +235,7 @@ def test_a_failed_undo_says_that_general_mode_is_armed(system, monkeypatch, caps
 def test_every_pkexec_call_names_a_known_shell():
     """pkexec exits with 127 before it asks for the password if $SHELL is not in /etc/shells (Homebrew's zsh)."""
     just = [line.strip() for line in (FILES / JUST).read_text(encoding="utf-8").splitlines() if "pkexec " in line and not line.strip().startswith("#")]
-    assert len(just) == 5 and all(line.startswith("SHELL=/usr/bin/bash ") for line in just), just            # 0.1.6: tgos-updates switches, or rolls back (HOLD-NOOP)
+    assert len(just) == 6 and all(line.startswith("SHELL=/usr/bin/bash ") for line in just), just            # 0.1.6: tgos-updates switches, or rolls back (HOLD-NOOP); the last one: tgos-mainboard-bus (D-237)
     app = (REPO / "src/tgos/dashboard/app.py").read_text(encoding="utf-8")
     assert "if argv[:1] == [act.PKEXEC]:" in app and 'launcher.setenv("SHELL", "/usr/bin/bash", True)' in app and "Gio.Subprocess.new(" not in app
 

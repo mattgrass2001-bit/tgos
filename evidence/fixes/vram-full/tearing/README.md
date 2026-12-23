@@ -13,7 +13,7 @@ In the second failure on the development PC KWin wrote "Atomic commit failed: In
 first "Failed to pin framebuffer" ([record](../../../physical/ki-82-second-case-2026-12-21.md), [KI-82](../../../../docs/known-issues.md)). When these tools were written
 nothing seen on a card explained that message. In the test of 2026-12-22 ([section 5 there](../README.md#5-the-run-on-the-development-pc-e-444-physical)) it did not come: KWin's failed commits all
 said "Cannot allocate memory" ([messages](../pc-run-2026-12-22/kernel-messages.txt)). That test's window was small and was shown at the monitor's refresh. By what
-the thread that asked for these tools was told, and what no record here says, the game ran in a borderless fullscreen window with VSync off. KWin can show such a
+whoever asked for these tools was told, and what no record here says, the game ran in a borderless fullscreen window with VSync off. KWin can show such a
 window with tearing.
 
 What was supposed before the run, from reading the sources:
@@ -54,7 +54,7 @@ calls such a turn "NOT REACHED" and does not count it.
 | With setting B KWin's pictures are not pushed out | No buffer of any size moved off the card, in 7 of 7 turns with a trace. With setting A picture-sized buffers left it in 8 of 8 |
 | With setting B nothing is refused | 0 in 7 of 7. That alone proves little, because five of six unprotected tearing turns had no refusal either |
 
-**None of the three things that would refute the explanation was seen.** For the first two this rests on the raw traces, which were read on the PC and are not published ([readings](pc-run-2026-12-22/raw-trace-readings.md), one session's reading):
+**None of the three things that would refute the explanation was seen.** For the first two this rests on the raw traces, which were read on the PC and are not published ([readings](pc-run-2026-12-22/raw-trace-readings.md), one reading):
 
 - Of 14172 tearing checks with the picture on the card none was refused.
 - Of 3 tearing checks with the picture off the card all 3 were refused. They are one event with two pictures. In run 2, turn 1, a pin brought a picture back although no check had been refused, which looked like the second refutation. But the balloon
@@ -289,7 +289,7 @@ What it leaves, all below `OUT`:
 
 ### What the test could do better
 
-Seen in the run on the PC. **These are proposals. None of them is built,** and a changed balloon or driver needs a review and the owner's leave before it runs on his PC.
+Seen in the run on the PC. **These are proposals. None of them is built,** and a changed balloon or driver needs a review and an explicit go-ahead before it runs on the development PC.
 
 **Why the later turns did not reach a refusal** (the numbers are PHYSICAL, the conclusion is an inference). The balloon stops at a cap: what is free plus what `session.slice` holds when the turn starts. It compares the cap with the memory that it ASKED for. But
 the kernel throws blocks of the balloon away while it squeezes, and those still count as asked. In all seven later `A` turns it had asked for its cap (15891 or 15876 MiB) and held 128 or 192 MiB less at the end. The first turn of run 1

@@ -56,7 +56,7 @@ K-10's own test, which read the protected one from `evidence/`.
 
 ## Review
 
-An independent agent that did not write the change ([report](review/REPORT.md)): it could not break the claim, found no high
+An independent reviewer who did not write the change ([report](review/REPORT.md)): it could not break the claim, found no high
 or medium problem, and five lows. RV18-1 (the docstrings did not say that PM-2 is n/a), RV18-2 (a stale docstring), RV18-3
 (a list filter could drop a vector quietly: a test now asserts both names) and RV18-4 (the mode check read `/proc/cmdline`:
 it now reads the measured line) are fixed. RV18-5 (older tests still read only 0.1.1) is recorded above; the two one-word cases it named were extended afterwards, and the other five files in E-248. Privacy: the

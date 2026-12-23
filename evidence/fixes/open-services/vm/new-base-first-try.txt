@@ -1,0 +1,24 @@
+services-of-root-that-ask-nobody: cases KI-267. VIRTUAL. 2026-12-22 20:52:35Z, seed 1797972708, 5e8198803f5381d37453de126e00fb62725151e3
++++ ok: a program does not get Waydroid's service started on a PC without Waydroid: Call failed: Could not activate remote peer 'id.waydro.Container': unit failed
+inactive
++++ ok: an account that is not in wheel does not reach ratbagd: Failed to get property APIVersion on interface org.freedesktop.ratbag1.Manager: Access denied
++++ ok: the administrator's programs reach it, for Piper: i 2
++++ FAILED: an account that is not in wheel sees the graphics cards: Error: Cannot communicate with cardwired, is the daemon running? - org.freedesktop.DBus.Error.AccessDenied: Sender is not authorized to send message
+ended 1
++++ ok: and cardwired's settings: b true
++++ ok: but it does not change them: Failed to set property AutoApplyGpuState on interface org.opengamingcollective.cardwire.Config: Access denied
+ended 1
++++ ok: the administrator's programs do: ended 0
++++ ok: Waydroid's menu entry says how to set it up: Exec=/usr/libexec/tgos/tgos-waydroid
+Exec=waydroid session stop
+Exec=/usr/libexec/tgos/tgos-waydroid init --client
+-rwxr-xr-x. 1 root root 579 Jan  1  1970 /usr/libexec/tgos/tgos-waydroid
++++ ok: once root has made Waydroid's settings, its service starts and answers: ise e
+  File "/usr/lib/waydroid/tools/helpers/logging.py", line 95, in wrapper
+    return func(*args, **kwargs)
+  File "/usr/lib/waydroid/tools/actions/container_manager.py", line 60, in GetSession
+    raise RuntimeError("Waydroid is not initialized")
+RuntimeError: Waydroid is not initialized
+active
++++ ok: tgos status: exit 3
+RESULT: FAIL (9 checks passed, 1 failed)

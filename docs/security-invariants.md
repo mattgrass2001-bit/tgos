@@ -5,7 +5,7 @@ check it and how far it has been shown. The risks behind them are in the [threat
 requirements in the [requirements matrix](requirements-matrix.md); this file links to both and does not repeat them.
 
 - A change that weakens an invariant needs a decision record in [decisions.md](decisions.md) and a test that fails on the
-  weakened code ([CLAUDE.md](../CLAUDE.md)). A new invariant gets the next free number. Numbers are never reused.
+  weakened code ([CONTRIBUTING.md](../CONTRIBUTING.md)). A new invariant gets the next free number. Numbers are never reused.
 - **Level** uses the words defined in [status.md](status.md#verification-levels): PHYSICAL, VIRTUAL, UNIT, THEORETICAL.
   **Needs physical** marks what only real hardware can show.
 - Tests are named `file::function`. The lab's test IDs (P-01, N-01, ...) are explained in the
@@ -45,7 +45,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   attestation evidence, impersonates Windows or hides virtualization. A goal that can only be reached that way is not
   reached, and the reason is written down.
 - **Why:** the project brief, [DEVELOPMENT.md section 0](../DEVELOPMENT.md#0-ground-rules-from-the-project-brief), and the
-  rules in [CLAUDE.md](../CLAUDE.md); requirement TGOS-LBL-1 ([matrix §D](requirements-matrix.md#d-derived-requirements-tgos-adds)).
+  rules in [CONTRIBUTING.md](../CONTRIBUTING.md); requirement TGOS-LBL-1 ([matrix §D](requirements-matrix.md#d-derived-requirements-tgos-adds)).
 - **Enforced in:** review. In the code it shows as [INV-03](#inv-03), [INV-05](#inv-05) and the disclaimer that every
   signed result carries (`DISCLAIMER` in `src/tgos/verifier/service.py`): the development verifier's result is not an
   anti-cheat vendor's decision.
@@ -134,6 +134,11 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   alone, but an attester that reports nothing gets n/a, which the verdict counts the same, so the report can only move
   the verdict towards `not_met` ([R2](threat-model.md#r2--runtime-iommu-downgrade-on-an-unbound-device--partial-closed-for-a-running-protected-boot-not-attestable),
   [D-009](decisions.md#d-009)).
+- **Measured states** (E-476, for the version after 0.1.10; [D-219](decisions.md#d-219)): a state that the published initrd
+  measured into PCR 11 is not the attester's report. Where K-13 can read it, it decides K-2 to K-5, IO-1 and IO-2: a
+  contradiction fails the check whatever is reported, and a state that meets the check gives a remote pass the basis
+  `measured`. It never makes a pass of a fail, a warning or an unknown (`count_measured_state` in `checks.py`;
+  `tests/test_measured_state.py`).
 - **Why:** [D-023](decisions.md#d-023);
   [threat model §4.4](threat-model.md#44-attestation-agent-attester-root-and-local-status),
   [R12](threat-model.md#r12--handheld-iommu-exemption--by-design-fails-closed); requirements EAC-5, EAC-8, TGOS-PM-2,
@@ -164,7 +169,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `attester-reported`, `measured+attester-reported`). A signed result marks the platform fields that the attester sent
   (`virtualization`, `kernel`, `os`) as attester-reported, and it names the TPM's maker, model and EK chain only for a
   TPM that the verifier proved.
-- **Why:** the honesty rules ([CLAUDE.md](../CLAUDE.md)); [threat model §4.4](threat-model.md#44-attestation-agent-attester-root-and-local-status).
+- **Why:** the honesty rules ([CONTRIBUTING.md](../CONTRIBUTING.md)); [threat model §4.4](threat-model.md#44-attestation-agent-attester-root-and-local-status).
 - **Enforced in:** `src/tgos/policy/checks.py` (each `Check` carries its basis); `src/tgos/verifier/service.py`
   `Verifier.appraise` (the `platform` block); `src/tgos/dashboard/model.py` `BASIS`; `src/tgos/cli.py` `_print_checks`.
 - **Tests:** `tests/test_round4_protocol.py::test_attester_reported_bases_have_labels_and_legend_entries`,
@@ -203,13 +208,15 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `::test_k12_through_the_real_verifier_needs_an_intact_seal`, `::test_the_local_collector_passes_the_bound_entries`).
   A module that a release withdrew (`withdrawn_modules`) fails K-12 by the rule of an unknown module, and a withdrawal in any
   list wins ([D-134](decisions.md#d-134); `tests/test_module_withdrawal.py`).
-- **K-13** (since 0.1.9, not counted in the verdict) judges the initrd's posture word only where K-11's words prove something
+- **K-13** (since 0.1.9, not counted in the verdict; its states decide six other checks, last sentence) judges the initrd's posture word only where K-11's words prove something
   (`pcr11_reading()` in `checks.py`: K-10 matched a `pins_deployment` initrd, K-6 passes, systemd's own reading holds
   `tgos.mode=protected`, PCR 11 is TPM-bound and its log replays), only in the place right after `enter-initrd`, and
   proves the IOMMU groups' types only with a deployment word measured after D-129's check (`posture.AFTER_LOCK`). The
   initrd measures the word only after that check ([D-180](decisions.md#d-180); `tests/test_posture.py`, for example
   `::test_k13_needs_k11s_preconditions`, `::test_a_posture_proves_the_lock_only_with_a_word_from_after_the_check`,
-  `::test_the_lock_words_after_the_posture_are_the_verifiers_list`).
+  `::test_the_lock_words_after_the_posture_are_the_verifiers_list`). K-2 to K-5, IO-1 and IO-2 take its states only after
+  the downgrades of this rule, and only while K-10 still passes ([D-219](decisions.md#d-219);
+  `tests/test_measured_state.py::test_a_word_that_rests_on_an_unverified_k10_decides_nothing`).
 - **Why:** [D-007](decisions.md#d-007);
   [R1](threat-model.md#r1--post-boot-pcr-8--pcr-14-append--mitigated-e-018-e-020-e-034-live-proofs-e-023-e-036),
   [threat model §4.3](threat-model.md#43-measured-boot-event-log); requirements EAC-4 and TGOS-LOG-1.
@@ -632,7 +639,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   start of 2026-12-14: [record](../evidence/physical/start-2026-12-14.txt); [known issues](known-issues.md)). VIRTUAL:
   N-08a (every forbidden action refused, kexec included), N-11 (the runtime IOMMU downgrade refused)
   ([report](../evidence/M6/tgos-dev-0.1.7/security-report.md)); a masked unit gives `not_met`
-  ([log](../evidence/M5/0.1.7/runtime-checks.txt), step a1, E-057). Needs physical: N-08a, which on the owner's PC may
+  ([log](../evidence/M5/0.1.7/runtime-checks.txt), step a1, E-057). Needs physical: N-08a, which on the development PC may
   run only right before a restart ([D-016](decisions.md#d-016)). Cannot be proven remotely: the drop is not measured.
   Since D-129, K-11's pass shows it (UNIT), and K-11 is not counted yet.
 - **If broken:** root, or a process from before the drop, switches an IOMMU group to an identity domain or lowers a sysctl
@@ -673,7 +680,9 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 
 - **Rule:** IO-1 passes only if the measured line asks for DMA remapping with translation, using only the allowlisted
   IOMMU spellings, the firmware measured no "DMA Protection Disabled" event into PCR 7, and the IOMMU groups translate
-  (read locally; remotely the attester's report can only add a failure). On protected boots no IOMMU group can be
+  (read locally; remotely the attester's report can only add a failure). Where the published initrd measured the IOMMUs
+  and their groups into PCR 11, that state decides too, whatever is reported ([D-219](decisions.md#d-219), E-476, for the
+  version after 0.1.10). On protected boots no IOMMU group can be
   switched to an identity domain after the start ([INV-13](#inv-13)).
 - **Details:** remotely, the handheld exemption comes only from the verifier's own policy (`EvalContext.treat_as_handheld`,
   a library option without a `tgos verifier` switch), never from the chassis type that the attester reports. An AMD
@@ -728,7 +737,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   moves only after each image was checked as a PC would check it. No private key is in the repository.
 - **Why:** [D-012](decisions.md#d-012); [threat model §4.6](threat-model.md#46-signing-anchors--supply-chain-a5),
   [R8](threat-model.md#r8--compromised-signing-key--open-by-nature); requirements TGOS-UPD-1, TGOS-KEY-1; the signing keys
-  are the owner's ([CLAUDE.md](../CLAUDE.md)).
+  are the maintainer's ([CONTRIBUTING.md](../CONTRIBUTING.md)).
 - **Enforced in:** `image/build/update-source.py`; `image/files/usr/libexec/tgos/tgos-update-rule` and
   `tgos-update-rule.service`; the drop-ins `10-tgos-policy.conf` in `image/files/usr/lib/systemd/system/`;
   `image/files/usr/share/polkit-1/rules.d/49-tgos-rpm-ostree.rules` and `image/build/polkit-check.py` (since 0.1.9);
@@ -790,6 +799,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   One exception since [D-230](decisions.md#d-230): when the base's own record of its boot loader is wrong, the build has bootupd
   write the two files `/usr/lib/bootupd/updates/EFI.json` and `BIOS.json` again. They hold version numbers and a date, no program
   and no key, and nothing measures them. Without that a PC never takes the base's newer GRUB.
+  At run time the kernel may write into the firmware too, since [D-250](decisions.md#d-250): only when it crashes after a passed health check, only its own
+  variables with the end of its log (`dump-type0-...`), and the next start deletes them. They are no part of the boot chain, and nothing reads them to start the PC.
 - **Why:** [D-002](decisions.md#d-002); [DEVELOPMENT.md section 0](../DEVELOPMENT.md#0-ground-rules-from-the-project-brief)
   (prefer existing distribution signing keys); requirements EAC-1, EAC-3, TGOS-KEY-1.
 - **Enforced in:** `image/build/build.sh` (`boot_path_digest` before and after: every file, folder and link with its mode and
@@ -887,7 +898,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   default of `tgos verifier`; E-251, `subject.ek_pseudonym_bound`). The verifier creates its state directory with mode 0700 and its two secret keys (signing and
   pseudonym) with mode 0600; about an existing signing key that others can read it only warns. Evidence is redacted
   before it is published in this repository; personal data that reached the public history earlier stays there until
-  the owner decides to rewrite it ([D-032](decisions.md#d-032)).
+  we decide to rewrite it ([D-032](decisions.md#d-032)).
   Since 0.1.9 ([D-181](decisions.md#d-181), E-379) the agent sends the firmware log without the data of the events that name
   the PC: GPT, boot entries, handoff tables and the other types of `tcg.PRIVATE_TYPES` in every PCR, and every type in
   PCR 1, 3, 5 and 6 whose data the parser does not bind to its digest. An image's device path keeps only the parts the
@@ -912,7 +923,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `--store-limit`, 1 GiB by default ([D-108](decisions.md#d-108)). Since 0.1.9 the evidence also carries the records of systemd's measurement log for
   PCR 11 only.
 - **Why:** [threat model §4.7](threat-model.md#47-privacy-a6); [protocol §12](attestation-protocol.md#12-privacy);
-  requirement TGOS-PRIV-1; the repository is public ([CLAUDE.md](../CLAUDE.md), [D-032](decisions.md#d-032)).
+  requirement TGOS-PRIV-1; the repository is public ([CONTRIBUTING.md](../CONTRIBUTING.md), [D-032](decisions.md#d-032)).
 - **Enforced in:** `src/tgos/verifier/service.py` `Verifier.ek_pseudonym`, `Verifier.__init__`, `_write_private`;
   `src/tgos/evidence.py` `verifier_url_problem`; `src/tgos/agent/agent.py` `_online_ek_certificate`, `listener_problem`,
   `firmware_log_to_send`, `ak_home`, `verifier_identity`; `src/tgos/eventlog/tcg.py` `without_private_data`; `src/tgos/verifier/service.py`

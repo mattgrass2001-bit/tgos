@@ -1,4 +1,4 @@
-"""Round 4b, verdict engineer: DV-R02, DV-R04, DV-R04b, DV-R05, DV-R08, P-MM, FF3-6 rest, FF3-8 rest, P-MUT and the DV-R01
+"""Round 4b: DV-R02, DV-R04, DV-R04b, DV-R05, DV-R08, P-MM, FF3-6 rest, FF3-8 rest, P-MUT and the DV-R01
 wording (evidence/fixes/round4b/lead-brief.md; findings and repros: evidence/fixes/round4/review-summary.md).
 
 Genuine data: tests/vectors/tgos-dev-protected (TGOS 0.1.1) and, review RV18-5, tests/vectors/tgos-0.1.8-protected (TGOS
@@ -168,7 +168,7 @@ def test_dv_r02_io1_fails_when_the_line_keeps_the_iommu_from_starting(word, why)
 
 
 def test_dv_r02_holds_whatever_the_boot_path_interface_provides(monkeypatch):
-    """The classification lives in measured.py (another owner): a reduced interface - no blocked_sysctls(), no
+    """The classification lives in measured.py: a reduced interface - no blocked_sysctls(), no
     security_initcalls, even no all() - must not open the hole again."""
     real = measured.ima_seal_params
 
@@ -336,7 +336,7 @@ def test_dv_r04b_bazzites_own_kernel_parameters_stay_clean():
              "reserve_mem=64K:4096:ramoops pcie_aspm.policy=performance pcie_aspm=off pcie_port_pm=off acpi=strict "
              "amdgpu.dcdebugmask=0x410 amdgpu.dcfeaturemask=0x402 bluetooth.disable_ertm=1 "
              "drm.edid_firmware=eDP-1:edid/aokzoea1ar07_edid.bin loglevel=0 modprobe.blacklist=iTCO_wdt "
-             "modprobe.blacklist=sp5100_tco module_blacklist=hid_sensor_hub nowatchdog pci=nommconf plymouth.use-simpledrm=0 "
+             "modprobe.blacklist=sp5100_tco modprobe.blacklist=hid_sensor_hub nowatchdog pci=nommconf plymouth.use-simpledrm=0 "
              "tsc=directsync video=eDP-1:panel_orientation=left_side_up").split()
     for mode in ("remote", "local"):
         _, c, v = cs.appraise(PROTECTED_ARGV + words, mode)
@@ -560,7 +560,7 @@ def test_ff3_8_sb2_discloses_them_even_if_the_warning_function_is_missing_or_fai
 
 # === DV-R01 wording: PM-2 checks drift, K-9 the baseline ===============================================================
 def test_dv_r01_pm2_pass_says_as_measured_and_points_to_k9():
-    """The lead's decision: a measured line that lowers TGOS's own sysctls is a truthful measurement (K-9 reports it,
+    """Decided: a measured line that lowers TGOS's own sysctls is a truthful measurement (K-9 reports it,
     informational). PM-2 must not read as if the values met TGOS's baseline."""
     lowered = PROTECTED_ARGV + ["sysctl.kernel.yama.ptrace_scope=0", "sysctl.kernel.kptr_restrict=0"]
     _, c, v = cs.appraise(lowered, "local", ptrace_scope=0, kptr_restrict=0)

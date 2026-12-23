@@ -1,0 +1,16 @@
+systemds-services-for-containers: cases KI-311. VIRTUAL. 2026-12-23 00:56:45Z, seed 1797987111, efc33c091648471474c686ec96d483f0f4869c22
++++ FAILED: a program without root reaches none of the 10 sockets: {'/run/systemd/io.systemd.Import': 'open', '/run/systemd/machine/io.systemd.Machine': 'open', '/run/systemd/io.systemd.MountFileSystem': 'open', '/run/systemd/io.systemd.NamespaceResource': 'open', '/run/systemd/io.systemd.StorageProvider/block': 'open', '/run/systemd/io.systemd.StorageProvider/fs': 'open', '/run/systemd/io.systemd.sysext': 'open', '/run/systemd/io.systemd.SysInstall': 'open', '/run/systemd/io.systemd.SysUpdate': 'open', '/run/ssh-unix-local/socket': 'open'}
++++ FAILED: and its tries started nothing: ['inactive', 'inactive', 'inactive', 'inactive'], then ['active', 'active', 'inactive', 'inactive']
++++ FAILED: nor org.freedesktop.machine1 on the system bus: a(ssso) 1 ".host" "host" "" "/org/freedesktop/machine1/machine/_2ehost"
++++ FAILED: nor org.freedesktop.import1 on the system bus: a(usssdo) 0
++++ FAILED: nor org.freedesktop.portable1 on the system bus: a(ssbtttso) 0
++++ FAILED: nor org.freedesktop.sysupdate1 on the system bus: a(sso) 0
+the bus starts a service that is asleep before it refuses the call; the service never sees it. Now: ['active', 'active', 'active', 'active']
++++ FAILED: 30 sockets of the running system are open to every program, and nobody has read sshd-unix-local.socket, systemd-importd.socket, systemd-machined.socket, systemd-mountfsd.socket, systemd-nsresourced.socket, systemd-storage-block.socket, systemd-storage-fs.socket, systemd-sysext.socket, systemd-sysinstall.socket, systemd-sysupdate.socket
++++ ok: names of accounts are found, and a container without root runs
++++ ok: root reaches all of them: {'/run/systemd/io.systemd.Import': 'open', '/run/systemd/machine/io.systemd.Machine': 'open', '/run/systemd/io.systemd.MountFileSystem': 'open', '/run/systemd/io.systemd.NamespaceResource': 'open', '/run/systemd/io.systemd.StorageProvider/block': 'open', '/run/systemd/io.systemd.StorageProvider/fs': 'open', '/run/systemd/io.systemd.sysext': 'open', '/run/systemd/io.systemd.SysInstall': 'open', '/run/systemd/io.systemd.SysUpdate': 'open', '/run/ssh-unix-local/socket': 'open'}
++++ ok: root is answered on the bus: {'org.freedesktop.machine1': 'a(ssso) 1 ".host" "host" "" "/org/freedesktop/machine1/machine/_2ehost"', 'org.freedesktop.import1': 'a(usssdo) 0', 'org.freedesktop.portable1': 'a(ssbtttso) 0', 'org.freedesktop.sysupdate1': 'a(sso) 0'}
++++ ok: root's tools for containers and images answer
++++ FAILED: with the owner's empty file and a restart that one is open, and no other: {'/run/systemd/io.systemd.Import': 'open', '/run/systemd/io.systemd.MountFileSystem': 'open', '/run/systemd/io.systemd.NamespaceResource': 'open', '/run/systemd/io.systemd.StorageProvider/block': 'open', '/run/systemd/io.systemd.StorageProvider/fs': 'open', '/run/systemd/io.systemd.sysext': 'open', '/run/systemd/io.systemd.SysInstall': 'open', '/run/systemd/io.systemd.SysUpdate': 'open', '/run/ssh-unix-local/socket': 'open'}
++++ ok: tgos status: exit 3
+RESULT: FAIL (5 checks passed, 8 failed)

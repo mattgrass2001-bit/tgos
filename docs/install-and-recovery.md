@@ -479,6 +479,9 @@ servers. Nothing is sent anywhere, but `tgos games --json` contains your game na
 games and Fortnite in Epic's launcher for Linux (PHYSICAL, E-431). The other launchers are unit-tested only, with files written by the tests, and
 **[UNTESTED]** on a PC.
 
+**A game that closes at its start.** From the version after 0.1.10, TGOS tells you why, as far as it can: [when something goes
+wrong](when-something-goes-wrong.md#a-game-closes-right-after-it-starts-and-says-nothing) (E-530, **[UNTESTED]** on a PC).
+
 **Remote attestation: players do not need it.** `sudo tgos attest --verifier URL --verifier-key KEY` talks to TGOS's
 development verifier, not to Epic's. Use an `https://` URL: plain `http://` is accepted only to the same machine, written
 as `127.0.0.1` or `[::1]`, when the verifier there runs as root, or with `--allow-insecure-http` (lab networks, or a
@@ -698,7 +701,8 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   restarts by itself and then stays with the one you can use; the next update is tried as usual (KI-227, E-356, UNIT). Such a version is also left after four
   starts in a row that do not get that far, but it is not put on the list, so updates can load it again. A PC with a single
   version, as after an installation, is not counted, because there is nothing to go back to. A kernel panic between the initramfs and that check restarts the PC
-  after 30 seconds by itself ([D-130](decisions.md#d-130); UNIT, **[UNTESTED]**). Up to 0.1.7,
+  after 30 seconds by itself ([D-130](decisions.md#d-130); UNIT, **[UNTESTED]**). In the version after 0.1.10 a crash later in the session restarts the PC too, after 10 seconds, and
+  is told after the login ([D-250](decisions.md#d-250), VIRTUAL, **[UNTESTED]** on a PC); it counts nothing against the version. Up to 0.1.7,
   after the automatic way back the updater loads the failing version again the next day: run `ujust tgos-updates hold` in the
   version that came back and restart. If the updater has already loaded the failing version again, hold names it and asks:
   answer yes there, because the version you run is the good one. **Since 0.1.8** (E-087: UNIT; in a lab VM on `dev`, case 8 of
@@ -972,7 +976,7 @@ afterwards). `hold` named both versions and asked; with the answer no it changed
 `:0.1.6`, and the plain `ujust tgos-updates` ended the hold. Bazzite's updater, started with a command, asked GitHub and
 found nothing new. The test gave its commands over ssh as root, not in the desktop. Afterwards, in the desktop of the
 virtual PC that was installed by hand from the delivered ISO, `hold`, its end and Bazzite's updater app were used with mouse
-and keyboard; the operator was the project's AI assistant, not a human tester
+and keyboard; this was automated input ([what that means](overview.md#method)), no human tester
 ([record](../evidence/M5/0.1.6/by-hand-public/README.md), E-056). `hold` and the plain `ujust tgos-updates` each showed the
 desktop's password window, which names the command. After the password, `hold` made the PC follow `:0.1.6`, and the plain
 helper made it follow `stable` again. The "Start update" button of the updater app needed no password; it asked GitHub and

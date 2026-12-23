@@ -52,7 +52,7 @@ its hands. A machine whose verdict is `met` (§9) is *configured and measured* t
 requirements; it is **not** "EAC-approved" — Epic's service makes its own decision
 ([research/R9 §G](../research/R9-attestation-prior-art.md)).
 
-### 1.2 Hard constraints (from the project owner)
+### 1.2 Hard constraints
 
 - Never circumvent, patch out, deceive or disable anti-cheat; never fabricate attestation; never hide
   virtualization from software.
@@ -188,7 +188,7 @@ Switching modes is **reboot-only**. There is no in-place transition into a prote
 - **kexec is disabled in protected mode** (`sysctl.kernel.kexec_load_disabled=1`), so a protected boot cannot
   hand off to another kernel without a fresh, measured boot.
 - **kexec in general mode cannot forge a protected measurement.** kexec does not reset the TPM PCRs: after a
-  `kexec` the PCRs (and the firmware event log) still describe the *original* boot
+  `kexec` the PCRs still describe the *original* boot, and so does the firmware event log, which a kernel since 7.3.8 no longer reads then
   ([research/R1 §2.8](../research/R1-eac-linux-v2.md), [research/R4 §F6](../research/R4-tpm-measured-boot.md)).
   So a user who kexecs from General into a "protected-looking" kernel still presents **General-mode PCR 8**,
   and the measured command line still lacks the protected tokens → the attestation correctly fails. This is one
@@ -198,7 +198,9 @@ Switching modes is **reboot-only**. There is no in-place transition into a prote
   `/proc/cmdline` with the measured `kernel_cmdline`. A difference (kexec or tampering after boot) fails the check. A
   match is reported as *unknown*, because the attester supplies `/proc/cmdline`: MB-3 can reveal a mismatch, never prove
   a match. It does not count in the verdict. After a kexec from General mode the verdict fails anyway, on the measured
-  General command line.
+  General command line. A kernel since 7.3.8 that was started by kexec ignores the event log of the PC's start (VIRTUAL,
+  E-502): the agent on it has nothing to send, and the local status fails without a measured line (MB-1, K-2, K-3, K-4).
+  A log saved before the kexec does not help, because PCR 8 still holds the General command line (N-09g).
 
 > A distinct path is a root attacker *appending* a forged `kernel_cmdline:` event to PCR 8 after a General-mode
 > boot. It is closed in four layers:
@@ -235,7 +237,7 @@ Switching modes is **reboot-only**. There is no in-place transition into a prote
   The two services also keep `/boot/efi/TGOS-KERNEL-KEY.cer` equal to the certificate in the image that starts next. A
   normal start measures four more commands in PCR 8; a start that opened the key screen ends in a restart and never
   reaches TGOS **[VERIFIED, virtual]** (E-072, [record](../evidence/fixes/real-pc/menu/README.md)). The key check and the
-  safer writing of the key file came after an independent prover and are UNIT only (E-076,
+  safer writing of the key file came after an independent test and are UNIT only (E-076,
   [record](../evidence/fixes/real-pc/menu/FIXES.md)). The automatic opening rests on Fedora's GRUB, which takes an entry's
   name as `fallback` ([known-issues.md](known-issues.md), KI-46).
 - On the TGOS image `tgos mode general --reboot` boots General once (K-3, K-4 and IO-1 then fail, PM-1 shows `general`),
@@ -252,7 +254,7 @@ flowchart TB
     POL1["policy engine<br/>(policy/*.py)"]
     DASH["security dashboard<br/>(GUI + root helper)"]
     AGENT["agent/agent.py<br/>(attester; tpm2-tools)"]
-    CLI["cli.py<br/>tgos status | attest | verifier |<br/>verify-result | mode | bootentries | games"]
+    CLI["cli.py<br/>tgos status | attest | verifier |<br/>verify-result | mode | bootentries | games | why"]
     COLL --> POL1 --> DASH
     COLL --> CLI
     AGENT --> CLI
@@ -283,6 +285,8 @@ flowchart TB
 | **Event-log core** — TCG crypto-agile parse, replay, data↔digest binding; IMA list and seal; since 0.1.9 systemd's PCR 11 records (`systemd_log.py`, UNIT) | [eventlog/*.py](../src/tgos/eventlog/) | **[VERIFIED]** E-006/E-008, E-023 |
 | **CLI** — `tgos status`, `attest`, `verifier`, `verify-result`, `mode`, `bootentries` | [cli.py](../src/tgos/cli.py) | **[VERIFIED, virtual]** (E-028, E-052, E-054) |
 | **`games`** — which installed games (Steam, and since 0.1.9 the launchers that `launchers.py` reads: Epic's for Linux, Heroic, Lutris, Bottles, GOG, itch and others, and the Windows launchers in Wine prefixes) are on the game list, and what their status means for a player, and what a game's publisher said about Secure Boot, a TPM or attestation (the dashboard puts this PC's checks next to it); the dashboard's Games page and the Windows pre-check use the same code | [games.py](../src/tgos/games.py), [launchers.py](../src/tgos/launchers.py) | UNIT; PHYSICAL on one PC for Steam and Epic's launcher (E-431) (E-100, [D-045](decisions.md#d-045); E-101, [D-046](decisions.md#d-046); E-108, [D-096](decisions.md#d-096); E-430, [D-200](decisions.md#d-200), [D-201](decisions.md#d-201)) |
+| **`why`** (for the version after 0.1.10) — why a game closed at its start: reads the logs of Steam, the Epic Games Launcher and Easy Anti-Cheat after the game's end, systemd's list of crashes and the last result of `tgos status`, and names one reason with its source; the watcher and the notice are user units; reports in the format `tgos-problem/1`, which the crash report of the PC shares ([D-255](decisions.md#d-255) to [D-257](decisions.md#d-257)) | [whygame.py](../src/tgos/whygame.py), [gamelogs.py](../src/tgos/gamelogs.py), [problems.py](../src/tgos/problems.py) | **[IMPLEMENTED]**: UNIT (E-530) |
+| **Crash report** (for the version after 0.1.10) — after greenboot's check: the kernel's store in the firmware and the restart after a panic, both or neither; at the next start: the dump becomes a report in the format `tgos-problem/1` below `/var/lib/tgos/problems`, and is deleted from the firmware; after the login: one notice ([D-250](decisions.md#d-250), [D-251](decisions.md#d-251)) | `image/files/usr/libexec/tgos/tgos-panic-restart-end`, `image/files/usr/libexec/tgos/tgos-crash-report`, [notice.py](../src/tgos/dashboard/notice.py) | **[IMPLEMENTED]**: VIRTUAL, UNIT (E-520) |
 | **Security dashboard** — GUI + root status helper | `src/tgos/dashboard/**`, `packaging/dashboard/**` | **[VERIFIED, virtual]**: its pages were rendered without a screen on the 0.1.7 image in both modes (E-057, pictures: [protected](../evidence/dashboard/screens/tgos-0.1.7-protected/), [General](../evidence/dashboard/screens/tgos-0.1.7-general/)); its two restart buttons were used by hand on 0.1.4 (E-051, [pictures](../evidence/M5/0.1.4/by-hand/README.md)) |
 | **`bootentries` / `mode`** — General-entry generator, mode switch | [mode.py](../src/tgos/mode.py), [bootentries.py](../src/tgos/bootentries.py) | **[VERIFIED, virtual]** on the TGOS image (E-028, E-051, E-052, E-054) |
 | **Protected-mode runtime units** — IOMMU domain-type lock, measured-sysctl re-apply, MOK hygiene check | `image/files/usr/libexec/tgos/*` | **[VERIFIED, virtual]** (E-022, E-028, E-029, E-052, E-054) |
@@ -292,7 +296,8 @@ On one physical PC the collectors, the agent, the verifier and the runtime units
 
 The verifier and dashboard run the **same** `policy/checks.py`, so local self-check and remote attestation agree
 on what each requirement means; only the *basis* differs. Locally the running system may confirm what was measured.
-Remotely such facts are attester-reported: they can add a failure, and a pass that uses them says so. The verifier is
+Remotely such facts are attester-reported: they can add a failure, and a pass that uses them says so. The states that
+TGOS's initrd measures into PCR 11 are not such facts ([D-219](decisions.md#d-219), for the version after 0.1.10). The verifier is
 pure Python (with the `cryptography` package) and needs no tpm2-tools, so an anti-cheat vendor can audit it (decision
 **D-004**, [research/R9 §I](../research/R9-attestation-prior-art.md)). With the policy, TPM and event-log modules it is
 about 10,900 lines since 0.1.9, comments included; most of that is policy. It is a development tool, not a public service: it
@@ -406,11 +411,11 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   the PC follow `tgos:0.1.6`, and, run again in the held version after a `bootc rollback`, it made the running version the
   next start; the plain helper ended the hold; and Bazzite's updater, started by hand (`uupd-manual.service`), asked
   `tgos:stable`, found nothing new, and its own `bootc upgrade` accepted the image under the rule. After that test, a second
-  session by hand on the system installed from the delivered ISO of 0.1.6 used `hold`, its end and the updater app's "Start update"
+  hands-on run on the system installed from the delivered ISO of 0.1.6 used `hold`, its end and the updater app's "Start update"
   in the desktop **[VERIFIED, virtual]** (E-056, [record](../evidence/M5/0.1.6/by-hand-public/README.md)). `hold` asked for
   the password in the desktop's password window and made the PC follow `tgos:0.1.6`; the plain helper asked the same way and
-  made it follow `tgos:stable` again. "Start update" needed no password; the updater's system part asked `tgos:stable` and
-  found nothing new, and the run ended with exit code 0. The operator was the project's AI assistant, not a human tester.
+  made it follow `tgos:stable` again. "Start update" needed no password; the updater's system part asked `tgos:stable` and found
+  nothing new, and the run ended with exit code 0. This was automated input ([what that means](overview.md#method)), no human tester.
   The test in which 0.1.7 came by itself ("Publication" below) ran the same steps on 0.1.7, as root over ssh
   **[VERIFIED, virtual]** (E-059, [log](../evidence/M5/0.1.7/github-update.txt)): `hold` named both versions and asked, and
   the answer no changed nothing; `hold` made the PC follow `tgos:0.1.7`, and in the held version after a `bootc rollback` it
@@ -472,7 +477,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   branch (`dev`, not part of 0.1.6 but of 0.1.7) adds a job that builds every push and publishes it signed but untested, under
   repositories of its own (`tgos-dev`, `tgos-nvidia-dev`). The key is the same; a signature names its repository, and
   `matchRepository` accepts it only there, so a PC that follows the tested versions does not accept a developer build
-  (DEVELOPMENT.md section 5a). Later on 2026-12-10 the project lead made the four packages public, and GitHub's manual run
+  (DEVELOPMENT.md section 5a). Later on 2026-12-10 the four packages were made public, and GitHub's manual run
   48566458043 checked both images like a PC (readable without a login, the digest that passed the release test, a signature
   accepted with the keys of 0.1.6) before it set `stable` to 0.1.6 ([record](../evidence/M4/0.1.6/github-publish.txt), last
   section). **The first real update from GitHub's registry then passed** **[VERIFIED, virtual]** (E-056,
@@ -516,7 +521,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   `sudo tgos status` said `met_on_virtual_tpm`, the update source is `ghcr.io/mattgrass2001-bit/tgos:stable`, and the installed
   image has the digest that GitHub signed **[VERIFIED, virtual]** (E-055, [record](../evidence/M5/0.1.6/by-hand/README.md)).
   The 0.1.7 ISO is built the same way ([artifacts](../evidence/M4/0.1.7/iso/artifacts.txt),
-  [finishing step](../evidence/M4/0.1.7/iso/iso-interactive-finish.txt)). The project lead installed it by hand on a physical
+  [finishing step](../evidence/M4/0.1.7/iso/iso-interactive-finish.txt)). A person installed it by hand on a physical
   PC, next to Windows, from a USB stick ([log](../evidence/physical/usb-stick-0.1.7.txt)). The first try stopped at an old
   Linux's GRUB file on the EFI partition that TGOS shares with Windows (E-062,
   [record](../evidence/physical/first-install-2026-12-10.md)); the fix, `image/installer/shared-efi.ks`, is not in the 0.1.7
@@ -532,7 +537,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   The lab installed the unattended variant of 0.1.7 without a person, in German and with the real MokManager step:
   `met_on_virtual_tpm` locally and remotely **[VERIFIED, virtual]** (E-057,
   [judgement](../evidence/M5/0.1.7/iso/judged-install.txt), [log](../evidence/M5/0.1.7/iso/tgos-iso-install.txt)). Both
-  hands-on sessions (0.1.5 and 0.1.6) were run by the project's AI assistant with mouse and keyboard, not by a human tester.
+  hands-on sessions (0.1.5 and 0.1.6) were automated input with mouse and keyboard, no human tester.
 - **Tested on 0.1.7** **[VERIFIED, virtual]** (E-057, [summary](../evidence/M5/0.1.7/summary.txt)), with the lab's own
   registry and key: signed update from 0.1.6, rollback and roll-forward, each boot attested `met_on_virtual_tpm`
   ([12 facts](../evidence/M5/0.1.7/judged-update.txt)); both bad images refused, by the 0.1.6 system before the update
@@ -549,7 +554,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   images and a test registry, not on a whole PC ([outputs](../evidence/fixes/updates/taken-back/), E-055; the test images have
   no `/usr/bin/true`, so rpm-ostree's last check ends with an error after the version is loaded). A PC that has already
   loaded a bad version starts it once. Both private keys are still on the development PC; the spare belongs offline, which
-  is the project lead's step ([threat-model.md](threat-model.md) §4.6 and R8 also say what a stolen key can do). The
+  is the maintainer's step ([threat-model.md](threat-model.md) §4.6 and R8 also say what a stolen key can do). The
   repository has been public since 2026-12-10. Its history holds no private key
   ([check](../evidence/M4/0.1.6/public-repository-check.txt)), but the signing key on GitHub is a repository secret that any
   workflow added by someone with push rights can read: an open item (DEVELOPMENT.md section 6). GitHub's protections for the
@@ -576,7 +581,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   ([D-135](decisions.md#d-135), [D-176](decisions.md#d-176), UNIT): `tgos-count-after-check.service` starts the count, and
   `tgos-failed-updates unfinalized` settles it at every start before greenboot's check, so that a power cut at any moment of the way
   back does not bring the broken version back. A kernel panic restarts the PC until the start's check has passed
-  ([D-130](decisions.md#d-130), UNIT). Since 0.1.8 (E-087,
+  ([D-130](decisions.md#d-130), VIRTUAL), and after it without being counted ([D-250](decisions.md#d-250), for the version after 0.1.10). Since 0.1.8 (E-087,
   [D-036](decisions.md#d-036)) `tgos-failed-updates` remembers a version that greenboot took back, so that the daily update does not
   load it again the next day; up to 0.1.7 it does (KI-55). A person who finds that a new version causes trouble runs `ujust tgos-updates
   back` (since 0.1.9, E-170, [D-085](decisions.md#d-085)) or uses the button on the dashboard's page Updates (since 0.1.9, E-310,
@@ -620,14 +625,17 @@ the project forbids.
 ### 8.1 The structural gap: no hypervisor-enforced kernel integrity on bare-metal Linux
 
 This is the one gap TGOS **cannot** close and must be honest about
-([research/R3 §5.2](../research/R3-windows-platform-security-and-maa.md), as of 2026-12-01):
+([research/R3 §5.2](../research/R3-windows-platform-security-and-maa.md), [survey](../evidence/kernel-layer/survey.md), as of 2026-12-23):
 
-- Mainline (7.4-rc5) has **no HVCI/VBS equivalent** for a self-hosting bare-metal kernel.
+- Mainline (7.4) has **no HVCI/VBS equivalent** for a self-hosting bare-metal kernel.
 - **Heki** (Hypervisor-Enforced Kernel Integrity) stalled at RFC v3 (2024), not merged.
-- **LVBS for Hyper-V guests** (Microsoft, RFC 2026-09-01) and **VBS/VSM on KVM "VM planes"** (RFC 2026-08) are
-  both **guest-only** and unmerged.
-- Conclusion: an HVCI-like guarantee would need TGOS to boot as a guest of a small, measured hypervisor it
-  cannot modify. **No upstream path exists; TGOS plans nothing on it for 2027.**
+- **LVBS for Hyper-V guests** (Microsoft, RFC 2026-09-01) and **VBS/VSM on KVM "VM planes"** (RFCs since 2026-08) are
+  **guest-only** and unmerged, and what is public of them does not seal a Linux guest's kernel today.
+- **pKVM for x86** runs under a bare-metal Linux, but it is out of tree, for Intel only, and leaves the host kernel's code writable.
+- Conclusion: an HVCI-like guarantee would need TGOS to boot on top of a small, measured hypervisor it
+  cannot modify. **No upstream path exists; TGOS waits for one and plans nothing on it for 2027**
+  ([D-285](decisions.md#d-285)). A trial in VMs shows what a simple layer stops and what it does not
+  ([record](../evidence/kernel-layer/README.md)).
 
 Consequence for the three-way split: a title whose anti-cheat *requires* HVCI (e.g. Riot Vanguard's Memory
 Integrity requirement, [research/R3 §1](../research/R3-windows-platform-security-and-maa.md)) is blocked on Linux
@@ -663,7 +671,8 @@ well. It does not change the verdict or the exit codes.
 All other checks (MB-3, SB-4, K-7, K-8, K-9, IO-2, CPU-1, PM-1, VIRT-1, and since 0.1.9 K-11, the deployment in PCR 11,
 [D-121](decisions.md#d-121), K-12, the kernel modules in IMA's list, [D-133](decisions.md#d-133), K-13, the security
 state the initrd measured, [D-180](decisions.md#d-180), and SB-5, the published fixes the boot path's GRUB build lacks,
-[D-183](decisions.md#d-183)) are informational.
+[D-183](decisions.md#d-183)) are informational. For the version after 0.1.10 the states behind K-13 also decide K-2 to K-5, IO-1
+and IO-2 ([D-219](decisions.md#d-219), E-476).
 
 | EAC req | TGOS checks | Basis | Status on the protected boot |
 |---|---|---|---|

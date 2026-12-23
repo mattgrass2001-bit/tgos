@@ -131,7 +131,7 @@ ASKS_NOBODY = "sha256:" + "0" * 64                                            # 
 
 
 # What skopeo says when it refuses differs from version to version (1.13, the version line of GitHub's machines, says "Signature for identity ghcr.io/ublue-os/aurora is not
-# accepted", later ones 'identity "ghcr.io/ublue-os/aurora" is not accepted'; prover of 0.1.8, F4). So only the refusal is checked: exit status 1, lab/bases.sh's own word that
+# accepted", later ones 'identity "ghcr.io/ublue-os/aurora" is not accepted'; tester of 0.1.8, F4). So only the refusal is checked: exit status 1, lab/bases.sh's own word that
 # skopeo refused, and nothing in the storage. A says only for the words of lab/bases.sh itself.
 @skopeo
 @pytest.mark.parametrize("image, ref, key_file, says", [
@@ -283,7 +283,7 @@ def udev_root(root: Path, **rules) -> Path:
     ('GOTO="nowhere"\nKERNEL=="uhid", MODE="0666"', "/dev/uhid"),                                                              # udev ignores a GOTO without its label
     ('KERNEL=="vhci", TAG+="uaccess"', "/dev/vhci"),
     ('KERNEL=="uinput", MODE="0666"', "/dev/uinput"),
-    ('SUBSYSTEM=="misc", KERNEL=="u*", MODE:="$env{RIGHTS}"', "/dev/uhid, /dev/uinput"),                                       # rights that cannot be read here
+    ('SUBSYSTEM=="misc", KERNEL=="u*", MODE:="$env{RIGHTS}"', "/dev/uhid, /dev/uinput, /dev/ublk-control"),                                       # rights that cannot be read here
     ('KERNEL=="hidraw*", MODE="0666"', "/dev/hidraw*"),
     ('SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", MODE="0664"', "/dev/hidraw*"),                                             # everybody may read
     ('SUBSYSTEM=="input", KERNEL=="event[0-9]*", MODE="0644"', "/dev/input/event*"),
@@ -295,8 +295,19 @@ def udev_root(root: Path, **rules) -> Path:
     ('SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_KEYBOARD}=="1", TAG+="uaccess"', "/dev/input/event*"),                # all keyboards
     ('SUBSYSTEM=="hidraw", ATTRS{idVendor}!="054c", TAG+="uaccess"', "/dev/hidraw*"),                                          # all makers but one
     ('ENV{ID_INPUT_JOYSTICK}=="1", GOTO="end"\nKERNEL=="event*", TAG+="uaccess"\nLABEL="end"', "/dev/input/event*"),          # all but game controllers
-    # to a group or a user: udev makes the mode 0660 when a group is given (prover of 0.1.8, F1). Who is in input or users on a PC was not shown
+    # to a group or a user: udev makes the mode 0660 when a group is given (tester of 0.1.8, F1). Who is in input or users on a PC was not shown
     ('KERNEL=="uhid", GROUP="input", MODE="0660"', "/dev/uhid"),
+    ('KERNEL=="vhba_ctl", MODE="0666"', "/dev/vhba_ctl"),                                                                    # a maker of whole disks (KI-263)
+    ('KERNEL=="loop-control", TAG+="uaccess"', "/dev/loop-control"),
+    *((f'KERNEL=="{n}", MODE="0666"', f"/dev/{n}") for n in ("ublk-control", "zloop-control", "nvme-fabrics")),
+    ('SUBSYSTEM=="vduse", KERNEL=="control", GROUP="kvm"', "/dev/vduse/control"),
+    ('KERNEL=="loop[0-9]*", SUBSYSTEM=="block", TAG+="uaccess"', "/dev/loop*"),                                                # a file of the program's own behind each of them
+    ('SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", MODE="0666"', "/dev/loop*"),
+    ('KERNEL=="i2c-[0-99]*", TAG+="uaccess"', "/dev/i2c-*"),                                                                  # OpenRGB's rule under another file name (KI-265)
+    ('SUBSYSTEM=="i2c-dev", GROUP="i2c", MODE="0660"', "/dev/i2c-*"),
+    ('SUBSYSTEM=="i2c-dev", ATTR{name}=="SMBus*", TAG+="uaccess"', "/dev/i2c-*"),                                            # a kind of bus is no product
+    ('KERNEL=="i2c-[0-9]*", ATTRS{name}=="SMBus*", TAG+="uaccess"', "/dev/i2c-*"),
+    ('SUBSYSTEM=="block", RUN+="/usr/bin/setfacl -m g:games:rw $devnode"', "/dev/loop*"),
     ('KERNEL=="uinput", MODE="0660", GROUP="input", TAG+="uaccess"', "/dev/uinput"),
     ('KERNEL=="uinput", GROUP="wheel"', "/dev/uinput"),
     ('KERNEL=="uhid", OWNER="$env{WHO}"', "/dev/uhid"),
@@ -341,6 +352,24 @@ def test_a_rule_that_runs_a_program_for_a_made_up_device_stops_the_build(tmp_pat
     assert all(re.match(r"usr/lib/udev/rules\.d/70-new\.rules:\d (gives away|runs a program)", f) for f in found), found
 
 
+def test_openrgbs_rule_for_the_buses_is_all_right_only_while_tgos_takes_them_back(tmp_path):
+    """KI-265: without 72-tgos-mainboard-bus.rules, or with one that takes nothing away, the entry in KNOWN would be false."""
+    d = tmp_path / "usr/lib/udev/rules.d"
+    d.mkdir(parents=True)
+    (d / "60-openrgb.rules").write_text('KERNEL=="i2c-[0-99]*", TAG+="uaccess"\n')
+    bus = lambda: [line for line in uc.check(tmp_path) if "60-openrgb.rules" in line]
+    assert len(bus()) == 1 and "gives away /dev/i2c-*" in bus()[0]
+    ours = (REPO / "image/files/usr/lib/udev/rules.d/72-tgos-mainboard-bus.rules").read_text()
+    (d / "72-tgos-mainboard-bus.rules").write_text(ours)
+    assert not bus()
+    (d / "72-tgos-mainboard-bus.rules").write_text(ours.replace('\nTAG-="uaccess"', '\n#TAG-="uaccess"'))
+    assert bus()
+    (d / "72-tgos-mainboard-bus.rules").write_text(ours)
+    (tmp_path / "etc/udev/rules.d").mkdir(parents=True)
+    (tmp_path / "etc/udev/rules.d/72-tgos-mainboard-bus.rules").symlink_to("/dev/null")                    # masked
+    assert bus()
+
+
 @linux
 @pytest.mark.parametrize("rule", [
     'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"',                                     # Steam Input: as in every Bazzite
@@ -363,6 +392,9 @@ def test_a_rule_that_runs_a_program_for_a_made_up_device_stops_the_build(tmp_pat
     'SUBSYSTEM=="leds", KERNEL=="*::RPM[1-5]", ATTRS{idVendor}=="046d", RUN+="/usr/bin/x"',                                    # a device from /dev/uinput has no USB parent
     'SUBSYSTEM=="input", RUN{builtin}+="kmod load hid-logitech-dd"',
     '# KERNEL=="uhid", MODE="0666"',
+    'SUBSYSTEM=="block", ENV{ID_CDROM}=="1", TAG+="uaccess"',                                                                  # a CD drive, not every loop device
+    'SUBSYSTEM=="block", RUN+="/usr/bin/mdadm --incremental $devnode"\nKERNEL=="loop[0-9]*", IMPORT{program}="/usr/bin/lvm pvscan $devnode"',      # they read the disk
+    'KERNEL=="nbd*", MODE="0666"',                                                                                            # the kernel asks for CAP_SYS_ADMIN itself
     # a property that an earlier rule sets for one maker's devices, or that holds a maker's number, still names certain products
     'SUBSYSTEM=="input", ATTRS{idVendor}=="046d", ENV{ID_FOO}="1"\nSUBSYSTEM=="input", KERNEL=="event*", ENV{ID_FOO}=="1", TAG+="uaccess"',
     'SUBSYSTEM=="input", ENV{ID_VID}="$attr{id/vendor}"\nSUBSYSTEM=="input", KERNEL=="event*", ENV{ID_VID}=="046d", TAG+="uaccess"',
@@ -395,7 +427,7 @@ RM = 'SUBSYSTEM=="input", ATTRS{idVendor}=="3434", ATTRS{idProduct}=="0a51", KER
 def test_a_program_that_only_removes_the_node_gives_nothing_away(tmp_path, rules, stops):
     """Removing a device's own node takes access away. The first build of 0.1.8 on GitHub stopped at hundreds of such rules of the base."""
     root = udev_root(tmp_path, **{"51_these_are_not_joysticks_rm": rules + "\n"})
-    (root / "usr/lib/udev/hwdb.d").mkdir(parents=True, exist_ok=True)                            # PROVER: a base has a hardware database; without one every property counts
+    (root / "usr/lib/udev/hwdb.d").mkdir(parents=True, exist_ok=True)                            # TESTER: a base has a hardware database; without one every property counts
     (root / "usr/lib/udev/hwdb.d/60-x.hwdb").write_text("evdev:name:x:*\n KEYBOARD_KEY_1=x\n")
     found = [f for f in uc.check(root) if " changes a property that 72-tgos-input-access.rules reads" not in f]      # (an import of ID_* may bring ID_INPUT_*: RI-4)
     assert bool(found) == stops and all("51-these-are-not-joysticks-rm.rules" in f for f in found), found
@@ -429,7 +461,7 @@ CAMERA = {"60-x.hwdb": "evdev:name:x:*\n KEYBOARD_KEY_1=x\n"}                   
 
 @linux
 @pytest.mark.parametrize("rules, hwdb", [
-    # attribute names that udev reads through to the parent, or fills in first (second prover of 0.1.8, F1 and E4)
+    # attribute names that udev reads through to the parent, or fills in first (second tester of 0.1.8, F1 and E4)
     ({"70-new": 'SUBSYSTEM=="input", KERNEL=="event*", ATTR{/device/id/bustype}=="0003", MODE="0666"'}, {}),
     ({"70-new": 'SUBSYSTEM=="input", KERNEL=="event*", ATTR{.//device/id/bustype}=="0003", MODE="0666"'}, {}),
     ({"70-new": 'KERNEL=="hidraw*", ATTR{//device/country}=="?*", MODE="0666"'}, {}),
@@ -453,7 +485,7 @@ CAMERA = {"60-x.hwdb": "evdev:name:x:*\n KEYBOARD_KEY_1=x\n"}                   
     ({"10-a": 'SUBSYSTEM=="input", ENV{WHICH}="DEVNAME"\nSUBSYSTEM=="input", IMPORT{parent}="$env{WHICH}"', "51-these-are-not-joysticks-rm": RM_JS}, CAMERA),
 ])
 def test_what_the_second_prover_found_stops_the_build(tmp_path, rules, hwdb):
-    """The second prover of 0.1.8 (2026-12-15) built these against the relaxations made after the first builds on GitHub; the real udev 255 acted on its forms (UNIT)."""
+    """The second tester of 0.1.8 (2026-12-15) built these against the relaxations made after the first builds on GitHub; the real udev 255 acted on its forms (UNIT)."""
     root = udev_root(tmp_path, **{k: v.rstrip("\n") + "\n" for k, v in rules.items()})
     for name, text in hwdb.items():
         (root / "usr/lib/udev/hwdb.d").mkdir(parents=True, exist_ok=True)
@@ -486,7 +518,7 @@ def test_only_the_printer_nodes_that_were_read_pass(tmp_path, lines, stops):
     (root / "usr/lib/tmpfiles.d").mkdir(parents=True)
     (root / "usr/lib/tmpfiles.d/cups-lp.conf").write_text(lines)
     assert bool(uc.check(root)) == stops, uc.check(root)
-    assert len(uc.KNOWN_LINES) == 4 and all(reason for reason in uc.KNOWN_LINES.values())
+    assert len(uc.KNOWN_LINES) == 9 and all(reason for reason in uc.KNOWN_LINES.values())
 
 
 @linux
@@ -514,7 +546,7 @@ def test_etc_and_tmpfiles_count_as_on_a_pc(tmp_path):
     assert [f.partition(": ")[0] for f in uc.check(root)] == ["usr/lib/tmpfiles.d/a.conf:2 gives away /dev/uhid", "usr/lib/tmpfiles.d/a.conf:3 gives away /dev/input/event*"]
 
 
-# The lines with which the prover of 0.1.8 tried udev-check.py, as "id|kind|line" (kind: udev, udevd, tmpfiles). The prover ran each with the real udevadm, systemd-udevd or
+# The lines with which the tester of 0.1.8 tried udev-check.py, as "id|kind|line" (kind: udev, udevd, tmpfiles). The tester ran each with the real udevadm, systemd-udevd or
 # systemd-tmpfiles of systemd 255 too (evidence/fixes/real-pc/base/prover/logs/cases-summary.txt): 30 of them opened /dev/uhid, /dev/uinput or input nodes that the check passed.
 PROVER_CASES = {line.split("|")[0]: line.split("|", 2)[1:] for f in ("cases.txt", "more.txt", "more2.txt")
                 for line in (REPO / "evidence/fixes/real-pc/base/prover/cases" / f).read_text().splitlines() if line and not line.startswith("#")}
@@ -524,7 +556,7 @@ PROVER_CASES = {line.split("|")[0]: line.split("|", 2)[1:] for f in ("cases.txt"
 @pytest.mark.parametrize("case", sorted(PROVER_CASES))
 def test_every_line_of_the_prover_stops_the_build(tmp_path, case):
     """Classes ([[:digit:]]), owner and group, every program, static nodes with "./" or "..", and tmpfiles paths with "//", "/./", braces, a folder above the node, a user or a
-    group. (T7, /dev/input/../uhid, systemd-tmpfiles 255 refused, and C7 and A6 changed nothing in the prover's run: they count anyway.)"""
+    group. (T7, /dev/input/../uhid, systemd-tmpfiles 255 refused, and C7 and A6 changed nothing in the tester's run: they count anyway.)"""
     kind, line = PROVER_CASES[case]
     if kind == "tmpfiles":
         root = udev_root(tmp_path)
@@ -542,7 +574,7 @@ def record_of_the_base(root: Path) -> Path:
     record = (REPO / "evidence/fixes/real-pc/base/wheel-package.txt").read_text().split("=================== the base of 0.1.7")[0]
     rules = root / "usr/lib/udev/rules.d"
     rules.mkdir(parents=True)
-    for ours in (TAKER, HORI_TAKER):                                            # (TGOS's own, which the base does not have)
+    for ours in (TAKER, HORI_TAKER, "usr/lib/udev/rules.d/72-tgos-mainboard-bus.rules", "usr/lib/udev/rules.d/72-tgos-vm-devices.rules"):    # (TGOS's own, which the base does not have)
         shutil.copy(FILES / ours, root / ours)
     for name, body in re.findall(r"^--- /usr/lib/udev/rules\.d/(\S+)\n(.*?)(?=^--- |^## )", record, re.M | re.S):
         (rules / name).write_text(body)
@@ -586,7 +618,8 @@ def test_tmpfiles_lines_for_other_devices_and_folders_pass(tmp_path):
     """systemd 262.2's own lines for /dev (static-nodes-permissions.conf), TGOS's dashboard, and a node made with root's rights."""
     root = udev_root(tmp_path)
     (root / "usr/lib/tmpfiles.d").mkdir(parents=True)
-    (root / "usr/lib/tmpfiles.d/a.conf").write_text("""# comment: z /dev/uhid 0666 - - -
+    shutil.copy(FILES / "usr/lib/tmpfiles.d/zz-tgos-vm-devices.conf", root / "usr/lib/tmpfiles.d")          # takes back what the line for vhost-net gives (D-260)
+    (root / "usr/lib/tmpfiles.d/static-nodes-permissions.conf").write_text("""# comment: z /dev/uhid 0666 - - -
 z /dev/snd/seq      0660 - audio -
 z /dev/loop-control 0660 - disk  -
 z /dev/net/tun      0666 - -     -
@@ -659,12 +692,15 @@ def test_a_hardware_database_that_sets_a_command_stops_the_build(tmp_path):
 @linux
 def test_every_rule_that_was_read_is_named_as_it_stands_there(tmp_path):
     """KNOWN holds the whole text of a rule. If a later base changes it, somebody has to read it again."""
-    assert len(uc.KNOWN) == 42 and {f for f, _ in uc.KNOWN} == {
+    assert len(uc.KNOWN) == 51 and {f for f, _ in uc.KNOWN} == {
         "50-udev-default.rules", "99-fanatec-wheel-perms.rules", "99-hori-wheel.rules", "60-steam-input.rules", "71-powera-gdu.rules", "71-seat.rules", "80-iio-sensor-proxy.rules",
         "80-libinput-device-groups.rules", "90-libinput-fuzz-override.rules", "99-input-remapper.rules", "70-logitech-trueforce.rules", "60-fido-id.rules", "99-systemd.rules",
         # read on 2026-12-15, from the first builds on GitHub
         "11-dm-lvm.rules", "95-dm-notify.rules", "70-uaccess.rules", "80-stelladaptor-joystick.rules", "90-dolphin-motion.rules", "99-fanatec.rules", "99-razer.rules",
         "80-gpu-reset.rules",
+        "60-openrgb.rules", "60-ddcutil-i2c.rules",                                                     # 2026-12-22: the I2C buses (KI-265)
+        "69-vhba.rules",                                                                                # 2026-12-22: its driver is closed (KI-263)
+        "72-tgos-vm-devices.rules",                                                                     # TGOS's own (KI-214)
         "72-tgos-input-access.rules"}                                                                   # TGOS's own (KI-83)
     assert all(reason for reason in uc.KNOWN.values())
     for n, (name, text) in enumerate(uc.KNOWN):
@@ -674,6 +710,8 @@ def test_every_rule_that_was_read_is_named_as_it_stands_there(tmp_path):
                 first += 'IMPORT{file}="/run/x"\n'
             root = udev_root(tmp_path / f"{n}-{expect}", **{"00_first": first})
             (root / "usr/lib/udev/rules.d" / name).write_text(change + "\n")
+            if (name, text) in uc.TAKEN_BACK:
+                shutil.copy(FILES / "usr/lib/udev/rules.d" / uc.TAKEN_BACK[name, text][0], root / "usr/lib/udev/rules.d")
             (root / "usr/lib/udev/hwdb.d").mkdir(parents=True, exist_ok=True)                          # as libgphoto2's: cameras by their interface class too
             (root / "usr/lib/udev/hwdb.d/20-camera.hwdb").write_text("usb:v*p*d*dc*dsc*dp*ic06isc01ip01*\n ID_GPHOTO2=1\n")
             found = [f for f in uc.check(root) if " changes a property that 72-tgos-input-access.rules reads" not in f]    # (00-first's import: RI-4)
@@ -684,7 +722,7 @@ def test_the_file_of_the_base_is_replaced_and_keeps_its_other_rule():
     text = (FILES / OURS).read_text()
     assert [line for line in text.splitlines() if line and line[0] != "#"] == ['KERNEL=="hidraw*", SUBSYSTEM=="hidraw", KERNELS=="0003:046D:C2DD.*", TAG+="uaccess", MODE="0660"']
     build = (REPO / "image/build/build.sh").read_text()
-    # both checks see the whole image: after TGOS's files and after the packaging hooks, which install a tmpfiles.d file and units (prover of 0.1.8, F3)
+    # both checks see the whole image: after TGOS's files and after the packaging hooks, which install a tmpfiles.d file and units (tester of 0.1.8, F3)
     assert build.index('install -m "$mode" "$CTX/image/files/$f"') < build.index('for inst in "$CTX"/packaging/*/install.sh; do') < build.index("\ndone\n", build.index(
         'for inst in "$CTX"/packaging/*/install.sh; do')) < build.index('python3 "$CTX/image/build/rollback-check.py"\n') < build.index(
         'python3 "$CTX/image/build/udev-check.py"\n') < build.index("# --- 8. self-checks")
@@ -744,7 +782,7 @@ def test_a_base_that_takes_protected_parameters_away_stops_the_build(tmp_path, f
     assert len(found) == 1 and says in found[0] and "KNOWN_WORDS" in found[0], found
 
 
-# The forms that the prover of 0.1.8 found rollback-check.py missing (evidence/fixes/real-pc/base/prover/ptests/test_prover_rollback.py, F2), and two more of the kind
+# The forms that the tester of 0.1.8 found rollback-check.py missing (evidence/fixes/real-pc/base/prover/ptests/test_prover_rollback.py, F2), and two more of the kind
 UNSET = "rpm-ostree kargs --delete=lockdown=integrity\n"
 
 

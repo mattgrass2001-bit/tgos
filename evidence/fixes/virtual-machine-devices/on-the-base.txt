@@ -1,0 +1,14 @@
+The step of image/build/build.sh and image/build/udev-check.py, run on 2026-12-22 with the programs of Bazzite 45.20261221 (unpacked, in a chroot, TGOS's files laid over it).
+systemd 262 (262.2-1.fc45)
+
+--- with the files as they are
+the step passes
+udev-check, lines about the two devices: 0
+
+--- with the file for systemd-tmpfiles under its first name, 60-tgos-vm-devices.conf
+systemd-tmpfiles gives the devices of virtual machines other rights than TGOS wants (660 for the group kvm, 36): vhost-net 666 36,vhost-vsock 666 36 (D-260)
+udev-check, lines about the two devices: 4
+udev-check: usr/lib/tmpfiles.d/60-tgos-vm-devices.conf:4 gives away /dev/vhost-net: z /dev/vhost-net 0660 - kvm -
+udev-check: usr/lib/tmpfiles.d/60-tgos-vm-devices.conf:5 gives away /dev/vhost-vsock: z /dev/vhost-vsock 0660 - kvm -
+udev-check: usr/lib/tmpfiles.d/static-nodes-permissions.conf:19 gives away /dev/vhost-net: z /dev/vhost-net 0666 - kvm -
+udev-check: usr/lib/tmpfiles.d/static-nodes-permissions.conf:20 gives away /dev/vhost-vsock: z /dev/vhost-vsock 0666 - kvm -

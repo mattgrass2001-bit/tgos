@@ -98,7 +98,7 @@ def test_the_image_date_is_the_later_of_the_base_and_the_floor(tmp_path, floor, 
 
 @posix
 def test_unset_the_build_command_is_the_one_without_the_floor(tmp_path):
-    """The release thread's condition: with the floor unset, the build is what it was before (shown against the old script and on GitHub in
+    """The release review's condition: with the floor unset, the build is what it was before (shown against the old script and on GitHub in
     E-176's record). Here: the podman build command is the same as with a floor that is not later than the base, and names the base's date."""
     r1, unset = build(tmp_path / "a", "")
     r2, earlier = build(tmp_path / "b", EARLIER)

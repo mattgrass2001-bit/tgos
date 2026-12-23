@@ -123,8 +123,9 @@ echo "$st_write / ${#problems[@]} problems"
 
 
 def test_every_shell_script_of_the_image_sets_its_own_language():
+    """Because each reads what other programs say. tgos-waydroid reads nothing and hands over to programs that speak to the person."""
     scripts = [p for p in sorted((FILES / "usr/libexec/tgos").iterdir())  # files only: a test run can leave a __pycache__ folder here
-               if p.is_file() and p.read_bytes().startswith((b"#!/usr/bin/bash", b"#!/bin/bash", b"#!/bin/sh"))]
+               if p.is_file() and p.name != "tgos-waydroid" and p.read_bytes().startswith((b"#!/usr/bin/bash", b"#!/bin/bash", b"#!/bin/sh"))]
     assert HARDENING in scripts
     for p in scripts:
         code = [line for line in p.read_text(encoding="utf-8").splitlines() if line.strip() and not line.startswith("#")]
@@ -182,7 +183,7 @@ def test_a_dead_linux_on_the_boot_partition_does_not_stop_the_installation_and_a
     (3 * 1024, "", 0, False), (30 * 1024 - 1, "", 0, False), (30 * 1024, "", 0, True), (62 * 1024, "", 0, True),
     (17 * 1024, "grubx64.efi", 14 * 1024, True), (17 * 1024, "fwupdx64.efi", 14 * 1024, False)])
 def test_a_boot_partition_without_room_stops_the_installation_before_it_is_touched(free_kb, there, there_kb, goes_on, tmp_path):
-    """The owner's edge case 3.2: bootupd copies TGOS's boot files at the very end and does not look whether they fit. Files of an earlier TGOS are written over, so their room counts; others stay."""
+    """Edge case 3.2 of the list for 1.0: bootupd copies TGOS's boot files at the very end and does not look whether they fit. Files of an earlier TGOS are written over, so their room counts; others stay."""
     ks = (REPO / "image/installer/shared-efi.ks").read_text(encoding="utf-8")
     script = ks[ks.index("\nset -eu\n"):ks.index("\n%end")].replace("/mnt/sysimage", str(tmp_path / "sys"))
     efi, b = tmp_path / "sys/boot/efi/EFI", tmp_path / "bin"

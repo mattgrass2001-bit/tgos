@@ -140,12 +140,6 @@ class Pc(edge.Vm):
             raise Failed("no installation")
         return done, log
 
-    def picture(self, name: str) -> None:
-        folder = edge.OUT / "pictures"
-        folder.mkdir(parents=True, exist_ok=True)
-        p = run(REPO / "lab/vm-display.py", self.name, "shot", folder / f"{name}.png", env={**os.environ, "LAB_ROOT": str(LAB)})
-        self.r.say(f"picture: {name}.png" if p.returncode == 0 else f"no picture: {p.stdout[-300:]}")
-
     def hand(self, *commands) -> None:
         run(REPO / "lab/vm-display.py", self.name, *commands, check=True, env={**os.environ, "LAB_ROOT": str(LAB)})
 
@@ -157,6 +151,9 @@ class Pc(edge.Vm):
         self.r.check(good and not failed and not again, f"{what}: the start is healthy" + (f" (failed: {failed}; again and again: {again})" if failed or again else ""))
         rc, text = self.ssh("sudo tgos status")
         self.r.check(rc == edge.MET_IN_A_VM, f"{what}: tgos status: exit {rc}" + ("" if rc == edge.MET_IN_A_VM else "\n" + text[-1500:]))
+
+        ranges = self.out("grep -hs ^$USER: /etc/subuid /etc/subgid").splitlines()                 # what a container without root (Podman, Distrobox) needs
+        self.r.check(len(ranges) == 2 and all(re.fullmatch(r"\S+:\d+:65536", line) for line in ranges), f"{what}: the account from the installer has user and group numbers for containers: {ranges}")
 
     def settled(self, what: str, extra: str = "", **env) -> None:
         """The first start and the one after it: Bazzite's hardware setup may restart the PC in the first one."""

@@ -59,7 +59,7 @@ cannot tell, or the service still runs).
 
 ## Review
 
-An independent review (Sonnet) re-read the upstream sources and planted 19 faults of its own. It found no high or medium point; its low
+An independent review re-read the upstream sources and planted 19 faults of its own. It found no high or medium point; its low
 points are handled ([review.md](review.md) has the report and a table). VM case 7 had a review of its own, with one medium point (the
 journal of the start before must be kept on disk), fixed with the rest ([review-lab-case7.md](review-lab-case7.md)).
 

@@ -19,7 +19,7 @@ A turn is MODE:ARM. MODE: `tearing` (the window asks KWin for tearing) or `vsync
   B  the whole card, set for the turn and put back after it (the fix D-206)
 Where the balloon runs: in the scope tgos-ki82-balloon in a slice of its own, tgosvramtest.slice, directly below the user's manager and beside app.slice and session.slice.
 The slice gets dmem.low = the whole card. Seen from there app.slice has the same and hands it down to its programs, so the balloon pushes none of them off the card;
-session.slice in setting A has none. That is the relation of a game with the focus to the desktop. (Inside app.slice the owner's other programs would be unprotected.)
+session.slice in setting A has none. That is the relation of a game with the focus to the desktop. (Inside app.slice the PC's other programs would be unprotected.)
 What it cannot prevent, in both settings: while the card is full, a program in app.slice that asks for more memory of the card may push out ANOTHER program of app.slice, because
 those two are not protected against each other. So the desktop has to be idle during a run, and each program's part is watched (see ALARM).
 
@@ -98,7 +98,7 @@ result.json, every field. Times named ..._monotonic are seconds of CLOCK_MONOTON
                         "the balloon's hold" (a sign that was written down only at the balloon's end begins nothing)
   memory                session and kwin, each {start_mib, least_mib, after_mib}: what session.slice and KWin held of the card at the balloon's start, at the least, and at the
                         end of the 3 s after it
-  app_slice_mib         {start, least, end}: the same three for app.slice, which holds the owner's programs
+  app_slice_mib         {start, least, end}: the same three for app.slice, which holds the PC's other programs
   times                 turn and balloon (null if not started), each {begin_monotonic, end_monotonic, begin_utc, end_utc}
   same_pids             {kwin_wayland, Xwayland}: true if the process ids at the turn's end are those of the RUN's start
   slice_gone            true if the cgroup folder of tgosvramtest.slice was gone after the turn
@@ -933,7 +933,7 @@ def turn(pc: Pc, n: int, mode: str, arm: str, folder: Path, o: argparse.Namespac
                     pass                                                      # starting the scope starts the slice too, and the loop below goes on trying
                 vramfull.comes_true(lambda: switch_on(pc), SLICE_WAIT)
                 if not covers(pc, low := pc.low(pc.app)):                     # looked at now, with the window up: the foreground booster changes these values
-                    raise CannotRun(f"dmem.low of app.slice is {low} and not the whole card: the balloon could push the owner's programs off the card")
+                    raise CannotRun(f"dmem.low of app.slice is {low} and not the whole card: the balloon could push the PC's other programs off the card")
                 start_sample, start_units = pc.sample(), app_units(pc)
                 if start_sample["app"] is None:
                     raise CannotRun("how much of the card app.slice holds cannot be read (dmem.current), so a program that is pushed off the card would not be seen")

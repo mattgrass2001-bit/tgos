@@ -1,0 +1,43 @@
+what-another-computer-reaches: cases KI-269. VIRTUAL. 2026-12-23 03:06:56Z, seed 1797995178, 3e862b82a083fa117d16d144d544a12ff7e3dbcd
++++ ok: the desktop is open
++++ ok: fwupd gets its new lists: …: 83.5%
+Downloading…: 85.1%
+Downloading…: 85.1%
+Downloading…: 86.0%
+Downloading…: 88.4%
+Downloading…: 89.2%
+Downloading…: 89.2%
+Downloading…: 90.8%
+Downloading…: 91.6%
+Downloading…: 91.6%
+Downloading…: 91.6%
+Downloading…: 94.1%
+Downloading…: 94.1%
+Downloading…: 94.1%
+Downloading…: 94.9%
+Downloading…: 95.7%
+Downloading…: 96.5%
+Downloading…: 97.3%
+Downloading…: 98.1%
+Downloading…: 98.9%
+Downloading…: 100.0%
+Downloading…: 100.0%
+Successfully downloaded new metadata:
+ • 6 devices are updatable
+ • 3 devices are supported in the enabled remotes (an update has been published)
+ended 0
+active
+inactive
+a program asks for Passim: Failed to get property DaemonVersion on interface org.freedesktop.Passim: Could not activate remote peer 'org.freedesktop.Passim': activation request failed: unit is masked
+waits for other computers: avahi-daemon: udp 5353
+waits for other computers: kdeconnectd: tcp 1716, udp 1716
+waits for other computers: sshd: tcp 22
+another computer reaches over TCP: sshd at 22, kdeconnectd at 1716
++++ ok: the way from there to the PC is open (the lab's own sshd answers): 22 open 1716 open
+the PC looks for a computer by its bare name: lab-other-pc: resolve call failed: No appropriate name servers or networks for name found
++++ ok: another computer hears a question for all, and none for that name (KI-315): asked for control, ended
+the PC looks for a computer by its bare name: lab-other-pc: resolve call failed: Name 'lab-other-pc' not found
++++ ok: with an empty file in /etc in the place of TGOS's the PC asks for it, so that the silence before was the setting's: asked for lab-other-pc, asked for lab-other-pc, asked for lab-other-pc, asked for lab-other-pc, asked for lab-other-pc, asked for lab-other-pc, asked for control, ended
++++ ok: nothing waits for other computers but avahi-daemon, NetworkManager, dhcpcd, chronyd, kdeconnectd, sshd
++++ ok: tgos status: exit 3
+RESULT: PASS (7 checks passed, 0 failed)

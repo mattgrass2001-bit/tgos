@@ -62,7 +62,7 @@ mcopy -s -i "${L}p1" "$W/efi/EFI" ::/ 2>/dev/null; mdir -i "${L}p1" ::/EFI/fedor
 cp "$PUB" "$W/lab.pub"; cp "$STORE/ca/ca.crt" "$W/"
 inside bash -euc '
 cd /run/w/mnt; D=$(ls -d ostree/deploy/default/deploy/*.0); V=ostree/deploy/default/var; E=$D/etc
-echo "tgos:x:1000:1000:TGOS lab:/var/home/tgos:/bin/bash" >>$E/passwd; echo "tgos:x:1000:" >>$E/group; echo "tgos:!::" >>$E/gshadow; echo "tgos:*:20000:0:99999:7:::" >>$E/shadow
+echo "tgos:x:1000:1000:TGOS lab:/var/home/tgos:/bin/bash" >>$E/passwd; echo "tgos:x:1000:" >>$E/group; echo "tgos:524288:65536" | tee -a $E/subuid >>$E/subgid; echo "tgos:!::" >>$E/gshadow; echo "tgos:*:20000:0:99999:7:::" >>$E/shadow
 if grep -q ^wheel: $E/group; then sed -i -E "s/^(wheel:.*:)(.*)$/\1\2,tgos/; s/:,tgos/:tgos/" $E/group; else echo "wheel:x:10:tgos" >>$E/group; fi
 echo "tgos ALL=(ALL) NOPASSWD: ALL" >$E/sudoers.d/90-tgos-lab; chmod 440 $E/sudoers.d/90-tgos-lab
 echo "PasswordAuthentication no" >$E/ssh/sshd_config.d/40-tgos-lab.conf

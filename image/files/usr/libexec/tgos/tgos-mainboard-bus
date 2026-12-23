@@ -1,0 +1,42 @@
+#!/usr/bin/bash
+# Who may use the mainboard's I2C and SMBus buses (72-tgos-mainboard-bus.rules, KI-265, D-237): `ujust tgos-mainboard-bus`.
+#
+#   status   say it
+#   on       every program of the person at the screen, as Bazzite has it: OpenRGB can light memory modules and mainboards
+#   off      root only
+#   first    tgos-mainboard-bus.service, once on each PC: "on" if OpenRGB is there, so that an update takes nobody's lights away
+set -euo pipefail
+umask 022
+export LC_ALL=C
+shopt -s nullglob nocaseglob
+allowed=/etc/tgos/programs-may-use-the-mainboard-bus
+asked=/var/lib/tgos/mainboard-bus-asked
+
+ask_udev() { udevadm trigger --action=change --subsystem-match=i2c-dev; }
+
+on() {
+  mkdir -p "${allowed%/*}"
+  printf '%s\n' "# $1" "# While this file is here, every program of the person at the screen can use the mainboard's I2C and SMBus buses. \`ujust tgos-mainboard-bus off\` removes it." >"$allowed"
+  ask_udev || echo "restart the PC to use it" >&2
+}
+
+case "${1:-status}" in
+  status)
+    if [[ -e $allowed ]]; then echo "on: every program of yours can use the mainboard's bus (memory modules, fans, lights), as OpenRGB needs it. Close it with: ujust tgos-mainboard-bus off"
+    else echo "off: only root can use the mainboard's bus (memory modules, fans, lights). OpenRGB needs: ujust tgos-mainboard-bus on"; fi ;;
+  on) on "Written by \`ujust tgos-mainboard-bus on\`."; echo "OpenRGB and every other program of yours can use the mainboard's bus now." ;;
+  off)
+    rm -f "$allowed"
+    nodes=(/dev/i2c-*)                             # udev gives access and never takes it back: that is done here, and then udev gives graphics cards theirs again
+    if { ((${#nodes[@]} == 0)) || setfacl -b "${nodes[@]}"; } && ask_udev; then
+      echo "Only root can use the mainboard's bus now. A program that already uses it keeps it until it ends."
+    else echo "Only root can use the mainboard's bus from the next start on."; fi ;;
+  first)
+    found=(/usr/bin/openrgb /var/lib/flatpak/app/org.openrgb.OpenRGB /var/home/*/.local/share/flatpak/app/org.openrgb.OpenRGB /var/home/*/Applications/*openrgb*.appimage
+           /var/home/*/.local/share/applications/*openrgb*.desktop /var/home/*/.config/autostart/*openrgb*.desktop /var/home/*/.config/*openrgb*)
+    for f in "${found[@]}"; do
+      if [[ -e $f ]]; then on "Written at the first start with this rule, because OpenRGB is on this PC."; break; fi
+    done
+    mkdir -p "${asked%/*}"; : >"$asked" ;;
+  *) echo "usage: tgos-mainboard-bus status|on|off|first" >&2; exit 2 ;;
+esac

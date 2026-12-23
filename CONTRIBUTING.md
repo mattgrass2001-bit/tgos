@@ -1,0 +1,128 @@
+# Working on TGOS
+
+This file is for everyone who works on the project, with or without automated tools. The repository is the only source of truth.
+No conversation, chat history or private note is needed, and none is to be trusted over what the repository says. What is not in
+the repository counts as not decided and not shown.
+
+**Read next:** [docs/status.md](docs/status.md) (where everything stands), then [docs/roadmap.md](docs/roadmap.md)
+(what to do next, with acceptance criteria). The [README](README.md) introduces TGOS to players, and [docs/overview.md](docs/overview.md) to developers and researchers.
+
+## What TGOS is
+
+A research prototype. It is a Linux gaming system built as a bootc image on top of Bazzite, plus Python tools in
+`src/tgos`: a TPM attestation agent, a development verifier, a policy engine and a dashboard. Its aim is to meet the
+platform requirements that anti-cheat vendors publish, first of all Epic's EAC Linux v2, and to meet them legitimately.
+The command `tgos` has the subcommands `status`, `attest`, `verifier`, `verify-result`, `mode`, `bootentries`,
+`games` and `why` (`src/tgos/cli.py`). Its verdict exit codes: `met` 0, `not_met` 1, error 2, `met_on_virtual_tpm` 3, no privilege 4,
+unauthenticated result 5.
+
+## Rules that are never broken
+
+1. **Never circumvent, patch out, deceive or disable an anti-cheat. Never fabricate attestation evidence, never
+   impersonate Windows, never hide virtualization.** If a goal can only be reached that way, it is not reached; write
+   down why. ([DEVELOPMENT.md section 0](DEVELOPMENT.md#0-ground-rules-from-the-project-brief))
+2. **Never overclaim.** Every result says whether it was seen on real hardware (PHYSICAL) or in a lab VM (VIRTUAL).
+   Nothing is done without linked evidence, and an instruction nobody has tried is marked **[UNTESTED]**. A virtual TPM
+   must never give `met`: remotely the TPM's endorsement certificate ensures it, locally only the detection of the VM
+   does (docs/known-issues.md, KI-42). The levels are defined in [docs/status.md](docs/status.md#verification-levels).
+3. **Keep the security invariants** in [docs/security-invariants.md](docs/security-invariants.md). A change that
+   weakens one needs a decision record ([docs/decisions.md](docs/decisions.md)) and a test.
+4. **The repository is public.** Never commit personal data: user names, home-directory paths, e-mail addresses,
+   serial numbers, MAC addresses, disk ids, a TPM's endorsement certificate, local account names, or details of a private
+   setup. (The project's GitHub account name is public: it is part of every installed system's update address.) Scan every diff before you push. For example:
+   `git diff origin/main... | grep -nE "/home/|/var/home|@[a-z0-9.-]+\.(com|org|net)|([0-9a-f]{2}:){5}|ata-|wwn-|BEGIN CERTIFICATE"`.
+   GitHub's push protection catches secrets, not personal data.
+5. **The development PC is a private PC in everyday use.** It runs TGOS next to Windows, and games with anti-cheat are played on
+   it. Never clear the TPM, never create persistent TPM handles, never cause a TPM lockout (Windows uses the same TPM). Never
+   touch the Windows partitions. Never restart the PC, and never close a program that you did not start: only the maintainer
+   restarts it, by hand or by starting the restart tests (`HANDOFF-restart-tests.md`). Never run a test that loads a refused
+   kernel module (N-08a) except right before a restart: the kernel keeps the module's name in its measurement list until then.
+   **Every command there that could hold more than about 200 MB runs through `tools/capped.sh`**, all work together stays within
+   8 GB, and nothing heavy starts while a game runs: on 2026-12-22 a script without a limit took 27 GB and froze a game
+   ([docs/build-and-test.md](docs/build-and-test.md#commands-on-the-pc-itself), KI-326).
+6. **Signing keys, accounts, money and anything sent in the project's name are the maintainer's.** No script and no AI tool reads,
+   copies or uses the update-signing keys, types a password, creates an account, buys anything, or files a report with another
+   project or a vendor. The one exception is the publishing workflow on GitHub, which holds a signing key as a secret. Throwaway
+   keys, passwords and accounts inside the lab are not meant. What has to be done by hand is listed in
+   [docs/roadmap.md](docs/roadmap.md#what-has-to-be-done-by-hand).
+
+## Where things are
+
+Each fact has one home. Link to it, and do not copy it.
+
+| Question | Home |
+|---|---|
+| Where does everything stand? What is proven, and how well? | [docs/status.md](docs/status.md) |
+| What comes next, and when is it done? | [docs/roadmap.md](docs/roadmap.md) |
+| What must hold before version 1.0: the edge cases, with the state of each, and the release criteria | [docs/release-criteria-1.0.md](docs/release-criteria-1.0.md) |
+| What is broken or unsolved? | [docs/known-issues.md](docs/known-issues.md) |
+| Why is it built this way? What was rejected (for example Keylime, D-004, and a signed UKI, D-019)? | [docs/decisions.md](docs/decisions.md) |
+| What must the code always keep true? | [docs/security-invariants.md](docs/security-invariants.md) |
+| How do I build, test, release and record results? | [docs/build-and-test.md](docs/build-and-test.md) |
+| How does it work? | [docs/architecture.md](docs/architecture.md), [docs/attestation-protocol.md](docs/attestation-protocol.md), [image/README.md](image/README.md) |
+| Risks, and the requirements behind every check | [docs/threat-model.md](docs/threat-model.md), [docs/requirements-matrix.md](docs/requirements-matrix.md) |
+| What each anti-cheat asks for, what TGOS gives, what is missing, and which work would move the most titles | [docs/anti-cheat-trust-gap.md](docs/anti-cheat-trust-gap.md) (a summary that links to the homes above) |
+| Which everyday annoyances of Linux gaming (keyboard pop-up, `gamemoderun`, shader stutter, Wi-Fi lag, ...) are fixed in the image, ranked, with the ones left | [docs/linux-annoyances.md](docs/linux-annoyances.md) |
+| How do I measure whether a change makes games faster, smoother or the system quicker to start, and keep the result as evidence? (No tuning change without a measurement.) | [docs/game-performance-measurement.md](docs/game-performance-measurement.md), the tool `bench/gameperf.py` |
+| Why a game closed: where the explanation (`tgos why`, the notice, the page Problems) gets its facts, and how sure each is | [evidence/why-game-quit/README.md](evidence/why-game-quit/README.md), decisions D-255 to D-257 |
+| What happened, experiment by experiment | [DEVELOPMENT.md](DEVELOPMENT.md) section 4 (rows E-001 onwards), section 5 (milestones) |
+| How a user installs, updates and recovers | [docs/install-and-recovery.md](docs/install-and-recovery.md) |
+| What a player does when something breaks (the short page) | [docs/when-something-goes-wrong.md](docs/when-something-goes-wrong.md) |
+| Which reports for other projects (Mesa, Xwayland, the kernel, board makers) are drafted, and what upstream already has | [docs/upstream/README.md](docs/upstream/README.md) (drafts, not filed; only the maintainer files one, rule 6) |
+| How to test on real hardware | [docs/physical-validation.md](docs/physical-validation.md) |
+| The project's brief | [docs/project-brief.md](docs/project-brief.md) (never edited) |
+
+The repository map is in the [technical overview](docs/overview.md#repository-map). The evidence is in [evidence/](evidence/README.md).
+
+## How work is done here
+
+- **Before you start:** run `git fetch`, then read docs/status.md and the open pull requests. A branch named `wip/...`
+  holds unfinished work, and its `HANDOFF-*.md` says what is left. Continue there instead of starting again.
+- **Branches:** a change to the image (`image/`, `src/`, `data/`, `packaging/`) lands on `dev` first. Every push to
+  `dev` builds both images on GitHub and publishes them as untested developer builds. `main` gets a new version only
+  after a release run in the lab and a tag. Documents, evidence and lab tools about a released version go to `main`
+  through a pull request. Details: [docs/build-and-test.md](docs/build-and-test.md).
+- **Save early.** A long run can stop without warning. That happened on 2026-12-11 and stopped half of the 0.1.8 work.
+  Commit unfinished work to a `wip/` branch and push it before and during long runs.
+- **Prove, then claim.** A change counts as done only when someone who did not write it has tried to break it: an independent
+  reviewer, or an independent tester who runs it. The project has worked this way since its first review rounds (DEVELOPMENT.md
+  section 5, milestone M3). Show that each new test fails on the old code.
+- **Record it.** Every experiment gets a row in DEVELOPMENT.md section 4. Since 2026-12-15 several lines of work run in parallel,
+  so the numbers of experiments (E-), decisions (D-) and known issues (KI-) come from blocks that are given out centrally, one to
+  each line of work. Take the next number of your own block, not the number after the last row. The rows are therefore not always
+  in order and may have gaps. E-071 to E-079 are the 0.1.8 work (released on 2026-12-15), and E-070 is reserved for
+  the first run of the restart tests on the real PC (`HANDOFF-restart-tests.md`). Without a block, ask for one, and never choose one yourself. Raw output goes under `evidence/`. A choice between alternatives gets a
+  record in docs/decisions.md. When a fact about the current state changes, update docs/status.md and search the
+  other documents for the old wording. Many of them repeat the current state, and E-069 had to change twelve documents.
+- **Tests and checks before every commit:** see [docs/build-and-test.md](docs/build-and-test.md). In short, from the
+  repository's root: `PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/` (pytest from a venv
+  outside the lab; the test that failed on the development PC, KI-20, is fixed since 0.1.8). The unit tests take
+  under a minute on the development PC and about two in the lab. The link check is
+  `python3 -I tools/linkcheck.py . <files>`; it exits with 1 when a link is broken and ends with "0 broken links" when none is.
+  `tests/test_linkcheck.py` checks the main documents (README, CONTRIBUTING.md, CLAUDE.md, DEVELOPMENT.md, SECURITY.md, the hand-off files, `docs/` and the
+  READMEs of `evidence/` and `image/`) in every run of the unit tests.
+- **Root and the lab:** the lab runs as root on the development PC, and only the maintainer starts it there (see docs/status.md).
+  Without root you can still read, write code and documents, and run the unit tests.
+
+## Writing style
+
+The documents use plain English with short, concrete sentences, exact names in backticks, and links to the evidence.
+They contain no marketing words. Say what was seen, where, and with which version. Say what was not shown, too.
+
+Write in the project's own voice, for a reader who knows nothing about how the work was organised:
+
+- **Use "we" or the passive:** "we measured", "decided on 2026-12-15". Do not write about "the owner", "the project lead" or "the
+  user" as a third person. Where a rule needs the role, it is "the maintainer". The PC is "the development PC".
+- **Leave out how the work was scheduled:** no agents, sessions, threads, coordinators or usage limits. Write "a second review
+  found". [The method](docs/overview.md#method) says once, for all documents, what a review is and that AI tools did most of them.
+- **Keep what a reader needs to judge a result:** its level, the version, the evidence, and what was not shown. Something that was
+  observed without a log stays "reported, not recorded"; it has no level and counts for nothing. A review inside the project is
+  not an outside audit. Input driven by software is not a human tester: write "automated input". Where style and rule 2
+  disagree, rule 2 wins.
+- **Never hide or deny the use of AI tools.** [NOTICE](NOTICE) and the method name it, and so do the `Co-Authored-By:` line of a
+  commit and a patch for a project whose rules ask for it. Text by an AI is not sent to a project whose rules forbid it
+  ([the rules](docs/upstream/README.md#what-each-project-says-about-ai)).
+- **Raw evidence is not rewritten.** Logs, signed files and files with a checksum stay as they are.
+- **The [README](README.md) is for people who have never used Linux.** Short sentences, everyday words, no record numbers. Rule 2
+  holds there too: it says in plain words what was seen on a real PC and what only in a virtual one. Detail goes into
+  [docs/overview.md](docs/overview.md) and the documents behind it.

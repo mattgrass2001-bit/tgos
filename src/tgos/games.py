@@ -234,7 +234,7 @@ def parse_vdf(text: str) -> dict:
     return stack[0]
 
 
-_CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2066-\u2069]")
+_CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]")
 
 
 def _short(text: str, limit: int = 60) -> str:
@@ -915,7 +915,7 @@ def advice(entry: dict, mode: str | None = None) -> Advice:
             text = "The publisher opened a Linux path for this game's anti-cheat; the game runs through Proton."
     elif kind == "pending" and isinstance(entry.get("steamos_only"), dict):
         # Launch options and Proton builds that name the system "SteamOS" exist. They tell the anti-cheat something false, so TGOS does not
-        # ship or recommend them, and this text does not mention them (CLAUDE.md, rule 1; D-150).
+        # ship or recommend them, and this text does not mention them (CONTRIBUTING.md, rule 1; D-150).
         return Advice(kind, STEAMOS_ONLY, f"On Linux, {ac} was seen to let this game run only on Valve's SteamOS (Steam Deck, Steam Machine). TGOS is not "
                                           "SteamOS and does not say it is; only the publisher can open the game for other Linux systems. "
                                           "Play it on Windows.")
@@ -953,8 +953,7 @@ def trust_meaning(kind: str, publisher: str, dashboard: bool = False) -> str:
                 f"which kernel modules were loaded), but no verifier of {who} is known to check a TGOS PC, so this changes nothing for the "
                 "game on Linux.")
     if kind == "required_on_windows":
-        return ("A requirement for Windows PCs. Even where a TGOS PC has the same, that does not open the game on Linux: TGOS's game list "
-                "records no Linux path of the game that asks for them.")
+        return "The publisher asks this of Windows PCs. As far as TGOS knows, a PC that meets it changes nothing for the game on Linux."
     if dashboard:
         return "The game's Linux path asks for this; the platform readiness above counts everything that TGOS checks for it."
     return "The game's Linux path asks for this; whether this PC meets it is shown by `ujust tgos-status`."

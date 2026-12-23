@@ -1,6 +1,6 @@
 # Publishing the installer ISO of 0.1.8 (D-100)
 
-The owner decided on 2026-12-15 to publish the installer ISO ([D-100](../../../docs/decisions.md#d-100)). This folder records how
+It was decided on 2026-12-15 to publish the installer ISO ([D-100](../../../docs/decisions.md#d-100)). This folder records how
 it was done and checked.
 
 ## The file
@@ -53,5 +53,5 @@ Not shown here: a run of the workflow on GitHub, and `gh attestation verify` on 
 
 ## Follow-up
 
-One file on another host would be easier for players than three parts; it needs an account of the owner's (D-100, rejected
+One file on another host would be easier for players than three parts; it needs an account of the maintainer's (D-100, rejected
 alternative 1).

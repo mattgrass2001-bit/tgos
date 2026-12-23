@@ -25,7 +25,7 @@ every entry there is a problem that users hit often enough for the maintainers t
 
 - No complaints were counted. The rank is a judgement from how often a problem shows up in those places, how badly it
   spoils a game session, and how small the fix is.
-- In that research, for items 1 to 13 only the base's documentation was read, not its files; for the DualSense and memory-pressure notes and items 14 and 16, Bazzite's build scripts, systemd's source and TGOS's own records of the base were read as well; for item 15 and the notes of round 4, the CachyOS script, Flatpak's source and manual, the Flathub pages of Heroic and Discord, Bazzite's own sysctl file, and TGOS's own records of this PC (E-125) were read as well; for section C (E-115), Bazzite's page, Fedora's `rawhide` policy source, the package source of the base's SELinux workaround and openSUSE's article; for the notes added in E-116 (item 1, the memory maps, the shutdown wait and section D), the package lists of the base of 0.1.8, Bazzite's `timeout.conf` and systemd v262's `50-default.conf`. Where this page says "the base does not do it", it means that
+- In that research, for items 1 to 13 only the base's documentation was read, not its files; for the DualSense and memory-pressure notes and items 14 and 16, Bazzite's build scripts, systemd's source and TGOS's own records of the base were read as well; for item 15 and the notes of round 4, the CachyOS script, Flatpak's source and manual, the Flathub pages of Heroic and Discord, Bazzite's own sysctl file, and TGOS's own records of the development PC (E-125) were read as well; for section C (E-115), Bazzite's page, Fedora's `rawhide` policy source, the package source of the base's SELinux workaround and openSUSE's article; for the notes added in E-116 (item 1, the memory maps, the shutdown wait and section D), the package lists of the base of 0.1.8, Bazzite's `timeout.conf` and systemd v262's `50-default.conf`. Where this page says "the base does not do it", it means that
   its documentation lists the fix as something the user must do. Each item gives a command that checks it on a running TGOS.
 - Problems that need a particular GPU, board or headset cannot be settled in a cloud container. They are listed below,
   under "Not done".
@@ -45,7 +45,7 @@ Impact is how many users meet it and how much it spoils a session. Effort is the
 | 5 | The PC's name changes while the session runs: with no static hostname NetworkManager renames it after DHCP, once or twice per start | Medium: broken sessions are possible, and no stable name on the network | One config file | In 0.1.8, UNIT: [5](#5-the-pcs-name-changes-during-a-session) |
 | 6 | A Bluetooth headset drops to the low-quality "call" sound when a game or an app opens a microphone | Medium | One small file, but a trade-off: opt-in | In 0.1.8, opt-in, UNIT: [6](#6-a-bluetooth-headset-drops-to-low-quality-sound) |
 | 7 | A game library on a Windows (NTFS) drive: Bazzite calls it unsupported, with compatibility problems or data loss | Medium: dual-boot users | A read-only check and a message | In 0.1.8, UNIT: [7](#7-games-on-a-windows-drive) |
-| 8 | Source engine games: missing sound and custom maps, from an SELinux denial (one post says `execheap`; that MP3 decoding is the cause was not shown) | Low to medium | An SELinux policy: touches a security boundary | Not done, decided: no module ([D-090](decisions.md#d-090), a working default that the owner can overrule): [C](#c-source-engine-games-and-selinux) |
+| 8 | Source engine games: missing sound and custom maps, from an SELinux denial (one post says `execheap`; that MP3 decoding is the cause was not shown) | Low to medium | An SELinux policy: touches a security boundary | Not done, decided: no module ([D-090](decisions.md#d-090), a working default, still to be confirmed): [C](#c-source-engine-games-and-selinux) |
 | 9 | Commands from guides that the image does not have (`prime-run` and others) | Low | Needs an NVIDIA laptop to check | Not done: [D](#d-other-commands-from-guides) |
 | 10 | Sound pops, crackles or starts late after a pause, because WirePlumber puts a sound device to sleep after 5 seconds (for the PC's own analog sound see 18) | Medium: some hardware, TVs in particular | One small file, a trade-off: opt-in | In 0.1.8, opt-in, UNIT: [10](#10-sound-that-pops-after-a-pause) |
 | 11 | The mouse cursor flickers or disappears on some graphics cards (Plasma) | Low to medium: depends on the card | One small file, may cost power: opt-in | In 0.1.8, opt-in, UNIT: [11](#11-a-cursor-that-flickers-or-disappears) |
@@ -130,8 +130,8 @@ These came up in the research and need nothing from TGOS. "Seen" means TGOS has 
 ## The five fixes
 
 Each fix is a file in `image/files/`, which the build installs as it is (`image/build/build.sh`, step 3). Each has its own
-test file, and each of its tests fails on the old image, which has no such file. The pull requests go to `dev` one at
-a time; the table above says which are in.
+test file, and each of its tests fails on the old image, which has no such file. The table above says which version
+has each of them.
 
 ### 1. The hold-a-key pop-up interrupts games
 
@@ -229,12 +229,12 @@ a time; the table above says which are in.
   mechanism, which this fix does not change. On KDE a name that changed while the system started once broke the login screen
   and X programs, because X authority entries are tied to the name
   ([Red Hat bug 1370222](https://bugzilla.redhat.com/show_bug.cgi?id=1370222), fixed in KDE's login manager in 2017).
-  On the owner's PC `hostnamectl` shows no static hostname, and the journal has NetworkManager setting the name "from
+  On the development PC `hostnamectl` shows no static hostname, and the journal has NetworkManager setting the name "from
   DHCPv4" and systemd-hostnamed taking it as the transient name, once or twice per start
   ([note](../evidence/physical/hostname-renaming-2026-12-15.md): PHYSICAL, relayed; the raw output stays out of this public
   repository because it holds the PC's names).
 - **When it helps.** Only if the PC has no static name. `hostnamectl` shows "Static hostname:" empty or unset in that case,
-  as on the owner's PC. If it shows a name, NetworkManager already leaves the PC alone ("If a valid static hostname is
+  as on the development PC. If it shows a name, NetworkManager already leaves the PC alone ("If a valid static hostname is
   set, NetworkManager will skip the update", NetworkManager.conf(5)), and the cause of a changing name is somewhere else.
 - **The fix.** `image/files/usr/lib/NetworkManager/conf.d/90-tgos-hostname.conf` sets `hostname-mode=none` in `[main]`:
   "NetworkManager will not manage the transient hostname and will never set it"
@@ -366,7 +366,7 @@ folder where games are kept. The helper is `image/files/usr/libexec/tgos/tgos-ga
   By the source of Wine and Proton (read, not tested), a crash in a Windows game's own code under Proton leaves **no** Linux core: Wine catches the signal and ends the process with an exit code;
   a core is written mainly for a crash on a thread that Wine did not make, such as a driver's own. So the big Proton games that this item worried about mostly do not reach systemd-coredump; native games do.
   systemd-coredump also keeps about 4 GiB of cores (plus the newest one) and deletes the oldest ones first (`coredump-vacuum.c`, systemd 262.1), so the storage that a second poster saw grow stays near that;
-  on the development PC the test's cores pushed eight older ones out, six of them the owner's.
+  on the development PC the test's cores pushed eight older ones out, six of them from the PC's everyday use.
 - **The change** (since 0.1.9). `/usr/lib/systemd/coredump.conf.d/90-tgos-core-size.conf` sets both values to 2 GiB, so that one crash copies, compresses and reads at most 2 GiB of the program's memory (and writes the compressed copy besides) instead of up to 32 GiB.
   Cost: **a cut core has no stacks.** The kernel writes the stacks last, so the cut takes them first: in a test with a small native program (a 400 MiB heap), gdb could not read the call chain from a core that was cut 0.1% short
   ([record](../evidence/fixes/memory-and-cores/cut-core-experiment.txt); native, not Proton, not run through systemd-coredump). A crash of a program over 2 GiB stays recorded (program, signal, time) but gets no stack trace. Cores of smaller programs are whole.
@@ -418,6 +418,9 @@ each program does was read in its sources, not run. [UNTESTED]
      receiver). For a device behind a receiver, name the device's own numbers, never the receiver's USB numbers (`ATTRS{idProduct}=="c539"`):
      those would also give back every keyboard paired with the same receiver.
   3. `sudo udevadm control --reload` and `sudo udevadm trigger --action=change --subsystem-match=hidraw`.
+- **OpenRGB and the lights of memory modules and mainboards** (the version after 0.1.10, [D-237](decisions.md#d-237), KI-265): these hang on a bus of the mainboard that the base gave
+  to every program, and on which a wrong write can break the PC. Only root uses it now. Whoever has used OpenRGB when that version arrives keeps the access; whoever installs it later runs
+  `ujust tgos-mainboard-bus on`. Lights of USB devices need nothing. [UNTESTED] on a PC.
 - **input-remapper** works for the person at the screen as before (TGOS's installer puts that person into `wheel`), but no longer for another
   account outside `wheel`: only root and `wheel` may call its service ([D-076](decisions.md#d-076), KI-84). [UNTESTED]
 - **Record:** [E-154](../evidence/input-devices-2026-12-15/README.md), with the independent review's fixes (section 9).
@@ -566,7 +569,7 @@ Mouse acceleration and push-to-talk are two things that people miss from Windows
 ### C. Source engine games and SELinux
 
 Bazzite's page tells people to build an SELinux policy module from the audit log, and warns that it can weaken security.
-A policy module changes a security boundary of TGOS, so it needed a decision record first: **no module is shipped** ([D-090](decisions.md#d-090), E-115, THEORETICAL; a working default that the owner has not answered and can overrule; open point [KI-120](known-issues.md)).
+A policy module changes a security boundary of TGOS, so it needed a decision record first: **no module is shipped** ([D-090](decisions.md#d-090), E-115, THEORETICAL; a working default, still to be confirmed; open point [KI-120](known-issues.md)).
 Everything below was read through a tool that summarises a page, so the words are the summary's, not the page's.
 
 - **The recipe.** The page names Left 4 Dead 2 and gives `ausearch -c 'hl2_linux' --raw | audit2allow -M my-hl2linux`, then `semodule -X 300 -i my-hl2linux.pp` ([page](https://docs.bazzite.gg/Gaming/Common_gaming_issues/)).
@@ -601,7 +604,7 @@ A `prime-run` would not have helped the people in those threads, and it could br
 ### Needs hardware or work upstream
 
 - Waking from sleep on particular NVIDIA, AMD and board combinations; one GPU's lost video output after the display sleeps
-  is owned by a separate thread.
+  is separate work.
 - HDR, and whether variable refresh rate works: they depend on KDE, Mesa and the driver, not on the image. That variable refresh rate (Adaptive sync,
   FreeSync) is **off** on a new monitor is KWin's choice since Plasma 6.3.6 and 6.4.0: it stores `Never` for every monitor it has not seen before (KWin
   MR 7682, for driver faults, blanking and brightness flicker; KDE bug 477016). TGOS keeps that. To turn it on: System Settings, Display & Monitor,
@@ -631,7 +634,7 @@ A `prime-run` would not have helped the people in those threads, and it could br
   **The values on the development PC (E-118, PHYSICAL, read only, [record](../evidence/physical/ki77-2026-12-16/README.md)):** `systemd-oomd` watches `system.slice` and every slice of the user's session and acts when a slice's
   full memory stall stays above 80 % for 20 s; it then kills one app's scope below that slice, the one whose memory is being reclaimed fastest (systemd's source, by the research). No unit kills on swap use (Fedora removed that in 2022;
   Fedora 46 puts it back for the user's `app.slice`). zram is 15.4 GiB (`min(ram / 2, 16384)` on 30.8 GiB of RAM), `vm.swappiness` is 10 from the tuned profile, and the journal holds no OOM kill of any kind since 2026-12-10.
-  A freeze at full memory was not provoked: that needs all of the RAM and most of the zram, the owner's rule keeps work on that PC under 8 GB, and `systemd-oomd` would choose among the owner's own programs.
+  A freeze at full memory was not provoked: that needs all of the RAM and most of the zram, our rule keeps work on that PC under 8 GB, and `systemd-oomd` would choose among the programs in everyday use there.
   The reports do not agree on a cause or a cure: more RAM, `earlyoom`, or a swap file with zswap helped some posters (forum thread 11911), and in thread 8318 (a handheld that restarted) none of the suggested changes was confirmed, while one poster reports four hours without a crash after going back to a Fedora 41 image; Fedora's own bug of an oomd that does not kill in time
   ([bug 2248071](https://bugzilla.redhat.com/show_bug.cgi?id=2248071)) was rejected as a Fedora 40 blocker and closed when Fedora 41 ended, and its upstream issue was open when that bug page was last updated (2024-05-10); a Fedora 44 user with 16 GB reports the same freeze with default zram
   ([thread](https://discussion.fedoraproject.org/t/serious-oom-problems-with-zram-installing-fedora-44-with-zswap/189385)). Adding `earlyoom` would put another program in the image, and no source shows that it works better; a threshold chosen without a PC that runs out of memory could kill games sooner. So **nothing was changed**.

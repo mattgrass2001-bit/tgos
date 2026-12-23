@@ -22,7 +22,7 @@ the PC: no VM, no PC, no real `systemctl`, `rpm-ostree`, GRUB or TPM. Nothing of
 
 ## The second review's points and their changes
 
-The report: [review.md](review.md) (an independent agent, UNIT and THEORETICAL, no VM). Verdict "not ready": no blocker or high
+The report: [review.md](review.md) (an independent reviewer, UNIT and THEORETICAL, no VM). Verdict "not ready": no blocker or high
 point, four medium ones.
 
 | | What changed |

@@ -20,6 +20,7 @@
 #   VERIFIER_STATE       state directory (default $LAB_ROOT/verifier)
 #   VERIFIER_MEMORY_MAX  MemoryMax (default 2G)
 #   VERIFIER_DATA        a copy of an image's /usr/lib/tgos/data, in place of this checkout's: only a developer build's own list names its initrd (K-10)
+#   VERIFIER_SRC         a copy of an image's /usr/lib/tgos/src, in place of this checkout's: the verifier of that version, next to this one's
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 PORT="${1:-8080}"
 UNIT="${VERIFIER_UNIT:-tgos-verifier}"
@@ -27,7 +28,7 @@ STATE="${VERIFIER_STATE:-$LAB_ROOT/verifier}"
 MEMORY_MAX="${VERIFIER_MEMORY_MAX:-2G}"
 systemctl stop "$UNIT.service" 2>/dev/null || true
 systemctl reset-failed "$UNIT.service" 2>/dev/null || true
-systemd-run --unit="$UNIT" --collect --property=WorkingDirectory="$REPO" --setenv=PYTHONPATH="$REPO/src" \
+systemd-run --unit="$UNIT" --collect --property=WorkingDirectory="$REPO" --setenv=PYTHONPATH="${VERIFIER_SRC:-$REPO/src}" \
   --property=MemoryMax="$MEMORY_MAX" --property=MemorySwapMax=0 \
   --property=Restart=on-failure --property=RestartSec=2 \
   python3 -m tgos verifier --host 127.0.0.1 --port "$PORT" --state "$STATE" \

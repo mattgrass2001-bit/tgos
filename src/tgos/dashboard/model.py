@@ -42,6 +42,7 @@ from ..policy import checks as policy_checks
 from ..status.dbxlist import LIST_DATE as DBX_LIST_DATE, X64 as DBX_X64
 from ..status.sbcerts import BY_ID as SB_CERT_IDS, DBX_KNOWN as SB_DBX_KNOWN, DBX_OPTIONAL_KNOWN as SB_DBX_OPTIONAL_KNOWN
 from ..status.sbcerts import dbx_line as sb_dbx_line, store_line as sb_store_line
+from . import plain
 from .actions import attest_command, mode_command, refresh_command
 
 MODEL_FORMAT = "tgos-dashboard-model/1"
@@ -125,8 +126,8 @@ SEVERITY = {"fail": 0, "unknown": 1, "warn": 2, "pass": 3, "n/a": 4}
 BASIS = {
     # raw basis -> (kind used for styling, badge label, explanation); explanations follow tgos.policy.checks
     "measured": ("measured", "MEASURED",
-                 "Derived from the TCG event log after it was bound to the TPM's PCR values (local PCR read, or a "
-                 "TPM-signed quote during remote attestation)."),
+                 "Derived from the measurement logs of this start (the firmware's, and the one of TGOS's first stage) after "
+                 "they were bound to the TPM's PCR values (local PCR read, or a TPM-signed quote during remote attestation)."),
     "tpm": ("tpm", "TPM",
             "Derived from TPM credentials: EK certificate chain, AK credential activation and the quote signature. "
             "Only remote attestation produces this basis."),
@@ -288,6 +289,11 @@ class CheckRow:
     requirement: str
     eac_v2: bool                  # counts in the 'EAC Linux v2 platform requirements' verdict (D-009: incl. K-6, PM-2, K-10)
     evidence: dict = field(default_factory=dict)
+    # Only the look and the words of a check that does not count (tgos.dashboard.plain, D-258); `status` stays the policy engine's.
+    shown: str = ""
+    shown_label: str = ""
+    plain_title: str = ""
+    plain: str = ""
 
 
 @dataclass
@@ -398,6 +404,8 @@ class AttestationView:
     mode_matches: bool | None = None
     platform: dict = field(default_factory=dict)
     platform_text: str = ""       # platform fields, attester-reported ones labelled as such
+    not_set_up: bool = False      # no verifier is configured and nothing is wrong with that (tgos.dashboard.plain, D-258)
+    explanation: str = ""         # plain words below the headline
     platform_virtual: bool | None = None   # from the result's VIRT-1: True only for WARN/FAIL (review L1)
     virtualization_text: str = ""
     checks: list[CheckRow] = field(default_factory=list)
@@ -702,7 +710,11 @@ def check_rows(checks, provenance: str, notices: list[Notice] | None = None,
             provenance=provenance, provenance_label=plabel, detail=_str(c.get("detail")),
             remediation=_str(c.get("remediation")), requirement=_str(c.get("requirement")),
             eac_v2=str(c["id"]) in gating,
-            evidence=c.get("evidence") if isinstance(c.get("evidence"), dict) else {}))
+            evidence=c.get("evidence") if isinstance(c.get("evidence"), dict) else {}, shown=status, shown_label=STATUS_LABEL[status]))
+    for r in rows:
+        words = plain.explain(r)
+        if words is not None:
+            r.plain_title, r.plain, r.shown, r.shown_label = words.title, words.text, words.shown, words.word
     return rows
 
 
@@ -846,10 +858,10 @@ def build_groups(rows: list[CheckRow]) -> list[Group]:
         members.sort(key=lambda r: ids.index(r.id))
         placed.update(r.id for r in members)
         if members:
-            groups.append(Group(gid, title, worst(r.status for r in members), members))
+            groups.append(Group(gid, title, worst(r.shown for r in members), members))
     other = [r for r in rows if r.id not in placed]
     if other:
-        groups.append(Group("other", "Other checks", worst(r.status for r in other), other))
+        groups.append(Group("other", "Other checks", worst(r.shown for r in other), other))
     return groups
 
 
@@ -911,10 +923,14 @@ def untrusted_attestation(inp: Inputs) -> str:
 def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: float | None = None) -> AttestationView:
     now = (time.time() if inp.now is None else inp.now) if now is None else now
     cfg = inp.config
+    not_set_up = not (cfg.verifier_url or cfg.verifier_public_key or cfg.problems)
     if signed is None:
         text = "No remote attestation result on this machine yet."
         if inp.attestation_error:
             text = f"Attestation result unreadable: {inp.attestation_error}"
+        elif not_set_up:
+            return AttestationView(False, False, "n/a", plain.NO_VERIFIER, "not-checked", "", path=inp.attestation_path,
+                                   last_run=inp.attest_run, not_set_up=True, explanation=plain.NO_VERIFIER_TEXT)
         return AttestationView(False, False, "unknown", text, "not-checked", "", path=inp.attestation_path,
                                last_run=inp.attest_run)
     untrusted = untrusted_attestation(inp)
@@ -960,6 +976,10 @@ def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: f
         return view
     if pinned is False:
         view.headline = "Signed by an untrusted key - the attestation result is ignored."
+        return view
+    if pinned is None and not_set_up:      # calm, and never like a pass: grey, and nothing of the result is shown (D-258)
+        view.status, view.headline, view.not_set_up = "n/a", plain.NO_VERIFIER, True
+        view.explanation = f"{plain.NO_VERIFIER_TEXT}\n\n{plain.OLD_RESULT}"
         return view
     if pinned is None:
         view.status = "warn"
@@ -1517,7 +1537,7 @@ def build_model(inp: Inputs) -> DashboardModel:
     if source.stale:
         notices.append(Notice("warning", f"Status snapshot may be out of date: {source.stale_reason} Use Refresh."))
     att = build_attestation(inp.attestation, inp, mode.current, meta, now)
-    att_tile = Tile("attestation", "Remote attestation", att.status, STATUS_LABEL[att.status], att.headline,
+    att_tile = Tile("attestation", "Remote attestation", att.status, "NOT SET UP" if att.not_set_up else STATUS_LABEL[att.status], att.headline,
                     att.freshness_text, [], [Badge("tpm", "TPM", BASIS["tpm"][2])] if att.usable else [], "verifier",
                     att.tpm_virtual)
     mode_tile = Tile("boot_mode", "Boot mode", mode.status if status else "unknown",

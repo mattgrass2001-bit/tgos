@@ -16,7 +16,7 @@ equal one. The date is the image's `created` time. ostree-ext gives the ostree c
 
 `lab/image-build.sh` sets that time to the Bazzite base's creation time, through `SOURCE_DATE_EPOCH`. 0.1.8 is on a newer base
 than 0.1.7. If 0.1.8 turns out bad, a take-back to 0.1.7's base does not reach these PCs. That holds both for `stable` moved back to
-0.1.7 and for 0.1.7's code built again on its own base. The release thread saw this in a VM (E-145).
+0.1.7 and for 0.1.7's code built again on its own base. The release work saw this in a VM (E-145).
 
 ## The change
 

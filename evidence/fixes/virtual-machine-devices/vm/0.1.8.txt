@@ -1,0 +1,19 @@
+what-programs-get-of-virtual-machines: cases KI-214. VIRTUAL. 2026-12-22 22:34:57Z, seed 1797978860, 7adf2dbea1df243f3f03f8b2742d59c82743ad09
++++ ok: the image as it is: loaded at the start ['vmw_vsock_virtio_transport', 'vmw_vsock_virtio_transport_common', 'vsock', 'vsock_loopback'], and taken out, as on a PC that is no virtual machine; left: [] 
++++ FAILED: the image as it is: not even systemd loads the way from the PC to itself
++++ FAILED: the image as it is: a program asks for a socket and for the two devices: ['a socket', 'open', 'open']
++++ FAILED: the image as it is: and the kernel loads nothing for it: ['vhost', 'vhost_iotlb', 'vhost_net', 'vhost_vsock', 'vmw_vsock_virtio_transport_common', 'vmw_vsock_vmci_transport', 'vsock', 'vsock_loopback']
++++ FAILED: the image as it is: who may open what: ['/dev/kvm 666 kvm', '/dev/vhost-net 666 kvm', '/dev/vhost-vsock 666 kvm']
++++ FAILED: the same after somebody ran systemd-tmpfiles once more: ['/dev/kvm 666 kvm', '/dev/vhost-net 666 kvm', '/dev/vhost-vsock 666 kvm']
++++ ok: the owner in the group kvm, with an empty file: loaded at the start ['vmw_vsock_virtio_transport', 'vmw_vsock_virtio_transport_common', 'vsock', 'vsock_loopback'], and taken out, as on a PC that is no virtual machine; left: [] 
++++ ok: with the owner's empty file a program gets a socket: a socket, ['vmw_vsock_virtio_transport_common', 'vmw_vsock_vmci_transport', 'vsock', 'vsock_loopback']
++++ ok: the owner opens both devices, and the kernel loads the drivers: ['open', 'open'], ['vhost', 'vhost_iotlb', 'vhost_net', 'vhost_vsock', 'vmw_vsock_virtio_transport_common', 'vmw_vsock_vmci_transport', 'vsock', 'vsock_loopback']
++++ FAILED: with the drivers there the devices stay closed to a program without the group: ['open', 'open'], ['/dev/kvm 666 kvm', '/dev/vhost-net 666 kvm', '/dev/vhost-vsock 666 kvm']
++++ ok: without the group and the file: loaded at the start ['vmw_vsock_virtio_transport', 'vmw_vsock_virtio_transport_common', 'vsock', 'vsock_loopback'], and taken out, as on a PC that is no virtual machine; left: [] 
++++ FAILED: without the group and the file: not even systemd loads the way from the PC to itself
++++ FAILED: without the group and the file: a program asks for a socket and for the two devices: ['a socket', 'open', 'open']
++++ FAILED: without the group and the file: and the kernel loads nothing for it: ['vhost', 'vhost_iotlb', 'vhost_net', 'vhost_vsock', 'vmw_vsock_virtio_transport_common', 'vmw_vsock_vmci_transport', 'vsock', 'vsock_loopback']
++++ FAILED: without the group and the file: who may open what: ['/dev/kvm 666 kvm', '/dev/vhost-net 666 kvm', '/dev/vhost-vsock 666 kvm']
+root opened /dev/vhost-vsock (open), as for a virtual machine that has a socket, and a program asks for one: a socket; loaded: ['vhost', 'vhost_iotlb', 'vhost_net', 'vhost_vsock', 'vmw_vsock_virtio_transport_common', 'vmw_vsock_vmci_transport', 'vsock', 'vsock_loopback']
++++ ok: tgos status: exit 3
+RESULT: FAIL (6 checks passed, 10 failed)

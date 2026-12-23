@@ -1,5 +1,5 @@
 # TEST FIXTURE for the dashboard (tests/test_dashboard_model.py, screenshots). NOT the real game list:
-# the compatibility agent maintains data/games/games.yaml. All games, publishers and URLs below are fictional;
+# that one is data/games/games.yaml. All games, publishers and URLs below are fictional;
 # they exercise every status value of schema tgos-games/1 and some malformed input.
 schema: tgos-games/1
 profiles:

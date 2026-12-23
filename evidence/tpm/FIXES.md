@@ -1,10 +1,10 @@
-# This PC's TPM and faulty TPM firmware: the prover's findings, the fixes and the sources (2026-12-15)
+# This PC's TPM and faulty TPM firmware: the independent test's findings, the fixes and the sources (2026-12-15)
 
 The change: `src/tgos/status/tpminfo.py` reads the TPM's maker and firmware version with one TPM2_GetCapability and names firmware
 that AMD, Activision or the Linux kernel call faulty. `tgos status` (text and `--json`), the dashboard's overview and
 `tools/check-windows-pc.py` show it. No check, verdict or exit code depends on it ([D-047](../../docs/decisions.md#d-047)).
 
-The prover's report is [prover/REPORT.md](prover/REPORT.md). It checked `2bfd1dd`. The prover did not write the code; the engineer who
+The tester's report is [prover/REPORT.md](prover/REPORT.md). It checked `2bfd1dd`. The tester did not write the code; the author who
 wrote it made the fixes. Every result here is **UNIT**: tests in a cloud container (a Docker container, Python 3.13), without a TPM,
 Windows or GTK. The TPM in the tests is a fake that answers as the TPM 2.0 Library says. The test log is [unit-tests.txt](unit-tests.txt).
 
@@ -18,7 +18,7 @@ Windows or GTK. The TPM in the tests is a fake that answers as the TPM 2.0 Libra
 | 6 Wording: a container was called a virtual machine; "measured by an older tgos" without any status; the pre-check doubled "not read", filed the virtual note under "TPM firmware" and ended with "Nothing found" after faulty-firmware lines | low | **Fixed** | A container's TPM is judged by its maker ("seen from a container"); "No status yet."; "not read: ..."; only firmware notes are "TPM firmware"; one sentence after them points to a BIOS update. The maker names stay the makers' own (comment says so) | `test_the_kind_of_tpm`, `test_the_windows_precheck_names_the_tpm_and_keeps_its_exit_status` |
 | 7 Mutants that survived: no `O_NONBLOCK` (now gone), a leaked descriptor, out-of-order answers with moreData, moreData after the last property | low | **Fixed** | New tests | `test_the_device_is_written_read_and_always_closed`, `test_out_of_order_answers_and_moredata_at_the_end_send_no_extra_command` |
 
-The tests after the prover, on the code it checked: 12 failed, 36 passed ([unit-tests.txt](unit-tests.txt)). The test of out-of-order
+The tests after the tester's report, on the code it checked: 12 failed, 36 passed ([unit-tests.txt](unit-tests.txt)). The test of out-of-order
 answers passes on the old code too: the code was right, the test was missing.
 
 ## Sources

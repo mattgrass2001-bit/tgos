@@ -1,0 +1,45 @@
+21 made-up honest PCs, the initrd's own script and the agent's own collector on the same /sys (review/b_honest.py),
+dev (1dd0c461) -> the new code (82fb3a86), 2026-12-22, UNIT. One line per PC and mode: verdict, then the statuses and bases that changed.
+
+Intel desktop | remote | met -> met | K-5 pass (measured+attester-reported) -> pass (measured); IO-1 pass (measured+attester-reported) -> pass (measured)
+Intel desktop | local | met -> met | nothing changed
+Intel, one identity NIC (honestly reported) | remote | not_met -> not_met | K-5 pass (measured+attester-reported) -> pass (measured); IO-1 fail (runtime) -> fail (measured)
+Intel, one identity NIC (honestly reported) | local | not_met -> not_met | IO-1 fail (runtime) -> fail (measured)
+Intel, VT-d off | remote | not_met -> not_met | K-5 pass (measured+attester-reported) -> pass (measured); IO-1 fail (runtime) -> fail (measured)
+Intel, VT-d off | local | not_met -> not_met | IO-1 fail (runtime) -> fail (measured)
+AMD desktop, IOMMU function and host bridge without a group | remote | met -> met | K-5 pass (measured+attester-reported) -> pass (measured); IO-1 pass (measured+attester-reported) -> pass (measured)
+AMD desktop, IOMMU function and host bridge without a group | local | met -> met | nothing changed
+AMD APU, 7.3 (GPU translated) | remote | met -> met | K-5 pass (measured+attester-reported) -> pass (measured); IO-1 pass (measured+attester-reported) -> pass (measured)
+AMD APU, 7.3 (GPU translated) | local | met -> met | nothing changed
+AMD APU, 7.4, card registered | remote | met -> met | K-5 pass (measured+attester-reported) -> pass (measured); IO-1 pass (measured+attester-reported) -> pass (measured)
+AMD APU, 7.4, card registered | local | met -> met | nothing changed
+AMD APU, 7.4, no driver in the initrd, amdgpu later | remote | met -> met | K-5 pass (measured+attester-reported) -> pass (measured)
+AMD APU, 7.4, no driver in the initrd, amdgpu later | local | met -> met | nothing changed
+AMD APU, 7.4, GPU shares its group with audio | remote | not_met -> not_met | K-5 pass (measured+attester-reported) -> pass (measured); IO-1 fail (runtime) -> fail (measured)
+AMD APU, 7.4, GPU shares its group with audio | local | not_met -> not_met | IO-1 fail (runtime) -> fail (measured)
+AMD APU, 7.4, GPU shares its group with audio and PSP | remote | not_met -> not_met | K-5 pass (measured+attester-reported) -> pass (measured)
+AMD APU, 7.4, GPU shares its group with audio and PSP | local | not_met -> not_met | nothing changed
+AMD APU, 7.4, sme CPU flag | remote | not_met -> not_met | K-5 pass (measured+attester-reported) -> pass (measured); IO-1 fail (runtime) -> fail (measured)
+AMD APU, 7.4, sme CPU flag | local | not_met -> not_met | IO-1 fail (runtime) -> fail (measured)
+AMD APU, 7.4, simple-framebuffer took it: other driver in the initrd, amdgpu later | remote | met -> not_met | K-5 pass (measured+attester-reported) -> pass (measured); IO-1 pass (measured+attester-reported) -> fail (measured)
+AMD APU, 7.4, simple-framebuffer took it: other driver in the initrd, amdgpu later | local | met -> not_met | IO-1 pass (measured+runtime) -> fail (measured)
+handheld (Van Gogh, 7.4) remote not exempt | remote | met -> met | K-5 pass (measured+attester-reported) -> pass (measured); IO-1 pass (measured+attester-reported) -> pass (measured)
+handheld (Van Gogh, 7.4) remote not exempt | local | met -> met | nothing changed
+handheld exempt by policy, IOMMU off | remote | met -> met | K-5 pass (measured+attester-reported) -> pass (measured)
+handheld exempt by policy, IOMMU off | local | met -> met | nothing changed
+handheld, IOMMU off, not exempt remotely | remote | not_met -> not_met | K-5 pass (measured+attester-reported) -> pass (measured); IO-1 fail (runtime) -> fail (measured)
+handheld, IOMMU off, not exempt remotely | local | met -> met | nothing changed
+Thunderbolt NIC without a group in the initrd | remote | met -> met | K-5 pass (measured+attester-reported) -> pass (measured)
+Thunderbolt NIC without a group in the initrd | local | met -> met | nothing changed
+VMD bridge children without a group | remote | met -> met | K-5 pass (measured+attester-reported) -> pass (measured)
+VMD bridge children without a group | local | met -> met | nothing changed
+NVMe behind VMD appears later | remote | met -> met | K-5 pass (measured+attester-reported) -> pass (measured); IO-1 pass (measured+attester-reported) -> pass (measured)
+NVMe behind VMD appears later | local | met -> met | nothing changed
+lazy flushing | remote | met -> met | K-5 pass (measured+attester-reported) -> pass (measured); IO-1 pass (measured+attester-reported) -> pass (measured); IO-2 pass (measured) -> warn (measured)
+lazy flushing | local | met -> met | IO-2 pass (measured) -> warn (measured)
+groups not there yet in the initrd (none), later there | remote | met -> not_met | K-5 pass (measured+attester-reported) -> pass (measured); IO-1 pass (measured+attester-reported) -> fail (measured)
+groups not there yet in the initrd (none), later there | local | met -> not_met | IO-1 pass (measured+runtime) -> fail (measured)
+a group of type unknown in the initrd, DMA later | remote | met -> met | K-5 pass (measured+attester-reported) -> pass (measured)
+a group of type unknown in the initrd, DMA later | local | met -> met | nothing changed
+VM without an IOMMU | remote | not_met -> not_met | K-5 pass (measured+attester-reported) -> pass (measured); IO-1 fail (runtime) -> fail (measured)
+VM without an IOMMU | local | not_met -> not_met | IO-1 fail (runtime) -> fail (measured)

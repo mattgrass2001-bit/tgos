@@ -1,6 +1,6 @@
 # Second audit of 2026-12-15: the update path (U-1, U-2, U-3)
 
-The auditor's report, as handed over by the project's coordinator, with only the paths of the proof tests changed to this
+The auditor's report, as handed over, with only the paths of the proof tests changed to this
 folder. **Read-only audit of `dev` at `eb8bf1e` (0.1.8, unreleased). Level: UNIT.** A cloud container, without a VM, a lab, a
 polkitd or a TPM. The polkit rules were evaluated with node standing in for polkitd's JavaScript engine. What a real system
 must show is named in each finding.

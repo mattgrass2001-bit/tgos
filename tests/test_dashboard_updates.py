@@ -98,10 +98,10 @@ def test_a_version_that_failed_here_is_skipped_already_and_nothing_is_left_to_do
 def test_a_loaded_update_is_named_and_a_restart_offered():
     no = {"possible": False, "why": "Restart the PC first."}
     v = seen(loaded={"version": "TGOS 0.1.10", "same": False, "follows": "x"}, back=no)
-    assert v.ready == "TGOS 0.1.10 is loaded. It is used from the next restart on." and not v.next_start
+    assert v.ready == "TGOS 0.1.10 is loaded. It is used after the next normal restart or shutdown." and not v.next_start
     assert v.restart == "TGOS 0.1.10 starts then." and (v.back, v.back_text) == ("none", "Restart the PC first.")
     v = seen(loaded={"version": "the same build as now", "same": True}, back=no)
-    assert v.ready == "A change of this version is loaded. It is used from the next restart on."
+    assert v.ready == "A change of this version is loaded. It is used after the next normal restart or shutdown."
     assert v.restart == "This version starts again then, with the change that is loaded."
     v = seen(next={"version": "x", "same": True}, back=no)
     assert v.next_start == "The next start runs this version with other packages, another address or other kernel parameters."
@@ -202,13 +202,13 @@ def test_every_page_of_the_window_can_be_opened_and_photographed_by_name():
     tree = ast.parse(APP)
     pages = next(ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == "PAGES")
     names = [name for name, _title, _icon in pages]
-    assert names == ["overview", "checks", "games", "updates", "attestation"]
-    assert dash_main.parse_args([]).pages.split(",") == [n for n in names if n != "updates"]      # what the release run counts
+    assert names == ["overview", "checks", "games", "updates", "problems", "attestation"]
+    assert dash_main.parse_args([]).pages.split(",") == [n for n in names if n not in ("updates", "problems")]      # what the release run counts
     assert [dash_main.parse_args(["--page", n]).page for n in names] == names and dash_main.parse_args([]).page is None
     with pytest.raises(SystemExit):
         dash_main.parse_args(["--page", "none-such"])
-    icon = next(i for name, _t, i in pages if name == "updates")
-    assert ET.parse(REPO / f"src/tgos/dashboard/icons/{icon}.svg").getroot().tag.endswith("svg")
+    for icon in [i for _n, _t, i in pages if i.startswith("tgos-")]:
+        assert ET.parse(REPO / f"src/tgos/dashboard/icons/{icon}.svg").getroot().tag.endswith("svg")
 
 
 def test_the_program_finds_the_systems_commands_and_not_the_users():

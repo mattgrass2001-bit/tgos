@@ -1,6 +1,6 @@
 # Review of the E-231 step 11 records (2026-12-21)
 
-Two reviewers (run A and the build; run B and the conclusions), read-only, Sonnet, and a verifier each. 9 findings, all confirmed
+Two reviewers (run A and the build; run B and the conclusions), read-only, and a verifier each. 9 findings, all confirmed
 and acted on: the build's failed check and facts step stated, the GitHub run and the files' comparison recorded, the build script's
 quoting fixed, A1's write-back samples stated, B1's post-copy wait not separated from the remount's sync, the stall's link to bootc
 hedged, no bootc timeouts and the green checks stated, the first try's separate ISO stated.

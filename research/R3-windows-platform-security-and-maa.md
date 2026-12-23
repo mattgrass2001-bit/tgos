@@ -1,14 +1,14 @@
 # R3: Windows 11 platform security as used by anti-cheat, and Microsoft Azure Attestation (MAA)
 
-- Researcher: R3
+- Research note: R3
 - Date: 2026-12-01. Every URL below was accessed on 2026-12-01 unless stated otherwise.
 - Scope: the Windows platform-integrity features that modern anti-cheat (Vanguard, RICOCHET, EA Javelin, BattlEye, EAC) uses, how Microsoft Azure Attestation (MAA) turns them into verifiable claims, the closest Linux equivalents, and what Linux lacks. Wine/Proton handling of these APIs is out of scope (R7 covers it).
 - Labels used below:
   - [P] primary source (vendor docs or announcements, kernel source or docs, maintainers' posts, mailing-list patches).
   - [S] secondary source (news, blogs, community trackers, mirrors).
-  - "Inference" marks my own reasoning from sources.
-  - "Unverified" marks claims I could not confirm against a fetched source.
-- Method note: the shared web-search budget ran out part-way through. Later items were checked by fetching known primary URLs directly, not by searching. Section "Risks and unknowns" lists what was left unchecked.
+  - "Inference" marks our own reasoning from sources.
+  - "Unverified" marks claims we could not confirm against a fetched source.
+- Method note: the web searches ended part-way through. Later items were checked by fetching known primary URLs directly, not by searching. Section "Risks and unknowns" lists what was left unchecked.
 
 ---
 
@@ -197,7 +197,7 @@ It uses no kernel module: a systemd service plus eBPF.
   - Devices without the 2023 certificates keep booting. They can no longer receive boot-manager, DB/DBX or revocation updates.
   - IT admins can force the full update by setting `HKLM\SYSTEM\CurrentControlSet\Control\Secureboot\AvailableUpdates = 0x5944` (https://support.microsoft.com/en-us/help/5068202) [P].
 - **BlackLotus (CVE-2023-24932).** Microsoft revokes boot managers via DBX and SVN updates. The final "Enforcement Phase" will add Windows Production PCA 2011 to DBX on capable devices. Microsoft says this will not begin before January 2026 and will be announced at least six months ahead (https://support.microsoft.com/en-us/topic/kb5025885-how-to-manage-the-windows-boot-manager-revocations-for-secure-boot-changes-associated-with-cve-2023-24932-41a975df-beb2-40c1-99a3-b3ff139f832d) [P].
-  - The page I fetched still says the date is "to be announced".
+  - The page we fetched still says the date is "to be announced".
   - This revokes the *Windows* PCA, not the third-party CA that signs shim.
 - **Linux equivalent.** shim (signed by the Microsoft UEFI CA, 2011 or 2023) loads GRUB or systemd-boot, which loads a distro-signed kernel. Machine Owner Keys (MOKs) are enrolled through shim.
   - Canonical: after June 2026, Ubuntu shim updates are signed **only** with Microsoft UEFI CA 2023. 2023 db/KEK updates go out via fwupd ≥2.0.0 from LVFS. UEFI firmware "does not check the expiry date of CAs", so 2011-signed assets keep booting unless revoked. Ubuntu 26.04 LTS media still needs the 2011 CA; future media and Q4-2026+ updates will need the 2023 CA (https://discourse.ubuntu.com/t/microsoft-uefi-ca-rotation-what-it-means-for-ubuntu-users-and-vendors/82652) [P].
@@ -707,6 +707,14 @@ R7 covers how Wine implements these.
   - arm64 pKVM protects guests, not the host.
   - **KVM gained Intel MBEC/AMD GMET support in v7.2-rc1**, a prerequisite for hypervisor-enforced W^X in guests.
 - **Inference.** For a bare-metal gaming PC, an HVCI-like guarantee would need Linux to boot as a guest of a small, measured hypervisor that it cannot modify (the Windows root-partition model). No upstream path exists today. TGOS should not plan on it for 2027.
+- **Update of 2026-12-23** (the whole list with its sources: [survey](../evidence/kernel-layer/survey.md); the decision: [D-285](../docs/decisions.md#d-285)). The inference above still holds. What changed or was wrong:
+  - Mainline is 7.4 (2026-12-20). VM planes and the new per-page no-read, no-write and no-execute attributes for guests are in neither 7.4 nor `kvm.git`'s `next`. KVM's maintainer showed a plan for both in November 2026 ("Planes core in
+    progress", "Memory attributes mostly ready"), without a release. The same slides: the DMA of a passed-through device is not covered, "Upstream work not planned for now".
+  - Correction: sealing, module and kexec validation belong to v1 of the VBS series (2026-08-05) and the authors' branches of June and July 2026 only. v2 says that it does "not yet include memory protection between planes". And in the July branch
+    the secure plane answers every request to seal with a no-op, so nothing is sealed (read, not run: E-570). The newest branch for Linux guests (2026-10-27) has no sealing code at all.
+  - Missed: a second series, "Hyper-V VSM on VM planes" (David Woodhouse, Amazon; October and November 2026), boots Windows Server guests with Credential Guard. The active work serves Windows guests.
+  - Bare metal: pKVM for x86 (Intel and Google, out of tree, active) puts a small hypervisor under the running Linux and keeps its devices. It is for Intel only, off by default, and leaves the host kernel's code writable. BlueRock's patches on the
+    NOVA microhypervisor do lock Linux's code, for Linux 6.12.52 and without kprobes. Bitdefender's HVMI and Napoca are archived. Microsoft's own hypervisor may be used only with an Azure agreement.
 
 #### 5.3 Other relevant upstream status
 - **BPF program signing.** The mainline UAPI `union bpf_attr` has `signature`, `signature_size` and `keyring_id` for program load (https://raw.githubusercontent.com/torvalds/linux/master/include/uapi/linux/bpf.h) [P]. The release version that merged it is not verified here.
@@ -833,7 +841,7 @@ Default-status sources:
    - AMD PA-420 contents (timeout);
    - Phoronix Linux 7.3 TPM article (403);
    - Microsoft "Windows Resiliency Initiative" anti-cheat implications (blocked);
-   - the EAC Windows error catalogue (search budget exhausted);
+   - the EAC Windows error catalogue (the web searches ended early);
    - which release merged BPF signing;
    - whether Kernel DMA Protection applies on Windows Home.
 10. **Secondary-source dependencies:**

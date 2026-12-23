@@ -15,13 +15,13 @@ The 89 closed modules had 548 records in 2026 and 121 in 2025. SCTP, `batman_adv
 
 | Module | Records 2026 / 2025 | Why it stays |
 |---|---|---|
-| `bluetooth`, `rfcomm`, `cfg80211`, `fuse`, `overlay`, `bridge`, `veth`, `tun`, `nf_tables`, `nf_conntrack`, `ppp_generic` | 210/26 to 5/3 | Controllers, headsets, Wi-Fi, AppImage, Flatpak, containers, the firewall, VPN and modems use them |
+| `bluetooth`, `rfcomm`, `cfg80211`, `fuse`, `overlay`, `bridge`, `veth`, `tun`, `nf_tables`, `nf_conntrack`, `ppp_generic` | 210/26 to 5/3 | Controllers, headsets, Wi-Fi, AppImage, Flatpak, containers, the firewall, VPN and modems use them. The firewall's rare kinds of rules are closed since [E-483](../firewall/README.md) |
 | `qrtr` | 11/0 | Wi-Fi 7 cards of Qualcomm (`ath12k`) and modems talk through it |
-| `wireguard`, `ovpn`, `l2tp_ppp`, `pppox`, `ip_vti`, `xfrm_interface`, `vrf` | 17/0 and fewer | VPNs |
+| `wireguard`, `ovpn`, `l2tp_ppp`, `pppox`, `vrf` | 17/0 and fewer | VPNs. `ip_vti`, `xfrm_interface` and the rest of IPsec stood here too; [E-482](../ipsec/README.md) closed them the same day |
 | `vxlan`, `macvlan`, `vsock`, `team` | 19/7 and fewer | Containers and virtual machines; `team` is the way left to join two network cards |
 | `can_raw` | 6/0 | Tools for cars and for steering wheel bases read raw frames |
 | `sch_fq_pie`, `sch_dualpi2` | 3/2, 4/0 | Players who tune the network's delay use them (`net.core.default_qdisc`), and L4S needs `dualpi2`. The first list closed both; the review showed the cost |
-| Helpers of the firewall for FTP, IRC, SIP, TFTP, PPTP and Windows' names | 9/0 and fewer | Old games, telephones and file shares |
+| Helpers of the firewall for FTP, IRC, TFTP, PPTP and Windows' names | 2/0 and fewer | Old games and file shares. SIP (9/0) stood here too; [E-483](../firewall/README.md) closed it the same day |
 | `ib_core` and what is above it (`rdma_rxe`, `siw`, `rpcrdma`, `irdma`) | 29/5 and fewer | Many names bring `ib_core`, and with it closed systemd would no longer load an RDMA card's parts. Making a software RDMA device needs root of the PC itself |
 | File systems (`cifs`, `ntfs`, `xfs`, `f2fs`, ...) | 165/39 and fewer | A program can bring the module, but without root it cannot mount one of these, so it does not reach their code. `kafs` is closed because it brings `rxrpc` |
 
@@ -36,7 +36,7 @@ The 89 closed modules had 548 records in 2026 and 121 in 2025. SCTP, `batman_adv
 
 ## The independent review
 
-A Claude session that had not seen the work read the lists, the check and the VM case with the sources of the kernel, kmod, systemd and NetworkManager, and tried the ways back.
+A reviewer who had not seen the work read the lists, the check and the VM case with the sources of the kernel, kmod, systemd and NetworkManager, and tried the ways back.
 It found nothing that breaks an ordinary game, and eleven points:
 
 | Point | What was wrong | What came of it |

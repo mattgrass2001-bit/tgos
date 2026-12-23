@@ -13,8 +13,8 @@ against the kernel sources in [research/R6](../research/R6-kernel-security.md).
 > the best possible result on a virtual TPM, from its local check and from remote attestation (DEVELOPMENT.md E-057, also
 > for a system installed from the unattended lab ISO, [judgement](../evidence/M5/0.1.7/iso/judged-install.txt)). A 0.1.5 system installed by hand from the delivered ISO gets it from
 > its local check (E-052). So does a 0.1.6 system installed by hand from the delivered ISO (E-055,
-> [record](../evidence/M5/0.1.6/by-hand/README.md)). Both times the operator was the project's AI assistant, not a human
-> tester. On the physical PC (Intel PTT) the project lead, a human, installed 0.1.7 by hand next to Windows. There the local check after the login
+> [record](../evidence/M5/0.1.6/by-hand/README.md)). Both times this was automated input ([what that means](overview.md#method)), no
+> human tester. On the physical PC (Intel PTT) a person installed 0.1.7 by hand next to Windows. There the local check after the login
 > gives `met`, and so does an attestation signed by the real TPM, with the verifier on the same PC (E-064, [record](../evidence/physical/first-start-2026-12-10.md)).
 > All other tests in this document, General mode and going back included, ran on virtual hardware only, unless the text names the physical PC.
 > The check is TGOS's own; Epic decides for itself.
@@ -46,7 +46,8 @@ own `CONFIG_LSM` list, with `lockdown` and `bpf` added if they are missing.
 | `sysctl.kernel.unprivileged_bpf_disabled=1` | TGOS **K-9** | Disables unprivileged `bpf()` irrevocably (hardening; no effect on root). | PCR 8 |
 | `sysctl.kernel.perf_event_paranoid=2` | TGOS **K-9** | Restricts unprivileged users to user-space measurements of their own tasks. | PCR 8 |
 | `systemd.import_credentials=no` | TGOS **K-6** (since 0.1.9) | systemd imports no system credentials: not from the SMBIOS type 11 OEM strings that firmware sets, not from qemu's fw_cfg, the initrd or the command line. Such credentials (`systemd.extra-unit.*`, `systemd.unit-dropin.*`) add units and drop-ins that the measured command line does not show ([KI-146](known-issues.md), [D-122](decisions.md#d-122)). K-6 counts a word that switches the import back on; the General entry imports as before. **[UNTESTED]** in a booted VM or on a real PC. | PCR 8 |
-| `ima_policy=critical_data` | TGOS **K-12** (since 0.1.9; shown, not counted) | IMA also records critical data: the kernel's version as entry 1 of its list and the digest of every module loaded from memory (`init_module`), so K-12 covers those modules and can say `pass` ([D-133](decisions.md#d-133)). The Secure Boot rules that record module files and kexec kernels stay. It also records SELinux's state and each device-mapper mapping's name and UUID (an encrypted volume's LUKS UUID, LVM names the owner chose, disks unlocked later), which go to a verifier with the IMA list ([threat model §4.7](threat-model.md#47-privacy-a6)). Nothing is appraised or refused. **[UNTESTED]**: no start with the word has run | PCR 8; its records go to PCR 10 |
+| `ima_policy=critical_data` | TGOS **K-12** (since 0.1.9; shown, not counted) | IMA also records critical data: the kernel's version as entry 1 of its list and the digest of every module loaded from memory (`init_module`), so K-12 covers those modules and can say `pass` ([D-133](decisions.md#d-133)). The Secure Boot rules that record module files and kexec kernels stay. It also records SELinux's state and each device-mapper mapping's name and UUID (an encrypted volume's LUKS UUID, LVM names that somebody chose, disks unlocked later), which go to a verifier with the IMA list ([threat model §4.7](threat-model.md#47-privacy-a6)). Nothing is appraised or refused. **[UNTESTED]**: no start with the word has run | PCR 8; its records go to PCR 10 |
+| `module_blacklist=ryzen_smu` | EAC-6 (hardening; the version after 0.1.10) | The kernel refuses this driver, for root too. It has a signature that the kernel trusts, and lets root write an AMD processor's registers, which the lockdown does not cover. The kernel keeps only the last `module_blacklist=` of its line, so a second one of your own would let this driver in again: use `modprobe.blacklist=` for others ([D-243](decisions.md#d-243)). | PCR 8 |
 | `tgos.mode=protected` | TGOS **PM-1** | Marks the boot entry so verifiers and the dashboard can identify a protected boot. It also starts the enforcement services of §2. | PCR 8 |
 
 The measured command line of an installed 0.1.7 system and the enforcement it produced (lockdown `[integrity]`,
@@ -151,6 +152,7 @@ behind `/usr` that was changed cannot be read, and a start that cannot run the s
 initramfs measures the mounted deployment into PCR 11. K-11 shows it and does not count ([D-121](decisions.md#d-121)).
 Before that word it measures the start's security state (lockdown, security modules, module signatures, kexec, the
 IOMMU groups), once no process holds `CAP_SYS_RAWIO`; K-13 shows it and does not count ([D-180](decisions.md#d-180)).
+For the version after 0.1.10 this state decides K-2 to K-5, IO-1 and IO-2, whatever the PC reports ([D-219](decisions.md#d-219)).
 General mode does not require fs-verity.
 
 ---
@@ -163,7 +165,7 @@ General mode does not require fs-verity.
 | **Install a DKMS / akmods module** | **The same in both modes.** With Secure Boot on, the kernel refuses unsigned modules and modules signed with a key that is not enrolled, in General mode too ([suite report](../evidence/M6/tgos-dev-0.1.7/security-report.md), N-08b). If you enroll your own key as a Machine Owner Key (MOK), the module loads, but SB-3 fails and the verdict is `NOT_MET` until the key is removed (N-07). | Prefer the modules that TGOS and Universal Blue already ship signed. Otherwise decide: your module, or a met verdict. Remove the key before you play (`mokutil --delete`, confirmed in MokManager). |
 | **VirtualBox** | Same as above: its `vboxdrv`/`vboxnetflt` modules are built and signed locally. | KVM/virt-manager, which uses modules of the kernel itself. |
 | **GPU passthrough to a VM** (VFIO) | **[UNTESTED]**. `iommu=pt`, which many guides add, makes the verdict fail (IO-1, K-6). `vfio-pci.ids=` alone gives a warning that does not count. | Leave out `iommu=pt`, or use **General mode**. |
-| **kdump crash dumps / kexec fast-reboot** | **Unavailable** (kexec disabled). | General mode. |
+| **kdump crash dumps / kexec fast-reboot** | **Unavailable** (kexec disabled). | General mode. After a kexec `tgos status` says `not_met`, and since 0.1.10 (Linux 7.3.9) it names the missing measurement log; a full restart ends that (KI-282). |
 | **Hibernate (suspend-to-disk)** | **Unavailable** (lockdown). Suspend-to-RAM is not blocked. | Suspend. **Do not hibernate in General mode either:** General is used for one start only, so the PC comes back in protected mode, which refuses the saved session, and unsaved work is lost. It needs a swap partition, which a normal installation does not have. |
 | **Read SMART data of a SATA disk, use `hdparm`** | **Not while the PC runs**: udisks logs "SGIO v3 ioctl failed: Operation not permitted" every 10 minutes, and smartd skips the disk (PHYSICAL, E-121). KDE's disk health warnings need the same access (not seen). Since 0.1.8, `tgos-disk-health` reads the health of every SATA disk that the kernel's ATA layer drives (not USB) once at each start, before the lock (since 0.1.9, D-129, in the initramfs, which takes the capability before udev), writes `/run/tgos-disk-health/disk-health.json` and shows a desktop warning for a disk that is failing or suspect (D-056; the read seen at nine starts of the development PC with 0.1.8, PHYSICAL, E-340; the warning on a real PC, and the initramfs's read of 0.1.9, are **[UNTESTED]**). `hdparm` not tested. | Look at the warning, or `cat /run/tgos-disk-health/disk-health.json` **[UNTESTED]**; for a full `smartctl` report, General mode **[UNTESTED]**. |
 | **Attach a debugger to a program that already runs** | Refused for a normal user (`ptrace_scope=1`). | Start the program from the debugger, or attach as root. |
@@ -345,7 +347,7 @@ enrolled as MOKs and are not in the boot chain. A fresh 0.1.7 installation has t
    Afterwards `hold` and its end were tried by hand again in the desktop of the 0.1.6 VM above, now with the public packages.
    Each time the desktop's password window named the `bootc switch` command. After the password, `hold` queued
    `ghcr.io/mattgrass2001-bit/tgos:0.1.6` for the next start; `ujust tgos-updates` ended the hold and queued `stable` again
-   (E-056, [record](../evidence/M5/0.1.6/by-hand-public/README.md); the operator was again the project's AI assistant, not a
+   (E-056, [record](../evidence/M5/0.1.6/by-hand-public/README.md); again automated input, no
    human tester). That VM had only 0.1.6, so this was not the case of this step either. Since 11:23 CST on 2026-12-10
    `stable` is 0.1.7. Then, in a VM, a 0.1.6 installed from its lab ISO found 0.1.7 on GitHub by itself: only its daily
    update service ran, with no `bootc switch` and no helper, and loaded 0.1.7 under the signature rule. After a restart 0.1.7
@@ -373,7 +375,8 @@ emergency shell, E-204, VIRTUAL, [record](../evidence/fixes/count-starts/vm-e204
 Also since 0.1.9, so that a version that ran well and then stops at every start is left too ([D-135](decisions.md#d-135),
 [D-176](decisions.md#d-176), UNIT): once a start's check has passed, the same count begins for the running version, also when the
 session then ends with a power cut. After four starts that stop before the check, the previous version returns and becomes the default. A kernel panic restarts the PC
-after 30 s until the check has passed ([D-130](decisions.md#d-130), UNIT, **[UNTESTED]** in a VM), and a protected start
+after 30 s until the check has passed ([D-130](decisions.md#d-130), VIRTUAL), and after 10 s from then on, at most three times without a shutdown in between
+([D-250](decisions.md#d-250), for the version after 0.1.10, VIRTUAL; not counted). A protected start
 that cannot check or measure the system's files restarts too ([D-115](decisions.md#d-115), UNIT), so these starts are
 counted.
 

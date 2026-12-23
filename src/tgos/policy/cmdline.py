@@ -733,7 +733,7 @@ def iommu_prevented(cmd: KernelCmdline | None) -> list[str]:
       nolapic             arch/x86/kernel/apic/apic.c setup_nolapic() (early_param, ignores a value): no local APIC, so there is
                           no interrupt vector for the IOMMU's fault reports and the driver gives up ('DMAR: No free IRQ vectors',
                           'DMAR: Initialization failed', 0 IOMMU groups). Found by booting the TGOS kernel with every parameter it
-                          knows (round 4c, lead: evidence/fixes/round4c/lead/param_sweep.py and its results).
+                          knows (round 4c: evidence/fixes/round4c/lead/param_sweep.py and its results).
       disableapic         the older name of nolapic: setup_nolapic() called setup_disableapic() up to Linux 6.13. Later kernels, TGOS's
                           among them, do not know it, but no decision here may depend on the kernel version (final review, FR-1)."""
     out = []
@@ -1311,7 +1311,7 @@ def kexec_sysctl_blocked(cmd: KernelCmdline | None) -> list[str]:
 # TGOS 0.1.1 (evidence/fixes/round4/verdict/systemd_dracut_facts.txt). Round 4c (review D4BP-6) took the keys from the programs
 # themselves - every systemd binary, generator and unit of the image and everything in its initramfs - instead of the man
 # pages; tests/fixtures/kernel/userspace-keys-*.tsv lists them with the reason for each one that does not count. Not counted by
-# the lead's decision, because they name the deployment to boot: ostree=, roothash=, usrhash= and systemd.verity_*. systemd
+# decision, because they name the deployment to boot: ostree=, roothash=, usrhash= and systemd.verity_*. systemd
 # compares names with '-' equal to '_'
 # (proc_cmdline_key_streq; _normalise_key does the same) and honours the 'rd.' form in the initrd, so every spelling
 # counts, whatever the value: the protected entry carries none of them. On other lines they are not judged (a
@@ -1566,6 +1566,13 @@ def k6_findings(cmd: KernelCmdline) -> K6Findings:
     for tok in cmd.sysctl_lookalikes("kernel/kexec_load_disabled"):
         note(f"{tok}: not applied - the kernel matches sysctl names exactly, so it does not disable kexec - not "
              "counted here: K-4 judges kexec")
+    # kernel/module/main.c: core_param(module_blacklist, ..., charp): each word takes the place of the one before it. A bare word and
+    # one of more than 1,024 characters are refused (parse_one(), param_set_charp()) and change nothing (D-243).
+    lists = [v for k, v in cmd.params if k == "module_blacklist" and v is not None and len(v) <= 1024]
+    lost = {m for v in lists[:-1] for m in v.split(",") if m} - set(lists[-1].split(",") if lists else ())
+    if lost:
+        note(f"module_blacklist={lists[-1]}: the kernel keeps only the last module_blacklist= of its line, so it does not refuse "
+             f"{', '.join(sorted(lost))} - not counted: no check takes this word as proof that a module stays away")
     out.gating += iommu_weakening(cmd)
     words = cmd.tokens
     for k, v, word in words:

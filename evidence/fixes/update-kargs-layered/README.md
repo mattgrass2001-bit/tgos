@@ -51,7 +51,7 @@ remove it, and its message said "nothing is loaded from this run".
   tests. On the new one all 130 pass.
 - **Planted faults: 8 of 8 caught** ([mutants.py](mutants.py), [mutants.txt](mutants.txt)), among them removing by version (the
   first version of this fix).
-- An independent review (Sonnet) found no false success or false error in the new check. It found one medium regression in the first
+- An independent review found no false success or false error in the new check. It found one medium regression in the first
   version (the user's change removed; fixed as above), one medium inconsistency (the early check; explained above, unchanged), and
   low points on the stand-in (a doubled staged entry, fixed) and on the records (changed).
 

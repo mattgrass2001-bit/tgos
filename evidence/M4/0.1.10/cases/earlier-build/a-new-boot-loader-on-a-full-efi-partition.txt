@@ -1,0 +1,31 @@
+a-new-boot-loader-on-a-full-efi-partition: cases 3.2. VIRTUAL. 2026-12-23 00:58:51Z, seed 1797983074, 2c76e08d3a7659418256f39741e50dc1a9e98070
+UUID=81B3-434E /boot/efi vfat umask=0077,shortname=winnt 0 2
++++ ok: the EFI partition is mounted, as after an installation from the ISO
+bootupd now thinks that grub2-1:2.12-1.fc45,shim-16.1-1 is installed, not grub2-1:2.12-84.fc45,shim-16.1-7
+Running as unit: bootupd.service; invocation ID: fc9d61f366844e9ea32afd13cc2b815c
+Updates available: EFI BIOS
++++ ok: MB free on the EFI partition, and its folders: '5\nBOOT fedora'
+bootupd alone: cp: error copying 'fedora/bootuuid.cfg' to '.btmp.fedora/bootuuid.cfg': No space left on device
+cp: error copying 'fedora/grub.cfg' to '.btmp.fedora/grub.cfg': No space left on device
+error: Failed to update EFI: applying filesystem changes: copy fedora to .btmp.fedora before updating grub2/1:2.12-84.fc45/EFI/fedora/grubx64.efi: Subprocess failed: ExitStatus(unix_wait_status(256))
+free and folders after it: '0\n.btmp.fedora BOOT fedora'
+Starting bootloader-update.service - Update bootloader on boot...
+The boot loader on the EFI partition was not updated: 5 MB are free there, and the new one needs 14 MB while it is written. This PC goes on with the one it has. With more room, the next start updates it.
+bootloader-update.service: Skipped due to 'exec-condition'.
+Condition check resulted in bootloader-update.service - Update bootloader on boot being skipped.
++++ ok: the boot loader's update was put off, and is no failed unit
++++ ok: the EFI partition is as before, without the half copy: '5\nBOOT fedora'
++++ ok: a start without room for the new boot loader: no service is started again and again
+a start without room for the new boot loader: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: a start without room for the new boot loader (boot menu: *older | 0.1.9; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4b60909f36e31179681b8d8730b23124e5fe5aca18fbe3d42f4c39b4fbade00d greenboot_next_deployment_id=sha256:4b60909f36e31179681b8d8730b23124e5fe5aca18fbe3d42f4c39b4fbade00d boot_counter=4)
+Starting bootloader-update.service - Update bootloader on boot...
+Previous EFI: grub2-1:2.12-1.fc45,shim-16.1-1
+Updated EFI: grub2-1:2.12-84.fc45,shim-16.1-7
+Already using a static GRUB config
+Finished bootloader-update.service - Update bootloader on boot.
++++ ok: with room the next start updates it
++++ ok: and the PC starts with it: no service is started again and again
+and the PC starts with it: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: and the PC starts with it (boot menu: *older | 0.1.9; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4b60909f36e31179681b8d8730b23124e5fe5aca18fbe3d42f4c39b4fbade00d greenboot_next_deployment_id=sha256:4b60909f36e31179681b8d8730b23124e5fe5aca18fbe3d42f4c39b4fbade00d boot_counter=4)
++++ ok: tgos status: exit 3
+RESULT: PASS (10 checks passed, 0 failed)

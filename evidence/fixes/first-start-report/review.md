@@ -18,7 +18,7 @@ dual-boot gaming PC (an fstab line for a second disk or for the Windows game lib
 How shown: <scratch>/h/exp1.py (the tests' made-up PC, one answer changed: three failed units). Result: the disk serial
 `S6PUNX0R123456` and the UUID's hex digits are in report.md and raw/system.txt, and the report ends "Yes: the search of CLAUDE.md
 rule 4 and for this PC's names found nothing." The mount unit `run-media-<user>-GamesDisk.mount` also keeps the disk's label (a
-detail of the owner's setup; only the user name part is replaced).
+detail of a private setup; only the user name part is replaced).
 
 Fix: unescape unit names before scrubbing (replace `\x2d` by `-`, or run them through the same rules both ways), and add
 `\\x2d` forms to PRIVATE (for example `(ata|wwn|nvme|usb|scsi)(-|\\x2d)` and a UUID pattern with `(-|\\x2d)`). Simpler and safer:
@@ -30,7 +30,7 @@ report only the number of failed units and the unit types (or the names of units
 Where: tools/first-start-report.py:282-289 (check_status_at_start takes the first "wrote ... verdict" line of the whole boot).
 
 What: tgos-status.service runs at the start and again whenever the dashboard's Refresh starts it (packaging/dashboard/README.md,
-tgos-dashboard-trigger). If the start's own run wrote nothing (it failed, it was not started, it timed out) and the owner then
+tgos-dashboard-trigger). If the start's own run wrote nothing (it failed, it was not started, it timed out) and someone then
 pressed Refresh, the first "wrote" line of the boot is the Refresh's, and the row says PASS. The roadmap asks for the opposite:
 the status check during the start, and "the dashboard says MET without Refresh" (docs/roadmap.md task 2, task 3).
 
@@ -50,9 +50,9 @@ Where: tools/first-start-report.py:468 (the heading of report.md).
 What: the heading is always "# First start of TGOS <v> on a real PC (PHYSICAL, ...)". The tool never checks that the PC is not a
 virtual machine, and never checks that this start is the first start of the running deployment. CLAUDE.md rule 2: every result
 says PHYSICAL or VIRTUAL, and nothing is claimed without evidence. Two plausible ways this goes wrong:
-- someone tries the tool in the lab VM before the owner runs it (a careful agent would): the folder says PHYSICAL;
-- the owner restarts once more (or the update's first start hangs and he starts again) before he runs it: the folder says "First
-  start", and "A new version started" still passes, because it only compares the running entry with the other entry.
+- someone tries the tool in the lab VM before it is run on the PC (a careful tester would): the folder says PHYSICAL;
+- the PC is restarted once more (or the update's first start hangs and it is started again) before the tool runs: the folder says
+  "First start", and "A new version started" still passes, because it only compares the running entry with the other entry.
 
 How shown: <scratch>/h/exp3.py (verdicts met_on_virtual_tpm, as in the lab): the heading still reads "on a real PC
 (PHYSICAL, ...)". The first-start part is THEORETICAL (read: check_version, report()).
@@ -71,11 +71,11 @@ follows the link), :508 and :510 (write_text and open("a") follow links), :514-5
 `out.rglob("*")` finds, following links).
 
 What: the folder is usually in a folder the user owns (the default is the current folder, for example the repository checkout).
-Its name is predictable (first-start-<version>-<date>). A program running as the owner can (a) put a link with that name to an
+Its name is predictable (first-start-<version>-<date>). A program running as the user can (a) put a link with that name to an
 empty folder of its own before the run, or (b) rename the folder the tool made and put its own in its place between the writes
 and the chown. Either way root then runs chown on paths the program chose. The docstring also invites an existing empty OUTDIR,
 which the user owns, so (b) needs no rename there. The result: a root-owned file outside OUTDIR becomes the user's. This breaks
-"writes nothing outside OUTDIR". It needs a hostile program already running as the owner, and the owner can use sudo anyway,
+"writes nothing outside OUTDIR". It needs a hostile program already running as the user, and that user can use sudo anyway,
 hence low; KI-98 shows that the project counts "a program of the same user".
 
 How shown: <scratch>/h/exp4.py, with SUDO_UID=4242 and a stand-in for a racing program (a link planted in raw/ while the
@@ -111,7 +111,7 @@ Where: tools/first-start-report.py:61 (READ_ONLY) and :353.
 What: Fedora's grub2-editenv opens the file for `list` through `open_envblk_file`, which creates the file when it cannot open
 it ("/* Create the file implicitly. */", util/grub-editenv.c:135-144 of rhboot/grub2 branch fedora-40, fetched to
 <download>/grub-editenv.c). So on a PC where /boot/grub2 exists but grubenv does not (or is a dangling link to the EFI
-partition), the "read-only" command writes a new GRUB environment. On the owner's PC the file should exist, so this is
+partition), the "read-only" command writes a new GRUB environment. On the development PC the file should exist, so this is
 THEORETICAL there, but it is the one command in READ_ONLY that can write, and the brief says "never write GRUB's environment".
 
 How shown: read (the source above). Not run: there is no grub2-editenv in this container.
@@ -166,7 +166,7 @@ How shown: <scratch>/h (the made-up status file with reset_count 4711): raw/stat
 Fix: in `_trim`, replace `meta.tpm_clock.reset_count` with "(cut)" as the earlier evidence did (keep restart_count, which is 0
 after a clean start and says something useful). Add it to the test of what is never stored.
 
-### F10 (medium) Test gaps: 16 of my 18 planted faults pass all 61 tests, among them the final privacy search and the real greenboot lines
+### F10 (medium) Test gaps: 16 of our 18 planted faults pass all 61 tests, among them the final privacy search and the real greenboot lines
 
 Where: tests/test_first_start_report.py (all of it); harness evidence/fixes/first-start-report/mutants.py.
 
@@ -174,7 +174,7 @@ How shown: <scratch>/mut/mymutants.py copies the tool and its tests to <scratch>
 runs the 61 tests. Missed (the tests still pass):
 - greenboot: a line with "fallback" counts as a fallback even without "detected". At a good first start after an update greenboot
   0.16.4 and 0.16.6 log "Kernel booted successfully, disarming GRUB fallback before healthchecks" (sources v0.16.4-main.rs:332,
-  v0.16.6-main.rs:332; KI-115: greenboot sets fallback=1 when an update is loaded). That fault would turn the owner's real first
+  v0.16.6-main.rs:332; KI-115: greenboot sets fallback=1 when an update is loaded). That fault would turn the real first
   start into FAIL, and no test uses this line.
 - greenboot: "fallback" searched case-sensitively. The real line "FALLBACK BOOT DETECTED! Default ... deployment has been rolled
   back." (previous-boot rollback) is then missed and the row PASSes. No test uses this line.
@@ -201,7 +201,7 @@ two AMD display devices, and a chown test with a stand-in for os.chown. Add thes
 
 Where: tools/first-start-report.py:292-303 (check_warning counts every journal line that contains the word).
 
-What: sudo writes each command it runs to the journal. If the owner (or a guide he follows) checks KI-02 by hand first, as the
+What: sudo writes each command it runs to the journal. If someone at the PC (or a guide they follow) checks KI-02 by hand first, as the
 roadmap's task 2 asks, with `sudo journalctl -b -g CryptographyDeprecationWarning`, sudo's line names the word, and the row
 says FAIL "1 of N lines". The real warning has Python's form "<file>:<line>: CryptographyDeprecationWarning: <text>".
 
@@ -233,7 +233,7 @@ Where: tools/first-start-report.py:330-347 (check_gpu).
 
 What: the row is PASS only when the rule said "switched off for this boot" and every AMD display device reads "on". On a desktop
 whose card uses BACO, on a laptop, or with an AMD APU next to an AMD card, the rule rightly says "runtime power management
-unchanged: ..." and the row is FAIL. For the owner's PC (ATPX, E-120) the row is right. But the docstring presents the tool as a
+unchanged: ..." and the row is FAIL. For the development PC (ATPX, E-120) the row is right. But the docstring presents the tool as a
 report of "a real PC's first start", and task 4 (more PCs) will want the same report; there the row would claim a fault that is
 not one.
 
@@ -299,7 +299,7 @@ line at all for an amdgpu card -> FAIL. Or say in the docstring that the row is 
   1, the folder written); a timeout is caught; output that is not UTF-8 is decoded with replacement; a MESSAGE byte array and a
   null MESSAGE (journalctl's form for fields over 4 KiB) are handled.
 - Privacy, real outputs: the journal's JSON fields (_HOSTNAME, _BOOT_ID, _MACHINE_ID) are dropped, only MESSAGE and the monotonic
-  time are kept; the whole boot journal is not stored, only up to 20 warning lines. Not real risks with these sources, as far as I
+  time are kept; the whole boot journal is not stored, only up to 20 warning lines. Not real risks with these sources, as far as we
   can see: the machine-id (ostree BLS ids are ostree-N-..., not the machine-id), IP addresses, SSIDs and NetworkManager connection
   names, the GECOS real name, Windows user names and Windows paths, the board's serial (boardinfo reads no serial), TPM serials
   (properties-fixed has none). Real risks: F1 (escaped unit names), F9 (the TPM reset counter); over-replacement: F12.
