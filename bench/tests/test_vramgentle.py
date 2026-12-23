@@ -72,12 +72,15 @@ def pc(root):
 WINDOW = """
 import os, sys, time
 out, flags, still = sys.argv[1:4]
-if os.path.exists(still):
-    os.remove(still)                    # a new window has new buffers
+for old in still, still + ".seen":
+    if os.path.exists(old):
+        os.remove(old)                  # a new window has new buffers
 with open(out, "w", buffering=1) as f:
     f.write("# start=0\\n# t=0 fullscreen=1 activated=1 width=3840 height=2160\\n")
     while True:
-        if not os.path.exists(still):
+        if os.path.exists(still):
+            open(still + ".seen", "w").close()          # no picture comes after this file: a test that needs that waits for it
+        else:
             f.write(f"{time.monotonic():.6f},{flags}\\n")
         time.sleep(0.02)
 """
@@ -797,7 +800,8 @@ def test_an_alarm_ends_the_balloon_at_once_and_the_whole_run(pc, root, monkeypat
         assert r["balloon"]["exit_code"] == (-signal.SIGKILL if "hang" in action else 0)                # it was told to release, and did
     else:
         assert r["balloon"]["exit_code"] == action["exit"] and not world.slice.exists() and world.pc.low(world.pc.session) == 0 and world.kids["window"].poll() is not None and not world.kids["journal"].alive()
-    assert r["same_pids"] == {"kwin_wayland": "77" not in str(action.get("rm")), "Xwayland": "78" not in str(action.get("rm"))}
+    gone = str(action.get("rm"))                                                # its end, not "77" anywhere: pytest's 770th to 789th temporary folder has such a number in its path
+    assert r["same_pids"] == {"kwin_wayland": not gone.endswith("proc/77/comm"), "Xwayland": not gone.endswith("proc/78/comm")}
     text = capsys.readouterr().out
     assert f"ALARM: {words}. The balloon was ended at once. The test stops here, and no further turn starts." in text and f"turn 1 ended with an ALARM ({words})" in text
     assert "dmem.low of session.slice is 0 again" in text
@@ -1067,7 +1071,14 @@ def test_pictures_that_stop_before_the_balloon_mean_that_it_never_starts(pc, roo
     """The window stands still from the moment the driver begins to watch, as behind a locked screen."""
     world = install(monkeypatch, World(pc, root))
     command = vramgentle.journal_command                                      # the driver asks for it right before its watch begins
-    monkeypatch.setattr(vramgentle, "journal_command", lambda: ((root / "still").touch(), command())[1])
+
+    def stand_still():
+        (root / "still").touch()
+        give_up = time.monotonic() + 30
+        while not (root / "still.seen").exists() and time.monotonic() < give_up:          # the window may be between its question and its picture: one more would come
+            time.sleep(0.002)
+        return command()
+    monkeypatch.setattr(vramgentle, "journal_command", stand_still)
     with pytest.raises(vramfull.CannotRun, match="the pictures of the test's window stopped before the balloon was started: is the screen locked, or the window hidden"):
         vramgentle.run(pc, tmp_path / "out", options())
     assert world.args("tgosbench.vramballoon") == [] and not (tmp_path / "out/00-tearing-A/result.json").exists()
@@ -1390,12 +1401,12 @@ def test_with_after_sign_mib_the_balloon_grows_on_before_it_is_told_to_stop(pc, 
     """`stall`: the driver stands still for so long on its way to the signal, as on a busy machine. The hold counts from the signal all the same.
     The balloon grows by 256 MiB per second here (16 x 16), so its cap is about 2 s after the sign's event and the time limit of the growth is 6.25 s: room for a driver
     that gets to the sign late."""
-    order = []                                                                # the driver's looks, the start of --at-first-sign's command and SIGUSR1, as they came
+    order = []                                                                # the driver's looks (each with the balloon's level that it read), the start of --at-first-sign's command and SIGUSR1, as they came
     sent = signals_sent(monkeypatch, stall, order)
     world = install(monkeypatch, World(pc, root, at=claim(root), speed=16))
     monkeypatch.setattr(vramgentle, "ALARM_STILL", 60)
     look, command = vramgentle.Watch.look, vramgentle.start_at_first_sign
-    monkeypatch.setattr(vramgentle.Watch, "look", lambda self, now: (order.append("look"), look(self, now))[1])
+    monkeypatch.setattr(vramgentle.Watch, "look", lambda self, now: (look(self, now), order.append(("look", self.row and self.row["asked_mib"])))[0])
     monkeypatch.setattr(vramgentle, "start_at_first_sign", lambda *a: (order.append("command"), command(*a))[1])
     assert vramgentle.run(pc, tmp_path / "out", options(after_sign_mib=50, step_mib_per_s=16, at_first_sign="true")) == 0
     r = result(tmp_path / "out")
@@ -1412,7 +1423,11 @@ def test_with_after_sign_mib_the_balloon_grows_on_before_it_is_told_to_stop(pc, 
     assert before[-1]["asked_mib"] >= sign["asked_mib"] + 50
     assert r["times"]["balloon"]["end_monotonic"] - sent_by >= 0.3 - 0.001    # and the hold of 0.3 s counts from it (0.001: the result's times are rounded)
     assert sign["monotonic"] <= r["at_first_sign"]["started_monotonic"] < told
-    assert order.count("command") == 1 == order.count("signal") and "look" in order[order.index("command"):order.index("signal")]          # the command starts at the sign, passes before the signal
+    assert order.count("command") == 1 == order.count("signal")
+    levels = [x[1] for x in order[order.index("command") + 1:order.index("signal")]]          # what the driver's looks read between the sign's command and the signal
+    # The signal is sent in the pass of the first look that reads the 50 MiB, not at the sign, not a pass later and not at a higher level. Counted are looks and levels,
+    # no seconds: a driver that stands still has fewer looks, and the first one that reads so much is still the last one before the signal.
+    assert levels and all(x < sign["asked_mib"] + 50 for x in levels[:-1]) and levels[-1] >= sign["asked_mib"] + 50
     put_back_in_order(world)
 
 
