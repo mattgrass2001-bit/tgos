@@ -7684,7 +7684,7 @@ does (2026-12-22)**
 
 **In Protected Gaming Mode no program reads another one's memory, an administrator's program included (2026-12-23)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-670, E-671). VIRTUAL: the base's own kernel in a small VM; a whole system is still to come.
+- **Status:** accepted, for the version after 0.1.10 (E-670, E-671). VIRTUAL: the base's own kernel in a small VM, and a whole system with Steam's client, Proton and Easy Anti-Cheat's service. Not on a real PC.
 - **Context:** one of the ways in which our proof can be fooled was an administrator who looks into the game. The rule against it (`kernel.yama.ptrace_scope=1`, [D-006](#d-006)) holds only programs without special rights, an administrator can switch it off for everybody, and a remote verifier's
   `met` stays. While we worked on it we found that the rule does not hold for a game in a container either, for no program of the same person ([KI-385](known-issues.md)). That a program of root cannot be held back by the kernel's own settings is known: at 2 and 3 Yama asks root too or refuses
   everybody, and both break Wine.
@@ -7729,7 +7729,7 @@ does (2026-12-22)**
 
 **Only a debugger writes to read-only memory through `/proc/PID/mem` in Protected Gaming Mode (2026-12-23)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-672). VIRTUAL: on the base's own kernel in a small VM a program no longer writes to its own read-only memory, and an attached debugger does. A trial with Proton is still to come.
+- **Status:** accepted, for the version after 0.1.10 (E-672). VIRTUAL: on the base's own kernel in a small VM a program no longer writes to its own read-only memory, and an attached debugger does. Proton's five tests pass with it.
 - **Context:** a program that may write to a process's memory through `/proc/PID/mem` can also change what is marked read-only there, for example code. Linux 7.1 made it a choice and set `ptrace`: only a debugger that is attached may. Bazzite's kernel is built with `always`. [D-222](#d-222) left the word out, because nobody had tried it
   with Proton and a debugger.
 - **Decision:** `proc_mem.force_override=ptrace` stands on the kernel command line of Protected Gaming Mode, in `data/protected-kargs.conf`, and is measured with it.

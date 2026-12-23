@@ -74,4 +74,11 @@ mounts, so its trial also looks whether the PC's first process has debugfs alrea
 
 **The rule itself** (UNIT, `tests/test_memory_guard.py`): the guard's instructions run in a small model of the kernel. Each of 25 changes to them, one at a time, makes a test fail.
 
-**On a whole system**: still to come.
+**On a whole system** (VIRTUAL): a developer build of `dev` with this change over it, installed in a VM of the lab on GitHub's machines (`lab/edge-cases.py`), Protected Gaming Mode unless it says otherwise.
+
+| What was tried | What came out |
+|---|---|
+| `memory-of-games` ([output](vm/memory-of-games.txt)) | The guard is in, and PCR 11 says so. A program of the same person and one of root do not reach the memory of a game, on its own and in a container; they still see its map. A service of root with the name of Easy Anti-Cheat's reads it. Root mounts no debugfs. A crash is reported with its stack, a debugger runs what it starts, and root's debugger does not attach to a program that runs. In General Mode the guard is not in, and root reads the game |
+| `a-protected-start-judged-by-two-verifiers` ([output](vm/a-protected-start-judged-by-two-verifiers.txt)) | The initramfs measures one word of version 3 with `guard=on`, and K-13 of a verifier reads it. With no IOMMU the same start fails, for that reason |
+| `windows-games-and-the-guard-of-the-memory` ([output](vm/windows-programs-and-eac-service.txt)) | Proton (GE-Proton11-19) draws with Direct3D 9, 10, 11 and 12, and one Windows program reads and writes another one's memory through Wine's server. Easy Anti-Cheat's own setup program puts its service in, the service runs, and it goes out again. No game with Easy Anti-Cheat was played: that needs an account and a real graphics card |
+| `steam-and-a-windows-program-start` ([output](vm/steam-and-a-windows-program.txt)) | Steam's client opens its sign-in window, `umu-run` starts a 64-bit and a 32-bit Windows program in Steam's container, and Podman runs a container. This run was made before debugfs was added to the guard |
