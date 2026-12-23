@@ -8,4 +8,4 @@
 # "sweep DIGEST intel|amd I N" for part I of N of a kernel's parameter sweep (docs/build-and-test.md, "Changing the base").
 # "memory SCENARIO.SETTING..." for a small VM that runs out of memory while a game's stand-in plays (bench/memshort/run.py), without a PC.
 # A push that changes this file starts them; an empty list starts nothing.
-hardware updates the-cloned-disk-is-connected-too another-tpm the-memory-changes a-disk-with-read-errors a-usb-hub-goes twelve-more-disks another-language two-controllers-with-the-same-ids a-network-folder-that-is-not-there two-identical-computers a-firmware-update-that-loses-the-settings
+menus updates an-old-boot-menu-and-the-2011-certificates an-old-boot-menu-and-a-newer-bootupd an-old-boot-menu-and-new-kernel-arguments a-firmware-without-the-2023-certificate
