@@ -30,7 +30,7 @@ from dataclasses import asdict, dataclass, field
 from ..eventlog import uefi
 from ..status import dbxlist
 from . import cmdline as kcmd
-from . import kernelfixes, measured, refusal
+from . import kernelfixes, measured, refusal, virtual
 from .measured import MeasuredBoot, mok_certificates
 from .wellknown import WellKnownKeys
 
@@ -85,6 +85,9 @@ class RuntimeState:
     tpm_version: int | None = None
     eventlog_present: bool | None = None
     virtualization: str = "unknown"
+    # D-355: signs of a virtual machine besides systemd-detect-virt's word (status/virtsigns.py), such as "pci-device:1b36:000d";
+    # None: not looked for (an older agent)
+    virtual_signs: list | None = None
     cpu_vendor: str = ""
     cpu_flags: list[str] = field(default_factory=list)
     chassis_type: int | None = None
@@ -1222,15 +1225,24 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
     checks: list[Check] = []
     cmd = _cmd(mb)
     add = checks.append
+    # D-355: known to be a virtual machine, by the attester's word (which may only take away) or by the bound start-up log
+    vm = virtual.find(mb, rt, bool(ctx.log_bound) and ctx.boot_seal == "ok")
 
     # --- TPM -----------------------------------------------------------------------------------------------------
     if ctx.mode == "remote":
         if ctx.ek_ok and ctx.ak_bound and ctx.quote_ok:
-            st = PASS if ctx.tpm_trust == "physical" else WARN
-            anchor = (ctx.tpm_trust or "unknown") if st == PASS else f"{str(ctx.tpm_trust).upper()} (not physical)"
-            add(Check("TPM-1", "TPM 2.0 present and genuine", st, "tpm",
-                      f"EK certificate chains to a {anchor} trust anchor; AK proven resident via credential activation; quote verified. {ctx.tpm_detail}".strip(),
-                      "" if st == PASS else "VIRTUAL TPM: validates the software path only. Repeat on physical hardware.", "EAC-2"))
+            physical = ctx.tpm_trust == "physical"
+            handed = bool(vm) and not vm.container
+            st = PASS if physical and not handed else WARN
+            anchor = "physical" if physical else f"{str(ctx.tpm_trust).upper()} (not physical)"
+            # D-355: a real chip that a virtual machine uses signs what that machine started, not what the PC around it did
+            detail = f"EK certificate chains to a {anchor} trust anchor; AK proven resident via credential activation; quote verified. {ctx.tpm_detail}".strip()
+            if physical and handed:
+                detail = detail.rstrip(".") + (". The chip is a real one, but there are signs that a virtual machine used it (VIRT-1). Then the quote is "
+                                               "about that machine and not about the PC the chip is in.")
+            add(Check("TPM-1", "TPM 2.0 present and genuine", st, "tpm", detail,
+                      "" if st == PASS else "Repeat on a PC that is no virtual machine." if physical else
+                      "VIRTUAL TPM: validates the software path only. Repeat on physical hardware.", "EAC-2"))
         else:
             # Review FF3-2: 'enable the TPM' is wrong for a TPM that answered - AK bound and quote verified - whose EK
             # certificate chain this verifier could not complete (e.g. Intel's first On-Die CA generation).
@@ -1242,13 +1254,12 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
                       remedy, "EAC-2"))
     else:
         ok = rt.tpm_present and rt.tpm_version == 2
-        virtual = rt.virtualization not in ("none", "unknown", "")
-        st = (WARN if virtual else PASS) if ok else FAIL  # a VM's TPM is emulated: never a full local pass (agent-4)
+        st = (WARN if vm else PASS) if ok else FAIL  # a VM's TPM is not this PC's: never a full local pass (agent-4)
         add(Check("TPM-1", "TPM 2.0 present", st, "runtime",
                   f"/dev/tpm0 present={rt.tpm_present}, TPM major version={rt.tpm_version}"
-                  + (f"; running under {rt.virtualization}, so this TPM is virtual/emulated" if virtual else "")
+                  + ("; there are signs of a virtual machine (VIRT-1), whose TPM is emulated or handed on to it" if vm else "")
                   + ". Genuineness is only established by remote attestation (EK certificate).",
-                  "" if st == PASS else ("Virtual TPM: validates the software path only." if ok else REMEDIATION["tpm"]), "EAC-2"))
+                  "" if st == PASS else ("Virtual TPM or virtual machine: validates the software path only." if ok else REMEDIATION["tpm"]), "EAC-2"))
 
     # --- Measured boot ---------------------------------------------------------------------------------------------
     if mb is None:  # no log, or one the parser rejected (review eventlog-2): say why
@@ -2052,31 +2063,36 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
     # always emitted. A VIRTUAL EK trust anchor means a virtual TPM, i.e. a VM or an emulator, whatever the attester
     # says. The attester's 'virtualization' field (systemd-detect-virt) is not TPM-bound: 'none' is reported as its claim,
     # never as proven absence - a physical TPM can be passed through to a VM. Locally the row appears when the running
-    # system reports virtualization. The dashboard treats VIRT-1 WARN or FAIL as a virtual platform; an UNKNOWN row
+    # system reports virtualization or shows a sign of it (D-355). The dashboard treats VIRT-1 WARN or FAIL as a virtual platform; an UNKNOWN row
     # (remote, the attester claims no virtualization) means "the attester reports none - not TPM-bound, not proof of
     # bare metal", never a virtual platform (review L1).
     virt = rt.virtualization if isinstance(rt.virtualization, str) else ""
-    claimed_virtual = virt not in ("none", "unknown", "")
     disclosure = "Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs."
+    # D-355: a virtual machine also gives itself away by its signs. The basis is "measured" when only the bound start-up log says it: what the
+    # PC reports itself stays a report, which a baseline counts against it.
+    basis = "measured" if vm.measured and not vm.reported else "runtime"
+    by_signs = f"Signs of a virtual machine: {'; '.join(vm.signs)}. " if vm.signs else ""
+    evidence = {"virtual_tpm": ctx.tpm_trust == "virtual", "attester_virtualization": vm.said or virt or None, "signs": list(vm.signs)}
     if ctx.mode == "remote":
         if ctx.tpm_trust == "virtual":
             add(Check("VIRT-1", "Virtualization disclosed", WARN, "tpm",
                       "VIRTUAL TPM: the EK certificate chains to a virtual trust anchor, so the platform is virtual or "
-                      f"emulated whatever the attester reports (attester-reported virtualization: '{virt or 'not reported'}'"
+                      f"emulated whatever the attester reports (attester-reported virtualization: '{vm.said or virt or 'not reported'}'"
                       + (", contradicted by the virtual TPM" if virt == "none" else "") + "). " + disclosure,
-                      "", "TGOS-VIRT", {"virtual_tpm": True, "attester_virtualization": virt or None}))
-        elif claimed_virtual:
-            add(Check("VIRT-1", "Virtualization disclosed", WARN, "runtime",
-                      f"Running under {virt} (attester-reported, not TPM-bound; TPM trust: {ctx.tpm_trust}). " + disclosure,
-                      "", "TGOS-VIRT", {"virtual_tpm": False, "attester_virtualization": virt}))
+                      "", "TGOS-VIRT", evidence))
+        elif vm:
+            said = f"Running under {vm.said} (attester-reported, not TPM-bound; TPM trust: {ctx.tpm_trust}). " if vm.said else ""
+            source = "" if not by_signs else "The attester reports it. " if not vm.measured else \
+                "The TPM binds the start-up log that names the firmware. " + ("The attester reports the rest. " if vm.reported else "")
+            add(Check("VIRT-1", "Virtualization disclosed", WARN, basis, said + by_signs + source + disclosure, "", "TGOS-VIRT", evidence))
         else:
             add(Check("VIRT-1", "Virtualization disclosed", UNKNOWN, "runtime",
                       f"The attester reports virtualization '{virt or 'not reported'}' (attester-reported, not TPM-bound): "
                       f"not proof of bare metal - a physical TPM can be passed through to a virtual machine. TPM trust: "
-                      f"{ctx.tpm_trust}.", "", "TGOS-VIRT", {"virtual_tpm": False, "attester_virtualization": virt or None}))
-    elif claimed_virtual:
-        add(Check("VIRT-1", "Virtualization disclosed", WARN, "runtime", f"Running under {virt}. " + disclosure,
-                  "", "TGOS-VIRT"))
+                      f"{ctx.tpm_trust}.", "", "TGOS-VIRT", evidence))
+    elif vm:
+        add(Check("VIRT-1", "Virtualization disclosed", WARN, "runtime", (f"Running under {vm.said}. " if vm.said else "") + by_signs + disclosure,
+                  "", "TGOS-VIRT", evidence))
     # Facts read from an event log that is NOT bound to the TPM (quote or local PCR replay failed) are attester-supplied
     # data. MB-1 already fails; never let any other measured row claim pass/warn/n-a from that data (M6 finding N-09c).
     # D-107: unless every PCR the policy reads is bound and the seal holds against the TPM's own PCR 0-9 (gap_excused).

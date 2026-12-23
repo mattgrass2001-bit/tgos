@@ -27,7 +27,7 @@ def _print_checks(checks: list[dict], verdict: dict, header: str) -> None:
     print(f"  {verdict['note']}")
 
 
-# Exit codes (documented in docs/protected-gaming-mode.md): 0 met, 1 not met, 2 error, 3 met only on a virtual TPM,
+# Exit codes (documented in docs/protected-gaming-mode.md): 0 met, 1 not met, 2 error, 3 met only on a virtual TPM or in a virtual machine,
 # 4 insufficient privilege, 5 result NOT authenticated (no pinned verifier key: never authoritative, whatever verdict
 # it carries). Verdict exit codes always come with complete output. `tgos verify-result`: 0 valid for the pinned key
 # (and every --challenge/--expect-* matches), 1 invalid/expired/mismatch, 2 unreadable input, 5 no key pinned.
@@ -557,7 +557,7 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("status", help="evaluate this machine from local measurements")
     s.add_argument("--json", action="store_true"); s.set_defaults(fn=cmd_status)
     s = sub.add_parser("attest", help="attest this machine to a verifier",
-                       epilog="Exit codes: 0 met, 1 not met, 2 error/refused, 3 met only on a virtual TPM, "
+                       epilog="Exit codes: 0 met, 1 not met, 2 error/refused, 3 met only on a virtual TPM or in a virtual machine, "
                               "5 result not authenticated (no pinned verifier key).")
     s.add_argument("--verifier", required=True); s.add_argument("--json", action="store_true")
     s.add_argument("--verifier-key", help="pin the verifier's Ed25519 public key (base64); default VERIFIER_PUBLIC_KEY in "
