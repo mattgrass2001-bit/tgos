@@ -139,8 +139,8 @@ def test_the_setting_comes_before_everything_else(tmp_path, why):
     assert ostree.did() == ["get", "set"] and ostree.value == "no"
 
 
-def test_an_updater_asks_for_the_setting_only(tmp_path):
-    """`tgos-verity-migrate setting`, before uupd loads an update: no word of the command line, no image and no object is looked at."""
+def test_the_start_asks_for_the_setting_only(tmp_path):
+    """`tgos-verity-migrate setting`, at every start: no word of the command line, no image and no object is looked at."""
     for value in (None, "maybe", "no"):
         ostree = Ostree(value=value)
         root = tmp_path / str(value)
@@ -152,10 +152,17 @@ def test_an_updater_asks_for_the_setting_only(tmp_path):
     assert 'main(only_setting=sys.argv[1:] == ["setting"])' in tail
 
 
-@pytest.mark.parametrize("name", ["uupd", "uupd-manual"])
-def test_the_updaters_leave_fs_verity_to_this_program(name):
-    """In the first two minutes of a version's first start its timer has not run yet. "-": an updater runs also when this fails."""
-    assert _unit(f"{name}.service.d/60-tgos-fs-verity.conf") == ["[Service]", "ExecStartPre=-/usr/libexec/tgos/tgos-verity-migrate setting"]
+def test_each_start_sets_ostree_right_before_anything_loads_an_update():
+    """The two minutes until the timer are too late for an update that is loaded by hand or by uupd's timer right after the start."""
+    unit = _unit("tgos-ostree-setting.service")
+    assert [x for x in unit if x.startswith("Exec")] == ["ExecStart=-/usr/libexec/tgos/tgos-verity-migrate setting"] and "Type=oneshot" in unit
+    before = next(x for x in unit if x.startswith("Before="))[len("Before="):].split()
+    assert before == ["uupd.service", "uupd-manual.service", "rpm-ostreed.service", "bootc-fetch-apply-updates.service"]
+    assert [x for x in unit if x.startswith("After=")] == ["After=local-fs.target"]      # and nothing that comes late in the start
+    assert "TimeoutStartSec=60" in unit                                    # a oneshot has none of its own, and updates wait for this one
+    assert not [x for x in unit if x.startswith(("CapabilityBoundingSet", "RestrictNamespaces", "ProtectSystem", "[Install]"))]     # ostree remounts /sysroot in a namespace of its own
+    links = next(ln for ln in (FILES.parents[0] / "build/build.sh").read_text().splitlines() if ln.startswith("for u in tgos-") and " tgos-bootentries.service " in ln)
+    assert " tgos-ostree-setting.service " in links
 
 
 @pytest.mark.parametrize("only_setting", [False, True])
@@ -827,6 +834,15 @@ def test_an_update_that_is_loaded_during_the_walk_is_marked_by_the_same_run(tmp_
         return pc.enable(dir_fd, name)
     assert pc.migrate(monkeypatch, enable) == 0
     assert pc.marked(old) and pc.marked(updates[0]) and pc.starts(updates[0])
+
+
+def test_a_start_whose_link_is_gone_does_the_others(tmp_path, monkeypatch, capsys):
+    """ostree 2026.4 writes /ostree/boot.1 and removes /ostree/boot.0 when another version with another kernel becomes the first one, or one goes: the ostree= link of this start leads nowhere then."""
+    pc, old = _old_pc(tmp_path)
+    update = pc.deploy(pc.pull(["0a", "d4"]))
+    (tmp_path / "proc/cmdline").write_text("root=UUID=x ostree=/ostree/boot.0/default/0123abcd/0 rw\n")
+    assert pc.migrate(monkeypatch) == 0 and pc.marked(old) and pc.marked(update)
+    assert pc.migrate(monkeypatch) == 0 and "have fs-verity already" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("same_name", [False, True])

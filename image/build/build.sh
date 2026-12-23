@@ -85,7 +85,7 @@ python3 "$CTX/image/build/gen-kargs.py" --conf /usr/lib/tgos/data/protected-karg
 # disable` cannot switch the protected-mode hardening off (only an explicit mask can). `systemctl is-enabled`
 # reports these units as "static".
 install -d -m 0755 /usr/lib/systemd/system/multi-user.target.wants /usr/lib/systemd/system/sysinit.target.wants
-for u in tgos-bootentries.service tgos-bootentries-finalize.service tgos-count-next-starts.service tgos-keep-version.service tgos-kernel-guards.service tgos-mainboard-bus.service tgos-mok-check.service tgos-update-rule.service; do
+for u in tgos-bootentries.service tgos-bootentries-finalize.service tgos-count-next-starts.service tgos-keep-version.service tgos-kernel-guards.service tgos-mainboard-bus.service tgos-mok-check.service tgos-ostree-setting.service tgos-update-rule.service; do
   ln -sfn "../$u" "/usr/lib/systemd/system/multi-user.target.wants/$u"; done
 # The fs-verity migration starts two minutes into the start, after greenboot's check (E-263), by its timer, and again when an
 # update is loaded, by its path unit, so that the update's first start is pinned already (D-214).

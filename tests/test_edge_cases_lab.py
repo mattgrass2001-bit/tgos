@@ -337,7 +337,7 @@ class Dry(ec.Edge):
         (tmp / "vm.conf").write_text("NAME=x\nMEM=6144\nCPUS=4\n")
         (tmp / "disk.qcow2").write_text("")
 
-    setting, asked_by, uupd_sets = "no", {}, "no"                                # ostree's setting, who had fs-verity switched on, and what the setting is after uupd's update
+    asked_by, start_sets = {}, True                                              # who had fs-verity switched on, and whether a start sets ostree right
     order = "12000000\n12000001\n60000000\n13000000"                             # TuneD up, greenboot's check begun and ended, logins allowed
 
     def lab(self, script, *args, **kw):
@@ -414,9 +414,9 @@ class Dry(ec.Edge):
         if command == "cat /run/tgos-lab-full-said":
             return 0, "no room for one line"
         if "sudo python3 -I -" in command and "https://" not in command:
-            return 0, f"3 of 9 files of the repository have no fs-verity; ostree's setting: {self.setting}"
-        if command.endswith("set ex-integrity.fsverity maybe"):
-            self.setting = self.uupd_sets
+            return 0, "3 of 9 files of the repository have no fs-verity; ostree's setting: no"
+        if "-u tgos-ostree-setting.service" in command:
+            return 0, "tgos-verity-migrate: ex-integrity.fsverity = no (was maybe): only this program" if self.start_sets else ""
         if "lab-stop.py who" in command:
             return 0, json.dumps(self.asked_by)
         if "tgos-measure-deployment.service" in command:
@@ -798,14 +798,15 @@ def test_the_case_of_the_stopped_update_sees_what_is_wrong(change, says, tmp_pat
     assert len(failed) == v.r.bad == 1 and says in failed[0], failed
 
 
-@pytest.mark.parametrize("what", [{"asked_by": {"ostree": 40}}, {"asked_by": {"tgos-verity-mig": 1}}, {"uupd_sets": "maybe"}], ids=str)
-def test_the_lab_notices_a_daily_update_that_does_not_set_ostree_right(what, tmp_path, monkeypatch):
+@pytest.mark.parametrize("what, says", [({"asked_by": {"ostree": 40}}, "the daily update switched"), ({"asked_by": {"tgos-verity-mig": 1}}, "the daily update switched"),
+                                        ({"start_sets": False}, "the start set ostree right")], ids=str)
+def test_the_lab_notices_a_start_that_does_not_set_ostree_right(what, says, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
     v = Dry(tmp_path)
     vars(v).update(what)
     ec.CASES["an-update-while-the-files-get-fs-verity"][0](v)
     failed = [x for x in (tmp_path / "case.txt").read_text().splitlines() if x.startswith("+++ FAILED")]
-    assert len(failed) == v.r.bad == 1 and "the daily update set ostree right before it began" in failed[0], failed
+    assert len(failed) == v.r.bad == 1 and says in failed[0], failed
 
 
 @pytest.mark.parametrize("order", ["0\n12000001\n80000000\n75000000", "42000000\n12000001\n60000000\n43000000"], ids=["TuneD gave up", "TuneD waited"])

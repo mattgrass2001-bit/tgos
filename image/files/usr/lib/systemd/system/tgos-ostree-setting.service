@@ -1,0 +1,21 @@
+[Unit]
+Description=TGOS: ostree and bootc leave fs-verity to tgos-verity-migrate.service (D-320)
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# Static unit: pulled in by /usr/lib/systemd/system/multi-user.target.wants/ (part of the immutable image).
+# An update that has the kernel switch fs-verity on while it is loaded can make the whole disk read-only when a restart kills it (KI-285).
+# TGOS 0.1.9 and 0.1.10 told ostree to do that, and the setting stays on the disk through an update and a way back. So each start sets it
+# right before anything can load an update. It takes no lock of ostree's, and changes nothing when the setting is right.
+ConditionPathExists=/run/ostree-booted
+After=local-fs.target
+Before=uupd.service uupd-manual.service rpm-ostreed.service bootc-fetch-apply-updates.service
+
+[Service]
+Type=oneshot
+# "-": tgos-verity-migrate.service does the same two minutes later, and says it as a failed unit when it cannot (a full disk).
+ExecStart=-/usr/libexec/tgos/tgos-verity-migrate setting
+# Updates wait for this unit. The program takes well under a second; if it ever hangs, they go on after a minute.
+TimeoutStartSec=60
+PrivateNetwork=yes
+PrivateTmp=yes
+ProtectHome=yes
+NoNewPrivileges=yes

@@ -736,7 +736,7 @@ def an_update_while_the_files_get_fs_verity(v: Edge):
     v.r.check("the next start does the rest" in said, f"it ended between two files, before all were done:\n{said}")
     v.restart()
     v.out("sudo systemctl stop tgos-verity-migrate.timer tgos-verity-migrate.path 2>&1")
-    # 0.1.9 and 0.1.10 told ostree to give fs-verity to what it writes. uupd would set that right first (D-320), a command typed by hand does not.
+    # 0.1.9 and 0.1.10 told ostree to give fs-verity to what it writes. The start sets that right (D-320), so it is set wrong by hand here.
     v.serve("good")
     v.r.say("bootc upgrade: " + v.out("sudo ostree config --repo=/sysroot/ostree/repo set ex-integrity.fsverity maybe && sudo bootc upgrade 2>&1 | tail -1", 1800))
     v.r.check("+good" in v.names(), f"the update is loaded ({v.names()})")
@@ -750,16 +750,19 @@ def an_update_while_the_files_get_fs_verity(v: Edge):
     v.restart()
     v.runs("good", "the start after the rest is done")
     pinned(v)
-    # An update in the first minutes after the change from 0.1.10, before TGOS's own program has run: uupd.service sets ostree right first (D-320).
+    # The first start after 0.1.10, or after a way back to it: the start sets ostree right before anything can load an update (D-320).
     copy_lab_stop(v)
-    v.r.say(v.out("sudo systemctl stop tgos-verity-migrate.timer tgos-verity-migrate.path tgos-verity-migrate.service 2>&1; "
-                  "sudo ostree config --repo=/sysroot/ostree/repo set ex-integrity.fsverity maybe"))
+    v.out("sudo ostree config --repo=/sysroot/ostree/repo set ex-integrity.fsverity maybe")
+    v.restart()
+    said = v.out("sudo journalctl -b -o short-monotonic --no-hostname --no-pager -u tgos-ostree-setting.service")
+    v.r.check("ex-integrity.fsverity = no (was maybe)" in said and "setting: no" in fs_verity(v), f"the start set ostree right:\n{said}")
+    v.r.say(v.out("sudo systemctl stop tgos-verity-migrate.timer tgos-verity-migrate.path tgos-verity-migrate.service 2>&1"))
     v.r.say(lab_stop(v, "listen"))
     v.update("big")
     who = last_line(lab_stop(v, "who"))
-    v.r.check(not who and "setting: no" in fs_verity(v), f"the daily update set ostree right before it began, and switched fs-verity on for no file (files by program: {who})")
+    v.r.check(not who, f"the daily update switched fs-verity on for no file (files by program: {who})")
     v.out("sudo systemctl start tgos-verity-migrate.path tgos-verity-migrate.timer; sudo systemctl start --no-block tgos-verity-migrate.service")
-    v.out("for i in $(seq 120); do sudo find /sysroot/ostree/deploy/default/deploy -maxdepth 2 -name .ostree.cfs ! -perm -1000 | grep -q . || break; sleep 5; done")
+    until_every_version_has_its_mark(v)
     v.r.check("mark: False" not in fs_verity(v), "the next update has its mark before the restart")
     v.restart()
     v.runs("big", "the first start of the next update")
