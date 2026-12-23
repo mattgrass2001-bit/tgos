@@ -12,7 +12,7 @@ system with a changed line in the boot menu gets the key, and by the same readin
 
 **The recipe builds no initramfs here, although it has the lines for it (KI-135).** Our records said since 0.1.9 that it does, and that the verdict of Protected Gaming Mode is lost by it. The lines are there: `if lsinitrd 2>&1 | grep -q tpm2-tss > /dev/null; then … rpm-ostree initramfs --enable`. The test is the wrong way round, by the comment
 in its other branch, and it is never true: `grep -q` ends at the first hit, `lsinitrd` then dies of a closed pipe, and under the script's `set -o pipefail` that counts as a failure. The test was tried with the base's own programs and its own initramfs, three times out of three. Without `pipefail` it is true. So the two faults
-cancel each other, and a small repair of the one would bring the other out. @@OLD547@@
+cancel each other, and a small repair of the one would bring the other out. 0.1.9 in a VM did the same: the recipe ended with "TPM2 already present in initramfs.", and the PC went on with the release's own.
 
 **The way back knew one disk only.** `ujust remove-luks-tpm-unlock` puts the names of two disks into one path and stops.
 
@@ -36,7 +36,7 @@ The initramfs of the base and TGOS's own have all that the TPM's key needs. drac
 | The questions and their answers, each reason to stop, what `systemd-cryptenroll` is asked for, the way back, and the check of the build | UNIT | `tests/test_disk_unlock.py` |
 | The base's own initramfs (45.20261221) has every part that the check asks for | UNIT | the same check, on the base's file |
 | systemd 262.2 of the base with a LUKS2 file and a software TPM: a new key is written before the old one goes; the passphrase works after a wrong passphrase, an empty PIN, a TPM that waits, and a program killed at 20 moments; a wrong PIN counts once in the TPM; with a changed PCR 7 the right PIN leads on to the passphrase; a TPM that waits after wrong PINs leads there without a question for the PIN | tried by the second reader, no PC | the base's own programs, in a container |
-| A whole PC with a second, encrypted disk | @@SEEN547@@ | the VM case `an-encrypted-disk-and-the-security-chip` |
+| A whole PC with a second, encrypted disk | VIRTUAL: [13 of 13 checks](vm/this-build.txt) with a developer build. The start asks for the PIN; a wrong one opens nothing, and the TPM counts it. With Secure Boot off it asks for the passphrase after the PIN. The words of the help page lead to the passphrase. A key without a PIN opens the disk by itself, also with a changed line in the boot menu. [The published 0.1.9](vm/published-0.1.9.txt): the usual answers make a key without a PIN | the VM case `an-encrypted-disk-and-the-security-chip` |
 
 ## Not shown
 

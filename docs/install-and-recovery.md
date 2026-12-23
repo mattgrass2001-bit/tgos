@@ -240,7 +240,7 @@ first update was not tried); on a real PC it is **[UNTESTED]**. Set up the firmw
        the first layout of the page **Keyboard** works there. Without the passphrase your files are lost. The verdict of §3 is
        the same (E-052). From the version after 0.1.10 on you can type a short PIN in place of the passphrase: once TGOS runs, open a terminal,
        run `ujust setup-luks-tpm-unlock` and follow it. The PC's security chip (TPM) then keeps a key for the disk and makes whoever guesses the PIN
-       wait. Keep the passphrase: after a change of Secure Boot's keys or lists, which Windows updates bring too, the start asks for it again (@@INSTALL547@@).
+       wait. Keep the passphrase: after a change of Secure Boot's keys or lists, which Windows updates bring too, the start asks for it again (seen in a VM with Secure Boot switched off; **[UNTESTED]** on a PC).
      - **If the disk is full and everything on it may be erased,** for example an old Windows with all its files,
        **Done** opens a window that says that there is not enough
        space ([picture](../evidence/M5/0.1.5/by-hand/11-installation-options.png)). Press **Reclaim space**. The next window shows what is on this disk

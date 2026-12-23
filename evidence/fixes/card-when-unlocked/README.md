@@ -22,8 +22,8 @@ does not ask.
 as locked, and so do a session that is just ending and no answer. `logind` forgets the hint when it is started again, and Plasma sends it only once, when it locks. So the program also looks whether Plasma's lock screen
 (`kscreenlocker_greet`) runs for that person. When the card is pulled out, the waiting ends.
 
-`image/build/card-wait.py` puts one line into the base's `block-device-event.sh`, after the check of the 30 seconds and before the repair and the mount. The build stops when one of the base's four files for this (two
-scripts, two udev rules) is not exactly the one that we read, when another file starts one of the two scripts, or when another udev rule mounts something.
+`image/build/card-wait.py` puts one line into the base's `block-device-event.sh`, after the check of the 30 seconds and before the repair and the mount. The build stops when one of the base's five files for this (three
+scripts, two udev rules) is not exactly the one that we read, when another file starts one of the scripts or is a link to one, or when another udev rule names a mount.
 
 The repair and the mount begin about two seconds after the PC is unlocked or somebody has logged in, without a question. With the screen open nothing changes. What does change: a card that is in at the start used to be
 ready before the login, and now comes after it. A program that starts with the session and looks for its games at once may look too early **[UNTESTED]** with Steam.
@@ -31,6 +31,10 @@ ready before the login, and now comes after it. A program that starts with the s
 ## What this does not do
 
 - A lock screen that is neither Plasma's nor tells `logind` is not seen. The base has only Plasma. Its edition for the desktop has no session with Steam's Game Mode.
+- Whoever has the PC log in by itself and lock the screen at once (Plasma's `LockOnStart`) has a moment between the two at which nothing says "locked". A card that is in at the start can be mounted then. Read in KDE's source, not tried.
+- Plasma can mount disks by itself ("Automount" in the System Settings, off by default). By its source it does not ask whether the screen is locked. Whoever switches it on is not protected by this change.
+- A person with two sessions of which one is locked waits in the other one too, until both are open.
+- The step at the build finds a rule by the word "mount". A program with another name that mounts would pass.
 - The kernel still reads the partition table of a disk that is plugged in. udev and udisks read its name and kind in programs, but for btrfs a rule of systemd (`64-btrfs.rules`) has the kernel read the first block of the file
   system, also while the screen is locked. And `mdadm` and LVM still put a disk together that says it is a part of a RAID or a volume group.
 - The drivers for USB devices themselves work while the screen is locked. A keyboard has to.
@@ -38,7 +42,7 @@ ready before the login, and now comes after it. A program that starts with the s
 - Two disks that wait are let go at the same moment. The base's script lets only one work at a time and gives up after 20 seconds, so a long repair of the first can cost the second its mount. It is the same for two disks
   that are plugged in together with the screen open.
 - Another disk that gets the same name within two seconds, while the first one's start waits, is mounted in its place after the unlocking. The base starts nothing for it as long as the first start runs, so without this it would
-  not be mounted at all.
+  not be mounted at all. The base's rules ask for the kind and the name of a disk only when they start, so a USB stick without the name `steamgames` can come in this way. Somebody has unlocked the PC by then.
 - `ublue-os-media-automount.service` mounts the partitions of built-in disks at each start, before the login. It leaves out what can be unplugged.
 
 ## Seen
@@ -46,7 +50,7 @@ ready before the login, and now comes after it. A program that starts with the s
 | What | Level | How |
 |---|---|---|
 | The program waits at a locked screen, at the login screen, with nobody there, with no answer or a late one, and when only Plasma's lock screen says that the PC is locked; it ends when the screen is open or the card is gone | UNIT, with stand-ins for `loginctl` and `pgrep` | `tests/test_card_wait.py` |
-| The build's step changes the base's own script by this one line, and stops at any change to the four files, at another file that starts one of the scripts and at another rule that mounts | UNIT; and once on the unpacked base 45.20261221 | `tests/test_card_wait.py` |
+| The build's step changes the base's own script by this one line, and stops at any change to the five files, at another file that starts one of the scripts and at another rule that names a mount | UNIT; and once on the unpacked base 45.20261221 | `tests/test_card_wait.py` |
 | @@SEEN550@@ | | |
 
 The VM case is `a-card-waits-until-the-pc-is-unlocked` in `lab/edge-cases.py`. Its SD card is QEMU's, its disk with games a USB disk that is plugged in and pulled out while the VM runs. No real card reader was tried **[UNTESTED]**.
@@ -64,3 +68,6 @@ classes and the place after the check of the 30 seconds are right. What was foun
   in the program, the step and `udev-check.py` (for D-272), and the tests notice every one.
 
 One proposal was not taken: to stop waiting when another disk has got the same name. The list above says why.
+
+A second reader looked at the changed program and found no way that opens a card on a locked PC in normal use. The scripts' common file was not compared yet, the VM case did not look whether a disk is mounted again after `logind`'s
+new start, and five limits were missing in the list above. All of it was changed.

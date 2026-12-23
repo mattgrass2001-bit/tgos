@@ -352,7 +352,7 @@ def for_device(all_rules, dev: Device, hwdb: set[str], wide: set[str] = frozense
         for key, _, _, _, value in tokens:                                       # ways: the same for those who jump to a label ahead
             if key == "LABEL" and value in ways:
                 here = bool(here) or ways.pop(value)
-        asked = [(t, MAYBE if t[0] in ("PROGRAM", "IMPORT") or t[0] == "ATTRS" and f in about_ai else asks(t, dev, env)) for t in tokens if t[2] in ASKS or t[0] in ("PROGRAM", "IMPORT")]
+        asked = [(t, MAYBE if t[0] in ("PROGRAM", "IMPORT") or (t[0] == "ATTRS" or t[0] == "ATTR" and "device/" in t[1]) and f in about_ai else asks(t, dev, env)) for t in tokens if t[2] in ASKS or t[0] in ("PROGRAM", "IMPORT")]
         applies = here is not None and all(a != NO for _, a in asked)
         static = any(static_node(v) in dev.nodes for v in static_nodes(tokens))
         if not applies and not static:                                           # (a static node gets its rights at every start, whatever is asked and whoever gets here)

@@ -2156,11 +2156,14 @@ def a_card_waits_until_the_pc_is_unlocked(v: Edge):
     screen("lock-sessions", "Class=user LockedHint=yes")
     v.out("sudo systemctl restart systemd-logind.service")
     wait(5)
-    v.r.say(f"logind has started again and says: {shown()}")
+    v.r.check(shown() == "Class=user LockedHint=no", f"logind has started again and does not know that the screen is locked: {shown()}")
     plug()
     at = mounted("steamgames", 20)
     v.r.check(not at and v.ssh("test -b /dev/disk/by-label/steamgames && pgrep -x kscreenlocker_g")[0] == 0,
-              f"logind starts again while the screen is locked, and a disk still waits{': ' + at if at else ''}")
+              f"a disk still waits, because Plasma's lock screen is there{': ' + at if at else ''}")
+    screen("unlock-sessions", "Class=user LockedHint=no")
+    after = mounted("steamgames", 30)
+    v.r.check(after.endswith("ext4"), f"and it is mounted once the screen is unlocked: {after or 'no'}")
     v.verdict()
     v.off()
     for disk in disks.values():

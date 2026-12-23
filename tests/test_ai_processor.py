@@ -27,6 +27,8 @@ loader.exec_module(uc)
     ({RULES + "99-npu.rules": 'SUBSYSTEM=="accel", KERNELS=="0000:66:00.1", MODE="0666"\n'}, "99-npu.rules:1 gives away /dev/accel/accel*"),
     ({RULES + "99-npu.rules": 'ENV{DEVTYPE}=="accel_minor", MODE="0666"\n'}, "99-npu.rules:1 gives away /dev/accel/accel*"),
     ({RULES + "99-npu.rules": 'KERNEL!="accel*", GOTO="end"\nATTRS{fw_version}=="?*", MODE="0666"\nLABEL="end"\n'}, "99-npu.rules:2 gives away /dev/accel/accel*"),
+    ({RULES + "99-npu.rules": 'SUBSYSTEM!="accel", GOTO="end"\nATTRS{fw_version}=="?*", MODE="0666"\nLABEL="end"\n'}, "99-npu.rules:2 gives away /dev/accel/accel*"),
+    ({RULES + "99-npu.rules": 'SUBSYSTEM=="accel", ATTR{device/fw_version}=="?*", MODE="0666"\n'}, "99-npu.rules:1 gives away /dev/accel/accel*"),
     ({RULES + "99-npu.rules": 'SUBSYSTEM=="accel", GROUP="video"\n'}, "99-npu.rules:1 gives away /dev/accel/accel*"),
     ({RULES + "99-npu.rules": 'SUBSYSTEM=="accel", RUN+="/usr/bin/chmod 666 $devnode"\n'}, "99-npu.rules:1 gives away /dev/accel/accel*"),
     ({RULES + "99-npu.rules": 'SUBSYSTEM=="drm", RUN+="/usr/bin/sh /x /dev/accel/accel0"\n'}, "99-npu.rules:1 runs a program that names an input node"),
@@ -34,7 +36,7 @@ loader.exec_module(uc)
     ({RULES + "60-scanner.rules": 'ATTRS{type}=="3", ATTRS{vendor}=="EPSON*", ENV{libsane_matched}="yes"\nENV{libsane_matched}=="yes", TAG+="uaccess"\n'}, None),
     ({RULES + "60-gpu.rules": 'SUBSYSTEM=="drm", KERNEL=="renderD*", GROUP="render", MODE="0666"\n'}, None),
 ], ids=["as it is", "without the rule", "hidden by an empty file in the image", "open again", "by its name", "for the person at the screen", "by its maker, for good", "by its driver", "by its place", "by its kind",
-        "by an attribute of its driver", "another group", "a program",
+        "by an attribute of its driver", "the same, by its class", "by an attribute under device/", "another group", "a program",
         "a program for another device", "a rule about a keyboard", "a rule about scanners", "a rule about graphics"])
 def test_the_build_reads_who_gets_the_ai_processor(tmp_path, change, says):
     for name, text in ({RULES + "50-udev-default.rules": BASE, NAME: OURS} | change).items():

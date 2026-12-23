@@ -40,7 +40,7 @@ puts them there; how is in the file and in the [help](../../../docs/when-somethi
 
 | What | Level | How |
 |---|---|---|
-| The rule gives the device to root and `render`; thirteen ways to undo it stop the build, and rules about keyboards, scanners and graphics cards do not | UNIT | `tests/test_ai_processor.py` |
+| The rule gives the device to root and `render`; fifteen ways to undo it stop the build, and rules about keyboards, scanners and graphics cards do not | UNIT | `tests/test_ai_processor.py` |
 | On the unpacked base 45.20261221 the check finds nothing with TGOS's rule, and systemd's own rule without it | The base's files, not a running system | `udev-check.py --root` |
 | A PC with an AI processor | **[UNTESTED]** | The VMs have none |
 

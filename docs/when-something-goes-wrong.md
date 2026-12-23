@@ -162,7 +162,7 @@ Is it your own network? Give it a password; that is the better way. Or say that 
 ## "The start asks for a PIN, and I forgot it", or it wants the disk's passphrase again
 
 This is about a PC with an encrypted disk on which you ran `ujust setup-luks-tpm-unlock` (from the version after 0.1.10 on it gives you a PIN).
-Your passphrase is the one that you chose when you installed the PC. It always opens the disk. (@@HELP547@@)
+Your passphrase is the one that you chose when you installed the PC. It always opens the disk. (Seen in a VM: the passphrase after a change of Secure Boot, and the words for a forgotten PIN, added in another way than in the boot menu. On a PC: **[UNTESTED]**)
 
 **It takes your PIN and then asks for the passphrase.** The PC's security chip (TPM) no longer knows this PC, so it keeps the disk's key to itself. That happens
 after a Windows update that changes Secure Boot's lists, after a change of Secure Boot in the firmware settings, or with another mainboard. Type the passphrase. To use the PIN

@@ -119,6 +119,7 @@ def test_without_a_name_it_says_so():
 def base(tmp_path, monkeypatch):
     put(tmp_path, cw.EVENT, EVENT)
     put(tmp_path, cw.MOUNTS, "# steamos-automount.sh add NAME\n")
+    put(tmp_path, "usr/libexec/hwsupport/common-functions", "create_lock_file() { :; }\n")
     for name in cw.AS_READ:
         if name.endswith(".rules"):
             put(tmp_path, name, 'ACTION=="add", RUN+="/usr/bin/systemd-run --no-block --collect /usr/libexec/hwsupport/block-device-event.sh add %k"\n')
@@ -160,14 +161,25 @@ def test_the_build_stops_when_something_else_starts_one_of_the_scripts(base, nam
     assert name in cw.main(base) and (base / cw.EVENT).read_text() == EVENT
 
 
+def test_a_link_to_one_of_the_scripts_counts_and_other_links_do_not(base):
+    (base / "usr/bin").mkdir(parents=True)
+    (base / "usr/bin/x").symlink_to("../lib/udev/rules.d/99-steamos-automount.rules")
+    (base / "usr/bin/gone").symlink_to("nowhere")
+    assert cw.main(base) is None
+    put(base, cw.EVENT, EVENT)
+    (base / "usr/bin/mount-it").symlink_to("../libexec/hwsupport/steamos-automount.sh")
+    assert "usr/bin/mount-it" in cw.main(base)
+
+
 @pytest.mark.parametrize("rule", ['ACTION=="add", RUN+="/usr/bin/systemd-mount --no-block $devnode"', 'KERNEL=="sd*", RUN{program}+="/usr/bin/udisksctl mount -b $devnode"',
                                   'KERNEL=="sd*", ENV{SYSTEMD_WANTS}+="usb-mount@%k.service"', 'KERNEL=="sd*", RUN+="/usr/bin/systemd-run --no-block \\\n  /usr/bin/mount $devnode /mnt"',
                                   'KERNEL=="sd*", RUN+="/usr/bin/busctl call org.freedesktop.UDisks2 $env{X} org.freedesktop.UDisks2.Filesystem Mount a{sv} 0"',
-                                  'KERNEL=="sd*", ENV{SYSTEMD_WANTS}+="sys-fs-fuse-connections.mount"'])
+                                  'KERNEL=="sd*", ENV{SYSTEMD_USER_WANTS}+="usb-mount@%k.service"', 'KERNEL=="sd*", PROGRAM="/usr/bin/mount $devnode /mnt"',
+                                  'KERNEL=="sd*", IMPORT{program}="/usr/bin/mount $devnode /mnt"', 'KERNEL=="sd*", ENV{SYSTEMD_WANTS}+="sys-fs-fuse-connections.mount"'])
 @pytest.mark.parametrize("folder", ["etc/udev/rules.d/", "usr/lib/udev/rules.d/"])
 def test_the_build_stops_when_another_rule_mounts(base, folder, rule):
     put(base, folder + "90-x.rules", rule + "\n")
-    assert "another udev rule mounts something" in cw.main(base) and (base / cw.EVENT).read_text() == EVENT
+    assert "another udev rule names a mount" in cw.main(base) and (base / cw.EVENT).read_text() == EVENT
 
 
 def test_the_image_has_both():

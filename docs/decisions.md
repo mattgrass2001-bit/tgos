@@ -223,7 +223,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-266](#d-266) | systemd's home areas and the helper for Kerberos networks start only on a PC that uses them | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
 | [D-267](#d-267) | `systemd-resolved` does not ask every computer of a network for a name | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
 | [D-268](#d-268) | Twelve programs more lose rights of root that no program of the image needs | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
-| [D-269](#d-269) | The TPM opens an encrypted disk with a PIN, and no initramfs is built on the PC for it | accepted for the version after 0.1.10; @@LEVEL547S@@ | 2026-12-23 |
+| [D-269](#d-269) | The TPM opens an encrypted disk with a PIN, and no initramfs is built on the PC for it | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
 | [D-270](#d-270) | The PC does not obey ICMP redirects, and the numbers in programs' filters are hidden | accepted for the version after 0.1.10; @@LEVEL548S@@ | 2026-12-23 |
 | [D-271](#d-271) | An SD card is mounted when the PC is unlocked, not before | accepted for the version after 0.1.10; @@LEVEL550S@@ | 2026-12-23 |
 | [D-272](#d-272) | Only root and the group `render` use the AI processor | accepted for the version after 0.1.10; UNIT | 2026-12-23 |
@@ -6964,7 +6964,7 @@ does (2026-12-22)**
 
 **The TPM opens an encrypted disk with a PIN, and no initramfs is built on the PC for it (2026-12-23)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-547). @@LEVEL547@@; **[UNTESTED]** on a PC.
+- **Status:** accepted, for the version after 0.1.10 (E-547). VIRTUAL: 13 of 13 checks with a developer build; the published 0.1.9 fails the one about the PIN; **[UNTESTED]** on a PC.
 - **Context:** Bazzite's `ujust setup-luks-tpm-unlock` lets the TPM hold a key for the encrypted disk. Its usual answers make a key without a PIN, bound to the PCRs 7 and 14, and every system that starts through the same certificates gets it from the TPM ([KI-316](known-issues.md)). The recipe also has lines that let the PC build an
   initramfs of its own. They would end the verdict of Protected Gaming Mode and the updates by `bootc`. They do not run here, because a second fault in the script hides the first ([record](../evidence/fixes/disk-unlock/README.md)). Our records had said that they run ([KI-135](known-issues.md)).
 - **Decision:**
@@ -7016,7 +7016,7 @@ does (2026-12-22)**
   1. A line in the base's `block-device-event.sh` waits, before the repair and the mount, until the session at the PC's own screen is a person's and is not locked. Then everything goes on as before.
   2. What `logind` does not answer counts as locked.
   3. `logind` forgets that the screen is locked when it is started again, so Plasma's lock screen itself counts too.
-  4. The build stops when one of the base's four files for this has changed at all, when another file starts one of its scripts, or when another udev rule mounts something.
+  4. The build stops when one of the base's five files for this has changed at all, when another file starts one of its scripts, or when another udev rule names a mount.
 - **Rejected alternatives and why:**
   1. No mounting without a click. People who keep games on a card would lose what works today, also with the screen open.
   2. Leave out what was plugged in while the PC was locked. The card would stay closed after the unlocking, and nobody would know why.

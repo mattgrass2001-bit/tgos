@@ -7,6 +7,7 @@
 #
 # Another disk that gets the same name while this waits is the one that is mounted then. That is meant: the base starts nothing for it as long as this start holds the name's lock.
 set -uo pipefail
+export LC_ALL=C
 name=${1:?the name of a disk, such as mmcblk0p1}
 
 # Is somebody logged in at the PC's own screen, and is it open? Whatever is not answered counts as no.

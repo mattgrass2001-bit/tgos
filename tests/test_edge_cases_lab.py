@@ -1962,7 +1962,7 @@ class Cards:
 
     def __init__(self, v, **change):
         self.v, self.locked, self.login, self.stick, self.on, self.waits, self.starts = v, False, False, False, set(), set(), 0
-        self.card_at_once = self.stick_at_once = self.never = self.left = self.no_card = self.no_lock = self.only_logind = self.hint = False
+        self.card_at_once = self.stick_at_once = self.never = self.left = self.no_card = self.no_lock = self.only_logind = self.hint = self.remembers = self.deaf_after = False
         self.__dict__.update(change)
         v.qmp = self.qmp
 
@@ -1996,7 +1996,8 @@ class Cards:
             if not self.never:
                 self.on, self.waits = self.on | self.waits, set()
         if "restart systemd-logind" in command:
-            self.hint = False                                                     # as systemd 262: the hint is in no file
+            self.hint = self.remembers                                            # systemd 262 keeps the hint in no file
+            self.never = self.deaf_after
         if "loginctl show-session" in command:
             return 0, f"LockedHint={'yes' if self.hint else 'no'}\nClass={'user' if self.login else 'greeter'}"
         if "sudo umount" in command:
@@ -2015,9 +2016,11 @@ class Cards:
     ({}, None), ({"card_at_once": True}, "nobody has logged in, and the SD card is not mounted: /run/media"), ({"stick_at_once": True}, "with the screen locked the PC sees the disk and does not mount it: /run/media"),
     ({"never": True}, "is mounted once the screen is unlocked: before no, after no"), ({"left": True}, "nothing waits for it any more: 77"), ({"no_card": True}, "the PC sees the SD card"),
     ({"no_lock": True}, "`loginctl lock-sessions`: Class=user LockedHint=no"),
-    ({"only_logind": True}, "logind starts again while the screen is locked, and a disk still waits: /run/media"),
+    ({"only_logind": True}, "a disk still waits, because Plasma's lock screen is there: /run/media"),
+    ({"remembers": True}, "logind has started again and does not know that the screen is locked: Class=user LockedHint=yes"),
+    ({"deaf_after": True}, "and it is mounted once the screen is unlocked: no"),
 ], ids=["healthy", "a card at the login screen", "a disk while locked", "never mounted again", "the waiting goes on", "no card", "the screen does not lock",
-        "logind's word alone counts"])
+        "logind's word alone counts", "logind keeps the hint", "never mounted again after logind's new start"])
 def test_the_case_of_the_card_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     monkeypatch.setattr(ec, "run", lambda *a, **kw: subprocess.CompletedProcess(a, 0, ""))

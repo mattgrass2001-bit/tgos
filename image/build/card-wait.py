@@ -6,10 +6,11 @@ usage: card-wait.py [ROOT]
 The base's udev rules start /usr/libexec/hwsupport/block-device-event.sh as root for each such disk that is plugged in. It checks that the disk came within the last 30 seconds and
 then has it repaired and mounted, also while the screen is locked and before anybody has logged in. This puts one line before that: wait for tgos-wait-for-unlock.
 It has to stand after the check of the 30 seconds, or a disk that waited longer would never be mounted.
-The build stops when one of the base's four files is no longer the one that was read (AS_READ), when another file starts one of its two scripts, or when another udev rule mounts.
+The build stops when one of the base's five files is no longer the one that was read (AS_READ), when another file starts one of its two scripts, or when another udev rule names a mount.
 Whoever stops here reads the new files, looks where the line belongs, and writes their new SHA-256 into AS_READ.
 """
 import hashlib
+import os
 import re
 import sys
 from pathlib import Path
@@ -21,6 +22,7 @@ PLACE = re.compile(r'^( +)(/usr/libexec/hwsupport/steamos-automount\.sh add "\$\
 AS_READ = {                                                                     # Bazzite 45.20261221
     EVENT: "a648cd3602665b0e1daa861d3942a4cca5d9d5b109fde3cc10a4e2b09247619d",
     MOUNTS: "6dad4e8213d4613811d4a3b6d0aebe47899f3922caddbcebebe883a44d2ad3d2",
+    "usr/libexec/hwsupport/common-functions": "c72763d04e5271ab8649a0f47063c376be30309452b48e9d201fc052e2118a2c",       # the lock for each disk's name
     "usr/lib/udev/rules.d/99-steamos-automount.rules": "8328243959dedd544cd4b9c769778b18b05f2eb2c028031286f5247a53e6469e",
     "usr/lib/udev/rules.d/99-framework-steam-automount.rules": "1be730cb09282d162a5678c530071b31c6140bc52833a7bbd02d65589309a7d2",
 }
@@ -35,7 +37,10 @@ NO_DISKS = {                                                                    
 
 
 def names_a_script(f: Path) -> bool:
-    return f.is_file() and not f.is_symlink() and SCRIPTS.search(f.read_bytes()) is not None
+    """A file with the name of one of the scripts in it, or a link to one."""
+    if f.is_symlink():
+        return SCRIPTS.search(os.fsencode(os.readlink(f))) is not None
+    return f.is_file() and SCRIPTS.search(f.read_bytes()) is not None
 
 
 def main(root: Path) -> str | None:
@@ -51,7 +56,7 @@ def main(root: Path) -> str | None:
     rules = [f"{f.relative_to(root)}: {line.strip()}" for top in RULES for f in sorted((root / top).glob("*.rules")) if f.is_file()
              for line in f.read_text(errors="replace").replace("\\\n", " ").splitlines() if STARTS_A_MOUNT.match(line) and not any(f.name == n and end in line for n, end in NO_DISKS)]
     if rules:
-        return f"another udev rule mounts something: {'; '.join(rules)}"
+        return f"another udev rule names a mount: {'; '.join(rules)}"
     text = (root / EVENT).read_text()
     if len(PLACE.findall(text)) != 1:
         return f"/{EVENT} has no single place for the wait"
