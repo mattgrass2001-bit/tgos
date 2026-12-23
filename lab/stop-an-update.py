@@ -1,9 +1,9 @@
 #!/usr/bin/python3 -I
 """Runs as root in the PC of the case an-update-is-stopped-while-it-is-loaded (lab/edge-cases.py). It stops an update at the worst moment of its loading (KI-285).
 
-  stop-an-update.py tight          the disk was full once: every block group is given out, and the metadata gets no more room
-  stop-an-update.py rounds N       N times: the update is loaded by uupd.service or by `bootc upgrade`, and stopped by `systemctl stop` or as Ctrl+C does it
-  stop-an-update.py restart WORD   the update is loaded, WORD is written into a file, and the PC restarts in the middle of the loading
+  stop-an-update.py tight          the disk was full once, so the metadata gets no more room, and small files take most of what is left there
+  stop-an-update.py rounds N KIND  N times: the update is loaded by KIND, and stopped: uupd (`systemctl stop uupd`), bootc (`bootc upgrade` and Ctrl+C), rpm-ostree (`systemctl stop rpm-ostreed`)
+  stop-an-update.py restart N KIND the update is loaded by KIND, "kept-N" is written into a file, and the PC restarts in the middle of the loading
   stop-an-update.py walk           TGOS's own program is stopped in the middle of the big file
   stop-an-update.py listen | who   the kernel counts from now on who switches fs-verity on for files | what it counted
 
@@ -24,6 +24,7 @@ import time
 BIG, WHOLE, LAST = 100 << 20, 1 << 30, 32 << 20            # a file of this size is a big one; the update's has 1 GB; so much of it may be written between two looks
 TRACING, REPO, JUST_BEFORE, LAYERS = "/sys/kernel/tracing", "/sysroot/ostree/repo", "/var/lab-just-before", "/var/lab-layers"
 FILL, LEFT = "/var/lab-fill", 64 << 20                   # the disk is filled there; so much room for metadata stays: the update itself needs some
+SAID = "/run/lab-updater.txt"
 COUNT = TRACING + "/events/fsverity/fsverity_enable"
 OURS, UPDATERS = "tgos-verity-migrate", ("bootc", "ostree", "rpm-ostree", "uupd", "skopeo")
 
@@ -100,8 +101,9 @@ def moment(kernel, goes_on, limit, ours=False):
             return "switch"
         if time.time() > look:
             known, look = programs(UPDATERS), time.time() + 0.3
-            if not known and not goes_on():
-                return "ended"
+            if not goes_on():
+                kernel.look()
+                return "switch" if kernel.asked else "ended"
         far = [n for p in known for n in big_files(p).values()] if not ours else []
         nearly = nearly or max(far, default=0) >= WHOLE - LAST
         if whole is None and max(far, default=0) >= WHOLE:
@@ -114,17 +116,23 @@ def moment(kernel, goes_on, limit, ours=False):
 
 
 def layers():
-    return set(sh(f"ostree refs --repo={REPO} --list ostree/container").split())
+    """What the repository has of container images: {name: commit}. An image keeps its name when a newer one is loaded."""
+    top = f"{REPO}/refs/heads/"
+    return {os.path.relpath(f"{folder}/{f}", top): open(f"{folder}/{f}").read().strip() for folder, _, files in os.walk(top + "ostree/container") for f in files}
 
 
 def nothing_is_there_yet():
     """What a stopped update left goes, so that the next one has to load the big file again: one that was stopped a moment too late has the whole file already, or all of its layer."""
     if os.path.exists("/run/ostree/staged-deployment"):
         sh("ostree admin undeploy 0")
-    new = "".join(f"ostree refs --repo={REPO} --delete {ref}; " for ref in layers() - set(open(LAYERS).read().split()))
+    before = json.load(open(LAYERS))
+    new = "".join(f"ostree refs --repo={REPO} --force --create={ref} {before[ref]}; " if ref in before else f"ostree refs --repo={REPO} --delete {ref}; "
+                  for ref, commit in sorted(layers().items()) if before.get(ref) != commit)
     sh(f"unshare -m sh -c 'mount -o remount,rw /sysroot; {new}rm -rf {REPO}/tmp/staging-*; find {REPO}/objects -name \"*.file\" -size {WHOLE >> 20}M -delete'")
     if left := sh(f"find {REPO}/objects {REPO}/tmp -size {WHOLE >> 20}M"):
         raise SystemExit("the big file is there before the update is loaded: " + left)
+    if left := layers().items() - before.items():
+        raise SystemExit(f"an image is there before the update is loaded: {left}")
 
 
 def read_only():
@@ -148,7 +156,7 @@ def tight():
     """Every block group is given out and none is empty again, so the metadata gets no more room: as on a disk that was full once. Then small files, which btrfs keeps in its metadata, take
     most of what is left there."""
     with open(LAYERS, "w") as f:
-        f.write(" ".join(layers()))
+        json.dump(layers(), f)
     os.makedirs(FILL, exist_ok=True)
     n = 0
     while not subprocess.run(["fallocate", "-l", "32M", f"{FILL}/{n}"], capture_output=True).returncode:
@@ -169,6 +177,7 @@ def tight():
         os.sync()
     print(f"{n} files of 32 MB filled the disk, and a third of them stays; {small} small files; room for metadata: {before >> 20} MB, then {room() >> 20} MB:",
           sh("btrfs filesystem usage -b /sysroot | grep -E 'unallocated|Free|Metadata,|Data,|reserve' | tr -s ' \t' ' ' | xargs"))
+    print(json.dumps({"room": room() >> 20}))
 
 
 def writer():
@@ -204,19 +213,20 @@ def busy():
 
 
 def load(kind):
-    if kind == "uupd.service":
+    if kind == "uupd":
         sh("systemctl reset-failed uupd.service")            # the start is over when the update is: the unit is a oneshot. Its state is still "inactive" while it waits for another unit
         p = subprocess.Popen(["systemctl", "start", "uupd.service"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
         return None, lambda: p.poll() is None
-    p = subprocess.Popen(["bootc", "upgrade"], stdout=open("/run/lab-bootc.txt", "w"), stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
+    if kind == "rpm-ostree":
+        sh("systemctl reset-failed rpm-ostreed.service")     # it is stopped more often than a unit may start in a while
+    p = subprocess.Popen([kind, "upgrade"], stdout=open(SAID, "w"), stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
     return p, lambda: p.poll() is None
 
 
-def rounds(many):
+def rounds(many, kind):
     said = {"switch": 0, "switched": 0, "written": 0, "ended": 0, "too late": 0, "read-only": ""}
     others, most = busy(), 0.4
     for n in range(many):
-        kind = ("uupd.service", "bootc upgrade")[n % 2]
         nothing_is_there_yet()
         began, kernel = time.time(), Kernel(False)
         p, goes_on = load(kind)
@@ -225,10 +235,11 @@ def rounds(many):
         if when == "switch":
             time.sleep(random.random() * most)             # so that there is something to undo
         began = time.time()
-        if p is None:
-            sh("systemctl stop uupd.service")
+        if kind != "bootc":
+            sh(f"systemctl stop {'uupd' if p is None else 'rpm-ostreed'}.service")
         elif p.poll() is None:
             os.killpg(p.pid, signal.SIGINT)              # Ctrl+C
+        if p:
             try:
                 p.wait(120)
             except subprocess.TimeoutExpired:
@@ -244,7 +255,7 @@ def rounds(many):
         wrong = read_only()
         print(f"round {n + 1}, {kind}: after {took:.1f} s: {when}; the stop took {stop:.1f} s{'; THE FILE SYSTEM: ' + wrong if wrong else ''}", flush=True)
         if when == "ended":
-            print(sh("journalctl -b -o cat --no-pager -u uupd.service | tail -4 | cut -c1-600" if p is None else "tail -c 600 /run/lab-bootc.txt"))
+            print(sh("journalctl -b -o cat --no-pager -u uupd.service | tail -4 | cut -c1-600" if p is None else f"tail -c 600 {SAID}"))
         if wrong:
             said["read-only"] = kind
             print(sh("journalctl -k -b -o short-monotonic --no-hostname --no-pager | grep -iE 'btrfs|verity' | tail -8; dmesg | grep -iE 'btrfs|verity' | tail -8"))
@@ -254,22 +265,22 @@ def rounds(many):
     if not said["read-only"]:
         nothing_is_there_yet()
         sh("rm -rf /var/lab-writers; sync")
-    print(json.dumps(said))
+    print(json.dumps({**said, "room": room() >> 20}))
 
 
 def main(what, *words):
     if what == "tight":
         tight()
     elif what == "rounds":
-        rounds(int(words[0]))
+        rounds(int(words[0]), words[1])
     elif what == "restart":                                  # the PC restarts while the update is loaded
         nothing_is_there_yet()
         busy()
         kernel = Kernel(False)
-        _, goes_on = load("uupd.service")
+        _, goes_on = load(words[1])
         when = moment(kernel, goes_on, 240)
         with open(JUST_BEFORE, "w") as f:                    # a shutdown writes it to the disk, unless the file system is read-only by then
-            f.write(words[0])
+            f.write("kept-" + words[0])
         print(when, flush=True)
         sh("systemctl reboot")
         while when != "switch":                              # until this program is ended too: an updater may still ask for the switch before it is

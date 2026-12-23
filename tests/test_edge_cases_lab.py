@@ -144,19 +144,22 @@ class Stops:
     """A PC whose update is stopped while it is loaded (KI-285): what lab/stop-an-update.py says there."""
 
     def __init__(self):
-        self.who, self.did = {"tgos-verity-mig": 9}, {"switch": 0, "switched": 0, "written": 4, "ended": 0, "too late": 0, "read-only": ""}
+        self.who = {"tgos-verity-mig": 9}
+        self.did = {kind: {"switch": 0, "switched": 0, "written": 2, "ended": 0, "too late": 0, "read-only": "", "room": 60} for kind in ("uupd", "bootc", "rpm-ostree")}
+        self.room, self.console = 61, ""
         self.walk, self.when = {"when": "switch", "took": 0.4, "finished": True, "read-only": ""}, "written"
         self.kept, self.loses, self.unmarked = "", False, 0
 
     def ssh(self, command):
-        for ask, said in (("lab-stop.py who", json.dumps(self.who)), ("lab-stop.py rounds", "round 1\n" + json.dumps(self.did)), ("cat /var/tmp/lab-walk.json", json.dumps(self.walk)),
+        for ask, said in (("lab-stop.py who", json.dumps(self.who)), ("lab-stop.py tight", "9 files\n" + json.dumps({"room": self.room})),
+                          *((f"lab-stop.py rounds 2 {kind}", "round 1\n" + json.dumps(did)) for kind, did in self.did.items()), ("cat /var/tmp/lab-walk.json", json.dumps(self.walk)),
                           ("sudo python3 -I -", f"the image has fs-verity: True, the mark: {not self.unmarked}")):
             if ask in command:
                 return 0, said
-        if found := re.search(r"lab-stop.py restart (kept-\d+)$", command):
-            self.kept = self.kept if self.loses else found[1]
+        if found := re.search(r"lab-stop.py restart (\d+) (uupd|bootc|rpm-ostree)$", command):
+            self.kept = self.kept if self.loses else "kept-" + found[1]
             return 255, f"{self.when}\nConnection to 127.0.0.1 closed by remote host."
-        return (0, self.kept) if command == "sudo cat /var/lab-just-before" else None
+        return (0, self.kept or "gone") if command.startswith("sudo cat /var/lab-just-before") else None
 
 
 class Crashes:
@@ -777,12 +780,16 @@ def test_the_lab_notices_a_restart_that_lost_something(what, tmp_path, monkeypat
 @pytest.mark.parametrize("change, says", [
     (lambda s: s.who.update({"tokio-rt-worker": 40}), "only TGOS's own program"),
     (lambda s: s.who.clear(), "only TGOS's own program"),
-    (lambda s: s.did.update({"read-only": "uupd.service"}), "no stop made the file system read-only"),
-    (lambda s: s.did.update({"written": 2, "ended": 2}), "no updater asked for the switch, and most stops came"),
-    (lambda s: s.did.update({"written": 3, "switch": 1}), "no updater asked for the switch, and most stops came"),
-    (lambda s: s.did.update({"written": 3, "switched": 1}), "no updater asked for the switch, and most stops came"),
-    (lambda s: setattr(s, "loses", True), "restart 1, when the big file had just been written"),
-    *((lambda s, when=when: setattr(s, "when", when), "restart 1, when the big file had just been written") for when in ("switch", "ended", "too late", "", "Traceback\nOSError: no")),
+    (lambda s: setattr(s, "room", 600), "the disk's metadata has little room"),
+    (lambda s: s.did["bootc"].update({"room": 600}), "bootc: no stop made the file system read-only"),
+    *((lambda s, kind=kind: s.did[kind].update({"read-only": kind}), f"{kind}: no stop made the file system read-only") for kind in ("uupd", "bootc", "rpm-ostree")),
+    (lambda s: s.did["uupd"].update({"written": 1, "ended": 1}), "uupd did not ask for the switch, and most stops came"),
+    (lambda s: s.did["rpm-ostree"].update({"written": 2, "switch": 1}), "rpm-ostree did not ask for the switch, and most stops came"),
+    (lambda s: s.did["bootc"].update({"written": 2, "switched": 1}), "bootc did not ask for the switch, and most stops came"),
+    (lambda s: setattr(s, "loses", True), "what was saved right before the restart: gone"),
+    (lambda s: setattr(s, "console", "[   40.1] lab-stop: an updater asked for the switch after all"), "restart 1, while bootc loads the update"),
+    (lambda s: setattr(s, "console", "[   40.1] BTRFS info (device vda3 state E): forced readonly"), "restart 1, while bootc loads the update"),
+    *((lambda s, when=when: setattr(s, "when", when), "restart 1, while bootc loads the update") for when in ("switch", "ended", "too late", "", "Traceback\nOSError: no")),
     (lambda s: s.walk.update({"when": "switched"}), "TGOS's own program was stopped"),
     (lambda s: s.walk.update({"finished": False}), "TGOS's own program was stopped"),
     (lambda s: s.walk.update({"when": "too late"}), "TGOS's own program was stopped"),
@@ -793,6 +800,8 @@ def test_the_case_of_the_stopped_update_sees_what_is_wrong(change, says, tmp_pat
     v = Dry(tmp_path)
     v.disks = Stops()
     change(v.disks)
+    if v.disks.console:
+        v.console = lambda most=150: v.disks.console
     ec.CASES["an-update-is-stopped-while-it-is-loaded"][0](v)
     failed = [x for x in (tmp_path / "case.txt").read_text().splitlines() if x.startswith("+++ FAILED")]
     assert len(failed) == v.r.bad == 1 and says in failed[0], failed

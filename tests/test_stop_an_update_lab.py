@@ -3,7 +3,6 @@ import importlib.util
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 import time
@@ -140,7 +139,8 @@ def test_nothing_comes(stop):
 @pytest.mark.parametrize("lines, word", [([("enable", 8)], "switch"), ([("enable", 8), ("tree_done", 8)], "switched"), ([("enable", 8), ("tree_done", 9)], "switch"),
                                          ([("enable", 8), ("tree_done", 8), ("enable", 9)], "switch"), ([], "ended")], ids=str)
 @pytest.mark.parametrize("wrong", ["", "Read-only file system"])
-def test_a_round_says_whether_the_kernel_was_stopped_in_the_middle(lines, word, wrong, stop, says, monkeypatch, capsys):
+@pytest.mark.parametrize("kind", ["uupd", "bootc", "rpm-ostree"])
+def test_a_round_says_whether_the_kernel_was_stopped_in_the_middle(lines, word, wrong, kind, stop, says, monkeypatch, capsys):
     """What it says of the file AFTER the stop decides: the kernel may have been quicker."""
     asked = []
     monkeypatch.setattr(stop, "nothing_is_there_yet", lambda: asked.append("nothing is there yet"))
@@ -149,11 +149,38 @@ def test_a_round_says_whether_the_kernel_was_stopped_in_the_middle(lines, word, 
     monkeypatch.setattr(stop, "programs", lambda names: [])
     monkeypatch.setattr(stop, "read_only", lambda: wrong)
     monkeypatch.setattr(stop.time, "sleep", lambda s: None)
-    monkeypatch.setattr(stop, "load", lambda kind: [says(*x) for x in lines] and None or (None, lambda: False))
-    stop.rounds(1)
+    monkeypatch.setattr(stop, "room", lambda: 63 << 20)
+    ps = []
+
+    def load(kind):
+        for x in lines:
+            says(*x)
+        ps.append(subprocess.Popen(["sleep", "30"], start_new_session=True) if kind != "uupd" else None)
+        asked.append(("load", kind))
+        return ps[0], lambda: False
+    monkeypatch.setattr(stop, "load", load)
+    if kind == "rpm-ostree":
+        monkeypatch.setattr(stop, "sh", lambda c: asked.append(c) or ("rpm-ostreed" in c and ps[0].kill()) or "said")
+    stop.rounds(1, kind)
     said = json.loads(capsys.readouterr().out.splitlines()[-1])
-    assert said == {**dict.fromkeys(("switch", "switched", "written", "ended", "too late"), 0), word: 1, "read-only": wrong and "uupd.service"}
-    assert "systemctl stop uupd.service" in asked and asked[0] == "nothing is there yet"
+    assert said == {**dict.fromkeys(("switch", "switched", "written", "ended", "too late"), 0), word: 1, "read-only": wrong and kind, "room": 63}
+    assert asked[:2] == ["nothing is there yet", ("load", kind)]
+    assert [c for c in asked if "systemctl stop" in c] == {"uupd": ["systemctl stop uupd.service"], "bootc": [], "rpm-ostree": ["systemctl stop rpm-ostreed.service"]}[kind]
+    assert kind == "uupd" or ps[0].returncode == {"bootc": -2, "rpm-ostree": -9}[kind]
+
+
+def test_an_updater_that_asks_while_it_is_being_stopped_counts(stop, says, monkeypatch, capsys):
+    """Between the word "written" and its end an updater may still ask for the switch, and is killed in the middle of it."""
+    monkeypatch.setattr(stop, "nothing_is_there_yet", lambda: None)
+    monkeypatch.setattr(stop, "busy", lambda: [])
+    monkeypatch.setattr(stop, "read_only", lambda: "")
+    monkeypatch.setattr(stop, "room", lambda: 0)
+    monkeypatch.setattr(stop, "load", lambda kind: (None, lambda: True))
+    monkeypatch.setattr(stop, "moment", lambda *a: "written")
+    monkeypatch.setattr(stop, "sh", lambda c: "systemctl stop" in c and says("enable", 8))
+    stop.rounds(1, "uupd")
+    said = json.loads(capsys.readouterr().out.splitlines()[-1])
+    assert (said["written"], said["switch"]) == (0, 1)
 
 
 @pytest.mark.parametrize("before, after, when, finished", [("", "tree_done", "switch", True), ("", "", "switch", False), ("tree_done", "", "switched", True)])
@@ -189,51 +216,70 @@ Totals:
     assert capsys.readouterr().out.splitlines() == ["it counts", '{"ostree": 15, "tgos-verity-mig": 4031}']
 
 
-@pytest.mark.skipif(not shutil.which("unshare"), reason="util-linux is not here")
-def test_a_command_of_the_program_is_one_that_bash_can_read(stop, monkeypatch, tmp_path):
-    said = []
-    (tmp_path / "layers").write_text("")
-    monkeypatch.setattr(stop, "LAYERS", str(tmp_path / "layers"))
-    monkeypatch.setattr(stop, "sh", lambda c: said.append(c) or ("ostree/container/blob/sha256_3A_aa" if "--list" in c else ""))
-    stop.nothing_is_there_yet()
-    assert len(said) == 3 and all(subprocess.run(["bash", "-n", "-c", c]).returncode == 0 for c in said)
-    inner = re.search(r"sh -c '(.*)'$", said[1])[1]
-    assert subprocess.run(["sh", "-n", "-c", inner]).returncode == 0
-
-
 def test_an_update_that_waits_for_another_unit_goes_on(stop, tmp_path, monkeypatch):
     """uupd.service is "inactive" until the unit before it is through. 20 rounds ended at once for that reason, and looked like updates that had nothing to do."""
-    (tmp_path / "systemctl").write_text("#!/bin/sh\n[ $1 = start ] && exec sleep 0.6\n[ $1 = show ] && echo inactive\nexit 0\n")
+    (tmp_path / "systemctl").write_text("#!/bin/sh\n[ \"$*\" = \"start uupd.service\" ] && exec sleep 0.6\n[ $1 = show ] && echo inactive\nexit 0\n")
     (tmp_path / "systemctl").chmod(0o755)
     monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
-    p, goes_on = stop.load("uupd.service")
+    p, goes_on = stop.load("uupd")
     assert p is None and goes_on()
     time.sleep(1.5)
     assert not goes_on()
 
 
-def test_what_a_stopped_update_left_goes(stop, tmp_path, monkeypatch):
-    """The half-done files, and also a layer that was finished: the next update has to write the big file again."""
-    here, asked, left = tmp_path / "layers", [], []
-    here.write_text("ostree/container/blob/base ostree/container/image/old")
-    monkeypatch.setattr(stop, "LAYERS", str(here))
-    monkeypatch.setattr(stop, "sh", lambda c: asked.append(c) or ("ostree/container/blob/base\nostree/container/blob/new\nostree/container/image/old" if "--list" in c else
-                                                                  "".join(left) if c.startswith("find") else ""))
+@pytest.fixture
+def repo(stop, tmp_path, monkeypatch):
+    """The images of a repository, and what the program asks for: `images` has them from before."""
+    def ref(name, commit):
+        f = tmp_path / "repo/refs/heads/ostree/container" / name
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(commit + "\n")
+    ref("blob/sha256_3A_base", "aa")
+    ref("image/docker_3A__2F__2F_ghcr_2E_io/x", "bb")
+    monkeypatch.setattr(stop, "REPO", str(tmp_path / "repo"))
+    monkeypatch.setattr(stop, "LAYERS", str(tmp_path / "layers"))
+    (tmp_path / "layers").write_text(json.dumps(stop.layers()))
+    ref.asked, ref.left = [], ""
+    monkeypatch.setattr(stop, "sh", lambda c: ref.asked.append(c) or (ref.left if c.startswith("find") else ""))
+    return ref
+
+
+def test_what_a_stopped_update_left_goes(stop, repo, tmp_path, monkeypatch):
+    """The half-done files, and also a layer that was finished, or the whole image: the next update has to write the big file again. An image keeps its name when a newer one is loaded."""
+    assert stop.layers() == {"ostree/container/blob/sha256_3A_base": "aa", "ostree/container/image/docker_3A__2F__2F_ghcr_2E_io/x": "bb"}
     stop.nothing_is_there_yet()
-    did = next(c for c in asked if c.startswith("unshare"))
-    assert did.count("--delete") == 1 and "--delete ostree/container/blob/new;" in did and "staging-*" in did and '/objects -name "*.file" -size 1024M -delete' in did
-    left.append("/sysroot/ostree/repo/objects/aa/bb.file")
+    did = next(c for c in repo.asked if c.startswith("unshare"))
+    assert "ostree refs" not in did and "/tmp/staging-*" in did and '/objects -name "*.file" -size 1024M -delete' in did
+    repo("blob/sha256_3A_new", "cc")
+    repo("image/docker_3A__2F__2F_ghcr_2E_io/x", "dd")
+    with pytest.raises(SystemExit, match="an image is there"):         # nobody runs the commands here
+        stop.nothing_is_there_yet()
+    did = [c for c in repo.asked if c.startswith("unshare")][1]
+    R = f"ostree refs --repo={tmp_path}/repo"
+    assert did.count("ostree refs") == 2 and f"{R} --delete ostree/container/blob/sha256_3A_new;" in did and f"{R} --force --create=ostree/container/image/docker_3A__2F__2F_ghcr_2E_io/x bb;" in did
+    assert did.index("ostree refs") < did.index("find ")
+    for c in (did, re.search(r"sh -c '(.*)'$", did)[1]):
+        assert subprocess.run(["bash", "-n", "-c", c]).returncode == 0
+    repo.left = "/sysroot/ostree/repo/objects/aa/bb.file"
     with pytest.raises(SystemExit, match="aa/bb.file"):
         stop.nothing_is_there_yet()
+
+
+@pytest.mark.parametrize("staged", [True, False])
+def test_an_update_that_was_loaded_whole_is_undone(staged, stop, repo, monkeypatch):
+    exists = os.path.exists
+    monkeypatch.setattr(stop.os.path, "exists", lambda p: staged if p == "/run/ostree/staged-deployment" else exists(p))
+    stop.nothing_is_there_yet()
+    assert ("ostree admin undeploy 0" in repo.asked) == staged
 
 
 @pytest.mark.parametrize("late", [True, False])
 def test_a_restart_is_looked_at_until_the_end(late, stop, says, tmp_path, monkeypatch, capsys):
     """An updater may ask for the switch between the word and its end: the console says so, because the connection may be gone by then."""
-    said, console, real = [], tmp_path / "kmsg", open
-    monkeypatch.setattr(stop, "nothing_is_there_yet", lambda: None)
-    monkeypatch.setattr(stop, "busy", lambda: [])
-    monkeypatch.setattr(stop, "load", lambda kind: (None, lambda: True))
+    said, console, real, began = [], tmp_path / "kmsg", open, []
+    monkeypatch.setattr(stop, "nothing_is_there_yet", lambda: began.append("nothing is there yet"))
+    monkeypatch.setattr(stop, "busy", lambda: began.append("busy"))
+    monkeypatch.setattr(stop, "load", lambda kind: began.append(kind) or (None, lambda: True))
     monkeypatch.setattr(stop, "moment", lambda *a: "written")
     monkeypatch.setattr(stop, "JUST_BEFORE", str(tmp_path / "before"))
     monkeypatch.setattr(stop, "open", lambda f, *a: real(console if f == "/dev/kmsg" else f, *a), raising=False)
@@ -248,10 +294,10 @@ def test_a_restart_is_looked_at_until_the_end(late, stop, says, tmp_path, monkey
             raise Ended
     monkeypatch.setattr(stop.time, "sleep", sleep)
     try:
-        stop.main("restart", "kept-1")
+        stop.main("restart", "1", "bootc")
     except Ended:
         assert not late
-    assert said == ["systemctl reboot"] and (tmp_path / "before").read_text() == "kept-1"
+    assert began == ["nothing is there yet", "busy", "bootc"] and said == ["systemctl reboot"] and (tmp_path / "before").read_text() == "kept-1"
     assert capsys.readouterr().out.split() == ["written"] + ["switch"] * late and console.exists() == late
 
 
@@ -274,12 +320,14 @@ def test_the_metadata_is_filled_until_little_is_left(stop, tmp_path, monkeypatch
     def sh(c):
         if c.startswith("btrfs filesystem usage"):
             return USAGE.replace("33.32%", "33.32%%") % used[0]
-        return "ostree/container/blob/base"
+        return ""
     monkeypatch.setattr(stop, "sh", sh)
+    monkeypatch.setattr(stop, "layers", lambda: {"ostree/container/blob/base": "aa"})
     monkeypatch.setattr(stop, "LAYERS", str(tmp_path / "layers"))
     monkeypatch.setattr(stop, "FILL", str(tmp_path / "fill"))
     monkeypatch.setattr(stop.os, "sync", lambda: used.__setitem__(0, 963493888 + (len(list((tmp_path / "fill").glob("small-*"))) * 200 << 20)))
     monkeypatch.setattr(stop.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 1))
     stop.tight()
-    assert stop.room() <= stop.LEFT and "room for metadata: 607 MB, then 7 MB" in capsys.readouterr().out
-    assert (tmp_path / "layers").read_text() == "ostree/container/blob/base"
+    said = capsys.readouterr().out
+    assert stop.room() <= stop.LEFT and "room for metadata: 607 MB, then 7 MB" in said and json.loads(said.splitlines()[-1]) == {"room": 7}
+    assert json.loads((tmp_path / "layers").read_text()) == {"ostree/container/blob/base": "aa"}
