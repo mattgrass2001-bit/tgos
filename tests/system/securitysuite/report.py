@@ -54,7 +54,7 @@ SRC_FIXES = [
 
 
 CHECK_RE = re.compile(r"\b(TPM-1|MB-[1-3]|SB-[1-4]|K-[1-9]|IO-[12]|PM-1|CPU-1|VIRT-1)\b")
-OTHER_CATCHERS = (("verifier protocol: request refused (HTTP 400)", "HTTP 400"),
+OTHER_CATCHERS = (("verifier protocol: request refused (HTTP 400)", "verifier refused"),
                   ("quote check: signature invalid for the session's AK", "quote signature does not verify"),
                   ("quote check: nonce (extraData) mismatch - stale / replayed", "nonce (extraData) mismatch"),
                   ("quote check: required PCRs not covered", "does not cover required PCRs"),

@@ -8,6 +8,8 @@ from __future__ import annotations
 import base64
 import copy
 import json
+from dataclasses import asdict
+from types import SimpleNamespace
 
 import pytest
 
@@ -59,9 +61,13 @@ def said(r: cases.Result) -> str:
 # --- the attacks on an attestation (N-09a to N-09j, N-10) ----------------------------------------------------------------------------------------------
 @pytest.mark.parametrize("version", RUNS)
 def test_the_attacks_of_the_release_runs_pass(guest, version):
+    then, now = {t["id"]: t for t in recorded("security-report", version)["tests"]}, []
     for name, files in ATTACKS.items():
         r = attack(guest(version), name, [recorded(f, version) for f in files])
         assert r.outcome == "PASS" and r.caught_by and not r.notes, said(r)
+        now.append(asdict(r))
+    # and the report's table of what caught which attack, which is made from these words, names the same as it did then
+    assert report.coverage(now) == report.coverage([then[r["id"]] for r in now])
 
 
 def submissions(steps: list[dict]) -> list[dict]:
