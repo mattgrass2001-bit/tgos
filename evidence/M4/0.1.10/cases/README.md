@@ -66,6 +66,15 @@ the number of starts is smaller.
 | [`a-german-keyboard-and-an-encrypted-disk`](release-build/a-german-keyboard-and-an-encrypted-disk.txt) | 5.3 | 4 of 4 |
 | [`installed-again-over-itself`](release-build/installed-again-over-itself.txt) | 11.10 | 18 of 18. The files at home and the disk with games stayed, nothing of the first system's settings did |
 
+### The NVIDIA edition
+
+[Run 51285707149](https://github.com/mattgrass2001-bit/tgos/actions/runs/51285707149), 2026-12-23: a VM installed with the developer build of the NVIDIA edition of the same
+commit (`g9fc421a`, image id `1836c76d...`). It has no NVIDIA card, so `nvidia-cdi-refresh` of the base fails at each start, five times in a row and then no more, as in every such VM since 0.1.4 (E-050).
+
+| Case | Row of the list | Result |
+|---|---|---|
+| [`to-the-other-edition-with-an-update-pending`](release-build/to-the-other-edition-with-an-update-pending.txt) | 2.10 | 7 of 7. With an update of the NVIDIA edition loaded, the desktop edition was asked for. It ran, the NVIDIA version was the way back, and the desktop edition's next update arrived |
+
 ### Why three cases ran again
 
 Three more cases of run 51228708127 did not pass there. Two failed for reasons in the lab: `the-worst-possible-tuesday` (explained below; that run printed polkit's refusal), and
