@@ -52,7 +52,7 @@ def test_the_group_and_not_the_programs_name_says_who_was_ended():
 def test_the_changes_of_the_window_and_the_limit_are_read():
     """`tgos-focus` is there to show that window changes do not matter, so there have to be some. A limit that tgos-game-memory gave an app names it."""
     assert judged(SAID, setting="tgos-focus", run=RUN + "window changes: 12\n")["complete"] is True
-    line = "program: the swap is full and the game waits for memory: app-hog-1.scope has grown by 90 MiB in 3 s and may take 64 MiB more\n"
+    line = "program: app-hog-1.scope has grown by 90 MiB in 3 s, and 60 MiB are left: it may take 64 MiB more\n"
     assert judged(SAID + line)["capped"] == ["hog"]
 
 

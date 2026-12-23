@@ -189,7 +189,7 @@ def judge(text: str, setting: str = "as-it-is", scenario: str = "pc") -> dict:
     said = re.findall(r"^program: (.*)", text, re.M)
     r["let_go"] = [word for word, line in (("too large", "the games need"), ("left open", "is only left open")) if any(line in x for x in said)]
     fault = any(w in x for x in said for w in ("Traceback", "Error", "is not kept out"))
-    r["capped"] = [m[1] for x in said if (m := re.search(r"waits for memory: (?:app-)?(\w+)", x))]
+    r["capped"] = [m[1] for x in said if (m := re.search(r"^(?:app-)?(\w+)\S* has grown by ", x))]
     # What the run was meant to show has to be there: the program at work, its scores, the changes of the window, and the end of a program that takes memory without a limit.
     ours = s["program"] in ("tgos", "plain")
     r["program_ok"] = (s["program"] == "no" or any("a game runs" in x for x in said) and not fault) and (not ours or "\nscores: game 100, desktop 100\n" in text)

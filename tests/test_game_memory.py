@@ -36,11 +36,11 @@ class Pc:
         (self.proc / "self/cgroup").write_text(f"1:name=systemd:/x\n0::/{APPS}/tgos-game-memory.service\n")
         self.memory(32, 2)
 
-    def memory(self, total, system, zram=0, anon=0, files=0, swap_free=16.0, available=8.0):
+    def memory(self, total, system, zram=0, anon=0, files=0, swap_free=16.0, available=8.0, swap=16):
         kb = lambda gib: int(gib * (1 << 20))                                                                                     # noqa: E731
         (self.proc / "meminfo").write_text(f"MemTotal:       {kb(total)} kB\nMemFree:  {kb(total - system - zram - anon - files)} kB\nBuffers:  {kb(files) // 4} kB\nCached:  {kb(files) // 2} kB\n"
                                            f"SwapCached:  7 kB\nActive(anon):  9 kB\nAnonPages:  {kb(anon)} kB\nSReclaimable:  {kb(files) // 4} kB\nSUnreclaim:  5 kB\nHugePages_Total:       0\n"
-                                           f"MemAvailable:  {kb(available)} kB\nSwapTotal:  {kb(16)} kB\nSwapFree:  {kb(swap_free)} kB\n")
+                                           f"MemAvailable:  {kb(available)} kB\nSwapTotal:  {kb(swap)} kB\nSwapFree:  {kb(swap_free)} kB\n")
         (self.proc / "vmstat").write_text(f"nr_free_pages 5\nnr_zspages {kb(zram) // 4}\nnr_foo 1\n")
 
     def group(self, name, anon=0, shmem=0, swapped=0, files=0, swap="max", populated=1, cores=1.0, pids=()):
@@ -326,13 +326,12 @@ HOG = "app-org.example.Hog-1.scope"
 
 
 class Shortage:
-    """A game, a browser and a program that takes 200 MiB each second; the swap has 1 GiB of 16 left. Each step is a quarter of a second, as in `on`."""
+    """A game with 2 GiB of files, a browser, and a program that takes 200 MiB each second. The swap has 1 GiB of 16 left, and 2.5 GiB can be had without it. Each step is a quarter of a second."""
 
-    def __init__(self, pc, waits=0.5, **memory):
-        self.pc, self.swap, self.waits, self.total, self.sizes, self.grows = pc, pc.m.Last(), waits, 5_000_000, {BROWSER: 3 * GIB, HOG: 9 * GIB}, {BROWSER: 0, HOG: 200 * MIB}
+    def __init__(self, pc, swap_free=1.0, available=2.5, files=2, hog=200 * MIB):
+        self.pc, self.swap, self.left, self.available, self.sizes, self.grows = pc, pc.m.Last(), swap_free * GIB, available, {BROWSER: 3 * GIB, HOG: 9 * GIB}, {BROWSER: 0, HOG: hog}
         self.held = [pc.apps / GAME]
-        pc.memory(32, 2, **{"swap_free": 1, "available": 4} | memory)
-        pc.group(GAME, 6 * GIB, swap="0")
+        pc.group(GAME, 6 * GIB, files=files * GIB, swap="0")
         self.step(0)
 
     def step(self, seconds=0.25, held=None):
@@ -343,13 +342,20 @@ class Shortage:
             self.pc.group(name, self.sizes[name], swapped=2 * GIB)
             for file, value in kept.items():
                 (self.pc.apps / name / file).write_text(value + "\n")
-        self.total += int(self.waits * seconds * 1e6)
-        (self.pc.apps / GAME / "memory.pressure").write_text(f"some avg10=1.00 avg60=0.00 avg300=0.00 total={self.total}\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=9\n")
+        self.left = max(self.left - sum(self.grows.values()) * seconds, 0)
+        self.pc.memory(32, 2, swap_free=self.left / GIB, available=self.available)
         self.swap.look(self.pc.apps, self.held if held is None else held)
 
     def steps(self, n):
         for _ in range(n):
             self.step()
+
+    def until_a_limit(self, name=None):
+        for n in range(1, 400):
+            self.step()
+            if self.limit(name or HOG) != "max":
+                return n / 4
+        return None
 
     def limit(self, name, file="memory.max"):
         return (self.pc.apps / name / file).read_text().strip()
@@ -358,73 +364,89 @@ class Shortage:
         return self.pc.m.CAPPED in os.listxattr(self.pc.apps / name)
 
 
-def test_the_app_that_grows_when_the_swap_is_full_gets_no_more(pc, capsys):
+def test_the_app_that_would_take_the_last_of_the_swap_gets_no_more(pc, capsys):
     """It may take 256 MiB more (32 GiB / 128). One that goes on is ended by the kernel in its own group, before the kernel has thrown out the game's files again and again."""
-    s = Shortage(pc); s.steps(2)
+    s = Shortage(pc)
+    assert s.until_a_limit() == 4                                                                                                 # 800 MiB more, and 736 are left: 224 in the swap and 512 beside the game's files
     assert (s.limit(HOG), s.limit(BROWSER), s.limit(GAME)) == (str(int(s.sizes[HOG]) + 256 * MIB), "max", "max")
     assert (s.limit(HOG, "memory.swap.max"), s.limit(BROWSER, "memory.swap.max"), s.marked(HOG), s.marked(BROWSER)) == (str(2 * GIB), "max", True, False)
-    assert capsys.readouterr().out == f"the swap is full and the game waits for memory: {HOG} has grown by 100 MiB in 0 s and may take 256 MiB more\n"
+    assert capsys.readouterr().out == f"{HOG} has grown by 800 MiB in 4 s, and 736 MiB are left: it may take 256 MiB more\n"
     at = s.limit(HOG); s.steps(40)
     assert s.limit(HOG) == at and s.limit(BROWSER) == "max" and capsys.readouterr().out == ""                                     # once, and nobody else for it
 
 
-@pytest.mark.parametrize("change", [dict(swap_free=1.7), dict(available=11), dict(waits=0.05), dict(waits=0)], ids=["the swap has room", "much memory is free", "the game waits for a moment", "the game does not wait"])
-def test_without_a_reason_no_app_gets_a_limit(pc, capsys, change):
-    s = Shortage(pc, **change); s.steps(80)
+def test_what_was_seen_before_the_last_tenth_counts(pc):
+    """On a small PC the last tenth is gone in two seconds. The sizes are known by then, because they are taken from the last quarter on."""
+    s = Shortage(pc, swap_free=3.4, available=2)
+    assert s.until_a_limit() == 9.25 and s.left / GIB == pytest.approx(1.6, abs=0.03)                                             # at once when the last tenth begins: ten seconds' growth is more than that
+
+
+def test_a_slower_one_is_stopped_later(pc):
+    s = Shortage(pc, swap_free=1.7, available=2, hog=20 * MIB)
+    assert s.until_a_limit() == pytest.approx(76, abs=2) and s.left / MIB == pytest.approx(220, abs=30)
+
+
+@pytest.mark.parametrize("change", [dict(available=4), dict(files=0), dict(hog=6 * MIB)], ids=["other files can go first", "the game has no files", "it grows slowly"])
+def test_as_long_as_there_is_enough_no_app_gets_a_limit(pc, capsys, change):
+    s = Shortage(pc, **change); s.steps(13)
     assert (s.limit(HOG), s.marked(HOG), capsys.readouterr().out) == ("max", False, "")
+    if "hog" in change:
+        assert s.until_a_limit() is None and s.left / GIB < 0.5                                                                   # 60 MiB in ten seconds: under 64 it never counts
+
+
+def test_an_app_that_took_much_and_stops_in_time_gets_no_limit(pc):
+    """A browser with 20 new pages, or a program that starts: a gigabyte in five seconds, and a gigabyte is still there."""
+    s = Shortage(pc, swap_free=1.5, available=3); s.steps(20); s.grows[HOG] = 0; s.steps(80)
+    assert s.limit(HOG) == "max" and s.left / GIB == pytest.approx(0.5, abs=0.05)
 
 
 def test_no_app_gets_a_limit_for_a_game_that_is_not_kept_out_of_the_swap(pc):
-    s = Shortage(pc); s.held = []; s.steps(40)
-    assert s.limit(HOG) == "max"
+    s = Shortage(pc); s.held = []
+    assert s.until_a_limit() is None
 
 
-def test_an_app_that_grows_slowly_or_only_reads_files_is_left_alone(pc):
-    s = Shortage(pc); s.grows = {BROWSER: 5 * MIB, HOG: 0}; s.steps(80)                                                           # 50 MiB in ten seconds; from 64 MiB on it would count
-    pc.group(HOG, s.sizes[HOG], swapped=2 * GIB, files=9 * GIB); s.swap.look(pc.apps, s.held)
+def test_files_that_an_app_reads_are_no_growth(pc):
+    s = Shortage(pc, hog=0); s.steps(8); s.left = 0; s.step(); pc.group(HOG, s.sizes[HOG], swapped=2 * GIB, files=9 * GIB); s.swap.look(pc.apps, s.held)
     assert s.limit(BROWSER) == s.limit(HOG) == "max"
-    s.grows[BROWSER] = 8 * MIB; s.steps(80)
-    assert s.limit(BROWSER) != "max"
 
 
 def test_the_one_that_grows_most_is_the_first_and_the_next_one_follows(pc):
-    s = Shortage(pc); s.sizes["app-new-1.scope"], s.grows["app-new-1.scope"] = 0, 300 * MIB
+    s = Shortage(pc, swap_free=0.1, available=1); s.sizes["app-new-1.scope"], s.grows["app-new-1.scope"] = 0, 300 * MIB
     s.step()
     assert s.limit("app-new-1.scope") != "max" and s.limit(HOG) == "max"                                                         # it was not there before: all that it has is new
-    s.step()
-    assert s.limit(HOG) != "max" and s.limit(BROWSER) == "max" == s.limit(GAME)
-
-
-def test_an_eighth_of_the_time_is_enough_and_one_of_two_games(pc):
-    s = Shortage(pc, waits=0.12); pc.group(OTHER, 1 * GIB, swap="0"); s.held.append(pc.apps / OTHER)
-    (pc.apps / OTHER / "memory.pressure").write_text("some avg10=0.00 avg60=0.00 avg300=0.00 total=5\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=5\n")
     s.steps(2)
-    assert s.limit(HOG) != "max"
+    assert s.limit(HOG) != "max" and s.limit(BROWSER) == "max" == s.limit(GAME)
 
 
 def test_a_game_never_gets_a_limit(pc):
     """Not even one that was only left open and that is not held."""
-    s = Shortage(pc); s.sizes[OTHER], s.grows[OTHER] = 1 * GIB, 400 * MIB; s.steps(9)
-    assert s.limit(OTHER) == s.limit(GAME) == "max" and s.limit(HOG) != "max"
+    s = Shortage(pc); s.sizes[OTHER], s.grows[OTHER] = 1 * GIB, 400 * MIB
+    assert s.until_a_limit() and s.limit(OTHER) == s.limit(GAME) == "max"
+
+
+def test_the_files_of_all_held_games_are_kept(pc):
+    s = Shortage(pc, files=1, swap_free=0.6, available=2.2); pc.group(OTHER, 1 * GIB, files=int(1.1 * GIB), swap="0"); s.steps(9)
+    assert s.limit(HOG) == "max"
+    s.held.append(pc.apps / OTHER); s.steps(1)
+    assert s.limit(HOG) != "max"
 
 
 @pytest.mark.parametrize("change", ["room", "minute", "game"])
 def test_the_limit_goes_away(pc, change):
-    s = Shortage(pc); s.steps(2); s.grows[HOG] = 0
-    assert s.limit(HOG) != "max"
+    s = Shortage(pc); s.until_a_limit(); s.grows[HOG] = 0
     if change == "room":
-        pc.memory(32, 2, swap_free=3, available=4); s.step()
+        s.left = 1.7 * GIB; s.step()
     elif change == "game":
         s.step(held=[])
     else:
-        s.steps(4 * 60 - 1)
+        s.steps(4 * 60)
         assert s.limit(HOG) != "max"
-        s.steps(2)
+        s.steps(1)
     assert (s.limit(HOG), s.limit(HOG, "memory.swap.max"), s.marked(HOG)) == ("max", "max", False)
 
 
 def test_a_limit_that_systemd_has_taken_away_comes_back(pc):
-    s = Shortage(pc); s.steps(2); (pc.apps / HOG / "memory.max").write_text("max\n"); (pc.apps / HOG / "memory.swap.max").write_text("max\n"); s.step()
+    s = Shortage(pc); s.until_a_limit(); (pc.apps / HOG / "memory.max").write_text("max\n"); (pc.apps / HOG / "memory.swap.max").write_text("max\n"); s.step()
     assert s.limit(HOG) != "max" and s.limit(HOG, "memory.swap.max") == str(2 * GIB)
 
 
@@ -432,13 +454,13 @@ def test_somebody_elses_limit_stays(pc):
     s = Shortage(pc)
     for name, file in ((HOG, "memory.max"), (BROWSER, "memory.swap.max")):
         (pc.apps / name / file).write_text("7000\n")
-    s.grows[BROWSER] = 100 * MIB; s.steps(9); s.step(held=[]); pc.m.off()
+    s.grows[BROWSER] = 100 * MIB; s.steps(40); s.step(held=[]); pc.m.off()
     assert (s.limit(HOG), s.limit(HOG, "memory.swap.max"), s.limit(BROWSER), s.limit(BROWSER, "memory.swap.max")) == ("7000", "max", "max", "7000")
 
 
 @pytest.mark.parametrize("word", ["on", "off"])
 def test_a_limit_from_a_run_that_was_killed_is_taken_away(pc, word):
-    s = Shortage(pc); s.steps(2); assert s.limit(HOG) != "max"
+    s = Shortage(pc); s.until_a_limit(); assert s.limit(HOG) != "max"
     pc.memory(32, 2); pc.group(GAME, populated=0)
     pc.m.main(["", word])
     assert (s.limit(HOG), s.limit(HOG, "memory.swap.max"), s.marked(HOG)) == ("max", "max", False)
@@ -446,8 +468,18 @@ def test_a_limit_from_a_run_that_was_killed_is_taken_away(pc, word):
 
 def test_an_app_that_cannot_be_marked_gets_no_limit(pc, monkeypatch):
     """Without the mark nobody would take the limit away again."""
-    s = Shortage(pc); monkeypatch.setattr(os, "setxattr", lambda *a: (_ for _ in ()).throw(OSError(errno.ENOTSUP, "x"))); s.steps(9)
-    assert s.limit(HOG) == s.limit(HOG, "memory.swap.max") == "max"
+    s = Shortage(pc); monkeypatch.setattr(os, "setxattr", lambda *a: (_ for _ in ()).throw(OSError(errno.ENOTSUP, "x")))
+    assert s.until_a_limit() is None and s.limit(HOG, "memory.swap.max") == "max"
+
+
+def test_without_a_swap_the_last_memory_is_looked_at_too(pc):
+    s = Shortage(pc, swap_free=0, available=8); memory = pc.memory
+    pc.memory = lambda *a, **k: memory(*a, **k | {"swap": 0})
+    for n in range(200):
+        s.available -= 50 / 1024; s.step()
+        if s.limit(HOG) != "max":
+            break
+    assert s.available - 2 == pytest.approx(2.1, abs=0.2)                                                                         # what it takes in ten seconds is left beside the game's files
 
 
 def test_on_looks_at_the_swap_four_times_a_second(pc, monkeypatch):

@@ -13,10 +13,11 @@ How. The unit tgos-game-memory.service runs `on` while a game of Steam's runs. I
 The other programs give up memory first, and one that never stops is ended by the kernel sooner. So that it is not the game: the game's processes get the score 100 for that choice, where a
 person's other programs have 200 (KDE's window manager and panel get 100 from their own units). `off` puts the setting for the swap back.
 
-The end of a shortage. When the swap is full the kernel can only take the files that the programs read, among them those of the game, and it takes them for many seconds before it ends a
-program: the picture stands still then too. So with less than a tenth of the swap left this program looks which app grows. Once the game waits for memory, the app that has grown most in the
-last ten seconds may take a little more (a 128th of the PC's memory) and nothing after that. An app that goes on is ended by the kernel at this limit, and the game keeps its files. One that
-stops growing lives on. The limit goes away when the swap has room again, after a minute, and with the game.
+The end of a shortage. Once the swap is full the kernel can only take the files that the programs read, among them the game's, and for some seconds it takes them again and again before it ends
+a program: the picture stands still then too. So when less than a tenth of the swap is free, this program looks at how much each app has grown in about the last ten seconds. An app that has grown by
+more than what is left (the free swap, and the files that are not the game's) would have the rest within ten seconds. It may take a 128th of the PC's memory more and nothing after that. If it
+goes on, the kernel ends it at this limit while the game still has its files. If it stops growing, it lives on. The limit goes away when the swap has room again, after a minute, and with the
+game.
 
 Before the PC sleeps the graphics driver moves the card's memory into the main memory, so everything may go into the swap then: /usr/lib/systemd/system-sleep/tgos-game-memory.
 
@@ -175,36 +176,30 @@ def cap(app: Path, more: int) -> None:
 class Last:
     """The last tenth of the swap."""
     def __init__(self) -> None:
-        self.sizes: list[tuple[float, dict[Path, int]]] = []                                                                # of the other apps, every two seconds for ten seconds
-        self.waited: dict[Path, int] = {}                                                                                   # of each game: microseconds in which a part of it waited for memory
+        self.looks: list[tuple[float, int, dict[Path, int]]] = []                                                           # every two seconds for ten seconds: when, what was left, and the size of each app
         self.capped = 0.0                                                                                                   # when the last limit was set
 
     def look(self, apps: Path, held: list[Path]) -> None:
-        m, now = numbers(PROC / "meminfo"), time.monotonic()
-        if self.capped and now - self.capped > 60:
-            self.end(apps)
-        if not held or m["SwapFree"] * 10 > m["SwapTotal"] or m["MemAvailable"] * 3 > m["MemTotal"]:
-            self.end(apps)
-            self.sizes, self.waited = [], {}
-            return
-        if not self.sizes or now - self.sizes[-1][0] >= EVERY:
-            self.sizes = [x for x in self.sizes if now - x[0] <= LAST] + [(now, {app: needs(app) for app in others(apps)})]
-        before, self.waited = self.waited, {game: int((re.search(r"^some .*total=(\d+)", read(game / "memory.pressure"), re.M) or [0, 0])[1]) for game in held}
-        if any(self.waited[game] - before.get(game, self.waited[game]) > 100_000 * EVERY / TIMES for game in held):         # for a tenth of the time since the last look
-            free = [app for app in others(apps) if read(app / "memory.max") == read(app / "memory.swap.max") == "max"]
-            grown = {app: needs(app) - self.sizes[0][1].get(app, 0) for app in free}
-            most = max(grown, key=grown.get, default=None)
-            if most and grown[most] > m["MemTotal"] * 1024 // 512:
-                more = m["MemTotal"] * 1024 // 128
-                cap(most, more)
-                self.capped = now
-                print(f"the swap is full and the game waits for memory: {most.name} has grown by {grown[most] // MIB} MiB in {now - self.sizes[0][0]:.0f} s and may take {more // MIB} MiB more",
-                      flush=True)
-
-    def end(self, apps: Path) -> None:
-        if self.capped:
+        m, now = {name: size * 1024 for name, size in numbers(PROC / "meminfo").items()}, time.monotonic()
+        left, much = m["SwapFree"] + m["MemAvailable"], m["MemTotal"] // 512
+        if not held or m["SwapFree"] * 4 > m["SwapTotal"]:
+            self.looks = []
+        elif not self.looks or now - self.looks[-1][0] >= EVERY:
+            self.looks = [x for x in self.looks if now - x[0] <= LAST] + [(now, left, {app: needs(app) for app in others(apps)})]
+        full = bool(self.looks) and m["SwapFree"] * 10 <= m["SwapTotal"]
+        if self.capped and (not full or now - self.capped > 60):
             uncap(apps)
             self.capped = 0.0
+        if not full or self.looks[0][1] - left < much:                                                                      # mostly this: nobody took much
+            return
+        since, _, before = self.looks[0]
+        grown = {app: needs(app) - before.get(app, 0) for app in others(apps) if read(app / "memory.max") == read(app / "memory.swap.max") == "max"}
+        most = max(grown, key=grown.get, default=None)
+        left -= min(sum(numbers(game / "memory.stat").get("file", 0) for game in held), m["MemAvailable"])
+        if most and grown[most] > max(left, much):
+            cap(most, 4 * much)
+            self.capped = now
+            print(f"{most.name} has grown by {grown[most] // MIB} MiB in {now - since:.0f} s, and {left // MIB} MiB are left: it may take {4 * much // MIB} MiB more", flush=True)
 
 
 def on() -> int:
