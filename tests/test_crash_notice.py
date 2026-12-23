@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import sys
 import time
 from pathlib import Path
 
@@ -160,7 +161,7 @@ def test_it_is_the_collectors_own_answer(pc):
 
 
 @pytest.mark.parametrize("ends", [0, 2])
-def test_the_whole_way_from_the_reports_to_the_words(pc, tmp_path, monkeypatch, ends):
+def test_the_whole_way_from_the_reports_to_the_words(pc, tmp_path, monkeypatch, capsys, ends):
     """With the program's own places, on this made-up PC: only the clock and what puts the notice on the screen are stand-ins."""
     crash(pc, ends=ends)
     (pc.root / "panic").write_text("0\n")
@@ -176,6 +177,12 @@ def test_the_whole_way_from_the_reports_to_the_words(pc, tmp_path, monkeypatch, 
     crash(pc, at=2 * DAY, version="0.1.11")
     notice.crash_main(tmp_path, {}, now=lambda: pc.clock, show=lambda n, **k: sent.append(n) or True)
     assert sent[1].title == "This PC has crashed 2 times since 23 December" and "TGOS 0.1.11 was running" in sent[1].body
+    # and the program with which lab/edge-cases.py asks for the words on a whole PC
+    of_the_lab = re.search(r'^WHAT_THE_NOTICE_SAYS = """(.+?)^"""', (REPO / "lab/edge-cases.py").read_text(encoding="utf-8"), re.M | re.S)[1]
+    monkeypatch.setattr(notice, "crash_main", lambda home, env, show, real=notice.crash_main: real(home, env, now=lambda: pc.clock, show=show))
+    monkeypatch.setattr("sys.path", [*sys.path])
+    exec(of_the_lab, {})
+    assert capsys.readouterr().out.splitlines()[-1] == sent[1].body
 
 
 @pytest.mark.parametrize("how", [{"state": "stopping"}, {"armed": False}, {"kind": "Oops", "state": "stopping"}], ids=str)

@@ -131,7 +131,7 @@ class Walk:
 
 class Crashes:
     """D-250 on a PC as it should be: what a start says, by how the one before it ended. `here` is False for a PC without D-250."""
-    LOOK = base64.b64encode(ec.AFTER_A_CRASH.encode()).decode()
+    LOOK, WORDS = (base64.b64encode(program.encode()).decode() for program in (ec.AFTER_A_CRASH, ec.WHAT_THE_NOTICE_SAYS))
 
     def __init__(self, folder):
         self.folder, self.here, self.ended, self.stopping, self.early, self.late, self.hangs, self.full, self.fills = folder, True, "shutdown", False, False, False, False, False, False
@@ -188,6 +188,8 @@ class Crashes:
                      for kind, mode in (("json", "644 root root"), ("txt", "640 root wheel"), ("raw", "600 root root"))}
             return 0, json.dumps({"kernel.panic": "10" if self.on else "0", "store": "efi_pstore" if self.on else "(null)", "allow": self.allow, "room": 9000 if self.fills else 90000,
                                   "dumps": {"dump-type0-1": "600 root root"} if self.dumps else {}, "files": files, "archived by systemd": {str(n): "" for n in range(self.archived)}, "reports": self.reports})
+        if self.WORDS in command:
+            return 0, f"Each time TGOS 0.1.11 was running. {ec.STAYS_OFF if self.open >= 3 and not self.on else ''}" if self.reports else ""
         if "--unit=lab-crash " in command:
             self.dies("panic", 10 if self.on else 0)
         elif command == "sudo systemctl poweroff" and self.late:
@@ -1025,6 +1027,17 @@ def test_a_dashboard_that_ends_with_the_notice_does_not_pass(tmp_path, monkeypat
     monkeypatch.setattr(v.crashes, "click", lambda: vars(v.crashes).update(shown=False))
     ec.CASES["a-crash-is-kept-and-told"][0](v)
     assert v.r.bad == 1
+
+
+@pytest.mark.parametrize("says, bad", [("", 1), (ec.STAYS_OFF, 1), (None, 2)])
+def test_a_notice_that_is_wrong_about_the_next_crash_does_not_pass(says, bad, tmp_path, monkeypatch):
+    """It never says that the PC stays off, it always says so, or it says nothing at all."""
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    real = v.crashes.ssh
+    monkeypatch.setattr(v.crashes, "ssh", lambda c: (0, "" if says is None else f"Each time TGOS 0.1.11 was running. {says}") if v.crashes.WORDS in c else real(c))
+    ec.CASES["crashes-in-a-row"][0](v)
+    assert v.r.bad == bad
 
 
 def test_a_notice_about_an_older_crash_does_not_pass(tmp_path, monkeypatch):
