@@ -1,0 +1,7 @@
+[Unit]
+Description=stand-in for uupd: the real pull of a container image
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/ostree container image pull /m/repo ostree-unverified-image:oci:/oci
+StandardOutput=file:/run/pull.log
+StandardError=file:/run/pull.log

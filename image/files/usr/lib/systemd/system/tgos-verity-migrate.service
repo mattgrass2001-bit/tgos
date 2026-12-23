@@ -14,6 +14,13 @@ After=local-fs.target boot-complete.target greenboot-healthcheck.service tuned.s
 # objects are 0444/0555, so without CAP_DAC_OVERRIDE every object answers EPERM and the walk stops (release review).
 Type=exec
 ExecStart=/usr/libexec/tgos/tgos-verity-migrate
+# A kill in the middle of a file can make the whole file system read-only (KI-284; the program's own text says how). The program hears SIGTERM
+# and ends after the file that it is at, and what it starts does not hear it. SIGKILL comes late: the base's own limit is 15 s, a large file on a
+# slow disk can take longer, and an ostree post-copy that has to do every file took 7.6 minutes in a VM (E-231 B). Whoever ends programs when memory
+# is short takes another one. KillMode= stays as it is: with "mixed" systemd would kill post-copy at once if this program died.
+TimeoutStopSec=15min
+ManagedOOMPreference=omit
+OOMScoreAdjust=-900
 Nice=19
 IOSchedulingClass=idle
 # The first run reads the whole repository; the page cache it fills (most of 2.4 GB in E-231 step 8b) is reclaimed from this

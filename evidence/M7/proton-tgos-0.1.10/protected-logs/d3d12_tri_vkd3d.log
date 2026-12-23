@@ -16,7 +16,7 @@
 014c:info:vkd3d_pipeline_library_init_disk_cache: Attempting to load disk cache from: vkd3d-proton.cache.
 019c:info:vkd3d_pipeline_library_disk_thread_main: Performing async setup of stream archive ...
 019c:info:vkd3d_pipeline_library_disk_cache_merge: No write cache exists. No need to merge any disk caches.
-019c:info:vkd3d_pipeline_library_disk_cache_initial_setup: Merging pipeline libraries took 0.319 ms.
+019c:info:vkd3d_pipeline_library_disk_cache_initial_setup: Merging pipeline libraries took 0.306 ms.
 019c:info:vkd3d_pipeline_library_disk_cache_initial_setup: Failed to map read-only cache: vkd3d-proton.cache.
 019c:info:vkd3d_pipeline_library_disk_thread_main: Done performing async setup of stream archive.
 019c:info:vkd3d_pipeline_library_disk_thread_main: Pipeline cache marked dirty. Flush is scheduled.

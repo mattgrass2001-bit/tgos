@@ -76,7 +76,7 @@ e2fsprogs-1.47.4-2.fc45.x86_64
 -rwxr-xr-x 1 root root  343 Dec 21 04:44 /usr/bin/tgos
 
 /usr/libexec/tgos/:
-total 388
+total 396
 -rwxr-xr-x 1 root root   1941 Dec 21 04:44 tgos-boot-loader-room
 -rwxr-xr-x 1 root root   5550 Dec 21 04:44 tgos-boot-loader-update
 -rwxr-xr-x 1 root root  19050 Dec 21 04:44 tgos-controller-activity
@@ -89,10 +89,12 @@ total 388
 -rwxr-xr-x 1 root root  14258 Dec 21 04:44 tgos-game-drives
 -rwxr-xr-x 1 root root  13209 Dec 21 04:44 tgos-gpu-runtime-pm
 -rwxr-xr-x 1 root root   7740 Dec 21 04:44 tgos-hid-keyboard
+-rwxr-xr-x 1 root root    708 Dec 21 04:44 tgos-homebrew-update
 -rwxr-xr-x 1 root root   1507 Dec 21 04:44 tgos-journal-room
 -rwxr-xr-x 1 root root  13316 Dec 21 04:44 tgos-keep-version
 -rwxr-xr-x 1 root root   1046 Dec 21 04:44 tgos-mode
 -rwxr-xr-x 1 root root   4560 Dec 21 04:44 tgos-mok-check
+-rwxr-xr-x 1 root root    908 Dec 21 04:44 tgos-own-homebrew
 -rwxr-xr-x 1 root root   1830 Dec 21 04:44 tgos-panic-restart-end
 -rwxr-xr-x 1 root root  14033 Dec 21 04:44 tgos-protected-hardening
 -rwxr-xr-x 1 root root  11137 Dec 21 04:44 tgos-protected-sysctl
@@ -101,7 +103,7 @@ total 388
 -rwxr-xr-x 1 root root   1348 Dec 21 04:44 tgos-twin-disk
 -rwxr-xr-x 1 root root  16926 Dec 21 04:44 tgos-update-kargs
 -rwxr-xr-x 1 root root  12970 Dec 21 04:44 tgos-update-rule
--rwxr-xr-x 1 root root  28827 Dec 21 04:44 tgos-verity-migrate
+-rwxr-xr-x 1 root root  31534 Dec 21 04:44 tgos-verity-migrate
 
 ## units
 lrwxrwxrwx 1 root root   33 Dec 21 04:44 /usr/lib/systemd/system/greenboot-success.target.wants/tgos-count-after-check.service -> ../tgos-count-after-check.service
@@ -130,6 +132,7 @@ lrwxrwxrwx 1 root root   32 Dec 21 04:44 /usr/lib/systemd/system/sysinit.target.
 -rw-r--r-- 1 root root 1772 Dec 21 04:44 /usr/lib/systemd/system/tgos-count-after-check.service
 -rw-r--r-- 1 root root 2925 Dec 21 04:44 /usr/lib/systemd/system/tgos-count-next-starts.service
 -rw-r--r-- 1 root root 3254 Dec 21 04:44 /usr/lib/systemd/system/tgos-disk-health.service
+-rw-r--r-- 1 root root  685 Dec 21 04:44 /usr/lib/systemd/system/tgos-homebrew-update.service
 -rw-r--r-- 1 root root 1500 Dec 21 04:44 /usr/lib/systemd/system/tgos-keep-version.service
 -rw-r--r-- 1 root root 1235 Dec 21 04:44 /usr/lib/systemd/system/tgos-mok-check.service
 -rw-r--r-- 1 root root  826 Dec 21 04:44 /usr/lib/systemd/system/tgos-panic-restart-end.service
@@ -140,8 +143,8 @@ lrwxrwxrwx 1 root root   32 Dec 21 04:44 /usr/lib/systemd/system/sysinit.target.
 -rw-r--r-- 1 root root 1266 Dec 21 04:44 /usr/lib/systemd/system/tgos-update-retry.service
 -rw-r--r-- 1 root root  415 Dec 21 04:44 /usr/lib/systemd/system/tgos-update-retry.timer
 -rw-r--r-- 1 root root 1213 Dec 21 04:44 /usr/lib/systemd/system/tgos-update-rule.service
--rw-r--r-- 1 root root  583 Dec 21 04:44 /usr/lib/systemd/system/tgos-verity-migrate.path
--rw-r--r-- 1 root root 1476 Dec 21 04:44 /usr/lib/systemd/system/tgos-verity-migrate.service
+-rw-r--r-- 1 root root  662 Dec 21 04:44 /usr/lib/systemd/system/tgos-verity-migrate.path
+-rw-r--r-- 1 root root 2109 Dec 21 04:44 /usr/lib/systemd/system/tgos-verity-migrate.service
 -rw-r--r-- 1 root root  553 Dec 21 04:44 /usr/lib/systemd/system/tgos-verity-migrate.timer
 lrwxrwxrwx 1 root root   28 Dec 21 04:44 /usr/lib/systemd/system/timers.target.wants/tgos-verity-migrate.timer -> ../tgos-verity-migrate.timer
 static  tgos-attest.service
@@ -150,6 +153,7 @@ static  tgos-bootentries.service
 static  tgos-count-after-check.service
 static  tgos-count-next-starts.service
 static  tgos-disk-health.service
+static  tgos-homebrew-update.service
 static  tgos-keep-version.service
 static  tgos-mok-check.service
 static  tgos-panic-restart-end.service
