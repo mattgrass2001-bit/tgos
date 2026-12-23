@@ -25,7 +25,7 @@ The base of 0.1.8 brought a rule that gave /dev/uhid to every user, for one raci
     (independent review of E-154, RI-3 and RI-4). What the hardware database of the base does so was read and stands in KNOWN, entry by entry.
 
 Patterns are matched with the C library's fnmatch(), as udev and systemd-tmpfiles match them, values written e"..." are unescaped as udev does it, and files are listed
-as systemd 262 lists them. The prover of 0.1.8 found 30 lines that the real udev 255 and systemd-tmpfiles acted on and an earlier version of this check passed
+as systemd 262 lists them. The tester of 0.1.8 found 30 lines that the real udev 255 and systemd-tmpfiles acted on and an earlier version of this check passed
 (evidence/fixes/real-pc/base/prover, F1); they are in the tests.
 
 What was read and is all right stands in KNOWN with the reason, by the rule's whole text: a rule that changes has to be read again.
@@ -53,7 +53,7 @@ ESCAPES = {"a": "\a", "b": "\b", "f": "\f", "n": "\n", "r": "\r", "t": "\t", "v"
 ESCAPED = re.compile(r"\\(?:x([0-9a-fA-F]{2})|u([0-9a-fA-F]{4})|U([0-9a-fA-F]{8})|([0-7]{3})|(.))", re.S)
 YES, MAYBE, NO = 2, 1, 0
 ASKS = ("==", "!=")
-NUMBERS = [*range(100), *range(100, 1024, 7), 255, 256, 999, 1000, 1023]      # names go up to event1023 (second prover, A11)
+NUMBERS = [*range(100), *range(100, 1024, 7), 255, 256, 999, 1000, 1023]      # names go up to event1023 (second tester, A11)
 FNM_CASEFOLD = 1 << 4
 
 
@@ -66,7 +66,7 @@ def _libc():
 
 def fnmatch(pattern: str, name: str, nocase: bool = False) -> bool:
     """The C library's fnmatch(), with which udev and systemd-tmpfiles match: it knows classes such as [[:digit:]], [^...] and backslashes. (Python's fnmatch knows none of
-    them: KERNEL=="uh[[:alpha:]]d" did not fit "uhid" here, but did for udev. Prover of 0.1.8, F1.)"""
+    them: KERNEL=="uh[[:alpha:]]d" did not fit "uhid" here, but did for udev. Tester of 0.1.8, F1.)"""
     return _libc().fnmatch(pattern.encode(errors="surrogateescape"), name.encode(errors="surrogateescape"), FNM_CASEFOLD if nocase else 0) == 0
 
 
@@ -142,7 +142,7 @@ def masks(f: Path) -> bool:
 def files(root: Path, folders, suffix: str) -> list[Path]:
     """The files that count, in the order in which they are read, as systemd 262 lists them (CONF_FILES_REGULAR | CONF_FILES_FILTER_MASKED): only a mask hides the file of the
     same name in a later folder. An entry that is neither a mask nor a regular file (a folder, a link that leads nowhere) is passed over, and the later file counts. (Before, such an
-    entry hid it from this check, but not from udev 262. Prover of 0.1.8, F1.)"""
+    entry hid it from this check, but not from udev 262. Tester of 0.1.8, F1.)"""
     seen, masked = {}, set()
     for d in folders:
         for f in sorted((root / d).glob("*" + suffix)):
@@ -232,12 +232,12 @@ def asks(token, dev: Device, env: set[str]) -> int:
     if key == "ENV" and attr == "DEVTYPE" and attr not in env:                                                # of these kinds of devices only disks and AI processors have one
         return answer({"block": ["disk", "partition"], "accel": ["accel_minor"]}.get(dev.subsystem, [""]), op, nocase, value)
     if key == "ENV" and attr in ("DEVNAME", "SUBSYSTEM") and not any(fnmatch(e, attr) for e in env):
-        # the kernel's, for real hardware too (a rule cannot rename a node), as long as no import can have given the property another value (second prover, F3)
+        # the kernel's, for real hardware too (a rule cannot rename a node), as long as no import can have given the property another value (second tester, F3)
         return answer((dev.nodes or [""]) if attr == "DEVNAME" else [dev.subsystem], op, nocase, value)
     if key == "ATTR" and dev.parents is None and re.fullmatch(r"(power/)?[A-Za-z0-9_-]+", attr) and attr not in ("device", "subsystem", "driver", "module"):
         # ATTR asks the device itself, ATTRS its parents too. The node of real hardware is a class device whose own attributes the kernel fixes: dev, uevent and power/...
         # (an idVendor is the USB device's, so 40-usb_modeswitch.rules' ATTR{idVendor}=="..." is not about it; the first builds on GitHub, 2026-12-15). Only a plain name is
-        # answered so: udev also reads "/device/x", ".//device/x", and names with % or $ that it fills in first, such as "%Pdevice/x" (second prover, F1)
+        # answered so: udev also reads "/device/x", ".//device/x", and names with % or $ that it fills in first, such as "%Pdevice/x" (second tester, F1)
         return MAYBE if attr in dev.attrs or "*" in dev.attrs or attr.startswith("power/") else NO          # ("*": a USB device's own node, which has many)
     if dev.parents is None:
         return MAYBE
@@ -250,7 +250,7 @@ def asks(token, dev: Device, env: set[str]) -> int:
     if key in ("DRIVER", "DRIVERS"):
         return answer([""], op, nocase, value)
     if key in ("ATTR", "ATTRS"):                                                                              # an attribute that is missing fits neither == nor !=
-        if re.search(r"[%$]", attr):                                                                          # udev fills in % and $ first (second prover, E4)
+        if re.search(r"[%$]", attr):                                                                          # udev fills in % and $ first (second tester, E4)
             return MAYBE
         plain = re.sub(r"^(/+|\./+|device/+)+", "", attr)                                                     # udev reads "/name", ".//name" and "device/name" as well
         return MAYBE if plain in dev.attrs or re.match(r"\[|power/|.*\.\.", plain) else NO                    # ("[dmi/id]board_name" asks another device)
@@ -262,7 +262,7 @@ def asks(token, dev: Device, env: set[str]) -> int:
 def narrow(key: str, attr: str, pattern: str, nocase: bool) -> bool:
     """Does every alternative of a pattern fit only certain products? Not if it fits the empty string (a device without the attribute too) or begins with a wildcard
     ("*Keyboard*", "[0-9a-f]*"), if it fits a value that ordinary keyboards and mice have or a number that no rule names, or, for a parent's name, if it fits HID devices of any
-    maker on one bus ("*0003:*"). (Before, "*|x", "[0-9a-f]*" and "*Keyboard*" counted as certain products. Prover of 0.1.8, F1.)"""
+    maker on one bus ("*0003:*"). (Before, "*|x", "[0-9a-f]*" and "*Keyboard*" counted as certain products. Tester of 0.1.8, F1.)"""
     for p in pattern.split("|"):
         if fnmatch(p, "", nocase):
             return False
@@ -301,7 +301,7 @@ def static_nodes(tokens) -> list[str]:
 def static_node(name: str) -> str | None:
     """The node that OPTIONS+="static_node=NAME" gives its rights to at every start of udevd: it opens "/dev/" + NAME and follows links. None if NAME is not a plain name (".",
     "..", "//", or a folder of links such as char/, block/ and by-id/): this check does not follow those. (Before, "./uhid" and "input/../uhid" were not read as /dev/uhid.
-    Prover of 0.1.8, F1.)"""
+    Tester of 0.1.8, F1.)"""
     parts = name.split("/")
     if any(p in ("", ".", "..") or p.startswith("by-") for p in parts) or parts[0] in ("char", "block"):
         return None
@@ -318,7 +318,7 @@ def braces(path: str) -> list[str]:
 
 def tmpfiles_paths(path: str) -> list[str]:
     """The paths that a tmpfiles.d line names, as patterns: a specifier ("%h") may be anything, braces are expanded, and the path is cleaned as path_simplify() does it ("//",
-    "/./"); ".." is taken away too, which systemd-tmpfiles 255 refuses. (Before, "//dev/uhid", "/dev/./uhid" and "/dev/{uhid,uinput}" were not read. Prover of 0.1.8, F1.)"""
+    "/./"); ".." is taken away too, which systemd-tmpfiles 255 refuses. (Before, "//dev/uhid", "/dev/./uhid" and "/dev/{uhid,uinput}" were not read. Tester of 0.1.8, F1.)"""
     path = re.sub(r"%.", lambda m: "%" if m[0] == "%%" else "*", path)
     paths = braces(path) if path.count("{") <= 8 else ["*"]                       # (more than that: anything)
     return [os.path.normpath(re.sub(r"^/+", "/", p)) for p in paths]
@@ -387,7 +387,7 @@ def for_device(all_rules, dev: Device, hwdb: set[str], wide: set[str] = frozense
 
 def gives_away(dev: Device, tokens, every: bool) -> bool:
     """Does the rule give such a device to anybody but root, or may it? A program that root runs for the device may (chown, chgrp, install ...), so every such program counts,
-    and so does every owner and group but root. (Before, only chmod and setfacl in a program counted, and owner and group not at all. Prover of 0.1.8, F1.)"""
+    and so does every owner and group but root. (Before, only chmod and setfacl in a program counted, and owner and group not at all. Tester of 0.1.8, F1.)"""
     if runs_as_root(tokens) and dev.what != LOOP:
         return True
     late = any(key == "TAG" and op == "==" and "uaccess" in value for key, _, op, _, value in tokens)          # systemd's own last step for the devices that have the tag
@@ -416,7 +416,7 @@ def runs_as_root(tokens) -> bool:
 
 # A program that only removes the device's own node takes access away and gives none. Bazzite 45.20261207's 51-these-are-not-joysticks-rm.rules does it for hundreds of
 # keyboards and other devices that call themselves joysticks (the first build on GitHub, 2026-12-15). $devnode and %N are always the node's own name. %E{DEVNAME} and
-# $env{DEVNAME} are the property, which udev 255 let a hardware database, an imported file and a program's output change (second prover, F2, UNIT): they pass only while no
+# $env{DEVNAME} are the property, which udev 255 let a hardware database, an imported file and a program's output change (second tester, F2, UNIT): they pass only while no
 # rule can give it another value: none sets ENV{DEVNAME} (udev refuses that), none imports a file, none imports a pattern that fits DEVNAME or that udev fills in first
 # (IMPORT{parent}, IMPORT{db}, IMPORT{cmdline}), and the hardware database sets no DEVNAME. Not followed: what a program run with IMPORT{program} prints; each such program
 # for an input device is read (KNOWN), but whether one can print a line of its own (from a name that a device chose) was not checked (KI-49).
@@ -443,7 +443,7 @@ def without_removal(tokens, fixed: bool):
 
 
 # A program that root runs for some other device can still open an input node by its path: "chmod 0666 /dev/hidraw*" in a rule for a USB device. Which device a rule is for
-# does not matter then, so the programs of every rule are searched for the input nodes and for uaccess (second prover, F5). What a script does inside is not read (KI-49).
+# does not matter then, so the programs of every rule are searched for the input nodes and for uaccess (second tester, F5). What a script does inside is not read (KI-49).
 NAMES_INPUT = re.compile(r"/dev/(?:uhid|uinput|vhci|vhost-|accel|hidraw|usb/hiddev|usbmon|input)|hidraw|hiddev|usbmon|uaccess|xaccess")
 
 
@@ -617,7 +617,7 @@ def found(root: Path) -> list[tuple[Path, int, str, str]]:
 
 
 # (file, the rule's whole text): why it is all right. The first fifteen were read in the bases of 0.1.8; all of them were in the base of 0.1.7 too, except the one of
-# logitech-trueforce. The next six were added when owner, group, every program and every unit came to count (prover of 0.1.8, F1). The last seventeen were printed by the first
+# logitech-trueforce. The next six were added when owner, group, every program and every unit came to count (tester of 0.1.8, F1). The last seventeen were printed by the first
 # builds on GitHub, 2026-12-15, and the two of 80-gpu-reset.rules after them. Their text is systemd 262.2's as it stands in
 # systemd's source, and the package's as evidence/fixes/real-pc/base/wheel-package.txt shows it. Whether Fedora's text is the same shows at the next build of the image.
 WHEEL = ("only a real racing wheel with this maker's USB number: its axes and buttons can be read and turned by other users' programs too. (hid-hori 1.1.3 also makes a "

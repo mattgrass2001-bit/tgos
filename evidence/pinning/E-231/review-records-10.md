@@ -1,6 +1,6 @@
 # Review of the E-231 step 10 records (2026-12-16)
 
-Two reviewers (attempt 1 and start 1; starts 2 to 4 and the conclusions), read-only, Sonnet; a verifier each tried to refute every
+Two reviewers (attempt 1 and start 1; starts 2 to 4 and the conclusions), read-only; a verifier each tried to refute every
 finding. 15 findings: 14 confirmed, 1 unsure (a1-start1-4, acted on as an inference). All acted on in README.md and the E-231 README.
 
 | # | Severity | Where | Finding | Verifier |

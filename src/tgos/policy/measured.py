@@ -24,7 +24,7 @@ never used to select a policy fact:
   * PCR 7/8/9/14 accept only the event types their writers log (anomaly otherwise); PCR 0-6 stay lenient because
     real firmware logs vendor-specific types there.
 
-Boot-path anchor (round 3, prover residual "IMA never extended PCR 10"): the IMA boot_aggregate seal holds only if the
+Boot-path anchor (round 3, tester residual "IMA never extended PCR 10"): the IMA boot_aggregate seal holds only if the
 kernel's IMA extended PCR 10 at boot. Without it (initcall_blacklist, kdump-mode ima=off, IMA in TPM-bypass) root can
 append a well-formed GRUB chain to PCR 8/9 of a boot GRUB never ran (shim -> kernel/UKI) and fabricate a matching IMA
 list. tgos_boot_path() therefore anchors the boot path in facts that are TPM-bound WITHOUT IMA:
@@ -420,7 +420,7 @@ def _cert_authority(name: str, data: bytes) -> Authority:
     'MokListRT' (check_db_cert_in_ram/check_db_hash_in_ram measure the whole EFI_SIGNATURE_DATA), firmware for the SPDM
     'devdb'. Whoever enrols an entry chooses its owner GUID, so the whole EFI_SIGNATURE_DATA is never read as a
     certificate: with the right 16 bytes it parses as a certificate that shows a well-known key, while the firmware or
-    shim used the certificate after them (status prover F1, 2026-12-15).
+    shim used the certificate after them (status tester F1, 2026-12-15).
 
     The library refuses some certificates at once and others only when their key or a name is read (an unknown key
     algorithm, a name that is not valid text). Either way the authority stays "unparsed", and SB-2, SB-3 and K-1 fail."""
@@ -996,7 +996,7 @@ def mok_certificates(raw: bytes) -> list[Authority]:
     for sl in uefi.parse_signature_lists(raw):
         for ent in sl.entries:
             if sl.type == "x509":
-                # The certificate is the entry's data; its owner GUID is never part of it (status prover F1).
+                # The certificate is the entry's data; its owner GUID is never part of it (status tester F1).
                 out.append(_certificate_authority("MokListRT", uefi.guid_bytes(ent.owner) + ent.data, ent.data))
             else:
                 out.append(Authority(variable=f"MokListRT:{sl.type}", raw_data=ent.data))

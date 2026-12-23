@@ -1,6 +1,6 @@
 # Review of the lab scripts for the cases on cb3eb86, before their run (2026-12-22)
 
-Two reviewers (the E-273 scripts; the audit and E-265 scripts), read-only, Sonnet, and a verifier each. 8 findings, all confirmed
+Two reviewers (the E-273 scripts; the audit and E-265 scripts), read-only, and a verifier each. 8 findings, all confirmed
 and acted on before the runs: the state script's Python quoting; step 4 gained a variant 4b with E-273's code in both entries (the
 base's second entry is 0.1.8); the watch for the fall back requires an ostree= word; a restart refuses an empty boot id; case (e) no
 longer writes the disk back offline (it would drop the snapshots) and stops instead; the journal of the TGOS units and their unmet

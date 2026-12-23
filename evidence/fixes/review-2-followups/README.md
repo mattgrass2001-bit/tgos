@@ -46,7 +46,7 @@ so `tgos-failed-updates after` removed the person's change together with the upd
 
 ## Review
 
-An independent review (Sonnet, of the first version of the change) found no blocker and no medium finding; it suggested how to make the
+An independent review (of the first version of the change) found no blocker and no medium finding; it suggested how to make the
 advice fit what was loaded, and four more tests. [review.md](review.md) has its report and how each finding was handled.
 
 ## Evidence

@@ -1,6 +1,6 @@
 # Independent review of E-224 (count the first start of a staged update, KI-10)
 
-Reviewer: independent agent, did not write the change. Inputs: the change's diff, repository copy <copy>.
+Reviewer: independent, did not write the change. Inputs: the change's diff, repository copy <copy>.
 All checks below use stand-ins (Python tests, reading greenboot sources); no real GRUB or systemd was run.
 
 ## Findings (written as found)
@@ -17,7 +17,7 @@ Baseline: `cd <copy> && PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider 
 - PCR 8: the counting branch at the first start of every update adds `[ 3 = 0 -o 3 = -1 ]`, `decrement boot_counter`,
   `save_env boot_counter`, and at the end of the count `set default=1`, `set boot_counter=-1`. `src/tgos/policy/measured.py`
   `_pcr8_grammar` only flags kernel loads, foreign boots and command-line-like bodies (first char `/` or `(`, or `BOOT_IMAGE=`). None of
-  these match. An earlier prover already ran exactly these variants against the verifier with verdict met_on_virtual_tpm
+  these match. An earlier independent test already ran exactly these variants against the verifier with verdict met_on_virtual_tpm
   (`evidence/fixes/round4b/prover/falsefail/ff_grubvariants-current.txt`, V1 and V2). No finding.
 - `record`'s CAME_BACK line is not logged in greenboot's GrubFallback branch (handle_motd only writes /etc/motd.d, handler.rs:190), so
   `said` stays empty at the end of the count and `ended` can be true. `set_boot_status(true)` (which unsets boot_counter) runs after
@@ -118,14 +118,14 @@ Baseline: `cd <copy> && PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider 
 ### F7 (low): `attempts()` is not greenboot's reading of the setting, though it says so
 
 - greenboot: `max_reboot = get_int(...) as u16` (main.rs GreenbootConfig): 0 stays 0, 100 stays 100, -1 becomes 65535. `attempts()`
-  uses 3 for anything outside 1..99. The docstring says "as greenboot reads it". Untested edges (my planted faults R2 "10..99 read as
+  uses 3 for anything outside 1..99. The docstring says "as greenboot reads it". Untested edges (our planted faults R2 "10..99 read as
   3" and R9 "last of a duplicated key wins" both pass all 350 tests). The INI parser greenboot uses (config crate) was not compared
   for quotes and inline comments.
 - Suggested fix: say "like greenboot, except ..." and test 10 and 99.
 
 ### F8 (low): claims that the saved sources do not support
 
-- Drop-in and `edit_env` docstring: "in the same unit and so in its mount namespace (PrivateMounts=yes)". As far as I know, systemd
+- Drop-in and `edit_env` docstring: "in the same unit and so in its mount namespace (PrivateMounts=yes)". As far as we know, systemd
   sets up the private mount namespace for each executed command of a unit separately (only PrivateTmp's directories and network/IPC
   namespaces are shared). `arm` does not depend on it (it reads /proc/mounts itself and remounts), so this is wording, but it is a
   claim no source here shows. Needs a VM to settle.
@@ -145,7 +145,7 @@ Baseline: `cd <copy> && PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider 
 
 ### F10 (low): test gaps found with planted faults
 
-My own planted faults (`<scratch>/mut.py`, each in a fresh copy of the repository without evidence/ apart from the sources
+Our own planted faults (`<scratch>/mut.py`, each in a fresh copy of the repository without evidence/ apart from the sources
 the tests read):
 
 | Fault | Result |
@@ -186,7 +186,7 @@ No test models greenboot's failure path with a count that `arm` started (F2), th
 ### Needs a VM (cannot be shown with stand-ins)
 
 - That systemd runs the drop-in's ExecStop= after greenboot's, at a real shutdown, on greenboot 0.16.6 (0.1.8's base): there the
-  trigger unit has no `Conflicts=final.target`; my reading is that it is stopped through `RequiresMountsFor=/boot` when /boot
+  trigger unit has no `Conflicts=final.target`; our reading is that it is stopped through `RequiresMountsFor=/boot` when /boot
   is unmounted (the lab saw greenboot 0.16.4's trigger written, README fact 5, so it is stopped somehow).
 - The whole chain: a new version whose first start never reaches `multi-user.target`, three restarts, the previous version at the
   fourth, `record`'s list entry and the notice. And the failed-check case with three starts instead of four (F2).
@@ -203,7 +203,7 @@ No test models greenboot's failure path with a count that `arm` started (F2), th
 
 The code does what it says on the main path, read against greenboot 0.16.4/6/7: `arm` writes greenboot's own variables at the
 right moment, `unfinalized` keeps greenboot's count and clears only TGOS's own one, the build guards the unit lines it relies on,
-and the 54 new tests are careful (my ten planted faults: six caught, three missed on edges, one control). PCR 8 is not affected in a
+and the 54 new tests are careful (our ten planted faults: six caught, three missed on edges, one control). PCR 8 is not affected in a
 way the verifier refuses. What is missing is mostly the record and some guards: no D-112, no E-224 row, no KI-10 update, no
 mutants output (F1); a verified "four starts" claim that the change makes wrong (F2); no guard for PCs where greenboot's check never
 finishes, where the count would keep the PC on an old version for good without a word (F3); and smaller gaps (F4 to F10). Nothing

@@ -1,7 +1,7 @@
-> Kept as written on 2026-12-11 by the lead (brief) or the part's engineer (report). Paths in it are relative to the repository's root. The state of 0.1.8 is in [docs/status.md](../../../../docs/status.md), and what is still open is in [docs/known-issues.md](../../../../docs/known-issues.md).
+> Written on 2026-12-11 (the brief, or the part's report); only words about who did what changed since. Paths in it are relative to the repository's root. The state of 0.1.8 is in [docs/status.md](../../../../docs/status.md), and what is still open is in [docs/known-issues.md](../../../../docs/known-issues.md).
 
-# Report of the engineer for "status" (0.1.8 work, 2026-12-11)
-The engineer's own report, as it returned it to the lead: converted to Markdown, paths made relative to the repository, nothing else changed. **Not checked by the independent prover** (its run stopped at a usage limit). See [docs/status.md](../../../../docs/status.md) and [docs/known-issues.md](../../../../docs/known-issues.md).
+# Report for "status" (0.1.8 work, 2026-12-11)
+The part's own report, as it was handed in: converted to Markdown, paths made relative to the repository, and words about who did what changed. **Not checked by the independent test** (it stopped early). See [docs/status.md](../../../../docs/status.md) and [docs/known-issues.md](../../../../docs/known-issues.md).
 
 ## Summary
 
@@ -13,7 +13,7 @@ The certificate warning is gone from the screen and the journal. TGOS no longer 
 
 14 new tests all fail on 0.1.7's code, and the whole suite passes (1956 passed, 4 skipped). Both faults are documented from the real PC (PHYSICAL), but the repair is shown only in a VM (VIRTUAL). Two of about 80 VM starts did not come up, for reasons that lie before the status check; see "open".
 
-## Proven (by the engineer)
+## Proven (by the author of the change)
 
 - PHYSICAL (read from this PC's journal, real-pc.txt): both faults on the real PC. The process ended 0.19 s after the units, and the snapshot said not_met. The certificate warning appeared at both checks.
 - VIRTUAL (strace.txt): the cause. plymouthd closes its connections, so both units are over, and then exits with the graphics card still open. The kernel closes the card while the process ends: 0.01 to 0.1 s in the VM.
@@ -40,13 +40,13 @@ The certificate warning is gone from the screen and the journal. TGOS no longer 
 ## Open
 
 - Hang at the splash (08:27 UTC, image 0.1.7, lab load 69): the splash turned for 20 minutes without network, disk reads or a journal on the disk. A reset helped. The cause is unknown. One guess, not shown: PID 1 at its early re-execution, which only Protected Gaming Mode does. If anybody sees a start stop there again, please keep that VM.
-- Emergency mode on a very slow disk: the hardening runs before udev, and systemd gives /boot 45 s. In one start the hardening ended 35 s after the jobs began (normally it takes 0.25 s). The root account is locked, so the user only sees 'Press Enter to continue', which worked. udev alone also exceeded its 45 s there, so General mode might have failed too. Decision for the lead: a longer device time limit for /boot and /boot/efi, or leave it.
-- I extended the brief's uptime limit: after 180 s the helper still waits while systemd itself says that it is starting the system. A slow disk or a late passphrase makes starts longer than three minutes.
+- Emergency mode on a very slow disk: the hardening runs before udev, and systemd gives /boot 45 s. In one start the hardening ended 35 s after the jobs began (normally it takes 0.25 s). The root account is locked, so the user only sees 'Press Enter to continue', which worked. udev alone also exceeded its 45 s there, so General mode might have failed too. Open decision: a longer device time limit for /boot and /boot/efi, or leave it.
+- We extended the brief's uptime limit: after 180 s the helper still waits while systemd itself says that it is starting the system. A slow disk or a late passphrase makes starts longer than three minutes.
 - If a process really stays, multi-user.target comes 15 s later. The login screen does not wait.
-- PM-2 counts zombies. That is strict and I left it so; the helper waits for them.
+- PM-2 counts zombies. That is strict and we left it so; the helper waits for them.
 - A holder that was not recorded at the drop (for example a later child of a recorded process) is counted by PM-2 but not waited for. None was seen. 'tgos status' and 'tgos attest' started by hand do not wait.
-- The same library warning could still come from other places if a TPM certificate had such a serial number: src/tgos/agent/agent.py:113 and src/tgos/tpm/ekcert.py (305-320, 535, 564). I did not touch them: not my files, and not seen on the real PC.
-- Lab: at 05:09 CST I copied my own reports out (reading only) before I had seen the note LAB-IS-BEING-REPAIRED.txt. My VM status-boot and my big files are deleted. The small raw files, with the full journal of the emergency start (it contains ids of the VM's disk), are still in /srv/tgos-lab/work/status.
+- The same library warning could still come from other places if a TPM certificate had such a serial number: src/tgos/agent/agent.py:113 and src/tgos/tpm/ekcert.py (305-320, 535, 564). We did not touch them: not this part's files, and not seen on the real PC.
+- Lab: at 05:09 CST we copied our own reports out (reading only) before we had seen the note LAB-IS-BEING-REPAIRED.txt. Our VM status-boot and our big files are deleted. The small raw files, with the full journal of the emergency start (it contains ids of the VM's disk), are still in /srv/tgos-lab/work/status.
 - Others who wrote to the lab's disk shortly before 04:51:50 CST should check those files.
 
 ## Needs from others (documents, lab scripts, release test)

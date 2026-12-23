@@ -33,7 +33,7 @@ menu.c and the lab records. Nothing was run on a PC or in a VM. Findings are app
   three spellings, in 171 files: the M6 lab phases of tgos-dev 0.1.0 to 0.1.8, M5/0.1.8 and fixes/round4, all from lab VMs): every PC whose static `grub.cfg` was written from a fragment without the final
   newline (0.16.4 and 0.16.5 at least; the lab VM has had the line since its 0.1.0 records; a 0.1.7 installation, for example) is
   likely to keep it. The real PC runs a 0.1.7 installation (E-069); whether its `grub.cfg` has
-  the line was not checked by anyone (and not by me).
+  the line was not checked by anyone (and not by us).
 - **Effect on the change's claims:** claims 1 and 2 still hold (greenboot itself writes `boot_success=0` when a check fails,
   `set_boot_status(false)`, so the counting after a failed check works; the lab run shows it). But the fact "GRUB clears
   boot_success at every start" is true only in GRUB's memory on these PCs. And the proposed fix is wrong for them: if a TGOS unit
@@ -44,7 +44,7 @@ menu.c and the lab records. Nothing was run on a PC or in a VM. Findings are app
 - **Suggested fix:** quote the `save_env` line in the README and add it to the facts (VIRTUAL, from the existing event log). Say in the
   "way to close the gap" bullet that the unit must also set `boot_success=0` (or that the static `grub.cfg` must be repaired first),
   and that which PCs carry the old line depends on the version that installed them. Consider a known issue for the broken line
-  itself, and check the real PC's `/boot/grub2/grub.cfg` (read-only) when the owner next runs the lab. The unit must also not arm
+  itself, and check the real PC's `/boot/grub2/grub.cfg` (read-only) at the next run of the lab. The unit must also not arm
   the counter for a staged update whose finalization is locked, or it falls into the trap of F2. The counting script could
   check the fragment's final newline per tag.
 
@@ -86,9 +86,9 @@ menu.c and the lab records. Nothing was run on a PC or in a VM. Findings are app
 - **Suggested fix:** in this change, reword facts 4 and 5: the trigger is set at every shutdown with a staged deployment, written or
   not; greenboot then runs `bootc rollback` / `rpm-ostree rollback`, which keeps the running version only if it is not the default.
   Replace the `main` sentence with what `main` changed. Outside this change: open a known issue for the D-086 interplay, tell the
-  thread that owns E-173/D-086, and add a VM case (lock a listed version, restart twice, read `bootc status`). A fix could clear
+  E-173/D-086 work, and add a VM case (lock a listed version, restart twice, read `bootc status`). A fix could clear
   `greenboot_next_deployment_id` and `fallback` after a successful lock, or unlock only after greenboot's unit has stopped; that is a
-  decision for that thread.
+  decision for that work.
 
 ### F3 (medium): a start in which GRUB falls back is `not_met` by TGOS's own policy; KI-115 says "Nothing breaks"
 
@@ -113,7 +113,7 @@ menu.c and the lab records. Nothing was run on a PC or in a VM. Findings are app
 - **What is wrong:** "one place only" is checked by counting `set_boot_counter(` calls in `main.rs`. A write through
   `set_grub_var("boot_counter", ...)` in `main.rs` or `grub.rs`, or any write in `handler.rs`, `greenboot.rs` or `mount.rs` (not saved
   at all), is not seen. Facts that say "only" or "not" are checked by the presence of the expected text, not by the absence of other
-  text. I ran the script on a copy under /tmp with planted changes ([replaced path: the reviewer's scratch folder, not kept; the same faults are planted again by [mutants.py](mutants.py)]):
+  text. We ran the script on a copy under /tmp with planted changes ([replaced path: the reviewer's scratch folder, not kept; the same faults are planted again by [mutants.py](mutants.py)]):
 
       M10 set_fallback_at in grub.rs also runs set_grub_var("boot_counter", 3, ...)   rc=0, not caught
       M11 health_check runs set_grub_var("boot_counter", 3, ...) at its start          rc=0, not caught
@@ -122,7 +122,7 @@ menu.c and the lab records. Nothing was run on a PC or in a VM. Findings are app
       M3  08_greenboot.cfg loses its final newline (F1)                                rc=0, not caught
       M1, M2, M5b, M7, M8b (set_boot_counter at the update, on a pass; fallback renamed; forced rollback removed)  caught
 
-  The conclusions are still right for the real sources: I grepped every file of the library at v0.16.4, v0.16.6, v0.16.7 and `main`
+  The conclusions are still right for the real sources: We grepped every file of the library at v0.16.4, v0.16.6, v0.16.7 and `main`
   (`src/lib/mod.rs` lists `greenboot`, `grub`, `handler`, `mount`); the only writer of `boot_counter` is `set_boot_counter_at` in
   `grub.rs`, called once in `main.rs`, and none of the default checks (`01_repository_dns_check.sh`, `02_watchdog.sh`,
   `01_update_platforms_check.sh`) touches grubenv.
@@ -243,7 +243,7 @@ menu.c and the lab records. Nothing was run on a PC or in a VM. Findings are app
 
 **Not ready.**
 
-The core reading is right and I could not break it: in greenboot-rs 0.16.4 to 0.16.7 the start counter is set only after a failed
+The core reading is right and we could not break it: in greenboot-rs 0.16.4 to 0.16.7 the start counter is set only after a failed
 health check, so a new version whose first start never finishes the check is never taken back by itself, and a hang after a failed
 check is counted. The saved sources match upstream byte for byte, and the verification levels are marked honestly (THEORETICAL,
 [UNTESTED], "not run in a VM").
@@ -255,7 +255,7 @@ What has to change before it is merged:
   `boot_success=0`. Say so, and correct the proposed fix, which would not count there.
 - F2 (high, outside the diff): facts 4 and 5 are wrong as written. greenboot sets its trigger for any staged deployment, written or
   not, and its "make permanent" is a `bootc rollback` swap. With D-086's `ostree admin lock-finalization` on `dev`, that reads as a
-  silent step back to the version before the running one. Fix the wording here; open a known issue and tell the D-086 thread.
+  silent step back to the version before the running one. Fix the wording here; open a known issue and note it for the D-086 work.
 - F3 (medium): a start in which GRUB falls back is `not_met` by TGOS's own policy (two kernel loads in PCR 8); "Nothing breaks" in
   KI-115 is not true for that start.
 - F4 (medium): counting-source.py does not check its central fact against the whole crate; two planted writes of `boot_counter`

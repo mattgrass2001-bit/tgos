@@ -41,7 +41,7 @@ TPM quotes and the event log replays.
      Microsoft's dbx list fails K-1 (D-078). A PC with such a PK still deserves a warning.
    - Built as E-235 ([D-117](../docs/decisions.md#d-117)).
 2. **The rest of HSI is runtime information.** A shown-only line in `tgos status` with fwupd's HSI level, marked as
-   attester-reported, would tell the owner about SPI locks or Boot Guard without TGOS reading registers itself. Running
+   attester-reported, would tell the PC's owner about SPI locks or Boot Guard without TGOS reading registers itself. Running
    fwupd from `tgos status` needs its daemon. That step is not built. It needs a lab VM case first, to see the JSON of
    `fwupdmgr security --json` in a VM, where most attributes are missing.
 3. **No HSI value goes into the verdict.** None of them is bound to the TPM.

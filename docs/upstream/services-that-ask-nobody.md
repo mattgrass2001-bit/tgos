@@ -1,6 +1,6 @@
 # Six projects: services of root that do things for any program without asking
 
-**Status: drafts, not filed.** Six short reports, one for each project below. The owner decides whether, from which account and in which order. All of it stands in Bazzite's image today, so other people have it too.
+**Status: drafts, not filed.** Six short reports, one for each project below. The maintainer decides whether, from which account and in which order. All of it stands in Bazzite's image today, so other people have it too.
 
 **How to send them.** They are about security, so a private way is the polite one: on GitHub the tab "Security", then "Report a vulnerability", where a project has switched it on; on GitLab (OpenRGB) an issue with the mark "confidential". Whether each project has such a way, and what it says about texts made
 with an AI, was not looked up: look before filing, and say that an AI helped. The same things already stand in TGOS's public list of [known issues](../known-issues.md) (KI-212, KI-265, KI-266, KI-267), in words and without steps. Each report should say so.
@@ -80,7 +80,7 @@ TGOS's records: [E-488](../../evidence/fixes/ask-first/README.md), [E-489](../..
 
 > **Title:** Load ryzen_smu only where something uses it
 >
-> `/usr/lib/modules-load.d/ryzen_smu.conf` loads the driver at each start of every PC. It lets root write any register of an AMD processor's internal network, and it does not ask the kernel's lockdown (`security_locked_down()`). Where the owner has turned the lockdown on, which `ujust check-anticheat --set-kargs`
+> `/usr/lib/modules-load.d/ryzen_smu.conf` loads the driver at each start of every PC. It lets root write any register of an AMD processor's internal network, and it does not ask the kernel's lockdown (`security_locked_down()`). Where the PC's owner has turned the lockdown on, which `ujust check-anticheat --set-kargs`
 > does, the lockdown is there to keep root from this, and the driver is signed with a key that the kernel trusts.
 >
 > We know that handhelds need it for `ryzenadj`, and that the lockdown is off by default for the same reason. On the desktop images nothing uses it by itself. Could it be loaded there only on demand, with `sudo modprobe ryzen_smu` or a `ujust` recipe, or could the anti-cheat recipe also keep it from loading?

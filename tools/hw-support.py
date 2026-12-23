@@ -27,7 +27,7 @@ import re
 import subprocess
 import sys
 
-# Firmware a driver needs for the chips of the project lead's PC (declared names are filtered with these patterns). AMD Radeon
+# Firmware a driver needs for the chips of the development PC (declared names are filtered with these patterns). AMD Radeon
 # RX 9070 XT (Navi 48): GC 12.0.1, PSP and SMU 14.0.3, DCN 4.0.1, SDMA 7.0.1, VCN 5.0.0. Intel Arrow Lake graphics: the Meteor
 # Lake family's GuC, HuC, GSC and DMC files (mtl_*), plus arl_* where the driver declares them. Realtek RTL8922AE (Wi-Fi 7 and
 # its Bluetooth) and RTL8125 (2.5 GbE). Every pattern must match at least one declared file, or the pattern itself is wrong.

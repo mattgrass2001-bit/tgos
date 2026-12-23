@@ -23,7 +23,7 @@ The tool is [`bench/gameperf.py`](../../../bench/gameperf.py) (code in `bench/tg
 
 `bench/tests/test_gameperf.py`: 99 tests, about 25 s. They use made-up logs, one real MangoHud log
 (`bench/tests/fixtures/gameperf/mangohud-0.6.9.1-vkcube.csv`, 999 rows cut from the real one), real `systemd-analyze time`
-output from the owner's PC and from a lab VM (copied from earlier records), and a stand-in for a game
+output from the development PC and from a lab VM (copied from earlier records), and a stand-in for a game
 (`fake_game.py`) that writes a MangoHud-style log, can exit, hang, ignore SIGTERM, leave children behind or log late. The
 stand-in lets the tests start real processes, signal the harness itself (Ctrl-C and SIGTERM) and look at what is left.
 

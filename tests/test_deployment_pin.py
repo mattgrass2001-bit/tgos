@@ -472,7 +472,7 @@ def test_the_word_must_stand_in_both_of_systemds_readings(keep):
 
 def test_the_protected_entry_never_switches_systemds_measured_os_mode_on():
     """Review B1: with systemd.tpm2_measured_os on, systemd v262 starts systemd-tpm2-setup(-early), which makes an SRK and
-    an EK persistent and allocates NV indexes on a TPM that Windows shares (CLAUDE.md rule 5)."""
+    an EK persistent and allocates NV indexes on a TPM that Windows shares (CONTRIBUTING.md rule 5)."""
     text = (ROOT / "data/protected-kargs.conf").read_text()
     assert "tpm2_measured_os" not in text and "SYSTEMD_FORCE_MEASURE" not in text
     assert not any("tpm2_measured_os" in w or "tpm2-measured-os" in w for w in cs.PROTECTED)

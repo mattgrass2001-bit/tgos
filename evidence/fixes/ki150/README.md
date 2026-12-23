@@ -68,7 +68,7 @@ it for every kernel (below, "The build gate").
 
 ## Independent review
 
-[review/REPORT.md](review/REPORT.md) (a separate agent; it was given the code and the sources, not this note). It could
+[review/REPORT.md](review/REPORT.md) (a separate reviewer; it was given the code and the sources, not this note). It could
 not break the rule: no command line that passes it lets the published kernel reach user space without its initrd on the
 GRUB handover path, and 60,000 random command lines against its own port of the kernel's parser
 ([review/test_prop.py](review/test_prop.py), [review/fuzz_next_arg.py](review/fuzz_next_arg.py)) gave no counterexample.
@@ -117,7 +117,7 @@ Results:
   ([tools/planted_faults_gate.py](tools/planted_faults_gate.py)).
 - `tests/fixtures/kernel-config/7.3.6-ogc4.1.fc45.x86_64.lines`: the lines of the real file that the rule reads.
 
-Independent review ([gate/review/REPORT.md](gate/review/REPORT.md), a separate agent given the code, not this note): it
+Independent review ([gate/review/REPORT.md](gate/review/REPORT.md), a separate reviewer given the code, not this note): it
 could not break the gate. It read the kernel's Kconfig, x86 setup and `init/` code and found no other build option that
 lets a kernel without an initrd reach user space or take parameters the measured command line does not show
 (`CONFIG_CMDLINE_FROM_BOOTCONFIG` needs an embedded file; `CONFIG_INITRAMFS_FORCE` does not exist on x86). Its points:

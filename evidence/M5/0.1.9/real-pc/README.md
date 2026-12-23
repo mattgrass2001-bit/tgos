@@ -14,7 +14,7 @@ after each step: the staged deployment has 0.1.9's reference, digest and version
 none layered from a repository; the next start's parameters hold all 17 words of the staged image's own
 `/usr/lib/bootc/kargs.d/10-tgos-protected.toml` and all 23 words of the booted deployment, and no other word. No update ran. The script
 was reviewed independently before it ran (two blocking faults found and fixed: rpm-ostree lists three deployments while one is staged,
-and the kargs.d file's comment holds a quoted word). The restart at 21:46 UTC was the owner's wish ("Go ahead and restart for me").
+and the kargs.d file's comment holds a quoted word). The restart at 21:46 UTC was asked for ("Go ahead and restart for me").
 
 ## Start 1 ([start-1/](start-1/), [tools/after-restart-019.sh](tools/after-restart-019.sh))
 
@@ -35,7 +35,7 @@ Start 1's `met` and K-10 pass are on an **uncounted** start; D-140 asks for them
 
 ## Start 2 ([start-2/](start-2/)): D-140's counted protected start
 
-The PC was restarted at 21:55 UTC, not by this session; the record was read from 21:57 UTC.
+The PC was restarted at 21:55 UTC, not by this work; the record was read from 21:57 UTC.
 
 | | Seen |
 |---|---|

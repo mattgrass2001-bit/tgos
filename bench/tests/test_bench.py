@@ -144,7 +144,7 @@ def test_dashboard_profile_contract():
     (lambda g: g.update(reports=[{"date": "2026-12-15", "by": "x", "result": "x", "evidence": "README.md"}]), "a report needs"),
     (lambda g: g["reports"][0].update(by=" "), "a report needs"),
     (lambda g: g["reports"][0].update(result=""), "a report needs"),
-    (lambda g: g["reports"][0].update(evidence="evidence/owner-reports/no-such-file.md"), "a report needs"),
+    (lambda g: g["reports"][0].update(evidence="evidence/first-hand-reports/no-such-file.md"), "a report needs"),
     (lambda g: g.update(reports=["he said so"]), "a report needs"),
     (lambda g: g["reports"][0].update(evidence="README.md"), "a report needs"),
     (lambda g: g["reports"][0].update(evidence="../../../etc/hostname"), "a report needs"),
@@ -198,7 +198,7 @@ def test_runs_are_shown_and_do_not_change_the_status():
 
 
 def test_reports_are_shown_apart_and_change_nothing():
-    """The owner's word that Fortnite plays on TGOS (2026-12-15) has no record of a run: it must neither count as a run nor change a status."""
+    """The first-hand report that Fortnite plays on TGOS (2026-12-15) has no record of a run: it must neither count as a run nor change a status."""
     doc = load_games()
     told = [g for g in doc["games"] if g.get("reports")]
     assert "fortnite" in {g["id"] for g in told}

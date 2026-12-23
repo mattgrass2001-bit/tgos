@@ -13,7 +13,7 @@ review read them). Three places in TGOS's add-ons read Anaconda's flags while a 
   `flags.automatedInstall` and `flags.ksprompt`.
 
 Anaconda's `Flags` is a dataclass with slots (`pyanaconda/flags.py`, main, read on 2026-12-15): a flag that a later Anaconda renames
-raises `AttributeError` there, and the installer would stop at its start instead of losing one page (installer prover, F6; THEORETICAL).
+raises `AttributeError` there, and the installer would stop at its start instead of losing one page (installer test, F6; THEORETICAL).
 The ISO's Anaconda comes from Fedora's current updates when the ISO is built (KI-40), so a newer Anaconda can arrive without a change in
 TGOS. The same holds for the graphical page's `gi.require_version("Gtk", "3.0")`: without GTK 3 it raises `ValueError` (review, L-2).
 
@@ -32,7 +32,7 @@ without a password the page asks), `test_an_anaconda_without_gtk_3_loses_the_gra
 
 ## Review
 
-An independent review (Sonnet) read Anaconda's source, confirmed the fault and found no other place in the add-ons that reads
+An independent review read Anaconda's source, confirmed the fault and found no other place in the add-ons that reads
 Anaconda at load time; its 12 planted faults were all caught. Its low points are handled ([review.md](review.md)).
 
 ## Evidence

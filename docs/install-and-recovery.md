@@ -977,7 +977,7 @@ afterwards). `hold` named both versions and asked; with the answer no it changed
 `:0.1.6`, and the plain `ujust tgos-updates` ended the hold. Bazzite's updater, started with a command, asked GitHub and
 found nothing new. The test gave its commands over ssh as root, not in the desktop. Afterwards, in the desktop of the
 virtual PC that was installed by hand from the delivered ISO, `hold`, its end and Bazzite's updater app were used with mouse
-and keyboard; the operator was the project's AI assistant, not a human tester
+and keyboard; this was automated input ([what that means](overview.md#method)), no human tester
 ([record](../evidence/M5/0.1.6/by-hand-public/README.md), E-056). `hold` and the plain `ujust tgos-updates` each showed the
 desktop's password window, which names the command. After the password, `hold` made the PC follow `:0.1.6`, and the plain
 helper made it follow `stable` again. The "Start update" button of the updater app needed no password; it asked GitHub and

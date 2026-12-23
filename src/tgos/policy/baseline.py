@@ -11,7 +11,7 @@ decision record (docs/security-invariants.md). A relying party asks for a baseli
 
 Version 1 asks more than the EAC v2 verdict on one start:
 - each check must PASS, where the verdict also takes n/a and a warning. The exceptions are named: a virtual TPM's
-  warning in TPM-1 gives `met_on_virtual_tpm`, never `met` (CLAUDE.md rule 2); SB-2 may warn about a device's option
+  warning in TPM-1 gives `met_on_virtual_tpm`, never `met` (CONTRIBUTING.md rule 2); SB-2 may warn about a device's option
   ROM or SPDM authentication, which verified a device and not the boot chain; K-6 may warn about words that cannot
   weaken this start;
 - a pass must rest on a basis that the TPM binds (D-023, D-128), except PM-2, which is the attester's word in every
@@ -108,7 +108,7 @@ V1 = Baseline(1, (
    "cannot weaken the start. The deployment (K-11) and GRUB's fixes (SB-5) do not count. Not an anti-cheat decision.")
 
 BASELINES = {V1.version: V1}
-# met is the only state that meets a baseline; met_on_virtual_tpm never does (CLAUDE.md rule 2).
+# met is the only state that meets a baseline; met_on_virtual_tpm never does (CONTRIBUTING.md rule 2).
 STATES = ("met", "met_on_virtual_tpm", "not_met")
 
 

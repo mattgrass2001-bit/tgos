@@ -19,7 +19,7 @@ the archive is reported as "not read: too large" so that a decompression bomb ca
 too, so a long run of letters costs linear time.
 
 Archives are only ever reported on, never rewritten (the reason is here and in E-157): a rewritten tar
-has new checksums and times, and a rewrite hides what the owner has to learn, namely that the tool which made the archive wrote
+has new checksums and times, and a rewrite hides what the PC's user has to learn, namely that the tool which made the archive wrote
 names into it. The fix is to redact the files and make the archive again:
 `tar --owner=0 --group=0 --numeric-owner -cJf NAME.tar.xz ...` (or `--owner=user --group=user`).
 

@@ -2,7 +2,7 @@ name: Lab, release run
 
 # A version's release run (lab/release-all.sh: both images built twice, the signed update, a version that does not come up, the security suite, the ISOs, an installation, Proton) on
 # one of GitHub's machines, which has /dev/kvm, in the lab's own container. No person's PC is needed. Level VIRTUAL. It reads this repository and nothing else: no secret, nothing is
-# signed for anybody, nothing is published. What the run recorded, and the installer for users, are kept as artifacts of the run for two weeks; a person or an agent looks at them and
+# signed for anybody, nothing is published. What the run recorded, and the installer for users, are kept as artifacts of the run for two weeks; somebody looks at them and
 # commits the records, and only then the version can get its tag (docs/build-and-test.md, "A release").
 #
 # It starts when a branch wip/... or release/... changes lab/github/release.txt: one line with the version before, for example "0.1.9".

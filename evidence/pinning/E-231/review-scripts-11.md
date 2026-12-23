@@ -1,8 +1,8 @@
 # Review of the E-231 step 11 scripts before their run (2026-12-16)
 
-Two reviewers (the watcher; the host script), read-only, Sonnet, and a verifier each. 9 findings: 6 confirmed, 2 refuted, 1 unsure;
+Two reviewers (the watcher; the host script), read-only, and a verifier each. 9 findings: 6 confirmed, 2 refuted, 1 unsure;
 all 9 acted on before run A (the refuted ones cheaply: ssh calls bounded by a timeout, the reboot's result recorded, the pinned start's
-V flag and word checked). Also added at the coordinator's request: write-back samples (Dirty, Writeback, D-state stacks) every 2 s.
+V flag and word checked). Also added on request: write-back samples (Dirty, Writeback, D-state stacks) every 2 s.
 
 | # | Severity | Where | Finding | Verifier |
 |---|---|---|---|---|

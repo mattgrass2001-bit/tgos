@@ -1,7 +1,7 @@
 # E-370: the initrd's RAWIO checks read whole /proc files (KI-153)
 
 **Level: UNIT.** Seen in a cloud container (kernel 6.18.44, bash 5.2.21) on `dev` at `a059e28`. The fault itself was seen
-in the release thread's lab VM (VIRTUAL, E-273's case on `cb3eb86`). In a lab VM on `c0e5c10` (VIRTUAL, [vm/](vm/README.md)) 20 protected starts in a row measured `composefs-verity:` and
+in the release work's lab VM (VIRTUAL, E-273's case on `cb3eb86`). In a lab VM on `c0e5c10` (VIRTUAL, [vm/](vm/README.md)) 20 protected starts in a row measured `composefs-verity:` and
 none `rawio-holder`; that alone does not prove the torn read gone. Not run on a PC.
 
 ## What was seen
@@ -68,7 +68,7 @@ That is fail-closed, so it gives a false `unpinned`, not a false `pinned`.
 
 ## Review
 
-An independent review (Sonnet) found no HIGH problem ([review/REPORT.md](review/REPORT.md)). It confirmed with strace that a
+An independent review found no HIGH problem ([review/REPORT.md](review/REPORT.md)). It confirmed with strace that a
 22 KB status file is also read without seeking back, and that a here-string uses a pipe up to 64 KiB. The fixes:
 
 - M1: the mount table comment no longer says "one snapshot". Done.

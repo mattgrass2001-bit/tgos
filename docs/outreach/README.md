@@ -1,7 +1,7 @@
 # Briefs for anti-cheat vendors and publishers (drafts)
 
-**Status: drafts. Nothing in this folder has been sent to anyone.** Whether to send them, and when, is the project
-lead's decision ([D-018](../decisions.md#d-018), [KI-17](../known-issues.md#open-decisions)). The licence they waited
+**Status: drafts. Nothing in this folder has been sent to anyone.** Whether to send them, and when, is the maintainer's
+decision ([D-018](../decisions.md#d-018), [KI-17](../known-issues.md#open-decisions)). The licence they waited
 for is chosen: Apache-2.0, since 2026-12-15 ([D-098](../decisions.md#d-098)). No vendor or publisher has reviewed or
 accepted TGOS.
 
@@ -20,12 +20,12 @@ Before they were committed, an independent checker compared every claim with the
 
 - **Every claim links to its evidence** and gives its level (PHYSICAL, VIRTUAL, UNIT, THEORETICAL), as defined in
   [status.md](../status.md#verification-levels). A brief repeats a fact only to make it readable; the fact's home stays
-  where [CLAUDE.md](../../CLAUDE.md#where-things-are) says.
+  where [CONTRIBUTING.md](../../CONTRIBUTING.md#where-things-are) says.
 - **The limits come with the results.** Each brief names what is not shown and the known faults of the released version,
   KI-47 among them.
 - **No request to weaken, skip or trust anything on our word.** TGOS asks vendors for information and for decisions that
   are theirs. It never asks for an exception, and it never presents its own verifier's result as a vendor's verdict.
-- **No personal data.** The sender's name and contact address are left as `[to fill in]` for the project lead.
+- **No personal data.** The sender's name and contact address are left as `[to fill in]` for the sender.
 
 ## Before sending: check again
 

@@ -11,7 +11,7 @@ This is the auditor's report, as the auditor gave it. The fixes are in a separat
   and `scratch/racer.py`). Their run on `eb8bf1e`: [run-on-dev.txt](proof-tests/local/run-on-dev.txt), 12 failed and 4
   passed (the 4 are controls).
 
-| ID | Severity | Where (at `eb8bf1e`) | Known issue (number given by the coordinator) |
+| ID | Severity | Where (at `eb8bf1e`) | Known issue (number assigned centrally) |
 |---|---|---|---|
 | L-1 | medium | `src/tgos/evidence.py:41-72`, `src/tgos/agent/agent.py:352-383` | KI-97 |
 | L-2 | low | `src/tgos/agent/agent.py:276-291`, `agent.py:391-394`, `src/tgos/cli.py:43-54` | KI-102 |

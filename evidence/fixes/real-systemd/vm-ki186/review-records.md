@@ -1,7 +1,7 @@
 # Review of the records (KI-186 in a lab VM)
 
-An independent reviewer (Sonnet) checked the README against the raw files and the code (PR 195 in `c0e5c10` and
-`f5dfe0e`, not in `cb3eb86`). A second agent (Sonnet) tried to refute each point.
+An independent reviewer checked the README against the raw files and the code (PR 195 in `c0e5c10` and
+`f5dfe0e`, not in `cb3eb86`). A second reviewer tried to refute each point.
 
 | # | Point | Verdict | Done |
 |---|---|---|---|

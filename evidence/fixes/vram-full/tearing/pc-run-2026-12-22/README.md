@@ -1,6 +1,6 @@
 # The gentle test with tearing on the development PC (E-446, PHYSICAL)
 
-2026-12-22, 19:20 to 19:39 UTC, on the owner's PC: Radeon RX 9070 XT (16 GB, 16304 MiB), one monitor with 3840x2160 at 240 Hz, kernel `7.3.6-ogc4.1.fc45`,
+2026-12-22, 19:20 to 19:39 UTC, on the development PC: Radeon RX 9070 XT (16 GB, 16304 MiB), one monitor with 3840x2160 at 240 Hz, kernel `7.3.6-ogc4.1.fc45`,
 KWin 6.8.4, Mesa 26.3.1, TGOS 0.1.8, an idle desktop, no game. The tools were those of commit `480e0558af16da2d5a3f288d2a924f8f34c36747`. What they do and what was
 expected is in the [README one folder up](../README.md).
 
@@ -23,7 +23,7 @@ setting B is the whole card ([D-206](../../../../../docs/decisions.md#d-206)).
 in its own arguments, and the driver took it for another run of the test. Started with `bash -c 'exec python3 bench/vramgentle.py run ...'` it ran. The check was
 changed after the run; the changed check has not run on the PC (**[UNTESTED]**).
 
-**There was no third run.** To reach the refusal more often the tool has to change, and a changed tool needs a review before it runs on the owner's PC.
+**There was no third run.** To reach the refusal more often the tool has to change, and a changed tool needs a review before it runs on the development PC.
 
 ## 2. The turns
 
@@ -137,7 +137,7 @@ The 3 refused checks are the one event of section 3, with two pictures. The 4 th
 
 **What KWin's tests cover** (section 4 there): 6198 of 7251 tearing tests named the framebuffer and the fence of KWin's last commit. This fits KWin's source, which tests before it draws the new picture (THEORETICAL). So a refusal can first show at the commit, as it did here.
 
-**How far this carries.** One session wrote the script and read the traces; nobody else has read them. A second reader compared the result with the published files and the sources and found no contradiction. To read the file with:
+**How far this carries.** The script's author also read the traces; nobody else has read them. A second review compared the result with the published files and the sources and found no contradiction. To read the file with:
 
 - The kernel writes `amdgpu_bo_move` just before the buffer changes its place, not after it (read in the source). For the 3 refused checks this does not matter: the move of their picture off the card
   lies more than 6.7 ms before each. For the 14172 tearing checks with the picture on the card the times are not published. A buffer on its way back is counted as on the card slightly too early, so a tearing check that passed in such a moment would be missed.
@@ -160,16 +160,16 @@ The 3 refused checks are the one event of section 3, with two pictures. The 4 th
 - Another card, another size of memory, another monitor, or the [patched kernel](../../../../../docs/upstream/amdgpu-async-flip-full-card.md), which stays **[UNTESTED]** on hardware.
 - That no program was disturbed, and whether a person would have noticed the refusal. The files have process ids, sums and counts, not how a program drew.
 
-## 6. Known only from the reports of the session on the PC
+## 6. Known only from the reports of the work on the PC
 
-These are that session's own readings. No file here holds them, except where it says so. What it read in the raw traces after the runs is in [raw-trace-readings.md](raw-trace-readings.md).
+These are readings as reported from the PC. No file here holds them, except where it says so. What was read in the raw traces after the runs is in [raw-trace-readings.md](raw-trace-readings.md).
 
 - Before the first turn the session was active and not locked, the monitor was on, no game, Wine or Proton ran, and 917,114,880 bytes of the card were in use. The lab's test suite, with one VM, ran beside the smoke turn; it does not use the card.
 - After the smoke turn: the card was back at 870 MiB in the first sample, 0.3 s after the balloon's end. 60 s later every process id was the same, with no core dump and no line of the kernel.
 - After both runs: `dmem.low` of `session.slice` 0 and of `app.slice` the whole card, `drm.debug` 0, no tracing instance, no unit of the test left. (`drm.debug` "could not be read" in both summaries, because the script reads it without root.)
 - `session.slice` held 403 MiB of the card one minute after run 1 and 672 MiB four minutes after it, and 401 MiB one and four minutes after run 2.
 - The program that raised the alarm had a window that was being redrawn during the test.
-- The 14 calls with -22 of section 3: the session read the 8 of run 1 in the raw trace, 0.036 to 0.043 s after a turn's begin, 3 to 7 microseconds each. The readings file has them as "within 0.05 s".
+- The 14 calls with -22 of section 3: the 8 of run 1 were read in the raw trace, 0.036 to 0.043 s after a turn's begin, 3 to 7 microseconds each. The readings file has them as "within 0.05 s".
 
 ## 7. The files
 
@@ -188,7 +188,7 @@ These are that session's own readings. No file here holds them, except where it 
 | `balloon.csv` | the balloon's own log |
 | `programs.txt`, `journal-errors.txt` | empty in all turns, which is right: they take what the window, the balloon and the journal's reader print when something goes wrong |
 | `gentle/gemwatch/*.csv`, `*.csv.xz` | where KWin's buffers lay, four times a second (`xz -dc` reads the compressed ones) |
-| `gentle/analysis/*.txt`, `*.json` | what `analyze.py` found in each trace. "DP-5" is KWin's commit thread, named after the monitor's connector; "kwin_wa" is KWin's main thread, cut to 7 letters by the kernel; "python3" is the test itself; "task N" is a program of the owner |
+| `gentle/analysis/*.txt`, `*.json` | what `analyze.py` found in each trace. "DP-5" is KWin's commit thread, named after the monitor's connector; "kwin_wa" is KWin's main thread, cut to 7 letters by the kernel; "python3" is the test itself; "task N" is a private program on the PC |
 | `gentle/idle/trace-setup.txt` | the setup of the one-second trial trace |
 | [kernel-lines.txt](kernel-lines.txt), [kwin-lines.txt](kwin-lines.txt) | the kernel's lines about the graphics driver and KWin's "Atomic commit failed" during both runs, with the command that made them |
 | [raw-trace-readings.md](raw-trace-readings.md) | what was read in the four raw traces on the PC after the runs: each check by where its picture lay, the open observation, the refusal, KWin's tests, with the trace lines of the open observation |
@@ -197,7 +197,7 @@ These are that session's own readings. No file here holds them, except where it 
 **Read the analyses with care** ([more](../README.md#what-the-test-could-do-better)): their total "refused checks, tests and commits together (-22)" (7 for run 1's main) also counts the calls that never reached the driver. The driver
 refused 3. The column "KWin's memory" is what KWin's group is charged for, not KWin's own buffers.
 
-**What stayed on the PC:** the raw traces, the kernel's whole lists of buffers, the names behind "task N" and "program N". They name programs that ran on the owner's PC.
+**What stayed on the PC:** the raw traces, the kernel's whole lists of buffers, the names behind "task N" and "program N". They name programs that ran on the development PC.
 
 **What the scrub held back.** The script did not copy 25 files (15 of run 1, 10 of run 2: the summaries, the logs, the `balloon.csv` and the `trace-setup.txt` files), because it took a part of the test's own fixed names for a name of the PC or the account. That was a false alarm.
-The session on the PC read the files and added them as they were, in a later commit. The check was changed after the run (**[UNTESTED]** on the PC).
+The files were read on the PC and added as they were, in a later commit. The check was changed after the run (**[UNTESTED]** on the PC).

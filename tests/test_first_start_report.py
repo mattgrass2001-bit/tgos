@@ -1,4 +1,4 @@
-"""tools/first-start-report.py: a read-only report of a PC's first start of a new version, with the PC's names, ids and the owner's
+"""tools/first-start-report.py: a read-only report of a PC's first start of a new version, with the PC's names, ids and private
 setup left out (E-225). Everything here runs on a made-up PC: files under tmp_path, the commands answered by a stand-in."""
 import base64
 import datetime
@@ -251,7 +251,7 @@ def test_a_good_first_start_passes_every_check(pc, tmp_path):
     for name in NAMES:
         assert row(out, name)[1] == "PASS", name
     assert row(out, TPM)[1] == "INFO"
-    assert report.endswith("## Ready to commit?\n\nYes: the search of CLAUDE.md rule 4's kinds and for this PC's names found nothing.\n")
+    assert report.endswith("## Ready to commit?\n\nYes: the search of CONTRIBUTING.md rule 4's kinds and for this PC's names found nothing.\n")
     assert sorted(p.name for p in (out / "raw").iterdir()) == sorted([
         "versions.txt", "tgos-status-journal.txt", "status-file.json", "tgos-status-now.json", "gpu.txt", "greenboot.txt",
         "bootentries.json", "tpm-properties-fixed.txt", "system.txt", "cmdline.txt"])
@@ -794,7 +794,7 @@ def test_a_log_longer_than_the_minimum_area_that_replays_is_info(pc, tmp_path):
     """Review F7: LAML is a minimum; MB-1 says whether the whole log reached the kernel."""
     write(pc.root, "sys/firmware/acpi/tables/TPM2", tpm2_table(laml=54507))
     assert passes(pc, tmp_path, LOG, "INFO").endswith("0 bytes left. The key entry of 0.1.8 adds about 1,422 bytes to every start "
-                                                      "(E-076's prover). LAML is only a minimum, and MB-1 passes (the log replays to "
+                                                      "(E-076's tester). LAML is only a minimum, and MB-1 passes (the log replays to "
                                                       "the TPM's PCRs), so it fitted")
 
 
@@ -806,7 +806,7 @@ def test_a_log_longer_than_the_area_that_does_not_replay_fails(pc, tmp_path, mb1
         s["checks"] = s["checks"][:2]
     pc.stand.answers[STATUS_NOW] = (0, json.dumps(s), "")
     assert fails(pc, tmp_path, LOG, "FAIL").endswith(f"-4,507 bytes left. The key entry of 0.1.8 adds about 1,422 bytes to every start "
-                                                     f"(E-076's prover). MB-1 of tgos status: {said}")
+                                                     f"(E-076's tester). MB-1 of tgos status: {said}")
 
 
 @pytest.mark.parametrize("table", [tpm2_table()[:64], tpm2_table(length=64), b"TCPA" + tpm2_table()[4:], tpm2_table(laml=0),

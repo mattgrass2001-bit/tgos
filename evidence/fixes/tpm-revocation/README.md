@@ -90,7 +90,7 @@ real CRL is stored with its note. On the old code (`8e78cbc`): 5 of the 11 fail,
 the 6 refusal controls pass ([output](tests-on-old-code-e239.txt)). Planted faults: 7 more in
 [the runner](tools/planted_faults.py), results in [planted-faults.txt](planted-faults.txt).
 
-Independent review (Sonnet, RV39-1 to RV39-5): no way found to get entries that no stored key signed, or content other
+Independent review (RV39-1 to RV39-5): no way found to get entries that no stored key signed, or content other
 than the signed bytes, into the list. **RV39-1 (low):** the hand walk accepted longer-than-DER headers around the
 fields, and the copy re-encoded them quietly, so "one defect" was looser than the code. **Fixed:** the outer, TBS and
 both algorithm headers must be minimal. **RV39-4 (low):** the trailing-byte case never reached the strict parse of the
@@ -98,7 +98,7 @@ copy, and cases were missing. **Done:** the four refusal cases above. Not added:
 RSA key (the lenient path verifies only with EC keys). **RV39-2, -3, -5 (notes):** no bypass, strict CRLs unchanged, the
 records say the CRL has no entries.
 
-## Independent review (Sonnet, read the code of `81e8f02`)
+## Independent review (read the code of `81e8f02`)
 
 No way to get a false `ok=True` for a revoked certificate was found. Findings and what was done:
 

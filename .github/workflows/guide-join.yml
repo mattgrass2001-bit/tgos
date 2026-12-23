@@ -7,7 +7,7 @@
 #
 # It runs when a pull request into main changes the step, release/ or this check, and by hand:
 #   gh workflow run guide-join.yml --ref main
-# A machine of GitHub's is neither Windows 10 or 11 nor a Mac of the owner's: record what ran (the log names the system and the
+# A machine of GitHub's is neither Windows 10 or 11 nor somebody's Mac: record what ran (the log names the system and the
 # shells' versions), not more.
 name: guide-join
 on:

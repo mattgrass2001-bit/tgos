@@ -61,7 +61,7 @@ K-11 is shown and not counted ([D-121](../../../docs/decisions.md#d-121)), so th
 
 ## Review
 
-A reviewer that did not write the change (Sonnet) read it with systemd v262's `main.c`. Its report is
+A reviewer that did not write the change read it with systemd v262's `main.c`. Its report is
 [review/REPORT.md](review/REPORT.md), and its tests are [review/test_review.py](review/test_review.py). It confirmed these
 points:
 
@@ -86,9 +86,9 @@ permitted and effective sets (read for this record).
 | RL-8, low: wording | D-129 now says what K-11's pass shows: from the measurement to the end of this boot, no process gets the capability. It also says that the `pins_deployment` rule is one for the lab run (D-121 point 4 names it) and that by-id names of SATA disks may be missing in the initrd **[UNTESTED]**. This record now says that ordering cycles were checked only by reading. |
 
 
-## The release thread's review of PR 178: SATA health
+## The release review of PR 178: SATA health
 
-The release thread (which owns `image/`) found that the lock took a 0.1.8 feature from protected starts. D-056's
+The release review (which covers `image/`) found that the lock took a 0.1.8 feature from protected starts. D-056's
 `tgos-disk-health.service` reads the health of SATA disks (SMART, which needs raw ATA commands and so `CAP_SYS_RAWIO`) in
 the real root, just before `tgos-protected-hardening` drops the capability. With the drop in the initrd it found no
 capability, logged at info level and wrote no result: the SATA warning was gone on protected starts, and KI-34 would have
@@ -109,7 +109,7 @@ a controller that only udev loads as a module is not read. The reads delay udev 
 12.5 s when disks do not answer. None of this has run in a VM or on a PC **[UNTESTED]**; the lab's case (b) adds an AHCI
 disk to the VM, the unit's time, `/dev/sd*` in its log and the reading in `tgos status`.
 
-An independent reviewer (Sonnet) read the change with systemd v262's and Linux 7.3.6's source
+An independent reviewer read the change with systemd v262's and Linux 7.3.6's source
 ([review-smart/REPORT.md](review-smart/REPORT.md)). Nothing high; the ordering, the directory across the switch and the
 kernel's probing before init were confirmed in the source.
 

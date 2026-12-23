@@ -357,7 +357,7 @@ def test_a_process_that_gave_the_capability_up_is_not_waited_for(splash, boot, m
 
 def test_it_waits_for_recorded_processes_after_the_first_64(splash, boot, monkeypatch, tmp_path):
     """PM-2's list holds 64 processes at most, by pid. The helper waited only for the recorded ones in it: when those had
-    ended, it stopped, while recorded processes with higher pids still ran (status prover F3, 70 processes). Here, too,
+    ended, it stopped, while recorded processes with higher pids still ran (status tester F3, 70 processes). Here, too,
     70 are recorded; the 64 with the lowest pids end after 0.3 s, the other 6 after 1 s. The scan sees only them (a /proc
     with nothing else), so that the other processes of this machine cannot fill the list."""
     procs = sorted((splash(30) for _ in range(PM2_LIST + 6)), key=lambda p: p.pid)

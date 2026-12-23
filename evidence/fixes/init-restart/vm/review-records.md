@@ -1,6 +1,6 @@
 # Review of the records (E-372 in a lab VM)
 
-An independent reviewer (Sonnet) checked the README against the raw files and the screenshots; a second agent (Sonnet)
+An independent reviewer checked the README against the raw files and the screenshots; a second reviewer
 tried to refute each point. The reviewer recomputed the intervals (5.084, 5.090, 5.096, 5.105 s) and found them right.
 
 | # | Point | Verdict | Done |

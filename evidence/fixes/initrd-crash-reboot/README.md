@@ -8,8 +8,8 @@ execution" and stayed there until someone pressed the power button ([KI-151](../
 ## Why it was not done at first
 
 In E-231 C (VIRTUAL) the lab switched on systemd's crash restart with `systemd.crash_action=reboot`. GRUB then started the
-same protected entry again and again: 7 rounds in 181 s. Nothing counted the starts, so GRUB never fell back. The install
-thread's [D-135](../../../docs/decisions.md#d-135) (E-273, on `dev` as `2a1f551`) now counts every start, General ones
+same protected entry again and again: 7 rounds in 181 s. Nothing counted the starts, so GRUB never fell back. The installer
+work's [D-135](../../../docs/decisions.md#d-135) (E-273, on `dev` as `2a1f551`) now counts every start, General ones
 too: at each shutdown with nothing loaded, `tgos-failed-updates arm-next` starts greenboot's count for the running version.
 After four counted starts that stop before greenboot's check, GRUB starts the previous version.
 
@@ -80,7 +80,7 @@ links are in its metadata, not in objects), so only their data can be missing.
 
 ## Review
 
-An independent reviewer (Sonnet) read the change with systemd v262's source ([review/REPORT.md](review/REPORT.md)).
+An independent reviewer read the change with systemd v262's source ([review/REPORT.md](review/REPORT.md)).
 Nothing high.
 
 | Finding | What it said | Done |

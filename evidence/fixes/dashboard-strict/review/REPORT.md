@@ -1,4 +1,4 @@
-# KI-69 prover report
+# KI-69, report of the independent test
 
 Verdict: needs_fixes (no critical issue; one real crash path remains, one silent fallback, test gaps)
 
@@ -35,7 +35,7 @@ Verdict: needs_fixes (no critical issue; one real crash path remains, one silent
      "inf" would give same_boot=True in the no-reference branch. Not more trust than before, but inconsistent. Same fix as 1.
    - helper.py cmd_attest: `signed["result"]["verdicts"][...]["state"]` into the run record is not type-checked
      (inside a try/except Exception, so no crash, but a non-str state is written into attest-last.json).
-   - app.py/__main__.py only json.dumps; no readers. app.py needs GTK; I read it, found no `.get` chain on file data beyond
+   - app.py/__main__.py only json.dumps; no readers. app.py needs GTK; we read it, found no `.get` chain on file data beyond
      `lr.get(...)` at 599-601 where `lr` comes from the last-run record (a dict from read_root_json; values go through str()).
 
 5. Fail-safe direction: no case found where the new code shows more trust. Odd shapes give usable=False, status "fail" and a
@@ -44,7 +44,7 @@ Verdict: needs_fixes (no critical issue; one real crash path remains, one silent
    result, never win. Only item 2 shows an empty-ish replacement.
 
 6. Test quality. 38 of 39 new tests fail on the old code. The one that passes there is
-   test_every_real_capture_still_reads, which is meant to pass on both. I planted 28 faults in a copy (plant.py). SURVIVED:
+   test_every_real_capture_still_reads, which is meant to pass on both. We planted 28 faults in a copy (plant.py). SURVIVED:
    - read_json / read_root_json size re-check after read (sources.py): no test with a file over MAX_JSON.
    - attest output read leniently (actions.py interpret_attest `_strict_object` -> json.loads): no test sends NaN/duplicate-key
      attest output (only shape tests). Add one next to the refresh tests.

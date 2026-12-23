@@ -1,4 +1,4 @@
-"""Round 4c, lead patch: kernel parameters judged by what they DO to a booted TGOS kernel, not only by reading its sources.
+"""Round 4c: kernel parameters judged by what they DO to a booted TGOS kernel, not only by reading its sources.
 
 1. Words that name a physical memory address the kernel then writes to (review NEW-1 of round 4c's second proof, and the
    trace_instance= and efifb observations of its correction pass). Booted: evidence/fixes/round4c/lead/words_boot.txt.

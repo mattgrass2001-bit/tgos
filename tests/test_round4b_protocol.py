@@ -313,7 +313,7 @@ def _req(tpm) -> dict:
 
 
 def test_one_client_address_can_no_longer_fill_the_session_table(tmp_path):
-    """The prover's session_cap_lockout.py (round 4): one client with an EK certificate that chains to NO anchor filled
+    """The tester's session_cap_lockout.py (round 4): one client with an EK certificate that chains to NO anchor filled
     all 1,024 slots and the honest TPM was refused. Now that client stops at MAX_SESSIONS_PER_CLIENT (64) with
     VerifierClientLimit (HTTP 429), other addresses are served, and the global cap still holds across addresses."""
     honest = ph.QNTPM(tmp_path / "h")

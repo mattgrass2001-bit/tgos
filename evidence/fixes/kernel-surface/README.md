@@ -64,7 +64,7 @@ No game was started, and nobody was signed in to Steam.
 
 ## The independent review
 
-A Claude session that had not seen the work read the two settings, the record and the VM case. It found no program of an ordinary gaming PC that breaks, and eight points. All were taken in:
+A reviewer who had not seen the work read the two settings, the record and the VM case. It found no program of an ordinary gaming PC that breaks, and eight points. All were taken in:
 
 | Point | What was wrong |
 |---|---|

@@ -309,7 +309,7 @@ def test_the_image_build_reads_its_initramfs_back_and_stops_on_a_problem():
 
 
 def test_the_gate_reads_the_path_from_the_reports_last_line(tmp_path):
-    """Release thread's review of PR 191: the gate takes the path from the report's last line, so a line that
+    """Release review of PR 191: the gate takes the path from the report's last line, so a line that
     build-initramfs.sh might print before it cannot add words to the path."""
     text = BUILD.read_text()
     line = next(ln for ln in text.splitlines() if ln.startswith("if ! python3 -I -B - ") and "initramfs-tgos.txt" in ln)

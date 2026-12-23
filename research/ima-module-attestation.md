@@ -87,7 +87,7 @@ published images, never from the system being judged.
 - **Chosen for a proposal (D-133):** a reference list per kernel build, made by a tool from the published images like
   `tools/bootfiles.py`, and a verifier report that is shown and not counted, as K-11 is (D-121), until a lab run on a
   release shows it whole. `ima_policy=critical_data` on the protected entry, so that `init_module()` is covered; that
-  changes the measured command line and is an image change (release thread).
+  changes the measured command line and is an image change (release work).
 - **Block `init_module()` instead of measuring it:** LoadPin refuses it when enforcing, but the kernel is built without
   it (`CONFIG_SECURITY_LOADPIN` not set). IPE (`CONFIG_SECURITY_IPE=y`) can refuse module loads that are not from a
   checked file, but its policy must be signed by a key in the secondary or platform keyring, which TGOS does not hold.
@@ -105,4 +105,4 @@ A list for one kernel build holds about 5,100 in-tree modules plus each image's 
 1. Lab case on a protected boot: `/proc/modules` against the list's module names (item 4), and the list with
    `ima_policy=critical_data` (which entries appear, and how many).
 2. The reference list tool and the verifier report (D-133): built on `dev` as `tools/kernelmodules.py` and check K-12, shown and not counted (E-374, [record](../evidence/ima-modules/e374/README.md)).
-3. `ima_policy=critical_data` on the protected entry, with the release thread.
+3. `ima_policy=critical_data` on the protected entry, with the release work.

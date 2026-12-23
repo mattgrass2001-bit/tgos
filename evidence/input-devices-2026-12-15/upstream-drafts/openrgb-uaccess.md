@@ -3,7 +3,7 @@
 **For:** OpenRGB, a new issue at <https://gitlab.com/CalcProgrammer1/OpenRGB/-/issues>. Issue
 [#5516](https://gitlab.com/CalcProgrammer1/OpenRGB/-/work_items/5516) (closed 2026-09-03) is about the i2c and `/dev/port` lines,
 not this; its comments need a login and were not read. **TGOS record:** KI-83, E-154, D-075,
-[record](../README.md). The owner decides whether and from which account to file it.
+[record](../README.md). Whether and from which account to file it is not decided yet.
 
 ---
 

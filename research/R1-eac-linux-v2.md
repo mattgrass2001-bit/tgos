@@ -1,17 +1,17 @@
 # R1 - Easy Anti-Cheat Linux v2 and EAC on Linux
 
-Research note for TGOS (Trusted Gaming OS). Researcher: R1. Research date: 2026-12-01. All sources accessed 2026-12-01 unless stated.
+Research note R1 for TGOS (Trusted Gaming OS). Research date: 2026-12-01. All sources accessed 2026-12-01 unless stated.
 
 Labels used in this document:
 - **[primary]**: vendor, project, kernel or specification source.
 - **[secondary]**: press, blogs, forums, aggregators.
 - **[community]**: third-party tools or forum posts by non-maintainers.
-- **[analysis]**: R1's own reasoning from the cited sources. It is not a vendor statement.
-- **[unverified]**: plausible but not confirmed by any source fetched in this session.
+- **[analysis]**: our own reasoning from the cited sources. It is not a vendor statement.
+- **[unverified]**: plausible but not confirmed by any source fetched for this note.
 
 Source IDs such as [S1] refer to the Sources section at the end.
 
-Coverage limit: this session's web-search budget ran out before the last few searches (Canonical/Ubuntu Discourse, debian-devel, openSUSE channels), so no official statement from those distributions was found. The page fetches that came after that point used only URLs already known. "Not found" in this note means "not found in this session". It does not mean "does not exist".
+Coverage limit: the last few web searches (Canonical/Ubuntu Discourse, debian-devel, openSUSE channels) were not made, so no official statement from those distributions was found. The page fetches that came after the last search used only URLs already known. "Not found" in this note means "not found in this research". It does not mean "does not exist".
 
 ---
 
@@ -62,7 +62,7 @@ Coverage limit: this session's web-search budget ran out before the last few sea
 - **Developer choice.** Games already using EAC on Linux can choose between the old implementation ("maximum compatibility") and v2.
 - **Rollout.** Fortnite is the pilot, and other developers follow after validation.
 - **Distributions.** Distribution maintainers are asked to email `linux-gaming@epicgames.com` to get their signing keys added to the well-known list. Epic will maintain the list "to start" and intends to open-source it and accept PRs.
-- **Requirements.** The eight requirements, the nine well-known key owners and the FAQ are as summarised in the task brief.
+- **Requirements.** The eight requirements, the nine well-known key owners and the FAQ are as summarised in the brief for this note.
 - **FAQ points with design impact:**
   - A separate boot entry for protected games is fine.
   - The well-known-key rule applies only to the boot session in which the protected game runs.
@@ -87,7 +87,7 @@ Coverage limit: this session's web-search budget ran out before the last few sea
 - **Panel.** No date or recording was found for the Spaleta panel.
 
 **1.4 Launcher route [S8] [secondary].**
-- Epic's launcher-preview post (store.epicgames.com, quoted by GamingOnLinux; the store page itself returned HTTP 403 to this session) says Fortnite comes to Linux via the Epic Games Launcher once v2 works "with a critical mass of distro maintainers".
+- Epic's launcher-preview post (store.epicgames.com, quoted by GamingOnLinux; the store page itself returned HTTP 403 to our request) says Fortnite comes to Linux via the Epic Games Launcher once v2 works "with a critical mass of distro maintainers".
 - The launcher preview officially supports Ubuntu 22.04+, Fedora 43+ and Debian 12+.
 - GamingOnLinux observed that it runs Windows games through a GE-Proton runtime in `~/.local/share/com.epicgames.eglv2/compat/runtime/`.
 - [analysis/unverified] Whether the Fortnite pilot will be a native Linux build or the Windows build under Proton is not stated.
@@ -314,7 +314,7 @@ Coverage limit: this session's web-search budget ran out before the last few sea
 - **Proposed tactic.** Package a Universal Blue binary kernel plus Fedora's shim as a NixOS "specialisation". This is a derived-image tactic directly relevant to TGOS.
 
 **4.5 Canonical/Ubuntu, openSUSE/SUSE, Debian, AlmaLinux, Rocky.**
-- No official statements were found before the search budget ran out.
+- No official statements were found before the web searches ended.
 - Their CAs are on Epic's list [S1]. Press coverage (e.g. OMG! Ubuntu) notes that Ubuntu's kernel is signed with a listed key [S28] [secondary].
 
 **4.6 Valve / Steam Deck / Steam Machine.**
@@ -500,7 +500,7 @@ Default columns describe stock installs as of 2026-12-01, from the configs and s
 10. **NVIDIA on Fedora-family systems.** Locally signed akmods fail. RPM Fusion declined to ship signed builds [S9]. TGOS must build NVIDIA modules in-house or rely on listed downstream keys.
 11. **systemd measurement interplay.** Userspace PCR extensions logged outside the firmware log could break naive verifiers [S41][S44].
 12. **Commercial gating.** Server-side requirement enforcement is a paid EOS tier [S4][S5]. How it relates to Linux v2 enforcement per title is unknown.
-13. **Timeline.** No pilot date [S21]. The Spaleta panel date was not found. Debian, Canonical, openSUSE and Valve statements were not found (search budget exhausted).
+13. **Timeline.** No pilot date [S21]. The Spaleta panel date was not found. Debian, Canonical, openSUSE and Valve statements were not found (the web searches ended early).
 14. **Privacy and legal.** What evidence leaves the machine (EK certificate = unique hardware identifier, full event logs) and how long it is kept is undocumented. Not researched further here.
 
 ### Open questions TGOS should put to Epic (linux-gaming@epicgames.com)

@@ -1,8 +1,8 @@
 # Draft: lock down and measure the IOMMU domain type of groups (Linux kernel, roadmap task 8)
 
-**Status: draft, not sent.** Three kernel patches and a cover letter, for the owner to send, or not. See
+**Status: draft, not sent.** Three kernel patches and a cover letter; whether to send them is not decided. See
 [README.md](README.md). Sending them puts the sender's name and e-mail address on public mailing lists for good, and the
-sender must be able to answer the maintainers' questions about the code. Both are the owner's decision.
+sender must be able to answer the maintainers' questions about the code. Both count in that decision.
 
 The patches, as `git format-patch` wrote them against v7.4-rc7: [patches/iommu-2026-12-15/](patches/iommu-2026-12-15/).
 They are kernel code, so they are under the kernel's licence, GPL-2.0-only, not this repository's Apache-2.0
@@ -91,7 +91,7 @@ Run `get_maintainer.pl` again on the day of sending; the names change.
   `kernel_version`, and module loads. Nothing records the IOMMU.
 - No other proposal for either change was found (web searches of lore.kernel.org and the LKML archives).
 
-## Before sending: what the owner does
+## Before sending: what is done by hand
 
 The kernel's rules for patches written with an AI assistant are in `Documentation/process/coding-assistants.rst` and
 `generated-content.rst`. An assistant must not add `Signed-off-by` and must never send anything itself. The sender

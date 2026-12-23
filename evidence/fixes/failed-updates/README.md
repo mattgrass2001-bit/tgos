@@ -34,7 +34,7 @@ greenboot left is the next start's second choice after the running one, because 
 base of 0.1.7 has greenboot 0.16.4 and that of 0.1.8 0.16.6 (`evidence/M4/0.1.8/base/logs/compare/userspace.txt`). The image build
 stops on any other greenboot version until a person has read it (`image/build/build.sh`).
 
-An independent review (a second agent that did not write the change) asked for these points, all taken in: the stop timeout, a note
+An independent review (a second reviewer that did not write the change) asked for these points, all taken in: the stop timeout, a note
 per updater, not noting GRUB's choice (at first it was noted), ordering after greenboot's check, an exact journal question in the
 tests, a priority prefix only where stdout is the journal, and no claim about a uupd setting that the base's uupd 1.5.9 does not have.
 
@@ -106,7 +106,7 @@ Results:
   - without it outside a shutdown, it is an error as before.
 - [mutants.txt](mutants.txt): M23 to M27 change the new parts, and each is noticed. The program of E-087 alone fails 6 of the 44.
 
-An independent review (a second agent) found the ordering and the program sound. Its notes are taken in: an error while the
+An independent review (a second reviewer) found the ordering and the program sound. Its notes are taken in: an error while the
 program waits is now handled like one before the wait, and D-061 says that the wait is for any transaction and how long it can
 take.
 

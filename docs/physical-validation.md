@@ -9,7 +9,7 @@ as such. Two links had been validated on the same PC before, under Windows: the 
 ([evidence](../evidence/physical/intel-ptt-ek-chain.md)), and that TGOS's parser gets from the log of its firmware exactly the values in its TPM
 ([evidence](../evidence/physical/windows-precheck.md)). This protocol closes the remaining gap on a **dedicated test
 machine**: installing Linux changes a PC's boot configuration, which the project rules forbid on the development host
-without explicit permission. For that first PC the project lead gave it.
+without explicit permission. For that first PC it was given.
 
 ## Equipment matrix (minimum)
 | Class | Example | Why |
@@ -22,7 +22,7 @@ without explicit permission. For that first PC the project lead gave it.
 
 ## Procedure per machine
 0. **Before anything is installed,** if Windows is on the machine: `python tools\check-windows-pc.py --json precheck.json` in this repository. It is read-only and needs no administrator rights. Keep the
-   file. It lists the owner's games on the screen only; the file gets their counts per status, no names. If it finds that the firmware's log does not match the TPM, TGOS will say `not_met` on this machine (MB-1): record the PCR numbers and the firmware version, and look for a firmware update first.
+   file. It lists the PC's games on the screen only; the file gets their counts per status, no names. If it finds that the firmware's log does not match the TPM, TGOS will say `not_met` on this machine (MB-1): record the PCR numbers and the firmware version, and look for a firmware update first.
 1. **Firmware.** Load defaults; enable TPM 2.0, VT-d/AMD-Vi (and "Kernel DMA protection"/pre-boot DMA protection if
    offered); Secure Boot **enabled with the standard (Microsoft) keys**; record firmware version and Secure Boot db/dbx
    update state.
@@ -59,8 +59,8 @@ without explicit permission. For that first PC the project lead gave it.
    After the packages were made public, the same installation was used by hand again, and `hold` worked in its desktop.
    The desktop's password window named the `bootc switch` command; after the password the virtual PC followed
    `ghcr.io/mattgrass2001-bit/tgos:0.1.6`. `ujust tgos-updates` asked for the password the same way and ended the hold:
-   the virtual PC followed `stable` again ([VIRTUAL](../evidence/M5/0.1.6/by-hand-public/README.md)). Both times the
-   operator was the project's AI assistant, not a human tester. On a physical PC `hold` is still untested.
+   the virtual PC followed `stable` again ([VIRTUAL](../evidence/M5/0.1.6/by-hand-public/README.md)). Both times this
+   was automated input ([what that means](overview.md#method)), no human tester. On a physical PC `hold` is still untested.
    The known issues of 0.1.6 in this helper ([install-and-recovery.md §6](install-and-recovery.md#6-updates)) are fixed in
    0.1.7, tested with the real bootc, ostree and rpm-ostree on test images ([VIRTUAL](../evidence/M4/0.1.7/helper.txt)).
    One matters here: in 0.1.6 `nvidia` ends a hold without saying so; in 0.1.7 it keeps the hold. On an NVIDIA machine that

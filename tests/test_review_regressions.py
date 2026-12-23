@@ -1,4 +1,4 @@
-"""Prover regression tests for review findings whose fixes had no unit test (tpm-3, verifier-3/6/7/8/9/10/11/13/14,
+"""Tester's regression tests for review findings whose fixes had no unit test (tpm-3, verifier-3/6/7/8/9/10/11/13/14,
 agent-2/3/5/6/7/8/9/10). Each test replays the reviewer's attack (on the genuine fc45 vectors where the finding involves
 evidence), asserts it now fails closed, and keeps a genuine/honest control that still evaluates as before.
 

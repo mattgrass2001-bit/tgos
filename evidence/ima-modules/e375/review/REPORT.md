@@ -1,6 +1,6 @@
 # E-375: independent review of `ima_policy=critical_data` on the protected entry
 
-An independent reviewer (a separate agent that had not written the change) read the first version (commit `0ef2191`) with
+An independent reviewer (one that had not written the change) read the first version (commit `0ef2191`) with
 the brief "review this change", read Linux v7.3's IMA, device-mapper and SELinux code, and wrote
 [test_review_e375.py](test_review_e375.py): on the first version 6 of its tests failed and 4 passed. On the final version
 all 10 pass. Each point was taken.

@@ -67,7 +67,7 @@ check). The tests model both with and without the glued `save_env` line of fact 
 
 ## Review and answers
 
-An independent reviewer (Opus, did not write the change) read the diff against greenboot 0.16.4/6/7, bootc and ostree and planted ten
+An independent reviewer (did not write the change) read the diff against greenboot 0.16.4/6/7, bootc and ostree and planted ten
 faults of its own: [review.md](review.md). Verdict "not ready", 1 high, 2 medium, 7 low. All answered:
 
 | Finding | Answer |

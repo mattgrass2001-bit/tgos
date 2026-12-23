@@ -2,7 +2,7 @@
 
 GRUB counts every start (D-135) and starts the previous version after four counted starts that did not pass greenboot's check.
 A kernel panic leaves a PC stopped (kernel.panic = 0, the kernel's default), so the count only went on when somebody restarted
-the PC. The case found in the release thread's review of PR 178: the system's init opens but cannot be loaded (an object behind
+the PC. The case found in the release review of PR 178: the system's init opens but cannot be loaded (an object behind
 one of its libraries is missing, KI-152), the new PID 1 ends at once and the kernel panics; systemd's CrashAction=reboot does
 not cover that, since the initramfs's systemd has already handed PID 1 over.
 

@@ -4,7 +4,7 @@
 #   tools/capped.sh [MIB] COMMAND...      MIB: 200 to 4096, default 1024. No swap. At the limit the kernel ends the command, and nothing else.
 #   sudo tools/capped.sh ...              the same for a command that needs root. Not the other way round: sudo, podman and flatpak start their program outside the limit, also after `env`.
 #
-# On 2026-12-22 a script on the owner's PC that was told in words to stay below 1 GB took 27 GB and froze a game. So the limit is the kernel's, not the script's.
+# On 2026-12-22 a script on the development PC that was told in words to stay below 1 GB took 27 GB and froze a game. So the limit is the kernel's, not the script's.
 # All commands that run this way may use what the project's 8192 MiB leave beside the lab together, and 1024 MiB while a game runs: one that does not fit any more does not
 # start. Their common group (tgoswork.slice) has that limit too. Without limits that the kernel confirms, no command starts. A command that runs already when a game starts
 # keeps its limit: whoever started it stops it.

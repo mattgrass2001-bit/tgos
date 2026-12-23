@@ -11,7 +11,7 @@ After=local-fs.target boot-complete.target greenboot-healthcheck.service tuned.s
 
 [Service]
 # No CapabilityBoundingSet= here: the kernel switches fs-verity on only for a caller that may write the file (MAY_WRITE), and the
-# objects are 0444/0555, so without CAP_DAC_OVERRIDE every object answers EPERM and the walk stops (release thread's review).
+# objects are 0444/0555, so without CAP_DAC_OVERRIDE every object answers EPERM and the walk stops (release review).
 Type=exec
 ExecStart=/usr/libexec/tgos/tgos-verity-migrate
 Nice=19

@@ -1,6 +1,6 @@
 # Second final review of 0.1.8 (HANDOFF-0.1.8.md, step 10), 2026-12-15
 
-**Level: UNIT, some points THEORETICAL.** Two independent reviewer agents, which wrote none of the code, reviewed the change
+**Level: UNIT, some points THEORETICAL.** Two independent reviewers, who wrote none of the code, reviewed the change
 since the first final review ([REVIEW-2026-12-15.md](../REVIEW-2026-12-15.md), tree `335cd30`) up to candidate 3,
 `3e08846`, in a cloud container, without VMs or a TPM. Their reports are kept as written, apart from one public e-mail
 address in B.md, now written without its domain. Their scripts are in [A-scratch](A-scratch/) and [B-scratch](B-scratch/).
@@ -22,6 +22,6 @@ The copies of greenboot's source and of the image roots that they built are left
 | B-1 | medium | Fixed: `image/build/build.sh` installs `usr/lib/greenboot/green.d/*` with 0755 and stops the build if the hook is not executable; `tests/test_failed_updates.py::test_every_file_kept_executable_is_installed_executable` runs build.sh's own `case` over every file kept executable in git (fails on the old line with `0644 ./usr/lib/greenboot/green.d/50-tgos-failed-updates`). Before this fix, D-036 and KI-55 did nothing in a built image. |
 | B-2 | low | Recorded as [KI-92](../../../../docs/known-issues.md); fixed on `dev` after the release (E-172, [record](../../review-2-followups/README.md)). |
 | B-3 | low | Recorded as [KI-93](../../../../docs/known-issues.md); fixed on `dev` after the release (E-171, [record](../../review-2-followups/README.md)). |
-| B-4 | low | Passed to the thread that owns the dashboard's games page (a tooltip that stops mid-sentence, `src/tgos/dashboard/app.py`). Text only. |
-| B-5 | low | Passed to the games thread (`data/games/anticheat-test-environments.yaml` and a default note in `src/tgos/dashboard/model.py` still say that Fortnite has no recorded run; E-122 recorded it). Text only; it says less than is shown, not more. |
+| B-4 | low | Passed on to the work on the dashboard's games page (a tooltip that stops mid-sentence, `src/tgos/dashboard/app.py`). Text only. |
+| B-5 | low | Passed to the games work (`data/games/anticheat-test-environments.yaml` and a default note in `src/tgos/dashboard/model.py` still say that Fortnite has no recorded run; E-122 recorded it). Text only; it says less than is shown, not more. |
 | B-6 | low | Corrected in [D-061](../../../../docs/decisions.md#d-061): the wait at a shutdown can last about 165 s, about 285 s with the removal. |

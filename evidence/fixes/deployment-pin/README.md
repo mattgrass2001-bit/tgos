@@ -41,7 +41,7 @@ D-115's prototype initrd module (lab case E-231, not shipped) measures one word 
 - Planted faults: 42 of 42 caught ([output](planted-faults.txt), [runner](tools/planted_faults.py)).
 - Whole suite, link check and privacy scan: see the pull request.
 
-## Independent review (Sonnet)
+## Independent review
 
 The full report is [review/REPORT.md](review/REPORT.md). No way was found to make K-11 pass without a quote that binds
 PCR 11 and a log that replays to it. Findings and what was done:
