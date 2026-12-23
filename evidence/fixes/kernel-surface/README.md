@@ -57,7 +57,7 @@ No game was started, and nobody was signed in to Steam.
 
 - **Already on in the base's kernel 7.3.9** (its `config`): cleared memory for new objects, hardened and shuffled free lists, separate slab caches, checked lists and copies, a random offset of the kernel's stack, no `TIOCSTI`. BPF is closed to
   programs without root, and `userfaultfd` handles only their own faults.
-- **`net.core.bpf_jit_harden=2`**: makes the packet filters that every program can load slower, for a small gain. It needs a measurement first.
+- **`net.core.bpf_jit_harden=2`**: makes the packet filters that every program can load slower, for a small gain. It needs a measurement first. (Measured since: the value 1 is set, [E-548](../kernel-settings/README.md).)
 - **`user.max_user_namespaces=0`**: would close the way to most flaws of nftables and traffic control, but Flatpak, Steam's own containers and the browsers' sandboxes need user namespaces.
 - **`perf_event_paranoid=3`**: the mainline kernel does not know the value.
 - **`proc_mem.force_override=ptrace`**: a program could no longer write to its own read-only memory through `/proc/self/mem`. Wine writes to other processes through that file; whether always as their tracer was not checked. Left for later.
