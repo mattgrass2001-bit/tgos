@@ -136,7 +136,7 @@ def test_out_of_order_answers_and_moredata_at_the_end_send_no_extra_command():
 
 
 def test_a_firmware_update_of_the_tpm_shows_at_once_and_nothing_of_the_old_one_stays():
-    """Edge case 6.11 (docs/release-criteria-1.0.md): the same PC before and after its maker's update, and back to a faulty one."""
+    """Edge case 6.11 (docs/release-criteria-0.9.md): the same PC before and after its maker's update, and back to a faulty one."""
     tpm = FakeTpm(props(b"AMD", 0x00030036, 5))                                   # 3.54.0.5: AMD's list of firmware whose attestation may fail
     def look():
         return T.read_linux("none", send=tpm, cpu=("AuthenticAMD", 0x19, 0x61))
