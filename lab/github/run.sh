@@ -236,9 +236,9 @@ cases() {
   if [[ $1 == published-* ]]; then published; return; fi
   if [[ $1 == memory ]]; then
     shift; step "a memory shortage: $*"
-    python3 "$REPO/bench/memshort/run.py" --kernel "$W"/base/usr/lib/modules/*/ --out "$W/memory" "$@"
-    tail -v -n +1 "$W"/memory/*.txt | grep -vE '^(events|workingset)' | cut -c1-1500
-    return
+    local rc=0; python3 "$REPO/bench/memshort/run.py" --kernel "$W"/base/usr/lib/modules/*/ --out "$W/memory" "$@" || rc=$?
+    tail -v -n +1 "$W"/memory/*.txt | grep -vE '^(events|workingset)' | cut -c1-1500                 # also of a run that shows nothing: why not?
+    return "$rc"
   fi
   [[ $1 != on-* ]] || shift
   local from=(--image localhost/tgos:pc)

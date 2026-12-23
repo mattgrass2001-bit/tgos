@@ -8,4 +8,7 @@
 # "sweep DIGEST intel|amd I N" for part I of N of a kernel's parameter sweep (docs/build-and-test.md, "Changing the base").
 # "memory SCENARIO.SETTING..." for a small VM that runs out of memory while a game's stand-in plays (bench/memshort/run.py), without a PC.
 # A push that changes this file starts them; an empty list starts nothing.
-aged-2 memory --rounds 60 --mem 8192 --seconds 14 first.low first.low-aged
+files-1 memory --rounds 50 --mem 8192 --seconds 14 first-files.low first-files.noswap first-files.as-it-is
+more-1 memory --rounds 5 --mem 12288 full.as-it-is full.tgos
+more-2 memory --rounds 5 huge-game.tgos crossing.tgos too-large.tgos shared.tgos paused.tgos
+more-3 memory --rounds 3 --seconds 260 hog-slow.as-it-is hog-slow.tgos

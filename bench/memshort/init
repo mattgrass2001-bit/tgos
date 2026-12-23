@@ -26,6 +26,7 @@ low $C/user "$t_low_user"; low $S "$t_low_session"; low $A "$t_low_app"; low $G 
 in_() { g=$1; n=$2; shift 2; sh -c 'echo $$ >"$0/cgroup.procs"; echo "$1" >/proc/self/oom_score_adj; shift; exec "$@"' "$g" "$n" "$@"; }
 case $t_program in tgos|plain) desk=100 ;; *) desk=200 ;; esac
 [ "$t_driver" = 0 ] || { echo $((t_driver / 2)) >/proc/sys/vm/nr_hugepages; echo "driver: $(($(cat /proc/sys/vm/nr_hugepages) * 2)) MiB"; }
+[ "$t_old" = 0 ] || { exec 7</dev/vdc; dd if=/dev/vdc of=/dev/null bs=1M count="$t_old" 2>/dev/null; echo "files that nobody needs: $(awk '/^Buffers:/ {print int($2 / 1024)}' /proc/meminfo) MiB"; }
 in_ $C/machine/vm 0 frames vm 1 900 0 0 "$t_vm" - >/run/vm 2>&1 &
 in_ $I 200 frames idle 1 900 0 0 "$t_idle" - >/run/idle 2>&1 &
 in_ $S/desk $desk frames desk 60 900 $t_desk /dev/vdb >/run/desk 2>&1 &

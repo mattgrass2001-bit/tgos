@@ -50,6 +50,8 @@ SCENARIOS = {
     "full":     ((0.150, 0.300, 0.190, 0.030), (0.030, 0.020, 0.030, 0.016), 0.00, 0.10, (250, 0.005, 0), dict(web=(0.040, 0.080, 0.080), web_more=(0.060, 20))),
     # only the first seconds in which the kernel takes memory back, with a large game: does it end a program although nearly all of the swap is free? Many short rounds, --seconds 14; not with less memory than 8 GB, where it never happened
     "first":    ((0.150, 0.250, 0.100, 0.050), (0.008, 0.004, 0.010, 0.010), 0.00, 0.12, (250, 0.34, 0)),
+    # the same after files of a fifth of the memory were read, which nobody needs any more. A PC always has such files, and the kernel takes them first.
+    "first-files": ((0.150, 0.250, 0.100, 0.050), (0.008, 0.004, 0.010, 0.010), 0.00, 0.12, (250, 0.34, 0), dict(old=0.20)),
     # nothing runs away here: everything together needs a fifth more than the memory, and it fits with the swap. Nobody may be killed.
     "tight":    ((0.150, 0.250, 0.100, 0.050), (0.008, 0.004, 0.010, 0.010), 0.00, 0.35, (250, 0.30, 0)),
 }
@@ -139,8 +141,8 @@ def words(scenario: str, setting: str, mem: int, seconds: int) -> str:
     values = {k: mib(v) if k.startswith(("low_", "min_", "hog_")) and v < 1 else v for k, v in s.items()}
     values |= {"zram": mem // 2, "vm": mib(vm), "idle": mib(idle), "seconds": seconds}
     several = {"game": " ".join(str(mib(x)) for x in game[:3]), "desk": " ".join(str(mib(x)) for x in desk[:3]), "hog": f"{rate} {mib(limit)} {again}"}
-    x = {"game_more": (0, 0), "web": (0, 0, 0), "web_more": (0, 0), "driver": 0, "busy": 5} | (extra[0] if extra else {})
-    values |= {"driver": mib(x["driver"]), "busy": x["busy"], "idle_after": 300 if x["busy"] else 20}
+    x = {"game_more": (0, 0), "web": (0, 0, 0), "web_more": (0, 0), "driver": 0, "busy": 5, "old": 0} | (extra[0] if extra else {})
+    values |= {"driver": mib(x["driver"]), "busy": x["busy"], "idle_after": 300 if x["busy"] else 20, "old": mib(x["old"])}
     several |= {"game_more": f"{mib(x['game_more'][0])} {x['game_more'][1]}", "web": " ".join(str(mib(v)) for v in x["web"]), "web_more": f"{mib(x['web_more'][0])} {x['web_more'][1]}"}
     return "memshort=" + "/".join([f"t_{k}={v}" for k, v in values.items()] + [f't_{k}={v.replace(" ", ",")}' for k, v in several.items()])      # one word: the kernel takes 32 at most
 
@@ -155,9 +157,11 @@ def in_a_vm(scenario: str, setting: str, a, work: Path, image: Path) -> str:
         with (work / f"{name}.img").open("wb") as f:                                      # noise, so that nothing on the way can shrink it
             with open("/dev/urandom", "rb") as noise:
                 f.write(noise.read(int(share * a.mem) << 20))
+    with (work / "old.img").open("wb") as f:
+        f.truncate(max(int(a.mem / 4), 1) << 20)
     cmd = ["qemu-system-x86_64", "-machine", f"q35,accel={a.accel}", "-cpu", "max", "-smp", str(a.cpus), "-m", str(a.mem), "-kernel", a.kernel / "vmlinuz", "-initrd", image,
            "-append", "console=ttyS0 quiet panic=-1 lsm= " + words(scenario, setting, a.mem, a.seconds), "-display", "none", "-serial", "stdio", "-monitor", "none", "-no-reboot"]
-    for name in ("game", "desk"):
+    for name in ("game", "desk", "old"):
         cmd += ["-drive", f"file={work}/{name}.img,if=virtio,format=raw,readonly=on,cache=none,aio=native"]
     try:
         p = subprocess.run([str(c) for c in cmd], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, timeout=a.seconds + 400)
