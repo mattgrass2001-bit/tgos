@@ -1750,6 +1750,7 @@ class Readers:
         self.pc, self.media, self.disks, self.discs = pc, media, disks, discs
         self.inside, self.known, self.log, self.news, self.udev_is_busy = {}, {}, [], set(), False
         discs.mkdir()
+        (discs / "b8:4").write_text("E:ID_CDROM=1\nE:ID_CDROM_DVD=1\n")
         media.write_text("2000\n")
         for n, (name, what) in enumerate({"nvme0n1": "", "sda": "", "sdb": "media_change", "sdc": "media_change", "sr0": "media_change eject_request", "loop0": "media_change"}.items()):
             (disks / name).mkdir(parents=True)
@@ -1776,10 +1777,15 @@ class Readers:
     def udev(self) -> None:
         for name in self.news:
             if name == "sr0":
-                (self.discs / "b8:4").write_text("E:ID_CDROM=1\n" + "E:ID_CDROM_MEDIA=1\n" * bool(self.known.get(name)))
+                (self.discs / "b8:4").write_text("E:ID_CDROM=1\nE:ID_CDROM_DVD=1\n" + "E:ID_CDROM_MEDIA=1\n" * bool(self.known.get(name)))
             else:
                 (self.disks / name / "size").write_text(("8192" if self.known.get(name) else "0") + "\n")
         self.news.clear()
+
+    def somebody_presses_eject(self) -> None:
+        """udev then writes its note without looking at the disc (60-cdrom_id.rules), and the drive may not open."""
+        (self.discs / "b8:4").write_text("E:ID_CDROM=1\n")
+        self.pc.door.look() if self.pc.door.closed else None
 
     def two_seconds(self) -> None:
         """The kernel asks whom it asks, and the program looks at the news of it and once more."""
@@ -1870,6 +1876,20 @@ def test_a_reader_that_says_changed_with_the_same_card_in_it_is_still_asked(read
     assert readers.known[name] is None and readers.own(name) == "-1"
 
 
+@pytest.mark.parametrize("before", [True, False])
+def test_a_disc_that_does_not_come_out_is_still_asked_for(readers, before):
+    readers.put("sr0", "in use")
+    readers.somebody_presses_eject() if before else None
+    readers.pc.door.close()
+    readers.somebody_presses_eject() if not before else None
+    readers.two_seconds()
+    assert readers.own("sr0") == "1999"
+    readers.put("sr0", None)
+    assert readers.known["sr0"] is None and readers.own("sr0") == "-1"
+    readers.put("sr0", "new")
+    assert readers.known["sr0"] is None
+
+
 def test_a_card_that_comes_just_before_the_locking_is_asked_for_too(readers):
     """The kernel finds it because the program switches the question off, and udev opens it after that."""
     readers.inside["sdb"], readers.udev_is_busy = "just before", True
@@ -1917,7 +1937,7 @@ def test_cards_that_come_and_go_by_chance(readers, monkeypatch, seed):
     r, program = random.Random(seed), readers.pc
     names = ("sdb", "sdc", "sr0")
     for step in range(60):
-        what, name = r.choice(("put", "out", "out", "changed", "lock", "unlock", "killed", "busy", "nothing")), r.choice(names)
+        what, name = r.choice(("put", "out", "out", "changed", "eject", "lock", "unlock", "killed", "busy", "nothing")), r.choice(names)
         if what == "put" and not readers.inside.get(name):
             unknown = program.door.closed and not readers.known.get(name) and readers.own(name) == "-1" and uw.read(readers.media) == "0"
             readers.put(name, card := f"card {step}")
@@ -1931,6 +1951,8 @@ def test_cards_that_come_and_go_by_chance(readers, monkeypatch, seed):
             assert not readers.known.get(name), (step, name, knew)
         elif what == "changed":
             readers.says_changed(name)
+        elif what == "eject" and readers.known.get("sr0") and not readers.news:   # the button of an empty drive says nothing to udev
+            readers.somebody_presses_eject()
         elif what == "lock" and not program.door.closed:
             program.door.close()
         elif what == "unlock" and program.door.closed:
@@ -1943,6 +1965,7 @@ def test_cards_that_come_and_go_by_chance(readers, monkeypatch, seed):
             readers.udev_is_busy = not readers.udev_is_busy
         if not readers.udev_is_busy:
             readers.udev()
+            program.door.look() if program.door.closed else None                  # it looks again after 1, 2, 4 ... seconds
         if not program.door.closed:
             readers.two_seconds()
             assert {n: readers.known.get(n) for n in names} == {n: readers.inside.get(n) for n in names}

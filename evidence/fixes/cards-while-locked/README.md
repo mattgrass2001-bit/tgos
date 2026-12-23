@@ -53,16 +53,19 @@ partition table. The same holds for a disc in a DVD drive.
 
 The question has a switch, `events_dfl_poll_msecs` of the kernel's `block` part, and each disk can have an interval of its own, `events_poll_msecs`. `udev` sets the first to two seconds at the start of the PC. When the PC is locked, `tgos-devices-while-locked.service` does this:
 
-- A reader that has a card in it gets an interval of its own, half a second. A DVD drive with a disc in it keeps its two seconds. So the kernel notices when the card or disc is taken out, and `udisks` takes its folder away, as always.
+- A reader that has a card in it gets an interval of its own, half a second. A DVD drive with a disc in it keeps its two seconds. So the kernel notices when the card or disc is taken out, and its folder is taken away as always, by `udisks` or, for a disc, by `systemd`.
 - Then the switch goes to 0. Empty readers and drives are not asked.
-- When the kernel knows that a reader is empty, its interval ends. The next card waits.
+- When the kernel knows that a reader is empty (its size is 0), its interval ends. The next card waits. A DVD drive counts as empty when `udev` has looked and found no disc.
 
 At the unlocking everything goes back, and the kernel asks each reader at once.
 
 What to know about it:
 
 - **A card that is taken out and put back** while the PC is locked is there again after the unlocking.
-- **A quick hand.** Who swaps a card within about a second, or a disc within about three, gets the new one read. For a card in use the kernel then sees another card at once, as without this change.
+- **A quick hand.** Who swaps a card within one or two seconds, or a disc within about three, gets the new one read. For a card in use the kernel then sees another card at once, as without this change.
+- **A reader that is unplugged and comes back** is one that was there before, so it works again ([E-552](../usb-while-locked/README.md)). The kernel then reads the card that is in it, also another one.
+- **A reader that hangs** can hold the program up for as long as the kernel waits for its answer, half a minute or more. A keyboard that is plugged in in that time waits, and so does an unlocking of the devices that wait.
+- **A DVD drive has to say by itself** that its disc is gone when the kernel asks. QEMU's does not, so the removal of a disc could not be tried.
 - **A folder that `udisks` did not make**, such as one from `/etc/fstab`, stays when the card is taken out, and may write onto the next card. That is so without this change, too.
 - **A program that opens the disk of an empty reader** while the PC is locked makes the kernel look at the card. We know of none in the image that does so for a card reader.
 - **A card that is put in just before the locking** is still read. From then on its reader is asked, like any other with a card in it.
@@ -97,4 +100,6 @@ up the rule for new USB devices. All three are repaired in the version described
 
 One point is older than this change and stays: a `systemctl stop` in the fraction of a second in which the service starts can leave everything held back until it is started again (read, not tried).
 
-@@REVIEW555B@@
+A fourth reader read the third version and tried it in the small VM with a reader of two slots and a DVD drive: a FAT card is mounted, the PC is locked, the reader says "changed" with the same card in it, the card is taken out, another one is put in, and after the unlocking a program writes to the old folder. The kernel knew of the empty
+reader after a quarter of a second, a stand-in for `udisks` took the folder away, and the other card's image was the same to the last bit. A card in the second, empty slot was not read. They found one case for DVD drives: when somebody presses the eject button and the disc does not come out, `udev`'s note says nothing of a disc, and
+the drive was not asked any more. It is now asked as long as `udev` has not found it empty. They also asked for the limits about a reader that comes back, a reader that hangs and DVD drives, which are listed above.

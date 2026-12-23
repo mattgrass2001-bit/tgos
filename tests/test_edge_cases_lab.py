@@ -2457,7 +2457,7 @@ class UsbReader:
 
     def __init__(self, v, **change):
         self.v, self.login, self.locked, self.card, self.tray, self.seen, self.reads, self.mounted, self.files = v, False, False, "", False, 0, 0, "", 0
-        self.asks = self.sleeps = self.never = self.no_mount = self.only_reads = self.folder_stays = self.writes = self.asks_an_empty_one = False
+        self.disc_forgotten = self.asks_a_drive = self.asks = self.sleeps = self.never = self.no_mount = self.only_reads = self.folder_stays = self.writes = self.asks_an_empty_one = False
         self.__dict__.update(change)
         v.qmp = self.qmp
 
@@ -2470,8 +2470,6 @@ class UsbReader:
         self.seen = size
         if not size and not self.folder_stays:
             self.mounted = ""
-        if size and not self.locked and not self.no_mount:
-            self.mounted = self.card
 
     def qmp(self, command, **a):
         assert a["id"] == "reader"
@@ -2505,24 +2503,27 @@ class UsbReader:
             return 0, f"LockedHint={'yes' if self.locked else 'no'}\nClass={'user' if self.login else 'greeter'}"
         if "/sys/block/sd*" in command:
             return 0, f"{self.seen} MB, {self.reads} reads"
+        if "/sys/block/sr*" in command:
+            return 0, "1999:0 1999:1" if self.locked and self.asks_a_drive else "-1:0 1999:1" if self.locked and not self.disc_forgotten else "-1:0 -1:1"
+        if label := re.search(r"udisksctl mount -b /dev/disk/by-label/lab(one|two)", command):
+            self.mounted = {64: "c1", 128: "c2"}.get(self.seen, "") if not self.no_mount else ""
+            return 0, f"Mounted /dev/sdb at /run/media/root/lab{label[1]}" if self.mounted == {"one": "c1", "two": "c2"}[label[1]] else "Error"
         if "labone/after" in command:
             return 0, str(16 << 20) if self.mounted == "c1" else ""
-        if "ls -A /run/media/tgos/labtwo" in command:
+        if "ls -A /run/media/root/labtwo" in command:
             return 0, "lost+found "
         if "sudo umount" in command:
             self.mounted = ""
-        if "findmnt -nro TARGET /run/media/tgos/labone" in command:
-            return 0, "/run/media/tgos/labone" if self.mounted == "c1" else ""
-        if label := re.search(r"-S LABEL=lab(one|two)", command):
-            return 0, "/run/media/x ext4" if self.mounted == {"one": "c1", "two": "c2"}[label[1]] else ""
+        if "findmnt -nro TARGET /run/media/root/labone" in command:
+            return 0, "/run/media/root/labone" if self.mounted == "c1" else ""
         return None
 
 
 @pytest.mark.parametrize("change, says", [
     ({}, None), ({"asks": True}, "with the screen locked the kernel reads nothing of another card: 128 MB, 2 reads, before 0 MB, 1 reads"), ({"only_reads": True}, "the kernel reads nothing of another card: 0 MB"),
-    ({"sleeps": True}, "it is taken out, and the kernel knows it: 64 MB"), ({"folder_stays": True}, "its folder is gone: /run/media/tgos/labone"), ({"writes": True}, "nothing was written to it"),
-    ({"never": True}, "once the screen is unlocked the kernel sees it: 0 MB"), ({"no_mount": True}, "and it is mounted: no"), ({"asks_an_empty_one": True}, "the screen was locked with an empty reader: the kernel reads nothing of a new card: 64 MB"),
-], ids=["healthy", "asked while locked", "read while locked", "the card in use is not asked for", "the folder stays", "something writes to it", "never asked again", "it is not mounted", "an empty one is asked"])
+    ({"sleeps": True}, "it is taken out, and the kernel knows it: 64 MB"), ({"folder_stays": True}, "its folder is gone: /run/media/root/labone"), ({"writes": True}, "nothing was written to it"),
+    ({"never": True}, "once the screen is unlocked the kernel sees it: 0 MB"), ({"no_mount": True}, "and it can be mounted: Error"), ({"disc_forgotten": True}, "is asked every two seconds, and the empty one not: -1:0 -1:1"), ({"asks_a_drive": True}, "is asked every two seconds, and the empty one not: 1999:0 1999:1"), ({"asks_an_empty_one": True}, "the screen was locked with an empty reader: the kernel reads nothing of a new card: 64 MB"),
+], ids=["healthy", "asked while locked", "read while locked", "the card in use is not asked for", "the folder stays", "something writes to it", "never asked again", "it is not mounted", "a disc is not asked for", "an empty DVD drive is asked", "an empty one is asked"])
 def test_the_case_of_the_usb_card_reader_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     v = Dry(tmp_path)

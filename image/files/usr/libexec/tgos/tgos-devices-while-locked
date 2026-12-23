@@ -425,8 +425,12 @@ def readers() -> list[Path]:
 
 
 def is_full(disk: Path) -> bool:
-    """Whether a card or disc is in it. The kernel gives an empty DVD drive a size, too, so there it is what udev has found."""
-    return "E:ID_CDROM_MEDIA=1" in read(DISCS / f"b{read(disk / 'dev')}") if disk.name.startswith("sr") else read(disk / "size") not in ("0", "")
+    """Whether a card or disc is in it. The kernel gives an empty DVD drive a size, too, so there it is what udev has found (60-cdrom_id.rules): it is empty when udev knows what the drive can do, and of no disc. After somebody has
+    pressed the eject button udev's note has neither, and the disc may still be in it."""
+    if disk.name.startswith("sd"):
+        return read(disk / "size") not in ("0", "")
+    note = read(DISCS / f"b{read(disk / 'dev')}")
+    return "E:ID_CDROM_MEDIA=1" in note or "E:ID_CDROM_" not in note
 
 
 def let_in(parts: list[Path]) -> None:

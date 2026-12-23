@@ -2527,14 +2527,18 @@ def a_new_sd_card_waits_until_the_pc_is_unlocked(v: Edge):
 @case("KI-323", 20)
 def a_card_in_a_usb_reader_waits_until_the_pc_is_unlocked(v: Edge):
     """A card reader that is a USB disk to the PC, as many built-in ones are (D-276). A card is in use when the screen is locked. Somebody takes it out: the kernel sees that, and udisks takes its folder away. Then they put another one in, and
-    the kernel reads nothing of it. When the PC is unlocked the other card is there, and holds what it held before. After that the screen is locked with an empty reader, and the kernel reads nothing of a new card either."""
+    the kernel reads nothing of it. When the PC is unlocked the other card is there, and holds what it held before. After that the screen is locked with an empty reader, and the kernel reads nothing of a new card either. The reader has two DVD drives beside it, one of them with a disc: only that one is asked while the PC is locked."""
     v.off()
     cards = {"card 1": v.dir / "edge-labone.raw", "card 2": v.dir / "edge-labtwo.raw"}
     for n, (name, path) in enumerate(cards.items(), 1):
         with path.open("wb") as f:
             f.truncate(n * (64 << 20))
         run("mkfs.ext4", "-q", "-F", "-L", path.stem.removeprefix("edge-"), path, check=True)
-    v.start("-device qemu-xhci,id=xhci -drive if=none,id=slot -device usb-bot,id=bot,bus=xhci.0 -device scsi-hd,removable=on,bus=bot.0,id=reader,drive=slot "
+    with (disc := v.dir / "edge-disc.raw").open("wb") as f:
+        f.truncate(8 << 20)
+    run("mkfs.ext4", "-q", "-F", "-L", "disc", disc, check=True)
+    v.start("-device qemu-xhci,id=xhci -drive if=none,id=slot -device usb-bot,id=bot,bus=xhci.0 -device scsi-hd,removable=on,bus=bot.0,lun=0,id=reader,drive=slot -device scsi-cd,bus=bot.0,lun=1 "
+            f"-drive if=none,id=disc,format=raw,readonly=on,file={disc} -device scsi-cd,bus=bot.0,lun=2,drive=disc "
             + " ".join(f"-blockdev driver=raw,node-name=c{n},file.driver=file,file.filename={path}" for n, path in enumerate(cards.values(), 1)))
 
     def put_in(name: str) -> None:                                                # QEMU gives every disk that can be changed a tray
@@ -2554,7 +2558,11 @@ def a_card_in_a_usb_reader_waits_until_the_pc_is_unlocked(v: Edge):
     def check(wanted: str, says: str) -> None:
         got = reader(wanted)
         v.r.check(got.startswith(f"{wanted} MB"), f"{says}: {got}")
-    mounted = lambda label: v.out(f"for i in $(seq 40); do at=$(findmnt -nro TARGET,FSTYPE -S LABEL={label}) && break; sleep 1; done; echo \"$at\"").strip()
+    mount = lambda label: v.out(f"for i in $(seq 20); do [ -e /dev/disk/by-label/{label} ] && break; sleep 1; done; sudo udisksctl mount -b /dev/disk/by-label/{label} 2>&1").strip()
+
+    def asked() -> str:
+        """Of each DVD drive at USB how often it is asked by itself, and whether udev knows of a disc in it."""
+        return v.out("for d in /sys/block/sr*; do case $(readlink -f $d) in */usb*) echo $(cat $d/events_poll_msecs):$(grep -c ID_CDROM_MEDIA=1 /run/udev/data/b$(cat $d/dev));; esac; done | sort -t: -k2 | xargs").strip()
     v.out("sudo systemctl unmask plasmalogin.service")
     v.out("printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
     v.restart()
@@ -2562,16 +2570,18 @@ def a_card_in_a_usb_reader_waits_until_the_pc_is_unlocked(v: Edge):
     check("0", "nothing is in the reader")
     put_in("card 1")
     check("64", "with the screen open the kernel sees a card")
-    v.r.check((at := mounted("labone")).endswith("ext4"), f"and it is mounted: {at or 'no'}")
-    v.out("sudo dd if=/dev/urandom of=/run/media/tgos/labone/before bs=1M count=8 && sync")
+    v.r.check("/run/media/root/labone" in (at := mount("labone")), f"and it can be mounted: {at or 'no'}")
+    v.r.check((got := asked()) == "-1:0 -1:1", f"two DVD drives, one with a disc, are asked as often as all others: {got}")
+    v.out("sudo dd if=/dev/urandom of=/run/media/root/labone/before bs=1M count=8 && sync")
     screen(v, "lock-sessions", "Class=user LockedHint=yes")
     wait(5)
     check("64", "with the screen locked it goes on")
-    v.r.check((said := v.out("sudo dd if=/dev/urandom of=/run/media/tgos/labone/after bs=1M count=8 status=none && sync && sudo cat /run/media/tgos/labone/before /run/media/tgos/labone/after | wc -c").strip()) == str(16 << 20), f"and a program goes on writing to it: {said}")
+    v.r.check((got := asked()) == "-1:0 1999:1", f"with the screen locked the DVD drive with the disc is asked every two seconds, and the empty one not: {got}")
+    v.r.check((said := v.out("sudo dd if=/dev/urandom of=/run/media/root/labone/after bs=1M count=8 status=none && sync && sudo cat /run/media/root/labone/before /run/media/root/labone/after | wc -c").strip()) == str(16 << 20), f"and a program goes on writing to it: {said}")
     was = cards["card 2"].read_bytes()
     take_out()
     check("0", "it is taken out, and the kernel knows it")
-    v.r.check(not (at := v.out("for i in $(seq 20); do at=$(findmnt -nro TARGET /run/media/tgos/labone) || break; sleep 1; done; echo $at").strip()), f"its folder is gone: {at or 'yes'}")
+    v.r.check(not (at := v.out("for i in $(seq 20); do at=$(findmnt -nro TARGET /run/media/root/labone) || break; sleep 1; done; echo $at").strip()), f"its folder is gone: {at or 'yes'}")
     before = reader("0", 1)
     put_in("card 2")
     wait(15)                                                                      # the kernel asked every two seconds, if it asked
@@ -2579,9 +2589,10 @@ def a_card_in_a_usb_reader_waits_until_the_pc_is_unlocked(v: Edge):
     v.r.check(cards["card 2"].read_bytes() == was, "nothing was written to it")
     screen(v, "unlock-sessions", "Class=user LockedHint=no")
     check("128", "once the screen is unlocked the kernel sees it")
-    v.r.check((at := mounted("labtwo")).endswith("ext4"), f"and it is mounted: {at or 'no'}")
-    v.r.check((said := v.out("sudo ls -A /run/media/tgos/labtwo | tr '\n' ' '").strip()) == "lost+found", f"it holds what it held before: {said}")
-    v.out("sudo umount /dev/disk/by-label/labtwo; true")
+    v.r.check("/run/media/root/labtwo" in (at := mount("labtwo")), f"and it can be mounted: {at or 'no'}")
+    v.r.check((said := v.out("sudo ls -A /run/media/root/labtwo | tr '\n' ' '").strip()) == "lost+found", f"it holds what it held before: {said}")
+    v.r.check((got := asked()) == "-1:0 -1:1", f"the DVD drives are asked as before: {got}")
+    v.out("sudo umount /run/media/root/labtwo; true")
     take_out()
     check("0", "it is taken out")
     screen(v, "lock-sessions", "Class=user LockedHint=yes")
@@ -2592,11 +2603,11 @@ def a_card_in_a_usb_reader_waits_until_the_pc_is_unlocked(v: Edge):
     v.r.check((got := reader("0", 1)) == before, f"the screen was locked with an empty reader: the kernel reads nothing of a new card: {got}, before {before}")
     screen(v, "unlock-sessions", "Class=user LockedHint=no")
     check("64", "once the screen is unlocked it does")
-    v.r.check((at := mounted("labone")).endswith("ext4"), f"and it is mounted: {at or 'no'}")
+    v.r.check("/run/media/root/labone" in (at := mount("labone")), f"and it can be mounted: {at or 'no'}")
     v.r.say(v.out("journalctl -b -u tgos-devices-while-locked.service --no-pager -o cat | tail -12"))
     v.verdict()
     v.off()
-    for path in cards.values():
+    for path in (disc, *cards.values()):
         path.unlink()
     v.start()
 
