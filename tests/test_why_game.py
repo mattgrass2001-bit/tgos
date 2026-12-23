@@ -152,7 +152,7 @@ def test_the_checks_that_failed_are_named_with_what_to_do(pc):
     pc.game("1938090", "Call of Duty")
     pc.ran("1938090")
     _f, w, text = explained(pc, checks=failing("SB-1", "IO-1", SB_1="Turn Secure Boot on in the firmware."))
-    assert "13 passed, 2 failed (Secure Boot and the memory protection IOMMU)" in w.summary and "No setting on this PC opens the game." in w.summary
+    assert "passed 13 of TGOS's own 15 security checks; 2 failed (Secure Boot and the memory protection IOMMU)" in w.summary and "No setting on this PC can make it run on Linux." in w.summary
     assert "\u2718 Failed: Secure Boot is off or not set up (SB-1). What to do: Turn Secure Boot on in the firmware." in text
     assert text.index("Failed: Secure Boot") < text.index("Passed: ")                           # the failed ones first
 
@@ -282,7 +282,7 @@ def test_a_likely_reason_after_minutes_is_saved_without_a_notice(pc):
 def test_a_game_that_may_have_been_closed_by_hand_is_told_so(pc):
     pc.game("1938090", "Call of Duty")
     pc.ran("1938090", lasted=200)
-    assert explained(pc)[1].summary.endswith("If you closed the game yourself, it didn't fail.")
+    assert explained(pc)[1].summary.endswith("If you closed the game yourself, that's the reason.")
 
 
 def test_a_game_with_an_anti_cheat_that_goes_at_once_and_says_nothing(pc):
@@ -490,7 +490,7 @@ def test_the_checks_come_from_the_result_of_this_start_only():
     c = W.read_checks(status(SB_1="fail", IO_1="unknown", TPM_1="pass"), "b")
     assert (c.passed, c.failed, c.open, c.mode) == (["TPM-1"], ["SB-1"], ["IO-1"], "protected") and c.fixes["SB-1"] == "Do this."
     assert W.read_checks(status(SB_1="warn"), "b").passed == ["SB-1"]                              # as in the verdict (policy.checks.SATISFIED)
-    assert W.checks_in_short(c) == "Of TGOS's own 3 security checks of this PC, 1 passed, 1 failed (Secure Boot) and 1 is not clear."
+    assert W.checks_in_short(c) == "This PC passed 1 of TGOS's own 3 security checks; 1 failed (Secure Boot) and 1 had no clear result."
     assert not W.read_checks(status(SB_1="pass"), "another").known
     for junk in (None, [], {}, {"meta": 1, "verdict": {}, "checks": []}, {"meta": {}, "verdict": {}, "checks": [1, {"id": 5}]}):
         assert not W.read_checks(junk, None).known
@@ -648,7 +648,7 @@ def test_a_crash_after_the_anti_cheat_had_let_the_game_in_sends_nobody_into_the_
 def test_what_only_follows_from_another_check_is_no_requirement_of_its_own():
     c = failing("SB-1", "SB-2", "K-1", SB_1="Turn it on.")
     w, text = of([entry()], checks=c)
-    assert "What fails here: Secure Boot. " in w.summary and "12 passed, 1 failed (Secure Boot) and 2 are not proven because of that." in w.summary
+    assert "What fails here: Secure Boot. " in w.summary and "passed 12 of TGOS's own 15 security checks; 1 failed (Secure Boot) and 2 couldn't be proven because of that." in w.summary
     assert "These checks fail on this PC: Secure Boot." in text and w.todo == [f"{W.PLAIN['SB-1'][1]}: Turn it on."]
     assert of([entry()], checks=c, ready=L.Readiness(T0, []))[0].cause == "unknown"              # Epic's launcher saw Secure Boot on: then nothing is left
 
@@ -753,7 +753,7 @@ def test_a_failed_switch_does_not_make_false_statements_about_the_rest():
     c = measured_by_tgos(tpm_present=False, tpm_version=None)
     text = "\n".join(W.checks_section(c, "").lines)
     assert text.count("Failed:") == 1 and "No working TPM 2.0 security chip was found (TPM-1)." in text and text.count("Not proven, because without the security chip") == 10
-    assert "4 failed" not in W.checks_in_short(c) and "1 failed (the TPM security chip) and 10 are not proven because of that" in W.checks_in_short(c)
+    assert "4 failed" not in W.checks_in_short(c) and "1 failed (the TPM security chip) and 10 couldn't be proven because of that" in W.checks_in_short(c)
 
 
 def status_by_tgos(eventlog=None, context=None, **state) -> dict:
@@ -894,7 +894,7 @@ def test_after_a_reset_of_the_firmware_every_switch_is_named_with_what_to_do():
     text = "\n".join(W.checks_section(c, "").lines)
     assert all(f"\u2718 Failed: {W.PLAIN[i][1]} ({i})." in text for i in ("TPM-1", "SB-1", "IO-1")) and text.count("Failed:") == 3
     assert "? Not proven, because without the security chip (TPM) nothing can prove it: \"The start of the PC was recorded in the security chip\" (MB-1)" in text
-    assert "3 failed (Secure Boot, the TPM security chip and the memory protection IOMMU) and 10 are not proven because of those" in W.checks_in_short(c)
+    assert "3 failed (Secure Boot, the TPM security chip and the memory protection IOMMU) and 10 couldn't be proven because of those" in W.checks_in_short(c)
     w, _text = of([entry()], checks=c, ready=L.Readiness(T0 - 3, ["SecureBoot", "Tpm2", "IommuDisabled"]))
     assert [t.partition(":")[0] for t in w.todo] == [W.PLAIN[i][1] for i in ("TPM-1", "SB-1", "IO-1")] and "Enable VT-d / AMD-Vi" in w.todo[2]
     todo = of(G.steam_index(ENTRIES)[0][1938090], checks=c)[0].todo
@@ -911,7 +911,7 @@ def test_a_gap_in_the_firmwares_log_hides_no_other_failure():
 
 def test_the_notice_reads_like_a_sentence():
     assert "5 failed (the memory protection IOMMU, Protected Gaming Mode, the kernel lock, the lock against swapping the kernel and more)" in W.checks_in_short(failing("K-3", "K-4", "K-5", "IO-1", "PM-2"))
-    assert "1 failed (Secure Boot) and 2 are not proven because of that." in W.checks_in_short(failing("SB-1", "SB-2", "K-1"))
+    assert "1 failed (Secure Boot) and 2 couldn't be proven because of that." in W.checks_in_short(failing("SB-1", "SB-2", "K-1"))
     many = W.checks_in_short(failing("SB-1", "SB-2", "K-2", "K-3", "K-4", "K-5", "IO-1"))
     assert "6 failed (Secure Boot, the memory protection IOMMU, the kernel lock, the lock against swapping the kernel and more)" in many
     assert "2 failed (Secure Boot and the kernel lock)" in W.checks_in_short(failing("K-3", "SB-1"))                     # what a player knows comes first
@@ -920,7 +920,7 @@ def test_the_notice_reads_like_a_sentence():
 
 def test_a_check_without_a_result_is_not_left_out():
     c = W.read_checks({**status(SB_1="pass"), "verdict": {"counted_checks": ["SB-1", "IO-1", "K-2"]}}, "b")
-    assert c.open == ["IO-1", "K-2"] and "1 passed, 2 are not clear" in W.checks_in_short(c).replace(" and ", ", ")
+    assert c.open == ["IO-1", "K-2"] and "passed 1 of TGOS's own 3 security checks; 2 had no clear result." in W.checks_in_short(c)
 
 
 @pytest.mark.parametrize("signal", [2, 9, 15])
@@ -1068,7 +1068,7 @@ def test_a_notice_is_short_enough_to_be_read():
             **{str(n): (OPEN, dict(said=[L.Said("Easy Anti-Cheat", False, "Could not reach the Easy Anti-Cheat CDN, launching with null client", n)])) for n in (204, 206, 210, 505, 999)}}.items():
         w, _ = of(entries, checks=worst, **k)
         assert w.notify and len(w.summary) <= 520 and len(w.title) <= 100, (name, len(w.summary), w.summary)
-        assert "A click" not in w.summary                                    # the same words stand in the terminal and in the saved text, where nothing can be clicked
+        assert "Click" not in w.summary                                    # the same words stand in the terminal and in the saved text, where nothing can be clicked
 
 
 def test_a_lost_server_after_hours_is_not_the_reason_of_the_end():
@@ -1481,7 +1481,7 @@ def test_when_a_report_is_saved_and_when_a_notice_is_shown(entries, lasted, k, w
 def test_every_line_that_a_report_can_hold():
     w, text = of([entry()], launcher="epic", code=126, lasted=4, ready=L.Readiness(T0, []),
                  checks=W.Checks([i for i in ALL if i not in ("SB-1", "K-2")], [], ["K-2", "SB-1"], {}, "protected", T0))
-    assert "couldn't be started (code 126)" in w.summary and "13 passed, 2 are not clear" in w.summary and "passed all" not in w.summary
+    assert "couldn't be started (code 126)" in w.summary and "passed 13 of TGOS's own 15 security checks; 2 had no clear result." in w.summary and "passed all" not in w.summary
     assert '? Not clear: "Only signed drivers can be loaded" (K-2)' in text
     assert "The launcher wrote the code 126 for its end." in text
     assert "Epic's launcher found nothing missing for Easy Anti-Cheat on this PC (it doesn't look at the Secure Boot keys)." in text
@@ -2353,7 +2353,7 @@ def example(title, name, entries, whole=False, **k) -> str:
 
 
 def hung(pid, name="game.exe", at=T0 + 280, whole=False, failed=False):
-    """A graphics card that stopped answering, by the lines that the kernel's driver writes (tests/test_graphics.py)."""
+    """A graphics card that stopped responding, by the lines that the kernel's driver writes (tests/test_graphics.py)."""
     lines = ["ring gfx_0.0.0 timeout, signaled seq=100, emitted seq=102", f" Process {name} pid {pid} thread {name[:9]}:cs0 pid {pid + 4}", "Starting gfx_0.0.0 ring reset"]
     lines += (["Ring gfx_0.0.0 reset failed", "GPU reset begin!. Source:  1", "VRAM is lost due to GPU reset!", "GPU reset(1) succeeded!"] if whole else
               ["Ring gfx_0.0.0 reset failed", "GPU reset begin!. Source:  1", "GPU reset end with ret = -110", "GPU Recovery Failed: -110"] if failed else ["Ring gfx_0.0.0 reset succeeded"])
@@ -2427,7 +2427,7 @@ def examples() -> str:
         example("Epic's launcher names a signal", "Game X", OPEN, launcher="epic", code=None, by_signal=11),
         example("A crash an hour after Easy Anti-Cheat had not reached its server", "Game X", OPEN, crash=11, lasted=4000,
                 said=eac(505, "Could not reach the Easy Anti-Cheat CDN, launching with null client")),
-        example("The graphics card stopped answering, and the driver named the game", "Game X", OPEN, lasted=3000, crash=6, pids={5000}, graphics=hung(5000, at=T0 + 2988)),
+        example("The graphics card stopped responding, and the driver named the game", "Game X", OPEN, lasted=3000, crash=6, pids={5000}, graphics=hung(5000, at=T0 + 2988)),
         example("The whole graphics card had to be restarted", "Game X", OPEN, lasted=300, code=1, graphics=hung(4000, "kwin_wayland", whole=True)),
         example("The graphics card did not come back", '"Game X"', [], lasted=3000, code=137, graphics=hung(5000, at=T0 + 2910, failed=True)),
         example("Only a browser's work was stopped", "Game X", OPEN, code=1, graphics_other=hung(4000, "firefox", at=T0 + 3)),

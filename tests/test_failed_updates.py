@@ -23,6 +23,7 @@ SCRIPT = FILES / "usr/libexec/tgos/tgos-failed-updates"
 HOOK = FILES / "usr/lib/greenboot/green.d/50-tgos-failed-updates"
 DROPINS = [FILES / f"usr/lib/systemd/system/{u}.service.d/20-tgos-failed-updates.conf" for u in ("uupd", "uupd-manual")]
 
+LONG_FORM = re.compile(r"\b(?:is|are|does|do|did|could|has) not\b|\bcannot\b|\b(?:it|that|there) is\b")      # what the page Updates draws says isn't, doesn't, it's
 GOOD, BAD, NEXT = "sha256:" + "a" * 64, "sha256:" + "b" * 64, "sha256:" + "c" * 64
 REF = "ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable"
 # greenboot's lines in the journal of the start after its way back (src/main.rs): after failed health checks (BootState::PreviousRollback),
@@ -795,7 +796,7 @@ def test_a_version_that_did_not_finish_starting_is_kept_out_and_named_so(fu, cap
     pc.shows = TIMER_ON
     fu.SOURCE = REPO / "data/update-source.json"
     fu.main(["x", "status"])
-    assert f"  - 0.1.9 ({BAD[7:19]}), did not finish starting here on 2026-12-15" in capsys.readouterr().out.splitlines()
+    assert f"  - 0.1.9 ({BAD[7:19]}), didn't finish starting here on 2026-12-15" in capsys.readouterr().out.splitlines()
 
 
 def test_a_version_that_did_not_finish_starting_comes_off_the_list_when_it_starts_healthy(fu):
@@ -897,7 +898,7 @@ TIMER_ON = {"uupd.timer": {"LoadState": "loaded", "UnitFileState": "enabled", "A
                              "ExecMainExitTimestamp": "Tue 2026-12-15 04:03:12 CST"}}
 CHANGE = ("To change it: `ujust tgos-updates back`, `hold`, `dev`, `nvidia` or `desktop`, as section 6 of TGOS's guide \"Installing, updating "
           "and recovering TGOS\" says; `ujust tgos-updates` alone follows the tested versions again.")
-NOT_OURS = ", which is not an address that TGOS publishes to; `ujust tgos-updates` brings the PC back to the tested versions"
+NOT_OURS = ", which isn't an address that TGOS publishes to; `ujust tgos-updates` brings the PC back to the tested versions"
 UNSIGNED = " WITHOUT a check of TGOS's signature (`ujust tgos-updates` sets the signed address again)"
 
 
@@ -1070,7 +1071,7 @@ def test_status_says_plainly_when_rpm_ostree_does_not_answer(fu, capsys, fault, 
     assert fu.main(["x", "status"]) == 1
     assert capsys.readouterr().out.splitlines() == [
         "What updates do on this PC. Nothing is changed.",
-        f"rpm-ostree does not answer ({why}), so nothing can be said. Nothing was changed. Try again in a minute; `rpm-ostree status` shows the same."]
+        f"rpm-ostree doesn't answer ({why}), so TGOS can't say anything about updates. Nothing was changed. Try again in a minute; `rpm-ostree status` shows the same."]
     assert fu.logged == []
 
 
@@ -1244,7 +1245,7 @@ def test_a_listed_version_does_not_hide_an_older_one_that_is_not(fu, capsys):
     assert not b["possible"] and "To go back to 0.1.8, start that one from the boot menu" in b["why"]
     assert fu.back() == 1 and "Start version 45.20261207-tgos.0.1.8 (" in capsys.readouterr().out
     b = page(fu, capsys, [dep(v("0.1.10"), NEXT, booted=True), dep(v("0.1.9"), BAD)])["back"]
-    assert not b["possible"] and "on this PC too" in b["why"]
+    assert not b["possible"] and b["why"] == "Updates skip the older version, 0.1.9, on this PC, so there's no good version to go back to."
 
 
 def test_back_says_how_to_keep_the_running_one_of_two_entries_of_one_version(fu, capsys, monkeypatch):
@@ -1328,12 +1329,13 @@ def test_the_page_hears_why_there_is_no_way_back(fu, capsys, deps, says):
     """In words for a page: there "Nothing changed" would answer a question that nobody asked."""
     b = page(fu, capsys, deps)["back"]
     assert b["possible"] is False and says in b["why"] and "othing changed" not in b["why"], b
+    assert not LONG_FORM.search(b["why"]), b["why"]
 
 
 def test_the_page_hears_of_a_skipped_older_version_and_of_a_running_update(fu, capsys):
     fu.save([{"digest": GOOD, "by": "user"}])
     deps = [dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]
-    assert "Updates skip the older version, 0.1.8, on this PC too" in page(fu, capsys, deps)["back"]["why"]
+    assert page(fu, capsys, deps)["back"]["why"].startswith("Updates skip the older version, 0.1.8, on this PC, so ")
     for busy in ({"busy": True}, {"units": {"uupd.service"}}):
         pc = PC(deps)
         vars(pc).update(busy)
@@ -1364,7 +1366,7 @@ def test_the_page_hears_that_nothing_can_be_said(fu, capsys):
     pc = PC([])
     pc.service = False
     doc = page(fu, capsys, None, rc=1, pc=pc)
-    assert doc["error"].startswith("rpm-ostree does not answer (it gave an error), so nothing can be said.")
+    assert doc["error"].startswith("rpm-ostree doesn't answer (it gave an error), so TGOS can't say anything about updates.")
 
 
 # --- the daily update ----------------------------------------------------------------------------------------------------------------------------------------------------------

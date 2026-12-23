@@ -89,9 +89,9 @@ def notice_for(status: dict) -> LoginNotice | None:
         return LoginNotice("TGOS: General (developer) mode",
                       "This start doesn't have the protections that games with Easy Anti-Cheat for Linux ask for. "
                       "Restart the PC: the next start is Protected Gaming Mode.")
-    listed = [f"{cid} ({by[cid].title})" if cid in by else cid for cid in names[:4]]
-    more = f" and {len(names) - 4} more" if len(names) > 4 else ""
-    what = (f"Not met: {', '.join(listed)}{more}. " if listed else "")
+    from ..whygame import SHORT, words                     # here: whygame reads the logs of games, which most logins do not need
+    called = [SHORT.get(cid, cid) for cid in names]
+    what = f"Not met: {words(called[:4] + (['more'] if len(called) > 4 else []))}. " if called else ""
     return LoginNotice("TGOS: this PC doesn't meet the anti-cheat requirements",
                   f"{what}Games with Easy Anti-Cheat for Linux may not start. The TGOS Security Dashboard says what to do.")
 
@@ -114,16 +114,16 @@ def update_notice_for(note: dict) -> LoginNotice | None:
     if lost and not left:                                   # no update: the running version with that change
         what, end = f"The start with what you changed with rpm-ostree ({lost})", f"so this PC runs {now or 'this version'} without that change."
     went = f"{what} didn't pass its checks at the start, {end}"
-    skip = f"Updates skip {left or 'that version'}; the next version comes as usual. {UNTIL_THEN.format(leave=left or 'that version')}"
+    skip = f"Updates skip {left or 'that version'}; you'll get the next version as usual. {UNTIL_THEN.format(leave=left or 'that version')}"
     if kind == "updated":                                   # the first healthy start of a newer version (E-311)
         return LoginNotice(f"TGOS was updated{f' to {now}' if now else ''}",
-                           f"This PC ran {left or 'an older version'} before. If something stopped working since then, open the page Updates "
-                           "of the TGOS Security Dashboard: it says whether this PC can go back, and does it.", page="updates")
+                           f"This PC ran {left or 'an older version'} before. If something stopped working since then, open the Updates page "
+                           "of the TGOS Security Dashboard. It says whether this PC can go back, and lets you do it.", page="updates")
     if kind == "older_offered":                             # the address named a version with a lower number (KI-350)
         return LoginNotice("TGOS didn't install an older version",
-                           f"An update offered {left or 'an older version'}, and this PC runs {now or 'a newer one'}. TGOS didn't take it: an older version "
-                           "doesn't come by itself, because it lacks the newer one's repairs. If the newer one was taken back, TGOS's page for releases says "
-                           "so. The page Updates of the TGOS Security Dashboard goes back, if an older version is still on this PC.", page="updates")
+                           f"An update offered {left or 'an older version'}, but this PC runs {now or 'a newer one'}. TGOS skipped it: it doesn't install "
+                           "older versions on its own, because they don't have the newer one's fixes. If the newer one was withdrawn, TGOS's releases page says "
+                           "so. If an older version is still on this PC, you can go back to it on the Updates page of the TGOS Security Dashboard.", page="updates")
     if kind == "not_written":                               # ostree could not write it at the shutdown, a full /boot for example (KI-250)
         why = note.get("why")
         why = why if isinstance(why, str) and 0 < len(why) <= 300 and why.isprintable() else "the journal says why"
@@ -155,7 +155,7 @@ def update_notice_for(note: dict) -> LoginNotice | None:
                            "Either the update couldn't start, or the previous version was chosen in the boot menu. The daily "
                            "update can load it again. If the screen said \"bad shim signature\" at the start, see section 7.2 of "
                            "TGOS's guide \"Installing, updating and recovering TGOS\". To keep the older of the two versions and "
-                           "skip the newer one, open the TGOS Security Dashboard's page Updates, or run: ujust tgos-updates back (both ask first)",
+                           "skip the newer one, open the Updates page of the TGOS Security Dashboard, or run: ujust tgos-updates back (both ask first)",
                            page="updates")
     return None
 
@@ -350,7 +350,7 @@ def crashes(folder: Path = problems.SYSTEM_DIR, read=sources.read_root_json) -> 
 
 def on_the_clock(when: float, day_only: bool = False) -> str:
     t = dt.datetime.fromtimestamp(when)
-    return f"{t.day} {MONTHS[t.month - 1]}" + ("" if day_only else f" at {t:%H:%M}")
+    return f"{MONTHS[t.month - 1]} {t.day}" + ("" if day_only else f" at {t:%H:%M}")
 
 
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
@@ -384,17 +384,17 @@ def crash_notice_for(found: list[dict], version: str, now: float, told: frozense
     if last["reason"] == "machine_check":
         title = "The processor reported a hardware error"
         body = (f"This PC had to stop on {at}. The cause is usually hardware: an overclock or undervolt, a memory profile (XMP or EXPO), heat, the power supply "
-                "or a failing part. Switch overclocks off first.")
+                "or a failing part. Turn off any overclock first.")
     elif last["panic"] and last["version"] == version and len(of_version) > 1:
         title = f"This PC has crashed {len(of_version)} times since {on_the_clock(of_version[-1]['when'], day_only=True)}"
-        body = (f"Each time TGOS {version} was running. If this began with that version, the page Updates says whether this PC can go back. If not, look at heat "
+        body = (f"Each time TGOS {version} was running. If this began with that version, the Updates page says whether this PC can go back. If not, look at heat "
                 "and overclocking first, including memory profiles (XMP or EXPO).")
     elif last["panic"]:
         title = "This PC crashed and had to restart"
         body = (f"The core of the system (the kernel) stopped with an error on {at}. Anything that wasn't saved is lost. Click to see the report.")
     else:
         title = "This PC stopped without being shut down"
-        body = (f"Before that, on {at}, the system reported an internal error. TGOS can't tell whether the two belong together. Click to see the report.")
+        body = (f"Before that, on {at}, the system reported an internal error. TGOS can't tell whether the two are related. Click to see the report.")
     if stopped and last["reason"] != "machine_check":       # after a hardware error the kernel restarts the PC in any case
         body += " If it crashes again before a normal shutdown, it won't restart by itself."
     return LoginNotice(title, body, page="problems", on_screen=STAYS), last["id"]

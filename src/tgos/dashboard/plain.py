@@ -49,12 +49,12 @@ TEXTS = {
                       "install a driver, a launcher or a game's anti-cheat. The details name the changes.",
     ("K-14", "unknown"): "TGOS couldn't tell whether the system's settings were changed. The details say why.",
     ("K-15", "pass"): "The kernel, the innermost part of the system, has every published security fix that TGOS's list knows.",
-    ("K-15", "warn"): "Newer versions of the kernel, the innermost part of the system, have security fixes that this PC doesn't have yet. That's normal for some "
-                      "days after each new kernel. It matters when it lasts: a harmful program could use such a flaw.",
+    ("K-15", "warn"): "This PC doesn't have the newest security fixes for the kernel (the core of the system) yet. That's normal for a few days after a new "
+                      "kernel comes out. If it stays that way, it matters: a harmful program could use one of the flaws they fix.",
     ("K-15", "unknown"): "TGOS can't say whether this kernel has every published security fix. The details say why.",
     ("SB-5", "pass"): "The boot loader (GRUB) has every security fix that TGOS's list knows.",
-    ("SB-5", "warn"): "The boot loader (GRUB) lacks published security fixes. This is a real gap: somebody who already controls this PC, or has its disk in "
-                      "their hands, could use it to start changed software without these checks noticing.",
+    ("SB-5", "warn"): "The boot loader (GRUB) is missing published security fixes. This is a real gap: someone who already controls this PC, or can get at "
+                      "its disk, could use it to start tampered software without these checks noticing.",
     ("SB-5", "unknown"): "TGOS couldn't read its whole list of boot loader fixes.",
 }
 UNPROVEN = ("TGOS records this at every protected start, but the project hasn't proven the record in a test yet. Until then this check can't pass here, "
@@ -63,11 +63,11 @@ UNSEALED = ("On this start the system's files weren't sealed yet, so a changed f
 UNSEALED_TO_DO = ("TGOS normally seals them by itself, beginning a few minutes after a start, and a later restart uses the seal. If this note is still here "
                   "after two more restarts, the details and this command say why: journalctl -u tgos-verity-migrate")
 TO_DO = {
-    ("K-15", "warn"): "What to do: install TGOS's updates when they come.",
-    ("K-15", "unknown"): "What to do: install TGOS's updates when they come.",
-    ("SB-5", "warn"): "What to do: install TGOS's updates when they come. If this note stays after an update, the details say how to look further.",
-    ("K-14", "warn"): "What to do: nothing, if you know these changes. If you don't, ask somebody you trust to look at them.",
-    ("K-12", "fail"): "What to do: install TGOS's updates. If you added a driver yourself, that's the likely reason.",
+    ("K-15", "warn"): "What to do: install TGOS updates when they come out.",
+    ("K-15", "unknown"): "What to do: install TGOS updates when they come out.",
+    ("SB-5", "warn"): "What to do: install TGOS updates when they come out. If this note is still here after an update, the details say what to check next.",
+    ("K-14", "warn"): "What to do: if you recognize these changes, nothing. If you don't, ask someone you trust to take a look.",
+    ("K-12", "fail"): "What to do: install TGOS updates. If you added a driver yourself, that's the likely reason.",
 }
 
 

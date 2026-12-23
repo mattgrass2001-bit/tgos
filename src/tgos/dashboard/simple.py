@@ -42,8 +42,8 @@ KONSOLE_HELP = ("The commands", "Open Konsole (the dark icon with a > in the bar
 
 MODE_NAMES = {"protected": "Protected Gaming Mode", "general": "General mode"}
 MODE_WORDS = {
-    "protected": "Your PC starts in Protected Gaming Mode then, the mode for games that check its security.",
-    "general": "General mode is for working on the system itself. Games that check your PC's security may refuse to start in it. It only lasts until the next restart: that one goes back to "
+    "protected": "Your PC will start in Protected Gaming Mode, the mode for games that check its security.",
+    "general": "General mode is for working on the system itself. Games that check your PC's security may refuse to start in it. It only lasts until the next restart, which takes you back to "
                "Protected Gaming Mode.",
 }
 ABOUT = ("It shows whether this PC meets the security requirements: what Epic publishes for Easy Anti-Cheat on Linux, plus a few things that only TGOS asks for. TGOS checks this itself, so it's not "
@@ -106,7 +106,7 @@ SENTENCES = {
                             "something out of the record. Install the newest BIOS. On an AMD PC that offers both, choose \"AMD fTPM\" and not \"Pluton\" in the BIOS settings. "
                             "Report it to the PC's maker.",
     REMEDIATION["pcrs_unreadable"]: "Make sure in the BIOS settings that the TPM is on, and its \"SHA-256 PCR bank\" too. Then restart.",
-    REMEDIATION["unsigned_module"]: "A driver without a valid signature was loaded since the PC started. Think about what you installed lately that comes with its own driver. In Konsole, "
+    REMEDIATION["unsigned_module"]: "Find out which driver was loaded without a valid signature: think about what you installed lately that comes with its own driver. In Konsole, "
                                     "`grep -l E /sys/module/*/taint` names such a driver while it's loaded. Remove it, or the program that loads it. Then restart.",
     REMEDIATION["secureboot"]: "In Konsole, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with "
                                "Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.",
@@ -283,7 +283,7 @@ NOTES = {
              "made at the factory.", "Ask the maker of the PC or of the chip for a replacement."),
     "PREBOOT-DMA": ("This BIOS is missing a security fix", "The maker lists this kind of board: a device in the PC could read and change memory before the system starts. Riot's Vanguard may ask for "
                     "the update before VALORANT starts.", f"{NEWEST_BIOS} Then turn on the setting that the Advanced view names."),
-    "THIRD-PARTY-CA": ("This PC lets only Windows start with Secure Boot on", "TGOS wouldn't start then.", "In the BIOS settings, look for \"Allow Microsoft 3rd Party UEFI CA\" or a similar name, and turn it "
+    "THIRD-PARTY-CA": ("This PC lets only Windows start with Secure Boot on", "With that setting, TGOS wouldn't start.", "In the BIOS settings, look for \"Allow Microsoft 3rd Party UEFI CA\" or a similar name, and turn it "
                        "on."),
     "UEFI-CA-2023": ("A newer Secure Boot certificate is missing", "TGOS starts today. A future version may not start on this PC while Secure Boot is on.", FWUPD),
     "KEK-2023": ("A newer key for Secure Boot updates is missing", "Without it, this PC may no longer get security updates for Secure Boot.", FWUPD_KEK),
@@ -297,7 +297,7 @@ NOT_OUT_YET = "was not out yet"                                                 
 ADD_STRICT = "Add iommu.strict=1 (Protected Gaming Mode sets it)."                 # the policy engine's advice for IO-2; what it means depends on the mode
 STRICT_IN_GENERAL = "Restart into Protected Gaming Mode: it uses the strictest setting."
 DETAILS = re.compile(r"\b([Tt])he details\b")                                          # plain.py stands above the Advanced view's own details; here they are one switch away
-SEE_DETAILS = re.compile(r" The details (?:say (?:why|what was missing)|name (?:it|the changes))\.")
+SEE_DETAILS = re.compile(r" The details (?:say (?:why|what was missing)|name it)\.")
 CODES = re.compile(r" \((?:[A-Z]+-\d+(?:, | and |))+\)")                              # " (K-3, K-5 and IO-1)"
 ATTENTION_ANYWAY = ("SB-1", "TPM-1")      # a warning about a check that counts and holds, and that somebody should do something about
 
@@ -380,9 +380,10 @@ def _technical(detail: str) -> str:
 
 
 def _short(text: str) -> str:
-    """plain.py's words without what the heading "Good to know" says once for all lines: that nothing here changes the result, and where the details are."""
-    for said_above in (f" {plain.NO_EFFECT}.", f" {plain.NOTHING_TO_DO}"):
-        text = text.replace(said_above, "")
+    """plain.py's words without what the heading "Good to know" says once for all lines, and without what only helps somebody who looks further: that is in the Advanced view."""
+    for left_out in (f" {plain.NO_EFFECT}.", f" {plain.NOTHING_TO_DO}", " If this note is still here after an update, the details say what to check next."):
+        text = text.replace(left_out, "")
+    text = text.replace("This is a real gap: someone", "Someone")
     return SEE_DETAILS.sub("", text)
 
 
@@ -497,7 +498,7 @@ def attention(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> 
     for why in dict.fromkeys(unproven.values()):
         ids = [i for i, w in unproven.items() if w == why]
         found.append(Item("unknown", f"{len(ids)} more {'check has' if len(ids) == 1 else 'checks have'} no proof yet",
-                          f"The reason: {why}. Fix that first, then check again. The Advanced view names {'it' if len(ids) == 1 else 'them'}."))
+                          f"That's because {why if len(ids) == 1 else why.replace('prove it', 'prove them')}. Fix that first, then check again. The Advanced view names {'it' if len(ids) == 1 else 'them'}."))
     return out + found, count, sum(i in c.failed for i in off)            # K-10 is not compared there, and nothing of it is off
 
 
@@ -562,7 +563,7 @@ def notes(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> list
             taken_back += 1
         elif r.id == "VIRT-1" and c.by_signs:
             signs = r.detail.partition("Signs of a virtual machine: ")[2].partition(". ")[0]
-            out.append(Item(look, "Signs of a virtual machine", f"Something about this PC looks like a virtual machine, and anti-cheats may refuse those. {_technical(signs or r.detail)}", "", r.id))
+            out.append(Item(look, "Signs of a virtual machine", f"Something about this PC looks like a virtual machine, and anti-cheats may refuse those. {_technical(f'{signs}.' if signs else r.detail)}", "", r.id))
         elif r.plain:                                                # the words of plain.py; the names of checks stand beside a line here, not in it
             out.append(Item(look, r.plain_title.replace(f" ({r.id})", ""), CODES.sub("", DETAILS.sub(r"\1he Advanced view's details", _short(r.plain))), "", r.id))
         elif (r.id, r.status) == ("IO-2", "warn"):
@@ -574,7 +575,7 @@ def notes(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> list
         else:
             out.append(Item(look, r.title, _technical(r.detail), todo(r.remediation), r.id))
     if taken_back:
-        out.append(Item("unknown", f"{counted(taken_back, 'other check has', 'other checks have')} no proof either", f"The reason is the same record of the start. The Advanced view names {'it' if taken_back == 1 else 'them'}."))
+        out.append(Item("unknown", f"{counted(taken_back, 'other check has', 'other checks have')} no proof either", f"That's because of the same record of the start. The Advanced view names {'it' if taken_back == 1 else 'them'}."))
     for view in (m.tpm, m.board, m.secure_boot_certs):
         for n in view.notes:
             if n["level"] == "warn":
@@ -586,7 +587,7 @@ def notes(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> list
     if not a.not_set_up:
         run = a.last_run if isinstance(a.last_run, dict) else {}
         failed = f" The last try didn't work: {run.get('error')}." if run and not run.get("ok") else ""
-        out.append(Item(a.status, "The remote check of this PC", f"{a.headline.rstrip('.')}.{failed} The Advanced view has the details, on the page Attestation."))
+        out.append(Item(a.status, "The remote check of this PC", f"{a.headline.rstrip('.')}.{failed} The Advanced view has the details, on the Attestation page."))
     rank = {"fail": 0, "warn": 1, "unknown": 2}
     return sorted(out, key=lambda x: rank.get(x.look, 3))
 
@@ -642,7 +643,7 @@ def build(m: DashboardModel) -> SimpleView:
     last = " when it was last checked" if old else ""
     met = v.state in ("met", "met_on_virtual_tpm") and not (c.failed or c.open)
     needs = f"{counted(count, 'thing needs', 'things need')} your attention: see below." if count else ""
-    refuse = "Until then, some games may refuse to start."
+    refuse = "Until that's fixed, games that check this may refuse to start."
     if not v.available:
         none, told = not by and never(m), any(n.kind in ("refused", "unreadable") for n in m.notices)
         out.title = "This PC hasn't been checked yet" if none else NOT_USABLE.rstrip(".")
@@ -650,7 +651,7 @@ def build(m: DashboardModel) -> SimpleView:
         out.button = "refresh"
     elif met:
         out.title = f"{this} {'passed the checks' if vm else 'met the security requirements' if old else 'meets the security requirements'}{last}"
-        out.text = f"It passed all {len(c.passed)} security checks. " + ((f"But {c.vm}. If that's right, this says nothing about a real PC." if c.by_signs else
+        out.text = f"It passed all {len(c.passed)} security checks that count. " + ((f"But {c.vm}. If that's right, this says nothing about a real PC." if c.by_signs else
                                                                          "That says nothing about a real PC.") if vm else MEANS)
         if old:
             out.text, out.button = "Things may have changed since then. Check now to see where it stands.", "refresh"
@@ -661,8 +662,8 @@ def build(m: DashboardModel) -> SimpleView:
         out.text = f"TGOS doesn't know this result: {v.state}. {needs}".strip()
     elif c.mode == "general":
         out.title = f"{this} {'was' if old else 'is'} in General mode{last}"
-        out.text = (f"{counted(off, 'protection is', 'protections are') if off else 'Some protection is'} off in this mode, so it doesn't meet the security requirements, and some games may refuse to "
-                    f"start. {needs + ' Then restart' if count else 'Restart'} into Protected Gaming Mode to play them.")
+        out.text = (f"It doesn't meet the security requirements: {counted(off, 'protection is', 'protections are') if off else 'some protection is'} off in this mode, so some games may refuse to "
+                    f"start. {needs + f" Fix {'that' if count == 1 else 'those'}, then restart" if count else 'Restart'} into Protected Gaming Mode to play them.")
         out.button = "refresh" if old else "protected"
     elif c.failed:
         out.title = f"{this} {'did' if old else 'does'}n't meet the security requirements{last}"
@@ -684,10 +685,10 @@ def build(m: DashboardModel) -> SimpleView:
 
 GAMES_INTRO = ("For games with anti-cheat, the publisher decides whether you can play on Linux. Here's what TGOS knows about each one. It's not a promise that a game lets you in. "
                "(Proton is the part of Steam that runs Windows games on Linux.)")
-HEADLINES = {"verified": "Played on TGOS", "open": "Open to Linux, not tried yet", "pending": "Not on Linux yet", "windows": "Windows only", "unknown": "Not known"}
+HEADLINES = {"verified": "Played on TGOS", "open": "Open to Linux, not tried by TGOS", "pending": "Not on Linux yet", "windows": "Windows only", "unknown": "Not known"}
 KINDS = {
     "verified": "A whole match was played and recorded on a TGOS PC.",
-    "open": "The publisher lets you play it on Linux, but TGOS has no record of a whole match yet.",
+    "open": "The publisher has opened a way to play it on Linux, but TGOS has no record of a whole match yet.",
     "pending": "The anti-cheat could run on Linux, but the publisher hasn't turned it on, or only for Valve's SteamOS. Play these on Windows.",
     "windows": "The anti-cheat runs on Windows only.",
     "unknown": "There isn't enough to go on, or the sources disagree, so TGOS can't say.",
@@ -697,9 +698,9 @@ KIND_LOOK = {"verified": "pass", "open": "unknown", "pending": "fail", "windows"
 
 def game_advice(text: str, button: str) -> str:
     """`button`: what the page Overview offers (SimpleView.button). A restart is not promised where that page says that it does not help."""
-    for a, b in ((_games.SEE_STATUS_HERE, "the page Overview shows whether this PC meets what it checks"),
-                 (f"restart into Protected Gaming Mode first ({_games.SWITCH_HERE})", "restart into Protected Gaming Mode first (the button is on the page Overview)" if button == "protected" else
-                  "the page Overview says what to do"),
+    for a, b in ((_games.SEE_STATUS_HERE, "the Overview page shows whether this PC meets what it checks"),
+                 (f"restart into Protected Gaming Mode first ({_games.SWITCH_HERE})", "restart into Protected Gaming Mode first (the button is on the Overview page)" if button == "protected" else
+                  "the Overview page says what to do"),
                  ("opened a Linux path for this game's anti-cheat", "turned on Linux for this game's anti-cheat")):
         text = text.replace(a, b)
     return text
@@ -711,9 +712,9 @@ def game_text(gm, v: SimpleView) -> str:
     text = game_advice(text, v.button)
     if gm.advice_kind in ("verified", "open") and gm.platform.required:
         if gm.platform.state == "not_satisfied":
-            text += (" At the last check, this PC didn't meet it" if v.old else " Right now this PC doesn't meet it") + ": see the page Overview."
+            text += (" At the last check, this PC didn't meet it" if v.old else " Right now this PC doesn't meet it") + ": see the Overview page."
         elif gm.platform.state == "not_evaluated":
-            text += " Whether this PC meets it isn't known right now: see the page Overview."
+            text += " Whether this PC meets it isn't known right now: see the Overview page."
         elif gm.virtual_platform:
             text += " TGOS sees signs of a virtual machine here, which its anti-cheat may refuse." if gm.by_signs else " This is a virtual machine, which its anti-cheat may refuse."
     return text

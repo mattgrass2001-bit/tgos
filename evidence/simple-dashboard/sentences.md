@@ -77,7 +77,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 **unsigned_module**
 
 - Engine: A kernel module without a valid signature was loaded since this start. Remove the driver or program that loads it, then restart.
-- Simple: A driver without a valid signature was loaded since the PC started. Think about what you installed lately that comes with its own driver. In Konsole, `grep -l E /sys/module/*/taint` names such a driver while it's loaded. Remove it, or the program that loads it. Then restart.
+- Simple: Find out which driver was loaded without a valid signature: think about what you installed lately that comes with its own driver. In Konsole, `grep -l E /sys/module/*/taint` names such a driver while it's loaded. Remove it, or the program that loads it. Then restart.
 
 **secureboot**
 
@@ -354,7 +354,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 **PREBOOT-DMA: This BIOS is missing a security fix** The maker lists this kind of board: a device in the PC could read and change memory before the system starts. Riot's Vanguard may ask for the update before VALORANT starts. Install the newest BIOS from your PC or board maker's support page. Then turn on the setting that the Advanced view names.
 
-**THIRD-PARTY-CA: This PC lets only Windows start with Secure Boot on** TGOS wouldn't start then. In the BIOS settings, look for "Allow Microsoft 3rd Party UEFI CA" or a similar name, and turn it on.
+**THIRD-PARTY-CA: This PC lets only Windows start with Secure Boot on** With that setting, TGOS wouldn't start. In the BIOS settings, look for "Allow Microsoft 3rd Party UEFI CA" or a similar name, and turn it on.
 
 **UEFI-CA-2023: A newer Secure Boot certificate is missing** TGOS starts today. A future version may not start on this PC while Secure Boot is on. Windows Update brings it on most PCs that also run Windows. In TGOS, run `fwupdmgr refresh` and then `fwupdmgr update` in Konsole. If that finds nothing, there's no update for this PC yet. A newer BIOS can bring it too.
 
@@ -372,9 +372,9 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 - general: General mode
 
-- protected: Your PC starts in Protected Gaming Mode then, the mode for games that check its security.
+- protected: Your PC will start in Protected Gaming Mode, the mode for games that check its security.
 
-- general: General mode is for working on the system itself. Games that check your PC's security may refuse to start in it. It only lasts until the next restart: that one goes back to Protected Gaming Mode.
+- general: General mode is for working on the system itself. Games that check your PC's security may refuse to start in it. It only lasts until the next restart, which takes you back to Protected Gaming Mode.
 
 - general: It's off: this is General mode.
 
@@ -382,7 +382,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 - verified: Played on TGOS
 
-- open: Open to Linux, not tried yet
+- open: Open to Linux, not tried by TGOS
 
 - pending: Not on Linux yet
 
@@ -392,7 +392,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 - verified: A whole match was played and recorded on a TGOS PC.
 
-- open: The publisher lets you play it on Linux, but TGOS has no record of a whole match yet.
+- open: The publisher has opened a way to play it on Linux, but TGOS has no record of a whole match yet.
 
 - pending: The anti-cheat could run on Linux, but the publisher hasn't turned it on, or only for Valve's SteamOS. Play these on Windows.
 

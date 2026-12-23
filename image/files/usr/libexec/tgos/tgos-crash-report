@@ -512,14 +512,14 @@ REASONS = {"null_pointer": "A part of the kernel used an address that points to 
            "oops": "The kernel found an error in itself.", "fatal_exception": "The kernel hit an error that it couldn't recover from.",
            "other": "The saved log doesn't say why in a form that TGOS knows."}
 HARDWARE_HELP = ("The cause is usually hardware: an overclock or undervolt, a memory profile (XMP or EXPO), heat, the power supply or a failing part. "
-                 "Switch overclocks off first.")
-SOFTWARE_HELP = ("One crash needs nothing from you. If it happens again and began with an update, the page Updates says whether this PC can go back. If not, look at "
+                 "Turn off any overclock first.")
+SOFTWARE_HELP = ("After a single crash, you don't need to do anything. If it happens again and began with an update, the Updates page says whether this PC can go back. If not, look at "
                  "heat and overclocking first, including memory profiles (XMP or EXPO).")
 
 
 def on_the_clock(when: float) -> str:
     t = dt.datetime.fromtimestamp(when)
-    return f"{t.day} {'January February March April May June July August September October November December'.split()[t.month - 1]} at {t:%H:%M}"
+    return f"{'January February March April May June July August September October November December'.split()[t.month - 1]} {t.day} at {t:%H:%M}"
 
 
 def utc(when: float) -> str:
@@ -557,7 +557,7 @@ def crash_report(f: dict, when: float, crashed: dict, last_restart: bool) -> dic
         summary = "The core of the system (the kernel) stopped with an error. Anything that wasn't saved is lost."
     elif state == "open":
         title = "This PC stopped without being shut down"
-        summary = "Before that, the system reported an internal error. TGOS can't tell whether the two belong together."
+        summary = "Before that, the system reported an internal error. TGOS can't tell whether the two are related."
     else:
         title = "The system reported an internal error"
         summary = "The core of the system (the kernel) reported an error in itself." + (
@@ -578,8 +578,8 @@ def crash_report(f: dict, when: float, crashed: dict, last_restart: bool) -> dic
         todo = [HARDWARE_HELP if f["reason"] == "machine_check" else SOFTWARE_HELP,
                 "An update that was waiting for a restart may not have been installed. The daily update, if it's on, loads it again."]
     else:
-        todo = ["One such error needs nothing from you. If the PC didn't switch itself off at that time, this can be why." if late else
-                "Nothing needs to be done. If games or the picture misbehaved at that time, this can be why."]
+        todo = ["After a single error like this, you don't need to do anything. If the PC didn't turn itself off at that time, this can be why." if late else
+                "You don't need to do anything. If games or the picture acted up at that time, this can be why."]
     if last_restart and f["reason"] != "machine_check":      # after a hardware error the kernel restarts the PC in any case
         todo.append("This PC had stopped several times in a row without a normal shutdown by then. TGOS then doesn't restart the PC after a crash, until a "
                     "normal shutdown or restart.")

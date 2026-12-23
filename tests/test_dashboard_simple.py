@@ -188,7 +188,7 @@ def hides_nothing(m) -> S.SimpleView:
     # nobody is told which mode this was while the record that names it is not proven
     pm = by.get("PM-1")
     if pm is not None and pm.status == "unknown" and pm.evidence.get("mode") != "general":
-        assert "did not start in" not in everything(v) and (not v.parts or v.parts[-1].text in ("TGOS can't tell whether it's on.", "It couldn't be checked: see above.", "It needs your attention: see above."))
+        assert "didn't start in" not in everything(v) and (not v.parts or v.parts[-1].text in ("TGOS can't tell whether it's on.", "It couldn't be checked: see above.", "It needs your attention: see above."))
     if v.title.count("General mode") and v.parts:                   # and the page does not contradict itself
         assert v.parts[-1].look != "pass" and v.parts[-1].text in ("It's off: this is General mode.", "It needs your attention: see above.", "It couldn't be checked: see above.")
     # 2. no advice is cut
@@ -351,9 +351,14 @@ def test_general_mode_does_not_hide_what_a_restart_would_not_help(cases):
     """The restart into Protected Gaming Mode takes the added option and the driver along: without a line of its own the next result would be a surprise."""
     v = S.build(model(cases["General mode, with a tweak for games"]))
     x, = v.attention
-    assert x.code == "K-6" and "--delete=mitigations=off" in x.do and "1 thing needs your attention: see below. Then restart into Protected Gaming Mode" in v.text
+    assert x.code == "K-6" and "--delete=mitigations=off" in x.do and "1 thing needs your attention: see below. Fix that, then restart into Protected Gaming Mode" in v.text
     x, = S.build(model(cases["General mode, with an unsigned driver"])).attention
     assert (x.code, x.title) == ("K-2", "A driver without a valid signature was loaded") and "`grep -l E /sys/module/*/taint`" in x.do
+
+
+def test_general_mode_with_nothing_measured_as_off(cases):
+    v = hides_nothing(model(judged(cases["General mode"], {"K-3": "pass", "K-4": "pass", "IO-1": "pass"})))
+    assert v.text.startswith("It doesn't meet the security requirements: some protection is off in this mode, ")
 
 
 def test_a_key_is_named_before_somebody_deletes_one(cases):
@@ -556,7 +561,7 @@ def test_a_remote_check_is_named_only_when_one_is_set_up(cases):
     assert "remote check" not in everything(S.build(model(cases["met"])))
     v = S.build(model(cases["met"], config=AttestationConfig(present=True, verifier_url="https://v.example", verifier_public_key="A" * 43 + "="), attest_run={"ok": False, "error": "no route"}))
     said, = [x for x in v.notes if x.title == "The remote check of this PC"]
-    assert "no route" in said.text and "page Attestation" in said.text and v.look == "pass"
+    assert "no route" in said.text and "Attestation page" in said.text and v.look == "pass"
     m = model(cases["met"], config=AttestationConfig(present=True, verifier_url="https://v.example", verifier_public_key="A" * 43 + "="), attest_run={"ok": False, "error": "no route"})
     for m.attestation.status, m.attestation.headline in (("fail", "REFUSED"), ("pass", "MET"), ("warn", "OLD")):      # its own sign and words, whatever they are
         said, = [x for x in S.build(m).notes if x.title == "The remote check of this PC"]
@@ -609,19 +614,21 @@ def test_the_reason_comes_from_how_the_command_ended():
 
 # --- how it is said ---------------------------------------------------------------------------------------------------------------------------
 
-STIFF = re.compile(r"\b(?:is|are|was|were|does|do|did|has|have|had|could|would|should|will) not\b|\bcannot\b|\b(?:it|that|there|what|here|who) is\b(?![,;.])|\b(?:you|they|we) are\b(?![,;.])", re.I)
+STIFF = re.compile(r"\b(?:is|are|was|were|does|do|did|has|have|had|could|would|should|will) not\b|\bcannot\b|\b(?:it|that|there|what|here|who) is\b(?![,;.:?!)]|$)|\b(?:you|they|we) are\b(?![,;.:?!)]|$)", re.I)
 # What stays: the words of the policy engine and of other programs, which are looked for or quoted as they are, and an "is" that nobody would shorten.
 WORDS_OF_OTHERS = {*S.SENTENCES, *(rx.pattern for rx, _to in S.PATTERNS), S.NOT_OUT_YET, "Wine, Proton, and Steam Deck are not supported by this application!"}
 NOT_SHORTENED = re.compile(r"\b(?:because|cause|nothing|version) of it is\b|\bWhat caused it is\b|\bwhether this PC meets it is\b")
-# None: the whole module. Of app.py only what draws the simple view and asks the questions of both views.
+# None: the whole module. Of app.py only what draws the simple view and asks the questions of both views. The page Updates also draws the words of tgos-failed-updates: tests/test_failed_updates.py.
+CRASHES = "../../image/files/usr/libexec/tgos/tgos-crash-report"
 SAID_BY = {"dashboard/simple.py": None, "dashboard/plain.py": None, "dashboard/updates.py": None, "dashboard/notice.py": None, "whygame.py": None, "graphics.py": None, "games.py": None, "problems.py": None,
-           "dashboard/app.py": ("build_simple_overview", "build_simple_games", "build_updates", "build_problems", "render_page", "on_game_notices", "on_back", "on_restart", "_restart")}
+           "dashboard/app.py": ("build_simple_overview", "build_simple_games", "build_updates", "build_problems", "render_page", "on_game_notices", "on_back", "on_restart", "_restart", "on_view", "read_updates", "on_refresh", "_run_mode"),
+           "dashboard/sources.py": ("read_library_in_time",), CRASHES: ("REASONS", "HARDWARE_HELP", "SOFTWARE_HELP", "crash_report", "unclean_end")}
 
 
 def said_in(path: Path, only) -> list[tuple[int, str]]:
     """The texts of a module, without its notes for programmers. Neighbouring literals are one text, so that "it " "is" is seen too."""
     tree = ast.parse(path.read_text(encoding="utf-8"))
-    parts = [tree] if only is None else [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name in only]
+    parts = [tree] if only is None else [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name in only or isinstance(n, ast.Assign) and ast.unparse(n.targets[0]) in only]
     assert only is None or len(parts) == len(only), path
     notes = {id(n.body[0].value) for p in parts for n in ast.walk(p) if isinstance(n, (ast.Module, ast.ClassDef, ast.FunctionDef)) and isinstance(n.body[0], ast.Expr)}
     unseen = {id(a) for p in parts for n in ast.walk(p) if isinstance(n, ast.Raise) or isinstance(n, ast.Call) and (ast.unparse(n.func).startswith("re.") or "sys.stderr" in ast.unparse(n))
@@ -647,16 +654,27 @@ def test_a_player_is_talked_to_in_everyday_language(name):
         for theirs in WORDS_OF_OTHERS:
             text = text.replace(theirs, "")
         stiff += [f"{name}:{number}: {m[0]!r} in {text[max(0, m.start() - 40):m.end() + 40]!r}" for m in STIFF.finditer(NOT_SHORTENED.sub("", text))]
-    assert not stiff, "say it's, isn't, can't, ...:\n" + "\n".join(stiff)
+    assert not stiff, "say it's, isn't, can't, ... (a phrase that nobody shortens goes into NOT_SHORTENED):\n" + "\n".join(stiff)
 
 
-@pytest.mark.parametrize("name", [n for n in CASES if n not in IN_TECHNICAL_WORDS])
+@pytest.mark.parametrize("name", CASES)
 def test_the_top_of_the_page_is_short(cases, name):
     """The top says how it stands and what it means for games, in a few short sentences. Which checks count, and whose they are, is told by the Advanced view and "About"."""
-    v = S.build(model(cases[name]))
-    assert 1 <= len(re.findall(r"[.?!](?= |$)", v.text)) <= 4 and len(v.text) <= 260, v.text
+    for age in (4000, 20):
+        v = S.build(model(cases[name], age=age))
+        assert 1 <= len(re.findall(r"[.?!](?= |$)", v.text)) <= 4 and len(v.text) <= 260, v.text
+        assert not re.search("Epic|Easy Anti-Cheat|Advanced|page|TGOS(?! sees signs)", v.text), v.text
     if v.look == "pass":
-        assert v.text.startswith(f"It passed all 15 security checks. {S.MEANS}") and S.MEANS.count(".") == 1, v.text
+        assert v.text.startswith(f"It passed all 15 security checks that count. {S.MEANS}") and S.MEANS.count(".") == 1, v.text
+
+
+def test_the_gap_of_the_boot_loader_is_told_in_three_sentences(cases):
+    """What it is, who could use it, and what to do. The Advanced view keeps the rest (plain.py)."""
+    m = model(cases["met"])
+    long = {r.plain for g in m.groups for r in g.rows if r.id == "SB-5"}.pop()
+    assert "This is a real gap: someone who already controls this PC" in long and long.endswith("the details say what to check next.")
+    note, = [n.said for n in S.build(m).notes if n.code == "SB-5"]
+    assert ". Someone who already controls this PC" in note and note.endswith("noticing. What to do: install TGOS updates when they come out."), note
 
 
 # --- the games --------------------------------------------------------------------------------------------------------------------------------
@@ -665,9 +683,9 @@ GAMES = REPO / "data/games/games.yaml"
 
 
 @pytest.mark.parametrize("name, age, sentence", [
-    ("met", 20, ""), ("General mode", 20, "Right now this PC doesn't meet it: see the page Overview."), ("Secure Boot is off", 4000, "At the last check, this PC didn't meet it: see the page Overview."),
+    ("met", 20, ""), ("General mode", 20, "Right now this PC doesn't meet it: see the Overview page."), ("Secure Boot is off", 4000, "At the last check, this PC didn't meet it: see the Overview page."),
     ("no marker of TGOS", 20, "This PC isn't in Protected Gaming Mode"), ("the record doesn't match the security chip", 20, "Right now this PC doesn't meet it"),
-    ("one check gave no answer", 20, "Whether this PC meets it isn't known right now: see the page Overview."), ("a virtual machine", 20, "This is a virtual machine, which its anti-cheat may refuse.")])
+    ("one check gave no answer", 20, "Whether this PC meets it isn't known right now: see the Overview page."), ("a virtual machine", 20, "This is a virtual machine, which its anti-cheat may refuse.")])
 def test_the_page_games(cases, name, age, sentence):
     m = model(cases[name], age=age, games=load_games(str(GAMES))[0], games_path="games.yaml")
     v = S.build(m)
@@ -686,11 +704,11 @@ def test_the_page_games(cases, name, age, sentence):
         assert (x.title == f"{gm.title}: {G.STEAMOS_ONLY}") == (gm.advice_headline == G.STEAMOS_ONLY), x.title
         assert S.game_headline(gm) == (G.STEAMOS_ONLY if gm.advice_headline == G.STEAMOS_ONLY else S.HEADLINES[gm.advice_kind])
         assert not re.search("ujust|`|tgos status|page Games|platform check", x.text), x.text
-        assert name != "met" or "not meet" not in x.text
+        assert name != "met" or "n't meet" not in x.text
     assert asks                                                                                                      # Fortnite, at the least
     assert any(gm.advice_headline == G.STEAMOS_ONLY for gm in m.games.items) and "or only for Valve's SteamOS" in S.KINDS["pending"]
     assert ("This PC isn't in Protected Gaming Mode" in everything_of(found)) == (name == "no marker of TGOS")
-    assert ("At the last check, " in everything_of(found)) == bool(v.old) and ("the button is on the page Overview" in everything_of(found)) == (v.button == "protected")
+    assert ("At the last check, " in everything_of(found)) == bool(v.old) and ("the button is on the Overview page" in everything_of(found)) == (v.button == "protected")
 
 
 def everything_of(found) -> str:
@@ -704,8 +722,8 @@ def test_the_commands_in_an_advice_about_a_game_are_the_ones_that_are_replaced()
             text = G.advice({**e, "status": status}, mode).text
             for button in ("protected", "refresh", ""):
                 said = S.game_advice(text, button)
-                assert "ujust" in text and "ujust" not in said and "the page Overview" in said
-                # a restart is promised only where the page Overview offers it
+                assert "ujust" in text and "ujust" not in said and "the Overview page" in said
+                # a restart is promised only where the Overview page offers it
                 assert ("restart into Protected Gaming Mode" in said) == (button == "protected" and mode != "protected")
 
 

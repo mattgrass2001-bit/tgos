@@ -1,4 +1,4 @@
-"""The graphics card stopped answering: what the kernel's log says about it, and what a player is told (E-580, D-291).
+"""The graphics card stopped responding: what the kernel's log says about it, and what a player is told (E-580, D-291).
 
 When a card hangs, the kernel's driver notices it, restarts a part of the card or all of it, and writes that into the kernel's log. The desktop usually lives on;
 the game loses its picture, and ends or stands still. Without this module TGOS called that an ordinary crash, or said that it does not know why the game ended.
@@ -99,7 +99,7 @@ class Row:
 
 @dataclass
 class Stop:
-    """One time that a graphics card stopped answering, from the driver's first line about it to its last."""
+    """One time that a graphics card stopped responding, from the driver's first line about it to its last."""
     at: float
     last: float                                              # its last line but those about the screen
     driver: str                                              # amdgpu | i915 | xe | nvidia
@@ -193,7 +193,7 @@ def meaning(text: str) -> tuple[str, str, set[str]] | None:
 
 
 def begins(text: str) -> bool:
-    """Does this line say that a card has stopped answering?"""
+    """Does this line say that a card has stopped responding?"""
     what = meaning(text)
     return what is not None and "begin" in what[2]
 
@@ -315,11 +315,11 @@ class NewLines:
 
 def did(s: Stop, had: bool = False) -> str:
     """What happened to the card. `had`: before something else."""
-    return f"{'had ' if had else ''}{'reported an error' if s.only_error else 'stopped answering'}"
+    return f"{'had ' if had else ''}{'reported an error' if s.only_error else 'stopped responding'}"
 
 
 def how(s: Stop) -> str:
-    """What the driver did about it: goes on after "stopped answering, and "."""
+    """What the driver did about it: goes on after "stopped responding, and "."""
     if s.state == "failed":
         return "the driver couldn't restart it"
     if s.itself and s.fine:
@@ -333,10 +333,10 @@ def how(s: Stop) -> str:
 
 def effect(s: Stop) -> str:
     if s.itself and s.fine:
-        return "A program can have lost its picture before that, and most games end or stand still then."
+        return "A program can have lost its picture before that, and most games close or freeze then."
     who = ("Every open program loses its picture then" if s.all else "Every open program can lose its picture then" if not s.fine else
            f"The program whose work was stopped loses its picture then{', other programs can too' if s.card else ''}")
-    return f"{who}, and most games end or stand still."
+    return f"{who}, and most games close or freeze."
 
 
 def seen(s: Stop, of_game: bool = False) -> list[str]:
@@ -354,10 +354,10 @@ def seen(s: Stop, of_game: bool = False) -> list[str]:
     return out
 
 
-AFTER_THAT = "Once in a while this happens on any system, and nothing needs repair."
+AFTER_THAT = "This can happen once in a while on any system, and you don't need to fix anything."
 AGAIN = ("If it happens again and again: undo any overclock or undervolt of the graphics card and any memory profile (XMP or EXPO), and look at the card's temperature. In the game, try it without ray tracing "
          "and without frame generation.")
-AFTER_AN_UPDATE = "If it began with an update of TGOS, the page Updates of the TGOS Security Dashboard says whether this PC can go back."
+AFTER_AN_UPDATE = "If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back."
 ONCE = f"{KEYS}, once, and wait two minutes: the PC should close everything and restart."      # not twice: the second press restarts at once (D-290)
 OR_ELSE = "Pressed again, the keys restart it at once, and what's not saved is lost. If they do nothing, hold the power button."
 RESTART = f"Restart the PC before you play again. If the screen stays black, {ONCE} {OR_ELSE}"
@@ -387,10 +387,10 @@ def certain(s: Stop) -> str:
 
 def in_the_game(s: Stop, name: str) -> Problem:
     """The card stopped while a game ran, and the game has not ended."""
-    todo = ([f"If the picture of {name} stands still, close the game (Alt and F4) and start it again. If it doesn't close, press Stop in Steam, or say yes if the system asks whether to end it. "
-             "The same holds for Steam and for any other program that stands still or has closed.", AFTER_THAT] if s.fine else ["Save what you can in other programs."])
+    todo = ([f"If {name} is frozen, close it with Alt+F4 and start it again. If it doesn't close, press Stop in Steam, or say yes if the system asks whether to end it. "
+             "The same goes for Steam and any other program that froze or closed.", AFTER_THAT] if s.fine else ["Save what you can in other programs."])
     return _report(s, f"The graphics card {did(s)}", f"That was at {clock(s.at)}, while {name} was running, and {how(s)}. " + (
-        "If the game's picture stands still, close it with Alt and F4 and start it again." if s.fine else "Save what you can, and restart the PC."),
+        "If the game is frozen, close it with Alt+F4 and start it again." if s.fine else "Save what you can, and restart the PC."),
         [f"The graphics card {did(s)} while {name} was running, and {how(s)}. {effect(s)}", certain(s)], [*todo, *advice(s)])
 
 
@@ -398,17 +398,17 @@ def at_the_login(s: Stop, same_start: bool) -> Problem:
     """The card stopped, and soon after that the desktop (`same_start`) or the PC's whole start had ended."""
     t = time.localtime(s.at)
     from .dashboard.notice import MONTHS
-    at = f"At {clock(s.at)}" if same_start else f"On {t.tm_mday} {MONTHS[t.tm_mon - 1]} at {clock(s.at)}"
+    at = f"At {clock(s.at)}" if same_start else f"On {MONTHS[t.tm_mon - 1]} {t.tm_mday} at {clock(s.at)}"
     whose = ["The driver named the program whose work it stopped. Its name isn't in this report, because the program can have been another person's. The kernel's log has it."] if s.named else []
     s = replace(s, named=[])
     if same_start:
-        return _report(s, "The graphics card stopped answering before this login", f"{at} it stopped answering, and {how(s)}. The desktop and every open program can end because of that.",
-                       [f"{at} the graphics card stopped answering, and {how(s)}. {effect(s)}",
+        return _report(s, "The graphics card stopped responding before this login", f"{at} it stopped responding, and {how(s)}. The desktop and every open program can end because of that.",
+                       [f"{at} the graphics card stopped responding, and {how(s)}. {effect(s)}",
                         "The desktop needs the card too. If it can't go on after that, it ends, and the login screen comes back.", *whose, certain(s)],
                        [*([AFTER_THAT] if s.fine else []), *advice(s)])
-    return _report(s, "The graphics card stopped answering before the PC was restarted",
-                   f"{at} it stopped answering, and {how(s)}. Soon after that the PC was restarted or switched off. If the screen was black then, next time {ONCE}",
-                   [f"{at} the graphics card stopped answering, and {how(s)}. Soon after that the PC was restarted or switched off.",
+    return _report(s, "The graphics card stopped responding before the PC was restarted",
+                   f"{at} it stopped responding, and {how(s)}. Soon after that the PC was restarted or switched off. If the screen was black then, next time {ONCE}",
+                   [f"{at} the graphics card stopped responding, and {how(s)}. Soon after that the PC was restarted or switched off.",
                     "After such a stop the screen can stay black although the rest of the PC still works. The start after it begins afresh, so nothing of it is left.", *whose, certain(s)],
                    [f"If the screen was black then, next time {ONCE} {OR_ELSE}", AGAIN, AFTER_AN_UPDATE])
 

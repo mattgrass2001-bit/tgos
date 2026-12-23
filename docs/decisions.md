@@ -8048,12 +8048,13 @@ does (2026-12-22)**
 - **Context:** the first pictures of the simple view ([D-325](#d-325)) had a paragraph of four sentences under the headline: how many checks count, who published them, that three more are TGOS's own, whose result this is, and which page
   says more. A player needs none of that to know how it stands. And sentences such as "It is on." are correct, but nobody talks like that.
 - **Decision:**
-  1. The top of the page says how it stands and what that means for games, in at most four short sentences and 260 characters. When all is well: "It passed all 15 security checks. Whether a game lets you play is still up to its publisher."
+  1. The top of the page says how it stands and what that means for games, in at most four short sentences and 260 characters. When all is well: "It passed all 15 security checks that count. Whether a game lets you play is still up to its publisher."
      Where the checks come from, and that the result is TGOS's own, is in the Advanced view and in "About".
   2. What holds for every line of a list is said once, in its heading. Under "Good to know" that is: nothing here changes the result, what there is to do is said, and the details are in the Advanced view.
   3. Everything that the program itself says to a player uses the short forms ("it's", "isn't", "can't") and everyday words: the four pages of the simple view, the questions and the notices, `tgos why` and `tgos games`, the reports about crashes.
      A test reads the texts in the code and names each long form.
-- **What does not change:** what is said. No problem, no command, no warning and no "likely, not proven" went away, and the page is as strict as before (the tests of D-325). Words of the policy engine and of other programs stay as they
+  4. A technical name is left out where a plain one says the same. The notice at the login names "Secure Boot and the memory protection IOMMU", not "SB-1 (UEFI Secure Boot enabled), IO-1 (IOMMU enabled and strict (DMA protection))".
+- **What does not change:** what is said about this PC. No problem, no command, no warning and no "likely, not proven" went away, and the page is as strict as before (the tests of D-325). Words of the policy engine and of other programs stay as they
   are where they are searched for or quoted. `tgos status` and the Advanced view keep their exact language. The documents do too.
 - **Rejected:** a program that shortens every text when it is drawn (it would also change quoted words). Short forms in the policy engine's own texts (other programs, the lab and the evidence compare them).
 - **Evidence:** E-631, [record](../evidence/simple-dashboard/README.md), `tests/test_dashboard_simple.py`.

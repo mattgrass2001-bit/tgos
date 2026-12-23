@@ -516,7 +516,7 @@ def test_when_the_time_is_over_the_rest_is_named_and_what_was_read_counts(tmp_pa
     monkeypatch.setattr(L.time, "monotonic", lambda: clock[0])
     monkeypatch.setattr(L, "read_prefix", lambda r, root: (clock.__setitem__(0, clock[0] + 1), r.tick()))
     lib = read(tmp_path, seconds=1.5)
-    assert [o.id for o in lib.others] == ["Fortnite"] and "2 of 3 Wine prefixes were not read" in lib.problems[-1]
+    assert [o.id for o in lib.others] == ["Fortnite"] and "2 of 3 Wine prefixes weren't read" in lib.problems[-1]
     monkeypatch.setattr(L, "read_lutris", lambda r: (clock.__setitem__(0, clock[0] + 5), r.tick()))
     lib = read(tmp_path, seconds=1.5)
     assert [o.id for o in lib.others] == ["Fortnite"] and "read: Lutris, Faugus Launcher, GOG, itch, Bottles, Steam's shortcuts, Wine prefixes" in lib.problems[-1]
@@ -869,7 +869,7 @@ def test_s1_whatever_goes_wrong_in_one_launcher_the_others_are_read(tmp_path, mo
     at = 0
     monkeypatch.setattr(L, "read_all", broken)
     lib, note = S.read_library_in_time(str(tmp_path), seconds=30)
-    assert [a.name for a in lib.apps] == ["ELDEN RING"] and note.startswith("Only Steam's games are shown: the lists of the other launchers could not be read: KeyError") and str(tmp_path) not in note
+    assert [a.name for a in lib.apps] == ["ELDEN RING"] and note.startswith("Only Steam's games are shown: the lists of the other launchers couldn't be read: KeyError") and str(tmp_path) not in note
 
 
 def test_s2_a_long_path_that_leads_nowhere_costs_no_time(tmp_path):
@@ -932,7 +932,7 @@ def test_s5_without_steam_a_slow_launcher_does_not_mean_that_there_are_no_games(
     monkeypatch.setattr(L, "read_all", lambda *a: gate.wait(60))
     lib, note = S.read_library_in_time(str(tmp_path), seconds=0.2)
     gate.set()
-    assert lib is None and "were not read" in note
+    assert lib is None and "weren't read" in note
 
 
 def test_s6_the_clock_is_looked_at_while_epics_titles_are_read(tmp_path):

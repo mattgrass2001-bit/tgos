@@ -58,7 +58,7 @@ def say(pc, version="0.1.10", now=NOW, stopped=False):
 def test_a_panic(pc):
     crash(pc)
     assert say(pc) == ("This PC crashed and had to restart",
-                       "The core of the system (the kernel) stopped with an error on 22 December at 15:37. Anything that wasn't saved is lost. Click to see the report.")
+                       "The core of the system (the kernel) stopped with an error on December 22 at 15:37. Anything that wasn't saved is lost. Click to see the report.")
     n, report = notice.crash_notice_for(found(pc), "0.1.10", NOW)
     assert n.page == "problems" and n.on_screen == notice.STAYS and report == "system-crash-20261222T213754Z"
 
@@ -66,7 +66,7 @@ def test_a_panic(pc):
 def test_an_error_and_then_no_shutdown(pc):
     crash(pc, *NULL, kind="Oops")
     assert say(pc) == ("This PC stopped without being shut down",
-                       "Before that, on 22 December at 15:37, the system reported an internal error. TGOS can't tell whether the two belong together. Click to see the report.")
+                       "Before that, on December 22 at 15:37, the system reported an internal error. TGOS can't tell whether the two are related. Click to see the report.")
 
 
 def test_crashes_of_one_version_are_counted_and_name_the_way_back(pc):
@@ -75,8 +75,8 @@ def test_crashes_of_one_version_are_counted_and_name_the_way_back(pc):
     crash(pc, at=2 * DAY, version="0.1.9")
     crash(pc, at=3 * DAY)
     title, body = say(pc, now=NOW + 3 * DAY)
-    assert title == "This PC has crashed 3 times since 22 December"
-    assert body.startswith("Each time TGOS 0.1.10 was running. If this began with that version, the page Updates says whether this PC can go back.")
+    assert title == "This PC has crashed 3 times since December 22"
+    assert body.startswith("Each time TGOS 0.1.10 was running. If this began with that version, the Updates page says whether this PC can go back.")
     assert say(pc, version="0.1.11", now=NOW + 3 * DAY)[0] == "This PC crashed and had to restart"        # another version runs now: no word about going back
 
 
@@ -85,7 +85,7 @@ def test_only_crashes_of_the_running_version_are_counted_and_none_of_a_shutdown(
     crash(pc, at=DAY)
     crash(pc, at=2 * DAY, state="stopping")
     crash(pc, at=3 * DAY)
-    assert say(pc, now=NOW + 3 * DAY)[0] == "This PC has crashed 3 times since 22 December"
+    assert say(pc, now=NOW + 3 * DAY)[0] == "This PC has crashed 3 times since December 22"
     crash(pc, at=4 * DAY, version="0.1.9")
     assert say(pc, now=NOW + 4 * DAY)[0] == "This PC crashed and had to restart"
 
@@ -94,7 +94,7 @@ def test_a_hardware_error_wins_over_the_count(pc):
     crash(pc)
     crash(pc, *HARDWARE, at=DAY)
     title, body = say(pc, now=NOW + DAY)
-    assert title == "The processor reported a hardware error" and "Switch overclocks off first." in body and "23 December at 15:37" in body and "Updates" not in body
+    assert title == "The processor reported a hardware error" and "Turn off any overclock first." in body and "December 23 at 15:37" in body and "Updates" not in body
 
 
 def test_an_error_that_stopped_nothing_is_not_counted_as_a_crash(pc):
@@ -102,7 +102,7 @@ def test_an_error_that_stopped_nothing_is_not_counted_as_a_crash(pc):
     crash(pc, *NULL, kind="Oops", at=DAY)
     assert say(pc, now=NOW + DAY)[0] == "This PC stopped without being shut down"
     crash(pc, at=2 * DAY)
-    assert say(pc, now=NOW + 2 * DAY)[0] == "This PC has crashed 2 times since 22 December"
+    assert say(pc, now=NOW + 2 * DAY)[0] == "This PC has crashed 2 times since December 22"
 
 
 def test_that_the_next_crash_stops_the_pc_is_said_only_while_it_is_so(pc):
@@ -176,7 +176,7 @@ def test_the_whole_way_from_the_reports_to_the_words(pc, tmp_path, monkeypatch, 
     crash(pc, at=DAY, version="0.1.11")
     crash(pc, at=2 * DAY, version="0.1.11")
     notice.crash_main(tmp_path, {}, now=lambda: pc.clock, show=lambda n, **k: sent.append(n) or True)
-    assert sent[1].title == "This PC has crashed 2 times since 23 December" and "TGOS 0.1.11 was running" in sent[1].body
+    assert sent[1].title == "This PC has crashed 2 times since December 23" and "TGOS 0.1.11 was running" in sent[1].body
     # and the program with which lab/edge-cases.py asks for the words on a whole PC
     of_the_lab = re.search(r'^WHAT_THE_NOTICE_SAYS = """(.+?)^"""', (REPO / "lab/edge-cases.py").read_text(encoding="utf-8"), re.M | re.S)[1]
     monkeypatch.setattr(notice, "crash_main", lambda home, env, show, real=notice.crash_main: real(home, env, now=lambda: pc.clock, show=show))

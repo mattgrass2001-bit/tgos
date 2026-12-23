@@ -484,7 +484,7 @@ def test_f5_a_library_that_blocks_does_not_hold_up_the_window(monkeypatch):
         raise ValueError("x" * 10000)
     monkeypatch.setattr(G, "read_library", boom)
     lib, note = sources.read_library_in_time("/nowhere")
-    assert lib is None and note.startswith("Your game libraries could not be read: ValueError: xxx") and len(note) < 400
+    assert lib is None and note.startswith("Your game libraries couldn't be read: ValueError: xxx") and len(note) < 400
 
 
 def test_f6_advice_says_only_what_the_list_says():
@@ -494,7 +494,8 @@ def test_f6_advice_says_only_what_the_list_says():
     finals = G.advice(by["the-finals"], "protected").text
     assert "Denuvo" not in finals
     assert "missing or disagree" in G.advice(entry(status="not_tested")).text
-    assert "isn't in Protected Gaming Mode" in G.advice(by["fortnite"], "unmarked").text
+    for mode, says in (("unmarked", "isn't in Protected Gaming Mode"), ("general", "is in General mode")):
+        assert f" This PC {says}, so the game may refuse to start: restart into Protected Gaming Mode first (" in G.advice(by["fortnite"], mode).text
     verified = [entry("a", status="fully_verified"), entry("b")]
     assert G.promise_note(verified) == G.NOT_A_PROMISE and G.NO_MATCH_YET in G.promise_note([entry("b")])
     assert G.ANTI_CHEAT_NAMES["kss"] == "Krafton Security Services"

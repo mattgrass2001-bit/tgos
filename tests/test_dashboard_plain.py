@@ -58,7 +58,7 @@ def test_a_check_that_no_pc_can_pass_yet_does_not_look_failed(cid, status):
 def test_files_without_their_seal_are_a_note():
     m = model(check("K-11", "fail", {"only_unproven": False, "only_unsealed": True}))
     r = row(m, "K-11")
-    assert (r.shown, r.shown_label) == ("warn", "NOTE") and "sealed yet" in r.plain and group(m, "K-11").status == "warn"
+    assert (r.shown, r.shown_label) == ("warn", "NOTE") and "weren't sealed yet" in r.plain and group(m, "K-11").status == "warn"
 
 
 @pytest.mark.parametrize("evidence", [{}, {"only_unproven": False}, {"only_unproven": "true"}, {"only_unproven": 1}, {"only_unsealed": "yes"}, None, [], "x"])
@@ -111,7 +111,7 @@ def test_another_problem_beside_the_missing_mark_keeps_the_failure(kw, words):
 def test_the_boot_loaders_gap_stays_visible_as_a_note():
     m = model(check("SB-5", "warn"))
     r = row(m, "SB-5")
-    assert (r.shown, r.shown_label) == ("warn", "NOTE") and "real gap" in r.plain and "install TGOS's updates" in r.plain
+    assert (r.shown, r.shown_label) == ("warn", "NOTE") and "real gap" in r.plain and "install TGOS updates" in r.plain
     assert group(m, "SB-5").status == "warn" and "SB-5" in {p.id for p in m.problems}
 
 

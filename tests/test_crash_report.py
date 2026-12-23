@@ -446,7 +446,7 @@ def test_the_last_of_whole_errors_says_the_reason(pc):
     pc.collect()
     r = pc.report()
     assert r["crash"] == {"notice": False, "panic": False, "reason": "bad_address", "version": "0.1.10", "last_restart": False}
-    assert r["title"] == "The system reported an internal error" and "The PC went on running, and a shutdown began later." in r["summary"] and "Nothing needs to be done." in said(r)
+    assert r["title"] == "The system reported an internal error" and "The PC went on running, and a shutdown began later." in r["summary"] and "You don't need to do anything." in said(r)
 
 
 @pytest.mark.parametrize("line, reason", [
@@ -562,7 +562,7 @@ def test_a_machine_check_names_the_hardware(pc):
                      "0 Kernel panic - not syncing: Fatal machine check", FATAL[1]))
     pc.collect()
     r = pc.report()
-    assert r["title"] == "The processor reported a hardware error" and "Switch overclocks off first." in said(r) and "page Updates" not in said(r)
+    assert r["title"] == "The processor reported a hardware error" and "Turn off any overclock first." in said(r) and "Updates page" not in said(r)
     assert "Bank 5: bea0000000000108" in pc.text() and "2b0c1a2b3c4d5e6f" not in pc.text()
 
 
@@ -589,8 +589,8 @@ def test_an_error_during_the_shutdown_is_not_called_harmless(pc, stopped, late):
     pc.crashed(panic(*NULL, kind="Oops"))
     pc.collect()
     r = pc.report()
-    assert ("That was during a shutdown." in said(r) and "If the PC didn't switch itself off at that time, this can be why." in said(r)) is late
-    assert ("a shutdown began later" in said(r) and "Nothing needs to be done." in said(r)) is not late
+    assert ("That was during a shutdown." in said(r) and "If the PC didn't turn itself off at that time, this can be why." in said(r)) is late
+    assert ("a shutdown began later" in said(r) and "You don't need to do anything." in said(r)) is not late
 
 
 def test_a_crash_during_the_shutdown_says_so_and_gives_no_notice(pc):

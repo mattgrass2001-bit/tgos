@@ -96,7 +96,7 @@ def test_the_notice_about_a_crash_names_nobody_and_the_report_still_explains_it(
     assert say() == 0
     ((title, body, urgency),) = shown
     assert named(f"{title} {body}") == [] and urgency == ORDINARY                           # so it does not cover what is shared in full screen (D-251)
-    assert "22 December at 15:37" in body and ("The core of the system" in body or "hardware error" in title)            # the harmless reference: when, and what kind
+    assert "December 22 at 15:37" in body and ("The core of the system" in body or "hardware error" in title)            # the harmless reference: when, and what kind
     (report,), bad = P.read_folder(folder, os.geteuid(), by_root=True)
     assert bad == [] and named(P.as_text(report)) == []
     monkeypatch.setattr(P.read_all, "__defaults__", ({}, folder, os.geteuid()))
@@ -150,7 +150,7 @@ def every_notice(tmp_path, monkeypatch, shown) -> dict[str, tuple[str, str, int]
     return out
 
 
-REFERENCE = {"this PC doesn't meet the requirements": "SB-1", "the graphics card, in a game": "Reference Racer", "the graphics card, at the login": "stopped answering", "a game that closed": "Reference Racer",
+REFERENCE = {"this PC doesn't meet the requirements": "Secure Boot", "the graphics card, in a game": "Reference Racer", "the graphics card, at the login": "stopped responding", "a game that closed": "Reference Racer",
              "a disk that fails": "EXAMPLE HDD", "a disk with warning signs": "EXAMPLE SSD", "two copies of the system's disk": "/dev/sda", "a keyboard, after the unlocking": "Reference Keyboard 42"}
 
 

@@ -4976,7 +4976,7 @@ from tgos.dashboard import notice
 with tempfile.TemporaryDirectory() as home:
     notice.crash_main(pathlib.Path(home), {}, show=lambda what, **_: print(what.body) or True)
 """
-STAYS_OFF = "If it crashes again before a normal shutdown, it w"                      # "will not restart by itself" up to 0.1.10, "won't" since
+STAYS_OFF = re.compile(r"If it crashes again before a normal shutdown, it (?:won't|will not) restart by itself\.")          # "will not" up to 0.1.10
 CRASHED, HAD_TO_RESTART = "Kernel panic - not syncing: ", "This PC crashed and had to restart"
 NOT_SHUT_DOWN, WHILE_SHUTTING_DOWN = "This PC stopped without being shut down", "This PC crashed while it was shutting down"
 MOUSE, OPEN_THE_DASHBOARD = "-device qemu-xhci -device usb-tablet", (1170, 683)      # the notice's button in a picture of 1280x800 (seen on 2026-12-22)
@@ -5062,7 +5062,7 @@ def notice_of_a_crash(v: Edge, name: str, report: str) -> None:
 def words_of_the_notice(v: Edge, stays_off: bool) -> None:
     """What the notice's program would show somebody who logs in now and has not been told yet, by this PC's own files and settings; without a desktop."""
     said = v.out(f"base64 -d <<<{base64.b64encode(WHAT_THE_NOTICE_SAYS.encode()).decode()} | python3 -I -")
-    v.r.check("Each time TGOS " in said and (STAYS_OFF in said) is stays_off, f"the notice {'says' if stays_off else 'does not say'} that the next crash stops the PC: {said or 'nothing'}")
+    v.r.check("Each time TGOS " in said and bool(STAYS_OFF.search(said)) is stays_off, f"the notice {'says' if stays_off else 'does not say'} that the next crash stops the PC: {said or 'nothing'}")
 
 
 def click_on_the_notice(v: Edge, name: str) -> None:
@@ -5353,7 +5353,7 @@ def a_dead_screen_and_three_keys(v: Edge):
     v.out(f"systemd-run --user --quiet --unit=lab-notices dbus-monitor --session \"{NOTICES}\"")
     wait(10)
     drivers_lines(v, CARD_BACK, pid)
-    notice_of_the_card(v, "card-came-back", "now-*-steam-289070", "The graphics card stopped answering", 1)
+    notice_of_the_card(v, "card-came-back", "now-*-steam-289070", "The graphics card stopped responding", 1)
     wait(75)
     v.picture("card-came-back-a-minute-later")
     said = v.out("journalctl --user -b -o cat --no-pager -u lab-notices | grep -oE 'member=(Notify|CloseNotification|NotificationClosed)$' | sort | uniq -c | xargs")
@@ -5361,12 +5361,12 @@ def a_dead_screen_and_three_keys(v: Edge):
     v.out(f"systemctl --user stop lab-game-289070; d=$(date '+%F %T'); printf '%s\\n' \"[$d] AppID 289070 no longer tracking PID {pid}, exit code 1\" \"[$d] Remove 289070 from running list\" >>{STEAMS_LOG}")
     wait(15)
     said = v.out("tgos why")
-    v.r.check(": the graphics card had stopped answering" in said, f"tgos why, after the game has closed:\n{said}")
+    v.r.check(": the graphics card had stopped responding" in said, f"tgos why, after the game has closed:\n{said}")
 
     pid = steams_game(v, 730)
     wait(10)
     drivers_lines(v, CARD_GONE, pid)
-    notice_of_the_card(v, "card-is-gone", "now-*-steam-730", "The graphics card stopped answering", 2)
+    notice_of_the_card(v, "card-is-gone", "now-*-steam-730", "The graphics card stopped responding", 2)
     stopped = v.out("sync; pkill -STOP -x kwin_wayland; sleep 1; ps -o stat= -C kwin_wayland")
     v.r.check(stopped.startswith("T"), f"the desktop draws nothing more: {stopped}")
     v.qmp("system_powerdown")
@@ -5376,7 +5376,7 @@ def a_dead_screen_and_three_keys(v: Edge):
     since = time.time()
     keys(v, 7, *LEFT_KEYS)
     v.another_start(boot)
-    notice_of_the_card(v, "card-the-next-login", "login", "The graphics card stopped answering before the PC was restarted", 3)
+    notice_of_the_card(v, "card-the-next-login", "login", "The graphics card stopped responding before the PC was restarted", 3)
     ends = v.out("sudo journalctl -b -1 --no-pager -o cat | grep -E 'Reached target .*(Reboot|Shutdown)|systemd-shutdown|Journal stopped|tgos-crash-shutdown' | tail -8")
     v.r.check("Reached target" in ends, f"the three keys shut the PC down in order and restarted it, {time.time() - since:.0f} s until it was up again:\n{ends}")
     v.r.check(not crash_state(v, True, "after the keys")["reports"], "TGOS does not call it a crash")

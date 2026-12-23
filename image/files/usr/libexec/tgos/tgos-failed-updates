@@ -1781,11 +1781,11 @@ def plan(doc: dict, skipped: set[str]) -> dict | No:
         if third is not None:
             return No(f"Version {name(good)} is itself on this PC's list of versions that updates skip, so back does not go to it. Nothing "
                       f"changed. Start version {name(third)} from the boot menu and run `ujust tgos-updates back` there.",
-                      f"Updates skip {short(good)} on this PC too. To go back to {short(third)}, start that one from the boot menu "
+                      f"Updates skip {short(good)} on this PC. To go back to {short(third)}, start that one from the boot menu "
                       "and open this page there.")
         return No(f"Version {name(good)} is itself on this PC's list of versions that updates skip, so back does not go to it. Nothing "
                   "changed. Use `ujust tgos-updates hold` in the version you want to keep instead (see the guide, section 6).",
-                  f"Updates skip the older version, {short(good)}, on this PC too, so there's no good version to go back to.")
+                  f"Updates skip the older version, {short(good)}, on this PC, so there's no good version to go back to.")
     staged = loaded(deps)
     if staged is not None and digest(staged) == digest(good):
         return No(f"A change of {short(good)} is loaded for the next start (a kernel parameter, for example). Restart the computer first, "
@@ -1807,7 +1807,7 @@ def twin(deps: list[dict]) -> str:
     if me is None or first is me or digest(first) != digest(me) or loaded(deps) is not None:
         return ""
     return (f"The next start runs {short(first)} with other packages or kernel parameters than now. If the one that runs now works, "
-            f"`sudo {SELF} put-first` makes it the next start instead. Otherwise, if the other one does not start, the PC tries it four times at every restart "
+            f"`sudo {SELF} put-first` makes it the next start instead. Otherwise, if the other one doesn't start, the PC tries it four times at every restart "
             "before it comes back to this one.")
 
 
@@ -1868,7 +1868,7 @@ def follows(d: dict, source: dict) -> str:
                 return f"nothing newer: held on version {tag} of the {image} image (`ujust tgos-updates hold`){signed}"
             if channel == "dev" and tag == kinds.get("tag"):
                 return f"the developer builds of the {image} image, made before any test has run on them (`ujust tgos-updates dev`){signed}"
-    return (f"{at or 'no container image'}, which is not an address that TGOS publishes to; `ujust tgos-updates` brings the PC "
+    return (f"{at or 'no container image'}, which isn't an address that TGOS publishes to; `ujust tgos-updates` brings the PC "
             "back to the tested versions")
 
 
@@ -1916,7 +1916,7 @@ def what_failed(e: dict) -> str:
     when = str(e.get("failed_at") or "")[:10]
     why = (f"older than {short({'version': e.get('came_back_to')})}, which ran here when an update offered it" if e.get("by") == OLDER else
            "left with `ujust tgos-updates back`" if e.get("by") == "user" else
-           "did not finish starting here" if e.get("why") == "count" else "failed its start-up checks here")
+           "didn't finish starting here" if e.get("why") == "count" else "failed its start-up checks here")
     return f"{short(e) if e.get('version') else 'an unknown version'} ({e['digest'][7:19]}), {why}{' on ' + when if when else ''}"
 
 
@@ -1956,7 +1956,7 @@ def facts() -> dict:
         doc = status()
     except (OSError, subprocess.SubprocessError, ValueError) as exc:
         why = "it took too long" if isinstance(exc, subprocess.TimeoutExpired) else "it gave an error"
-        return out | {"error": f"rpm-ostree does not answer ({why}), so nothing can be said. Nothing was changed. Try again in a minute; "
+        return out | {"error": f"rpm-ostree doesn't answer ({why}), so TGOS can't say anything about updates. Nothing was changed. Try again in a minute; "
                                "`rpm-ostree status` shows the same."}
     deps = doc.get("deployments") or []
     running = next((d for d in deps if d.get("booted") is True), None)
@@ -2075,7 +2075,7 @@ def back() -> int:
     if p["drop"]:
         print(f"A copy of {short(bad)} that is loaded for the next start is removed.")
     print(f"Updates go on: the next version that is published is loaded as usual. Until then this PC doesn't have the fixes in {short(bad)}, and a "
-          "game that asks for a newer version may refuse it. Your files in your home folder are not touched; system "
+          "game that asks for a newer version may turn this PC away. Your files in your home folder are not touched; system "
           f"settings that changed since the update (a new password, a Wi-Fi network saved for all users) are as they were in {short(good)}.")
     if not reply(f"Keep {short(good)} and skip {short(bad)}?"):
         print("Nothing changed.")

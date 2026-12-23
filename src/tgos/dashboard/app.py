@@ -657,7 +657,7 @@ class DashboardWindow(Adw.ApplicationWindow):
                 g.add(self.item_row(x))
             box.append(g)
         if s.notes:
-            g = group(plain.NOTES_TITLE, "This doesn't change the result above. If there's something for you to do, it says so. The Advanced view has the details.")
+            g = group(plain.NOTES_TITLE, "None of this changes the result above. If there's something for you to do, the note says so.")
             for x in s.notes:
                 g.add(self.item_row(x))
             box.append(g)
@@ -950,7 +950,7 @@ class DashboardWindow(Adw.ApplicationWindow):
 
         box.append(card(label("If the PC doesn't reach the desktop after an update", "title-4"), label(upd.NOT_STARTING), help_link,
                         spacing=8, css="tgos-tile"))
-        g = group("Versions that updates skip on this PC", "Versions that failed to start here, that you left, or that are older than the one that ran. A newer version comes as usual.")
+        g = group("Versions that updates skip on this PC", "Versions that failed to start here, that you left, or that are older than the one that ran. You'll get newer versions as usual.")
         for text in u.skipped:
             g.add(action_row(text))
         if u.skipped_note or not u.skipped:
@@ -1300,7 +1300,7 @@ class DashboardWindow(Adw.ApplicationWindow):
 
     def on_restart(self):
         if not self.busy:
-            self.ask("Restart the PC?", f"{self.updates.restart} The PC restarts right away: save your work first.", "Restart now",
+            self.ask("Restart the PC?", f"The PC restarts right away. Save your work first.\n\n{self.updates.restart}", "Restart now",
                      self._restart)
 
     def _restart(self):

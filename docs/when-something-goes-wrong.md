@@ -31,7 +31,7 @@ update (a new password, a Wi-Fi network saved for all users) go back to how they
 3. Restart. Later updates arrive as usual, starting with the next version that is published. If one is loaded before you restart, that
    newer version starts instead.
 
-Until the next version comes, this PC doesn't have the fixes in the version you left, and a game that asks for a newer version may refuse it.
+Until the next version comes, this PC doesn't have the fixes in the version you left, and a game that asks for a newer version may turn this PC away.
 
 The same in a terminal: `ujust tgos-updates back` **[UNTESTED]**, then restart.
 
@@ -68,13 +68,13 @@ ones come again at every restart, and no message says so. The page **Updates** s
 
 More, including a screen that stays dark after the monitor was off: [Recovery](install-and-recovery.md#7-recovery).
 
-## "The picture of my game stands still", or a notice says "The graphics card stopped answering"
+## My game is frozen, or a notice says "The graphics card stopped responding"
 
 The graphics card hung, and the system restarted it. That can happen on any PC once in a while, and usually costs only the game.
 The notice needs a version after 0.1.10. **[UNTESTED]** on a real PC.
 
 1. Close the game with **Alt** and **F4**, and start it again. If it does not close, press **Stop** in Steam, or say yes if the system asks whether to end it.
-   Do the same with Steam if it stands still or is gone.
+   Do the same with Steam if it froze or is gone.
 2. If the picture does not come back, or the notice says so, restart the PC. With a black screen, use the three keys of the
    [section above](#the-pc-hangs-or-the-screen-stays-black-no-update-before).
 3. If it happens again and again, undo any overclock or undervolt of the graphics card and any memory profile (XMP or EXPO). In the game, try it without ray tracing

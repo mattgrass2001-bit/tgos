@@ -260,7 +260,7 @@ def test_after_going_back_the_page_is_read_again_and_a_restart_offered(screen):
     s.dialog.answer("yes")
     s.finish(0)
     heading, body = s.dialog.said()
-    assert heading == "Restart now?" and body.startswith("TGOS 0.1.8 starts from the next restart on. Updates skip 0.1.9. If an update loads a newer "
+    assert heading == "Restart now?" and body.startswith("From the next restart on, this PC runs TGOS 0.1.8. Updates skip 0.1.9. If an update loads a newer "
                                                          "version before you restart, that one starts instead; 0.1.8 normally stays on this PC")
     assert s.dialog.answers() == {"cancel": "Later", "yes": "Restart now"} and s.ran[2:] == [upd.STATUS_COMMAND]
     s.finish(doc=DOC | {"next": NEXT, "back": BACK | {"done": True}})
@@ -269,7 +269,7 @@ def test_after_going_back_the_page_is_read_again_and_a_restart_offered(screen):
     assert REBOOT not in s.ran
     s.click("Restart now")
     heading, body = s.dialog.said()
-    assert heading == "Restart the PC?" and body == "TGOS 0.1.8 starts then. The PC restarts right away: save your work first."
+    assert heading == "Restart the PC?" and body == "The PC restarts right away. Save your work first.\n\nAfter the restart, this PC runs TGOS 0.1.8."
     s.dialog.answer("close")
     assert REBOOT not in s.ran
     s.click("Restart now")
@@ -891,7 +891,7 @@ def test_the_simple_page_shows_all_that_simple_py_says(app, screen, measured, mo
         assert v.title in said and v.text in said and sign(app, box) == ("unknown" if v.look not in app.STATUS_ICON else v.look), name
         (top,) = [x for x in labels(box) if x.props.get("label") == v.title]                                       # green and red are for the two clear results only
         assert {c for n, a in top.calls if n == "add_css_class" for c in a if c in app.STATUS_CSS.values()} == ({app.STATUS_CSS[v.look]} if v.look in ("pass", "fail") else set()), (name, v.look)
-        assert not v.notes or any(t.startswith("This doesn't change the result above.") for t in said)
+        assert not v.notes or "None of this changes the result above. If there's something for you to do, the note says so." in said
         assert "Turn on Advanced at the top right" in said[-1]
         lines = [*v.attention, *v.parts, *v.notes]
         for x in lines:

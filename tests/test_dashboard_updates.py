@@ -45,10 +45,10 @@ def test_the_page_after_an_update_offers_the_version_before():
     assert not (v.ready or v.next_start or v.restart or v.updating or v.updating_text or v.skipped or v.skipped_note)
     assert v.release_url == "https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.9"
     assert v.back == "possible" and v.back_text == ("This PC can go back to TGOS 0.1.8, the older version that's still on it. Updates then skip "
-                                                    "0.1.9, and the next new version comes as usual.")
+                                                    "0.1.9, and you'll get the next new version as usual.")
     heading, text, button = upd.question(v)
     assert (heading, button) == ("Go back to TGOS 0.1.8?", "Go back")
-    assert text.startswith("TGOS 0.1.8 starts from the next restart on, and updates skip 0.1.9. The next new version comes as usual.")
+    assert text.startswith("From the next restart on, this PC runs TGOS 0.1.8, and updates skip 0.1.9. You'll get the next new version as usual.")
     assert "Your files, games and saves in your home folder stay." in text and "if you changed your password since then, the old one is back" in text
     assert upd.back_command(v) == ["/usr/bin/pkexec", "/usr/libexec/tgos/tgos-failed-updates", "back-now", BAD, SUM]
 
@@ -66,11 +66,11 @@ def test_the_older_version_started_from_the_boot_menu_can_be_kept_without_a_rest
 def test_what_the_older_version_does_not_have_is_part_of_the_question():
     said = upd.question(back(missing="package vlc"))[1]
     assert "TGOS 0.1.8 doesn't have what you changed with rpm-ostree since: package vlc. Make such a change again there" in said
-    assert "does not have" not in upd.question(back())[1] and "does not have" not in upd.question(back(missing=None))[1]
+    assert "what you changed with rpm-ostree" not in upd.question(back())[1] + upd.question(back(missing=None))[1]
 
 
 def test_the_page_says_how_to_go_on_with_the_running_one_of_two_entries_of_one_version():
-    assert back(instead="The next start runs 0.1.9 with other packages.").back_text.endswith("comes as usual. The next start runs 0.1.9 with other packages.")
+    assert back(instead="The next start runs 0.1.9 with other packages.").back_text.endswith("as usual. The next start runs 0.1.9 with other packages.")
     assert back(instead=None).back_text == back().back_text == back(instead="").back_text
 
 
@@ -92,7 +92,7 @@ def test_a_version_that_failed_here_is_skipped_already_and_nothing_is_left_to_do
     """After greenboot went back, the notice says "Updates skip 0.1.9" and opens this page (review UP-7)."""
     v = back(failed=True, restart=False)
     assert v.back == "done" and v.back_text == ("There's nothing to do: 0.1.9 didn't start properly here, so this PC runs 0.1.8 and updates "
-                                                "skip 0.1.9. The next new version comes as usual.")
+                                                "skip 0.1.9. You'll get the next new version as usual.")
     assert back(failed=True).back == "possible"               # 0.1.9 runs again by hand: going back has something to do
 
 
@@ -100,14 +100,14 @@ def test_a_loaded_update_is_named_and_a_restart_offered():
     no = {"possible": False, "why": "Restart the PC first."}
     v = seen(loaded={"version": "TGOS 0.1.10", "same": False, "follows": "x"}, back=no)
     assert v.ready == "TGOS 0.1.10 is loaded. It starts after the next normal restart or shutdown." and not v.next_start
-    assert v.restart == "TGOS 0.1.10 starts then." and (v.back, v.back_text) == ("none", "Restart the PC first.")
+    assert v.restart == "After the restart, this PC runs TGOS 0.1.10." and (v.back, v.back_text) == ("none", "Restart the PC first.")
     v = seen(loaded={"version": "the same build as now", "same": True}, back=no)
     assert v.ready == "A change of this version is loaded. It starts after the next normal restart or shutdown."
-    assert v.restart == "This version starts again then, with the change that's loaded."
+    assert v.restart == "After the restart, this PC runs this version again, with the change that's loaded."
     v = seen(next={"version": "x", "same": True}, back=no)
     assert v.next_start == "The next start runs this version with other packages, another address or other kernel parameters."
-    assert v.restart == "This version starts again then, with those changes."
-    assert seen(next={"version": "TGOS 0.1.8", "same": False}, back=BACK | {"done": True}).restart == "TGOS 0.1.8 starts then."
+    assert v.restart == "After the restart, this PC runs this version again, with the changes that are waiting."
+    assert seen(next={"version": "TGOS 0.1.8", "same": False}, back=BACK | {"done": True}).restart == "After the restart, this PC runs TGOS 0.1.8."
 
 
 def test_no_restart_is_offered_away_from_the_version_to_keep_or_during_an_update():
@@ -121,7 +121,7 @@ def test_no_restart_is_offered_away_from_the_version_to_keep_or_during_an_update
 
 def test_a_held_pc_reads_as_a_sentence():
     assert seen(follows="nothing newer: held on version 0.1.8 of the desktop image (`ujust tgos-updates hold`)").follows == \
-        "No newer version comes: this PC is held on version 0.1.8 of the desktop image (`ujust tgos-updates hold`)."
+        "No newer versions for now: this PC is held on version 0.1.8 of the desktop image (`ujust tgos-updates hold`)."
     assert seen(follows=None).follows == ""
     source = (FILES / upd.PROGRAM.lstrip("/")).read_text()
     assert source.count(f'"{upd.ON_HOLD}') + source.count(f'f"{upd.ON_HOLD}') >= 1            # the words are the program's
@@ -185,7 +185,7 @@ def test_what_is_said_after_going_back():
     v = back()
     argv = upd.back_command(v)
     ok = upd.interpret_back(v, CommandResult(argv, 0, "Done. ...", ""))
-    assert ok.ok and ok.message == "TGOS 0.1.8 starts from the next restart on. Updates skip 0.1.9."
+    assert ok.ok and ok.message == "From the next restart on, this PC runs TGOS 0.1.8. Updates skip 0.1.9."
     closed = upd.interpret_back(v, CommandResult(argv, 126))
     assert not closed.ok and "cancelled" in closed.message
     assert not upd.interpret_back(v, CommandResult(argv, 127, "", "Not authorized")).ok
@@ -253,4 +253,4 @@ def test_the_page_reads_the_real_program():
     out = subprocess.run([sys.executable, "-I", str(FILES / upd.PROGRAM.lstrip("/")), "status", "--json"], capture_output=True, text=True, timeout=60,
                          env={"PATH": "/nonexistent"})
     v = upd.view(CommandResult(upd.STATUS_COMMAND, out.returncode, out.stdout, out.stderr))
-    assert out.returncode == 1 and v.state == "unavailable" and v.message.startswith("rpm-ostree does not answer"), out
+    assert out.returncode == 1 and v.state == "unavailable" and v.message.startswith("rpm-ostree doesn't answer"), out
