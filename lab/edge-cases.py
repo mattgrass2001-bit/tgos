@@ -2714,6 +2714,33 @@ def homebrews_folder_is_run_only_for_its_owner(v: Edge):
     v.r.check(not set(who) - {me}, f"and ran nothing out of the folder: {who}")
     v.verdict()
 
+@case("KI-347", 12)
+def a_virtual_display_is_not_on_the_network(v: Edge):
+    """The base gives a stream of Sunshine a display of its own with a program that also shows it to every computer in the network, with the same password on every PC. Now that program has a network that
+    leads nowhere (D-301), and the display is there as before. Sunshine itself is not in the image; the base's two scripts run as it would start them."""
+    v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    v.restart()
+    v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0 and shown(v) == "Class=user LockedHint=no", f"somebody has logged in: {shown(v)}")
+    v.out("mkdir -p .config/sunshine; touch .config/sunshine/sunshine.conf; sleep 5")
+    screens = lambda: v.out("systemd-run --user --quiet --pipe --wait kscreen-doctor --json 2>/dev/null | jq -r '.outputs[] | \"\\(.name) \\(.enabled)\"'").split("\n")
+    before = screens()                                            # a virtual display cannot be switched off, so kscreen-doctor has no "enabled" for it ("null")
+    v.r.say(f"displays before: {before}")
+    v.out("systemd-run --user --quiet --collect --unit=lab-vmon -p Type=oneshot -p RemainAfterExit=yes -E SUNSHINE_CLIENT_WIDTH=1280 -E SUNSHINE_CLIENT_HEIGHT=720 -E SUNSHINE_CLIENT_FPS=60 /usr/libexec/sunshine-start-vmon; sleep 3")
+    now = screens()
+    v.r.check(any("sunshine" in s for s in now) and [s for s in now if "sunshine" not in s] == [s for s in now if s.endswith(" false")], f"the stream has a display of its own, and the others are off: {now}")
+    said = v.out("pgrep -c -x krfb-virtualmon; grep output_name .config/sunshine/sunshine.conf").split("\n")
+    v.r.check(said[:2] == ["1", "output_name = Virtual-sunshine-vmon"], f"the program runs, and Sunshine is told which display to take: {said}")
+    said = v.out("p=$(pgrep -x krfb-virtualmon); [ \"$(readlink /proc/$p/ns/net)\" != \"$(readlink /proc/self/ns/net)\" ] && echo alone; grep -ci ':1711 ' /proc/$p/net/tcp").split()       # 5905
+    v.r.check(said[:1] == ["alone"] and said[-1] not in ("0", "alone"), f"it listens in a network of its own: {said}")
+    said = v.out("at=$(hostname -I | cut -d' ' -f1); echo \"at $at\"; timeout 5 bash -c \"exec 3<>/dev/tcp/$at/5905 && head -c 3 <&3\" 2>&1; ss -Hltn 'sport = :5905'").strip()
+    v.r.check(re.match(r"at \d", said) is not None and "refused" in said and "RFB" not in said and "LISTEN" not in said, f"nobody can reach it over the network: {said[:300]}")
+    v.out("systemd-run --user --quiet --pipe --wait /usr/libexec/sunshine-stop-vmon; sleep 3")
+    now = screens()
+    v.r.check(not [s for s in now if "sunshine" in s] and any(s.endswith(" true") for s in now), f"the stream ends: its display is gone, and the PC's own is on again: {now}")
+    v.r.check((said := v.out("pgrep -c -x krfb-virtualmon").strip()) == "0", f"and the program has ended: {said}")
+    v.verdict()
+
+
 @case("KI-323", 20)
 def a_card_in_a_usb_reader_waits_until_the_pc_is_unlocked(v: Edge):
     """A card reader that is a USB disk to the PC, as many built-in ones are (D-276). A card is in use when the screen is locked. Somebody takes it out: the kernel sees that, and udisks takes its folder away. Then they put another one in, and

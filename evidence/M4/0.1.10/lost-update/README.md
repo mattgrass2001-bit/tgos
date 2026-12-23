@@ -34,6 +34,9 @@ From then on nothing is written: not the journal, not what other programs had ju
 mounts it as it was a few seconds before. In the source of Linux 7.3.9 the way is `rollback_verity` and `drop_verity_items` in `fs/btrfs/verity.c`, and `wait_reserve_ticket` in `fs/btrfs/space-info.c`,
 which waits `TASK_KILLABLE`. 7.3.6, the kernel of 0.1.8 and 0.1.9, and 7.3.10 have the same lines, and so has the development version of 2026-12-23. The program came with 0.1.9 ([D-115](../../../../docs/decisions.md#d-115)).
 
+A kernel from kernel.org without any patch does the same (VIRTUAL): in a small VM with Linux 7.3.9 a program that is killed again and again while it switches fs-verity on made the file system read-only in 10 of 17 rounds of at
+most a minute. With a trial patch it did so in none of 13 ([results](../../../../docs/upstream/patches/btrfs-verity-2026-12-23/results.txt), [draft of the report](../../../../docs/upstream/btrfs-verity-rollback-killed.md), not sent).
+
 **The repair (VIRTUAL in a small VM, UNIT for the whole program):** the program ends only between two files. SIGTERM sets a mark, the walk stops after the file it is at, and the next start does
 the rest. ostree's `post-copy`, which does the same work for what is left, does not hear the signal. systemd waits up to 15 minutes; the base's own limit is 15 seconds. A `post-copy` that has to do every file took
 7.6 minutes in a VM (E-231).
@@ -65,6 +68,10 @@ and restarts the VM. The kernel sends everything to the console, and the VM is s
 | [Second repeat](second-repeat-rounds.txt), [run](https://github.com/mattgrass2001-bit/tgos/actions/runs/51243599110) | 32, with two restarts each | The update ran after all 64 restarts, the file was there, and the journal of each start ended with its last line, "Journal stopped". The first restart came during the walk, about four minutes after its beginning, and the old start ended 9 or 10 s after the order. The second one came within seconds of the beginning of the walk in the update's own first start, which ended after 3 s |
 | [Third repeat](third-repeat-rounds.txt), [run](https://github.com/mattgrass2001-bit/tgos/actions/runs/51266004995) | 32, with two restarts each | **The update was gone after 2 of the 64 restarts**, both times after the first one, which ends the walk. The file that was written right before the restart was gone too. In round 9 the restart came 4 s after the update was loaded, and the kernel ended the old start after 3 s; its first message is not in the record. In round 18, 1 s after, `post-copy` was at work and the shutdown took 66 s. In every other round the first restart came early in the walk. GitHub ended the job at its limit of six hours, in round 33 |
 | A small VM with the same kernel, without KVM ([script](small-vm/init.py), [start](small-vm/run.py), [counts](small-vm/counts.txt)) | 1,072 | fs-verity is switched on for files on btrfs while others are written, the programs are killed, and the file system is taken away and mounted again. No crash, no hang, no error of btrfs |
+
+On the repaired build two more cases ran on another machine, both passed ([run](https://github.com/mattgrass2001-bit/tgos/actions/runs/51339403712)). In [the first](repaired-build/an-update-while-the-files-get-fs-verity.txt) the service was
+stopped while an update was being loaded: it ended between two files ("stopped early: the PC shuts down, or the service was stopped, the next start does the rest"), the update ran after the restart, and the next start did the rest. At that moment the walk was among files that had fs-verity
+already, so this does not show a stop inside the kernel's call; the small VM does. In [the second](repaired-build/others-while-the-files-get-fs-verity.txt) the walk gave 173,458 files fs-verity in 427 s, and a login in that time took 0.19 s in the middle and 2.0 s at worst.
 
 The rounds of the first two repeats stand as "FAILED" in their output, because the case counted two lines of the journal that stand there twice ("4 of 2", "3 of 1"). The count is corrected.
 
