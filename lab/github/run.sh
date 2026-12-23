@@ -167,7 +167,7 @@ ready() {
     installs-*) installer "${2#installs-}" ;;
     on-*) pc "${2#on-}" ;;
     keys) pc "$1" keys ;;
-    memory | kernel-layer) step "the base's kernel"; apt-get install -y -qq --no-install-recommends busybox-static gcc libc6-dev >/dev/null; python3 -I "$REPO/tools/unpack-base.py" "$W/base" | tail -1 ;;
+    memory | kernel-layer) step "the base's kernel"; apt-get install -y -qq --no-install-recommends busybox-static gcc libc6-dev python3-pytest >/dev/null; python3 -I "$REPO/tools/unpack-base.py" "$W/base" | tail -1 ;;
     sweep | compare-bases) ;;      # no TGOS PC: a kernel from the base image and a VM of its own for each word, or files only
     *) pc "$1" ;;
   esac
@@ -244,6 +244,9 @@ cases() {
   fi
   if [[ $1 == kernel-layer ]]; then
     local rounds=${2:-3} run=("$REPO/lab/kernel-layer/run.py" --kernel "$W"/base/usr/lib/modules/*/ --probe "$W/probe/layer_probe.ko")
+    # the unit tests' container may not use userfaultfd, so the seal's audit is tested here, and nothing may skip itself
+    step "the seal's own tests"; python3 -m pytest -q -rs -p no:cacheprovider "$REPO/tests/test_kernel_layer.py" | tee "$W/seal-tests.log" || { echo "+++ FAILED: the seal's own tests"; return 1; }
+    ! grep -q '^SKIPPED' "$W/seal-tests.log" || { echo "+++ FAILED: a test of the seal was skipped"; return 1; }
     step "the stand-in for a broken-into kernel"; "$REPO/lab/kernel-layer/probe/build.sh" "$W/base" "$W/probe"
     step "attacks and ordinary work, without the layer and with it: $rounds rounds"
     "${run[@]}" --out "$W/layer" --rounds "$rounds" || echo "+++ FAILED: a run that did not start or had no end"
