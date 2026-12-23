@@ -14,7 +14,7 @@ requirements** of modern anti-cheat — above all Epic's Easy Anti-Cheat (EAC) L
 security mechanisms, never by circumventing, patching, deceiving or disabling any anti-cheat, never by
 impersonating Windows, and never by fabricating attestation.
 
-This document describes TGOS as built in the code and lab. Much of its lab evidence is from 0.1.7; what 0.1.8 and 0.1.9 (the current
+This document describes TGOS as built in the code and lab. Much of its lab evidence is from 0.1.7; what 0.1.8, 0.1.9 and 0.1.10 (the current
 release, [status.md](status.md#versions)) added is marked where it applies. It
 distinguishes throughout:
 

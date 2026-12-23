@@ -1,0 +1,2 @@
+"FILE CORRUPTED" in this start's kernel log, until 2026-12-23T23:11:45Z: 0 lines
+kernel lines of priority err or worse in the same time: 9 (not shown here: their text names this PC's devices)

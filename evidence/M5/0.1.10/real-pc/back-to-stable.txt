@@ -1,0 +1,21 @@
+# The development PC goes back to the address :stable after 0.1.10's first start (2026-12-23, UTC; PHYSICAL)
+[23:12:04] before
+  0: booted 45.20261221-tgos.0.1.10 sha256:221fb451b233c1b4900556e849d68af84f3297f3976f57afcf1e1df5e10b4319 ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:0.1.10 pinned=False packages=4 local-packages=1
+  1:        45.20261207-tgos.0.1.9 sha256:739541a962cbec927c2d5f45e79c84da82e792b11db83acda05d406ea607ea9c ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:0.1.9 pinned=False packages=4 local-packages=1
+[23:12:04] sudo rpm-ostree rebase ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+  Staging deployment...done
+  Freed: 140.1 MB (pkgcache branches: 0)
+  Changes queued for next boot. Run "systemctl reboot" to start a reboot
+[23:13:14] after
+  0: staged 45.20261221-tgos.0.1.10 sha256:221fb451b233c1b4900556e849d68af84f3297f3976f57afcf1e1df5e10b4319 ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable pinned=False packages=4 local-packages=1
+  1: booted 45.20261221-tgos.0.1.10 sha256:221fb451b233c1b4900556e849d68af84f3297f3976f57afcf1e1df5e10b4319 ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:0.1.10 pinned=False packages=4 local-packages=1
+  2:        45.20261207-tgos.0.1.9 sha256:739541a962cbec927c2d5f45e79c84da82e792b11db83acda05d406ea607ea9c ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:0.1.9 pinned=False packages=4 local-packages=1
+  added packages: the same as in the running deployment
+  kernel parameters of the next start: 25, the same words in the same order as before: True; the same as the running kernel's: True
+[23:13:35] tgos-verity-migrate: inactive (success)
+  0: staged 45.20261221-tgos.0.1.10 sha256:221fb451b233c1b4900556e849d68af84f3297f3976f57afcf1e1df5e10b4319 ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable pinned=False packages=4 local-packages=1
+  1: booted 45.20261221-tgos.0.1.10 sha256:221fb451b233c1b4900556e849d68af84f3297f3976f57afcf1e1df5e10b4319 ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:0.1.10 pinned=False packages=4 local-packages=1
+  2:        45.20261207-tgos.0.1.9 sha256:739541a962cbec927c2d5f45e79c84da82e792b11db83acda05d406ea607ea9c ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:0.1.9 pinned=False packages=4 local-packages=1
+  added packages: the same as in the running deployment
+[23:13:35] done: the next ordinary restart starts 0.1.10 from :stable. No restart was made.
+[23:13:35] exit 0
