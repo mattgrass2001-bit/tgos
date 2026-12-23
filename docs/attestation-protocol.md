@@ -708,6 +708,10 @@ or 0x01; its value is informational. Any further PCR 14 event fails MB-2 and K-1
   version, ends with `guard=on` or `guard=off`: whether the initrd's guard keeps programs, root's included, out of other programs' memory. `off`
   fails PM-2 by the same rule; `on` changes no status ([D-345](decisions.md#d-345), E-671). A relying party that wants the guard
   looks at `memory_guard` in K-13's facts, or accepts only releases that have it: a start of 0.1.9 or 0.1.10 has none and gives `met`. Verifiers of 0.1.9 and 0.1.10 read versions 1 and 2, and say `unknown` in K-13 for version 3.
+- **K-14** (for the version after 0.1.10) reads the settings word, which TGOS's initrd measures right after the posture word: how many of the system's local settings differ from the ones
+  the version came with, as twelve numbers (`tgos-settings:v1;services=<n>;dropins=<n>;switches=<n>;loader=<n>;kernel=<n>;devices=<n>;rights=<n>;scripts=<n>;programs=<n>;extensions=<n>;mounts=<n>;other=<n>`, each 0 to 9, `many` or `?`,
+  or `tgos-settings:unreadable`). It needs K-11's preconditions. `pass` is zero everywhere for a listed version, `warn` any change, `unknown` everything else. The agent sends nothing new: no name and no digest of a setting is in the evidence. The numbers are in
+  `evidence.kinds`. It is shown and not counted ([D-335](decisions.md#d-335), E-650); a relying party can require it with `tgos verify-result --require-pass K-14`. A verifier of 0.1.9 or 0.1.10 with newer lists says `fail` for K-11 and `unknown` for K-13 there; both do not count.
 - **K-5 (remote)** passes if the measured `lsm=` requests bpf and the attester reports bpf as active. Only the request is
   proven; whether the kernel has `CONFIG_BPF_LSM` is attester-reported (threat-model R14). Without a measured `lsm=` or
   without the report K-5 is `unknown`. With K-13's word the active LSMs are measured (above).

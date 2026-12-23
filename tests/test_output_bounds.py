@@ -40,7 +40,7 @@ OTHER = hashlib.sha256(b"an application that is not a shim").hexdigest()
 RETURN = S.tcg_event(4, tcg.EV_EFI_ACTION, b"Returning from EFI Application from Boot Option")
 BOUND = 22 * 1024                      # bytes of checks JSON for any of these logs (2026-12-23: the clean log's 15.4 KB, a flood's up to
                                        # 17.6 KB, a cut path in every text 20.5 KB). It grows with the checks' own texts, not with the log
-RESULT_BOUND = 24 * 1024               # bytes of the real Verifier's signed result (clean: about 15 KB, floods: about 16 KB)
+RESULT_BOUND = 28 * 1024               # bytes of the real Verifier's signed result (2026-12-23: a flood's up to 24.7 KB, with K-14 and TPM-2)
 STRING_BOUND = 6 * 1024                # the longest string of the checks (MB-2's detail names up to four kinds: about 4 KB)
 
 

@@ -19,6 +19,8 @@
 # sig_enforce and kexec_load_disabled cannot be switched off,
 # and a group's type needs CAP_SYS_RAWIO to change, which D-129's lock (checked below) takes from every process. The
 # words measured before or by that check (unpinned:cmdline, unpinned:rawio, unpinned:rawio-holder) have no posture word.
+# Then one word that counts the local settings which differ from the ones the system came with (E-650, D-335, TGOS-MB-5; the
+# verifier's check K-14 reads it): tgos-settings:v1;<kind>=<n>;... , made by tgos-read-settings, or tgos-settings:unreadable.
 # Then one word for the deployment, which K-11 reads:
 #   tgos-deployment:composefs-verity:cfs-sha256:<hex>  composefs is mounted with fs-verity required (overlayfs verity=require)
 #   tgos-deployment:composefs:cfs-sha256:<hex>         composefs is mounted, the files behind it are not checked
@@ -422,6 +424,23 @@ esac
 echo "tgos-measure-deployment: measuring '$posture' into PCR 11${GRACEFUL:+ (no TPM 2.0 in the firmware: --graceful)}"
 "$PCREXTEND" ${GRACEFUL:+"$GRACEFUL"} "$posture" || exit 1     # a failed measurement stops the start, as measure()'s does
 
+# E-650: the local settings, compared now, before anything of the system runs and before the initrd mounts what the system's
+# /etc/fstab asks for (Before=initrd-parse-etc.service). A comparison that fails or takes too long is measured as unreadable:
+# it never stops a start.
+SETTINGS_LIMIT=60
+settings=$(timeout -s KILL "$SETTINGS_LIMIT" /usr/libexec/tgos-read-settings) || settings=""
+case "$settings" in
+    *[!a-z0-9:\;=?-]*) settings="" ;;
+esac
+case "$settings" in
+    "tgos-settings:v1;"*) ;;
+    *) settings="tgos-settings:unreadable"
+       umount /run/tgos-settings/var 2> /dev/null || true           # left there when the time was over
+       rm -f /run/tgos-settings/tree.was /run/tgos-settings/tree.is /run/tgos-settings/changed ;;
+esac
+echo "tgos-measure-deployment: measuring '$settings' into PCR 11${GRACEFUL:+ (no TPM 2.0 in the firmware: --graceful)}"
+"$PCREXTEND" ${GRACEFUL:+"$GRACEFUL"} "$settings" || exit 1
+
 # ostree-prepare-root takes the FIRST 'ostree=' word, splitting at single spaces (otcore_find_proc_cmdline_key).
 target=""
 for w in $cmdline; do
@@ -451,9 +470,13 @@ cfs="$deploy/.ostree.cfs"
 # mount table is read from start to end first, without seeking back, as the status files above are (E-370): read line by
 # line, a mount option of another length elsewhere tore lines. A table over 4 KB still takes several reads, each of whole
 # lines, so a mount made or removed between two of them may be seen or not.
+# With composefs, ostree-prepare-root mounts nothing at or below /sysroot/usr, except the folder of changes that `ostree admin
+# unlock --hotfix` leaves in the deployment (.usr-ovl-upper): then /usr is not the measured one, although /sysroot is (KI-376).
 mode=""
+covered=""
 { mountinfo=$(< /proc/self/mountinfo); } 2> /dev/null || measure "tgos-deployment:unpinned:not-composefs"
 while read -r _ _ _ _ mnt _ rest; do
+    case "$mnt" in /sysroot/usr|/sysroot/usr/*) covered=$mnt ;; esac
     [ "$mnt" = /sysroot ] || continue
     fs=" $rest"
     fs=${fs#* - }
@@ -468,6 +491,7 @@ while read -r _ _ _ _ mnt _ rest; do
     fi
 done <<< "$mountinfo"
 [ -n "$mode" ] || measure "tgos-deployment:unpinned:not-composefs"
+[ -z "$covered" ] || measure "tgos-deployment:unpinned:usr-covered"
 
 # The system's init (checked at the top): a start whose init does not open is never measured as pinned.
 [ -z "$init_missing" ] || measure "tgos-deployment:unpinned:init"

@@ -6,6 +6,8 @@
 #   (overlayfs verity=require on every file behind /usr). Other boots keep the base's config.
 # - tgos-measure-deployment.service: measures the mounted deployment's composefs image into PCR 11 between systemd's
 #   enter-initrd and leave-initrd barriers (systemd-pcrphase-initrd.service), on tgos.mode=protected boots.
+# - tgos-read-settings (E-650): counts the local settings that differ from the ones the system came with, for a word that
+#   tgos-measure-deployment measures before the deployment's.
 # - tgos-pcrphase-initrd.conf: systemd's barrier runs on tgos.mode=protected boots only, measuring with
 #   SYSTEMD_FORCE_MEASURE=1; systemd's measured-OS mode stays off, so systemd-tpm2-setup and the other measured-os units
 #   never run (no persistent TPM objects or NV indexes on a TPM that Windows shares; review B1).
@@ -32,7 +34,7 @@
 check() {
     # Say which program is missing: dracut logs require_binaries' reason only at debug level (first CI build of PR 130).
     local b missing=0
-    for b in sha256sum readlink lsattr sleep systemctl smartctl /usr/lib/systemd/systemd-pcrextend \
+    for b in sha256sum readlink lsattr sleep systemctl smartctl find timeout mount umount /usr/lib/systemd/systemd-pcrextend \
         /usr/libexec/tgos/tgos-memory-guard; do
         find_binary "$b" > /dev/null 2>&1 || { derror "tgos-pin: '$b' not found"; missing=1; }
     done
@@ -46,10 +48,11 @@ depends() {
 }
 
 install() {
-    inst_multiple sha256sum readlink lsattr sleep systemctl smartctl /usr/libexec/tgos/tgos-memory-guard
+    inst_multiple sha256sum readlink lsattr sleep systemctl smartctl find timeout mount umount /usr/libexec/tgos/tgos-memory-guard
     # smartctl's drive database, where the base has it (smartctl falls back to its built-in copy)
     [ -f /usr/share/smartmontools/drivedb.h ] && inst_simple /usr/share/smartmontools/drivedb.h
     inst_simple "$moddir/tgos-measure-deployment.sh" /usr/libexec/tgos-measure-deployment
+    inst_simple "$moddir/tgos-read-settings.sh" /usr/libexec/tgos-read-settings
     inst_simple "$moddir/tgos-pin-config.sh" /usr/libexec/tgos-pin-config
     inst_simple "$moddir/tgos-pcr-cap.sh" /usr/libexec/tgos-pcr-cap
     inst_simple "$moddir/tgos-rawio-lock.sh" /usr/libexec/tgos-rawio-lock
@@ -57,7 +60,7 @@ install() {
     inst_simple "$moddir/tgos-panic-restart.sh" /usr/libexec/tgos-panic-restart
     chmod 0755 "$initdir/usr/libexec/tgos-measure-deployment" "$initdir/usr/libexec/tgos-pin-config" \
         "$initdir/usr/libexec/tgos-pcr-cap" "$initdir/usr/libexec/tgos-rawio-lock" "$initdir/usr/libexec/tgos-initrd-smart" \
-        "$initdir/usr/libexec/tgos-panic-restart"
+        "$initdir/usr/libexec/tgos-panic-restart" "$initdir/usr/libexec/tgos-read-settings"
     inst_simple "$moddir/tgos-measure-deployment.service" "$systemdsystemunitdir/tgos-measure-deployment.service"
     inst_simple "$moddir/tgos-pin-config.service" "$systemdsystemunitdir/tgos-pin-config.service"
     inst_simple "$moddir/tgos-rawio-lock.service" "$systemdsystemunitdir/tgos-rawio-lock.service"

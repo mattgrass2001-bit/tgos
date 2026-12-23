@@ -221,6 +221,10 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   the downgrades of this rule, and only while K-10 still passes ([D-219](decisions.md#d-219);
   `tests/test_measured_state.py::test_a_word_that_rests_on_an_unverified_k10_decides_nothing`). A remote pass of IO-1 or K-5
   needs them, on a line with `systemd.import_credentials=no`: the attester's report alone leaves the check unknown ([D-331](decisions.md#d-331); `tests/test_own_report.py`).
+- **K-14** (for the version after 0.1.10, not counted in the verdict) judges the initrd's settings word only where K-11's words prove something, as K-13 does, and only in the place right after the posture word. It passes only
+  when every kind was read and is zero and a list names the measured version, because the comparison is with that version's own files. The word holds numbers: no name, content or digest of a setting is in the evidence or in a
+  verifier's result ([D-335](decisions.md#d-335); `tests/test_settings.py`, for example `::test_what_is_not_shown_is_unknown_and_never_a_pass`, `::test_the_agent_sends_no_name_and_no_list`,
+  `::test_the_pc_shows_the_names_and_a_verifier_never_has_them`).
 - **Why:** [D-007](decisions.md#d-007);
   [R1](threat-model.md#r1--post-boot-pcr-8--pcr-14-append--mitigated-e-018-e-020-e-034-live-proofs-e-023-e-036),
   [threat model §4.3](threat-model.md#43-measured-boot-event-log); requirements EAC-4 and TGOS-LOG-1.
