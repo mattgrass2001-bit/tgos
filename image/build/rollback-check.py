@@ -204,11 +204,18 @@ def check(root: Path) -> list[str]:
     return found
 
 
+def nothing_read(root: Path) -> list[str]:
+    """Without the base's files check() finds nothing, and that must not count as a base that was read (E-734)."""
+    if any(f.name != "60-custom.just" for f in (root / "usr/share/ublue-os/just").glob("*.just")):
+        return []
+    return ["usr/share/ublue-os/just holds none of the base's recipes: where does the base keep them now?"]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default="/", type=Path)
     a = ap.parse_args()
-    found = check(a.root)
+    found = check(a.root) + nothing_read(a.root)
     for f in found:
         print("rollback-check:", f, file=sys.stderr)
     if not found:

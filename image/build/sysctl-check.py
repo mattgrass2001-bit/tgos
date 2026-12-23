@@ -6,6 +6,7 @@ it, and the last line for a setting wins. TGOS's files are usr/lib/sysctl.d/60-t
 other value and nobody would notice. systemd takes a whole name before a pattern (`net.ipv4.conf.*.accept_redirects`), whatever the names of the files are.
 So a line for a name, or for a pattern, that can mean the same card as a pattern of TGOS stops the build too, unless it sets the same value. Which file comes
 first is not looked at there: a pattern in an earlier file, which TGOS's would overrule, stops the build as well, and a person reads it.
+Without any file of the base the build stops too: then nothing was compared (E-734).
 """
 import argparse
 import functools
@@ -55,6 +56,8 @@ def problems(root: Path) -> list[str]:
     last = {name: (value, files[file]) for file in sorted(files) for name, value in settings(files[file])}
     ours = sorted((root / DIRS[-1]).glob("60-tgos-*.conf"))
     bad = [] if ours else [f"/{DIRS[-1]} has no file of TGOS"]
+    if all(path in ours for path in files.values()):
+        bad.append(f"none of the base's settings is in /{DIRS[-1]} or the other folders: where does the base keep them now?")
     for path in ours:
         if not (own := settings(path)):
             bad.append(f"/{path.relative_to(root)} sets nothing")
