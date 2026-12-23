@@ -1,0 +1,16 @@
+[Unit]
+Description=TGOS: update the programs that Homebrew installed
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# KI-324, D-279. Started by OnSuccess= of uupd.service and uupd-manual.service: once a day, and with each update that somebody asks for. It works as the account with the number 1000, to which
+# brew-setup.service gives Homebrew's folder, and nothing of it ever runs as root. uupd's own part for Homebrew is switched off in /usr/lib/uupd/config.json.
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=1000
+ExecStart=/usr/libexec/tgos/tgos-homebrew-update
+NoNewPrivileges=yes
+Nice=19
+IOSchedulingClass=idle
+TimeoutStartSec=2h
