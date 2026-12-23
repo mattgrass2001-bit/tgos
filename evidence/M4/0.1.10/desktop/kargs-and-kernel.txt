@@ -1,0 +1,108 @@
+## /usr/lib/bootc/kargs.d
+total 8
+-rw-r--r-- 1 root root  174 Jan  1  1970 10-bazzite-plymouth.toml
+-rw-r--r-- 1 root root 1126 Dec 21 04:44 10-tgos-protected.toml
+--- /usr/lib/bootc/kargs.d/10-bazzite-plymouth.toml
+# Suppress console output and enable Plymouth
+# This might be able to be upstreamed into Fedora https://forge.fedoraproject.org/atomic-desktops/config
+kargs = ["quiet rhgb"]
+--- /usr/lib/bootc/kargs.d/10-tgos-protected.toml
+# Generated at image build time by image/build/gen-kargs.py from data/protected-kargs.conf - do not edit.
+# TGOS Protected Gaming Mode: bootc applies these to every deployment (default boot entry); the
+# 'General (developer) mode' GRUB entries are generated without them (tgos bootentries).
+# Kernel 7.3.9-ogc1.1.fc45.x86_64: CONFIG_LSM="yama,integrity,selinux,bpf,landlock,ipe" -> lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe (lockdown prepended (absent from CONFIG_LSM; kernel initialises it early anyway))
+kargs = [
+  "lockdown=integrity",
+  "module.sig_enforce=1",
+  "sysctl.kernel.kexec_load_disabled=1",
+  "intel_iommu=on",
+  "amd_iommu=force_isolation",
+  "iommu.passthrough=0",
+  "iommu.strict=1",
+  "efi=disable_early_pci_dma",
+  "lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe",
+  "sysctl.kernel.yama.ptrace_scope=1",
+  "sysctl.kernel.kptr_restrict=1",
+  "sysctl.kernel.dmesg_restrict=1",
+  "sysctl.kernel.unprivileged_bpf_disabled=1",
+  "sysctl.kernel.perf_event_paranoid=2",
+  "systemd.import_credentials=no",
+  "ima_policy=critical_data",
+  "tgos.mode=protected",
+]
+match-architectures = ["x86_64"]
+
+## TOML parse of the kargs.d file (what bootc will read)
+{"kargs": ["lockdown=integrity", "module.sig_enforce=1", "sysctl.kernel.kexec_load_disabled=1", "intel_iommu=on", "amd_iommu=force_isolation", "iommu.passthrough=0", "iommu.strict=1", "efi=disable_early_pci_dma", "lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe", "sysctl.kernel.yama.ptrace_scope=1", "sysctl.kernel.kptr_restrict=1", "sysctl.kernel.dmesg_restrict=1", "sysctl.kernel.unprivileged_bpf_disabled=1", "sysctl.kernel.perf_event_paranoid=2", "systemd.import_credentials=no", "ima_policy=critical_data", "tgos.mode=protected"], "match-architectures": ["x86_64"]}
+
+## build report (gen-kargs)
+{
+  "kernel": "7.3.9-ogc1.1.fc45.x86_64",
+  "config_lsm": "yama,integrity,selinux,bpf,landlock,ipe",
+  "lsm": "lockdown,yama,integrity,selinux,bpf,landlock,ipe",
+  "notes": [
+    "lockdown prepended (absent from CONFIG_LSM; kernel initialises it early anyway)"
+  ],
+  "kargs": [
+    "lockdown=integrity",
+    "module.sig_enforce=1",
+    "sysctl.kernel.kexec_load_disabled=1",
+    "intel_iommu=on",
+    "amd_iommu=force_isolation",
+    "iommu.passthrough=0",
+    "iommu.strict=1",
+    "efi=disable_early_pci_dma",
+    "lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe",
+    "sysctl.kernel.yama.ptrace_scope=1",
+    "sysctl.kernel.kptr_restrict=1",
+    "sysctl.kernel.dmesg_restrict=1",
+    "sysctl.kernel.unprivileged_bpf_disabled=1",
+    "sysctl.kernel.perf_event_paranoid=2",
+    "systemd.import_credentials=no",
+    "ima_policy=critical_data",
+    "tgos.mode=protected"
+  ],
+  "lockdown_lsm_early": "y",
+  "lock_down_in_efi_secure_boot": null,
+  "module_sig_force": null,
+  "intel_iommu_default_on": null,
+  "kargs_of_the_base": [
+    "quiet",
+    "rhgb"
+  ],
+  "out": "/usr/lib/bootc/kargs.d/10-tgos-protected.toml"
+}
+
+## kernel
+7.3.9-ogc1.1.fc45.x86_64
+CONFIG_BPF_LSM=y
+CONFIG_SECURITY_LOCKDOWN_LSM=y
+CONFIG_SECURITY_LOCKDOWN_LSM_EARLY=y
+CONFIG_LSM="yama,integrity,selinux,bpf,landlock,ipe"
+
+## boot payload unchanged by the TGOS build (hash of /usr/lib/modules /usr/lib/efi /usr/lib/bootupd /usr/lib/ostree-boot /boot)
+boot path digest before=647de815b6cadff0734b346f1176ac7fd8fc9589719e5298e60dd26dd7d4a78d after=647de815b6cadff0734b346f1176ac7fd8fc9589719e5298e60dd26dd7d4a78d
+
+## compiled SELinux policy of the TGOS image (compare with the base below: TGOS adds no policy)
+165cbc2528ef32a39a5c995399a0b8179f5bf8121f64823434f61f56e406cada  /etc/selinux/targeted/policy/policy.35
+
+## rpm -V of the boot packages in the TGOS image: sha256 of the full output (compare with the base below)
+5d7e87472ab015add3bfd775e589669551253f3689fdcc712cad03e3ec6c7416  -
+
+## compiled SELinux policy of the BASE image (TGOS must not change it)
+165cbc2528ef32a39a5c995399a0b8179f5bf8121f64823434f61f56e406cada  /etc/selinux/targeted/policy/policy.35
+## rpm -V of the boot packages in the BASE image: sha256 of the full output
+## (same sha256 as above => TGOS changed nothing rpm can see; 'T' = mtime only and 'missing .hmac' are the same in the base)
+5d7e87472ab015add3bfd775e589669551253f3689fdcc712cad03e3ec6c7416  -
+missing     /boot/.vmlinuz-7.3.9-ogc1.1.fc45.x86_64.hmac
+.......T.    /lib/modules/7.3.9-ogc1.1.fc45.x86_64/.vmlinuz.hmac
+.......T.    /lib/modules/7.3.9-ogc1.1.fc45.x86_64/System.map
+.......T.    /lib/modules/7.3.9-ogc1.1.fc45.x86_64/config
+.......T.    /lib/modules/7.3.9-ogc1.1.fc45.x86_64/symvers.gz
+.......T.    /lib/modules/7.3.9-ogc1.1.fc45.x86_64/vmlinuz
+.......T.    /usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI
+.......T.    /usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi
+.......T.    /usr/lib/efi/shim/16.1-7/EFI/fedora/BOOTX64.CSV
+.......T.    /usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi
+.......T.    /usr/lib/efi/shim/16.1-7/EFI/fedora/shim.efi
+.......T.    /usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi

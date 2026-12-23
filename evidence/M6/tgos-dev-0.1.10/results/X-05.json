@@ -1,0 +1,20 @@
+{
+  "id": "X-05",
+  "title": "Live relay of a verifier challenge to a different, compliant machine (cuckoo attack)",
+  "category": "not_executable",
+  "requirement": "EAC v2 remote attestation",
+  "phase": "-",
+  "precondition": {},
+  "action": "-",
+  "expected": "-",
+  "outcome": "NOT_EXECUTABLE",
+  "observed": {},
+  "caught_by": [],
+  "evidence": [],
+  "notes": [
+    "Not a failing test but a known limit of TPM attestation without platform identity binding: a relayed live quote from another genuine TPM would verify. Mitigations live in the anti-cheat vendor's account/device binding, outside TGOS."
+  ],
+  "started": "",
+  "duration_s": 0.0,
+  "precondition_observed": {}
+}
