@@ -125,3 +125,7 @@ Not shown:
   on the rpm-ostree path, with a package layered, it held in a VM too, and 0.1.8 without it made the failed version the default again (E-202,
   [record](../rpmostree-shutdown/README.md)).*
 - A transaction that runs longer than 120 s.
+
+**A removal that was refused (E-503, 2026-12-23).** In one of four tries in a VM the listed version was still loaded after a shutdown and started again
+([output](../../M4/0.1.10/first-trial/rpmostree-shutdown.txt), VIRTUAL). [ostree-lock.txt](ostree-lock.txt) has what the sources say about it: rpm-ostree gives up at once while
+another program holds ostree's lock, and greenboot's `bootc status` holds it at the same moment of every shutdown. The program now tries again (KI-283, UNIT).

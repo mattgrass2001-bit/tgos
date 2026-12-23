@@ -1175,6 +1175,11 @@ Open decisions that only the maintainer can take are not recorded here until the
   (VIRTUAL, case 8 of E-170's lab run, [record](../evidence/fixes/updates-back/README.md#the-lab-run-virtual-2026-12-15)): greenboot 0.16.6 went back by itself, the
   program noted the version from greenboot's words, and the next daily update's reload was removed. Its one failed check is
   [KI-116](known-issues.md)'s. The update's stop before ostree's finalization was seen at case 7's shutdown. Not shown on a PC.
+  *Later (E-503):* the removal was tried once, and rpm-ostree gives up at once while another program holds ostree's lock, as greenboot's `bootc` does at every
+  shutdown ([KI-283](known-issues.md)). It is now tried again for up to 180 s, each time on a list read anew. While that lasts,
+  and after it if the removal fails, a note in `/run/tgos` says that an update loaded this version: neither the other updater nor the next update of the same start
+  takes it for one that was loaded by hand, and both try again. The note ends when TGOS or the next update finds the version gone. A person who
+  removes it and loads it again before that is not obeyed: the next daily update takes it away once more, and says so in the journal (UNIT).
 - **Evidence:** E-087, [record](../evidence/fixes/failed-updates/README.md); `tests/test_failed_updates.py`; [D-029](#d-029);
   [fallback log of 0.1.7](../evidence/M5/0.1.7/fallback.txt) (greenboot's lines of a way back).
 
@@ -1648,7 +1653,9 @@ Open decisions that only the maintainer can take are not recorded here until the
   command 600 s instead of D-036's 180 s, so a shutdown that starts while the program changes the parameters can wait that
   long. Not shown with the real rpm-ostree, in a VM or on a PC (UNIT only). *Later, 2026-12-16:* run once with the real rpm-ostree in
   a lab VM (E-242, VIRTUAL, [record](../evidence/fixes/import-credentials/vm-e242/README.md)): uupd loaded a version whose kargs.d adds a word, the word reached the new
-  protected entry and the next start, and the program then logged a false "went away" error (KI-165); `tgos status` was not run after it. Added on 2026-12-15 (E-133): a parameter of
+  protected entry and the next start, and the program then logged a false "went away" error (KI-165); `tgos status` was not run after it.
+  *Later (E-503):* "at work" also means a program that holds ostree's lock ([KI-283](known-issues.md)). Before each further try the list is read again: `rpm-ostree
+  kargs` changes whatever starts next, and another program may have loaded another version in those 10 s (UNIT). Added on 2026-12-15 (E-133): a parameter of
   `data/protected-kargs.conf` that the new version no longer names stays on the boot entry, unlike with bootc, and the journal
   says so; it goes only when the new version gives it another value (a new `lsm=` list). `image/build/rollback-check.py` stops
   the build for a program that may take a protected parameter away, and it lets this one pass for that reason (`KNOWN_WORDS`).
@@ -1685,7 +1692,8 @@ Open decisions that only the maintainer can take are not recorded here until the
   3. Waiting without a limit: a slow download would hold the shutdown up for as long as it runs.
 - **Consequences:** a shutdown that comes while rpm-ostree is at work can take up to 120 s longer, plus one question to rpm-ostree
   (at most 30 s). *Corrected on 2026-12-15 (final review B-6, UNIT with a fake clock):* the wait can last up to
-  about 165 s, and about 285 s with the removal; still within `TimeoutStopSec=600`. That happens only when this PC has a failed version on its list. The wait is for any transaction, also one that
+  about 165 s, and about 285 s with the removal; still within `TimeoutStopSec=600`. *Later (E-503):* up to about 530 s,
+  because the removal itself is tried again for up to 180 s ([KI-283](known-issues.md)); D-060's limit of 600 s per command still holds it (UNIT with a fake clock). That happens only when this PC has a failed version on its list. The wait is for any transaction, also one that
   the user started, because the program cannot tell them apart. D-060's drop-in (`30-`, read after this one) sets 600 s per stop
   command, more than the `20-` drop-in's 180 s.
   Still open: on the bootc path, `bootc upgrade` runs inside the updater and needs no service. rpm-ostree's service ends 60 s
@@ -2746,6 +2754,10 @@ Open decisions that only the maintainer can take are not recorded here until the
   start ran the older version. greenboot then ran `bootc rollback`, which made the kept-out version the next start (KI-116, high).
   *Amended by [D-089](#d-089) (E-178):* before greenboot's check, TGOS clears greenboot's trigger when the running deployment is the
   default one; the lock itself stays. Never seen on a PC.
+  *Later (E-503, UNIT):* a deployment with added packages, which bootc shows without an image, is covered too. bootc names its commit. That commit carries the image's
+  digest (`ostree.manifest-digest`) when the image has all that was asked for; otherwise its parent does, which is the image's own commit. `ostree show` prints it:
+  alternative 5, only where bootc cannot say it. All waits together end within 410 s then. Two gaps stay on the rpm-ostree path: `ostree admin set-default` waits up to 120 s for ostree's lock and uses the index it was given,
+  and `ostree admin pin` in `tgos-keep-version` waits 20 s.
 - **Evidence:** `tests/test_failed_updates.py`, [record](../evidence/fixes/bootc-shutdown/README.md),
   [lab run](../evidence/fixes/updates-back/README.md#the-lab-run-virtual-2026-12-15).
 
