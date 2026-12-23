@@ -267,9 +267,9 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-332](#d-332) | A listed GRUB with published flaws can be refused from a day on, at the earliest 30 days after a stable version that brings a repaired one; no day is set yet | accepted, for the version after 0.1.10; amends D-183; UNIT | 2026-12-23 |
 | [D-333](#d-333) | IO-1 asks for `amd_iommu=force_isolation`, which keeps cards in AMD PCs from sending ready-made addresses past the IOMMU; `pci=noats` stays off the line, because some Intel graphics need what it switches off | accepted, for the version after 0.1.10; UNIT, VIRTUAL | 2026-12-23 |
 | [D-350](#d-350) | A proof can be tied to one player's TLS connection, account and question, in a field and under a label of its own; one TPM carries one account at a time. A clean PC whose administrator helps during the whole match stays possible, and we say so | accepted, for the version after 0.1.10; UNIT, no game uses it | 2026-12-23 |
-| [D-360](#d-360) | No key for tested versions stays on GitHub or on a PC: they are signed by hand from a USB stick, and the developer builds have a key of their own | accepted for the version after 0.1.10, changes [D-012](#d-012); UNIT, VIRTUAL with test keys; the real keys are unchanged so far | 2026-12-23 |
 | [D-355](#d-355) | A PC counts as a virtual machine by its own signs too, not only by systemd's word, and a real security chip in a virtual machine no longer gives `met` |
 | [D-356](#d-356) | No virtual machine is disguised in the lab; to test a machine that systemd does not report, the test changes systemd's answer |
+| [D-360](#d-360) | No key for tested versions stays on GitHub or on a PC: they are signed by hand from a USB stick, and the developer builds have a key of their own | accepted for the version after 0.1.10, changes [D-012](#d-012); UNIT, VIRTUAL with test keys; the real keys are unchanged so far | 2026-12-23 |
 | [D-290](#d-290) | The left Ctrl, the left Alt and Delete, held for five seconds, restart a PC whose screen is dead: the kernel's own key combination, switched on by TGOS | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-23 |
 | [D-291](#d-291) | TGOS tells the player that the graphics card stopped answering: during the game, as the reason when the game closes, and at the next login; by the kernel's log alone | accepted, for the version after 0.1.10; UNIT, VIRTUAL with written lines | 2026-12-23 |
 | [D-292](#d-292) | TGOS restarts nothing by itself after a hang of the graphics card, ends no program for it, and changes no setting of the drivers | accepted, for the version after 0.1.10 | 2026-12-23 |
@@ -7832,41 +7832,6 @@ does (2026-12-22)**
 - **Evidence:** E-680 to E-682, [record](../evidence/player-session/README.md), `tests/test_player_session.py`, `lab/edge-cases.py` (`a-clean-pc-answers-for-another`). Two readings of the design, one for how a game's operator would use it and one for claims that go too far, changed points 2 and 6, the spread questions, more time while the verifier is down, and the page's
   sections on several verifiers, bans and load balancers. A third, of the protocol alone, was planned and not done. Three reviews of the finished change found more, and E-682 has what they found and what was repaired. [attestation-protocol.md §7c](attestation-protocol.md#7c-tied-to-a-players-connection).
 
-### D-360
-
-**No key for tested versions stays on GitHub or on a PC: they are signed by hand from a USB stick, and the developer builds have a key of their own (2026-12-23)**
-
-- **Status:** accepted, for the version after 0.1.10. The code is ready and shown with test keys (UNIT; VIRTUAL, E-702). **The real keys are unchanged:** making the new ones and taking the old one away are steps by hand ([guide](update-keys.md)). Until they are done, every
-  version is signed as before. It changes [D-012](#d-012) (one common key, signed on GitHub) and uses the change of keys of [D-177](#d-177).
-- **Context:** both private keys are on the development PC, and the main one is a secret of the GitHub repository ([KI-13, KI-14](known-issues.md#security-residual-risks)). Whoever can push can add a workflow that reads every secret of the repository. A push token was on a PC in everyday use, where every
-  program of that account can read it. So one stolen token was enough for both things a thief needs: the key, and the right to publish under the address that every PC follows. The same key also signed each untested developer build.
-- **Decision:**
-  1. **A key for developer builds only.** PCs accept it for `tgos-dev` and `tgos-nvidia-dev` and nowhere else. It is the only key that GitHub is meant to hold.
-  2. **Tested versions are signed off GitHub**, with `tools/update-keys.py sign` from a USB stick. The result, `release/signatures/VERSION.json`, is public. GitHub's job checks it against the tested digests and the keys of every published version, and puts it next to the images.
-     A stolen GitHub login can still upload an image, but no PC accepts it as a tested version.
-  3. **A new main key and a new spare** replace the first two in the same version, because those must count as possibly copied. The first main key signs along, so PCs with 0.1.6 to 0.1.10 keep getting updates.
-  4. **Two sticks with two passphrases on paper.** The working stick has the main keys. The safe stick has all of them and lies somewhere else. The program makes the passphrases (20 characters, 100 bits), so that a found stick is worth nothing.
-  5. **What is signed comes from the PC that ran the release run.** The person types both digests, whole; the program compares them with the list on GitHub, reads the images, and refuses to sign when they would make PCs trust any other key. (Twelve
-     characters were enough at first. A review showed that another image with the same twelve is found in hours.) After a release run on GitHub's machines there is no second source, and the guide says so.
-  6. **Nothing is removed before both sticks were read back and opened.** `finish` deletes GitHub's old key only after that, only when `stable` is 0.1.10 or later and the newest developer builds have the new keys, and only after a typed word. It does not wait for the version
-     with the new keys: until then the stick can sign a repair of 0.1.10, and the main key leaves GitHub weeks earlier. The price: in that time a PC with 0.1.10 cannot go to the developer builds.
-- **Rejected alternatives and why:**
-  1. *A GitHub environment with a required reviewer for the present secret.* It stops a mistake, not a thief: a token with the scope `repo` can approve a waiting deployment and change the environment's rules (GitHub's documentation, read on 2026-12-23). The
-     project has one account, so the reviewer and the thief would be the same login.
-  2. *Two signatures, one from GitHub and one from the stick.* The containers policy can ask for both. But PCs up to 0.1.10 ask for one, the second adds little once the first is offline, and losing either would stop all updates.
-  3. *Signing without a stored key (Sigstore's Fulcio), bound to the workflow.* The identity is then the GitHub account and its workflow, so a stolen account signs. PCs up to 0.1.10 could not check it either.
-  4. *A hardware token (YubiKey, or the PC's TPM).* It would be better against a program that reads the key while it is in use. `skopeo` does not sign with one, it costs money, and a key that cannot be copied needs a second device for the spare. The TPM is
-     shared with Windows and stays untouched ([CONTRIBUTING.md](../CONTRIBUTING.md), rule 5). Worth a new look later.
-  5. *Signing on a system without a network.* The program could not compare the images with the registry then, and a step that is awkward gets skipped. Possible with the same stick.
-  6. *Moving only the spare.* It closes nothing: the main key stays readable.
-- **Consequences:**
-  - A release has a step by hand: the maintainer plugs in the stick, about five minutes. Without it nothing is published. GitHub's job waits for it by failing with a message that says so.
-  - Losing both sticks ends the updates of every PC for good. The guide names a printed page as the third copy, and a check once a year.
-  - New public keys go into the source only on a commit whose version number is not published yet. From then until that version is `stable`, a PC on developer builds cannot return to the tested versions with `ujust tgos-updates`, only by the boot menu.
-  - PCs with 0.1.6 to 0.1.10 are protected only when they run a later version. A PC that goes back to one of these trusts the first keys again (as D-177 says).
-  - The program knows only this first change. The next one needs an addition ([KI-400](known-issues.md)).
-  - What it does not solve is listed in the [guide](update-keys.md#what-this-does-not-solve).
-- **Evidence:** E-700 (the plan, the program and the base's own `skopeo` and `bootc`), E-701 (GitHub's scripts), E-702 (a whole TGOS in a VM); [record](../evidence/update-keys/README.md); `tests/test_update_keys.py`, `tests/test_update_source.py`.
 ### D-355
 
 **A PC counts as a virtual machine by its own signs too, and a real chip in one does not give `met` (2026-12-23)**
@@ -7909,6 +7874,42 @@ does (2026-12-22)**
   software TPM that stays switched on between two machines ([`two-starts.py`](../evidence/virtual-signs/two-starts.py)).
 - **Rejected:** an exception for one test. It would show the same thing, and it would put instructions for hiding a virtual machine into a public repository.
 - **Not shown by it:** how a machine looks that somebody has disguised well. [KI-395](known-issues.md) takes it that such a machine shows no sign at all.
+
+### D-360
+
+**No key for tested versions stays on GitHub or on a PC: they are signed by hand from a USB stick, and the developer builds have a key of their own (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10. The code is ready and shown with test keys (UNIT; VIRTUAL, E-702). **The real keys are unchanged:** making the new ones and taking the old one away are steps by hand ([guide](update-keys.md)). Until they are done, every
+  version is signed as before. It changes [D-012](#d-012) (one common key, signed on GitHub) and uses the change of keys of [D-177](#d-177).
+- **Context:** both private keys are on the development PC, and the main one is a secret of the GitHub repository ([KI-13, KI-14](known-issues.md#security-residual-risks)). Whoever can push can add a workflow that reads every secret of the repository. A push token was on a PC in everyday use, where every
+  program of that account can read it. So one stolen token was enough for both things a thief needs: the key, and the right to publish under the address that every PC follows. The same key also signed each untested developer build.
+- **Decision:**
+  1. **A key for developer builds only.** PCs accept it for `tgos-dev` and `tgos-nvidia-dev` and nowhere else. It is the only key that GitHub is meant to hold.
+  2. **Tested versions are signed off GitHub**, with `tools/update-keys.py sign` from a USB stick. The result, `release/signatures/VERSION.json`, is public. GitHub's job checks it against the tested digests and the keys of every published version, and puts it next to the images.
+     A stolen GitHub login can still upload an image, but no PC accepts it as a tested version.
+  3. **A new main key and a new spare** replace the first two in the same version, because those must count as possibly copied. The first main key signs along, so PCs with 0.1.6 to 0.1.10 keep getting updates.
+  4. **Two sticks with two passphrases on paper.** The working stick has the main keys. The safe stick has all of them and lies somewhere else. The program makes the passphrases (20 characters, 100 bits), so that a found stick is worth nothing.
+  5. **What is signed comes from the PC that ran the release run.** The person types both digests, whole; the program compares them with the list on GitHub, reads the images, and refuses to sign when they would make PCs trust any other key. (Twelve
+     characters were enough at first. A review showed that another image with the same twelve is found in hours.) After a release run on GitHub's machines there is no second source, and the guide says so.
+  6. **Nothing is removed before both sticks were read back and opened.** `finish` deletes GitHub's old key only after that, only when `stable` is 0.1.10 or later and the newest developer builds have the new keys, and only after a typed word. It does not wait for the version
+     with the new keys: until then the stick can sign a repair of 0.1.10, and the main key leaves GitHub weeks earlier. The price: in that time a PC with 0.1.10 cannot go to the developer builds.
+- **Rejected alternatives and why:**
+  1. *A GitHub environment with a required reviewer for the present secret.* It stops a mistake, not a thief: a token with the scope `repo` can approve a waiting deployment and change the environment's rules (GitHub's documentation, read on 2026-12-23). The
+     project has one account, so the reviewer and the thief would be the same login.
+  2. *Two signatures, one from GitHub and one from the stick.* The containers policy can ask for both. But PCs up to 0.1.10 ask for one, the second adds little once the first is offline, and losing either would stop all updates.
+  3. *Signing without a stored key (Sigstore's Fulcio), bound to the workflow.* The identity is then the GitHub account and its workflow, so a stolen account signs. PCs up to 0.1.10 could not check it either.
+  4. *A hardware token (YubiKey, or the PC's TPM).* It would be better against a program that reads the key while it is in use. `skopeo` does not sign with one, it costs money, and a key that cannot be copied needs a second device for the spare. The TPM is
+     shared with Windows and stays untouched ([CONTRIBUTING.md](../CONTRIBUTING.md), rule 5). Worth a new look later.
+  5. *Signing on a system without a network.* The program could not compare the images with the registry then, and a step that is awkward gets skipped. Possible with the same stick.
+  6. *Moving only the spare.* It closes nothing: the main key stays readable.
+- **Consequences:**
+  - A release has a step by hand: the maintainer plugs in the stick, about five minutes. Without it nothing is published. GitHub's job waits for it by failing with a message that says so.
+  - Losing both sticks ends the updates of every PC for good. The guide names a printed page as the third copy, and a check once a year.
+  - New public keys go into the source only on a commit whose version number is not published yet. From then until that version is `stable`, a PC on developer builds cannot return to the tested versions with `ujust tgos-updates`, only by the boot menu.
+  - PCs with 0.1.6 to 0.1.10 are protected only when they run a later version. A PC that goes back to one of these trusts the first keys again (as D-177 says).
+  - The program knows only this first change. The next one needs an addition ([KI-400](known-issues.md)).
+  - What it does not solve is listed in the [guide](update-keys.md#what-this-does-not-solve).
+- **Evidence:** E-700 (the plan, the program and the base's own `skopeo` and `bootc`), E-701 (GitHub's scripts), E-702 (a whole TGOS in a VM); [record](../evidence/update-keys/README.md); `tests/test_update_keys.py`, `tests/test_update_source.py`.
 
 
 ### D-290

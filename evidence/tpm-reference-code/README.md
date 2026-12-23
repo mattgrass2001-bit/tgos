@@ -53,7 +53,7 @@ seen on the development PC before `stable` moves to 0.9 ([roadmap](../../docs/ro
 | An answer after the limit; one whose last byte is late over HTTP; one that is complete in time and waits for the verifier | refused; refused; accepted |
 | The makers' versions as tables, on both sides of each border | as in the notices |
 | 42 planted faults ([program](planted-faults.py), [output](runs/planted-faults.txt)) | each makes a test fail |
-| All unit tests | 14,426 passed and 5 failed in the full run before the second review. The five were repaired (one only needs a machine that is not busy) and pass. After the review the files of tests that touch the changed code ran again |
+| All unit tests | 14,426 passed and 5 failed in the full run before the second review. The five were repaired (one only needs a machine that is not busy) and pass. After the review the files of tests that touch the changed code ran again. Joined with the other changes of that day (#293, #310 to #314, #317): 15,152 passed and 1 failed, a made-up result without the key proof in a test of #312; it is repaired and passes |
 
 ## A second review, and what it changed
 
