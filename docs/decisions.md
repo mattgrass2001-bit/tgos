@@ -155,7 +155,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-133](#d-133) | Check K-12, shown and not counted, names every kernel module that a protected boot read for loading that is not a file of a TGOS release (IMA's list against a reference list per kernel build, `data/reference/kernel-modules.json`); `ima_policy=critical_data` on the protected entry for `init_module()` | parts 1-3 built (E-374, E-375, UNIT; `warn` on the recorded 0.1.8 boot, VIRTUAL; no start with `ima_policy=critical_data` run) | 2026-12-22 |
 | [D-134](#d-134) | A release can withdraw one of its own kernel modules (`withdrawn_modules`: the SHA-256 of its file and contents, with a reason, written by `tools/kernelmodules.py withdraw`); K-12 then names it where a protected start read it, and a withdrawal in any list wins (`TGOS-REV-1`) | accepted; UNIT; one module withdrawn: `tls.ko` of 7.3.6 (D-220) | 2026-12-22 |
 | [D-135](#d-135) | TGOS counts the next starts of the running version at every shutdown with nothing loaded, so that GRUB starts the previous version after four starts that stop before greenboot's check (a Protected Gaming Mode start that cannot check its files) | accepted; UNIT; a VM run pending | 2026-12-16 |
-| [D-140](#d-140) | A release meets D-135's condition in two steps: K-10's pass and `met_on_virtual_tpm` on a counted protected start of the release build in the lab before the tag, and K-10's pass and `met` on the development PC before `stable` moves | accepted; both steps passed for 0.1.9 | 2026-12-22 |
+| [D-140](#d-140) | A release meets D-135's condition in two steps: K-10's pass and `met_on_virtual_tpm` on a counted protected start of the release build in the lab before the tag, and K-10's pass and `met` on the development PC before `stable` moves | accepted; both steps passed for 0.1.9 and for 0.1.10 | 2026-12-22 |
 | [D-145](#d-145) | On mains power TGOS keeps the PC's analog sound chip awake with a script that Bazzite's TuneD profiles include; no profile name of TGOS's own is saved in `/etc`, and HDMI chips are left out | accepted; UNIT, and the base's own TuneD on made-up chips | 2026-12-22 |
 | [D-146](#d-146) | A PlayStation controller's sound devices get a lower priority than every other one; they are not hidden or switched off | accepted; UNIT, and the base's own WirePlumber with made-up devices | 2026-12-22 |
 | [D-147](#d-147) | Mouse acceleration and push-to-talk outside the window stay as KDE sets them; the page says where the switches are, and there is no `ujust` tweak | accepted; the files read in the base | 2026-12-22 |
@@ -4325,7 +4325,7 @@ Open decisions that only the maintainer can take are not recorded here until the
     `[ -n 4 -a 0 = 0 ]`), all before the kernel load. K-10 and MB-2 do not count them (the security audit read `_pcr8_grammar`). That a
     counted protected start still gives K-10's PASS and the verdict `met` had to be shown before a release carried this change,
     because from then on every protected start is a counted one. A VM can only give `met_on_virtual_tpm`; how a release meets
-    this is [D-140](#d-140). Shown for 0.1.9 on the development PC (E-492, PHYSICAL, one start).
+    this is [D-140](#d-140). Shown for 0.1.9 (E-492) and 0.1.10 (E-497) on the development PC (PHYSICAL, one start each).
   - greenboot's way back after four failed health checks now also works for a version that is not a new update, because its trigger is
     set. Before, greenboot stopped at "Boot counter exhausted but no rollback trigger set - manual intervention required" and stayed on
     the failing version. Such a version is told and not listed (above).
@@ -6266,7 +6266,7 @@ does (2026-12-22)**
 
 **The boot loader is updated where db lacks Microsoft UEFI CA 2023, when the update changes no file that the firmware checks (2026-12-22)**
 
-- **Status:** accepted and built (0.1.9; E-472, UNIT). In a VM whose db lacks the certificate it brought a newer GRUB (E-419, VIRTUAL). **[UNTESTED]** on a PC.
+- **Status:** accepted and built (0.1.9; E-472, UNIT). In a VM whose db lacks the certificate it brought a newer GRUB (E-419, VIRTUAL), and so it did on the development PC (E-497, PHYSICAL, one PC).
 - **Context:** bootupd 0.3.2 refuses every `bootupctl update` while Secure Boot is on and the firmware's db lacks Microsoft UEFI
   CA 2023, because a new shim that only that certificate signed would not start there
   ([source](../evidence/boot-loaders/e381/bootupd-0.3.2-update-gate.txt)). Since 2026-06-26 Microsoft signs new shims only with

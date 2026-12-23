@@ -933,7 +933,7 @@ or a Ventoy stick ([research R8](../research/R8-distro-evaluation.md)). As long 
 ### 7.4 Close the kernel's TLS module on 0.1.8 ("Dirty Wrap")
 
 The kernel of 0.1.8 has a flaw that lets any program on the PC take it over, also a program that you never gave your password (CVE-2026-145930, [KI-261](known-issues.md)). Programs that use it are
-public since 2026-12-16. It does not work over the network: a program must already run on your PC. 0.1.9 closes the way in by itself. **On 0.1.8, close it by hand.** In a terminal (§3):
+public since 2026-12-16. It does not work over the network: a program must already run on your PC. 0.1.10 has the repaired kernel, and 0.1.9 closes the way in by itself. The best way is to update ([§6](#6-updates)). **On 0.1.8, close it by hand.** In a terminal (§3):
 
 ```sh
 printf 'blacklist bonding\nblacklist tls\n' | sudo tee /etc/modprobe.d/dirty-wrap.conf
@@ -945,7 +945,7 @@ Then restart the PC. (In a lab VM with 0.1.8 a program could load the module bef
 - **What it costs:** two network cards joined into one (a "bond") stop working. An ordinary cable or Wi-Fi connection does not change.
 - **Your PC uses a bond, and you update to 0.1.9:** the bond stops working there too. `sudo touch /etc/modprobe.d/tgos-closed-tls.conf` brings it back and leaves the flaw open.
 - **It does not help** when `lsmod | grep -w tls` prints a line that names `mlx5_core`, `cxgb4`, `csiostor`, `nfp` or `funeth`: the driver of your network card (Mellanox/NVIDIA, Chelsio, Netronome,
-  Fungible) needs the module. The flaw then stays open until 0.1.10 brings the fixed kernel. Until then, run only programs that you trust.
+  Fungible) needs the module. The flaw then stays open until you update to 0.1.10, which has the repaired kernel. Until then, run only programs that you trust.
 
 ## 8. How updates were tested, and issues of old versions
 

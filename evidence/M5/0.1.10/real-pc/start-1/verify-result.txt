@@ -1,0 +1,2 @@
+signature valid (pinned verifier key); required: verdict met on a physical TPM, K-10 pass; valid until 2026-12-23 23:04:38 UTC (600 s left by this machine's clock); signed verdict: met, hardware_trust: physical
+verify-result --require-met --require-pass K-10 exit 0
