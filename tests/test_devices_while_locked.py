@@ -741,7 +741,7 @@ def test_a_program_that_is_killed_in_the_middle_leaves_nothing_behind(pc, monkey
             assert pc.door.load() and pc.door.closed
             if not ends_with_release:
                 monkeypatch.setattr(uw, "is_open", lambda: False)
-                monkeypatch.setattr(uw, "tell_systemd", lambda word: (_ for _ in ()).throw(StopIteration) if word == "READY=1" else None)
+                monkeypatch.setattr(uw.Logind, "start", lambda self: next(iter(())))                 # right after the first look
                 monkeypatch.setattr(uw.socket, "socket", lambda *a: type("S", (), {"bind": lambda s, a: None})())
                 with pytest.raises(StopIteration):
                     uw.watch(pc.door)
@@ -936,6 +936,22 @@ def test_a_new_run_after_a_crash_gives_no_new_minute(pc, monkeypatch):
         uw.watch(uw.Door())
     assert pc.drivers() == {"1-1:1.0": "usb-storage", "1-2:1.0": "", "1-3:1.0": "", "1-4:1.0": ""} and held(pc) == ["1-2:1.0", "1-3:1.0", "1-4:1.0"]
     assert ("drivers_probe", "1-4") in pc.log and ("drivers_probe", "1-1") not in pc.log and pc.get("drivers_autoprobe") == "1"
+
+
+@pytest.mark.parametrize("closed, first", [(True, "look"), (False, "remember")])
+def test_a_new_start_is_up_before_it_asks_a_device_anything(pc, monkeypatch, closed, first):
+    """A device may take long for each answer. systemd stops a program that is not up after 90 seconds, and at a stop everything is let in, also while the PC is locked. Later its watchdog looks after the program, and that is no stop."""
+    pc.door.close()
+    pc.door.open() if not closed else None
+    did = []
+    monkeypatch.setattr(uw, "tell_systemd", did.append)
+    monkeypatch.setattr(uw.socket, "socket", lambda *a: type("S", (), {"bind": lambda s, a: None})())
+    monkeypatch.setattr(uw.Door, first, lambda self: did.append(first) or next(iter(())))
+    pc.log.clear()
+    monkeypatch.setattr(uw, "write", lambda *what: did.append("write") or pc.write(*what))
+    with pytest.raises(StopIteration):
+        uw.watch(uw.Door())
+    assert did[0] == "READY=1" and did[-1] == first and did.count("READY=1") == 1
 
 
 def test_it_is_written_down_that_it_closed_before_anything_else(pc, monkeypatch):
@@ -1358,6 +1374,7 @@ def test_the_service():
     assert "StartLimitIntervalSec=0\n" in unit["Unit"] and "OnFailure" not in UNIT and "StartLimitBurst" not in UNIT
     assert "ExecStopPost=/usr/libexec/tgos/tgos-devices-while-locked release\nRestart=on-failure\nRestartSteps=8\nRestartMaxDelaySec=30\n" in unit["Service"]
     assert "KillMode=mixed\n" in unit["Service"]                                 # otherwise a shutdown also ends the question whether it is one, and everything is let in
+    assert "OOMPolicy=continue\n" in unit["Service"]                             # otherwise systemd stops the program when memory runs out and one of its helpers is ended, and at a stop everything is let in
     assert "ProtectKernelTunables" not in UNIT and "PrivateNetwork" not in UNIT and "ProtectProc" not in UNIT     # it writes to /sys, hears the kernel's news and looks for the lock screen
     assert int(re.search(r"WatchdogSec=(\d+)min", UNIT)[1]) * 60 > 2 * uw.LOOK + 30
     build = (REPO / "image/build/build.sh").read_text()

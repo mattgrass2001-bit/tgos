@@ -1,5 +1,6 @@
 """tgos-devices-while-locked.service with a real systemd, the real program and a made-up /sys, in namespaces of their own: what happens when the program fails again and again while the PC is locked (D-371).
-usage: with_systemd.py REPO REVISION [shutdown]    REVISION: a commit, or "" for the files as they are. "shutdown": only a shutdown of the locked PC.
+usage: with_systemd.py REPO REVISION [shutdown | slow | pause]    REVISION: a commit, or "" for the files as they are. "shutdown": only a shutdown of the locked PC. "slow": only a new start at the locked PC whose first look
+takes longer than systemd waits for a start (5 seconds here, 90 as a rule). "pause": only a stop by an administrator while systemd waits before the next start.
 It needs root, unshare, nsenter and a cgroup2 mount. Nothing outside the namespaces is changed."""
 import os
 import shutil
@@ -36,7 +37,7 @@ exec /usr/lib/systemd/systemd --system --unit=default.target --log-target=consol
 base = Path(tempfile.mkdtemp(prefix="devices-"))
 for name, text in {"program": of("program"), "screen": of("screen")}.items():
     (base / name).write_text(text)
-lines = (base / "program").read_text().replace('    def look(self) -> None:\n        """Something came or went while the PC is locked."""\n', '    def look(self) -> None:\n        """Something came or went while the PC is locked."""\n        Path("/run/lab/breaks").exists() and 1 / 0\n')
+lines = (base / "program").read_text().replace('    def look(self) -> None:\n        """Something came or went while the PC is locked."""\n', '    def look(self) -> None:\n        """Something came or went while the PC is locked."""\n        Path("/run/lab/breaks").exists() and 1 / 0\n        Path("/run/lab/slow").exists() and time.sleep(20)\n')
 assert "/run/lab/breaks" in lines
 (base / "program").write_text(lines)
 (base / "stands").mkdir()
@@ -48,7 +49,7 @@ for one in (base / "stands").iterdir():
 for name in ("sysinit.target", "basic.target", "shutdown.target", "local-fs.target", "sockets.target", "timers.target", "paths.target", "slices.target", "poweroff.target", "systemd-poweroff.service", "umount.target", "final.target"):
     (base / "units" / name).write_text(Path("/usr/lib/systemd/system", name).read_text())
 (base / "units/default.target").write_text("[Unit]\nRequires=basic.target\nAfter=basic.target\nWants=tgos-devices-while-locked.service\n")
-(base / "units/tgos-devices-while-locked.service").write_text(of("unit"))
+(base / "units/tgos-devices-while-locked.service").write_text(of("unit") + "\nTimeoutStartSec=5\n" * (only == ["slow"]))
 if of("release"):
     (base / "units/tgos-devices-release.service").write_text(of("release"))
 
@@ -134,10 +135,35 @@ def fails_again_and_again() -> None:
     says(f"80 seconds in which every start fails: new starts at the seconds {[at for _, at in starts]}; the switches were {sorted(seen)}")
 
 
+def starts_slowly() -> None:
+    (base / "slow").touch()
+    run("systemctl", "kill", "-s", "SEGV", "--kill-whom=main", unit)
+    seen, begin = set(), time.monotonic()
+    while time.monotonic() < begin + 15:
+        seen.add(switches())
+        time.sleep(0.05)
+    says(f"a new start whose first look takes longer than systemd waits for a start: the switches were {sorted(seen)}")
+
+
+def stops_in_the_pause() -> None:
+    (base / "breaks").touch()
+    plug("1-2", "08")
+    disk = lambda: get("bus/usb/devices/1-2:1.0/authorized")
+    run("systemctl", "kill", "-s", "SEGV", "--kill-whom=main", unit)
+    until(lambda: (s := state()).get("SubState") == "auto-restart" and int(s["NRestarts"]) > 6, 60)
+    run("systemctl", "stop", unit)
+    says(f"an administrator stops it in the pause between two starts; disk: {disk()}")
+    (base / "locked").unlink()
+    time.sleep(40)
+    says(f"40 seconds after the unlocking; disk: {disk()}")
+    run("/usr/libexec/tgos/tgos-devices-while-locked", "release")
+    says(f"`release` by hand, with the screen open; disk: {disk()}")
+
+
 def works_again() -> None:
     (base / "breaks").unlink()
     plug("1-1", "03"), plug("1-2", "08")
-    took = until(lambda: state().get("ActiveState") == "active", 40)
+    took = until(lambda: get("bus/usb/devices/1-1:1.0/authorized") == "1", 40)
     says(f"the reason is gone: it works again after {took} s; keyboard let in: {get('bus/usb/devices/1-1:1.0/authorized')}, disk: {get('bus/usb/devices/1-2:1.0/authorized')}")
     (base / "breaks").touch()
     run("systemctl", "kill", "-s", "SEGV", "--kill-whom=main", unit)
@@ -168,7 +194,9 @@ try:
     says("the screen is locked") if not only else None
     if not only:
         fails_again_and_again()
-    if switches() == "000":
+    if only in (["slow"], ["pause"]):
+        starts_slowly() if only == ["slow"] else stops_in_the_pause()
+    elif switches() == "000":
         works_again() if not only else None
         goes_down()
 finally:

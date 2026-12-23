@@ -11,6 +11,8 @@ StartLimitIntervalSec=0
 Type=notify
 # At the end the signal is for the program alone: it asks `systemctl` whether the PC shuts down, and without an answer it lets everything in.
 KillMode=mixed
+# When memory runs out and the kernel ends one of its helpers, systemd would stop the program, and a stop lets everything in.
+OOMPolicy=continue
 ExecStart=/usr/libexec/tgos/tgos-devices-while-locked
 # After each end. Lets in what waits if the screen is open: a person at an open PC has to be able to use it, also when the program fails again and again.
 ExecStopPost=/usr/libexec/tgos/tgos-devices-while-locked release

@@ -559,6 +559,7 @@ def watch(door: Door) -> None:
         nonlocal seen_open
         seen_open = (unlocked := is_open()) or seen_open
         return unlocked or not seen_open and clock() <= begin + START
+    tell_systemd("READY=1")                                                     # before the first look, which slow devices can hold up for longer than systemd waits for a start. It would stop the program then, and a stop lets everything in
     if door.closed:
         write(USB / "drivers_autoprobe", "1")
         door.ask_for_devices()
@@ -567,7 +568,6 @@ def watch(door: Door) -> None:
         door.look()
     else:
         door.remember()
-    tell_systemd("READY=1")
     while True:
         logind.start()
         if nothing_waits() == door.closed:

@@ -5,12 +5,13 @@
 ## What was found
 
 `tgos-devices-while-locked` holds new devices back while the PC is locked ([USB](../usb-while-locked/README.md), [PCI Express and Thunderbolt](../pci-while-locked/README.md), [cards](../cards-while-locked/README.md)). A search for moments in which it does not found six on
-`dev`. No released version has the program.
+`dev`, and a second review a seventh. No released version has the program.
 
 | What happens at a locked PC | Before | Now |
 |---|---|---|
 | A device says something that is no UTF-8, such as another PC at a Thunderbolt cable with the byte `0xff` in the name of its service ([KI-412](../../../docs/known-issues.md)) | The program ended at each start. After five new starts systemd gave up, and `tgos-devices-release.service` let everything in | Every byte is read. An error with one device is written into the journal, and the program goes on with the next one |
 | The program ends again and again, for whatever reason | the same | systemd starts it for as long as it takes, and after a failure only an open screen lets in what waits ([D-371](../../../docs/decisions.md#d-371)) |
+| The program starts again after a failure, and slow devices hold its first look up for longer than systemd waits for a start (90 seconds) | systemd stopped the program, which took that for a stop by an administrator and let everything in. The next start took it for known | The program says that it is up before it looks. When it hangs later, the watchdog kills it, and that opens nothing |
 | The PC falls asleep in the first minute after its start, before anybody has logged in | The rest of the minute was left at the wake-up, hours later | The minute goes on in the sleep |
 | A dock's graphics card gets its driver right after the locking, which can take seconds | New USB devices got a driver in that time, and lost it again | USB is closed first |
 | A known device takes the place of a strange one while the program looks at the parts of the strange one | The known device stayed dead until the unlocking | It works |
@@ -22,9 +23,10 @@ Two more stay as they are, and are named: a sleep that begins in the moment of t
 
 | What | Level | How |
 |---|---|---|
-| Each row of the table but the last. With the program and the unit from before 15 of the test cases in this file fail. All 17 faults planted in the new lines of the two are noticed | UNIT, with a stand-in for the kernel | `tests/test_devices_while_locked.py` |
-| Five new starts after a planted failure, and then everything open: before the change. With it, 80 seconds in which every start fails: new starts after 0.6 to 31 seconds, and the switches never open; the reason goes away, and it works again, with a new keyboard let in and a new disk not; an unlocking while every start fails; a stop by an administrator; a shutdown | UNIT: a real systemd 255 as the first process of namespaces of its own, the real unit and the real program, with a made-up `/sys` and stand-ins for `loginctl` and `gdbus` | [`with_systemd.py`](with_systemd.py), [output](output.txt) |
+| Each row of the table but the last. Before the second review, with the program and the unit from before 15 of the test cases in this file fail. All 17 faults planted in the new lines of the two are noticed | UNIT, with a stand-in for the kernel | `tests/test_devices_while_locked.py` |
+| Five new starts after a planted failure, and then everything open: before the change. With it, 80 seconds in which every start fails: new starts after waits that grow to about 31 seconds, and the switches never open; the reason goes away, and it works again, with a new keyboard let in and a new disk not; an unlocking while every start fails; a stop by an administrator; a shutdown | UNIT: a real systemd 255 as the first process of namespaces of its own, the real unit and the real program, with a made-up `/sys` and stand-ins for `loginctl` and `gdbus` | [`with_systemd.py`](with_systemd.py), [output](output.txt) |
+| A new start whose first look takes 20 seconds, where systemd waits 5: everything open with the program from before the second review, closed with the new one. A stop by an administrator in the pause between two starts: what waits goes on waiting, also with the screen open, until `release` is run by hand | the same | `with_systemd.py REPO REVISION slow` and `pause`, [output](output.txt) |
 | 40 shutdowns of a locked PC with the unit and the program from before, and 40 with the new ones | the same | `with_systemd.py REPO REVISION shutdown`, [output](output.txt) |
 
-Not shown: the base's systemd (262); a real kernel; the changed end of the VM case `a-usb-device-waits-until-the-pc-is-unlocked`, which now asks for all of this and has run only against its own stand-ins (`tests/test_edge_cases_lab.py`). That the kernel hands a Thunderbolt service's name on
+Not shown: that a real device holds the first look up for so long; that systemd stops a program when the kernel ends one of its helpers for want of memory, which `OOMPolicy=continue` prevents (from knowledge of systemd; the unit had the default, `stop`); the base's systemd (262); a real kernel; the changed end of the VM case `a-usb-device-waits-until-the-pc-is-unlocked`, which now asks for all of this and has run only against its own stand-ins (`tests/test_edge_cases_lab.py`). That the kernel hands a Thunderbolt service's name on
 with bytes above `0xa0` in it is from knowledge of its source (`key_show` in `drivers/thunderbolt/xdomain.c`), and was not looked up or tried.
