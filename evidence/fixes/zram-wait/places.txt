@@ -1,0 +1,2644 @@
+a-start-whose-files-have-no-fs-verity-yet: cases KI-232. VIRTUAL. 2026-12-23 16:07:24Z, seed 1798041393, 4ecb4dd1a44ec9b5a02b84f8fa2c33cf6db2016d
++++ ok: no walk goes on beside the case: Failed to stop tgos-verity-migrate.path: Unit tgos-verity-migrate.path not loaded. inactive inactive
+Digest: sha256:3ed49d5477cc5d616b559fab0b192335506a81801c714ff7ae6c8cc1adf1a04e
++++ ok: the first update is loaded (+good | *0.1.8)
+=== the walk stopped at c0
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib64/libblkid.so.1 is ed248c6c, has none; /usr/lib/systemd/system/emergency.service is ec4246ea, has none; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has none; /usr/lib/systemd/systemd-pcrextend is f265f969, has none
+without fs-verity: 43004 of 172252 files, the first c00007c9; the newest image: enabled, marked; the walk: -; not possible: []
+--- the console, the end of start 1:
+- /dev/zram0.
+[[0;1;38:5:185mDEPEND
+] Dependency failed for
+dev-zram0.swap
+- Compressed Swap on /dev/zram0.
+[[0;1;38:5:185mDEPEND
+] Dependency failed for
+systemd-zram…ervice
+- Create swap on /dev/zram0.
+] Reached target
+swap.target
+- Swaps.
+] Reached target
+sysinit.target
+- System Initialization.
+Starting
+dracut-shutdown.service
+-…store /run/initramfs on shutdown...
+] Started
+rescue.service
+- Rescue Shell.
+] Reached target
+rescue.target
+- Rescue Mode.
+systemd[1]: Timed out waiting for device dev-zram0.device - /dev/zram0.
+Starting
+systemd-pcrphase.service
+- TPM PCR Barrier (User)...
+] Finished
+dracut-shutdown.service
+- Restore /run/initramfs on shutdown.
+(temd-pcrextend)[799]: systemd-pcrphase.service: Failed to execute /usr/lib/systemd/systemd-pcrextend: Input/output error
+(temd-pcrextend)[79]3008;end=66d50ede48554d35858771377158b51a\[  101.561103] ovl_validate_verity: 10 callbacks suppressed
+systemd-s[  101.561105] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+hutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+[  101.561785] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.562005] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+[  101.562183] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+[  101.562495] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.562906] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+systemd-s[  101.563083] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+hutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+[  101.563541] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.563971] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+[  101.564140] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+[  101.564406] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.564789] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+[  101.564957] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+[  101.592791] overlayfs: lower file '612c08d1dd9b423e77f33fef3f4b9b5599a59a7f37617068086d66cd217aba.file' has no fs-verity digest
+[  101.593776] systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+[  101.642431] reboot: Restarting system
+[=3h
+BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,D351213A-ED0D-48E7-B98F-E7D81541A7AF,0x800,0x12C000)/\EFI\fedora\shimx64.efi
+--- the console, the end of start 2:
+- Compressed Swap on /dev/zram0.
+[[0;1;38:5:185mDEPEND
+] Dependency failed for
+systemd-zram…ervice
+- Create swap on /dev/zram0.
+] Reached target
+swap.target
+- Swaps.
+] Reached target
+sysinit.target
+- System Initialization.
+Starting
+dracut-shutdown.service
+-…store /run/initramfs on shutdown...
+] Started
+rescue.service
+- Rescue Shell.
+] Reached target
+rescue.target
+- Rescue Mode.
+Starting
+systemd-pcrphase.service
+- TPM PCR Barrier (User)...
+] Finished
+dracut-shutdown.service
+- Restore /run/initramfs on shutdown.
+(temd-pcrextend)[796]: systemd-pcrphase.service: Failed to execute /usr/lib/systemd/systemd-pcrextend: Input/output error
+(temd-pcrextend)[796]: systemd-pcrphase.service: systemd-pcrphase.service: Failed at step EXEC spawning /usr/lib/systemd/systemd-pcrextend: Input/output error
+systemd[1]: Failed to start systemd-pcrphase.service - TPM PCR Barrier (User).
+(plymouth)[795]: rescue.service: Failed to execute /usr/bin/plymouth: Input/output error
+(plymouth)[795]: rescue.service: rescue.service: Failed at step EXEC spawning plymouth: Input/output error
+]3008;end=6289bc7531684828a2f9af6d0fcc1879\[  101.303346] ovl_validate_verity: 10 callbacks suppressed
+[  101.303348] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+systemd-s[  101.303948] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+hutdown[1]: Fail[  101.304249] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+ed to parse /pro[  101.304503] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+c/self/mountinfo[  101.304876] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+: Operation not [  101.305137] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+supported
+[  101.305398] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+[  101.305653] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+[  101.306478] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.307133] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+[  101.307380] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+[  101.307672] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.308324] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+[  101.308550] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+[  101.332767] overlayfs: lower file '612c08d1dd9b423e77f33fef3f4b9b5599a59a7f37617068086d66cd217aba.file' has no fs-verity digest
+[  101.334276] systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+[  101.401772] reboot: Restarting system
+[=3h
+BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,D351213A-ED0D-48E7-B98F-E7D81541A7AF,0x800,0x12C000)/\EFI\fedora\shimx64.efi
+--- the console, the end of start 3:
+] Reached target
+sysinit.target
+- System Initialization.
+Starting
+dracut-shutdown.service
+-…store /run/initramfs on shutdown...
+systemd[1]: Timed out waiting for device dev-zram0.device - /dev/zram0.
+] Started
+rescue.service
+- Rescue Shell.
+] Reached target
+rescue.target
+- Rescue Mode.
+Starting
+systemd-pcrphase.service
+- TPM PCR Barrier (User)...
+] Finished
+dracut-shutdown.service
+- Restore /run/initramfs on shutdown.
+FAILED
+] Failed to start
+systemd-pcrphase.service
+- TPM PCR Barrier (User).
+See 'systemctl status systemd-pcrphase.service' for details.
+(temd-pcrextend)[788]: systemd-pcrphase.service: Failed to execute /usr/lib/systemd/systemd-pcrextend: Input/output error
+(temd-pcrextend)[788]: systemd-pcrphase.service: systemd-pcrphase.service: Failed at step EXEC spawning /usr/lib/systemd/systemd-pcrextend: Input/output error
+systemd[1]: Failed to start systemd-pcrphase.service - TPM PCR Barrier (User).
+(plymouth)[787]: rescue.service: Failed to execute /usr/bin/plymouth: Input/output error
+(plymouth)[787]: rescue.service: rescue.service: Failed at step EXEC spawning plymouth: Input/output error
+]3008;end=d83c83744b854f83b49886e5b841cdde\
+systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+systemd-shutdown[1]: Shared libr[  101.515257] ovl_validate_verity: 10 callbacks suppressed
+[  101.515259] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+ary 'libmount.so[  101.516095] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+[  101.516283] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+.1' is not avail[  101.516718] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.516905] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+able: libblkid.s[  101.517238] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+[  101.517639] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+o.1: cannot open[  101.518135] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.518419] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+shared object f[  101.518653] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+ile: Input/outpu[  101.519128] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+t error
+[0[  101.519199] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+;31msystemd-shut[  101.519644] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+down[1]: Unable [  101.519699] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+to deactivate sw[  101.519703] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+aps: Operation not supported
+systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+[  101.593980] overlayfs: lower file '612c08d1dd9b423e77f33fef3f4b9b5599a59a7f37617068086d66cd217aba.file' has no fs-verity digest
+[  101.595170] systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+[  101.649435] reboot: Restarting system
+[=3h
+BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,D351213A-ED0D-48E7-B98F-E7D81541A7AF,0x800,0x12C000)/\EFI\fedora\shimx64.efi
+--- the console, the end of start 4:
+dev-zram0.swap
+- Compressed Swap on /dev/zram0.
+[[0;1;38:5:185mDEPEND
+] Dependency failed for
+systemd-zram…ervice
+- Create swap on /dev/zram0.
+] Reached target
+swap.target
+- Swaps.
+] Reached target
+sysinit.target
+- System Initialization.
+systemd[1]: Timed out waiting for device dev-zram0.device - /dev/zram0.
+Starting
+dracut-shutdown.service
+-…store /run/initramfs on shutdown...
+] Started
+rescue.service
+- Rescue Shell.
+] Reached target
+rescue.target
+- Rescue Mode.
+Starting
+systemd-pcrphase.service
+- TPM PCR Barrier (User)...
+] Finished
+dracut-shutdown.service
+- Restore /run/initramfs on shutdown.
+(temd-pcrextend)[783]: systemd-pcrphase.service: Failed to execute /usr/lib/systemd/syste
+(plymouth)[782]: rescue.service: rescue.service: Failed at step EXEC spawning plymouth: Input/output error
+]3008;end=33240ca76acd495881ec2038228fb650\[  101.350922] ovl_validate_verity: 10 callbacks suppressed
+[  101.350923] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+systemd-s[  101.351673] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+[  101.351931] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+hutdown[1]: Fail[  101.352317] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.352532] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+ed to parse /pro[  101.352771] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+[  101.353059] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+c/self/mountinfo[  101.353560] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.353819] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+: Operation not [  101.354330] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+[  101.354541] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+supported
+[  101.354861] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.355309] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+[  101.355535] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+[  101.415353] overlayfs: lower file '612c08d1dd9b423e77f33fef3f4b9b5599a59a7f37617068086d66cd217aba.file' has no fs-verity digest
+systemd-s[  101.415561] overlayfs: lower file '612c08d1dd9b423e77f33fef3f4b9b5599a59a7f37617068086d66cd217aba.file' has no fs-verity digest
+hutdown[1]: Unab[  101.416319] systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+le to finalize remaining file systems, swap devices, ignoring.
+[  101.477407] reboot: Restarting system
+[=3h
+BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,D351213A-ED0D-48E7-B98F-E7D81541A7AF,0x800,0x12C000)/\EFI\fedora\shimx64.efi
+--- the console, the end of start 5:
+] Started
+rpc-statd-notify.service
+- Notify NFS peers of a restart.
+] Started
+cardwired.service
+- Cardwire Daemon.
+Starting
+rpm-ostreed.service
+- rpm-ostree System Management Daemon...
+] Started
+rpm-ostreed.service
+- rpm-ostree System Management Daemon.
+] (1 of 2) Job tuned.service/start running (9s / 51s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (11s / no limit)
+] (1 of 2) Job tuned.service/start running (12s / 51s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (14s / no limit)
+] (1 of 2) Job tuned.service/start running (15s / 51s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (17s / no limit)
+] (1 of 2) Job tuned.service/start running (18s / 51s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (20s / no limit)
+] (1 of 2) Job tuned.service/start running (21s / 51s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (23s / no limit)
+] (1 of 2) Job tuned.service/start running (24s / 51s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (26s / no limit)
+] (1 of 2) Job tuned.service/start running (27s / 51s)
+] Reached target
+bootc-status-update…
+- Target for bootc status changes.
+] Stopped target
+bootc-status-update…
+- Target for bootc status changes.
+] Started
+tuned.service
+- Dynamic System Tuning Daemon.
+Starting
+bazzite-hardware-setup.se…
+ure Bazzite for current hardware...
+Starting
+tuned-ppd.service
+- PPD-to-TuneD API Translation Daemon...
+] Finished
+bazzite-hardware-setup.se…
+igure Bazzite for current hardware.
+Starting
+systemd-user-sessions.service
+- Permit User Sessions...
+] Finished
+systemd-user-sessions.service
+- Permit User Sessions.
+Starting
+plymouth-quit-wait.servic…
+d until boot process finishes up...
+Starting
+plymouth-quit.service
+- Terminate Plymouth Boot Screen...
+[!p]104\
+]3008;start=bcb89526fbb047098a1e4612d7df8a36;user=root;hostname=tgos-lab;machineid=7ea80db95f8f4141b2188d6ca381efac;bootid=f7099520565543d991f649ad8113dd05;pid=2427;pidfdid=9040;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=2c6713e2ae404b84b907b476797f2858;type=service\P+q6E61
+TGOS (Bazzite-based)
+Kernel 7.3.6-ogc4.1.fc45.x86_64 on x86_64 (ttyS0)
+tgos-lab login:
++++ ok: the walk stopped at c0: login after 512 s, at start 5; waited for: dev-zram0.device 90 s; the version before runs
+--- the version that runs: *0.1.8 | good
+--- Filename				Type		Size		Used		Priority
+/dev/zram0                              partition	3014652		0		100
+active
+--- [    3.799126] systemd[1]: Starting tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode)...
+[    3.814534] tgos-pin-config[599]: tgos-pin-config: /sysroot/ostree/boot.0/default/d60fdcdf82a89940813fd7ac304c13e0fdab3d6de71c9a0094935b38746130b9/1/.ostree.cfs has no fs-verity yet (tgos-verity-migrate has not finished): composefs without fs-verity on this start, so the deployment is not pinned 
+[    3.814869] systemd[1]: Finished tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode).
+[    6.588134] kernel: zram: Added device: zram0
+[    6.588210] systemd[1]: Created slice system-systemd\x2dzram\x2dsetup.slice - Slice /system/systemd-zram-setup.
+[    6.588271] systemd[1]: Expecting device dev-zram0.device - /dev/zram0...
+[    7.302647] systemd[1]: Found device dev-zram0.device - /dev/zram0.
+[    7.320942] systemd[1]: Starting systemd-zram-setup@zram0.service - Create swap on /dev/zram0...
+[    7.334179] kernel: zram0: detected capacity change from 0 to 6029312
+[    7.357729] systemd-makefs[865]: Formatting /dev/zram0 as swap
+[    7.372272] systemd-makefs[865]: /dev/zram0 successfully formatted as swap (label "zram0", uuid 7994e4c4-17db-41fb-bf61-8cc6d8ec191a)
+[    7.373737] systemd[1]: Finished systemd-zram-setup@zram0.service - Create swap on /dev/zram0.
+[    7.373238] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-zram-setup@zram0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    7.376096] systemd[1]: Activating swap dev-zram0.swap - Compressed Swap on /dev/zram0...
+[    7.440129] kernel: Adding 3014652k swap on /dev/zram0.  Priority:100 extents:1 across:3014652k SSDsc
+[    7.451131] systemd[1]: Activated swap dev-zram0.swap - Compressed Swap on /dev/zram0.
+[   10.667555] systemd[1]: Started tgos-verity-migrate.timer - TGOS: give the deployment's files fs-verity once the start has finished (D-115, E-263).
++++ ok: no walk goes on beside the case: Failed to stop tgos-verity-migrate.path: Unit tgos-verity-migrate.path not loaded. inactive inactive
+Digest: sha256:3ed49d5477cc5d616b559fab0b192335506a81801c714ff7ae6c8cc1adf1a04e
++++ ok: the first update is loaded (+good | *0.1.8)
+=== the walk stopped at b8
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib64/libblkid.so.1 is ed248c6c, has none; /usr/lib/systemd/system/emergency.service is ec4246ea, has none; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has none; /usr/lib/systemd/systemd-pcrextend is f265f969, has none
+without fs-verity: 48219 of 172252 files, the first b8000a0a; the newest image: enabled, marked; the walk: -; not possible: []
+--- the console, the end of start 1:
+systemd-udev-trigger.service
+- Coldplug All udev Devices...
+] Stopped
+systemd-vconsole-setup.service
+- Virtual Console Setup.
+Starting
+tgos-disk-health.service
+…once, before the capability lock...
+] Stopped
+tgos-pin-config.service
+] Stopped
+plymouth-start.service
+] Finished
+kmod-static-nodes.service
+…Create List of Static Device Nodes.
+] Finished
+plymouth-read-write.servi…
+Plymouth To Write Out Runtime Data.
+FAILED
+] Failed to start
+systemd-journal-fl…
+lush Journal to Persistent Storage.
+See 'systemctl status systemd-journal-flush.service' for details.
+FAILED
+] Failed to start
+systemd-modules-load.service
+- Load Kernel Modules.
+See 'systemctl status systemd-modules-load.service' for details.
+] Finished
+systemd-network-generator…
+ork Units from Kernel Command Line.
+FAILED
+] Failed to start
+systemd-random-see…service
+- Load/Save OS Random Seed.
+See 'systemctl status systemd-random-seed.service' for details.
+FAILED
+] Failed to start
+tgos-disk-health.s…
+s once, before the capability lock.
+See 'systemctl status tgos-disk-health.service' for details.
+]3008;end=2f479be3551446f0a9c73d965f7535dc\[  101.356814] ovl_validate_verity: 10 callbacks suppressed
+[  101.356816] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.357474] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+[  101.357612] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+[  101.357865] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.358165] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+[  101.358346] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+[  101.358719] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.359050] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+[  101.359184] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+[  101.359444] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.359831] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+[  101.359969] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+[  101.374244] overlayfs: lower file '45e8bf4f2dfc3d3e0a71a19d5a47852e10a10c455b5ca88db7b781a75a138c.file' has no fs-verity digest
+[  101.374972] (system-shutdown)[793]: '/usr/lib/systemd/system-shutdown/mdadm.shutdown' failed with exit status 127.
+[  101.375298] systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+[  101.422825] reboot: Restarting system
+[=3h
+BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,D351213A-ED0D-48E7-B98F-E7D81541A7AF,0x800,0x12C000)/\EFI\fedora\shimx64.efi
+--- the console, the end of start 2:
+Starting
+systemd-random-seed.service
+- Load/Save OS Random Seed...
+Starting
+systemd-udev-trigger.service
+- Coldplug All udev Devices...
+] Stopped
+systemd-vconsole-setup.service
+- Virtual Console Setup.
+Starting
+tgos-disk-health.service
+…once, before the capability lock...
+] Stopped
+tgos-pin-config.service
+FAILED
+] Failed to start
+systemd-modules-load.service
+- Load Kernel Modules.
+See 'systemctl status systemd-modules-load.service' for details.
+] Finished
+plymouth-read-write.servi…
+Plymouth To Write Out Runtime Data.
+FAILED
+] Failed to start
+systemd-journal-fl…
+lush Journal to Persistent Storage.
+See 'systemctl status systemd-journal-flush.service' for details.
+FAILED
+] Failed to start
+tgos-disk-health.s…
+s once, before the capability lock.
+See 'systemctl status tgos-disk-health.service' for details.
+Starting
+systemd-sysctl.service
+- Apply Kernel Variables...
+Starting
+systemd-tmpfiles-setup.se…
+ate System Files and Directories...
+Starting
+tgos-protected-hardening.…
+ock: no CAP_SYS_RAWIO this boot)...
+]3008;end=fa897d64e64047c794d3a38cc8247dfd\[  101.166947] ovl_validate_verity: 10 callbacks suppressed
+[  101.166948] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.167485] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+[  101.167619] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+[  101.167790] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.168207] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+[  101.168347] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+[  101.168707] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.169061] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+[  101.169195] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+[  101.169362] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.169681] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+[  101.169824] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+[  101.184000] overlayfs: lower file '45e8bf4f2dfc3d3e0a71a19d5a47852e10a10c455b5ca88db7b781a75a138c.file' has no fs-verity digest
+[  101.184929] (system-shutdown)[791]: '/usr/lib/systemd/system-shutdown/mdadm.shutdown' failed with exit status 127.
+[  101.185374] systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+[  101.242184] reboot: Restarting system
+[=3h
+BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,D351213A-ED0D-48E7-B98F-E7D81541A7AF,0x800,0x12C000)/\EFI\fedora\shimx64.efi
+--- the console, the end of start 3:
+] Stopped
+systemd-vconsole-setup.service
+- Virtual Console Setup.
+Starting
+tgos-disk-health.service
+…once, before the capability lock...
+] Stopped
+tgos-pin-config.service
+] Finished
+plymouth-read-write.servi…
+Plymouth To Write Out Runtime Data.
+FAILED
+] Failed to start
+systemd-journal-fl…
+lush Journal to Persistent Storage.
+See 'systemctl status systemd-journal-flush.service' for details.
+Starting
+systemd-tmpfiles-setup.se…
+ate System Files and Directories...
+FAILED
+] Failed to start
+systemd-modules-load.service
+- Load Kernel Modules.
+See 'systemctl status systemd-modules-load.service' for details.
+] Finished
+kmod-static-nodes.service
+…Create List of Static Device Nodes.
+FAILED
+] Failed to start
+systemd-random-see…service
+- Load/Save OS Random Seed.
+(plymouth)[702]: plymouth-read-write.service: Failed to execute /usr/bin/plymouth: Input/output error
+(plymouth)[702]: plymouth-read-write.service: plymouth-read-write.service: Failed at step EXEC spawning /usr/bin/plymouth: Input/output error
+(journalctl)[703]: systemd-journal-flush.service: Failed to execute /usr/bin/journalctl: Input/output error
+(journalctl)[703]: systemd-journal-flush.service: systemd-journal-flush.service: Failed at step EXEC spawning journalctl: Input/output error
+systemd[1]: Failed to start systemd-journal-flush.service - Flush Journal to Persistent Storage.
+(d-modules-load)[704]: systemd-modules-load.service: Failed to execute /usr/lib/systemd/systemd-modules-load: Input/output error
+See 'systemctl status systemd-random-seed.service' for details.
+FAILED
+] Failed to start
+tgos-disk-health.s…
+s once, before the capability lock.
+See 'systemctl status tgos-disk-health.service' for details.
+]3008;end=ba0008239b74480ebd82e1647bbfa632\[  101.248436] (plymouth)[778]: rescue.service: Failed to send handoff timestamp: Connection refused
+[  101.248487] (plymouth)[778]: rescue.service: rescue.service: Failed at step EXEC spawning plymouth: Connection refused
+[  101.257120] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.257587] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+[  101.257738] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+[  101.258077] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.258439] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+[  101.258591] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+[  101.259122] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+[  101.259364] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+[  101.259584] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+[  101.259808] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+[  101.274159] (system-shutdown)[784]: '/usr/lib/systemd/system-shutdown/mdadm.shutdown' failed with exit status 127.
+[  101.274563] systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+[  101.328451] reboot: Restarting system
+[=3h
+BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,D351213A-ED0D-48E7-B98F-E7D81541A7AF,0x800,0x12C000)/\EFI\fedora\shimx64.efi
+--- the console, the end of start 4:
+plymouth-read-write.servi…
+Plymouth To Write Out Runtime Data.
+FAILED
+] Failed to start
+systemd-modules-load.service
+- Load Kernel Modules.
+See 'systemctl status systemd-modules-load.service' for details.
+FAILED
+] Failed to start
+systemd-journal-fl…
+lush Journal to Persistent Storage.
+See 'systemctl status systemd-journal-flush.service' for details.
+FAILED
+] Failed to start
+tgos-disk-health.s…
+s once, before the capability lock.
+See 'systemctl status tgos-disk-health.service' for details.
+Starting
+systemd-sysctl.service
+- Apply Kernel Variables...
+Starting
+systemd-tmpfiles-setup.se…
+ate System Files and Directories...
+Starting
+tgos-protected-hardening.…
+ock: no CAP_SYS_RAWIO this boot)...
+] Finished
+kmod-static-nodes.service
+…Create List of Static Device Nodes.
+] Finished
+systemd-network-generator…
+ork Units from Kernel Command Line.
+FAILED
+] Failed to start
+systemd-random-see…service
+- Load/Save OS Random Seed.
+See 'systemctl status systemd-random-seed.service' for details.
+] Reached target
+network-pre.target
+- Preparation for Network.
+Starting
+systemd-tmpfiles-setup-de…
+Device Nodes in /dev gracefully...
+]3008;end=5f4f24c277cd4df392a7200d6186eee5\[  101.351078] (plymouth)[782]: rescue.service: Failed to send handoff timestamp: Connection refused
+[  101.351340] (plymouth)[782]: rescue.service: rescue.service: Failed at step EXEC spawning plymouth: Connection refused
+[  101.361668] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.362092] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+[  101.362272] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+[  101.362462] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.362756] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+[  101.362980] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+[  101.363422] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+[  101.363570] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+[  101.363755] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+[  101.363991] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+[  101.376479] (system-shutdown)[788]: '/usr/lib/systemd/system-shutdown/mdadm.shutdown' failed with exit status 127.
+[  101.376853] systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+[  101.441515] reboot: Restarting system
+[=3h
+BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,D351213A-ED0D-48E7-B98F-E7D81541A7AF,0x800,0x12C000)/\EFI\fedora\shimx64.efi
+--- the console, the end of start 5:
+rpc-statd-notify.service
+- Notify NFS peers of a restart...
+] Started
+rpc-statd-notify.service
+- Notify NFS peers of a restart.
+] Started
+cardwired.service
+- Cardwire Daemon.
+Starting
+rpm-ostreed.service
+- rpm-ostree System Management Daemon...
+] Started
+rpm-ostreed.service
+- rpm-ostree System Management Daemon.
+] (1 of 2) Job tuned.service/start running (10s / 51s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (11s / no limit)
+] (1 of 2) Job tuned.service/start running (13s / 51s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (15s / no limit)
+] (1 of 2) Job tuned.service/start running (17s / 51s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (18s / no limit)
+] (1 of 2) Job tuned.service/start running (20s / 51s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (22s / no limit)
+] (1 of 2) Job tuned.service/start running (24s / 51s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (25s / no limit)
+] (1 of 2) Job tuned.service/start running (27s / 51s)
+] Reached target
+bootc-status-update…
+- Target for bootc status changes.
+] Stopped target
+bootc-status-update…
+- Target for bootc status changes.
+] Started
+tuned.service
+- Dynamic System Tuning Daemon.
+Starting
+bazzite-hardware-setup.se…
+ure Bazzite for current hardware...
+Starting
+tuned-ppd.service
+- PPD-to-TuneD API Translation Daemon...
+] Finished
+bazzite-hardware-setup.se…
+igure Bazzite for current hardware.
+Starting
+systemd-user-sessions.service
+- Permit User Sessions...
+] Finished
+systemd-user-sessions.service
+- Permit User Sessions.
+Starting
+plymouth-quit-wait.servic…
+d until boot process finishes up...
+Starting
+plymouth-quit.service
+- Terminate Plymouth Boot Screen...
+[!p]104\
+]3008;start=5d09b7fd23c6497096fe0ba26592c7b3;user=root;hostname=tgos-lab;machineid=7ea80db95f8f4141b2188d6ca381efac;bootid=f1477c1193044a40a1b8c616d5d77e11;pid=2429;pidfdid=12721;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=1231da48a5c9420181dee7f680d8c4c2;type=service\P+q6E6
+TGOS (Bazzite-based)
+Kernel 7.3.6-ogc4.1.fc45.x86_64 on x86_64 (ttyS0)
+tgos-lab login:
++++ ok: the walk stopped at b8: login after 511 s, at start 5; waited for: no device; the version before runs
+--- the version that runs: *0.1.8 | good
+--- Filename				Type		Size		Used		Priority
+/dev/zram0                              partition	3014652		0		100
+active
+--- [    3.804364] systemd[1]: Starting tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode)...
+[    3.819342] tgos-pin-config[601]: tgos-pin-config: /sysroot/ostree/boot.0/default/d60fdcdf82a89940813fd7ac304c13e0fdab3d6de71c9a0094935b38746130b9/1/.ostree.cfs has no fs-verity yet (tgos-verity-migrate has not finished): composefs without fs-verity on this start, so the deployment is not pinned 
+[    3.819686] systemd[1]: Finished tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode).
+[    6.645752] kernel: zram: Added device: zram0
+[    6.645819] systemd[1]: Created slice system-systemd\x2dzram\x2dsetup.slice - Slice /system/systemd-zram-setup.
+[    6.645881] systemd[1]: Expecting device dev-zram0.device - /dev/zram0...
+[    7.451660] systemd[1]: Found device dev-zram0.device - /dev/zram0.
+[    7.456261] systemd[1]: Starting systemd-zram-setup@zram0.service - Create swap on /dev/zram0...
+[    7.477227] kernel: zram0: detected capacity change from 0 to 6029312
+[    7.497740] systemd-makefs[868]: Formatting /dev/zram0 as swap
+[    7.515496] systemd-makefs[868]: /dev/zram0 successfully formatted as swap (label "zram0", uuid b0f6244b-629b-431d-8bc9-3b58c00f4659)
+[    7.516523] systemd[1]: Finished systemd-zram-setup@zram0.service - Create swap on /dev/zram0.
+[    7.517740] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-zram-setup@zram0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    7.522835] systemd[1]: Activating swap dev-zram0.swap - Compressed Swap on /dev/zram0...
+[    7.580032] kernel: Adding 3014652k swap on /dev/zram0.  Priority:100 extents:1 across:3014652k SSDsc
+[    7.580757] systemd[1]: Activated swap dev-zram0.swap - Compressed Swap on /dev/zram0.
+[   10.939505] systemd[1]: Started tgos-verity-migrate.timer - TGOS: give the deployment's files fs-verity once the start has finished (D-115, E-263).
++++ ok: no walk goes on beside the case: Failed to stop tgos-verity-migrate.path: Unit tgos-verity-migrate.path not loaded. inactive inactive
+Digest: sha256:3ed49d5477cc5d616b559fab0b192335506a81801c714ff7ae6c8cc1adf1a04e
++++ ok: the first update is loaded (+good | *0.1.8)
+=== the walk stopped at f0
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib64/libblkid.so.1 is ed248c6c, has fs-verity; /usr/lib/systemd/system/emergency.service is ec4246ea, has fs-verity; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has fs-verity; /usr/lib/systemd/systemd-pcrextend is f265f969, has none
+without fs-verity: 10722 of 172252 files, the first f0007039; the newest image: enabled, marked; the walk: -; not possible: []
+--- the console, the end of start 1:
+paths.target
+- Path Units.
+] Started
+emergency.service
+- Emergency Shell.
+] Reached target
+emergency.target
+- Emergency Mode.
+Starting
+systemd-pcrphase-sysinit.…
+TPM PCR Barrier (Initialization)...
+Starting
+systemd-tmpfiles-setup-de…
+Device Nodes in /dev gracefully...
+Starting
+tgos-protected-hardening.…
+ock: no CAP_SYS_RAWIO this boot)...
+(temd-pcrextend)[726]: systemd-pcrphase-sysinit.service: Failed to execute /usr/lib/systemd/systemd-pcrextend: Input/output error
+(temd-pcrextend)[726]: systemd-pcrphase-sysinit.service: systemd-pcrphase-sysinit.service: Failed at step EXEC spawning /usr/lib/systemd/systemd-pcrextend: Input/output error
+] Started
+systemd-journald.service
+- Journal Service.
+FAILED
+] Failed to start
+systemd-random-see…service
+- Load/Save OS Random Seed.
+See 'systemctl status systemd-random-seed.service' for details.
+FAILED
+] Failed to start
+systemd-pcrphase-s…
+- TPM PCR Barrier (Initialization).
+See 'systemctl status systemd-pcrphase-sysinit.service' for details.
+] Forcibly rebooting: unit systemd-pc…t.service failed, proceeding in 5s
+]3008;end=f2f032506b744308907fb27017436fcc\[   21.707865] systemd-shutdown[1]: Waiting for process: 711 ((sd-chown)), 710 ((sd-chown))
+[   26.738626] overlayfs: lower file '1f80ee51892e5f3935b18dc06508fd62d756b99b479d247e93e6cb058c12bf.file' has no fs-verity digest
+[   26.739142] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+systemd-s[   26.739311] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+hutdown[1]: Fail[   26.739681] overlayfs: lower file '1f80ee51892e5f3935b18dc06508fd62d756b99b479d247e93e6cb058c12bf.file' has no fs-verity digest
+ed to parse /pro[   26.739858] overlayfs: lower file '1f80ee51892e5f3935b18dc06508fd62d756b99b479d247e93e6cb058c12bf.file' has no fs-verity digest
+c/self/mountinfo[   26.740096] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libsystemd.so.0: cannot open shared object file: Input/output error
+: Operation not [   26.740270] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+supported
+[   26.740817] overlayfs: lower file '1f80ee51892e5f3935b18dc06508fd62d756b99b479d247e93e6cb058c12bf.file' has no fs-verity digest
+[   26.741190] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+[   26.741358] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+[   26.741675] overlayfs: lower file '1f80ee51892e5f3935b18dc06508fd62d756b99b479d247e93e6cb058c12bf.file' has no fs-verity digest
+[   26.742036] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libsystemd.so.0: cannot open shared object file: Input/output error
+[   26.742259] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+[   26.767481] systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libsystemd.so.0: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libsystemd.so.0: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+[   26.824274] reboot: Restarting system
+[=3h
+BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,D351213A-ED0D-48E7-B98F-E7D81541A7AF,0x800,0x12C000)/\EFI\fedora\shimx64.efi
+--- the console, the end of start 2:
+systemd-journal-flush.ser…
+sh Journal to Persistent Storage...
+Starting
+systemd-random-seed.service
+- Load/Save OS Random Seed...
+] Reached target
+nss-user-lookup.target
+- User and Group Name Lookups.
+] Reached target
+paths.target
+- Path Units.
+] Started
+emergency.service
+- Emergency Shell.
+] Reached target
+emergency.target
+- Emergency Mode.
+Starting
+systemd-nsresourced.service
+- Namespace Resource Manager...
+Starting
+systemd-pcrphase-sysinit.…
+TPM PCR Barrier (Initialization)...
+] Finished
+systemd-journal-flush.ser…
+lush Journal to Persistent Storage.
+FAILED
+] Failed to start
+systemd-random-see…service
+- Load/Save OS Random Seed.
+See 'systemctl status systemd-random-seed.service' for details.
+FAILED
+] Failed to start
+systemd-pcrphase-s…
+- TPM PCR Barrier (Initialization).
+See 'systemctl status systemd-pcrphase-sysinit.service' for details.
+] Forcibly rebooting: unit systemd-pc…t.service failed, proceeding in 5s
+(sd-chown)[702]: systemd-journalctl-metrics.socket: Failed to resolve group 'systemd-journal': Unknown group
+(sd-chown)[704]: systemd-journalctl.socket: Failed to resolve group 'systemd-journal': Unknown group
+]3008;end=eefbd1a7549e435389b1ac54c0fc915b\[   11.654290] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+[   11.654489] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+systemd-shutdown[1]: Fail[   11.654837] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libsystemd.so.0: cannot open shared object file: Input/output error
+[   11.655003] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+ed to parse /proc/self/mountinfo[   11.655481] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+: Operation not [   11.655639] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+[   11.655996] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libsystemd.so.0: cannot open shared object file: Input/output error
+supported
+[   11.656159] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libsystemd.so.0: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libsystemd.so.0: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+[   11.699352] systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+[   11.744992] reboot: Restarting system
+[=3h
+BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,D351213A-ED0D-48E7-B98F-E7D81541A7AF,0x800,0x12C000)/\EFI\fedora\shimx64.efi
+--- the console, the end of start 3:
+- Emergency Mode.
+Starting
+systemd-pcrphase-sysinit.…
+TPM PCR Barrier (Initialization)...
+Starting
+systemd-tmpfiles-setup-de…
+Device Nodes in /dev gracefully...
+(temd-pcrextend)[727]: systemd-pcrphase-sysinit.service: Failed to execute /usr/lib/systemd/systemd-pcrextend: Input/output error
+(temd-pcrextend)[727]: systemd-pcrphase-sysinit.service: systemd-pcrphase-sysinit.service: Failed at step EXEC spawning /usr/lib/systemd/systemd-pcrextend: Input/output error
+] Finished
+systemd-network-generator…
+ork Units from Kernel Command Line.
+FAILED
+] Failed to start
+tgos-disk-health.s…
+s once, before the capability lock.
+See 'systemctl status tgos-disk-health.service' for details.
+FAILED
+] Failed to start
+systemd-random-see…service
+- Load/Save OS Random Seed.
+See 'systemctl status systemd-random-seed.service' for details.
+FAILED
+] Failed to start
+systemd-pcrphase-s…
+- TPM PCR Barrier (Initialization).
+See 'systemctl status systemd-pcrphase-sysinit.service' for details.
+] Forcibly rebooting: unit systemd-pc…t.service failed, proceeding in 5s
+systemd[1]: Failed to start tgos-disk-health.service - TGOS Protected Gaming Mode: read the health of SATA disks once, before the capability lock.
+systemd[1]: Failed to start systemd-random-seed.service - Load/Save OS Random Seed.
+systemd[1]: Failed to start systemd-pcrphase-sysinit.service - TPM PCR Barrier (Initialization).
+[    6.469455] ostree-remount[715]: /usr/lib/ostree/ostree-remount: error while loading shared libraries: libsystemd.so.0: cannot open shared object file: Input/output error
+]3008;end=7b53e66667b24dfeb2c71acd792418eb\[   21.501415] systemd-shutdown[1]: Waiting for process: 711 ((sd-chown)), 712 ((sd-chown))
+[   26.540912] overlayfs: lower file '1f80ee51892e5f3935b18dc06508fd62d756b99b479d247e93e6cb058c12bf.file' has no fs-verity digest
+[   26.541419] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+systemd-s[   26.541585] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+[   26.541899] overlayfs: lower file '1f80ee51892e5f3935b18dc06508fd62d756b99b479d247e93e6cb058c12bf.file' has no fs-verity digest
+hutdown[1]: Fail[   26.542369] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libsystemd.so.0: cannot open shared object file: Input/output error
+[   26.542633] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+ed to parse /pro[   26.543132] overlayfs: lower file '1f80ee51892e5f3935b18dc06508fd62d756b99b479d247e93e6cb058c12bf.file' has no fs-verity digest
+[   26.543304] overlayfs: lower file '1f80ee51892e5f3935b18dc06508fd62d756b99b479d247e93e6cb058c12bf.file' has no fs-verity digest
+c/self/mountinfo[   26.543540] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+[   26.543703] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+: Operation not [   26.543991] overlayfs: lower file '1f80ee51892e5f3935b18dc06508fd62d756b99b479d247e93e6cb058c12bf.file' has no fs-verity digest
+[   26.544163] overlayfs: lower file '1f80ee51892e5f3935b18dc06508fd62d756b99b479d247e93e6cb058c12bf.file' has no fs-verity digest
+supported
+[   26.544503] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libsystemd.so.0: cannot open shared object file: Input/output error
+[   26.544731] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+[   26.572966] systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libsystemd.so.0: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libsystemd.so.0: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+[   26.639417] reboot: Restarting system
+[=3h
+BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,D351213A-ED0D-48E7-B98F-E7D81541A7AF,0x800,0x12C000)/\EFI\fedora\shimx64.efi
+--- the console, the end of start 4:
+emergency.target
+- Emergency Mode.
+Starting
+modprobe@tun.service
+- Load Kernel Module tun...
+Starting
+systemd-pcrphase-sysinit.…
+TPM PCR Barrier (Initialization)...
+Starting
+systemd-tmpfiles-setup-de…
+Device Nodes in /dev gracefully...
+Starting
+tgos-protected-hardening.…
+ock: no CAP_SYS_RAWIO this boot)...
+(temd-pcrextend)[729]: systemd-pcrphase-sysinit.service: Failed to execute /usr/lib/systemd/systemd-pcrextend: Input/output error
+(temd-pcrextend)[729]: systemd-pcrphase-sysinit.service: systemd-pcrphase-sysinit.service: Failed at step EXEC spawning /usr/lib/systemd/systemd-pcrextend: Input/output error
+systemd[1]: Failed to start systemd-random-seed.service - Load/Save OS Random Seed.
+systemd[1]: Failed to start systemd-pcrphase-sysinit.service - TPM PCR Barrier (Initialization).
+FAILED
+] Failed to start
+systemd-random-see…service
+- Load/Save OS Random Seed.
+See 'systemctl status systemd-random-seed.service' for details.
+FAILED
+] Failed to start
+systemd-pcrphase-s…
+- TPM PCR Barrier (Initialization).
+See 'systemctl status systemd-pcrphase-sysinit.service' for details.
+] Forcibly rebooting: unit systemd-pc…t.service failed, proceeding in 5s
+[    6.484440] ostree-remount[716]: /usr/lib/ostree/ostree-remount: error while loading shared libraries: libsystemd.so.0: cannot open shared object file: Input/output error
+(sd-chown)[712]: systemd-journalctl-metrics.socket: Failed to resolve group 'systemd-journal': Unknown group
+]3008;end=6c828b594d104363bda2c9c21ebd18d5\[   21.513415] systemd-shutdown[1]: Waiting for process: 713 ((sd-chown))
+systemd-shutdown[1]: Fail[   26.553262] overlayfs: lower file '1f80ee51892e5f3935b18dc06508fd62d756b99b479d247e93e6cb058c12bf.file' has no fs-verity digest
+ed to parse /pro[   26.553527] overlayfs: lower file '1f80ee51892e5f3935b18dc06508fd62d756b99b479d247e93e6cb058c12bf.file' has no fs-verity digest
+[   26.553775] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+c/self/mountinfo[   26.553973] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+[   26.554305] overlayfs: lower file '1f80ee51892e5f3935b18dc06508fd62d756b99b479d247e93e6cb058c12bf.file' has no fs-verity digest
+: Operation not [   26.554534] overlayfs: lower file '1f80ee51892e5f3935b18dc06508fd62d756b99b479d247e93e6cb058c12bf.file' has no fs-verity digest
+[   26.554837] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libsystemd.so.0: cannot open shared object file: Input/output error
+supported
+[   26.554841] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+[   26.555252] overlayfs: lower file '1f80ee51892e5f3935b18dc06508fd62d756b99b479d247e93e6cb058c12bf.file' has no fs-verity digest
+[0;31msystemd-sh[   26.555257] overlayfs: lower file '1f80ee51892e5f3935b18dc06508fd62d756b99b479d247e93e6cb058c12bf.file' has no fs-verity digest
+utdown[1]: Unabl[   26.555282] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+[   26.555284] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+e to unmount fil[   26.555342] overlayfs: lower file '1f80ee51892e5f3935b18dc06508fd62d756b99b479d247e93e6cb058c12bf.file' has no fs-verity digest
+e systems: Opera[   26.555345] overlayfs: lower file '1f80ee51892e5f3935b18dc06508fd62d756b99b479d247e93e6cb058c12bf.file' has no fs-verity digest
+[   26.555364] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libsystemd.so.0: cannot open shared object file: Input/output error
+[   26.555365] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+tion not support[   26.580744] systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libsystemd.so.0: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libsystemd.so.0: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+[   26.643832] reboot: Restarting system
+[=3h
+BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,D351213A-ED0D-48E7-B98F-E7D81541A7AF,0x800,0x12C000)/\EFI\fedora\shimx64.efi
+--- the console, the end of start 5:
+systemd-pcrphase.service
+- TPM PCR Barrier (User).
+] Started
+rpc-statd-notify.service
+- Notify NFS peers of a restart.
+] Started
+cardwired.service
+- Cardwire Daemon.
+Starting
+rpm-ostreed.service
+- rpm-ostree System Management Daemon...
+] Started
+rpm-ostreed.service
+- rpm-ostree System Management Daemon.
+] (1 of 2) Job tuned.service/start running (10s / 51s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (11s / no limit)
+] (1 of 2) Job tuned.service/start running (13s / 51s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (15s / no limit)
+] (1 of 2) Job tuned.service/start running (17s / 51s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (18s / no limit)
+] (1 of 2) Job tuned.service/start running (20s / 51s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (22s / no limit)
+] (1 of 2) Job tuned.service/start running (24s / 51s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (25s / no limit)
+] (1 of 2) Job tuned.service/start running (27s / 51s)
+] Reached target
+bootc-status-update…
+- Target for bootc status changes.
+] Stopped target
+bootc-status-update…
+- Target for bootc status changes.
+] Started
+tuned.service
+- Dynamic System Tuning Daemon.
+Starting
+bazzite-hardware-setup.se…
+ure Bazzite for current hardware...
+Starting
+tuned-ppd.service
+- PPD-to-TuneD API Translation Daemon...
+] Finished
+bazzite-hardware-setup.se…
+igure Bazzite for current hardware.
+Starting
+systemd-user-sessions.service
+- Permit User Sessions...
+] Finished
+systemd-user-sessions.service
+- Permit User Sessions.
+Starting
+plymouth-quit-wait.servic…
+d until boot process finishes up...
+Starting
+plymouth-quit.service
+- Terminate Plymouth Boot Screen...
+[!p]104\
+]3008;start=8f28f51e8a104e46ac9ae3d316e421a9;user=root;hostname=tgos-lab;machineid=7ea80db95f8f4141b2188d6ca381efac;bootid=6e2610da14b14bc4bfa038f3911b325f;pid=2431;pidfdid=8621;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=b616961bf68b42e0a5a198a94e039d93;type=service\P+q6E61
+TGOS (Bazzite-based)
+Kernel 7.3.6-ogc4.1.fc45.x86_64 on x86_64 (ttyS0)
+tgos-lab login:
++++ ok: the walk stopped at f0: login after 199 s, at start 5; waited for: no device; the version before runs
+--- the version that runs: *0.1.8 | good
+--- Filename				Type		Size		Used		Priority
+/dev/zram0                              partition	3014652		0		100
+active
+--- [    3.849590] systemd[1]: Starting tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode)...
+[    3.864437] tgos-pin-config[599]: tgos-pin-config: /sysroot/ostree/boot.0/default/d60fdcdf82a89940813fd7ac304c13e0fdab3d6de71c9a0094935b38746130b9/1/.ostree.cfs has no fs-verity yet (tgos-verity-migrate has not finished): composefs without fs-verity on this start, so the deployment is not pinned 
+[    3.864811] systemd[1]: Finished tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode).
+[    6.723960] kernel: zram: Added device: zram0
+[    6.724059] systemd[1]: Created slice system-systemd\x2dzram\x2dsetup.slice - Slice /system/systemd-zram-setup.
+[    6.724135] systemd[1]: Expecting device dev-zram0.device - /dev/zram0...
+[    7.620734] systemd[1]: Found device dev-zram0.device - /dev/zram0.
+[    7.627499] systemd[1]: Starting systemd-zram-setup@zram0.service - Create swap on /dev/zram0...
+[    7.639040] kernel: zram0: detected capacity change from 0 to 6029312
+[    7.662560] systemd-makefs[870]: Formatting /dev/zram0 as swap
+[    7.708859] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-zram-setup@zram0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    7.708147] systemd-makefs[870]: /dev/zram0 successfully formatted as swap (label "zram0", uuid 3a1cbdae-5d0a-4a62-9e10-e06a08f1cf82)
+[    7.709077] systemd[1]: Finished systemd-zram-setup@zram0.service - Create swap on /dev/zram0.
+[    8.376256] kernel: Adding 3014652k swap on /dev/zram0.  Priority:100 extents:1 across:3014652k SSDsc
+[    7.716124] systemd[1]: Activating swap dev-zram0.swap - Compressed Swap on /dev/zram0...
+[    7.807532] systemd[1]: Activated swap dev-zram0.swap - Compressed Swap on /dev/zram0.
+[   11.088601] systemd[1]: Started tgos-verity-migrate.timer - TGOS: give the deployment's files fs-verity once the start has finished (D-115, E-263).
++++ ok: no walk goes on beside the case: Failed to stop tgos-verity-migrate.path: Unit tgos-verity-migrate.path not loaded. inactive inactive
+Digest: sha256:3ed49d5477cc5d616b559fab0b192335506a81801c714ff7ae6c8cc1adf1a04e
++++ ok: the first update is loaded (+good | *0.1.8)
+=== the walk stopped at e0
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib64/libblkid.so.1 is ed248c6c, has none; /usr/lib/systemd/system/emergency.service is ec4246ea, has none; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has fs-verity; /usr/lib/systemd/systemd-pcrextend is f265f969, has none
+without fs-verity: 21518 of 172252 files, the first e000c455; the newest image: enabled, marked; the walk: -; not possible: []
+--- the console, the end of start 1:
+dbus-broker.service
+- D-Bus System Message Bus.
+See 'systemctl status dbus-broker.service' for details.
+[[0;1;38:5:185mDEPEND
+] Dependency failed for
+NetworkManager.service
+- Network Manager.
+[[0;1;38:5:185mDEPEND
+] Dependency failed for
+tuned.service
+- Dynamic System Tuning Daemon.
+[[0;1;38:5:185mDEPEND
+] Dependency failed for
+tuned-ppd.se…
+PD-to-TuneD API Translation Daemon.
+[[0;1;38:5:185mDEPEND
+] Dependency failed for
+input-remapp…
+ycodes without the GUI application.
+FAILED
+] Failed to start
+systemd-pcrphase-s…
+- TPM PCR Barrier (Initialization).
+See 'systemctl status systemd-pcrphase-sysinit.service' for details.
+] Forcibly rebooting: unit systemd-pc…t.service failed, proceeding in 5s
+systemd[1]: Failed to start systemd-oomd.service - Userspace Out-Of-Memory (OOM) Killer.
+systemd[1]: Failed to listen on pcscd.socket - PC/SC Smart Card Daemon Activation Socket.
+systemd[1]: Failed to start dbus-broker.service - D-Bus System Message Bus.
+(temd-pcrextend)[1064]: systemd-pcrphase-sysinit.service: Failed to execute /usr/lib/systemd/systemd-pcrextend: Input/output error
+(temd-pcrextend)[1064]: systemd-pcrphase-sysinit.service: systemd-pcrphase-sysinit.service: Failed at step EXEC spawning /usr/lib/systemd/systemd-pcrextend: Input/output error
+systemd[1]: Failed to start systemd-pcrphase-sysinit.service - TPM PCR Barrier (Initialization).
+]3008;end=adb5ad62a96b44178425d7ee2698cd99\[  102.056686] ovl_validate_verity: 331 callbacks suppressed
+[  102.056687] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+systemd-s[  102.057237] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+hutdown[1]: Fail[  102.057503] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+[  102.057751] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+ed to parse /pro[  102.058117] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  102.058347] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+c/self/mountinfo[  102.058584] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+[  102.058835] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+: Operation not [  102.059505] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+supported
+[  102.059767] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  102.060065] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+[  102.060286] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+[  102.060560] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+systemd-s[  102.061121] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+[  102.061396] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+[  102.094426] systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+hutdown[1]: Unable to unmount file systems: Operation not supported
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+[  102.160581] reboot: Restarting system
+[=3h
+BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,D351213A-ED0D-48E7-B98F-E7D81541A7AF,0x800,0x12C000)/\EFI\fedora\shimx64.efi
+--- the console, the end of start 2:
+dbus-broker.service
+- D-Bus System Message Bus.
+See 'systemctl status dbus-broker.service' for details.
+[[0;1;38:5:185mDEPEND
+] Dependency failed for
+input-remapp…
+ycodes without the GUI application.
+(sd-chown)[820]: pcscd.socket: Failed to resolve user 'pcscd': Unknown user
+[[0;1;38:5:185mDEPEND
+] Dependency failed for
+tuned.service
+- Dynamic System Tuning Daemon.
+[[0;1;38:5:185mDEPEND
+] Dependency failed for
+tuned-ppd.se…
+PD-to-TuneD API Translation Daemon.
+[[0;1;38:5:185mDEPEND
+] Dependency failed for
+NetworkManager.service
+- Network Manager.
+FAILED
+] Failed to start
+systemd-pcrphase-s…
+- TPM PCR Barrier (Initialization).
+See 'systemctl status systemd-pcrphase-sysinit.service' for details.
+] Forcibly rebooting: unit systemd-pc…t.service failed, proceeding in 5s
+systemd[1]: Failed to listen on pcscd.socket - PC/SC Smart Card Daemon Activation Socket.
+(temd-pcrextend)[822]: systemd-pcrphase-sysinit.service: Failed to execute /usr/lib/systemd/systemd-pcrextend: Input/output error
+(temd-pcrextend)[822]: systemd-pcrphase-sysinit.service: systemd-pcrphase-sysinit.service: Failed at step EXEC spawning /usr/lib/systemd/systemd-pcrextend: Input/output error
+systemd[1]: Failed to start dbus-broker.service - D-Bus System Message Bus.
+systemd[1]: Failed to start systemd-pcrphase-sysinit.service - TPM PCR Barrier (Initialization).
+]3008;end=705a2bfe65094b90acc902e16b11996c\[  101.685025] ovl_validate_verity: 87 callbacks suppressed
+systemd-s[  101.685027] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+hutdown[1]: Fail[  101.685635] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.685919] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+ed to parse /pro[  101.686140] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+[  101.686561] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+c/self/mountinfo[  101.686783] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.686987] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+: Operation not [  101.687221] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+[  101.687792] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+supported
+[  101.688024] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.688336] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+[  101.688587] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+[  101.688863] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.689430] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+[  101.689696] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+systemd-shutdown[1]: Unab[  101.721194] systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+le to unmount file systems: Operation not supported
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+[  101.778653] reboot: Restarting system
+[=3h
+BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,D351213A-ED0D-48E7-B98F-E7D81541A7AF,0x800,0x12C000)/\EFI\fedora\shimx64.efi
+--- the console, the end of start 3:
+FAILED
+] Failed to start
+dbus-broker.service
+- D-Bus System Message Bus.
+See 'systemctl status dbus-broker.service' for details.
+[[0;1;38:5:185mDEPEND
+] Dependency failed for
+input-remapp…
+ycodes without the GUI application.
+[[0;1;38:5:185mDEPEND
+] Dependency failed for
+tuned.service
+- Dynamic System Tuning Daemon.
+[[0;1;38:5:185mDEPEND
+] Dependency failed for
+tuned-ppd.se…
+PD-to-TuneD API Translation Daemon.
+systemd[1]: Failed to start dbus-broker.service - D-Bus System Message Bus.
+[[0;1;38:5:185mDEPEND
+] Dependency failed for
+NetworkManager.service
+- Network Manager.
+(temd-pcrextend)[819]: systemd-pcrphase-sysinit.service: Failed to execute /usr/lib/systemd/systemd-pcrextend: Input/output error
+(temd-pcrextend)[819]: systemd-pcrphase-sysinit.service: systemd-pcrphase-sysinit.service: Failed at step EXEC spawning /usr/lib/systemd/systemd-pcrextend: Input/output error
+(sd-chown)[816]: pcscd.socket: Failed to resolve user 'pcscd': Unknown user
+FAILED
+] Failed to start
+systemd-pcrphase-s…
+- TPM PCR Barrier (Initialization).
+See 'systemctl status systemd-pcrphase-sysinit.service' for details.
+] Forcibly rebooting: unit systemd-pc…t.service failed, proceeding in 5s
+systemd[1]: Failed to start systemd-pcrphase-sysinit.service - TPM PCR Barrier (Initialization).
+]3008;end=1eb95ba38ec14963a53ca4f305eeed7f\[  101.790196] ovl_validate_verity: 87 callbacks suppressed
+[  101.790198] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.790939] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+systemd-s[  101.791091] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+hutdown[1]: Fail[  101.791282] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.791470] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+ed to parse /pro[  101.791734] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+[  101.791919] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+c/self/mountinfo[  101.792351] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+: Operation not [  101.792583] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+supported
+[  101.792752] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+[  101.792902] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+[  101.793087] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.793447] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+[  101.793683] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+[  101.853926] systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+[  101.893180] reboot: Restarting system
+[=3h
+BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,D351213A-ED0D-48E7-B98F-E7D81541A7AF,0x800,0x12C000)/\EFI\fedora\shimx64.efi
+--- the console, the end of start 4:
+] Dependency failed for
+tuned-ppd.se…
+PD-to-TuneD API Translation Daemon.
+[[0;1;38:5:185mDEPEND
+] Dependency failed for
+NetworkManager.service
+- Network Manager.
+FAILED
+] Failed to start
+systemd-oomd.servi…
+erspace Out-Of-Memory (OOM) Killer.
+See 'systemctl status systemd-oomd.service' for details.
+FAILED
+] Failed to listen on
+pcscd.socket
+-…mart Card Daemon Activation Socket.
+See 'systemctl status pcscd.socket' for details.
+] Reached target
+sockets.target
+- Socket Units.
+systemd[1]: Failed to start dbus-broker.service - D-Bus System Message Bus.
+(sd-chown)[824]: pcscd.socket: Failed to resolve user 'pcscd': Unknown user
+systemd[1]: Failed to start systemd-oomd.service - Userspace Out-Of-Memory (OOM) Killer.
+systemd[1]: Failed to listen on pcscd.socket - PC/SC Smart Card Daemon Activation Socket.
+(temd-pcrextend)[827]: systemd-pcrphase-sysinit.service: Failed to execute /usr/lib/systemd/systemd-pcrextend: Input/output error
+(temd-pcrextend)[827]: systemd-pcrphase-sysinit.service: systemd-pcrphase-sysinit.service: Failed at step EXEC spawning /usr/lib/systemd/systemd-pcrextend: Input/output error
+FAILED
+] Failed to start
+systemd-pcrphase-s…
+- TPM PCR Barrier (Initialization).
+See 'systemctl status systemd-pcrphase-sysinit.service' for details.
+] Forcibly rebooting: unit systemd-pc…t.service failed, proceeding in 5s
+systemd[1]: Failed to start systemd-pcrphase-sysinit.service - TPM PCR Barrier (Initialization).
+]3008;end=078fd4f6a6c5488a8a72535ffdc9482a\[  101.825416] ovl_validate_verity: 87 callbacks suppressed
+[  101.825417] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+[  101.825839] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.826125] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+[  101.826284] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+[  101.826486] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+[  101.826854] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+[  101.827112] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+[  101.827590] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.827968] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+[  101.828120] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+[  101.828352] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.828713] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+[  101.828870] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+[  101.859693] systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+[  101.930396] reboot: Restarting system
+[=3h
+BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,D351213A-ED0D-48E7-B98F-E7D81541A7AF,0x800,0x12C000)/\EFI\fedora\shimx64.efi
+--- the console, the end of start 5:
+- Remote Verity Protected Volumes.
+Starting
+systemd-pcrphase.service
+- TPM PCR Barrier (User)...
+] Finished
+NetworkManager-wait-onlin…vice
+- Network Manager Wait Online.
+] Reached target
+network-online.target
+- Network is Online.
+Starting
+greenboot-healthcheck.ser…
+- Greenboot Health Checks Runner...
+Starting
+rpc-statd-notify.service
+- Notify NFS peers of a restart...
+] Finished
+systemd-pcrphase.service
+- TPM PCR Barrier (User).
+] Started
+rpc-statd-notify.service
+- Notify NFS peers of a restart.
+Starting
+rpm-ostreed.service
+- rpm-ostree System Management Daemon...
+] Started
+cardwired.service
+- Cardwire Daemon.
+] Started
+rpm-ostreed.service
+- rpm-ostree System Management Daemon.
+] Started
+tuned.service
+- Dynamic System Tuning Daemon.
+Starting
+bazzite-hardware-setup.se…
+ure Bazzite for current hardware...
+Starting
+tuned-ppd.service
+- PPD-to-TuneD API Translation Daemon...
+] Finished
+bazzite-hardware-setup.se…
+igure Bazzite for current hardware.
+Starting
+systemd-user-sessions.service
+- Permit User Sessions...
+] Finished
+systemd-user-sessions.service
+- Permit User Sessions.
+Starting
+plymouth-quit-wait.servic…
+d until boot process finishes up...
+Starting
+plymouth-quit.service
+- Terminate Plymouth Boot Screen...
+[!p]104\
+]3008;start=eb9912c2fa9649f295224b10c8f4bf37;user=root;hostname=tgos-lab;machineid=7ea80db95f8f4141b2188d6ca381efac;bootid=619e128035b34103ae9fc9b700d378c2;pid=2428;pidfdid=4580;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=8ca65d3bffa348eeaef9cbb6eac1450b;type=service\P+q6E61
+TGOS (Bazzite-based)
+Kernel 7.3.6-ogc4.1.fc45.x86_64 on x86_64 (ttyS0)
+tgos-lab login:
++++ ok: the walk stopped at e0: login after 498 s, at start 5; waited for: dev-ttyS0.device 90 s, dev-zram0.device 89 s; the version before runs
+--- the version that runs: *0.1.8 | good
+--- Filename				Type		Size		Used		Priority
+/dev/zram0                              partition	3014652		0		100
+active
+--- [    3.819640] systemd[1]: Starting tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode)...
+[    3.835368] tgos-pin-config[604]: tgos-pin-config: /sysroot/ostree/boot.0/default/d60fdcdf82a89940813fd7ac304c13e0fdab3d6de71c9a0094935b38746130b9/1/.ostree.cfs has no fs-verity yet (tgos-verity-migrate has not finished): composefs without fs-verity on this start, so the deployment is not pinned 
+[    3.835796] systemd[1]: Finished tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode).
+[    6.585141] kernel: zram: Added device: zram0
+[    6.585186] systemd[1]: Created slice system-systemd\x2dzram\x2dsetup.slice - Slice /system/systemd-zram-setup.
+[    6.585229] systemd[1]: Expecting device dev-zram0.device - /dev/zram0...
+[    7.343631] systemd[1]: Found device dev-zram0.device - /dev/zram0.
+[    7.346734] systemd[1]: Starting systemd-zram-setup@zram0.service - Create swap on /dev/zram0...
+[    7.363146] kernel: zram0: detected capacity change from 0 to 6029312
+[    7.383947] systemd-makefs[866]: Formatting /dev/zram0 as swap
+[    7.392607] systemd-makefs[866]: /dev/zram0 successfully formatted as swap (label "zram0", uuid 203f25de-abcc-4dfd-94cd-d3ac42b8f9a9)
+[    7.393906] systemd[1]: Finished systemd-zram-setup@zram0.service - Create swap on /dev/zram0.
+[    7.393878] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-zram-setup@zram0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    7.397094] systemd[1]: Activating swap dev-zram0.swap - Compressed Swap on /dev/zram0...
+[    7.438745] kernel: Adding 3014652k swap on /dev/zram0.  Priority:100 extents:1 across:3014652k SSDsc
+[    7.445833] systemd[1]: Activated swap dev-zram0.swap - Compressed Swap on /dev/zram0.
+[   10.812518] systemd[1]: Started tgos-verity-migrate.timer - TGOS: give the deployment's files fs-verity once the start has finished (D-115, E-263).
++++ ok: no walk goes on beside the case: Failed to stop tgos-verity-migrate.path: Unit tgos-verity-migrate.path not loaded. inactive inactive
+Digest: sha256:3ed49d5477cc5d616b559fab0b192335506a81801c714ff7ae6c8cc1adf1a04e
++++ ok: the first update is loaded (+good | *0.1.8)
+=== the walk stopped at d0
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib64/libblkid.so.1 is ed248c6c, has none; /usr/lib/systemd/system/emergency.service is ec4246ea, has none; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has fs-verity; /usr/lib/systemd/systemd-pcrextend is f265f969, has none
+without fs-verity: 32267 of 172252 files, the first d0007a5d; the newest image: enabled, marked; the walk: -; not possible: []
+--- the console, the end of start 1:
+- Compressed Swap on /dev/zram0.
+[[0;1;38:5:185mDEPEND
+] Dependency failed for
+systemd-zram…ervice
+- Create swap on /dev/zram0.
+] Reached target
+swap.target
+- Swaps.
+] Reached target
+sysinit.target
+- System Initialization.
+Starting
+dracut-shutdown.service
+-…store /run/initramfs on shutdown...
+] Started
+rescue.service
+- Rescue Shell.
+] Reached target
+rescue.target
+- Rescue Mode.
+Starting
+systemd-pcrphase.service
+- TPM PCR Barrier (User)...
+] Finished
+dracut-shu
+(temd-pcrextend)[1043]: systemd-pcrphase.service: Failed to execute /usr/lib/systemd/systemd-pcrextend: Input/output error
+(temd-pcrextend)[1043]: systemd-pcrphase.service: systemd-pcrphase.service: Failed at step EXEC spawning /usr/lib/systemd/systemd-pcrextend: Input/output error
+systemd[1]: Failed to start systemd-pcrphase.service - TPM PCR Barrier (User).
+(plymouth)[1042]: rescue.service: Failed to execute /usr/bin/plymouth: Input/output error
+(plymouth)[1042]: rescue.service: rescue.service: Failed at step EXEC spawning plymouth: Input/output error
+]3008;end=a828779a0ba44e759afc4b53204edcae\[  101.450487] ovl_validate_verity: 10 callbacks suppressed
+systemd-s[  101.450489] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.451246] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+hutdown[1]: Fail[  101.451668] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+ed to parse /pro[  101.451889] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+c/self/mountinfo[  101.452122] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.452303] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+: Operation not [  101.452586] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+supported
+[  101.470044] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+[  101.470603] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.470619] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+[  101.470620] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+systemd-shutdown[1]: Unab[  101.470638] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+le to unmount fi[  101.470640] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.470647] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+le systems: Oper[  101.470648] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+ation not supported
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+[  101.520104] overlayfs: lower file '612c08d1dd9b423e77f33fef3f4b9b5599a59a7f37617068086d66cd217aba.file' has no fs-verity digest
+systemd-s[  101.521214] systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+hutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+[  101.586595] reboot: Restarting system
+[=3h
+BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,D351213A-ED0D-48E7-B98F-E7D81541A7AF,0x800,0x12C000)/\EFI\fedora\shimx64.efi
+--- the console, the end of start 2:
+] Reached target
+swap.target
+- Swaps.
+] Reached target
+sysinit.target
+- System Initialization.
+Starting
+dracut-shutdown.service
+-…store /run/initramfs on shutdown...
+] Started
+rescue.service
+- Rescue Shell.
+] Reached target
+rescue.target
+- Rescue Mode.
+systemd[1]: Timed out waiting for device dev-zram0.device - /dev/zram0.
+Starting
+systemd-pcrphase.service
+- TPM PCR Barrier (User)...
+] Finished
+dracut-shutdown.service
+- Restore /run/initramfs on shutdown.
+(temd-pcrextend)[797]: systemd-pcrphase.service: Failed to execute /usr/lib/systemd/systemd-pcrextend: Input/output error
+(plymouth)[796]: rescue.service: rescue.service: Failed at step EXEC spawning plymouth: Input/output error
+FAILED
+] Failed to start
+systemd-pcrphase.service
+- TPM PCR Barrier (User).
+See 'systemctl status systemd-pcrphase.service' for details.
+]3008;end=a111ee3eddbf408187451773c67207e2\[  101.434305] ovl_validate_verity: 10 callbacks suppressed
+systemd-s[  101.434306] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+hutdown[1]: Fail[  101.435021] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+ed to parse /pro[  101.435239] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+[  101.435519] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+[  101.435806] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+c/self/mountinfo[  101.436045] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.436309] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+: Operation not [  101.436669] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+[  101.437203] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+supported
+[  101.437454] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.437648] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+[  101.437817] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+[  101.438026] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.438448] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+[  101.438625] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+systemd-shutdown[1]: Unab[  101.465568] overlayfs: lower file '612c08d1dd9b423e77f33fef3f4b9b5599a59a7f37617068086d66cd217aba.file' has no fs-verity digest
+le to unmount fi[  101.465946] overlayfs: lower file '612c08d1dd9b423e77f33fef3f4b9b5599a59a7f37617068086d66cd217aba.file' has no fs-verity digest
+le systems: Oper[  101.466795] systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+ation not supported
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+[  101.534041] reboot: Restarting system
+[=3h
+BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,D351213A-ED0D-48E7-B98F-E7D81541A7AF,0x800,0x12C000)/\EFI\fedora\shimx64.efi
+--- the console, the end of start 3:
+systemd-zram…ervice
+- Create swap on /dev/zram0.
+] Reached target
+swap.target
+- Swaps.
+] Reached target
+sysinit.target
+- System Initialization.
+systemd[1]: Timed out waiting for device dev-zram0.device - /dev/zram0.
+Starting
+dracut-shutdown.service
+-…store /run/initramfs on shutdown...
+] Started
+rescue.service
+- Rescue Shell.
+] Reached target
+rescue.target
+- Rescue Mode.
+Starting
+systemd-pcrphase.service
+- TPM PCR Barrier (User)...
+] Finished
+dracut-shutdown.service
+- Restore /run/initramfs on shutdown.
+FAILED
+] Failed to start
+systemd-pcrphase.service
+- TP
+systemd[1]: Failed to start systemd-pcrphase.service - TPM PCR Barrier (User).
+(plymouth)[798]: rescue.service: Failed to execute /usr/bin/plymouth: Input/output error
+(plymouth)[798]: rescue.service: rescue.service: Failed at step EXEC spawning plymouth: Input/output error
+]3008;end=b552949c9b4c4c289a067128e7887e35\[  101.316274] ovl_validate_verity: 10 callbacks suppressed
+systemd-s[  101.316275] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+hutdown[1]: Fail[  101.316960] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.317269] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+ed to parse /pro[  101.317631] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+[  101.317983] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+c/self/mountinfo[  101.318219] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+: Operation not [  101.318582] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+[  101.318906] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+supported
+[  101.319522] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.320091] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+[  101.320351] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+[  101.320766] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+systemd-s[  101.321325] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+hutdown[1]: Unab[  101.321671] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+le to unmount fi[  101.347442] overlayfs: lower file '612c08d1dd9b423e77f33fef3f4b9b5599a59a7f37617068086d66cd217aba.file' has no fs-verity digest
+le systems: Oper[  101.347843] overlayfs: lower file '612c08d1dd9b423e77f33fef3f4b9b5599a59a7f37617068086d66cd217aba.file' has no fs-verity digest
+ation not suppor[  101.348613] systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+[  101.423414] reboot: Restarting system
+[=3h
+BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,D351213A-ED0D-48E7-B98F-E7D81541A7AF,0x800,0x12C000)/\EFI\fedora\shimx64.efi
+--- the console, the end of start 4:
+dev-zram0.swap
+- Compressed Swap on /dev/zram0.
+[[0;1;38:5:185mDEPEND
+] Dependency failed for
+systemd-zram…ervice
+- Create swap on /dev/zram0.
+] Reached target
+swap.target
+- Swaps.
+] Reached target
+sysinit.target
+- System Initialization.
+Starting
+dracut-shutdown.service
+-…store /run/initramfs on shutdown...
+systemd[1]: Timed out waiting for device dev-zram0.device - /dev/zram0.
+] Started
+rescue.service
+- Rescue Shell.
+] Reached target
+rescue.target
+- Rescue Mode.
+Starting
+systemd-pcrphase.service
+- TPM PCR Barrier (User)...
+] Finished
+dracut-shutdown.service
+- Resto
+(plymouth)[797]: rescue.service: Failed to execute /usr/bin/plymouth: Input/output error
+(plymouth)[797]: rescue.service: rescue.service: Failed at step EXEC spawning plymouth: Input/output error
+]3008;end=6d0a9247aa494eefa537a217125108c9\[  101.452046] ovl_validate_verity: 10 callbacks suppressed
+systemd-s[  101.452047] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+hutdown[1]: Fail[  101.452532] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.452891] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+ed to parse /pro[  101.453168] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+c/self/mountinfo[  101.453493] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+: Operation not [  101.453866] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+supported
+[  101.454178] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+[  101.454410] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+[  101.455126] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.455740] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+[  101.456026] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+[  101.456337] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.456913] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+[  101.457217] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+systemd-shutdown[1]: Unab[  101.482597] overlayfs: lower file '612c08d1dd9b423e77f33fef3f4b9b5599a59a7f37617068086d66cd217aba.file' has no fs-verity digest
+le to unmount fi[  101.483181] overlayfs: lower file '612c08d1dd9b423e77f33fef3f4b9b5599a59a7f37617068086d66cd217aba.file' has no fs-verity digest
+le systems: Oper[  101.484404] systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+ation not supported
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+[  101.554926] reboot: Restarting system
+[=3h
+BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,D351213A-ED0D-48E7-B98F-E7D81541A7AF,0x800,0x12C000)/\EFI\fedora\shimx64.efi
+--- the console, the end of start 5:
+- Remote Verity Protected Volumes.
+Starting
+systemd-pcrphase.service
+- TPM PCR Barrier (User)...
+] Finished
+NetworkManager-wait-onlin…vice
+- Network Manager Wait Online.
+] Reached target
+network-online.target
+- Network is Online.
+Starting
+greenboot-healthcheck.ser…
+- Greenboot Health Checks Runner...
+Starting
+rpc-statd-notify.service
+- Notify NFS peers of a restart...
+] Finished
+systemd-pcrphase.service
+- TPM PCR Barrier (User).
+] Started
+rpc-statd-notify.service
+- Notify NFS peers of a restart.
+Starting
+rpm-ostreed.service
+- rpm-ostree System Management Daemon...
+] Started
+rpm-ostreed.service
+- rpm-ostree System Management Daemon.
+] Started
+cardwired.service
+- Cardwire Daemon.
+] Started
+tuned.service
+- Dynamic System Tuning Daemon.
+Starting
+bazzite-hardware-setup.se…
+ure Bazzite for current hardware...
+Starting
+tuned-ppd.service
+- PPD-to-TuneD API Translation Daemon...
+] Finished
+bazzite-hardware-setup.se…
+igure Bazzite for current hardware.
+Starting
+systemd-user-sessions.service
+- Permit User Sessions...
+] Finished
+systemd-user-sessions.service
+- Permit User Sessions.
+Starting
+plymouth-quit-wait.servic…
+d until boot process finishes up...
+Starting
+plymouth-quit.service
+- Terminate Plymouth Boot Screen...
+[!p]104\
+]3008;start=ad346f8862a7428b82d69e1c0f525b33;user=root;hostname=tgos-lab;machineid=7ea80db95f8f4141b2188d6ca381efac;bootid=ff32b71832b6463fbe90917e8a3b2db2;pid=2426;pidfdid=8977;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=7d4253fba0a04a8e8e0a8f76f5e9ea27;type=service\P+q6E61
+TGOS (Bazzite-based)
+Kernel 7.3.6-ogc4.1.fc45.x86_64 on x86_64 (ttyS0)
+tgos-lab login:
++++ ok: the walk stopped at d0: login after 496 s, at start 5; waited for: dev-zram0.device 89 s; the version before runs
+--- the version that runs: *0.1.8 | good
+--- Filename				Type		Size		Used		Priority
+/dev/zram0                              partition	3014652		0		100
+active
+--- [    3.815506] systemd[1]: Starting tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode)...
+[    3.831155] tgos-pin-config[601]: tgos-pin-config: /sysroot/ostree/boot.0/default/d60fdcdf82a89940813fd7ac304c13e0fdab3d6de71c9a0094935b38746130b9/1/.ostree.cfs has no fs-verity yet (tgos-verity-migrate has not finished): composefs without fs-verity on this start, so the deployment is not pinned 
+[    3.831525] systemd[1]: Finished tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode).
+[    6.675510] kernel: zram: Added device: zram0
+[    6.675561] systemd[1]: Created slice system-systemd\x2dzram\x2dsetup.slice - Slice /system/systemd-zram-setup.
+[    6.675605] systemd[1]: Expecting device dev-zram0.device - /dev/zram0...
+[    7.481544] systemd[1]: Found device dev-zram0.device - /dev/zram0.
+[    7.489155] systemd[1]: Starting systemd-zram-setup@zram0.service - Create swap on /dev/zram0...
+[    7.504034] kernel: zram0: detected capacity change from 0 to 6029312
+[    7.533089] systemd-makefs[865]: Formatting /dev/zram0 as swap
+[    7.545144] systemd-makefs[865]: /dev/zram0 successfully formatted as swap (label "zram0", uuid 035804e5-799d-4004-bdcf-c957e74f4a89)
+[    7.552406] systemd[1]: Finished systemd-zram-setup@zram0.service - Create swap on /dev/zram0.
+[    7.551356] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-zram-setup@zram0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    7.556726] systemd[1]: Activating swap dev-zram0.swap - Compressed Swap on /dev/zram0...
+[    7.616533] systemd[1]: Activated swap dev-zram0.swap - Compressed Swap on /dev/zram0.
+[    8.299958] kernel: Adding 3014652k swap on /dev/zram0.  Priority:100 extents:1 across:3014652k SSDsc
+[   10.990992] systemd[1]: Started tgos-verity-migrate.timer - TGOS: give the deployment's files fs-verity once the start has finished (D-115, E-263).
++++ ok: no walk goes on beside the case: Failed to stop tgos-verity-migrate.path: Unit tgos-verity-migrate.path not loaded. inactive inactive
+Digest: sha256:3ed49d5477cc5d616b559fab0b192335506a81801c714ff7ae6c8cc1adf1a04e
++++ ok: the first update is loaded (+good | *0.1.8)
+=== the walk stopped at b0
+/usr/lib64/libgcc_s.so.1 is b5240572, has none; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib64/libblkid.so.1 is ed248c6c, has none; /usr/lib/systemd/system/emergency.service is ec4246ea, has none; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has none; /usr/lib/systemd/systemd-pcrextend is f265f969, has none
+without fs-verity: 53606 of 172252 files, the first b0019fa6; the newest image: enabled, marked; the walk: -; not possible: []
+--- the console, the end of start 1:
+] Stopped
+tgos-rawio-lock.service
+- …ock, Protected Gaming Mode; D-129).
+] Stopped
+tgos-initrd-smart.service
+…A disks before the capability lock.
+] Stopped
+systemd-pcrphase-initrd.service
+- TPM PCR Barrier (initrd).
+] Stopped target
+tpm2.target
+- Trusted Platform Module.
+] Finished
+initrd-udevadm-cleanup-db.service
+- Cleanup udev Database.
+] Reached target
+initrd-switch-root.target
+- Switch Root.
+] Finished
+plymouth-switch-root.service
+- Plymouth switch root service.
+Starting
+initrd-switch-root.service
+- Switch Root...
+[    4.321109] overlayfs: lower file '240572b05fa7c36936726b9e62a451c878722c0519a708f52c7fc5bc925708.file' has no fs-verity digest
+[    4.321151] Kernel panic - not syncing: Attempted to kill init! exitcode=0x00007f00
+[    4.326521] CPU: 3 UID: 0 PID: 1 Comm: systemd Tainted: G           O        7.3.6-ogc4.1.fc45.x86_64 #1 PREEMPT(lazy)
+[    4.328385] Tainted: [O]=OOT_MODULE
+[    4.329038] Hardware name: QEMU Standard PC (Q35 + ICH9, 2009), BIOS 2024.02-2ubuntu0.10 09/23/2026
+[    4.330594] Call Trace:
+[    4.331072]  <TASK>
+[    4.331480]  dump_stack_lvl+0x5d/0x80
+[    4.332164]  vpanic+0x164/0x370
+[    4.332760]  panic+0x6b/0x70
+[    4.333306]  do_exit.cold+0x15/0x15
+[    4.333960]  do_group_exit+0x2d/0xc0
+[    4.334609]  __x64_sys_exit_group+0x18/0x20
+[    4.335360]  x64_sys_call+0x1567/0x1570
+[    4.336079]  do_syscall_64+0xc2/0x4a0
+[    4.336749]  ? __do_sys_newfstatat+0x6c/0xa0
+[    4.337524]  ? do_syscall_64+0xff/0x4a0
+[    4.338218]  ? count_memcg_events+0xdb/0x210
+[    4.338997]  ? handle_mm_fault+0x1e0/0x370
+[    4.339726]  ? do_user_addr_fault+0x2c7/0x850
+[    4.340528]  ? irqentry_exit+0x45/0x740
+[    4.341230]  ? clear_bhb_loop+0x60/0xb0
+[    4.341931]  ? do_syscall_64+0x37/0x4a0
+[    4.342622]  ? clear_bhb_loop+0x60/0xb0
+[    4.343317]  entry_SYSCALL_64_after_hwframe+0x76/0x7e
+[    4.344222] RIP: 0033:0x7f3b8bbe9e37
+[    4.344888] Code: 00 00 00 b8 ca 00 00 00 0f 05 c3 0f 1f 84 00 00 00 00 00 f3 0f 1e fa 90 66 66 2e 0f 1f 84 00 00 00 00 00 b8 e7 00 00 00 0f 05 <48> 3d 00 f0 ff ff 77 09 f4 eb ee 66 0f 1f 44 00 00 f7 d8 89 05 30
+[    4.348147] RSP: 002b:00007ffee1c71db8 EFLAGS: 00000246 ORIG_RAX: 00000000000000e7
+[    4.349576] RAX: ffffffffffffffda RBX: 0000000000000000 RCX: 00007f3b8bbe9e37
+[    4.350977] RDX: 000000000000000a RSI: 00007ffee1c71480 RDI: 000000000000007f
+[    4.352349] RBP: 00007ffee1c71e90 R08: 00000000ffffffff R09: 0000000000000020
+[    4.353699] R10: 00007ffee1c72220 R11: 0000000000000246 R12: 00007f3b8bb8fd0f
+[    4.355036] R13: 0000000000000000 R14: 0000000000000000 R15: 00007f3b8bb8fd20
+[    4.356376]  </TASK>
+[    4.357492] Kernel Offset: 0x16c00000 from 0xffffffff81000000 (relocation range: 0xffffffff80000000-0xffffffffbfffffff)
+[    4.367678] Rebooting in 30 seconds..
++++ ok: the walk stopped at b0: Kernel panic after 16 s; waited for: no device; Kernel panic
++++ ok: no walk goes on beside the case: Failed to stop tgos-verity-migrate.path: Unit tgos-verity-migrate.path not loaded. inactive inactive
+Digest: sha256:3ed49d5477cc5d616b559fab0b192335506a81801c714ff7ae6c8cc1adf1a04e
++++ ok: the first update is loaded (+good | *0.1.8)
+=== the walk stopped at c0, with /usr/lib/udev/rules.d/99-systemd.rules
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib64/libblkid.so.1 is ed248c6c, has none; /usr/lib/systemd/system/emergency.service is ec4246ea, has none; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has fs-verity; /usr/lib/systemd/systemd-pcrextend is f265f969, has none
+without fs-verity: 43003 of 172252 files, the first c00007c9; the newest image: enabled, marked; the walk: -; not possible: []
+--- the console, the end of start 1:
+- Create swap on /dev/zram0.
+] Reached target
+swap.target
+- Swaps.
+] Reached target
+sysinit.target
+- System Initialization.
+Starting
+dracut-shutdown.service
+-…store /run/initramfs on shutdown...
+] Started
+rescue.service
+- Rescue Shell.
+] Reached target
+rescue.target
+- Rescue Mode.
+systemd[1]: Timed out waiting for device dev-zram0.device - /dev/zram0.
+Starting
+systemd-pcrphase.service
+- TPM PCR Barrier (User)...
+] Finished
+dracut-shutdown.service
+- Restore /run/initramfs on shutdown.
+FAILED
+] Failed to start
+systemd-pcrphase.service
+- TPM PCR Barrier (User).
+See 'systemctl status systemd-pcrphase.service' for details.
+(temd-pcrextend)
+(plymouth)[788]: rescue.service: Failed to execute /usr/bin/plymouth: Input/output error
+(plymouth)[788]: rescue.service: rescue.service: Failed at step EXEC spawning plymouth: Input/output error
+]3008;end=e73f669a038346258e624e11d8843572\[  101.495673] ovl_validate_verity: 10 callbacks suppressed
+systemd-s[  101.495674] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.496294] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+hutdown[1]: Fail[  101.496539] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+ed to parse /pro[  101.496723] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+[  101.497117] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+c/self/mountinfo[  101.497297] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+: Operation not [  101.497486] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+supported
+[  101.497667] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+[  101.498186] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.498557] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+[  101.498725] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+[  101.499076] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.499433] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+systemd-s[  101.499602] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+[  101.528978] overlayfs: lower file '612c08d1dd9b423e77f33fef3f4b9b5599a59a7f37617068086d66cd217aba.file' has no fs-verity digest
+hutdown[1]: Unab[  101.532371] systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+le to unmount file systems: Operation not supported
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+[  101.584971] reboot: Restarting system
+[=3h
+BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,D351213A-ED0D-48E7-B98F-E7D81541A7AF,0x800,0x12C000)/\EFI\fedora\shimx64.efi
+--- the console, the end of start 2:
+- Compressed Swap on /dev/zram0.
+[[0;1;38:5:185mDEPEND
+] Dependency failed for
+systemd-zram…ervice
+- Create swap on /dev/zram0.
+] Reached target
+swap.target
+- Swaps.
+] Reached target
+sysinit.target
+- System Initialization.
+Starting
+dracut-shutdown.service
+-…store /run/initramfs on shutdown...
+systemd[1]: Timed out waiting for device dev-zram0.device - /dev/zram0.
+] Started
+rescue.service
+- Rescue Shell.
+] Reached target
+rescue.target
+- Rescue Mode.
+Starting
+systemd-pcrphase.service
+- TPM PCR Barrier (User)...
+(temd-pcrextend)[790]: systemd-pcrphase.service: Failed to execute /usr/lib/systemd/systemd-pcrextend: Input/output error
+(temd-pcrextend)[790]: systemd-pcrphase.service: systemd-pcrphase.service: Failed at step EXEC spawning /usr/lib/systemd/systemd-pcrextend: Input/output error
+FAILED
+] Failed to start
+systemd-pcrphase.service
+- TPM PCR Barrier (User).
+See 'systemctl status systemd-pcrphase.service' for details.
+systemd[1]: Failed to start systemd-pcrphase.service - TPM PCR Barrier (User).
+] Forcibly rebooting: unit systemd-pc…e.service failed, proceeding in 5s
+]3008;end=2a3f91a7105241fca3310fbfadf7a34d\[  101.309528] ovl_validate_verity: 3 callbacks suppressed
+[  101.309529] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.310340] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+systemd-s[  101.310685] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+hutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+[  101.310973] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.311439] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+[  101.311645] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+[  101.312128] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.312746] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+[  101.312950] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+[  101.313202] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.313751] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+[  101.313955] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+[  101.343175] overlayfs: lower file '612c08d1dd9b423e77f33fef3f4b9b5599a59a7f37617068086d66cd217aba.file' has no fs-verity digest
+[  101.344435] systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+[  101.402784] reboot: Restarting system
+[=3h
+BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,D351213A-ED0D-48E7-B98F-E7D81541A7AF,0x800,0x12C000)/\EFI\fedora\shimx64.efi
+--- the console, the end of start 3:
+- Create swap on /dev/zram0.
+] Reached target
+swap.target
+- Swaps.
+] Reached target
+sysinit.target
+- System Initialization.
+Starting
+dracut-shutdown.service
+-…store /run/initramfs on shutdown...
+] Started
+rescue.service
+- Rescue Shell.
+] Reached target
+rescue.target
+- Rescue Mode.
+systemd[1]: Timed out waiting for device dev-zram0.device - /dev/zram0.
+Starting
+systemd-pcrphase.service
+- TPM PCR Barrier (User)...
+] Finished
+dracut-shutdown.service
+- Restore /run/initramfs on shutdown.
+(temd-pcrextend)[785]: systemd-pcrphase.service: Failed to execute /usr/lib/systemd/systemd-pcrextend: Input/output error
+(temd-pcrextend)[785]: systemd-pcrphase.service: systemd-pcrphase.service: Failed at step EXEC spawning /usr/lib/systemd/systemd-pcrextend: Input/output error
+FAILED
+] Failed to start
+systemd-pcrphase.service
+- TPM PCR Barrier (User).
+See 'sy
+(plymouth)[784]: rescue.service: Failed to execute /usr/bin/plymouth: Input/output error
+(plymouth)[784]: rescue.service: rescue.service: Failed at step EXEC spawning plymouth: Input/output error
+]3008;end=dcee66aa53874a67af1300987ba33e3a\[  101.379103] ovl_validate_verity: 10 callbacks suppressed
+systemd-s[  101.379105] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+hutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+[  101.379614] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.379883] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+[  101.380073] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+[  101.380300] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+systemd-s[  101.380703] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+hutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+[  101.380966] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+[  101.381541] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.381561] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+[  101.382517] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+[  101.382577] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.383061] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+[  101.383497] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+[  101.406534] overlayfs: lower file '612c08d1dd9b423e77f33fef3f4b9b5599a59a7f37617068086d66cd217aba.file' has no fs-verity digest
+[  101.407580] systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+[  101.467038] reboot: Restarting system
+[=3h
+BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,D351213A-ED0D-48E7-B98F-E7D81541A7AF,0x800,0x12C000)/\EFI\fedora\shimx64.efi
+--- the console, the end of start 4:
+systemd-zram…ervice
+- Create swap on /dev/zram0.
+] Reached target
+swap.target
+- Swaps.
+] Reached target
+sysinit.target
+- System Initialization.
+systemd[1]: Timed out waiting for device dev-zram0.device - /dev/zram0.
+Starting
+dracut-shutdown.service
+-…store /run/initramfs on shutdown...
+] Started
+rescue.service
+- Rescue Shell.
+] Reached target
+rescue.target
+- Rescue Mode.
+Starting
+systemd-pcrphase.service
+- TPM PCR Barrier (User)...
+(temd-pcrextend)[788]: systemd-pcrphase.service: Failed to execute /usr/lib/systemd/systemd-pcrextend: Input/output error
+(temd-pcrextend)[788]: systemd-pcrphase.service: systemd-pcrphase.service: Failed at step EXEC spawning /usr/lib/systemd/systemd-pcrextend: Input/output error
+systemd[1]: Failed to start systemd-pcrphase.service - TPM PCR Barrier (User).
+FAILED
+] Failed to start
+systemd-pcrphase.service
+- TPM PCR Barrier (User).
+See 'systemctl status systemd-pcrphase.service' for details.
+] Forcibly rebooting: unit systemd-pc…e.service failed, proceeding in 5s
+]3008;end=c400e98f633e4bcb8c49d3e0dd646e81\[  101.309546] ovl_validate_verity: 3 callbacks suppressed
+[  101.309548] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+systemd-s[  101.310638] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+[  101.311031] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+hutdown[1]: Fail[  101.311380] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.311648] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+ed to parse /proc/self/mountinfo[  101.312037] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+[  101.312322] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+: Operation not [  101.313024] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+supported
+[  101.313304] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.313575] systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+[  101.313906] systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+[  101.314238] overlayfs: lower file '248c6c044b8cd3d55737dd6580ed19f0486af8d5e628e8ed3e5fb7d7fda46c.file' has no fs-verity digest
+[  101.315067] systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+[  101.315443] systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+systemd-s[  101.350428] overlayfs: lower file '612c08d1dd9b423e77f33fef3f4b9b5599a59a7f37617068086d66cd217aba.file' has no fs-verity digest
+[  101.350719] overlayfs: lower file '612c08d1dd9b423e77f33fef3f4b9b5599a59a7f37617068086d66cd217aba.file' has no fs-verity digest
+hutdown[1]: Unable to unmount file systems: Operation not supported
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+systemd-shutdown[1]: Failed to parse /proc/self/mountinfo: Operation not supported
+systemd-shutdown[1]: Unable to unmount file systems: Operation not supported
+systemd-shutdown[1]: Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error
+systemd-shutdown[1]: Unable to deactivate swaps: Operation not supported
+[  101.372264] systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+systemd-shutdown[1]: Unable to finalize remaining file systems, swap devices, ignoring.
+[  101.424219] reboot: Restarting system
+[=3h
+BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,D351213A-ED0D-48E7-B98F-E7D81541A7AF,0x800,0x12C000)/\EFI\fedora\shimx64.efi
+--- the console, the end of start 5:
+- Notify NFS peers of a restart...
+] Started
+rpc-statd-notify.service
+- Notify NFS peers of a restart.
+] Started
+cardwired.service
+- Cardwire Daemon.
+Starting
+rpm-ostreed.service
+- rpm-ostree System Management Daemon...
+] Started
+rpm-ostreed.service
+- rpm-ostree System Management Daemon.
+] (1 of 2) Job greenboot-healthcheck.…ice/start running (10s / no limit)
+] (2 of 2) Job tuned.service/start running (11s / 51s)
+] (1 of 2) Job greenboot-healthcheck.…ice/start running (13s / no limit)
+] (2 of 2) Job tuned.service/start running (15s / 51s)
+] (1 of 2) Job greenboot-healthcheck.…ice/start running (17s / no limit)
+] (2 of 2) Job tuned.service/start running (18s / 51s)
+] (1 of 2) Job greenboot-healthcheck.…ice/start running (20s / no limit)
+] (2 of 2) Job tuned.service/start running (21s / 51s)
+] (1 of 2) Job greenboot-healthcheck.…ice/start running (23s / no limit)
+] (2 of 2) Job tuned.service/start running (24s / 51s)
+] (1 of 2) Job greenboot-healthcheck.…ice/start running (26s / no limit)
+] (2 of 2) Job tuned.service/start running (27s / 51s)
+] Reached target
+bootc-status-update…
+- Target for bootc status changes.
+] Stopped target
+bootc-status-update…
+- Target for bootc status changes.
+] Started
+tuned.service
+- Dynamic System Tuning Daemon.
+Starting
+bazzite-hardware-setup.se…
+ure Bazzite for current hardware...
+Starting
+tuned-ppd.service
+- PPD-to-TuneD API Translation Daemon...
+] Finished
+bazzite-hardware-setup.se…
+igure Bazzite for current hardware.
+Starting
+systemd-user-sessions.service
+- Permit User Sessions...
+] Finished
+systemd-user-sessions.service
+- Permit User Sessions.
+Starting
+plymouth-quit-wait.servic…
+d until boot process finishes up...
+Starting
+plymouth-quit.service
+- Terminate Plymouth Boot Screen...
+[!p]104\
+]3008;start=c02193cac8b740f6abfb64fd70c78aa9;user=root;hostname=tgos-lab;machineid=7ea80db95f8f4141b2188d6ca381efac;bootid=df3c0cd904104bd38925e05401751b6b;pid=2436;pidfdid=4708;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=55ad789c347d4c3287f720acf6ae1bc2;type=service\P+q6E61
+TGOS (Bazzite-based)
+Kernel 7.3.6-ogc4.1.fc45.x86_64 on x86_64 (ttyS0)
+tgos-lab login:
++++ ok: the walk stopped at c0, with /usr/lib/udev/rules.d/99-systemd.rules: login after 511 s, at start 5; waited for: dev-zram0.device 90 s; the version before runs
+--- the version that runs: *0.1.8 | good
+--- Filename				Type		Size		Used		Priority
+/dev/zram0                              partition	3014652		0		100
+active
+--- [    3.792718] systemd[1]: Starting tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode)...
+[    3.806969] tgos-pin-config[604]: tgos-pin-config: /sysroot/ostree/boot.0/default/d60fdcdf82a89940813fd7ac304c13e0fdab3d6de71c9a0094935b38746130b9/1/.ostree.cfs has no fs-verity yet (tgos-verity-migrate has not finished): composefs without fs-verity on this start, so the deployment is not pinned 
+[    3.807494] systemd[1]: Finished tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode).
+[    6.648747] kernel: zram: Added device: zram0
+[    6.648809] systemd[1]: Created slice system-systemd\x2dzram\x2dsetup.slice - Slice /system/systemd-zram-setup.
+[    6.648900] systemd[1]: Expecting device dev-zram0.device - /dev/zram0...
+[    7.392631] systemd[1]: Found device dev-zram0.device - /dev/zram0.
+[    7.400079] systemd[1]: Starting systemd-zram-setup@zram0.service - Create swap on /dev/zram0...
+[    7.415189] kernel: zram0: detected capacity change from 0 to 6029312
+[    7.425349] systemd-makefs[868]: Formatting /dev/zram0 as swap
+[    7.440331] systemd-makefs[868]: /dev/zram0 successfully formatted as swap (label "zram0", uuid 1c4dd556-1fda-4c42-ad80-bc4afd202ae3)
+[    7.442515] systemd[1]: Finished systemd-zram-setup@zram0.service - Create swap on /dev/zram0.
+[    7.442393] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-zram-setup@zram0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    7.446287] systemd[1]: Activating swap dev-zram0.swap - Compressed Swap on /dev/zram0...
+[    7.503043] kernel: Adding 3014652k swap on /dev/zram0.  Priority:100 extents:1 across:3014652k SSDsc
+[    7.522812] systemd[1]: Activated swap dev-zram0.swap - Compressed Swap on /dev/zram0.
+[   10.940559] systemd[1]: Started tgos-verity-migrate.timer - TGOS: give the deployment's files fs-verity once the start has finished (D-115, E-263).
++++ ok: no walk goes on beside the case: Failed to stop tgos-verity-migrate.path: Unit tgos-verity-migrate.path not loaded. inactive inactive
+Digest: sha256:3ed49d5477cc5d616b559fab0b192335506a81801c714ff7ae6c8cc1adf1a04e
++++ ok: the first update is loaded (+good | *0.1.8)
+=== the walk stopped at 80
+/usr/lib64/libgcc_s.so.1 is b5240572, has none; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has none; /usr/lib64/libblkid.so.1 is ed248c6c, has none; /usr/lib/systemd/system/emergency.service is ec4246ea, has none; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has none; /usr/lib/systemd/systemd-pcrextend is f265f969, has none
+without fs-verity: 86289 of 172252 files, the first 800015e1; the newest image: enabled, marked; the walk: -; not possible: []
+--- the console, the end of start 1:
+systemd-udevd.service
+- Ru…anager for Device Events and Files.
+] Closed
+systemd-udevd-varlink.socket
+- udev Varlink Socket.
+] Stopped
+dracut-pre-udev.service
+- dracut pre-udev hook.
+] Stopped
+dracut-cmdline.service
+- dracut cmdline hook.
+] Stopped
+dracut-cmdline-ask.service
+… for additional cmdline parameters.
+Starting
+initrd-udevadm-cleanup-db.service
+- Cleanup udev Database...
+] Stopped
+systemd-tmpfiles-setup-dev…
+Create Static Device Nodes in /dev.
+] Stopped
+systemd-tmpfiles-setup-dev…
+ic Device Nodes in /dev gracefully.
+] Stopped
+kmod-static-nodes.service
+…Create List of Static Device Nodes.
+] Stopped
+tgos-panic-restart.service
+…'s health check has passed (D-130).
+] Stopped
+tgos-rawio-lock.service
+- …ock, Protected Gaming Mode; D-129).
+] Stopped
+tgos-initrd-smart.service
+…A disks before the capability lock.
+] Finished
+initrd-udevadm-cleanup-db.service
+- Cleanup udev Database.
+] Stopped
+systemd-pcrphase-initrd.service
+- TPM PCR Barrier (initrd).
+] Reached target
+initrd-switch-root.target
+- Switch Root.
+] Stopped target
+tpm2.target
+- Trusted Platform Module.
+] Finished
+plymouth-switch-root.service
+- Plymouth switch root service.
+Starting
+initrd-switch-root.service
+- Switch Root...
+[!p]104\
+!!!!!!
+] Failed to execute /sbin/init.
+systemd[1]: Failed to execute /sbin/init, giving up: Input/output error
+[   14.951567] reboot: Restarting system
+[=3h
+BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,D351213A-ED0D-48E7-B98F-E7D81541A7AF,0x800,0x12C000)/\EFI\fedora\shimx64.efi
+--- the console, the end of start 2:
+systemd-udevd.service
+- Ru…anager for Device Events and Files.
+] Closed
+systemd-udevd-varlink.socket
+- udev Varlink Socket.
+] Stopped
+dracut-pre-udev.service
+- dracut pre-udev hook.
+] Stopped
+dracut-cmdline.service
+- dracut cmdline hook.
+] Stopped
+dracut-cmdline-ask.service
+… for additional cmdline parameters.
+Starting
+initrd-udevadm-cleanup-db.service
+- Cleanup udev Database...
+] Stopped
+systemd-tmpfiles-setup-dev…
+Create Static Device Nodes in /dev.
+] Stopped
+systemd-tmpfiles-setup-dev…
+ic Device Nodes in /dev gracefully.
+] Stopped
+kmod-static-nodes.service
+…Create List of Static Device Nodes.
+] Stopped
+tgos-panic-restart.service
+…'s health check has passed (D-130).
+] Stopped
+tgos-rawio-lock.service
+- …ock, Protected Gaming Mode; D-129).
+] Stopped
+tgos-initrd-smart.service
+…A disks before the capability lock.
+] Finished
+plymouth-switch-root.service
+- Plymouth switch root service.
+] Stopped
+systemd-pcrphase-initrd.service
+- TPM PCR Barrier (initrd).
+] Stopped target
+tpm2.target
+- Trusted Platform Module.
+] Finished
+initrd-udevadm-cleanup-db.service
+- Cleanup udev Database.
+] Reached target
+initrd-switch-root.target
+- Switch Root.
+Starting
+initrd-switch-root.service
+- Switch Root...
+[!p]104\
+!!!!!!
+] Failed to execute /sbin/init.
+systemd[1]: Failed to execute /sbin/init, giving up: Input/output error
+[   15.036798] reboot: Restarting system
+[=3h
+BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,D351213A-ED0D-48E7-B98F-E7D81541A7AF,0x800,0x12C000)/\EFI\fedora\shimx64.efi
+--- the console, the end of start 3:
+systemd-udevd.service
+- Ru…anager for Device Events and Files.
+] Closed
+systemd-udevd-varlink.socket
+- udev Varlink Socket.
+] Stopped
+dracut-pre-udev.service
+- dracut pre-udev hook.
+] Stopped
+dracut-cmdline.service
+- dracut cmdline hook.
+] Stopped
+dracut-cmdline-ask.service
+… for additional cmdline parameters.
+Starting
+initrd-udevadm-cleanup-db.service
+- Cleanup udev Database...
+] Stopped
+systemd-tmpfiles-setup-dev…
+Create Static Device Nodes in /dev.
+] Stopped
+systemd-tmpfiles-setup-dev…
+ic Device Nodes in /dev gracefully.
+] Stopped
+kmod-static-nodes.service
+…Create List of Static Device Nodes.
+] Stopped
+tgos-panic-restart.service
+…'s health check has passed (D-130).
+] Stopped
+tgos-rawio-lock.service
+- …ock, Protected Gaming Mode; D-129).
+] Stopped
+tgos-initrd-smart.service
+…A disks before the capability lock.
+] Finished
+plymouth-switch-root.service
+- Plymouth switch root service.
+] Stopped
+systemd-pcrphase-initrd.service
+- TPM PCR Barrier (initrd).
+] Stopped target
+tpm2.target
+- Trusted Platform Module.
+] Finished
+initrd-udevadm-cleanup-db.service
+- Cleanup udev Database.
+] Reached target
+initrd-switch-root.target
+- Switch Root.
+Starting
+initrd-switch-root.service
+- Switch Root...
+[!p]104\
+!!!!!!
+] Failed to execute /sbin/init.
+systemd[1]: Failed to execute /sbin/init, giving up: Input/output error
+[   15.028446] reboot: Restarting system
+[=3h
+BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,D351213A-ED0D-48E7-B98F-E7D81541A7AF,0x800,0x12C000)/\EFI\fedora\shimx64.efi
+--- the console, the end of start 4:
+systemd-udevd.service
+- Ru…anager for Device Events and Files.
+] Closed
+systemd-udevd-varlink.socket
+- udev Varlink Socket.
+] Stopped
+dracut-pre-udev.service
+- dracut pre-udev hook.
+] Stopped
+dracut-cmdline.service
+- dracut cmdline hook.
+] Stopped
+dracut-cmdline-ask.service
+… for additional cmdline parameters.
+Starting
+initrd-udevadm-cleanup-db.service
+- Cleanup udev Database...
+] Stopped
+systemd-tmpfiles-setup-dev…
+Create Static Device Nodes in /dev.
+] Stopped
+systemd-tmpfiles-setup-dev…
+ic Device Nodes in /dev gracefully.
+] Stopped
+kmod-static-nodes.service
+…Create List of Static Device Nodes.
+] Stopped
+tgos-panic-restart.service
+…'s health check has passed (D-130).
+] Stopped
+tgos-rawio-lock.service
+- …ock, Protected Gaming Mode; D-129).
+] Stopped
+tgos-initrd-smart.service
+…A disks before the capability lock.
+] Finished
+plymouth-switch-root.service
+- Plymouth switch root service.
+] Stopped
+systemd-pcrphase-initrd.service
+- TPM PCR Barrier (initrd).
+] Stopped target
+tpm2.target
+- Trusted Platform Module.
+] Finished
+initrd-udevadm-cleanup-db.service
+- Cleanup udev Database.
+] Reached target
+initrd-switch-root.target
+- Switch Root.
+Starting
+initrd-switch-root.service
+- Switch Root...
+[!p]104\
+!!!!!!
+] Failed to execute /sbin/init.
+systemd[1]: Failed to execute /sbin/init, giving up: Input/output error
+[   14.946796] reboot: Restarting system
+[=3h
+BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,D351213A-ED0D-48E7-B98F-E7D81541A7AF,0x800,0x12C000)/\EFI\fedora\shimx64.efi
+--- the console, the end of start 5:
+rpc-statd-notify.service
+- Notify NFS peers of a restart...
+] Started
+rpc-statd-notify.service
+- Notify NFS peers of a restart.
+Starting
+rpm-ostreed.service
+- rpm-ostree System Management Daemon...
+] Started
+rpm-ostreed.service
+- rpm-ostree System Management Daemon.
+] Started
+cardwired.service
+- Cardwire Daemon.
+] (1 of 2) Job tuned.service/start running (10s / 51s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (12s / no limit)
+] (1 of 2) Job tuned.service/start running (13s / 51s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (15s / no limit)
+] (1 of 2) Job tuned.service/start running (17s / 51s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (19s / no limit)
+] (1 of 2) Job tuned.service/start running (20s / 51s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (22s / no limit)
+] (1 of 2) Job tuned.service/start running (24s / 51s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (25s / no limit)
+] (1 of 2) Job tuned.service/start running (27s / 51s)
+] Reached target
+bootc-status-update…
+- Target for bootc status changes.
+] Stopped target
+bootc-status-update…
+- Target for bootc status changes.
+] Started
+tuned.service
+- Dynamic System Tuning Daemon.
+Starting
+bazzite-hardware-setup.se…
+ure Bazzite for current hardware...
+Starting
+tuned-ppd.service
+- PPD-to-TuneD API Translation Daemon...
+] Finished
+bazzite-hardware-setup.se…
+igure Bazzite for current hardware.
+Starting
+systemd-user-sessions.service
+- Permit User Sessions...
+] Finished
+systemd-user-sessions.service
+- Permit User Sessions.
+Starting
+plymouth-quit-wait.servic…
+d until boot process finishes up...
+Starting
+plymouth-quit.service
+- Terminate Plymouth Boot Screen...
+[!p]104\
+]3008;start=2425386ff9084d2ab29f9f6de8d7a5e5;user=root;hostname=tgos-lab;machineid=7ea80db95f8f4141b2188d6ca381efac;bootid=e96bccbf15114445a6afe7c7155215b5;pid=2431;pidfdid=521;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=8666e48add7c4b7dbfe0d352464b331f;type=service\P+q6E616
+TGOS (Bazzite-based)
+Kernel 7.3.6-ogc4.1.fc45.x86_64 on x86_64 (ttyS0)
+tgos-lab login:
++++ ok: the walk stopped at 80: login after 167 s, at start 5; waited for: no device; the version before runs
+--- the version that runs: *0.1.8 | good
+--- Filename				Type		Size		Used		Priority
+/dev/zram0                              partition	3014652		0		100
+active
+--- [    3.872992] systemd[1]: Starting tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode)...
+[    3.888743] tgos-pin-config[603]: tgos-pin-config: /sysroot/ostree/boot.0/default/d60fdcdf82a89940813fd7ac304c13e0fdab3d6de71c9a0094935b38746130b9/1/.ostree.cfs has no fs-verity yet (tgos-verity-migrate has not finished): composefs without fs-verity on this start, so the deployment is not pinned 
+[    3.889455] systemd[1]: Finished tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode).
+[    6.755689] kernel: zram: Added device: zram0
+[    6.755755] systemd[1]: Created slice system-systemd\x2dzram\x2dsetup.slice - Slice /system/systemd-zram-setup.
+[    6.755817] systemd[1]: Expecting device dev-zram0.device - /dev/zram0...
+[    7.557158] systemd[1]: Found device dev-zram0.device - /dev/zram0.
+[    7.561822] systemd[1]: Starting systemd-zram-setup@zram0.service - Create swap on /dev/zram0...
+[    7.585035] kernel: zram0: detected capacity change from 0 to 6029312
+[    7.609086] systemd-makefs[868]: Formatting /dev/zram0 as swap
+[    7.631072] systemd-makefs[868]: /dev/zram0 successfully formatted as swap (label "zram0", uuid 7f018028-3e88-49c5-ab2f-d036a585b23b)
+[    7.634525] systemd[1]: Finished systemd-zram-setup@zram0.service - Create swap on /dev/zram0.
+[    7.633670] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-zram-setup@zram0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    7.644564] systemd[1]: Activating swap dev-zram0.swap - Compressed Swap on /dev/zram0...
+[    7.731439] systemd[1]: Activated swap dev-zram0.swap - Compressed Swap on /dev/zram0.
+[    8.434356] kernel: Adding 3014652k swap on /dev/zram0.  Priority:100 extents:1 across:3014652k SSDsc
+[   11.167361] systemd[1]: Started tgos-verity-migrate.timer - TGOS: give the deployment's files fs-verity once the start has finished (D-115, E-263).
++++ ok: no walk goes on beside the case: Failed to stop tgos-verity-migrate.path: Unit tgos-verity-migrate.path not loaded. inactive inactive
+Digest: sha256:3ed49d5477cc5d616b559fab0b192335506a81801c714ff7ae6c8cc1adf1a04e
++++ ok: the first update is loaded (+good | *0.1.8)
+=== the walk stopped at fe
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib64/libblkid.so.1 is ed248c6c, has fs-verity; /usr/lib/systemd/system/emergency.service is ec4246ea, has fs-verity; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has fs-verity; /usr/lib/systemd/systemd-pcrextend is f265f969, has fs-verity
+without fs-verity: 1319 of 172252 files, the first fe0031d5; the newest image: enabled, marked; the walk: -; not possible: []
+--- the console, the end of start 1:
+- Update bootloader on boot.
+] Started
+gssproxy.service
+- GSSAPI Proxy Daemon.
+] Reached target
+nfs-client.target
+- NFS client services.
+] Reached target
+remote-fs-pre.targe…
+reparation for Remote File Systems.
+] Reached target
+remote-cryptsetup.target
+- Remote Encrypted Volumes.
+] Reached target
+remote-fs.target
+- Remote File Systems.
+] Reached target
+remote-integrityset…
+Remote Integrity Protected Volumes.
+] Reached target
+remote-veritysetup.…
+- Remote Verity Protected Volumes.
+Starting
+systemd-pcrphase.service
+- TPM PCR Barrier (User)...
+] Finished
+systemd-pcrphase.service
+- TPM PCR Barrier (User).
+] Started
+tuned.service
+- Dynamic System Tuning Daemon.
+Starting
+bazzite-hardware-setup.se…
+ure Bazzite for current hardware...
+Starting
+tuned-ppd.service
+- PPD-to-TuneD API Translation Daemon...
+] Started
+cardwired.service
+- Cardwire Daemon.
+] Finished
+bazzite-hardware-setup.se…
+igure Bazzite for current hardware.
+Starting
+systemd-user-sessions.service
+- Permit User Sessions...
+] Finished
+systemd-user-sessions.service
+- Permit User Sessions.
+Starting
+plymouth-quit-wait.servic…
+d until boot process finishes up...
+Starting
+plymouth-quit.service
+- Terminate Plymouth Boot Screen...
+[!p]104\
+]3008;start=fd30fac682dc4900a270717e35d04632;user=root;hostname=tgos-lab;machineid=7ea80db95f8f4141b2188d6ca381efac;bootid=e235fd097be24f63ab5dc923712c35b3;pid=2288;pidfdid=8696;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=d9cfa5aca5374df59181ed873ff3aa04;type=service\P+q6E61
+TGOS (Bazzite-based)
+Kernel 7.3.6-ogc4.1.fc45.x86_64 on x86_64 (ttyS0)
+tgos-lab login:
++++ FAILED: the case ended early: rpm-ostree status cannot be read: Expecting value: line 1 column 1 (char 0)
+Traceback (most recent call last):
+  File "/usr/lib/python3.12/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 337, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 355, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/runner/work/tgos/tgos/lab/edge-cases.py", line 2189, in how_it_ended
+    now = v.names().split(" | ")[0]
+          ^^^^^^^^^
+  File "/home/runner/work/tgos/tgos/lab/edge-cases.py", line 407, in names
+    return " | ".join(("*" if e["booted"] else "") + ("+" if e["staged"] else "") + by.get(e["digest"], e["version"]) for e in self.menu())
+                                                                                                                               ^^^^^^^^^^^
+  File "/home/runner/work/tgos/tgos/lab/edge-cases.py", line 343, in menu
+    raise Failed(f"rpm-ostree status cannot be read: {exc}") from exc
+Failed: rpm-ostree status cannot be read: Expecting value: line 1 column 1 (char 0)
+
+--- the console since the last restart:
+tgos-update-rule.service
+… only with the project's signature.
+] Started
+chronyd.service
+- NTP client/server.
+] Started
+systemd-logind.service
+- User Login Management.
+Starting
+systemd-hostnamed.service
+- Hostname Service...
+] Finished
+tgos-bootentries.service
+…ntries for the current deployments.
+] Started
+systemd-hostnamed.service
+- Hostname Service.
+FAILED
+] Failed to start
+input-remapper.ser…
+ycodes without the GUI application.
+See 'systemctl status input-remapper.service' for details.
+] Started
+polkit.service
+- Authorization Manager.
+Starting
+ModemManager.service
+- Modem Manager...
+] Started
+accounts-daemon.service
+- Accounts Service.
+] Listening on
+systemd-rfkill.socket
+…ll Switch Status /dev/rfkill Watch.
+] Started
+udisks2.service
+- Disk Manager.
+] Started
+upower.service
+- Daemon for power management.
+Starting
+NetworkManager-dispatcher…
+anager Script Dispatcher Service...
+] Started
+NetworkManager.service
+- Network Manager.
+] Reached target
+network.target
+- Network.
+Starting
+NetworkManager-wait-onlin…ce
+- Network Manager Wait Online...
+Starting
+gssproxy.service
+- GSSAPI Proxy Daemon...
+Starting
+sshd.service
+- OpenSSH server daemon...
+Starting
+tuned.service
+- Dynamic System Tuning Daemon...
+] Started
+NetworkManager-dispatcher.…
+Manager Script Dispatcher Service.
+] Started
+sshd.service
+- OpenSSH server daemon.
+] Finished
+NetworkManager-wait-onlin…vice
+- Network Manager Wait Online.
+] Reached target
+network-online.target
+- Network is Online.
+Starting
+greenboot-healthcheck.ser…
+- Greenboot Health Checks Runner...
+Starting
+rpc-statd-notify.service
+- Notify NFS peers of a restart...
+] Finished
+tgos-mok-check.service
+- …wner Key is well-known (read-only).
+] Started
+rpc-statd-notify.service
+- Notify NFS peers of a restart.
+] Started
+ModemManager.service
+- Modem Manager.
+] Finished
+bootloader-update.service
+- Update bootloader on boot.
+] Started
+gssproxy.service
+- GSSAPI Proxy Daemon.
+] Reached target
+nfs-client.target
+- NFS client services.
+] Reached target
+remote-fs-pre.targe…
+reparation for Remote File Systems.
+] Reached target
+remote-cryptsetup.target
+- Remote Encrypted Volumes.
+] Reached target
+remote-fs.target
+- Remote File Systems.
+] Reached target
+remote-integrityset…
+Remote Integrity Protected Volumes.
+] Reached target
+remote-veritysetup.…
+- Remote Verity Protected Volumes.
+Starting
+systemd-pcrphase.service
+- TPM PCR Barrier (User)...
+] Finished
+systemd-pcrphase.service
+- TPM PCR Barrier (User).
+] Started
+tuned.service
+- Dynamic System Tuning Daemon.
+Starting
+bazzite-hardware-setup.se…
+ure Bazzite for current hardware...
+Starting
+tuned-ppd.service
+- PPD-to-TuneD API Translation Daemon...
+] Started
+cardwired.service
+- Cardwire Daemon.
+] Finished
+bazzite-hardware-setup.se…
+igure Bazzite for current hardware.
+Starting
+systemd-user-sessions.service
+- Permit User Sessions...
+] Finished
+systemd-user-sessions.service
+- Permit User Sessions.
+Starting
+plymouth-quit-wait.servic…
+d until boot process finishes up...
+Starting
+plymouth-quit.service
+- Terminate Plymouth Boot Screen...
+[!p]104\
+]3008;start=fd30fac682dc4900a270717e35d04632;user=root;hostname=tgos-lab;machineid=7ea80db95f8f4141b2188d6ca381efac;bootid=e235fd097be24f63ab5dc923712c35b3;pid=2288;pidfdid=8696;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=d9cfa5aca5374df59181ed873ff3aa04;type=service\P+q6E61
+TGOS (Bazzite-based)
+Kernel 7.3.6-ogc4.1.fc45.x86_64 on x86_64 (ttyS0)
+tgos-lab login:
+RESULT: FAIL (26 checks passed, 1 failed)

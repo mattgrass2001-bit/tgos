@@ -166,4 +166,4 @@ def test_the_real_verifier_on_a_general_boot_gives_no_release(vfy, tmp_path, cap
     s = signed_of(vfy, "tgos-0.1.8-general")
     path, pin = write_signed(tmp_path, s, "general"), ["--public-key", vfy[1].public_key_b64]
     code, out = run(capsys, path, *pin, "--require-min-release", "0.1.7")
-    assert code == 1 and "it is 'n/a'" in out, out
+    assert code == 1 and "it is 'unknown'" in out, out

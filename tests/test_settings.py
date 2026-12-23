@@ -205,6 +205,7 @@ INSTALLED = {
     "sysctl.d/50-kde-inotify-survey-max_user_watches.conf": "fs.inotify.max_user_watches = 524288\n", "hosts": "x\n", "resolv.conf": "x\n",
     "lvm/devices/system.devices": "x\n", "fonts/local.conf": "<fontconfig/>\n", "sysconfig/network": "# made by the installer\n",
     "foomatic/hashes.d/hashes.foomatic-opt-update": "",                                                      # the first start of the printer service (E-652)
+    "crypto-policies/config": "DEFAULT\n", "selinux/targeted/active/commit_num": "19" + "\0" * 30,               # an update from 0.1.9 (E-652)
 }
 
 
@@ -246,6 +247,10 @@ CONTROL = "systemd/system.control/user-1000.slice.d/50-CPUWeight.conf"
     ("X11/xorg.conf.d/00-keyboard.conf", 'Section "Files"\n        ModulePath "/x"\nEndSection\n', "scripts"),
     ("X11/xorg.conf.d/00-keyboard.conf", KEYBOARD.replace("EndSection", '        Driver "x"\nEndSection'), "scripts"),
     ("foomatic/hashes.d/hashes.foomatic-opt-update", "ab\n", "other"),                                       # the commands of a printer's driver
+    # weaker encryption for every program, and other rules for SELinux
+    ("crypto-policies/config", "LEGACY\n", "loader"), ("crypto-policies/config", "DEFAULT:SHA1\n", "loader"), ("crypto-policies/config", ("/var/home/x",), "loader"),
+    ("selinux/targeted/active/commit_num", ("/var/home/x",), "rights"), ("selinux/targeted/active/booleans.local", "x=1\n", "rights"),
+    ("selinux/targeted/policy/policy.35", "x\n", "rights"), ("selinux/targeted/active/policy.kern", "x\n", "rights"),
     # a certificate authority that every program trusts from then on
     ("pki/ca-trust/extracted/pem/tls-ca-bundle.pem", "x\n", "other"), ("pki/ca-trust/extracted/pem/directory-hash/x.pem", "x\n", "other"),
     ("pki/ca-trust/extracted/pem/directory-hash", ("/var/home/x",), "other"),
@@ -253,6 +258,15 @@ CONTROL = "systemd/system.control/user-1000.slice.d/50-CPUWeight.conf"
 def test_more_than_the_pc_writes_there_counts(system, name, content, kind):
     write(system.etc, {name: content})
     assert system.counts() == {kind: 1}, system.names()
+
+
+def test_what_an_update_from_an_older_version_leaves_shows_zero(system):
+    """The older version's own service wrote the policy for encryption again without its comments, and ostree counts how often it built SELinux's policy."""
+    write(system.base, {"crypto-policies/config": "# LEGACY: old\n# DEFAULT: today\nDEFAULT\n", "selinux/targeted/active/commit_num": "18" + "\0" * 30})
+    write(system.etc, {name: INSTALLED[name] for name in ("crypto-policies/config", "selinux/targeted/active/commit_num")})
+    assert system.word() == HEALTHY_SETTINGS, system.names()
+    write(system.etc, {"crypto-policies/config": "# LEGACY: old\n# DEFAULT: today\nLEGACY_\n"})             # (as long as the version's own)
+    assert system.counts() == {"loader": 1}, system.names()
 
 
 def test_only_the_mode_that_the_lists_of_certificates_get_is_the_pcs_own(system):

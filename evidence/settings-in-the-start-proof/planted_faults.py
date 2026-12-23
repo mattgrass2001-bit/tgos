@@ -40,6 +40,10 @@ FAULTS = [
     # --- what it leaves out
     ("a link in the place of a file that is passed over does not count", R, '    if [ "$2" = l ]; then\n        case "$1" in /localtime', '    if false; then\n        case "$1" in /localtime'),
     ("the printer service's folder may have any owner", R, '[ "$2" = d:755:0:7 ]; return', "return 0"),
+    ("any policy for encryption is the PC's own", R, "/crypto-policies/config)  only='^DEFAULT$' ;;", "/crypto-policies/config)  only='.' ;;"),
+    ("what an older version's service wrote counts", R, "/crypto-policies/config)  only='^DEFAULT$' ;;", "/crypto-policies/config)  only='^$' ;;"),
+    ("nothing in SELinux's store counts", R, "/selinux/targeted/active/commit_num)", "/selinux/targeted/active/*)"),
+    ("how often SELinux's policy was built counts", R, "|/selinux/targeted/active/commit_num)", ")"),
     ("the commands of a printer's driver do not count", R, "|/foomatic/hashes.d/hashes.foomatic-opt-update)  only='^$' ;;", ")  only='^$' ;;\n        /foomatic/hashes.d/hashes.foomatic-opt-update)  only='' ;;"),
     ("a link in the place of the list of drives is no list", R, '[ -e "$SYSROOT/etc/fstab" ] || [ -L "$SYSROOT/etc/fstab" ] || return 0', '[ -e "$SYSROOT/etc/fstab" ] || return 0'),
     ("a drive on a folder that is a link does not count", R, "find_var && drives_on_links && places", "find_var && places"),
