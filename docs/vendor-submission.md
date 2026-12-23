@@ -184,7 +184,7 @@ is informational) and two more (since 0.1.9 three):
   only the attester's word for it. PM-2 can add a failure; it never proves enforcement. An attester that reports
   nothing about it gets `n/a`, which does not fail.
 - **K-10**, since 0.1.9 and on TGOS protected boots only: the kernel and the initrd are those of a published
-  TGOS release (D-106).
+  TGOS release (D-106). In the version after 0.1.10 a boot without TGOS's mark is `not_met` (D-330).
 
 Any other missing or unknown result in a counted check means `not_met`.
 

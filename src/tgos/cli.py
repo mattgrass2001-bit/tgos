@@ -421,9 +421,9 @@ def _requirement_problems(result: dict, require_met: bool, require_pass: list[st
         if problem:
             problems.append(problem)
     if require_fixes is not None:
-        from .policy import kernelfixes
+        from .policy import kernelfixes, refusal
 
-        problems += kernelfixes.missing_fixes_problems(checks, require_fixes, TPM_BOUND_BASES, kernelfixes.today())
+        problems += kernelfixes.missing_fixes_problems(checks, require_fixes, TPM_BOUND_BASES, refusal.utc_today())
     return problems
 
 

@@ -225,6 +225,8 @@ Log: `evidence/fixes/round3/bootpath-anchor-grub-allowlist-build.txt`.
 
 An entry can carry `lacks_fixes`: a list of objects, each naming an advisory (`advisory`), the `version` of the listed build of the same package that has its fixes (`fixed_in`), the day the flaws were made public (`published`, YYYY-MM-DD), their CVE ids (`cves`) and an https address that names them (`source`). K-1 still accepts the build; SB-5 shows what it lacks and is not counted. 2.12-81 and 2.12-83 lack the 16 fixes of FEDORA-2026-42f7acc23b (the CVEs of the GRUB 2.18~rc1 announcement of 2026-12-08), which 2.12-84 has. Write the field with `tools/refvalues.py grub-lacks-fixes --digest HEX ... --advisory ID --fixed-in VERSION --published DAY --source URL --cve CVE-... ...`; `verify-grub` checks its form and that `fixed_in` names another listed build of the same package that does not lack the same fixes. `add-grub` keeps the field when it adds a listed build again. When several lists name a build (local appraisal, below), the fixes it lacks are joined from all of them, and an extra list whose field cannot be read keeps its builds.
 
+Such an entry can also carry `refusal`, with the same three fields as `report_refusal` below: from that day on K-1 fails for the build ([D-332](../../docs/decisions.md#d-332)). `tools/refvalues.py grub-refuse` writes it. No entry has it yet.
+
 ## Maintenance
 
 bootupd updates the ESP's shim/GRUB only when `bootupctl update` runs, so an installed TGOS machine can boot an older
@@ -293,6 +295,12 @@ breaks what [D-125](../../docs/decisions.md#d-125) and D-126 rest on (`kernel_co
 An entry may also say `"pins_deployment": true`: a lab run showed that this initrd measures the deployment it mounts into
 PCR 11 (D-115) and stops a protected boot when it cannot. Set it by hand, only after that run; `tools/bootfiles.py` never
 writes it. K-11 passes only for such an initrd ([D-121](../../docs/decisions.md#d-121)). No entry has it yet.
+
+`"records_state": true` says that the initrd holds TGOS's program that writes the kernel's security state (lockdown, BPF LSM, IOMMU, ...) into PCR 11, and
+starts it. `tools/bootfiles.py` and the image build read that from the file itself. For such an initrd K-13 judges the record, and a remote pass of IO-1 and
+K-5 needs it ([D-331](../../docs/decisions.md#d-331)). An older release's initrd writes none; its entry can carry `report_refusal`, set by hand: `from` (the first day on
+which the PC's own report no longer counts), `release` (the version that brings the record) and `stable_since` (the day it became stable, at least 30 days
+before `from`). An entry with neither is never believed on the PC's word.
 
 ## `deployments.json`: the deployments a release published (K-11, D-121)
 

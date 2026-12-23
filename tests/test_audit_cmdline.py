@@ -33,7 +33,7 @@ from tgos.eventlog import tcg
 from tgos.policy import cmdline as kcmd
 from tgos.policy import measured
 from tgos.policy.checks import FAIL, PASS, WARN
-from test_cmdline_semantics import PROTECTED, STOCK_ARGV, appraise, grub_cmdline, without
+from test_cmdline_semantics import PROTECTED, STOCK_ARGV, appraise, clean, grub_cmdline, without
 
 REPO = Path(__file__).resolve().parents[1]
 UNMARKED = STOCK_ARGV + without("tgos.mode")         # TGOS's protected parameters without the marker: an ordinary line
@@ -56,9 +56,9 @@ def assert_fails(argv: list[str], mode: str, reader: str = ""):
     return mb, c
 
 
-def assert_met(argv: list[str], mode: str = "remote", status: str = PASS):
+def assert_uncounted(argv: list[str], mode: str = "remote", status: str = PASS):
     _, c, v = appraise(argv, mode)
-    assert c["K-6"].status == status and v["state"] == "met", (c["K-6"].status, c["K-6"].detail[:400], v["failing"])
+    assert c["K-6"].status == status and clean(argv, v), (c["K-6"].status, c["K-6"].detail[:400], v["failing"])
     return c
 
 
@@ -127,7 +127,7 @@ def test_cmd1_words_after_a_second_dashes_fail_k6(tail, mode):
     ["--", "rd.shell=0"],
 ])
 def test_cmd1_control_words_no_reader_applies_stay_uncounted(argv):
-    assert_met(UNMARKED + argv)
+    assert_uncounted(UNMARKED + argv)
 
 
 # --- CMD-2: module options that modprobe applies from the whole line ---------------------------------------------------------
@@ -174,7 +174,7 @@ def test_cmd2_module_option_given_for_an_alias_fails_k6(word, mode):
     (["--", "snd_hda_intel.power_save=0"], PASS),
 ])
 def test_cmd2_control_harmless_module_options_stay_uncounted(tail, status):
-    assert_met(UNMARKED + tail, status=status)
+    assert_uncounted(UNMARKED + tail, status=status)
 
 
 def test_cmd2_every_counted_module_parameter_is_judged_in_kmods_reading():
@@ -426,4 +426,4 @@ def test_debug_unit_word_hidden_from_the_kernel_fails_k6(tail, reader, mode):
                                   ["systemd.wants=debug_shell.service"],      # unit names are exact: no such unit
                                   ["--", "--unit=graphical.target"], ["--", "--user", "debug-shell.service"]])
 def test_debug_unit_control_other_units_stay_uncounted(tail):
-    assert_met(UNMARKED + tail)
+    assert_uncounted(UNMARKED + tail)

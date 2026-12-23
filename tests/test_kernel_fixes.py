@@ -20,7 +20,7 @@ from test_bootpath_r4 import app, first, vfy  # noqa: F401  (vfy, a module fixtu
 from test_policy import STOCK_RUNTIME
 from test_verify_result_require import PIN, _no_config, check, result, run, signed_of, write, write_signed  # noqa: F401
 from tgos.eventlog import tcg
-from tgos.policy import bootfiles, kernelfixes as kf, measured
+from tgos.policy import bootfiles, kernelfixes as kf, measured, refusal
 from tgos.policy.checks import NA, PASS, UNKNOWN, VERDICT_CHECKS, WARN, EvalContext, eac_v2_verdict, evaluate
 from tgos.policy.wellknown import WellKnownKeys
 
@@ -35,7 +35,7 @@ spec.loader.exec_module(tool)
 
 
 def ago(n: int) -> str:
-    return (kf.today() - datetime.timedelta(days=n)).isoformat()
+    return (refusal.utc_today() - datetime.timedelta(days=n)).isoformat()
 
 
 def fix(version="7.3.7", published="2026-11-30", flaws=490) -> dict:
@@ -52,14 +52,12 @@ def loaded(tmp_path: Path, data: object) -> kf.KernelFixes:
     return kf.KernelFixes.load(path)
 
 
-def appraise(vector: str = TGOS, fixes: kf.KernelFixes | None = None, now: datetime.date = READ, monkeypatch=None, bound: bool = True) -> dict:
+def appraise(vector: str = TGOS, fixes: kf.KernelFixes | None = None, now: datetime.date = READ, bound: bool = True) -> dict:
     wk = WellKnownKeys.load()
     if fixes is not None:
         wk.kernelfixes = fixes
-    if monkeypatch is not None:
-        monkeypatch.setattr(kf, "today", lambda: now)
     mb = measured.interpret(tcg.parse((VECTORS / vector / "eventlog.bin").read_bytes()))
-    return {c.id: c for c in evaluate(mb, STOCK_RUNTIME, wk, EvalContext(mode="local", log_bound=bound))}
+    return {c.id: c for c in evaluate(mb, STOCK_RUNTIME, wk, EvalContext(mode="local", log_bound=bound, today=now))}
 
 
 # === 1. the list ==============================================================================================================================================
@@ -88,13 +86,13 @@ GOOD = listing(fix())
     (lambda d: d["kernels"][0]["lacks_fixes"][0].update(flaws=0), "how many"), (lambda d: d["kernels"][0]["lacks_fixes"][0].update(flaws=True), "how many"),
     (lambda d: d["kernels"][0].update(lacks_fixes=[fix()] * (kf.MAX_FIXES + 1)), "at most"), (lambda d: d.update(kernels=[{}] * (kf.MAX_KERNELS + 1)), "more than"),
 ])
-def test_a_list_with_one_bad_line_is_no_list(tmp_path, monkeypatch, change, why):
+def test_a_list_with_one_bad_line_is_no_list(tmp_path, change, why):
     """A line that is skipped would turn a kernel that lacks repairs into one that lacks none."""
     data = copy.deepcopy(GOOD)
     change(data)
     listed = loaded(tmp_path, data)
     assert listed.problem and why in listed.problem and not listed.kernels and listed.read is None
-    c = appraise(fixes=listed, monkeypatch=monkeypatch)["K-15"]
+    c = appraise(fixes=listed)["K-15"]
     assert c.status == UNKNOWN and "cannot be used" in c.detail
 
 
@@ -104,59 +102,58 @@ def test_a_file_that_is_no_list_is_not_trusted(tmp_path, text):
 
 
 # === 2. K-15 ==================================================================================================================================================
-def test_an_outdated_kernel_is_named_with_the_day_since_when(tmp_path, monkeypatch):
-    c = appraise(fixes=loaded(tmp_path, listing(fix("7.3.8", "2026-12-06", 367), fix())), monkeypatch=monkeypatch)["K-15"]
+def test_an_outdated_kernel_is_named_with_the_day_since_when(tmp_path):
+    c = appraise(fixes=loaded(tmp_path, listing(fix("7.3.8", "2026-12-06", 367), fix())))["K-15"]
     assert (c.status, c.basis, c.requirement) == (WARN, "measured", "TGOS-K-15")
     assert KERNEL in c.detail and "the first came out with Linux 7.3.7 on 2026-11-30" in c.detail and "1 later version brought more" in c.detail and "857 flaws" in c.detail
     assert "Shown, not counted (D-340)" in c.detail and "taken in early are not seen" in c.detail
     assert [f["fixed_in"] for f in c.evidence["lacks_fixes"]] == ["7.3.7", "7.3.8"] and (c.evidence["fix_count"], c.evidence["flaw_count"], c.evidence["list_read"]) == (2, 857, "2026-12-23")
 
 
-def test_the_repositorys_own_list_warns_for_0_1_8(monkeypatch):
-    c = appraise(monkeypatch=monkeypatch)["K-15"]
+def test_the_repositorys_own_list_warns_for_0_1_8():
+    c = appraise()["K-15"]
     assert c.status == WARN and c.evidence["lacks_fixes"][0]["fixed_in"] == "7.3.7"
 
 
 @pytest.mark.parametrize("days, status", [(0, PASS), (kf.MAX_AGE, PASS), (kf.MAX_AGE + 1, UNKNOWN), (4000, UNKNOWN), (-1, PASS), (-2, UNKNOWN)])
-def test_a_list_that_knows_of_nothing_is_believed_for_a_while(tmp_path, monkeypatch, days, status):
+def test_a_list_that_knows_of_nothing_is_believed_for_a_while(tmp_path, days, status):
     """An old list cannot know the newest repairs, and a list from the future is a wrong clock."""
-    c = appraise(fixes=loaded(tmp_path, listing()), now=READ + datetime.timedelta(days=days), monkeypatch=monkeypatch)["K-15"]
+    c = appraise(fixes=loaded(tmp_path, listing()), now=READ + datetime.timedelta(days=days))["K-15"]
     assert c.status == status and "2026-12-23" in c.detail and c.evidence["fix_count"] == 0
     assert ("clock" in c.detail) == (days == -2)
 
 
-def test_an_old_list_that_knows_of_a_missing_repair_still_warns(tmp_path, monkeypatch):
-    assert appraise(fixes=loaded(tmp_path, GOOD), now=READ + datetime.timedelta(days=900), monkeypatch=monkeypatch)["K-15"].status == WARN
+def test_an_old_list_that_knows_of_a_missing_repair_still_warns(tmp_path):
+    assert appraise(fixes=loaded(tmp_path, GOOD), now=READ + datetime.timedelta(days=900))["K-15"].status == WARN
 
 
-def test_only_the_oldest_versions_are_named_and_all_are_counted(tmp_path, monkeypatch):
+def test_only_the_oldest_versions_are_named_and_all_are_counted(tmp_path):
     many = [fix(f"7.3.{n}", f"2026-12-{n:02}", 1) for n in range(30, 9, -1)]
-    c = appraise(fixes=loaded(tmp_path, listing(*many)), monkeypatch=monkeypatch)["K-15"]
+    c = appraise(fixes=loaded(tmp_path, listing(*many)))["K-15"]
     assert [f["fixed_in"] for f in c.evidence["lacks_fixes"]] == [f"7.3.{n}" for n in range(10, 10 + kf.LISTED)] and c.evidence["fix_count"] == 21
 
 
-def test_a_kernel_that_no_release_started_is_unknown(monkeypatch):
-    c = appraise("fc45-generic", monkeypatch=monkeypatch)["K-15"]
+def test_a_kernel_that_no_release_started_is_unknown():
+    c = appraise("fc45-generic")["K-15"]
     assert c.status == UNKNOWN and "not one of a TGOS release" in c.detail and c.evidence["kernel_version"] is None
 
 
-def test_a_kernel_the_list_does_not_name_is_unknown(tmp_path, monkeypatch):
-    c = appraise(fixes=loaded(tmp_path, listing(kernel="7.3.9-ogc1.1.fc45.x86_64")), monkeypatch=monkeypatch)["K-15"]
+def test_a_kernel_the_list_does_not_name_is_unknown(tmp_path):
+    c = appraise(fixes=loaded(tmp_path, listing(kernel="7.3.9-ogc1.1.fc45.x86_64")))["K-15"]
     assert c.status == UNKNOWN and f"does not name the kernel {KERNEL}" in c.detail
 
 
-def test_a_start_without_grub_has_no_kernel_to_look_up(monkeypatch):
-    assert appraise("fc45-uki", monkeypatch=monkeypatch)["K-15"].status == NA
+def test_a_start_without_grub_has_no_kernel_to_look_up():
+    assert appraise("fc45-uki")["K-15"].status == NA
 
 
-def test_an_unbound_log_proves_nothing(monkeypatch):
-    c = appraise(monkeypatch=monkeypatch, bound=False)["K-15"]
+def test_an_unbound_log_proves_nothing():
+    c = appraise(bound=False)["K-15"]
     assert c.status == UNKNOWN and c.detail.startswith("UNVERIFIED")
 
 
-def test_the_kernel_is_looked_up_without_tgos_s_mark_too(monkeypatch):
+def test_the_kernel_is_looked_up_without_tgos_s_mark_too():
     """K-10 asks only on a protected start; which kernel runs matters on every start."""
-    monkeypatch.setattr(kf, "today", lambda: READ)
     log = measured.interpret(tcg.parse((VECTORS / TGOS / "eventlog.bin").read_bytes()))
     wk = WellKnownKeys.load()
     path = measured.tgos_boot_path(log, wk.shims, measured.grub_allowlist_for(wk))
@@ -174,16 +171,15 @@ def then_another_kernel(vector: str = TGOS) -> bytes:
 
 
 @pytest.mark.parametrize("lacks", [(), (fix(),)], ids=["a listed kernel without a flaw", "with one"])
-def test_another_kernel_started_after_the_listed_one_makes_it_unknown(tmp_path, monkeypatch, lacks):
+def test_another_kernel_started_after_the_listed_one_makes_it_unknown(tmp_path, lacks):
     """The boot path then ends with a kernel that nobody looked up. FAILS on the first version of K-15: it passed for the listed one."""
-    monkeypatch.setattr(kf, "today", lambda: READ)
     wk = WellKnownKeys.load()
     wk.kernelfixes = loaded(tmp_path, listing(*lacks))
     by = {c.id: c for c in evaluate(measured.interpret(tcg.parse(then_another_kernel())), STOCK_RUNTIME, wk, EvalContext(mode="local", log_bound=True))}
     assert by["MB-2"].status == "fail" and by["K-15"].status == UNKNOWN and "TGOS does not say which kernel runs now" in by["K-15"].detail and "lacks_fixes" not in by["K-15"].evidence
 
 
-def test_a_digest_that_two_kernels_claim_names_none(monkeypatch):
+def test_a_digest_that_two_kernels_claim_names_none():
     """Two entries of boot-files.json with one kernel file and two names: one of them is wrong."""
     wk = WellKnownKeys.load()
     listed = bootfiles.boot_files_for(wk)
@@ -208,9 +204,9 @@ def test_eight_days_are_the_limit_that_the_documents_name():
     assert all("older than eight days" in (ROOT / name).read_text() for name in ("docs/attestation-protocol.md", "docs/decisions.md", "data/reference/README.md"))
 
 
-def test_k15_does_not_count(tmp_path, monkeypatch):
+def test_k15_does_not_count(tmp_path):
     assert "K-15" not in VERDICT_CHECKS
-    a, b = appraise(fixes=loaded(tmp_path, GOOD), monkeypatch=monkeypatch), appraise(fixes=loaded(tmp_path, listing()), monkeypatch=monkeypatch)
+    a, b = appraise(fixes=loaded(tmp_path, GOOD)), appraise(fixes=loaded(tmp_path, listing()))
     assert (a["K-15"].status, b["K-15"].status) == (WARN, PASS)
     assert {k: (c.status, c.detail) for k, c in a.items() if k != "K-15"} == {k: (c.status, c.detail) for k, c in b.items() if k != "K-15"}
     assert eac_v2_verdict(list(a.values())) == eac_v2_verdict(list(b.values()))
@@ -324,7 +320,6 @@ def test_it_says_when_nobody_asked_for_the_tpm(tmp_path, capsys):
 
 def test_the_real_verifiers_result(vfy, tmp_path, capsys, monkeypatch):  # noqa: F811
     """A verified quote of the genuine protected start of 0.1.8: the signed result names what its kernel and its GRUB lack, the verdict does not count it, and the relying party's limit decides."""
-    monkeypatch.setattr(kf, "today", lambda: datetime.date(2026, 12, 23))
     lists = {"now": loaded(tmp_path, listing(fix("7.3.7", "2026-11-30"), fix("7.3.10", "2026-12-19")))}
     monkeypatch.setattr(kf, "kernel_fixes_for", lambda wk, kernel="": lists["now"])
     signed = signed_of(vfy, TGOS)

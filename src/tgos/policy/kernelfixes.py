@@ -42,10 +42,6 @@ def day(text: object) -> datetime.date:
     return datetime.date.fromisoformat(text)
 
 
-def today() -> datetime.date:
-    return datetime.datetime.now(datetime.timezone.utc).date()
-
-
 @dataclass(frozen=True)
 class Fixes:
     """A later version of Linux and how many published flaws of the kernel it is the first to repair."""

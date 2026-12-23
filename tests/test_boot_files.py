@@ -2,8 +2,8 @@
 threat-model R10, D-106, E-211).
 
 data/reference/boot-files.json names, per release and image variant, the kernel's Authenticode digest (PCR 4), the kernel
-file's SHA-256 and the initrd's SHA-256 (both PCR 9, measured by GRUB). K-10 counts in the verdict on measured TGOS
-protected boots and is n/a on every other boot (as PM-2 is). Only digests that replay binds are read: PCR 4's kernel and
+file's SHA-256 and the initrd's SHA-256 (both PCR 9, measured by GRUB). K-10 counts in the verdict; on a start without the mark
+of Protected Gaming Mode it is unknown (D-330; n/a until then). Only digests that replay binds are read: PCR 4's kernel and
 PCR 9's sequence of extensions; PCR 9's labels and event types are not.
 
 Genuine data: tests/vectors/tgos-dev-protected (a TGOS dev build in Protected Gaming Mode on the base of 0.1.6 and 0.1.7,
@@ -36,7 +36,7 @@ from test_bootpath_r4 import honest, vfy  # noqa: F401  (module fixture: SimTPM 
 from tgos.eventlog import tcg
 from tgos.evidence import REQUIRED_BOUND_PCRS
 from tgos.policy import measured
-from tgos.policy.checks import FAIL, NA, PASS, EvalContext, RuntimeState, eac_v2_verdict, evaluate
+from tgos.policy.checks import FAIL, PASS, UNKNOWN, EvalContext, RuntimeState, eac_v2_verdict, evaluate
 from tgos.policy.wellknown import WellKnownKeys
 
 pytestmark = pytest.mark.real_boot_files
@@ -197,7 +197,8 @@ def test_the_genuine_protected_boot_of_the_0_1_7_base_passes():
     k = c["K-10"]
     assert k.status == PASS and k.basis == "measured", k.detail
     assert k.evidence["matched"] == {"image": "tgos", "kernel_version": "7.3.5-ogc3.1.fc45.x86_64",
-                                     "releases": ["0.1.6", "0.1.7"], "pins_deployment": False}, k.evidence
+                                     "releases": ["0.1.6", "0.1.7"], "pins_deployment": False, "records_state": False,
+                                     "report_refusal": {"from": "2027-01-21", "release": "0.1.9", "stable_since": "2026-12-22"}}, k.evidence
     assert k.evidence["kernel_authenticode_sha256"] == K735_AUTH and k.evidence["pcr9_kernel_event"] == KERNEL_EV
     assert k.evidence["pcr9_after_kernel"] == [INITRD_735]
     assert "K-10" not in v["failing"] + v["not_evaluated"] + v["unverified"], v
@@ -282,18 +283,12 @@ def test_a_kernel_no_release_shipped_fails_on_a_protected_boot():
     assert v["state"] == "not_met" and v["failing"] == ["K-10"], v
 
 
-def test_control_any_distribution_without_the_protected_mode_is_judged_without_k10():
-    """D-009: a distribution that meets Epic's list is judged by the same rules as TGOS. Without tgos.mode=protected,
-    K-10 is n/a and cannot fail the verdict."""
+def test_any_start_without_the_mark_leaves_k10_unknown():
+    """D-330 (tests/test_start_without_mark.py): nothing is compared without tgos.mode=protected, so the check knows nothing. Until then
+    it was n/a, and the verdict could still be met."""
     c, v = local(cs.log_for(cs.STOCK_ARGV + [w for w in cs.PROTECTED if w != "tgos.mode=protected"]),
                  vec=VEC / "fc45-generic")
-    assert c.get("K-10") is None or c["K-10"].status == NA
-    assert "K-10" not in v["failing"]
-
-
-def test_k10_is_na_without_a_measured_boot():
-    from tgos.policy.checks import boot_files_check
-    assert boot_files_check(None, None, WK).status == NA
+    assert c["K-10"].status == UNKNOWN and "K-10" not in v["failing"] and "K-10" in v["unverified"]
 
 
 def test_a_withdrawn_kernel_fails(wk_copy):
@@ -411,7 +406,13 @@ def test_local_appraisal_adds_every_deployments_list(tmp_path, monkeypatch):
 KERNEL_CONFIG = ROOT / "tests/fixtures/kernel-config/7.3.6-ogc4.1.fc45.x86_64.lines"
 
 
-def fake_root(tmp_path: Path, kver: str = "7.9.9-test.fc45.x86_64", initrd: bytes = b"initramfs") -> tuple[Path, dict]:
+def fake_initramfs(note: str = "initramfs") -> bytes:
+    """An initramfs that can be read and records nothing (D-331): one file, uncompressed."""
+    from test_initramfs_contents import newc
+    return newc([("note", 0o100644, note.encode())])
+
+
+def fake_root(tmp_path: Path, kver: str = "7.9.9-test.fc45.x86_64", initrd: bytes = fake_initramfs()) -> tuple[Path, dict]:
     """An image root with one kernel: a small bzImage that carries the config fixture inside (E-371), the same config
     file next to it (E-254), and an initramfs; and its list entry."""
     d = tmp_path / "root" / "usr/lib/modules" / kver
