@@ -426,7 +426,7 @@ def test_the_buttons_of_the_bar_are_kdes_with_our_changes(tmp_path):
 def test_the_build_stops_when_kde_has_changed_a_place_that_we_change(name, tmp_path):
     files = kdes_taskbar()
     old = taskbar.CHANGES[name][-1][0]
-    files[name] = files[name].replace(old, old.replace("i", "1", 1))
+    files[name] = files[name].replace(old, old.replace(old.strip()[:3], "???", 1))
     (tmp_path / taskbar.PROGRAM).parent.mkdir(parents=True)
     (tmp_path / taskbar.PROGRAM).write_bytes(compiled(files))
     with pytest.raises(SystemExit, match=re.escape(name)):
@@ -1704,7 +1704,7 @@ MEASURES = {
     "duration": ({0}, {"Kirigami.Units.shortDuration", "Kirigami.Units.shortDuration / 2", "Kirigami.Units.longDuration", "Kirigami.Units.longDuration / 2", "Kirigami.Units.veryLongDuration"}),
     r"easing\.type": (set(), {"Easing.OutCubic"}),
     "pixelSize": (set(), set()),
-    "pointSize": (set(), {"Application.font.pointSize", "Application.font.pointSize * 0.9", "Application.font.pointSize * 1.35"}),        # in Fonts.qml, which everybody else asks
+    "pointSize": (set(), {"Application.font.pointSize", "Application.font.pointSize * 0.9", "Application.font.pointSize * 1.35", "Application.font.pointSize * 0.77"}),        # in Fonts.qml, which everybody else asks
 }
 # what turns or breathes while something is awaited has times of its own, and the picture between start and sign-in keeps the pace of the start
 OTHER_TIMES = {"Busy.qml": {"duration": {"1000"}}, "Skeleton.qml": {"duration": {"700"}, r"easing\.type": {"Easing.InOutSine"}}, "Splash.qml": {"duration": {"700", "420", "250", "root.still", "root.stage >= 5"}}}
@@ -1721,6 +1721,15 @@ def test_a_file_keeps_to_the_measures_that_all_screens_share(file):
             for choice in re.split(r" \? | : ", value.strip()):
                 fits = float(choice) in numbers if re.fullmatch(r"[\d.]+", choice) else choice in words or re.fullmatch(r"!?[a-z]\w*(\.\w+)*", choice) and "Theme" not in choice
                 assert fits or choice in words, f"{name}: {value.strip()}"
+
+
+def test_the_pictures_of_a_pop_up_have_one_size_of_page():
+    """A pop-up that changes from one picture to another keeps the first one's page for the pieces of the second (KDE bug 530200): with two sizes, its edge stands in the wrong place."""
+    style = LOOK / "files/usr/share/plasma/desktoptheme/tgos"
+    pages = {re.search(r'viewBox="([^"]+)"', gzip.open(p, "rt").read())[1] for p in style.rglob("*.svgz") if p.name in ("tooltip.svgz", "background.svgz")}
+    assert len(pages) == 1
+    bars = {re.search(r'viewBox="([^"]+)"', gzip.open(p, "rt").read())[1] for p in style.rglob("panel-background.svgz")}
+    assert len(bars) == 1
 
 
 def without_words(text):
