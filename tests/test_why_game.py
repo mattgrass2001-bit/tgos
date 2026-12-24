@@ -2551,6 +2551,24 @@ def test_a_first_part_with_an_error_is_told_as_quickly_as_ever(pc):
     assert seen == ["2", "3", "4"]
 
 
+@pytest.mark.parametrize("back", [8, 14, 40, 58, None])
+def test_a_card_that_takes_long_to_come_back_is_not_told_as_gone(pc, monkeypatch, kernel_log, back):
+    """Restarts of 14 and of 58 seconds were reported. After a single look the notice said "restart the PC", while the card was just coming back."""
+    pc.game("5", "Zed")
+    pc.ran("5", lasted=300, code=1)
+    at, now, told = T0 + 298, [T0 + 306.0], []
+    lines = [(at, "ring gfx_0.0.0 timeout, signaled seq=100, emitted seq=102"), (at + 0.1, " Process game.exe pid 5001 thread game.exe:cs0 pid 5005"), (at + 0.2, "GPU reset begin!. Source:  1")]
+    lines += [(at + back, "GPU reset(1) succeeded!")] if back else []
+    monkeypatch.setattr(W.time, "time", lambda: now[0])
+
+    def run(argv, **k):
+        return journal(kernel=[(when, f"amdgpu 0000:03:00.0: {x}") for when, x in lines if when <= now[0]])(argv, **k)
+    assert W.check(W.instance(W.sessions(pc.home)[-1]), pc.home, ENTRIES, lambda p, _sent: told.append(p), run, lambda s: now.__setitem__(0, now[0] + s)) == 0
+    (p,) = told
+    assert ("Restart the PC before you play again." in p.summary) == (back is None) and ("Start it again" in p.summary) == (back is not None)
+    assert now[0] - at < (back + 11 if back else 81)                    # no longer than it has to
+
+
 def test_the_report_from_during_the_game_goes_when_the_games_own_says_it_too(pc, kernel_log):
     """One stop of the graphics card, and two reports about it: the one that was written while the game ran, and the one about its end."""
     pc.game("5", "Zed")
