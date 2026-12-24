@@ -6739,7 +6739,7 @@ does (2026-12-22)**
 - **Consequences:**
   - Network bonds do not start. A few uncommon programs need one command first: Docker Swarm (`xt_ipvs`), python-can's periodic sending (`can_bcm`), MACsec networks, CAN tests with `vcan`,
     `nbd-client`, HFSC and other queues for traffic shaping. `sudo modprobe NAME` works until the next restart; a copy of the file in `/etc/modprobe.d` without the module's line works for good.
-    A line in `/etc/modules-load.d` does not, because systemd obeys `blacklist` lines.
+    A line in `/etc/modules-load.d` does not, because systemd obeys `blacklist` lines. *(Since [D-341](#d-341) a program without root needs both for a kind of socket or of network device, E-739.)*
   - The lists prove nothing to a verifier, as in D-220.
   - A new base can bring new modules. The build says when a closed one opens; it does not say which new ones should be closed. `tools/surface.py` in the record lists them again.
 - **Evidence:** E-480, [record](../evidence/fixes/closed-modules/wider/README.md), `tests/test_closed_modules.py`, the VM case `what-a-program-can-make-the-kernel-load`.
@@ -6990,7 +6990,7 @@ does (2026-12-22)**
 - **Context:** Every program can open a socket of the family `AF_VSOCK`, and `/dev/vhost-net` and `/dev/vhost-vsock`, and so make the kernel load their drivers, on a PC without any virtual machine ([KI-214](known-issues.md), [record](../evidence/fixes/virtual-machine-devices/README.md)). Three flaws in the
   sockets let an ordinary account become root in the last years. All three are repaired in every kernel that TGOS has released since 0.1.8. Two others, whose use to a program is not known here, are open in the kernel 7.3.9 of 0.1.10.
 - **Decision:**
-  1. `tgos-closed-vm-sockets.conf` closes `vsock_loopback`, `vmw_vsock_vmci_transport`, `hv_sock` and `vsock_diag`, in the way of [D-221](#d-221). An empty file of that name in `/etc/modprobe.d` opens them.
+  1. `tgos-closed-vm-sockets.conf` closes `vsock_loopback`, `vmw_vsock_vmci_transport`, `hv_sock` and `vsock_diag`, in the way of [D-221](#d-221). An empty file of that name in `/etc/modprobe.d` opens them. *(Since [D-341](#d-341) that is not enough for a program without root: a second file has the start load them, E-739.)*
   2. `/dev/vhost-net` and `/dev/vhost-vsock` get mode 0660 and the group `kvm`, by a rule of udev and a line for systemd-tmpfiles in a file whose name comes last. The PC's owner opens them to an account by adding it to the group, with the commands of [the help page](when-something-goes-wrong.md). `image/build/udev-check.py` stops a build in
      which a file of the base gives them to anybody else, and `build.sh` tries the lines with the base's systemd-tmpfiles.
   3. `/dev/kvm` stays open to every program.
@@ -7115,7 +7115,9 @@ does (2026-12-22)**
   4. *Core scheduling (`prctl`)* and *the file system's rare commands* (three and two flaws). By the records core scheduling costs speed at most; of the two in `ext4`, one can lose the data of the program's own file and one can damage the file system. Each would need a guard at a place that every program passes.
   5. *Message queues of the old kind (`kernel.msgmni=0`).* It is not known which programs would stop.
 - **Consequences:** inside a container with a user namespace of its own, IPsec, routes with a tunnel, shared next hops, tunnels like `sit` and `gre`, and programs that read the firewall's queue do not work until `/etc/tgos/programs-may-use-network-tools` is there. Networks that podman makes work as D-264 says. Once root has loaded one of the modules, programs in networks of their own can use it, because the
-  kernel does not ask for it again (`qrtr` for example, which something in the image loads at the start of a VM). This is the smaller half of the answer to a kernel with published flaws: 4 of the 85 that were left. The larger half is [D-342](#d-342).
+  kernel does not ask for it again (`qrtr` for example, which something in the image loads at the start of a VM).
+  For the modules that TGOS closes with files (D-221, D-260) there are two doors now. The owner's file in `/etc/modprobe.d` opens the first, and a program without root still gets no kind of socket or of network device that the kernel does not have yet. The start has to load it: the module's name in `/etc/modules-load.d`. The help page and the files' own texts
+  say so since E-739. The guard could also have let these names through when the owner's file is there. The second file does the same without a change to the guard, and opens the one module only, while `programs-may-use-network-tools` opens all of the above. This is the smaller half of the answer to a kernel with published flaws: 4 of the 85 that were left. The larger half is [D-342](#d-342).
 - **Evidence:** E-661, [record](../evidence/fixes/kernel-guards/README.md), `tests/test_kernel_guards.py`, `lab/small-kernel-vm.py`, the VM case `kernel-parts-that-no-game-needs`.
 
 ### D-342

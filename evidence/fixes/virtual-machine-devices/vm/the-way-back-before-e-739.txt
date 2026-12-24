@@ -1,0 +1,20 @@
+what-programs-get-of-virtual-machines: cases KI-214. VIRTUAL. 2026-12-24 00:48:01Z, seed 1798071756, 313645bddc8c54572088bed024217e1be418e198, as installed
+the PC runs sha256:00e0a9e814264f6e9231f0ddd33fa4e4f5bac9120df46b71a5f3dbf321bc61af: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g8096f33 on Bazzite Stable (F45.20261221)
++++ ok: the image as it is: loaded at the start ['vmw_vsock_virtio_transport', 'vmw_vsock_virtio_transport_common', 'vsock'], and taken out, as on a PC that is no virtual machine; left: [] 
++++ ok: the image as it is: not even systemd loads the way from the PC to itself
++++ ok: the image as it is: a program asks for a socket and for the two devices: ['OSError: [Errno 97] Address family not supported by protocol', "PermissionError: [Errno 13] Permission denied: '/dev/vhost-net'", "PermissionError: [Errno 13] Permission denied: '/dev/vhost-vsock'"]
++++ ok: the image as it is: and the kernel loads nothing for it: []
++++ ok: the image as it is: who may open what: ['/dev/kvm 666 kvm', '/dev/vhost-net 660 kvm', '/dev/vhost-vsock 660 kvm']
++++ ok: the same after somebody ran systemd-tmpfiles once more: ['/dev/kvm 666 kvm', '/dev/vhost-net 660 kvm', '/dev/vhost-vsock 660 kvm']
++++ ok: the owner in the group kvm, with an empty file: loaded at the start ['vmw_vsock_virtio_transport', 'vmw_vsock_virtio_transport_common', 'vsock', 'vsock_loopback'], and taken out, as on a PC that is no virtual machine; left: [] 
++++ FAILED: with the owner's empty file a program gets a socket: OSError: [Errno 97] Address family not supported by protocol, []
++++ ok: the owner opens both devices, and the kernel loads the drivers: ['open', 'open'], ['vhost', 'vhost_iotlb', 'vhost_net', 'vhost_vsock', 'vmw_vsock_virtio_transport_common', 'vsock']
++++ ok: with the drivers there the devices stay closed to a program without the group: ["PermissionError: [Errno 13] Permission denied: '/dev/vhost-net'", "PermissionError: [Errno 13] Permission denied: '/dev/vhost-vsock'"], ['/dev/kvm 666 kvm', '/dev/vhost-net 660 kvm', '/dev/vhost-vsock 660 kvm']
++++ ok: without the group and the file: loaded at the start ['vmw_vsock_virtio_transport', 'vmw_vsock_virtio_transport_common', 'vsock'], and taken out, as on a PC that is no virtual machine; left: [] 
++++ ok: without the group and the file: not even systemd loads the way from the PC to itself
++++ ok: without the group and the file: a program asks for a socket and for the two devices: ['OSError: [Errno 97] Address family not supported by protocol', "PermissionError: [Errno 13] Permission denied: '/dev/vhost-net'", "PermissionError: [Errno 13] Permission denied: '/dev/vhost-vsock'"]
++++ ok: without the group and the file: and the kernel loads nothing for it: []
++++ ok: without the group and the file: who may open what: ['/dev/kvm 666 kvm', '/dev/vhost-net 660 kvm', '/dev/vhost-vsock 660 kvm']
+root opened /dev/vhost-vsock (open), as for a virtual machine that has a socket, and a program asks for one: a socket; loaded: ['vhost', 'vhost_iotlb', 'vhost_vsock', 'vmw_vsock_virtio_transport_common', 'vsock']
++++ ok: tgos status: exit 3
+RESULT: FAIL (15 checks passed, 1 failed)
