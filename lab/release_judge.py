@@ -16,6 +16,9 @@ fact that cannot be found is a FAIL, never a skip.
   release_judge.py nvidia   LOG --to 0.1.2 --build release.txt
                                                             this build's NVIDIA image boots protected, its modules' signature is
                                                             accepted
+  release_judge.py nvidia-update LOG --from 0.1.1 --to 0.1.2 --build release.txt --published sha256:...
+                                                            a PC with the published NVIDIA image of 0.1.1 gets this build's, and goes
+                                                            back to it with a rollback
   release_judge.py suite    security-report.json            the whole suite ran, nothing failed, only X-* not executable, and no
                                                             passed test left a part of its attack out
   release_judge.py build    DIR [--repro] [--release]       image-build.sh evidence: lint, boot payload, reference check; --release: K-10's list too
@@ -24,11 +27,13 @@ fact that cannot be found is a FAIL, never a skip.
                                                             output of `tools/deployments.py read` on a VM of the release run;
                                                             its booted deployment is the release's, and every deployment of
                                                             one image has the same .ostree.cfs digest
-  release_judge.py restarts LOG                             no service that systemd starts again and again, read at least
-                                                            five minutes into a protected start (E-285, KI-228)
+  release_judge.py restarts LOG [--nvidia]                  no service that systemd starts again and again, and none that failed,
+                                                            read at least five minutes into a protected start (E-285, KI-228)
   release_judge.py stages   summary.txt --to 0.1.2 --build release.txt
                                                             every stage of the release test has passed on this build: the last
                                                             run of each stage counts, and only runs that began after the build
+
+A unit of the system that failed in a start of the version under test is a FAIL too (D-485).
 """
 from __future__ import annotations
 
@@ -48,6 +53,13 @@ SECTION = re.compile(r"^={10,} \[\d\d:\d\d:\d\dZ\] (.*)$")
 ATTEST = re.compile(r"^--- (?:remote )?attestation: (\S+) \| trust: (\S+) \| authenticated: (.*?) \| measured mode: (\S+) \| seal: (\S+)"
                     r"(?: \| key proof: (\S+) \| failing: (\S+))?", re.M)
 KEY_PROOF_SINCE = (0, 9)      # the first version whose TPM certifies its key for the verifier (D-365)
+STATE = re.compile(r"^(?:.*\bafter \d+s; )?system state: (.*)$", re.M)               # lab/lib.sh, vm_state
+FAILED_UNITS = re.compile(r"^--- failed units(?: \(this VM has no NVIDIA card\))?:(.*)$", re.M)   # the words in brackets: until 0.1.10
+# The units that fail in a lab VM and are no fault of the version. Each needs a reason here. NVIDIA's container tools look for a card, and no VM has one (E-050).
+NO_CARD = frozenset({"nvidia-cdi-refresh.path", "nvidia-cdi-refresh.service"})
+# The same for the phases of the security suite, which change the VM on purpose. With Secure Boot off the kernel does not trust the key of Bazzite's own modules, and
+# module.sig_enforce=1 refuses them (0.1.2 to 0.1.10; in the other nine phases of these versions nothing failed).
+SUITE_FAILS = {"sb-off": frozenset({"systemd-modules-load.service"})}
 BOOTED = re.compile(r"^booted\s+\S+/(\S+)\s+(\S+) ?(\S*)", re.M)
 RC = re.compile(r"^rc=(\d+)\s*$", re.M)
 # The refusal must be a signature decision: a registry that is down also gives rc=1 and stages nothing.
@@ -130,6 +142,19 @@ def _rule(j: Judge, label: str, body: str | None, version: str) -> None:
         j.check(f"{label}: updates accepted only with TGOS's signature", m is not None and m.group(1).strip() == "in force", m.group(1) if m else "no 'update rule' line")
 
 
+def _up(j: Judge, label: str, body: str | None, known: frozenset[str] = frozenset(), more: list[str] = []) -> None:
+    """No unit of the system failed in a start: systemd's word, and the names of the units. Until 0.1.10 the logs had both and nobody judged them, so a version with a service that
+    fails at every start passed (D-485). `known`: units that fail in this VM and nowhere else. `more`: failed units that another part of the log names. "running" is systemd's
+    word for "nothing failed", so a log without the names passes with it; "degraded" passes only when systemctl named the units, and only when all of them are known."""
+    said, lists = STATE.findall(body or ""), FAILED_UNITS.findall(body or "")
+    state = said[0].strip() if len(said) == 1 else f"{len(said)} lines with the system's state instead of one"
+    units = sorted({u for names in lists for u in names.split() if u != "none"} | set(more))
+    bad = [u for u in units if u not in known]
+    j.check(f"{label}: no service failed", not bad and (state == "running" or state == "degraded" and len(lists) == 1 and lists[0].split() not in ([], ["none"])),
+            state + (f", failed: {' '.join(bad)}" if bad else f", as in every VM without a card: {' '.join(units)}" if units else
+                     ", the units were not read" if state == "degraded" else ""))
+
+
 def judge_update(text: str, old: str, new: str, build: str) -> Judge:
     j, secs = Judge(), sections(text)
     before, switch = find(secs, "before the update"), find(secs, "bootc switch --enforce-container-sigpolicy")
@@ -143,6 +168,7 @@ def judge_update(text: str, old: str, new: str, build: str) -> Judge:
         _booted(j, label, body, ver)
         if ver == new:
             _built(j, label, BOOTED.search(body or ""), "tgos", new, build)
+        _up(j, label, body)
         _attested(j, label, body, ver)
         _rule(j, label, body, ver)
     return j
@@ -178,6 +204,7 @@ def judge_fallback(text: str, old: str, new: str) -> Judge:
     j.check(f"{old} came back without a person", bool(starts) and starts[-1][:2] == (old, "pass"), " ".join(starts[-1][:2]) if starts else "no start recorded")
     after = find(secs, "fallback: the system that came back")
     _booted(j, "after", after, old)
+    _up(j, "after", find(secs, "fallback: one restart by hand"))
     _attested(j, "after", after, old)
     return j
 
@@ -192,6 +219,7 @@ def judge_leave(text: str) -> Judge:
         return j
     osr = re.search(r"^--- os-release: (.*)$", after, re.M)
     j.check("stock Bazzite booted", osr is not None and 'NAME="Bazzite"' in osr.group(1), (osr.group(1)[:60] if osr else "missing"))
+    _up(j, "stock Bazzite", find(secs, "reboot into stock Bazzite"))
     cmd = re.search(r"^--- /proc/cmdline: (.*)$", after, re.M)
     left = [w for w in PROTECTED_WORDS if cmd and w in cmd.group(1)]
     j.check("no TGOS protected parameter on the command line", cmd is not None and not left,
@@ -206,6 +234,7 @@ def judge_leave(text: str) -> Judge:
     j.check("back: rollback accepted", rc is not None and rc.group(1) == "0", f"rc={rc.group(1) if rc else 'missing'}")
     osr = re.search(r"^--- os-release: (.*)$", back, re.M)
     j.check("back: TGOS booted", osr is not None and 'NAME="TGOS"' in osr.group(1), (osr.group(1)[:60] if osr else "missing"))
+    _up(j, "back", undo)
     cmd = re.search(r"^--- /proc/cmdline: (.*)$", back, re.M)
     j.check("back: Protected Gaming Mode", cmd is not None and {"tgos.mode=protected", "lockdown=integrity"} <= set(cmd.group(1).split()),
             "missing" if cmd is None else ("protected parameters present" if "tgos.mode=protected" in cmd.group(1) else cmd.group(1)[:80]))
@@ -217,20 +246,20 @@ def judge_leave(text: str) -> Judge:
 
 
 NVIDIA_MODULES = ("nvidia", "nvidia_drm", "nvidia_modeset", "nvidia_peermem", "nvidia_uvm")
+NVIDIA_BOOTED = re.compile(r"^(?:booted\s+|--- bootc booted: )\S+/(tgos-nvidia:\S+) (\S+) ?(\S*)", re.M)
 SIGNATURE_REFUSED = re.compile(r"Key was rejected by service|Required key not available|module verification failed|"
                                r"Loading of unsigned module|PKCS#7 signature not signed", re.I)
 
 
-def judge_nvidia(text: str, version: str, build: str) -> Judge:
-    """The lab VM has no NVIDIA GPU: the driver must get past the kernel's signature check and then find no device."""
-    j = Judge()
-    b = re.search(r"^(?:booted\s+|--- bootc booted: )\S+/(tgos-nvidia:\S+) (\S+) ?(\S*)", text, re.M)
+def _nvidia(j: Judge, text: str, version: str) -> re.Match | None:
+    """The lab VM has no NVIDIA GPU: the driver must get past the kernel's signature check and then find no device. Returns the line about the image that started."""
+    b = NVIDIA_BOOTED.search(text)
     j.check(f"NVIDIA image {version} booted", b is not None and b.group(2).endswith(f"-tgos.{version}"),
             " ".join(b.groups()) if b else "no booted tgos-nvidia image in the log")
-    _built(j, "NVIDIA image", b, "tgos-nvidia", version, build)
     osr = re.search(r"^--- os-release: (.*)$", text, re.M)
     j.check("NVIDIA variant", osr is not None and 'VARIANT_ID="bazzite-nvidia-open"' in osr.group(1),
             "VARIANT_ID bazzite-nvidia-open" if osr and "bazzite-nvidia-open" in osr.group(1) else "missing")
+    _up(j, "NVIDIA image", text, NO_CARD)
     mods = dict(re.findall(r"^(?:module )?(nvidia\w*)\s+\S+ \| signer: (.*?) \|", text, re.M))
     j.check("all five NVIDIA modules signed by Universal Blue", sorted(mods) == sorted(NVIDIA_MODULES)
             and set(mods.values()) == {"ublue kernel"}, ", ".join(f"{m}: {s}" for m, s in sorted(mods.items())) or "none found")
@@ -240,6 +269,40 @@ def judge_nvidia(text: str, version: str, build: str) -> Judge:
     st = re.search(r"^(?:--- local status: |verdict: )(\S+)(?: failing:)? (\[.*?\])", text, re.M)
     j.check("local status", st is not None and st.groups() == ("met_on_virtual_tpm", "[]"), " ".join(st.groups()) if st else "missing")
     _attested(j, "NVIDIA image", text, version)
+    _rule(j, "NVIDIA image", text, version)
+    return b
+
+
+def judge_nvidia(text: str, version: str, build: str) -> Judge:
+    j = Judge()
+    _built(j, "NVIDIA image", _nvidia(j, text, version), "tgos-nvidia", version, build)
+    return j
+
+
+def judge_nvidia_update(text: str, old: str, new: str, build: str, published: str) -> Judge:
+    """The way of a PC that has the NVIDIA edition already: the image that everybody has (`published`, its digest in release/tested-images.json), the update to this build, and
+    the way back. The stage `nvidia` comes from the desktop image instead (D-486)."""
+    j, secs = Judge(), dict(sections(text))
+
+    def accepted(what: str, title: str) -> None:
+        rc = RC.search("\n".join(b for t, b in secs.items() if t.startswith("bootc ") and title in t + "\n"))
+        j.check(what, rc is not None and rc.group(1) == "0", f"rc={rc.group(1) if rc else 'missing'}")
+
+    def the_old_one(label: str, title: str) -> None:
+        body = secs.get(title, "")
+        b = NVIDIA_BOOTED.search(body)
+        j.check(f"{label}: the published NVIDIA image of {old}", b is not None and b.group(2).endswith(f"-tgos.{old}") and len(b.group(3)) == 19 and published.startswith(b.group(3)),
+                (" ".join(b.groups()) if b else "no booted tgos-nvidia image") + f", published {published[:19] or 'unknown'}")
+        _up(j, label, body, NO_CARD)
+        _attested(j, label, body, old)
+        _rule(j, label, body, old)
+
+    accepted("signed switch to the published image accepted", f"/tgos-nvidia:{old}\n")
+    the_old_one("before", f"reboot into the NVIDIA image of {old}")
+    accepted("signed switch to this build accepted", f"/tgos-nvidia:{new}\n")
+    _built(j, "NVIDIA image", _nvidia(j, secs.get(f"reboot into the NVIDIA image of {new}", ""), new), "tgos-nvidia", new, build)
+    accepted("rollback accepted", "rollback")
+    the_old_one("rolled back", f"reboot: back on the NVIDIA image of {old}")
     return j
 
 
@@ -264,6 +327,13 @@ def judge_suite(doc: dict) -> Judge:
             "unexpected: " + ", ".join(skipped) if skipped else ", ".join(by.get("NOT_EXECUTABLE", [])) or "none")
     left_out = [f"{t.get('id')}: {n}" for t in tests if t.get("outcome") == "PASS" for n in t.get("notes") or [] if str(n).startswith("NOT EXECUTED")]
     j.check("no passed test left a part of its attack out", not left_out, "; ".join(left_out) or "none")
+    starts = {str(t.get("phase")): t.get("precondition_observed") or {} for t in tests if t.get("outcome") != "NOT_EXECUTABLE"}
+    bad = []
+    for phase, seen in sorted(starts.items()):
+        state, units = seen.get("system_state"), str(seen.get("failed_units", "NOT READ")).split()
+        if not (state == "running" and not units or state == "degraded" and units and set(units) <= SUITE_FAILS.get(phase, frozenset())):
+            bad.append(f"{phase}: {state or 'the state was not read'}, failed: {' '.join(units) or 'none'}")
+    j.check("no service failed in the start of a phase", bool(starts) and not bad, "; ".join(bad) or f"{len(starts)} phases")
     return j
 
 
@@ -419,37 +489,44 @@ def judge_deployments(files: list[Path], new: str, need: dict[str, int]) -> Judg
     return j
 
 
-def judge_restarts(text: str) -> Judge:
+def judge_restarts(text: str, known: frozenset[str] = frozenset()) -> Judge:
     """`systemctl --failed` never lists a service that systemd starts again and again: it is "activating" between its tries. On every
     protected start of `dev` Bazzite's graphics card manager did that for as long as the PC ran (KI-228), and no stage of the release
-    test noticed. LOG: a line `uptime: SECONDS`, then `systemctl show '*.service' -p Id -p NRestarts -p ActiveState -p SubState` (a block
+    test noticed. LOG: a line `uptime: SECONDS`, what vm_state of lab/lib.sh says, then `systemctl show '*.service' -p Id -p NRestarts -p ActiveState -p SubState` (a block
     for each service; systemd prints the properties in its own order), and as its last line `end of the services: exit STATUS`, without
     which the connection may have broken off before a loop. A slow loop (a start that hangs until its limit, then a wait) has
     only a few restarts after five minutes, so a service that was started again and is waiting for the next try ("auto-restart") or
     still starting counts as a loop too, whatever its count. Not read: the services of the user's session, and a service without
-    Restart= that D-Bus starts anew at each request (NRestarts stays 0)."""
+    Restart= that D-Bus starts anew at each request (NRestarts stays 0). A service of `known` may have been started again until systemd gave it up."""
     j = Judge()
     up = re.search(r"^uptime: (\d+)\s*$", text, re.M)
     j.check(f"read at least {RESTARTS_AFTER} s into the start", up is not None and int(up.group(1)) >= RESTARTS_AFTER,
             f"{up.group(1)} s" if up else "no 'uptime:' line")
     services: dict[str, int] = {}
     waiting: dict[str, str] = {}
+    given_up: list[str] = []
     for block in re.split(r"\n\s*\n", text):
         props = dict(line.split("=", 1) for line in block.splitlines() if re.fullmatch(r"(Id|NRestarts|ActiveState|SubState)=.*", line))
         if props.get("Id", "").endswith(".service") and props.get("NRestarts", "").isdigit():
             services[props["Id"]] = int(props["NRestarts"])
+            if props.get("ActiveState") == "failed":
+                given_up.append(props["Id"])
             if int(props["NRestarts"]) >= 1 and (props.get("SubState") == "auto-restart" or props.get("ActiveState") == "activating"):
                 waiting[props["Id"]] = props.get("SubState") or props.get("ActiveState", "")
     j.check("the restarts of the services were read", len(services) >= RESTARTS_MIN_SERVICES,
             f"{len(services)} services (at least {RESTARTS_MIN_SERVICES} expected)")
     last = text.rstrip().rsplit("\n", 1)[-1]
     j.check("the read is whole", last == "end of the services: exit 0", f"last line: {last[:160]}")
-    loops = {s: n for s, n in sorted(services.items()) if n > RESTARTS_MAX}
+    _up(j, "after five minutes", text, known, given_up)
+    loops = {s: n for s, n in sorted(services.items()) if n > RESTARTS_MAX and not (s in known and s in given_up)}
     j.check(f"no service was started again more than {RESTARTS_MAX} times", not loops,
             ", ".join(f"{s} ({n} times)" for s, n in loops.items()) or f"highest {max(services.values(), default=0)}")
     j.check("no service that was started again is still waiting for its next try or starting", not waiting,
             ", ".join(f"{s} ({services[s]} times, {state})" for s, state in sorted(waiting.items())) or "none")
     return j
+
+
+FROM_THE_VERSION_BEFORE = ("fallback", "nvidia-update")      # stages that start from the snapshot of the version before, on any VM
 
 
 def _stage_lines(new: str) -> dict[str, list[tuple[str, str]]]:
@@ -462,7 +539,9 @@ def _stage_lines(new: str) -> dict[str, list[tuple[str, str]]]:
             "runtime": [("no restarting service", "no service started again and again"), ("enforcement", "runtime enforcement")],
             "suite": [("security suite", "security suite")],
             "leave": [("leaving TGOS", "leaving TGOS")],
-            "nvidia": [("NVIDIA-open image", "NVIDIA-open image"), ("deployment read", rf"deployment of the NVIDIA image {v} read for K-11")]}
+            "nvidia": [("NVIDIA-open image", "NVIDIA-open image"), ("no restarting service", "no service of the NVIDIA image started again and again"),
+                       ("deployment read", rf"deployment of the NVIDIA image {v} read for K-11")],
+            "nvidia-update": [("NVIDIA update and rollback", rf"NVIDIA update \S+ -> {v}, rollback")]}
 
 
 def judge_stages(summary: str, build: str, new: str) -> Judge:
@@ -519,7 +598,7 @@ def judge_stages(summary: str, build: str, new: str) -> Judge:
             j.check(f"stage {stage}", False, "never run on this build")
             continue
         end, vm, _, block, which = mine[-1]
-        if snapshot is None or (stage != "fallback" and (end < snapshot or vm != snapshot_vm)):
+        if snapshot is None or (stage not in FROM_THE_VERSION_BEFORE and (end < snapshot or vm != snapshot_vm)):
             j.check(f"stage {stage}", False, f"{which} on {vm}: not from the snapshot of the last update run"
                     + (f" ({snapshot.isoformat()} on {snapshot_vm})" if snapshot else ""))
             continue
@@ -541,15 +620,19 @@ def _need(text: str) -> tuple[str, int]:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="stage", required=True)
-    for name in ("update", "negative", "fallback", "leave", "nvidia", "suite", "build", "restarts"):
+    for name in ("update", "negative", "fallback", "leave", "nvidia", "nvidia-update", "suite", "build", "restarts"):
         p = sub.add_parser(name)
         p.add_argument("path", type=Path)
-        if name in ("update", "fallback"):
+        if name in ("update", "fallback", "nvidia-update"):
             p.add_argument("--from", dest="old", required=True)
-        if name in ("update", "fallback", "nvidia"):
+        if name in ("update", "fallback", "nvidia", "nvidia-update"):
             p.add_argument("--to", dest="new", required=True)
-        if name in ("update", "nvidia"):
+        if name in ("update", "nvidia", "nvidia-update"):
             p.add_argument("--build", type=Path, required=True, help="release.txt of step 1")
+        if name == "nvidia-update":
+            p.add_argument("--published", required=True, help="the digest of the NVIDIA image that everybody has (tools/tested-images.py show)")
+        if name == "restarts":
+            p.add_argument("--nvidia", action="store_true", help="the NVIDIA edition, in a VM without a card")
         if name == "build":
             p.add_argument("--repro", action="store_true")
             p.add_argument("--release", action="store_true", help="the image of a version that is to be published")
@@ -571,11 +654,12 @@ def main(argv: list[str] | None = None) -> int:
             j = judge_stages(a.path.read_text(encoding="utf-8"), a.build.read_text(encoding="utf-8"), a.new)
         else:
             text = a.path.read_text(encoding="utf-8", errors="replace")
-            build = a.build.read_text(encoding="utf-8") if a.stage in ("update", "nvidia") else ""
+            build = a.build.read_text(encoding="utf-8") if a.stage in ("update", "nvidia", "nvidia-update") else ""
             j = {"update": lambda: judge_update(text, a.old, a.new, build), "negative": lambda: judge_negative(text),
                  "fallback": lambda: judge_fallback(text, a.old, a.new),
                  "leave": lambda: judge_leave(text), "nvidia": lambda: judge_nvidia(text, a.new, build),
-                 "suite": lambda: judge_suite(json.loads(text)), "restarts": lambda: judge_restarts(text)}[a.stage]()
+                 "nvidia-update": lambda: judge_nvidia_update(text, a.old, a.new, build, a.published),
+                 "suite": lambda: judge_suite(json.loads(text)), "restarts": lambda: judge_restarts(text, NO_CARD if a.nvidia else frozenset())}[a.stage]()
     except (OSError, ValueError) as e:
         print(f"FAIL  {a.stage}: cannot judge {getattr(a, 'path', None) or ' '.join(map(str, a.files))}: {e}\nRESULT: FAIL")
         return 1

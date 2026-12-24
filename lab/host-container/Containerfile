@@ -7,7 +7,8 @@ RUN dnf -y install --setopt=install_weak_deps=False --setopt=tsflags=nodocs \
       qemu-system-x86 qemu-img swtpm swtpm-tools edk2-ovmf python3-virt-firmware tpm2-tools socat nmap-ncat tcpdump \
       xorriso isomd5sum mtools dosfstools ntfs-3g ntfsprogs gdisk parted btrfs-progs xfsprogs e2fsprogs squashfs-tools cryptsetup veritysetup kmod mokutil sbsigntools pesign efitools \
       python3 python3-pytest python3-cryptography python3-pyyaml python3-gobject gtk4 libadwaita python3-kickstart python3-pillow python3-dnf python3-rpm \
-      gcc make mingw64-gcc ostree bootc rpm-ostree polkit ShellCheck expect ImageMagick grub2-tools grub2-tools-minimal glibc-langpack-de \
+      gcc libasan libubsan make mingw64-gcc ostree bootc rpm-ostree polkit ShellCheck expect ImageMagick grub2-tools grub2-tools-minimal glibc-langpack-de \
+      nodejs just dash perl-Digest-SHA \
   && dnf clean all
 # These would act on the PC that the container runs on, whose kernel it shares: its settings (sysctl), modules, devices, audit, clock and TPM. The lab needs none of them.
 RUN systemctl mask \

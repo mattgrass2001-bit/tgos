@@ -27,6 +27,9 @@
 #                                          (bench/memshort/run.py); no TGOS PC either
 #                                          "kernel-layer [ROUNDS]": a small VM with the base's kernel whose code is sealed from outside while a stand-in for a broken-into kernel tries to
 #                                          change it (lab/kernel-layer/run.py); "kernel-layer-whole [audit] [seal] [check]": the same seal under the TGOS PC (lab/kernel-layer/whole.py)
+#                                          "release-stages OLD STAGE...": stages of the release test (lab/release-test.sh) from the published version OLD to this checkout's own images, in the
+#                                          lab's container as in a release run, and "release-tests": what step 1 checks before it builds (lab/github/release-run.sh, rehearse and tests).
+#                                          For a change to those scripts; it takes no TGOS PC of this script
 #   lab/github/run.sh part KEPT KIND HOURS ALL_HOURS [MINUTES]    one part of a run that is longer than a job may be (.github/workflows/lab-long.yml). KIND: "pc", a PC
 #                                          that is not restarted (lab/long-run.py), or "prompt", the disk's password prompt that nobody answers. What the next part
 #                                          needs is left in the folder KEPT: kept.tar, and from the first part of "pc" base.tar.zst, the disk as installed
@@ -187,6 +190,8 @@ ready() {
     keys) pc "$1" keys ;;
     keys-on-*) pc "${2#keys-on-}" keys ;;
     memory | kernel-layer) step "the base's kernel"; apt-get install -y -qq --no-install-recommends busybox-static gcc libc6-dev python3-pytest >/dev/null; python3 -I "$REPO/tools/unpack-base.py" "$W/base" | tail -1 ;;
+    release-stages) "$REPO/lab/github/release-run.sh" machine; "$REPO/lab/github/release-run.sh" previous "$3" ;;
+    release-tests) "$REPO/lab/github/release-run.sh" machine ;;
     sweep | compare-bases) ;;      # no TGOS PC: a kernel from the base image and a VM of its own for each word, or files only
     *) pc "$1" ;;
   esac
@@ -248,6 +253,8 @@ compare_bases() {  # compare_bases VERSION
 
 cases() {
   if [[ $1 == sweep ]]; then shift; sweep "$@"; return; fi
+  if [[ $1 == release-stages ]]; then "$REPO/lab/github/release-run.sh" rehearse "${@:2}"; return; fi
+  if [[ $1 == release-tests ]]; then "$REPO/lab/github/release-run.sh" tests; return; fi
   if [[ $1 == compare-bases ]]; then compare_bases "$2"; return; fi
   if [[ $1 == installs* ]]; then
     shift; step "installations: $*"

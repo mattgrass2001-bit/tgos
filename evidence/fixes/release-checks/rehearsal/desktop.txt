@@ -1,0 +1,161 @@
+2026-12-24T22:43:39.8023075Z === [22:43:39] the stages update,fallback,runtime,leave
+2026-12-24T22:43:39.8951015Z [lab 22:43:39] stage update: tgos-dev from m6-protected-0.1.10 to 0.9.0
+2026-12-24T22:43:39.9407332Z [lab 22:43:39] reverted tgos-dev to m6-protected-0.1.10
+2026-12-24T22:44:21.8243815Z [lab 22:44:21] ssh is up after ~15s
+2026-12-24T22:44:25.2902782Z system state: running
+2026-12-24T22:44:25.2911277Z --- failed units: none
+2026-12-24T22:52:01.0713936Z PASS  unsigned image: bootc switch failed: rc=1
+2026-12-24T22:52:01.0714994Z PASS  unsigned image: refused because of its signature: A signature was required, but no signature exists
+2026-12-24T22:52:01.0717356Z PASS  unsigned image: nothing staged: None
+2026-12-24T22:52:01.0718040Z PASS  foreign image: bootc switch failed: rc=1
+2026-12-24T22:52:01.0719440Z PASS  foreign image: refused because of its signature: cryptographic signature verification failed
+2026-12-24T22:52:01.0720365Z PASS  foreign image: nothing staged: None
+2026-12-24T22:52:01.0720912Z RESULT: PASS (6/6 facts)
+2026-12-24T22:52:01.0772123Z ##### unsigned and foreign-signed images refused: RESULT: PASS (6/6 facts)
+2026-12-24T22:52:01.1081399Z PASS  before: booted tgos 0.1.10: 45.20261221-tgos.0.1.10
+2026-12-24T22:52:01.1082109Z PASS  before: attestation: not_met, trust untrusted, authenticated, mode protected, seal ok, key proof missing, failing TPM-1
+2026-12-24T22:52:01.1082564Z PASS  signed switch accepted: rc=0
+2026-12-24T22:52:01.1082871Z PASS  after update: booted tgos 0.9.0: 45.20261221-tgos.0.9.0
+2026-12-24T22:52:01.1083287Z PASS  after update: the tgos image of this build: tgos:0.9.0 sha256:ae7f994afcc2
+2026-12-24T22:52:01.1083660Z PASS  after update: no service failed: running
+2026-12-24T22:52:01.1084199Z PASS  after update: attestation: met_on_virtual_tpm, trust virtual, authenticated, mode protected, seal ok, key proof certified, failing none
+2026-12-24T22:52:01.1084742Z PASS  after update: updates accepted only with TGOS's signature: in force
+2026-12-24T22:52:01.1085111Z PASS  rolled back: booted tgos 0.1.10: 45.20261221-tgos.0.1.10
+2026-12-24T22:52:01.1085443Z PASS  rolled back: no service failed: running
+2026-12-24T22:52:01.1085925Z PASS  rolled back: attestation: not_met, trust untrusted, authenticated, mode protected, seal ok, key proof missing, failing TPM-1
+2026-12-24T22:52:01.1086499Z PASS  rolled back: updates accepted only with TGOS's signature: in force
+2026-12-24T22:52:01.1086865Z PASS  rolled forward: booted tgos 0.9.0: 45.20261221-tgos.0.9.0
+2026-12-24T22:52:01.1087243Z PASS  rolled forward: the tgos image of this build: tgos:0.9.0 sha256:ae7f994afcc2
+2026-12-24T22:52:01.1087609Z PASS  rolled forward: no service failed: running
+2026-12-24T22:52:01.1088115Z PASS  rolled forward: attestation: met_on_virtual_tpm, trust virtual, authenticated, mode protected, seal ok, key proof certified, failing none
+2026-12-24T22:52:01.1088750Z PASS  rolled forward: updates accepted only with TGOS's signature: in force
+2026-12-24T22:52:01.1089132Z RESULT: PASS (17/17 facts)
+2026-12-24T22:52:01.1135215Z ##### update 0.1.10 -> 0.9.0, rollback, roll-forward: RESULT: PASS (17/17 facts)
+2026-12-24T22:52:02.3493133Z deployments of tgos-dev (/work/tgos/evidence/M5/0.9.0/deployments-update.json), exit 0:
+2026-12-24T22:52:02.3494172Z   booted tgos 0.9.0 build id release cfs_sha256 ff11a97d2950148e7ebd8f4a973f648e4cda32c62055cf4ddc549ef42acb9244
+2026-12-24T22:52:02.3495182Z          tgos 0.1.10 build id release cfs_sha256 74ad452c56f0a7cb955e632a6a51c29958f2f06285ffa32c9bb8b38288f4002b
+2026-12-24T22:52:02.3856863Z PASS  0.9.0/deployments-update.json: booted tgos 0.9.0, build id release, digest read: ad554fdfb80b08f6168e: image 'tgos', version '0.9.0', build id 'release', cfs_sha256 'ff11a97d2950148e7ebd8f4a973f648e4cda32c62055cf4ddc549ef42acb9244'
+2026-12-24T22:52:02.3858848Z PASS  tgos: one .ostree.cfs digest in 1 or more reads: cfs_sha256 ff11a97d2950148e7ebd8f4a973f648e4cda32c62055cf4ddc549ef42acb9244 (0.9.0/deployments-update.json)
+2026-12-24T22:52:02.3859391Z RESULT: PASS (2/2 facts)
+2026-12-24T22:52:02.3915046Z ##### deployment of 0.9.0 read for K-11 (updated VM): RESULT: PASS (2/2 facts)
+2026-12-24T22:52:05.4642775Z [lab 22:52:05] snapshot m6-protected-0.9.0 created
+2026-12-24T22:52:05.4652034Z [lab 22:52:05] stage fallback (an update that does not come up)
+2026-12-24T22:52:05.5378165Z [lab 22:52:05] reverted tgos-dev to m6-protected-0.1.10
+2026-12-24T22:52:39.0246712Z [lab 22:52:39] ssh is up after ~12s
+2026-12-24T22:52:41.4090039Z system state: running
+2026-12-24T22:52:41.4090972Z --- failed units: none
+2026-12-24T23:00:37.2901139Z PASS  before: booted tgos 0.1.10: 45.20261221-tgos.0.1.10
+2026-12-24T23:00:37.2901797Z PASS  signed switch accepted: rc=0
+2026-12-24T23:00:37.2902113Z PASS  0.9.0 started and failed its health check: 4 start(s)
+2026-12-24T23:00:37.2902676Z PASS  0.1.10 came back without a person: 0.1.10 pass
+2026-12-24T23:00:37.2903119Z PASS  after: booted tgos 0.1.10: 45.20261221-tgos.0.1.10
+2026-12-24T23:00:37.2903584Z PASS  after: no service failed: running
+2026-12-24T23:00:37.2904257Z PASS  after: attestation: not_met, trust untrusted, authenticated, mode protected, seal ok, key proof missing, failing TPM-1
+2026-12-24T23:00:37.2904707Z RESULT: PASS (7/7 facts)
+2026-12-24T23:00:37.2960728Z ##### 0.9.0 does not come up: back to 0.1.10 by itself: RESULT: PASS (7/7 facts)
+2026-12-24T23:00:37.2970456Z [lab 23:00:37] stage runtime
+2026-12-24T23:00:41.0346848Z [lab 23:00:41] reverted tgos-dev to m6-protected-0.9.0
+2026-12-24T23:01:17.3119839Z [lab 23:01:17] ssh is up after ~15s
+2026-12-24T23:01:20.9106045Z system state: running
+2026-12-24T23:01:20.9111143Z --- failed units: none
+2026-12-24T23:05:56.7779848Z PASS  read at least 300 s into the start: 300 s
+2026-12-24T23:05:56.7780732Z PASS  the restarts of the services were read: 82 services (at least 20 expected)
+2026-12-24T23:05:56.7781378Z PASS  the read is whole: last line: end of the services: exit 0
+2026-12-24T23:05:56.7781961Z PASS  after five minutes: no service failed: running
+2026-12-24T23:05:56.7782462Z PASS  no service was started again more than 2 times: highest 1
+2026-12-24T23:05:56.7783097Z PASS  no service that was started again is still waiting for its next try or starting: none
+2026-12-24T23:05:56.7783686Z RESULT: PASS (6/6 facts)
+2026-12-24T23:05:56.7841111Z ##### no service started again and again: RESULT: PASS (6/6 facts)
+2026-12-24T23:12:24.5244405Z >>> 0 baseline: PASS - local met_on_virtual_tpm with PM-2 pass, remote met_on_virtual_tpm
+2026-12-24T23:12:24.5245217Z >>> d (baseline): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
+2026-12-24T23:12:24.5245876Z >>> restart 1: PASS - no service failed
+2026-12-24T23:12:24.5246274Z >>> a1 masked: PASS - local not_met with PM-2 failing
+2026-12-24T23:12:24.5247001Z >>> d (a-masked): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
+2026-12-24T23:12:24.5247597Z >>> restart 2: PASS - no service failed
+2026-12-24T23:12:24.5248125Z >>> a2 unmasked: PASS - local met_on_virtual_tpm with PM-2 pass (remote: met_on_virtual_tpm)
+2026-12-24T23:12:24.5248799Z >>> d (a-unmasked): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
+2026-12-24T23:12:24.5249508Z >>> b sysctl restart: PASS - ptrace_scope stays 1, PM-2 pass, K-9 pass (verdict met_on_virtual_tpm)
+2026-12-24T23:12:24.5250342Z >>> restart 3: PASS - no service failed
+2026-12-24T23:12:24.5250797Z >>> c1 karg remote: PASS - remote attestation not_met naming K-6
+2026-12-24T23:12:24.5251201Z >>> c1 karg local: PASS - local status not_met naming K-6 (PM-2 fail)
+2026-12-24T23:12:24.5251686Z >>> d (c-karg): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
+2026-12-24T23:12:24.5252158Z >>> restart 4: PASS - no service failed
+2026-12-24T23:12:24.5252864Z >>> c2 karg deleted: PASS - remote and local met_on_virtual_tpm
+2026-12-24T23:12:24.5253336Z >>> d (c-clean): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
+2026-12-24T23:12:24.5283938Z ##### runtime enforcement: RESULT: PASS (every runtime check)
+2026-12-24T23:12:24.5294379Z [lab 23:12:24] stage leave (stock Bazzite)
+2026-12-24T23:12:27.9639369Z [lab 23:12:27] reverted tgos-dev to m6-protected-0.9.0
+2026-12-24T23:13:09.5710297Z [lab 23:13:09] ssh is up after ~15s
+2026-12-24T23:13:10.3580832Z system state: running
+2026-12-24T23:13:10.3581285Z --- failed units: none
+2026-12-24T23:17:55.0299786Z PASS  switch to stock Bazzite accepted: rc=0
+2026-12-24T23:17:55.0300410Z PASS  stock Bazzite booted: NAME="Bazzite" VERSION="45.20261221 (Kinoite)" BUILD_ID="Sta
+2026-12-24T23:17:55.0300810Z PASS  stock Bazzite: no service failed: running
+2026-12-24T23:17:55.0301135Z PASS  no TGOS protected parameter on the command line: none left
+2026-12-24T23:17:55.0301604Z PASS  General-mode block removed from custom.cfg: no TGOS block
+2026-12-24T23:17:55.0301958Z PASS  no TGOS software or units: tgos=absent; units: 
+2026-12-24T23:17:55.0302270Z PASS  back: rollback accepted: rc=0
+2026-12-24T23:17:55.0302652Z PASS  back: TGOS booted: NAME="TGOS" VERSION="45.20261221-tgos.0.9.0 (Bazzite 45.2026
+2026-12-24T23:17:55.0303185Z PASS  back: no service failed: running
+2026-12-24T23:17:55.0303640Z PASS  back: Protected Gaming Mode: protected parameters present
+2026-12-24T23:17:55.0304078Z PASS  back: General-mode entries written again: TGOS block present
+2026-12-24T23:17:55.0304395Z PASS  back: verdict: MET_ON_VIRTUAL_TPM
+2026-12-24T23:17:55.0304666Z RESULT: PASS (12/12 facts)
+2026-12-24T23:17:55.0360988Z ##### leaving TGOS: RESULT: PASS (12/12 facts)
+2026-12-24T23:17:58.9557639Z [lab 23:17:58] reverted tgos-dev to m6-protected-0.9.0
+2026-12-24T23:17:58.9569536Z # TGOS 0.9.0 release test on tgos-dev, stages update,fallback,runtime,leave, finished 2026-12-24T23:17:58+00:00 (VIRTUAL lab)
+2026-12-24T23:17:58.9570434Z unsigned and foreign-signed images refused: RESULT: PASS (6/6 facts)
+2026-12-24T23:17:58.9570894Z update 0.1.10 -> 0.9.0, rollback, roll-forward: RESULT: PASS (17/17 facts)
+2026-12-24T23:17:58.9571300Z deployment of 0.9.0 read for K-11 (updated VM): RESULT: PASS (2/2 facts)
+2026-12-24T23:17:58.9571693Z 0.9.0 does not come up: back to 0.1.10 by itself: RESULT: PASS (7/7 facts)
+2026-12-24T23:17:58.9572120Z no service started again and again: RESULT: PASS (6/6 facts)
+2026-12-24T23:17:58.9572549Z runtime enforcement: RESULT: PASS (every runtime check)
+2026-12-24T23:17:58.9572942Z leaving TGOS: RESULT: PASS (12/12 facts)
+2026-12-24T23:17:58.9573296Z RELEASE TEST: PASS
+2026-12-24T23:17:59.0615313Z 
+2026-12-24T23:17:59.0641723Z === [23:17:59] a PC with a service that fails at each start: the stage runtime must refuse it
+2026-12-24T23:17:59.3012397Z [lab 23:17:59] reverted tgos-dev to m6-protected-0.9.0
+2026-12-24T23:17:59.4171896Z [lab 23:17:59] started tgos-dev (pid 37556; 6144 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2222)
+2026-12-24T23:18:35.5297458Z [lab 23:18:35] ssh is up after ~15s
+2026-12-24T23:18:36.0841961Z Created symlink '/etc/systemd/system/multi-user.target.wants/lab-fails.service' → '/etc/systemd/system/lab-fails.service'.
+2026-12-24T23:18:40.4881696Z [lab 23:18:40] tgos-dev stopped
+2026-12-24T23:18:40.5730477Z [lab 23:18:40] snapshot m6-protected-0.9.0 deleted
+2026-12-24T23:18:40.6250017Z [lab 23:18:40] snapshot m6-protected-0.9.0 created
+2026-12-24T23:18:40.7868007Z [lab 23:18:40] stage runtime
+2026-12-24T23:18:40.8801255Z [lab 23:18:40] reverted tgos-dev to m6-protected-0.9.0
+2026-12-24T23:19:17.0364418Z [lab 23:19:17] ssh is up after ~15s
+2026-12-24T23:19:20.0461182Z system state: degraded
+2026-12-24T23:19:20.0462159Z --- failed units: lab-fails.service
+2026-12-24T23:19:20.0490987Z lab-fails.service: lab-fails.service: Failed with result 'exit-code'. Failed to start lab-fails.service - A service that fails. 
+2026-12-24T23:23:56.0265632Z PASS  read at least 300 s into the start: 300 s
+2026-12-24T23:23:56.0266398Z PASS  the restarts of the services were read: 83 services (at least 20 expected)
+2026-12-24T23:23:56.0267086Z PASS  the read is whole: last line: end of the services: exit 0
+2026-12-24T23:23:56.0267523Z FAIL  after five minutes: no service failed: degraded, failed: lab-fails.service
+2026-12-24T23:23:56.0268079Z PASS  no service was started again more than 2 times: highest 1
+2026-12-24T23:23:56.0268491Z PASS  no service that was started again is still waiting for its next try or starting: none
+2026-12-24T23:23:56.0268952Z RESULT: FAIL (5/6 facts)
+2026-12-24T23:23:56.0324762Z ##### no service started again and again: RESULT: FAIL (a service failed in the start with which the stage began)
+2026-12-24T23:30:18.7836502Z >>> 0 baseline: PASS - local met_on_virtual_tpm with PM-2 pass, remote met_on_virtual_tpm
+2026-12-24T23:30:18.7839852Z >>> d (baseline): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
+2026-12-24T23:30:18.7841625Z >>> restart 1: FAIL - a service failed, or the system did not say
+2026-12-24T23:30:18.7842460Z >>> a1 masked: PASS - local not_met with PM-2 failing
+2026-12-24T23:30:18.7843225Z >>> d (a-masked): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
+2026-12-24T23:30:18.7843957Z >>> restart 2: FAIL - a service failed, or the system did not say
+2026-12-24T23:30:18.7844669Z >>> a2 unmasked: PASS - local met_on_virtual_tpm with PM-2 pass (remote: met_on_virtual_tpm)
+2026-12-24T23:30:18.7845546Z >>> d (a-unmasked): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
+2026-12-24T23:30:18.7846410Z >>> b sysctl restart: PASS - ptrace_scope stays 1, PM-2 pass, K-9 pass (verdict met_on_virtual_tpm)
+2026-12-24T23:30:18.7847137Z >>> restart 3: FAIL - a service failed, or the system did not say
+2026-12-24T23:30:18.7847729Z >>> c1 karg remote: PASS - remote attestation not_met naming K-6
+2026-12-24T23:30:18.7848326Z >>> c1 karg local: PASS - local status not_met naming K-6 (PM-2 fail)
+2026-12-24T23:30:18.7849033Z >>> d (c-karg): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
+2026-12-24T23:30:18.7850782Z >>> restart 4: FAIL - a service failed, or the system did not say
+2026-12-24T23:30:18.7851465Z >>> c2 karg deleted: PASS - remote and local met_on_virtual_tpm
+2026-12-24T23:30:18.7852192Z >>> d (c-clean): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
+2026-12-24T23:30:18.7869745Z ##### runtime enforcement: RESULT: FAIL (a service failed in the start with which the stage began)
+2026-12-24T23:30:23.4772166Z [lab 23:30:23] reverted tgos-dev to m6-protected-0.9.0
+2026-12-24T23:30:23.4783858Z # TGOS 0.9.0 release test on tgos-dev, stages runtime, finished 2026-12-24T23:30:23+00:00 (VIRTUAL lab)
+2026-12-24T23:30:23.4784399Z no service started again and again: RESULT: FAIL (a service failed in the start with which the stage began)
+2026-12-24T23:30:23.4784957Z runtime enforcement: RESULT: FAIL (a service failed in the start with which the stage began)
+2026-12-24T23:30:23.4785418Z RELEASE TEST: FAIL
+2026-12-24T23:30:23.5319213Z refused, as it must be
+2026-12-24T23:30:23.5319455Z 

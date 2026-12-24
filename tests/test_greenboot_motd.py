@@ -59,8 +59,10 @@ def test_the_build_stops_when_greenboot_or_setup_change_the_paths():
 
 
 def test_on_a_btrfs_without_a_free_block_only_the_link_can_be_written(pc, tmp_path):
-    if os.geteuid() or not shutil.which("mkfs.btrfs"):
-        pytest.skip("needs root, mkfs.btrfs and a loop device")
+    if not shutil.which("mkfs.btrfs"):
+        pytest.skip("mkfs.btrfs is not installed")
+    if os.geteuid():
+        pytest.skip("only root gets a loop device")
     disk, there = tmp_path / "disk", pc / "etc"
     with disk.open("wb") as f:
         f.truncate(300 << 20)

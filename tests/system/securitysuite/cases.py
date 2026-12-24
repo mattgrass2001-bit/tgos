@@ -1374,6 +1374,8 @@ echo "boot_id=$(cat /proc/sys/kernel/random/boot_id)"
 echo "mok_enrolled=$(mokutil --list-enrolled 2>/dev/null | grep -E '^ *Subject:' | sed 's/^ *Subject: //' | tr '\n' ';')"
 echo "dmesg_security=$(dmesg | grep -v -i 'command line:' | grep -E 'DMAR: IOMMU enabled|DMAR-IR: Enabled|No DMAR|iommu: Default domain type|DMA domain TLB|Kernel is locked down|Lockdown: swapper|Malformed early option|Unknown kernel command line|lockdown' | sed 's/^\[[^]]*\] //' | head -10 | tr '\n' ';')"
 echo "virt=$(systemd-detect-virt 2>/dev/null)"
+echo "system_state=$(systemctl is-system-running 2>&1)"
+echo "failed_units=$(if units=$(systemctl --failed --no-legend --plain); then cut -s -d' ' -f1 <<<"$units" | paste -sd' ' -; else echo NOT READ; fi)"
 '''
 
 
@@ -1677,8 +1679,8 @@ def run_phase(ctx: Ctx, ph: Phase, only: set | None = None) -> list[Result]:
                 r.notes.append(traceback.format_exc()[-1500:])
         r.precondition_observed = {k: ctx.phase_obs.get(k) for k in ("kernel", "cmdline", "sb_state", "secureboot_efivar",
                                    "setupmode_efivar", "tpm_dev", "dmar_table", "iommu_groups", "iommu_types", "lockdown",
-                                   "kexec_load_disabled", "mok_enrolled", "dmesg_security", "virt", "boot_to_ssh_s",
-                                   "transition")}
+                                   "kexec_load_disabled", "mok_enrolled", "dmesg_security", "virt", "system_state", "failed_units",
+                                   "boot_to_ssh_s", "transition")}
         r.precondition_observed["measured_kernel_cmdline"] = (ctx.phase_measured or {}).get("measured_kernel_cmdline")
         r.duration_s = round(time.time() - t0, 1)
         log(f"    {r.id}: {r.outcome}" + (f"  ({'; '.join(r.notes)[:300]})" if r.notes and r.outcome != 'PASS' else ""))

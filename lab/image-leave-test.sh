@@ -27,7 +27,7 @@ reboot_vm() {  # reboot_vm VM: restart, wait for SSH and for the end of the star
     (( SECONDS - t0 > 900 )) && { echo "ssh did not come back within 900s"; tail -60 "$(vm_dir "$1")/logs/serial.log"; exit 1; }
     sleep 5
   done
-  echo "ssh back after $((SECONDS - t0))s; system state: $("$REPO/lab/vm-ssh.sh" "$1" 'timeout 300 systemctl is-system-running --wait' 2>&1 | tail -1)"
+  echo "ssh back after $((SECONDS - t0))s; $(vm_state "$1")"
 }
 
 inspect() {  # inspect VM LABEL

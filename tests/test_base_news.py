@@ -99,7 +99,7 @@ def test_the_same_kernel_and_an_older_image(ask, tmp_path):
     code, said, _ = ask("packages")
     assert code == 1 and "the kernel is the same; other packages can still bring repairs" in said
     code, said, _ = ask("old")
-    assert code == 1 and "`stable` names an older image today: 45.20261214" in said and "NEWER" not in said
+    assert code == 1 and "`stable` names an older image today: 45.20261214, " + digest("old") + "." in said and "NEWER" not in said
 
 
 def test_without_an_answer_it_says_so(ask, tmp_path):
@@ -159,28 +159,45 @@ def test_kernel_org_does_not_change_the_answer(ask, monkeypatch):
         assert code == right and "desktop: " in said and "kernel.org: OSError: no network" in wrong
 
 
+SEEN, UNSEEN = ("sha256:" + c * 64 for c in "ab")
+TODAY = f"desktop: built on 45.0, 9 days old. NEWER: 45.1, {SEEN}\nnvidia: built on 45.0, 9 days old. NEWER: 45.1, {UNSEEN}"
+PATCH, COMMENT = "-X PATCH repos/o/r/issues/7 -f body=```text\ndesktop: ", "-X POST repos/o/r/issues/7/comments -f body=Bazzite's `stable` is another image than the last time:\n\n```text\ndesktop: "
+
+
 @pytest.mark.parametrize("news, there, right, asked", [
-    (0, "", 0, []), (0, "7", 0, ["-X PATCH repos/o/r/issues/7 -f state=closed -f state_reason=completed"]), (1, "", 0, ["-X POST repos/o/r/issues -f title=Bazzite has another stable image than the base of dev -f body=```text\nNEWER: 45.1\n```\n"]),
-    (1, "7", 0, ["-X PATCH repos/o/r/issues/7 -f body=```text\nNEWER: 45.1\n```\n"]), (2, "7", 1, None), (1, "fails", 1, []), ("broken", "7", 1, None)],
-                         ids=["nothing", "it has come", "a new one", "still", "not found out", "GitHub does not answer", "the program is broken"])
+    (0, "", 0, []), (0, "7", 0, ["-X PATCH repos/o/r/issues/7 -f state=closed -f state_reason=completed"]),
+    (1, "", 0, ["-X POST repos/o/r/issues -f title=Bazzite has another stable image than the base of dev -f body=```text\ndesktop: "]),
+    (1, TODAY.replace("9 days", "8 days"), 0, [PATCH]), (1, TODAY.replace(UNSEEN, SEEN), 0, [COMMENT, PATCH]), (1, None, 0, [COMMENT, PATCH]), (1, "no comment", 1, [COMMENT]), (1, "no text", 1, []),
+    (2, "7", 1, None), (1, "fails", 1, []), ("broken", "7", 1, None)],
+                         ids=["nothing", "it has come", "a new one", "the same a day later", "another one", "an empty text", "the comment fails", "the text cannot be read", "not found out", "GitHub does not answer",
+                              "the program is broken"])
 def test_the_one_issue(tmp_path, news, there, right, asked):
-    """tools/base-news-issue.sh with stand-ins for the tool and for `gh`."""
+    """tools/base-news-issue.sh with stand-ins for the tool and for `gh`. `there` is the text of the open issue 7, "" for no open issue.
+
+    The text of an open issue was only replaced, and GitHub sends no message about that. Nobody heard of a second newer image."""
     (tmp_path / "base-news-issue.sh").write_text((Path(__file__).resolve().parents[1] / "tools/base-news-issue.sh").read_text())
-    (tmp_path / "base-news.py").write_text("def broken(:" if news == "broken" else f"print('NEWER: 45.1'); raise SystemExit({news})")      # Python ends with 1 at a mistake in the program
-    listed = [{"number": 5, "title": "Another issue"}] + [{"number": int(n), "title": "Bazzite has another stable image than the base of dev"} for n in [there] if n.isdigit()]
+    (tmp_path / "base-news.py").write_text("def broken(:" if news == "broken" else f"print({TODAY!r}); raise SystemExit({news})")      # Python ends with 1 at a mistake in the program
+    listed = [{"number": 5, "title": "Another issue"}] + [{"number": 7, "title": "Bazzite has another stable image than the base of dev"}] * (there != "")
+    for name, text in (("listed", listed), ("issue", {"number": 7, "body": there})):
+        (tmp_path / name).write_text(json.dumps(text))
     (tmp_path / "gh").write_text(f"""#!/bin/bash
 echo "$*" >>"{tmp_path}/asked"
-[[ "$2" != *state=open* ]] || {{ {'exit 1' if there == 'fails' else f"echo '{json.dumps(listed)}' | jq -r " + '"$4"'}; }}
+case "$*" in
+  *state=open*) {'exit 1' if there == 'fails' else f'jq -r "$4" "{tmp_path}/listed"'} ;;
+  "api repos/o/r/issues/7 "*) {'exit 1' if there == 'no text' else f'jq -r "$4" "{tmp_path}/issue"'} ;;
+  *comments*) {'exit 1' if there == 'no comment' else 'true'} ;;
+esac
 """)
     (tmp_path / "gh").chmod(0o755)
     p = subprocess.run(["bash", tmp_path / "base-news-issue.sh"], env=os.environ | {"PATH": f"{tmp_path}:{os.environ['PATH']}", "GITHUB_REPOSITORY": "o/r"}, capture_output=True, text=True, timeout=30)
     assert p.returncode == right and ("NEWER: 45.1" in p.stdout) == (news != "broken"), p
     said = (tmp_path / "asked").read_text() if (tmp_path / "asked").exists() else ""
     calls = [part for part in said.split("api ") if part]
-    assert [c for c in calls if "state=open" not in c] == [c for c in calls[1:]] and bool(calls) == (asked is not None)
-    assert len(calls[1:]) == len(asked or []) and all(c.startswith(a) for c, a in zip(calls[1:], asked or []))
-    if news == 1 and there != "fails":
-        assert "tools/new-base.py VERSION" in calls[1]
+    assert bool(calls) == (asked is not None) and all("state=open" in c for c in calls[:1])
+    changes = [c for c in calls if c.startswith("-X")]
+    assert len(changes) == len(asked or []) and all(c.startswith(a) for c, a in zip(changes, asked or [])), changes
+    if news == 1 and right == 0:
+        assert "tools/new-base.py VERSION" in changes[-1] and all(SEEN in c and UNSEEN in c for c in changes)
 
 
 def test_the_workflow_looks_at_dev_once_a_day():

@@ -322,6 +322,11 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-440](#d-440) | The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself | accepted, for version 0.9, adds to [D-271](#d-271); VIRTUAL | 2026-12-24 |
 | [D-480](#d-480) | A game controller that also declares a keyboard keeps its nodes only if the image names its model and it has a gamepad's own parts; the first is the Xbox Elite Series 2 over Bluetooth | accepted, beside [D-077](#d-077); UNIT | 2026-12-24 |
 | [D-481](#d-481) | Pedals and handbrakes without buttons count as game controllers by what they have, not by a list of models | accepted; UNIT | 2026-12-24 |
+| [D-485](#d-485) | A unit of the system that failed in a start of the release run fails its stage; two are allowed on the NVIDIA image, because the VM has no card, and one with Secure Boot off | accepted, from version 0.9 on; UNIT | 2026-12-24 |
+| [D-486](#d-486) | The release run updates the published NVIDIA edition to the new one and goes back | accepted, from version 0.9 on; UNIT | 2026-12-24 |
+| [D-487](#d-487) | A unit test may be left out only for a reason that stands in a list; any other stops the release build and the check of a pull request | accepted, from version 0.9 on; UNIT | 2026-12-24 |
+| [D-488](#d-488) | A run of the publishing workflow from before moves nothing back; the way back needs the name of the version that is taken back | accepted, adds to [D-028](#d-028) and [D-304](#d-304); UNIT, and the real skopeo against a lab registry | 2026-12-24 |
+| [D-489](#d-489) | A tool of our own searches for personal data and only names what it finds; the unit tests read the whole repository with it | accepted; UNIT | 2026-12-24 |
 
 ## Records
 
@@ -9306,6 +9311,7 @@ does (2026-12-22)**
 - **Consequences:** a built-in eMMC disk opens with a click **[UNTESTED]**, as Windows' partition on an SSD does. A card with NTFS that a sleeping Windows still uses is read-only until Windows was shut down completely, and so is one that was pulled out of a running
   Windows without "Eject", until it was in Windows once more. The base's service for built-in drives still mounts the named ext4 and btrfs partitions of SSDs and hard disks at each start.
 - **Evidence:** E-870, [record](../evidence/fixes/windows-on-a-built-in-disk/README.md), `tests/test_card_wait.py`, `tests/test_sleeping_windows.py`, the VM case `a-card-waits-until-the-pc-is-unlocked`.
+
 ### D-480
 
 **A game controller that also declares a keyboard keeps its nodes only if the image names its model and it has a gamepad's own parts (2026-12-24)**
@@ -9361,3 +9367,79 @@ does (2026-12-22)**
   at 800 characters, and the longest one already had 749.
 - **Consequences:** every advice about the firmware is one sentence longer in the dashboard. The TPM's and one board's warning were shortened to stay below 800 characters.
 - **Evidence:** E-881, `tests/test_passphrase_advice.py`.
+
+### D-485
+
+**A unit of the system that failed in any start of the release run fails its stage (2026-12-24)**
+
+- **Status:** accepted, from version 0.9 on (E-970). UNIT with 0.1.10's own logs. A run of the stages in VMs follows.
+- **Context:** the release run starts its VMs about thirty times. After each start `systemctl is-system-running` wrote its answer into the log, and nothing judged it. A version in which a service of ours fails at every start passed as long as the start counted as good for the attestation:
+  "degraded" stood in the log and the stage said PASS. Only services that systemd starts again and again were found ([KI-228](known-issues.md)).
+- **Decision:** `vm_state` in `lab/lib.sh` asks after each start for systemd's word and for the names of the failed units, and `lab/release_judge.py` wants "running" with no name, exactly once for each start: after the update, the rollback and the roll-forward, after an update that did not come up,
+  on stock Bazzite and back, in the start with which each later stage begins, five minutes into a protected start, after each restart of the runtime checks, in each of the ten phases of the security suite, on the NVIDIA image, and on the installed system: after its first start, at the end of the installation test, and in both modes in
+  step 5. No answer, "starting", or "degraded" without names is a failure too. Not judged are the first start of the version before, which is not under test, and the start after which the suite puts the VM back.
+- **The exceptions:** the VM has no NVIDIA card, so `nvidia-cdi-refresh.service` and `nvidia-cdi-refresh.path` fail there on the NVIDIA image and nowhere else. In the suite's phase with Secure Boot off the kernel does not trust the key of Bazzite's own modules and refuses them, so `systemd-modules-load.service` fails, as it did
+  in 0.1.2 to 0.1.10. These names are allowed there; any other name fails the stage. The records of these versions say "running" for every other start of the desktop image, also in General mode (`evidence/M5/*/release-run.log`, `evidence/M6/*/phases/`).
+- **Rejected alternatives and why:** (1) A list of our own services to look at: a service of Bazzite's that our change breaks would be missed, and so would a new one of ours that nobody added. (2) To let the health check of a start (greenboot) refuse such a start: a PC would then go back to the older
+  version because of a small service that the person never needed.
+- **Consequences:** when Bazzite ships a service that fails in every VM, the release run stops until somebody has looked at it, and either the cause is repaired or its name joins the exceptions with a reason. A record of the suite from before this decision does not pass the judge any more, because it lacks the names. Units of the person's own session are not read.
+- **Evidence:** E-970, [record](../evidence/fixes/release-checks/README.md), `tests/test_release_judge.py`, `tests/test_together_releases.py`.
+
+### D-486
+
+**The release run updates the published NVIDIA edition to the new one and goes back (2026-12-24)**
+
+- **Status:** accepted, from version 0.9 on (E-970). UNIT. A run of the stage in a VM follows.
+- **Context:** the stage `nvidia` changes a PC with the desktop edition to the new NVIDIA image. Nobody with an NVIDIA card does that when a version comes out: their PC has the NVIDIA edition already. That way was only tried after the release, with GitHub's own images (`lab/github-nvidia-test.sh`), when every PC could load it already.
+  Failed units, services that start again and again, and the rule that updates must be signed were not looked at on the NVIDIA image at all.
+- **Decision:** a new stage `nvidia-update` of `lab/release-test.sh` begins at the snapshot of the version before. The PC gets that version's published NVIDIA image from GitHub's registry, whose digest must be the one in `release/tested-images.json`, then this build's by a signed update, then goes back with `bootc rollback`.
+  Each of the three starts is judged like those of the desktop edition. The stage `nvidia` stays, as the way of somebody who changes editions, and its restarts are read too. A release needs both.
+- **Rejected alternatives and why:** (1) To start from an image of the old version that the lab builds: people have the published one. (2) The security suite on the NVIDIA image too: it takes a quarter of an hour, and both images get the same TGOS files from the same build script. On the NVIDIA image the runtime state and the remote attestation are read after each start.
+- **Consequences:** about 25 minutes more for each release run, and it needs GitHub's registry. The VM has no NVIDIA card, so what the driver does with one is not shown ([criteria for 1.0](release-criteria-1.0.md)).
+- **Evidence:** E-970, [record](../evidence/fixes/release-checks/README.md), `tests/test_release_judge.py`, `tests/test_together_releases.py`.
+
+### D-487
+
+**A unit test may be left out only for a reason that stands in a list (2026-12-24)**
+
+- **Status:** accepted, from version 0.9 on (E-970). UNIT.
+- **Context:** the release build of 0.1.10 ran the unit tests in the lab's container and said "passed". 25 of its tests had left themselves out, because `node`, `just`, `dash` and `shasum` were not installed there. The check of a pull request searched its log for a few phrases such as "not installed", and did not know the others.
+- **Decision:** `tests/allowed-skips.txt` has the reasons for which a test may be left out, each with the place where it does run. `tools/skips.py` reads the log of the unit tests and names every other one. It stops the release build (`lab/release-build.sh`) and the check of each pull request. A log in which the count of the
+  tests that were left out does not fit the reasons it lists fails too, and so does one with tests that were left out by `xfail` or by a choice on the command line. The lab's container has the four programs now.
+- **Rejected alternatives and why:** (1) No test may be left out at all: some need the lab's kernel, a device, or a user who is not root, and no single place has everything. (2) A number, "at most 15": one test that goes missing and another that is repaired cancel each other out.
+- **Consequences:** a new test that leaves itself out for a new reason needs a line in the list. The words in the list are compared as text, so a reason that merely contains one of them passes.
+- **Evidence:** E-970, [record](../evidence/fixes/release-checks/README.md), `tests/test_skips.py`.
+
+### D-488
+
+**A run of the publishing workflow from before moves nothing back (2026-12-24)**
+
+- **Status:** accepted (E-970). UNIT, and the real `skopeo` against a registry in the lab. **[UNTESTED]** on GitHub: the next change of `stable` is the first run with it.
+- **Context:** GitHub offers "Re-run" on each run of a workflow for 30 days. Pressed on the run that once made 0.1.8 `stable`, it gave 0.1.8 to every PC again, with a warning in the log and nothing else. The same button on an older run for `dev` published that older build as the newest. When the registry did not answer the
+  question which version `stable` gives, the job took that for "none" and left out every comparison. And when it failed between the two editions, nothing said that they were now different.
+- **Decision:**
+  1. A run that is started again (`GITHUB_RUN_ATTEMPT` above 1) moves `stable` only when the desktop edition, which moves first, already gives its version. So it can finish a move that stopped halfway and do nothing else. When only the NVIDIA edition gives its version, another run stopped halfway since then, and nothing moves.
+  2. A new run moves `stable` to a lower number only when the field `back_from` names the version that `stable` gives now, and the later one when the two editions differ.
+  3. A run on a commit whose `release/tested-images.json` does not know the version that `stable` gives stops: the commit is too old to judge.
+  4. The registry has to say which version `stable` gives, or that there is none. Any other answer stops the run after three tries.
+  5. The two editions are checked before anything moves. After a copy that failed the registry is asked again, and the message says which version each edition gives now: `skopeo` writes the image first and its signature after that, so `stable` can have moved although the copy failed.
+  6. A run for `dev` publishes only when its commit is still the newest one of `dev`.
+- **Rejected alternatives and why:** (1) No way back to a lower number at all: withdrawing a bad version is what that way is for ([D-304](#d-304)). (2) A check box "yes, go back": it would be set once and then again by habit, or by a repeated run, which keeps its fields. The name of the bad version is wrong as soon as `stable` has moved.
+  (3) To ask GitHub's interface whether a newer run exists: that needs a right the job does not have, and says nothing about a run on an old commit.
+- **Consequences:** a push to `dev` during a build means that this build is not published and the newer one is, which was the case before too, because a newer push cancels the older run. A run uses the scripts of its own commit. So the rules hold for runs on a commit that has them, and not for a repeated run of `dev` from before this
+  change, nor for "Run workflow" on `main` or on the tag `v0.1.10` until `main` has the change with the next release ([KI-581](known-issues.md)). A repeated run of `dev` can stop the build of the newest commit, because both have the same place in GitHub's queue; then the message says so.
+- **Evidence:** E-970, [record](../evidence/fixes/release-checks/README.md), `tests/test_update_source.py`, `lab/github-scripts-test.sh`.
+
+### D-489
+
+**A tool of our own searches for personal data and only names what it finds (2026-12-24)**
+
+- **Status:** accepted (E-970). UNIT.
+- **Context:** rule 4 of [CONTRIBUTING.md](../CONTRIBUTING.md) named one search to run before each push. Of 23 made-up lines with personal data, such as Linux tools print them, it found 7: no serial number, no name of a Wi-Fi network, no MAC address with dashes, no name of a PC.
+  It read only the difference between two states, so what one commit adds and the next removes went past it, although both are public with the branch.
+- **Decision:** `tools/personal-data.py` reads what each commit adds, its message, its authors' addresses and the names of its files, or whole files, and names the place, the kind and the text. It changes nothing and decides nothing. Values that are made up, public or from a lab VM stand in `tools/personal-data-known.txt`, one line each, if possible only for a folder.
+  `tests/test_personal_data.py` tries it with made-up lines of each kind, as Linux and Windows tools print them, and reads every file of the repository in each run of the unit tests, except for machine-ids: one of a lab VM looks like the one of a PC.
+- **Rejected alternatives and why:** (1) A program from elsewhere, such as `gitleaks`: those look for passwords and keys, which GitHub's push protection does already, and not for what `lsblk` or `dmidecode` print. (2) To cut the values out by itself: raw evidence is not rewritten, and a wrong cut spoils it. (3) A hook that refuses the push: a hook is
+  not part of a clone, so it would protect one PC and look as if it protected all.
+- **Consequences:** a person still has to run it before the push; the unit tests on GitHub find a leak when it is public already, though before it is on `dev`. In the file of a program, a name that is one plain word without quotes counts as a variable, so a real one written so is missed. It finds no person's name, nothing in a picture, and no serial number without a word that says so ([the list](build-and-test.md#recording-results)).
+- **Evidence:** E-970, [record](../evidence/fixes/release-checks/README.md), `tests/test_personal_data.py`.

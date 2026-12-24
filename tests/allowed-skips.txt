@@ -1,0 +1,20 @@
+# Why a unit test may skip itself. One reason for each line: words that stand in what the test says. tools/skips.py reads this list, for .github/workflows/tests.yml and
+# for lab/release-build.sh. A test that skips itself for another reason fails both: install the program that it needs (the workflow, lab/host-container/Containerfile), or add
+# its reason here with a word about where the test does run.
+
+# the lab's packages, kernels and distribution
+tgos-lab distro
+is not in the lab
+in UKI boots
+glibc-langpack
+# a capability, a file system or a device that a container does not have
+CAP_SYS_RAWIO
+binfmt_misc
+loop device
+# only a user who is not root can fail there
+root can search any folder
+# bench/tests/test_wlframes_tearing.py compares the test window's table with the installed Wayland protocol files. The table was made from libwayland 1.22 and
+# wayland-protocols 1.45 and the comparison is exact. The packages are not installed, and other versions were not compared.
+protocol files are not on this machine
+# tests/test_kernel_layer.py. The test runs on GitHub's bare machine before every use of the tool that it tests (lab/github/run.sh, the word kernel-layer), and may not skip itself there.
+userfaultfd is not for this account

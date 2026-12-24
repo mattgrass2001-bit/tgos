@@ -19,7 +19,8 @@ name: TGOS image
 # TGOS_SIGNING_KEY, the main key of 0.1.6 to 0.1.10, stays only until 0.1.10 is published and the keys of the version after it are made: it signs versions that ship the same keys as 0.1.10,
 # and the developer builds for PCs that know no other key.
 #
-# Back to an older version: it stops the bad one from reaching more PCs. A PC that runs the bad one keeps it when it has the version after 0.1.10 or a later one, because an older version
+# Back to an older version: the field "back_from" names the version that "stable" gives now, and without it no run moves "stable" to a lower number. A run that GitHub repeats moves
+# nothing either, unless it finishes what it began, and a repeated run of the developer branch publishes nothing once the branch has a newer commit (D-488). A run takes the scripts of its own commit, so this holds for commits that have it (KI-581). Going back stops the bad one from reaching more PCs. A PC that runs the bad one keeps it when it has the version after 0.1.10 or a later one, because an older version
 # does not come by itself there (D-304: the signature of an old version stays good, and its repaired flaws would come back with it). To take those PCs back, publish the older content as a new
 # version with a higher number. A PC with 0.1.10 or an earlier version goes back the next day, with two exceptions. A PC that has already loaded the bad version but not restarted starts it once ("sudo rpm-ostree
 # cleanup -p" before the restart avoids that). A PC with local rpm-ostree changes (added packages, overrides, initramfs settings) is updated by rpm-ostree, which refuses a base that
@@ -40,6 +41,9 @@ on:
     inputs:
       version:
         description: "Give this published version to all PCs, for example 0.1.6 (empty: only a trial build)"
+        default: ""
+      back_from:
+        description: "Only to go back to an earlier version: the version that all PCs get now and that is taken back"
         default: ""
 
 permissions: {}
@@ -164,5 +168,6 @@ jobs:
         env:
           OWNER: ${{ github.repository_owner }}
           VERSION: ${{ inputs.version }}
+          BACK_FROM: ${{ inputs.back_from }}
           TOKEN: ${{ github.token }}
         run: bash .github/scripts/stable.sh

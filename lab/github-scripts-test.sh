@@ -32,7 +32,7 @@ TOOLS="$DESKTOP_BASE"
 (( ${#ROOT[@]} )) || podman image exists "$TOOLS" || die "the tools image $TOOLS is not in the lab's storage (lab/image-build.sh loads it)"
 REG=127.0.0.1:5077; NAME=tgos-ghtest-registry; OWNER=somebody
 mkdir -p "$LAB_ROOT/build"; T=$(mktemp -d "$LAB_ROOT/build/ghtest.XXXXXX")
-cleanup() { podman rm -f "$NAME" >/dev/null 2>&1 || true; podman rmi -f localhost/ghtest:{a,b,c,d,d2,d3,e,f} >/dev/null 2>&1 || true; rm -rf "$T"; }
+cleanup() { [[ -z "${PROXY:-}" ]] || kill "$PROXY" 2>/dev/null || true; podman rm -f -v "$NAME-behind" >/dev/null 2>&1 || true; podman rm -f -v "$NAME" >/dev/null 2>&1 || true; podman rmi -f localhost/ghtest:{a,b,c,d,d2,d3,e,f} >/dev/null 2>&1 || true; rm -rf "$T"; }
 trap cleanup EXIT
 mkdir -p "$T/oci" "$T/ctx" "$(dirname "$OUT")"
 printf '[[registry]]\nlocation = "%s"\ninsecure = true\n' "$REG" >"$T/registries.conf"
@@ -46,12 +46,47 @@ key() {  # key NAME: a sigstore key pair made for this test; NAME.secret has the
   skopeo generate-sigstore-key --output-prefix "$T/$1" --passphrase-file "$T/$1.pass" >/dev/null
   { cat "$T/$1.pass"; cat "$T/$1.private"; } >"$T/$1.secret"
 }
+# The registry with a fault: every request that fits REQUESTS (a pattern for "METHOD PATH") gets 503, as GitHub's registry answers on a bad day, and all others are answered. The same
+# registry stands behind it, at the same address, because a signature names the address.
+fault() {  # fault REQUESTS | fault over
+  [[ -z "${PROXY:-}" ]] || { kill "$PROXY"; wait "$PROXY" 2>/dev/null || true; PROXY=""; podman rm -f "$NAME-behind" >/dev/null; }
+  if [[ "$1" == over ]]; then podman start "$NAME" >/dev/null
+  else
+    podman stop -t 5 "$NAME" >/dev/null 2>&1; podman run -d --name "$NAME-behind" --volumes-from "$NAME" -p 127.0.0.1:5078:5000 docker.io/library/registry:2 >/dev/null
+    python3 -I - "${REG#*:}" 127.0.0.1:5078 "$1" <<'EOF_PROXY' >/dev/null 2>&1 &
+import http.client, http.server, re, sys
+port, behind, refused = int(sys.argv[1]), sys.argv[2], re.compile(sys.argv[3])
+class Fault(http.server.BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    def answer(self):
+        body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        status, headers, data = 503, [], b""
+        if not refused.search(f"{self.command} {self.path}"):
+            there = http.client.HTTPConnection(behind)
+            there.request(self.command, self.path, body, dict(self.headers))
+            r = there.getresponse()
+            status, headers, data = r.status, r.getheaders(), r.read()
+        self.send_response(status)
+        for name, value in headers:
+            if name.lower() not in ("connection", "transfer-encoding", "content-length", "date", "server"):
+                self.send_header(name, value)
+        self.send_header("Content-Length", dict(headers).get("Content-Length", "0") if self.command == "HEAD" else str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+    do_GET = do_HEAD = do_PUT = do_POST = do_PATCH = do_DELETE = answer
+http.server.ThreadingHTTPServer(("127.0.0.1", port), Fault).serve_forever()
+EOF_PROXY
+    PROXY=$!
+  fi
+  for _ in {1..30}; do ! curl -fs "http://$REG/v2/" >/dev/null || return 0; sleep 1; done; die "the test registry did not come back"
+}
 pub() { local out="[" sep="" k; for k in "$@"; do out+="$sep\"$(base64 -w0 "$T/$k.pub")\""; sep=","; done; echo "$out]"; }
 image() {  # image TAG VERSION: a tiny image with the label that the scripts read
   echo "test image $1" >"$T/ctx/f"
   printf 'FROM scratch\nLABEL io.tgos.version=%s\nCOPY f /f\n' "$2" | podman build -q --network=none -t "localhost/ghtest:$1" -f - "$T/ctx" >/dev/null
 }
 upload() { skopeo copy --quiet --dest-tls-verify=false "containers-storage:localhost/ghtest:$1" "docker://$REG/$OWNER/$2"; }
+stable() { tools stable-in-container.sh BACK_FROM= ATTEMPT=1 "$@"; }          # a run that a person starts; a later BACK_FROM or ATTEMPT wins
 tools() {  # tools SCRIPT [NAME=VALUE ...]: run SCRIPT as .github/scripts/common.sh's box() does on GitHub; the output goes to $T/out, the status to $rc
   local script="$1" e envs=(); shift
   for e in "$@"; do envs+=(-e "$e"); done
@@ -92,7 +127,7 @@ as_pc() {  # as_pc KEYS NAME:TAG: load the image like a PC with these keys, with
 {
 echo "# The signing and publishing scripts of ${SCRIPTS#"$REPO/"} with the real skopeo of the tools image, against a throw-away registry, $(date -Is)"
 echo "# lab/github-scripts-test.sh; VIRTUAL lab, no GitHub; tools image $TOOLS"
-podman run -d --rm --name "$NAME" -p "$REG:5000" docker.io/library/registry:2 >/dev/null
+podman run -d --name "$NAME" -p "$REG:5000" docker.io/library/registry:2 >/dev/null
 for _ in $(seq 40); do curl -fs "http://$REG/v2/" >/dev/null && break; sleep 0.25; done
 curl -fs "http://$REG/v2/" >/dev/null || die "the test registry did not start"
 key main; key spare; key other; key new; key newspare; key dev
@@ -133,15 +168,15 @@ expect_eq "$(inspect tgos:0.1.8)" none "nothing was published as 0.1.8"
 
 echo; echo "=================== stable: give 0.1.7 to all PCs"
 KEYS=$(python3 -I -c 'import json, sys; print(json.dumps({"0.1.7": json.loads(sys.argv[1]), "0.1.8": json.loads(sys.argv[1])}))' "$NOW")
-tools stable-in-container.sh VERSION=0.1.7 "D_tgos=$DA" "D_nvidia=$DB" "KEYS=$KEYS"
+stable VERSION=0.1.7 "D_tgos=$DA" "D_nvidia=$DB" "KEYS=$KEYS"
 expect_rc 0 "the step that moves stable"
 expect_eq "$(inspect tgos:stable)" "$DA" "tgos:stable is 0.1.7"; expect_eq "$(inspect tgos-nvidia:stable)" "$DB" "tgos-nvidia:stable is 0.1.7"
 if as_pc "$NOW" tgos:stable; then ok "a PC loads tgos:stable"; else bad "a PC refuses tgos:stable: $(tail -1 "$T/pc.out")"; fi
-tools stable-in-container.sh VERSION=0.1.7 "D_tgos=$DA" "D_nvidia=$DB" "KEYS=$KEYS"
+stable VERSION=0.1.7 "D_tgos=$DA" "D_nvidia=$DB" "KEYS=$KEYS"
 expect_rc 0 "the same again, now that stable exists"; expect_out "0\.1\.7 -> 0\.1\.7 is possible" "it checks with the keys of the version that is on stable now"
-tools stable-in-container.sh VERSION=0.1.8 "D_tgos=$DA" "D_nvidia=$DB" "KEYS=$KEYS"
+stable VERSION=0.1.8 "D_tgos=$DA" "D_nvidia=$DB" "KEYS=$KEYS"
 expect_rc fail "a version that was never published"; expect_eq "$(inspect tgos:stable)" "$DA" "and stable stays where it was"
-tools stable-in-container.sh VERSION=0.1.7 "D_tgos=$DB" "D_nvidia=$DB" "KEYS=$KEYS"
+stable VERSION=0.1.7 "D_tgos=$DB" "D_nvidia=$DB" "KEYS=$KEYS"
 expect_rc fail "a published version that is not the tested digest"; expect_out "is not the tested image" "and it says why"
 
 echo; echo "=================== signatures made by hand: 0.9.0 ships new keys, and no key is on GitHub (D-360)"
@@ -179,16 +214,38 @@ SIGNATURES=/dev/null
 
 echo; echo "=================== stable: over the change of keys, and back"
 KEYS=$(python3 -I -c 'import json, sys; o, n = map(json.loads, sys.argv[1:]); print(json.dumps({"0.1.7": o, "0.9.0": n, "0.9.1": n, "0.9.3": n}))' "$NOW" "$NEW")
-tools stable-in-container.sh VERSION=0.9.0 "D_tgos=$DE" "D_nvidia=$DE" "KEYS=$KEYS"
+stable VERSION=0.9.0 "D_tgos=$DE" "D_nvidia=$DE" "KEYS=$KEYS"
 expect_rc 0 "from 0.1.7 to 0.9.0"; expect_eq "$(inspect tgos:stable)" "$DE" "tgos:stable is 0.9.0"
 if as_pc "$NOW" tgos:stable && as_pc "$NEW" tgos:stable; then ok "PCs with the old and with the new keys load tgos:stable"; else bad "a PC refuses tgos:stable: $(tail -1 "$T/pc.out")"; fi
-tools stable-in-container.sh VERSION=0.9.3 "D_tgos=$DH" "D_nvidia=$DH" "KEYS=$KEYS"
+stable VERSION=0.9.3 "D_tgos=$DH" "D_nvidia=$DH" "KEYS=$KEYS"
 expect_rc 0 "from 0.9.0 to the version that leaves PCs behind"; expect_out "::warning::PCs with 0\.1\.7 refuse tgos:0\.9\.3: as long as it is stable, they get no update" "and it names them once more"
-tools stable-in-container.sh VERSION=0.9.1 "D_tgos=$DF" "D_nvidia=$DF" "KEYS=$KEYS"
+stable VERSION=0.9.1 "D_tgos=$DF" "D_nvidia=$DF" "KEYS=$KEYS"
+expect_rc fail "from 0.9.3 to 0.9.1 without a word that this is meant (D-488)"; expect_out "gives 0\.9\.3, and 0\.9\.1 is an earlier version. Nothing was moved" "and it says so"
+stable VERSION=0.9.1 "D_tgos=$DF" "D_nvidia=$DF" "KEYS=$KEYS" BACK_FROM=0.9.3 ATTEMPT=2
+expect_rc fail "the same, meant, but as a run from before that is started again"; expect_eq "$(inspect tgos:stable)" "$DH" "and stable stays where it was"
+stable VERSION=0.9.1 "D_tgos=$DF" "D_nvidia=$DF" BACK_FROM=0.9.3 "KEYS=$(python3 -I -c 'import json, sys; k = json.loads(sys.argv[1]); del k["0.9.3"]; print(json.dumps(k))' "$KEYS")"
+expect_rc fail "a run on a commit whose list does not know the version that is stable now"; expect_out "does not know that version: the commit is older" "and it says so"
+stable VERSION=0.9.1 "D_tgos=$DF" "D_nvidia=$DF" "KEYS=$KEYS" BACK_FROM=0.9.3
+expect_rc 0 "from 0.9.3 back to 0.9.1, on purpose"; expect_eq "$(inspect tgos-nvidia:stable)" "$DF" "tgos-nvidia:stable is 0.9.1"
 if grep -q "they get no update" "$T/out"; then bad "a version that every PC takes is said to cut some off"; else ok "to 0.9.1, which every PC takes, without a warning of that kind"; fi
-tools stable-in-container.sh VERSION=0.1.7 "D_tgos=$DA" "D_nvidia=$DB" "KEYS=$KEYS"
+stable VERSION=0.1.7 "D_tgos=$DA" "D_nvidia=$DB" "KEYS=$KEYS" BACK_FROM=0.9.1
 expect_rc 0 "back to 0.1.7, which stops a bad 0.9.0 from spreading"; expect_out "::warning::PCs with 0\.9\.1 trust other keys and refuse tgos:0\.1\.7" "and it says that PCs with 0.9.1 keep it"
 expect_eq "$(inspect tgos:stable)" "$DA" "tgos:stable is 0.1.7 again"
+skopeo copy --quiet --src-tls-verify=false --dest-tls-verify=false --preserve-digests "docker://$REG/$OWNER/tgos-nvidia:0.9.1" "docker://$REG/$OWNER/tgos-nvidia:stable"          # as if the registry had failed between the two copies
+stable VERSION=0.1.7 "D_tgos=$DA" "D_nvidia=$DB" "KEYS=$KEYS" BACK_FROM=0.9.1 ATTEMPT=2
+expect_rc 0 "a run that is started again finishes the move that it had begun"; expect_eq "$(inspect tgos-nvidia:stable)" "$DB" "tgos-nvidia:stable is 0.1.7, too"
+fault '(GET|HEAD) /v2/somebody/tgos/manifests/stable$'
+stable VERSION=0.9.1 "D_tgos=$DF" "D_nvidia=$DF" "KEYS=$KEYS"
+expect_rc fail "a registry that does not say what stable gives now"; expect_out "does not say what tgos:stable gives now: .*503" "and the run says so"
+fault 'PUT /v2/somebody/tgos/manifests/sha256-.*\.sig$'
+expect_eq "$(inspect tgos:stable)" "$DA" "nothing was moved"
+stable VERSION=0.9.1 "D_tgos=$DF" "D_nvidia=$DF" "KEYS=$KEYS"
+expect_rc fail "a registry that takes the image and not its signature, which skopeo writes after it"
+expect_out "while tgos:stable was moved. PCs with the desktop edition get 0\.9\.1, and PCs with the NVIDIA edition get 0\.1\.7\." "the run says what each edition gives now, though the copy failed"
+fault over
+expect_eq "$(inspect tgos:stable) $(inspect tgos-nvidia:stable)" "$DF $DB" "and that is so"
+stable VERSION=0.9.1 "D_tgos=$DF" "D_nvidia=$DF" "KEYS=$KEYS" ATTEMPT=2
+expect_rc 0 "the same run, started again, finishes the move"; expect_eq "$(inspect tgos-nvidia:stable)" "$DF" "tgos-nvidia:stable is 0.9.1, too"
 
 if [[ -f "$SCRIPTS/dev-in-container.sh" ]]; then
   echo; echo "=================== dev: the developer build"
@@ -227,7 +284,7 @@ fi
 } >"$OUT.new" 2>&1
 okn=$(grep -c '^+++ ok' "$OUT.new" || true); failed=$(grep -c '^+++ FAILED' "$OUT.new" || true)
 grep '^+++ FAILED' "$OUT.new" | cut -c1-300 || true
-min=70; [[ -f "$SCRIPTS/dev-in-container.sh" ]] || min=53
+min=88; [[ -f "$SCRIPTS/dev-in-container.sh" ]] || min=71
 if (( failed == 0 && okn >= min )); then echo "RESULT: PASS ($okn facts)" | tee -a "$OUT.new"; res=0; else echo "RESULT: FAIL ($failed facts failed, $okn passed, at least $min expected)" | tee -a "$OUT.new"; res=1; fi
 mv "$OUT.new" "$OUT"
 exit "$res"

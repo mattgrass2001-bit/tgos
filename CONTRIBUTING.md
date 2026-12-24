@@ -29,8 +29,9 @@ unauthenticated result 5.
    weakens one needs a decision record ([docs/decisions.md](docs/decisions.md)) and a test.
 4. **The repository is public.** Never commit personal data: user names, home-directory paths, e-mail addresses,
    serial numbers, MAC addresses, disk ids, a TPM's endorsement certificate, local account names, or details of a private
-   setup. (The project's GitHub account name is public: it is part of every installed system's update address.) Scan every diff before you push. For example:
-   `git diff origin/main... | grep -nE "/home/|/var/home|@[a-z0-9.-]+\.(com|org|net)|([0-9a-f]{2}:){5}|ata-|wwn-|BEGIN CERTIFICATE"`.
+   setup. (The project's GitHub account name is public: it is part of every installed system's update address.) Search what you are
+   about to push: `git log -p --format=fuller origin/dev.. | python3 -I tools/personal-data.py diff`. It names each place, and you decide. It
+   cannot know a person's name, and it does not see into pictures ([what else it does not find](docs/build-and-test.md#recording-results)).
    GitHub's push protection catches secrets, not personal data.
    **No links to chats either:** no file, commit message, pull request, comment or release text links to a chat with an AI tool or carries
    its id. Leave out the `Claude-Session:` line, the link below "Generated with" and the link to a project's thread, also where a tool adds

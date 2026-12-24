@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Build a TGOS release candidate in the lab and publish it to the lab registry. Stops at the first failed step.
 #
-#   lab/release-build.sh [--skip-tests] [--skip-nvidia]
+#   lab/release-build.sh [--skip-tests] [--skip-nvidia] [--tests-only]
 #
 # The version comes from src/tgos/__init__.py; image/Containerfile must name the same one.
-#   1. unit tests
+#   1. unit tests; one that skips itself for a reason that is not in tests/allowed-skips.txt stops the build (--tests-only: nothing else)
 #   2. freeze the code under $LAB_ROOT/snap/release-<version> and restart the lab verifier (port 8080, same key) from it,
 #      so that the verifier used for the release tests is exactly this version's code
 #   3. desktop image localhost/tgos:<version> with a --no-cache rebuild that must be bit-identical, and the NVIDIA-open
@@ -19,11 +19,12 @@
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 need podman skopeo curl python3 rsync
 
-TESTS=1; NVIDIA=1
+TESTS=1; NVIDIA=1; TESTS_ONLY=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --skip-tests) TESTS=0; shift ;;
     --skip-nvidia) NVIDIA=0; shift ;;
+    --tests-only) TESTS_ONLY=1; shift ;;
     -h|--help) sed -n '2,18p' "$0"; exit 0 ;;
     *) die "unknown option $1" ;;
   esac
@@ -39,7 +40,7 @@ grep -qx "ARG TGOS_VERSION=$VER" "$REPO/image/Containerfile" \
 EV="$REPO/evidence/M4/$VER"
 mkdir -p "$EV"
 # release.txt is written at the end: a build that stops at a step must not leave the record of an earlier build that finished (fifth review, HARN-8)
-rm -f "$EV/release.txt"
+(( TESTS_ONLY )) || rm -f "$EV/release.txt"
 curl -fs "http://$REG/v2/" >/dev/null || die "the lab registry is not running (lab/image-update-test.sh registry)"
 quiet() { grep -v "INFO Not using native diff" || true; }
 
@@ -47,9 +48,11 @@ log "TGOS $VER: release build"
 if (( TESTS )); then
   log "unit tests"
   ( cd "$REPO" && PYTHONPATH=src python3 -m pytest -q -rfEs -p no:cacheprovider tests/ bench/tests/ ) >"$EV/unit-tests.txt" 2>&1 \
-    || { tail -30 "$EV/unit-tests.txt"; die "unit tests failed ($EV/unit-tests.txt)"; }
+    || { grep -aE '^(FAILED|ERROR) ' "$EV/unit-tests.txt" | cut -c1-300 | head -60 || true; tail -1 "$EV/unit-tests.txt"; die "unit tests failed ($EV/unit-tests.txt)"; }
   tail -1 "$EV/unit-tests.txt"
+  python3 -I "$REPO/tools/skips.py" "$EV/unit-tests.txt" || die "unit tests were left out ($EV/unit-tests.txt)"
 fi
+(( ! TESTS_ONLY )) || exit 0
 
 SNAPDIR="$LAB_ROOT/snap/release-$VER"
 log "freezing the code in $SNAPDIR and restarting the lab verifier from it"
