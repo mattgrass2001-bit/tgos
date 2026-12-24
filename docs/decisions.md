@@ -9126,7 +9126,7 @@ does (2026-12-22)**
 
 **A developer build has the number of the version it leads up to and is called its pre-release (2026-12-24)**
 
-- **Status:** accepted, from the first developer build with the number 0.9.0. The names are shown by unit tests (UNIT); the way from 0.1.10 to such a build and back is E-845.
+- **Status:** accepted, from the first developer build with the number 0.9.0. The names, and the way from 0.1.10 to such a build and back, are shown in two lab VMs (VIRTUAL, E-845).
 - **Context:** the developer branch `dev` is where software goes before its tests are done, and `main` gets it when they are. The developer builds kept the number of the last release until the next release was prepared, so a build with nearly all of 0.9 called
   itself 0.1.10 on the page Updates and in the terminal's greeting, and the boot menu gave no number at all. Somebody who tries it could not tell it from the tested 0.1.10 there.
 - **Decision:**
@@ -9135,18 +9135,19 @@ does (2026-12-22)**
      The tested version has the same number without the word; its line in the boot menu stays `TGOS (Bazzite-based)`, without a number. One place does not say it: the dashboard's box "About" has the number alone. The desktop's "About this System", `fastfetch` and System Updater say it since [D-420](#d-420).
   3. A pre-release gets no page among the project's releases on GitHub. From 0.9 on installed PCs read that page and would tell their owners of an update that does not come ([D-396](#d-396)).
   4. The development PC follows the developer builds, so that they are used while the tests still run. `tools/load-dev-build.py` loads its first one: that PC has added packages, which `bootc switch` would drop, and `rpm-ostree rebase` does not bring a version's kernel parameters (KI-08), so the program adds them. It pins the last tested version first, which therefore
-     stays in the boot menu however many builds follow. For the first build of a new version a VM goes the
+     stays in the boot menu however many builds follow. Until everything is checked the build is loaded locked (`--lock-finalization`), so that a shutdown or a closed window in the middle, which does not stop rpm-ostree's service, cannot leave a build that lacks its parameters as the next start. For the first build of a new version a VM goes the
      whole way first: from the last tested version to the build, a start that passes its checks, and back (`lab/github-dev-test.sh`). The builds after it come by the daily update, untested.
 - **What a pre-release does not change:** it is no release. The release run, the page of [criteria](release-criteria-0.9.md) and [D-140](#d-140)'s start of the published version on the development PC come before `stable` moves, as before.
 - **The change of the signing keys ([D-360](#d-360)):** from the first developer build that ships new keys until its version is `stable`, `ujust tgos-updates` cannot load the last tested version there, because that one is not signed with the new keys. The pinned version has its own keys, and the ways back below do not load it again.
-- **The way back on the development PC:** while a build runs, `python3 -I tools/load-dev-build.py --back`: the pinned version starts next, with its packages, and nothing is loaded. When a build does not start, the pinned version's line in the boot menu, and there **at once** `ujust tgos-updates hold`,
-  because that PC follows the version's own address (D-140); a PC that follows `stable` uses `ujust tgos-updates`. Until then the daily update still follows the first entry of the boot menu, the developer builds, and loads a newer one with the settings of the older version that runs. If it
-  has done so before the command, the command offers `bootc switch`, which drops added packages: answer no, and use `--back` there too.
+- **The way back on the development PC:** while a build runs, `python3 -I tools/load-dev-build.py --back`: the pinned version starts next, with its packages, and nothing is loaded. When a build does not start, the pinned version's line in the boot menu, and there `ujust tgos-updates hold` if that version follows its own address
+  (`tgos:0.1.10`, as after D-140's step 2), or `ujust tgos-updates` if it follows `stable`; the other of the two would offer `bootc switch`. The load program names the right one at its end. A version that follows its own address gets no newer one: `sudo rpm-ostree rebase` to `:stable` (D-140) ends that. **At once**, because until that command has run the daily update still follows the first entry of the boot menu, the developer builds, and loads a newer one with the settings of the older version that runs. If it
+  has done so before the command, the command offers `bootc switch`, which drops added packages: answer no, and use `--back` there too. The same question comes when the build did not start at all: 0.1.10 has made itself the first entry by then ([D-158](#d-158)), and nothing is left to do, so the answer is
+  no there, too (read in 0.1.10's recipe and run with played boot menus, UNIT).
 - **Rejected:** (1) A number of its own, such as `0.9.0-pre.1`: the programs that compare versions, the lists of boot files and the lab read three numbers, and GitHub's build of the tag has to give the image that was tested. (2) A third address between `dev` and `stable` for builds that passed a
   short test: another place to publish and to keep apart, for one PC. (3) To hold the development PC on single builds that were tried in a VM: it would see each change a day or more later, and trying things early is what the builds are for.
 - **Consequences:** `ujust tgos-updates back` and the button on the page Updates choose between two version numbers, so they do not go from a pre-release to the tested version, which follows another address, nor from one build to the other. There the boot menu and `ujust tgos-updates` are the way back
   ([guide](install-and-recovery.md#6-updates)).
-- **Evidence:** E-845, `tests/test_pre_release.py`, `tests/test_load_dev_build.py`, a second review of the way back.
+- **Evidence:** E-845, `tests/test_pre_release.py`, `tests/test_load_dev_build.py`, three reviews of the load program, the last of which stopped it about 1,200 times at every step of a played PC, and the [record](../evidence/developer-builds/README.md) of the VMs.
 
 ### D-440
 
