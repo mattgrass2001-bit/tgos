@@ -16,7 +16,7 @@ MouseArea {
     readonly property bool upright: Plasmoid.formFactor === PlasmaCore.Types.Vertical
     readonly property bool free: Plasmoid.formFactor !== PlasmaCore.Types.Vertical && Plasmoid.formFactor !== PlasmaCore.Types.Horizontal
     readonly property int thick: upright ? width : height
-    readonly property int length: (upright ? parts.implicitHeight : parts.implicitWidth) + 20
+    readonly property int length: (upright ? parts.implicitHeight : parts.implicitWidth) + 24                  // 10 beside the letters, and 2 to the next button
     readonly property bool beside: !upright && !free && (chosen.dateDisplayFormat === 1 || chosen.dateDisplayFormat === 0 && height < 2.6 * letters.height)
 
     // What the look itself wrote is no choice of a person's: such a clock follows the system's letters
@@ -44,7 +44,7 @@ MouseArea {
     activeFocusOnTab: true
     acceptedButtons: Qt.LeftButton | (Zones.ApplicationIntegration.calendarInstalled ? Qt.MiddleButton : 0)
     Accessible.role: Accessible.Button
-    Accessible.name: clock.toolTipSubText + ", " + clock.toolTipMainText
+    Accessible.name: clock.time(clock.clock.dateTime, chosen.showSeconds > 0) + ", " + clock.toolTipMainText
     Accessible.description: [Store.unread > 0 ? i18ndp("plasma_applet_org.kde.plasma.notifications", "%1 unread notification", "%1 unread notifications", Store.unread) : "",
                              Store.away > 0 ? i18ndp("plasma_applet_org.kde.plasma.notifications", "%1 running job (%2%)", "%1 running jobs (%2%)", Store.away, Store.percent) : ""].filter(t => t).join(", ")
     Accessible.onPressAction: clock.expanded = !clock.expanded
@@ -85,8 +85,8 @@ MouseArea {
 
     Press {
         anchors.centerIn: parent
-        width: button.upright ? button.thick - 8 : parent.width - 2
-        height: button.upright ? parent.height - 2 : button.thick - 8
+        width: button.upright ? button.thick - 8 : parent.width - 4
+        height: button.upright ? parent.height - 4 : button.thick - 8
         radius: 12
         hovered: button.containsMouse
         pressed: button.pressed
@@ -101,9 +101,9 @@ MouseArea {
         rows: button.upright ? -1 : 1
         columns: button.upright ? 1 : -1
         rowSpacing: 4
-        columnSpacing: 10
-        scale: button.pressed ? 0.96 : 1
-        Behavior on scale { NumberAnimation { duration: button.pressed ? Kirigami.Units.shortDuration / 2 : Kirigami.Units.longDuration; easing.type: button.pressed ? Easing.OutQuad : Easing.OutBack } }
+        columnSpacing: 8
+        scale: button.pressed ? 0.92 : 1
+        Behavior on scale { NumberAnimation { duration: button.pressed ? Kirigami.Units.shortDuration / 2 : Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
 
         Kirigami.Icon {
             readonly property int size: button.thick >= 40 ? 22 : 16

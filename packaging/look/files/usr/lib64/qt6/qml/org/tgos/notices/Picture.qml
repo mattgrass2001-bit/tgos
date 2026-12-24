@@ -9,7 +9,8 @@ Round {
 
     implicitWidth: 32
     implicitHeight: 32
-    radius: Math.min(width, height) >= 32 ? 8 : 4
+    readonly property bool large: Math.min(width, height) >= 32
+    radius: large ? 8 : 4
 
     Kirigami.Icon {
         id: sign

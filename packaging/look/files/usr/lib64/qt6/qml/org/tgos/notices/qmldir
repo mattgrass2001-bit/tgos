@@ -1,8 +1,6 @@
 module org.tgos.notices
-Act 1.0 Act.qml
 Answers 1.0 Answers.qml
 Card 1.0 Card.qml
-Field 1.0 Field.qml
 List 1.0 List.qml
 Picture 1.0 Picture.qml
 Round 1.0 Round.qml

@@ -42,7 +42,7 @@ FocusScope {
         Title {
             anchors { left: parent.left; leftMargin: 10; right: clear.left; verticalCenter: parent.verticalCenter }
             text: board.any ? i18nd("plasma_applet_org.kde.plasma.notifications", "Notifications") : i18nd("plasma_applet_org.kde.plasma.notifications", "No unread notifications")
-            font.weight: board.any ? Font.DemiBold : Font.Normal
+            font: board.any ? Fonts.title : Kirigami.Theme.defaultFont
             color: board.any ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
             horizontalAlignment: Text.AlignLeft
         }
@@ -71,7 +71,7 @@ FocusScope {
         remove: Transition { NumberAnimation { property: "opacity"; to: 0; duration: Kirigami.Units.longDuration / 2; easing.type: Easing.OutCubic } }
         displaced: Transition {
             NumberAnimation { property: "y"; duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic }
-            NumberAnimation { property: "opacity"; to: 1; duration: Kirigami.Units.longDuration }
+            NumberAnimation { property: "opacity"; to: 1; duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic }
         }
 
         delegate: FocusScope {
@@ -98,7 +98,7 @@ FocusScope {
                     text: line.group ? line.model.applicationName ?? "" : ""
                     textFormat: Text.PlainText
                     color: Kirigami.Theme.disabledTextColor
-                    font: Kirigami.Theme.smallFont
+                    font: Fonts.small
                     elide: Text.ElideRight
                     horizontalAlignment: Text.AlignLeft
                     renderType: Text.NativeRendering

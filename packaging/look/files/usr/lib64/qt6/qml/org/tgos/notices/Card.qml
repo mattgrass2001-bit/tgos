@@ -200,7 +200,7 @@ FocusScope {
                             text: [card.from, card.listed ? card.age() : ""].filter(t => t).join(" · ")
                             textFormat: Text.PlainText
                             color: Kirigami.Theme.disabledTextColor
-                            font: Kirigami.Theme.smallFont
+                            font: Fonts.small
                             wrapMode: Text.Wrap
                             horizontalAlignment: Text.AlignLeft
                             renderType: Text.NativeRendering
@@ -239,7 +239,7 @@ FocusScope {
                             text: card.job ? card.amount() : ""
                             textFormat: Text.PlainText
                             color: Kirigami.Theme.disabledTextColor
-                            font: Kirigami.Theme.smallFont
+                            font: Fonts.small
                             wrapMode: Text.Wrap
                             horizontalAlignment: Text.AlignLeft
                             renderType: Text.NativeRendering

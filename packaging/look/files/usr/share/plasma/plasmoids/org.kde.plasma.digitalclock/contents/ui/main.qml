@@ -37,13 +37,34 @@ PlasmoidItem {
         return seconds ? form.replace(/(m+)/, "$1" + (form.includes(".") && !form.includes(":") ? "." : ":") + "ss") : form;
     }
     function time(date: date, seconds: bool): string { return Qt.locale().toString(date, form(seconds)) }
+    // another place, and its time with the day when it is not the same one there
+    function city(zone: var): string { return Zones.TimeZonesI18n.i18nCity(String(zone.timeZone)) || zone.timeZoneCode }
+    function there(zone: var): string {
+        const then = zone.dateTime;
+        return time(then, false) + (then.getDate() !== here.dateTime.getDate() ? " " + Qt.locale(Qt.locale().uiLanguages[0]).dayName(then.getDay(), Locale.ShortFormat) : "");
+    }
     function day(date: date): string {
         return chosen.dateFormat === "custom" ? Qt.locale().toString(date, chosen.customDateFormat) : chosen.dateFormat === "isoDate" ? Qt.formatDate(date, Qt.ISODate)
              : date.toLocaleDateString(Qt.locale(), chosen.dateFormat === "longDate" ? Locale.LongFormat : Locale.ShortFormat);
     }
 
     toolTipMainText: clock.dateTime.toLocaleDateString(Qt.locale(), Locale.LongFormat)
-    toolTipSubText: time(clock.dateTime, chosen.showSeconds > 0)
+    // the bar has the time already. Seconds stand here for somebody who asked for them, and other places when somebody added some
+    toolTipSubText: [chosen.showSeconds === 1 ? time(clock.dateTime, true) : "", ...elsewhere].filter(t => t).join("\n")
+    property var elsewhere: []
+    Instantiator {
+        id: others
+        model: root.places.filter(z => z !== root.chosen.lastSelectedTimezone)
+        delegate: Zone {
+            required property string modelData
+            readonly property string said: root.city(this) + "  " + root.there(this)
+            timeZone: modelData
+            onSaidChanged: tell.restart()
+        }
+        onObjectAdded: tell.restart()
+        onObjectRemoved: tell.restart()
+    }
+    Timer { id: tell; interval: 0; onTriggered: root.elsewhere = Array.from({ length: others.count }, (_, i) => others.objectAt(i)?.said ?? "") }
     preferredRepresentation: compactRepresentation
     hideOnWindowDeactivate: !chosen.pin
     Plasmoid.backgroundHints: PlasmaCore.Types.ShadowBackground | PlasmaCore.Types.ConfigurableBackground

@@ -2,6 +2,7 @@
 import QtQuick
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import org.tgos.look
 
 ColumnLayout {
     id: answers
@@ -14,6 +15,8 @@ ColumnLayout {
     readonly property bool any: moving || offers || owner.answering
     spacing: 12
 
+    component Act: Push { framed: !filled }
+
     function send(): void { if (reply.text.trim() !== "") { owner.model.reply(owner.at, reply.text, owner.after) } }
 
     // how far a job has come
@@ -21,7 +24,7 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: answers.moving
         implicitHeight: 4
-        radius: 2
+        radius: height / 2
         color: Qt.alpha(Kirigami.Theme.textColor, 0.2)
         Accessible.role: Accessible.ProgressBar
         Accessible.name: (answers.owner.note.percentage ?? 0) + "%"
@@ -29,15 +32,17 @@ ColumnLayout {
             x: answers.owner.mirrored ? parent.width - width : 0
             width: Math.max(4, parent.width * Math.min(100, answers.owner.note.percentage ?? 0) / 100)
             height: 4
-            radius: 2
+            radius: height / 2
             color: answers.owner.paused ? Kirigami.Theme.disabledTextColor : Kirigami.Theme.highlightColor
             Behavior on width { NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
         }
     }
 
+    // the one that matters stands at the far right, as in every question, and the first one that a program names is that one
     Flow {
         Layout.fillWidth: true
-        spacing: 6
+        spacing: 8
+        layoutDirection: Qt.RightToLeft
         visible: answers.offers
 
         Act {
@@ -81,7 +86,7 @@ ColumnLayout {
 
     RowLayout {
         Layout.fillWidth: true
-        spacing: 6
+        spacing: 8
         visible: answers.owner.answering
         Field {
             id: reply

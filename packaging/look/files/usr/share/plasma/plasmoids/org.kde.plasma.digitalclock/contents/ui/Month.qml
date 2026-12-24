@@ -86,7 +86,7 @@ FocusScope {
               : board.level === 1 ? String(board.seen.getFullYear()) : years.first + " – " + (years.first + 11)
         contentItem: Item {
             implicitWidth: title.implicitWidth
-            Title { id: title; anchors.centerIn: parent; text: name.text; scale: name.down ? 0.94 : 1; Behavior on scale { NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic } } }
+            Title { id: title; anchors.centerIn: parent; text: name.text; scale: name.down ? 0.92 : 1; Behavior on scale { NumberAnimation { duration: name.down ? Kirigami.Units.shortDuration / 2 : Kirigami.Units.longDuration; easing.type: Easing.OutCubic } } }
         }
         implicitWidth: title.implicitWidth + 20
         enabled: board.level < 2
@@ -126,7 +126,7 @@ FocusScope {
 
         component Small: Text {
             color: Kirigami.Theme.disabledTextColor
-            font: Kirigami.Theme.smallFont
+            font: Fonts.small
             textFormat: Text.PlainText
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
@@ -209,7 +209,7 @@ FocusScope {
                                 text: one.model.dayLabel || one.model.dayNumber
                                 textFormat: Text.PlainText
                                 color: one.now ? Kirigami.Theme.highlightedTextColor : one.model.isCurrent ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
-                                font { family: Kirigami.Theme.defaultFont.family; pointSize: Kirigami.Theme.defaultFont.pointSize; weight: one.now ? Font.DemiBold : Font.Normal }
+                                font: one.now ? Fonts.title : Kirigami.Theme.defaultFont
                                 horizontalAlignment: Text.AlignHCenter
                                 renderType: Text.NativeRendering
                             }
@@ -226,7 +226,7 @@ FocusScope {
                             y: under.visible ? 5 : parent.height - 8
                             width: 4
                             height: 4
-                            radius: 2
+                            radius: height / 2
                             visible: board.events && (one.model.containsMajorEventItems || one.model.containsMinorEventItems) === true
                             color: one.now ? Kirigami.Theme.highlightedTextColor : one.model.eventColor || Kirigami.Theme.highlightColor
                         }
@@ -267,7 +267,7 @@ FocusScope {
                         text: field.text
                         textFormat: Text.PlainText
                         color: field.now ? Kirigami.Theme.linkColor : Kirigami.Theme.textColor
-                        font { family: Kirigami.Theme.defaultFont.family; pointSize: Kirigami.Theme.defaultFont.pointSize; weight: field.now ? Font.DemiBold : Font.Normal }
+                        font: field.now ? Fonts.title : Kirigami.Theme.defaultFont
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                         fontSizeMode: Text.HorizontalFit

@@ -4,7 +4,6 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
-import org.kde.plasma.private.digitalclock as Zones
 import org.tgos.look
 import org.tgos.notices as Kept
 
@@ -128,7 +127,7 @@ FocusScope {
                                 wrapMode: Text.Wrap
                                 color: Kirigami.Theme.disabledTextColor
                                 linkColor: Kirigami.Theme.linkColor
-                                font: Kirigami.Theme.smallFont
+                                font: Fonts.small
                                 renderType: Text.NativeRendering
                                 onLinkActivated: link => Qt.openUrlExternally(link)
                             }
@@ -153,10 +152,9 @@ FocusScope {
                         Layout.leftMargin: 10
                         Layout.rightMargin: 10
                         spacing: 10
-                        Text { Layout.fillWidth: true; text: Zones.TimeZonesI18n.i18nCity(String(place.where.timeZone)) || place.where.timeZoneCode; textFormat: Text.PlainText; elide: Text.ElideRight; color: Kirigami.Theme.textColor; font: Kirigami.Theme.defaultFont; renderType: Text.NativeRendering }
+                        Text { Layout.fillWidth: true; text: board.clock.city(place.where); textFormat: Text.PlainText; elide: Text.ElideRight; color: Kirigami.Theme.textColor; font: Kirigami.Theme.defaultFont; renderType: Text.NativeRendering }
                         Text {
-                            readonly property var then: place.where.dateTime
-                            text: board.clock.time(then, false) + (then.getDate() !== board.clock.here.dateTime.getDate() ? " " + month.names.dayName(then.getDay(), Locale.ShortFormat) : "")
+                            text: board.clock.there(place.where)
                             textFormat: Text.PlainText
                             color: Kirigami.Theme.disabledTextColor
                             font: Kirigami.Theme.defaultFont

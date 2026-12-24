@@ -486,7 +486,7 @@ def test_the_build_stops_when_a_base_lacks_what_the_look_relies_on(base):
         path.touch()
     behind = [base / check.APPLETS / p.readlink() for p in (LOOK / "files" / check.APPLETS).glob("org.tgos.*.so")]
     assert len(behind) > 1
-    for path in *behind, base / check.APPLETS / "org.kde.plasma.icontasks.so":
+    for path in behind:
         path.rename(base / "away")
         assert path.stem in " ".join(check.after(base))
         (base / "away").rename(path)

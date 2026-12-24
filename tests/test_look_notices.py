@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+import test_look
 from test_look import LOOK, SHARE, check, contrast, program, without_words
 
 FILES = LOOK / "files"
@@ -99,13 +100,13 @@ def test_no_words_of_a_notice_are_cut_off():
     card = text("Card.qml")
     assert "maximumLineCount" not in card and re.findall(r"elide: (\S+)", card) == ["Text.ElideNone"]
     assert len(re.findall(r"wrapMode: Text\.Wrap\b", card)) >= 4 and "Bar { view: view; opacity: wanted ? 1 : 0 }" in card
-    act = text("Act.qml")
-    assert "wrapMode: Text.Wrap" in act and "elide" not in act, "the words of a button come from other programs"
+    push = (LOOK / "files/usr/lib64/qt6/qml/org/tgos/look/Push.qml").read_text()
+    assert "wrapMode: Text.Wrap" in push and "elide" not in push, "the words of a button come from other programs"
 
 
 def test_text_of_other_programs_is_no_markup_where_none_is_meant():
     """A title or a name such as "<b>" stands there as it was written. Only the words of a notice have markup, as the standard says, and only the small kind."""
-    for name in "Card.qml", "List.qml", "Act.qml", "Field.qml":
+    for name in "Card.qml", "List.qml":
         blocks = re.findall(r"(?s)\bText \{.*?\n\s*\}", text(name))
         assert all("textFormat: Text." in block for block in blocks), name
         assert "RichText" not in text(name) and "AutoText" not in text(name), name
@@ -165,7 +166,7 @@ def test_every_language_has_every_word():
     words = (NOTICES / "words.js").read_text()
     keys = re.findall(r'"(\w+)"', words.split("const KEYS")[1].split("]")[0])
     lists = re.findall(r"^    (\w+): (\[.*\]),$", words, re.M)
-    menu = re.findall(r"^    (\w+): \[", (SHARE / "plasma/plasmoids/org.kde.plasma.kickoff/contents/ui/words.js").read_text(), re.M)
+    menu = re.findall(r"^    (\w+): \[", (SHARE / "plasma/plasmoids/org.kde.plasma.kickoff/contents/ui/words.js").read_text().split("const KEYS")[0], re.M)
     assert sorted(name for name, _ in lists) == sorted(menu), "the languages of the start menu"
     assert all(len(json.loads(said)) == len(keys) and all(json.loads(said)) for _, said in lists)
     assert [k for k in keys if not re.search(rf"\bwords\.{k}\b", "".join(f.read_text() for f in QMLS))] == [], "a word that nobody shows"
@@ -206,3 +207,25 @@ def test_a_flood_of_notices_has_a_limit():
     fine = [{"count": n, "cpu": 20 * n, "wait": 90} for n in (1, 1, 10, 100)]
     assert judge(fine, 250, 50) == [] and judge([{"count": 1, "cpu": 900, "wait": 900}, *fine], 250, 50) == [], "the first one reads the files"
     assert len(judge([*fine, {"count": 30, "cpu": 20 * 30, "wait": 400}], 250, 50)) == 1 and len(judge([*fine, {"count": 30, "cpu": 60 * 30, "wait": 90}], 250, 50)) == 1
+
+
+@pytest.mark.parametrize("file", QMLS, ids=lambda f: f"{f.parts[-4][-12:]}-{f.stem}")
+def test_a_file_keeps_to_the_measures_of_every_other_screen(file, monkeypatch):
+    if file.name == "Button.qml":                # the letters of the clock are a person's choice
+        monkeypatch.setattr(test_look, "MEASURES", {name: said for name, said in test_look.MEASURES.items() if name not in ("weight", "pointSize")})
+    test_look.test_a_file_keeps_to_the_measures_that_all_screens_share(file)
+
+
+def test_the_button_that_matters_stands_at_the_far_right():
+    """The first one that a program names is its main one, and every question of the system has that one at the right."""
+    flow = re.search(r"\n    Flow \{.*?\n    \}\n", text("Answers.qml"), re.S)[0]
+    assert "layoutDirection: Qt.RightToLeft" in flow
+    assert flow.index("suspendJob") < flow.index("killJob"), "Cancel is at the left"
+
+
+def test_beside_the_pointer_stands_the_date_and_only_what_somebody_asked_for():
+    main = (CLOCK / "contents/ui/main.qml").read_text()
+    assert "toolTipMainText: clock.dateTime.toLocaleDateString(Qt.locale(), Locale.LongFormat)" in main
+    assert re.search(r"toolTipSubText: \[chosen\.showSeconds === 1 \? time\(clock\.dateTime, true\) : \"\", \.\.\.elsewhere\]", main)
+    assert re.search(r'name="showSeconds".*?<default>0</default>', (CLOCK / "contents/config/main.xml").read_text(), re.S)
+    assert "z => z !== root.chosen.lastSelectedTimezone" in main, "the bar has that time already"
