@@ -108,7 +108,7 @@ def test_a_link_is_not_written_through(tmp_path, name):
 
 
 def test_the_image_lists_the_files_that_were_changed(tmp_path):
-    """The licences of these files ask for it (GPL-3.0 section 5, Apache-2.0 section 4)."""
+    """The licenses of these files ask for it (GPL-3.0 section 5, Apache-2.0 section 4)."""
     before = {p: p.read_bytes() for p in base(tmp_path).rglob("*") if p.is_file()}
     own.edit(tmp_path)
     changed = {f"/{p.relative_to(tmp_path)}" for p, data in before.items() if p.exists() and p.read_bytes() != data}

@@ -17,7 +17,7 @@ before it was touched. `image/build/own-name.py` now does the changes in each bu
 
 ## Changed
 
-109 texts in the desktop image and 111 in the NVIDIA one. The image lists the changed files in `/usr/share/doc/tgos/changed-files.txt`, as their licences ask.
+109 texts in the desktop image and 111 in the NVIDIA one. The image lists the changed files in `/usr/share/doc/tgos/changed-files.txt`, as their licenses ask.
 
 | Where | Up to 0.1.10 | Now |
 |---|---|---|
@@ -47,7 +47,7 @@ A tip said that the system "deduplicates files across your entire drive". Neithe
 |---|---|
 | "Built on Bazzite" on both pages about the system and in the greeting, the list of its makers, their copyright | The credit |
 | The offline handbook, the menu entry Documentation that opens it, and every link to docs.bazzite.gg | It is their work, and it is about their parts |
-| Licences, copyright notices, package descriptions, the maker's name in the password window ("Vendor: Bazzite") | Theirs, and true |
+| Licenses, copyright notices, package descriptions, the maker's name in the password window ("Vendor: Bazzite") | Theirs, and true |
 | "Bazzite's own tool" for the readiness check of Easy Anti-Cheat games; "Epic's guide for Bazzite"; whose key signs a driver | Without the name the sentence would claim the work, or name a page that does not exist |
 | "Bazzite Buddy" (a plugin), "Bazzite Breeze" (a theme), "with added Bazzite tweaks" (power profiles) | Names of their works |
 | Names of files, packages, services, `ujust` recipes and folders | Programs and guides go by them. They are not sentences |
@@ -72,10 +72,11 @@ Logos, wallpapers and icons are not part of this: they belong to TGOS's new look
 ## What was run
 
 - `own-name.py` on the unpacked desktop image: "109 texts changed, 0 not found, 0 place(s) left without a reason". On Bazzite's NVIDIA image without TGOS's own changes: "111 texts changed, 0 not found, 2 place(s) left without a reason"; the two are tips about going back, which TGOS replaces earlier in a real build.
+- In GitHub's trial builds of both whole images (2026-12-24, commit `90548f20`): "109 texts changed" in the desktop image and "111 texts changed" in the NVIDIA one, each with "0 not found, 0 place(s) left without a reason".
 - KDE's About this System, Setup Portal and System Updater were opened from the changed files. System Updater got its news from a test server on the same computer: a feed in the form of GitHub's, made from the real release notes. GitHub's own feed could not be reached from there **[UNTESTED]**.
 - In a terminal: the greeting, `fastfetch`, `sysin`, `ujust --list`, `brh rollback`; and the name of the search in KDE's list (`krunner --list`).
 - The command inside `ujust changelogs`, against GitHub: it gave the notes of 0.1.10.
-- The unit tests, and GitHub's trial build of both images.
+- The unit tests.
 
 A second review of the change found 22 points, some of them twice, and most were repaired: `ujust changelogs` showed only "null", because GitHub's address for the newest version leaves out pre-releases, which TGOS's versions are; the two announcements above were no longer true under TGOS's name; the button about the
 previous version promised what it does not do; the changed files did not say that they were changed; the build's notes could not be read on GitHub; and one recipe with the old name was overlooked. What was left on purpose stands below.

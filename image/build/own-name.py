@@ -29,7 +29,7 @@ FCITX = f"{NEWS}/fcitx5-flatpak.msg.json"
 GONE = f"{NEWS}/sunshine-brew.msg.json"                          # a notice that Sunshine will soon leave the image: no version of TGOS ever had it
 CHANGED = "usr/share/doc/tgos/changed-files.txt"
 NOTICE = ("The TGOS Authors changed texts in these files of Bazzite, Universal Blue and others, from 2026-12-24 on (image/build/own-name.py in\n"
-          f"{PROJECT}). Each file keeps its own licence.\n\n")
+          f"{PROJECT}). Each file keeps its own license.\n\n")
 
 
 def action(name: str, title: str, about: str, script: str) -> str:
@@ -63,7 +63,7 @@ EDITS = [
     (MENU, "Keywords=bazzite;setup;configuration;\n", "Keywords=bazzite;portal;setup;configuration;\n"),
     (AUTOSTART, "Name=Bazzite Portal\nName[pl]=Bazzite Portal\nComment=Helps you setup Bazzite\nComment[pl]=Pomaga skonfigurować system Bazzite\n",
      f"Name={APP}\nName[pl]=Portal konfiguracji\nComment=Helps you set up TGOS\nComment[pl]=Pomaga skonfigurować system TGOS\n"),
-    # Its licence, the GPL, asks for this line in a changed file. The files that cannot hold one are named in CHANGED
+    # Its license, the GPL, asks for this line in a changed file. The files that cannot hold one are named in CHANGED
     (PORTAL_PROGRAM, '#!/usr/bin/python3\n"""\nYafti GTK - ', '#!/usr/bin/python3\n# Changed by The TGOS Authors on 2026-12-24: the name that this program shows. The original: '
      'https://github.com/ublue-os/yafti-gtk, GPL-3.0-only.\n"""\nYafti GTK - '),
     (PORTAL_PROGRAM, "APP_TITLE = 'Bazzite Portal'\n", f"APP_TITLE = '{APP}'\n"),
