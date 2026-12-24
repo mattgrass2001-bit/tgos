@@ -1328,6 +1328,17 @@ def test_a_saved_report_on_the_page_problems_is_in_plain_words_in_the_simple_vie
     assert problems_text(s).count(REMEDIATION["iommu_fw"]) == 2 and problems_text(s).count(odd) == 2
 
 
+def test_a_command_in_the_steps_of_a_report_is_marked(screen, home):
+    """Without that, `` `ujust enroll-secure-boot-key` `` stood on the page with its marks. A log that is quoted under Details stays as it was written."""
+    from tgos import problems
+    said = "In Konsole, run `ujust something`. See https://aka.ms/myrecoverykey"
+    problems.save(problems.Problem("game_quit", problems.make_id("game/x", 1797397424), problems.utc(1797397424), "X closed", "In short.",
+                                   [problems.Section("What you can do", [said]), problems.Section("Details", [said])]), problems.user_dir(home, {}))
+    s = screen("--page", "problems")
+    lines = [a[0] for w in labels(s.win.page_content["problems"]) for n, a in w.calls if n == "set_markup" and "ujust something" in a[0]]
+    assert sorted(lines) == sorted([said, said.replace("`ujust something`", "<tt>ujust something</tt>")])
+
+
 def test_a_command_in_a_text_is_marked_and_the_rest_is_plain_text(app):
     assert app.marked("run `a --b=<c>` & `x`, not `\n`") == "run <tt>a --b=&lt;c&gt;</tt> &amp; <tt>x</tt>, not `\n`"
     for there in ("https://aka.ms/myrecoverykey", f"{app.simple.GUIDE}#73-removing", f"{app.upd.PROJECT}/issues"):                              # a link ends before the sentence does

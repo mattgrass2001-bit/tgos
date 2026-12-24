@@ -392,10 +392,6 @@ def _report(s: Stop, title: str, summary: str, what: list[str], todo: list[str],
                    [Section(x.heading, [clean(line, problems.MAX_LINE) for line in x.lines]) for x in sections], str(uuid.UUID(boot)) if boot else "")
 
 
-def recorded(s: Stop) -> str:
-    return f"{'error' if s.only_error else 'stop'} of the graphics card"
-
-
 def in_the_game(s: Stop, name: str) -> Problem:
     """The card stopped while a game ran, and the game has not ended. `name`: empty where nothing says that it was this game's picture."""
     when, game = f"at {clock(s.at)}" + (f", while {name} was running" if name else ""), name or "the game"

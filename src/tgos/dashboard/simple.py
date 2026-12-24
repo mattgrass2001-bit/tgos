@@ -633,13 +633,11 @@ def old_words(m: DashboardModel) -> str:
 
 
 def checked_text(s: SourceView, now: float) -> str:
-    """The small line that says how old the result is at `now`. None where the clock was set back since: the page says that there's no telling (old_words)."""
-    if s.kind == "none":
+    """The small line that says how old the result is at `now`. None where nobody can know (no time in it, or the clock was set back since): the page's old_words say that."""
+    if s.kind == "none" or s.kind not in ("file", "testing") and s.generated_at is None:
         return ""
     if s.kind in ("file", "testing"):
         return "These results come from a file, not from this PC."
-    if s.generated_at is None:
-        return "There's no telling when this was measured."
     age = now - s.generated_at
     return f"Last checked {fmt_age(age)} ago." if age >= 0 else ""
 
@@ -649,8 +647,8 @@ def counted(n: int, one: str, many: str) -> str:
 
 
 def help_for(said: str) -> list[tuple[str, str]]:
-    """How to do what a page asks for with these words, in the order of the steps."""
-    return [h for h, there in ((KONSOLE_HELP, "Konsole" in said), (BLUE_HELP, "enroll-secure-boot-key" in said), (BLUE_CHECKS, "--enable-validation" in said), (BIOS_HELP, "BIOS settings" in said),
+    """How to do what a page asks for with these words, in the order of the steps. A report says itself how to get to the BIOS settings."""
+    return [h for h, there in ((KONSOLE_HELP, "Konsole" in said), (BLUE_HELP, "enroll-secure-boot-key" in said), (BLUE_CHECKS, "--enable-validation" in said), (BIOS_HELP, "BIOS settings" in said and "keep tapping Del or F2" not in said),
                                (REPORT_HELP, "eport it to TGOS" in said)) if there]
 
 

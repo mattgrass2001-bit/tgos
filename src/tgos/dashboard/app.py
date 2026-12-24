@@ -48,6 +48,7 @@ NARROW = {True: "max-width: 1080sp", False: "max-width: 880sp"}          # Advan
 SMALLEST = {True: 650, False: 480}
 UPDATES_AGAIN = 15               # seconds between two looks at a running update, while the Updates page is on the screen
 FULL = 10_000_000                # bytes: with less room than this on the disk, a report may not be saved
+STEPS = "What you can do"        # the heading of the steps in a report, and ...
 DETAILS = "Details"              # the heading of a report's technical part (tgos.whygame, tgos.graphics, tgos-crash-report)
 LIBRARY_NOTE = re.compile(r"Your game libraries |Only Steam's games are shown")           # how a note of sources.read_library_in_time begins
 
@@ -185,9 +186,14 @@ def info_card(title: str, status: str, text: str, lines: list[str], notes: list[
 LINKS = re.compile(rf"(?:{re.escape('https://aka.ms/myrecoverykey')}|{re.escape(upd.PROJECT)}/issues|{re.escape(simple.GUIDE)}(?:#[a-z0-9-]*[a-z0-9])?)(?![A-Za-z0-9/_#?&%-])")
 
 
+def with_commands(text: str) -> str:
+    """Markup in which `a command` stands in the letters of a terminal, and everything else as plain text."""
+    return re.sub(r"`([^`\n]+)`", r"<tt>\1</tt>", GLib.markup_escape_text(text))
+
+
 def marked(text: str) -> str:
-    """Markup for one of simple.py's texts: `a command` in the letters of a terminal, its addresses as links, everything else as plain text."""
-    return LINKS.sub(lambda m: f'<a href="{m[0]}">{m[0]}</a>', re.sub(r"`([^`\n]+)`", r"<tt>\1</tt>", GLib.markup_escape_text(text)))
+    """The same for one of simple.py's texts, whose addresses are links."""
+    return LINKS.sub(lambda m: f'<a href="{m[0]}">{m[0]}</a>', with_commands(text))
 
 
 def rich_label(markup: str) -> Gtk.Label:
@@ -1063,10 +1069,10 @@ class DashboardWindow(Adw.ApplicationWindow):
         box.append(card(label("When a game closes without saying why", "title-4"), label(problems.ABOUT),
                         label("TGOS shows a notice when that happens." if on else "The notices are off, also the ones about the graphics card. The reports are still saved here."), b, spacing=8, css="tgos-tile"))
 
-    def report_text(self, lines: list[str]) -> list[str]:
-        """Markup for lines of a report. In the simple view the advice of the policy engine, which a report quotes, is in its words."""
+    def report_text(self, lines: list[str], ours: bool = False) -> list[str]:
+        """Markup for lines of a report; an address in one is no link (D-255). `ours`: lines that quote no log, so `a command` in them is one. In the simple view the advice of the policy engine, which a report quotes, is in its words."""
         pairs = [(line, "") for line in lines] if self.advanced else simple.report_lines(lines)
-        return [GLib.markup_escape_text(as_it_is) + marked(said) for as_it_is, said in pairs]
+        return [(with_commands if ours else GLib.markup_escape_text)(as_it_is) + marked(said) for as_it_is, said in pairs]
 
     def report_body(self, p: problems.Problem, home: Path) -> list[Gtk.Widget]:
         """What a report says, below its title and its time. The technical part is closed until somebody opens it."""
@@ -1075,7 +1081,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         if p.kind == "graphics" and p.boot_id and now and p.boot_id != now:
             parts.insert(0, label("This is over: the PC has been restarted since then, so the graphics card started fresh. The steps below are for the next time.", "tgos-tile-title"))
         for s in p.sections:
-            lines = [rich_label(x) for x in self.report_text(s.lines)]
+            lines = [rich_label(x) for x in self.report_text(s.lines, s.heading == STEPS)]
             head = Gtk.Expander(label=DETAILS) if s.heading == DETAILS else label(s.heading, "tgos-tile-title")
             head.set_margin_top(10)
             if s.heading == DETAILS:

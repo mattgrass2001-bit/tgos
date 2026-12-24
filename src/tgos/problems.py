@@ -48,7 +48,7 @@ SHOWN_OF_ROOT = 5
 CLOSED = "the folder with "      # how the line about a folder that can't be read begins; the other lines are about one report
 NEW = ".new-"                 # how the name of a file begins until it is written whole
 ABOUT = ("When a game closes, TGOS looks for the reason in what Steam or Epic's launcher, the anti-cheat and the graphics driver wrote down, in the system's list of crashes, and in its own security "
-         "checks. It only reads files and never touches a game. It tells you how sure it is, and when it doesn't know.")
+         "checks. It only reads files and never touches a game. It says so when it's a guess, and when it doesn't know.")
 
 
 @dataclass
