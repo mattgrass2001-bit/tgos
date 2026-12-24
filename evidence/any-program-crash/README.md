@@ -1,4 +1,4 @@
-# Any program that crashes, and launchers that change their logs (E-810 to E-816)
+# Any program that crashes, and launchers that change their logs (E-810 to E-817)
 
 For version 0.9. Decisions: [D-405](../../docs/decisions.md#d-405) (the notice), [D-406](../../docs/decisions.md#d-406) (changed logs), [D-407](../../docs/decisions.md#d-407) (the weekly check).
 Until now TGOS explained only games of Steam and of Epic's launcher, by lines that these two write into their own logs. Two questions were open: what does a player learn when another program crashes, and what is left
@@ -105,19 +105,52 @@ The cases of E-814 that were left. Each has a test that fails on the code before
 
 | Case | What a player gets now |
 |---|---|
-| The screen is locked, or another person uses the PC | The notice waits until somebody sees this desktop. It ran out behind the lock screen before, and counted as told |
-| The person logs out while a notice waits | The next login tells it once, and says when it was ("That was yesterday at 21:41"). A notice that is no news any more stays on the page Problems only |
+| The screen is locked, or another person uses the PC | The notice waits until somebody sees this desktop, however long that takes up to six hours. Before, it ran out behind the lock screen and counted as told |
+| The person logs out or switches the PC off while a notice waits | The next login tells it once, and says when it was ("That was yesterday at 21:41"). Not if the game was started again since, and not if the notice asks for a restart that has been made |
 | The taskbar crashes just after it took the notice | The one that takes its place gets the notice once more |
 | The graphics card stopped, the driver couldn't restart it, and a game is started again | "...the graphics card hasn't come back", with the advice to restart the PC, instead of missing files |
 | The graphics card's own memory was full | The notice says so, and doesn't send the player to check the game's files |
-| A wrong word in the game's launch options | "It didn't start: a program in its launch options most likely isn't there", with where to look |
+| A wrong word in the game's launch options | "A program in its launch options isn't there, or a file that the game needs is missing", with where to look and what to try next |
 | A program that the player added to Steam by hand | Its name, and advice that fits a program |
 | More than 2,000 lines of the driver after the graphics card stopped | The stop is still found: a second question asks only for the lines that begin one |
 | A second game of Steam's is opened and closed while the first runs on | The watcher still listens to the graphics card |
 | A library of Steam's on a network drive that doesn't answer | The other games are still explained. Steam's own list says where the game is |
 | Steam gives the units of its games another name | The page Problems and `tgos why` say that the memory protection doesn't work until an update of TGOS |
-| The PC itself crashes seconds after a game | The game's report is on the disk by then |
-| The clock was years ahead when a report was written | The report stands where its file was written, and doesn't stay the first for years. Those of PC crashes are tidied up by the same rule |
+| The PC itself crashes seconds after a game | The game's report is on the disk by then, with its name |
+| The clock was years ahead when a report was written, or is behind because its battery is empty | The reports stand in the order in which they were written, and none stays the first for years. Those of PC crashes are tidied up by the same rule |
 | A full disk | The list of crashes already told is written beside the old one and put in its place, so it can't be emptied |
-| A new kernel says something in other words | [`tools/kernel-words.py`](../../tools/kernel-words.py) looks for the 46 texts that TGOS reads in the kernel and the graphics drivers of a new base, and `compare-bases` runs it. The base of 2026-12-21 (7.3.9) has all of them |
+| A new kernel says something in other words | [`tools/kernel-words.py`](../../tools/kernel-words.py) has a list of 59 texts by which TGOS reads the kernel and the graphics drivers, and looks for them in a new base; `compare-bases` runs it. The base of 2026-12-21 (7.3.9) has all of them |
+
+Three reviewers tried to break these repairs, and three others tried to refute what they found: 21 finds, and all 21 held (1 high, 6 medium, 14 low). The worst: a game that crashed after more than two minutes with a full graphics card
+got no notice at all any more. All 21 are repaired.
+
+## An attack on the notices (E-817, UNIT)
+
+Somebody who had not written the notices searched the code of pull request 358 for more that they get wrong: 90 finds, of which 88 held (26 medium, 62 low). 61 are repaired, 13 had been repaired by then, 10 are repaired in part and 4 are left. The table below says what stays.
+What a player would have met first:
+
+- A notice that had waited behind a game and that nobody saw counted as told, and made the same program silent for days.
+- A game that was added to Steam by hand never counted as ended, because Steam writes its number with a sign in that one line.
+- The game was called by the launcher's name, or the launcher by the game's.
+- A game crashed because Wine's server had crashed, or gamescope around it: no notice, or one about the game alone.
+- `tgos why` asked whether the program runs now, not whether it ran on after the crash.
+- Two processes of one program that crashed together, or the desktop and a game, brought two notices.
+
+The search also planted 26 faults, one at a time, that no test noticed. `tests/test_why_limits.py` has a case for each.
+
+What stays as it is:
+
+| What | Why |
+|---|---|
+| A program in a sandbox (Flatpak, Steam's runtime) that crashes while it is closing is told as crashed. The notice says that nothing is wrong if you were just closing it | systemd writes no names of functions for it, and these are the sign |
+| An emulator that is a package of the system and was started by a launcher is not told | It looks like one of the launcher's helpers |
+| A crash of the search bar, of the file window that Flatpaks use, and of Bazaar's window while its background part runs on is not told | The same program also runs without a window, and only the command line would tell the two apart. TGOS doesn't read that |
+| The graphics process of a program on Chrome's base has the program's own name. If it crashes and the person closes the program within 20 seconds, the notice says that the program crashed | Nothing in the record tells the two apart |
+| If the sound service gives up after several crashes, nobody is told | It would need a notice of a new kind ([KI-453](../../docs/known-issues.md)) |
+| If the memory is full and two programs crash within seconds, one notice may name both beside KDE's own message about one of them | Rare. The saved report has both |
+| While the system's log is only in memory, an account without administrator's rights hears of no program's crash | It may not read that log. `tgos why` says so |
+| While a game runs whose start Steam wrote down in a new way, or without its command, a stop of the graphics card is told only after the game | The watcher doesn't know that a game runs |
+| Epic's launcher is closed before its game: the game counts as running until another one has ended or the next login | The launcher writes no end |
+| A start more than 16 MiB back in a log of Epic's launcher, or a log with another name, is not found | A crash is still told by its own record |
+| No build of the image looks whether a later base brings KDE's crash window back, which would be a second message | It is not in today's base |
 
