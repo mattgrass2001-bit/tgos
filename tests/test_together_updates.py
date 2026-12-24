@@ -104,14 +104,14 @@ def test_the_notice_and_the_page_name_the_version_that_the_pc_came_back_to(pc_of
     pc = pc_of({"A": "ok", "N": kind}, ["A"], numbers)
     assert pc.start() == "healthy" and pc.booted == "A"
     pc.shut_down("N")
-    assert "healthy" in (pc.start() for _ in range(8)), "the PC does not come back by itself"
+    assert "healthy" in (pc.start() for _ in range(8)), "the PC doesn't come back by itself"
     assert pc.booted == "A" and pc.menu == ["A", "N"]                                    # A runs, and it starts again
     said, seen = on_the_screen(pc)
     a, n = f"0.1.{numbers['A']}", f"0.1.{numbers['N']}"
     if a == n:                                                                           # one number: only the build tells them apart
         a, n = f"{a} (build {softboot.digest('A')[7:19]})", f"{n} (build {softboot.digest('N')[7:19]})"
     runs = re.search(r"this PC runs (.+?) again\.|This start runs (.+?) instead of the update", said.body)
-    assert (runs[1] or runs[2]) == a and re.search(r"[Tt]he update (.+?)( did not|\. )", said.body)[1] == n, said.body
+    assert (runs[1] or runs[2]) == a and re.search(r"[Tt]he update (.+?)( didn't|\. )", said.body)[1] == n, said.body
     assert seen.running == f"TGOS 0.1.{numbers['A']}" and seen.next_start == seen.restart == seen.ready == ""
     if numbers["A"] == numbers["N"]:
         assert seen.back == "none"

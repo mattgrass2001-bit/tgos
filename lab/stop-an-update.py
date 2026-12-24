@@ -39,7 +39,7 @@ def programs(names):
     found = []
     for p in filter(str.isdigit, os.listdir("/proc")):
         try:
-            words = open(f"/proc/{p}/cmdline").read().split("\0")[:3] + [os.readlink(f"/proc/{p}/exe")]
+            words = open(f"/proc/{p}/cmdline", errors="replace").read().split("\0")[:3] + [os.readlink(f"/proc/{p}/exe")]
         except OSError:                                    # it is gone, or a thread of the kernel
             continue
         if any(os.path.basename(w) in names for w in words):

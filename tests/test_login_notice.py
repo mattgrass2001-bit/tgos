@@ -48,25 +48,42 @@ def test_nothing_is_said_when_the_requirements_are_met_or_the_tpm_is_virtual():
 
 def test_a_pc_whose_firmware_is_not_set_up_is_told_what_failed():
     n = notice.notice_for(status("not_met", ["SB-1", "IO-1"]))
-    assert n.title == "TGOS: this PC does not meet the anti-cheat requirements"
-    assert n.body.startswith("Not met: SB-1 (UEFI Secure Boot enabled), IO-1 (IOMMU enabled and strict (DMA protection)). ")
+    assert n.title == "TGOS: this PC doesn't meet the anti-cheat requirements"
+    assert n.body.startswith("Not met: Secure Boot and the memory protection IOMMU. ")
     assert "Easy Anti-Cheat" in n.body and "TGOS Security Dashboard" in n.body
 
 
 def test_an_unverified_check_counts_and_a_long_list_is_cut():
     n = notice.notice_for(status("not_met", [], ["SB-1"]))
-    assert "SB-1 (UEFI Secure Boot enabled)" in n.body
-    many = status("not_met", ["SB-1", "IO-1", "K-3", "K-4", "K-5", "MB-2"])
+    assert n.body.startswith("Not met: Secure Boot. ")
+    many = status("not_met", ["SB-1", "IO-1", "K-3", "X-9", "K-5", "MB-2"])
     n = notice.notice_for(many)
-    assert "K-4" in n.body and "K-5" not in n.body and "and 2 more" in n.body      # ids without a check row are named bare
+    assert n.body.startswith("Not met: Secure Boot, the memory protection IOMMU, the kernel lock, X-9 and more. ")      # an id without words is named as it is
+    assert "more" not in notice.notice_for(status("not_met", ["SB-1", "IO-1", "K-3", "K-4"])).body
+    assert notice.notice_for(status("not_met", ["MB-2", "K-6"])).body.startswith("Not met: a complete record of the start and the start options. ")      # what is missing, not what is there
     assert notice.notice_for({"verdict": {"state": "not_met"}, "checks": "garbage"}).body.startswith("Games with")
+
+
+def test_what_only_tgos_asks_for_is_not_told_as_a_demand_of_the_anti_cheats():
+    """K-6, PM-2 and K-10 are TGOS's own, and so is K-1 when nothing but an old GRUB fails it (D-332). The notice named that "the signature of the kernel"."""
+    from tgos.policy.checks import REMEDIATION
+    old, unsigned = (status("not_met", ["K-1"]) for _ in range(2))
+    old["checks"].append(check("K-1", "fail", remediation=f"Install it. {REMEDIATION['old_grub']}"))
+    unsigned["checks"].append(check("K-1", "fail", remediation="Start the distribution's kernel."))
+    for st, what in ((old, "the version of the boot program"), (status("not_met", ["K-6"], ["K-10"]), "the start options and the start files")):
+        n = notice.notice_for(st)
+        assert n.title == "TGOS: this PC doesn't meet the security requirements"
+        assert n.body == f"Not met: {what}. Only TGOS asks for this, so it may not matter to your games. The TGOS Security Dashboard says what to do."
+    for st, what in ((unsigned, "the signature of the kernel"), (status("not_met", ["SB-1", "K-6"]), "Secure Boot and the start options")):
+        n = notice.notice_for(st)
+        assert "anti-cheat requirements" in n.title and n.body.startswith(f"Not met: {what}. Games with Easy Anti-Cheat for Linux may not start.")
 
 
 def test_general_mode_is_told_that_a_restart_brings_protected_gaming_mode_back():
     n = notice.notice_for(status("not_met", ["IO-1"], mode="general"))
     assert n.title == "TGOS: General (developer) mode" and "Restart the PC" in n.body
     unmarked = json.loads((FIX / "status-fc45-generic-general.json").read_text())     # a Fedora without TGOS's marker
-    assert notice.notice_for(unmarked).body.startswith("Not met: K-3 (")
+    assert notice.notice_for(unmarked).body.startswith("Not met: the kernel lock, ")
 
 
 # --- whose result, and when -------------------------------------------------------------------------------------------
@@ -253,7 +270,7 @@ def test_a_closed_notice_opens_nothing_and_no_service_breaks_nothing(capsys, mon
     assert notice.show(notice.LoginNotice("t", "b"), (gio, glib), on_open=lambda: opened.append(1)) and opened == []
     gio, glib = fakes([], fail=RuntimeError("org.freedesktop.DBus.Error.ServiceUnknown"))
     assert notice.show(notice.LoginNotice("t", "b"), (gio, glib), on_open=lambda: opened.append(1)) is False
-    assert opened == [] and "could not show the notice" in capsys.readouterr().err
+    assert opened == [] and "couldn't show the notice" in capsys.readouterr().err
     real_import = builtins.__import__
 
     def no_gi(name, *a, **k):
@@ -263,7 +280,7 @@ def test_a_closed_notice_opens_nothing_and_no_service_breaks_nothing(capsys, mon
     monkeypatch.setattr(builtins, "__import__", no_gi)
     assert notice.show(notice.LoginNotice("t", "b")) is False                         # no PyGObject: no traceback either
     monkeypatch.undo()
-    assert "could not show the notice" in capsys.readouterr().err
+    assert "couldn't show the notice" in capsys.readouterr().err
 
 
 def test_the_login_entry_runs_it_once(monkeypatch, tmp_path):
@@ -319,18 +336,18 @@ def note(kind, left="0.1.9", now="0.1.8", boot_id=BOOT):
 def test_an_update_that_greenboot_took_back_is_told_with_both_versions():
     n = notice.update_notice_for(note("went_back"))
     assert n.title == "TGOS went back to the previous version" and n.page == "updates"
-    assert n.body == ("The update 0.1.9 did not pass its checks at the start, so this PC runs 0.1.8 again. Updates skip 0.1.9; "
-                      "the next version comes as usual. Until then this PC is without the repairs of 0.1.9, and a game that asks for a "
-                      "newer version can refuse it.")
+    assert n.body == ("The update 0.1.9 didn't pass its checks at the start, so this PC runs 0.1.8 again. Updates skip 0.1.9; "
+                      "you'll get the next version as usual. Until then this PC doesn't have the fixes in 0.1.9, and a game that asks for a "
+                      "newer version may turn this PC away.")
 
 
 def test_an_update_that_grub_did_not_start_is_told_with_both_causes():
     n = notice.update_notice_for(note("not_started"))
     assert n.title == "TGOS started the previous version" and n.page == "updates"
-    assert n.body.startswith("This start runs 0.1.8 instead of the update 0.1.9. Either the update could not start, or the "
+    assert n.body.startswith("This start runs 0.1.8 instead of the update 0.1.9. Either the update couldn't start, or the "
                              "previous version was chosen in the boot menu. The daily update can load it again.")
     assert '"bad shim signature"' in n.body and "section 7.2" in n.body
-    assert n.body.endswith("To keep the older of the two versions and skip the newer one, open the TGOS Security Dashboard's page Updates, "
+    assert n.body.endswith("To keep the older of the two versions and skip the newer one, open the Updates page of the TGOS Security Dashboard, "
                            "or run: ujust tgos-updates back (both ask first)")   # back keeps the older one, whichever runs (review F-5)
     assert "next restart" not in n.body                                  # greenboot made this version the next start (review F-3)
 
@@ -339,8 +356,8 @@ def test_an_update_is_told_with_the_version_before_and_the_way_back():
     """The first start of a newer version (E-311, D-156): what changed under the player, and where to go back if a game stopped working."""
     n = notice.update_notice_for(note("updated", left="0.1.9", now="0.1.10"))
     assert n.title == "TGOS was updated to 0.1.10" and n.page == "updates"
-    assert n.body == ("This PC ran 0.1.9 before. If something stopped working since then, open the page Updates of the TGOS Security "
-                      "Dashboard: it says whether this PC can go back, and does it.")      # no promise: some PCs cannot (review UP-3)
+    assert n.body == ("This PC ran 0.1.9 before. If something stopped working since then, open the Updates page of the TGOS Security "
+                      "Dashboard. It says whether this PC can go back, and lets you do it.")      # no promise: some PCs cannot (review UP-3)
     n = notice.update_notice_for(note("updated", left="", now=""))
     assert n.title == "TGOS was updated" and n.body.startswith("This PC ran an older version before. ")
 
@@ -349,24 +366,24 @@ def test_a_way_back_that_is_not_on_the_list_is_told_without_saying_that_updates_
     """greenboot went back, but tgos-failed-updates could not put the version on its list (review F-1, F-2)."""
     n = notice.update_notice_for(note("went_back_unlisted"))
     assert n.title == "TGOS went back to the previous version" and n.page == "updates"
-    assert n.body == "The update 0.1.9 did not pass its checks at the start, so this PC runs 0.1.8 again."
+    assert n.body == "The update 0.1.9 didn't pass its checks at the start, so this PC runs 0.1.8 again."
     n = notice.update_notice_for(note("went_back_unlisted", left=""))
-    assert n.body == "The update that was loaded did not pass its checks at the start, so this PC runs 0.1.8 again."
+    assert n.body == "The update that was loaded didn't pass its checks at the start, so this PC runs 0.1.8 again."
 
 
 def test_an_update_that_did_not_finish_starting_is_told_as_such():
     """GRUB started the previous version because the count of starts ended (KI-10, D-112, E-224): the update never passed a check."""
     n = notice.update_notice_for(note("count_ended"))
     assert n.title == "TGOS went back to the previous version" and n.page == "updates"
-    assert n.body == ("The update 0.1.9 did not finish starting, several times in a row, so this PC runs 0.1.8 again. Updates skip "
-                      "0.1.9; the next version comes as usual. Until then this PC is without the repairs of 0.1.9, and a game that "
-                      "asks for a newer version can refuse it.")
+    assert n.body == ("The update 0.1.9 didn't finish starting, several times in a row, so this PC runs 0.1.8 again. Updates skip "
+                      "0.1.9; you'll get the next version as usual. Until then this PC doesn't have the fixes in 0.1.9, and a game that "
+                      "asks for a newer version may turn this PC away.")
     n = notice.update_notice_for(note("count_ended_unlisted"))
-    assert n.body == "The update 0.1.9 did not finish starting, several times in a row, so this PC runs 0.1.8 again."
+    assert n.body == "The update 0.1.9 didn't finish starting, several times in a row, so this PC runs 0.1.8 again."
     n = notice.update_notice_for(note("count_ended", left="", now=""))
-    assert n.body == ("The update that was loaded did not finish starting, several times in a row, so this PC runs the previous version "
-                      "again. Updates skip that version; the next version comes as usual. Until then this PC is without the repairs of "
-                      "that version, and a game that asks for a newer version can refuse it.")
+    assert n.body == ("The update that was loaded didn't finish starting, several times in a row, so this PC runs the previous version "
+                      "again. Updates skip that version; you'll get the next version as usual. Until then this PC doesn't have the fixes in "
+                      "that version, and a game that asks for a newer version may turn this PC away.")
 
 
 def test_a_version_whose_next_starts_stopped_is_told_as_such_and_not_as_skipped():
@@ -374,13 +391,13 @@ def test_a_version_whose_next_starts_stopped_is_told_as_such_and_not_as_skipped(
     is not on the list, so the notice must not say that updates skip it, and it names Protected Gaming Mode's stop as one cause only."""
     n = notice.update_notice_for(note("start_count_ended"))
     assert n.title == "TGOS started the previous version" and n.page == "updates"
-    assert n.body == ("Version 0.1.9 did not finish starting, or did not pass its checks at the start, several times in a row, so this "
-                      "PC now runs 0.1.8. That happens, for example, when a start in Protected Gaming Mode cannot check or measure the "
+    assert n.body == ("Version 0.1.9 didn't finish starting, or didn't pass its checks at the start, several times in a row, so this "
+                      "PC now runs 0.1.8. That happens, for example, when a start in Protected Gaming Mode can't check or measure the "
                       "system's files. Updates can load 0.1.9 again. If this happens again, see section 7 of TGOS's guide \"Installing, "
                       "updating and recovering TGOS\".")
     assert "skip" not in n.body
     n = notice.update_notice_for(note("start_count_ended", left="", now=""))
-    assert n.body.startswith("The version that ran before did not finish starting, or did not pass its checks at the start, several "
+    assert n.body.startswith("The version that ran before didn't finish starting, or didn't pass its checks at the start, several "
                              "times in a row, so this PC now runs the previous version. ") and "Updates can load that version again." in n.body
 
 
@@ -393,9 +410,9 @@ def test_nothing_is_said_for_a_normal_start_or_a_note_of_another_kind():
 @pytest.mark.parametrize("bad", [None, 3, ["0.1.9"], "", "0.1.9\n<b>", "x" * 65])
 def test_a_version_that_is_no_short_line_of_text_is_not_shown(bad):
     n = notice.update_notice_for(note("went_back", left=bad, now=bad))
-    assert n.body == ("The update that was loaded did not pass its checks at the start, so this PC runs the previous version "
-                      "again. Updates skip that version; the next version comes as usual. Until then this PC is without the repairs of "
-                      "that version, and a game that asks for a newer version can refuse it.")
+    assert n.body == ("The update that was loaded didn't pass its checks at the start, so this PC runs the previous version "
+                      "again. Updates skip that version; you'll get the next version as usual. Until then this PC doesn't have the fixes in "
+                      "that version, and a game that asks for a newer version may turn this PC away.")
     n = notice.update_notice_for(note("not_started", left=bad, now=bad))
     assert n.body.startswith("This start runs the previous version instead of the update that was loaded. ")
 
@@ -493,7 +510,7 @@ def test_the_status_notice_and_the_update_notice_have_their_own_marks(monkeypatc
     monkeypatch.setattr(notice, "show", lambda n: shown.append(n.title) or True)
     env = {"XDG_RUNTIME_DIR": str(tmp_path)}
     assert notice.main(env) == 0 and notice.update_main(env) == 0 and notice.main(env) == 0 and notice.update_main(env) == 0
-    assert shown == ["TGOS: this PC does not meet the anti-cheat requirements", "TGOS started the previous version"]
+    assert shown == ["TGOS: this PC doesn't meet the anti-cheat requirements", "TGOS started the previous version"]
 
 
 def test_a_desktop_that_never_answers_gets_the_update_notice_at_the_next_login(monkeypatch, tmp_path):

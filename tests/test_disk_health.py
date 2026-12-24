@@ -221,7 +221,7 @@ def test_check_writes_the_result_after_each_disk_for_everybody_without_serial_nu
     assert out.stat().st_mode & 0o777 == 0o644 and [p.name for p in out.parent.iterdir()] == ["disk-health.json"]
     logged = capsys.readouterr().out.splitlines()
     assert logged == ["<6>/dev/sda (EXAMPLE HDD 1TB): ok; 2 entries in its error log",
-                      "<4>/dev/sdc (EXAMPLE SSD 512GB): failing: the disk's own health check says it is failing; 7 reallocated sectors"]
+                      "<4>/dev/sdc (EXAMPLE SSD 512GB): failing: the disk's own health check says it's failing; 7 reallocated sectors"]
 
 
 def test_check_stops_reading_when_its_time_is_up(tmp_path, monkeypatch):
@@ -270,15 +270,15 @@ def doc(*disks, boot=BOOT):
 
 
 def test_only_failing_or_suspect_disks_of_this_start_are_shown():
-    failing = {"disk": "sdc", "model": "EXAMPLE SSD", "verdict": "failing", "reasons": ["the disk's own health check says it is failing"]}
+    failing = {"disk": "sdc", "model": "EXAMPLE SSD", "verdict": "failing", "reasons": ["the disk's own health check says it's failing"]}
     worn = {"disk": "sda", "model": "", "verdict": "warning", "reasons": ["8 reallocated sectors"]}
     silent = {"disk": "sde", "model": "EXAMPLE HDD", "verdict": "warning", "reasons": ["the disk did not answer within 8 s"]}
     fine = {"disk": "sdb", "model": "Some SSD", "verdict": "ok", "reasons": []}
-    unknown = {"disk": "sdd", "model": "X", "verdict": "unknown", "reasons": ["smartctl could not open or query the disk (exit status 2)"]}
+    unknown = {"disk": "sdd", "model": "X", "verdict": "unknown", "reasons": ["smartctl couldn't open or query the disk (exit status 2)"]}
     msgs = dh.messages(doc(fine, failing, worn, unknown, silent), BOOT)
     assert [(u, t) for u, t, _ in msgs] == [("critical", "The disk EXAMPLE SSD is failing"), ("normal", "The disk /dev/sda shows warning signs"),
                                            ("normal", "The disk EXAMPLE HDD shows warning signs")]
-    assert msgs[0][2].startswith("the disk's own health check says it is failing. Copy your files")
+    assert msgs[0][2].startswith("the disk's own health check says it's failing. Copy your files")
     assert dh.messages(doc(failing, boot="another-start"), BOOT) == []
     assert dh.messages({"schema": "other", "boot_id": BOOT, "disks": [failing]}, BOOT) == []
     assert dh.messages(doc({"disk": "../../x", "verdict": "failing", "reasons": []}), BOOT) == []

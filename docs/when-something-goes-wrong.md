@@ -3,7 +3,7 @@
 This page is for a PC with TGOS that does not work as it should. Find your problem below and follow the steps in order.
 TGOS has run on one physical PC so far, and most steps here were tried only in virtual PCs. **[UNTESTED]** marks a step that
 nobody has tried on a real PC.
-The page is for version 0.1.9. If your PC has 0.1.8, read [Still on 0.1.8?](#still-on-018) first.
+The page is for version 0.1.10. If your PC has 0.1.8, read [Still on 0.1.8?](#still-on-018) first.
 
 ## Three things to know first
 
@@ -31,7 +31,7 @@ update (a new password, a Wi-Fi network saved for all users) go back to how they
 3. Restart. Later updates arrive as usual, starting with the next version that is published. If one is loaded before you restart, that
    newer version starts instead.
 
-Until the next version comes, this PC is without the repairs of the version you left, and a game that asks for a newer version can refuse it.
+Until the next version comes, this PC doesn't have the fixes in the version you left, and a game that asks for a newer version may turn this PC away.
 
 The same in a terminal: `ujust tgos-updates back` **[UNTESTED]**, then restart.
 
@@ -46,6 +46,8 @@ reasons: [Updates](install-and-recovery.md#6-updates).
 2. There, open the dashboard's page **Updates** (as above) and press **Keep TGOS ...** **[UNTESTED]**, or run
    `ujust tgos-updates back` in a terminal **[UNTESTED]**. It keeps this version. No second restart is needed.
    If that version is 0.1.8, it has neither: follow [Still on 0.1.8?](#still-on-018).
+   **If 0.1.10 stops with a dark screen right after the boot menu and the PC has an ASUS board for AMD Ryzen (AM4),** run `ujust tgos-updates hold` instead and restart:
+   the next version may have the same kernel ([KI-276](known-issues.md)).
 
 By itself, after four starts that do not finish, the fifth runs the previous version **[UNTESTED]** (not after the update from
 0.1.8, which does not start this count). A black screen on a system
@@ -68,13 +70,13 @@ ones come again at every restart, and no message says so. The page **Updates** s
 
 More, including a screen that stays dark after the monitor was off: [Recovery](install-and-recovery.md#7-recovery).
 
-## "The picture of my game stands still", or a notice says "The graphics card stopped answering"
+## My game is frozen, or a notice says "The graphics card stopped responding"
 
 The graphics card hung, and the system restarted it. That can happen on any PC once in a while, and usually costs only the game.
 The notice needs a version after 0.1.10. **[UNTESTED]** on a real PC.
 
 1. Close the game with **Alt** and **F4**, and start it again. If it does not close, press **Stop** in Steam, or say yes if the system asks whether to end it.
-   Do the same with Steam if it stands still or is gone.
+   Do the same with Steam if it froze or is gone.
 2. If the picture does not come back, or the notice says so, restart the PC. With a black screen, use the three keys of the
    [section above](#the-pc-hangs-or-the-screen-stays-black-no-update-before).
 3. If it happens again and again, undo any overclock or undervolt of the graphics card and any memory profile (XMP or EXPO). In the game, try it without ray tracing
@@ -247,7 +249,7 @@ after some hours; until then a new one cannot be set.
 A click on the notice opens the dashboard's page **Updates**.
 
 - **"TGOS was updated to ..."**: nothing to do. If something stopped working since then, go back as described above.
-  After the update to 0.1.9 the PC can be slow for some minutes, once: 35 seconds on a PC with an NVMe SSD, 2 to 13 minutes in VMs. Wait with
+  After an update from 0.1.8, and after a new installation, the PC can be slow for some minutes, once (measured on 0.1.9: 35 seconds on a PC with an NVMe SSD, 2 to 13 minutes in VMs). Wait with
   a game until `systemctl status tgos-verity-migrate` says "inactive (dead)"; look from the third minute on, because before it begins it says the same ([KI-270](known-issues.md)).
 - **"TGOS went back to the previous version"** and it says **"Updates skip"**: nothing to do **[UNTESTED]**. If it names a package that you
   added, that is gone too: add it again if you need it (`sudo rpm-ostree install NAME`, then restart). Up to 0.1.10 the message does not name it.
@@ -256,7 +258,7 @@ A click on the notice opens the dashboard's page **Updates**.
 - **"TGOS started the previous version"**: if you chose it in the boot menu, nothing is wrong. Otherwise the newer version did
   not start, and updates may load it again. To skip it, press **Keep TGOS ...** on that page **[UNTESTED]**. If it says the version
   failed to start several times in a row and this happens again, see [Recovery](install-and-recovery.md#7-recovery).
-- **"TGOS could not install the last update"**: TGOS works as before, but newer versions do not arrive. If it says that something is
+- **"TGOS couldn't install the last update"** ("could not" up to 0.1.10): TGOS works as before, but newer versions do not arrive. If it says that something is
   full, make room: for "the disk", delete a game you no longer play; for "the boot partition", see
   [Recovery](install-and-recovery.md#7-recovery). The daily update then tries again **[UNTESTED]**.
 
@@ -288,7 +290,7 @@ Windows. Read [Install from the ISO](install-and-recovery.md#2-install-from-the-
 > boot menu can then be the same version, and that section says how to keep an older one.
 >
 > **The screen stays black instead of the login screen, or after the login:** the disk may be full (KI-229; 0.1.9 has a fix, but in about one of
-> fifteen starts with a completely full disk the login screen still stays away, KI-235, fixed after 0.1.9: then restart once). Press
+> fifteen starts with a completely full disk the login screen still stays away, KI-235, fixed in 0.1.10: then restart once). Press
 > `Ctrl`+`Alt`+`F3`, log in with your name and password, and type `df -h /var/home`. If it says 100 %, delete something large, for example a
 > game's folder below `~/.local/share/Steam/steamapps/common`, and KDE's picture cache with `rm ~/.cache/*.kcache`. Then type
 > `systemctl reboot`. **[UNTESTED]** on a PC.

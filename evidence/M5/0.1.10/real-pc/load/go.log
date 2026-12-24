@@ -1,0 +1,26 @@
+[19:24:15] 0. before
+  0: booted 45.20261207-tgos.0.1.9 sha256:739541a962cbec927c2d5f45e79c84da82e792b11db83acda05d406ea607ea9c pinned=False packages=4 local-packages=1 base-removals=0 base-local-replacements=0 local-fileoverride-packages=0 packages=0 base-removals=0 base-local-replacements=0
+  1:        45.20261207-tgos.0.1.8 sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73 pinned=False packages=4 local-packages=1 base-removals=0 base-local-replacements=0 local-fileoverride-packages=0 packages=0 base-removals=0 base-local-replacements=0
+Mounted on  Avail
+/boot        1280
+/sysroot   351812
+[19:24:15] a. rebase to ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:0.1.10
+  Staging deployment...done
+  Freed: 531.3 kB (pkgcache branches: 0)
+  Changes queued for next boot. Run "systemctl reboot" to start a reboot
+  0: staged 45.20261221-tgos.0.1.10 sha256:221fb451b233c1b4900556e849d68af84f3297f3976f57afcf1e1df5e10b4319 pinned=False packages=4 local-packages=1 base-removals=0 base-local-replacements=0 local-fileoverride-packages=0 packages=0 base-removals=0 base-local-replacements=0
+  1: booted 45.20261207-tgos.0.1.9 sha256:739541a962cbec927c2d5f45e79c84da82e792b11db83acda05d406ea607ea9c pinned=False packages=4 local-packages=1 base-removals=0 base-local-replacements=0 local-fileoverride-packages=0 packages=0 base-removals=0 base-local-replacements=0
+  2:        45.20261207-tgos.0.1.8 sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73 pinned=False packages=4 local-packages=1 base-removals=0 base-local-replacements=0 local-fileoverride-packages=0 packages=0 base-removals=0 base-local-replacements=0
+[19:31:19] b. kernel parameters of the next start
+  0.1.10's protected words: 17, all present: True
+  words the booted deployment had, kept: 25 of 25; other new words: 0
+  ppfeaturemask: ['amdgpu.ppfeaturemask=0xFFF7FFFF']
+[19:31:19] c. nothing replaces it before the restart, and nothing works on its files
+[19:31:39]   tgos-verity-migrate: inactive (success), waited 0 s more
+[19:31:39]   the daily update's next run: 2026-12-24T10:12:05Z
+  0: staged 45.20261221-tgos.0.1.10 sha256:221fb451b233c1b4900556e849d68af84f3297f3976f57afcf1e1df5e10b4319 pinned=False packages=4 local-packages=1 base-removals=0 base-local-replacements=0 local-fileoverride-packages=0 packages=0 base-removals=0 base-local-replacements=0
+  1: booted 45.20261207-tgos.0.1.9 sha256:739541a962cbec927c2d5f45e79c84da82e792b11db83acda05d406ea607ea9c pinned=False packages=4 local-packages=1 base-removals=0 base-local-replacements=0 local-fileoverride-packages=0 packages=0 base-removals=0 base-local-replacements=0
+  2:        45.20261207-tgos.0.1.8 sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73 pinned=False packages=4 local-packages=1 base-removals=0 base-local-replacements=0 local-fileoverride-packages=0 packages=0 base-removals=0 base-local-replacements=0
+[19:31:39] done: 0.1.10 (sha256:221fb451b233c1b4900556e849d68af84f3297f3976f57afcf1e1df5e10b4319) is loaded for the next start, with 0.1.9 as the second boot entry. No restart was made.
+[19:31:39]   The PC now follows the fixed tag tgos:0.1.10: the daily update (run by uupd, next run above) finds nothing newer there; after step 6 D-140's
+[19:31:39]   rpm-ostree rebase ...:stable puts it back on the published address. This check holds for now: after-restart-0110.sh checks the booted digest.

@@ -10,7 +10,7 @@ the development PC (PHYSICAL, below). No PC and no VM was started for this.
 |---|---|---|
 | **E-640**, a start without `tgos.mode=protected` | Nothing compared its kernel and its initrd with the lists: K-10 said `n/a`, and the verdict was `met` with a changed initrd or an old signed kernel | K-10 is `unknown`, so the verdict is `not_met`, on every system |
 | **E-641**, "the IOMMU is on", "the BPF LSM is active" | Remotely, the option on the measured line and the PC's own report were enough for IO-1 and K-5. Root writes that report | The record that the initrd writes into PCR 11 decides, on a line with `systemd.import_credentials=no`. An initrd that writes none (0.1.6 to 0.1.8) is believed until 2027-01-21 |
-| **E-642**, a GRUB with published flaws (2.12-81, 2.12-83) | K-1 accepts it, SB-5 warns | The same, and K-1 can refuse it from a day on. **No day is set yet**: 30 days after a stable version with GRUB 2.12-84 at the earliest ([roadmap](../../docs/roadmap.md), task 14) |
+| **E-642**, a GRUB with published flaws (2.12-81, 2.12-83) | K-1 accepts it, SB-5 warns | The same, and K-1 can refuse it from a day on. **The day is 2027-01-22** (set on 2026-12-23, after this record): 30 days after a stable version with GRUB 2.12-84 at the earliest ([roadmap](../../docs/roadmap.md), task 14) |
 | **E-644**, `vsyscall=emulate` on the line | K-6 accepted it, and refused `clearcpuid=lass`. Since Linux 7.3 both switch off LASS, which keeps the kernel from reading a program's addresses by mistake and the reverse | K-6 refuses both |
 
 For E-644 we read the kernel's source, `vsyscall_setup()` in `arch/x86/entry/vsyscall/vsyscall_64.c`: v7.3 calls `setup_clear_cpu_cap(X86_FEATURE_LASS)` when the mode is `emulate`, v6.18 has no such line. Nobody tried it on a

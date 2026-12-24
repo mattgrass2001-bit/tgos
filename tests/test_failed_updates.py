@@ -23,6 +23,7 @@ SCRIPT = FILES / "usr/libexec/tgos/tgos-failed-updates"
 HOOK = FILES / "usr/lib/greenboot/green.d/50-tgos-failed-updates"
 DROPINS = [FILES / f"usr/lib/systemd/system/{u}.service.d/20-tgos-failed-updates.conf" for u in ("uupd", "uupd-manual")]
 
+LONG_FORM = re.compile(r"\b(?:is|are|does|do|did|could|has) not\b|\bcannot\b|\b(?:it|that|there) is\b")      # what the page Updates draws says isn't, doesn't, it's
 GOOD, BAD, NEXT = "sha256:" + "a" * 64, "sha256:" + "b" * 64, "sha256:" + "c" * 64
 REF = "ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable"
 # greenboot's lines in the journal of the start after its way back (src/main.rs): after failed health checks (BootState::PreviousRollback),
@@ -377,7 +378,7 @@ def test_a_normal_start_tells_the_desktop_that_nothing_happened(desk):
     ([dep("0.1.8", GOOD, booted=True), dep("0.1.8", GOOD, checksum="other")], ""),         # the same image: nothing to skip
 ])
 def test_a_way_back_that_lists_nothing_is_told_without_saying_that_updates_skip_it(desk, deps, left):
-    """greenboot went back all the same: the desktop is told, as a way back that is not on the list (review F-2)."""
+    """greenboot went back all the same: the desktop is told, as a way back that's not on the list (review F-2)."""
     on(desk, PC(deps, journal=BACK))
     desk.main(["x", "record"])
     assert listed(desk) == [] and (told(desk)["kind"], told(desk)["left"], told(desk)["now"]) == ("went_back_unlisted", left, "0.1.8")
@@ -444,7 +445,7 @@ def test_the_note_is_what_the_notice_reads(desk):
     on(desk, PC([dep("45.20261214-tgos.0.1.8", GOOD, booted=True), dep("45.20261214-tgos.0.1.9", BAD)], journal=BACK))
     desk.main(["x", "record"])
     assert desk.NOTE_FORMAT == notice.UPDATE_FORMAT
-    assert notice.update_notice_for(told(desk)).body.startswith("The update 0.1.9 did not pass its checks at the start, so this PC "
+    assert notice.update_notice_for(told(desk)).body.startswith("The update 0.1.9 didn't pass its checks at the start, so this PC "
                                                                 "runs 0.1.8 again.")
     on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=GRUB))
     desk.main(["x", "record"])
@@ -795,7 +796,7 @@ def test_a_version_that_did_not_finish_starting_is_kept_out_and_named_so(fu, cap
     pc.shows = TIMER_ON
     fu.SOURCE = REPO / "data/update-source.json"
     fu.main(["x", "status"])
-    assert f"  - 0.1.9 ({BAD[7:19]}), did not finish starting here on 2026-12-15" in capsys.readouterr().out.splitlines()
+    assert f"  - 0.1.9 ({BAD[7:19]}), didn't finish starting here on 2026-12-15" in capsys.readouterr().out.splitlines()
 
 
 def test_a_version_that_did_not_finish_starting_comes_off_the_list_when_it_starts_healthy(fu):
@@ -851,7 +852,7 @@ def test_the_count_of_next_starts_ending_is_what_the_notice_reads(desk):
     pc.grubenv = {"boot_counter": "-1", "tgos_counted": "running:" + BAD}
     desk.main(["x", "record"])
     shown = notice.update_notice_for(told(desk))
-    assert shown.title == "TGOS started the previous version" and shown.body.startswith("Version 0.1.9 did not finish starting")
+    assert shown.title == "TGOS started the previous version" and shown.body.startswith("Version 0.1.9 didn't finish starting")
 
 
 # Review R-1 of E-273: with arm-next's trigger set, greenboot's own way back after failed checks at the end of the count (the trigger is
@@ -897,7 +898,7 @@ TIMER_ON = {"uupd.timer": {"LoadState": "loaded", "UnitFileState": "enabled", "A
                              "ExecMainExitTimestamp": "Tue 2026-12-15 04:03:12 CST"}}
 CHANGE = ("To change it: `ujust tgos-updates back`, `hold`, `dev`, `nvidia` or `desktop`, as section 6 of TGOS's guide \"Installing, updating "
           "and recovering TGOS\" says; `ujust tgos-updates` alone follows the tested versions again.")
-NOT_OURS = ", which is not an address that TGOS publishes to; `ujust tgos-updates` brings the PC back to the tested versions"
+NOT_OURS = ", which isn't an address that TGOS publishes to; `ujust tgos-updates` brings the PC back to the tested versions"
 UNSIGNED = " WITHOUT a check of TGOS's signature (`ujust tgos-updates` sets the signed address again)"
 
 
@@ -1055,7 +1056,7 @@ def test_status_does_not_guess_when_systemctl_does_not_answer(fu, capsys):
         lines = capsys.readouterr().out.splitlines()
         assert "An update is running right now." not in lines
         assert lines[4] == "Whether an update runs right now cannot be told: systemctl does not answer."
-        assert lines[6] == "Daily update: its timer (uupd.timer) is not on this system, or systemd does not answer."
+        assert lines[6] == "Daily update: its timer (uupd.timer) isn't on this system, or systemd doesn't answer."
 
 
 @pytest.mark.parametrize("fault, why", [(subprocess.TimeoutExpired(["rpm-ostree"], 30), "it took too long"),
@@ -1070,7 +1071,7 @@ def test_status_says_plainly_when_rpm_ostree_does_not_answer(fu, capsys, fault, 
     assert fu.main(["x", "status"]) == 1
     assert capsys.readouterr().out.splitlines() == [
         "What updates do on this PC. Nothing is changed.",
-        f"rpm-ostree does not answer ({why}), so nothing can be said. Nothing was changed. Try again in a minute; `rpm-ostree status` shows the same."]
+        f"rpm-ostree doesn't answer ({why}), so TGOS can't say anything about updates. Nothing was changed. Try again in a minute; `rpm-ostree status` shows the same."]
     assert fu.logged == []
 
 
@@ -1119,14 +1120,14 @@ RAN = TIMER_ON["uupd.service"]
     ({**ON, "UnitFileState": "disabled"}, RAN,
      "on until the next restart, then off (uupd.timer is disabled), next run Wed 2026-12-16 04:00:00 CST; last run ended"),
     ({**ON, "UnitFileState": "", "ActiveState": "inactive"}, RAN, "switched off (uupd.timer is not enabled);"),
-    ({**ON, "ActiveState": "inactive"}, RAN, "on from the next start (it is not running now); last run ended"),
+    ({**ON, "ActiveState": "inactive"}, RAN, "on from the next start (it isn't running now); last run ended"),
     ({**ON, "UnitFileState": "enabled-runtime"}, RAN, "on, next run Wed 2026-12-16 04:00:00 CST;"),
     ({**ON, "UnitFileState": "static"}, RAN, "on, next run"),
     ({**ON, "LoadState": "masked", "UnitFileState": "masked", "ActiveState": "inactive"}, RAN,
      "switched off for good (uupd.timer is masked): no update comes by itself."),
     ({**ON, "LoadState": "masked", "UnitFileState": "masked-runtime"}, RAN, "switched off for good (uupd.timer is masked): no update comes by itself."),
-    ({"LoadState": "not-found"}, RAN, "its timer (uupd.timer) is not on this system, or systemd does not answer."),
-    ({}, {}, "its timer (uupd.timer) is not on this system, or systemd does not answer."),
+    ({"LoadState": "not-found"}, RAN, "its timer (uupd.timer) isn't on this system, or systemd doesn't answer."),
+    ({}, {}, "its timer (uupd.timer) isn't on this system, or systemd doesn't answer."),
     ({**ON, "NextElapseUSecRealtime": ""}, RAN, "on; last run ended Tue 2026-12-15 04:03:12 CST, successfully."),
     # the service: its last run, or that it runs now
     (ON, {**RAN, "ActiveState": "failed", "SubState": "failed", "Result": "exit-code"},
@@ -1197,7 +1198,7 @@ def test_back_names_the_extra_packages_that_the_older_version_does_not_have(fu, 
     monkeypatch.setattr(fu, "status", lambda: {"deployments": [newer, older]})
     monkeypatch.setattr(fu, "reply", lambda q: False)
     assert fu.back() == 1
-    assert "Not in 0.1.8: package vlc. Make such a change again there" in capsys.readouterr().out
+    assert "Not in 0.1.8: package vlc. If you still need any of it, make the change again there" in capsys.readouterr().out
     newer["booted"], older["booted"] = False, True                    # the older one runs: nothing is left behind
     assert page(fu, capsys, [newer, older])["back"]["missing"] == ""
     assert fu.back() == 1
@@ -1244,7 +1245,7 @@ def test_a_listed_version_does_not_hide_an_older_one_that_is_not(fu, capsys):
     assert not b["possible"] and "To go back to 0.1.8, start that one from the boot menu" in b["why"]
     assert fu.back() == 1 and "Start version 45.20261207-tgos.0.1.8 (" in capsys.readouterr().out
     b = page(fu, capsys, [dep(v("0.1.10"), NEXT, booted=True), dep(v("0.1.9"), BAD)])["back"]
-    assert not b["possible"] and "is itself one that updates skip" in b["why"]
+    assert not b["possible"] and b["why"] == "Updates skip the older version, 0.1.9, on this PC, so there's no good version to go back to."
 
 
 def test_back_says_how_to_keep_the_running_one_of_two_entries_of_one_version(fu, capsys, monkeypatch):
@@ -1316,10 +1317,10 @@ def test_the_page_hears_of_a_loaded_update_and_waits_for_it(fu, capsys):
 
 
 @pytest.mark.parametrize("deps, says", [
-    ([dep(v("0.1.9"), BAD, booted=True)], "There is no other version on this PC to go back to. After the next update, 0.1.9 stays"),
-    ([dep(v("0.1.9"), BAD, checksum="d" * 64), dep(v("0.1.9"), BAD, booted=True)], "tries it four times at every restart before it comes back to this one. There is no other version on this PC"),
-    ([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.9"), NEXT)], "cannot be told"),
-    ([dep(v("0.1.9"), "", booted=True), dep(v("0.1.8"), GOOD)], "Updates cannot skip version 0.1.9"),
+    ([dep(v("0.1.9"), BAD, booted=True)], "There's no other version on this PC to go back to yet. After the next update, 0.1.9 stays"),
+    ([dep(v("0.1.9"), BAD, checksum="d" * 64), dep(v("0.1.9"), BAD, booted=True)], "tries it four times at every restart before it comes back to this one. There's no other version on this PC"),
+    ([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.9"), NEXT)], "TGOS can't tell which"),
+    ([dep(v("0.1.9"), "", booted=True), dep(v("0.1.8"), GOOD)], "Updates can't skip version 0.1.9"),
     ([dep(v("0.1.8"), GOOD, staged=True, checksum="d" * 64), dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)], "A change of 0.1.8 is loaded"),
     ([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD) | {"container-image-reference": ref("tgos:0.1.8")}],
      "The other version, 0.1.8, gets its updates from another place than 0.1.9"),
@@ -1328,12 +1329,13 @@ def test_the_page_hears_why_there_is_no_way_back(fu, capsys, deps, says):
     """In words for a page: there "Nothing changed" would answer a question that nobody asked."""
     b = page(fu, capsys, deps)["back"]
     assert b["possible"] is False and says in b["why"] and "othing changed" not in b["why"], b
+    assert not LONG_FORM.search(b["why"]), b["why"]
 
 
 def test_the_page_hears_of_a_skipped_older_version_and_of_a_running_update(fu, capsys):
     fu.save([{"digest": GOOD, "by": "user"}])
     deps = [dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]
-    assert "The older version, 0.1.8, is itself one that updates skip" in page(fu, capsys, deps)["back"]["why"]
+    assert page(fu, capsys, deps)["back"]["why"].startswith("Updates skip the older version, 0.1.8, on this PC, so ")
     for busy in ({"busy": True}, {"units": {"uupd.service"}}):
         pc = PC(deps)
         vars(pc).update(busy)
@@ -1343,7 +1345,7 @@ def test_the_page_hears_of_a_skipped_older_version_and_of_a_running_update(fu, c
     pc = PC(deps)
     ask_, pc.ask = pc.ask, lambda cmd, timeout=10: "" if cmd[:2] == ["systemctl", "show"] else (_ for _ in ()).throw(OSError("no bus"))
     doc = page(fu, capsys, None, pc=pc)                                                    # what cannot be told is not called an update
-    assert doc["updating"] is None and doc["back"]["why"].startswith("Whether an update runs right now cannot be told, so whether")
+    assert doc["updating"] is None and doc["back"]["why"].startswith("TGOS can't tell whether an update is running right now, so")
     pc.busy = True                                                                         # rpm-ostree itself says that one runs
     doc = page(fu, capsys, None, pc=pc)
     assert doc["updating"] is True and doc["back"]["why"].startswith("An update is running right now.") and ask_
@@ -1364,7 +1366,7 @@ def test_the_page_hears_that_nothing_can_be_said(fu, capsys):
     pc = PC([])
     pc.service = False
     doc = page(fu, capsys, None, rc=1, pc=pc)
-    assert doc["error"].startswith("rpm-ostree does not answer (it gave an error), so nothing can be said.")
+    assert doc["error"].startswith("rpm-ostree doesn't answer (it gave an error), so TGOS can't say anything about updates.")
 
 
 # --- the daily update ----------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -2673,10 +2675,10 @@ def test_a_set_default_that_does_not_take_is_not_called_done(fu, monkeypatch, ca
     ask(fu, monkeypatch, "y")
     assert fu.main(["x", "back"]) == 1
     out = capsys.readouterr().out
-    assert ("could not change the order of the boot menu (error: No space left on device)" in out) is (ostree == "fails") and "Done" not in out and not fu.STATE.exists(), out
-    assert ("could not be made the next start" in out) is (ostree != "fails"), out
+    assert ("couldn't change the order of the boot menu (error: No space left on device)" in out) is (ostree == "fails") and "Done" not in out and not fu.STATE.exists(), out
+    assert ("couldn't be made the next start" in out) is (ostree != "fails"), out
     assert ("The next start runs the loaded 45.20261207-tgos.0.1.9" if staged else "The next start runs 45.20261207-tgos.0.1.9") in out, out
-    assert ("is not loaded any more" in out) is ("Run it again." in out) is (ostree == "does nothing"), out            # not beside "runs the loaded ..."
+    assert ("isn't loaded any more" in out) is ("Run it again." in out) is (ostree == "does nothing"), out            # not beside "runs the loaded ..."
 
 
 @pytest.mark.parametrize("other", [{"checksum": "d" * 64}, {"serial": 1}], ids=["a package", "a kernel parameter"])
@@ -2713,7 +2715,7 @@ def test_a_list_that_cannot_be_written_is_said_plainly(fu, monkeypatch, capsys):
     monkeypatch.setattr(fu, "save", full)
     assert fu.main(["x", "back"]) == 1
     out = capsys.readouterr().out
-    assert "the list of skipped versions could not be written" in out and "ujust tgos-updates hold" in out and pc.next_start() == GOOD
+    assert "the list of skipped versions couldn't be written" in out and "ujust tgos-updates hold" in out and pc.next_start() == GOOD
 
 
 def test_a_version_left_by_choice_stays_skipped_when_started_once_from_the_boot_menu(fu, monkeypatch):
@@ -2829,7 +2831,7 @@ def test_a_set_default_that_runs_out_of_time_is_said_with_what_starts_next(fu, m
     ask(fu, monkeypatch, "y")
     assert fu.main(["x", "back"]) == 1
     out = capsys.readouterr().out
-    assert "could not change the order of the boot menu (TimeoutExpired(" in out and "The next start runs 45.20261207-tgos.0.1.9" in out
+    assert "couldn't change the order of the boot menu (TimeoutExpired(" in out and "The next start runs 45.20261207-tgos.0.1.9" in out
     assert "back-now:" not in out and not fu.STATE.exists()
 
 

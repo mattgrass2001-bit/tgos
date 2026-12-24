@@ -129,7 +129,7 @@ def play(pc, name, *files, app="5", **how):  # noqa: F811
 def test_a_game_that_is_called_like_a_warning_stands_in_quotation_marks(pc, name):  # noqa: F811
     play(pc, name, "BattlEye/BEService_x64.exe")
     w = explained(pc)[1]
-    assert w.notify and w.title == f'"{name}" closed after 14 seconds, and did not say why'
+    assert w.notify and w.title == f'"{name}" closed after 14 seconds, and didn\'t say why'
     assert explained(pc, journal((5000, 11, "app-steam-app5-1.scope")))[1].title == f'"{name}" crashed after 14 seconds'
     assert W.identify(W.sessions(pc.home)[-1], pc.home, ENTRIES)[0] == f'"{name}"'                          # the message about the graphics card and `tgos why` take it from here
 
@@ -144,7 +144,7 @@ def test_a_name_cannot_close_its_quotation_marks(pc, mark):  # noqa: F811
 def test_a_very_long_name_is_cut_inside_its_quotation_marks(pc):  # noqa: F811
     play(pc, "a" * 300)
     f, w, text = explained(pc)
-    assert w.title == f'"{'a' * 80}..." closed after 14 seconds, and did not say why' and len(w.title) < P.MAX_TITLE and text.startswith(w.title)
+    assert w.title == f'"{'a' * 80}..." closed after 14 seconds, and didn\'t say why' and len(w.title) < P.MAX_TITLE and text.startswith(w.title)
 
 
 @pytest.mark.parametrize("name", ["Baldur's Gate 3", "Baldur\u2019s Gate 3", "Rock 'n' Roll", "\u300eRacer\u300f"])
@@ -223,7 +223,7 @@ def test_a_notice_promises_no_report_that_is_not_there(pc, monkeypatch):  # noqa
         raise OSError(errno.ENOSPC, os.strerror(errno.ENOSPC))
     play(pc, "Reference Racer", "BattlEye/BEService_x64.exe")
     stop = hung(5000)
-    for writing, end, saved in ((full, "The report could not be saved: the disk may be full.", 0), (write, "A click shows more.", 2)):
+    for writing, end, saved in ((full, "The report couldn't be saved: the disk may be full.", 0), (write, "Click to see more.", 2)):
         monkeypatch.setattr(P, "_write", writing)
         shown.clear()
         assert W.check(f"steam-5-{T0}", pc.home, ENTRIES, run=journal()) == 0

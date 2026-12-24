@@ -74,6 +74,7 @@ failed once was not looked for in the runs of E-362.
 | 11.4 | [the-worst-possible-tuesday](the-worst-possible-tuesday.txt) | dev-g6525fdd | passed, 45 of 45 checks |
 | 11.7 | [hours-at-the-boot-menu](hours-at-the-boot-menu.txt) | dev-gd0781c7 | passed, 8 of 8 checks |
 | 11.7 | [hours-at-the-login-screen](hours-at-the-login-screen.txt) | dev-g3806b1b | passed, 10 of 10 checks |
+| 11.7 | [hours-at-the-screen-for-the-key](hours-at-the-screen-for-the-key.txt) | dev-g3ee4245 | passed, 9 of 9 checks |
 | 11.8 | [a-firmware-update-that-loses-the-settings](a-firmware-update-that-loses-the-settings.txt) | dev-g0349400 | passed, 6 of 6 checks |
 | 11.10 | [installed-again-over-itself](installed-again-over-itself.txt) | dev-gd6b0eb7 | passed, 18 of 18 checks |
 | KI-73 | [a-firmware-without-the-2023-certificate-before-d-217](a-firmware-without-the-2023-certificate-before-d-217.txt) | dev-ga9a7836 | **failed**, 3 of 4 checks |

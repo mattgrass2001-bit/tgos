@@ -106,12 +106,12 @@ def counter(attr: dict) -> int | None:
 def judge(report: dict, exit_status: int) -> tuple[str, list[str]]:
     """(verdict, reasons) from smartctl's JSON report and exit status."""
     if exit_status & 0b11:
-        return "unknown", [f"smartctl could not open or query the disk, or found it asleep (exit status {exit_status})"]
+        return "unknown", [f"smartctl couldn't open or query the disk, or found it asleep (exit status {exit_status})"]
     reasons, warn = [], []
     failing = False
     if exit_status & 8 or (report.get("smart_status") or {}).get("passed") is False:
         failing = True
-        reasons.append("the disk's own health check says it is failing")
+        reasons.append("the disk's own health check says it's failing")
     if exit_status & 16:
         failing = True
         reasons.append("a value that predicts failure is at or below its limit")
@@ -334,7 +334,7 @@ def messages(doc: dict, current_boot: str) -> list[tuple[str, str, str]]:
         reasons = "; ".join(clean(r) for r in (d.get("reasons") or [])[:4])
         if d["verdict"] == "failing":
             out.append(("critical", f"The disk {name} is failing",
-                        f"{reasons}. Copy your files to another disk now. TGOS checked it at this start; Protected Gaming Mode cannot "
+                        f"{reasons}. Copy your files to another disk now. TGOS checked it at this start; Protected Gaming Mode can't "
                         "watch it while the PC runs."))
         else:
             out.append(("normal", f"The disk {name} shows warning signs",

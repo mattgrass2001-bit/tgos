@@ -3,15 +3,17 @@
 K-1 accepts the GRUB builds 2.12-81 and 2.12-83 although they lack the fixes of 16 published flaws (SB-5 shows it, D-183), because
 refusing them at once would fail every PC in use. `refusal` in data/reference/grub-allowlist.json now names the first day on which
 K-1 refuses a build; it can be no earlier than 30 days after the release that brings the repair became the stable version
-(policy/refusal.py, shared with D-331). The published list sets no day yet: no stable TGOS release brings GRUB 2.12-84."""
+(policy/refusal.py, shared with D-331). 0.1.10 brings GRUB 2.12-84 and became the stable version on 2026-12-23, so the published list
+names 2027-01-22. `doc()` is that list without the day; the tests below set days of their own."""
 from __future__ import annotations
 
 import datetime
 import json
+from pathlib import Path
 
 import pytest
 from conftest import TODAY
-from test_grub_fixes import CAS, GRUB_81, GRUB_83, GRUB_84, LIST, STOCK_RUNTIME, VECTORS, _refvalues, doc, entry, write_list
+from test_grub_fixes import CAS, GRUB_81, GRUB_83, GRUB_84, LIST, STOCK_RUNTIME, VECTORS, _refvalues, doc, entry, published, write_list
 
 from tgos.eventlog import tcg
 from tgos.policy import measured, refusal
@@ -19,6 +21,7 @@ from tgos.policy.checks import FAIL, PASS, WARN, EvalContext, eac_v2_verdict, ev
 from tgos.policy.wellknown import WellKnownKeys
 
 DAY = datetime.date.fromisoformat
+ROOT = Path(__file__).resolve().parents[1]
 STABLE, FIRST = DAY("2027-01-04"), DAY("2027-02-03")
 RAW = {"from": "2027-02-03", "release": "0.1.10", "stable_since": "2027-01-04"}
 
@@ -76,12 +79,12 @@ def test_the_day_is_utc():
 # --- what K-1 and SB-5 do with it --------------------------------------------------------------------------------------
 @pytest.mark.parametrize("vector", ["fc45-generic", "tgos-0.1.8-protected"])
 def test_until_the_day_nothing_changes_but_the_warning_that_names_it(tmp_path, vector):
-    before = checks(vector, FIRST, measured.GrubAllowlist.load(LIST))
+    before = checks(vector, FIRST, measured.GrubAllowlist.load(write_list(tmp_path / "plain.json", doc())))
     c = checks(vector, FIRST - datetime.timedelta(days=1), refusing(tmp_path / "g.json"))
     assert c["K-1"].status == before["K-1"].status == PASS and c["K-1"].detail == before["K-1"].detail
     assert c["K-1"].evidence["grub_refusal"] == RAW and before["K-1"].evidence["grub_refusal"] is None
     assert c["SB-5"].status == WARN and "From 2027-02-03 on K-1 will refuse this build (D-332)" in c["SB-5"].detail
-    assert c["SB-5"].remediation.startswith("Update before 2027-02-03") and c["SB-5"].evidence["refusal"] == RAW
+    assert c["SB-5"].remediation.startswith("Update before 2027-02-03") and c["SB-5"].evidence["refusal"] == RAW and c["SB-5"].evidence["refused_now"] is False
     assert "Shown, not counted (D-183)" in before["SB-5"].detail and "D-332" not in before["SB-5"].detail
 
 
@@ -92,7 +95,7 @@ def test_from_the_day_on_k1_refuses_the_build_and_says_what_to_do(tmp_path, vect
     c = checks(vector, day, refusing(tmp_path / "g.json"))
     assert c["K-1"].status == FAIL and "is refused since 2027-02-03: TGOS 0.1.10 brings the repair" in c["K-1"].detail
     assert "bootupctl status" in c["K-1"].remediation and "2.12-84.fc45" in c["K-1"].remediation
-    assert "Since 2027-02-03 K-1 refuses this build" in c["SB-5"].detail
+    assert "Since 2027-02-03 K-1 refuses this build" in c["SB-5"].detail and c["SB-5"].evidence["refused_now"] is True
     assert "Nothing is needed" not in c["SB-5"].remediation
     v, w = eac_v2_verdict(list(c.values())), eac_v2_verdict(list(was.values()))
     assert v["state"] == "not_met" and v["failing"] == sorted({*w["failing"], "K-1"}, key=v["counted_checks"].index)
@@ -111,11 +114,18 @@ def test_another_reason_of_k1_keeps_its_own_remedy(tmp_path):
 
 
 # --- the lists -------------------------------------------------------------------------------------------------------
-def test_the_published_list_sets_no_day_before_a_release_brings_the_repair():
-    """docs/roadmap.md says when to set it. A day in this list must follow the rule, and it must be a stable release's."""
-    for e in doc()["entries"]:
-        r = refusal.parse_refusal(e.get("refusal"))
-        assert r is None or (e["lacks_fixes"] and r.stable_since <= datetime.datetime.now(datetime.timezone.utc).date()), e["version"]
+def test_the_published_list_refuses_the_old_builds_30_days_after_0_1_10():
+    """The day on which `stable` moved is in evidence/M4/0.1.10/github-publish.txt (E-497). Nobody makes the day earlier afterwards."""
+    days = {e["version"]: e.get("refusal") for e in published()["entries"]}
+    day = {"from": "2027-01-22", "release": "0.1.10", "stable_since": "2026-12-23"}
+    assert days == {"2.12-81.fc45": day, "2.12-83.fc45": day, "2.12-84.fc45": None}
+    assert "2026-12-23T23:10:17.151Z  ghcr.io/mattgrass2001-bit/tgos:stable is now 0.1.10" in (ROOT / "evidence/M4/0.1.10/github-publish.txt").read_text()
+
+
+@pytest.mark.parametrize("vector", ["fc45-generic", "tgos-0.1.8-protected"])
+@pytest.mark.parametrize("day, status", [("2027-01-21", PASS), ("2027-01-22", FAIL)])
+def test_with_the_published_list_k1_turns_on_that_day(vector, day, status):
+    assert checks(vector, DAY(day), measured.GrubAllowlist.load(LIST))["K-1"].status == status
 
 
 @pytest.mark.parametrize("change", [{"from": "2027-02-02"}, {"release": ""}])
@@ -141,7 +151,8 @@ def test_the_earliest_day_of_any_installed_list_counts(tmp_path):
     early = doc()
     entry(GRUB_81, early)["refusal"] = RAW
     a, b = write_list(tmp_path / "later.json", later), write_list(tmp_path / "early.json", early)
-    for primary, extras in ((LIST, [a, b]), (a, [b, LIST]), (b, [a, LIST])):
+    plain = write_list(tmp_path / "plain.json", doc())
+    for primary, extras in ((plain, [a, b]), (a, [b, plain]), (b, [a, plain])):
         u = measured.GrubAllowlist.union(measured.GrubAllowlist.load(primary), extras, CAS)
         assert u.match(GRUB_81).refusal.first_day == FIRST and u.match(GRUB_83).refusal is None and u.skipped == []
 
@@ -150,7 +161,7 @@ def test_an_extra_list_with_a_day_that_cannot_be_read_keeps_its_builds_and_says_
     d = doc()
     entry(GRUB_81, d)["refusal"] = {**RAW, "from": "soon"}
     x = write_list(tmp_path / "x.json", d)
-    u = measured.GrubAllowlist.union(measured.GrubAllowlist.load(LIST), [x], CAS)
+    u = measured.GrubAllowlist.union(measured.GrubAllowlist.load(write_list(tmp_path / "plain.json", doc())), [x], CAS)
     assert u.skipped == [] and u.match(GRUB_81).refusal is None and u.match(GRUB_81).fixes_unread == (str(x),)
 
 

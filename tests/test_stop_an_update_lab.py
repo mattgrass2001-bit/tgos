@@ -105,6 +105,19 @@ def test_a_file_below_the_size_is_not_the_big_one(stop, tmp_path):
     k.close()
 
 
+def test_a_process_with_an_odd_name_does_not_stop_the_search(stop, tmp_path):
+    """The words of a process are bytes, and need not be UTF-8. On GitHub another test's process ended this one."""
+    odd = subprocess.Popen([os.fsencode(sys.executable), b"-c", b"import time; print(1, flush=True); time.sleep(60)", b"\xc3("], stdout=subprocess.PIPE)
+    ostree = tmp_path / "ostree"
+    ostree.write_text("import time; print(1, flush=True); time.sleep(60)")
+    ours = subprocess.Popen([sys.executable, "-I", ostree], stdout=subprocess.PIPE)
+    try:
+        assert odd.stdout.readline() == ours.stdout.readline() == b"1\n" and stop.programs({"ostree"}) == [str(ours.pid)]
+    finally:
+        for p in (odd, ours):
+            p.kill(), p.wait()
+
+
 def test_a_file_that_is_only_read_is_not_written(stop, tmp_path):
     """An update whose layer was loaded a moment before the last stop only reads the big file, for its digest. Such rounds counted as stops at the right moment."""
     objects = tmp_path / "repo/objects"

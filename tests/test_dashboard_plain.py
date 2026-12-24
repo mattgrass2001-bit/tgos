@@ -49,7 +49,7 @@ def group(m, cid):
 def test_a_check_that_no_pc_can_pass_yet_does_not_look_failed(cid, status):
     m = model(check(cid, status, {"only_unproven": True, "only_unsealed": False}))
     r = row(m, cid)
-    assert (r.shown, r.shown_label) == ("n/a", plain.NOT_PROVEN) and "do not need to do anything" in r.plain and "does not change this PC's result" in r.plain
+    assert (r.shown, r.shown_label) == ("n/a", plain.NOT_PROVEN) and "don't need to do anything" in r.plain and "doesn't change this PC's result" in r.plain
     assert "says nothing about your PC, good or bad" in r.plain
     assert (r.status, r.detail, r.remediation) == (status, f"technical text of {cid}", f"advice of {cid}")      # the measured result stays in the row
     assert cid in {p.id for p in m.problems} and group(m, cid).status == "pass"
@@ -58,7 +58,7 @@ def test_a_check_that_no_pc_can_pass_yet_does_not_look_failed(cid, status):
 def test_files_without_their_seal_are_a_note():
     m = model(check("K-11", "fail", {"only_unproven": False, "only_unsealed": True}))
     r = row(m, "K-11")
-    assert (r.shown, r.shown_label) == ("warn", "NOTE") and "not sealed yet" in r.plain and group(m, "K-11").status == "warn"
+    assert (r.shown, r.shown_label) == ("warn", "NOTE") and "weren't sealed yet" in r.plain and group(m, "K-11").status == "warn"
 
 
 @pytest.mark.parametrize("evidence", [{}, {"only_unproven": False}, {"only_unproven": "true"}, {"only_unproven": 1}, {"only_unsealed": "yes"}, None, [], "x"])
@@ -111,8 +111,27 @@ def test_another_problem_beside_the_missing_mark_keeps_the_failure(kw, words):
 def test_the_boot_loaders_gap_stays_visible_as_a_note():
     m = model(check("SB-5", "warn"))
     r = row(m, "SB-5")
-    assert (r.shown, r.shown_label) == ("warn", "NOTE") and "real gap" in r.plain and "install TGOS's updates" in r.plain
+    assert (r.shown, r.shown_label) == ("warn", "NOTE") and "real gap" in r.plain and "install TGOS updates" in r.plain
     assert group(m, "SB-5").status == "warn" and "SB-5" in {p.id for p in m.problems}
+
+
+def loader(**evidence) -> str:
+    """SB-5's words, with what the policy engine puts beside them."""
+    return row(model(check("SB-5", "warn", evidence)), "SB-5").plain
+
+
+def test_the_day_on_which_the_old_boot_loader_is_refused_is_told_before_it_comes():
+    """From that day on K-1 fails (D-332). Before, "it doesn't change this PC's result, install updates when they come out" was all that a player read."""
+    day = {"from": "2027-01-22", "release": "0.1.10", "stable_since": "2026-12-23"}
+    before, since, never = loader(refusal=day, refused_now=False), loader(refusal=day, refused_now=True), loader()
+    assert "From January 22, 2027 on, a PC that starts with it won't meet the security requirements (K-1)." in before
+    assert "Since January 22, 2027, a PC that starts with it doesn't meet the security requirements (K-1)." in since
+    for text in (before, since):                                            # the version that knows the day brings the newer boot loader itself: the restarts come first
+        assert text.endswith("What to do: restart the PC twice, and install any TGOS update that's waiting. If this note is still here after that, the details say what to check next.")
+        assert plain.NO_EFFECT not in text and "when they come out" not in text
+    assert plain.NO_EFFECT in never and "install TGOS updates when they come out" in never and "2027" not in never
+    for odd in ("soon", {}, {"from": None}, {"from": "2027-02-30"}, {"from": 20270122}, ["2027-01-22"]):
+        assert loader(refusal=odd, refused_now=True) == never, odd
 
 
 @pytest.mark.parametrize("cid", sorted(plain.TITLES))
@@ -121,7 +140,7 @@ def test_every_status_has_an_honest_look(cid, status):
     r = row(model(check(cid, status)), cid)
     if r.plain:
         assert r.shown == status and r.plain_title.endswith(f"({cid})")
-        assert ("does not change this PC's result" in r.plain) == (status in ("fail", "warn", "unknown"))
+        assert ("doesn't change this PC's result" in r.plain) == (status in ("fail", "warn", "unknown"))
     else:                                                              # no words for a status that the policy never gives: the technical row
         assert (cid, status) in {("K-11", "warn"), ("K-13", "warn"), ("K-14", "fail"), ("K-15", "fail"), ("SB-5", "fail")} and r.shown == status
 
@@ -132,7 +151,7 @@ def test_with_a_remote_check_a_missing_record_of_the_start_is_not_called_harmles
     for status in ("unknown", "fail"):                                 # "fail" too: a start whose lock was missing makes no record either
         text = row(model(check("K-13", status), conf=checked), "K-13").plain
         assert plain.NO_EFFECT not in text and plain.NOTHING_TO_DO not in text
-        assert "a remote check by this TGOS version looks for two protections in this record (K-5 and IO-1)" in text and 'says "not met" when it does not find them' in text
+        assert "a remote check by this TGOS version looks for two protections in this record (K-5 and IO-1)" in text and "says \"not met\" when it doesn't find them" in text
         assert "restart the PC in Protected Gaming Mode" in text and "top of this page" not in text           # the row stands on pages with other results at their top
         without = row(model(check("K-13", status)), "K-13").plain                                                  # without a remote check none is named
         assert "remote" not in without and plain.NO_EFFECT in without and plain.NOTHING_TO_DO in without

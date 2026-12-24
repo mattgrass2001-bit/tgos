@@ -2,13 +2,13 @@
 
 **Something broke? Start with the short page [When something goes wrong](when-something-goes-wrong.md).**
 
-> **Development build. Only one physical PC has run TGOS so far** ([physical-validation.md](physical-validation.md)): 0.1.7,
-> installed by hand next to Windows ([record of its first start](../evidence/physical/first-start-2026-12-10.md)).
+> **Development build. Only one physical PC has run TGOS so far** ([physical-validation.md](physical-validation.md)): 0.1.7 was
+> installed on it by hand next to Windows ([record of its first start](../evidence/physical/first-start-2026-12-10.md)), and 0.1.8, 0.1.9 and 0.1.10 came as updates (E-280, E-492, E-497).
 > Unless it says otherwise, everything below
 > was exercised only on **virtual hardware** in the lab (QEMU/KVM, OVMF Secure Boot, swtpm vTPM). Steps that have not been
 > run anywhere are marked **[UNTESTED]**. The tests of version 0.1.7 are in DEVELOPMENT.md E-057, E-059
-> and E-062 to E-069; those of 0.1.8 in E-144 to E-146 (E-146 PHYSICAL, the others VIRTUAL); the release run of 0.1.9, the
-> current version, is E-286 ([judged results](../evidence/M5/0.1.9/judged-stages.txt)) (VIRTUAL)
+> and E-062 to E-069; those of 0.1.8 in E-144 to E-146 (E-146 PHYSICAL, the others VIRTUAL); the release run of 0.1.9 is E-286 (VIRTUAL);
+> that of 0.1.10, the current version, is E-509 ([judged results](../evidence/M5/0.1.10/judged-stages.txt), VIRTUAL), and its first start on that PC is E-497 (PHYSICAL)
 > (numbers such as E-057 and D-006 are entries in that file), those of 0.1.6 in E-054 to E-056. The steps that a person does
 > with mouse and keyboard were done that way with 0.1.4 and 0.1.5, and the installation, the first start, `hold` and the
 > updater app again with 0.1.6; with 0.1.7 the installation, the first start and the updater app, on the physical PC
@@ -31,7 +31,7 @@ signed boot chain and kernel: Microsoft-signed shim, Fedora-signed GRUB, and a k
 It adds no signing keys of its own to that boot chain. Since 0.1.6 the project has keys of its own, but only for the
 signatures of its update images (§6).
 
-**The installer ISO of 0.1.9 has been public since 2026-12-22** ([release `v0.1.9`](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.9), [D-100](decisions.md#d-100)): the
+**The installer ISO of 0.1.10 has been public since 2026-12-24** ([release `v0.1.10`](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.10), [D-100](decisions.md#d-100)): the
 file that the release run built and recorded, in four parts that you join (§2, step 1). Since 0.1.6 an installed TGOS looks once a day for a new
 version and accepts it only with the project's signature (§6; the update images are signed on GitHub and have been public
 since 10 December 2026). But security fixes arrive only when this small project publishes a new
@@ -39,6 +39,11 @@ version: a fix of Bazzite can take weeks. Use TGOS for tests, not as your everyd
 published; their checksums are in the folder `release/`.
 
 ## 1. What the PC needs
+
+**Do not install 0.1.10 on some ASUS boards for AMD Ryzen (AM4).** By reports to Red Hat, the kernel of this version freezes there right after the boot menu, with a
+dark screen: PRIME B350-PLUS, PRIME A320M-K, PRIME A320I-K and a "PRIME 450-PLUS" ([KI-276](known-issues.md)). Others may be affected. That the installer starts proves nothing, because
+it has another kernel. The [release page](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.10) says what to do instead. Windows names the board in its program
+"System Information" (`msinfo32`), in the line "BaseBoard Product" **[UNTESTED]**.
 
 Most of this is set in the **firmware setup**, the PC's own settings program, often called BIOS. It looks different on every
 PC, and the names in it vary.
@@ -142,44 +147,46 @@ was installed, in a VM and without a person ([judgement](../evidence/M5/0.1.7/is
 follows `stable` and is offered 0.1.7 by its daily update (shown in a VM with the lab variant of
 that ISO, §6). The published ISO of 0.1.8 was installed by hand on an empty disk in a VM before its upload: the steps below,
 the key of step 5, `tgos status` and the first update passed ([record](../evidence/M5/0.1.8/iso-by-hand/README.md), E-208,
-VIRTUAL). No real PC has been installed from it. The ISO of 0.1.9, which step 1 downloads, was joined from its four parts and
-installed by hand on an empty disk in a VM in the same way ([record](../evidence/M5/0.1.9/iso-by-hand/README.md), E-286, VIRTUAL; its
-first update was not tried); on a real PC it is **[UNTESTED]**. Set up the firmware (§1) first.
+VIRTUAL). No real PC has been installed from it. The ISO of 0.1.9 was joined from its four parts and
+installed by hand on an empty disk in a VM in the same way ([record](../evidence/M5/0.1.9/iso-by-hand/README.md), E-286, VIRTUAL). The one of
+0.1.10, which step 1 downloads, was installed in VMs on the second of two equal disks and next to Windows' files. There a file answered
+the installer's questions, and the key of step 5 was enrolled already; nobody went through the steps below with this ISO
+([outputs](../evidence/M4/0.1.10/cases/README.md#the-installer-of-the-release-run-itself), VIRTUAL; its first update was not tried). On a real PC it is **[UNTESTED]**. Set up the firmware (§1) first.
 
-1. **Download, join and check the file.** The ISO of 0.1.9 is `tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso` (6.96 GB;
-   build record [artifacts.txt](../evidence/M4/0.1.9/iso/artifacts.txt)). GitHub takes no file of 2 GiB or more, so the
-   [release `v0.1.9`](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.9) has it in four parts: `tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part1`, `.part2`, `.part3` and `.part4`.
+1. **Download, join and check the file.** The ISO of 0.1.10 is `tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso` (6.91 GB;
+   build record [artifacts.txt](../evidence/M4/0.1.10/iso/artifacts.txt)). GitHub takes no file of 2 GiB or more, so the
+   [release `v0.1.10`](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.10) has it in four parts: `tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part1`, `.part2`, `.part3` and `.part4`.
    Download the four parts into one folder. Joining needs about 14 GB of free space; delete the parts afterwards. Then join
-   them in order and check the result against the SHA-256 written here, `0a4b74371cde190bdd04c80420b1f190b132b2a3726337edcd88d67e352b6633`:
+   them in order and check the result against the SHA-256 written here, `89598fa01c931c01095f297bf7795f9203d9399763c99586aa0402e781a40c5c`:
    - **On Windows:** open the folder in File Explorer, click into the address bar, type `powershell`, press Enter, and run these
      two lines (they were tried on these parts in Windows PowerShell 5.1 and PowerShell 7 on GitHub's
-     Windows Server 2025 machine, E-494; not yet on a Windows 10 or 11 PC):
+     Windows Server 2025 machine, E-498; not yet on a Windows 10 or 11 PC):
 
      ```powershell
-     cmd /c copy /b tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part1 + tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part2 + tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part3 + tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part4 tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso
-     (Get-FileHash tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso).Hash -eq '0a4b74371cde190bdd04c80420b1f190b132b2a3726337edcd88d67e352b6633'
+     cmd /c copy /b tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part1 + tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part2 + tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part3 + tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part4 tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso
+     (Get-FileHash tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso).Hash -eq '89598fa01c931c01095f297bf7795f9203d9399763c99586aa0402e781a40c5c'
      ```
 
      After a while the second line must print `True`.
-   - **On Linux:** run these two lines in that folder; the second must print `tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso: OK` (tried on these parts on GitHub's Ubuntu machine, E-494):
+   - **On Linux:** run these two lines in that folder; the second must print `tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso: OK` (tried on these parts on GitHub's Ubuntu machine, E-498):
 
      ```sh
-     cat tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part1 tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part2 tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part3 tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part4 > tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso
-     echo "0a4b74371cde190bdd04c80420b1f190b132b2a3726337edcd88d67e352b6633  tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso" | sha256sum -c
+     cat tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part1 tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part2 tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part3 tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part4 > tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso
+     echo "89598fa01c931c01095f297bf7795f9203d9399763c99586aa0402e781a40c5c  tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso" | sha256sum -c
      ```
    - **On macOS:** open Terminal, type `cd ` (with the space), drag the folder into the window, press Enter **[UNTESTED]**, and
-     run these two lines; the second must print `tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso: OK` (tried on these parts in zsh on GitHub's macOS 15 machine, E-494):
+     run these two lines; the second must print `tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso: OK` (tried in zsh on GitHub's macOS 15 machine with the parts of 0.1.9, E-494; for these GitHub had no free Mac):
 
      ```sh
-     cat tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part1 tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part2 tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part3 tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part4 > tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso
-     echo "0a4b74371cde190bdd04c80420b1f190b132b2a3726337edcd88d67e352b6633  tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso" | shasum -a 256 -c
+     cat tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part1 tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part2 tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part3 tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part4 > tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso
+     echo "89598fa01c931c01095f297bf7795f9203d9399763c99586aa0402e781a40c5c  tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso" | shasum -a 256 -c
      ```
 
    If the check fails, download the parts again and do not use the file. The same SHA-256 is in
-   the folder [`release/`](../release/), file [`tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.sha256`](../release/tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.sha256), and in the release run's build record. GitHub signs it too
+   the folder [`release/`](../release/), file [`tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.sha256`](../release/tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.sha256), and in the release run's build record. GitHub signs it too
    ([D-100](decisions.md#d-100)): after the publication its workflow `iso.yml` joins the parts that the release serves, compares
-   them with this SHA-256 and has GitHub sign the result (done on 2026-12-22, E-494). With GitHub's command line tool `gh`, signed in to any GitHub account, this checks that signature:
-   `gh attestation verify tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso --repo mattgrass2001-bit/tgos --signer-workflow mattgrass2001-bit/tgos/.github/workflows/iso.yml --source-ref refs/heads/main --predicate-type https://github.com/mattgrass2001-bit/tgos/blob/main/docs/decisions.md#d-100`.
+   them with this SHA-256 and has GitHub sign the result (done on 2026-12-24, E-498). With GitHub's command line tool `gh`, signed in to any GitHub account, this checks that signature:
+   `gh attestation verify tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso --repo mattgrass2001-bit/tgos --signer-workflow mattgrass2001-bit/tgos/.github/workflows/iso.yml --source-ref refs/heads/main --predicate-type https://github.com/mattgrass2001-bit/tgos/blob/main/docs/decisions.md#d-100`.
 2. **Write it to a USB stick** of 8 GB or more. This erases the stick. Copying the file onto the stick is not
    enough. Use Fedora Media Writer (free, from `fedoraproject.org`, for Windows, macOS and Linux): choose **Select .iso
    file**, then the ISO and the stick, and press **Write** **[UNTESTED]**. On Linux, `dd` works too. On Windows, the
@@ -315,8 +322,8 @@ first update was not tried); on a real PC it is **[UNTESTED]**. Set up the firmw
      and Steam downloads its client (about 480 MB) and then asks you to sign in. For Wi-Fi, click the network icon at the
      right end of the bar at the bottom.
    - **Since 0.1.9** (E-135, UNIT only): if this start does not meet the anti-cheat requirements,
-     one more notice, "TGOS: this PC does not meet the anti-cheat requirements", names the failed checks, for example SB-1
-     for Secure Boot; a click on it opens the dashboard (§3), which says what to do. In General mode it says that a restart
+     one more notice, "TGOS: this PC doesn't meet the anti-cheat requirements" ("does not" up to 0.1.10), says what is not met, for example "Secure
+     Boot" (up to 0.1.10 with the name of the check, SB-1); a click on it opens the dashboard (§3), which says what to do. In General mode it says that a restart
      brings Protected Gaming Mode back. It comes once per start and login, and never when everything is met. To switch it
      off for your account, use the desktop's autostart settings, or this line in a terminal **[UNTESTED]**:
      `mkdir -p ~/.config/autostart && printf '[Desktop Entry]\nHidden=true\n' > ~/.config/autostart/org.tgos.LoginNotice.desktop`
@@ -696,7 +703,7 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   it only if both had the same image date, or with `--allow-downgrade`. In TGOS the image date is that of the Bazzite base.
 - **A new version that fails its start-up health check** at four starts is taken back by itself. On a real PC few things
   trigger that check. Up to 0.1.8 this can be missing on a PC with packages that you added with `rpm-ostree install`
-  ([KI-186](known-issues.md); fixed since 0.1.9, but the update from 0.1.8 to 0.1.9 still runs 0.1.8's code). Up to 0.1.8 a new
+  ([KI-186](known-issues.md); fixed since 0.1.9, but an update that 0.1.8 loads, to 0.1.9 or 0.1.10, still runs 0.1.8's code). Up to 0.1.8 a new
   version whose first start never gets that far (it hangs, the kernel panics, or an emergency shell
   opens) starts again at every restart (KI-10, read in greenboot's source, E-177; the hang was seen in VMs with 0.1.6 and
   0.1.8, E-453, VIRTUAL). A black screen on a running system is not noticed. Choose the previous version in the boot menu then; it shows for five seconds at every start, unless the
@@ -704,7 +711,7 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   [protected-gaming-mode.md §6](protected-gaming-mode.md#6-recovery-if-a-protected-boot-fails)), and use `back` (since 0.1.9) or `hold`
   as above. **Since 0.1.9** (E-224, [D-112](decisions.md#d-112), UNIT;
   in a lab VM, E-204, VIRTUAL: four starts, the previous version at the fifth, the version listed and the login note written; a later
-  update skipping it and the notice on a desktop not shown; **[UNTESTED]** on a PC; not for the update from 0.1.8 to 0.1.9, which
+  update skipping it and the notice on a desktop not shown; **[UNTESTED]** on a PC; not for an update that 0.1.8 loads, to 0.1.9 or 0.1.10, which
   runs 0.1.8's code): TGOS counts a new version's first starts too, so after four starts that never finish, the fifth start
   runs the previous version by itself, updates skip the version left, and a notice at the login says so. A start finishes when
   greenboot's check has passed; how long that takes on a PC was not timed (in E-204's lab VM each start whose check failed was
@@ -712,7 +719,7 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   starts are all switched off before the check (at the boot menu or by a power cut, for example) is left and skipped like a
   failed one until the next version ([D-112](decisions.md#d-112); not tried with a working version, **[UNTESTED]**). To try
   such a version once more, see the end of this bullet. Since 0.1.9 the next starts of a version that has started well are
-  counted too ([D-135](decisions.md#d-135), [D-176](decisions.md#d-176); UNIT, **[UNTESTED]** on a PC): the count begins as soon as
+  counted too ([D-135](decisions.md#d-135), [D-176](decisions.md#d-176); the counting PHYSICAL on one PC, E-492 and E-497; the way back after such starts UNIT, **[UNTESTED]** on a PC): the count begins as soon as
   greenboot's check has passed, so it also covers a session that ends with a power cut. When no version on the PC passes the check, the PC
   restarts by itself and then stays with the one you can use; the next update is tried as usual (KI-227, E-356, UNIT). Such a version is also left after four
   starts in a row that do not get that far, but it is not put on the list, so updates can load it again. A PC with a single
@@ -724,7 +731,8 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   answer yes there, because the version you run is the good one. **Since 0.1.8** (E-087: UNIT; in a lab VM on `dev`, case 8 of
   E-170's run, and on 0.1.8 with a layered package, E-202 and E-203 steps 2 and 3; KI-55): TGOS notes a version that greenboot took back after failed health checks, and the daily update and
   the updater app do not load it again. Up to 0.1.10 they load it each day and TGOS removes it again; the version after it asks first and loads nothing (E-606). Then you need not hold; the next version that is published is loaded as usual
-  **[UNTESTED]**. One exception: on 0.1.8 with local rpm-ostree changes, a shutdown while the daily update loads that version
+  **[UNTESTED]**. Two exceptions. On 0.1.9 and 0.1.10, mostly with packages that you added, a shutdown while the daily update is at work can let that version start
+  once more; after four failed starts the PC takes it back again ([KI-283](known-issues.md), repaired in the version after 0.1.10). And on 0.1.8 with local rpm-ostree changes, a shutdown while the daily update loads that version
   again can make it the default again (KI-116, E-202); then use the way out for 0.1.8 in the bullet above (E-203, VIRTUAL). Since 0.1.9 a notice at the login says that TGOS went back and names both versions (E-222, D-110, UNIT); without it,
   greenboot says so only in a terminal ("FALLBACK BOOT DETECTED!"). A version that you left by choosing an older entry in the boot
   menu is not noted. Right after an update was loaded, greenboot cannot tell that choice from an update that GRUB could not start,
@@ -797,7 +805,7 @@ The bold words say what to do. The firmware setup is explained in §1, the termi
 | Nothing boots, and you want to save your files first | **Use the repair console of the stick.** In its menu choose "Troubleshooting", "Rescue a TGOS system", then type `1` and press Enter. With an encrypted disk it asks for the passphrase; the keyboard layout is US. Press Enter again for a command line ([picture](../evidence/M5/0.1.5/by-hand/25-rescue-shell-with-the-encrypted-system.png)). Your files are in `/mnt/sysimage/home`; copying them to another disk needs some Linux knowledge. `exit` restarts the PC. |
 | Nothing boots | **Boot the installer USB and reinstall.** This erases the disk you choose, with your files. Custom partitioning can keep `/home` if it is a partition of its own and `/` and `/boot` are formatted (end of §2): shown in a VM with the unattended lab installer (E-416), **[UNTESTED]** by hand. |
 
-**`tgos status` says NOT MET, or the dashboard says "This PC does not meet the security requirements"** (up to 0.1.10, and with **Advanced** on, it says
+**`tgos status` says NOT MET, or the dashboard says "This PC doesn't meet the security requirements"** (up to 0.1.10, and with **Advanced** on, it says
 NOT MET too). Look for the short names of the failed checks. In the simple view they stand small at the end of each line under "What needs your
 attention". In General mode it names only what a restart does not repair. Where a row below speaks of a detail, switch **Advanced** on.
 
@@ -811,6 +819,8 @@ attention". In General mode it names only what a restart does not repair. Where 
 | SB-3, and its list of keys could not be read (after 0.1.10) | **Restart once. Delete no key because of this.** Without the keys of Fedora and Universal Blue, TGOS does not start with Secure Boot on. If it comes back, report it. |
 | SB-3 (an unknown key) | **Remove the extra key:** [§7.3](#73-removing-an-extra-secure-boot-key-sb-3). |
 | K-6, or IO-1 names a parameter | **Run the `sudo rpm-ostree kargs --delete=…` command it prints, then restart.** A kernel parameter you added weakens the system ([protected-gaming-mode.md §3.3](protected-gaming-mode.md)). |
+| K-11 failed and K-13 unknown (0.1.9 and 0.1.10) | **You need not do anything.** They are shown and not counted, so the answer stays `MET`. They need a mark that these versions cannot carry themselves. |
+| A warning of SB-5, or K-1 says that the boot loader "is refused since" a day (after 0.1.10) | **Update TGOS and restart twice.** The boot loader GRUB lacks published repairs. 0.1.10 brings the newer one at its first start, so the warning should be gone from the second start on (VIRTUAL, E-500). The warning itself is not counted. But versions after 0.1.10 refuse the old boot loader from 2027-01-22 on, and the answer is then `NOT MET` ([D-332](decisions.md#d-332)). If it stays, `sudo bootupctl status` shows which GRUB is on the EFI partition, and the check says what else helps. |
 | Any check that says that the default boot entry **has lost** a parameter | **Run `ujust tgos-restore-parameters`, then restart.** Somebody removed one of TGOS's kernel parameters, for example while undoing a guide. A restart alone does not bring it back. The command puts back every missing one. |
 | MB-1 on every start | **Do what the message says: usually a firmware setting or a firmware update.** The measurement log of the PC's firmware is missing, has no SHA-256 values or does not match the TPM; the message says which. `tools/check-windows-pc.py` shows the same on Windows (§1). |
 | MB-2 and K-1 | **Restart normally and check again.** The start did not go straight from the firmware to TGOS, for example because you used the firmware's one-time boot menu or the firmware had lost its boot entries. If Windows is first in the boot order, put TGOS first (§1). If the checks fail at every start, follow the printed advice. |
@@ -824,12 +834,12 @@ attention". In General mode it names only what a restart does not repair. Where 
 | What happened | What to do |
 |---|---|
 | The PC works but the screen is black or stands still, for example after the graphics card hung in a game (after 0.1.10) | **Hold the left Ctrl, the left Alt and the Del key (not the one on the number pad) down together for five seconds, once. Then wait two minutes.** The PC shuts down in order and restarts, without the screen and without the desktop. If an update was waiting or running, give it up to ten minutes. If nothing happens, press the three keys once more: then it restarts at once and saves nothing. It does nothing when the system's core itself has stopped: then hold the power button. While a program blocks restarts, a firmware update for example, the first time does nothing and the second restarts the PC in the middle of it, so do not do it then. If the PC did not restart and works again, restart it from the menu soon: until then even a short press of these keys restarts it at once and saves nothing. Otherwise a short press stays the desktop's question about leaving. Seen in a virtual machine (E-581, [D-290](decisions.md#d-290)), **[UNTESTED]** on a PC. To switch it off: `sudo systemctl mask tgos-restart-keys.service`, then restart |
-| A notice says "The graphics card stopped answering" (after 0.1.10) | **If the game's picture stands still, close it with Alt and F4 and start it again.** If it does not close, press Stop in Steam. The driver restarted the card or a part of it. Usually only the game loses its picture; after a restart of the whole card other programs can, too. If the notice says that the card could not be restarted, restart the PC. The page Problems of the dashboard has the report ([D-291](decisions.md#d-291)). **[UNTESTED]** on a PC |
+| A notice says "The graphics card stopped responding" (after 0.1.10) | **If the game is frozen, close it with Alt+F4 and start it again.** If it does not close, press Stop in Steam. The driver restarted the card or a part of it. Usually only the game loses its picture; after a restart of the whole card other programs can, too. If the notice says that the card could not be restarted, restart the PC. The page Problems of the dashboard has the report ([D-291](decisions.md#d-291)). **[UNTESTED]** on a PC |
 | A notice at the login says "TGOS was updated to ..." (since 0.1.9; UNIT) | **You need not do anything.** This is the first start of a newer version. If something stopped working since then, a click on the notice opens the dashboard's page Updates, which says whether this PC can go back, and does it (§6). **[UNTESTED]** on a PC. |
 | A notice at the login says "TGOS went back to the previous version" (since 0.1.9; UNIT) | **If it says "Updates skip", you need not do anything.** The update did not pass its checks at the start, or did not finish starting several times in a row, so the PC runs the version before it, and the daily update leaves the failed version out; the next version that is published comes as usual. Until then the PC is without that version's repairs, and a game that asks for a newer version can refuse it. **If it names a package or another change of yours** (the version after 0.1.10), that is gone with the version that did not start: make it again if you need it (`sudo rpm-ostree install NAME` for a package, then restart). **If it says that the PC runs "without that change",** the change kept the PC from starting, and you need not do anything. **If it says neither,** TGOS could not note the version, and the daily update can load it again: **run `ujust tgos-updates back`** (it says what it will do and asks first; §6). To try a skipped version once more, see the end of the bullet on failed health checks in §6. **[UNTESTED]** on a PC. |
 | A notice at the login says "TGOS started the previous version" (since 0.1.9; UNIT) | **If it says that a version did not finish starting, or did not pass its checks, several times in a row,** the PC counted those starts: see the first row of the first table above. Otherwise: **if you chose the older version in the boot menu, nothing is wrong.** If you did not, the update could not start. If the screen said *bad shim signature*, see [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing). The daily update can load the newer version again; to stay on the older one and skip the newer one, **run `ujust tgos-updates back`** (it says what it will do and asks first; §6). **[UNTESTED]** on a PC. |
-| A notice at the login says "TGOS could not install the last update" (since 0.1.9; UNIT) | **Make room, if it says that something is full.** The update was loaded, but at the shutdown it could not be written into the boot menu, so the PC still runs the version before. *The disk was full:* delete or move something large, for example a game. *The boot partition (/boot) was full:* `sudo ostree admin status` lists the versions on the PC; those marked "pinned" are kept until you run `sudo ostree admin pin --unpin N`, with N counted from 0 at the top. `sudo du -ah /boot \| sort -h \| tail` shows what else is there. Then restart. If the daily update has loaded it again meanwhile, that restart starts it; if not, the next daily update loads it, and the restart after that starts it. The notice is about the last shutdown, so it still says "was full" until you restart. **[UNTESTED]** on a PC. |
-| A restart button of the dashboard or `tgos mode … --reboot` says that the restart was refused | **Try again later.** Nothing was changed. Another program blocks restarts at the moment, for example while it writes firmware. `systemd-inhibit --list` names it. |
+| A notice at the login says "TGOS couldn't install the last update" (since 0.1.9, "could not" up to 0.1.10; UNIT) | **Make room, if it says that something is full.** The update was loaded, but at the shutdown it could not be written into the boot menu, so the PC still runs the version before. *The disk was full:* delete or move something large, for example a game. *The boot partition (/boot) was full:* `sudo ostree admin status` lists the versions on the PC; those marked "pinned" are kept until you run `sudo ostree admin pin --unpin N`, with N counted from 0 at the top. `sudo du -ah /boot \| sort -h \| tail` shows what else is there. Then restart. If the daily update has loaded it again meanwhile, that restart starts it; if not, the next daily update loads it, and the restart after that starts it. The notice is about the last shutdown, so it still says "was full" until you restart. **[UNTESTED]** on a PC. |
+| A restart button of the dashboard says that the PC didn't restart, or `tgos mode … --reboot` that the restart was refused | **Do not switch the PC off. Try again later.** Nothing was changed. Another program blocks restarts at the moment, for example while it writes firmware. `systemd-inhibit --list` names it. |
 | TPM cleared, or firmware updated | **You need not do anything.** Nothing in TGOS is sealed to the TPM, and the attestation key is created again when needed. The exception: a firmware update that also forgets the enrolled keys. Then the screen says "bad shim signature" and TGOS's help opens by itself: [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing) (seen in a VM whose firmware had forgotten everything, [record](../evidence/update-recovery-edges/README.md)). If a TGOS update was waiting at that time, and the PC was restarted four times or more before the key was enrolled, it runs the version before; the next update comes as usual. If you set up TPM disk unlocking yourself (`ujust setup-luks-tpm-unlock`), expect to type your LUKS passphrase, the one of the disk, and to run that command again ([help](when-something-goes-wrong.md)) **[UNTESTED]**. |
 | The screen stays dark after the monitor was off or its cable out, until a restart (an AMD graphics card, and the processor's graphics switched on in the firmware) | **Restart.** TGOS keeps such a card powered from the first version with the fix on (KI-80 says which). The board's firmware offers a laptop's switch for the card's power that cannot work on a desktop (KI-80 in [known-issues.md](known-issues.md)). On older versions, run `echo on \| sudo tee /sys/bus/pci/devices/0000:03:00.0/power/control` after every start (the card's address is `0000:` and the first column of `lspci -d 1002::0300`), or once `sudo rpm-ostree kargs --append-if-missing=amdgpu.runpm=0` and restart **[UNTESTED]**. `journalctl -k -t tgos-gpu-runtime-pm` says whether TGOS keeps the card powered and why. |
 | Windows shows a wrong time after TGOS was installed or used, often off by your distance from UTC | **See "The clock" in [§3](#3-check-what-you-got).** It names the cause and the step for each case. |
@@ -959,7 +969,7 @@ or a Ventoy stick ([research R8](../research/R8-distro-evaluation.md)). As long 
 ### 7.4 Close the kernel's TLS module on 0.1.8 ("Dirty Wrap")
 
 The kernel of 0.1.8 has a flaw that lets any program on the PC take it over, also a program that you never gave your password (CVE-2026-145930, [KI-261](known-issues.md)). Programs that use it are
-public since 2026-12-16. It does not work over the network: a program must already run on your PC. 0.1.9 closes the way in by itself. **On 0.1.8, close it by hand.** In a terminal (§3):
+public since 2026-12-16. It does not work over the network: a program must already run on your PC. 0.1.10 has the repaired kernel, and 0.1.9 closes the way in by itself. The best way is to update ([§6](#6-updates)). **On 0.1.8, close it by hand.** In a terminal (§3):
 
 ```sh
 printf 'blacklist bonding\nblacklist tls\n' | sudo tee /etc/modprobe.d/dirty-wrap.conf
@@ -969,9 +979,9 @@ Then restart the PC. (In a lab VM with 0.1.8 a program could load the module bef
 `sudo rm /etc/modprobe.d/dirty-wrap.conf`.
 
 - **What it costs:** two network cards joined into one (a "bond") stop working. An ordinary cable or Wi-Fi connection does not change.
-- **Your PC uses a bond, and you update to 0.1.9:** the bond stops working there too. `sudo touch /etc/modprobe.d/tgos-closed-tls.conf` brings it back and leaves the flaw open.
+- **Your PC uses a bond, and you update to 0.1.9 or later:** the bond stops working there too. `sudo rm -f /etc/modprobe.d/dirty-wrap.conf`, then `sudo touch /etc/modprobe.d/tgos-closed-tls.conf` and a restart bring it back. On 0.1.9 that leaves the flaw open; 0.1.10 has the repaired kernel.
 - **It does not help** when `lsmod | grep -w tls` prints a line that names `mlx5_core`, `cxgb4`, `csiostor`, `nfp` or `funeth`: the driver of your network card (Mellanox/NVIDIA, Chelsio, Netronome,
-  Fungible) needs the module. The flaw then stays open until 0.1.10 brings the fixed kernel. Until then, run only programs that you trust.
+  Fungible) needs the module. The flaw then stays open until you update to 0.1.10, which has the repaired kernel. Until then, run only programs that you trust.
 
 ## 8. How updates were tested, and issues of old versions
 
@@ -1029,7 +1039,7 @@ driver's signature in Protected Gaming Mode (the VM has no NVIDIA card), and the
 E-059). On the first real PC the updater app's "Start update" asked GitHub, accepted the signed image and found the version that
 already runs ([record](../evidence/physical/first-start-2026-12-10.md), E-064). The daily update, started by its timer the next morning, found
 the same ([log](../evidence/physical/first-start-2026-12-10/update-by-timer.txt), E-069).
-Not shown yet: an NVIDIA card, a version taken back on GitHub, `hold` used by hand in 0.1.7, and a change of version on a physical PC.
+Not shown with 0.1.7: an NVIDIA card, a version taken back on GitHub, and `hold` used by hand. A change of version on a physical PC was seen later (E-280, E-492, E-497).
 
 **Issues of 0.1.6, fixed in 0.1.7** (found by the fourth review after the release run of 0.1.6 began;
 [record](../evidence/fixes/updates/review-0.1.6.md)). A PC with 0.1.6 that follows `stable` loads 0.1.7 with its daily update

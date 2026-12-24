@@ -1,0 +1,3 @@
+0: booted 45.20261221-tgos.0.1.10 sha256:221fb451b233c1b4900556e849d68af84f3297f3976f57afcf1e1df5e10b4319 ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:0.1.10
+1: other  45.20261207-tgos.0.1.9 sha256:739541a962cbec927c2d5f45e79c84da82e792b11db83acda05d406ea607ea9c ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:0.1.9
+booted is the published 0.1.10: True | something staged: False

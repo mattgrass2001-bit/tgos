@@ -150,7 +150,7 @@ KEEP = 20                                                  # the newest entries;
 SETTLE = 120                                               # s: at shutdown, the wait for an update that outlived the updater
 SELF = "/usr/libexec/tgos/tgos-failed-updates"            # run again as root for back-now
 # Said after `ostree admin set-default` put another entry first: the list changed while ostree waited for its lock, and a loaded version went with it.
-MEANWHILE = "What was loaded in that moment is not loaded any more: the next daily update loads an update again, and a package has to be added again."
+MEANWHILE = "What was loaded at that moment isn't loaded any more: the next daily update loads an update again, and a package has to be added again."
 UPDATERS = ["uupd.service", "uupd-manual.service", "bootc-fetch-apply-updates.service"]   # bootc's update is no rpm-ostree transaction
 # What rpm-ostree says when it gives up at once: "Transaction in progress: ..." while its own service works for another client, and "System
 # transaction in progress" while another program holds ostree's lock (rpm-ostree 2026.3, rpmostreed-sysroot.cxx and rpmostreed-transaction.cxx).
@@ -1754,21 +1754,21 @@ def plan(doc: dict, skipped: set[str]) -> dict | No:
         other = next((d for d in others if digest(d) not in skipped), others[0] if others else None)      # one on the list is no way back
         if other is None and booted is not rest[0]:
             return No(f"{twin(deps)} There is no other version in the boot menu to go back to. Nothing changed.".strip(),
-                      f"{twin(deps)} There is no other version on this PC to go back to.".strip())
+                      f"{twin(deps)} There's no other version on this PC to go back to.".strip())
         if other is None:
             return No(f"You run version {name(booted)}, and there is no other version in the boot menu to go back to. Nothing changed.",
-                      f"There is no other version on this PC to go back to. After the next update, {short(booted)} stays on the PC as the way back.")
+                      f"There's no other version on this PC to go back to yet. After the next update, {short(booted)} stays on the PC so that you can.")
     vb, vo = tgos_version(booted), tgos_version(other)
     if vb is None or vo is None or vb == vo:
         return No(f"You run version {name(booted)}; the other version in the boot menu is {name(other)}. Which of the two is the newer TGOS "
                   "version cannot be told (two developer builds of one version, or a version that is not TGOS's). Nothing changed. "
                   "Use `ujust tgos-updates hold` in the version you want to keep instead (see the guide, section 6).",
-                  "Which of the two versions on this PC is the newer one cannot be told (two developer builds, or a version that is not TGOS's). To "
-                  "keep one of them, start it from the boot menu and run `ujust tgos-updates hold` in a terminal there.")
+                  "TGOS can't tell which of the two versions on this PC is newer (two developer builds, or a version that's not TGOS's). To "
+                  "keep one of them, start it from the boot menu and run `ujust tgos-updates hold` in Konsole there.")
     bad, good = (booted, other) if vb > vo else (other, booted)
     if not DIGEST.fullmatch(digest(bad)):
         return No(f"Version {name(bad)} is not a container image with a digest, so updates cannot skip it. Nothing changed.",
-                  f"Updates cannot skip version {short(bad)}, because it is not a container image with a digest.")
+                  f"Updates can't skip version {short(bad)}, because it isn't a container image with a digest.")
     if address(good) != address(bad):
         return No(f"The two versions follow different addresses: {short(good)} follows {address(good) or 'none'}, {short(bad)} follows "
                   f"{address(bad) or 'none'}. After back, updates would come from the address of {short(good)} (a held version gets no later "
@@ -1781,11 +1781,11 @@ def plan(doc: dict, skipped: set[str]) -> dict | No:
         if third is not None:
             return No(f"Version {name(good)} is itself on this PC's list of versions that updates skip, so back does not go to it. Nothing "
                       f"changed. Start version {name(third)} from the boot menu and run `ujust tgos-updates back` there.",
-                      f"{short(good)} is itself one that updates skip on this PC. To go back to {short(third)}, start that one from the boot menu "
+                      f"Updates skip {short(good)} on this PC. To go back to {short(third)}, start that one from the boot menu "
                       "and open this page there.")
         return No(f"Version {name(good)} is itself on this PC's list of versions that updates skip, so back does not go to it. Nothing "
                   "changed. Use `ujust tgos-updates hold` in the version you want to keep instead (see the guide, section 6).",
-                  f"The older version, {short(good)}, is itself one that updates skip on this PC, so there is no good version to go back to.")
+                  f"Updates skip the older version, {short(good)}, on this PC, so there's no good version to go back to.")
     staged = loaded(deps)
     if staged is not None and digest(staged) == digest(good):
         return No(f"A change of {short(good)} is loaded for the next start (a kernel parameter, for example). Restart the computer first, "
@@ -1807,7 +1807,7 @@ def twin(deps: list[dict]) -> str:
     if me is None or first is me or digest(first) != digest(me) or loaded(deps) is not None:
         return ""
     return (f"The next start runs {short(first)} with other packages or kernel parameters than now. If the one that runs now works, "
-            f"`sudo {SELF} put-first` makes it the next start instead. Otherwise, if the other one does not start, the PC tries it four times at every restart "
+            f"`sudo {SELF} put-first` makes it the next start instead. Otherwise, if the other one doesn't start, the PC tries it four times at every restart "
             "before it comes back to this one.")
 
 
@@ -1868,7 +1868,7 @@ def follows(d: dict, source: dict) -> str:
                 return f"nothing newer: held on version {tag} of the {image} image (`ujust tgos-updates hold`){signed}"
             if channel == "dev" and tag == kinds.get("tag"):
                 return f"the developer builds of the {image} image, made before any test has run on them (`ujust tgos-updates dev`){signed}"
-    return (f"{at or 'no container image'}, which is not an address that TGOS publishes to; `ujust tgos-updates` brings the PC "
+    return (f"{at or 'no container image'}, which isn't an address that TGOS publishes to; `ujust tgos-updates` brings the PC "
             "back to the tested versions")
 
 
@@ -1890,11 +1890,11 @@ def daily() -> str:
     if load == "masked" or state.startswith("masked"):
         return f"Daily update: switched off for good ({DAILY[0]} is masked): no update comes by itself."
     if load != "loaded":
-        return f"Daily update: its timer ({DAILY[0]}) is not on this system, or systemd does not answer."
+        return f"Daily update: its timer ({DAILY[0]}) isn't on this system, or systemd doesn't answer."
     if state in ("enabled", "enabled-runtime", "static", "alias", "indirect", "generated") and active:
         words = "on" + nxt
     elif state in ("enabled", "enabled-runtime", "static", "alias", "indirect", "generated"):
-        words = "on from the next start (it is not running now)"
+        words = "on from the next start (it isn't running now)"
     elif active:
         words = f"on until the next restart, then off ({DAILY[0]} is {state or 'not enabled'}){nxt}"
     else:
@@ -1916,7 +1916,7 @@ def what_failed(e: dict) -> str:
     when = str(e.get("failed_at") or "")[:10]
     why = (f"older than {short({'version': e.get('came_back_to')})}, which ran here when an update offered it" if e.get("by") == OLDER else
            "left with `ujust tgos-updates back`" if e.get("by") == "user" else
-           "did not finish starting here" if e.get("why") == "count" else "failed its start-up checks here")
+           "didn't finish starting here" if e.get("why") == "count" else "failed its start-up checks here")
     return f"{short(e) if e.get('version') else 'an unknown version'} ({e['digest'][7:19]}), {why}{' on ' + when if when else ''}"
 
 
@@ -1956,7 +1956,7 @@ def facts() -> dict:
         doc = status()
     except (OSError, subprocess.SubprocessError, ValueError) as exc:
         why = "it took too long" if isinstance(exc, subprocess.TimeoutExpired) else "it gave an error"
-        return out | {"error": f"rpm-ostree does not answer ({why}), so nothing can be said. Nothing was changed. Try again in a minute; "
+        return out | {"error": f"rpm-ostree doesn't answer ({why}), so TGOS can't say anything about updates. Nothing was changed. Try again in a minute; "
                                "`rpm-ostree status` shows the same."}
     deps = doc.get("deployments") or []
     running = next((d for d in deps if d.get("booted") is True), None)
@@ -1996,8 +1996,8 @@ def facts() -> dict:
     entries = failed_here(entries)
     p = plan(doc, {e["digest"] for e in entries})           # root reads the list again in back-now: this person may not read it
     if p is RUNS and out["updating"] is None:                        # plan() takes "cannot be told" for an update that runs
-        return out | {"back": {"possible": False, "why": "Whether an update runs right now cannot be told, so whether this PC can go back "
-                                                         "cannot be told either. Try again in a minute."}}
+        return out | {"back": {"possible": False, "why": "TGOS can't tell whether an update is running right now, so it can't say whether this PC "
+                                                         "can go back. Try again in a minute."}}
     if isinstance(p, str):
         return out | {"back": {"possible": False, "why": p.short}}
     by = None if p["moves"] else next((e.get("by") or "greenboot" for e in entries if e["digest"] == digest(p["bad"])), None)
@@ -2025,8 +2025,8 @@ def show_status() -> int:
     else:
         print("Nothing is loaded for the next start.")
     if f["not_written"]:
-        print(f"The update that was loaded at the last shutdown did not get into the boot menu: {f['not_written']}. "
-              + ("The next restart tries it with what is loaded now." if f["loaded"] else "This PC stays on its version until that works."))
+        print(f"The update that was loaded at the last shutdown didn't get into the boot menu: {f['not_written']}. "
+              + ("The next restart tries it with what's loaded now." if f["loaded"] else "This PC stays on its version until that works."))
     if f["updating"]:
         print("An update is running right now.")
     elif f["updating"] is None:
@@ -2071,11 +2071,11 @@ def back() -> int:
     if twin(doc["deployments"]):
         print(twin(doc["deployments"]))
     if missing(p):
-        print(f"Not in {short(good)}: {missing(p)}. Make such a change again there if you need it (`sudo rpm-ostree install NAME` for a package).")
+        print(f"Not in {short(good)}: {missing(p)}. If you still need any of it, make the change again there (`sudo rpm-ostree install NAME` for a package).")
     if p["drop"]:
         print(f"A copy of {short(bad)} that is loaded for the next start is removed.")
-    print(f"Updates go on: the next version that is published is loaded as usual. Until then this PC is without the repairs of {short(bad)}, and a "
-          "game that asks for a newer version can refuse it. Your files in your home folder are not touched; system "
+    print(f"Updates go on: the next version that is published is loaded as usual. Until then this PC doesn't have the fixes in {short(bad)}, and a "
+          "game that asks for a newer version may turn this PC away. Your files in your home folder are not touched; system "
           f"settings that changed since the update (a new password, a Wi-Fi network saved for all users) are as they were in {short(good)}.")
     if not reply(f"Keep {short(good)} and skip {short(bad)}?"):
         print("Nothing changed.")
@@ -2102,7 +2102,7 @@ def now_starts() -> str:
     try:
         deps = deployments()
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError):
-        return "What starts next cannot be read now: `rpm-ostree status` shows it."
+        return "What starts next can't be read right now: `rpm-ostree status` shows it."
     first, staged = next_start(deps), loaded(deps)
     if staged is not None:
         return f"The next start runs the loaded {name(staged)}."
@@ -2152,13 +2152,13 @@ def back_now(bad_digest: str, good_entry: str, drop_entry: str = "") -> int:
             run(["ostree", "admin", "set-default", str(i)], 120)
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
             count_again()
-            print(f"ostree could not change the order of the boot menu ({reason(exc)}). {now_starts()} The list of skipped "
-                  "versions was not changed.")
+            print(f"ostree couldn't change the order of the boot menu ({reason(exc)}). {now_starts()} The list of skipped "
+                  "versions wasn't changed.")
             return 1
         count_again()
         after_deps = deployments()
         if entry_of(next_start(after_deps) or {}) != entry_of(good) or loaded(after_deps) is not None:
-            print(f"{name(good)} could not be made the next start. {now_starts()} The list of skipped versions was not changed."
+            print(f"{name(good)} couldn't be made the next start. {now_starts()} The list of skipped versions wasn't changed."
                   + ("" if loaded(after_deps) else f" {MEANWHILE} Run it again."))
             return 1
     mine = next((e for e in entries if e["digest"] == bad_digest), None)
@@ -2171,14 +2171,14 @@ def back_now(bad_digest: str, good_entry: str, drop_entry: str = "") -> int:
     try:
         save(entries)
     except OSError as exc:
-        print(f"{name(good)} starts next, but the list of skipped versions could not be written ({exc}): the daily update may load "
+        print(f"{name(good)} starts next, but the list of skipped versions couldn't be written ({exc}): the daily update may load "
               f"{name(bad)} again. Then run `ujust tgos-updates hold` in {short(good)}.")
         return 1
     if p["restart"]:
         print(f"Done. Restart the computer now: {name(good)} starts.")
     else:
         print(f"Done. {name(good)} starts next as well, and no restart is needed.")
-    print(f"Updates do not load {name(bad)} again; the next version that is published is loaded as usual. To try it once more later, "
+    print(f"Updates don't load {name(bad)} again; the next new version is loaded as usual. To try it once more later, "
           f"run in {short(good)}: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.")
     return 0
 

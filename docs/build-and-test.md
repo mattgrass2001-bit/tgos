@@ -274,7 +274,7 @@ their logs hold the player's name and ids and are never published as they are), 
 | `lab/count-starts-test.sh` | `--from SNAPSHOT [IMAGE]` | reverts `tgos-dev` to SNAPSHOT, serves three versions made from IMAGE (default `localhost/tgos:dev`, which must have `tgos-failed-updates arm`) at the lab address `tgos:count-test`: one with, LAB ONLY, `systemd.unit=emergency.target` in its kargs.d, whose every start is reset from outside, and one that a lab-only health check fails; checks greenboot's count of starts with `arm` (KI-10, D-112, E-224) and the order at the shutdowns | `evidence/fixes/count-starts/lab-TAG/vm.txt` (TAG: IMAGE's); ran on 2026-12-15 (VIRTUAL, E-204): PASS, 31 checks ([record](../evidence/fixes/count-starts/vm-e204/README.md)) |
 | `tools/unpack-base.py` | `FOLDER [desktop\|nvidia]` | downloads the base pinned in `lab/bases.sh` from its registry, checks every part against the digest and unpacks it (11 GB, up to 15 GB while it runs, about a minute; in FOLDER.partial until it is complete), so that a check can read or run the base's files without a PC or the lab (E-290). Links that lead out of FOLDER may arrive as plain files, and `tar` says so |
 | `tools/tested-images.py` | `show VERSION NAME`, `keys VERSION`, `before VERSION`, `add VERSION NAME=DIGEST...`, `pcs VERSION`, `shipped`, `shipped-dev` | reads and writes `release/tested-images.json` |
-| `tools/update-keys.py` | `make`, `sign VERSION DIGEST DIGEST`, `check`, `finish` | **only the maintainer, by hand** (CONTRIBUTING.md, rule 6): the private keys for updates, on two USB sticks. It asks at a terminal and refuses to run without one. [The guide](update-keys.md) |
+| `tools/update-keys.py` | `make`, `make --one-stick`, `sign VERSION DIGEST DIGEST`, `check`, `copy`, `finish` | **only the maintainer, by hand** (CONTRIBUTING.md, rule 6): the private keys for updates, on two USB sticks, or on one and in a closed file for a cloud drive. It asks at a terminal and refuses to run without one. [The guide](update-keys.md) |
 | `tools/new-update-keys.py` | `[--check]` | puts the public keys of `release/update-keys.json` into the image, `data/update-source.json` and `tools/switch-from-bazzite.py`; only when each has a good proof and the source has a version number that is not published yet ([D-360](decisions.md#d-360)) |
 | `tools/deployments.py` | `read [--sysroot DIR]`, `add --image NAME --release VERSION (--sysroot DIR [--deployment ID] \| --cfs-sha256 HEX)`, `verify` | reads the deployments of a system; writes `data/reference/deployments.json` ([Publishing a version](#publishing-a-version) step 4) |
 | `tools/kernelmodules.py` | `read IMAGE@sha256:... \| --root DIR`, `add --image NAME [--release VERSION] (IMAGE@sha256:... \| --root DIR)`, `withdraw --kernel KERNEL [--module PATH] --reason TEXT`, `verify` | reads every kernel module of an image (registry layers checked against their digests, or a mounted build); writes `data/reference/kernel-modules.json` for K-12 ([Publishing a version](#publishing-a-version), [D-133](decisions.md#d-133)); `withdraw` marks one listed module (or a kernel's whole list) as withdrawn, with the reason ([D-134](decisions.md#d-134)) |
@@ -844,10 +844,10 @@ it out here, in the test's `KINDS` and in the next notes.
    Since [D-140](decisions.md#d-140) this PC is the development PC, and `stable` moves only after `tgos attest` there gave K-10's pass
    and `met` on a counted protected start of the version. Only the maintainer restarts it. On a PC with added packages `bootc switch`
    drops them (E-203); D-140 gives the `rpm-ostree rebase` there (done for 0.1.9, with the new kernel parameters added by hand:
-   [record](../evidence/M5/0.1.9/real-pc/README.md)) and back.
+   [record](../evidence/M5/0.1.9/real-pc/README.md); for 0.1.10 none were new, [record](../evidence/M5/0.1.10/real-pc/README.md)) and back.
 6. "Run workflow" by hand with `version` set to the version, on the version's tag (the job reads that commit's
    `release/tested-images.json`). For 0.1.7, run 48602246947 moved `stable` of both images at 17:23 UTC; for 0.1.9, run 51180893573
-   at 22:05 UTC.
+   at 22:05 UTC; for 0.1.10, run 51459879746 at 23:10 UTC.
 7. In the lab, what a PC gets from GitHub now (VIRTUAL, with GitHub's real registry and keys; both need `stable` to give the
    tested images):
 
@@ -856,9 +856,9 @@ it out here, in the test's `KINDS` and in the next notes.
    bash lab/github-nvidia-test.sh
    ```
 
-   Or on one of GitHub's machines, which needs nobody's PC and no ISO: "Lab cases" (`lab.yml`), "Run workflow" on a branch that has
-   the released version, with `cases` set to `published-0.1.8` (the previous version; [The lab on GitHub's
-   machines](#the-lab-on-githubs-machines)). For 0.1.9 both passed there, 33 and 17 checks in 48 minutes (E-495). Copy the output
+   Or on one of GitHub's machines, which needs nobody's PC and no ISO: "Lab cases" (`lab.yml`), "Run workflow" on `main` once it has
+   the released version (step 8), never on `dev`, whose verifier can ask for more than the released version gives (E-499), with `cases` set to `published-0.1.9` (the previous version; [The lab on GitHub's
+   machines](#the-lab-on-githubs-machines)). For 0.1.9 and 0.1.10 both passed there, 33 and 17 checks in about 50 minutes (E-495, E-499). Copy the output
    from the job's log into `evidence/M5/VERSION/`.
 
    OLD-UNATTENDED-ISO is the previous version's `…-LAB-unattended.iso`; `--by-itself` is for a previous version that already

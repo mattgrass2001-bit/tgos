@@ -171,8 +171,7 @@ graphics memory, KI-222), both tested without hardware. Next for the Mesa one, t
 0.1.9 keeps the base of 0.1.8 ([D-225](decisions.md#d-225)). Bazzite's stable of 2026-12-21 has kernel 7.3.9 and GRUB 2.12-84 with 16 security fixes.
 **Urgent since 2026-12-22 (E-478):** 7.3.9 fixes CVE-2026-145930, with which any program becomes root ([KI-261](known-issues.md)). 0.1.9 closes the way to that module
 ([D-220](decisions.md#d-220)), but not on PCs whose network card needs it, and not the flaws in the kernel's built-in part.
-0.1.10 does not wait for a newer base ([D-233](decisions.md#d-233)). The base is on `dev` since 2026-12-22 (pull request 260);
-the steps from there are in [HANDOFF-release-0.1.10.md](../HANDOFF-release-0.1.10.md). Done when:
+0.1.10 did not wait for a newer base ([D-233](decisions.md#d-233)). **Done: 0.1.10 is the stable version since 2026-12-23** (E-509, E-496, E-497). It was done when:
 
 - both new bases are compared with the old ones as for 0.1.8, and pinned in `lab/bases.sh` with their
   entries in `data/reference/boot-files.json` and `kernel-modules.json` ([Changing the base](build-and-test.md#changing-the-base)): **done** (E-479, [record](../evidence/M4/0.1.10/base/README.md));
@@ -186,7 +185,7 @@ the steps from there are in [HANDOFF-release-0.1.10.md](../HANDOFF-release-0.1.1
 
 0.1.10 has three costs that only a newer base takes away ([D-233](decisions.md#d-233)): a freeze at the start on some ASUS boards ([KI-276](known-issues.md)), flaws that Linux 7.3.10 fixes
 ([KI-278](known-issues.md)), and no driver for Fanatec wheels ([KI-277](known-issues.md); it also needs Terra's package repaired). The next base is the first stable Bazzite whose kernel has both the USB change taken back (`b8aedefa151e`) and the
-fixes of 7.3.10. If it has the repair for AMD's built-in graphics too (`8125240b6d69`, [KI-280](known-issues.md)), so much the better. On 2026-12-23 Linux 7.3.11 came out with all three, and it repairs 549 of the 552 published flaws of 0.1.10's kernel (E-660, [record](../evidence/fixes/kernel-flaws-7.3.9/README.md)); no Bazzite has it yet. A program looks for it each day once its file is on `main`, and
+fixes of 7.3.10. If it has the repair for AMD's built-in graphics too (`8125240b6d69`, [KI-280](known-issues.md)), so much the better. On 2026-12-23 Linux 7.3.11 came out with all three, and it repairs 549 of the 552 published flaws of 0.1.10's kernel (E-660, [record](../evidence/fixes/kernel-flaws-7.3.9/README.md)); no Bazzite has it yet. A program looks for it each day ([base-news.yml](../.github/workflows/base-news.yml), on `main` since 2026-12-23), and
 `tools/new-base.py` makes the change in one step ([D-342](decisions.md#d-342), [how](build-and-test.md#changing-the-base)). The version after 0.1.10 waits for it a few days if it has to.
 Done when such a base is pinned by the steps of task 9, or 0.1.10 already stands on one.
 
@@ -214,16 +213,12 @@ Done when each is either in a version, with a record, or rejected in one.
 
 ### 14. Refuse the old GRUB, 30 days after 0.1.10 is stable
 
-K-1 can refuse GRUB 2.12-81 and 2.12-83 from a day on ([D-332](decisions.md#d-332), [KI-372](known-issues.md)). The day waits for the first stable version with GRUB 2.12-84,
-which is to be 0.1.10. On the day on which `stable` moves to it:
-
-```
-python3 -I tools/refvalues.py grub-refuse --release 0.1.10 --stable-since YYYY-MM-DD
-python3 -I tools/refvalues.py verify-grub
-```
-
-The first command refuses a day that is too early. The change is data alone; it lands on `dev`, and the next version carries it. The notes of that version name the day.
-Done when the list carries the day, a test start with GRUB 2.12-83 fails K-1 with the judge's day set after it, and SB-5 on a PC names the day before.
+K-1 can refuse GRUB 2.12-81 and 2.12-83 from a day on ([D-332](decisions.md#d-332), [KI-372](known-issues.md)). 0.1.10 is the first stable version with GRUB 2.12-84, since
+2026-12-23, so the day is **2027-01-22**. It is in the list on `dev` since then (`tools/refvalues.py grub-refuse --release 0.1.10 --stable-since 2026-12-23`), and the next version
+carries it. **The notes of that version must name the day.**
+To be decided for the same version: whether the kernels 7.3.5 and 7.3.6, which have the flaw of [KI-261](known-issues.md), are withdrawn from the lists too
+([changing the base](build-and-test.md#changing-the-base), last paragraph). A withdrawn kernel gives `not_met` to every PC that has not updated.
+Done when they do, a test start with GRUB 2.12-83 fails K-1 with the judge's day set after it, and SB-5 on a PC names the day before.
 
 ### 15. The TPM's own word about its key: on a real chip, and against the second flaw
 
@@ -248,11 +243,11 @@ Each half has a page of its own with the state of each case: [release-criteria-0
 
 What 0.9 still needs is in one table there, [What is left](release-criteria-0.9.md#what-is-left). In order:
 
-1. the change to TGOS that a case asks for: a memory shortage in a game (12.3);
-2. the cases that are left, on GitHub's machines ([how](build-and-test.md#the-lab-on-githubs-machines)); nobody's PC is needed;
-3. the freeze, one pass of everything on the version itself, and the release. [When testing ends](release-criteria-0.9.md#when-testing-ends) says how much is tested then, and which
+1. the one case that is left, seven days without a restart, which runs on GitHub's machines until about 2026-12-30 ([how](build-and-test.md#the-lab-on-githubs-machines)); no case
+   asks for a change to TGOS any more (since 2026-12-24);
+2. the freeze, one pass of everything on the version itself, and the release. [When testing ends](release-criteria-0.9.md#when-testing-ends) says how much is tested then, and which
    faults hold the release;
-4. before `stable` moves to 0.9: two attestations on the development PC, which show the TPM's new proof on a real chip (task 15).
+3. before `stable` moves to 0.9: two attestations on the development PC, which show the TPM's new proof on a real chip (task 15).
 
 Done when: every case of 0.9's page says **shown**, its release criteria hold on the version that is released (the seven days without a restart are not repeated on it), and the notes name what only 1.0 can show.
 
@@ -271,8 +266,8 @@ Decisions still to be made, and actions only the maintainer can take. None of th
 | Start the lab after a restart of the development PC (root) | Automated work has no root; the lab is down after every restart | [status.md](status.md#the-lab) |
 | Run the restart tests on the real PC (task 1) | Only the maintainer can restart that PC | [HANDOFF-restart-tests.md](../HANDOFF-restart-tests.md) |
 | Record a whole match of more titles: Goose Goose Duck, Enlisted (task 5; Fortnite is done, E-122); and run `sudo tgos status` before and after the next one | Needs accounts and a person | [games record](../evidence/physical/games-2026-12-11.md) |
-| Make the new update keys on two USB sticks: `python3 -I tools/update-keys.py make`, about ten minutes, before the next version is frozen. Nothing is deleted | A stolen key is a stolen update channel (threat-model R8). Without this step the next version ships the old keys, and the gap stays | [update-keys.md](update-keys.md#once-make-the-keys), KI-13 |
-| When 0.1.10 is on `stable` and the new keys are in the source: `update-keys.py finish` from the working stick. It checks both sticks and then deletes GitHub's old key. Then delete the old folder on the PC | Until then whoever has a push token can read the main key | [update-keys.md](update-keys.md#once-when-0110-is-on-stable-take-the-old-key-off-github-and-off-the-pc), KI-14 |
+| Make the new update keys on two USB sticks: `python3 -I tools/update-keys.py make`, about ten minutes, before the next version is frozen. With one stick: `make --one-stick`, and a cloud drive for the second copy ([D-361](decisions.md#d-361)). Nothing is deleted | A stolen key is a stolen update channel (threat-model R8). Without this step the next version ships the old keys, and the gap stays | [update-keys.md](update-keys.md#once-make-the-keys), KI-13 |
+| When the new keys are in the newest developer builds (0.1.10 is on `stable` since 2026-12-23, as it has to be): `update-keys.py finish` from the working stick. It checks both copies and then deletes GitHub's old key. Then delete the old folder on the PC | Until then whoever has a push token can read the main key | [update-keys.md](update-keys.md#once-when-the-developer-builds-have-the-new-keys-take-the-old-key-off-github-and-off-the-pc), KI-14 |
 | Sign each later version from the working stick | GitHub cannot do it any more ([D-360](decisions.md#d-360)) | [update-keys.md](update-keys.md#at-every-release-sign-it) |
 | Fedora's and Bazzite's names and logos in the image | Must be settled before TGOS is given to other people | [known-issues.md](known-issues.md#open-decisions), KI-16 |
 | Whether to file the reports and fixes for other projects, and from which account | Drafts, not filed: two fixes for Mesa and one for KWin, whose text must be written by a person, by hand (their rules forbid text by an AI); a kernel patch for Bluetooth gamepads, which needs a sign-off; a patch for greenboot and one for Xwayland, which need a sign-off; comments on Xwayland and drm/amd issues for KI-80 and KI-82; a report to the board maker. Filing needs accounts | [upstream/README.md](upstream/README.md), E-126, E-330 to E-332, E-334, E-400, E-401 |

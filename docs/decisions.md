@@ -131,7 +131,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-108](#d-108) | The development verifier keeps at most 1 GiB of evidence and results and rotates its audit log: the oldest records go first | accepted; UNIT | 2026-12-15 |
 | [D-110](#d-110) | At the login, one desktop notice says that greenboot took an update back, or that GRUB started the previous version instead of it | accepted; "no button" amended by [D-156](#d-156) | 2026-12-15 |
 | [D-111](#d-111) | `ujust tgos-updates status` says in words what updates do on this PC, and changes nothing | accepted; UNIT | 2026-12-15 |
-| [D-112](#d-112) | TGOS starts greenboot's count of starts at the shutdown that writes an update into the boot menu, so that a first start that never reaches the health check is counted too | accepted; UNIT; VIRTUAL (E-204, one lab VM run); not on a PC | 2026-12-15 |
+| [D-112](#d-112) | TGOS starts greenboot's count of starts at the shutdown that writes an update into the boot menu, so that a first start that never reaches the health check is counted too | accepted; UNIT; VIRTUAL (E-204, one lab VM run); the count on one PC (E-492, E-497), a way back not | 2026-12-15 |
 | [D-113](#d-113) | Where greenboot is installed, only greenboot's health check says that a start went well: Fedora's two-minute boot-success timer does not run | accepted; UNIT; VIRTUAL (E-207); not on a PC | 2026-12-15 |
 | [D-114](#d-114) | The installer ISO gets Fedora's graphics firmware through bootc-image-builder's own definitions, copied byte for byte with three packages added (a fourth since E-272), and its build stops when the firmware is not in the ISO | accepted; UNIT; a lab build passed and an unattended install worked in a VM (VIRTUAL); a real PC **[UNTESTED]** | 2026-12-16 |
 | [D-115](#d-115) | Pin the deployment on protected boots with TGOS's own initramfs: fs-verity required and the composefs digest measured into PCR 11 between systemd's initrd barriers (option B of the feasibility note) | accepted; built (0.1.9) (E-258, UNIT), the lab VM run E-231 VIRTUAL; K-11 still not counted | 2026-12-15 |
@@ -155,7 +155,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-133](#d-133) | Check K-12, shown and not counted, names every kernel module that a protected boot read for loading that is not a file of a TGOS release (IMA's list against a reference list per kernel build, `data/reference/kernel-modules.json`); `ima_policy=critical_data` on the protected entry for `init_module()` | parts 1-3 built (E-374, E-375, UNIT; `warn` on the recorded 0.1.8 boot, VIRTUAL; no start with `ima_policy=critical_data` run) | 2026-12-22 |
 | [D-134](#d-134) | A release can withdraw one of its own kernel modules (`withdrawn_modules`: the SHA-256 of its file and contents, with a reason, written by `tools/kernelmodules.py withdraw`); K-12 then names it where a protected start read it, and a withdrawal in any list wins (`TGOS-REV-1`) | accepted; UNIT; one module withdrawn: `tls.ko` of 7.3.6 (D-220) | 2026-12-22 |
 | [D-135](#d-135) | TGOS counts the next starts of the running version at every shutdown with nothing loaded, so that GRUB starts the previous version after four starts that stop before greenboot's check (a Protected Gaming Mode start that cannot check its files) | accepted; UNIT; a VM run pending | 2026-12-16 |
-| [D-140](#d-140) | A release meets D-135's condition in two steps: K-10's pass and `met_on_virtual_tpm` on a counted protected start of the release build in the lab before the tag, and K-10's pass and `met` on the development PC before `stable` moves | accepted; both steps passed for 0.1.9 | 2026-12-22 |
+| [D-140](#d-140) | A release meets D-135's condition in two steps: K-10's pass and `met_on_virtual_tpm` on a counted protected start of the release build in the lab before the tag, and K-10's pass and `met` on the development PC before `stable` moves | accepted; both steps passed for 0.1.9 and for 0.1.10 | 2026-12-22 |
 | [D-145](#d-145) | On mains power TGOS keeps the PC's analog sound chip awake with a script that Bazzite's TuneD profiles include; no profile name of TGOS's own is saved in `/etc`, and HDMI chips are left out | accepted; UNIT, and the base's own TuneD on made-up chips | 2026-12-22 |
 | [D-146](#d-146) | A PlayStation controller's sound devices get a lower priority than every other one; they are not hidden or switched off | accepted; UNIT, and the base's own WirePlumber with made-up devices | 2026-12-22 |
 | [D-147](#d-147) | Mouse acceleration and push-to-talk outside the window stay as KDE sets them; the page says where the switches are, and there is no `ujust` tweak | accepted; the files read in the base | 2026-12-22 |
@@ -274,15 +274,17 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-347](#d-347) | Only a debugger writes to read-only memory through `/proc/PID/mem` in Protected Gaming Mode | accepted for the version after 0.1.10; VIRTUAL | 2026-12-23 |
 | [D-348](#d-348) | Nobody mounts debugfs in Protected Gaming Mode, where AMD's graphics driver shows root the card's memory | accepted for the version after 0.1.10; VIRTUAL | 2026-12-23 |
 | [D-325](#d-325) | The dashboard opens in a simple view in everyday words; the switch "Advanced" shows every check and its proof, and is remembered. The simple view is never milder than the result, and it cuts no advice | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
+| [D-326](#d-326) | What a player reads in the dashboard, its notices and `tgos why` is short and casual ("It's on"); the top of the simple view has at most four short sentences | accepted, for the version after 0.1.10 | 2026-12-23 |
 | [D-330](#d-330) | A start without TGOS's mark on the measured line is no longer `met`: nothing then says which kernel and initrd ran, so K-10 is unknown there, on every system | accepted, for the version after 0.1.10; amends D-009 and D-106; UNIT | 2026-12-23 |
 | [D-331](#d-331) | A PC's own report of its IOMMU and BPF LSM no longer makes a pass: the record that the initrd of 0.1.9 and later writes decides, and 0.1.6 to 0.1.8 are believed until 2027-01-21 | accepted, for the version after 0.1.10; amends D-219 and D-121; UNIT | 2026-12-23 |
-| [D-332](#d-332) | A listed GRUB with published flaws can be refused from a day on, at the earliest 30 days after a stable version that brings a repaired one; no day is set yet | accepted, for the version after 0.1.10; amends D-183; UNIT | 2026-12-23 |
+| [D-332](#d-332) | A listed GRUB with published flaws can be refused from a day on, at the earliest 30 days after a stable version that brings a repaired one; the day is 2027-01-22 | accepted, for the version after 0.1.10; amends D-183; UNIT | 2026-12-23 |
 | [D-333](#d-333) | IO-1 asks for `amd_iommu=force_isolation`, which keeps cards in AMD PCs from sending ready-made addresses past the IOMMU; `pci=noats` stays off the line, because some Intel graphics need what it switches off | accepted, for the version after 0.1.10; UNIT, VIRTUAL | 2026-12-23 |
 | [D-335](#d-335) | TGOS's initrd counts the system's local settings that differ from the ones the version came with, and measures the numbers into PCR 11, without a name or a content; check K-14 shows them, not counted (`TGOS-MB-5`) | accepted for the version after 0.1.10; UNIT, and VIRTUAL for whole starts (E-652) | 2026-12-23 |
 | [D-350](#d-350) | A proof can be tied to one player's TLS connection, account and question, in a field and under a label of its own; one TPM carries one account at a time. A clean PC whose administrator helps during the whole match stays possible, and we say so | accepted, for the version after 0.1.10; UNIT, no game uses it | 2026-12-23 |
 | [D-355](#d-355) | A PC counts as a virtual machine by its own signs too, not only by systemd's word, and a real security chip in a virtual machine no longer gives `met` |
 | [D-356](#d-356) | No virtual machine is disguised in the lab; to test a machine that systemd does not report, the test changes systemd's answer |
 | [D-360](#d-360) | No key for tested versions stays on GitHub or on a PC: they are signed by hand from a USB stick, and the developer builds have a key of their own | accepted for the version after 0.1.10, changes [D-012](#d-012); UNIT, VIRTUAL with test keys; the real keys are unchanged so far | 2026-12-23 |
+| [D-361](#d-361) | With one USB stick, the safe copy of the keys for updates is a closed file in a cloud drive. Two sticks stay the better way | accepted, for the version after 0.1.10; UNIT with test keys | 2026-12-23 |
 | [D-370](#d-370) | An attack of the security suite counts only when it was refused for its own reason; anything else is "not tested" and holds a release. The judge names the build by its image and digest | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
 | [D-376](#d-376) | Going back, and making the running version the next start, do what the person approved: the very entry, the loaded copy that goes, and no place in the boot menu from before the password | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
 | [D-377](#d-377) | A version that was only offered stands apart in the list of skipped versions, because released programs skip everything under `entries` | accepted, for the version after 0.1.10; UNIT, with the released programs | 2026-12-23 |
@@ -3022,7 +3024,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 
 **TGOS starts greenboot's count of starts at the shutdown that writes an update into the boot menu, so that a first start that never reaches the health check is counted too**
 
-- **Status:** accepted; UNIT; VIRTUAL (E-204, one lab VM run); not on a PC. It amends [D-029](#d-029)'s consequence "a hang does not trigger the way back" and adds
+- **Status:** accepted; UNIT; VIRTUAL (E-204, one lab VM run); PHYSICAL for the count alone (E-492, E-497), a way back was not seen on a PC. It amends [D-029](#d-029)'s consequence "a hang does not trigger the way back" and adds
   no health check of TGOS's own: the check is still greenboot's. *Later, 2026-12-16:* [D-135](#d-135) starts the same count at every
   shutdown with nothing loaded, for the running version's next starts (KI-151).
 - **Decided:** 2026-12-15 ([E-224](../DEVELOPMENT.md)).
@@ -4423,7 +4425,7 @@ Open decisions that only the maintainer can take are not recorded here until the
     `[ -n 4 -a 0 = 0 ]`), all before the kernel load. K-10 and MB-2 do not count them (the security audit read `_pcr8_grammar`). That a
     counted protected start still gives K-10's PASS and the verdict `met` had to be shown before a release carried this change,
     because from then on every protected start is a counted one. A VM can only give `met_on_virtual_tpm`; how a release meets
-    this is [D-140](#d-140). Shown for 0.1.9 on the development PC (E-492, PHYSICAL, one start).
+    this is [D-140](#d-140). Shown for 0.1.9 (E-492) and 0.1.10 (E-497) on the development PC (PHYSICAL, one start each).
   - greenboot's way back after four failed health checks now also works for a version that is not a new update, because its trigger is
     set. Before, greenboot stopped at "Boot counter exhausted but no rollback trigger set - manual intervention required" and stayed on
     the failing version. Such a version is told and not listed (above).
@@ -4863,8 +4865,8 @@ Open decisions that only the maintainer can take are not recorded here until the
   - The PC is checked with its own state, for example its added packages. On such a PC `bootc switch` drops the added packages (E-203, VIRTUAL; corrected on 2026-12-22, this record said
     that it refuses, but that is `bootc upgrade`, KI-08), and the daily update still follows `stable`, which gives the older version until step 6. There the switch is
     `sudo rpm-ostree rebase ostree-image-signed:docker://ghcr.io/OWNER/tgos:VERSION`, and after step 6 the same command with
-    `stable` puts the PC back on the published address, which then names the same image (**[UNTESTED]**; 0.1.8 was staged with
-    `rpm-ostree upgrade` after `stable` had moved, E-148).
+    `stable` puts the PC back on the published address, which then names the same image (PHYSICAL on 2026-12-23 with 0.1.10,
+    [output](../evidence/M5/0.1.10/real-pc/back-to-stable.txt): the same image, packages and parameters were loaded; the restart into it is not seen yet).
   - Until step 2 had passed once, D-135's `met` was **[UNTESTED]** on a PC. It passed on 2026-12-22 (E-492).
 - **Evidence:** step 1: E-286 ([judged results](../evidence/M5/0.1.9/judged-stages.txt)). Step 2: E-492 ([record](../evidence/M5/0.1.9/real-pc/README.md)). The PC was
   loaded with the `rpm-ostree rebase` above; it does not bring a new version's kernel parameters (KI-08), so 0.1.9's two new ones
@@ -5201,7 +5203,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 
 - **Status:** accepted. UNIT (`tests/test_unfinalized_trigger.py`, E-325). VIRTUAL: in a lab VM with one layered package an
   update that failed its check was taken back by greenboot after four starts, and without the fix it was not
-  ([records](../evidence/fixes/real-systemd/vm-ki186/README.md)). Not at an update of a PC.
+  ([records](../evidence/fixes/real-systemd/vm-ki186/README.md)). PHYSICAL for the trigger and the count, at the development PC's update to 0.1.10 (E-497); a version that is taken back was not seen on a PC.
 - **Context:** greenboot's shutdown step names the loaded update in GRUB's environment, and only then takes back a version that
   fails. On a PC with layered packages it asks rpm-ostree, whose service has ended itself by then and cannot be started during a
   shutdown. It then reports no update and ends well (KI-186, seen on the real PC). TGOS's count of an update's first starts
@@ -5730,7 +5732,7 @@ patched packages (2026-12-22).**
   - Every current TGOS PC, and every Fedora 45 PC on 2.12-81 or 2.12-83, shows SB-5 as a warning until it starts a
     version whose GRUB is 2.12-84 and the EFI partition holds that GRUB. The verdict does not change.
   - Counting SB-5, or withdrawing a build from K-1, needs a new decision. The earliest is when a released TGOS version
-    with GRUB 2.12-84 has been the stable version for 30 days. *Later:* [D-332](#d-332) is that decision; it sets no day yet.
+    with GRUB 2.12-84 has been the stable version for 30 days. *Later:* [D-332](#d-332) is that decision; the day is 2027-01-22.
   - The shim list has no such field yet.
   - Somebody must add the field when Fedora publishes the next GRUB fix; nothing does it by itself.
 - **Evidence:** E-381, [record](../evidence/boot-loaders/e381/README.md), `tests/test_grub_fixes.py`; review RG81-1 to
@@ -5964,7 +5966,7 @@ patched packages (2026-12-22).**
 
 **With a full disk the journal of a start stays in memory (2026-12-22)**
 
-- **Status:** accepted. VIRTUAL (E-426); the parts with the image's own systemd on a btrfs, UNIT. On `dev`, unreleased.
+- **Status:** accepted. VIRTUAL (E-426); the parts with the image's own systemd on a btrfs, UNIT. Since 0.1.10.
 - **Decided:** 2026-12-22, from edge case 5.8 ([release-criteria-0.9.md](release-criteria-0.9.md)).
 - **Context:** at each start `systemd-journal-flush.service` lets the journal service move its files from memory to `/var/log/journal`. The service writes the new file
   through a memory mapping, and it does nothing else until the move is done. On a btrfs without a free block the kernel looks for room at each page's first
@@ -7649,7 +7651,7 @@ does (2026-12-22)**
 
 **The build has bootupd write its record again when the base's record does not name the base's own boot loader (2026-12-22)**
 
-- **Status:** accepted, for the version after 0.1.9 (E-500). UNIT with the base's own programs; VIRTUAL from 0.1.8 to a build with this change, with both of Microsoft's certificates and with only the 2011 ones; **[UNTESTED]** on a PC. It makes one exception to [INV-17](security-invariants.md#inv-17).
+- **Status:** accepted, for the version after 0.1.9 (E-500). UNIT with the base's own programs; VIRTUAL from 0.1.8 to a build with this change, with both of Microsoft's certificates and with only the 2011 ones; PHYSICAL for the first half: the development PC took GRUB 2.12-84 at its first start of 0.1.10 (E-497), and a start from it was not seen on a PC yet. It makes one exception to [INV-17](security-invariants.md#inv-17).
 - **Context:** Bazzite 45.20261221 carries GRUB 2.12-84 with 16 security fixes, and that is one of the two reasons for 0.1.10. But `/usr/lib/bootupd/updates/EFI.json` in the same image names 2.12-83:
   Fedora's image build writes the file, and Universal Blue's image between Fedora's and Bazzite's then installs `grub2-tools-extra`, which brought the newer GRUB along (inferred from the rpm database, where all of them have one transaction; [draft of a report](upstream/universal-blue-bootupd-record.md)). bootupd 0.3.2 compares only this record with its note about the PC (`can_upgrade_to`
   in its source), never the files. So every PC would hear "At latest version" and keep the old GRUB ([KI-275](known-issues.md)). A test of the image, which has the new GRUB, does not show it.
@@ -8037,6 +8039,27 @@ does (2026-12-22)**
 - **Rejected:** a second program for beginners (two programs can disagree). Asking at the first start which view a person wants (somebody who does not know the terms cannot answer that). Keeping the Advanced view for people who used the
   dashboard before (one click brings it back, and stays). Hiding the notes that do not count (SB-5 is a real gap). A click on each line for its details (the page would be the Advanced view again).
 - **Evidence:** E-630, [record](../evidence/simple-dashboard/README.md), `tests/test_dashboard_simple.py`, `tests/test_dashboard_window.py`.
+- **Continued by** [D-326](#d-326): shorter, and in the language that people talk.
+
+### D-326
+
+**What a player reads is short and casual: "It's on", not "It is on" (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-631). UNIT.
+- **Context:** the first pictures of the simple view ([D-325](#d-325)) had a paragraph of four sentences under the headline: how many checks count, who published them, that three more are TGOS's own, whose result this is, and which page
+  says more. A player needs none of that to know how it stands. And sentences such as "It is on." are correct, but nobody talks like that.
+- **Decision:**
+  1. The top of the page says how it stands and what that means for games, in at most four short sentences and 260 characters. When all is well: "It passed all 15 security checks that count. Whether a game lets you play is still up to its publisher."
+     Where the checks come from, and that the result is TGOS's own, is in the Advanced view and in "About".
+  2. What holds for every line of a list is said once, in its heading. Under "Good to know" that is: nothing here changes the result, and a note with something to do says so. Checks that do not count, gave no answer and leave nothing to do
+     are counted in one line ("3 more checks gave no answer") when there are two or more; the Advanced view names them. A failed check, a warning, and an unclear one with something to do keep a line of their own.
+  3. Everything that the program itself says to a player uses the short forms ("it's", "isn't", "can't") and everyday words: the four pages of the simple view, the questions and the notices, `tgos why` and `tgos games`, the reports about crashes,
+     and the messages about a failing disk, a copied disk and a keyboard at the locked PC. A test reads the texts in the code and names each long form.
+  4. A technical name is left out where a plain one says the same. The notice at the login names "Secure Boot and the memory protection IOMMU", not "SB-1 (UEFI Secure Boot enabled), IO-1 (IOMMU enabled and strict (DMA protection))".
+- **What does not change:** what is said about this PC. No problem, no command, no warning and no "likely, not proven" went away, and the page is as strict as before (the tests of D-325). One sentence is no longer said where it was wrong: that games may refuse to start, when all that fails is a demand of TGOS's own. Words of the policy engine and of other programs stay as they
+  are where they are searched for or quoted. `tgos status` and the Advanced view keep their exact language. The documents do too.
+- **Rejected:** a program that shortens every text when it is drawn (it would also change quoted words). Short forms in the policy engine's own texts (other programs, the lab and the evidence compare them).
+- **Evidence:** E-631, [record](../evidence/simple-dashboard/README.md), `tests/test_dashboard_simple.py`.
 
 ### D-335
 
@@ -8183,6 +8206,7 @@ does (2026-12-22)**
      A stolen GitHub login can still upload an image, but no PC accepts it as a tested version.
   3. **A new main key and a new spare** replace the first two in the same version, because those must count as possibly copied. The first main key signs along, so PCs with 0.1.6 to 0.1.10 keep getting updates.
   4. **Two sticks with two passphrases on paper.** The working stick has the main keys. The safe stick has all of them and lies somewhere else. The program makes the passphrases (20 characters, 100 bits), so that a found stick is worth nothing.
+     With one stick, the safe copy is a file ([D-361](#d-361)).
   5. **What is signed comes from the PC that ran the release run.** The person types both digests, whole; the program compares them with the list on GitHub, reads the images, and refuses to sign when they would make PCs trust any other key. (Twelve
      characters were enough at first. A review showed that another image with the same twelve is found in hours.) After a release run on GitHub's machines there is no second source, and the guide says so.
   6. **Nothing is removed before both sticks were read back and opened.** `finish` deletes GitHub's old key only after that, only when `stable` is 0.1.10 or later and the newest developer builds have the new keys, and only after a typed word. It does not wait for the version
@@ -8205,6 +8229,33 @@ does (2026-12-22)**
   - What it does not solve is listed in the [guide](update-keys.md#what-this-does-not-solve).
 - **Evidence:** E-700 (the plan, the program and the base's own `skopeo` and `bootc`), E-701 (GitHub's scripts), E-702 (a whole TGOS in a VM); [record](../evidence/update-keys/README.md); `tests/test_update_keys.py`, `tests/test_update_source.py`.
 
+### D-361
+
+**With one USB stick, the safe copy of the keys for updates is a closed file in a cloud drive (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10. UNIT with test keys (E-703); not done with the real keys **[UNTESTED]**. It adds a second way to point 4 of [D-360](#d-360), whose first way stays the better one.
+- **Context:** [D-360](#d-360) asks for two USB sticks. When only one is at hand, the new keys would not be made before the next version is frozen, and that version would ship the old keys, which one stolen GitHub login can read. The gap would stay for every PC.
+- **Decision:**
+  1. `make --one-stick` writes the working copy on the stick, and the safe copy into one file, `TGOS-safe-copy-XXXXXX.zip` with the start of its SHA-256 in the name, for a cloud drive. The keys in it are closed one by one with the passphrase "safe" (100 bits, only on paper). The place learns what the file is for, its date and the public
+     keys, and it holds the closed keys; without the passphrase it cannot open them.
+  2. The program deletes the PC's own copy and wants the file back. It takes only a file that came to this PC after that and is the same, byte for byte, then opens it and tries every key. This is weaker than taking a stick out: the program cannot see where the file was.
+  3. The working stick keeps the file's SHA-256. So `check` and `finish` see every change, also in the pages that are no keys. Both want the file downloaded once more, because a download of last month does not show that the cloud drive still has it. The stick notes the day on
+     which the file was last good. `sign` shows it at each release and asks for a check after 60 days, because a file can vanish from a cloud drive without a sign.
+  4. The file has no program in it, and nothing in it is run or unpacked by hand: whoever gets into its place could change it. A new stick is made from it with `copy`, which writes the keys anew and reads the stick back. A new working stick gets the main keys only, and a new passphrase, so that the
+     spare does not go to every release and a lost stick stays closed. `copy` also doubles a working stick, for the day on which the safe copy is gone. No text of the program calls a stick worthless because the project has other keys:
+     a stolen GitHub login can cause that. Without the old stick the file can only be compared with the
+     project's public keys. A changed key can then make the program refuse it, or hang; it cannot pass for a good one, and not take more than 1 GB of memory. A stick that was made
+     without the old one says that it does not know the file (an empty `safe_file` in its `keys.json`), and does not note what it could not compare.
+  5. The passphrase "safe" goes on two papers, both tried at once, for two houses: after a fire the file is all that is left, and worth nothing without it.
+- **What it gives up:** the safe copy is not offline. A stolen login of the cloud drive gives a copy that nobody notices, and then the passphrase is all that protects it, for good. The copy also depends on an account and on the way into it; a second cloud drive makes that less likely to matter. Two sticks from the start have neither weakness. A second
+  stick that is made from the file later ends the dependence on the account, but not the first one.
+- **Rejected alternatives and why:**
+  1. *Both copies on one stick.* One lost or broken stick would end the updates of every PC for good.
+  2. *The second copy on the development PC, or only on a phone.* They are in one house with the stick, and often in one place. On the PC, every program of that account could also copy the file and wait for the passphrase.
+  3. *The second copy on GitHub.* The login that D-360 protects against could read and delete it, and the repository is public.
+  4. *Only the printed page.* It is offline, but four keys have to be typed again without a mistake, and nobody has tried it. It stays the last resort.
+  5. *Waiting for a second stick.* Better for the safe copy, worse for every PC if the freeze comes first. A version that shipped the old keys cannot be changed.
+- **Evidence:** E-703; [record](../evidence/update-keys/README.md#with-one-usb-stick-e-703); `tests/test_update_keys.py`.
 
 ### D-370
 
@@ -8639,13 +8690,13 @@ does (2026-12-22)**
 
 **A GRUB with published flaws can be refused from a day on; the day is set after a repaired one is stable (2026-12-23)**
 
-- **Status:** accepted and built (E-642, UNIT), for the version after 0.1.10. **No day is set:** no stable version brings a repaired GRUB yet. It amends [D-183](#d-183).
+- **Status:** accepted and built (E-642, UNIT), for the version after 0.1.10. **The day is 2027-01-22**, set later on 2026-12-23, when 0.1.10 with GRUB 2.12-84 became the stable version. It amends [D-183](#d-183).
 - **Context:** GRUB 2.12-81 and 2.12-83 lack 16 published fixes, two of them for flaws that run code under Secure Boot (D-183). Such code can write PCR 8 and PCR 9 as a good start would. K-1 accepts these builds, and SB-5 only
   shows it. D-183 left the refusal to a later decision, 30 days after a stable version with GRUB 2.12-84 at the earliest. 0.1.10 is to be that version.
 - **Decision:**
   1. An entry of `grub-allowlist.json` that names missing fixes can carry `refusal`: the first day, the release that brings the repaired GRUB, and the day on which that release became stable. A first day that is less than 30 days
      after that is an error, so the list cannot be written too early by mistake (`src/tgos/policy/refusal.py`; D-331 uses the same rule).
-  2. From that day on K-1 fails such a start and says why and what to do. Before it, SB-5 names the day.
+  2. From that day on K-1 fails such a start and says why and what to do. Before it, SB-5 names the day. The dashboard's plain words for SB-5 name it too (E-631); once the day has come, the simple view tells it with K-1, and no longer as a note.
   3. The day is the verifier's, in UTC. A PC that judges itself uses its own clock. That is no weakness beyond the known one: a local result convinces nobody else.
   4. Where several lists are installed, the earliest day counts. A refusal in the judge's own list that cannot be read stops the judge; in an additional list it makes SB-5 `unknown`.
   5. `tools/refvalues.py grub-refuse --release VERSION --stable-since DAY` writes the field for every listed build that lacks fixes. It is a task of the [roadmap](roadmap.md) for the day on which 0.1.10 becomes stable, and the
