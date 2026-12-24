@@ -38,7 +38,7 @@ Not shown: a real Wi-Fi card and a real access point; a hotel's sign-in page; IP
 
 - From the moment the PC joins the network until it has an address and the script has run, the usual zone holds. This is the whole wait for the network's DHCP, seconds as a rule. NetworkManager runs no script earlier. A computer nearby can use IPv6's own local addresses in that time. If the script fails, the usual zone stays; the journal then
   has a line of `nm-dispatcher`.
-- Each time `firewalld` loads its settings again (`firewall-cmd --reload`), the usual zone holds for a moment: 30 to 55 ms in a VM. When `firewalld` itself is started again it is most of a second. A connection that somebody makes in such a moment stays. Nothing in TGOS does either by itself. [More](#later-the-moment-while-the-firewall-loads-its-settings-again-e-742).
+- Each time `firewalld` loads its settings again (`firewall-cmd --reload`), the usual zone holds for a moment: about 30 to 75 ms in a VM. While `firewalld` itself is started again there is no firewall at all for a part of a second, on every network and with every zone, and then the usual zone for a moment. A connection that somebody makes in such a moment stays. Nothing in TGOS does either by itself. [More](#later-the-moment-while-the-firewall-loads-its-settings-again-e-742).
 - `firewall-cmd --runtime-to-permanent` writes the zone `public` into the network's file (reported by a review that ran it with Fedora's NetworkManager and firewalld; no log was kept).
 - When the PC goes from such a network to another one on the same card while the script is still busy, the other network can get `public` until the next connection: games at home are not found then. Nothing is opened by it (UNIT, with stand-ins; not seen with the real NetworkManager).
 - Whoever changes the zone or "metered connection" of the network in its settings while connected gives it the usual zone again until the next connection, unless they chose another one (tried with 1.46).
@@ -53,22 +53,24 @@ and tells NetworkManager also when the firewall does not take the change. UNIT, 
 ## Later: the moment while the firewall loads its settings again (E-742)
 
 Until 2026-12-24 this page and [D-262](../../../docs/decisions.md#d-262) said that the zone holds also when `firewalld` loads its settings again. It does afterwards. The older VM case looked three seconds later. A new one, in which another computer knocks a hundred times a second all the while,
-found the moment in between: at each of three reloads five or six knocks reached port 5000, the last one 10 ms before `firewall-cmd --reload` ended ([output](vm/two-networks.txt), VIRTUAL; the case asked for no such moment at all then, so it ends with "FAIL").
+found the moment in between: at each of three reloads five or six knocks in a row reached port 5000, the last one 10 ms before `firewall-cmd --reload` ended ([output](vm/two-networks.txt), VIRTUAL; the case asked for no such moment at all then, so it ends with "FAIL"). In its later runs it was three to seven knocks.
 
 **Why.** While `firewalld` loads its settings, it asks NetworkManager for the zone in the *saved* network, finds none there, and lets the traffic in (`reload` in its `core/fw.py`). TGOS had told NetworkManager the zone for the connection alone. NetworkManager gives it out again when `firewalld` says that it is done.
 
 **What we tried.** To tell NetworkManager the zone in the saved network, in memory and not in its file (`nmcli connection modify --temporary`). A review ran that with the real NetworkManager 1.58.1 and `firewalld` 2.5.2 before it went anywhere, and it does not close the moment: `firewalld` 2.5.2 looks for a name that does not exist (`NM_VOLATILE` in `core/fw_nm.py`; it is
-`VOLATILE`), takes the way for a NetworkManager from before 1.12, and passes over every network that has a change in memory. A whole PC said the same ([output](vm/two-networks-zone-in-memory.txt), VIRTUAL). We repeated the measurement in [namespaces](bench/start.sh), with a cable in place of the radio, a fixed address and a packet every millisecond ([output](bench/moments.txt), UNIT):
+`VOLATILE`), takes the way for a NetworkManager from before 1.12, and passes over every network that has a change in memory. A whole PC said the same ([output](vm/two-networks-zone-in-memory.txt), VIRTUAL; the build `dev-g93a2fdd` with the changed script over it, which the output does not say). We repeated the measurement in [namespaces](bench/start.sh), with a cable in place of the radio, a fixed address and a packet every millisecond ([output](bench/moments.txt), UNIT):
 
-| How long port 5000 was open, in ms | At 5 reloads | At 3 connections after the first | When `firewalld` is started again |
-|---|---|---|---|
-| As it is | 112 to 130 each | 79 to 85 each | 805 |
-| The zone in memory | 126 to 153 each | never | 723 |
-| The zone in memory, and `firewalld`'s word corrected | never | never | 687 |
-| As it is, and `firewalld`'s word corrected | 119 to 184 each | 92 to 99 each | 613 |
+| How long port 5000 was open, in ms | At the first connection | At 5 reloads | At 3 later connections | While `firewalld` is started again (port 100 too, which no zone opens) |
+|---|---|---|---|---|
+| As it is | 123 | 169 to 200 each | 108 to 117 each | 647 (445) |
+| The zone in memory | 108 | 147 to 183 each | never | 600 (408) |
+| The zone in memory, and `firewalld`'s word corrected | 111 | never | never | 481 (317) |
+| As it is, and `firewalld`'s word corrected | 106 | 130 to 200 each | 108 to 116 each | 532 (380) |
 
-**What we decided:** the script stays as it is ([D-262](../../../docs/decisions.md#d-262)). The first connection after each start of the PC has such a moment in every variant, so whoever waits for one gets one. A change in memory brings trouble of its own: when the network at home had no password and its owner gives it one, as our own help page advises, the zone `public` is saved with it for good
-(the last lines of the output). And the third row needs a changed file of the base. The moments would all be gone if the usual zone were `public` and the script gave `FedoraWorkstation` to every other network; that is another design, with other faults to look for.
+The last column is not about the zone: `firewalld` takes all its rules back when it ends (`stop` in `core/fw.py`), so until it is back nothing is closed.
+
+**What we decided:** the script stays as it is ([D-262](../../../docs/decisions.md#d-262)). The first connection has such a moment in every variant, so whoever waits for one gets one. A change in memory brings trouble of its own: when the network at home had no password and its owner gives it one, as our own help page advises, the zone `public` is saved with it for good
+(the line `its file:` in the second and third part of the output). And the third row needs a changed file of the base. The moments at a connection and at a reload would be gone if the usual zone were `public` and the script gave `FedoraWorkstation` to every other network; the one while `firewalld` is started again would stay. That is another design, with other faults to look for.
 
 ## Review
 

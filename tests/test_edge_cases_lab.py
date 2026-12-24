@@ -4041,7 +4041,7 @@ class SameName:
         self.speaks = True
         self.no_way_back = self.takes_the_other = self.unheard = self.hangs = self.leaks = self.everywhere = self.stays = self.stays_listed = self.blind = self.both = self.trusts = self.says_so = self.is_there = self.few = self.no_sleep = self.forgets = False
         self.changes = self.changes_asleep = self.with_the_open_one = self.sticks = self.writes = self.has_a_zone = self.no_files = False
-        self.joined = False
+        self.joined, self.no_file_of = False, ""
         self.opens_ready, self.opens_reload, self.exit_reload, self.refused, self.shut_after, self.usual = [-300, -40], [[-60, -10], [], [-60, -10, 40]], 0, "", "nothing", "FedoraWorkstation"
         self.__dict__.update(change)
 
@@ -4052,7 +4052,7 @@ class SameName:
         self.zone = "public" if public else self.usual
 
     def files(self):
-        return "\n".join(f"{which}.nmconnection:{x}" for which in self.saved for x in ("[connection]", f"uuid={which}", *["zone=public"] * (which == self.OPEN and (self.has_a_zone or self.writes and self.joined))))
+        return "\n".join(f"{which}.nmconnection:{x}" for which in self.saved if which != self.no_file_of for x in ("[connection]", f"uuid={which}", *["zone=public"] * (which == self.OPEN and (self.has_a_zone or self.writes and self.joined))))
 
     def looks(self):
         """What happens in the seconds of one look, and what is said then."""
@@ -4137,7 +4137,7 @@ class SameName:
     ({"shut_after": "con up"}, "and at port 22 0"), ({"takes_the_other": True}, "the PC is in the open one: NetworkManager says \"100 (connected)\", with the network at home"), ({"leaks": True}, 'there the firewall\'s zone is "public", and another computer there finds: 22 open, 5000 open'), ({"script": False}, 'there the firewall\'s zone is "FedoraWorkstation"'),
     ({"exit_reload": 1}, "the firewall loads its settings again"), ({"loads": False}, "the firewall loads its settings again"), ({"few": True}, "the firewall loads its settings again"), ({"shut_after": "--reload"}, "the firewall loads its settings again"),
     ({"opens_reload": [[], [], [900, 1040]]}, "shut again within a second, and stays shut: no knock was let in, no knock was let in, 2 knocks were let in, from 900 to 1040 ms"), ({"opens_reload": [[-700, 400], [], []]}, "2 knocks were let in, from -700 to 400 ms"), ({"told": False}, 'after that the firewall\'s zone is "FedoraWorkstation"'),
-    ({"writes": True}, "the files of both networks, 4 lines without a zone, but for ['22222222-2222-2222-2222-222222222222.nmconnection:zone=public']"), ({"has_a_zone": True}, "the files of both networks, 5 lines"), ({"no_files": True}, "the files of both networks, 1 lines"),
+    ({"writes": True}, "the files of both networks, 4 lines without a zone, but for ['22222222-2222-2222-2222-222222222222.nmconnection:zone=public']"), ({"has_a_zone": True}, "the files of both networks, 5 lines"), ({"no_files": True}, "the files of both networks, 1 lines"), ({"no_file_of": SameName.HOME}, "the files of both networks, 2 lines"), ({"no_file_of": SameName.OPEN}, "the files of both networks, 2 lines"),
     ({"no_sleep": True}, "the PC slept there"), ({"wakes": False}, "awake again, the PC joins the open one"), ({"forgets": True}, 'after the sleep the firewall\'s zone is "FedoraWorkstation"'),
     ({"no_way_back": True}, "after the sleep the firewall's zone is \"public\", and another computer there finds: 22 closed, 5000 closed"),
     ({"changes": True}, "what is saved of the network at home"), ({"changes_asleep": True}, "what is saved of the network at home"), ({"reads": False}, "what is saved of the network at home is as it was before, 0 lines"),

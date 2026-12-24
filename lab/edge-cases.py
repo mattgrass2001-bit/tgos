@@ -4753,7 +4753,7 @@ print(json.dumps({'exit': asked.returncode, 'said': asked.stdout.read()[-300:], 
 @case("13.8 KI-310 D-262", 15)
 def an_open_network_with_the_name_of_the_one_at_home(v: Edge):
     """At home the PC joins its Wi-Fi network, which has a password, by itself. Then that one is gone, and an open one with the same name is there: for a minute the PC sees it and does not join it. The person
-    joins it, as another saved network of that name; the firewall loads its settings again, and the PC sleeps and wakes up there: other computers reach no program of the PC, but for the two short moments that KI-310
+    joins it, as another saved network of that name; the firewall loads its settings again, and the PC sleeps and wakes up there: other computers reach no program of the PC, but for the moments that KI-310
     names, and what is saved of both networks stays as it was. Back at home the PC joins that one by itself, and other computers reach the program again. The radios and the other computer are those of the case above; the cable stays plugged in."""
     encoded = lambda text: f"echo {base64.b64encode(text.encode()).decode()} | base64 -d"
     code, said = v.ssh(f"{encoded(RADIOS)} | sudo bash 2>&1")

@@ -214,7 +214,7 @@ def test_a_zone_chosen_for_the_network_at_home_is_not_the_open_ones(tmp_path):
 @pytest.mark.parametrize("moment", ["getDefaultZone", "nmcli device modify", "afterwards"], ids=["before", "between", "after"])
 def test_a_firewall_that_loads_its_settings_again_at_any_moment_keeps_the_open_one_public(tmp_path, moment):
     """`firewall-cmd --reload` before, between and after the script's two changes (at the firewall, and at NetworkManager): NetworkManager gives the zones out again each time.
-    A restart of firewalld after the network is ready does the same."""
+    A restart of firewalld after the network is ready does the same. What holds until NetworkManager has done so cannot be seen here: the stand-in does both in one step (E-742)."""
     pc = Laptop(tmp_path)
     if moment != "afterwards":
         pc.meanwhile(moment, ["firewall_loads_again"])
