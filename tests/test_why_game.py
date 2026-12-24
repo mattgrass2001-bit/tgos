@@ -1681,6 +1681,13 @@ def test_the_check_is_about_the_very_start_it_was_asked_for(pc, capsys):
     assert run(f"steam-5-{T0 + 1}") == 1 and run(f"epic-5-{T0}") == 1 and run(f"steam-5-{T0}") == 0
 
 
+def test_a_crash_after_nobody_knows_how_long(pc):
+    """Whether the player was just closing it comes first then, as after hours of play."""
+    pc.ran("5", lasted=30, code=139, command=False)
+    f, w, _ = explained(pc, journal((5000, 11, "", T0 + 30)))
+    assert w.cause == "crash" and not f.timed and w.summary.startswith("If you were just closing it, nothing's wrong")
+
+
 def test_a_native_game_needs_no_runtime_of_proton(pc):
     battleye = next(e for e in ENTRIES if e.get("profile") == "proton-runtime" and e.get("anti_cheat") == ["battleye"] and G.advice(e).kind == "open")
     pc.ran(str(battleye["steam_appid"]), command=False)

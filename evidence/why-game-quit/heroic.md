@@ -73,12 +73,17 @@ Since 0.9 TGOS also tells of any program that crashes ([D-405](../../docs/decisi
 | but it had been started without Heroic, or days after a start that has no end because the PC went off | a notice about that program |
 | and Heroic writes its logs in a form that TGOS doesn't know | a notice about that program; `tgos why` and the page Problems say that they can't read Heroic's logs |
 | and it was gamescope or `wineserver`, which run around the game | the game's own report, with that program's name and the setting of Heroic's that can help |
+| and it lies elsewhere, as an AppImage does or what a script starts, but ran in Heroic's unit, and the shell wrote at the end that the game crashed | the game's own report, once |
+| and the game was started again before anybody looked | nobody: the start before is over, as for a game of Steam's |
+| but something else than Heroic had started it, from the same folder: a tool for the game's mods, or any program in the Downloads | a notice about that program |
+| and the logs of the game are switched off, or Heroic was closed and opened again since the start | a notice about that program |
+| but it was Heroic itself, which the player had opened from Steam | a notice about Heroic |
 
 ## What stays unknown
 
 - **An error code.** A stand-in that ended with code 3 left the same log as one that ended well. If the game ran for longer than a minute, `tgos why` says that Heroic doesn't note whether a game ended with an error. For a shorter one it says that the game closed "without saying why" and left no crash report.
 - **A Windows game that doesn't crash in Wine's eyes.** One that ended itself with `abort` left the same log as one that ended well. The same is expected of a game that catches the crash with a crash reporter of its own **[UNTESTED]**. `tgos why` says that Windows games can crash without leaving a record.
-- **Three short starts in a row.** Heroic keeps the logs of the last two starts of a game, and TGOS reads the newer one.
+- **Three short starts in a row.** Heroic keeps the logs of the last two starts of a game, and TGOS goes by the newer one.
 - **A game that was running when Heroic was killed** (`flatpak kill`): the log then has no end. Closing Heroic's window during a game was not tried **[UNTESTED]**.
 - **How long a script of the player's ran after a game.** The line that announces it has no time.
 - **A game from a store.** The first lines and the last one come from the same part of Heroic for every store, by its source. The refusals of legendary, its tool for Epic's games, are known from its source only.
@@ -87,7 +92,7 @@ Since 0.9 TGOS also tells of any program that crashes ([D-405](../../docs/decisi
 
 ## What the reviews found
 
-Seven independent reviews tried to break it, each with its own copy and four of them with Heroic's source beside it, and the search for edge cases of the whole system went over it too.
+Eight independent reviews tried to break it, each with its own copy and four of them with Heroic's source beside it, and the search for edge cases of the whole system went over it too.
 
 - **The first** reported 43 points; a second reader confirmed 42. Most came from lines that Heroic writes only sometimes: a script before the game, a Wine version that is gone, a sign-in that has expired. The worst: a start that failed because the
   player was signed out of Epic was told as "it doesn't support Linux", with a notice, if the game is on the list; and a game whose log began with a script's words was not seen at all.
@@ -100,6 +105,8 @@ Seven independent reviews tried to break it, each with its own copy and four of 
 - **The sixth** read those repairs and reported 8 points. The worst: the starter `RocketLeague_EAC.exe` counted as the game itself, and a program that TGOS didn't find in the game's folder was said not to be the game's.
 - **The seventh** read the last repairs, and compared these records with the raw output. It found two faults: with two large programs of one Unreal game a helper's crash counted as the game's, and after more than a minute `tgos why` still said that there was no crash report
   although Wine had written one. In the records it found 21 sentences that said more than the output shows, or something older than the code. They are corrected here.
+- **The eighth** read what the notices for any other program changed (E-802): two readers with cases of their own, one of them with a simulator that plays whole evenings with one clock, and one who tried to refute what they found. All 18 points held, 14 different ones.
+  The worst: with Heroic opened from Steam, a crash that Heroic's logs don't explain was told nobody; a tool that crashed in the folder of a running game was told as the game's crash; and an AppImage that Heroic had started brought two notices for one crash.
 
 All are repaired, each with a test that fails on the code before, or named in [KI-445](../../docs/known-issues.md).
 

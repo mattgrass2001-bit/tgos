@@ -127,6 +127,7 @@ class Heroic:
     by_force: bool = False           # a signal ended it, by a word of the shell's that TGOS doesn't know: a crash, or somebody ended it
     wine: WineCrash | None = None    # a crash of a Windows program that Wine wrote into the log
     by_wine: bool = False            # ... and that was the game's end: the session's signal stands for it, and not for a word of the shell's
+    in_steam: set[str] = field(default_factory=set)       # Steam's numbers of Heroic, where a player or Heroic itself added it there (heroics_in_steam)
 
     @property
     def much_else(self) -> bool:
@@ -136,6 +137,10 @@ class Heroic:
     def has(self, name: str, exe: str = "") -> bool:
         """Is this program one of the game's?"""
         return lies_in(self.folder, name, exe, self.much_else)
+
+    def runs_in(self, unit: str) -> bool:
+        """Is that a unit of Heroic's: its own, or the one that Steam made for it?"""
+        return "heroic" in unit.lower() or bool(m := STEAM_UNIT.fullmatch(unit)) and m[1] in self.in_steam
 
     def among(self, names: set[str]) -> set[str]:
         """Which of these programs of Windows' (whole names in small letters, as Windows doesn't tell them apart by that) are the game's: not its anti-cheat's, and no reporter of crashes."""
@@ -461,6 +466,7 @@ HEROIC_HOMES = (Path(".var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/l
 HEROIC_STORES = {"legendary": "epic", "gog": "gog", "nile": "amazon", "zoom": "zoom", "sideload": "heroic", "humble-bundle": "humble", "itchio": "itch"}      # by the name that Heroic gives each: the last two after 2.22.4
 HEROIC_GAME = re.compile(r"([A-Za-z0-9_.-]{1,80})_([a-z][a-z-]{0,19})")          # the folder of a game's logs. A store that TGOS doesn't know yet is one all the same
 HEROIC_END = "============= End of log ============="
+HEROIC_BEFORE = "launch.log.old"    # the log of the start before the last one
 HEROIC_HEAD = 64 * 1024             # what is read of such a log: its beginning, which Heroic writes, and its end. Between the two stands what the game printed
 HEROIC_GAMES = 2000
 MAX_PROGRAMS = 20000                 # names of a game's folder that are looked at for one program
@@ -622,6 +628,11 @@ def started_at(clock: int, made: float, until: float, stamped: bool, others: boo
     apart = (made - clock) % 900
     if (min(apart, 900 - apart) <= 5 or not stamped) and (made <= until + BEFORE or not others):
         return made
+    return last_at(clock, until)
+
+
+def last_at(clock: int, until: float) -> float:
+    """When it was last this time of day before UNTIL."""
     day = time.localtime(until)
     at = [time.mktime((day[0], day[1], day[2] - back, clock // 3600, clock // 60 % 60, clock % 60, 0, 0, -1)) for back in (0, 1)]
     return at[0] if at[0] <= until + BEFORE else at[1]
@@ -631,7 +642,7 @@ def others_beside(log: Path, since: float) -> bool:
     """Has Heroic written another log beside this one, of an update for example, at SINCE or later?"""
     try:
         with os.scandir(log.parent) as names:
-            return any(e.name not in ("launch.log", "launch.log.old") and e.stat(follow_symlinks=False).st_mtime >= since - 1 for e in islice(names, MAX_NAMES))
+            return any(e.name not in ("launch.log", HEROIC_BEFORE) and e.stat(follow_symlinks=False).st_mtime >= since - 1 for e in islice(names, MAX_NAMES))
     except OSError:
         return False
 
@@ -715,7 +726,10 @@ def _heroic_start(log: Path) -> Session | None:
         return None
     if made is None or _sane(state.st_mtime) is None:
         return None
-    start = started_at(clock, made, state.st_mtime, begins is not None, made > state.st_mtime + BEFORE and others_beside(log, made))
+    if log.name == HEROIC_BEFORE:                                # the folder's time is that of the start after it
+        start = last_at(clock, state.st_mtime)
+    else:
+        start = started_at(clock, made, state.st_mtime, begins is not None, made > state.st_mtime + BEFORE and others_beside(log, made))
     s = Session("heroic", log.parent.name, start, proton=h.prefix is not None, log=str(log), nth=int(start), flatpak=".var" in log.parts, heroic=h)
     ends = max((n for n in (next((n for n in range(len(last) - 1, -1, -1) if last[n].strip() == HEROIC_END), None), after) if n is not None), default=None)
     # The player's script runs only once the game is over. While it runs, and if it can't be started, there is no end of Heroic's
@@ -738,7 +752,26 @@ def _heroic_start(log: Path) -> Session | None:
         if runs and not s.clock_moved and 0 <= (wait := on_the_way(since, of_day(runs))) <= s.end - s.start:
             h.began = start + wait
         h.refused, h.told = why_not_started(behind, m[2], h.managed, 0.0 if h.script else s.lasted)      # nobody knows how much of that was the script's
+    elif log.name == HEROIC_BEFORE:
+        s.end = s.wrote_end = max(state.st_mtime, start)         # Heroic was gone before the game, and that is all that is known
     return s
+
+
+def heroic_before(s: Session) -> Session | None:
+    """The start of the same game before this one: Heroic keeps its log too. None if there is none, or if the logs were switched off."""
+    b = heroic_start(Path(s.log).with_name(HEROIC_BEFORE))
+    if b is None or b.heroic.quiet:
+        return None
+    b.heroic.in_steam = s.heroic.in_steam
+    return b
+
+
+def heroic_left(s: Session) -> bool:
+    """Was Heroic closed and opened again since this start, which has no end? Then it gets none any more. Heroic writes a new log for itself, and into the one before it wrote last when it was closed."""
+    try:
+        return os.lstat(Path(s.log).parents[2] / "heroic.log.old").st_mtime > s.start
+    except OSError:
+        return False
 
 
 def of_its_own(folder: Path | None) -> bool:
@@ -828,7 +861,6 @@ class HeroicLogs:
         self.known: dict[Path, tuple[int, int, int]] = {}
         self.over: dict[str, Session] = {}
         self.closed: dict[str, tuple[float, float, float, bool]] = {}      # of each game the start that has ended, when that was written, the end, and whether a script of the player's still ran then
-        self.of: dict[str, tuple[str, int]] = {}                 # which log Heroic itself was writing when a start was seen first
         self.looked = False
 
     def look(self, home: Path) -> list[Session]:
@@ -868,23 +900,9 @@ class HeroicLogs:
                 self.running[s.app] = s
         self.known, self.looked = known, True
         self.unknown &= set(known)
-        self._closed()
+        for app in [app for app, s in self.running.items() if heroic_left(s)]:
+            del self.running[app]
         return ended
-
-    def _closed(self) -> None:
-        """A start gets no end any more if Heroic was closed before the game and opened again: it writes a new log for itself then."""
-        for app, s in list(self.running.items()):
-            own = Path(s.log).parents[2] / "heroic.log"
-            try:
-                now = s.log, os.lstat(own).st_ino
-            except OSError:
-                continue
-            seen, start = self.of.setdefault(app, (now, s.start))
-            if start != s.start:
-                self.of[app] = now, s.start
-            elif seen != now:
-                del self.running[app]
-                del self.of[app]
 
 
 def heroic_unknown(log: Path) -> bool:
@@ -959,10 +977,9 @@ def installed(home: Path, app: str) -> Installed:
     return out
 
 
-def shortcut(home: Path, app: str) -> str:
-    """The name of a program that the player added to Steam by hand. Steam writes its number with 32 bits into that list, and with 64 bits, of which these are the upper half, in other places."""
+def shortcuts(home: Path) -> Iterator[tuple[int, dict]]:
+    """The programs that the player added to Steam by hand, each with its number."""
     from . import launchers
-    wanted = {int(app), int(app) >> 32}
     for root in steam_roots(home):
         try:
             files = sorted((root / "userdata").glob("*/config/shortcuts.vdf"))[:20]
@@ -970,10 +987,25 @@ def shortcut(home: Path, app: str) -> str:
         except (OSError, ValueError, VdfError):
             continue
         for x in (x for one in lists if isinstance(one, dict) for x in one.values() if isinstance(x, dict)):
-            number, name = get_ci(x, "appid"), get_ci(x, "AppName")
-            if isinstance(number, int) and number and number & 0xFFFFFFFF in wanted and isinstance(name, str):
-                return clean(name, 120)
-    return ""
+            number = get_ci(x, "appid")
+            if isinstance(number, int) and number:
+                yield number & 0xFFFFFFFF, x
+
+
+def shortcut(home: Path, app: str) -> str:
+    """The name of such a program. Steam writes its number with 32 bits into that list, and with 64 bits, of which these are the upper half, in other places."""
+    wanted = {int(app), int(app) >> 32}
+    return next((clean(name, 120) for number, x in shortcuts(home) if number in wanted and isinstance(name := get_ci(x, "AppName"), str)), "")
+
+
+def heroics_in_steam(home: Path) -> set[str]:
+    """Steam's numbers of Heroic, and of a game that Heroic added there and starts itself: from Steam's list of such programs, and from the commands in its log."""
+    out = {str(number) for number, x in shortcuts(home) if HEROIC_ITSELF.search(" ".join(str(get_ci(x, key) or "") for key in ("Exe", "LaunchOptions")))}
+    for p in steam_logs(home):
+        for line in (*tail(p.with_name("gameprocess_log.previous.txt")), *tail(p)):
+            if "eroic" in line and (m := STEAM_ADD.match(line[:MAX_LINE])) and HEROIC_ITSELF.search(command_in(m)) and len(app := steams_number(m[2])) > 9:
+                out.add(app)
+    return out
 
 
 def _listed(root: Path) -> list[tuple[Path, dict]]:
@@ -1219,6 +1251,7 @@ class Record:
     written: float = 0.0             # when the record was written
     code: int | None = None          # why the kernel gave it that signal (si_code); 0: another program sent it. None if the record does not say
     folder: str = field(default="", repr=False)          # the one that it ran in, only to tell two games without a name apart: it is never shown
+    in_heroic: bool = False          # Steam made its unit for Heroic, and not for a game (whyprogram.logs)
 
     @property
     def was_ended(self) -> bool:
@@ -1329,9 +1362,14 @@ def belongs(s: Session, r: Record) -> bool:
     launcher itself that crashed, and anywhere the name of the process, which for Fortnite begins with the game's. For a launcher in a Flatpak the numbers are the sandbox's own, and everything runs in the
     Flatpak's units: there each program counts that is none of the launcher's. When it was is not asked here.
     Heroic's log names no process either, so the program's place decides: the game's folder. In one that holds much else a program that Steam started is another game; elsewhere it is Heroic's, if Heroic itself was
-    opened from Steam. A program around the game, such as gamescope, runs in Heroic's own unit."""
+    opened from Steam. Heroic's Flatpak runs its games in units of its own, so there a program in another one was started without it. A program around the game, such as gamescope, runs in Heroic's own unit. So does
+    one that lies elsewhere and was the game all the same, an AppImage or what a script started: the shell wrote down at the game's end that it crashed with this signal."""
     if s.heroic:
-        return s.heroic.has(r.comm, r.exe) and not (s.heroic.much_else and r.unit.startswith("app-steam-app")) or bool(AROUND_IT.match(r.comm)) and "heroic" in r.unit.lower()
+        h, its_unit = s.heroic, s.heroic.runs_in(r.unit)
+        if r.unit and not its_unit and (h.much_else if r.unit.startswith("app-steam-app") else s.flatpak):
+            return False
+        by_shell = s.end is not None and s.signal == r.signal in SIGNALS and not h.by_wine and s.end - (JOURNAL_BACK if h.script else AT_THE_END) <= r.at <= s.end + AFTER
+        return h.has(r.comm, r.exe) or its_unit and (bool(AROUND_IT.match(r.comm)) or by_shell)
     if s.flatpak:
         app = FLATPAK.search(s.log)
         own = EPIC_ITSELF if s.launcher == "epic" else STEAM_ITSELF
@@ -1485,6 +1523,9 @@ def unwritten(home: Path, since: float, until: float, run=run_bounded) -> list[S
         if fits:
             its = min(fits, key=lambda s: abs(s.start - start) + abs(s.end - end))
             left = [s for s in left if s is not its and not (s in fits and s.start < its.start)]      # and for the install step right before it
+    heroics = heroics_in_steam(home) if left else ()
+    for s in left:
+        s.is_heroic = s.app in heroics
     return left
 
 

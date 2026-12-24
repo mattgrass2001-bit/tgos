@@ -306,6 +306,7 @@ def state(unit: str, run=subprocess.run, home: Path | None = None, at: float = 0
     return any(x.get("ActiveState") in ("active", "activating", "reloading", "refreshing") and not later(x) for x in each), int(pid) if pid.isdigit() else 0, each[0].get("SourcePath", "")
 
 
+HEROIC = App("com.heroicgameslauncher.hgl", "Heroic", "/usr/share/applications/com.heroicgameslauncher.hgl.desktop", "heroic", ("Game",))
 GOES_ON, A_PART, ITS_OWN = "goes on", "it was only a part of the program, which had ended by then", "it has a window of its own about that"
 
 
@@ -320,7 +321,9 @@ def crashed(r: Record, home: Path, ask=subprocess.run) -> tuple[Crashed | None, 
     runs, first, source = state(r.unit, ask, home, r.at)
     app = app_of(r.unit, home, source)
     own = own_name(r)
-    if steam := gamelogs.STEAM_UNIT.fullmatch(r.unit):                   # neither Steam's log nor systemd's records say more about it (steams)
+    if r.in_heroic:                                                      # Steam's unit for it has Steam's name for it
+        app = HEROIC
+    elif steam := gamelogs.STEAM_UNIT.fullmatch(r.unit):                 # neither Steam's log nor systemd's records say more about it (steams)
         called = gamelogs.installed(home, steam[1]).name
         return Crashed(r, f'"{gamelogs.quoted(called, 60)}"' if called else own, app), ""
     if app is None or app.hidden:
@@ -625,12 +628,15 @@ def report(all_: list[Crashed], a: Around, boot_id: str = "", leaving: bool = Fa
 def of_a_game(r: Record, sessions: list[gamelogs.Session]) -> gamelogs.Session | None:
     """The start of a game that this crash belongs to: the game's own report tells it. A process that a game left behind can crash hours after its end.
     The process numbers of a start without an end from before the PC started belong to other programs now."""
+    from . import whygame
     began = gamelogs.pc_started() or 0.0
 
     def its(s: gamelogs.Session) -> bool:
         if r.at < s.start - gamelogs.BEFORE or s.end is not None and r.at > s.end + LEFT_BEHIND or not gamelogs.belongs(s, r):
             return False
-        named = gamelogs.named_like(s, r.comm) or r.unit.startswith("app-steam-app") or s.heroic is not None and "heroic" in r.unit.lower()
+        named = gamelogs.named_like(s, r.comm) or r.unit.startswith("app-steam-app") or s.heroic is not None and s.heroic.runs_in(r.unit)
+        if s.heroic and s.lasted <= whygame.BRIEF:           # what Heroic had started was over at once, and the game may run on without it
+            named = False
         if s.end is None:
             return not ((s.heroic or s.pids and not s.flatpak) and s.start < began <= r.at)
         return r.at <= s.end + (LEFT_BEHIND if named else 60)
@@ -638,6 +644,16 @@ def of_a_game(r: Record, sessions: list[gamelogs.Session]) -> gamelogs.Session |
 
 
 LEFT_BEHIND = 6 * 3600
+
+
+def of_steam(r: Record) -> bool:
+    """Did it run in the unit that Steam made for a game? Not if that is Heroic, which a player added to Steam: then the unit is one of a launcher's, as any other."""
+    return not r.in_heroic and gamelogs.STEAM_UNIT.fullmatch(r.unit) is not None
+
+
+def beside(r: Record, s: gamelogs.Session) -> bool:
+    """Does this program lie in the folder of a game of Heroic's, and something else than Heroic started it, as far as its unit says? A tool for the game's mods, for example, or in the Downloads any program."""
+    return s.heroic is not None and not s.heroic.runs_in(r.unit)
 
 
 def steams(r: Record, home: Path, run=gamelogs.run_bounded, ask=subprocess.run, sleep=time.sleep) -> tuple[gamelogs.Session | None, bool]:
@@ -654,9 +670,17 @@ def steams(r: Record, home: Path, run=gamelogs.run_bounded, ask=subprocess.run, 
 
 
 def logs(home: Path, rows: list[Record], run=gamelogs.run_bounded) -> tuple[list[gamelogs.Session], list[gamelogs.Session]]:
-    """whygame.read_logs(). The last start of each game of Steam's that is in these crashes has the right times, also after a journey."""
+    """whygame.read_logs() for these crashes. The last start of each game of Steam's that is in them has the right times, also after a journey. Heroic itself, which a player added to Steam, is no game; and a start
+    from Heroic whose logs are switched off, or that got no end before Heroic was opened anew, tells nothing of a crash. But the start before the last one counts, if a crash is older than that: whoever starts a
+    game again at once knows about it."""
     from . import whygame
     ended, running = whygame.read_logs(home)
+    heroics = gamelogs.heroics_in_steam(home) if any(map(of_steam, rows)) else ()
+    for r in rows:
+        r.in_heroic = r.in_heroic or bool(m := gamelogs.STEAM_UNIT.fullmatch(r.unit)) and m[1] in heroics
+    before = [b for s in ended + running if s.heroic and any(0 < r.at < s.start - gamelogs.BEFORE for r in rows) and (b := gamelogs.heroic_before(s))]
+    ended = before + [s for s in ended if not s.is_heroic]
+    running = [s for s in running if not (s.is_heroic or s.heroic and (s.heroic.quiet or gamelogs.heroic_left(s)))]
     for app in {m[1] for r in rows if (m := gamelogs.STEAM_UNIT.fullmatch(r.unit))}:
         for s in [s for s in ended if (s.launcher, s.app) == ("steam", app)][-1:]:
             whygame.by_its_unit(s, run)
@@ -665,7 +689,7 @@ def logs(home: Path, rows: list[Record], run=gamelogs.run_bounded) -> tuple[list
 
 def open_start(r: Record, s: gamelogs.Session, home: Path, ask=subprocess.run, sleep=None) -> tuple[gamelogs.Session | None, Crashed | None]:
     """A program crashed in a start whose end its launcher's log doesn't have. (the start, once the log has its end: its own report tells the crash; what is told if the end doesn't come). Where the launcher is gone too,
-    or writes its log in a form that is known to be new, nobody has to wait for long. Else the end comes when everything of the game has closed, so that is awaited for OPEN seconds. If it doesn't come, a tool of the
+    or writes its log in a form that is known to be new, nobody has to wait for long. Neither for a program beside a game of Heroic's: if the end doesn't come at once, that isn't the game's. Else the end comes when everything of the game has closed, so that is awaited for OPEN seconds. If it doesn't come, a tool of the
     launcher's or of the system's isn't told: the game goes on without it. SLEEP: None for one look."""
     from . import whygame
     if gamelogs.BESIDE.match(r.comm) or r.comm.lower().startswith(OF_WINE) or PART.match(r.comm) or OF_STEAM.search(r.exe) or "launch" in r.comm.lower():
@@ -676,14 +700,16 @@ def open_start(r: Record, s: gamelogs.Session, home: Path, ask=subprocess.run, s
     for turn in range(OPEN // GOING[0] if sleep else 1):
         if sleep and turn:
             sleep(GOING[0])
-            now = of_a_game(r, sum(whygame.read_logs(home), []))
+            now = of_a_game(r, sum(logs(home, [r]), []))
             if now is None or now.end is not None:
                 return now, None
-        if (not sleep or turn + 1 >= GOING[1]) and (not state(r.unit, ask)[0] or s.launcher == "epic" and gamelogs.unread([Path(s.log)])):
+        if (not sleep or turn + 1 >= GOING[1]) and (beside(r, s) or not state(r.unit, ask)[0] or s.launcher == "epic" and gamelogs.unread([Path(s.log)])):
             break
     else:
         if s.heroic or sleep and not itself and not by_a_player(r):          # Heroic's log has the end as soon as the game has ended: until then the game goes on
             return None, None
+    if beside(r, s):
+        return None, None
     if s.heroic and any(gamelogs.heroic_stopped(replace(s, end=max(s.start, r.at)))):             # Heroic was closed and ended the game, and some crash on that
         return None, None
     return s, Crashed(r, whygame.identify(s, home, whygame.game_entries())[0] if itself else own_name(r, GAME), by=whygame.LAUNCHER_NAMES[s.launcher])
@@ -762,22 +788,23 @@ def check(m: re.Match, home: Path, tell=None, run=gamelogs.run_bounded, ask=subp
     mine, known, starts = [], {}, []
     for r in rows:
         s = of_a_game(r, ended + running)
-        if s and s.end is None and not gamelogs.STEAM_UNIT.fullmatch(r.unit):
+        if s and s.end is None and not of_steam(r):
+            own = beside(r, s)
             s, c = open_start(r, s, home, ask, sleep)
             if c:
                 known[id(r)] = c
                 mine.append(r)
                 starts.append(whygame.instance(s))
                 continue
-            if s is None:
+            if s is None and not own:
                 print(f'"{gamelogs.quoted(name_of(r) or r.comm, 60)}" crashed beside a game or after it, and nobody is told.')
                 continue
-        if (s is None or s.end is None) and gamelogs.STEAM_UNIT.fullmatch(r.unit):
+        if (s is None or s.end is None) and of_steam(r):
             s, gone = steams(r, home, run, ask, sleep)
             if s is None and gone:
                 mine.append(r)
                 continue
-        if s is None and not gamelogs.STEAM_UNIT.fullmatch(r.unit):
+        if s is None and not of_steam(r):
             mine.append(r)
         elif s is None or s.by_system:
             print(f'"{gamelogs.quoted(name_of(r) or r.comm, 60)}" crashed as a part of a game of Steam\'s: {"the game goes on" if s is None else "the game has a report of its own"}.')
@@ -800,7 +827,7 @@ def check(m: re.Match, home: Path, tell=None, run=gamelogs.run_bounded, ask=subp
         until = lead.record.at + gamelogs.WITH_THE_DESKTOP + 2 * whygame.STEP
         for turn in range(OPEN // GOING[0]):
             went = [s for s in ended + gamelogs.unwritten(home, lead.record.at - graphics.DAY, time.time() + 1, run)
-                    if s.end is not None and lead.record.at - gamelogs.BEFORE <= s.end <= lead.record.at + gamelogs.WITH_THE_DESKTOP]
+                    if s.end is not None and not s.is_heroic and lead.record.at - gamelogs.BEFORE <= s.end <= lead.record.at + gamelogs.WITH_THE_DESKTOP]
             if went:
                 print("A part of the desktop crashed, and a game ended with it: the game's own report says it.")
                 for s in went:
@@ -810,7 +837,7 @@ def check(m: re.Match, home: Path, tell=None, run=gamelogs.run_bounded, ask=subp
             if not running or turn + 1 >= GOING[1] and time.time() >= until:
                 break
             sleep(GOING[0])
-            ended, running = whygame.read_logs(home)
+            ended, running = logs(home, [], run)
     all_, leaving, calls = leaves(all_, run)
     lead = all_[0]
     lead.times = count(lead, home)
@@ -995,8 +1022,9 @@ def last(home: Path, want: str = "", since: float = 0.0, run=gamelogs.run_bounde
     starts, rows, known = sum(logs(home, found, run), []), [], {}
     for r in found:
         s = of_a_game(r, starts)
-        c = open_start(r, s, home, ask)[1] if s and s.end is None and not gamelogs.STEAM_UNIT.fullmatch(r.unit) else None
-        if s is None or c:
+        going = s is not None and s.end is None and not of_steam(r)
+        c = open_start(r, s, home, ask)[1] if going else None
+        if s is None or c or going and beside(r, s):
             rows.append(r)
             known.update({id(r): c} if c else {})
     part, closed = None, ended_from_outside(rows, home, run)
@@ -1007,7 +1035,7 @@ def last(home: Path, want: str = "", since: float = 0.0, run=gamelogs.run_bounde
         words = [name_of(r), *([c.name, c.app.id if c.app else ""] if c else [x.name for x in [app_of(r.unit, home)] if x])]
         if want and not any(_matches("".join(_words(want)), k) for k in words if k):
             continue
-        if c and not (c.desktop or c.by or gamelogs.STEAM_UNIT.fullmatch(r.unit) or name_of(r).lower().startswith(OWN_WINDOW)) and went_on(c, home, run):          # their own window kept the unit, and PART knows their pages
+        if c and not (c.desktop or c.by or of_steam(r) or name_of(r).lower().startswith(OWN_WINDOW)) and went_on(c, home, run):          # their own window kept the unit, and PART knows their pages
             c, why = None, GOES_ON
         if c:
             near = [x for x in rows if abs(x.written - r.written) <= SETTLE]

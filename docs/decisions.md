@@ -8326,6 +8326,7 @@ does (2026-12-22)**
      A game that was added by hand can be started twice. Both starts then write into one log, and it goes on as long as more than a program's last words comes behind that line.
   3. **A crash:** systemd's list of crashes. A record belongs to the game if its program lies in the game's own folder, by its real path, or by its name where the program is Wine. The list has that path also for a Flatpak; only the process
      numbers there are the sandbox's own. If the player added a program by hand that lies in a folder with much else (a home, the Downloads, a drive), only what lies directly in it counts, and no program that Steam started. In a folder of the game's own such a program counts, because Heroic itself can have been opened from Steam. One that crashed after the end never counts.
+     Heroic's Flatpak runs its games in units of its own, so a program in another unit was started without it and is not the game's (E-802). A program that lies elsewhere, an AppImage or what a script starts, counts if it ran in Heroic's unit and the shell's line at the end has its signal.
      Besides, the shell that starts the game (`gamemoderun`) writes one line when the game was ended by a signal. Its words are in the PC's language, so TGOS asks the C library's translations for the names of the signals. If the words are still unknown,
      TGOS says that the game crashed or that something ended it. If a script of the player's ran after the game and the shell wrote that the game crashed, the crash's own time is the end. Without the shell's line nobody can tell a crash of the game
      before a long script from one of a helper during the game, so it is told as a part of the game that had crashed.
@@ -8335,7 +8336,7 @@ does (2026-12-22)**
      The report quotes Wine's words only in the form that Wine gives them, and of the program's path it shows only the name.
   4. **The Stop button:** the lines that Heroic's own log gets when somebody presses it, after the last start of the same game and not more than a minute before its end, or earlier if a script of the player's ran after the game. A crash that systemd recorded
      before that wins, and so does one that came more than a minute later: then the button had not ended the game.
-     If Heroic's log has other words about an end of this game, or nothing of its start, a crash gets a report and no notice: some games crash because they are ended.
+     If Heroic's log has other words about an end of this game, or nothing of its start, a crash gets a report and no notice, whatever else happened at that time: some games crash because they are ended.
   5. **A refused start:** `Launch aborted: ...` from Heroic as its last word, `[cli] ERROR: ...` or a Python error from legendary, its tool for Epic's games, before legendary writes that it starts the game, or `An exception occurred when launching the game`
      before a game was started. The order of the lines decides. Where the log has no line that says that the game was started (a game that was added by hand, or one of the EA app's or Ubisoft Connect's), such an error counts only if the start was over within a minute. The words are quoted, but not those of an error that can hold an address or a command.
   6. **Easy Anti-Cheat's log, a full memory, the graphics card and the list of games**, as for the other launchers. Heroic names no processes, so memory and card go by the game's folder and by the time.
@@ -8344,7 +8345,7 @@ does (2026-12-22)**
   1. To take a short start for a failed one. Without an exit code a launcher that closes at once, a refusal and a player's own quick look are the same.
   2. The exit code from Heroic's own output or its window. It is not there either. Only for a Linux game that starts without `gamemoderun` and is ended by a signal does Heroic's own log name the signal. It stands behind the whole start command there (item 7), and systemd's list has such a crash too.
   3. A script of TGOS's in Heroic's settings that notes the exit code. It would stand between the launcher and the anti-cheat, which [D-256](#d-256) rules out.
-  4. To tell three short starts in a row, as for Steam. Heroic keeps only the logs of the last two starts of each game.
+  4. To tell three short starts in a row, as for Steam. Heroic keeps only the logs of the last two starts of each game. TGOS reads the older one only about a crash from before the last start, so that it's known as the game's (E-802).
 - **Consequences:** a game that ends with an error code looks like one that was closed, and for a game that ran for longer than a minute `tgos why` says that Heroic keeps no note of it. If a player has switched the logs off for a game, the report says how to switch them on.
   If Heroic is closed while a game runs, the log gets no end. A new version of Heroic can change these lines. TGOS then says less, not something else, and it knows a log whose form it doesn't know ([KI-445](known-issues.md)).
 - **Evidence:** E-800, E-801, [record](../evidence/why-game-quit/heroic.md), `tests/test_why_heroic.py`.
@@ -8353,7 +8354,7 @@ does (2026-12-22)**
 
 **About a game of Heroic's a notice comes only for what is written down (2026-12-24)**
 
-- **Status:** accepted, for the version after 0.9 (E-801, E-802). UNIT, VIRTUAL; item 6 UNIT. It adds to [D-257](#d-257).
+- **Status:** accepted, for the version after 0.9 (E-801, E-802). UNIT, VIRTUAL; items 6 and 7 UNIT. It adds to [D-257](#d-257).
 - **Context:** for a game of Steam's or Epic's launcher TGOS also names likely reasons: a check of this PC that failed and that Epic publishes for Easy Anti-Cheat, or an end within a minute without a word. Both rest on knowing that the game did not end in order. For Heroic that is not known, so the likeliest mistake would be to blame an anti-cheat for a game that the player closed.
 - **Decision:**
   1. A notice comes for a crash (after hours of play only if systemd recorded it: Wine's words have no time), a full memory, a graphics card that stopped, Easy Anti-Cheat's own refusal, a game that the list says has no way on Linux, and a start that failed in Heroic or was refused by its tool for Epic's games, where TGOS knows of no window about it.
@@ -8362,6 +8363,8 @@ does (2026-12-22)**
   4. This PC's checks are never named as the reason, not even for Fortnite. They stand under "Details", as TGOS's own. If Easy Anti-Cheat itself turns Fortnite away there, the report names Epic's own launcher as the way to play it on Linux, and says nothing about the publisher.
   5. An old log that turns up later, for example when somebody puts a copy of Heroic's folder back, brings no notice.
   6. There is one message for each crash, beside the notices for any other program too ([D-405](#d-405)). A program of a game's belongs to the game, and the game's own report tells its crash once the log has the end. While Heroic runs and the log has no end, the game goes on without that program, and nobody is told. If Heroic is gone as well, the crash is told by systemd's word. Not if Heroic's own log has a stop of that game or nothing of its start: Heroic ends its games when it is closed, and some crash on that. If TGOS can't read Heroic's logs any more, a crash is told as that of any other program, and `tgos why` and the page Problems say what they can't read, as for Epic's launcher ([D-406](#d-406)).
+  7. A start that gets no end in its log hides nothing: with the logs switched off, or once Heroic was opened anew, a crash is told as that of any other program, and so is a stop of the graphics card. A program in a game's folder that something else than Heroic started, a tool for its mods for example, is told by its own name.
+     Heroic itself is never taken for a game, also where a player added it to Steam. Steam's log and its list of added programs say which number that is.
 - **Rejected alternatives and why:**
   1. The same rules as for Steam. See the context.
   2. No notices at all, and the reason only on request. A crash that systemd recorded is as sure here as for Steam.
