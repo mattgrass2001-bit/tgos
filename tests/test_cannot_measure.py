@@ -59,6 +59,7 @@ class PC:
         self.bin = tmp_path / "bin"
         self.bin.mkdir()
         self.calls = tmp_path / "calls"
+        self.shell: list[str] = []                                       # bash's options
         self.nodes, self.block = tmp_path / "dev", tmp_path / "block"
         self.nodes.mkdir()
         self.block.mkdir()
@@ -110,7 +111,7 @@ class PC:
         env = {"PATH": f"{self.bin}:{os.environ['PATH']}"}
         if result is not None:
             env |= {"SERVICE_RESULT": result, "EXIT_CODE": "exited", "EXIT_STATUS": status}
-        r = subprocess.run(["bash", str(copy)], capture_output=True, text=True, env=env, timeout=60)
+        r = subprocess.run(["bash", *self.shell, str(copy)], capture_output=True, text=True, env=env, timeout=60)
         assert r.returncode == 0 and r.stderr == "", (r.returncode, r.stdout, r.stderr)
         return md.read_grubenv(self.env).get("next_entry", "")
 
@@ -139,7 +140,32 @@ def test_it_is_written_in_place(pc):
     """GRUB writes the same blocks of the disk later (save_env), and no moment may leave another size: no new file, no truncation."""
     inode = pc.env.stat().st_ino
     pc.run()
-    assert pc.env.stat().st_ino == inode and '1<> "$env"' in SCRIPT.read_text()
+    assert pc.env.stat().st_ino == inode
+
+
+@pytest.mark.parametrize("menu", ["as it is", "of the other folder"])
+def test_a_whole_file_is_never_emptied_before_it_is_written(pc, menu):
+    """A power cut in between would leave GRUB no environment, or no menu of General mode. With -C bash refuses to empty a file that is there (`>`), and writes over it as before
+    (`1<>`). The control: a damaged environment is written as a new one, and that is refused."""
+    pc.shell = ["-C"]
+    if menu != "as it is":                                              # a power cut between ostree's menu and TGOS's (general_entry)
+        pc.menu.write_text(pc.menu.read_text().replace("/ostree/boot.1/", "/ostree/boot.0/"))
+    before = pc.menu.read_text()
+    assert pc.run() == "tgos-general-0"
+    assert (pc.menu.read_text() == before) == (menu == "as it is") and len(pc.menu.read_text()) == len(before)
+    pc.env.write_bytes(b"\0" * 1024)
+    assert pc.run() == ""
+    pc.shell = []
+    assert pc.run() == "tgos-general-0"
+
+
+@pytest.mark.parametrize("result, status", [("signal", "KILL"), ("signal", "SEGV"), ("core-dump", "ABRT"), ("timeout", "TERM"), ("watchdog", "ABRT"), ("oom-kill", "KILL"),
+                                            ("resources", ""), ("exit-code", "0"), ("exit-code", "203")])
+def test_every_way_to_fail_ends_the_same(pc, result, status):
+    """systemd restarts the PC after each of them (FailureAction=), so each needs the way out: a program that hung or was killed, one that could not be started, and
+    `exit-code` with 0, where the program ended well and a later line of the unit did not. Only 3 is somebody else's (INIT_MISSING), and a signal has no number there."""
+    assert pc.run(result, status) == "tgos-general-0"
+    assert "The PC restarts in 30 seconds." in pc.read("screen")
 
 
 def test_the_disk_with_boot_is_mounted_for_the_moment_only(pc):
