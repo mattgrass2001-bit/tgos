@@ -283,13 +283,13 @@ Set up the firmware (§1) first.
      Boot" (up to 0.1.10 with the name of the check, SB-1); a click on it opens the dashboard (§3), which says what to do. In General mode it says that a restart
      brings Protected Gaming Mode back. It comes once per start and login, and never when everything is met. From 0.9 on "This PC's security check didn't finish" says that there is
      no result: press "Check now" in the dashboard, or restart the PC. To switch the notice
-     off for your account, use the desktop's autostart settings, or this line in a terminal:
+     off for your account, open the dashboard and turn off "Tell me at login" on the Overview page (from 0.9 on), or use this line in a terminal:
      `mkdir -p ~/.config/autostart && printf '[Desktop Entry]\nHidden=true\n' > ~/.config/autostart/org.tgos.LoginNotice.desktop`
    - **Since 0.1.9:** a notice says so if this is the first
      start of a newer TGOS version ("TGOS was updated to ..."), if TGOS went back to
      the previous version because the update failed its checks at the start ("TGOS went back to the previous version"), or if the
      previous version started instead of the update ("TGOS started the previous version"), with both version numbers (§6). A click
-     opens the dashboard's page Updates. It is switched off the same way, with the file name `org.tgos.UpdateNotice.desktop`.
+     opens the dashboard's page Updates. The same line in a terminal switches it off, with the file name `org.tgos.UpdateNotice.desktop`.
 
 **Custom partitioning [UNTESTED]:** back up your files first. Create `/boot` as a partition of its own with ext4 (1 GB or more), also when `/` is
 btrfs, and let the installer format `/` **and** `/boot`. GRUB does not find its files inside a btrfs subvolume, and with an
