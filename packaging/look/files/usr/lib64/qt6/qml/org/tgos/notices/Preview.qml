@@ -2,7 +2,6 @@
 // notification item, so this file is only loaded where a notice has a file.
 import QtQuick
 import org.kde.kirigami as Kirigami
-import org.kde.kirigami.primitives as Primitives
 import org.kde.kquickcontrolsaddons as Extra
 import org.tgos.look
 import plasma.applet.org.kde.plasma.notifications as Kde
@@ -10,31 +9,26 @@ import plasma.applet.org.kde.plasma.notifications as Kde
 Item {
     id: preview
     property var card: null
-    readonly property bool busy: files.visible || dragger.dragActive
+    readonly property bool busy: files.visible || Kde.DragHelper.dragActive
     readonly property real shape: thumbnail.hasPreview && picture.nativeWidth > 0 ? picture.nativeHeight / picture.nativeWidth : 0
     readonly property real high: shape > 0 ? Math.min(160, width * shape) : 0
     implicitHeight: thumbnail.busy ? 160 : high > 0 ? high : 40
 
     Kde.Thumbnailer { id: thumbnail; url: preview.card?.note.urls?.[0] ?? ""; size: Qt.size(640, 640) }
-    Kde.DragHelper { id: dragger; dragPixmapSize: 96 }
-    Kde.FileMenu { id: files; url: thumbnail.url; visualParent: more; onActionTriggered: preview.card.done() }
+    Kde.FileMenu { id: files; url: thumbnail.url; visualParent: more; onActionTriggered: preview.card.leaves() }
 
     Skeleton { anchors.fill: parent; visible: thumbnail.busy }
 
-    Extra.QImageItem { id: picture; width: shown.width; height: shown.height; image: thumbnail.image; smooth: true; visible: false; layer.enabled: true; layer.smooth: true }
-    Primitives.ShadowedTexture {
+    Round {
         id: shown
         visible: preview.high > 0
-        height: preview.high
-        width: preview.shape > 0 ? height / preview.shape : 0
-        radius: 8
-        color: "transparent"
-        source: picture
-        border { width: 1; color: Qt.alpha(Kirigami.Theme.textColor, 0.1) }
+        height: Math.round(preview.high)
+        width: preview.shape > 0 ? Math.round(preview.high / preview.shape) : 0
+        Extra.QImageItem { id: picture; anchors.fill: parent; image: thumbnail.image; smooth: true }
     }
     Line {
         id: name
-        anchors { left: parent.left; right: more.left }
+        anchors { left: parent.left; leftMargin: -10; right: more.left }
         visible: !thumbnail.busy && !shown.visible
         iconName: thumbnail.iconName
         text: decodeURIComponent(String(thumbnail.url).replace(/^.*\//, ""))
@@ -53,7 +47,7 @@ Item {
         onPressed: mouse => from = Qt.point(mouse.x, mouse.y)
         onPositionChanged: mouse => {
             if (pressed && Math.abs(mouse.x - from.x) + Math.abs(mouse.y - from.y) > Application.styleHints.startDragDistance) {
-                if (thumbnail.hasPreview) { dragger.startDrag(preview, thumbnail.url, thumbnail.image) } else { dragger.startDrag(preview, thumbnail.url, thumbnail.iconName) }
+                Kde.DragHelper.startDrag(preview, thumbnail.url, thumbnail.hasPreview ? thumbnail.image : thumbnail.iconName);
             }
         }
         onClicked: mouse => {
@@ -61,9 +55,10 @@ Item {
         }
         Press { anchors.fill: parent; hovered: hold.containsMouse; pressed: hold.pressed }
     }
+    Rectangle { anchors.fill: more; visible: shown.visible; radius: 8; color: Kirigami.Theme.backgroundColor }       // on a picture the three dots need a ground
     Push {
         id: more
-        anchors.right: parent.right
+        anchors { right: parent.right; top: parent.top; margins: shown.visible ? 6 : 0 }
         iconName: "view-more-symbolic"
         iconSize: 16
         text: i18nd("plasma_applet_org.kde.plasma.notifications", "More Options…")

@@ -24,8 +24,11 @@ MouseArea {
     readonly property font face: Qt.font(Object.assign({ features: { "tnum": 1 } }, own ? { family: chosen.fontFamily || Kirigami.Theme.defaultFont.family, pointSize: Math.max(6, chosen.fontSize),
                                                        weight: chosen.boldText ? 700 : chosen.fontWeight >= 100 ? chosen.fontWeight : 400, italic: chosen.italicText }
                                                      : { family: Kirigami.Theme.defaultFont.family, pointSize: Kirigami.Theme.defaultFont.pointSize }))
-    readonly property font small: Qt.font({ features: { "tnum": 1 }, family: face.family, pointSize: Math.max(6, face.pointSize - 1), weight: face.weight })
     FontMetrics { id: letters; font: button.face }
+    // An upright bar is narrow: each word gets a line, and the longest one says how large the letters can be
+    readonly property real narrow: upright ? Math.min(1, (thick - 8) / Math.max(1, ...(time + " " + date).split(/\s+/).map(word => letters.advanceWidth(word)))) : 1
+    readonly property font large: Qt.font({ features: { "tnum": 1 }, family: face.family, pointSize: Math.max(6, Math.floor(face.pointSize * narrow * 2) / 2), weight: face.weight, italic: face.italic })
+    readonly property font small: Qt.font({ features: { "tnum": 1 }, family: face.family, pointSize: Math.max(6, large.pointSize - 1), weight: face.weight, italic: face.italic })
 
     Layout.minimumWidth: upright ? 0 : free ? 60 : length
     Layout.preferredWidth: upright ? -1 : length
@@ -71,10 +74,11 @@ MouseArea {
 
     component Words: Text {
         color: Kirigami.Theme.textColor
-        font: button.face
+        font: button.large
         textFormat: Text.PlainText
         horizontalAlignment: Text.AlignHCenter
         renderType: Text.NativeRendering
+        wrapMode: button.upright ? Text.WordWrap : Text.NoWrap
     }
 
     Press {
@@ -115,16 +119,13 @@ MouseArea {
             spacing: 0
             Words {
                 Layout.alignment: Qt.AlignHCenter
-                // in an upright bar "10:12 PM" may need two lines
-                Layout.maximumWidth: button.upright ? button.thick - 8 : -1
-                wrapMode: button.upright ? Text.WordWrap : Text.NoWrap
+                Layout.preferredWidth: button.upright ? button.thick - 8 : -1
                 text: button.time
             }
             Words {
                 Layout.alignment: Qt.AlignHCenter
-                Layout.maximumWidth: button.upright ? button.thick - 6 : -1
+                Layout.preferredWidth: button.upright ? button.thick - 8 : -1
                 visible: !button.beside && button.date !== ""
-                wrapMode: button.upright ? Text.WordWrap : Text.NoWrap
                 font: button.small
                 color: Kirigami.Theme.disabledTextColor
                 text: button.date

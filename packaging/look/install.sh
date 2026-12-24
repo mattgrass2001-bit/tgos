@@ -42,16 +42,19 @@ for kde in kickoff volume networkmanagement bluetooth battery brightness; do
   rm -f "$DESTDIR/usr/lib64/qt6/plugins/plasma/applets/org.kde.plasma.$kde.so"
 done
 
-# notices and clock: our files, with KDE's program behind them under a second name (X-Plasma-RootPath, and the links in files/). KDE looks its translations up under that name
-for kde in notifications digitalclock; do
-  for words in "$DESTDIR"/usr/share/locale/*/LC_MESSAGES/"plasma_applet_org.kde.plasma.$kde.mo"; do
-    [ ! -e "$words" ] || ln -sf "${words##*/}" "${words%/*}/plasma_applet_org.tgos.$kde.mo"
+# The other parts of ours stand before KDE's, which stay in the image: a package with a second name (X-Plasma-RootPath) is taken first. Where KDE's program is needed behind
+# it, files/ has a link to it under that name, and KDE then looks for its translations under that name too
+for link in usr/lib64/qt6/plugins/plasma/applets/org.tgos.*.so; do
+  name="${link##*/org.tgos.}"
+  for words in "$DESTDIR"/usr/share/locale/*/LC_MESSAGES/"plasma_applet_org.kde.plasma.${name%.so}.mo"; do
+    [ ! -e "$words" ] || ln -sf "${words##*/}" "${words%/*}/plasma_applet_org.tgos.${name%.so}.mo"
   done
 done
 
-# the message for the volume and the brightness: Qt takes the one inside KDE's program as long as this line tells it to
-osd="$DESTDIR/usr/lib64/qt6/qml/org/kde/plasma/workspace/osd/qmldir"
-[ ! -e "$osd" ] || sed -i '/^prefer /d' "$osd"
+# Files of ours in one of KDE's modules, as the message for the volume and the brightness: Qt takes the ones inside KDE's program as long as this line tells it to
+while IFS= read -r -d '' module; do
+  [ ! -e "$DESTDIR/$module/qmldir" ] || sed -i '/^prefer /d' "$DESTDIR/$module/qmldir"
+done < <(find usr/lib64/qt6/qml/org/kde -name '*.qml' -printf '%h\0' | sort -zu)
 
 python3 -I -B "$HERE/names.py" "${DESTDIR:-/}"
 

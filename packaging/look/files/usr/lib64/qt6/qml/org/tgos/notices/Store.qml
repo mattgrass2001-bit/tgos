@@ -10,7 +10,8 @@ QtObject {
     property int places: 0               // how many clocks in a bar show the list: the tray's bell hides while there is one
     signal wanted                        // somebody asked to see the list
 
-    readonly property int unread: Math.min(99, list.unreadNotificationsCount)
+    // Those that have left the screen without anybody touching them since the list was last looked at. KDE's own number stops counting at the first one that is still on the screen
+    property int unread: 0
     readonly property int kept: list.count
     readonly property int running: list.activeJobsCount
     readonly property int percent: list.jobsPercentage
@@ -30,6 +31,25 @@ QtObject {
         blacklistedDesktopEntries: store.settings.historyBlacklistedApplications
         blacklistedNotifyRcNames: store.settings.historyBlacklistedServices
         urgencies: Notices.Notifications.CriticalUrgency | Notices.Notifications.NormalUrgency | (store.settings.lowPriorityHistory ? Notices.Notifications.LowUrgency : 0)
+    }
+
+    function count(): void {
+        const role = Notices.Notifications, since = list.lastRead, rows = list.count;
+        let found = 0;
+        for (let i = 0; i < rows && found < 99; ++i) {
+            const at = list.index(i, 0), updated = list.data(at, role.UpdatedRole), when = updated && !isNaN(updated) ? updated : list.data(at, role.CreatedRole);
+            if (when > since) {
+                if (!list.data(at, role.IsGroupRole) && !list.data(at, role.ReadRole) && (list.data(at, role.ExpiredRole) || list.data(at, role.WasAddedDuringInhibitionRole))) { ++found }
+            } else if (!list.data(at, role.IsInGroupRole)) {
+                break;                   // the newest come first
+            }
+        }
+        unread = found;
+    }
+    readonly property Connections news: Connections {
+        target: store.list
+        function onCountChanged() { Qt.callLater(store.count) }          // also when something in one of them has changed
+        function onLastReadChanged() { Qt.callLater(store.count) }
     }
 
     function clear(): void { list.clear(Notices.Notifications.ClearExpired) }

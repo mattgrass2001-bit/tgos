@@ -23,6 +23,7 @@ QtObject {
     readonly property var settings: Kde.Globals.notificationSettings
     readonly property bool job: model.type === Notices.Notifications.JobType
     readonly property bool critical: model.urgency === Notices.Notifications.CriticalUrgency
+    property bool lifted: false          // a game fills the screen, and somebody works on another one: the notice would lie behind the game
     property var behind                  // the program's window, when the notice itself has nothing to open
 
     // how long it stays: what the program asked for, else what the settings say, and longer when there is a file to drag. 0 is until somebody closes it
@@ -93,7 +94,7 @@ QtObject {
         y: Math.round(place.top + (1 - place.shown) * 10)
         width: Math.round(most > 0 ? Math.min(Kde.Globals.popupWidth, most) : Kde.Globals.popupWidth)
         height: Math.ceil(card.implicitHeight + 32)
-        isCritical: place.critical || (place.model.urgency === Notices.Notifications.NormalUrgency && !place.settings.inhibitNotificationsWhenFullscreen)
+        isCritical: place.critical || place.lifted || (place.model.urgency === Notices.Notifications.NormalUrgency && !place.settings.inhibitNotificationsWhenFullscreen)
         takeFocus: card.answering
         onHeightChanged: Kde.Globals.positionPopups()
 
@@ -112,6 +113,7 @@ QtObject {
                 ready: false
                 openable: place.model.hasDefaultAction || place.behind !== undefined
                 onOpened: place.open()
+                onLeaves: if (place.model.resident) { place.model.expired = true } else { Kde.Globals.popupNotificationsModel.close(at) }
                 onWantsKeyboard: Kde.Globals.plasmoid.forceActivateWindow(window)
                 onTouchedChanged: if (touched) { place.model.read = true }
                 LayoutMirroring.enabled: Application.layoutDirection === Qt.RightToLeft
@@ -148,6 +150,16 @@ QtObject {
         const all = Kde.Globals.popupNotificationsModel, tasks = Kde.Globals.tasksModel;
         if (Kde.Globals.inhibited) {
             model.wasAddedDuringInhibition = false;              // it is seen now, so it is not one of those that were missed
+        }
+        const middle = Qt.point(Kde.Globals.screenRect.x + Kde.Globals.screenRect.width / 2, Kde.Globals.screenRect.y + Kde.Globals.screenRect.height / 2);
+        const full = window => {
+            const screen = tasks.data(window, Tasks.AbstractTasksModel.ScreenGeometry);
+            return tasks.data(window, Tasks.AbstractTasksModel.IsFullScreen) === true && tasks.data(window, Tasks.AbstractTasksModel.IsMinimized) !== true && screen !== undefined
+                && middle.x > screen.x && middle.x < screen.x + screen.width && middle.y > screen.y && middle.y < screen.y + screen.height;
+        };
+        for (let i = 0; i < tasks.rowCount() && !lifted; ++i) {
+            const program = tasks.index(i, 0);
+            lifted = tasks.rowCount(program) > 0 ? [...Array(tasks.rowCount(program)).keys()].some(n => full(tasks.index(n, 0, program))) : full(program);
         }
         if (!job && model.desktopEntry) {
             if (!model.notifyRcName) {                           // the settings list the programs that have sent something

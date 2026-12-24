@@ -4,4 +4,5 @@ Card 1.0 Card.qml
 Field 1.0 Field.qml
 List 1.0 List.qml
 Picture 1.0 Picture.qml
+Round 1.0 Round.qml
 singleton Store 1.0 Store.qml

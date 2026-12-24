@@ -28,8 +28,10 @@ FocusScope {
     readonly property bool unsent: answering && reply.text !== ""
     signal opened                        // pressed, and there is something to open
     signal wantsKeyboard
-    signal done                          // the notice leaves the screen
+    signal leaves                        // a file of it was opened: whoever shows this card makes room for that program
+    signal closed                        // somebody closed it here
 
+    readonly property bool mirrored: Application.layoutDirection === Qt.RightToLeft
     readonly property var at: model.index(row, 0)
     readonly property bool job: note.type === Notices.Notifications.JobType
     readonly property bool ended: job && note.jobState === Notices.Notifications.JobStateStopped
@@ -54,13 +56,13 @@ FocusScope {
 
     function kde(text: string): string { return i18nd("plasma_applet_org.kde.plasma.notifications", text) }
     function plain(text: string): string { return text.replace(/<[^>]*>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&") }
-    function close(): void { model.close(at); done() }
+    function close(): void { closed(); model.close(at) }
     function open(): void { if (ready && openable) { opened() } }
     function act(name: string): void { model.invokeAction(at, name, after) }
     function send(): void { if (reply.text.trim() !== "") { model.reply(at, reply.text, after) } }
     function show(url: var): void {
         Qt.openUrlExternally(url);
-        if (!listed) { done() }
+        leaves();
     }
     function age(): string {
         const since = isNaN(note.updated) ? note.created : note.updated, minutes = Math.floor((now - since.getTime()) / 60000);
@@ -83,6 +85,12 @@ FocusScope {
     }
 
     HoverHandler { id: over }
+    // from the keyboard, in the list
+    Keys.enabled: listed && Window.activeFocusItem === card
+    Keys.onReturnPressed: open()
+    Keys.onEnterPressed: open()
+    Keys.onSpacePressed: open()
+    Keys.onDeletePressed: if (note.closable) { close() }
 
     // the whole card is pressed when there is something behind it
     component Whole: MouseArea {
@@ -104,7 +112,7 @@ FocusScope {
         radius: card.listed ? 8 : 16
         hovered: card.openable && card.ready && over.hovered
         pressed: card.openable && card.ready && (ground.pressedButtons | inside.pressedButtons) & Qt.LeftButton
-        chosen: card.activeFocus && card.listed && card.Window.activeFocusItem === card
+        chosen: card.Keys.enabled
     }
     Whole { id: ground; anchors { fill: parent; margins: -card.bleed } }
 
@@ -145,7 +153,7 @@ FocusScope {
                 implicitHeight: 32
                 Picture {
                     anchors.fill: parent
-                    round: card.hasPicture
+                    cut: card.hasPicture
                     source: card.hasPicture ? card.note.image : card.note.iconName || card.note.applicationIconName || "dialog-information"
                 }
                 Kirigami.Icon {
@@ -177,7 +185,9 @@ FocusScope {
                         y: Math.max(0, Math.round((view.height - implicitHeight) / 2))
 
                         Text {
-                            width: parent.width - (card.listed ? 0 : 28)
+                            width: parent.width
+                            rightPadding: card.listed || card.mirrored ? 0 : 28
+                            leftPadding: card.listed || !card.mirrored ? 0 : 28
                             visible: text !== ""
                             text: [card.from, card.listed ? card.age() : ""].filter(t => t).join(" · ")
                             textFormat: Text.PlainText
@@ -189,7 +199,9 @@ FocusScope {
                         }
                         Title {
                             id: title
-                            width: parent.width - 28            // where the cross appears
+                            width: parent.width
+                            rightPadding: card.mirrored ? 0 : 28            // where the cross appears
+                            leftPadding: card.mirrored ? 28 : 0
                             visible: text !== ""
                             text: !card.ended ? card.paused ? i18ndc("plasma_applet_org.kde.plasma.notifications", "Job name, e.g. Copying is paused", "%1 (Paused)", card.note.summary) : card.note.summary || card.note.applicationName || ""
                                   : card.note.jobError ? card.note.summary ? i18ndc("plasma_applet_org.kde.plasma.notifications", "Job name, e.g. Copying has failed", "%1 (Failed)", card.note.summary) : card.kde("Job Failed")
@@ -226,7 +238,7 @@ FocusScope {
                         }
                     }
                 }
-                Bar { view: view }
+                Bar { view: view; opacity: wanted ? 1 : 0 }       // always there, or nobody would know that the text goes on
             }
         }
 
@@ -241,7 +253,7 @@ FocusScope {
             Accessible.role: Accessible.ProgressBar
             Accessible.name: (card.note.percentage ?? 0) + "%"
             Rectangle {
-                x: Application.layoutDirection === Qt.RightToLeft ? parent.width - width : 0
+                x: card.mirrored ? parent.width - width : 0
                 width: Math.max(4, parent.width * Math.min(100, card.note.percentage ?? 0) / 100)
                 height: 4
                 radius: 2
@@ -335,10 +347,11 @@ FocusScope {
         implicitHeight: 24
         iconName: "window-close-symbolic"
         iconSize: 16
+        focusPolicy: Qt.NoFocus              // from the keyboard it is the key Delete: one stop for each notice
         text: i18nd("plasma_applet_org.kde.plasma.notifications", "Close")
         visible: card.note.closable === true || card.note.dismissable === true
         opacity: over.hovered || visualFocus || down ? 1 : 0
-        onClicked: if (card.note.closable) { card.close() } else { card.note.dismissed = true; card.done() }
+        onClicked: if (card.note.closable) { card.close() } else { card.note.dismissed = true }
         Behavior on opacity { NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic } }
     }
 

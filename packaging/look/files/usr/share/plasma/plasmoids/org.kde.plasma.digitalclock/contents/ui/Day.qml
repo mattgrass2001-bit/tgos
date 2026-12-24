@@ -53,7 +53,7 @@ FocusScope {
                 Layout.fillWidth: true
                 Layout.preferredHeight: implicitHeight
                 open: board.open
-                room: Math.max(160, board.clock.room - all.rest)
+                room: Math.max(112, board.clock.room - all.rest)        // on the smallest screen still the title and one of them
                 onDone: board.close()
                 Behavior on Layout.preferredHeight { enabled: board.open; NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
             }
@@ -131,7 +131,7 @@ FocusScope {
                         Layout.leftMargin: 10
                         Layout.rightMargin: 10
                         spacing: 10
-                        Text { Layout.fillWidth: true; text: Zones.TimeZonesI18n.i18nCity(String(place.where.timeZone)); textFormat: Text.PlainText; elide: Text.ElideRight; color: Kirigami.Theme.textColor; font: Kirigami.Theme.defaultFont; renderType: Text.NativeRendering }
+                        Text { Layout.fillWidth: true; text: Zones.TimeZonesI18n.i18nCity(String(place.where.timeZone)) || place.where.timeZoneCode; textFormat: Text.PlainText; elide: Text.ElideRight; color: Kirigami.Theme.textColor; font: Kirigami.Theme.defaultFont; renderType: Text.NativeRendering }
                         Text {
                             readonly property var then: place.where.dateTime
                             text: board.clock.time(then, false) + (then.getDate() !== board.clock.here.dateTime.getDate() ? " " + month.names.dayName(then.getDay(), Locale.ShortFormat) : "")

@@ -15,7 +15,7 @@ Push {
             id: word
             anchors.centerIn: parent
             width: Math.min(implicitWidth, act.width - 24)
-            scale: act.down ? 0.94 : 1
+            scale: act.down ? 0.92 : 1
             text: act.text
             textFormat: Text.PlainText
             color: act.filled ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor

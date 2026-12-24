@@ -213,14 +213,16 @@ FocusScope {
                                 renderType: Text.NativeRendering
                             }
                             Small {
+                                id: under
                                 width: board.cell - 4
-                                visible: text !== ""
+                                visible: text !== "" && implicitWidth <= width          // the day in another calendar fits, the name of a holiday stands below the month
                                 text: board.events ? one.model.subDayLabel ?? "" : ""
                                 color: one.now ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.disabledTextColor
                             }
                         }
                         Rectangle {
-                            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 4 }
+                            x: Math.round(parent.width / 2) + (under.visible ? 10 : -2)
+                            y: under.visible ? 5 : parent.height - 8
                             width: 4
                             height: 4
                             radius: 2

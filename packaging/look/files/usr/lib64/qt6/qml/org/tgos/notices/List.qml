@@ -12,17 +12,32 @@ FocusScope {
     property bool open: true             // on the screen. While it is not, nothing is made and nothing moves
     property real room: 400
     property double now: Date.now()
+    property bool headless: false        // the tray draws the title, and has "Clear" in it
     signal done                          // something was opened, and the panel is in its way
 
     readonly property bool any: Store.kept > 0
-    implicitHeight: any ? Math.min(room, 40 + list.contentHeight) : 40
+    implicitHeight: any ? Math.min(room, list.y + list.contentHeight) : 36
 
     Timer { interval: 20000; repeat: true; running: board.open && board.any; triggeredOnStart: true; onTriggered: board.now = Date.now() }
+
+    // where the keyboard goes when the line that had it is gone
+    Timer { id: gone; property int row: 0; interval: 1; onTriggered: board.near(row) }
+    function near(row: int): void {
+        for (const i of [...Array(Math.max(0, list.count - row)).keys()].map(n => row + n).concat([...Array(Math.min(row, list.count)).keys()].reverse())) {
+            const line = list.itemAtIndex(i);
+            if (line && !line.group) {
+                line.take();
+                return;
+            }
+        }
+        board.nextItemInFocusChain(true)?.forceActiveFocus(Qt.TabFocusReason);
+    }
 
     Item {
         id: head
         width: parent.width
-        height: 36
+        height: visible ? 36 : 0
+        visible: !board.headless || !board.any
         Title {
             anchors { left: parent.left; leftMargin: 10; right: clear.left; verticalCenter: parent.verticalCenter }
             text: board.any ? i18nd("plasma_applet_org.kde.plasma.notifications", "Notifications") : i18nd("plasma_applet_org.kde.plasma.notifications", "No unread notifications")
@@ -41,7 +56,7 @@ FocusScope {
 
     ListView {
         id: list
-        anchors { top: head.bottom; topMargin: 4; left: parent.left; right: parent.right; bottom: parent.bottom }
+        anchors { top: head.bottom; topMargin: head.visible ? 4 : 0; left: parent.left; right: parent.right; bottom: parent.bottom }
         model: board.open ? Store.list : null
         clip: interactive
         interactive: contentHeight > height + 1
@@ -63,6 +78,7 @@ FocusScope {
             required property int index
             required property var model
             readonly property bool group: model.isGroup === true
+            function take(): void { card.item.forceActiveFocus(Qt.TabFocusReason) }
             readonly property bool member: model.isInGroup === true
             // the last one that is shown of its program has the line for the rest
             readonly property bool folds: member && model.groupChildrenCount > model.expandedGroupChildrenCount || member && model.isGroupExpanded && model.groupChildrenCount > 2
@@ -118,7 +134,9 @@ FocusScope {
                     now: board.now
                     activeFocusOnTab: true
                     onOpened: { Store.list.invokeDefaultAction(at, after); board.done() }
-                    onDone: board.done()
+                    onLeaves: board.done()
+                    onClosed: if (activeFocus) { gone.row = line.index; gone.restart() }
+                    onActiveFocusChanged: if (activeFocus) { list.positionViewAtIndex(line.index, ListView.Contain) }
                 }
             }
 
