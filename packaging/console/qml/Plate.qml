@@ -1,0 +1,65 @@
+// A picture with round corners that stands above its neighbors when the controller is on it: shadow, picture or name, and a ring in white and near-black that can be seen on every picture.
+import QtQuick
+import QtQuick.Effects
+
+Item {
+    id: plate
+    property string image
+    property string word                 // what stands there without a picture
+    property real wordSize: 40
+    property real grown: 0
+    property real radius: 24
+    property size sharp: Qt.size(320, 320)
+    readonly property bool there: picture.status === Image.Ready
+
+    Rectangle {                      // the shadow it throws when it stands above the others
+        anchors { fill: parent; topMargin: 12 }
+        radius: art.radius
+        color: "black"
+        opacity: 0.55 * plate.grown
+        visible: opacity > 0.01
+        layer.enabled: visible
+        layer.effect: MultiEffect { blurEnabled: true; blur: 1; blurMax: 40; autoPaddingEnabled: true }
+    }
+    Rectangle {
+        id: art
+        anchors.fill: parent
+        radius: plate.radius
+        gradient: Gradient { GradientStop { position: 0; color: "#343b48" } GradientStop { position: 1; color: "#1c2027" } }
+        Text {
+            anchors.centerIn: parent
+            visible: picture.status !== Image.Ready
+            text: plate.word
+            color: "#e6e9ee"
+            width: parent.width - 32
+            horizontalAlignment: Text.AlignHCenter
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            maximumLineCount: 4
+            elide: Text.ElideRight
+            font { pixelSize: plate.wordSize; weight: Font.DemiBold }
+        }
+        Image {
+            id: picture
+            anchors.fill: parent
+            source: plate.image
+            sourceSize: plate.sharp
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            visible: false
+        }
+        Rectangle { id: shape; anchors.fill: parent; radius: art.radius; visible: false; layer.enabled: true }
+        MultiEffect {
+            anchors.fill: parent
+            source: picture
+            maskEnabled: true
+            maskSource: shape
+            maskThresholdMin: 0.5
+            maskSpreadAtMin: 1
+            opacity: picture.status === Image.Ready ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 220 } }
+        }
+    }
+    Rectangle { anchors { fill: parent; margins: 4 * plate.grown } radius: art.radius - 4; color: "transparent"; border { width: 2; color: "#080a0e" } opacity: 0.7 * plate.grown }
+    Rectangle { anchors.fill: parent; radius: art.radius; color: "transparent"; border { width: 1 + 4 * plate.grown; color: Qt.rgba(1, 1, 1, 0.16 + 0.84 * plate.grown) } }
+}

@@ -5,7 +5,7 @@ import QtQuick.Effects
 Item {
     id: home
     property var games: []
-    property var apps: []                // [{name, image, open}] behind the games
+    property var apps: []                // [{name, image, about, page}] behind the games
     property bool ready: false           // false: the list is still being read
     property bool calm: false
     property string running              // id of the running game
@@ -14,7 +14,8 @@ Item {
     property int index: 0
     property bool held: false            // a button is down on the focused tile
     readonly property var row: games.slice(0, 7).concat(apps)
-    readonly property var game: index < Math.min(7, games.length) ? games[index] : null
+    readonly property var here: ready ? row[index] ?? null : null
+    readonly property var game: here && !here.page ? here : null
     signal chosen(var entry)
 
     function move(by: int): bool {
@@ -25,7 +26,7 @@ Item {
     }
     onRowChanged: index = Math.max(0, Math.min(index, row.length - 1))
 
-    Backdrop { id: back; anchors.fill: parent; calm: home.calm; image: home.game ? home.game.hero || home.game.wide || "" : "" }
+    Backdrop { id: back; anchors.fill: parent; calm: home.calm; image: whose ? whose.hero || whose.wide || "" : ""; readonly property var whose: home.game ?? home.games[Math.min(7, home.games.length) - 1] ?? null }
     Rectangle {
         anchors.fill: parent
         gradient: Gradient { GradientStop { position: 0.42; color: "#0004060a" } GradientStop { position: 0.7; color: "#6b04060a" } GradientStop { position: 1; color: "#d904060a" } }
@@ -43,17 +44,17 @@ Item {
         anchors { bottom: parent.bottom; bottomMargin: 252 }
         width: 1100
         spacing: 26
-        opacity: home.game && shown === home.game ? 1 : 0
+        opacity: home.here && shown === home.here ? 1 : 0
         Behavior on opacity { enabled: words.opacity < 1; NumberAnimation { duration: home.calm ? 0 : 200 } }
         Connections {
             target: home
-            function onGameChanged(): void { swap.restart() }
+            function onHereChanged(): void { swap.restart() }
         }
-        Timer { id: swap; interval: 70; running: true; onTriggered: words.shown = home.game }
+        Timer { id: swap; interval: 70; running: true; onTriggered: words.shown = home.here }
         Image {
             id: logo
             visible: status === Image.Ready
-            source: words.shown ? words.shown.logo : ""
+            source: words.shown?.logo ?? ""
             width: Math.min(760, implicitWidth); height: Math.min(260, implicitHeight)
             fillMode: Image.PreserveAspectFit
             horizontalAlignment: Image.AlignLeft
@@ -72,15 +73,15 @@ Item {
             font { pixelSize: 112; weight: Font.Bold; letterSpacing: -3 }
         }
         Text {
-            text: words.shown ? home.facts(words.shown) : ""
+            text: !words.shown ? "" : words.shown.page ? words.shown.about : home.facts(words.shown)
             textFormat: Text.PlainText
             color: "#dbf0f2f5"
             font.pixelSize: 32
         }
         Row {
             spacing: 44
-            Hint { letter: "A"; text: words.shown && words.shown.id === home.running ? qsTr("Keep playing") : qsTr("Play") }
-            Hint { letter: "Y"; text: qsTr("More") }
+            Hint { letter: "A"; text: words.shown?.page ? qsTr("Open") : words.shown && words.shown.id === home.running ? qsTr("Keep playing") : qsTr("Play") }
+            Hint { visible: !words.shown?.page; letter: "Y"; text: qsTr("More") }
         }
     }
     function facts(game): string {
