@@ -27,6 +27,7 @@ import json
 import os
 import re
 import resource
+import shutil
 import subprocess
 import sys
 import time
@@ -67,6 +68,7 @@ CARD_WAIT = 70            # seconds after a graphics card stopped in which its d
 GOOD_TITLE, LONGEST_TITLE, LONGEST_BODY = 80, 95, 345       # characters of a notice that Plasma shows; measured on the image's desktop (E-760)
 GRAPHICS = 3 * 60         # seconds before a game's end in which a graphics card that stopped can be the reason: a game that stands still is closed by hand after a while
 GRAPHICS_CLEAN = 60       # ... and within this one also where the game ended without an error and nobody knows whose picture was lost
+DISK_FULL = 10_000_000     # bytes that are free: then this is why a report could not be saved
 MEMORY = 512 * 1024 * 1024
 CHECK_UNIT = "tgos-game-check@{}.service"
 INSTANCE = re.compile(r"(steam|epic)-([A-Za-z0-9_.]{1,80})-([0-9]{1,12})")
@@ -1243,7 +1245,8 @@ def check_card(m: re.Match, home: Path, entries: list[dict] | None, tell=None, r
 def _body(p: Problem) -> str:
     """What a notice says below its title. What is longer than Plasma shows is cut after a sentence: the report has the whole text."""
     clock_is_right = problems.OLDEST <= problems.seconds(p.time) <= time.time() + problems.AHEAD
-    end = " Click to see more." if p.text_file else f" The report couldn't be saved: {'the disk may be full' if clock_is_right else 'the clock of this PC is wrong'}."
+    why = ": the clock of this PC is wrong" if not clock_is_right else ": the disk is full" if shutil.disk_usage(Path.home()).free < DISK_FULL else ""
+    end = " Click to see more." if p.text_file else f" The report couldn't be saved{why}."
     text, room = p.summary, LONGEST_BODY - len(end)
     while len(text) > room:
         text = text[:max(text.rfind(x, 0, len(text) - 1) for x in (". ", "? ", "! ")) + 1] or text[:room - 3] + "..."

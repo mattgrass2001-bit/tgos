@@ -226,8 +226,9 @@ def test_a_notice_promises_no_report_that_is_not_there(pc, monkeypatch):  # noqa
         raise OSError(errno.ENOSPC, os.strerror(errno.ENOSPC))
     play(pc, "Reference Racer", "BattlEye/BEService_x64.exe")
     stop = hung(5000)
-    for writing, end, saved in ((full, "The report couldn't be saved: the disk may be full.", 0), (write, "Click to see more.", 2)):
+    for writing, end, saved in ((full, "The report couldn't be saved: the disk is full.", 0), (write, "Click to see more.", 2)):
         monkeypatch.setattr(P, "_write", writing)
+        monkeypatch.setattr(W.shutil, "disk_usage", lambda _path, free=saved * 10 ** 9: types.SimpleNamespace(free=free))
         shown.clear()
         assert W.check(f"steam-5-{T0}", pc.home, ENTRIES, run=journal()) == 0
         card = C.in_the_game(stop, "Game X")

@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -1616,7 +1617,7 @@ def test_a_report_without_a_notice_is_saved_in_silence(pc, capsys):
 def test_what_the_notice_is_made_of(monkeypatch):
     from tgos.dashboard import notice
     seen = []
-    monkeypatch.setattr(notice, "show", lambda n, on_open=None, on_sent=None: seen.append((n.title, n.body, n.page, n.on_screen, on_open)))
+    monkeypatch.setattr(notice, "show", lambda n, on_open=None, **_k: seen.append((n.title, n.body, n.page, n.on_screen, on_open)))
     W._tell(P.Problem("game_quit", "x", "", "Title", "Summary", text_file="x.txt"))
     assert seen == [("Title", "Summary Click to see more.", "problems", W.ON_SCREEN, W.open_page)] and W.ON_SCREEN >= 30
 
@@ -2576,9 +2577,12 @@ def test_a_long_name_does_not_push_the_reason_out_of_the_title(title, name, k):
     assert len(p.title) <= W.LONGEST_TITLE and p.title.endswith(title) and p.title.startswith(name[:20]) and p.title.count('"') in (0, 2)
 
 
-def test_a_notice_whose_report_could_not_be_saved_says_so():
-    p = P.Problem("game_quit", "x", P.utc(time.time()), "Title", "One. Two.")
-    assert W._body(p) == "One. Two. The report couldn't be saved: the disk may be full."
+def test_a_notice_whose_report_could_not_be_saved_says_so(monkeypatch):
+    p, free = P.Problem("game_quit", "x", P.utc(time.time()), "Title", "One. Two."), [0]
+    monkeypatch.setattr(shutil, "disk_usage", lambda _path: types.SimpleNamespace(free=free[0]))
+    assert W._body(p) == "One. Two. The report couldn't be saved: the disk is full."
+    free[0] = 10 ** 9                                           # the folder can belong to somebody else, for example: the disk is not blamed for that
+    assert W._body(p) == "One. Two. The report couldn't be saved."
     p.time = P.utc(time.time() + 10 * 365 * 86400)
     assert W._body(p) == "One. Two. The report couldn't be saved: the clock of this PC is wrong."
     p.text_file, p.summary = "x", " ".join(f"This is sentence number {i} of a very long text." for i in range(20))
