@@ -35,7 +35,8 @@ The rules around it are shown one by one with stand-ins (UNIT, `tests/test_ask_f
 back, and the second look after the update, for when the question had no answer. 69 of the 194 tests there fail with the program of before.
 
 A second review tried to break the first draft and found, among smaller things, three faults that are repaired: the second look removed what a person loaded while the update still ran (`ujust tgos-updates hold`, a package), updates waited for a
-kernel parameter with which the PC does not start, and the week was counted from an earlier visit. Each has tests of its own now.
+kernel parameter with which the PC does not start, and the week was counted from an earlier visit. Each has tests of its own now. A third look at only these repairs found that a PC that is used once a week and always starts the older version
+would never have been updated, and that the daily update and the updater app, when both run at once, shared one note of the answer. Both are repaired too.
 
 ## What helps with 0.1.10 as the older version
 
