@@ -8,6 +8,8 @@ Documentation=file:///usr/share/doc/tgos/image-README.md
 # Not by hand: a second run in one start would switch the store off, and tgos-panic-restart-end would not run again.
 DefaultDependencies=no
 RequiresMountsFor=/var/lib/tgos
+# The notes of a start whose disk had stopped saving files are on /boot. Without it the program goes on.
+WantsMountsFor=/boot
 # After a sudden end the program asks the journal what the kernel said at this start, and when the last start wrote its last line (E-760).
 After=systemd-journald.service
 Before=systemd-pstore.service sysinit.target shutdown.target
@@ -21,7 +23,7 @@ RemainAfterExit=yes
 ExecStart=/usr/libexec/tgos/tgos-crash-report collect
 # The start of the PC waits for this unit, and the login for the start.
 TimeoutStartSec=20
-# It reads text that programs and other systems on this PC can have written, so it can write only its own three folders and the kernel's store. Not
+# It reads text that programs and other systems on this PC can have written, so it can write only its own four folders and the kernel's store. Not
 # /run/tgos and not the rest of /var/lib/tgos: other parts of TGOS trust what root wrote there. No PrivateTmp=: this early it makes an ordering cycle.
 UMask=0077
 StateDirectory=tgos/crash tgos/problems
@@ -35,7 +37,7 @@ ProtectSystem=strict
 # strict leaves /run open beside ProtectKernelTunables= and ProtectControlGroups= (E-607). RuntimeDirectory= stays writable.
 ReadOnlyPaths=/run
 ProtectKernelTunables=yes
-ReadWritePaths=-/sys/module/efi_pstore/parameters -/sys/fs/pstore -/sys/firmware/efi/efivars
+ReadWritePaths=-/sys/module/efi_pstore/parameters -/sys/fs/pstore -/sys/firmware/efi/efivars -/boot/tgos
 InaccessiblePaths=-/var/lib/tgos/aks
 ProtectHome=yes
 ProtectKernelModules=yes

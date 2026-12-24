@@ -76,6 +76,7 @@ CHECK_WAIT = 120                                           # seconds; the check 
 CRASHES_IN_A_ROW = re.compile(r"no: [0-9]+ starts in a row ended without a shutdown\n?")
 TOLD_KEPT = 100                   # ids of reports in a user's crash-told: many more than tgos-crash-report keeps, or an old crash would be told again
 REPORTS_KEPT = 10                 # as many crashes tgos-crash-report keeps
+DISK = "disk"                      # the reason in its report of a start in which the disk stopped saving files
 FAULTS = {"too_hot": "This PC switched itself off because it got too hot", "machine_check": "This PC stopped because of a hardware error"}      # the titles of its reports
 RESTARTED = {"watchdog": "This PC froze and restarted itself", "unread": "This PC stopped without being shut down"}      # nobody's hand was in it, and the PC knows it (E-760, D-389)
 
@@ -529,11 +530,19 @@ def _times(crashes: list[dict], more: bool) -> tuple[str, bool]:
 
 
 def crash_notice_for(found: list[dict], version: str, now: float, told: frozenset = frozenset(), stopped: bool = False) -> tuple[LoginNotice, str] | None:
-    """What to say about the crashes that are not in `told`, and the id of the report that it is about, or None. A fault of the hardware goes before a later crash: an unstable PC crashes in
-    many ways, and only one of them says so. `version`: the TGOS that runs now. `stopped`: another crash in this start would stop the PC (stays_stopped)."""
+    """What to say about the crashes that are not in `told`, and the id of the report that it is about, or None. A disk that stopped saving files goes first: only
+    there can waiting cost files that are still good. Then a fault of the hardware goes before a later crash: an unstable PC crashes in many ways, and only one of them says so. `version`: the
+    TGOS that runs now. `stopped`: another crash in this start would stop the PC (stays_stopped)."""
     news = [c for c in found if c["notice"] and c["id"] not in told and now - c["when"] <= CRASH_DAYS * 86400]        # one with a time ahead of now is news too: the clock was wrong
     if not news:
         return None
+    if disk := next((c for c in news if c["reason"] == DISK), None):
+        each = [x for x in found if x["reason"] == DISK and 0 <= disk["when"] - x["when"] <= CRASH_DAYS * 86400]
+        often = f"It's happened {len(each)} times since {on_the_clock(each[-1]['when'], day_only=True)}. " if len(each) > 1 else ""
+        return LoginNotice(f"The disk stopped saving files{' again' if often else ''}",
+                           "Copy your important files to another disk now: this one or its cable may be failing. "
+                           f"Something went wrong while saving on {on_the_clock(disk['when'])}, so TGOS stopped writing to the disk to protect your files. What you did after that isn't saved. "
+                           f"{often}Click to see what to do.", page="problems", on_screen=STAYS, urgent=True), disk["id"]
     last = news[0]
     c = next((c for c in news if c["reason"] in FAULTS), last)
     until_now, more = [x for x in found if x["notice"] and x["panic"] and x["when"] <= last["when"]], len(found) >= REPORTS_KEPT
