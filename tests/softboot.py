@@ -85,7 +85,7 @@ class PC:
          noload  GRUB cannot load its kernel
          unchecked  the system can be used, but greenboot ends before its checks, without a restart (the disk is full: KI-252)
     The state that survives a restart is `state()`: the boot menu, GRUB's environment, TGOS's list, and whether the last start's journal
-    says "Rollback successful"."""
+    says "Rollback successful" ("earlier": the one of the last start that greenboot ran in says it, and the power went in the starts since)."""
 
     def __init__(self, kinds, menu, env=(), listed=(), rolled_back=False, saves_success=True):
         self.kinds, self.saves_success = dict(kinds), saves_success
@@ -114,7 +114,7 @@ class PC:
     def off(self):
         self.booted = self.staged = None
         self.stops = False                                  # a shutdown is under way
-        self.last_said = ""                                  # the journal of the start before, as far as greenboot reads it
+        self.last_said = "", ""                             # the journals of the start before and of those before it, as far as greenboot writes them
         self.checked, self.journal, self.logged, self.told = False, [], [], []
 
     def state(self):
@@ -178,7 +178,7 @@ class PC:
             self.menu.insert(0, self.menu.pop(int(cmd[3])))
             return ""
         if cmd[0] == "journalctl":
-            return "\n".join(self.journal) if cmd[3] == "0" else self.last_said
+            return "\n".join(self.journal) if cmd[3] == "0" else self.last_said[cmd[3] != "-1"]
         if cmd[0] == "sync":
             return ""
         raise AssertionError(f"unexpected command {cmd}")
@@ -235,15 +235,16 @@ class PC:
                 return "menu"
             entry = 1
         self.booted = self.menu[entry]
-        before, self.rolled_back = self.rolled_back, False                                # the journal of this start follows
-        self.last_said = "greenboot: Rollback successful" if before else ""
+        before, self.rolled_back = self.rolled_back is True, self.rolled_back and "earlier"  # the journal of this start follows
+        said = "INFO  greenboot            > Rollback successful"
+        self.last_said = said if before else "", said if self.rolled_back else ""
         if self.kinds[self.booted] == "dies":
             return "dies"
         self.tgos("unfinalized")                                                          # ExecStartPre= of greenboot's check
         return self.check(before)
 
     def check(self, rolled_back_before):
-        env, mine = self.env, digest(self.booted)
+        env, mine, self.rolled_back = self.env, digest(self.booted), False                 # greenboot writes to the journal from here on
         if env.get(ID) and env[ID] != mine:                                                # BootState::GrubFallback
             self.journal.append(f"GRUB kernel fallback detected: expected deployment {env[ID]}, booted {mine}")
             try:

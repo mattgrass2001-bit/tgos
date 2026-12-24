@@ -142,8 +142,8 @@ GRUB_CHOSE = "GRUB kernel fallback detected"               # the other case: not
 # The rest of that line names the version that should have started, as greenboot names it: "expected deployment ID, booted ID".
 EXPECTED = re.compile(r"expected deployment (?:sha256:)?([0-9a-f]{64}),")
 JOURNAL = ["journalctl", "-q", "-b", "0", "-u", "greenboot-healthcheck.service", "-o", "cat", "--no-pager"]
-# What greenboot itself looks for in the journal of the start before (src/main.rs, check_previous_rollback).
-WENT_BACK, LAST_JOURNAL = "Rollback successful", [*JOURNAL[:3], "-1", *JOURNAL[4:]]
+# What greenboot itself looks for in the journal of the start before (src/main.rs, check_previous_rollback), and how all its own lines look there.
+WENT_BACK, ITS_LINE = "Rollback successful", re.compile(r"\bgreenboot(::\w+)* +> ")
 FORMAT = "tgos-failed-updates/1"
 UNWANTED = 77                                              # `offered`: the address names a version that updates skip
 ASK_WAIT = 60                                              # s: the registry's answer. The update itself waits longer
@@ -1374,24 +1374,34 @@ def version(name: str) -> str:
     return name.removeprefix(ENDED).removeprefix(TOLD).removeprefix(RUNNING)
 
 
+def greenboot_went_back() -> bool:
+    """Whether greenboot went back by itself in the last start that it ran in. The power may have gone in the starts since, before greenboot's unit
+    (E-760): their journals hold none of its lines, and the one before them counts."""
+    for start in ("-1", "-2", "-3", "-4"):
+        said = ask([*JOURNAL[:3], start, *JOURNAL[4:]], 30)
+        if WENT_BACK in said or ITS_LINE.search(said):
+            return WENT_BACK in said
+    return False
+
+
 def went_back(counted: str) -> None:
     """Nothing counts. An update's name in tgos_counted is done then and is removed, so that it can never be taken for a later count of
     greenboot's own; arm-next's name stays: `record` reads it after greenboot's own way back (review R-1 of E-273), and the next `arm` or
     `arm-next` writes over it. When greenboot went back from that version by itself in the last start, because its checks failed, it is
     noted in tgos_left: it is the boot menu's second entry then, or the running one if it was chosen in the menu. The journal of that
-    start must say so: 0.1.8, which counts nothing, leaves a name without a count too (review of D-176, 2)."""
+    start must say so: 0.1.8, which counts nothing, leaves a name without a count too (review of D-176, 2).
+    greenboot says only in this one start that it went back, and `record` runs at its end. So an update is noted as one that has not been told yet
+    ("ended:"), and before its name goes from tgos_counted: when the power goes before `record`, the next healthy start lists and tells it (E-760).
+    Not arm-next's: for `rest` "ended:" would say that it used up a count, and it is not listed anyway."""
     if not counted:
         return
-    if not counted.startswith(RUNNING):
-        edit_env("unset", COUNTED)
-    if WENT_BACK not in ask(LAST_JOURNAL, 30):
-        return
-    now = booted_by_bootc()
-    if now is None or now[1] is None:
-        return
-    ident, default, _, other = now
-    if version(counted) == (other if default else ident):
-        edit_env("set", f"{LEFT}={counted}")
+    try:
+        now = booted_by_bootc() if greenboot_went_back() else None
+        if now is not None and now[1] is not None and version(counted) == (now[3] if now[1] else now[0]):
+            edit_env("set", f"{LEFT}={'' if counted.startswith(RUNNING) else ENDED}{counted}")
+    finally:
+        if not counted.startswith(RUNNING):
+            edit_env("unset", COUNTED)
 
 
 def first_again(ident: str, first: str) -> None:
