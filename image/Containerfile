@@ -32,13 +32,13 @@ COPY data /data
 COPY packaging /packaging
 
 FROM ${BASE_IMAGE} AS compiled
-# The first makes a change of the context count here too, as below. The second is empty unless the build was given a date; run.sh has one of its own. The
-# files of /out all get that date: buildah writes a digest of what is mounted into the history of the image, file times included.
+# The first makes a change of the context count here too, as below. The second is the date of the files in /out; without --source-date-epoch it is
+# empty, and run.sh takes one of its own.
 ARG TGOS_CTX_DIGEST=unknown
 ARG SOURCE_DATE_EPOCH
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx,ro \
     --mount=type=tmpfs,target=/tmp \
-    if [ -e /ctx/packaging/look/build/run.sh ]; then bash /ctx/packaging/look/build/run.sh /ctx/packaging/look/build/fetched /out; else mkdir /out && touch -d @0 /out; fi
+    if [ -e /ctx/packaging/look/build/run.sh ]; then bash /ctx/packaging/look/build/run.sh /ctx/packaging/look/build/fetched /out; else mkdir /out; fi
 
 FROM ${BASE_IMAGE}
 ARG BASE_IMAGE
