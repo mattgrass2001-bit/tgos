@@ -2922,14 +2922,14 @@ def test_back_as_a_person_runs_the_root_part_through_pkexec_with_both_versions(f
     assert pc.next_start() == GOOD and listed(fu) == [BAD]
 
 
-@pytest.mark.parametrize("rc, says", [(126, "the password window was closed"), (127, "pkexec could not get permission")])
+@pytest.mark.parametrize("rc, says", [(126, "You closed the password window, so nothing was changed."), (127, "The system didn't allow it, so nothing was changed.")])
 def test_a_refused_permission_is_said_plainly(fu, monkeypatch, capsys, rc, says):
     pc = on(fu, PC([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]))
     ask(fu, monkeypatch, "y", root=False)
     monkeypatch.setattr(fu.subprocess, "run", lambda cmd, env=None, check=False: subprocess.CompletedProcess(cmd, rc))
     assert fu.main(["x", "back"]) == rc
     out = capsys.readouterr().out
-    assert f"Nothing changed: {says}" in out and pc.next_start() == BAD
+    assert says in out and pc.next_start() == BAD
 
 
 def test_the_root_part_needs_root_and_the_same_versions_as_the_question(fu, monkeypatch, capsys):

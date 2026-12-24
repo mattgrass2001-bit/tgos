@@ -2296,12 +2296,12 @@ def back() -> int:
     try:
         rc = subprocess.run(["pkexec", SELF, *args], env=dict(os.environ, SHELL="/usr/bin/bash"), check=False).returncode
     except OSError as exc:
-        print(f"pkexec could not be started ({exc}). Nothing changed.")
+        print(f"The password window couldn't be opened ({exc}), so nothing was changed.")
         return 1
     if rc == 126:
-        print("Nothing changed: the password window was closed, or the password was not accepted.")
+        print("You closed the password window, so nothing was changed.")
     elif rc == 127:
-        print("Nothing changed: pkexec could not get permission (no password window could be shown, or the password was not accepted).")
+        print("The system didn't allow it, so nothing was changed. It needs the password of an administrator on this PC.")
     return rc
 
 
