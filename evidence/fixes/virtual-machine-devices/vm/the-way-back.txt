@@ -1,0 +1,24 @@
+what-programs-get-of-virtual-machines: cases KI-214. VIRTUAL. 2026-12-24 02:09:49Z, seed 1798077442, d72bdc874ee9fcaa40e2966a00575f76354a32a2, as installed
+the PC runs sha256:27ddb9befb7d1afba0ea9349fe3c51b87e77a00ee2903c1bf5321654ddd14efa: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g6be84dc on Bazzite Stable (F45.20261221)
++++ ok: the image as it is: loaded at the start ['vmw_vsock_virtio_transport', 'vmw_vsock_virtio_transport_common', 'vsock'], and taken out, as on a PC that is no virtual machine; left: [] 
++++ ok: the image as it is: not even systemd loads the way from the PC to itself
++++ ok: the image as it is: a program asks for a socket and for the two devices: ['OSError: [Errno 97] Address family not supported by protocol', "PermissionError: [Errno 13] Permission denied: '/dev/vhost-net'", "PermissionError: [Errno 13] Permission denied: '/dev/vhost-vsock'"]
++++ ok: the image as it is: and the kernel loads nothing for it: []
++++ ok: the image as it is: who may open what: ['/dev/kvm 666 kvm', '/dev/vhost-net 660 kvm', '/dev/vhost-vsock 660 kvm']
++++ ok: the same after somebody ran systemd-tmpfiles once more: ['/dev/kvm 666 kvm', '/dev/vhost-net 660 kvm', '/dev/vhost-vsock 660 kvm']
++++ ok: SCTP, with a copy of the list of protocols that leaves it out: the guard in the kernel still loads nothing for a program without root (D-341): ['OSError: [Errno 93] Protocol not supported', '0']
++++ ok: and with its name in /etc/modules-load.d as well, as that list says, it gets one: ['a socket', '1']
++++ ok: the owner in the group kvm, with the two files for the sockets: loaded at the start ['vmw_vsock_virtio_transport', 'vmw_vsock_virtio_transport_common', 'vsock', 'vsock_diag', 'vsock_loopback'], and taken out, as on a PC that is no virtual machine; left: [] 
++++ ok: with the owner's files too a program does not make the kernel load them: OSError: [Errno 97] Address family not supported by protocol, []
++++ ok: the start loads them, and a program gets a socket: a socket, ['vmw_vsock_virtio_transport_common', 'vsock', 'vsock_diag', 'vsock_loopback']
++++ ok: the owner opens both devices, and the kernel loads the drivers: ['open', 'open'], ['vhost', 'vhost_iotlb', 'vhost_net', 'vhost_vsock', 'vmw_vsock_virtio_transport_common', 'vsock', 'vsock_diag', 'vsock_loopback']
++++ ok: with the drivers there the devices stay closed to a program without the group: ["PermissionError: [Errno 13] Permission denied: '/dev/vhost-net'", "PermissionError: [Errno 13] Permission denied: '/dev/vhost-vsock'"], ['/dev/kvm 666 kvm', '/dev/vhost-net 660 kvm', '/dev/vhost-vsock 660 kvm']
++++ ok: without the group and the files: loaded at the start ['vmw_vsock_virtio_transport', 'vmw_vsock_virtio_transport_common', 'vsock'], and taken out, as on a PC that is no virtual machine; left: [] 
++++ ok: without the group and the files: not even systemd loads the way from the PC to itself
++++ ok: without the group and the files: a program asks for a socket and for the two devices: ['OSError: [Errno 97] Address family not supported by protocol', "PermissionError: [Errno 13] Permission denied: '/dev/vhost-net'", "PermissionError: [Errno 13] Permission denied: '/dev/vhost-vsock'"]
++++ ok: without the group and the files: and the kernel loads nothing for it: []
++++ ok: without the group and the files: who may open what: ['/dev/kvm 666 kvm', '/dev/vhost-net 660 kvm', '/dev/vhost-vsock 660 kvm']
++++ ok: and SCTP is closed again: ['OSError: [Errno 93] Protocol not supported', '0']
+root opened /dev/vhost-vsock (open), as for a virtual machine that has a socket, and a program asks for one: a socket; loaded: ['vhost', 'vhost_iotlb', 'vhost_vsock', 'vmw_vsock_virtio_transport_common', 'vsock']
++++ ok: tgos status: exit 3
+RESULT: PASS (20 checks passed, 0 failed)
