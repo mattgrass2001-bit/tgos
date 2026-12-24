@@ -208,7 +208,7 @@ def the_version_with_new_keys_is_withdrawn(v: Pc):
     v.r.say(v.out("sudo ujust tgos-updates back 2>&1 | tail -n 3"))
     said = v.out("sudo bootc upgrade 2>&1 | tail -n 3", 1800)
     v.r.check(re.search(OTHER_KEY, said) is not None and v.names() == "*seven", f"by hand it is refused for its signature, and nothing changes ({v.names()}): {said}")
-    v.takes("take-back", ": the older content with a higher number and the new keys")
+    v.takes("take-back", ": a higher number and the new keys, as the older content will have them")
     v.refuses("old-thief", "a newer number, signed with A: the PC did not go back to the first keys", OTHER_KEY)
     v.verdict()
 
