@@ -22,8 +22,11 @@ AI tools did all three steps ([the method](../../docs/overview.md#method)). It i
 
 ## The rounds
 
+The numbers count every case, also one that is left out of the files because [SECURITY.md](../../SECURITY.md) asks for it.
+
 | File | Part | Read at | Written down | Different | Hold | Refuted, handled or covered |
 |---|---|---|---|---|---|---|
 | [round-1-crash-messages.md](round-1-crash-messages.md) | Messages about crashes | `dev` 59f3635f and the open work for a notice about any program | 97 | 87 | 77 (68 by a run) | 10 |
 | [round-2-updates.md](round-2-updates.md) | Updates, the way back, the boot menu and the boot loader | `dev` 59f3635f, `v0.1.10` | 74 | 67 | 61 (54 by a run) | 6 |
 | [round-3-install-and-disks.md](round-3-install-and-disks.md) | Installing, the first starts, the disks over the years, leaving TGOS | `dev` 59f3635f, `v0.1.10` | 79 | 72 | 70 (54 by a run) | 2 |
+| [round-6-proof-of-a-start.md](round-6-proof-of-a-start.md) | The proof of a clean start: security chip, agent, local status, verifier, a player's session | `dev` ae80e48f, `v0.1.10` | 79 | 66 | 61 (61 by a run) | 5 |
