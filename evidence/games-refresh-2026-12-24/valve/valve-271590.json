@@ -1,0 +1,91 @@
+{
+  "fetched_utc": "2026-12-24T21:29:46+00:00",
+  "compat_url": "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=271590&l=english",
+  "details_url": "https://store.steampowered.com/api/appdetails?appids=271590&filters=basic",
+  "store_url": "https://store.steampowered.com/app/271590/?l=english&cc=us",
+  "summary": {
+    "appid": 271590,
+    "name": "Grand Theft Auto V Legacy",
+    "deck": {
+      "category": "unsupported",
+      "tokens": [
+        "UnsupportedAntiCheatConfiguration"
+      ]
+    },
+    "steamos": {
+      "category": "unsupported",
+      "tokens": [
+        "UnsupportedAntiCheatConfiguration"
+      ]
+    },
+    "machine": {
+      "category": "unsupported",
+      "tokens": [
+        "UnsupportedAntiCheatConfiguration"
+      ]
+    },
+    "frame": {
+      "category": "verified",
+      "tokens": [
+        "DefaultControllerConfigFullyFunctional",
+        "ControllerGlyphsMatchDevice",
+        "InterfaceTextIsLegible",
+        "DefaultConfigurationIsPerformant",
+        "FirstTimeSetupRequiresActiveInternetConnection"
+      ]
+    },
+    "store_anticheat_disclosure": "age_gate"
+  },
+  "compat_raw": {
+    "success": 1,
+    "results": {
+      "appid": 271590,
+      "resolved_category": 1,
+      "resolved_items": [
+        {
+          "display_type": 2,
+          "loc_token": "#SteamDeckVerified_TestResult_UnsupportedAntiCheatConfiguration"
+        }
+      ],
+      "steam_deck_blog_url": "https://steamcommunity.com/games/271590/announcements/detail/6356356787200715685?snr=2___",
+      "search_id": null,
+      "steamos_resolved_category": 1,
+      "steamos_resolved_items": [
+        {
+          "display_type": 2,
+          "loc_token": "#SteamOS_TestResult_UnsupportedAntiCheatConfiguration"
+        }
+      ],
+      "machine_resolved_category": 1,
+      "machine_resolved_items": [
+        {
+          "display_type": 2,
+          "loc_token": "#SteamMachine_TestResult_UnsupportedAntiCheatConfiguration"
+        }
+      ],
+      "frame_resolved_category": 3,
+      "frame_resolved_items": [
+        {
+          "display_type": 4,
+          "loc_token": "#SteamFrame_TestResult_DefaultControllerConfigFullyFunctional"
+        },
+        {
+          "display_type": 4,
+          "loc_token": "#SteamFrame_TestResult_ControllerGlyphsMatchDevice"
+        },
+        {
+          "display_type": 4,
+          "loc_token": "#SteamFrame_TestResult_InterfaceTextIsLegible"
+        },
+        {
+          "display_type": 4,
+          "loc_token": "#SteamFrame_TestResult_DefaultConfigurationIsPerformant"
+        },
+        {
+          "display_type": 1,
+          "loc_token": "#SteamFrame_TestResult_FirstTimeSetupRequiresActiveInternetConnection"
+        }
+      ]
+    }
+  }
+}

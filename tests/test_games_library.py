@@ -241,7 +241,7 @@ def test_cli_without_steam_points_to_the_whole_list(user, capsys, tmp_path):
     rc, out, _ = run(capsys, "--home", str(tmp_path))
     assert rc == 1 and "No game library was found" in out and "tgos games --all" in out and "Fortnite" not in out
     rc, out, _ = run(capsys, "--home", str(tmp_path), "--all")
-    assert rc == 1 and "[Played on TGOS] Fortnite, anti-cheat: Easy Anti-Cheat, BattlEye" in out            # fully_verified since E-122
+    assert rc == 1 and "[Played on TGOS] Fortnite, anti-cheat: Easy Anti-Cheat" in out            # fully_verified since E-122
     assert "[Needs Windows] VALORANT" in out or "[Needs Windows] Valorant" in out
 
 
@@ -619,6 +619,38 @@ def precheck():
     return pc
 
 
+def test_what_is_known_about_single_games_is_said():
+    """KI-575: a closed part of an open game, an open part of a closed one, the copy from another store, and the Proton version that Valve chose."""
+    e = {x["id"]: x for x in real_entries()}
+    for mode in ("protected", "general", "unmarked", None):
+        assert "Epic doesn't let Linux PCs into tournaments." in G.advice(e["fortnite"], mode, "epic").text
+    assert "tournaments" in next(x for x in (REPO / "README.md").read_text(encoding="utf-8").splitlines() if "| Fortnite (" in x)
+    closed = [x for x in e.values() if x.get("offline_play")]
+    assert {"gta-online", "gta-v-legacy"} <= {x["id"] for x in closed}
+    for x in closed:
+        a = G.advice(x)
+        assert a.headline == G.OFFLINE_ONLY and G.group_of(a.kind, a.headline) == "offline"
+        assert f"Its {x['offline_play']} doesn't need {G.anti_cheat_names(x)[0]} and runs through Proton." in a.text and not a.text.endswith("Play it on Windows.")
+    epic, steam, both = (G.advice(e["dead-by-daylight"], None, store).text for store in ("epic", "steam", None))
+    assert "The copy from the Epic Games Store was last reported as broken on Linux: play the Steam copy." in epic and epic == both and "Epic" not in steam
+    assert G.STEAM_VERSION in G.advice(e["the-crew-motorfest"], None, "ubisoft").text and G.STEAM_VERSION not in epic
+    assert G.STEAM_VERSION not in G.advice(e["fortnite"], None, "epic").text                                                  # what is known about it is not from Steam
+    for i in ("the-finals", "the-crew-motorfest"):
+        assert "Valve chose Proton Experimental for it. If the game doesn't start, pick that version: in Steam, open the game's Properties > Compatibility." in G.advice(e[i], None, "steam").text
+        assert "Proton Experimental" not in G.advice(e[i], None, "epic").text                                       # no other launcher has Steam's page
+    rocket = {store: G.advice(e["rocket-league"], None, store).text for store in ("epic", "steam")}
+    assert "GamingOnLinux played the copy from the Epic Games Store online on Linux" in rocket["epic"] and G.STEAM_VERSION not in rocket["epic"] and "Epic" not in rocket["steam"]
+    crash = {i: G.when_it_closes(e[i], "steam") for i in e}
+    assert {i for i, says in crash.items() if says} == {"fortnite", "counter-strike-2", "space-marine-2"} and "tournaments" not in crash["fortnite"][0]
+    assert G.when_it_closes({"notes": [{"say": "Only Epic's.", "store": "epic", "on_crash": True}]}, "steam") == [] == G.when_it_closes({"notes": "x"}, "steam")
+    javelin = [x for x in e.values() if "javelin" in x["anti_cheat"]]
+    assert len(javelin) >= 23 and all(G.advice(x).headline == "Needs Windows" for x in javelin)
+    assert {1238840, 1238810, 2195250, 2669320, 4407750, 2140330, 2582560, 3230400, 2488620, 1849250, 1922560, 1262240, 1811260} <= {x["steam_appid"] for x in javelin}
+    assert "Sober" not in G.advice(e["roblox"]).text and "D-482" in e["roblox"]["blocker"]
+    for x in e.values():
+        assert not re.search("SteamDeck|SteamOS=|GE-Proton", G.advice(x, "protected", "steam").text), x["id"]           # D-150
+
+
 def test_the_windows_precheck_names_the_games_to_keep_on_windows(tmp_path):
     pc = precheck()
     rep = G.match(pc.read_games(windows_pc(tmp_path), tmp_path), real_entries(), None)
@@ -626,7 +658,7 @@ def test_the_windows_precheck_names_the_games_to_keep_on_windows(tmp_path):
     text = "\n".join(lines)
     assert lines[0] == "Keep Windows for these: their anti-cheat runs only on Windows:"
     order = ["Apex Legends (anti-cheat: Javelin)", "League of Legends", "VALORANT", "Keep Windows for these too", "Rainbow Six Siege X",
-             "These have a Linux path that TGOS meets", "Fortnite (anti-cheat: Easy Anti-Cheat, BattlEye)", "ELDEN RING"]   # played first
+             "These have a Linux path that TGOS meets", "Fortnite (anti-cheat: Easy Anti-Cheat)", "ELDEN RING"]   # played first
     assert [text.index(x) for x in order] == sorted(text.index(x) for x in order), text
     assert "2 other installed game(s) are not on TGOS's list" in text and "start Windows from the PC's own boot menu" in text
     assert counts == {"read": True, "verified": 1, "open": 1, "pending": 1, "windows": 3, "unknown": 0, "not_listed": 2}   # finding 1
@@ -643,7 +675,7 @@ def test_the_windows_precheck_marks_a_launchers_name_as_a_name(tmp_path):
 def test_the_windows_precheck_without_launchers_and_without_pyyaml(tmp_path, monkeypatch, capsys):
     pc = precheck()
     rep = G.match(pc.read_games({"steam": None, "epic": str(tmp_path / "no"), "riot": str(tmp_path / "no")}, tmp_path), real_entries())
-    assert pc.assess_games(rep) == (["No list of installed games was found (Steam, the Epic Games Launcher, the Riot Client)."], {"read": False})
+    assert pc.assess_games(rep) == (["No list of installed games was found from Steam, the Epic Games Launcher and the Riot Client.", pc.READS_NOT], {"read": False})
     monkeypatch.setattr(pc.games, "load_game_list", lambda *a: (None, "", "PyYAML isn't installed; can't read the game list."))
     assert pc.print_games() is None
     assert "python -m pip install pyyaml" in capsys.readouterr().out          # the command of docs/install-and-recovery.md
@@ -987,8 +1019,8 @@ def test_the_dashboard_names_the_steamos_only_titles():
     ("tokon", {"marvel-tokon"}), ("TŌKON", {"marvel-tokon"}), ("pubg battle", {"pubg-battlegrounds"}), ("7 days", {"7-days-to-die"}),
     ("krafton", {"pubg-battlegrounds"}), ("riot vanguard", {"valorant", "league-of-legends", "teamfight-tactics"}), ("no such game", set()),
     ("nte", {"neverness-to-everness"}), ("ironshield", {"dark-and-darker"}), ("counterstrike", {"counter-strike-2", "counter-strike-2-faceit"}),
-    ("faceit", {"counter-strike-2-faceit"}), ("ironmace", {"dark-and-darker"}), ("gta v", {"gta-online"}), ("CS:GO", {"counter-strike-2"}),
-    ("overwatch 2", {"overwatch"}), ("ea fc", {"ea-sports-fc-26", "ea-sports-fc-27"}), ("", set()), ("...", set()), ("\x1b[2J", set())])
+    ("faceit", {"counter-strike-2-faceit"}), ("ironmace", {"dark-and-darker"}), ("gta v", {"gta-online", "gta-v-legacy"}), ("CS:GO", {"counter-strike-2"}),
+    ("overwatch 2", {"overwatch"}), ("ea fc", {f"ea-sports-fc-{x}" for x in ("24", "25", "26", "27", "27-lite")}), ("", set()), ("...", set()), ("\x1b[2J", set())])
 def test_find_looks_in_titles_publishers_and_anti_cheats(text, ids):
     assert {e["id"] for e in G.find_entries(real_entries(), text)} == ids
 

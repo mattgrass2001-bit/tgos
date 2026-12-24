@@ -1,0 +1,110 @@
+The first run on one of GitHub's machines, 2026-12-24 (run 51675952783), without its pictures. VIRTUAL.
+
+==> a-controller-holds-the-lock-off-and-leaves.txt <==
+a-controller-holds-the-lock-off-and-leaves: cases 13.7, D-057. VIRTUAL. 2026-12-24 22:36:54Z, seed 1798151653, 882d9626d72b4cd76fb131b3aaf092fec5e73c9c, as installed
+the PC runs sha256:00765b052675d94c7960e7b1791d80e47bd4c57c603a01c543e3ca85d8218d1e: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-gae80e48 on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
++++ ok: TGOS's program runs, and there is no controller: active 2224, 0 of its 3 files, 0 of 5 devices
++++ ok: without any input the screen locks after a minute: 61 s after the last input logind and the lock say yes b true (since 48: [(48.09, 'no b false'), (108.75, 'yes b true')])
++++ ok: a button is pressed every four seconds, and for more than two and a half minutes the screen stays open: in 160 s 158 looks, [(111.84, 'no b false')], with 38 presses, and the desktop was told 32 times
++++ ok: the controller lies there, and the screen locks: 65 s after the last input logind and the lock say yes b true (since 271: [(272.86, 'no b false'), (336.7, 'yes b true')])
++++ ok: its sticks tremble (24 bytes of it), the program has it open, and the desktop was told 0 times: active 2224, 1 of its 4 files, 1 of 6 devices
++++ ok: it is pulled out in the middle of play, 0.3 s after its last press, with the button held down; until then the desktop was told 4 times
++++ ok: it is gone, and the screen locks: 64 s after the last input logind and the lock say yes b true (since 355: [(356.39, 'no b false'), (419.19, 'yes b true')])
++++ ok: the program still runs and has no input device open, and the desktop was told 0 times: active 2224, 0 of its 3 files, 0 of 5 devices
++++ ok: it comes back by itself, and the screen locks as if it had not: 60 s after the last input logind and the lock say yes b true (since 422: [(466.09, 'no b false'), (482.3, 'yes b true')])
++++ ok: the program had it open [17] s before that, so its first reports did not start the minute again, and the desktop was told 0 times: active 2224, 1 of its 4 files, 1 of 6 devices
++++ ok: its presses count again, and the screen stays open: in 90 s 90 looks, [(485.58, 'no b false')], with 22 presses, and the desktop was told 18 times
++++ ok: in the middle of play the screen is locked by a command: [(576.36, 'yes b true')] 
++++ ok: and it stays locked while the button is pressed: in 30 s 30 looks, [(576.67, 'yes b true')], with 7 presses, and the desktop was told 6 times
++++ ok: without TGOS's program the same presses do not keep the screen open: 60 s after the last input logind and the lock say yes b true (since 609: [(608.75, 'no b false'), (668.47, 'yes b true')])
++++ ok: the program was stopped (inactive); the button was pressed 14 times in that minute, and the desktop was told 0 times
++++ ok: with the program started again they do: in 89 s 89 looks, [(670.99, 'no b false')], with 22 presses, and the desktop was told 18 times
++++ ok: tgos status: exit 3
+RESULT: PASS (18 checks passed, 0 failed)
+
+==> a-game-of-another-account.txt <==
+a-game-of-another-account: cases 13.9, KI-419, D-378. VIRTUAL. 2026-12-24 22:56:49Z, seed 1798151653, 882d9626d72b4cd76fb131b3aaf092fec5e73c9c, as installed
+the PC runs sha256:00765b052675d94c7960e7b1791d80e47bd4c57c603a01c543e3ca85d8218d1e: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-gae80e48 on Bazzite Stable (F45.20261221)
++++ ok: round 1: the system has a record of the crash of lab-second's game, and none of tgos's: ['1001 app-steam-app480-1.scope 11']
++++ ok: `tgos why` tells lab-second:
++++ ok: and tells tgos of no crash:
++++ ok: round 2: the system has a record of the crash of tgos's game, and none of lab-second's: ['1001 app-steam-app480-1.scope 11', '1000 app-steam-app480-2.scope 11']
++++ ok: `tgos why` tells tgos:
++++ ok: and tells lab-second of no crash:
++++ ok: tgos status: exit 3
+RESULT: PASS (7 checks passed, 0 failed)
+
+==> controllers-that-also-type.txt <==
+controllers-that-also-type: cases KI-570. VIRTUAL. 2026-12-24 22:35:36Z, seed 1798151653, 882d9626d72b4cd76fb131b3aaf092fec5e73c9c, as installed
+the PC runs sha256:00765b052675d94c7960e7b1791d80e47bd4c57c603a01c543e3ca85d8218d1e: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-gae80e48 on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
++++ ok: Lab Elite 2: a program may read it (opened)
++++ ok: Lab pedals: a program may read it (opened)
++++ ok: Lab handbrake: a program may read it (opened)
++++ ok: Lab Elite 2 without buttons: a program may not read it (refused)
++++ ok: Lab keyboard: a program may not read it (refused)
++++ ok: Lab keyboard with a knob: a program may not read it (refused)
+Lab keyboard with a knob
+E: ID_INPUT=1
+E: ID_INPUT_KEY=1
+E: ID_INPUT_KEYBOARD=1
+E: CURRENT_TAGS=:power-switch:
+Lab Elite 2
+E: ID_INPUT=1
+E: ID_INPUT_JOYSTICK=1
+E: ID_INPUT_KEY=1
+E: ID_INPUT_KEYBOARD=1
+E: CURRENT_TAGS=:uaccess:power-switch:seat:
+Lab pedals
+E: ID_INPUT=1
+E: ID_INPUT_JOYSTICK=1
+E: CURRENT_TAGS=:seat:uaccess:
+Lab handbrake
+E: ID_INPUT=1
+E: ID_INPUT_JOYSTICK=1
+E: CURRENT_TAGS=:uaccess:seat:
+Lab Elite 2 without buttons
+E: ID_INPUT=1
+E: ID_INPUT_KEY=1
+E: ID_INPUT_KEYBOARD=1
+E: CURRENT_TAGS=:power-switch:
+Lab keyboard
+E: ID_INPUT=1
+E: ID_INPUT_KEY=1
+E: ID_INPUT_KEYBOARD=1
+E: CURRENT_TAGS=:power-switch:
++++ FAILED: a setting between gamemoderun and the game reaches the game: /usr/bin/gamemoderun: line 16: exec: LAB_SETTING=two words: not found
++++ ok: tgos status: exit 3
+RESULT: FAIL (8 checks passed, 1 failed)
+
+==> what-a-player-is-told-when-a-game-closes.txt <==
+what-a-player-is-told-when-a-game-closes: cases 12.7, D-385. VIRTUAL. 2026-12-24 22:50:26Z, seed 1798151653, 882d9626d72b4cd76fb131b3aaf092fec5e73c9c, as installed
+the PC runs sha256:00765b052675d94c7960e7b1791d80e47bd4c57c603a01c543e3ca85d8218d1e: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-gae80e48 on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
+the kernel's line, written by root, about process 2544
+picture: a-game-closed-1.png
++++ ok: the system closed it, for the memory was full: one message on the screen says so, 199 points high: ['Counter-Strike 2 (Valve matchmaking) closed: the PC ran out of memory']
++++ ok: it leaves the screen by itself, 57 s later
+picture: a-game-closed-2.png
++++ ok: it crashed at once, and no anti-cheat is known of it: one message on the screen says so, 142 points high: ["Steam's game 480 crashed after 15 seconds"]
++++ ok: it leaves the screen by itself, 57 s later
+picture: a-game-closed-3.png
++++ ok: its anti-cheat runs on Windows only: one message on the screen says so, 199 points high: ["Battlefield 6 closed after 15 seconds: it doesn't support Linux"]
++++ ok: it leaves the screen by itself, 57 s later
++++ ok: and none came a second time: ['Counter-Strike 2 (Valve matchmaking) closed: the PC ran out of memory', "Steam's game 480 crashed after 15 seconds", "Battlefield 6 closed after 15 seconds: it doesn't support Linux"]
+picture: closed-games-on-the-page-problems.png
++++ ok: the dashboard is open on the page Problems
++++ ok: the page Problems shows the same, the newest first: ["Battlefield 6 closed after 15 seconds: it doesn't support Linux", "Steam's game 480 crashed after 15 seconds", 'Counter-Strike 2 (Valve matchmaking) closed: the PC ran out of memory']
++++ ok: tgos status: exit 3
+RESULT: PASS (11 checks passed, 0 failed)
+
+==> two-controllers-with-the-same-ids.txt <==
+two-controllers-with-the-same-ids: cases 5.11. VIRTUAL. 2026-12-24 22:34:52Z, seed 1798151653, 882d9626d72b4cd76fb131b3aaf092fec5e73c9c, as installed
+the PC runs sha256:00765b052675d94c7960e7b1791d80e47bd4c57c603a01c543e3ca85d8218d1e: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-gae80e48 on Bazzite Stable (F45.20261221)
++++ ok: two controllers: event5 event6
++++ ok: event5 is a controller that the person at the screen may read
++++ ok: event6 is a controller that the person at the screen may read
++++ ok: only one of the two reports the button (24 and 0 bytes)
++++ ok: tgos status: exit 3
+RESULT: PASS (5 checks passed, 0 failed)

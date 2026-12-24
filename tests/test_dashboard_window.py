@@ -1088,7 +1088,7 @@ def test_the_simple_page_games_lists_every_game_once(app, screen, measured):
         for head, those in app.simple.all_games(s.win.model.games.items, app.simple.build(s.win.model)):
             assert sign(app, there[head.title]) == head.look and head.text in there[head.title].text()
             assert all(x.text in there[x.title].text() and there[x.title] in labels(there[head.title]) for x in those)
-        assert len(there) == len(s.win.model.games.items) + 5
+        assert len(there) == len(s.win.model.games.items) + 6
 
 
 def test_your_own_games_on_the_simple_page(app, screen, measured, monkeypatch):
@@ -1100,7 +1100,7 @@ def test_your_own_games_on_the_simple_page(app, screen, measured, monkeypatch):
         g = m.games
         g.library = type(g.library)(read=True, message="2 of your games are on the list.", not_listed=["My Game"], unsure=["Half Name"], problems=["the file x is broken"])
         g.untrusted = untrusted[0] if untrusted else ""
-        first, second = (next(x for x in g.items if x.advice_kind == k) for k in ("verified", "pending"))
+        first, second = (next(x for x in g.items if x.advice_headline == app._games.HEADLINE[k]) for k in ("verified", "pending"))
         first.on_this_pc, first.installed_as, first.whole = True, "Heroic", False
         second.on_this_pc, second.played_through = True, "Other Game"
         return m
@@ -1110,9 +1110,9 @@ def test_your_own_games_on_the_simple_page(app, screen, measured, monkeypatch):
     mine = {t: x for t, x in there.items() if "(" in t and ": " in t and any(h in t for h in app.simple.HEADLINES.values())}
     (a, first), (b, second) = [(t, x) for t, x in mine.items() if "Heroic" in t or "Other Game" in t]
     assert "Heroic" in a and app._games.NOT_WHOLE in a and a.endswith("Played on TGOS") and sign(app, first) == "pass" and "played through Other Game" in b and sign(app, second) == "fail"
-    assert '"Half Name"' in there[app._games.UNSURE].text() and '"My Game"' in there["Not on TGOS's list"].text() and "the file x is broken" in there["Couldn't read"].text()
+    assert '"Half Name"' in there[app._games.UNSURE].text() and app._games.NOT_LISTED_HELP in there["Not on TGOS's list"].text()[-1] and '"My Game"' in there["Not on TGOS's list"].text()[-1] and "the file x is broken" in there["Couldn't read"].text()
     whole = rows(screen("--view", "advanced", "--page", "games").win.page_content["games"])                    # the same lists in the Advanced view
-    assert '"Half Name"' in whole[app._games.UNSURE].text() and '"My Game"' in whole["Not on TGOS's list"].text()
+    assert '"Half Name"' in whole[app._games.UNSURE].text() and '"My Game"' in whole["Not on TGOS's list"].text()[-1]
     untrusted.append("--games")
     text = page(screen("--page", "games"), "games")
     assert "This isn't TGOS's own list of games: it was chosen with --games. Don't rely on this page." in text and "All games on this list" in text
@@ -1143,7 +1143,7 @@ def test_games_on_a_disk_that_sleeps_are_told_on_the_page_games(app, screen, mon
     from tgos.dashboard import sources
     games, wake, case = T.load_games(str(REPO / "data/games/games.yaml"))[0], threading.Event(), "late"
 
-    def slow(home, steam_read):
+    def slow(home, steam_read, **kw):
         if steam:
             steam_read(G.Library(folders=["~/.steam"]))
         if case == "broken":

@@ -384,6 +384,8 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 - open: Open to Linux
 
+- offline: Online play needs Windows
+
 - pending: Not on Linux yet
 
 - windows: Windows only
@@ -394,6 +396,8 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 - open: The publisher has opened a way to play it on Linux.
 
+- offline: Online play is closed on Linux. The part that each line names doesn't need the anti-cheat.
+
 - pending: The anti-cheat could run on Linux, but the publisher hasn't turned it on, or only for Valve's SteamOS. Play these on Windows.
 
 - windows: The anti-cheat runs on Windows only.
@@ -403,6 +407,8 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 - verified: pass
 
 - open: unknown
+
+- offline: unknown
 
 - pending: fail
 

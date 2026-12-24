@@ -48,14 +48,14 @@ It is built on [Bazzite](https://bazzite.gg), a Linux system made for gaming.
 
 ## Will my games work?
 
-It depends on the game, because its maker decides. This is where 124 well-known online games stand:
+It depends on the game, because its maker decides. This is where 138 well-known online games stand:
 
 | | Games | For example |
 |---|---|---|
-| **Played on TGOS** | 1 | Fortnite ([8 online matches](evidence/physical/fortnite-2026-12-13-and-14.md) with version 0.1.7, no kick) |
+| **Played on TGOS** | 1 | Fortnite ([8 online matches](evidence/physical/fortnite-2026-12-13-and-14.md) with version 0.1.7, no kick). Epic doesn't let Linux PCs into tournaments |
 | **Likely to work.** It runs on other Linux PCs | 71 | Counter-Strike 2, Marvel Rivals, Overwatch, Rocket League, HELLDIVERS 2 |
-| **Does not work.** Only its maker can open it for Linux | 22 | Rust, Destiny 2, Rainbow Six Siege X, GTA Online |
-| **Needs Windows** | 21 | VALORANT, League of Legends, Call of Duty, Battlefield 6, Apex Legends, Roblox |
+| **Does not work.** Only its maker can open it for Linux | 23 | Rust, Destiny 2, Rainbow Six Siege X, GTA Online (GTA V's story mode does run on other Linux PCs) |
+| **Needs Windows** | 34 | VALORANT, League of Legends, Call of Duty, Battlefield 6, Apex Legends, EA SPORTS FC 27, Madden NFL 27, Roblox |
 | **Not known** | 9 | DayZ, Genshin Impact |
 
 [**Look up your game**](docs/game-compatibility-matrix.md#matrix). The list uses longer names for the same five groups, in the

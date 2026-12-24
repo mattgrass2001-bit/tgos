@@ -72,7 +72,7 @@ list of revoked boot programs (dbx) holds Microsoft's revocations (E-106). None 
 TGOS. At the end it
 lists those of your games (from Steam, the Epic Games
 Launcher and the Riot Client) that TGOS's game list knows, and which of them to keep playing on Windows, for example VALORANT and
-League of Legends. For that part it needs PyYAML: type `python -m pip install pyyaml` first. It also names the disks that Windows
+League of Legends. Look up games from the EA app, Ubisoft Connect or Battle.net in the [list](game-compatibility-matrix.md#matrix) yourself. For that part it needs PyYAML: type `python -m pip install pyyaml` first. It also names the disks that Windows
 is on and starts from, which you must not give to TGOS as a whole disk. The notes on the TPM, the board and the certificates and the list of games are **[UNTESTED]** on Windows.
 
 | What the PC needs | Why | Firmware setting (names vary by vendor) |
@@ -477,7 +477,8 @@ partition on one of the disks, it sets TGOS to local time. Otherwise it sets it 
 
 **Your games.** Since 0.1.8, `ujust tgos-games` (or `tgos games`, without `sudo`) reads your Steam libraries and the Epic games
 you installed with Heroic or legendary, and says for each installed game that is on TGOS's [game list](game-compatibility-matrix.md) what that list knows: "Linux path open", "No Linux path
-yet" or "Needs Windows" (play those on Windows), with the anti-cheat. `ujust tgos-games all` also lists every game on the list. From 0.9 on `ujust tgos-games NAME` looks up one game.
+yet" or "Needs Windows" (play those on Windows), with the anti-cheat. `ujust tgos-games all` also lists every game on the list. From 0.9 on `ujust tgos-games NAME` looks up one game,
+and a drive that doesn't answer or isn't plugged in is named instead of holding up the others.
 Since 0.1.9 (E-430) it also reads the Epic Games Launcher for Linux, Lutris, Bottles, Faugus
 Launcher, Minigalaxy and GOG's installers, the itch app, Heroic's other stores, the programs you added to Steam, and what the Windows launchers of
 Epic, Riot, Battle.net, Ubisoft, EA and GOG installed in the Wine prefixes of those programs. It says which launcher has the game, and "recognised by
@@ -485,7 +486,8 @@ its name" when it had no better sign. A name that other programs have too, such 
 still says what the list knows about it ([known-issues.md](known-issues.md), KI-240, KI-241). For Fortnite from another launcher than Epic's own for Linux it adds that Epic names its own launcher as the way.
 Also since 0.1.9, where the game's publisher has said
 something about Secure Boot, a TPM or attestation, a line under the game names it, and `tgos games --details` gives the words and the
-source; `tgos games --find TITLE` answers for one game of the list and says whether it is installed (since 0.1.9, E-301, E-430). "SteamOS only" (also since 0.1.9) means that the
+source; `tgos games --find TITLE` answers for one game of the list and says whether it is installed (since 0.1.9, E-301, E-430). "Online play needs Windows" (from 0.9 on) means that a part of the game runs without
+the anti-cheat, such as GTA V's story mode. "SteamOS only" (since 0.1.9) means that the
 anti-cheat was seen to let the game run on Valve's SteamOS and to refuse other Linux systems, TGOS among them ([D-150](decisions.md#d-150)).
 `ujust tgos-status` shows what your PC proves. The dashboard's Games page shows the
 same list, your games first; since 0.1.9 it also puts your PC's own Secure Boot, TPM and measured-boot checks next to each such
@@ -522,6 +524,10 @@ has all four**, so skip that step: you change nothing on TGOS.
 3. Launchers that run inside a Flatpak sandbox (Flatpak is the format of the apps in the desktop's app store) need Epic's
    helper instead: `ujust install-eac-helper` runs the command from Epic's player guide
    (`easyanticheat_eos_setup install standalone`). To undo it: `sudo easyanticheat_eos_setup uninstall standalone`.
+
+**Fortnite freezes or closes in Performance Mode:** try DirectX 12 as the rendering mode in the game's settings (**[UNTESTED]**). Epic writes that it is
+[looking into crashes of Performance Mode on Linux](https://www.epicgames.com/help/c-34254770/c-38015632/why-does-fortnite-crash-in-performance-mode-on-linux-a17080181).
+To keep Performance Mode, that page names a setting for the launcher: `VKD3D_DISABLE_EXTENSIONS=VK_NV_raw_access_chains`. It switches off something that only NVIDIA's driver has, so it changes nothing with a card of another maker.
 
 Epic's anti-cheat service installs on TGOS's read-only `/usr` (Epic's installer uses a systemd system extension) and starts in
 Protected Gaming Mode (E-122, on the PC above). Its uninstaller removes the units and the system extension (E-031, in a VM). The two `ujust`

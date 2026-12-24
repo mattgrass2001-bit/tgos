@@ -1,0 +1,31 @@
+{
+ "read_utc": "2026-12-24T21:36:20+00:00",
+ "source": "https://api.steamcmd.net/v1/info/<app id>, a public mirror of Steam's app information",
+ "field": "common.steam_deck_compatibility: Valve's test and its choice of a Proton version",
+ "apps": {
+  "2073850": {
+   "name": "THE FINALS",
+   "test_timestamp": "2025-02-28",
+   "recommended_runtime": "proton-experimental",
+   "category": "2"
+  },
+  "2698940": {
+   "name": "The Crew Motorfest",
+   "test_timestamp": "2025-10-08",
+   "recommended_runtime": "proton-experimental",
+   "category": "3"
+  },
+  "2183900": {
+   "name": "Warhammer 40,000: Space Marine 2",
+   "test_timestamp": "2025-02-05",
+   "recommended_runtime": "proton-experimental",
+   "category": "2"
+  },
+  "1808500": {
+   "name": "ARC Raiders",
+   "test_timestamp": "2026-11-25",
+   "recommended_runtime": "proton-stable",
+   "category": "2"
+  }
+ }
+}

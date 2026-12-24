@@ -600,6 +600,7 @@ Details
   Steam's list still has this game on a drive that isn't there.
   It ran from 05:03:44 to 05:43:44.
   Its launcher noted the code 135. A normal end is 0.
+  The system recorded the crash (signal 7: the program couldn't read its own data).
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
   Measured at 04:48 on 2026-12-16.
@@ -682,7 +683,7 @@ A file that it needs is most likely missing or damaged. Start it again. If that 
 
 What you can do
 ---------------
-  This is the game's Linux version. To use its Windows version instead, open the game's Properties > Compatibility in Steam and choose a Proton version.
+  This is the game's Linux version. Open the game's Properties > Compatibility in Steam, turn on "Force the use of a specific Steam Play compatibility tool" and pick the Legacy Runtime. If that doesn't help, pick a Proton version there: it runs the game's Windows version.
   How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
 
 Details
@@ -735,6 +736,145 @@ Details
 -------
   It ran from 05:03:44 to 05:03:45 (1 second).
   Its launcher noted the code 127. A normal end is 0.
+  These are TGOS's own security checks of this PC, not the game's.
+  (15 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
+```
+
+## Counter-Strike 2 through Proton
+
+Reason from: recorded. Saved, with a notice.
+
+```
+Counter-Strike 2 closed after 3 seconds with an error (code 1)
+==============================================================
+2026-12-16 05:03
+
+Play its Linux version: with Proton, Valve's anti-cheat may ban the account.
+
+What you can do
+---------------
+  This game has a Linux version. To play that one, open the game's Properties > Compatibility in Steam and turn off "Force the use of a specific Steam Play compatibility tool".
+
+Details
+-------
+  Windows games can crash without leaving a record.
+  It ran from 05:03:44 to 05:03:47.
+  These are TGOS's own security checks of this PC, not the game's.
+  (15 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
+```
+
+## Counter-Strike 2, and its Linux version couldn't be started
+
+Reason from: recorded. Saved, with a notice.
+
+```
+Counter-Strike 2 couldn't start
+===============================
+2026-12-16 05:03
+
+A file that it needs is most likely missing or damaged. Start it again. If that doesn't help, check the game's files in Steam.
+
+What you can do
+---------------
+  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
+
+Details
+-------
+  It ran from 05:03:44 to 05:03:45 (1 second).
+  Its launcher noted the code 127. A normal end is 0.
+  These are TGOS's own security checks of this PC, not the game's.
+  (15 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
+```
+
+## A game whose Windows folder belongs to another account
+
+Reason from: known. Saved, with a notice.
+
+```
+"Game X" closed after 3 seconds: its folder belongs to another account
+======================================================================
+2026-12-16 05:03
+
+Proton gives each game a Windows folder, and this game's belongs to another account on this PC. Windows games only start from a folder of your own. Each account needs a Steam library of its own for this game.
+
+What you can do
+---------------
+  How two accounts can still share the game's files: https://docs.bazzite.gg/Gaming/Common_gaming_issues/
+
+Details
+-------
+  It ran from 05:03:44 to 05:03:47.
+  Its launcher noted the code 1. A normal end is 0.
+  These are TGOS's own security checks of this PC, not the game's.
+  (15 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
+```
+
+## The same, and it belongs to root
+
+Reason from: known. Saved, with a notice.
+
+```
+"Game X" closed after 3 seconds: its folder belongs to root
+===========================================================
+2026-12-16 05:03
+
+Proton gives each game a Windows folder, and this game's belongs to root. Windows games only start from a folder of your own. `ujust check-game-drives` in a terminal says what to do.
+
+Details
+-------
+  It ran from 05:03:44 to 05:03:47.
+  Its launcher noted the code 1. A normal end is 0.
+  These are TGOS's own security checks of this PC, not the game's.
+  (15 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
+```
+
+## Fortnite from the app store's launcher, without Epic's helper
+
+Reason from: likely. Saved, with a notice.
+
+```
+Fortnite closed after 6 seconds: a part of its anti-cheat is missing
+====================================================================
+2026-12-16 05:03
+
+It needs a helper from Epic that isn't installed. That's most likely why the game closed. Epic's launcher from the app store needs Epic's helper for Easy Anti-Cheat. Open a terminal and run `ujust install-eac-helper`. Then start the game again.
+
+Details
+-------
+  It ran from 05:03:44 to 05:03:50.
+  These are TGOS's own security checks of this PC, not the game's.
+  (15 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
+```
+
+## Fortnite, and the graphics card stopped responding
+
+Reason from: recorded. Saved, with a notice.
+
+```
+Fortnite closed after 5 minutes: the graphics card stopped responding
+=====================================================================
+2026-12-16 05:08
+
+20 seconds before that, the card stopped responding, and the driver restarted the part of it that had stopped. That's most likely why the game closed. Start it again: this can happen once in a while.
+
+What you can do
+---------------
+  Epic is looking into crashes and freezes of Performance Mode on Linux. If you use it, try DirectX 12 as the rendering mode.
+  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
+  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+
+Details
+-------
+  At 05:08:24 the graphics driver (amdgpu) wrote: "ring gfx_0.0.0 timeout, signaled seq=100, emitted seq=102".
+  Its last line about it: "Ring gfx_0.0.0 reset succeeded".
+  It named the program whose work it stopped: "FortniteClient". That's no proof of a fault in it: the game, the driver or the card itself can be the cause.
+  It ran from 05:03:44 to 05:08:44.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
   Measured at 04:48 on 2026-12-16.

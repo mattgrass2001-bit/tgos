@@ -95,6 +95,7 @@ From version 0.9 on a notice tells you, also over the game. It comes about ten s
 2. **The notice says to restart the PC,** or the picture does not come back: save what you can and restart. With a black screen, use the three keys of the
    [section above](#the-pc-hangs-or-the-screen-stays-black-no-update-before).
 3. **It happens again and again:** try these one after the other.
+   - Fortnite: try DirectX 12 as the rendering mode. Epic is [looking into crashes of Performance Mode on Linux](install-and-recovery.md#4-fortnite-and-other-eac-linux-v2-games). **[UNTESTED]**
    - Turn off ray tracing and frame generation in the game's settings.
    - Undo any overclock or undervolt of the graphics card, and check that the card does not run hot.
    - Turn off the memory profile (XMP or EXPO) in [the BIOS settings](#four-things-to-know-first). Mind the BitLocker key first.
@@ -196,8 +197,9 @@ From version 0.9 on, TGOS looks for the reason when a game from Steam or Epic's 
 | "it doesn't support Linux", "its anti-cheat isn't set up for Linux", "on Linux it only runs on SteamOS" | Nothing on this PC changes that. Play that game on Windows |
 | "its anti-cheat needs Secure Boot", or another protection | Open the report and follow its steps in their order. If Windows is on this PC, get the BitLocker recovery key first |
 | "TGOS is in General mode" | Restart the PC. Then start the game again |
-| "a part of its anti-cheat is missing" | Search for "Proton EasyAntiCheat Runtime" in your Steam Library and install it |
+| "a part of its anti-cheat is missing" | If the report names a free tool from Steam ("Proton EasyAntiCheat Runtime" or "Proton BattlEye Runtime"): search for that name in your Steam Library and install it. If it names a helper from Epic: run `ujust install-eac-helper` in a terminal. Epic's launcher from the app store needs it |
 | "crashed", or "with an error" | Start it again. If it crashes every time, let Steam check its files: the game's Properties, Installed Files, Verify integrity |
+| "its folder belongs to another account" | Two accounts on this PC share the game's folder, and Windows games only start from a folder of your own. Install the game in a library that only your account uses. Bazzite's handbook also has [a way to share the files](https://docs.bazzite.gg/Gaming/Common_gaming_issues/), under "Multi-user WINE quirks". If the folder belongs to root, `ujust check-game-drives` says how to make it yours |
 | "the PC ran out of memory" | [The section about memory](#the-pc-ran-out-of-memory-or-a-notice-says-memory-shortage-avoided) |
 | "the graphics card stopped responding" | [The section about the graphics card](#my-game-is-frozen-or-a-notice-says-the-graphics-card-stopped-responding) |
 | "its drive is gone" | Plug the drive in again, or restart the PC if it is a built-in one. Then restart Steam. If it happens again, try another cable. A built-in drive that disappears may be failing: copy your files to another one |
@@ -208,6 +210,15 @@ From version 0.9 on, TGOS looks for the reason when a game from Steam or Epic's 
 Words in quotation marks where a game's name belongs are the name that a file on this PC gives it, not advice from TGOS.
 
 You do not want these notices? `ujust tgos-why notices-off`, or the button at the bottom of the page Problems. That also turns off the ones about the graphics card.
+
+## "The games on my other drive are gone"
+
+Steam and `tgos games` see the games on a drive only while the drive is open. A USB drive stays closed after the login until something opens it.
+
+1. Open the drive in the file manager. Then restart Steam: click **Steam** at the top left, then **Exit**, and start it again.
+2. To have it opened at every login: **System Settings** > **Disks & Cameras** > **Device Auto-Mount**, and choose "On Login" for that drive
+   ([KDE's help](https://docs.kde.org/stable_kf6/en/plasma-desktop/kcontrol/solid-device-automounter/index.html)).
+3. Still missing? `ujust check-game-drives` in a terminal looks at each drive of Steam and says what keeps it from working.
 
 ## "A game says my PC does not meet the requirements" or TGOS says NOT MET
 

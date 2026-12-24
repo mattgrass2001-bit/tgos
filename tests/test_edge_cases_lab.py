@@ -744,7 +744,8 @@ class Dry(ec.Edge):
                 "for u in app-steam-app236390-4711.scope ": "active\nactive\nfailed",
                 "sleep 20; for u in app-steam-app1-1.scope": "app-steam-app1-1.scope active success continue\napp-steam@lab.service active success continue\napp-org.example.Other-1.scope failed oom-kill stop",
                 "ended in a group without memory": "\n".join(f"Memory cgroup out of memory: Killed process {n} (tail)" for n in (7, 8, 9)),
-                "for i in $(seq 25); do case $(systemctl --user is-active tgos-game-memory.service)": "inactive success\na game runs"}
+                "for i in $(seq 25); do case $(systemctl --user is-active tgos-game-memory.service)": "inactive success\na game runs",
+                "$PWD/lab-reads.py": "\n".join(f"{name}: {'opened' if may else 'refused'}" for name, (*_, may) in ec.TYPING.items()), "gamemoderun LAB_SETTING=": "two words, the game"}
 
     def second(self, name):
         (self.dir / name).mkdir()

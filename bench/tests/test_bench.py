@@ -646,6 +646,35 @@ def test_an_old_announcement_is_asked_for_by_its_day(monkeypatch):
     assert urls[1].endswith("&enddate=1796860800")            # 2026-12-10 00:00 UTC: the whole day counts
 
 
+def test_what_a_player_is_told_besides_the_status_names_its_source():
+    """`notes`, `proton` and `offline_play` (KI-575, D-482): each is checked, and each stands in the matrix with who said it."""
+    doc = load_games()
+    section = ggm.render(doc, None, "x").split("## What else a player is told")[1].split("\n## ")[0]
+    told = [g for g in doc["games"] if g.get("notes") or g.get("proton") or g.get("offline_play")]
+    assert {"fortnite", "dead-by-daylight", "gta-online", "gta-v-legacy", "the-finals", "the-crew-motorfest"} <= {g["id"] for g in told}
+    for g in told:
+        assert ggm.validate_notes(g, "x") == [] and f"| {g['title']} |" in section
+        assert all(n["say"] in section and n["source"] in section for n in g.get("notes") or []) and (not g.get("proton") or g["proton"]["source"] in section)
+        assert not g.get("offline_play") or any("rockstargames.com" in s for s in g["sources"]), g["id"]            # the publisher's own word, so far
+    note, by = {"say": "Epic doesn't let Linux PCs into tournaments."}, {"by": "x", "date": dt.date(2026, 12, 2), "source": "https://x.example/y"}
+    good = {"status": "platform_requirements_satisfied", "profile": "proton-runtime", "steam_appid": 1, "notes": [{**note, **by, "store": "epic"}], "proton": {"use": "Proton 11.0-3", **by}}
+    assert ggm.validate_notes(good, "x") == [] == ggm.validate_notes({"offline_play": "story mode", "status": "pending_publisher_authorization"}, "x")
+    for bad in ({"notes": []}, {"notes": [note]}, {"notes": [{**note, **by, "say": "no sentence"}]}, {"notes": [{**note, **by, "say": "Type `sudo x` in a terminal."}]}, {"notes": [{**note, **by, "store": "ea"}]},
+                {"notes": [{**note, **by, "date": "2026"}]}, {"notes": [{**note, **by, "text": "x"}]}, {"proton": {"use": "GE-Proton11-14", **by}}, {"proton": {"use": "Proton Experimental"}},
+                {"proton": {**good["proton"], "avoid": "Proton 10.0-4"}}, {"steam_appid": None}, {"status": "not_tested"}, {"profile": "native-linux"}, {"offline_play": "story mode"},
+                {"offline_play": "", "status": "pending_publisher_authorization"},
+                {"offline_play": "story mode", "status": "pending_publisher_authorization", "steamos_only": {"seen": "x"}},
+                *({"notes": [{**note, **by, **x}]} for x in (
+                    {"on_crash": False}, {"on_crash": "yes"}, {"date": dt.date.today() + dt.timedelta(1)}, {"date": dt.date(2019, 12, 31)}, {"date": dt.datetime(2026, 12, 2, 1, 2)},
+                    {"source": "https://x.example/a)b"}, {"by": "a\x1b[2Jb"}, {"by": ""}, {"say": "Pick GE-Proton for this game."}, {"say": "Pick Proton-CachyOS for this game."},
+                    {"say": "Start it with SteamOS=1 to play."}, *({"say": f"Pick {x} for this game."} for x in (
+                        "Proton GE", "GE Proton", "ProtonGE", "Proton-GE", "Proton EM", "Proton-Sarek", "Glorious Eggroll's version", "CachyOS's Proton", "Steam's SteamOS mode",
+                        "proton-ge-custom", "proton-cachyos", "umu-proton", "dwproton", "Proton 9 GE", "Proton 9.0-GE", "Proton-tkg", "or set SteamDeck to 1"))))):
+        assert ggm.validate_notes({**good, **bad}, "x"), bad
+    for say in (note["say"], "Pick Proton Experimental for this game.", "Install Proton EasyAntiCheat Runtime first.", "Pick Proton 11.0-3 or Proton Hotfix.", "With Proton, the anti-cheat may ban you.", "It runs through Proton."):
+        assert ggm.validate_notes({**good, "notes": [{**note, **by, "say": say, "on_crash": True}]}, "x") == [], say
+
+
 def test_the_list_cites_only_announcements_whose_words_are_on_record():
     """A Steam announcement that data/games/games.yaml cites since 2026-12-22 has its checked words in a steam-announcements.json."""
     record = {q["url"]: q for p in sorted((REPO / "evidence").glob("*/steam-announcements.json")) for q in json.loads(p.read_text(encoding="utf-8"))}

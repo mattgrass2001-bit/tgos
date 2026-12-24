@@ -1246,7 +1246,9 @@ def build_library(inp: Inputs, entries: list[dict], mode: str) -> tuple[LibraryV
         return LibraryView(message="Your game libraries were not read.", note=_games.promise_note(entries)), {}
     rep = _games.match(lib, entries, mode if mode in ("protected", "general", "unmarked") else None)
     n, other = rep.games_listed, len(rep.not_listed) + len(rep.unsure)
-    if not rep.found:
+    if not rep.found and rep.unread:
+        msg = "None of your game libraries could be read."
+    elif not rep.found:
         msg = f"No game library was found for you. This page looks for: {_games.WHERE_IT_LOOKS}."
     elif n:
         msg = f"{n} of the {n + other} games found on this PC " + ("is" if n == 1 else "are") + " on TGOS's list of games with an anti-cheat."
@@ -1254,8 +1256,12 @@ def build_library(inp: Inputs, entries: list[dict], mode: str) -> tuple[LibraryV
         msg = f"None of the {other} games found on this PC is on TGOS's list itself, but a way of playing one of them is."
     elif rep.unsure:
         msg = f"None of the {other} games found on this PC is on TGOS's list for sure; {len(rep.unsure)} of them may be."
-    else:
+    elif other:
         msg = f"None of the {other} games found on this PC is on TGOS's list of games with an anti-cheat."
+    else:
+        msg = "No installed game was found."
+    if rep.found and rep.unread:
+        msg += " Something couldn't be read, so games may be missing here: see below."
     view = LibraryView(True, rep.steam_found, msg, [m.id for m in rep.listed], n, list(rep.not_listed), list(rep.unsure), list(rep.problems), rep.note)
     return view, {m.id: m for m in rep.listed}
 

@@ -25,6 +25,10 @@ Linux with systemd's rules. Is the cause what the code says, does the change rep
 **Read, not run:** `hid-tmff-new.ko`, `hid-t150.ko` and `hid-hori.ko` of the base, disassembled: the first two send the wheel a command when its event node is opened, the third looks at the name of the program that opens it. Their
 driver names (`tmff2`, `hid-t150`, `hid-hori-control-systems`) were read from the modules. The help page of [hid-tmff2](https://github.com/Kimplul/hid-tmff2) says that an opened wheel draws more power and runs its fan.
 
+**On a virtual PC (E-965, VIRTUAL).** The lab's case `controllers-that-also-type` makes six devices with `uinput` and asks, as the person at the screen, which of them can be opened. [The first run](vm/first-run.txt): the
+Elite 2, the pedals and the handbrake can; a keyboard, a keyboard with a knob and an "Elite 2" without buttons can't. Its check of `gamemoderun` with a setting failed, because the image under this one kept TGOS's older script;
+`build.sh` now replaces it.
+
 **Not shown:** no real controller, pedal or wheel was used, no Steam and no game. **[UNTESTED]**
 
 The tests: `tests/test_input_access.py` (`test_ki570_`, `test_ki571_`) and `tests/test_controller_activity.py`.

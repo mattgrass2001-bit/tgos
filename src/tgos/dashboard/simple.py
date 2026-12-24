@@ -718,15 +718,16 @@ def build(m: DashboardModel) -> SimpleView:
 
 GAMES_INTRO = ("For games with anti-cheat, the publisher decides whether you can play on Linux. Here's where each one stands. "
                "(Proton is the part of Steam that runs Windows games on Linux.)")
-HEADLINES = {"verified": "Played on TGOS", "open": "Open to Linux", "pending": "Not on Linux yet", "windows": "Windows only", "unknown": "Not known"}
+HEADLINES = {"verified": "Played on TGOS", "open": "Open to Linux", "offline": _games.OFFLINE_ONLY, "pending": "Not on Linux yet", "windows": "Windows only", "unknown": "Not known"}
 KINDS = {
     "verified": "A whole match was played and recorded on a TGOS PC.",
     "open": "The publisher has opened a way to play it on Linux.",
+    "offline": "Online play is closed on Linux. The part that each line names doesn't need the anti-cheat.",
     "pending": "The anti-cheat could run on Linux, but the publisher hasn't turned it on, or only for Valve's SteamOS. Play these on Windows.",
     "windows": "The anti-cheat runs on Windows only.",
     "unknown": "The sources are missing or disagree.",
 }
-KIND_LOOK = {"verified": "pass", "open": "unknown", "pending": "fail", "windows": "fail", "unknown": "unknown"}       # what a player can do with it; only a recorded match is green
+KIND_LOOK = {"verified": "pass", "open": "unknown", "offline": "unknown", "pending": "fail", "windows": "fail", "unknown": "unknown"}       # what a player can do with it; only a recorded match is green
 
 
 def game_advice(text: str, button: str) -> str:
@@ -745,9 +746,9 @@ def game_text(gm, v: SimpleView) -> str:
     text = game_advice(text, v.button)
     if gm.advice_kind in ("verified", "open") and gm.platform.required:
         if gm.platform.state == "not_satisfied":
-            text += (" At the last check, this PC didn't meet it" if v.old else " Right now this PC doesn't meet it") + ": see the Overview page."
+            text += (" At the last check, this PC didn't meet" if v.old else " Right now this PC doesn't meet") + " what its anti-cheat asks for" + ": see the Overview page."
         elif gm.platform.state == "not_evaluated":
-            text += " Whether this PC meets it isn't known right now: see the Overview page."
+            text += " Whether this PC meets what its anti-cheat asks for isn't known right now: see the Overview page."
         elif gm.virtual_platform:
             text += " TGOS sees signs of a virtual machine here, which its anti-cheat may refuse." if gm.by_signs else " This is a virtual machine, which its anti-cheat may refuse."
     return text
@@ -761,11 +762,11 @@ def game_headline(gm) -> str:
 def all_games(items, v: SimpleView) -> list[tuple[Item, list[Item]]]:
     """Every game of TGOS's list, by what is known about it."""
     out = []
-    for kind in _games.ORDER:
-        those = [gm for gm in items if gm.advice_kind == kind]
+    for kind in _games.GROUPS:
+        those = [gm for gm in items if _games.group_of(gm.advice_kind, gm.advice_headline) == kind]
         if those:
             out.append((Item(KIND_LOOK[kind], f"{HEADLINES[kind]} ({len(those)})", KINDS[kind]),
-                        [Item("", gm.title + ("" if gm.advice_headline == _games.HEADLINE[kind] else f": {gm.advice_headline}"), game_text(gm, v)) for gm in sorted(those, key=lambda g: g.title.lower())]))
+                        [Item("", gm.title + ("" if gm.advice_headline == _games.GROUP_HEADLINE[kind] else f": {gm.advice_headline}"), game_text(gm, v)) for gm in sorted(those, key=lambda g: g.title.lower())]))
     return out
 
 

@@ -799,9 +799,12 @@ GAMES = REPO / "data/games/games.yaml"
 
 
 @pytest.mark.parametrize("name, age, sentence", [
-    ("met", 20, ""), ("General mode", 20, "Right now this PC doesn't meet it: see the Overview page."), ("Secure Boot is off", 4000, "At the last check, this PC didn't meet it: see the Overview page."),
-    ("no marker of TGOS", 20, "This PC isn't in Protected Gaming Mode"), ("the record doesn't match the security chip", 20, "Right now this PC doesn't meet it"),
-    ("one check gave no answer", 20, "Whether this PC meets it isn't known right now: see the Overview page."), ("a virtual machine", 20, "This is a virtual machine, which its anti-cheat may refuse.")])
+    ("met", 20, ""), ("General mode", 20, "Right now this PC doesn't meet what its anti-cheat asks for: see the Overview page."),
+    ("Secure Boot is off", 4000, "At the last check, this PC didn't meet what its anti-cheat asks for: see the Overview page."),
+    ("no marker of TGOS", 20, "This PC isn't in Protected Gaming Mode"),
+    ("the record doesn't match the security chip", 20, "Right now this PC doesn't meet what its anti-cheat asks for"),
+    ("one check gave no answer", 20, "Whether this PC meets what its anti-cheat asks for isn't known right now: see the Overview page."),
+    ("a virtual machine", 20, "This is a virtual machine, which its anti-cheat may refuse.")])
 def test_the_page_games(cases, name, age, sentence):
     m = model(cases[name], age=age, games=load_games(str(GAMES))[0], games_path="games.yaml")
     v = S.build(m)
@@ -812,13 +815,14 @@ def test_the_page_games(cases, name, age, sentence):
     for gm in m.games.items:
         head = next(h for h, those in found if any(x.title in (gm.title, f"{gm.title}: {gm.advice_headline}") for x in those))
         x = drawn.get(gm.title) or drawn[f"{gm.title}: {gm.advice_headline}"]
-        assert head.title.startswith(S.HEADLINES[gm.advice_kind]) and head.look == {"verified": "pass", "open": "unknown", "pending": "fail", "windows": "fail", "unknown": "unknown"}[gm.advice_kind]
+        group = G.group_of(gm.advice_kind, gm.advice_headline)
+        assert head.title.startswith(S.HEADLINES[group]) and head.look == {"verified": "pass", "open": "unknown", "offline": "unknown", "pending": "fail", "windows": "fail", "unknown": "unknown"}[group]
         needs = gm.advice_kind in ("verified", "open") and bool(gm.platform.required)
         asks += needs
         assert not sentence or (sentence in x.text) == needs, (gm.title, x.text)
         assert x.text.startswith(gm.advice.split(";")[0].split("opened")[0]), x.text                                 # the same words as in the other view
         assert (x.title == f"{gm.title}: {G.STEAMOS_ONLY}") == (gm.advice_headline == G.STEAMOS_ONLY), x.title
-        assert S.game_headline(gm) == (G.STEAMOS_ONLY if gm.advice_headline == G.STEAMOS_ONLY else S.HEADLINES[gm.advice_kind])
+        assert S.game_headline(gm) == (G.STEAMOS_ONLY if gm.advice_headline == G.STEAMOS_ONLY else S.HEADLINES[group])
         assert not re.search("ujust|`|tgos status|page Games|platform check", x.text), x.text
         assert name != "met" or "n't meet" not in x.text
     assert asks                                                                                                      # Fortnite, at the least
