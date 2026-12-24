@@ -15,8 +15,8 @@ The page is for version 0.1.10. If your PC has 0.1.8, read [Still on 0.1.8?](#st
 | Lines with `(ostree:1)` | The one before, in either mode. It appears after the first change, such as an update |
 | Lines with `(ostree:2)` | An older version. It is there only sometimes, for example after you installed an extra package |
 
-**A terminal** is a window where you type commands. It is the program Konsole: the dark icon with `>` in the bottom bar.
-Type a command and press Enter. To paste, use the window's **Paste** button (Ctrl+V does not work). When it asks for your
+**A terminal** is a window where you type commands. It is the program Konsole: open the start menu at the bottom left,
+type `konsole` and press Enter. Type a command and press Enter. To paste, use the window's **Paste** button (Ctrl+V does not work). When it asks for your
 password, nothing shows while you type.
 
 **The BIOS settings** are the PC's own settings, also called firmware setup. **If Windows is on this PC, get its BitLocker recovery key first,** usually at
@@ -43,6 +43,19 @@ The same in a terminal: `ujust tgos-updates back`, then restart.
 
 If there is no such button, the page says why. For example, another update is waiting for a restart: restart, then try again. Other
 reasons: [Updates](install-and-recovery.md#6-updates).
+
+## "The desktop looks different after an update"
+
+Version 0.9 brings TGOS's own look: one floating bar, a new start menu, and one panel for network, sound and power. Your files, programs,
+settings and pinned icons are the same. A bar that you arranged yourself stays the way you left it.
+
+To get the plain desktop back, or to return to the TGOS look:
+
+1. Open the start menu, type `global theme` and press Enter.
+2. Click **Breeze Dark** for the plain desktop, or **TGOS dark** or **TGOS light**.
+3. Tick **Desktop and window layout** and press **Apply**. This sets up the bar from scratch, so pin your icons again afterwards.
+
+If only the bar is gone, right-click the desktop and choose **Enter Edit Mode**. At the top, choose **Add Panel**, then **TGOS Bar**.
 
 ## "The PC does not reach the desktop after an update"
 

@@ -313,6 +313,10 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-405](#d-405) | Any program that a person started and that crashes gets one notice in plain words; what only looks like a crash gets none | accepted, for version 0.9, changes [D-257](#d-257) and [D-385](#d-385); UNIT, VIRTUAL | 2026-12-24 |
 | [D-406](#d-406) | When a launcher changes its log, systemd's own records of the game's unit take its place, and what can't be read is said to be unknown | accepted, for version 0.9; UNIT, VIRTUAL | 2026-12-24 |
 | [D-407](#d-407) | Once a week a workflow looks whether today's Steam and today's Epic launcher still write the lines that TGOS reads | accepted; one run against both launchers | 2026-12-24 |
+| [D-415](#d-415) | TGOS's own look is one folder that a version can leave out | accepted, for the developer builds of 0.9; VIRTUAL | 2026-12-24 |
+| [D-416](#d-416) | The start menu is a widget of our own in the place of KDE's | accepted, with [D-415](#d-415); VIRTUAL | 2026-12-24 |
+| [D-417](#d-417) | Small icons are Lucide's drawings; programs of other makers keep their logos | accepted, with [D-415](#d-415); VIRTUAL | 2026-12-24 |
+| [D-418](#d-418) | One status panel in the place of five signs in the tray, and a short message of our own for volume and brightness | accepted, with [D-415](#d-415); VIRTUAL | 2026-12-24 |
 | [D-420](#d-420) | What the system says about itself says TGOS; Bazzite is named where it is the credit and where a program goes by the name; the names in the start wait until after 0.9 | accepted, for version 0.9; VIRTUAL (the first login), the rest UNIT | 2026-12-24 |
 | [D-425](#d-425) | A developer build has the number of the version it leads up to and is called its pre-release; the development PC follows these builds and keeps the last tested version | accepted, changes how [D-028](#d-028)'s addresses are used on the development PC; UNIT, the way there and back VIRTUAL | 2026-12-24 |
 | [D-430](#d-430) | While a version that somebody picked in the boot menu runs, updates wait for the one that starts next, on seven days at most, and that one is never loaded once more | accepted, for version 0.9, adds to [D-305](#d-305); UNIT, VIRTUAL | 2026-12-24 |
@@ -9257,6 +9261,57 @@ does (2026-12-22)**
   4. *Switch on more of the kernel's own protections and call it a match.* All of them fall with the kernel. Those worth a trial are listed in the [survey](../evidence/kernel-layer/survey-2.md), each with what is known of its price.
 - **Consequences:** the gap stays open, and what a layer would need is known more exactly. One idea for the kernel itself came out of it: the switches of the security modules' hooks could be read-only after the start, as others are; the kernel leaves them changeable. It was not proposed to anyone.
 - **Evidence:** E-574 to E-578, [record](../evidence/kernel-layer/README.md), [second survey](../evidence/kernel-layer/survey-2.md).
+
+### D-415
+
+**TGOS's own look is one folder that a version can leave out (2026-12-24)**
+
+- **Status:** accepted, for the developer builds of 0.9. Whether 0.9 itself has it is decided when its tests end.
+- **Context:** the desktop came as Bazzite makes it: KDE's bar, Valve's colors, five kinds of icons. TGOS gets one look for the whole system: one floating bar, glass, one set of icons, light and dark. It has to work for accounts that exist already, and a version must be possible without it.
+- **Decision:**
+  1. Everything is in `packaging/look/`, with an `install.sh` that runs in the image build like the others. Nothing outside needs the folder. A build without it is a version without the look.
+  2. What KDE can be told by settings is told by settings: two global themes (`org.tgos.dark.desktop`, `org.tgos.light.desktop`), color schemes, a Plasma style, wallpapers, fonts and pointer in `/etc/xdg`. Code of our own only where no setting exists (D-416, D-418).
+  3. An account with KDE's own bar gets the floating bar once, before its desktop starts. A bar that somebody arranged stays as it is, and so does the desktop of an account that has chosen another global theme. The files as they were are kept beside the new ones.
+  4. The way back is KDE's: Settings, Global Theme, with "Desktop and window layout". [The help page](when-something-goes-wrong.md) names it. An account that starts in a version without the look gets that version's own by itself, and its picture back when it returns.
+  5. `check.py` stops the build when the base lacks a part that the look relies on, so that a later KDE cannot leave a hole in the bar unnoticed.
+- **Rejected:** (1) A Plasma update script for old accounts: a part that it takes out leaves the whole bar invisible until the next start (seen). (2) Fonts, pointer and window border in the look's own defaults: Plasma deletes a person's own choice for every key that stands there at each change between light and dark (seen).
+  (3) KDE's new style system Union, which is in the base: its makers call it unfinished.
+- **Consequences:** a new base can stop the build because of the look alone. Window frames are still KDE's, in our colors.
+- **Evidence:** E-830, E-831, [record](../evidence/the-look/README.md).
+
+### D-416
+
+**The start menu is a widget of our own in the place of KDE's (2026-12-24)**
+
+- **Status:** accepted, with D-415.
+- **Context:** the start menu shows the games that were played last, pinned programs, all programs and one search. KDE's menu has no place for games and cannot be given one by settings.
+- **Decision:** our widget has the name of KDE's, `org.kde.plasma.kickoff`, and KDE's compiled one is taken out of the image. Plasma then loads ours wherever a bar names it. It uses KDE's lists of programs, KDE's search and KDE's way to switch off; ours are the arrangement, the motion and the games.
+  The games come from files that Steam, Heroic and Lutris write themselves. No launcher is asked, none of their files is changed, nothing is sent.
+- **Rejected:** a widget with a name of our own. Every bar would have to be edited, and an account that goes back to an older version would have a bar without a start button.
+- **Consequences:** KDE's own settings for that menu are gone. A later KDE that changes the names our widget uses stops the build (`check.py`), but one that keeps the name and changes what it does is found only by the lab case.
+- **Evidence:** E-830, E-831, [record](../evidence/the-look/README.md).
+
+### D-417
+
+**Small icons are Lucide's drawings, programs of other makers keep their logos (2026-12-24)**
+
+- **Status:** accepted, with D-415.
+- **Decision:** the signs beside the clock, in menus, toolbars and settings are line drawings from [Lucide](https://lucide.dev) (ISC license; its notice is in the image), turned into outlines that take the color of the text. The system's own programs, folders and files are drawn here. Steam, Lutris and every other
+  maker's program keep their own logos. What Lucide has nothing for stays KDE's Breeze.
+- **Rejected:** (1) Icons that imitate those of macOS or Windows: they are not ours to copy. (2) Drawing all of them here: hundreds of small signs that one open set already draws in one hand. (3) Tiles around the logos of others: it changes their marks.
+- **Evidence:** `tests/test_look.py`, E-830, [record](../evidence/the-look/README.md).
+
+### D-418
+
+**One status panel in the place of five signs in the tray (2026-12-24)**
+
+- **Status:** accepted, with D-415.
+- **Context:** KDE shows network, sound, Bluetooth, battery and brightness as five signs with five windows, each built in another way.
+- **Decision:** one widget shows them as one button and one panel, on KDE's own modules for each of them. It has the name of KDE's sound widget and stands in its place; the other four are taken out of the image. A bar that somebody arranged gets it beside its tray. A tray that has it shows it as one sign, so
+  no bar is without the signs for network and sound. The short message for volume and brightness is ours too and stays away while the panel is open: KDE's is compiled into a QML module, and one line of that module's list decides that the file on the disk is taken.
+- **Rejected:** a new widget beside KDE's five: everything would be there twice, and old accounts would have to be edited to take the others out.
+- **Consequences:** what KDE's five windows offer and the panel does not is in the settings, one press away: profiles of sound devices, details of a network, the battery's history.
+- **Evidence:** E-830, E-831, [record](../evidence/the-look/README.md).
 
 ### D-425
 
