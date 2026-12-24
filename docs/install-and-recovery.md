@@ -728,8 +728,8 @@ when that one starts next.
 - **To stay with the older version,** run `ujust tgos-updates back` in it, or press the button on the page Updates. Updates go on at once then.
 - **Between a tested version and a developer build** `back` changes nothing, because the two follow different addresses. In the tested version run `ujust tgos-updates`, in the developer build `ujust tgos-updates dev`: the version that
   runs starts next, nothing is loaded, and updates go on. `ujust tgos-updates hold` keeps the version that runs too, but it stops all updates ([§6](#6-updates)).
-- **0.1.10 and earlier versions do not wait.** When you pick one of them, let the day's update run in the newer version first (the page Updates names its last run), and restart into the newer version before 4 a.m., when
-  the next one is due. If that day's update brought a new version, the restart runs that one, and the older version is gone from the menu ([how this was tried](../evidence/older-version-once/README.md)).
+- **0.1.10 and earlier versions do not wait.** When you pick one of them, let the day's update run in the newer version first: the page Updates names the next run, and when that is shortly after 4 a.m., today's is done.
+  Restart into the newer version before that. If that day's update brought a new version, the restart runs that one, and the older version is gone from the menu ([how this was tried](../evidence/older-version-once/README.md)).
 - **Load nothing by hand in the version that you picked** if you want the other one back. `sudo bootc upgrade` and `sudo rpm-ostree install NAME` take its place in every version, `ujust update` and the updater app do so in 0.1.10 and
   earlier ones, and `sudo rpm-ostree cleanup -p` removes it.
 
