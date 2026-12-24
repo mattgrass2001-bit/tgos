@@ -63,7 +63,12 @@
           ],
           "source": "https://bodhi.fedoraproject.org/updates/FEDORA-2026-42f7acc23b"
         }
-      ]
+      ],
+      "refusal": {
+        "from": "2027-01-22",
+        "release": "0.1.10",
+        "stable_since": "2026-12-23"
+      }
     },
     {
       "authenticode_sha256": "f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be",
@@ -127,7 +132,12 @@
           ],
           "source": "https://bodhi.fedoraproject.org/updates/FEDORA-2026-42f7acc23b"
         }
-      ]
+      ],
+      "refusal": {
+        "from": "2027-01-22",
+        "release": "0.1.10",
+        "stable_since": "2026-12-23"
+      }
     },
     {
       "authenticode_sha256": "c04b03e2b6e7b0f5deea29b3699625668ad6fdfac3b16b73a93bb066ea1ca30e",

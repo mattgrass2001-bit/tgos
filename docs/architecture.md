@@ -14,7 +14,7 @@ requirements** of modern anti-cheat — above all Epic's Easy Anti-Cheat (EAC) L
 security mechanisms, never by circumventing, patching, deceiving or disabling any anti-cheat, never by
 impersonating Windows, and never by fabricating attestation.
 
-This document describes TGOS as built in the code and lab. Much of its lab evidence is from 0.1.7; what 0.1.8 and 0.1.9 (the current
+This document describes TGOS as built in the code and lab. Much of its lab evidence is from 0.1.7; what 0.1.8, 0.1.9 and 0.1.10 (the current
 release, [status.md](status.md#versions)) added is marked where it applies. It
 distinguishes throughout:
 
@@ -715,9 +715,9 @@ does not stop the verdict.
 one start **[VERIFIED, physical]** (E-064, [record](../evidence/physical/first-start-2026-12-10.md)). All 14 counted checks pass
 there, in `tgos status` and in `tgos attest` with `hardware_trust` `physical`; the verifier ran on the same PC. The check that
 runs during the start said `not_met`, because PM-2 found the boot splash still running: a fault of 0.1.7, repaired in 0.1.8
-(shown in a VM, VIRTUAL, E-073, not yet on the real PC; [record](../evidence/fixes/real-pc/status/README.md)); the start of 2026-12-14 showed it again ([record](../evidence/physical/start-2026-12-14.txt)). The attacks of
+(shown in a VM, VIRTUAL, E-073, and on the development PC with 0.1.8, 0.1.9 and 0.1.10, PHYSICAL, E-280, E-492, E-497; [record](../evidence/fixes/real-pc/status/README.md)); the start of 2026-12-14 showed it again ([record](../evidence/physical/start-2026-12-14.txt)). The attacks of
 the security suite that need no restart were repeated there with the real TPM: 13 passed, 0 failed **[VERIFIED, physical]**
-(E-067, [record](../evidence/physical/security-2026-12-11.md)). Not shown yet: `met` at a second start, General mode, the
+(E-067, [record](../evidence/physical/security-2026-12-11.md)). `met` at a second start was shown with 0.1.9 (E-492). Not shown yet: General mode, the
 negative tests that need a restart or must run just before one (N-08a), and any other PC (AMD fTPM, a discrete TPM, an
 NVIDIA card). The protocol for those tests is [physical-validation.md](physical-validation.md).
 

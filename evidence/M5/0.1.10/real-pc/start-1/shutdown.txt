@@ -1,0 +1,6 @@
+2026-12-23T22:48:47+00:00 tgos greenboot[413599]: none
+2026-12-23T22:48:47+00:00 tgos greenboot[413592]:  INFO  greenboot::handler > System detected as rpm-ostree (status.booted.image is null or absent)
+2026-12-23T22:48:47+00:00 tgos greenboot[413592]:  WARN  greenboot::handler > Error parsing rpm-ostree status
+2026-12-23T22:48:47+00:00 tgos greenboot[413592]:  INFO  greenboot          > No staged deployment found; nothing to do.
+2026-12-23T22:48:48+00:00 tgos tgos-failed-updates[413820]: an update is loaded, but greenboot's trigger names none (greenboot could not ask rpm-ostree?): set here for 8576d46c4c0d2cfa9d9, as bootc names it (KI-186, D-162)
+2026-12-23T22:48:48+00:00 tgos tgos-failed-updates[413820]: the update 8576d46c4c0d2cfa9d9 is written into the boot menu now: greenboot counts its starts (boot_counter=4). A start that passes greenboot's check ends the count; if none of 4 starts does, GRUB starts the previous version (KI-10, D-112)

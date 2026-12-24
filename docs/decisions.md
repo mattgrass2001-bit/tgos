@@ -131,7 +131,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-108](#d-108) | The development verifier keeps at most 1 GiB of evidence and results and rotates its audit log: the oldest records go first | accepted; UNIT | 2026-12-15 |
 | [D-110](#d-110) | At the login, one desktop notice says that greenboot took an update back, or that GRUB started the previous version instead of it | accepted; "no button" amended by [D-156](#d-156) | 2026-12-15 |
 | [D-111](#d-111) | `ujust tgos-updates status` says in words what updates do on this PC, and changes nothing | accepted; UNIT | 2026-12-15 |
-| [D-112](#d-112) | TGOS starts greenboot's count of starts at the shutdown that writes an update into the boot menu, so that a first start that never reaches the health check is counted too | accepted; UNIT; VIRTUAL (E-204, one lab VM run); not on a PC | 2026-12-15 |
+| [D-112](#d-112) | TGOS starts greenboot's count of starts at the shutdown that writes an update into the boot menu, so that a first start that never reaches the health check is counted too | accepted; UNIT; VIRTUAL (E-204, one lab VM run); the count on one PC (E-492, E-497), a way back not | 2026-12-15 |
 | [D-113](#d-113) | Where greenboot is installed, only greenboot's health check says that a start went well: Fedora's two-minute boot-success timer does not run | accepted; UNIT; VIRTUAL (E-207); not on a PC | 2026-12-15 |
 | [D-114](#d-114) | The installer ISO gets Fedora's graphics firmware through bootc-image-builder's own definitions, copied byte for byte with three packages added (a fourth since E-272), and its build stops when the firmware is not in the ISO | accepted; UNIT; a lab build passed and an unattended install worked in a VM (VIRTUAL); a real PC **[UNTESTED]** | 2026-12-16 |
 | [D-115](#d-115) | Pin the deployment on protected boots with TGOS's own initramfs: fs-verity required and the composefs digest measured into PCR 11 between systemd's initrd barriers (option B of the feasibility note) | accepted; built (0.1.9) (E-258, UNIT), the lab VM run E-231 VIRTUAL; K-11 still not counted | 2026-12-15 |
@@ -155,7 +155,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-133](#d-133) | Check K-12, shown and not counted, names every kernel module that a protected boot read for loading that is not a file of a TGOS release (IMA's list against a reference list per kernel build, `data/reference/kernel-modules.json`); `ima_policy=critical_data` on the protected entry for `init_module()` | parts 1-3 built (E-374, E-375, UNIT; `warn` on the recorded 0.1.8 boot, VIRTUAL; no start with `ima_policy=critical_data` run) | 2026-12-22 |
 | [D-134](#d-134) | A release can withdraw one of its own kernel modules (`withdrawn_modules`: the SHA-256 of its file and contents, with a reason, written by `tools/kernelmodules.py withdraw`); K-12 then names it where a protected start read it, and a withdrawal in any list wins (`TGOS-REV-1`) | accepted; UNIT; one module withdrawn: `tls.ko` of 7.3.6 (D-220) | 2026-12-22 |
 | [D-135](#d-135) | TGOS counts the next starts of the running version at every shutdown with nothing loaded, so that GRUB starts the previous version after four starts that stop before greenboot's check (a Protected Gaming Mode start that cannot check its files) | accepted; UNIT; a VM run pending | 2026-12-16 |
-| [D-140](#d-140) | A release meets D-135's condition in two steps: K-10's pass and `met_on_virtual_tpm` on a counted protected start of the release build in the lab before the tag, and K-10's pass and `met` on the development PC before `stable` moves | accepted; both steps passed for 0.1.9 | 2026-12-22 |
+| [D-140](#d-140) | A release meets D-135's condition in two steps: K-10's pass and `met_on_virtual_tpm` on a counted protected start of the release build in the lab before the tag, and K-10's pass and `met` on the development PC before `stable` moves | accepted; both steps passed for 0.1.9 and for 0.1.10 | 2026-12-22 |
 | [D-145](#d-145) | On mains power TGOS keeps the PC's analog sound chip awake with a script that Bazzite's TuneD profiles include; no profile name of TGOS's own is saved in `/etc`, and HDMI chips are left out | accepted; UNIT, and the base's own TuneD on made-up chips | 2026-12-22 |
 | [D-146](#d-146) | A PlayStation controller's sound devices get a lower priority than every other one; they are not hidden or switched off | accepted; UNIT, and the base's own WirePlumber with made-up devices | 2026-12-22 |
 | [D-147](#d-147) | Mouse acceleration and push-to-talk outside the window stay as KDE sets them; the page says where the switches are, and there is no `ujust` tweak | accepted; the files read in the base | 2026-12-22 |
@@ -277,7 +277,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-326](#d-326) | What a player reads in the dashboard, its notices and `tgos why` is short and casual ("It's on"); the top of the simple view has at most four short sentences | accepted, for the version after 0.1.10 | 2026-12-23 |
 | [D-330](#d-330) | A start without TGOS's mark on the measured line is no longer `met`: nothing then says which kernel and initrd ran, so K-10 is unknown there, on every system | accepted, for the version after 0.1.10; amends D-009 and D-106; UNIT | 2026-12-23 |
 | [D-331](#d-331) | A PC's own report of its IOMMU and BPF LSM no longer makes a pass: the record that the initrd of 0.1.9 and later writes decides, and 0.1.6 to 0.1.8 are believed until 2027-01-21 | accepted, for the version after 0.1.10; amends D-219 and D-121; UNIT | 2026-12-23 |
-| [D-332](#d-332) | A listed GRUB with published flaws can be refused from a day on, at the earliest 30 days after a stable version that brings a repaired one; no day is set yet | accepted, for the version after 0.1.10; amends D-183; UNIT | 2026-12-23 |
+| [D-332](#d-332) | A listed GRUB with published flaws can be refused from a day on, at the earliest 30 days after a stable version that brings a repaired one; the day is 2027-01-22 | accepted, for the version after 0.1.10; amends D-183; UNIT | 2026-12-23 |
 | [D-333](#d-333) | IO-1 asks for `amd_iommu=force_isolation`, which keeps cards in AMD PCs from sending ready-made addresses past the IOMMU; `pci=noats` stays off the line, because some Intel graphics need what it switches off | accepted, for the version after 0.1.10; UNIT, VIRTUAL | 2026-12-23 |
 | [D-335](#d-335) | TGOS's initrd counts the system's local settings that differ from the ones the version came with, and measures the numbers into PCR 11, without a name or a content; check K-14 shows them, not counted (`TGOS-MB-5`) | accepted for the version after 0.1.10; UNIT, and VIRTUAL for whole starts (E-652) | 2026-12-23 |
 | [D-350](#d-350) | A proof can be tied to one player's TLS connection, account and question, in a field and under a label of its own; one TPM carries one account at a time. A clean PC whose administrator helps during the whole match stays possible, and we say so | accepted, for the version after 0.1.10; UNIT, no game uses it | 2026-12-23 |
@@ -3023,7 +3023,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 
 **TGOS starts greenboot's count of starts at the shutdown that writes an update into the boot menu, so that a first start that never reaches the health check is counted too**
 
-- **Status:** accepted; UNIT; VIRTUAL (E-204, one lab VM run); not on a PC. It amends [D-029](#d-029)'s consequence "a hang does not trigger the way back" and adds
+- **Status:** accepted; UNIT; VIRTUAL (E-204, one lab VM run); PHYSICAL for the count alone (E-492, E-497), a way back was not seen on a PC. It amends [D-029](#d-029)'s consequence "a hang does not trigger the way back" and adds
   no health check of TGOS's own: the check is still greenboot's. *Later, 2026-12-16:* [D-135](#d-135) starts the same count at every
   shutdown with nothing loaded, for the running version's next starts (KI-151).
 - **Decided:** 2026-12-15 ([E-224](../DEVELOPMENT.md)).
@@ -4424,7 +4424,7 @@ Open decisions that only the maintainer can take are not recorded here until the
     `[ -n 4 -a 0 = 0 ]`), all before the kernel load. K-10 and MB-2 do not count them (the security audit read `_pcr8_grammar`). That a
     counted protected start still gives K-10's PASS and the verdict `met` had to be shown before a release carried this change,
     because from then on every protected start is a counted one. A VM can only give `met_on_virtual_tpm`; how a release meets
-    this is [D-140](#d-140). Shown for 0.1.9 on the development PC (E-492, PHYSICAL, one start).
+    this is [D-140](#d-140). Shown for 0.1.9 (E-492) and 0.1.10 (E-497) on the development PC (PHYSICAL, one start each).
   - greenboot's way back after four failed health checks now also works for a version that is not a new update, because its trigger is
     set. Before, greenboot stopped at "Boot counter exhausted but no rollback trigger set - manual intervention required" and stayed on
     the failing version. Such a version is told and not listed (above).
@@ -4864,8 +4864,8 @@ Open decisions that only the maintainer can take are not recorded here until the
   - The PC is checked with its own state, for example its added packages. On such a PC `bootc switch` drops the added packages (E-203, VIRTUAL; corrected on 2026-12-22, this record said
     that it refuses, but that is `bootc upgrade`, KI-08), and the daily update still follows `stable`, which gives the older version until step 6. There the switch is
     `sudo rpm-ostree rebase ostree-image-signed:docker://ghcr.io/OWNER/tgos:VERSION`, and after step 6 the same command with
-    `stable` puts the PC back on the published address, which then names the same image (**[UNTESTED]**; 0.1.8 was staged with
-    `rpm-ostree upgrade` after `stable` had moved, E-148).
+    `stable` puts the PC back on the published address, which then names the same image (PHYSICAL on 2026-12-23 with 0.1.10,
+    [output](../evidence/M5/0.1.10/real-pc/back-to-stable.txt): the same image, packages and parameters were loaded; the restart into it is not seen yet).
   - Until step 2 had passed once, D-135's `met` was **[UNTESTED]** on a PC. It passed on 2026-12-22 (E-492).
 - **Evidence:** step 1: E-286 ([judged results](../evidence/M5/0.1.9/judged-stages.txt)). Step 2: E-492 ([record](../evidence/M5/0.1.9/real-pc/README.md)). The PC was
   loaded with the `rpm-ostree rebase` above; it does not bring a new version's kernel parameters (KI-08), so 0.1.9's two new ones
@@ -5202,7 +5202,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 
 - **Status:** accepted. UNIT (`tests/test_unfinalized_trigger.py`, E-325). VIRTUAL: in a lab VM with one layered package an
   update that failed its check was taken back by greenboot after four starts, and without the fix it was not
-  ([records](../evidence/fixes/real-systemd/vm-ki186/README.md)). Not at an update of a PC.
+  ([records](../evidence/fixes/real-systemd/vm-ki186/README.md)). PHYSICAL for the trigger and the count, at the development PC's update to 0.1.10 (E-497); a version that is taken back was not seen on a PC.
 - **Context:** greenboot's shutdown step names the loaded update in GRUB's environment, and only then takes back a version that
   fails. On a PC with layered packages it asks rpm-ostree, whose service has ended itself by then and cannot be started during a
   shutdown. It then reports no update and ends well (KI-186, seen on the real PC). TGOS's count of an update's first starts
@@ -5731,7 +5731,7 @@ patched packages (2026-12-22).**
   - Every current TGOS PC, and every Fedora 45 PC on 2.12-81 or 2.12-83, shows SB-5 as a warning until it starts a
     version whose GRUB is 2.12-84 and the EFI partition holds that GRUB. The verdict does not change.
   - Counting SB-5, or withdrawing a build from K-1, needs a new decision. The earliest is when a released TGOS version
-    with GRUB 2.12-84 has been the stable version for 30 days. *Later:* [D-332](#d-332) is that decision; it sets no day yet.
+    with GRUB 2.12-84 has been the stable version for 30 days. *Later:* [D-332](#d-332) is that decision; the day is 2027-01-22.
   - The shim list has no such field yet.
   - Somebody must add the field when Fedora publishes the next GRUB fix; nothing does it by itself.
 - **Evidence:** E-381, [record](../evidence/boot-loaders/e381/README.md), `tests/test_grub_fixes.py`; review RG81-1 to
@@ -5965,7 +5965,7 @@ patched packages (2026-12-22).**
 
 **With a full disk the journal of a start stays in memory (2026-12-22)**
 
-- **Status:** accepted. VIRTUAL (E-426); the parts with the image's own systemd on a btrfs, UNIT. On `dev`, unreleased.
+- **Status:** accepted. VIRTUAL (E-426); the parts with the image's own systemd on a btrfs, UNIT. Since 0.1.10.
 - **Decided:** 2026-12-22, from edge case 5.8 ([release-criteria-0.9.md](release-criteria-0.9.md)).
 - **Context:** at each start `systemd-journal-flush.service` lets the journal service move its files from memory to `/var/log/journal`. The service writes the new file
   through a memory mapping, and it does nothing else until the move is done. On a btrfs without a free block the kernel looks for room at each page's first
@@ -7650,7 +7650,7 @@ does (2026-12-22)**
 
 **The build has bootupd write its record again when the base's record does not name the base's own boot loader (2026-12-22)**
 
-- **Status:** accepted, for the version after 0.1.9 (E-500). UNIT with the base's own programs; VIRTUAL from 0.1.8 to a build with this change, with both of Microsoft's certificates and with only the 2011 ones; **[UNTESTED]** on a PC. It makes one exception to [INV-17](security-invariants.md#inv-17).
+- **Status:** accepted, for the version after 0.1.9 (E-500). UNIT with the base's own programs; VIRTUAL from 0.1.8 to a build with this change, with both of Microsoft's certificates and with only the 2011 ones; PHYSICAL for the first half: the development PC took GRUB 2.12-84 at its first start of 0.1.10 (E-497), and a start from it was not seen on a PC yet. It makes one exception to [INV-17](security-invariants.md#inv-17).
 - **Context:** Bazzite 45.20261221 carries GRUB 2.12-84 with 16 security fixes, and that is one of the two reasons for 0.1.10. But `/usr/lib/bootupd/updates/EFI.json` in the same image names 2.12-83:
   Fedora's image build writes the file, and Universal Blue's image between Fedora's and Bazzite's then installs `grub2-tools-extra`, which brought the newer GRUB along (inferred from the rpm database, where all of them have one transaction; [draft of a report](upstream/universal-blue-bootupd-record.md)). bootupd 0.3.2 compares only this record with its note about the PC (`can_upgrade_to`
   in its source), never the files. So every PC would hear "At latest version" and keep the old GRUB ([KI-275](known-issues.md)). A test of the image, which has the new GRUB, does not show it.
@@ -8661,7 +8661,7 @@ does (2026-12-22)**
 
 **A GRUB with published flaws can be refused from a day on; the day is set after a repaired one is stable (2026-12-23)**
 
-- **Status:** accepted and built (E-642, UNIT), for the version after 0.1.10. **No day is set:** no stable version brings a repaired GRUB yet. It amends [D-183](#d-183).
+- **Status:** accepted and built (E-642, UNIT), for the version after 0.1.10. **The day is 2027-01-22**, set later on 2026-12-23, when 0.1.10 with GRUB 2.12-84 became the stable version. It amends [D-183](#d-183).
 - **Context:** GRUB 2.12-81 and 2.12-83 lack 16 published fixes, two of them for flaws that run code under Secure Boot (D-183). Such code can write PCR 8 and PCR 9 as a good start would. K-1 accepts these builds, and SB-5 only
   shows it. D-183 left the refusal to a later decision, 30 days after a stable version with GRUB 2.12-84 at the earliest. 0.1.10 is to be that version.
 - **Decision:**

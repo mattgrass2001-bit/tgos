@@ -135,7 +135,8 @@ def test_before_the_day_an_older_release_passes_and_is_told():
 def test_from_the_day_on_it_does_not(day, words):
     """An initrd that measures nothing leaves PCR 11 to whoever gets root: words that say the right thing are no record of it."""
     c, v = judge(words, OLD, today=DAY(day))
-    assert (v["state"], v["failing"], v["unverified"]) == ("not_met", [], ["K-5", "IO-1"])
+    old_grub = ["K-1"] if DAY(day) >= DAY("2027-01-22") else []      # the vector's GRUB is an old one, with a day of its own (D-332)
+    assert (v["state"], v["failing"], v["unverified"]) == ("not_met", old_grub, ["K-5", "IO-1"])
     assert all("since 2027-01-21 that is no longer accepted" in c[n].detail for n in OWN_WORD)
 
 

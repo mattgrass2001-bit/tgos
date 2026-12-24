@@ -1,0 +1,92 @@
+#36 EV_IPL: grub_cmd: [ -e (md/md-boot) ]
+#37 EV_IPL: grub_cmd: [ -f (hd1,gpt1)/EFI/fedora/bootuuid.cfg ]
+#38 EV_IPL: grub_cmd: source (hd1,gpt1)/EFI/fedora/bootuuid.cfg
+#40 EV_IPL: grub_cmd: set BOOT_UUID=<UUID>
+#41 EV_IPL: grub_cmd: [ -n <UUID> ]
+#42 EV_IPL: grub_cmd: search --fs-uuid <UUID> --set prefix --no-floppy
+#43 EV_IPL: grub_cmd: [ -d (hd1,gpt5)/grub2 ]
+#44 EV_IPL: grub_cmd: set prefix=(hd1,gpt5)/grub2
+#45 EV_IPL: grub_cmd: configfile (hd1,gpt5)/grub2/grub.cfg
+#47 EV_IPL: grub_cmd: [ -d (md/md-boot)/grub2 ]
+#48 EV_IPL: grub_cmd: [ -f (hd1,gpt5)/grub2/bootuuid.cfg ]
+#49 EV_IPL: grub_cmd: source (hd1,gpt5)/grub2/bootuuid.cfg
+#51 EV_IPL: grub_cmd: set BOOT_UUID=<UUID>
+#52 EV_IPL: grub_cmd: [ -n <UUID> ]
+#53 EV_IPL: grub_cmd: search --fs-uuid <UUID> --set boot --no-floppy
+#54 EV_IPL: grub_cmd: set root=hd1,gpt5
+#55 EV_IPL: grub_cmd: [ -f (hd1,gpt5)/grub2/grubenv ]
+#56 EV_IPL: grub_cmd: load_env -f (hd1,gpt5)/grub2/grubenv
+#58 EV_IPL: grub_cmd: [ -f (hd1,gpt5)/grub2/console.cfg ]
+#59 EV_IPL: grub_cmd: menuentry_id_option=--id
+#60 EV_IPL: grub_cmd: set timeout_style=menu
+#61 EV_IPL: grub_cmd: set timeout=1
+#62 EV_IPL: grub_cmd: [ -f (hd1,gpt5)/grub2/user.cfg ]
+#63 EV_IPL: grub_cmd: insmod increment
+#64 EV_IPL: grub_cmd: [ -n 4 -a 0 = 0 ]
+#65 EV_IPL: grub_cmd: [ 4 = 0 -o 4 = -1 ]
+#66 EV_IPL: grub_cmd: decrement boot_counter
+#67 EV_IPL: grub_cmd: save_env boot_counter
+#68 EV_IPL: grub_cmd: set boot_success=0
+#69 EV_IPL: grub_cmd: save_env boot_success### END 08_greenboot.cfg
+#70 EV_IPL: grub_cmd: blscfg
+#73 EV_IPL: grub_cmd: [  ]
+#74 EV_IPL: grub_cmd: [ efi = efi ]
+#75 EV_IPL: grub_cmd: menuentry UEFI Firmware Settings --id uefi-firmware {
+                fwsetup
+        }
+#76 EV_IPL: grub_cmd: [ -f (hd1,gpt5)/grub2/custom.cfg ]
+#77 EV_IPL: grub_cmd: source (hd1,gpt5)/grub2/custom.cfg
+#79 EV_IPL: grub_cmd: [ -n  ]
+#80 EV_IPL: grub_cmd: [ menu = menu -a 1 = 1 ]
+#81 EV_IPL: grub_cmd: set timeout=5
+#82 EV_IPL: grub_cmd: [ -f (hd1,gpt5)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 ]
+#83 EV_IPL: grub_cmd: menuentry TGOS (Bazzite-based) (ostree:0) - General (developer) mode --id tgos-general-0 --unrestricted {
+	insmod all_video
+	set gfxpayload=keep
+	insmod gzio
+	linux ($root)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 ostree=/ostree/boot.0/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 rhgb quiet root=UUID=<UUID> vconsole.keymap=us rootflags=subvol=root rw bluetooth.disable_ertm=1 amdgpu.ppfeaturemask=0xFFF7FFFF tgos.mode=general
+	initrd ($root)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/initramfs-7.3.9-ogc1.1.fc45.x86_64.img
+}
+#84 EV_IPL: grub_cmd: [ -f (hd1,gpt5)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 ]
+#85 EV_IPL: grub_cmd: menuentry TGOS (Bazzite-based) (ostree:1) - General (developer) mode --id tgos-general-1 --unrestricted {
+	insmod all_video
+	set gfxpayload=keep
+	insmod gzio
+	linux ($root)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 rhgb quiet root=UUID=<UUID> vconsole.keymap=us rootflags=subvol=root rw bluetooth.disable_ertm=1 amdgpu.ppfeaturemask=0xFFF7FFFF tgos.mode=general
+	initrd ($root)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/initramfs-7.3.6-ogc4.1.fc45.x86_64.img
+}
+#86 EV_IPL: grub_cmd: [ y = y -a -f (hd1,gpt1)/EFI/fedora/mmx64.efi -a -f (hd1,gpt1)/EFI/fedora/../../TGOS-KERNEL-KEY.cer ]
+#87 EV_IPL: grub_cmd: menuentry TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel --id tgos-enroll-key {
+	echo '"bad shim signature": this PC most likely does not trust the key of the TGOS'
+	echo 'kernel yet. You can add it now, without a password. Take a photo of the steps:'
+	echo '  1. Blue screen: press any key within 10 seconds'
+	echo '  2. Enroll key from disk'
+	echo '  3. The disk with TGOS-KERNEL-KEY.cer (not in this one? Esc, then 2 again)'
+	echo '  4. TGOS-KERNEL-KEY.cer, then View key 0. Go on only if it shows [Subject]'
+	echo '     CN=ublue kernel and [Fingerprint] 2b e9 91 e3 b1 b5 40 70 f4 3d'
+	echo '                                       80 bb 13 eb c6 57 e5 a3 78 0d'
+	echo '     Not so? Continue, then No (Esc would say yes), then Continue boot.'
+	echo '  5. Continue, then Yes, then Reboot'
+	echo 'Another error, or the same one again after these steps? Restart the PC and'
+	echo 'choose another entry in the boot menu.'
+	echo
+	echo 'Press Esc once to open the blue screen.'
+	until sleep --interruptible 1; do echo -n; done
+	if ! sleep --interruptible 3600; then
+		echo 'Opening the blue screen ...'
+		until sleep --interruptible 1; do echo -n '.'; done
+		if chainloader "${fw_path}${cmdpath}/mmx64.efi"; then
+			if boot; then reboot; fi
+		fi
+	fi
+}
+#88 EV_IPL: grub_cmd: [ -z 1 ]
+#89 EV_IPL: grub_cmd: [ 1 = 1 ]
+#90 EV_IPL: grub_cmd: set fallback=1 tgos-enroll-key
+#91 EV_IPL: grub_cmd: load_video
+#92 EV_IPL: grub_cmd: insmod all_video
+#93 EV_IPL: grub_cmd: set gfxpayload=keep
+#94 EV_IPL: grub_cmd: insmod gzio
+#95 EV_IPL: grub_cmd: linux (hd1,gpt5)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 ostree=/ostree/boot.0/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected rhgb quiet root=UUID=<UUID> vconsole.keymap=us rootflags=subvol=root rw bluetooth.disable_ertm=1 amdgpu.ppfeaturemask=0xFFF7FFFF systemd.import_credentials=no ima_policy=critical_data
+#99 EV_IPL: kernel_cmdline: (hd1,gpt5)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 ostree=/ostree/boot.0/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected rhgb quiet root=UUID=<UUID> vconsole.keymap=us rootflags=subvol=root rw bluetooth.disable_ertm=1 amdgpu.ppfeaturemask=0xFFF7FFFF systemd.import_credentials=no ima_policy=critical_data
+#100 EV_IPL: grub_cmd: initrd (hd1,gpt5)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/initramfs-7.3.9-ogc1.1.fc45.x86_64.img

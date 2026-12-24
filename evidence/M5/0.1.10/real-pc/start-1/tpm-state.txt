@@ -1,0 +1,2 @@
+TPM persistent handles, NV indices and permanent/startup flags: the same before and after
+lockout counter before: 0x0, after: 0x0; inLockout after: 0

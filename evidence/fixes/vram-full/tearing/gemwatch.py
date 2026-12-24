@@ -33,7 +33,7 @@ PID's sections counted from 0 in the order of the list, because every open file 
     t,smaller,BYTES,PLACEMENT,PINNED,count=N         the buffers below --min-bytes in one placement together: their bytes, how many of them are pinned, how many they are
     t,sample,BYTES,all,PINNED,count=N+sections=S+read_ms=M      every sample has one: all buffers of PID, and how long the reading took
 
-Lines that begin with "#" are remarks; the last one is "# end: ...". It ends when the stop file exists, after --seconds, or at SIGTERM, SIGINT or SIGHUP. The output
+Lines that begin with "#" are remarks; the last one is "# end: ...". It ends when the stop file exists (not before its first sample), after --seconds, or at SIGTERM, SIGINT or SIGHUP. The output
 holds sizes and places of one program's buffers and no name of any program.
 
 Exit codes: 0 ended as asked. 2 wrong call. 3 no list has a section for PID (nothing was sampled).
@@ -165,7 +165,7 @@ def watch(a: argparse.Namespace) -> int:
             if asked:
                 reason = f"signal {asked[0]}"
                 break
-            if os.path.exists(a.stop_file):
+            if samples and os.path.exists(a.stop_file):                       # not before the first sample: on a busy PC the stop file can be there before this program has started
                 reason = "the stop file is there"
                 break
             if now - began >= a.seconds:
