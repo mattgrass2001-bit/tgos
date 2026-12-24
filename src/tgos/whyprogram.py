@@ -541,12 +541,15 @@ def report(all_: list[Crashed], a: Around, boot_id: str = "", leaving: bool = Fa
 # --- on a PC --------------------------------------------------------------------------------------------------------------------------------------------
 
 def of_a_game(r: Record, sessions: list[gamelogs.Session]) -> gamelogs.Session | None:
-    """The start of a game that this crash belongs to: the game's own report tells it. A process that a game left behind can crash hours after its end."""
+    """The start of a game that this crash belongs to: the game's own report tells it. A process that a game left behind can crash hours after its end.
+    A start without an end from before the PC started is over, and its process numbers belong to other programs now."""
+    began = gamelogs.pc_started() or 0.0
+
     def its(s: gamelogs.Session) -> bool:
         if not gamelogs.belongs(s, r) or r.at < s.start - gamelogs.BEFORE:
             return False
         named = gamelogs.named_like(s, r.comm) or r.unit.startswith("app-steam-app")
-        return s.end is None or r.at <= s.end + (LEFT_BEHIND if named else 60)
+        return not s.start < began <= r.at if s.end is None else r.at <= s.end + (LEFT_BEHIND if named else 60)
     return max((s for s in sessions if its(s)), key=lambda s: s.start, default=None)
 
 
@@ -774,7 +777,12 @@ class Programs:
                 self.named.add(x.app)
             return
         seen = self.began.pop(x.unit)[0] if x.unit in self.began else self.over[x.app][1] if x.app in self.over else 0.0
-        if not any(u.startswith(f"app-steam-app{x.app}-") for u in self.began):
+        others = [u for u in self.began if u.startswith(f"app-steam-app{x.app}-")]
+        if others and self.gone(f"app-steam-app{x.app}-*.scope"):            # tries before it that failed at once: systemd wrote no line about their end
+            for u in others:
+                del self.began[u]
+            others = []
+        if not others:
             self.over[x.app] = now, seen, x.at
 
     def names_known(self, running: list[str]) -> bool | None:

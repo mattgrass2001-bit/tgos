@@ -48,7 +48,7 @@ STEAMS_OWN = re.compile(r"(?<![^\s\"'/])(?:reaper|steam-launch-wrapper)(?=[\s\"'
 OPENS = re.compile(r"(?i)\b(?:lutris|heroic|bottles|faugus|battle\.net|minigalaxy|gamehub|itch)")     # launchers that a shortcut in Steam can only wake: then it is over at once, and nothing is wrong
 STEAM_GONE = re.compile(STAMP + r"AppID (\d{1,20}) no longer tracking PID (\d{1,10})\b(?:, exit code (-?\d{1,10})\s*$)?")          # without a number that is one and nothing more, the code is not known
 STEAM_OUTSIDE = re.compile(STAMP + r"AppID (\d{1,20}) PID (\d{1,10}) was launched outside Steam\b")
-STEAM_END = re.compile(STAMP + r"Remove (\d{1,20}) from running list")
+STEAM_END = re.compile(STAMP + r"Remove (-?\d{1,20}) from running list")
 ISO = r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.\d+)?(?:Z|\+00:00) "
 EPIC_CHECKED = re.compile(ISO + r".{0,400}?\bEAC readiness")
 EPIC_READY = re.compile(ISO + r".{0,200}? EAC readiness checked: (\d{1,3}) failing \(\[([A-Za-z0-9_, ]{0,600})\]\)")
@@ -157,6 +157,13 @@ ONE_LAUNCH = 5                      # seconds within which a second command belo
 SETUP = "iscriptevaluator.exe"      # Steam's install step, started as a Proton program under the game's app (reports of others, not seen here)
 
 
+def steams_number(text: str) -> str:
+    """The number of a game as the name of its unit has it. A program that the player added to Steam has one of 64 bits in the lines about its processes, of which that is the upper half, and one with a sign in the
+    line about its end."""
+    n = int(text)
+    return str(n >> 32 if n >= 1 << 32 else n + (1 << 32) if n < 0 else n)
+
+
 def command_in(m: re.Match) -> str:
     """The launch command in a line of STEAM_ADD, "" if there is none: then it's about a further process."""
     return m[4] if m[4] and A_COMMAND.match(m[4]) else ""
@@ -185,7 +192,7 @@ class SteamLog:
         line = line[:MAX_LINE].rstrip("\r\n")
         m = STEAM_ADD.match(line)
         if m:
-            at, app, pid, command = local_seconds(m[1]), m[2], int(m[3]), command_in(m)
+            at, app, pid, command = local_seconds(m[1]), steams_number(m[2]), int(m[3]), command_in(m)
             if at is None:
                 return None
             s = self.running.get(app)
@@ -201,15 +208,15 @@ class SteamLog:
             return None
         m = STEAM_OUTSIDE.match(line)
         if m:
-            s = self.running.get(m[2])
+            s = self.running.get(steams_number(m[2]))
             if s is not None:
                 s.guest = s.guest or len(self.running) > 1
             elif len(self.outside) < MAX_PIDS:
-                self.outside.add(m[2])
+                self.outside.add(steams_number(m[2]))
             return None
         m = STEAM_GONE.match(line)
         if m:
-            s = self.running.get(m[2])
+            s = self.running.get(steams_number(m[2]))
             if s is not None and (int(m[3]) in s.pids or len(s.pids) >= MAX_PIDS):      # not a late line about the start before this one
                 s.end = local_seconds(m[1])
                 pid, code = int(m[3]), int(m[4]) if m[4] else None
@@ -218,7 +225,7 @@ class SteamLog:
             return None
         m = STEAM_END.match(line)
         if m:
-            s = self.running.pop(m[2], None)
+            s = self.running.pop(steams_number(m[2]), None)
             at = local_seconds(m[1])
             if s is None or at is None:
                 return None
@@ -649,6 +656,7 @@ EPIC_ITSELF = re.compile(r"(?i)epic.?games.?laun|webkit")     # the launcher's o
 STEAM_ITSELF = re.compile(r"(?i)steam|bwrap|xdg-dbus-proxy|pressure-vessel|pv-|srt-")            # the same for Steam in a Flatpak, with the sandbox's programs
 FLATPAK = re.compile(r"/\.var/app/([A-Za-z0-9_.-]{1,200})/")                                # the app whose data folder a log lies in
 DRAWS = {"kwin_wayland": "KWin", "Xwayland": "Xwayland"}                                   # the desktop's own programs that every window, or that of Steam and most games, goes through
+TOOK_IT_ALONG = 10                  # seconds between the crash of a game and that of the program around it: the first one brought the other down
 AT_THE_END = 2 * 60                 # seconds: a crash that was recorded within this time before a game's end may be its end
 
 
@@ -916,10 +924,11 @@ def starts_in_steams_log(home: Path) -> list[tuple[str, float, float]]:
             at = local_seconds(m[1]) if m else None
             if at is None:
                 continue
+            app = steams_number(m[2])
             if m.re is STEAM_ADD:
-                began[m[2]] = at if command_in(m) else began.get(m[2], at)
-            elif m[2] in began:                           # an end alone doesn't count: then the line about the start has changed, and nobody could tell of this one
-                out.append((m[2], began.pop(m[2]), at))
+                began[app] = at if command_in(m) else began.get(app, at)
+            elif app in began:                            # an end alone doesn't count: then the line about the start has changed, and nobody could tell of this one
+                out.append((app, began.pop(app), at))
     return out
 
 
@@ -986,8 +995,11 @@ def crash_of(s: Session, run=run_bounded) -> Crash:
     for r in found[0]:
         if r.at and r.at < s.start - BEFORE:
             continue                                      # of the start before this one
-        if not out.desktop and r.comm in DRAWS and s.end is not None and s.end - WITH_THE_DESKTOP <= r.at <= s.end + BEFORE:
+        if out.desktop != DRAWS["kwin_wayland"] and (not out.desktop or r.comm == "kwin_wayland") and r.comm in DRAWS and s.end is not None and s.end - WITH_THE_DESKTOP <= r.at <= s.end + BEFORE:
             out.desktop, out.desktop_at = DRAWS[r.comm], r.at
+        x = out.record
+        if x and 0 <= x.at - r.at <= TOOK_IT_ALONG and bool(AROUND_IT.match(x.comm)) != bool(AROUND_IT.match(r.comm)) and belongs(s, r) and not BESIDE.match(r.comm) and not r.was_ended:
+            out.signal, out.at, out.record = r.signal, r.at, r
         if out.signal or not belongs(s, r) or BESIDE.match(r.comm):
             continue
         at_the_end = not r.at or s.end is None or r.at >= s.end - min(AT_THE_END, max(30.0, s.lasted / 2))      # of a short start, only its second half

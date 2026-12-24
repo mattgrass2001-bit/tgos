@@ -28,7 +28,7 @@ T0 = 1797397424                                    # 2026-12-16
 GAME = '"/x/.local/share/Steam/ubuntu12_32/reaper SteamLaunch AppId=%s -- /x/common/Proton 11.0/proton waitforexitandrun /x/common/Game/game.exe"'
 SECRET = "SECRETTOKEN"
 ALL = list(W.PLAIN)
-BLIND, LONG_AGO = L.blind_spot, W._long_ago            # the fixture puts stand-ins there
+BLIND, LONG_AGO, STARTED_BEFORE = L.blind_spot, W._long_ago, W._started_before            # the fixture puts stand-ins there
 
 
 def stamp(t: float) -> str:
@@ -3253,6 +3253,51 @@ def test_what_a_crash_record_at_the_end_of_a_game_means(pc, lasted, code, row, c
     assert "gamescope" not in says or "launch options" in text and "check the game's files" not in text
 
 
+@pytest.mark.parametrize("gone,end,at,cause", [(45, 48, 45.3, "stopped"), (45, 57, 45.3, "stopped"), (2400, 2404, 2400.3, "stopped"), (45, 51, 25, "crash"), (45, 51, 42, "crash")])
+def test_a_game_that_crashed_when_it_was_stopped_and_whose_memory_took_a_while_to_save(pc, gone, end, at, cause):
+    """Steam's Stop button: the program that Steam launched is gone at once, the one that crashed on the way out only when its memory is saved."""
+    pc.game("5", "Zed")
+    lines = steam_lines("5", T0, end, 143)
+    pc.log.write_text("\n".join([*lines[:2], lines[3].replace(stamp(T0 + end), stamp(T0 + gone)), lines[2], lines[4]]) + "\n")
+    assert explained(pc, recorded(crash(T0 + at)))[1].cause == cause
+
+
+@pytest.mark.parametrize("rows,title", [                                          # the newest record comes first
+    ([("zed", 6, 99.4), ("gamescope-wl", 11, 99.0)], '"Zed" closed after 100 seconds: "gamescope-wl" crashed'), ([("gamescope-wl", 11, 99.4), ("zed", 11, 99.0)], '"Zed" crashed after 100 seconds'),
+    ([("zed", 11, 99.0), ("gamescope-wl", 11, 99.4)], '"Zed" crashed after 100 seconds'), ([("zed", 11, 99.4), ("gamescope-wl", 11, 60.0)], '"Zed" crashed after 100 seconds')])
+def test_of_a_game_and_the_program_around_it_the_first_crash_counts(pc, rows, title):
+    pc.game("5", "Zed")
+    pc.ran("5", lasted=100, code=134)
+    assert explained(pc, recorded(*(crash(T0 + at, comm=comm, sig=sig, pid=9) for comm, sig, at in rows)))[1].title == title
+
+
+@pytest.mark.parametrize("names,what", [(("Xwayland", "kwin_wayland"), "the desktop crashed"), (("kwin_wayland", "Xwayland"), "the desktop crashed"), (("Xwayland",), "a part of the desktop crashed")])
+def test_what_draws_all_windows_counts_before_the_part_for_steam(pc, names, what):
+    pc.game("5", "Zed")
+    pc.ran("5", lasted=100)
+    rows = [{**crash(T0 + 100 - n / 2, comm=comm, pid=9), "COREDUMP_USER_UNIT": "plasma-kwin_wayland.service"} for n, comm in enumerate(names)]
+    assert explained(pc, recorded(*rows))[1].title.endswith(f"seconds: {what}")
+
+
+@pytest.mark.parametrize("comm,named", [("reaper", True), ("zed.exe", True), ("gamescope-wl", True), ("GameThread", False)])
+def test_the_details_name_the_program_that_crashed(pc, comm, named):
+    """It can be another one in the game's unit, a script of the player's for example."""
+    pc.game("5", "Zed")
+    pc.ran("5", lasted=90)
+    text = explained(pc, recorded(crash(T0 + 90, comm=comm, pid=9)))[2]
+    assert (f'The system recorded the crash of "{comm}" (signal 11' in text) == named and "The system recorded the crash" in text and "GameThread" not in text
+
+
+@pytest.mark.parametrize("at", [400, None])
+def test_who_stopped_a_game_long_after_a_crash_in_it_hears_of_that(pc, at):
+    pc.game("5", "Zed")
+    pc.ran("5", lasted=1100, code=143)
+    f, w, _ = explained(pc, recorded(*([crash(T0 + at)] if at else [])))
+    line = W.in_a_line(f, w)
+    assert w.cause == "stopped" and not w.save and line.startswith("It was stopped from outside, for example with Steam's Stop button.")
+    assert ("One of its processes had crashed at " + P.local_time(P.utc(T0 + 400)) in line) == bool(at)
+
+
 def test_why_an_empty_list_of_crashes_can_say_nothing(tmp_path, monkeypatch):
     pattern, asked = tmp_path / "core_pattern", []
 
@@ -3305,6 +3350,18 @@ def test_an_end_of_long_ago_is_no_news(pc, monkeypatch, capsys):
         pc.ran("1938090", start=start)
         assert W.check(f"steam-1938090-{start}", pc.home, ENTRIES, told.append, journal()) == 0
         assert len(told) == n
+
+
+@pytest.mark.parametrize("ago,told", [(20 * 3600, 0), (3 * 3600, 0), (600, 1)])
+def test_an_end_from_before_this_pc_was_started_is_only_saved(pc, monkeypatch, tmp_path, ago, told):
+    """Steam's folder came from another PC, on which the game was played a few hours ago."""
+    (tmp_path / "uptime").write_text("1800.00 1")
+    monkeypatch.setattr(W, "_started_before", lambda s: STARTED_BEFORE(s, tmp_path / "uptime"))
+    pc.game("1938090", "Call of Duty")
+    start, got = int(time.time()) - ago, []
+    pc.ran("1938090", start=start, lasted=9)
+    assert W.check(f"steam-1938090-{start}", pc.home, ENTRIES, got.append, journal()) == 0
+    assert len(got) == told and len(P.read_folder(P.user_dir(pc.home), os.geteuid())[0]) == 1
 
 
 def test_steams_log_in_another_time_zone(pc, monkeypatch):
@@ -3433,6 +3490,23 @@ def test_a_program_that_was_added_by_hand_has_its_name(pc, monkeypatch, capsys):
     assert why(monkeypatch, capsys, "--home", str(pc.home), "metroid")[0] == 0
     pc.ran("3999999999", lasted=20, code=1)
     assert explained(pc)[1].title == "A game that you added to Steam closed after 20 seconds with an error (code 1)"
+
+
+def test_the_end_of_a_program_that_was_added_by_hand_is_in_steams_log(pc, at_once):
+    """Its number has three forms: 64 bits in the lines about its processes, a sign in the one about its end, and neither in the name of its unit."""
+    now, seen, number = time.time(), [], "3581471518"
+    lines = [x.replace("Remove 15382303041399029760", "Remove -713495778") for x in steam_lines("15382303041399029760", now - 60, 50, 139)]
+    pc.log.write_text("")
+    w = W.Watcher(pc.home, seen.append)
+    w.look()
+    pc.log.write_text("\n".join(lines[:2]) + "\n")
+    w.look()
+    assert w.runs().app == number and w.steams() == [number]
+    with pc.log.open("a") as f:
+        f.write("\n".join(lines[2:]) + "\n")
+    w.look()
+    assert [(s.app, s.exit_code, s.lasted) for s in seen] == [(number, 139, 50)] and w.runs() is None and list(w.wrote) == [number]
+    assert [(app, round(end - start)) for app, start, end in L.starts_in_steams_log(pc.home)] == [(number, 50)]
 
 
 def test_a_damaged_list_of_shortcuts_only_leaves_the_name_out(pc):

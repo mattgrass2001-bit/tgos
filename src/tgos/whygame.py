@@ -209,6 +209,7 @@ class Facts:
     blind: str = ""                                         # ... and why not
     leaving: bool = False                                   # that crash came while the game was cleaning up, after it had finished
     around_it: str = ""                                     # it was not the game that crashed but the program around it (gamescope)
+    program: str = ""                                       # the program that crashed, by the kernel's name for it: it can be another one in the game's unit
     stopping: bool = False                                  # that crash came in the last moment: with a code for "ended from outside" it is what Steam's Stop button did
     ended: bool = False                                     # KDE or systemd ended it, because it did not respond or was slow to close
     eac_unclear: bool = False                               # Easy Anti-Cheat's launcher wrote how it ended, in words that TGOS can't read
@@ -625,7 +626,7 @@ def _wrote(x: Said) -> str:
 def _recorded(f: Facts) -> list[str]:
     """Who says that the game crashed."""
     if f.signal:
-        whose = f'the crash of "{f.around_it}"' if f.around_it else "the crash"
+        whose = f'the crash of "{f.around_it or f.program}"' if f.around_it or f.program else "the crash"
         return [f"The system recorded {whose} (signal {f.signal}{': ' + gamelogs.SIGNALS[f.signal] if f.signal in gamelogs.SIGNALS else ''})."]
     n, code = f.session.signal, f.session.fault
     if code:
@@ -985,8 +986,9 @@ def gather(s: Session, home: Path, entries: list[dict], checks: Checks, run=game
     f.checks, f.signal, f.crashed_before, f.shut = checks, crash.signal, crash.earlier, own_log.closed
     f.desktop, f.desktop_at, f.blind, f.ended = crash.desktop, crash.desktop_at, crash.blind, crash.ended
     if crash.record:
-        f.stopping = s.end is not None and crash.at >= s.end - AFTER
-        f.around_it = gamelogs.quoted(crash.record.comm, 40) if gamelogs.AROUND_IT.match(crash.record.comm) else ""
+        f.stopping = s.end is not None and crash.at >= min(s.end, s.code_at or s.end) - AFTER       # saving the memory of what crashed then can hold the end up for a while
+        f.program = "" if gamelogs.THREADS.fullmatch(crash.record.comm) else gamelogs.quoted(crash.record.comm, 40)
+        f.around_it = f.program if gamelogs.AROUND_IT.match(crash.record.comm) else ""
         f.leaving = f.timed and s.lasted > AT_START and gamelogs.was_leaving(gamelogs.stack(crash.record, run))
     f.graphics, f.graphics_other, f.graphics_read = stopped_card(s, f.shut or s.end, bool(f.signal), run)
     f.memory, f.woke, f.card_full = just_before(s, f.shut or s.end, run)
@@ -1218,8 +1220,9 @@ class Watcher:
         """What a log holds at the watcher's first look is old news, everything after it is new. The clock is not asked: it can be corrected after the login."""
         for line in follow.lines():
             m = gamelogs.STEAM_END.match(line)
-            if m and m[2] in log.running and (m[2] in self.wrote or len(self.wrote) < gamelogs.MAX_PIDS):      # an end alone doesn't count: then Steam writes the start in a new form
-                self.wrote[m[2]] = time.monotonic()
+            app = gamelogs.steams_number(m[2]) if m else ""
+            if app in log.running and (app in self.wrote or len(self.wrote) < gamelogs.MAX_PIDS):      # an end alone doesn't count: then Steam writes the start in a new form
+                self.wrote[app] = time.monotonic()
             s = log.feed(line)
             for x in log.running.values():
                 if id(x) not in self.turns:
@@ -1389,7 +1392,7 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
     if started_again(mine, running):
         print(STARTED_AGAIN)
         return 0
-    if not s.launched or abs(time.time() - s.end) > OFF:         # it has just ended, and by Steam's log hours ago or in some hours
+    if not s.launched or int(s.start) != int(m[3]) or abs(time.time() - s.end) > OFF:         # it has just ended, and by Steam's log hours ago or in some hours. Or it began at another time than the watcher had read
         by_its_unit(s, run)
     if _long_ago(s):
         print("That was long ago: nothing to tell.")
@@ -1421,7 +1424,8 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
         problems.remove(problems.user_dir(home), lambda x: x.id == i)
     # once a day: a small tool that always ends with an error, a game that crashes on the way out. Another error is news. One that keeps the game from starting is told each time, and the third short start in a row once.
     often = f"{s.launcher}-{s.app}-{w.cause}-{s.exit_code}-{f.signal or s.signal}" if w.cause in ("error", "crash") and s.lasted > AT_START and f.tries != TRIES and not (anti_cheats(f) and s.lasted <= SOON) else ""
-    if w.notify and notices_on(home) and not (often and often in before) and f"start-{name}" not in before:
+    # What ended before this PC was started is no news here: Steam's folder can have come from another PC.
+    if w.notify and notices_on(home) and not _started_before(s) and not (often and often in before) and f"start-{name}" not in before:
         if w.cause == "graphics":
             (tell or functools.partial(_tell_card, urgent=False, still=lambda: not started_again()))(p, lambda: graphics.note(home, f.graphics, "game"))     # so that the next login does not tell it again
         else:
@@ -1430,7 +1434,7 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
                 tell(p)
                 told()
             else:
-                tell_or_keep(home, p, told, lambda: not started_again())
+                tell_or_keep(home, p, told, lambda: not started_again() and f"start-{name}" not in _lately(lately))      # a second check, about a crash that was written down late, can have told it meanwhile
     return 0
 
 
@@ -1492,9 +1496,11 @@ def by_its_unit(s: Session, run=gamelogs.run_bounded) -> None:
     x = next((x for x in units if min(abs(x.start - s.start), abs(x.end - s.end)) <= gamelogs.WRITTEN), None) or next((x for x in units if gamelogs.same_start(s.start, s.end, x)), None)
     if x is None:
         return
+    by = gamelogs.ZONE * round((x.start - s.start) / gamelogs.ZONE)
     if min(abs(x.start - s.start), abs(x.end - s.end)) > gamelogs.WRITTEN:
-        by = gamelogs.ZONE * round((x.start - s.start) / gamelogs.ZONE)
         s.start, s.end, s.wrote_end, s.code_at = s.start + by, s.end + by, s.wrote_end + by, s.code_at + by if s.code_at else 0.0
+    elif s.launched and abs(x.start - s.start - by) <= gamelogs.BEFORE + 1:      # the clocks went back while it ran, or the time zone changed: then only the start is off
+        s.start += by
     s.launched = s.launched or abs(x.start - s.start) <= gamelogs.BEFORE + 1
 
 
@@ -1657,7 +1663,8 @@ def in_a_line(f: Facts, w: Why) -> str:
         said += f" {_full(f.memory)}"
     if w.cause == "stopped":
         memory = (s.exit_code == 137 or s.signal == 9) and not f.memory             # systemd-oomd ends programs too, and the kernel's log doesn't say so (KI-426)
-        return f"It was stopped from outside, for example with {'Steam' if s.launcher == 'steam' else 'its launcher'}'s Stop button" + (", or by the system because the memory was full." if memory else ".") + said
+        return f"It was stopped from outside, for example with {'Steam' if s.launcher == 'steam' else 'its launcher'}'s Stop button" + (", or by the system because the memory was full." if memory else ".") + (
+            f" One of its processes had crashed at {problems.local_time(problems.utc(f.crashed_before))}." if f.crashed_before else "") + said
     if f.shut:
         left = f" A process that was left over crashed at {problems.local_time(problems.utc(f.crashed_after))}, after the game had closed." if f.crashed_after else ""
         return f"Its own log says that it shut down normally.{left}{said}"
