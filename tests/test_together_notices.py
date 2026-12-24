@@ -162,7 +162,7 @@ def every_notice(tmp_path, monkeypatch, shown) -> dict[str, tuple[str, str, int]
     return out
 
 
-REFERENCE = {"this PC doesn't meet the requirements": "Secure Boot", "the security check didn't finish": "Check now", "the graphics card, in a game": "Reference Racer", "the graphics card, at the login": "stopped responding", "a game that closed": "Reference Racer",
+REFERENCE = {"update: check_failed": "didn't pass its checks", "this PC doesn't meet the requirements": "Secure Boot", "the security check didn't finish": "Check now", "the graphics card, in a game": "Reference Racer", "the graphics card, at the login": "stopped responding", "a game that closed": "Reference Racer",
              "a disk that fails": "EXAMPLE HDD", "a disk with warning signs": "EXAMPLE SSD", "two copies of the system's disk": "/dev/sda", "a keyboard, after the unlocking": "Reference Keyboard 42"}
 
 
@@ -205,7 +205,7 @@ def longest_notices(tmp_path, monkeypatch, shown):
     for kind, lost, version, why in itertools.product(kinds_of_updates(), ("", several, "a" * 300), ("0.1.11", LONG_VERSION, ""), whys):
         if why and kind != "not_written":
             continue
-        n = notice.update_notice_for({"format": notice.UPDATE_FORMAT, "kind": kind, "left": version, "now": version, "lost": lost, "why": why})
+        n = notice.update_notice_for({"format": notice.UPDATE_FORMAT, "kind": kind, "left": version, "now": version, "lost": lost, "why": why, "weeks": 12, "trouble": "a" * 300})
         yield f"update: {kind}", n.title, n.body, BODY
 
     for reason, panic, times, stopped in itertools.product(("machine_check", "too_hot", "out_of_memory", "x"), (True, False), (1, 2, 12), (True, False)):

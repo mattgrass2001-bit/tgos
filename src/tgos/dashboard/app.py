@@ -978,7 +978,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             if text:
                 parts.append(label(text, "dim-label" if text == u.follows else "heading"))
         for text in u.news():
-            parts.append(label(text, "heading") if text in (u.not_written, u.ready, u.next_start) else label(text))
+            parts.append(label(text, "heading") if text in (u.check, u.not_written, u.trouble, u.ready, u.next_start) else label(text))
         if u.restart:
             parts.append(restart_button())
         if u.daily:
@@ -1005,6 +1005,8 @@ class DashboardWindow(Adw.ApplicationWindow):
             g.add(action_row(text))
         if u.skipped_note or not u.skipped:
             g.add(action_row(u.skipped_note or "None"))
+        if u.skipped_do:
+            g.add(action_row(u.skipped_do))
         box.append(g)
 
     def build_problems(self, box: Gtk.Box):

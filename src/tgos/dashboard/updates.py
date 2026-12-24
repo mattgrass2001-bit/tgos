@@ -39,6 +39,8 @@ UNTIL_THEN = "Until then this PC doesn't have the fixes in {leave}, and a game t
 SOON = "If an update loads a newer version before you restart, that one starts instead; {keep} normally stays on this PC, to go back to."
 BUSY = "Nothing was changed: the dashboard is still busy with something else. Try again in a moment."
 ON_HOLD = "nothing newer: "                      # tgos-failed-updates, follows(): how the words for a held version or build begin
+HELD = re.compile(re.escape(ON_HOLD) + r"held on (.+) \(`(ujust tgos-updates(?: dev)?)` ends that\)(.*)")
+TAKE = re.compile(r"sudo (?:bootc|rpm-ostree) upgrade(?: --allow-downgrade)?")
 
 
 @dataclass
@@ -50,13 +52,17 @@ class UpdatesView:
     follows: str = ""
     daily: str = ""
     updating: bool = False
-    updating_text: str = ""          # that an update runs right now, or that this cannot be told
+    updating_text: str = ""          # that an update runs right now
     ready: str = ""                  # an update that is loaded for the next start
-    not_written: str = ""            # the version loaded at the last shutdown did not get into the boot menu, and why (KI-250)
+    check: str = ""                  # this start did not pass greenboot's check, and what to do (E-760)
+    trouble: str = ""                # the last update didn't work, why, and what to do (D-387)
+    not_written: str = ""            # the version loaded at the last shutdown did not get into the boot menu, why, and what to do (KI-250)
+    lost: str = ""                   # what was changed with rpm-ostree and is not in the version that runs (KI-416)
     next_start: str = ""             # another version that starts next (chosen by `back`, or the running one came from the boot menu)
     restart: str = ""                # what a restart changes, if the page offers one: not away from the version to keep, nor during an update
     skipped: list[str] = field(default_factory=list)
     skipped_note: str = ""           # why the list cannot be shown
+    skipped_do: str = ""             # how to take the newest version although updates skip it
     back: str = "none"               # possible | done | none (then back_text says why)
     back_text: str = ""
     keep: str = ""
@@ -71,7 +77,7 @@ class UpdatesView:
 
     def news(self) -> list[str]:
         """What is loaded, what starts next, and what did not arrive (KI-250), for the top of the page: never "nothing is waiting" beside one of them."""
-        said = [t for t in (self.not_written, self.ready, self.next_start) if t]
+        said = [t for t in (self.check, self.not_written, self.lost, self.trouble, self.ready, self.next_start) if t]
         return said if said or self.updating_text or self.restart else ["No newer version is waiting for a restart."]
 
 
@@ -105,9 +111,8 @@ def view(res: CommandResult) -> UpdatesView:
     if doc.get("error"):
         return unavailable(_text(doc["error"]) or "TGOS couldn't read what updates do.")
     v = UpdatesView(state="ok", message="", running=_text(doc.get("running")) or "an unknown version", follows=_follows(_text(doc.get("follows"))),
-                    daily=_text(doc.get("daily")), updating=doc.get("updating") is True)
-    v.updating_text = ("An update is running right now. This page refreshes by itself." if v.updating else
-                       "" if doc.get("updating") is False else "TGOS can't tell whether an update is running right now.")
+                    daily=_text(doc.get("daily")), trouble=_text(doc.get("trouble")), updating=doc.get("updating") is True)
+    v.updating_text = "An update is running right now. This page refreshes by itself." if v.updating else ""     # not known: `back` says so
     release = RELEASE.fullmatch(v.running)
     v.release_url = f"{PROJECT}/releases/tag/v{release.group(1)}" if release else ""
     loaded, nxt = doc.get("loaded"), doc.get("next")
@@ -120,14 +125,14 @@ def view(res: CommandResult) -> UpdatesView:
         v.next_start = (f"The next start runs {what}, not the version that runs now." if what else
                         "The next start runs this version with other packages, another address or other kernel parameters.")
         v.restart = f"After the restart, this PC runs {what}." if what else "After the restart, this PC runs this version again, but with other packages, another address or other kernel parameters."
-    why = _text(doc.get("not_written"))
-    v.not_written = (f"The update that was loaded at the last shutdown didn't get into the boot menu: {why}. "
-                     + ("The next restart tries it with what's loaded now." if v.ready else "This PC stays on its version until that works.")) if why else ""
+    v.not_written, v.check, v.lost = _text(doc.get("not_written")), _text(doc.get("check")), _text(doc.get("lost"))
     skipped = doc.get("skipped")
     v.skipped = [t for t in (_sentence(_text(e)).replace(LEFT, "left") for e in skipped) if t] if isinstance(skipped, list) else []
     v.skipped_note = {"read": "", "damaged": "The list of skipped versions is damaged; while it is, updates skip nothing."}.get(
         doc.get("skipped_list"), "Only an administrator can read the list of skipped versions on this PC: "
                                  f"`sudo {PROGRAM} status` in a terminal shows it.")
+    if v.skipped and TAKE.fullmatch(take := _text(doc.get("take"))):
+        v.skipped_do = f"Want the newest version anyway? Run `{take}` in Konsole, then restart the PC."
     _back(v, doc.get("back"))
     if v.updating or (v.keep and not v.back_restart):       # the running version is the one to keep: no button that leaves it
         v.restart = ""
@@ -135,8 +140,8 @@ def view(res: CommandResult) -> UpdatesView:
 
 
 def _follows(text: str) -> str:
-    if text.startswith(ON_HOLD):
-        return f"This PC won't get newer versions: it's {text[len(ON_HOLD):]}."
+    if held := HELD.fullmatch(text):
+        return f"This PC is on hold: it stays on {held[1]}{held[3]}. To get updates again, run `{held[2]}` in Konsole."
     return f"Updates follow: {text}." if text else ""
 
 
@@ -145,7 +150,7 @@ def _back(v: UpdatesView, back) -> None:
     keep, leave = _text(back.get("keep")), _text(back.get("leave"))
     digest, checksum, drop = back.get("digest"), back.get("checksum"), str(back.get("drop_checksum", ""))
     if back.get("possible") is not True:
-        v.back_text = _text(back.get("why")) or "TGOS doesn't know whether this PC can go back to another version."
+        v.back_text = _text(back.get("why")) or "Going back isn't possible from this page right now. In Konsole, `ujust tgos-updates back` says more."
         return
     if not (keep and leave and isinstance(digest, str) and DIGEST.fullmatch(digest) and isinstance(checksum, str)
             and CHECKSUM.fullmatch(checksum) and (not drop or CHECKSUM.fullmatch(drop))):

@@ -8,6 +8,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 from pathlib import Path
 
@@ -212,12 +213,36 @@ def test_a_policy_in_roots_home_is_named_in_the_journal(tmp_path, monkeypatch, c
     assert "ProtectHome=read-only" in unit and "ReadWritePaths=/etc/containers" in unit
 
 
-def test_a_missing_file_comes_back_and_a_broken_one_is_left_alone(tmp_path, monkeypatch, capsys):
-    (tmp_path / "a").mkdir(), (tmp_path / "b").mkdir()
-    rc, text, _ = rule(tmp_path / "a", None, monkeypatch, default=us.with_rules(BAZZITE, SRC))
+def test_a_missing_file_comes_back(tmp_path, monkeypatch):
+    rc, text, _ = rule(tmp_path, None, monkeypatch, default=us.with_rules(BAZZITE, SRC))
     assert rc == 0 and json.loads(text) == us.with_rules(BAZZITE, SRC)
-    rc, text, written = rule(tmp_path / "b", "{ not json", monkeypatch)
-    assert rc == 1 and text == "{ not json" and not written and "cannot be read" in capsys.readouterr().out          # containers/image cannot read it either and loads nothing
+
+
+NO_POLICY = ["", "\0" * 300, "{ not json", json.dumps({"default": ANY})[:-4], "[]", "null", '"text"', "{}", '{"transports": {"docker": {}}}',
+             *(json.dumps({"default": ANY, "transports": t}) for t in ([], None, {"docker": [1]}))]
+
+
+@pytest.mark.parametrize("text", NO_POLICY, ids=lambda t: t[:40].replace("\0", "0"))
+def test_a_damaged_file_is_replaced_by_the_images_and_is_never_less_strict(tmp_path, monkeypatch, capsys, text):
+    """E-760, D-388: it was left alone before, and every update failed from then on. The container tools load nothing with such a file (the image's own skopeo refuses each of these), so whatever takes its place must refuse all that
+    the image's own copy refuses (INV-16): also when the image's copy lacks TGOS's rule, or has another one."""
+    for n, image in enumerate((us.with_rules(BAZZITE, SRC), BAZZITE)):
+        (tmp_path / str(n)).mkdir()
+        rc, now, written = rule(tmp_path / str(n), text, monkeypatch, default=image)
+        assert rc == 0 and written and json.loads(now) == us.with_rules(BAZZITE, SRC) and json.loads(now)["default"] == [{"type": "reject"}]
+        kept = tmp_path / str(n) / "etc/policy.json.damaged"
+        assert kept.read_text() == text and stat.S_IMODE(kept.stat().st_mode) == 0o600 and stat.S_IMODE((tmp_path / str(n) / "etc/policy.json").stat().st_mode) == 0o644
+        out = capsys.readouterr().out
+        assert "<4>" in out and "is damaged (" in out and "put back the rule that updates must be signed (the file was damaged)" in out
+
+
+@pytest.mark.parametrize("image", [None, "{", "[]"])
+def test_a_damaged_file_stays_when_the_images_copy_cannot_be_read_either(tmp_path, monkeypatch, capsys, image):
+    """Nothing is made up: no update is loaded then, and the journal says it."""
+    if image is not None:
+        (tmp_path / "default.json").write_text(image)
+    rc, text, written = rule(tmp_path, "{ not json", monkeypatch)
+    assert rc == 1 and text == "{ not json" and not written and "updates cannot be loaded" in capsys.readouterr().out and not (tmp_path / "etc/policy.json.damaged").exists()
 
 
 def test_a_rule_that_would_win_is_named_in_the_journal(tmp_path, monkeypatch, capsys):
