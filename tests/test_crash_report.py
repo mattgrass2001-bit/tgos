@@ -99,8 +99,7 @@ class PC:
 
     def journalctl(self, argv, timeout, stdin, stdout, stderr):
         assert argv[:5] == ["journalctl", "--quiet", "--no-pager", "--output=json", "--output-fields=MESSAGE"] and 0 < timeout <= 5
-        assert (self.root / "run/tgos-crash/allow").read_text()                 # tgos-panic-restart-end has an answer, whatever the journal does
-        self.asked.append(argv[5:])
+        self.asked.append((argv[5], self.allow))
         if argv[5:] == ["--boot=0", "_TRANSPORT=kernel", "SYSLOG_IDENTIFIER=kernel"]:
             rows = [{"MESSAGE": text, "__REALTIME_TIMESTAMP": str(int(self.clock * 1e6))} for text in self.kernel_said]
         else:
@@ -1037,6 +1036,7 @@ def test_an_error_and_then_a_sudden_end(here, bits, title, fact):
 @pytest.mark.parametrize("what", [OSError("no such program"), subprocess.TimeoutExpired("journalctl", 4), b"{", b'{"MESSAGE": "x"}\n{"MESSAGE": "y"}\n', b""], ids=str)
 def test_where_the_journal_does_not_answer_the_report_says_when_the_pc_was_started(here, what, capsys):
     def run(argv, **k):
+        here.asked.append((argv[5], here.allow))
         if isinstance(what, Exception):
             raise what
         return types.SimpleNamespace(returncode=1, stdout=what)
@@ -1044,6 +1044,7 @@ def test_where_the_journal_does_not_answer_the_report_says_when_the_pc_was_start
     here.before("open", 2)
     assert here.collect() == 0
     r = one_report(here)
+    assert {allow for _, allow in here.asked} <= {here.allow}                    # tgos-panic-restart-end has its answer before the journal is asked, whatever happens then
     assert r["summary"] == "It was started on December 22 at 14:00 and stopped some time after that without shutting down." and r["time"] == "2026-12-22T20:00:00Z"
     assert here.allow == "no: 3 starts in a row ended without a shutdown"
     assert ("the journal could not be read" in capsys.readouterr().out) is (isinstance(what, Exception) or what == b"{")
