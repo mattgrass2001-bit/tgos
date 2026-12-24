@@ -8195,6 +8195,7 @@ does (2026-12-22)**
 - **Status:** accepted, for version 0.9 (E-760). UNIT. It adds to [D-012](#d-012) and [INV-16](security-invariants.md#inv-16).
 - **Context:** `/etc/containers/policy.json` says whose images the PC accepts. When a power cut or a slip in an editor left it unreadable, `tgos-update-rule` stopped with an error at every start. Then no update could be checked, so none came, and nothing told the person. A missing file was already written anew from the image.
 - **Decision:** a file that is no JSON, has the wrong shape or no default is handled like a missing one: TGOS writes the image's copy with its rule. The same holds for a file that is JSON and that the container tools refuse all the same, a word that is misspelled for example: `skopeo` is asked, and only its own words "invalid policy in" count.
+  It has to take the image's copy with TGOS's rule at the same time: one that refuses that copy too does not show that the PC's file is damaged, and nothing is replaced.
   The damaged file is kept beside it as `policy.json.damaged`, for root only. An earlier one stays, and the new one gets the date in its name.
 - **Why the invariant holds:**
   1. The damaged file accepted nothing: the container tools refuse to work with it.

@@ -1338,7 +1338,7 @@ def a_failed_update_and_packages_of_ones_own(v: Edge):
     v.r.check(seen == ["stopped"] * 4 + ["login"], f"it stops at each of its four starts, and then the PC comes back by itself: {seen}")
     after_the_way_back("after the failed update", {"cowsay"}, "-b", "Updates will not load it again")
     said = v.answer(f"base64 -d <<<{base64.b64encode(WHAT_THE_UPDATE_NOTICE_SAYS.encode()).decode()} | python3 -I -")
-    v.r.check("package hello" in said and "sudo rpm-ostree install NAME" in said and "cowsay" not in said, f"the notice at the login names it too, with the command: {said}")
+    v.r.check("package hello" in said and "Make the change again" in said and "cowsay" not in said, f"the notice at the login names it too, and says what to do: {said}")
 
     add("hello")
     waits, now = entries()[0], there()
@@ -5431,7 +5431,7 @@ def the_way_back_and_a_game_that_asks_for_more(v: Edge):
 
         code, said = v.ssh("printf 'y\\ny\\n' | sudo timeout 300 ujust tgos-updates back 2>&1")
         v.r.say(said)
-        v.r.check("a game that asks for a newer version may turn this PC away" in said.split("[y/N]")[0], "the question whether to go back says before it that a game may turn the PC away")
+        v.r.check("this PC doesn't have the fixes in " in said.split("[y/N]")[0], "the question whether to go back says before it what the older version lacks")
         v.r.check(code == 0 and v.names().split(" | ")[:2] == ["before", "*older"], f"the older version is the next start: exit {code}, {v.names()}")
         v.r.check((left := v.answer(skipped)) == json.dumps([v.images["older"]]), f"and updates skip the one that was left on purpose: {left}")
         v.restart()

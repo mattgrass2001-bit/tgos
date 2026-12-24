@@ -223,10 +223,14 @@ NO_POLICY = ["", "\0" * 300, "{ not json", json.dumps({"default": ANY})[:-4], "[
              *(json.dumps({"default": ANY, "transports": t}) for t in ([], None, {"docker": [1]}))]
 
 
-def a_skopeo(tmp_path: Path, says: str) -> Path:
-    """A stand-in: the words and the way out of the image's skopeo 1.25.1 (`skopeo --policy FILE copy dir:/nonexistent dir:/nonexistent`), and a note of what it was asked."""
+TAKES_IT = "Error: determining manifest MIME type for dir:/nonexistent: open /nonexistent/manifest.json: no such file or directory"
+
+
+def a_skopeo(tmp_path: Path, says: str, says_of_the_new_one: str = TAKES_IT) -> Path:
+    """A stand-in: the words and the way out of the image's skopeo 1.25.1 (`skopeo --policy FILE copy dir:/nonexistent dir:/nonexistent`), and a note of what it was asked. It says SAYS of the PC's
+    file, and SAYS_OF_THE_NEW_ONE of what would go in its place."""
     f = tmp_path / "skopeo"
-    f.write_text(f"#!/bin/sh\necho \"$@\" >> {tmp_path}/asked\necho '{says}' >&2\nexit 1\n")
+    f.write_text(f"#!/bin/sh\necho \"$@\" >> {tmp_path}/asked\ncase $2 in */etc/policy.json) echo '{says}' >&2;; *) echo '{says_of_the_new_one}' >&2;; esac\nexit 1\n")
     f.chmod(0o755)
     return f
 
@@ -239,17 +243,30 @@ SLIPS = {"a comment": lambda p: json.dumps(p | {"comment": "mine"}), "a key twic
 def test_a_slip_that_only_the_container_tools_see_is_repaired_too(tmp_path, monkeypatch, capsys, slip):
     """The file is JSON, and yet skopeo, podman and bootc refuse all of it: every update failed, and at every start this program said that all was well (review of E-760)."""
     good, text = us.with_rules(BAZZITE, SRC), SLIPS[slip](us.with_rules(BAZZITE, SRC) | {"default": [{"type": "reject"}]})
-    real = shutil.which("skopeo")                              # where there is one, it judges the file itself
+    real = shutil.which("skopeo")                              # where there is one that knows this version's rule (1.13.3 doesn't), it judges the file itself
+    (tmp_path / "good.json").write_text(json.dumps(good))
+    if real and "invalid policy" in subprocess.run([real, "--policy", str(tmp_path / "good.json"), "copy", "dir:/nonexistent", "dir:/nonexistent"], capture_output=True, text=True).stderr:
+        real = None
     for n, skopeo in enumerate([a_skopeo(tmp_path, 'Error: loading trust policy: invalid policy in "x": Unknown key "comment"'), *([real] if real else [])]):
         (tmp_path / str(n)).mkdir()
         rc, now, written = rule(tmp_path / str(n), text, monkeypatch, default=good, skopeo=skopeo)
         out = capsys.readouterr().out
         assert rc == 0 and written and json.loads(now) == good and "is damaged (invalid policy in " in out, out
         assert (tmp_path / str(n) / "etc/policy.json.damaged").read_text() == text
-    assert (tmp_path / "asked").read_text().splitlines() == [f"--policy {tmp_path}/0/etc/policy.json copy dir:/nonexistent dir:/nonexistent"]
+    first, second = (tmp_path / "asked").read_text().splitlines()
+    assert first == f"--policy {tmp_path}/0/etc/policy.json copy dir:/nonexistent dir:/nonexistent" and not Path(second.split()[1]).exists()
 
 
-@pytest.mark.parametrize("says", ["Error: determining manifest MIME type for dir:/nonexistent: open /nonexistent/manifest.json: no such file or directory", "Error: something else", ""])
+def test_a_skopeo_that_refuses_the_images_copy_too_shows_no_damage(tmp_path, monkeypatch, capsys):
+    """One that is too old for the rule itself calls each file invalid: the person's own rules would be gone for nothing."""
+    policy = us.with_rules(BAZZITE, SRC)
+    policy["transports"]["docker"] |= OWN
+    no = 'Error: loading trust policy: invalid policy in "x": Unknown key "keyPaths"'
+    rc, now, written = rule(tmp_path, policy, monkeypatch, default=us.with_rules(BAZZITE, SRC), skopeo=a_skopeo(tmp_path, no, no))
+    assert rc == 0 and not written and json.loads(now) == policy and "damaged" not in capsys.readouterr().out and len((tmp_path / "asked").read_text().splitlines()) == 2
+
+
+@pytest.mark.parametrize("says", [TAKES_IT, "Error: something else", ""])
 def test_a_file_that_the_container_tools_take_or_do_not_judge_stays(tmp_path, monkeypatch, says):
     policy = us.with_rules(BAZZITE, SRC)
     policy["transports"]["docker"] |= OWN

@@ -11,7 +11,7 @@ encoding/json) read it as U+FFFD and go on, and so does this program (KI-100). A
 
 A file that is damaged (empty, cut short by a power cut, a slip in an editor) ended all updates for good: the container tools load nothing with it. So it is replaced like a missing one,
 by the image's copy with TGOS's rule, and kept beside it as policy.json.damaged (E-760, D-388). Whether a file that is JSON is damaged, the image's own skopeo says: a word that it does not
-know, a key twice or an empty list is enough for it. The PC is never less strict with TGOS's images for it: the rule for TGOS's addresses is this version's. Other registries are allowed as
+know, a key twice or an empty list is enough for it. It has to take the image's copy with TGOS's rule at the same time, or nothing is replaced. The PC is never less strict with TGOS's images for it: the rule for TGOS's addresses is this version's. Other registries are allowed as
 in the image's copy again, also where the damaged file refused them. When the image's copy cannot be read either, nothing is written.
 
 The keys that the rules name are files in /etc too, and an update keeps a changed one in the same way: a new key of a new version (after a theft, threat model R8) would never
@@ -173,21 +173,36 @@ def repair(policy: dict, rules: dict) -> tuple[list[str], list[str]]:
     return wrong, removed
 
 
-def refused(data: str) -> str:
-    """Why the container tools load nothing with POLICY, whose text is DATA, in skopeo's words. "" when they take it, and when skopeo doesn't answer: a file that may be right stays. The
-    copy that skopeo is asked for does not exist; it reads the policy first. The image's own file needs no question."""
+def skopeo_says(policy: Path) -> str:
+    """Why the container tools load nothing with the file POLICY, in skopeo's words. "" when they take it, and when skopeo doesn't answer. The copy that it is asked for does not exist: it reads the
+    policy first."""
     try:
-        if data == text_of(FROM_IMAGE):
-            return ""
-    except OSError:
-        pass
-    try:
-        p = subprocess.run([SKOPEO, "--policy", str(POLICY), "copy", "dir:/nonexistent", "dir:/nonexistent"], stdin=subprocess.DEVNULL, capture_output=True, text=True,
+        p = subprocess.run([SKOPEO, "--policy", str(policy), "copy", "dir:/nonexistent", "dir:/nonexistent"], stdin=subprocess.DEVNULL, capture_output=True, text=True,
                            errors="replace", timeout=10)
     except (OSError, subprocess.SubprocessError):
         return ""
     why = re.search(r"invalid policy in [^\n]*", p.stderr) if p.returncode else None
     return why[0].rstrip('"')[:300] if why else ""
+
+
+def refused(data: str, rules: dict) -> str:
+    """Why the container tools load nothing with POLICY, whose text is DATA. "" also when that isn't sure: a file that may be right stays. The image's own file needs no question. And skopeo has to take
+    what would go in its place, the image's copy with RULES: a skopeo that refuses that one too, one that is too old for the rule for example, doesn't show that this file is damaged."""
+    why = ""
+    try:
+        image = text_of(FROM_IMAGE)
+        if data == image or not (why := skopeo_says(POLICY)):
+            return ""
+        better = json.loads(image)
+        repair(better, rules)
+        with tempfile.NamedTemporaryFile("w", suffix=".json") as f:
+            json.dump(better, f)
+            f.flush()
+            return "" if skopeo_says(Path(f.name)) else why
+    except (ValueError, AttributeError, TypeError):                 # the image's copy is no good either: fix_policy says so
+        return why
+    except OSError:                                                 # nothing that could go in its place
+        return ""
 
 
 def keep(data: bytes) -> Path:
@@ -234,7 +249,7 @@ def fix_policy(rules: dict) -> tuple[bool, bool]:
             source, why = FROM_IMAGE, "the file was not a regular file of a sane size"
             text = text_of(source)
         try:
-            if source == POLICY and (no := refused(text)):
+            if source == POLICY and (no := refused(text, rules)):
                 raise ValueError(no)
             policy = json.loads(text)
             wrong, removed = repair(policy, rules)

@@ -463,7 +463,7 @@ class WayBack(TwoGames):
             if not self.menu_stays:
                 v.next, self.turned = "before", True
             self.skips = [] if self.not_skipped else [IMAGES["older"]]
-            words = "Until then this PC doesn't have the fixes in 0.1.10, and a game that asks for a newer version may turn this PC away."
+            words = "Until then this PC doesn't have the fixes in 0.1.10."
             return self.back_exit, "\n".join([words * (not self.unsaid and not self.says_it_late), "Keep 0.1.9 and skip 0.1.10? [y/N] y", words * self.says_it_late, "Done. Restart the computer now: 45.20261207-tgos.0.1.9 starts."])
         if "/var/lib/tgos/failed-updates.json" in command:
             return 0, json.dumps(self.skips)
@@ -1618,7 +1618,7 @@ KEEPS, NAMES, SAYS = "what ran before has kept its packages", "gone: hello; TGOS
     ({"words": ("Updates will not load it again", ".+", "")}, f"after the failed update: {SAYS}"), ({"words": ("Updates will not load it again", "will not load", "load")}, f"after the failed update: {SAYS}"),
     ({"silent": True}, f"after the failed update: {NAMES}nothing"), ({"names_all": True}, f"after the failed update: {NAMES}cowsay, hello"),                                              # KI-416: 0.1.10 was silent
     ({"words": ("package hello: added", "`.+?`", "it")}, f"after the failed update: {NAMES}nothing"), ({"offers_it_too": True}, "after the failed update: the version that failed is on the list"),
-    ({"notice": lambda said: said.replace("package hello", "something")}, "the notice at the login names it too"), ({"notice": lambda said: said.replace("rpm-ostree install", "")}, "the notice at the login names it too"),
+    ({"notice": lambda said: said.replace("package hello", "something")}, "the notice at the login names it too"), ({"notice": lambda said: said.replace("Make the change again", "")}, "the notice at the login names it too"),
     ({"notice": lambda said: said.replace("package hello", "package cowsay, package hello")}, "the notice at the login names it too"),
     # the next day
     ({"no_add": 3}, "added again with that command, it waits"), ({"update_fails": True}, "the daily update ran to its end"), ({"never_asks": True}, "TGOS asked first"),                          # KI-351
@@ -2713,7 +2713,7 @@ def test_a_run_in_which_rpm_ostrees_service_never_ended_does_not_show_the_other_
 def test_the_lab_looks_for_words_that_the_program_says():
     said = (REPO / "image/files/usr/libexec/tgos/tgos-failed-updates").read_text()
     assert '"It was removed again;"' in said and '"It does not start: the PC shuts down' in said
-    assert '"game that asks for a newer version may turn this PC away.' in said
+    assert "Until then this PC doesn't have the fixes in " in said
 
 
 @pytest.mark.parametrize("said, status, wrong", [

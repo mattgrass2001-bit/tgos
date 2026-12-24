@@ -157,7 +157,8 @@ GUIDE = "Section 7 of TGOS's guide \"Installing, updating and recovering TGOS\" 
     ("/boot", None, True, True, ", because the boot partition (/boot) was full. TGOS 0.1.7 is pinned, so it stays there and takes up room. If you don't need it, run `sudo "
                                 "ostree admin pin --unpin 2` in Konsole, then restart the PC."),
     ("", None, False, False, ", because there was no room for it. " + GUIDE),
-    ("", "fsync: Input/output error", False, False, ": fsync: Input/output error. This PC stays on its version until that works."),
+    ("", "fsync: Input/output error", False, False, ": fsync: Input/output error. This PC stays on its version until that works. To try again now, run `ujust update` in Konsole, then "
+                                                      "restart the PC."),
     ("", "fsync: Input/output error", True, False, ": fsync: Input/output error. The next restart tries what's loaded now."),
 ])
 def test_status_and_the_page_say_it_for_the_rest_of_this_start_and_what_to_do(desk, room, capsys, full, said, again, pinned, words):  # noqa: F811
