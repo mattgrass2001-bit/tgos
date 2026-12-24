@@ -103,6 +103,7 @@ class Session:
     log: str = ""                    # the file it is in
     nth: int = 0                     # its place among the starts in its launcher's logs: that order holds whatever the clock does
     guest: bool = False              # Steam's log: a program that Steam found while another game ran and did not start itself (the EA app beside a game of EA's)
+    is_heroic: bool = False          # Steam's log: this is Heroic, which a player or Heroic itself added to Steam. How its games end is in its own logs
     launched: bool = True            # Steam's log: the line with the launch command was there, so this is a start for certain
     flatpak: bool = False            # its launcher runs in a Flatpak: the process numbers in its log are the sandbox's own
     first: int = 0                   # Steam's log: the process whose exit code is the game's
@@ -141,6 +142,7 @@ def utc_seconds(text: str) -> float | None:
 
 LEFT_OVER = 60                      # seconds after a game's end in which a process of it that Steam did not launch is a rest of that start, not a new one
 ONE_LAUNCH = 5                      # seconds within which a second command belongs to the same start
+HEROIC_ITSELF = re.compile(r"\bcom\.heroicgameslauncher\.hgl\b|\bheroic://|/heroic(?=[\"'\s]|$)")
 SETUP = "iscriptevaluator.exe"      # Steam's install step, started as a Proton program under the game's app (reports of others, not seen here)
 
 
@@ -167,6 +169,8 @@ class SteamLog:
                 guest = app in self.outside and any(x != app for x in self.running)
                 self.outside.discard(app)
                 s = self.running[app] = Session("steam", app, at, setup=SETUP in command.lower() if command else False, nth=self.count, launched=bool(command), guest=guest)
+            if command and len(app) > 9 and HEROIC_ITSELF.search(command):
+                s.is_heroic = True
             if command and "/proton" in command:
                 s.proton = True
             if len(s.pids) < MAX_PIDS:

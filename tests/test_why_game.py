@@ -2888,7 +2888,7 @@ def example(title, name, entries, whole=False, **k) -> str:
     """One case as a player sees it. The passed checks are counted, not listed, except with `whole`."""
     launcher, code = k.pop("launcher", "steam"), k.pop("code", 0)
     s = L.Session(launcher, k.pop("app", "5"), T0, T0 + k.pop("lasted", 14), code, proton=k.pop("proton", True), signal=k.pop("by_signal", None), flatpak=k.pop("flatpak", False),
-                  clock_moved=k.pop("clock_moved", False))
+                  clock_moved=k.pop("clock_moved", False), heroic=k.pop("heroic", None))
     k.setdefault("graphics_read", True)
     s.pids = k.pop("pids", set())
     f = W.Facts(s, name, entries, checks=k.pop("checks", None) or W.Checks(list(ALL), mode="protected", at=T0 - 900), signal=k.pop("crash", 0), **k)
@@ -2989,6 +2989,14 @@ def examples() -> str:
         example("The graphics card did not come back", '"Game X"', [], lasted=3000, code=137, graphics=hung(5000, at=T0 + 2910, failed=True)),
         example("Only a browser's work was stopped", "Game X", OPEN, code=1, graphics_other=hung(4000, "firefox", at=T0 + 3)),
         example("Fortnite closed in order after half a minute", "Fortnite", EPIC, launcher="epic", code=None, lasted=3000, shut=T0 + 30.0, crashed_after=T0 + 2990.0),
+        example("A game of Heroic's crashed", '"Game X"', [], launcher="heroic", code=None, proton=False, lasted=40, by_signal=11, heroic=L.Heroic("Game X", "gog", "1")),
+        example("The same for a Windows game that was added by hand", '"Game X"', [], launcher="heroic", code=None, lasted=40, crash=11, heroic=L.Heroic("Game X", "heroic", "a1b2")),
+        example("Heroic didn't start the game, and showed that in a window", '"Game X"', [], launcher="heroic", code=None, lasted=0, heroic=L.Heroic("Game X", "gog", "1", told=True, refused=(
+            "Mangohud is enabled, but `mangohud` executable could not be found on $PATH. Make sure to install Mangohud's flatpak package with runtime 26.08 and restart Heroic."))),
+        example("Heroic's tool for Epic's games didn't start the game", '"Game X"', [], launcher="heroic", code=None, lasted=3, heroic=L.Heroic("Game X", "epic", "Quail", refused=(
+            "Game is out of date, please update or launch with update check skipping!"))),
+        example("A game of Heroic's that TGOS's list says needs Windows", "Call of Duty", RICOCHET, launcher="heroic", code=None, checks=no_sb, heroic=L.Heroic("Call of Duty", "epic", "x")),
+        example("A game of Heroic's with an anti-cheat, and nothing is written down", "Game X", [entry()], launcher="heroic", code=None, checks=no_sb, heroic=L.Heroic("Game X", "epic", "x")),
         example_of_the_card("While a game runs: the graphics card was restarted (a notice over the game)", W.graphics.in_the_game(hung(5000), "Game X")),
         example_of_the_card("While a game runs: the graphics card did not come back", W.graphics.in_the_game(hung(5000, failed=True), "Game X")),
         example_of_the_card("At the next login: the desktop had ended", W.graphics.at_the_login(hung(4000, "kwin_wayland", whole=True), True)),

@@ -570,7 +570,7 @@ def explain(f: Facts) -> Why:
     if at_once:
         return Why("unknown", "unknown", titled(f, f" closed{when}" + ("" if f.shut else " without saying why")),
                    told(f"That's {f.tries} times in a row." if f.tries >= TRIES else "", "It shut down normally, by its own log." if f.shut else ("It left no crash report." if s.heroic else "It left no error and no crash report.") if f.signal == 0 else
-                        "" if s.heroic else "It left no error.", LOOK, IF_YOU, only), no_record, [*_runtime(f), *again(s, "If there's no message, ")], True, bool(acs))
+                        "" if s.heroic else "It left no error.", LOOK, IF_YOU, only), no_record, [*_runtime(f), *again(s, "If there's no message, ")], True, bool(acs) and not s.heroic)     # D-401: of Heroic's games only what is written down
     return Why("normal", "unknown")
 
 
@@ -1002,11 +1002,6 @@ def _written(log: Path) -> float:
         return 0.0
 
 
-def around_heroic(s: Session, ended: list[Session]) -> bool:
-    """Is this Steam's record of Heroic itself, or of a game that Heroic added to Steam? Then a game of Heroic's ran in it, and Heroic's own log says more about its end."""
-    return by_hand(s) and any(x.heroic and s.start - gamelogs.BEFORE <= x.start and x.end <= s.end + gamelogs.AFTER for x in ended)
-
-
 def in_flatpak(log: Path, home: Path) -> bool:
     try:
         return log.relative_to(home).parts[:2] == (".var", "app")
@@ -1164,14 +1159,14 @@ class Watcher:
 
     def _ended(self, s: Session, log, fresh: bool) -> None:
         self.over = max(self.over, self.turns.pop(id(s), (0, s))[0])
-        if fresh:
+        if fresh and not s.is_heroic:
             self.waiting[s.launcher, s.app] = time.monotonic(), s, log
 
     def runs(self) -> Session | None:
         """The game that runs now, as far as the logs say: the last one that was started, since this login. Where a launcher died, its log has no end for its game; so a game that was
         started before one that has ended does not count. By the order in which the starts came, because the PC's clock can be corrected after the login."""
         logs = [log for _, log in self.steam.values()] + [log for _, log, _ in self.epic.values()] + [self.heroic]
-        s = max((s for log in logs for s in log.running.values() if s.launched and not s.setup), key=lambda s: self.turns[id(s)][0], default=None)
+        s = max((s for log in logs for s in log.running.values() if s.launched and not s.setup and not s.is_heroic), key=lambda s: self.turns[id(s)][0], default=None)
         return s if s and self.turns[id(s)][0] > self.over else None
 
     def _hand_over(self) -> None:
@@ -1285,8 +1280,8 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
     if started_again(mine, running):
         print(STARTED_AGAIN)
         return 0
-    if around_heroic(s, read_logs(home)[0]):
-        print("Heroic ran in it. How its game ended is told by Heroic's own log.")
+    if s.is_heroic:
+        print("That was Heroic, not a game. How its games end is in its own logs.")
         return 0
     entries = game_entries() if entries is None else entries
     f, w, p = look_into(s, home, entries, run, mine)
@@ -1505,8 +1500,7 @@ def _cli_main(args) -> int:
     if args.list:
         return _list(home, args.json)
     entries, want = game_entries(args.games), " ".join(args.game).strip()
-    every, open_ = read_logs(home)
-    ended, running = ([s for s in x if not want or called(s, want, home, entries)] for x in ([s for s in every if not around_heroic(s, every)], open_))
+    ended, running = ([s for s in x if not s.is_heroic and (not want or called(s, want, home, entries))] for x in read_logs(home))
     s = ended[-1] if ended else None
     still = max((x for x in running if x.launched and (s is None or later(x, s))), key=lambda x: x.start, default=None)
     if s is None and still is None:

@@ -11,7 +11,7 @@ import types
 
 import pytest
 
-from test_why_game import ENTRIES, T0, journal, pc  # noqa: F401
+from test_why_game import ENTRIES, T0, journal, pc, steam_lines  # noqa: F401
 from tgos import gamelogs as L
 from tgos import problems as P
 from tgos import whygame as W
@@ -314,15 +314,19 @@ def test_the_check_of_a_start_and_of_one_that_is_followed_by_another(heroic, mon
     assert W.check(name, heroic.home, ENTRIES, shown.append, journal()) == 0 and len(shown) == 1 and W.STARTED_AGAIN in capsys.readouterr().out
 
 
-def test_steams_record_of_heroic_itself_is_not_told_beside_it(heroic, pc, capsys):  # noqa: F811
-    """Heroic can add a game to Steam: then Steam starts Heroic, and Heroic the game."""
+@pytest.mark.parametrize("command", ('"/x/reaper" SteamLaunch AppId=9 -- "/usr/bin/flatpak" run com.heroicgameslauncher.hgl --no-gui "heroic://launch?appName=Quail&runner=legendary"',
+                                     '"/x/reaper" SteamLaunch AppId=9 -- "/opt/Heroic/heroic"'))
+def test_steams_record_of_heroic_itself_is_no_game(heroic, pc, monkeypatch, capsys, command):  # noqa: F811
+    """Heroic can add a game to Steam: then Steam starts Heroic, and Heroic the game. If Heroic is open already, Steam's start of it ends within seconds, while the game runs."""
     app = "3123456789"
-    pc.ran(app, T0 - 4, 24)
-    heroic.ran()
+    pc.log.write_text("\n".join(x.replace("/x/.local/share/Steam/ubuntu12_32/reaper", command) for x in steam_lines(app, T0 + 1, 4)) + "\n")
     shown = []
-    assert W.check(f"steam-{app}-{T0 - 4}", heroic.home, ENTRIES, shown.append, journal()) == 0 and not shown and "Heroic ran in it" in capsys.readouterr().out
-    pc.ran(app, T0 + 400, 5)
-    assert W.check(f"steam-{app}-{T0 + 400}", heroic.home, ENTRIES, shown.append, journal()) == 0 and "Heroic ran in it" not in capsys.readouterr().out
+    assert W.sessions(heroic.home)[-1].is_heroic
+    assert W.check(f"steam-{app}-{T0 + 1}", heroic.home, ENTRIES, shown.append, journal()) == 0 and not shown and "That was Heroic, not a game." in capsys.readouterr().out
+    heroic.ran()
+    pc.ran(app, T0 + 30, 5)
+    pc.log.write_text(pc.log.read_text().replace("/x/common/Game/game.exe", "/x/common/Heroic Tales/heroic.exe"))
+    assert not W.sessions(heroic.home)[-1].is_heroic
 
 
 def test_logs_that_are_no_logs_are_passed_over(heroic, tmp_path):

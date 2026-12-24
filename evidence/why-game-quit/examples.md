@@ -1349,6 +1349,149 @@ Details
   Measured at 04:48 on 2026-12-16.
 ```
 
+## A game of Heroic's crashed
+
+Reason from: recorded. Saved, with a notice.
+
+```
+"Game X" crashed after 40 seconds
+=================================
+2026-12-16 05:04
+
+Start it again. If it keeps crashing, check the game's files in Heroic.
+
+What you can do
+---------------
+  How to check the game's files: in Heroic, open the game's page, then the menu with the three dots, and pick Verify and Repair.
+
+Details
+-------
+  The game's launcher recorded the crash (signal 11: the program used a wrong memory address).
+  It ran from 05:03:44 to 05:04:24.
+  These are TGOS's own security checks of this PC, not the game's.
+  (15 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
+```
+
+## The same for a Windows game that was added by hand
+
+Reason from: recorded. Saved, with a notice.
+
+```
+"Game X" crashed after 40 seconds
+=================================
+2026-12-16 05:04
+
+Start it again. If it keeps crashing, install the game again.
+
+What you can do
+---------------
+  Still no luck? Try another Proton version: in Heroic, open the game's Settings and pick another Wine Version.
+
+Details
+-------
+  The system recorded the crash (signal 11: the program used a wrong memory address).
+  It ran from 05:03:44 to 05:04:24.
+  These are TGOS's own security checks of this PC, not the game's.
+  (15 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
+```
+
+## Heroic didn't start the game, and showed that in a window
+
+Reason from: said. Saved, no notice.
+
+```
+"Game X" couldn't start
+=======================
+2026-12-16 05:03
+
+Heroic didn't start the game. It wrote: "Mangohud is enabled, but `mangohud` executable could not be found on $PATH. Make sure to install Mangohud's flatpak package with runtime 26.08 and restart Heroic". Fix that in Heroic, then start the game again.
+
+Details
+-------
+  That was at 05:03:44.
+  These are TGOS's own security checks of this PC, not the game's.
+  (15 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
+```
+
+## Heroic's tool for Epic's games didn't start the game
+
+Reason from: said. Saved, with a notice.
+
+```
+"Game X" couldn't start
+=======================
+2026-12-16 05:03
+
+Heroic didn't start the game. It wrote: "Game is out of date, please update or launch with update check skipping!". Fix that in Heroic, then start the game again.
+
+Details
+-------
+  That was at 05:03:44.
+  These are TGOS's own security checks of this PC, not the game's.
+  (15 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
+```
+
+## A game of Heroic's that TGOS's list says needs Windows
+
+Reason from: known. Saved, with a notice.
+
+```
+Call of Duty closed after 14 seconds: it doesn't support Linux
+==============================================================
+2026-12-16 05:03
+
+Its anti-cheat, RICOCHET, only runs on Windows. That's most likely why the game closed. No setting on this PC changes that. To play it, use Windows.
+
+What you can do
+---------------
+  On Windows, this game (or a part of it) also needs Secure Boot. That's off or missing on this PC. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. In Konsole, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
+  To open the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
+
+Details
+-------
+  The game didn't say why it closed. The reason is from TGOS's list of games, last checked on December 22, 2026.
+  It ran from 05:03:44 to 05:03:58.
+  These are TGOS's own security checks of this PC, not the game's. One that failed is only the reason if the text above says so.
+  ✘ Failed: Secure Boot is off or not set up (SB-1).
+  ? Not proven, because with Secure Boot off nothing can prove it: "Only software signed with well-known keys started the PC" (SB-2)
+  ? Not proven, because with Secure Boot off nothing can prove it: "The system's kernel is signed with a well-known key" (K-1)
+  (12 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
+```
+
+## A game of Heroic's with an anti-cheat, and nothing is written down
+
+Reason from: unknown. Saved, no notice.
+
+```
+Game X closed after 14 seconds without saying why
+=================================================
+2026-12-16 05:03
+
+It left no crash report. Start it again and watch for a message in the game's own window. If you closed it yourself, ignore this.
+
+What you can do
+---------------
+  If there's no message, check the game's files: in Heroic, open the game's page, then the menu with the three dots, and pick Verify and Repair.
+  Still no luck? Try another Proton version: in Heroic, open the game's Settings and pick another Wine Version.
+
+Details
+-------
+  Windows games can crash without leaving a record.
+  It ran from 05:03:44 to 05:03:58.
+  Easy Anti-Cheat left no message for this start.
+  These are TGOS's own security checks of this PC, not the game's. One that failed is only the reason if the text above says so.
+  ✘ Failed: Secure Boot is off or not set up (SB-1). What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. In Konsole, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
+  ? Not proven, because with Secure Boot off nothing can prove it: "Only software signed with well-known keys started the PC" (SB-2)
+  ? Not proven, because with Secure Boot off nothing can prove it: "The system's kernel is signed with a well-known key" (K-1)
+  (12 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
+```
+
 ## While a game runs: the graphics card was restarted (a notice over the game)
 
 Reason from: recorded. Saved, with a notice.
