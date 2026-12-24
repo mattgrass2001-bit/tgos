@@ -26,7 +26,7 @@ def ran(tmp_path, *argv, full=(), refused=0, always=False, limits=False) -> tupl
     return r.returncode, (tmp_path / "did").read_text().splitlines()
 
 
-SENT = "sent --app-name=TGOS --hint=string:desktop-entry:org.tgos.Dashboard "
+SENT = "sent --app-name=TGOS --hint=string:desktop-entry:org.tgos.Warnings "
 
 
 def test_an_ordinary_notice_waits_until_no_program_fills_the_screen(tmp_path):

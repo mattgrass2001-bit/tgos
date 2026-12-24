@@ -13,9 +13,10 @@ if [[ $1 != --urgency=critical ]]; then
   done
   ((free == 2)) || hidden=1
 fi
-# Right after the login the desktop may not be ready. The hint names TGOS: without it Plasma keeps the notice in no list once it has left the screen (/etc/xdg/plasmanotifyrc, "@other").
+# Right after the login the desktop may not be ready. The hint is the notice's name in the desktop's settings, "TGOS Warnings": all that comes this way tells of lost data or a danger, and whoever
+# switches off the pop-ups of the dashboard still sees it. Without a hint Plasma keeps the notice in no list once it has left the screen (/etc/xdg/plasmanotifyrc, "@other").
 for ((i = 0; i < 7; i++)); do
   ((i == 0)) || sleep 10
-  LC_ALL=C.UTF-8 timeout 30 notify-send --app-name=TGOS --hint=string:desktop-entry:org.tgos.Dashboard "$@" && exit $hidden
+  LC_ALL=C.UTF-8 timeout 30 notify-send --app-name=TGOS --hint=string:desktop-entry:org.tgos.Warnings "$@" && exit $hidden
 done
 exit 1

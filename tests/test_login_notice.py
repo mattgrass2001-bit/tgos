@@ -194,6 +194,16 @@ class FakeVariant:
     def unpack(self):
         return self.value
 
+    def n_children(self):
+        return len(self.value)
+
+    def get_child_value(self, i):
+        return FakeVariant("", self.value[i])
+
+    def get_string(self):
+        assert isinstance(self.value, str)
+        return self.value
+
 
 class FakeLoop:
     def __init__(self, glib):
@@ -218,10 +228,15 @@ class FakeBus:
         self.nid, self.fail, self.caps, self.calls, self.subscribed = nid, fail, list(caps), [], {}
         self.full = []                                  # what the property Inhibited says at each look; then False
         self.locked, self.away = [], []                 # is the screen locked, and is another person's session in front, at each look; then no
+        self.desk = None                                # what KWin and Plasma say about the windows (tests/test_covered.py); None: neither is there
 
     def call_sync(self, name, path, iface, method, *args):
         if self.fail:
             raise self.fail
+        if name.startswith("org.kde."):
+            if self.desk is None:
+                raise RuntimeError("org.freedesktop.DBus.Error.ServiceUnknown")
+            return FakeVariant("(v)", (self.desk(name, path, iface, method, *args[0].value),))
         if method == "GetActive":
             assert (name, path, iface, args[1]) == ("org.freedesktop.ScreenSaver", "/org/freedesktop/ScreenSaver", "org.freedesktop.ScreenSaver", "(b)")
             return FakeVariant("(b)", (bool(self.locked and self.locked.pop(0)),))
@@ -499,7 +514,109 @@ def test_the_autostart_entry_is_installed_and_starts_the_notice(tmp_path):
     cp.read(path)
     entry = cp["Desktop Entry"]
     assert entry["Exec"] == "tgos-dashboard --login-notice" and entry["Type"] == "Application"
-    assert "Hidden" not in entry and "OnlyShowIn" not in entry and "NoDisplay" not in entry   # the desktop's autostart settings list it
+    assert "Hidden" not in entry and "OnlyShowIn" not in entry and "NoDisplay" not in entry
+
+
+# --- the name in the desktop's settings ------------------------------------------------------------------------------------------------------
+
+def entry_of(n, **how) -> set[str]:
+    gi = fakes()
+    assert notice.show(n, gi, **how)
+    return {c[4].value[6]["desktop-entry"].value for c in gi[1].bus.calls}
+
+
+def test_the_login_notice_and_what_tells_of_lost_data_or_a_danger_have_different_names_in_the_desktops_settings():
+    """Whoever switches off the pop-ups of the login notice there still sees that the PC crashed, that it got too hot, or that the graphics card stopped."""
+    assert entry_of(notice.NO_RESULT) == entry_of(notice.update_notice_for({"format": notice.UPDATE_FORMAT, "kind": "updated", "left": "0.1.9", "now": "0.1.10"})) == {"org.tgos.Dashboard"}
+    crash = {"id": "system-crash-20261224T000000Z", "when": 1000.0, "version": "0.1.10", "notice": True, "panic": True, "last_restart": False}
+    for reason in ("panic", "too_hot", "machine_check"):
+        assert entry_of(notice.crash_notice_for([crash | {"reason": reason}], "0.1.10", 2000.0)[0]) == {notice.WARNINGS} != {"org.tgos.Dashboard"}
+    assert entry_of(notice.LoginNotice("t", "b", urgent=True, on_screen=60)) == {notice.WARNINGS}
+
+
+# --- the switch for it -----------------------------------------------------------------------------------------------------------------------
+
+OWN = Path(".config/autostart/org.tgos.LoginNotice.desktop")
+COPY = "[Desktop Entry]\nType=Application\nName=TGOS login notice\nExec=tgos-dashboard --login-notice\n"
+
+
+def of_this_person(tmp_path, text=None):
+    path = tmp_path / OWN
+    if text is not None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+    return path
+
+
+def test_the_login_notice_is_switched_off_and_on_again(tmp_path):
+    path = of_this_person(tmp_path)
+    notice.set_login_notice(tmp_path, True, {})
+    assert notice.login_notice_on(tmp_path, {}) and list(tmp_path.iterdir()) == []                      # it is on without any file
+    notice.set_login_notice(tmp_path, False, {})
+    assert path.read_text() == "[Desktop Entry]\nHidden=true\n" and not notice.login_notice_on(tmp_path, {})       # as the line in the guide writes it
+    assert "printf '[Desktop Entry]\\nHidden=true\\n' > ~/.config/autostart/org.tgos.LoginNotice.desktop" in (REPO / "docs/install-and-recovery.md").read_text()
+    notice.set_login_notice(tmp_path, True, {})
+    assert notice.login_notice_on(tmp_path, {}) and list(path.parent.iterdir()) == []
+
+
+def test_the_switch_follows_the_settings_folder(tmp_path):
+    env = {"XDG_CONFIG_HOME": str(tmp_path / "else")}
+    notice.set_login_notice(tmp_path, False, env)
+    assert not notice.login_notice_on(tmp_path, env) and notice.login_notice_on(tmp_path, {}) and (tmp_path / "else/autostart/org.tgos.LoginNotice.desktop").is_file()
+    assert not notice.login_notice_on(tmp_path / "else/..", {"XDG_CONFIG_HOME": str(tmp_path / "else")}) and notice.login_notice_on(tmp_path, {"XDG_CONFIG_HOME": "else"})      # only a whole path counts
+
+
+@pytest.mark.parametrize("text, on", [
+    (COPY, True), (COPY + "Hidden=false\n", True), (COPY + "Hidden = True", False), (COPY + "\n[Desktop Action x]\nHidden=true\n", True), ("", False), ("[Desktop Entry]\nName=x\n", False),
+    ("# mine\n[Desktop Entry]\nHidden=true\nExec=x\n", False)], ids=["a copy", "not hidden", "hidden, with spaces", "of another part of the file", "an empty file", "a file that starts nothing", "a comment before it"])
+def test_whether_the_login_notice_is_on_says_the_persons_own_file(tmp_path, text, on):
+    """An empty file, or one that starts nothing, hides the system's too."""
+    path = of_this_person(tmp_path, text)
+    assert notice.login_notice_on(tmp_path, {}) is on
+    notice.set_login_notice(tmp_path, on, {})
+    assert path.read_text() == text                                                                     # nothing to change
+    notice.set_login_notice(tmp_path, not on, {})
+    assert notice.login_notice_on(tmp_path, {}) is not on
+
+
+def test_the_switch_leaves_the_rest_of_a_file_as_it_is(tmp_path):
+    whole = "# mine \udcff\n" + COPY + "X-Mine=1\n\n[Desktop Action x]\nName=x\n"
+    path = of_this_person(tmp_path)
+    path.parent.mkdir(parents=True)
+    path.write_text(whole, "utf-8", "surrogateescape")
+    notice.set_login_notice(tmp_path, False, {})
+    assert path.read_text("utf-8", "surrogateescape") == whole.replace("[Desktop Entry]\n", "[Desktop Entry]\nHidden=true\n")
+    notice.set_login_notice(tmp_path, True, {})
+    assert path.read_text("utf-8", "surrogateescape") == whole and [p.name for p in path.parent.iterdir()] == [path.name]
+
+
+def test_the_switch_and_a_link(tmp_path):
+    """Some people keep such files elsewhere and link to them; others hide an entry with a link to /dev/null."""
+    path, kept = of_this_person(tmp_path), tmp_path / "dotfiles/x.desktop"
+    path.parent.mkdir(parents=True)
+    kept.parent.mkdir()
+    kept.write_text(COPY)
+    path.symlink_to(kept)
+    notice.set_login_notice(tmp_path, False, {})
+    assert path.is_symlink() and "Hidden=true" in kept.read_text() and not notice.login_notice_on(tmp_path, {})
+    path.unlink()
+    path.symlink_to("/dev/null")
+    assert not notice.login_notice_on(tmp_path, {})
+    notice.set_login_notice(tmp_path, True, {})
+    assert not os.path.lexists(path) and Path("/dev/null").is_char_device()
+
+
+def test_a_switch_that_cannot_be_written_changes_nothing_and_says_so(tmp_path, monkeypatch):
+    path = of_this_person(tmp_path, COPY)
+
+    def full(self, text, *a):
+        with open(self, "w") as f:
+            f.write(text[:5])
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(Path, "write_text", full)
+    with pytest.raises(OSError):
+        notice.set_login_notice(tmp_path, False, {})
+    assert path.read_text() == COPY and [p.name for p in path.parent.iterdir()] == [path.name]
 
 
 # --- the update notice (E-222, D-110) -------------------------------------------------------------------------------------

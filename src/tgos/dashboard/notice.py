@@ -62,6 +62,7 @@ OPEN = ("default", "open")
 CLOSED = 2                        # NotificationClosed: by the person. 1: its time was over, 3: a program took it back
 APP = "TGOS"
 ICON = "org.tgos.Dashboard"
+WARNINGS = "org.tgos.Warnings"    # the name of the notices about lost data and danger in the desktop's settings: switching off the pop-ups of the dashboard doesn't switch them off (tgos-show-notice uses it too)
 UPDATE_NOTE = sources.RUN_DIR / "update-notice.json"      # tgos-failed-updates record, under greenboot after a healthy start
 UPDATE_FORMAT = "tgos-update-notice/1"
 STAYS = -1                        # LoginNotice.on_screen: until it is closed
@@ -88,6 +89,7 @@ class LoginNotice:
     on_screen: int = 60               # seconds on the screen (the desktop's own 5 are too short to read it), or STAYS
     late: Callable[[], str] | None = None      # what it says in place of `body` if it had to wait for more than LATE seconds: then it names the time
     urgent: bool = False              # also over a program that fills the screen, where Plasma keeps every other notice back. Such a notice has no time of its own there
+    warning: bool = False             # tells of lost data or a danger, so it's under WARNINGS in the desktop's settings. An urgent one always is
 
 
 NO_RESULT = LoginNotice("This PC's security check didn't finish",
@@ -352,7 +354,7 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=Non
         caps = bus.call_sync(name, path, name, "GetCapabilities", None, GLib.VariantType("(as)"), Gio.DBusCallFlags.NONE,
                              10000, None).unpack()[0]
         body = GLib.markup_escape_text(notice.body, -1) if "body-markup" in caps else notice.body
-        hints = {"desktop-entry": GLib.Variant("s", "org.tgos.Dashboard"), "urgency": GLib.Variant("y", 2 if notice.urgent else 1)}
+        hints = {"desktop-entry": GLib.Variant("s", WARNINGS if notice.urgent or notice.warning else "org.tgos.Dashboard"), "urgency": GLib.Variant("y", 2 if notice.urgent else 1)}
         # "default" is a click on the notice itself (KDE Plasma shows no button for it); "open" is a button where the service
         # shows buttons. The last number: 0 is no end. After its time, Plasma keeps the notice in its history.
         actions = ["default", "Open the dashboard", "open", "Open the dashboard"]
@@ -394,6 +396,59 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=Non
     GLib.timeout_add_seconds(seconds, lambda: (loop.quit(), False)[1])
     loop.run()
     return True
+
+
+# --- the switch for the notice at the login --------------------------------------------------------------------------------------------------
+# A desktop file in the person's own autostart folder goes before the system's of the same name (/etc/xdg/autostart), and Hidden=true in it means that there is none. Plasma's own page about
+# autostart lists only what lies in that folder (kcms/autostart/autostartmodel.cpp in 6.8.4), so it has no switch for this one.
+
+ENTRY = re.compile(r"^\[Desktop Entry\][ \t]*\n(.*?)(?=^\[|\Z)", re.M | re.S)
+HIDDEN = re.compile(r"^Hidden[ \t]*=[ \t]*(.*?)[ \t]*(?:\n|\Z)", re.M)
+STARTS = re.compile(r"^Exec[ \t]*=", re.M)
+
+
+def _login_entry(home: Path, env) -> tuple[Path, str | None]:
+    """The person's own file about the login notice, and what is in it. None: there is none."""
+    config = env.get("XDG_CONFIG_HOME") or ""
+    path = (Path(config) if config.startswith("/") else home / ".config") / "autostart/org.tgos.LoginNotice.desktop"
+    try:
+        return path, path.read_text("utf-8", "surrogateescape")
+    except FileNotFoundError:
+        return path, None
+
+
+def login_notice_on(home: Path, env=os.environ) -> bool:
+    """Does the notice come at the login of this person? OSError: the file cannot be read."""
+    _path, text = _login_entry(home, env)
+    if text is None:
+        return True
+    entry = ENTRY.search(text)                              # a file that starts nothing hides the system's too
+    return bool(entry and STARTS.search(entry[1])) and not any(x.lower() in ("true", "1", "yes", "on") for x in HIDDEN.findall(entry[1]))
+
+
+def set_login_notice(home: Path, on: bool, env=os.environ) -> None:
+    """Switch it on or off, for the next login. What else is in the file stays; one that only hid the notice goes. OSError: it could not be written, and nothing has changed."""
+    if on == login_notice_on(home, env):
+        return
+    path, text = _login_entry(home, env)
+    entry = ENTRY.search(text or "")
+    rest = HIDDEN.sub("", entry[1]) if entry else ""
+    if on and not STARTS.search(rest):
+        path.unlink()
+        return
+    new = "[Desktop Entry]\n" + ("" if on else "Hidden=true\n") + rest
+    if entry:
+        new = text[:entry.start()] + new + text[entry.end():]
+    path = Path(os.path.realpath(path))                     # some people keep such files elsewhere and link to them
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.new")               # a full disk must not take the old file
+    try:
+        tmp.write_text(new, "utf-8", "surrogateescape")
+        os.replace(tmp, path)
+    except OSError:
+        with contextlib.suppress(OSError):
+            tmp.unlink()
+        raise
 
 
 def main(env=os.environ, sleep=time.sleep) -> int:
@@ -579,7 +634,7 @@ def crash_notice_for(found: list[dict], version: str, now: float, told: frozense
                                                      "The system hit an error, and the PC stopped. Anything you hadn't saved is gone."]
     if stopped and last["reason"] not in FAULTS:            # after a hardware error the kernel restarts the PC in any case; what comes next may be a crash of another kind
         say.append("If it crashes again, it won't restart by itself: hold the power button to turn it off. One normal restart sets that back.")
-    return LoginNotice(title, " ".join(x for x in (*say, see) if x), page="problems", on_screen=STAYS), c["id"]
+    return LoginNotice(title, " ".join(x for x in (*say, see) if x), page="problems", on_screen=STAYS, warning=True), c["id"]
 
 
 def told_path(home: Path, env=os.environ) -> Path:
