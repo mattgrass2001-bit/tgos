@@ -1,5 +1,5 @@
 # TGOS: the programs of the person at the screen get no node of a keyboard, a mouse or another pointer that reads, grabs or makes keystrokes or pointer input
-# (KI-83, D-075, D-077).
+# (KI-83, D-075, D-077, D-480).
 #
 # Rules of the base give the person at the screen ("uaccess") the device nodes of hundreds of keyboards and mice, named by their USB numbers. openrgb-udev-rules
 # (60-openrgb.rules) asks SUBSYSTEMS=="usb|hidraw" together with the USB numbers, which holds for every node below the USB device: its event and mouse nodes, its hidraw and
@@ -19,6 +19,8 @@
 #     tell, the tag goes too. One exception (D-077, KI-109): a hidraw node whose own HID device has Valve's vendor number and declares Valve's vendor-defined collection besides
 #     the keyboard keeps it ("valve-controller"). That is a Valve controller whose keyboard collection carries the keys that its lizard mode makes from buttons and pads, in one
 #     HID device with the reports that Steam Input reads: the Steam Controller over Bluetooth, the 2026 controller's single interface. Those keys stay readable.
+#     A second exception (KI-570, D-480) is for single models that the helper lists by bus, vendor and product number and that declare a Game Pad besides the keyboard
+#     ("known-controller"): the Xbox Elite Series 2 over Bluetooth. Its event node counts as a controller's through 61-tgos-controllers.hwdb.
 # Other hidraw and hiddev nodes keep it: lighting and settings programs (OpenRGB, Solaar, Steam for its controllers) talk to interfaces of the maker's own kind. Where a mouse
 # takes its lighting or settings on an interface that also declares a keyboard (Logitech's G mice, wired and through a Lightspeed receiver), that interface goes too. What
 # this costs and how to get one device back: docs/linux-annoyances.md.
@@ -45,7 +47,7 @@ SUBSYSTEM=="input", KERNEL=="event*|mouse*", ENV{ID_INPUT_JOYSTICK}!="1", ENV{ID
 
 SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ENV{ID_USB_INTERFACES}=="*:030101:*|*:030102:*", ATTR{idVendor}!="28de", TAG-="uaccess", TAG-="xaccess-debug-appliance"
 
-SUBSYSTEM=="hidraw", KERNEL=="hidraw*", PROGRAM=="/usr/libexec/tgos/tgos-hid-keyboard %S%p", RESULT=="none|valve-controller", GOTO="tgos_input_access_end"
+SUBSYSTEM=="hidraw", KERNEL=="hidraw*", PROGRAM=="/usr/libexec/tgos/tgos-hid-keyboard %S%p", RESULT=="none|valve-controller|known-controller", GOTO="tgos_input_access_end"
 SUBSYSTEM=="usbmisc", KERNEL=="hiddev*", PROGRAM=="/usr/libexec/tgos/tgos-hid-keyboard %S%p", RESULT=="none", GOTO="tgos_input_access_end"
 SUBSYSTEM=="hidraw|usbmisc", KERNEL=="hidraw*|hiddev*", TAG-="uaccess", TAG-="xaccess-debug-appliance"
 
