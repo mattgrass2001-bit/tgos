@@ -928,7 +928,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             if text:
                 parts.append(label(text, "dim-label" if text == u.follows else "heading"))
         for text in u.news():
-            parts.append(label(text, "heading") if text in (u.not_written, u.ready, u.next_start) else label(text))
+            parts.append(label(text, "heading") if text in (u.not_written, u.trouble, u.ready, u.next_start) else label(text))
         if u.restart:
             parts.append(restart_button())
         if u.daily:

@@ -328,6 +328,10 @@ fi
 # uupd's own words in the journal, so a base whose uupd words it otherwise must stop the build. (Its command `hw-check` has the same words, so
 # this does not see a change in the update's own line alone.)
 grep -qF 'Hardware checks failed' /usr/bin/uupd || { echo "uupd no longer says \"Hardware checks failed\": adapt tgos-update-retry.service" >&2; exit 1; }
+# Why an update did not come is read from its words too (D-387; `judged` in tgos-failed-updates). Without them a metered connection would count as an update that worked.
+for w in 'network is metered' 'network not online' 'battery percent below' module_fail exit_code; do
+  grep -qF "$w" /usr/bin/uupd || { echo "uupd no longer says \"$w\": adapt \"judged\" in tgos-failed-updates" >&2; exit 1; }
+done
 
 # --- 8. self-checks ------------------------------------------------------------------------------------------
 /usr/bin/tgos --version

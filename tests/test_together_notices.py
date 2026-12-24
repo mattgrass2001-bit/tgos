@@ -122,7 +122,7 @@ def every_notice(tmp_path, monkeypatch, shown) -> dict[str, tuple[str, str, int]
         c |= {"detail": RECORD, "remediation": RECORD, "evidence": {**c.get("evidence", {}), "log": RECORD}}
     sent("this PC doesn't meet the requirements", notice.show(notice.notice_for(result | {"error": RECORD})))
     kinds = re.findall(r'kind == "(\w+)"', (REPO / "src/tgos/dashboard/notice.py").read_text())
-    assert len(kinds) == 9
+    assert len(kinds) == 10
     for kind in kinds:
         note = {"format": notice.UPDATE_FORMAT, "kind": kind, "left": "0.1.11", "now": "0.1.10", "log": RECORD, "image": RECORD}
         sent(f"update: {kind}", notice.show(notice.update_notice_for(note | ({"why": "the disk was full"} if kind == "not_written" else {}))))

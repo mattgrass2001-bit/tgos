@@ -50,8 +50,9 @@ class UpdatesView:
     follows: str = ""
     daily: str = ""
     updating: bool = False
-    updating_text: str = ""          # that an update runs right now, or that this cannot be told
+    updating_text: str = ""          # that an update runs right now
     ready: str = ""                  # an update that is loaded for the next start
+    trouble: str = ""                # the last update didn't work, why, and what to do (D-387)
     not_written: str = ""            # the version loaded at the last shutdown did not get into the boot menu, and why (KI-250)
     next_start: str = ""             # another version that starts next (chosen by `back`, or the running one came from the boot menu)
     restart: str = ""                # what a restart changes, if the page offers one: not away from the version to keep, nor during an update
@@ -71,7 +72,7 @@ class UpdatesView:
 
     def news(self) -> list[str]:
         """What is loaded, what starts next, and what did not arrive (KI-250), for the top of the page: never "nothing is waiting" beside one of them."""
-        said = [t for t in (self.not_written, self.ready, self.next_start) if t]
+        said = [t for t in (self.not_written, self.trouble, self.ready, self.next_start) if t]
         return said if said or self.updating_text or self.restart else ["No newer version is waiting for a restart."]
 
 
@@ -105,9 +106,8 @@ def view(res: CommandResult) -> UpdatesView:
     if doc.get("error"):
         return unavailable(_text(doc["error"]) or "TGOS couldn't read what updates do.")
     v = UpdatesView(state="ok", message="", running=_text(doc.get("running")) or "an unknown version", follows=_follows(_text(doc.get("follows"))),
-                    daily=_text(doc.get("daily")), updating=doc.get("updating") is True)
-    v.updating_text = ("An update is running right now. This page refreshes by itself." if v.updating else
-                       "" if doc.get("updating") is False else "TGOS can't tell whether an update is running right now.")
+                    daily=_text(doc.get("daily")), trouble=_text(doc.get("trouble")), updating=doc.get("updating") is True)
+    v.updating_text = "An update is running right now. This page refreshes by itself." if v.updating else ""     # not known: `back` says so
     release = RELEASE.fullmatch(v.running)
     v.release_url = f"{PROJECT}/releases/tag/v{release.group(1)}" if release else ""
     loaded, nxt = doc.get("loaded"), doc.get("next")

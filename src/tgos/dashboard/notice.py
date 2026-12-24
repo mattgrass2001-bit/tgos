@@ -127,6 +127,10 @@ def update_notice_for(note: dict) -> LoginNotice | None:
                            f"An update offered {left or 'an older version'}, but this PC runs {now or 'a newer one'}. TGOS skipped it: it doesn't install "
                            "older versions on its own, because they don't have the newer one's fixes. If the newer one was withdrawn, TGOS's releases page says "
                            "so. If an older version is still on this PC, you can go back to it on the Updates page of the TGOS Security Dashboard.", page="updates")
+    if kind == "no_updates":                                # no daily update has worked for two weeks or more; at most once a week (D-387)
+        weeks, trouble = note.get("weeks"), _version(note.get("trouble"), 300)
+        return LoginNotice(f"The daily update hasn't worked for {weeks if type(weeks) is int and 2 <= weeks < 1000 else 'some'} weeks",
+                           trouble or "The Updates page of the TGOS Security Dashboard says what to do.", page="updates")
     if kind == "not_written":                               # ostree could not write it at the shutdown, a full /boot for example (KI-250)
         why = note.get("why")
         why = why if isinstance(why, str) and 0 < len(why) <= 300 and why.isprintable() else "the journal says why"

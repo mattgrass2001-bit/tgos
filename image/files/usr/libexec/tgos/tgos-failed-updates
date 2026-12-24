@@ -23,6 +23,8 @@ a list of the versions that failed here, by the digest of their image:
                 afterwards either: the journal names it, so that it can be made again (KI-92).
                 The same for a version with a lower number than the one that runs, at the same address (KI-350, D-304): the signature of an
                 old version stays good, so whoever can change what the address names could otherwise bring its repaired flaws back.
+                Afterwards it notes in /var/lib/tgos/update-tries.json whether this run worked, by uupd's own lines, and why not (E-760, D-387):
+                when none has worked for two weeks, `record` tells the person, with the reason and one thing to do, at most once a week.
   offered TOOL  runs in between, right before the updater's `bootc upgrade` or `rpm-ostree upgrade` (tgos-ask-first-bootc and -rpm-ostree; KI-351,
                 D-305): it asks the registry which version the address names now, a few kilobytes. When `after` would have to remove that version
                 again, it is not downloaded at all, and what a person has loaded for the next start stays. Exit code 77 says so; any other means that
@@ -117,6 +119,7 @@ usual. This program never stops a start or an update: whatever goes wrong in it 
                 held PC or one on the developer builds: before this there was no way to look without changing anything. With --json
                 the same facts for the dashboard's Updates page, with what `back` would do (E-310, D-155).
 """
+import contextlib
 import errno
 import fcntl
 import json
@@ -163,7 +166,8 @@ DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
 # _OSTREE_SYSROOT_RUNSTATE_STAGED_LOCKED). `ostree admin lock-finalization` writes it next to the mark in the loaded deployment's own data.
 LOCKED = Path("/run/ostree/staged-deployment-locked")
 # s: the waits at a shutdown on the bootc path (E-173). With rpm-ostree's status (30 s), systemctl (2 x 10 s), bootc (2 x 30 s) and
-# the lock (2 x 60 s) they end within 230 s, or 410 s where ostree has to name the image (6 x 30 s, `built_on`), inside the updaters' TimeoutStopSec= of 600 s (30-tgos-update-kargs.conf).
+# the lock (2 x 60 s) they end within 230 s, or 410 s where ostree has to name the image (6 x 30 s, `built_on`), inside the updaters' TimeoutStopSec= of 600 s
+# (30-tgos-update-kargs.conf). `tried` adds 25 s at most.
 BOOTC_WAIT, LOCK_WAIT = 30, 60
 CHECKSUM = re.compile(r"[0-9a-f]{64}")
 ENTRY = re.compile(r"[0-9a-f]{64}(\.[0-9]{1,6})?")            # `entry_of`
@@ -192,6 +196,7 @@ MOUNTS = Path("/proc/mounts")
 EDITENV_WAIT = 10
 SOURCE = Path("/usr/lib/tgos/data/update-source.json")      # TGOS's addresses (data/update-source.json): the tested and the developer ones
 DAILY = ("uupd.timer", "uupd.service")                     # Bazzite's daily update; `systemctl disable --now` of the timer ends it
+HELD = "nothing newer: "                                    # how `follows` begins for a PC on hold; src/tgos/dashboard/updates.py knows it (ON_HOLD)
 SAME = "the same build as now, with other packages, another address or other kernel parameters"   # a loaded or next deployment of the running image
 # The note for the person's desktop (E-222, D-110): src/tgos/dashboard/notice.py reads this format, and only from a file that root alone
 # can have written, for this start's boot id.
@@ -205,6 +210,34 @@ FULL = {"/boot": "the boot partition (/boot) was full", "/sysroot": "the disk wa
 LITTLE = 1 << 29                                           # bytes: less room than a kernel and its initramfs need (288 MB in 0.1.8), with some to spare
 LAST_FORMAT = "tgos-last-start/1"                          # last_file()
 STATUS_FORMAT = "tgos-updates-status/1"                    # `status --json`, read by src/tgos/dashboard/updates.py
+# Updates that do not come (D-387). `tried` notes after every run of an updater whether its system part worked, and since when none has, in
+# tries_file(). Days: how long none may work before `record` tells the person, how often it tells them again, and the longest gap between two
+# runs that still counts as one row of them (a PC that was off, or a clock that was wrong, begins anew).
+TRIES_FORMAT, DAY = "tgos-update-tries/1", 86400
+STALE, TELL_AGAIN, AWAY = 14, 7, 10
+ENABLED = ("enabled", "enabled-runtime", "static", "alias", "indirect", "generated")            # of the timer: a next start has it
+# What happened, whether the next daily run may well work without the person, and the one thing to do.
+NOW = "To try now, run `ujust update` in Konsole."
+TROUBLE = {
+    "metered": ("The last update didn't run, because the connection is marked as metered.", True, "To update anyway, run `ujust update` in Konsole."),
+    "offline": ("The last update didn't run, because this PC wasn't fully online.", True, NOW),
+    "battery": ("The last update didn't run, because this PC was saving its battery.", True, "To update now, plug the PC in and run `ujust update` in Konsole."),
+    "busy": ("The last update didn't run, because this PC was busy with something else.", True, NOW),
+    "cut": ("The last update wasn't finished yet when this PC was switched off.", True, "To finish it now, run `ujust update` in Konsole and leave the PC on until it's done."),
+    "server": ("The last update didn't work, because the update server couldn't be reached.", True, NOW),
+    "full": ("The last update didn't work, because the disk is full.", False, "Delete something big, a game for example, then run `ujust update` in Konsole."),
+    "signature": ("This PC refused the last update, because TGOS's signature on it couldn't be verified.", False,
+                  "Restart the PC. If this comes again, section 6 of TGOS's guide \"Installing, updating and recovering TGOS\" says what to do."),
+    "package": ("The last update didn't work, because a package that you added doesn't fit it.", False,
+                "Remove the package in Konsole with `sudo rpm-ostree uninstall NAME`, then run `ujust update`."),
+    "failed": ("The last update didn't work.", True, "To see why, run `ujust update` in Konsole."),
+}
+# What bootc, rpm-ostree and ostree print when they give up, as uupd 1.5.10 passes it on.
+GAVE_UP = (("full", re.compile(r"no space left|min-free-space|not enough (free|disk) space|disk is full", re.I)),
+           ("signature", re.compile(r"signature|sigstore|rejected by policy|image rejected", re.I)),
+           ("package", re.compile(r"depsolve|packages not found|forbidden base package", re.I)),
+           ("server", re.compile(r"dial tcp|no such host|connection (refused|reset|timed out)|i/o timeout|handshake timeout|deadline exceeded|network is "
+                                 r"unreachable|no route to host|unexpected eof|toomanyrequests|bad gateway|service unavailable|unexpected http status: 5", re.I)))
 BOOT_ID = Path("/proc/sys/kernel/random/boot_id")
 
 
@@ -459,8 +492,16 @@ def record() -> int:
     offered = next((e for e in entries if e.get("by") == OLDER and e.get("told") is not True), None)      # an older version, not installed (D-304)
     if kind == "none" and offered is not None and tgos_version(offered) and older(offered | {"container-image-reference": offered.get("image")}, running):
         kind, left = "older_offered", offered
+    late = {}
     try:
-        tell(kind, left, running, why, lost)
+        if before and digest(running) != before:            # another version than at the last start: whatever kept updates away is over
+            tries_file().unlink(missing_ok=True)
+        elif kind == "none" and (late := overdue(running)):
+            kind = "no_updates"
+    except Exception as exc:                                # noqa: BLE001  as above
+        log(4, f"whether updates come could not be told ({exc!r})")
+    try:
+        tell(kind, left, running, why, lost, late)
     except OSError as exc:
         log(4, f"the note for the desktop could not be written ({exc}); no notice at the login")
         kind = ""
@@ -470,6 +511,11 @@ def record() -> int:
             save(entries)
         except OSError as exc:
             log(4, f"{STATE} cannot be written ({exc}): the message about the older version comes again at the next start")
+    if kind == "no_updates":
+        try:
+            write_json(tries_file(), tries() | {"told": int(time.time())})
+        except OSError as exc:
+            log(4, f"{tries_file()} cannot be written ({exc}): the message that no update came is repeated at the next start")
     if unsaved is not None:
         raise unsaved
     forget_ended()
@@ -576,14 +622,84 @@ def label(d: dict, other: dict | None) -> str:
     return short(d)
 
 
-def tell(kind: str, left: dict | None, now: dict | None, why: str = "", lost: str = "") -> None:
+def tell(kind: str, left: dict | None, now: dict | None, why: str = "", lost: str = "", late: dict | None = None) -> None:
     """The note for `tgos-dashboard --update-notice` (E-222, D-110). Written at every healthy start, also with nothing to tell ("none"),
     so that the notice knows that this start has been looked at and need not wait any longer. 0644 in a folder that only root writes:
     the notice trusts nothing else."""
     doc = {"format": NOTE_FORMAT, "boot_id": BOOT_ID.read_text().strip(), "kind": kind,
            "left": label(left, now) if left else "", "now": label(now, left) if now else ""} | ({"why": why} if why else {}) | \
-        ({"lost": lost if len(lost) <= 300 else lost[:297] + "..."} if lost else {})
+        ({"lost": lost if len(lost) <= 300 else lost[:297] + "..."} if lost else {}) | (late or {})
     write_json(note_file(), doc)
+
+
+def tries_file() -> Path:
+    return STATE.with_name("update-tries.json")
+
+
+def tries() -> dict:
+    """`tried`'s note; {} when there is none that can be read."""
+    try:
+        doc = json.loads(tries_file().read_text())
+    except (OSError, ValueError):
+        return {}
+    good = isinstance(doc, dict) and doc.get("format") == TRIES_FORMAT and (doc.get("why") == "" or doc.get("why") in TROUBLE) and \
+        all(type(doc.get(k)) is int for k in ("since", "last", "told"))
+    return doc if good else {}
+
+
+def judged(said: str) -> str | None:
+    """How a run of uupd went, from the lines it wrote (SAID) and what systemd tells an ExecStopPost=: "" when its system part worked, also when
+    there was nothing newer, else a key of TROUBLE. None: not known. Its other parts (apps, for example) are not looked at."""
+    docs = []
+    for line in said.splitlines():
+        with contextlib.suppress(ValueError):
+            docs += [doc] if isinstance(doc := json.loads(line), dict) else []
+    system = [doc for doc in docs if doc.get("module") == "system" and type(doc.get("exit_code")) is int]
+    if system and not any(doc["exit_code"] for doc in system):
+        return ""
+    if system:
+        out = " ".join(str(doc.get("output") or "") for doc in system)
+        return "full" if any(words in out for words in no_space()) else next((why for why, found in GAVE_UP if found.search(out)), "failed")
+    if any("network is metered" in str(doc.get("msg")) for doc in docs):
+        return "metered"                                    # uupd ends without an error then
+    refused = " ".join(str(doc.get("error")) for doc in docs if doc.get("msg") == "Hardware checks failed")
+    if refused:
+        return ("offline" if "not online" in refused else "battery" if "battery percent" in refused or "power-saver" in refused else
+                "busy" if " above " in refused else "failed")
+    if os.environ.get("EXIT_STATUS") == "TERM":
+        return "cut" if stopping() else None
+    return {None: None, "success": ""}.get(os.environ.get("SERVICE_RESULT"), "failed")
+
+
+def tried(unit: str) -> None:
+    """After every run of an updater, whatever `after` did: note how it went (D-387). Never an error."""
+    try:
+        why = judged(ask(["journalctl", "-q", f"--unit={unit}.service", "--invocation=0", "-o", "cat", "--no-pager"], 15))
+        if why is None:
+            return
+        now, was = int(time.time()), tries()
+        if not (why and was.get("why") and 0 <= now - was["last"] <= AWAY * DAY):
+            was = {"since": now, "told": 0}
+        write_json(tries_file(), {"format": TRIES_FORMAT, "why": why, "since": was["since"], "last": now, "told": was["told"], "unit": unit})
+    except Exception as exc:                                # noqa: BLE001  the update is done, and `after` has said what matters
+        log(4, f"how this update went could not be noted ({exc!r})")
+
+
+def overdue(running: dict | None) -> dict:
+    """For `record`'s note: that no update has worked for two weeks, and why; {} otherwise. Not while the daily update is off or this PC is held on one
+    version, which a person chose, and at most once a week. A run that found nothing newer has worked."""
+    doc, now = tries(), int(time.time())
+    if not doc.get("why") or doc["last"] - doc["since"] < STALE * DAY or not 0 <= now - doc["last"] <= AWAY * DAY or 0 <= now - doc["told"] < TELL_AGAIN * DAY:
+        return {}
+    if not comes_by_itself() or follows(running or {}, json.loads(SOURCE.read_text())).startswith(HELD):
+        return {}
+    what, _, do = TROUBLE[doc["why"]]
+    return {"weeks": (doc["last"] - doc["since"]) // (7 * DAY), "trouble": f"{what} {do}"}
+
+
+def comes_by_itself() -> bool:
+    """Whether the daily update is on."""
+    return unit_says(DAILY[0], "UnitFileState").get("UnitFileState") in ENABLED and unit_says(DAILY[1], "LoadState").get("LoadState") != "masked"
 
 
 def no_space() -> tuple[str, str]:
@@ -1729,7 +1845,7 @@ class No(str):
 
 
 RUNS = No("An update is running right now. Nothing changed. Try again when it has finished (`ujust update` shows it).",
-          "An update is running right now. Whether this PC can go back is known when it has finished.")
+          "An update is running right now. When it has finished, this page shows whether this PC can go back.")
 
 
 def plan(doc: dict, skipped: set[str]) -> dict | No:
@@ -1859,13 +1975,13 @@ def follows(d: dict, source: dict) -> str:
                 continue
             if DIGEST.fullmatch(pin):                       # a digest names one build, whatever the tag says
                 kind = "developer build" if channel == "dev" else "build"
-                return f"nothing newer: held on one {kind} of the {image} image, {pin[7:19]}{signed}"
+                return f"{HELD}held on one {kind} of the {image} image, {pin[7:19]}{signed}"
             if pin:
                 break
             if channel == "tested" and tag == kinds.get("tag"):
                 return f"the tested versions of the {image} image{signed}"
             if channel == "tested" and re.fullmatch(r"\d+\.\d+\.\d+", tag):
-                return f"nothing newer: held on version {tag} of the {image} image (`ujust tgos-updates hold`){signed}"
+                return f"{HELD}held on version {tag} of the {image} image (`ujust tgos-updates hold`){signed}"
             if channel == "dev" and tag == kinds.get("tag"):
                 return f"the developer builds of the {image} image, made before any test has run on them (`ujust tgos-updates dev`){signed}"
     return (f"{at or 'no container image'}, which isn't an address that TGOS publishes to; `ujust tgos-updates` brings the PC "
@@ -1881,35 +1997,43 @@ def unit_says(unit: str, *props: str) -> dict[str, str]:
     return dict(line.split("=", 1) for line in out.splitlines() if "=" in line)
 
 
-def daily() -> str:
-    """The daily update in words: whether its timer is on now and after a restart, its next run, its last run and how that ended."""
+def daily() -> tuple[str, str]:
+    """The daily update in words: whether its timer is on now and after a restart, its next run, its last run and how that ended; and what the last
+    update did not do, with the next step (D-387), "" when it worked or runs now."""
     timer = unit_says(DAILY[0], "LoadState", "UnitFileState", "ActiveState", "NextElapseUSecRealtime")
-    run = unit_says(DAILY[1], "ActiveState", "SubState", "Result", "ExecMainExitTimestamp")
+    run = unit_says(DAILY[1], "LoadState", "ActiveState", "SubState", "Result", "ExecMainExitTimestamp")
+    noted, worked = tries(), run.get("Result") == "success"
+    failed = bool(run.get("Result")) and not worked
+    why = noted.get("why", "failed" if failed else "")
+    what, again, do = TROUBLE.get(why, ("", False, ""))
     load, state, active = timer.get("LoadState"), timer.get("UnitFileState", ""), timer.get("ActiveState") == "active"
     nxt = f", next run {timer['NextElapseUSecRealtime']}" if active and timer.get("NextElapseUSecRealtime") else ""
-    if load == "masked" or state.startswith("masked"):
-        return f"Daily update: switched off for good ({DAILY[0]} is masked): no update comes by itself."
+    for unit, masked in ((DAILY[0], load == "masked" or state.startswith("masked")), (DAILY[1], run.get("LoadState") == "masked")):
+        if masked:
+            return f"Daily update: switched off for good ({unit} is masked): no update comes by itself.", f"{what} {do}".strip()
     if load != "loaded":
-        return f"Daily update: its timer ({DAILY[0]}) isn't on this system, or systemd doesn't answer."
-    if state in ("enabled", "enabled-runtime", "static", "alias", "indirect", "generated") and active:
+        return f"Daily update: its timer ({DAILY[0]}) isn't on this system, or systemd doesn't answer.", f"{what} {do}".strip()
+    if state in ENABLED and active:
         words = "on" + nxt
-    elif state in ("enabled", "enabled-runtime", "static", "alias", "indirect", "generated"):
+    elif state in ENABLED:
         words = "on from the next start (it isn't running now)"
     elif active:
         words = f"on until the next restart, then off ({DAILY[0]} is {state or 'not enabled'}){nxt}"
     else:
-        words = f"switched off ({DAILY[0]} is {state or 'not enabled'}); `sudo systemctl enable --now {DAILY[0]}` turns it on again"
+        words, again = f"switched off ({DAILY[0]} is {state or 'not enabled'}); `sudo systemctl enable --now {DAILY[0]}` turns it on again", False
+    trouble = " ".join(filter(None, [what, "TGOS tries again by itself." if again else "", do]))
     if run.get("SubState") == "auto-restart":               # uupd.service: Restart=on-failure, RestartSec=60s
-        last = "its last run failed, and it tries again within a minute"
+        last, trouble = "its last run failed, and it tries again within a minute", ""
     elif run.get("ActiveState") in ("activating", "active", "deactivating", "reloading", "refreshing"):
-        last = "it runs now"
+        last, trouble = "it runs now", ""
     elif run.get("ExecMainExitTimestamp"):
-        last = f"last run ended {run['ExecMainExitTimestamp']}, " + ("successfully" if run.get("Result") == "success"
-                                                                     else f"with an error ({run.get('Result') or 'unknown'}; "
-                                                                          "journalctl -b -u uupd.service says why)")
+        # uupd ends without an error on a metered connection too, and with one when only another part of it failed.
+        last = f"last run ended {run['ExecMainExitTimestamp']}" + (
+            ", with an error" + (" in another part (apps, for example)" if not why and noted.get("unit") == "uupd" else "") if failed else
+            "" if why or not worked else ", successfully" if noted else ", without an error")
     else:
-        last = "no run since the PC started (`journalctl -u uupd.service` lists earlier ones)"
-    return f"Daily update: {words}; {last}."
+        last = "no run since the PC started"
+    return f"Daily update: {words}; {last}.", trouble
 
 
 def what_failed(e: dict) -> str:
@@ -1956,7 +2080,7 @@ def facts() -> dict:
         doc = status()
     except (OSError, subprocess.SubprocessError, ValueError) as exc:
         why = "it took too long" if isinstance(exc, subprocess.TimeoutExpired) else "it gave an error"
-        return out | {"error": f"rpm-ostree doesn't answer ({why}), so TGOS can't say anything about updates. Nothing was changed. Try again in a minute; "
+        return out | {"error": f"rpm-ostree doesn't answer ({why}), so the state of updates can't be read right now. Nothing was changed. Try again in a minute; "
                                "`rpm-ostree status` shows the same."}
     deps = doc.get("deployments") or []
     running = next((d for d in deps if d.get("booted") is True), None)
@@ -1992,12 +2116,14 @@ def facts() -> dict:
         entries, state = [], "unreadable"
     except ValueError:
         entries, state = [], "damaged"
-    out |= {"skipped_list": state, "skipped": [what_failed(e) for e in entries], "daily": daily()}
+    out |= {"skipped_list": state, "skipped": [what_failed(e) for e in entries]}
+    out["daily"], trouble = daily()
+    out["trouble"] = "" if out["updating"] or staged is not None else trouble                # what is loaded came after it, or matters more
     entries = failed_here(entries)
     p = plan(doc, {e["digest"] for e in entries})           # root reads the list again in back-now: this person may not read it
     if p is RUNS and out["updating"] is None:                        # plan() takes "cannot be told" for an update that runs
-        return out | {"back": {"possible": False, "why": "TGOS can't tell whether an update is running right now, so it can't say whether this PC "
-                                                         "can go back. Try again in a minute."}}
+        return out | {"back": {"possible": False, "why": "You can go back only while no update is running, and TGOS couldn't check that just "
+                                                         "now. Try again in a minute."}}
     if isinstance(p, str):
         return out | {"back": {"possible": False, "why": p.short}}
     by = None if p["moves"] else next((e.get("by") or "greenboot" for e in entries if e["digest"] == digest(p["bad"])), None)
@@ -2027,6 +2153,8 @@ def show_status() -> int:
     if f["not_written"]:
         print(f"The update that was loaded at the last shutdown didn't get into the boot menu: {f['not_written']}. "
               + ("The next restart tries it with what's loaded now." if f["loaded"] else "This PC stays on its version until that works."))
+    if f["trouble"]:
+        print(f["trouble"])
     if f["updating"]:
         print("An update is running right now.")
     elif f["updating"] is None:
@@ -2221,7 +2349,12 @@ def main(argv: list[str]) -> int:
             return arm()
         if argv[1] == "arm-next":
             return arm_next()
-        return record() if argv[1] == "record" else {"before": before, "after": after}[argv[1]](unit)
+        if argv[1] == "after":
+            try:
+                return after(unit)
+            finally:
+                tried(unit)
+        return record() if argv[1] == "record" else before(unit)
     except Exception as exc:  # noqa: BLE001 - never stop a start or an update; say why instead
         log(3, f"{argv[1]}: {exc!r}")
         return 1

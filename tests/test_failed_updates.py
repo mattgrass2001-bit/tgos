@@ -85,6 +85,7 @@ class PC:
         self.failed, self.bootc_says = set(), {}            # units that failed; what bootc says differently of the loaded deployment
         self.stages_meanwhile = None                        # (digest, version) loaded by someone else right before the lock
         self.registry = None                                # what the address names, as (digest, version), for `offered`
+        self.uupd = ""                                      # what the updater's last run wrote to the journal
         self.grubenv = {"boot_success": "1"}                # GRUB's environment, as grub2-editenv lists it (None: it cannot be read)
 
     def run(self, cmd, timeout=120):
@@ -186,6 +187,9 @@ class PC:
         if cmd[:2] == ["systemctl", "is-active"]:           # a unit in self.units is "active", unless self.unit_state names its state
             return "".join((getattr(self, "unit_state", {}).get(u, "active") if u in self.units else "failed" if u in self.failed else "inactive")
                            + "\n" for u in cmd[2:])
+        if cmd[0] == "journalctl":                          # D-387: what uupd's last run wrote (`tried`)
+            assert cmd[2] in ("--unit=uupd.service", "--unit=uupd-manual.service") and "--invocation=0" in cmd
+            return self.uupd
         assert cmd == ["systemctl", "is-system-running"] and timeout
         return self.state + "\n"
 
@@ -926,7 +930,7 @@ def test_status_says_what_updates_do_and_changes_nothing(fu, capsys):
                      "Updates follow: the tested versions of the desktop image.",
                      "Nothing is loaded for the next start.",
                      "Versions that updates skip: none.",
-                     "Daily update: on, next run Wed 2026-12-16 04:00:00 CST; last run ended Tue 2026-12-15 04:03:12 CST, successfully.",
+                     "Daily update: on, next run Wed 2026-12-16 04:00:00 CST; last run ended Tue 2026-12-15 04:03:12 CST, without an error.",
                      CHANGE]
 
 
@@ -1071,7 +1075,7 @@ def test_status_says_plainly_when_rpm_ostree_does_not_answer(fu, capsys, fault, 
     assert fu.main(["x", "status"]) == 1
     assert capsys.readouterr().out.splitlines() == [
         "What updates do on this PC. Nothing is changed.",
-        f"rpm-ostree doesn't answer ({why}), so TGOS can't say anything about updates. Nothing was changed. Try again in a minute; `rpm-ostree status` shows the same."]
+        f"rpm-ostree doesn't answer ({why}), so the state of updates can't be read right now. Nothing was changed. Try again in a minute; `rpm-ostree status` shows the same."]
     assert fu.logged == []
 
 
@@ -1116,7 +1120,7 @@ RAN = TIMER_ON["uupd.service"]
     # the timer: enabled (on after a restart) and active (on now) are two things; `systemctl disable` without --now changes only the first (review M3)
     ({**ON, "UnitFileState": "disabled", "ActiveState": "inactive"}, RAN,
      "switched off (uupd.timer is disabled); `sudo systemctl enable --now uupd.timer` turns it on again; last run ended Tue "
-     "2026-12-15 04:03:12 CST, successfully"),
+     "2026-12-15 04:03:12 CST, without an error"),
     ({**ON, "UnitFileState": "disabled"}, RAN,
      "on until the next restart, then off (uupd.timer is disabled), next run Wed 2026-12-16 04:00:00 CST; last run ended"),
     ({**ON, "UnitFileState": "", "ActiveState": "inactive"}, RAN, "switched off (uupd.timer is not enabled);"),
@@ -1128,14 +1132,15 @@ RAN = TIMER_ON["uupd.service"]
     ({**ON, "LoadState": "masked", "UnitFileState": "masked-runtime"}, RAN, "switched off for good (uupd.timer is masked): no update comes by itself."),
     ({"LoadState": "not-found"}, RAN, "its timer (uupd.timer) isn't on this system, or systemd doesn't answer."),
     ({}, {}, "its timer (uupd.timer) isn't on this system, or systemd doesn't answer."),
-    ({**ON, "NextElapseUSecRealtime": ""}, RAN, "on; last run ended Tue 2026-12-15 04:03:12 CST, successfully."),
+    ({**ON, "NextElapseUSecRealtime": ""}, RAN, "on; last run ended Tue 2026-12-15 04:03:12 CST, without an error."),
+    # the service itself may be switched off too: then the timer starts nothing
+    (ON, {**RAN, "LoadState": "masked"}, "switched off for good (uupd.service is masked): no update comes by itself."),
+    ({**ON, "ActiveState": "failed"}, {**RAN, "LoadState": "masked"}, "switched off for good (uupd.service is masked): no update comes by itself."),
     # the service: its last run, or that it runs now
     (ON, {**RAN, "ActiveState": "failed", "SubState": "failed", "Result": "exit-code"},
-     "on, next run Wed 2026-12-16 04:00:00 CST; last run ended Tue 2026-12-15 04:03:12 CST, with an error (exit-code; journalctl -b -u uupd.service "
-     "says why)."),
-    (ON, {**RAN, "Result": ""}, "with an error (unknown; journalctl"),
-    (ON, {**RAN, "ExecMainExitTimestamp": ""}, "on, next run Wed 2026-12-16 04:00:00 CST; no run since the PC started (`journalctl -u uupd.service` "
-                                                "lists earlier ones)."),
+     "on, next run Wed 2026-12-16 04:00:00 CST; last run ended Tue 2026-12-15 04:03:12 CST, with an error."),
+    (ON, {**RAN, "Result": ""}, "last run ended Tue 2026-12-15 04:03:12 CST."),
+    (ON, {**RAN, "ExecMainExitTimestamp": ""}, "on, next run Wed 2026-12-16 04:00:00 CST; no run since the PC started."),
     (ON, {**RAN, "ActiveState": "activating", "SubState": "auto-restart", "Result": "exit-code"},
      "on, next run Wed 2026-12-16 04:00:00 CST; its last run failed, and it tries again within a minute."),
     (ON, {**RAN, "ActiveState": "activating", "SubState": "start"}, "; it runs now."),
@@ -1184,8 +1189,8 @@ def test_the_page_gets_what_status_says_and_what_back_would_do(fu, capsys, monke
     assert doc == {
         "format": "tgos-updates-status/1", "source_error": "", "error": "", "running": "TGOS 0.1.9",
         "follows": "the tested versions of the desktop image", "loaded": None, "next": None, "updating": False, "not_written": "",
-        "skipped_list": "read", "skipped": [], "daily": "Daily update: on, next run Wed 2026-12-16 04:00:00 CST; last run ended Tue 2026-12-15 04:03:12 CST, successfully.",
-        "back": {"possible": True, "leave": "0.1.9", "keep": "0.1.8", "restart": True, "drop": False, "missing": "", "instead": "", "done": False, "failed": False,
+        "skipped_list": "read", "skipped": [], "daily": "Daily update: on, next run Wed 2026-12-16 04:00:00 CST; last run ended Tue 2026-12-15 04:03:12 CST, without an error.",
+        "trouble": "", "back": {"possible": True, "leave": "0.1.9", "keep": "0.1.8", "restart": True, "drop": False, "missing": "", "instead": "", "done": False, "failed": False,
                  "digest": BAD, "checksum": "e" * 64 + ".0", "drop_checksum": ""}}
     assert not fu.STATE.exists() and fu.logged == []
 
@@ -1340,12 +1345,12 @@ def test_the_page_hears_of_a_skipped_older_version_and_of_a_running_update(fu, c
         pc = PC(deps)
         vars(pc).update(busy)
         doc = page(fu, capsys, None, pc=pc)
-        assert doc["updating"] is True and doc["back"] == {"possible": False, "why": "An update is running right now. Whether this PC can go "
-                                                                                     "back is known when it has finished."}
+        assert doc["updating"] is True and doc["back"] == {"possible": False, "why": "An update is running right now. When it has finished, "
+                                                                                     "this page shows whether this PC can go back."}
     pc = PC(deps)
     ask_, pc.ask = pc.ask, lambda cmd, timeout=10: "" if cmd[:2] == ["systemctl", "show"] else (_ for _ in ()).throw(OSError("no bus"))
     doc = page(fu, capsys, None, pc=pc)                                                    # what cannot be told is not called an update
-    assert doc["updating"] is None and doc["back"]["why"].startswith("TGOS can't tell whether an update is running right now, so")
+    assert doc["updating"] is None and doc["back"]["why"].startswith("You can go back only while no update is running")
     pc.busy = True                                                                         # rpm-ostree itself says that one runs
     doc = page(fu, capsys, None, pc=pc)
     assert doc["updating"] is True and doc["back"]["why"].startswith("An update is running right now.") and ask_
@@ -1366,7 +1371,191 @@ def test_the_page_hears_that_nothing_can_be_said(fu, capsys):
     pc = PC([])
     pc.service = False
     doc = page(fu, capsys, None, rc=1, pc=pc)
-    assert doc["error"].startswith("rpm-ostree doesn't answer (it gave an error), so TGOS can't say anything about updates.")
+    assert doc["error"].startswith("rpm-ostree doesn't answer (it gave an error), so the state of updates can't be read right now.")
+
+
+# --- updates that do not come (D-387) -----------------------------------------------------------------------------------------------------------------------------------------
+# uupd's own lines, from runs of the base image's uupd 1.5.10 with a stand-in for the system bus and for bootc (E-760).
+CAME = '{"level":"INFO","msg":"System module has completed.","module":"system","status":"finished","exit_code":0,"output":"System module has completed."}\n'
+METERED = '{"level":"INFO","msg":"Skipping updates, network is metered"}\n'
+FAILED_RUN = {**RAN, "ActiveState": "failed", "SubState": "failed", "Result": "exit-code"}
+
+
+def put_off(error):
+    return json.dumps({"level": "ERROR", "msg": "Hardware checks failed", "error": error}) + "\n"
+
+
+def gave_up(output):
+    return "".join(json.dumps({"level": "ERROR", "module": "system", "exit_code": 1} | more) + "\n" for more in (
+        {"msg": "System module has failed.", "status": "finished", "output": "System module has failed."},
+        {"msg": "module_fail", "context": "System Update", "status": "failed", "output": output, "cli": ""}))
+
+
+OFFLINE = put_off("Network, returned error: network not online")
+UNSIGNED_UPDATE = gave_up("error: Pulling: Source image rejected: A signature was required, but no signature exists\n")
+
+
+@pytest.fixture
+def days(desk, monkeypatch):
+    """A PC on which the daily update runs and which starts once a day, at a date that the test sets."""
+    pc = on(desk, PC([dep(v("0.1.9"), GOOD, booted=True), dep(v("0.1.8"), BAD)]))
+    pc.shows, pc.day = TIMER_ON, 20000
+    desk.SOURCE = REPO / "data/update-source.json"
+    monkeypatch.setattr(desk.time, "time", staticmethod(lambda: pc.day * 86400.0 + 3600))
+    desk.write_json(desk.last_file(), {"format": desk.LAST_FORMAT, "digest": GOOD, "version": v("0.1.9")})
+
+    def live(n, said, result="exit-code", step=1):
+        """N days, on each of which uupd writes SAID; what the login is told each day."""
+        out = []
+        monkeypatch.setenv("SERVICE_RESULT", result)
+        for _ in range(n):
+            pc.day, pc.uupd = pc.day + step, said
+            assert desk.main(["x", "before", "uupd"]) == 0 and desk.main(["x", "after", "uupd"]) == 0
+            assert desk.main(["x", "record"]) == 0
+            out.append(told(desk))
+        return out
+    pc.live = live
+    return pc
+
+
+def kinds(notes):
+    return [n["kind"] for n in notes]
+
+
+def test_weeks_without_an_update_are_told_once_a_week_with_the_reason(days):
+    said = days.live(35, OFFLINE)
+    assert [n for n, k in enumerate(kinds(said), 1) if k != "none"] == [15, 22, 29]
+    assert said[14] == {"format": "tgos-update-notice/1", "boot_id": DESK_BOOT, "kind": "no_updates", "left": "", "now": "0.1.9", "weeks": 2,
+                        "trouble": "The last update didn't run, because this PC wasn't fully online. To try now, run `ujust update` in Konsole."}
+    from tgos.dashboard import notice
+    n = notice.update_notice_for(said[28])
+    assert (n.title, n.body, n.page) == ("The daily update hasn't worked for 4 weeks", said[14]["trouble"], "updates")
+
+
+@pytest.mark.parametrize("said, result, why, step", [
+    (METERED, "success", "marked as metered", "To update anyway, run `ujust update`"),
+    (OFFLINE, "exit-code", "wasn't fully online", "`ujust update`"),
+    (put_off("Battery, returned error: battery percent below 20, detected battery percent: 11"), "exit-code", "saving its battery", "plug the PC in"),
+    (put_off("Battery, returned error: current power profile is set to 'power-saver'"), "exit-code", "saving its battery", "plug the PC in"),
+    (put_off("Network, returned error: network is busy, with above 700000 bytes received (2400000)"), "exit-code", "busy", "`ujust update`"),
+    (gave_up("error: Staging: Writing content object: min-free-space-percent '3%' would be exceeded, at least 1.2 GB requested"), "exit-code", "the disk is full", "Delete something big"),
+    (gave_up("error: write: No space left on device"), "exit-code", "the disk is full", "Delete something big"),
+    (gave_up("error: Get \"https://ghcr.io/v2/\": dial tcp: lookup ghcr.io: no such host"), "exit-code", "couldn't be reached", "`ujust update`"),
+    (UNSIGNED_UPDATE, "exit-code", "signature on it couldn't be verified", "Restart the PC"),
+    (gave_up("error: Could not depsolve transaction; 1 problem detected:\n Problem: conflicting requests"), "exit-code", "a package that you added", "rpm-ostree uninstall NAME"),
+    (gave_up("error: something that nobody has seen yet"), "exit-code", "The last update didn't work.", "To see why, run `ujust update`"),
+    ("", "exit-code", "The last update didn't work.", "To see why, run `ujust update`"),                                        # uupd did not even begin
+])
+def test_the_notice_and_the_page_say_the_same_reason_and_step(desk, days, capsys, said, result, why, step):
+    note = days.live(15, said, result)[-1]
+    assert note["kind"] == "no_updates" and why in note["trouble"] and step in note["trouble"] and note["trouble"].isprintable() and len(note["trouble"]) <= 280
+    days.shows = {**TIMER_ON, "uupd.service": RAN if result == "success" else FAILED_RUN}
+    assert desk.main(["x", "status", "--json"]) == 0
+    doc = json.loads(capsys.readouterr().out)
+    assert doc["trouble"].replace(" TGOS tries again by itself.", "") == note["trouble"]
+    assert doc["daily"].endswith("last run ended Tue 2026-12-15 04:03:12 CST" + (", with an error." if result != "success" else "."))
+    assert desk.main(["x", "status"]) == 0 and doc["trouble"] in capsys.readouterr().out.splitlines()
+    from tgos.dashboard import updates
+    from tgos.dashboard.actions import CommandResult
+    assert updates.view(CommandResult([], 0, json.dumps(doc), "")).news() == [doc["trouble"]]
+    days.live(1, CAME, "success")
+    assert desk.main(["x", "status", "--json"]) == 0 and json.loads(capsys.readouterr().out)["trouble"] == ""
+
+
+def test_a_pc_that_asked_and_had_the_newest_version_is_never_told(days):
+    assert set(kinds(days.live(60, CAME, "success"))) == {"none"}
+    assert set(kinds(days.live(13, OFFLINE) + days.live(1, CAME, "success") + days.live(13, OFFLINE))) == {"none"}               # one good run ends the row
+    assert set(kinds(days.live(40, CAME + gave_up("x").replace('"system"', '"flatpak"')))) == {"none"}                          # only the apps failed
+
+
+def test_nobody_is_told_of_updates_that_a_person_switched_off_or_holds(desk, days):
+    held = [d | {"container-image-reference": ref("tgos:0.1.9")} for d in days.deps]
+    for change in ({"shows": {**TIMER_ON, "uupd.timer": {**ON, "UnitFileState": "disabled"}}}, {"shows": {**TIMER_ON, "uupd.timer": {**ON, "UnitFileState": "masked"}}},
+                   {"shows": {**TIMER_ON, "uupd.service": {**RAN, "LoadState": "masked"}}}, {"deps": held}, {"shows": {}}):
+        was = dict(vars(days))
+        vars(days).update(change)
+        assert set(kinds(days.live(20, OFFLINE))) == {"none"}, change
+        vars(days).update(shows=was["shows"], deps=was["deps"])
+    assert kinds(days.live(1, OFFLINE)) == ["no_updates"]                                       # on again: now it matters
+
+
+def test_a_pc_that_was_off_or_had_a_wrong_clock_begins_anew(desk, days):
+    assert set(kinds(days.live(5, OFFLINE) + days.live(1, OFFLINE, step=60) + days.live(13, OFFLINE))) == {"none"}
+    assert kinds(days.live(1, OFFLINE)) == ["no_updates"]
+    assert set(kinds(days.live(1, OFFLINE, step=-900) + days.live(13, OFFLINE))) == {"none"}
+    assert kinds(days.live(1, OFFLINE)) == ["no_updates"]
+    days.day += 60                                                                             # nothing has tried since: the next run decides
+    desk.main(["x", "record"])
+    assert told(desk)["kind"] == "none"
+    assert set(kinds(days.live(5, OFFLINE, step=7))) == {"none", "no_updates"}                 # a PC that is on once a week
+
+
+def test_a_new_version_ends_the_row_and_other_news_of_the_start_go_first(desk, days):
+    days.live(14, OFFLINE)
+    days.deps = [dep(v("0.1.10"), NEXT, booted=True), dep(v("0.1.9"), GOOD)]
+    assert kinds(days.live(1, OFFLINE)) == ["updated"] and not desk.tries_file().exists()
+    assert set(kinds(days.live(14, OFFLINE))) == {"none"}
+    days.journal = BACK
+    assert kinds(days.live(1, OFFLINE)) == ["went_back"]                                        # one notice per start (D-110)
+    days.journal = NORMAL
+    assert kinds(days.live(1, OFFLINE)) == ["no_updates"]
+
+
+def test_an_update_that_every_shutdown_cuts_short_is_told(desk, days, monkeypatch):
+    monkeypatch.setenv("EXIT_STATUS", "TERM")
+    for _ in range(15):
+        days.day, days.state = days.day + 1, "stopping"
+        monkeypatch.setenv("SERVICE_RESULT", "success")                                         # what systemd says of a program that ended by SIGTERM
+        desk.main(["x", "after", "uupd"])
+    days.state = "running"
+    desk.main(["x", "record"])
+    assert told(desk)["kind"] == "no_updates" and "wasn't finished yet when this PC was switched off" in told(desk)["trouble"]
+    was = desk.tries_file().read_text()
+    desk.main(["x", "after", "uupd"])                                                          # stopped by hand: that says nothing
+    assert desk.tries_file().read_text() == was
+
+
+@pytest.mark.parametrize("text", ["", "{", "[]", '{"format": "tgos-update-tries/1", "why": "offline"}', '{"format": "tgos-update-tries/1", "why": "x", "since": 1, "last": 2, "told": 0}'])
+def test_a_damaged_note_of_the_runs_begins_anew(desk, days, text):
+    desk.tries_file().write_text(text)
+    assert kinds(days.live(1, OFFLINE)) == ["none"] and desk.tries()["why"] == "offline"
+
+
+def test_an_error_while_a_run_is_noted_changes_nothing_else(desk, days, monkeypatch):
+    def broken(*_a, **_k):
+        raise RuntimeError("anything")
+    monkeypatch.setattr(desk, "judged", broken)
+    desk.save([{"digest": BAD, "version": v("0.1.10")}])
+    assert daily_update(desk, days, BAD, v("0.1.10")) == 0 and days.next_start() == GOOD
+    monkeypatch.setattr(desk, "overdue", broken)
+    assert desk.main(["x", "record"]) == 0 and told(desk)["kind"] == "none"
+
+
+def test_the_page_says_nothing_of_trouble_once_an_update_is_loaded_or_runs(desk, days, capsys):
+    days.live(1, OFFLINE)
+    days.deps = [dep(v("0.1.10"), NEXT, staged=True), *days.deps]
+    desk.main(["x", "status", "--json"])
+    assert json.loads(capsys.readouterr().out)["trouble"] == ""
+    days.deps, days.units = days.deps[1:], {"uupd-manual.service"}
+    desk.main(["x", "status", "--json"])
+    assert json.loads(capsys.readouterr().out)["trouble"] == ""
+
+
+def test_the_page_tells_apart_which_part_of_the_run_failed(desk, days, capsys):
+    days.shows = {**TIMER_ON, "uupd.service": FAILED_RUN}
+    days.live(1, CAME + gave_up("x").replace('"system"', '"flatpak"'))
+    desk.main(["x", "status", "--json"])
+    doc = json.loads(capsys.readouterr().out)
+    assert doc["trouble"] == "" and doc["daily"].endswith("CST, with an error in another part (apps, for example).")
+    days.shows = TIMER_ON
+    desk.main(["x", "status", "--json"])
+    assert json.loads(capsys.readouterr().out)["daily"].endswith("CST, successfully.")
+
+
+def test_a_failed_run_that_nobody_noted_is_still_said(fu, capsys):
+    """The first days with this program, or a /var/lib/tgos that the person may not read."""
+    lines = looked(fu, capsys, [dep(v("0.1.8"), GOOD, booted=True)], {"uupd.timer": ON, "uupd.service": FAILED_RUN})
+    assert "The last update didn't work. TGOS tries again by itself. To see why, run `ujust update` in Konsole." in lines
 
 
 # --- the daily update ----------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -2103,7 +2292,7 @@ def test_at_a_shutdown_on_the_bootc_path_the_waits_end_within_the_stop_timeout(f
     run, ask = pc.run, pc.ask
     fu.run = lambda cmd, timeout=30: spent.append(timeout) or run(cmd, timeout)
     fu.ask = lambda cmd, timeout=10: spent.append(timeout) or ask(cmd, timeout)
-    assert fu.main(["x", "after", "uupd"]) == 1 and len(spent) == (13 if package else 7) and sum(spent) == (410 if package else 230)
+    assert fu.main(["x", "after", "uupd"]) == 1 and len(spent) == (14 if package else 8) and sum(spent) == (425 if package else 245)
     for unit in ("uupd", "uupd-manual"):
         last = sorted((FILES / f"usr/lib/systemd/system/{unit}.service.d").glob("*.conf"))
         stop = [int(m) for f in last for m in re.findall(r"^TimeoutStopSec=(\d+)$", f.read_text(), re.M)][-1]
