@@ -4,7 +4,6 @@
 // title bar and the shadow and nothing else: KWin itself cuts the corners of a window's content and draws the edge, as it does for Breeze. A window that fills the
 // screen has no frame, so none of this runs for a full-screen game.
 #include <KConfigGroup>
-#include <KConfigWatcher>
 #include <KDecoration3/DecoratedWindow>
 #include <KDecoration3/Decoration>
 #include <KDecoration3/DecorationButton>
@@ -51,7 +50,7 @@ constexpr qreal EdgeStrength = 0.10; // of the line around a window
 
 int animated(int duration)
 {
-    // read each time: 0 means that a person has turned motion off, and then nothing may be left of it
+    // KWin keeps this file open and reads it again at every change. 0 means that a person has turned motion off: then nothing may be left of it
     const KConfigGroup kde(KSharedConfig::openConfig(QStringLiteral("kdeglobals")), QStringLiteral("KDE"));
     return qRound(duration * std::clamp(kde.readEntry("AnimationDurationFactor", 1.0), 0.0, 10.0));
 }
@@ -69,19 +68,27 @@ class Button : public DecorationButton
     Q_OBJECT
 public:
     Button(DecorationButtonType type, Frame *frame);
+    // KDE draws pictures of single buttons with this one, for programs made with GTK 3 that have a title bar of their own (kde-gtk-config)
+    Button(QObject *parent, const QVariantList &args);
     void paint(QPainter *painter, const QRectF &repaintArea) override;
     // The geometry also takes the room up to the edge of the screen, so that a press in the very corner still counts; the ground is drawn inside the padding.
     void place(const QRectF &ground, const QMarginsF &reach);
+    // A window can be narrower than its buttons: those that find no room are left out, the close button last
+    void leaveOut();
+    bool stands() const { return isVisible() && !geometry().isEmpty(); }
 
 private:
     qreal wantedGround() const;
     void answer();
+    // one point of a sign. GTK's buttons are 18 points wide and leave no room around the sign
+    qreal signUnit(const QRectF &box) const { return box.width() / (m_picture ? 18 : ButtonSize); }
     void drawSign(QPainter *painter, const QRectF &box, qreal line) const;
 
+    bool m_picture = false;
     QMarginsF m_reach;
     QVariantAnimation m_ground;
     qreal m_strength = 0;
-    qreal m_push = 0; // 1 while pressed: the sign is a little smaller then
+    bool m_push = false; // the sign is a little smaller while it is pressed
 };
 
 class Frame : public Decoration
@@ -115,21 +122,22 @@ private:
 
 // ---------------------------------------------------------------------------------------------------------------- shadow
 
-// The shadow of the bar and of the pop-ups (packaging/look/draw/style.py), wider and a little lower. A window without the keyboard has a fainter one.
+// The shadow of the bar and of the pop-ups (packaging/look/draw/style.py), wider and a little lower. A window without the keyboard has a fainter one, and all are
+// fainter in light, where black stands out more.
 constexpr int ShadowWidth = 48;
 constexpr int ShadowDown = 8;
-constexpr qreal ShadowActive = 0.26;
-constexpr qreal ShadowInactive = 0.14;
+constexpr std::array<std::array<qreal, 2>, 2> ShadowStrength{{{0.14, 0.26}, {0.10, 0.18}}}; // dark and light, without the keyboard and with it
 constexpr int ShadowSteps = 6; // from 0, a window without the keyboard, to this one, the window with it
-std::array<std::shared_ptr<DecorationShadow>, ShadowSteps + 1> shadows; // shared by all windows, and by KWin's own store of pictures
+std::array<std::array<std::shared_ptr<DecorationShadow>, ShadowSteps + 1>, 2> shadows; // shared by all windows, and by KWin's own store of pictures
 int frames = 0;
 
-std::shared_ptr<DecorationShadow> makeShadow(int step)
+std::shared_ptr<DecorationShadow> makeShadow(bool light, int step)
 {
     constexpr int pad = ShadowWidth + ShadowDown;
     constexpr int box = 2 * (int(Corner) + ShadowWidth) + 1; // so large that the middle of each side is a straight piece, which KWin can stretch
     constexpr int size = box + 2 * pad;
-    const qreal strength = ShadowInactive + (ShadowActive - ShadowInactive) * step / ShadowSteps;
+    const auto [without, with] = ShadowStrength[light];
+    const qreal strength = without + (with - without) * step / ShadowSteps;
 
     QImage image(size, size, QImage::Format_ARGB32_Premultiplied);
     for (int y = 0; y < size; ++y) {
@@ -200,12 +208,18 @@ Button::Button(DecorationButtonType type, Frame *frame)
     connect(this, &DecorationButton::checkedChanged, this, &Button::answer);
 }
 
+Button::Button(QObject *, const QVariantList &args)
+    : Button(args.value(0).value<DecorationButtonType>(), static_cast<Frame *>(args.value(1).value<Decoration *>()))
+{
+    m_picture = true;
+}
+
 qreal Button::wantedGround() const
 {
-    if (type() == DecorationButtonType::Close && isHovered()) {
+    if (type() == DecorationButtonType::Close && (isHovered() || (m_picture && isPressed()))) {
         return 1; // red, see paint()
     }
-    if (isPressed() && isHovered()) {
+    if (isPressed() && (isHovered() || m_picture)) {
         return GroundPressed;
     }
     // for "maximize" the sign itself says whether it is on
@@ -216,9 +230,9 @@ qreal Button::wantedGround() const
 void Button::answer()
 {
     const qreal wanted = wantedGround();
-    const int duration = animated(ShortDuration);
+    const int duration = m_picture ? 0 : animated(ShortDuration);
     m_ground.stop();
-    m_push = isPressed() && isHovered() ? 1 : 0;
+    m_push = isPressed() && (isHovered() || m_picture);
     // a press shows in the next picture; everything else comes and goes softly
     if (m_push || duration <= 0) {
         m_strength = wanted;
@@ -237,14 +251,19 @@ void Button::place(const QRectF &ground, const QMarginsF &reach)
     setGeometry(ground + reach);
 }
 
+void Button::leaveOut()
+{
+    setGeometry(QRectF());
+}
+
 void Button::paint(QPainter *painter, const QRectF &repaintArea)
 {
-    if (!isVisible() || !geometry().intersects(repaintArea)) {
+    if (!stands() || !geometry().intersects(repaintArea)) {
         return;
     }
     const Frame *frame = static_cast<const Frame *>(decoration());
     const QRectF box = geometry() - m_reach;
-    const qreal unit = box.width() / ButtonSize;
+    const qreal unit = signUnit(box);
     const bool closes = type() == DecorationButtonType::Close;
 
     painter->save();
@@ -264,7 +283,8 @@ void Button::paint(QPainter *painter, const QRectF &repaintArea)
                                     sign.blueF() + (to.blueF() - sign.blueF()) * t);
         }
         painter->setBrush(withAlpha(color, strength));
-        painter->drawRoundedRect(box, ButtonCorner * unit, ButtonCorner * unit);
+        const qreal corner = ButtonCorner * box.width() / ButtonSize;
+        painter->drawRoundedRect(box, corner, corner);
     }
 
     if (type() == DecorationButtonType::Menu) {
@@ -290,7 +310,7 @@ void Button::paint(QPainter *painter, const QRectF &repaintArea)
 void Button::drawSign(QPainter *painter, const QRectF &box, qreal line) const
 {
     const Frame *frame = static_cast<const Frame *>(decoration());
-    const qreal u = box.width() / ButtonSize;
+    const qreal u = signUnit(box);
     // straight lines are sharp only when their middle stands on the middle of a pixel, or between two pixels when they are an even number of them wide
     const qreal cx = frame->snap(box.center().x() - line / 2) + line / 2;
     const qreal cy = frame->snap(box.center().y() - line / 2) + line / 2;
@@ -305,15 +325,12 @@ void Button::drawSign(QPainter *painter, const QRectF &box, qreal line) const
     case DecorationButtonType::Maximize:
         if (isChecked()) {
             // two windows, one behind the other
-            const qreal r = at(3), d = at(3);
-            painter->drawRoundedRect(QRectF(QPointF(-r - at(1), -r + at(1)), QPointF(r - at(1), r + at(1))), 1.5 * u, 1.5 * u);
-            QPainterPath behind;
-            const qreal left = -r - at(1) + d, top = -r + at(1) - d + at(0.5), right = r - at(1) + d, bottom = r + at(1) - d;
-            const qreal c = 1.5 * u;
-            behind.moveTo(left, top);
-            behind.lineTo(right - c, top);
-            behind.quadTo(right, top, right, top + c);
-            behind.lineTo(right, bottom);
+            const qreal out = at(4.5), in = at(2.5), start = -at(1.5), c = 2 * u;
+            painter->drawRoundedRect(QRectF(QPointF(-out, -in), QPointF(in, out)), c, c);
+            QPainterPath behind(QPointF(start, -out));
+            behind.lineTo(out - c, -out);
+            behind.quadTo(out, -out, out, c - out);
+            behind.lineTo(out, -start);
             painter->drawPath(behind);
         } else {
             const qreal r = at(4.5);
@@ -388,7 +405,7 @@ Frame::Frame(QObject *parent, const QVariantList &args)
 Frame::~Frame()
 {
     if (--frames == 0) {
-        shadows.fill(nullptr);
+        shadows = {};
     }
 }
 
@@ -420,7 +437,10 @@ bool Frame::init()
     connect(w, &DecoratedWindow::maximizedVerticallyChanged, this, &Frame::recalculate);
     connect(w, &DecoratedWindow::shadedChanged, this, &Frame::recalculate);
     connect(w, &DecoratedWindow::nextScaleChanged, this, &Frame::recalculate);
-    connect(w, &DecoratedWindow::paletteChanged, this, &Frame::recalculate);
+    connect(w, &DecoratedWindow::paletteChanged, this, [this] {
+        recalculate();
+        updateShadow();
+    });
     connect(w, &DecoratedWindow::captionChanged, this, [this] { update(titleBar()); });
     connect(w, &DecoratedWindow::widthChanged, this, &Frame::placeButtons);
     connect(this, &Decoration::bordersChanged, this, &Frame::placeButtons);
@@ -580,31 +600,45 @@ void Frame::placeButtons()
     const qreal y = snap((height - button) / 2);
     const bool atTop = window()->isMaximizedVertically() || edges & Qt::TopEdge;
 
+    qreal room = width - borderLeft() - borderRight() - 2 * side + gap;
+
     const auto place = [&](const QList<Button *> &group, bool left) {
-        QList<Button *> visible;
+        // from the window's edge to its middle. The settings name both groups from left to right, and everything turned around for the other direction of writing
+        QList<Button *> inwards;
         for (Button *b : group) {
             if (b->isVisible()) {
-                visible << b;
+                inwards << b;
             }
         }
-        const bool atEdge = left ? window()->isMaximizedHorizontally() || edges & Qt::LeftEdge : window()->isMaximizedHorizontally() || edges & Qt::RightEdge;
+        if (left == turned) {
+            std::reverse(inwards.begin(), inwards.end());
+        }
+        const bool atEdge = window()->isMaximizedHorizontally() || edges & (left ? Qt::LeftEdge : Qt::RightEdge);
         qreal inset = side + (left ? borderLeft() : borderRight());
-        // from the window's edge to its middle; the settings name both groups from left to right, or turned around
-        const bool backwards = left == turned;
-        for (int i = 0; i < visible.size(); ++i) {
-            Button *b = visible[backwards ? visible.size() - 1 - i : i];
+        for (Button *b : std::as_const(inwards)) {
             const qreal here = b->type() == DecorationButtonType::Spacer ? snap(button / 2) : button;
-            const qreal x = left ? inset : snap(width - inset - here);
+            room -= here + gap;
+            if (room < 0) {
+                b->leaveOut();
+                continue;
+            }
             QMarginsF reach(gap / 2, atTop ? y : 0, gap / 2, 0);
-            if (i == 0 && atEdge) {
+            if (b == inwards.first() && atEdge) {
                 left ? reach.setLeft(inset) : reach.setRight(inset);
             }
-            b->place(QRectF(x, y, here, button), reach);
+            b->place(QRectF(left ? inset : snap(width - inset - here), y, here, button), reach);
             inset += here + gap;
         }
     };
-    place(turned ? m_atEnd : m_atStart, true);
-    place(turned ? m_atStart : m_atEnd, false);
+    // the close button's side first
+    const bool closeAtStart = std::any_of(m_atStart.cbegin(), m_atStart.cend(), [](const Button *b) { return b->type() == DecorationButtonType::Close; });
+    if (closeAtStart) {
+        place(m_atStart, !turned);
+    }
+    place(m_atEnd, turned);
+    if (!closeAtStart) {
+        place(m_atStart, !turned);
+    }
     update(titleBar());
 }
 
@@ -616,9 +650,10 @@ void Frame::updateShadow()
         strength = m_shadow.currentValue().toReal();
     }
     const int step = std::clamp(qRound(strength * ShadowSteps), 0, ShadowSteps);
-    std::shared_ptr<DecorationShadow> &wanted = shadows[step];
+    const bool light = ground().lightnessF() > 0.5;
+    std::shared_ptr<DecorationShadow> &wanted = shadows[light][step];
     if (!wanted) {
-        wanted = makeShadow(step);
+        wanted = makeShadow(light, step);
     }
     setShadow(wanted);
 }
@@ -640,7 +675,7 @@ void Frame::paint(QPainter *painter, const QRectF &repaintArea)
     qreal left = padding, right = size().width() - padding;
     const auto narrow = [&](const QList<Button *> &group, bool atLeft) {
         for (const Button *button : group) {
-            if (button->isVisible()) {
+            if (button->stands()) {
                 atLeft ? left = std::max(left, button->geometry().right() + padding / 2) : right = std::min(right, button->geometry().left() - padding / 2);
             }
         }
@@ -664,6 +699,6 @@ void Frame::paint(QPainter *painter, const QRectF &repaintArea)
 
 } // namespace Tgos
 
-K_PLUGIN_FACTORY_WITH_JSON(TgosFrameFactory, "frame.json", registerPlugin<Tgos::Frame>();)
+K_PLUGIN_FACTORY_WITH_JSON(TgosFrameFactory, "frame.json", registerPlugin<Tgos::Frame>(); registerPlugin<Tgos::Button>();)
 
 #include "frame.moc"
