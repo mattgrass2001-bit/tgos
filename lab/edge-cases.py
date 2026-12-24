@@ -7571,7 +7571,8 @@ def an_account_made_after_the_update_comes_along(v: Edge):
     v.r.say(v.out("printf 'y\\ny\\n' | sudo timeout 300 ujust tgos-updates back 2>&1"))
     v.restart()
     v.runs("older", "after going back")
-    v.r.say(v.out("journalctl -b -o cat --no-pager -u 'tgos-*' | grep -iE 'account|lab-kid'; getent passwd lab-kid; stat -c '%U %u %A %n' /var/home/*"))
+    v.picture("accounts-1-the-first-login-screen-after-going-back")
+    v.r.say(v.out("journalctl -b -o short-monotonic --no-hostname --no-pager | grep -E 'account lab-kid|display-manager|plasma-login|plasmalogin' | head -n 12; getent passwd lab-kid; stat -c '%U %u %A %n' /var/home/*"))
     v.r.check(number.isdigit() and v.out("id -u lab-kid") == number and v.out("stat -c %U /var/home/lab-kid") == "lab-kid", f"the account came along with its number {number}, and its folder is its own")
     v.r.check(at_the_text_login(v, "lab-kid", PASSWORD), "it logs in with its password")
     v.out("sudo useradd -m lab-guest")
@@ -7587,6 +7588,13 @@ def an_account_made_after_the_update_comes_along(v: Edge):
     v.r.say(v.out(f"sudo bootc switch --enforce-container-sigpolicy {REGISTRY}/tgos:edge-older 2>&1 | tail -n 3", 1800))
     v.restart()
     v.runs("older", "a version that is loaded by its number, as the help page says (\"The version before has the same trouble\")")
+    # What the help page says for a version that takes no accounts along ("An account is missing"), typed as it stands there. Another new account has the number by now.
+    page = (REPO / "docs/when-something-goes-wrong.md").read_text()
+    steps = [x.replace("kid", "lab-kid") for x in re.findall(r"`(sudo (?:useradd -M|chown -R) [^`]+)`", page)]
+    v.out(f"sudo userdel lab-kid; sudo useradd -u {number} -M lab-first")
+    v.r.say(f"{steps}\n" + v.out(f"{' && '.join(steps)}; printf 'lab-kid:{PASSWORD}\\n' | sudo chpasswd; id lab-kid; stat -c '%U %u %A %n' /var/home/*"))
+    v.r.check(len(steps) == 2 and at_the_text_login(v, "lab-kid", PASSWORD) and v.out("sudo -u lab-kid cat /var/home/lab-kid/diary") == "mine" and
+              v.answer("sudo -u lab-first cat /var/home/lab-kid/diary; echo $?").endswith("1"), "an account that is made again by hand has its files, and nobody else has them")
     v.verdict()
 
 

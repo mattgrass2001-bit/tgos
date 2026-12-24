@@ -451,10 +451,11 @@ class LostMemory:
 
 
 class LostAccount:
-    """KI-601, KI-602: a PC on which an account comes along to the older version, or (ALONG False) does not; REFUSES: whether TGOS says no to a version that stopped starting."""
+    """KI-601, KI-602: a PC on which an account comes along to the older version, or (ALONG False) does not; REFUSES: whether TGOS says no to a version that stopped starting; OWN: whether the help page's
+    commands give the files to the account that was made again."""
 
-    def __init__(self, v, monkeypatch, along=True, refuses=True):
-        self.v, self.along, self.refuses, self.ended = v, along, refuses, False
+    def __init__(self, v, monkeypatch, along=True, refuses=True, own=True):
+        self.v, self.along, self.refuses, self.own, self.ended = v, along, refuses, own, False
         monkeypatch.setattr(ec, "ends_early", lambda _v, times: (setattr(v, "next", "good"), setattr(self, "ended", True)))
         monkeypatch.setattr(ec, "at_the_text_login", lambda _v, who, password: self.there())
 
@@ -468,6 +469,10 @@ class LostAccount:
             return 0, "lab-kid" if self.there() else "UNKNOWN"
         if command == "id -u lab-guest":
             return 0, "1002" if self.there() else "1001"
+        if command == "sudo -u lab-kid cat /var/home/lab-kid/diary":
+            return (0, "mine") if self.own else (1, "cat: Permission denied")
+        if command.startswith("sudo -u lab-first cat"):
+            return 0, "cat: Permission denied\n1" if self.own else "mine\n0"
         if command.startswith("sudo -u lab-guest cat"):
             return 0, "cat: Permission denied\n1" if self.there() else "mine\n0"
         if "bootc switch" in command and "tgos:edge-older" in command:
@@ -483,6 +488,7 @@ class LostAccount:
     ("four-bad-starts-after-a-lost-boot-memory", LostMemory, {"keeps": False}, ("GRUB's memory names", "ended early: more than 9 starts stopped")),
     ("an-account-made-after-the-update-comes-along", LostAccount, {}, ()),
     ("an-account-made-after-the-update-comes-along", LostAccount, {"along": False}, ("came along with its number", "logs in with its password", "a new account has another number")),
+    ("an-account-made-after-the-update-comes-along", LostAccount, {"own": False}, ("made again by hand has its files",)),
     ("an-account-made-after-the-update-comes-along", LostAccount, {"refuses": False}, ("does not offer the version",))])
 def test_what_the_way_back_loses_is_told(name, state, change, bad, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
