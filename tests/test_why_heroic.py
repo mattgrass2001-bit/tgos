@@ -201,6 +201,33 @@ def test_a_crash_at_a_stop_in_words_that_tgos_does_not_know_brings_no_notice(her
     assert w.cause == "crash" and w.save and w.notify == notice and ("If you were just closing it, nothing's wrong" in text) != notice
 
 
+def test_a_stop_before_a_long_script_counts(heroic):
+    """The log's end comes after the player's own script, and nobody knows how long that took."""
+    for start, lasted, at in ((T0, 110, 40), (T0 + 3000, 1270, 1200)):
+        heroic.ran(title="Rust", start=start, lasted=lasted, after=["Uploaded 12 files"])
+        heroic.stop(at=start + at)
+        f, w, _ = why(heroic.home)
+        assert w.cause == "stopped" and not w.notify
+    heroic.ran(start=T0 + 9000, prefix=False, lasted=1270, output=[CRASH], after=["x"])           # Stop did not end this one: it crashed later
+    heroic.stop(at=T0 + 9000 + 200)
+    assert why(heroic.home)[1].cause == "crash"
+
+
+def test_a_second_press_of_stop_changes_nothing(heroic):
+    heroic.ran(lasted=60)
+    heroic.stop(at=T0 + 45)
+    heroic.stop(at=T0 + 55)
+    f, w, _ = why(heroic.home, crash(5, 11, T0 + 46, "Game.exe", str(heroic.home / "Games/Heroic/Quail/Game.exe")))
+    assert w.cause == "stopped" and not w.notify
+
+
+def test_an_earlier_crash_is_named_behind_the_stop(heroic):
+    heroic.ran(title="Rust", lasted=900)
+    heroic.stop(at=T0 + 899)
+    f, w, text = why(heroic.home, crash(5, 11, T0 + 400, "Game.exe", str(heroic.home / "Games/Heroic/Quail/Game.exe")))
+    assert w.cause == "stopped" and not w.notify and f"It was stopped in Heroic: with the Stop button, or because Heroic was closed. One of its processes had crashed at {W.clock(T0 + 400)}." in text
+
+
 def test_a_crash_before_the_stop_wins(heroic):
     """The game's program had crashed, something of it stayed open, and the player pressed Stop."""
     heroic.ran(lasted=900)
@@ -263,12 +290,15 @@ def test_a_crash_of_another_program_is_not_the_games(heroic, tmp_path):
         assert why(heroic.home, crash(5, 11, T0 + at, comm, exe))[1].cause == cause, (comm, exe, at)
     heroic.ran(prefix=False, folder=tmp_path / "link")            # a folder of games that is a link to another drive
     assert why(heroic.home, crash(5, 11, T0 + 14, "GameThread", str(inside["python3"])))[1].cause == "crash"
-    assert not L.heroics_crash(why(heroic.home)[0].session, "app-steam-app5-9.scope", "python3", str(inside["python3"]), T0 + 14.0)
+    s = why(heroic.home)[0].session                               # Heroic can have been opened from Steam: then its games run in Steam's unit too
+    assert L.heroics_crash(s, "app-steam-app5-9.scope", "python3", str(inside["python3"]), T0 + 14.0)
+    s.heroic.store, s.heroic.folder = "heroic", L.Path("/home/u/Downloads")
+    assert not L.heroics_crash(s, "app-steam-app5-9.scope", "game", "/home/u/Downloads/game", T0 + 14.0) and L.heroics_crash(s, "x.scope", "game", "/home/u/Downloads/game", T0 + 14.0)
 
 
 def test_a_folder_that_holds_much_else_counts_only_itself(heroic):
     """A game that the player added by hand can lie in the Downloads. Heroic then names that folder as the game's."""
-    for folder, much in (("/home/u", True), ("/var/home/u/Downloads", True), ("/run/media/u/Disk", True), ("/mnt/games", True), ("/opt/x/y", True), ("/usr/bin", True), ("/", True),
+    for folder, much in (("/home/u", True), ("/var/home/u/Downloads", True), ("/home/u/Games", True), ("/home/u/.local", True), ("/home/u/Quail", False), ("/var/home/u/Quail", False), ("/run/media/u/Disk", True), ("/mnt/games", True), ("/opt/x/y", True), ("/usr/bin", True), ("/", True),
                          ("/home/u/Games/Quail", False), ("/run/media/u/Disk/Quail", False), ("/mnt/games/Quail", False), ("/app/x", False)):
         for store in ("heroic", "epic"):
             assert L.Heroic(store=store, folder=L.Path(folder)).much_else == (much and store == "heroic"), folder
@@ -330,6 +360,32 @@ def test_the_order_of_the_lines_says_that_a_game_was_not_started(heroic, k, word
     assert "SECRET" not in text and "anti-cheat" not in w.title + w.summary and "support Linux" not in text
 
 
+@pytest.mark.parametrize("lines", (
+    ["{t} [INFO]:    Anticheat Status: Denied", "{t} [INFO]:    Anticheats: Easy Anti-Cheat", "{end}", "{no}"], ["{end}", "{no}", "{t} [INFO]:    Anticheat Status: Denied", "", ""],
+    ["Running script after Rust (/x/after.sh)", "{no}", "bye", "{end}"], ["{no}", "{t} [INFO]:    Anticheats: Easy Anti-Cheat", "{end}"]))
+def test_heroics_reason_can_stand_behind_the_end(heroic, lines):
+    """Heroic doesn't wait until it is written: with its own code for logs, that happened in 3 to 90 of 100 refused starts."""
+    log = heroic.ran(title="Rust", lasted=1, output=[])
+    head = log.read_text().split("(", 1)[0] + log.read_text().partition(" Stored at: ")[0]
+    log.write_text(head + " Stored at: /x.json\n\n" + "\n".join(x.format(t=clock(T0), end=END, no=f"{clock(T0)} [ERROR]:   {MANGOHUD}") for x in lines) + "\n")
+    os.utime(log, (T0 + 1, T0 + 1))
+    f, w, _ = why(heroic.home)
+    assert w.cause == "not_started" and "Mangohud is enabled" in w.summary and not w.notify
+
+
+@pytest.mark.parametrize("k", (dict(managed=True, prepared=190, lasted=194, output=["[cli] INFO: Logging in...", "[cli] ERROR: Login failed, cannot continue!"]),
+                               dict(managed=True, prepared=190, lasted=194, output=[*TRACE, "ValueError: No saved credentials"]),
+                               dict(runner="gog", lasted=100, error="An exception occurred when launching the game:")))
+def test_a_refusal_after_a_long_preparation_is_one_too(heroic, k):
+    if "error" in k:
+        k = k | {"output": []}
+    heroic.ran(title="Rust", **k)
+    if "error" in k:
+        log = heroic.logs / "games/Quail_gog/launch.log"
+        assert "Game Output" not in log.read_text()
+    assert why(heroic.home)[1].cause == "not_started"
+
+
 def test_an_error_of_heroics_after_the_games_start_is_no_refusal(heroic):
     heroic.ran(lasted=20, output=["hello", "(01:01:01) [ERROR]:   An exception occurred when launching the game:", "(01:01:01) [ERROR]:   Error: x"])
     assert why(heroic.home)[1].cause == "unknown"
@@ -366,7 +422,15 @@ def test_the_length_is_the_games_own_without_what_heroic_prepared(heroic):
     f, w, text = why(heroic.home)
     assert f.session.start == T0 and w.title.endswith(" crashed after 5 seconds") and w.notify
     assert f"It ran from {W.clock(T0 + 180)} to {W.clock(T0 + 185)}." in text
-    heroic.ran(prefix=False, lasted=185, prepared=300, output=[CRASH], start=T0 + 500)                # a time of day that doesn't fit is none
+    for before in (60, 1000):                                    # a script of the player's ran first: its words have no time, and Heroic's own first line comes after it
+        log = heroic.ran(prefix=False, lasted=before + 5, prepared=before + 2, output=[CRASH], before=["Running script before Game X (/x/before.sh)", "syncing"], start=T0 + 5000)
+        log.write_text(log.read_text().replace(f"{clock(T0 + 5000)} ", f"{clock(T0 + 5000 + before)} "))
+        os.utime(log, (T0 + 5000 + before + 5,) * 2)
+        f, w, text = why(heroic.home)
+        assert w.title.endswith(" crashed after 3 seconds") and w.notify and f"It ran from {W.clock(T0 + 5000 + before + 2)}" in text
+    heroic.ran(runner="sideload", lasted=185, output=[CRASH], start=T0 + 7000)                      # Heroic doesn't say when it was ready
+    assert f"It was started at {W.clock(T0 + 7000)} and ended at {W.clock(T0 + 7185)}. That includes the time that Heroic needed to get it ready." in why(heroic.home)[2]
+    heroic.ran(prefix=False, lasted=185, prepared=300, output=[CRASH], start=T0 + 9000)      # a time of day that doesn't fit is none
     assert why(heroic.home)[1].title.endswith(" crashed after 3 minutes")
 
 
@@ -414,16 +478,23 @@ def test_the_shells_line_is_read_in_the_pcs_language(heroic, monkeypatch, crashe
 def test_the_names_of_the_signals_come_from_the_c_library(monkeypatch, tmp_path):
     class German:
         gettext = staticmethod(lambda x: {"Segmentation fault": "Speicherzugriffsfehler", "Terminated": "Beendet"}.get(x, x))
-    L.shell_words.cache_clear()
+    def forget():
+        L.in_this_language.cache_clear()
+        L.shell_words.cache_clear()
+    forget()
     monkeypatch.setattr(L.gettext, "translation", lambda name, where, fallback: German if (name, where, fallback) == ("libc", "/usr/share/locale", True) else None)
     try:
         words = dict(L.shell_words())
         assert words["Speicherzugriffsfehler"] == words["Segmentation fault"] == 11 and words["Beendet"] == 15
-        L.shell_words.cache_clear()
+        forget()
         monkeypatch.setattr(L.gettext, "translation", lambda *a, **k: (_ for _ in ()).throw(ValueError("damaged")))
         assert dict(L.shell_words()) == L.SHELLS
+        forget()
+        French = types.SimpleNamespace(gettext=lambda x: {"Downloads": "Téléchargements"}.get(x, x))
+        monkeypatch.setattr(L.gettext, "translation", lambda name, *a, **k: French)
+        assert L.broad(L.Path("/home/u/Téléchargements")) and L.broad(L.Path("/home/u/Downloads")) and not L.broad(L.Path("/home/u/Quail"))
     finally:
-        L.shell_words.cache_clear()
+        forget()
 
 
 @pytest.mark.parametrize("line", ("main.cpp: line 12: warning: Aborted", "12:30:15 Killed 4 enemies", "level: 3, score: 77 points", "[12:30] player 5: 100 Terminated Company", "x: line 5: 100 Killedeer", ""))
@@ -619,6 +690,29 @@ def test_words_behind_the_end_do_not_tell_it_twice(heroic, watcher, monkeypatch)
     w.look()
     w.look()
     assert [(s.app, s.signal) for s in told] == [("Quail_legendary", 11)]
+
+
+def test_a_game_that_was_started_twice_still_runs_after_the_first_end(heroic, watcher):
+    """Heroic doesn't keep a player from pressing Play twice for a game that was added by hand, and both starts write into one log."""
+    w, told = watcher
+    w.look()
+    log = heroic.ran("mygame", "sideload", lasted=None)
+
+    def writes(at, *lines):
+        with log.open("a") as f:
+            f.write("\n".join(lines) + "\n")
+        os.utime(log, (T0 + at, T0 + at))
+        w.look()
+        w.look()
+        return [s.end and s.end - T0 for s in told], w.runs() is not None
+    w.look()
+    assert w.runs() is not None
+    assert writes(5, "game 2: already running", END) == ([5], False)
+    told.clear()                                                  # the same object stands for the start
+    assert writes(9, "game 2: bye") == ([], False)
+    assert writes(60, "game 1: still goes on") == ([], True)
+    assert writes(64, "game 1: still goes on") == ([], True)
+    assert writes(90, CRASH, END) == ([90], False) and told[0].signal == 11
 
 
 def test_a_game_that_outlived_heroic_is_not_the_running_one_for_ever(heroic, watcher):

@@ -796,7 +796,9 @@ def details(f: Facts, w: Why) -> list[str]:
     """The facts behind the explanation, each once: what the summary and the title say already is not repeated."""
     s, said = f.session, f"{w.title} {w.summary}"
     no_reason = w.cause in ("unknown", "error", "crash")
-    out = [*w.reason, f"That was at {clock(s.start)}." if w.cause == "not_started" else f"It ran from {clock(s.opened)} to {clock(f.shut or s.end or s.start)}{'' if for_how_long(f.lasted) in w.title else f' ({for_how_long(f.lasted)})'}." if f.timed else
+    out = [*w.reason, f"That was at {clock(s.start)}." if w.cause == "not_started" else
+           f"It was started at {clock(s.start)} and ended at {clock(s.end or s.start)}. That includes the time that Heroic needed to get it ready." if f.timed and s.heroic and s.proton and s.heroic.began is None else
+           f"It ran from {clock(s.opened)} to {clock(f.shut or s.end or s.start)}{'' if for_how_long(f.lasted) in w.title else f' ({for_how_long(f.lasted)})'}." if f.timed else
            f"It started at {clock(s.start)}. The PC's clock changed while it ran, so there's no telling how long it ran{'' if f.signal or s.signal in gamelogs.SIGNALS else ' or whether it crashed'}." if s.clock_moved else
            f"Steam found it already running at {clock(s.start)}, and it ended at {clock(s.end or s.start)}."]
     if f.shut:
@@ -1450,7 +1452,8 @@ def in_a_line(f: Facts, w: Why) -> str:
     if f.memory:
         said += f" {_full(f.memory)}"
     if s.heroic and s.heroic.stopped:
-        return "It was stopped in Heroic: with the Stop button, or because Heroic was closed." + said
+        crashed = f" One of its processes had crashed at {clock(f.crashed_before)}." if f.crashed_before else ""
+        return f"It was stopped in Heroic: with the Stop button, or because Heroic was closed.{crashed}{said}"
     if w.cause == "stopped":
         memory = (s.exit_code == 137 or s.signal == 9) and not f.memory             # systemd-oomd ends programs too, and the kernel's log doesn't say so (KI-426)
         return f"It was stopped from outside, for example with {'Steam' if s.launcher == 'steam' else 'its launcher'}'s Stop button" + (", or by the system because the memory was full." if memory else ".") + said

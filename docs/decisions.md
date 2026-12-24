@@ -8318,7 +8318,7 @@ does (2026-12-22)**
   5. **A refused start:** `Launch aborted: ...` from Heroic as its last word, `[cli] ERROR: ...` or a Python error from legendary, its tool for Epic's games, before legendary writes that it starts the game, or `An exception occurred when launching the game`
      before a game was started. The order of the lines decides, not the time. The words are quoted, but not those of an error that can hold an address or a command.
   6. **Easy Anti-Cheat's log, a full memory, the graphics card and the list of games**, as for the other launchers. Heroic names no processes, so memory and card go by the game's folder and by the time.
-  7. **Never read out:** the line with the start command. It holds the player's environment variables, which can hold a password. No pattern matches it, and nothing of it is kept or shown.
+  7. **Never read out:** the line with the start command. It holds the player's environment variables, which can hold a password. No pattern reads more of it than its time, and nothing of it is kept or shown.
 - **Rejected alternatives and why:**
   1. To take a short start for a failed one. Without an exit code a launcher that closes at once, a refusal and a player's own quick look are the same.
   2. The exit code from Heroic's own output or its window. It is not there either.
