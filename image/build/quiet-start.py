@@ -2,7 +2,8 @@
 """Take lines out of files of the base that can only fail on a system like this one, and that say so at every start (D-384, evidence/start-without-warnings).
 
 None of them did anything here: what a line asks for is done elsewhere, or can't be done on a system whose /usr is read-only and whose /home, /root and /srv are links into /var.
-An error that is always there hides the one that matters, so they go, and nothing else in these files changes.
+An error that is always there hides the one that matters, so they go, and nothing else in these files changes. The last entry is about a notice at the login, which came
+to people whom it doesn't concern.
 
 A line that a later base no longer has is only named: then the base repaired it, and its entry here can go. No protection depends on any of them, so the build goes on.
 The case `a-start-without-warnings` of the lab names what the log of a start still says."""
@@ -22,6 +23,9 @@ EDITS = (
      "CUPS takes the same limits for this request when none are written down, as the third policy of this file has them"),
     ("usr/lib/udev/rules.d/99-input-remapper.rules", '"input-remapper*", RUN+="/bin/', '"input-remapper*", TEST=="/run/tgos-input-remapper", RUN+="/bin/', 1,
      "the rule asks a service for the key map, and at a start it asks before the service is there; the login loads the key maps (input-remapper.service.d/20-tgos-says-it-is-there.conf makes the file)"),
+    ("usr/share/ublue-os/announcements/fcitx5-flatpak.msg.json", '"appstream://org.fcitx.Fcitx5",\n  "seeMoreLabel"',
+     '"appstream://org.fcitx.Fcitx5",\n  "if": "[ -d \\"$HOME/.config/fcitx5\\" ] || [ -d \\"$HOME/.local/share/fcitx5\\" ]",\n  "seeMoreLabel"', 1,
+     "Bazzite told everybody at every login that it took Fcitx5 out, until they pressed a button; only a person who has used it needs to know"),
 )
 
 

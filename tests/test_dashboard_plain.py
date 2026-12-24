@@ -58,7 +58,7 @@ def test_a_check_that_no_pc_can_pass_yet_does_not_look_failed(cid, status):
 def test_files_without_their_seal_are_a_note():
     m = model(check("K-11", "fail", {"only_unproven": False, "only_unsealed": True}))
     r = row(m, "K-11")
-    assert (r.shown, r.shown_label) == ("warn", "NOTE") and "weren't sealed yet" in r.plain and group(m, "K-11").status == "warn"
+    assert (r.shown, r.shown_label) == ("warn", "NOTE") and "didn't use the seal" in r.plain and "-u tgos-pin-config -u tgos-verity-migrate" in r.plain and group(m, "K-11").status == "warn"
 
 
 @pytest.mark.parametrize("evidence", [{}, {"only_unproven": False}, {"only_unproven": "true"}, {"only_unproven": 1}, {"only_unsealed": "yes"}, None, [], "x"])
@@ -101,6 +101,8 @@ def test_a_record_that_proves_nothing_leaves_no_calm_line(nothing_proven):
     """Whatever keeps K-11 and K-13 open there, it isn't only TGOS's missing lab run, the version's own list or a seal that comes with the next restart."""
     for kw, calm, taken_back in (({"pins": False}, "n/a", "unknown"), ({"pins": True}, "n/a", "unknown"), ({"pins": False, "words": UNSEALED, "seal_coming": True}, "n/a", "warn")):
         assert looks(**kw)[0] == calm and looks(**kw, **nothing_proven) == (taken_back, "unknown"), kw
+    text = row(model(check("K-11", "unknown")), "K-11").plain
+    assert "can't trust the record of this start" in text and "look at the failed checks first" in text and plain.NOTHING_TO_DO not in text
 
 
 @pytest.mark.parametrize("kw", [

@@ -1319,7 +1319,7 @@ CALM = ("only_unproven", "only_unlisted", "seal_coming", "overdue")          # e
 
 def take_back(checks, why: str) -> None:
     """The record that these rows were read from proves nothing, because of `why`: what they passed, warned about or left out is unknown. No row keeps the words that say
-    it is open for a harmless reason only: here it is open for `why` too, and its text says so."""
+    it is open for a harmless reason only: here it is open for `why` too. A row that failed keeps its status and its text."""
     for c in checks:
         calm = [k for k in CALM if k in c.evidence]
         if c.status in (PASS, WARN, NA) or (c.status == UNKNOWN and calm):

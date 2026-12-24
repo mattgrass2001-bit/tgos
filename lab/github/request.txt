@@ -10,4 +10,4 @@
 # "kernel-layer [ROUNDS]" and "kernel-layer-whole [audit] [seal] [check]" for a kernel whose code is sealed from outside the VM (lab/kernel-layer/).
 # A push that changes this file starts them; an empty list starts nothing.
 a-start-without-warnings on-this-build a-start-without-warnings input-remappers-window-and-its-helper-of-root
-verity on-this-build an-update-while-the-files-get-fs-verity
+verity on-this-build updates an-update-while-the-files-get-fs-verity

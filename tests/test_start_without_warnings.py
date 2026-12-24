@@ -2,6 +2,7 @@
 import errno
 import importlib.machinery
 import importlib.util
+import json
 import os
 import re
 import subprocess
@@ -35,6 +36,7 @@ BASE = {
                            "  <Limit CUPS-Add-Modify-Printer CUPS-Delete-Printer>\n  </Limit>\n</Policy>\n<Policy kerberos>\n  <Limit Set-Printer-Attributes CUPS-Add-Modify-Printer>\n  </Limit>\n</Policy>\n",
     "usr/lib/udev/rules.d/99-input-remapper.rules": '# helpful commands:\nACTION=="add", SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_PATH}!="platform-sound", ATTRS{phys}!="input-remapper*", '
                                                     'RUN+="/bin/input-remapper-control --command autoload --device $env{DEVNAME}"',
+    "usr/share/ublue-os/announcements/fcitx5-flatpak.msg.json": '{\n  "title": "Changes to Fcitx5 on Bazzite",\n  "seeMoreUrl": "appstream://org.fcitx.Fcitx5",\n  "seeMoreLabel": "y",\n  "body": "x"\n}\n',
 }
 
 
@@ -59,6 +61,18 @@ def test_only_the_lines_that_can_only_fail_go(base):
     again = quiet.edit(base)                                                          # nothing is done twice, and a base without the lines stops no build
     assert len(again) == len(quiet.EDITS) and {name: (base / name).read_text() for name in BASE} == now
     assert len(quiet.edit(base / "nothing")) == len(quiet.EDITS)
+
+
+def test_the_notice_about_fcitx5_comes_only_to_a_person_who_has_used_it(base):
+    """/usr/libexec/bazzite-announcement reads "if" with jq and runs it with eval; anything but 0 leaves the notice out."""
+    name = "usr/share/ublue-os/announcements/fcitx5-flatpak.msg.json"
+    before = json.loads((base / name).read_text())
+    quiet.edit(base)
+    now = json.loads((base / name).read_text())
+    asks = lambda: subprocess.run(["bash", "-c", '(eval "$1") || exit 3', "x", now["if"]], env={**os.environ, "HOME": str(base)}).returncode
+    assert {k: v for k, v in now.items() if k != "if"} == before and asks() == 3
+    (base / ".config/fcitx5").mkdir(parents=True)
+    assert asks() == 0
 
 
 def test_the_build_makes_the_edits_before_it_reads_the_rules_and_packs_the_initramfs():
@@ -186,6 +200,10 @@ def test_the_program_that_seals_says_what_it_did_in_this_start(deployed, monkeyp
     monkeypatch.setattr(migrate, "_asked", [])
     state[0] = "missing"
     assert run() == 0 and told.read_text() == f"sealed {NAME}\n" and coming()
+    update = cfs.parents[1] / f"{'c' * 64}.0/.ostree.cfs"                                # an update is loaded in the same start, and the program runs again
+    update.parent.mkdir()
+    update.write_text("")
+    assert run() == 0 and told.read_text().splitlines() == [f"sealed {NAME}", f"sealed {update.parent.name}"] and coming()
     told.unlink()                                                                     # the next start
     assert run() == 0 and not told.exists() and not coming()
 

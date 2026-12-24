@@ -79,7 +79,7 @@ What was checked
 
 Good to know
   ! Proof of which system files were started (K-11)
-      On this start the system's files weren't sealed yet, so a changed file wouldn't be noticed when it's read. TGOS normally seals them by itself, beginning a few minutes after a start, and a later restart uses the seal. If this note is still here after two more restarts, the Advanced view's details and this command say why: journalctl -u tgos-verity-migrate
+      This start didn't use the seal on the system's files, so a changed file wouldn't be noticed when it's read. TGOS seals them by itself, beginning a few minutes after a start, and a later restart uses the seal. If this note is still here after two more restarts, the Advanced view's details and this command say why: journalctl -b -u tgos-pin-config -u tgos-verity-migrate
   - Security fixes of the kernel (K-15)
       Newer security fixes for the kernel (the core of the system) came out on December 19, 2026. You'll get them with a TGOS update.
 ```

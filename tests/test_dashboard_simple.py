@@ -889,7 +889,7 @@ def test_a_pc_with_the_newest_tgos_shows_no_warning(cases):
     first = S.build(model(cases["met, on the first start after an installation"])).notes
     assert {(x.code, x.look, x.do) for x in first} == {("K-11", "n/a", ""), ("K-15", "n/a", "")}
     stuck = S.build(model(cases["met, and the files are not sealed after days"])).notes
-    assert (stuck[0].code, stuck[0].look) == ("K-11", "warn") and "journalctl -u tgos-verity-migrate" in stuck[0].text
+    assert (stuck[0].code, stuck[0].look) == ("K-11", "warn") and "journalctl -b -u tgos-pin-config -u tgos-verity-migrate" in stuck[0].text
 
 
 @pytest.mark.parametrize("cid, status, look", [("K-11", "fail", "fail"), ("K-11", "unknown", "unknown"), ("K-14", "warn", "warn"), ("K-14", "unknown", "unknown"), ("K-13", "fail", "fail"), ("K-15", "unknown", "unknown")])

@@ -8,10 +8,10 @@ The first start of 0.1.10 on the development PC (2026-12-23, PHYSICAL, [record](
 
 | Note | Cause | With 0.9 |
 |---|---|---|
-| K-11, red: which system files were started is not proven | No lab run has shown yet that the initrd measures them ([KI-314](../../docs/known-issues.md)). It holds for every PC | `unknown` and no failure (D-380). Grey in the Advanced view; the simple view does not name it. Any other problem of K-11 is red as before |
-| K-13, question mark: the settings recorded at the start | The same missing lab run | Passes: since [D-331](../../docs/decisions.md#d-331) it needs only an initrd that writes the record |
+| K-11, red: which system files were started is not proven | No published initrd has the mark that K-11 asks for: it measures the files, but somebody with root's rights can prepare a start that puts other files over the measured ones ([KI-314](../../docs/known-issues.md)). It holds for every PC | `unknown` and no failure (D-380). Grey in the Advanced view; the simple view does not name it. Any other problem of K-11 is red as before |
+| K-13, question mark: the settings recorded at the start | The same missing mark | Passes: since [D-331](../../docs/decisions.md#d-331) it needs only an initrd that writes the record |
 | SB-5, warning: fixes of the boot loader | The PC still started with the older GRUB. The newer one was already written, and the next start uses it ([D-230](../../docs/decisions.md#d-230)) | Gone after the next restart (not seen yet on that PC) |
-| K-14, new in 0.9: changed settings | The same missing lab run as K-11 | Grey in the Advanced view; the simple view does not name it. That holds with changed settings too, until an initrd is marked as shown by such a run: only the technical details and `/run/tgos-settings/changed` name them |
+| K-14, new in 0.9: changed settings | The same missing mark as K-11 | Grey in the Advanced view; the simple view does not name it. That holds with changed settings too, until an initrd has the mark: only the technical details and `/run/tgos-settings/changed` name them |
 | K-15, new in 0.9: fixes of the kernel | A newer Linux comes out every few days, and Bazzite and TGOS need some time | A calm grey line for the first 30 days, then a warning (D-381) |
 | K-11, warning: the files are not sealed yet. Seen on the virtual PC below, a new installation | TGOS seals its files (fs-verity) by itself, beginning two minutes into a start, and the next start uses the seal | A calm grey line while the seal is on its way; a warning when it was there before the start and was not used, when TGOS tried in this start and could not, or when a version waits for longer than three days (D-383) |
 
@@ -45,6 +45,8 @@ Of the 126 the repairs below end 104, two more only on a new installation, and o
 | 2 | 2 | `No limit for Set-Printer-Attributes` | CUPS's settings lack a word, and CUPS then takes the limits that we wrote down now | `cupsd.conf` |
 | 2 | 2 | `Detected locale "C"` | KDE's login screen reads the quotes in `/etc/locale.conf` as a part of the language's name (plasma-login-manager 6.8.4, `src/auth/Auth.cpp`) | The installer writes the line without them **[UNTESTED]**. An installed PC keeps the line until the quotes are taken out ([KI-420](../../docs/known-issues.md) has the command); to set the same language again does not do it. The lab's own installation has the quotes, too |
 
+At the login of the virtual PC a notice of Bazzite's stood on the desktop ([picture](dashboard-before.png)): it had taken Fcitx5 out of its image, for people who write Chinese, Japanese or Korean with it. It came at every login of everybody until they pressed a button. Now it comes only to a person whose folder holds settings of Fcitx5.
+
 ### What stays, and why
 
 - **The kernel and the BIOS** (some ten lines): the BIOS describes a timer, a power button or a card's power saving in a way that Linux does not use, or the processor lacks something. The kernel says so once. Nothing on the PC is broken by it, and only a new BIOS or kernel changes it.
@@ -54,7 +56,7 @@ Of the 126 the repairs below end 104, two more only on a new installation, and o
 - **Not repaired here, although it could be done** (19 lines on the development PC): the heat control for laptops (`thermald`) starts on a desktop PC, finds nothing to do and ends, 8 lines; a system extension that brings a folder `/usr/local/bin` of its own hides the link behind which seven other folders would be made; Fedora's installer named the
   router as the source of the time twice, 2 lines; Bazzite's program for televisions fails once for a Bluetooth device on a PC without such a connection; and a chip's driver in the initramfs works without its faster helper. Each needs a test on hardware that we do not have, or would take a folder or a setting away that another PC needs.
 
-The case `a-start-without-warnings` of `lab/edge-cases.py` reads the log of such a start in every full pass from now on: it fails when one of the repaired lines comes back, when the kernel or a service says an error that nobody has read (`lab/startlog.py` has the list), and when the dashboard warns of something.
+The case `a-start-without-warnings` of `lab/edge-cases.py` reads the log of such a start in every full pass from now on: it fails when one of the repaired lines comes back, when the kernel or a service says an error that nobody has read (`lab/startlog.py` has the list), when the dashboard warns of something, and when a notice of Bazzite's waits on the desktop.
 
 ## How long a repair takes
 

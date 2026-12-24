@@ -5997,10 +5997,17 @@ def not_calm(page: str) -> str:
     return "; ".join(said + [x for x in notes.splitlines() if not x.startswith(("  pass: ", "  n/a: "))])
 
 
-def a_calm_page(v: Edge, what: str) -> None:
+THE_SEAL = ("d=$(readlink -f /sysroot$(grep -o 'ostree=[^ ]*' /proc/cmdline | head -1 | cut -d= -f2)); if grep -qsx \"sealed ${d##*/}\" /run/tgos-verity; then echo sealed in this start; "
+            "elif sudo test -k $d/.ostree.cfs; then echo sealed before this start; else echo not sealed yet; fi")
+THE_KEY_REMAPPER = "systemctl is-active input-remapper.service | tr '\\n' ' '; if [ -e /run/tgos-input-remapper ]; then echo there; else echo not there; fi"
+NOTICES = "pgrep -af -- '--app-name=[A]nnouncements' | cut -c1-200"                      # the brackets keep pgrep from finding the shell that runs this line
+
+
+def a_calm_page(v: Edge, what: str, new: bool) -> None:
+    """NEW: the running version gets its seal in this start, or got it."""
     page = v.answer(f"echo {base64.b64encode(WHAT_THE_PAGE_SAYS.encode()).decode()} | base64 -d | python3 -I - 2>&1")
     v.r.say("==> the page Overview <==\n" + page)
-    wrong = not_calm(page) or ("" if "your next restart uses the seal" in page else "it does not say that the seal comes")
+    wrong = not_calm(page) or ("it does not say that the seal comes" if new and "your next restart uses the seal" not in page else "")
     v.r.check(not wrong, what + (f": {wrong}" if wrong else ""))
 
 
@@ -6024,19 +6031,29 @@ def a_start_without_warnings(v: Edge):
     failed = v.answer("systemctl --failed --plain --no-legend --no-pager; systemctl --user --failed --plain --no-legend --no-pager")
     v.r.check(not failed, "no service has failed" + (f": {failed}" if failed else ""))
     back, errors, owners, others = startlog.judge(journal := startlog.lines(v.answer(START_LINES)))
-    v.r.say(f"{len(journal)} lines with errors and warnings: " + ", ".join(f"{n} of {who}" for who, n in sorted(owners.items(), key=lambda x: -x[1])))
+    levels = collections.Counter("errors" if (n := int(e.get("PRIORITY", 4))) == 3 else "warnings" if n > 3 else "critical" for e in journal)
+    v.r.say(f"{len(journal)} lines: {levels['critical']} critical, {levels['errors']} errors, {levels['warnings']} warnings")
+    v.r.say("of these " + ", ".join(f"{n} of {who}" for who, n in sorted(owners.items(), key=lambda x: -x[1])))
     v.r.say("\n".join(f"  {n:3} times: {line}" for line, n in collections.Counter(map(startlog.text, journal)).most_common()))
     v.r.check(bool(journal) and not back, f"none of the lines that TGOS has repaired came back ({len(back)} of {len(journal)})" + "".join(f"\n    {x}" for x in sorted(set(back))[:20]))
     v.r.check(not errors, "the kernel and the services say no error that nobody has read" + "".join(f"\n    {x}" for x in sorted(set(errors))))
     v.r.say("read these, nobody has yet: " + "; ".join(sorted(set(others))))
     disk = v.answer(ASKED_FOR_HEALTH)
     v.r.check("ID_ATA=1" in disk and "ID_ATA_SMART_ACCESS=none" in disk and "SMART_ENABLED" not in disk, f"udisks is told not to ask the SATA disk for its health: {disk}")
-    a_calm_page(v, "the page has nothing to warn of")
+    remapper = v.answer(THE_KEY_REMAPPER)
+    v.r.check(remapper == "active there", f"the key remapper's service runs, and the rule for new keyboards can see that: {remapper}")
+    seal = v.answer(THE_SEAL)
+    v.r.say(f"the running version is {seal}")
+    new = seal != "sealed before this start"               # a new installation, or a PC that the lab has just prepared
+    a_calm_page(v, "the page has nothing to warn of", new)
+    notices = v.answer(NOTICES)
+    v.r.check(not notices, "no notice of Bazzite's waits for a person whom it doesn't concern" + (f": {notices}" if notices else ""))
     v.out("systemd-run --user --unit=lab-dashboard tgos-dashboard; sleep 20")
     v.picture("start-without-warnings-the-dashboard")
-    told = v.answer("sudo systemctl start tgos-verity-migrate.service; while systemctl is-active -q tgos-verity-migrate.service; do sleep 1; done; cat /run/tgos-verity; sudo systemctl start tgos-status.service", 1800)
-    v.r.check(bool(re.fullmatch(r"sealed [0-9a-f]{64}\.\d+", told)), f"the files got their seal in this start, and the program says so (D-383): {told}")
-    a_calm_page(v, "and the page still has nothing to warn of")
+    if new:
+        v.out("sudo systemctl start tgos-verity-migrate.service; while systemctl is-active -q tgos-verity-migrate.service; do sleep 1; done; sudo systemctl start tgos-status.service", 1800)
+        v.r.check((seal := v.answer(THE_SEAL)) == "sealed in this start", f"the running version's files got their seal in this start, and the program says so (D-383): {seal}")
+        a_calm_page(v, "and the page still has nothing to warn of", new)
     v.verdict()
 
 

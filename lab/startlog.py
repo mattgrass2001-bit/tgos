@@ -22,7 +22,7 @@ GONE = {
 VM, HARDWARE, TGOS, BASE = "the virtual PC", "the kernel or the hardware", "TGOS, on purpose", "a program of Fedora, KDE or Bazzite"
 KNOWN = (
     (HARDWARE, r"kernel \| (Speculative Return Stack Overflow|virt/tdx: TDX not supported)", "the kernel names what this processor can't do"),
-    (BASE, r"kernel \| (hid_tmff_new|gcadapter_oc): loading out-of-tree module taints kernel", "a driver for racing wheels and one for an adapter, which Bazzite adds to the kernel"),
+    (BASE, r"kernel \| \w+: loading out-of-tree module taints kernel", "the first of the drivers that Bazzite adds to the kernel, for wheels and other controllers; which one it is differs (K-12 reads all of them)"),
     (TGOS, r"kernel \| (Lockdown: .* restricted; see man|lockdown_is_locked_down: \d+ callbacks suppressed)", "the kernel refuses a program something: Protected Gaming Mode at work"),
     (BASE, r"\(udev-worker\) \| sr\d+: Process '/usr/sbin/pktsetup", "udftools does this for every CD drive without a disc"),
     (BASE, r"systemd \| Failed to subscribe to NameOwnerChanged signal for", "systemd had asked for the same news a moment before"),
@@ -31,6 +31,9 @@ KNOWN = (
     (BASE, r'plasmalogin-helper \| Detected locale "C"', "KDE's login screen reads the quotes in /etc/locale.conf as a part of the language's name; TGOS's installer leaves them out (D-384), the lab's does not"),
     (BASE, r"dbus-broker-launch \| Service file '.*' is not named after the D-Bus name", "KDE names two files in its own way"),
     (BASE, r'\w+ \| XKB: .*unrecognized keysym', "new keys that the keyboard library doesn't know yet"),
+    (VM, r"kernel \| ata\d+\.\d+: Model 'QEMU HARDDISK', .* applying quirks: ", "the lab's SATA disk"),
+    (VM, r"kded6 \| Failed to connect to Bolt manager DBus interface", "a PC without Thunderbolt"),
+    (BASE, r"kactivitymanagerd \| (The Wayland connection broke|Attempting wayland reconnect)", "a helper of KDE's login screen, when that closes"),
     (VM, r"wireplumber \| spa\.bluez5: BlueZ system service is not available|kded6 \| PendingCall Error: .*org\.bluez", "a PC without Bluetooth"),
     (VM, r"backlighthelper \| no kernel backlight interface found", "a screen whose brightness can't be set"),
     (BASE, r"systemd-logind \| Existing logind session ID", "systemd's note when sudo runs inside a login"),

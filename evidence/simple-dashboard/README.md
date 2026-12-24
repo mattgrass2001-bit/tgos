@@ -17,7 +17,7 @@ pictures were drawn with real GTK 4.14.5 and libadwaita 1.5 in a container, with
 | The page Games | [light](games-simple.png) | |
 
 In these pictures the PC is made up. The first row is a PC whose TGOS is as new as the code (E-751): nothing is a warning, and one grey line says that newer fixes for the kernel are out. The made-up status has no data about the kind of the security chip, the board and the certificates, so three cards of the Advanced picture say "Not reported", which they don't on such a PC. Until 2026-12-24 that picture showed a PC with TGOS 0.1.8's record of its start, which does not hold what K-11 to K-14 read, and with
-0.1.8's old kernel and boot loader. So it showed four notes that no PC with the newest version has. That state is still in [examples.md](examples.md). The other pictures are from 2026-12-23.
+0.1.8's old kernel and boot loader. So it showed four notes that a PC with the newest version normally does not have (the one about the boot loader goes with the second start after an update). That state is still in [examples.md](examples.md). The other pictures are from 2026-12-23.
 The container's GTK does not colour icons outside a theme folder, so they were moved into one for the pictures; on TGOS they are coloured without that ([pictures of 0.1.10](../dashboard/screens/tgos-0.1.10-protected/)).
 
 ## The words
@@ -29,7 +29,7 @@ Tests compare both files with what the code writes.
 
 ## What was checked
 
-- **Nothing is hidden.** [`tests/test_dashboard_simple.py`](../../tests/test_dashboard_simple.py) builds the page for the captures of lab VMs, for 28 states of a PC that the real policy engine judged, for every check gone wrong
+- **Nothing is hidden.** [`tests/test_dashboard_simple.py`](../../tests/test_dashboard_simple.py) builds the page for the captures of lab VMs, for 32 states of a PC that the real policy engine judged, for every check gone wrong
   alone in five ways, and for every pair of the counted checks. Each time it compares the page with the checks and the verdict: the page is not milder, and every failed or unclear check is named or counted. Every advice keeps its commands and
   the warning about Windows' BitLocker recovery key.
 - **Nothing gets lost on the way to the screen.** [`tests/test_dashboard_window.py`](../../tests/test_dashboard_window.py) compares what the window draws, with a stand-in for GTK, with what the page has to say: the sign, the colour, the

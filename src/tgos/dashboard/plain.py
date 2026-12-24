@@ -2,7 +2,7 @@
 
 Only words and the look of a row: a check's status, its technical text, the verdict and what a verifier reports stay as they are (D-258).
 Some rows can look milder than their status, and only where the policy engine's own evidence says why, never by a text: K-11, K-13 and K-14 are grey
-when nothing but the missing lab run of this TGOS version keeps them open (`only_unproven`), K-11 also when nothing is open but that a version cannot
+when nothing but the missing mark of this TGOS version's initrd keeps them open (`only_unproven`), K-11 also when nothing is open but that a version cannot
 hold the record of its own files (`only_unlisted`, D-380), and K-15 while a repair has not been out for longer than updates normally take (`overdue`
 is False, D-381). K-11 is a note when the system's files have no fs-verity yet and nothing else is wrong (`only_unsealed`), and grey while TGOS is about
 to give it to them (`seal_coming`, D-383)."""
@@ -41,7 +41,7 @@ TITLES = {
 TEXTS = {
     ("K-11", "pass"): "The PC's security chip (TPM) recorded that the system files of a published TGOS version were started.",
     ("K-11", "fail"): "TGOS couldn't prove from the PC's security chip (TPM) which system files were started. The details say what was missing.",
-    ("K-11", "unknown"): "This PC can't judge it alone: a TGOS version doesn't hold the record of its own system files.",
+    ("K-11", "unknown"): "TGOS can't tell which system files were started, because it can't trust the record of this start. The details say why.",
     ("K-12", "pass"): "Every kernel module that the PC's security chip (TPM) recorded is one that TGOS published.",
     ("K-12", "fail"): "A kernel module was loaded that TGOS didn't publish for this version, or that it has withdrawn since. It can be a driver that was "
                       "built on this PC. The details name it.",
@@ -70,13 +70,14 @@ UNLISTED = ("The PC's security chip (TPM) recorded which system files were start
 FIXES_COMING = ("Newer security fixes for the kernel (the core of the system) came out{day}. You'll get them with a TGOS update.")
 NONE_MISSING = ("This kernel (the core of the system) had every published security fix when TGOS last looked{day}. The next TGOS update looks again.")
 SEAL_COMING = "TGOS seals its files against changes after an installation. It does that by itself in the first minutes, and your next restart uses the seal."
-UNSEALED = ("On this start the system's files weren't sealed yet, so a changed file wouldn't be noticed when it's read.")
-UNSEALED_TO_DO = ("TGOS normally seals them by itself, beginning a few minutes after a start, and a later restart uses the seal. If this note is still here "
-                  "after two more restarts, the details and this command say why: journalctl -u tgos-verity-migrate")
+UNSEALED = ("This start didn't use the seal on the system's files, so a changed file wouldn't be noticed when it's read.")
+UNSEALED_TO_DO = ("TGOS seals them by itself, beginning a few minutes after a start, and a later restart uses the seal. If this note is still here "
+                  "after two more restarts, the details and this command say why: journalctl -b -u tgos-pin-config -u tgos-verity-migrate")
 TO_DO = {
     ("K-15", "warn"): "What to do: install TGOS updates when they come out.",
     ("K-15", "unknown"): "What to do: install TGOS updates when they come out.",
     ("SB-5", "warn"): "What to do: install TGOS updates when they come out. If this note is still here after an update, the details say what to check next.",
+    ("K-11", "unknown"): "What to do: look at the failed checks first.",
     ("K-14", "warn"): "What to do: if you recognize these changes, nothing. If you don't, ask someone you trust to take a look.",
     ("K-12", "fail"): "What to do: install TGOS updates. If you added a driver yourself, that's the likely reason.",
 }
