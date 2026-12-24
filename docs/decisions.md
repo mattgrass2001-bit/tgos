@@ -9104,7 +9104,8 @@ does (2026-12-22)**
   2. A developer build says "pre-release" beside that number: in the name of the system, which the boot menu and "About this System" show, and on the page Updates and in `ujust tgos-updates status`, with the start of its digest, because all builds of one number are pre-releases of it.
      The tested version has the same number without the word.
   3. A pre-release gets no page among the project's releases on GitHub. From 0.9 on installed PCs read that page and would tell their owners of an update that does not come ([D-396](#d-396)).
-  4. The development PC follows the developer builds, so that they are used while the tests still run. Before its first one, the last tested version is pinned (`sudo ostree admin pin`), so it stays in the boot menu however many builds follow. For the first build of a new version a VM goes the
+  4. The development PC follows the developer builds, so that they are used while the tests still run. `tools/load-dev-build.py` loads its first one: that PC has added packages, which `bootc switch` would drop, and `rpm-ostree rebase` does not bring a version's kernel parameters (KI-08), so the program adds them. It pins the last tested version first, which therefore
+     stays in the boot menu however many builds follow. For the first build of a new version a VM goes the
      whole way first: from the last tested version to the build, a start that passes its checks, and back (`lab/github-dev-test.sh`). The builds after it come by the daily update, untested.
 - **What a pre-release does not change:** it is no release. The release run, the page of [criteria](release-criteria-0.9.md) and [D-140](#d-140)'s start of the published version on the development PC come before `stable` moves, as before.
 - **The change of the signing keys ([D-360](#d-360)):** from the first developer build that ships new keys until its version is `stable`, `ujust tgos-updates` cannot load the last tested version there, because that one is not signed with the new keys. The pinned version has its own keys: started
@@ -9113,4 +9114,4 @@ does (2026-12-22)**
   short test: another place to publish and to keep apart, for one PC. (3) To hold the development PC on single builds that were tried in a VM: it would see each change a day or more later, and trying things early is what the builds are for.
 - **Consequences:** `ujust tgos-updates back` and the button on the page Updates choose between two version numbers, so they do not go from a pre-release to the tested version, which follows another address, nor from one build to the other. There the boot menu and `ujust tgos-updates` are the way back
   ([guide](install-and-recovery.md#6-updates)).
-- **Evidence:** E-845, `tests/test_pre_release.py`.
+- **Evidence:** E-845, `tests/test_pre_release.py`, `tests/test_load_dev_build.py`.

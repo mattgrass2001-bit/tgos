@@ -1003,7 +1003,8 @@ The change of the base goes to `dev` as well, in a pull request of its own, unle
 A developer build is a pre-release: it has the number of the version it leads up to, and calls itself "TGOS X.Y.Z pre-release" in the boot menu and on the page Updates ([D-425](decisions.md#d-425)). So the number on `dev`
 ([where it stands](#the-image-and-the-isos)) is raised right after a release. A pre-release gets no page among GitHub's releases: installed PCs would tell their owners of an update that does not come ([D-396](decisions.md#d-396)).
 The first build with a new number goes through a VM before the development PC gets it: the lines `NAME developer-VERSION` and `NAME developer-VERSION PACKAGE` in [request.txt](#the-lab-on-githubs-machines), with the last tested version, take about an hour.
-On that PC the tested version is pinned first (`sudo ostree admin pin`), so that it stays in the boot menu.
+On that PC `python3 -I tools/load-dev-build.py` loads it: the PC has added packages, which `ujust tgos-updates dev` would drop. The program pins the running version, so that it stays in the boot menu, adds the new version's kernel parameters (KI-08), takes the
+build back when a check fails, and never restarts the PC. With `--look` it only looks.
 
 Every push to `dev` builds both images and publishes them at once, signed and untested, as `tgos-dev:latest` and
 `tgos-nvidia-dev:latest` (also `:gCOMMIT`). That takes about 45 minutes of GitHub's machines (DEVELOPMENT.md section 5a; the

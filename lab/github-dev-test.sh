@@ -7,8 +7,8 @@
 # VM runs the published version OLD (for example 0.1.10), follows the address of the tested versions and is off (lab/github/run.sh, "developer-0.1.10"). OLD is pinned first, so that it
 # stays in the boot menu however many developer builds follow.
 #   without PACKAGE   `ujust tgos-updates dev`, a restart, `ujust tgos-updates`, a restart
-#   with PACKAGE      a PC on which that Fedora package was added: `ujust tgos-updates` and `bootc switch` do not take it along, so the build is loaded with `rpm-ostree rebase`, as on the
-#                     development PC (D-140). The way back is the pinned version, chosen in the boot menu, and `ujust tgos-updates` there, which makes it the next start
+#   with PACKAGE      a PC on which that Fedora package was added: `ujust tgos-updates` and `bootc switch` do not take it along, so tools/load-dev-build.py loads the build and pins OLD, as on
+#                     the development PC. The way back is the pinned version, chosen in the boot menu, and `ujust tgos-updates` there, which makes it the next start
 # Evidence: evidence/developer-builds/BUILD[-PACKAGE].txt, which ends in RESULT: PASS or FAIL. The helper runs as root (sudo ujust), as in lab/github-update-test.sh: over ssh, pkexec has no agent.
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 need python3 skopeo
@@ -58,15 +58,16 @@ step "the PC before: version $OLD"
 vm_oom "$VM"
 gssh 'sudo systemctl disable --now uupd.timer' >/dev/null 2>&1        # no daily run during the test
 if [[ -n "$PKG" ]]; then gssh "sudo rpm-ostree install $PKG 2>&1 | tail -3"; reboot_wait; fi
-gssh 'sudo ostree admin pin 0'
 s=$(state); echo "$s"
-expect "$s" "^--- 0: booted pinned .*-tgos\.${OLD//./\\.} .*$TESTED packages: ${PKG:-none}\$" "$OLD runs from $TESTED${PKG:+ with the package $PKG}, and it is pinned"
+expect "$s" "^--- 0: booted .*-tgos\.${OLD//./\\.} .*$TESTED packages: ${PKG:-none}\$" "$OLD runs from $TESTED${PKG:+ with the package $PKG}"
 healthy "$s"
 
 step "the developer build"
 if [[ -n "$PKG" ]]; then
-  o=$(gssh "sudo rpm-ostree rebase ostree-image-signed:docker://$DEV 2>&1 | tail -4; echo rc=\${PIPESTATUS[0]}")
+  gssh 'cat > /tmp/load-dev-build.py' < "$REPO/tools/load-dev-build.py"
+  o=$(gssh "python3 -I /tmp/load-dev-build.py --digest $DIGEST 2>&1; echo rc=\$?")
 else
+  gssh 'sudo ostree admin pin 0'
   o=$(gssh "yes | sudo ujust tgos-updates dev 2>&1 | tail -12; echo rc=\${PIPESTATUS[1]}")
 fi
 echo "$o"; expect "$o" "^rc=0\$" "it was loaded"
