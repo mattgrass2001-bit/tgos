@@ -26,6 +26,7 @@ import shutil
 import subprocess
 import sys
 import time
+import zlib
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -44,6 +45,7 @@ MANY, MANY_SECONDS, QUIET = 6, 600, 60        # after so many checks in ten minu
 GOING = 5, 4              # seconds between two looks at a program that seems to go on, and how many: its other processes can take a while to end
 AGAIN = 3600              # seconds in which a second crash of the same program is only saved: some crash whenever they are closed
 A_DAY = 3                 # ... and so many of its crashes are told in a day
+TOGETHER = 10             # seconds: several processes of one program that crash within them are one crash
 AT_ONCE = 4               # messages about programs in ten minutes
 ON_DAYS, DAYS = 3, 14     # on the third day of so many that a program is told, the notice says that it is the last: whoever can't do without the program knows it by now
 OPEN = 120                # seconds in which Epic's launcher can still write down that a game has ended: it waits until everything of the game has closed
@@ -217,8 +219,14 @@ class Crashed:
     times: int = 1                   # its crashes in the last day, this one included
 
     @property
+    def mark(self) -> str:
+        """What stands for this program in the lists of what crashed and what was told: its name, behind a number where Latin letters say too little. Of a game without a name only its launcher and its folder are known."""
+        more = f"{self.app and self.app.id} {self.record.folder}" if self.name in (WINDOWS, GAME, PROGRAM) else "" if self.name.isascii() else self.name
+        return (f"{zlib.crc32(more.encode('utf-8', 'replace')):08x}-" if more else "") + re.sub(r"[^A-Za-z0-9._-]+", "-", self.name.strip('"'))[:60]
+
+    @property
     def key(self) -> str:
-        return f"program-{re.sub(r'[^A-Za-z0-9._-]+', '-', self.name.strip(chr(34)))[:60]}-{self.record.signal}"
+        return f"program-{self.mark}-{self.record.signal}"
 
 
 def pages_apart(app: str, home: Path) -> bool:
@@ -414,7 +422,7 @@ def around(all_: list[Crashed], home: Path, run=gamelogs.run_bounded, calls: str
 CLOSED = " crashed while closing"
 LIKELY = "That's most likely why it crashed."
 CLOSING = "If you were just closing it, nothing's wrong."
-LAST_TIME = "From now on, its crashes only show up under Problems."
+LAST_TIME = "For the next two weeks, crashes like this only show up under Problems."          # DAYS
 TIMES = {2: "second", 3: "third", 4: "fourth", 5: "fifth"}
 
 
@@ -534,7 +542,7 @@ def report(all_: list[Crashed], a: Around, boot_id: str = "", leaving: bool = Fa
     cause, title, summary, todo = explain(all_, a, leaving, last_time)
     sections = [Section("What you can do", [clean(x, problems.MAX_LINE) for x in todo]), Section("Details", [clean(x, problems.MAX_LINE) for x in details(all_, a, cause)])]
     lead = all_[0]
-    return Problem("program", problems.make_id(f"program/{'desktop' if lead.desktop else lead.name}", lead.record.at), problems.utc(lead.record.at), clean(title, problems.MAX_TITLE),
+    return Problem("program", problems.make_id(f"program/{'desktop' if lead.desktop else lead.mark}", lead.record.at), problems.utc(lead.record.at), clean(title, problems.MAX_TITLE),
                    clean(summary, problems.MAX_SUMMARY), [x for x in sections if x.lines], boot_id), cause
 
 
@@ -633,11 +641,17 @@ def crash_times(home: Path) -> Path:
 
 
 def count(x: Crashed, home: Path) -> int:
-    """How often this program crashed in the day up to now. Several of its processes within ten seconds are one crash."""
-    from . import whygame
+    """How often this program crashed in the day up to now. Several of its processes within TOGETHER seconds are one crash."""
     at = x.record.at
-    times = sorted({*(float(t) for _, what in whygame.told_lately(crash_times(home), 2) for t, _, name in [what.partition(" ")] if name == x.name and t.isdigit() and int(at) - graphics.DAY < int(t) < int(at) - 10), at})
-    return sum(b - a > 10 for a, b in zip([0.0, *times], times))
+    times = sorted({*(t for t, _ in crashes_of(x, home) if int(at) - graphics.DAY < t < int(at) - TOGETHER), at})
+    return sum(b - a > TOGETHER for a, b in zip([0.0, *times], times))
+
+
+def crashes_of(x: Crashed, home: Path) -> list[tuple[float, int]]:
+    """(when, which process) of this program crashed in the last two days."""
+    from . import whygame
+    each = [what.split(" ") for _, what in whygame.told_lately(crash_times(home), 2)]
+    return [(float(e[0]), int(e[1])) for e in each if len(e) == 3 and e[2] == x.mark and e[0].isdigit() and e[1].isdigit()]
 
 
 def leaves(all_: list[Crashed], run=gamelogs.run_bounded) -> tuple[list[Crashed], bool, str | None]:
@@ -707,9 +721,10 @@ def check(m: re.Match, home: Path, tell=None, run=gamelogs.run_bounded, ask=subp
     all_, leaving, calls = leaves(all_, run)
     lead = all_[0]
     lead.times = count(lead, home)
+    twice = {x.mark for x in all_ for at, pid in crashes_of(x, home) if pid != x.record.pid and abs(at - x.record.at) <= TOGETHER}          # another process of it crashed with it, and that was looked at already
     if not leaving:
         for x in all_:
-            whygame._note(crash_times(home), f"{int(x.record.at)} {x.name}")
+            whygame._note(crash_times(home), f"{int(x.record.at)} {x.record.pid} {x.mark}")
     a = around(all_, home, run, calls)
     for _ in range(graphics.LAST_WORD // graphics.SETTLE):
         if a.card is None or a.card.state != "open" or not 0 <= time.time() - a.card.at < graphics.LAST_WORD:
@@ -718,8 +733,9 @@ def check(m: re.Match, home: Path, tell=None, run=gamelogs.run_bounded, ask=subp
         a = around(all_, home, run, calls)
     path, now = problems.user_dir(home).parent / "game-told", time.time()
     was = whygame.told_lately(path, DAYS)
-    days = {x.key: {time.localtime(at)[:3] for at, what in was if what == x.key} | {time.localtime(now)[:3]} for x in all_}
-    p, cause = report(all_, a, sources.local_boot_id() or "", leaving, len(all_) == 1 and len(days[lead.key]) >= ON_DAYS)
+    days = {time.localtime(at)[:3] for at, what in was if what.rpartition("-")[0] == f"program-{lead.mark}"} | {time.localtime(now)[:3]}          # with any signal
+    over = {what for _, what in was if what.startswith("last-")}
+    p, cause = report(all_, a, sources.local_boot_id() or "", leaving, len(all_) == 1 and len(days) >= ON_DAYS and f"last-{lead.mark}" not in over)
     print(problems.as_text(p), flush=True)
     try:
         problems.save(p, problems.user_dir(home), sync=True)
@@ -731,14 +747,13 @@ def check(m: re.Match, home: Path, tell=None, run=gamelogs.run_bounded, ask=subp
         return 0
     today = [(at, what) for at, what in was if now - at < graphics.DAY]
     per = Counter(what for _, what in today)
-    over = {what for _, what in was if what.startswith("last-")}
-    fresh = [x.key for x in all_ if f"last-{x.key}" not in over and per[x.key] < A_DAY and not any(what == x.key and now - at < AGAIN for at, what in today)]
+    fresh = [x.key for x in all_ if x.mark not in twice and f"last-{x.mark}" not in over and per[x.key] < A_DAY and not any(what == x.key and now - at < AGAIN for at, what in today)]
     if not fresh or sum(what == "program" and now - at < MANY_SECONDS for at, what in today) >= AT_ONCE:
         print("Such a crash was told not long ago, so there's no notice this time.")
         return 0
     for what in ("program", *(f"start-{x}" for x in starts if x)):           # noted first: the next crash can come while this notice waits for a game to end
         whygame._note(path, what)
-    seen = [*(x.key for x in all_), *([f"last-{lead.key}"] if LAST_TIME in p.summary else [])]         # ... and these when it is on the screen: a notice that nobody saw makes no program fall silent
+    seen = [*(x.key for x in all_), *([f"last-{lead.mark}"] if LAST_TIME in p.summary else [])]         # ... and these when it is on the screen: a notice that nobody saw makes no program fall silent
     mine_ = [at for at, what in whygame.told_lately(path) if what == "program"][-1:]
 
     def still() -> bool:

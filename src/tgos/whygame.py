@@ -1408,6 +1408,16 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
     if not w.save:
         print(f"{f.name} ended{length(f)}: nothing to explain.")
         return 0
+    lately = problems.user_dir(home).parent / "game-told"
+    before = _lately(lately)
+    # once a day: a small tool that always ends with an error, a game that crashes on the way out. Another error is news. One that keeps the game from starting is told each time, and the third short start in a row once.
+    often = f"{s.launcher}-{s.app}-{w.cause}-{s.exit_code}-{f.signal or s.signal}" if w.cause in ("error", "crash") and s.lasted > AT_START and f.tries != TRIES and not (anti_cheats(f) and s.lasted <= SOON) else ""
+    crashes = f"{s.launcher}-{s.app}-crash-" if often and w.cause == "crash" else ""          # ... and as for a program, the third day's notice about its crashes is the last one for a while
+    was = [(at, what) for at, what in told_lately(lately, whyprogram.DAYS) if crashes and what.startswith(crashes)]
+    over = any(what == f"{crashes}last" for _, what in was)
+    room = LONGEST_BODY - len(p.summary) - len(whyprogram.LAST_TIME) >= 40                    # for that sentence, the time after a wait, and "Click to see more."
+    if crashes and w.notify and room and not over and len({time.localtime(at)[:3] for at, _ in [*was, (time.time(), "")]}) >= whyprogram.ON_DAYS:
+        p.summary = f"{p.summary} {whyprogram.LAST_TIME}"
     print(problems.as_text(p), flush=True)                       # the user's journal keeps it too; at once, because the notice waits for a click
     try:
         problems.save(p, problems.user_dir(home), sync=True)     # whatever ended the game can take the whole PC with it a moment later
@@ -1415,17 +1425,13 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
             problems.remove(problems.user_dir(home), lambda x: x.kind == "graphics" and f.graphics.at - 1 <= problems.seconds(x.time) <= f.graphics.last + 1)
     except (OSError, ValueError) as exc:
         print(f"tgos why: the report couldn't be saved: {exc}", file=sys.stderr)
-    lately = problems.user_dir(home).parent / "game-told"
-    before = _lately(lately)
     for i in {x.partition(" ")[2] for x in before if x.startswith(f"report-{name} ")}:           # the crash was told before the launcher had written the end down
         problems.remove(problems.user_dir(home), lambda x: x.id == i)
-    # once a day: a small tool that always ends with an error, a game that crashes on the way out. Another error is news. One that keeps the game from starting is told each time, and the third short start in a row once.
-    often = f"{s.launcher}-{s.app}-{w.cause}-{s.exit_code}-{f.signal or s.signal}" if w.cause in ("error", "crash") and s.lasted > AT_START and f.tries != TRIES and not (anti_cheats(f) and s.lasted <= SOON) else ""
-    if w.notify and notices_on(home) and not (often and often in before) and f"start-{name}" not in before:
+    if w.notify and notices_on(home) and not over and not (often and often in before) and f"start-{name}" not in before:
         if w.cause == "graphics":
             (tell or functools.partial(_tell_card, urgent=False, still=lambda: not started_again()))(p, lambda: graphics.note(home, f.graphics, "game"))     # so that the next login does not tell it again
         else:
-            seen = [x for x in (f"start-{name}", often) if x]
+            seen = [x for x in (f"start-{name}", often, f"{crashes}last" if whyprogram.LAST_TIME in p.summary else "") if x]
             if tell:
                 tell(p)
                 for x in seen:

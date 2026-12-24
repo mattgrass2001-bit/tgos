@@ -187,6 +187,7 @@ def test_the_same_crash_is_not_told_again_and_again(firefox, monkeypatch):
     assert got == [1, 0, 1, 1, 0, 0, 0] and len(firefox.saved()) == P.KEEP_OF_ONE_PROGRAM                 # three a day, an hour apart, and the last ones are saved
     clock[0] += 3 * 3600                                                             # the first three are more than a day old now
     assert len(firefox.check(dump(pid=9, at=clock[0] - 30))) == 1
+    clock[0] += 60
     assert len(firefox.check(dump(pid=10, sig=6, at=clock[0] - 30))) == 1             # another error is news
 
 
@@ -467,6 +468,46 @@ def test_a_program_that_crashes_every_day_falls_silent_by_itself(firefox, monkey
     assert len(firefox.saved()) == P.KEEP_OF_ONE_PROGRAM
     monkeypatch.setattr(X.time, "time", lambda: NOW + 17 * 86400 + 5)
     assert len(firefox.check(dump(at=NOW + 17 * 86400))) == 1                                   # after two weeks it can be news again
+
+
+@pytest.mark.parametrize("signals", [[11], [11, 6]], ids=["one error", "two errors in turn"])
+def test_nothing_comes_for_two_weeks_after_the_notice_that_says_so(firefox, monkeypatch, signals):
+    """A program whose memory was damaged crashes with one signal today and with another one tomorrow. Two crashes a day, for 20 days."""
+    told, reports = [], []
+    for n in range(40):
+        now = NOW + n * 43200 + 5
+        monkeypatch.setattr(X.time, "time", lambda now=now: now)
+        told += [(n // 2, X.LAST_TIME in p.summary) for p in firefox.check(dump(pid=1000 + n, sig=signals[n % len(signals)], at=now - 5))]
+        reports += [X.LAST_TIME in firefox.saved()[0].summary]
+    first = next(n for n, (_, last) in enumerate(told) if last)
+    assert told[first][0] in (1, 2) and [day for day, _ in told[first + 1:]][0] == told[first][0] + X.DAYS and sum(reports[:30]) == 1
+    assert X.DAYS == 14 and "two weeks" in X.LAST_TIME
+
+
+@pytest.mark.parametrize("one,two", [("\u539f\u795e", "\u4e09\u56fd\u5fd7"), ("\u0413\u0435\u0440\u043e\u0439 2", "\u0410\u043b\u0438\u0441\u0430 2")])
+def test_two_programs_without_a_latin_letter_do_not_silence_each_other(pc, one, two):
+    pc.menu("one", one)
+    pc.menu("two", two)
+    row = lambda app, **k: dump(unit=f"app-{app}@{HEX}.service", comm=app, exe=f"/opt/{app}", **k)  # noqa: E731
+    assert [p.title for x in (row("one", at=NOW - 600), row("two"), row("one", pid=101)) for p in pc.check(x)] == [f'"{one}" crashed', f'"{two}" crashed']
+
+
+@pytest.mark.parametrize("comm,exe,title", [("GameThread", "/home/a/wine/bin/wine64-preloader", "A Windows program crashed"), ("java", "/usr/lib/jvm/java/bin/java", "A game crashed")])
+def test_two_nameless_games_of_a_launcher_do_not_silence_each_other(pc, monkeypatch, comm, exe, title):
+    """Only the folders that they ran in tell them apart, and no text shows those."""
+    as_installed(monkeypatch, pc)
+    pc.menu("net.lutris.Lutris", "Lutris", "usr/applications", "Categories=Game;PackageManager;", "lutris %U")
+    row = lambda folder, n: {**dump(pid=n, unit=LUTRIS, comm=comm, exe=exe, at=NOW - 2400 + 60 * n), "COREDUMP_CWD": f"/home/a/Games/{folder}"}  # noqa: E731
+    told = [[p.title for p in pc.check(row(folder, n), units={LUTRIS: ("active", 5, "")})] for n, folder in enumerate(("Zed", "Celeste", "Zed"), 1)]
+    assert told == [[title], [title], []] and len({p.id.rpartition("Z-")[2] for p in pc.saved()}) == 2
+    assert not any("Celeste" in f.read_text() for f in P.user_dir(pc.home).parent.rglob("*") if f.is_file())
+
+
+@pytest.mark.parametrize("later,told", [(0, 1), (1800, 2)])
+def test_two_processes_that_crash_together_are_one_crash_however_late_the_second_is_written_down(firefox, later, told):
+    """A browser's graphics process and its main process, which gives up with another signal and has more memory to save."""
+    rows = dump(pid=100, at=NOW - 2000), dump(pid=101, sig=5, at=NOW - 2000 + later, took=9.0)
+    assert sum(len(firefox.check(x)) for x in rows) == told
 
 
 def test_of_several_notices_that_wait_only_the_last_one_is_shown(firefox, monkeypatch):

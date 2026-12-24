@@ -2642,6 +2642,26 @@ def test_what_ends_so_whenever_it_is_closed_is_told_once_a_day(pc, monkeypatch, 
     assert ends_so_each_time(pc, monkeypatch, [200000], **{**how, "code": 127, "lasted": 1, "core": 0}) == ['"Tool" couldn\'t start']          # that is no way to close it
 
 
+@pytest.mark.parametrize("lasted", [100, 3000])
+def test_a_game_that_crashes_whenever_it_is_closed_falls_silent_after_a_word_about_it(pc, monkeypatch, lasted):
+    pc.game("5", "Tool")
+    day = 86400
+    told = [ends_so_each_time(pc, monkeypatch, [n * day], lasted=lasted, code=0, core=(11, 6)[n % 2]) for n in range(18)]
+    assert [len(x) for x in told] == [1] * 3 + [0] * 13 + [1] * 2                                    # for two weeks, and it is news again
+    said = [W.whyprogram.LAST_TIME in p.summary for p in sorted(P.read_all(pc.home)[0], key=lambda p: p.time)]
+    assert len(said) == P.KEEP_OF_ONE and not any(said)                                             # the silent ones don't say it
+    last = pc.game("6", "Other") and [ends_so_each_time(pc, monkeypatch, [(20 + n) * day], lasted=4, code=0, core=11) for n in range(5)]
+    assert [len(x) for x in last] == [1] * 5                                                        # one that dies at its start is told at each try
+
+
+def test_the_third_days_notice_about_a_games_crash_says_that_it_is_the_last(pc, monkeypatch):
+    pc.game("5", "Tool")
+    for n in range(3):
+        ends_so_each_time(pc, monkeypatch, [n * 86400], lasted=90, code=0, core=11)
+        p = max(P.read_all(pc.home)[0], key=lambda p: p.time)
+        assert W._body(p).endswith(f"{W.whyprogram.LAST_TIME} Click to see more.") is (n == 2)
+
+
 def test_another_error_of_the_same_game_is_told(pc, monkeypatch):
     """It was closed at noon with its harmless code, and in the evening it crashes."""
     pc.game("5", "Tool")

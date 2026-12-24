@@ -644,7 +644,7 @@ SIGNALS = {4: "the program stopped at an instruction that can't be run", 5: "the
 WINDOWS_FAULTS = {0xC0000005: SIGNALS[11], 0xC000001D: SIGNALS[4], 0x80000003: SIGNALS[5], 0xC0000409: SIGNALS[5], 0xC0000374: "the program's memory was damaged", 0xC00000FD: "the program called itself without end",
                   0xC0000094: SIGNALS[8], 0xE06D7363: "the program hit an error that it didn't expect", 0xE0434352: "the program hit an error that it didn't expect"}
 COREDUMP = "MESSAGE_ID=fc2e22bc6ee647b6b90729ab34a250b1"          # systemd: SD_MESSAGE_COREDUMP
-CRASH_FIELDS = "COREDUMP_PID,COREDUMP_SIGNAL,COREDUMP_USER_UNIT,COREDUMP_COMM,COREDUMP_EXE,COREDUMP_TIMESTAMP,COREDUMP_CODE,_UID,_SYSTEMD_UNIT"
+CRASH_FIELDS = "COREDUMP_PID,COREDUMP_SIGNAL,COREDUMP_USER_UNIT,COREDUMP_COMM,COREDUMP_EXE,COREDUMP_TIMESTAMP,COREDUMP_CODE,COREDUMP_CWD,_UID,_SYSTEMD_UNIT"
 EPIC_ITSELF = re.compile(r"(?i)epic.?games.?laun|webkit")     # the launcher's own processes: the AppImage, its program, and the parts that draw its window
 STEAM_ITSELF = re.compile(r"(?i)steam|bwrap|xdg-dbus-proxy|pressure-vessel|pv-|srt-")            # the same for Steam in a Flatpak, with the sandbox's programs
 FLATPAK = re.compile(r"/\.var/app/([A-Za-z0-9_.-]{1,200})/")                                # the app whose data folder a log lies in
@@ -685,6 +685,7 @@ class Record:
     at: float = 0.0                  # when it crashed, 0 if that is not known. The record comes later: the memory of a large game is saved first
     written: float = 0.0             # when the record was written
     code: int | None = None          # why the kernel gave it that signal (si_code); 0: another program sent it. None if the record does not say
+    folder: str = field(default="", repr=False)          # the one that it ran in, only to tell two games without a name apart: it is never shown
 
     @property
     def was_ended(self) -> bool:
@@ -729,11 +730,11 @@ def record(line: str | bytes) -> Record | None:
         return None
     if not isinstance(row, dict) or row.get("_UID") not in (None, str(os.getuid()), "0") or not str(row.get("_SYSTEMD_UNIT") or "systemd-coredump").startswith("systemd-coredump"):
         return None
-    pid, sig, unit, comm, exe, at, code, written = (row.get(k) for k in (*CRASH_FIELDS.split(",")[:7], "__REALTIME_TIMESTAMP"))
+    pid, sig, unit, comm, exe, at, code, folder, written = (row.get(k) for k in (*CRASH_FIELDS.split(",")[:8], "__REALTIME_TIMESTAMP"))
     pid, sig, at, written = (int(x) if isinstance(x, str) and re.fullmatch(r"[0-9]{1,17}", x) else 0 for x in (pid, sig, at, written))
     unit, comm, exe = (whole(x) for x in (unit, comm, exe))
     code = int(code) if isinstance(code, str) and re.fullmatch(r"-?[0-9]{1,10}", code) else None
-    return Record(pid, sig, unit, OCTAL.sub(lambda m: chr(int(m[1], 8)), comm).encode("latin-1", "ignore").decode("utf-8", "ignore") if OCTAL.search(comm) else comm, exe, (at or written) / 1e6, written / 1e6, code) if sig else None
+    return Record(pid, sig, unit, OCTAL.sub(lambda m: chr(int(m[1], 8)), comm).encode("latin-1", "ignore").decode("utf-8", "ignore") if OCTAL.search(comm) else comm, exe, (at or written) / 1e6, written / 1e6, code, whole(folder)) if sig else None
 
 
 OCTAL = re.compile(r"\\([0-3][0-7]{2})")       # how systemd writes a letter outside ASCII in the kernel's name of a program, which can be cut in the middle of one
