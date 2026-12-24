@@ -46,7 +46,7 @@ def judged(step: str, samples: list[dict], limit: float, plain: float) -> dict:
     for kind in KINDS:
         if values := [s[kind] for s in samples if s.get(kind) is not None]:
             line[kind] = [round(statistics.median(values), 1), round(max(values), 1)]
-            limits[kind] = round(max(OPEN, most) if step.endswith("open the window") and kind == "first_ms" else most, 1)
+            limits[kind] = round(max(OPEN, most) if "open the window" in step and kind == "first_ms" else most, 1)
     for kind in ("frames", "late"):
         if any(kind in s for s in samples):
             line[kind] = sum(s.get(kind, 0) for s in samples)
@@ -311,8 +311,10 @@ class Run:
 
     def disk(self, win):
         """The player's games lie on a disk that doesn't answer (UI-06)."""
-        yield 0.3
-        yield from self.step("open the window with a disk that sleeps", lambda: None, 3.6, moves=False, built=True)
+        while not self.frames or win.page_content["overview"].get_width() <= 0:
+            yield 0.02
+        self.say({"step": f"{self.view}: open the window with a disk that sleeps", "first_ms": 1000 * (self.frames[0][0] - self.started)})
+        yield from self.step("the first seconds with a disk that sleeps", lambda: None, 3.6, moves=False, built=True)
         if self.view == "simple":                                    # the Advanced view only says it
             self.open("games")
             yield 0.6
