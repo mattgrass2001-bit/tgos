@@ -265,6 +265,29 @@ def test_a_ca_that_the_tpm_sends_counts_only_under_a_stored_root(ek):  # noqa: F
     assert A.refused(check(der, ek, store, [inter(A.ca_key())]), "no trusted issuer found")
     assert A.refused(check(leaf(ek[0], one_set(members(members(name.public_bytes())[0])[::-1]), A.ca_key()), ek, store,
                            [inter(root_key)]), "no trusted issuer found")
+    another = one_set(members(members(name.public_bytes().replace(b"Issuing CA", b"Issuing CB"))[0])[::-1])
+    assert A.refused(check(leaf(ek[0], another, inter_key), ek, store, [inter(root_key)]), "no trusted issuer found"), "the CA's key alone is not enough"
+    # A CA with this name and a kind of key that the library does not know signed nothing, and the search goes on.
+    good = tbs_parts(ekcert.parse_lenient_intermediate(inter(root_key), "x").tbs)
+    odd = signed(A._tlv(0x30, b"".join(p.replace(bytes.fromhex("06072a8648ce3d0201"), bytes.fromhex("06072a8648ce3d0209")) for p in good)), root_key)
+    with pytest.raises(Exception, match="1.2.840.10045.2.9|key type|Unknown"):
+        ekcert.load_certificate(odd).public_key()
+    assert A.accepted(check(der, ek, store, [odd, inter(root_key)]))
+    assert A.refused(check(der, ek, store, [odd]), "no trusted issuer found")
+
+
+def test_a_name_that_cannot_be_read_is_no_other_name():
+    """The walk compares the issuer's name with each stored one, and goes on."""
+    odd = b"\x30\x81\x03\x31\x01\x00"                                    # a length that is not in the shortest form
+    assert not ekcert._same_name(odd, odd[:-1] + b"\x01") and not ekcert._same_name(ROOT_NAME, bytes(len(ROOT_NAME))) and ekcert._same_name(odd, odd)
+
+
+def test_a_name_that_the_library_cannot_read_is_no_certificate(ek):  # noqa: F811
+    """As for a strict certificate (audit EK-4): the copy's names are read at once, not on the way through the chain."""
+    key = A.ca_key()
+    store, issuer = anchored(ONE, key)
+    problems = check(leaf(ek[0], issuer, key, subject=one_set([A._tlv(0x30, bytes.fromhex("0603550403") + A._tlv(0x0C, b"\xff\xfe"))])), ek, store).problems
+    assert len(problems) == 1 and problems[0].startswith("EK certificate is not valid DER X.509: "), problems
 
 
 @pytest.mark.parametrize("what, why", [

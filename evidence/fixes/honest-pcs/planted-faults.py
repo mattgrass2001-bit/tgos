@@ -7,14 +7,14 @@ EK, AG, BF, CH, DE, KM, CL = ("src/tgos/tpm/ekcert.py", "src/tgos/agent/agent.py
                               "src/tgos/policy/deployment.py", "src/tgos/policy/kernelmodules.py", "src/tgos/cli.py")
 ME, WK, KF = "src/tgos/policy/measured.py", "src/tgos/policy/wellknown.py", "src/tgos/policy/kernelfixes.py"
 WG, TB, TD, TK, RV = "src/tgos/whygame.py", "tools/bootfiles.py", "tools/deployments.py", "tools/kernelmodules.py", "tools/refvalues.py"
-PL, SE = "src/tgos/dashboard/plain.py", "src/tgos/session.py"
+PL, SE, NB = "src/tgos/dashboard/plain.py", "src/tgos/session.py", "tools/new-base.py"
 TESTS = {EK: ("test_ek_not_strict_der", "test_audit_ekcert", "test_tpm_revocation", "test_maker_certificate_service"),
          AG: ("test_maker_certificate_service", "test_certificate_reading", "test_review_regressions"),
          BF: ("test_boot_files", "test_maker_certificate_service"), CH: ("test_boot_files", "test_baseline", "test_maker_certificate_service", "test_deployment_pin"),
          DE: ("test_deployment_pin", "test_boot_files"), KM: ("test_kernel_modules", "test_boot_files"),
          CL: ("test_boot_files", "test_maker_certificate_service", "test_refusal_dates", "test_player_session"), ME: ("test_refusal_dates", "test_boot_files", "test_grub_fixes"), RV: ("test_refusal_dates",), WK: ("test_boot_files", "test_refusal_dates"), KF: ("test_boot_files", "test_kernel_fixes"),
          WG: ("test_why_game",), TB: ("test_boot_files",), TD: ("test_boot_files", "test_deployments_tool"), TK: ("test_boot_files",),
-         PL: ("test_dashboard_plain",), SE: ("test_player_session", "test_maker_certificate_service")}
+         PL: ("test_dashboard_plain",), SE: ("test_player_session", "test_maker_certificate_service"), NB: ("test_new_base",)}
 M = [
  # the certificate that is not strict DER (D-465)
  ("the signature is checked over the copy (anchor)", EK, "return named and (_signed_by(cert, self.public_key) if original is None else original.signed_by(self.public_key))", "return named and _signed_by(cert, self.public_key)"),
@@ -41,6 +41,10 @@ M = [
  ("a pinned CA that is not strict does not compare the original's signature", EK, "and (_signed_by(cert, self.public_key) if original is None else original.signed_by(self.public_key)))", "and _signed_by(cert, self.public_key))"),
  ("no signature is checked under a pinned CA that is not strict", EK, "and (_signed_by(cert, self.public_key) if original is None else original.signed_by(self.public_key)))", "and (original is not None or _signed_by(cert, self.public_key)))"),
  ("a name's part may be of any type", EK, '_one(_tlv(*rdn), 0x31, "a part of a name")', 'rdn[1]'),
+ ("a CA with a key of an unknown kind ends the search", EK, "            return self.signed_by(issuer.public_key())\n        except Exception:", "            return self.signed_by(issuer.public_key())\n        except KeyError:"),
+ ("a name that cannot be read ends the search", EK, "_name_in_order(a) == _name_in_order(b))\n    except ValueError:", "_name_in_order(a) == _name_in_order(b))\n    except KeyError:"),
+ ("a CA from the TPM needs only the key, not the name", EK, "if c.subject == current.issuer and (", "if (c.subject == current.issuer or signed is not None) and ("),
+ ("the copy's names are read on the way through the chain", EK, "    return _load_path_certificate(copy), split, repaired", "    return load_certificate(copy), split, repaired"),
  # the kept certificate (D-468)
  ("any certificate is kept and used", EK, "return _same_key(_load_leaf(der)[0], parse_public(ek_public))", "return _load_leaf(der)[0] is not None"),
  ("a kept copy for another TPM is used", AG, "and certifies(copy := kept.read_bytes(), ek):", "and (copy := kept.read_bytes()):"),
@@ -50,6 +54,8 @@ M = [
  ("without an answer there is no certificate", AG, "return sent if good or copy is None else copy", "return sent"),
  ("an answer for another TPM is kept", AG, "good = sent is not None and certifies(sent, ek)", "good = sent is not None"),
  ("the copy is not written", AG, "            _write_atomic(kept, sent)\n", "            pass\n"),
+ ("the folder of the kept certificate is open to others", AG, "            _private_dir(kept.parent)\n", "            kept.parent.mkdir(parents=True, exist_ok=True)\n"),
+ ("a certificate of more than 1 KiB is not kept", AG, "KEPT_MAX = 16 * 1024", "KEPT_MAX = 1024"),
  ("a refused copy counts for its month", AG, 'if isinstance(said, dict) and said.get("ok") is False:', "if False:"),
  ("every copy is asked for again", AG, 'if isinstance(said, dict) and said.get("ok") is False:', "if True:"),
  ("any answer of the verifier about the certificate stops the proof", AG, 'if isinstance(said, dict) and said.get("ok") is False:', 'if said is not None and said.get("ok") is False:'),
@@ -208,6 +214,14 @@ M = [
  ("a digest that stands beside another one is accepted", ME, "authenticode_sha256=o, listed=False)", "authenticode_sha256=o)"),
  ("a refusal for the first of two digests is lost", ME, 'for o in sorted(others) if', 'for o in () if'),
  ("a list that goes away is replaced by the package's", BF, "    return seen.get(name, default)", "    return own or default"),
+ ("ostree's own files beside the installed versions count as versions", BF, "    except (FileNotFoundError, NotADirectoryError):\n        return False", "    except FileNotFoundError:\n        return False"),
+ ("with a damaged part the PC's own list accuses", BF, "if own_list and not unread else", "if own_list else"),
+ ("only the first file of a kernel that was signed again is withdrawn", BF, "sorted({e.vmlinuz_sha256 for e in found} | {e.kernel_version for e in found})", "sorted({e.vmlinuz_sha256 for e in found})[:1]"),
+ ("a damaged list hides another problem of the deployment", CH, "damaged = len(others) == 1 and finding is not None", "damaged = finding is not None"),
+ ("another version's list of deployments that is a link to nothing is not named", DE, "            if is_there(q):", "            if q.is_file():"),
+ ("another version's list of modules that is a link to nothing is not named", KM, "            if is_there(q):", "            if q.is_file():"),
+ ("the advice does not name clearcpuid", CH, "do not pass nosmep/nosmap/clearcpuid=.", "do not pass nosmep/nosmap."),
+ ("the step for a new base writes a list again that has a key twice", NB, "lst = strict_json_loads(path.read_text())", "lst = json.loads(path.read_text())"),
  ("a verifier looks for its lists only when it needs them", WK, "for name in LISTS if", "for name in () if"),
  ("a folder that is a link to nothing counts as no folder", BF, "or (is_there(folder) and not os.path.isdir(folder)) else None", "else None"),
  ("the lists are looked for beside the folder of keys as typed only", WK, ', directory.resolve().parent / "reference"]', "]"),

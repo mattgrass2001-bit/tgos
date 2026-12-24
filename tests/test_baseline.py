@@ -273,7 +273,7 @@ def test_the_kernel_reads_the_option_on_the_whole_line(words, flags, named):
     mb = measured.interpret(tcg.parse(cs.log_for(cs.STOCK_ARGV + words)), bound_pcrs=set(REQUIRED_BOUND_PCRS))
     runtime = checks.RuntimeState(**dict(cs.CLEAN_RUNTIME, cpu_flags=flags))
     cpu = next(c for c in checks.evaluate(mb, runtime, WellKnownKeys.load(), checks.EvalContext(mode="local", log_bound=True)) if c.id == "CPU-1")
-    assert ("clearcpuid= on the start line" in cpu.detail) == named and (cpu.status == checks.FAIL) == named, (cpu.status, cpu.detail)
+    assert ("clearcpuid= on the start line" in cpu.detail) == named and (cpu.status == checks.FAIL) == named == ("clearcpuid=" in cpu.remediation), (cpu.status, cpu.detail)
 
 
 @pytest.mark.parametrize("word", ["clearcpuid=umip", "clearcpuid=514", "clearcpuid=smep", "nosmep", "nosmap"])

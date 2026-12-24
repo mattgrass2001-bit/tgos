@@ -587,6 +587,13 @@ def test_a_withdrawal_in_an_installed_deployments_list_wins(tmp_path, monkeypatc
     assert "installed kernel-module list" in k.evidence["reference"]
 
 
+def test_the_list_of_another_installed_version_that_is_a_link_to_nothing_is_named(tmp_path, monkeypatch):
+    monkeypatch.setattr(bootfiles, "local_boot_files_sources", lambda: [tmp_path / "boot-files.json"])
+    assert km.kernel_modules_for(WellKnownKeys.load()).skipped == [], "control: none is there"
+    (tmp_path / "kernel-modules.json").symlink_to("nothing.json")
+    assert km.kernel_modules_for(WellKnownKeys.load()).skipped == ["kernel-modules.json: a link to nothing"]
+
+
 def test_the_list_limits(tmp_path, monkeypatch):
     p = tmp_path / "kernel-modules.json"
     monkeypatch.setattr(km, "MAX_MODULES", 2)

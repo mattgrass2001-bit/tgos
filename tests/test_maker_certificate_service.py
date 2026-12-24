@@ -255,7 +255,19 @@ def alone(tmp_path, monkeypatch):
 
 def test_how_often_a_makers_service_is_asked():
     """What docs/attestation-protocol.md, section 12, and the comments of attestation.conf promise."""
-    assert (agent.KEPT_FOR, agent.REFUSED_FOR) == (30 * 24 * 3600, 3600)
+    assert (agent.KEPT_FOR, agent.REFUSED_FOR, agent.NONE_FOR) == (30 * 24 * 3600, 3600, 600)
+
+
+def test_a_certificate_as_large_as_a_verifier_takes_is_kept_where_only_root_reads(alone):
+    from tgos.verifier.service import MAX_CERTIFICATE
+    w, kept, answer, calls = alone
+    answer[0] = b"mine-" + bytes(MAX_CERTIFICATE - 5)
+    before = os.umask(0)
+    try:
+        assert [agent._maker_ek_certificate(w) for _ in range(2)] == answer * 2 and len(calls) == 1
+    finally:
+        os.umask(before)
+    assert [stat.S_IMODE(p.stat().st_mode) for p in (kept.parent, kept)] == [0o700, 0o600]
 
 
 def make_old(kept: Path, seconds: float = agent.KEPT_FOR + DAY if hasattr(agent, "KEPT_FOR") else 0) -> None:

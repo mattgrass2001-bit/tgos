@@ -176,6 +176,16 @@ def test_nothing_is_changed_without_a_new_base(checkout, monkeypatch, capsys, tm
     assert says in out.out + out.err
 
 
+@pytest.mark.parametrize("name, key", [("boot-files", "entries"), ("kernel-modules", "kernels")])
+def test_a_list_with_a_key_twice_is_not_written_again(checkout, capsys, tmp_path, name, key):
+    """One of the two values would be gone, a withdrawal perhaps (D-466)."""
+    path = tmp_path / f"data/reference/{name}.json"
+    text = json.dumps({**json.loads(path.read_text()), key: [{"releases": [VERSION], "kernel_version": OLD}]})
+    text = text.replace('"kernel_version"', '"withdrawn": "a flaw", "withdrawn": "", "kernel_version"')
+    path.write_text(text)
+    assert nb.main([VERSION]) == 2 and path.read_text() == text and not checkout and "duplicate" in capsys.readouterr().err
+
+
 @pytest.mark.parametrize("version", ["0.1.9", "0.9", "v0.9.0", "next"])
 def test_a_version_that_is_out_keeps_its_base(checkout, capsys, version):
     with pytest.raises(SystemExit) as e:

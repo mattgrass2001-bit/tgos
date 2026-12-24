@@ -253,6 +253,35 @@ def test_no_initrd_fails():
     assert k.status == FAIL and "no initrd after the kernel file" in k.detail, k.detail
 
 
+def test_with_a_damaged_part_the_text_accuses_nobody_on_the_pc_itself_either(tmp_path, wk_copy):
+    """D-467, point 2: that part may be the one for this start."""
+    from tgos.policy import bootfiles
+    log = redigest(raw(), INITRD_EV, OTHER)
+    for broken, accuses in (([], True), ([{"image": "tgos"}], False)):
+        data = json.loads(LIST.read_text())
+        data["entries"] += broken
+        path = tmp_path / "boot-files.json"
+        path.write_text(json.dumps(data))
+        wk_copy.bootfiles = bootfiles.BootFilesList.load(path)
+        k = k10(log, wk=wk_copy)
+        assert k.status == FAIL and k.evidence["cause"] == "not listed" and ("so this one was exchanged or built on this PC" in k.detail) == accuses, k.detail
+        assert ("Otherwise the initrd was exchanged" in k.detail and "1 part(s) that cannot be read" in k.detail) == (not accuses), k.detail
+
+
+@pytest.mark.parametrize("which", [0, 1])
+def test_a_withdrawal_names_any_of_the_files_of_a_kernel_that_was_signed_again(wk_copy, which):
+    """One kernel, two files. The entry that withdraws it has the digest of one of them, and a wrong one in the other place."""
+    from tgos.policy import bootfiles
+    entry = next(e for e in bootfiles.BootFilesList.load(LIST).entries if e.vmlinuz_sha256 == K735_FILE)
+    files = sorted([K735_FILE, "0" * 64])
+    both = [dataclasses.replace(entry, vmlinuz_sha256=f) for f in files]
+    wk_copy.bootfiles = bootfiles.BootFilesList(both, "test list")
+    assert k10(raw(), wk=wk_copy).status == PASS, "control"
+    wk_copy.bootfiles = bootfiles.BootFilesList([*both, dataclasses.replace(entry, vmlinuz_authenticode_sha256="1" * 64, vmlinuz_sha256=files[which], kernel_version="x", withdrawn="a flaw")], "test list")
+    k = k10(raw(), wk=wk_copy)
+    assert k.status == FAIL and k.evidence["cause"] == "withdrawn" and "a flaw" in k.detail, k.detail
+
+
 def test_the_kernel_file_measured_twice_fails():
     k = k10(append(raw(), pcr9(9, K735_FILE), pcr9(9, INITRD_735)))
     assert k.status == FAIL and "measured 2 times in PCR 9" in k.detail, k.detail
@@ -521,6 +550,7 @@ def test_what_is_there_and_cannot_be_read_is_not_overlooked(tmp_path, monkeypatc
     paths = [deploy / "default/deploy" / (c * 64 + ".0") / bootfiles.DEPLOYMENT_BOOT_FILES for c in "abcd"]
     for p in paths:
         p.parent.mkdir(parents=True)
+    (deploy / "default/deploy" / ("a" * 64 + ".0.origin")).write_text("[origin]\n")           # ostree's own file beside a version is no version
     paths[0].write_text(LIST.read_text())
     paths[1].mkdir()
     paths[2].symlink_to("nothing.json")

@@ -280,6 +280,24 @@ def test_a_damaged_deployment_list_is_unknown_and_no_failure_of_the_pc(tmp_path,
         assert k.status == UNKNOWN and k.evidence["list_unreadable"] is True and "1 part(s) that cannot be read (deployments.json" in k.detail, k.detail
 
 
+@pytest.mark.parametrize("mode", ["remote", "local"])
+def test_a_damaged_list_hides_no_other_problem(tmp_path, mode):
+    """K-11 is unknown because of its list only when nothing else is wrong."""
+    p = tmp_path / "deployments.json"
+    p.write_text(json.dumps({"format": dp.FORMAT, "entries": [{"image": "tgos", "cfs_sha256": CFS, "releases": ["0.2.0"]}, {"image": "tgos", "withdrawn": 1}]}))
+    for more, status in (([], UNKNOWN), (["rd.systemd.mask=systemd-pcrphase-initrd.service"], FAIL)):
+        k = appraise(ARGV + more, mode=mode, reference=dp.DeploymentList.load(p))[0]["K-11"]
+        assert k.status == status and k.evidence["list_unreadable"] is (status == UNKNOWN) and "cannot be read" in k.detail, k.detail
+
+
+def test_the_list_of_another_installed_version_that_is_a_link_to_nothing_is_named(tmp_path, monkeypatch):
+    from tgos.policy import bootfiles
+    monkeypatch.setattr(bootfiles, "local_boot_files_sources", lambda: [tmp_path / "boot-files.json"])
+    assert dp.deployments_for(WellKnownKeys.load()).skipped == [], "control: none is there"
+    (tmp_path / "deployments.json").symlink_to("nothing.json")
+    assert dp.deployments_for(WellKnownKeys.load()).skipped == ["deployments.json: a link to nothing"]
+
+
 def test_without_the_running_versions_own_list_the_others_do_not_speak_for_it(tmp_path, monkeypatch):
     """D-466, point 7: another installed version's list names this deployment, and the running version's own list, which may withdraw it, is missing."""
     from tgos.policy import bootfiles
