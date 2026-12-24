@@ -1,0 +1,23 @@
+a-disk-with-read-errors: cases 3.9. VIRTUAL. 2026-12-24 00:45:39Z, seed 1798071680, 313645bddc8c54572088bed024217e1be418e198, localhost/tgos:pc (id 47a346fba6ecd1ee3f8f21f9f08da34d4cfbfde16a2000e251e8c3333b71a111)
+the PC runs sha256:20aef3d0f545cd7d7e5ed2f78e76c0960584c93667cbba08fe15dbd54111150e: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g8096f33 on Bazzite Stable (F45.20261221)
++++ ok: the kernel saw read errors: 30
++++ ok: tgos status with a disk that fails: exit 3
+[/dev/vda3].write_io_errs    0
+[/dev/vda3].read_io_errs     12
+[/dev/vda3].flush_io_errs    0
+[/dev/vda3].corruption_errs  0
+[/dev/vda3].generation_errs  0
+Scrub started:    Thu Dec 24 00:46:51 2026
+Status:           finished
+Duration:         0:01:04
+Total to scrub:   12.62GiB
+Rate:             201.89MiB/s
+Error summary:    read=217248
+  Corrected:      214615
+  Uncorrectable:  2633
+  Unverified:     0
++++ ok: the next start, without errors: no service is started again and again
+the next start, without errors: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 100; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the next start, without errors (boot menu: *older | 0.1.10; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:20aef3d0f545cd7d7e5ed2f78e76c0960584c93667cbba08fe15dbd54111150e greenboot_next_deployment_id=sha256:20aef3d0f545cd7d7e5ed2f78e76c0960584c93667cbba08fe15dbd54111150e boot_counter=4)
++++ ok: tgos status: exit 3
+RESULT: PASS (5 checks passed, 0 failed)

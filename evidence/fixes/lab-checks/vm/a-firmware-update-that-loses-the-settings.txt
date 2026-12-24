@@ -1,0 +1,87 @@
+a-firmware-update-that-loses-the-settings: cases 11.8. VIRTUAL. 2026-12-24 01:48:09Z, seed 1798071928, 313645bddc8c54572088bed024217e1be418e198, localhost/tgos:pc (id 47a346fba6ecd1ee3f8f21f9f08da34d4cfbfde16a2000e251e8c3333b71a111)
+the PC runs sha256:20aef3d0f545cd7d7e5ed2f78e76c0960584c93667cbba08fe15dbd54111150e: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g8096f33 on Bazzite Stable (F45.20261221)
++++ ok: a start with Secure Boot off: no service is started again and again
+a start with Secure Boot off: failed units: systemd-modules-load.service
+[    8.562751] systemd-modules-load[765]: Module 'ryzen_smu' is deny-listed (by kmod)
+[    8.565143] systemd-modules-load[765]: Failed to insert module 'hid_hori': Key was rejected by service
+[    8.566974] systemd-modules-load[765]: Failed to insert module 'nct6687': Key was rejected by service
+[    8.569797] systemd-modules-load[765]: Failed to insert module 'system76': Key was rejected by service
+[    8.576308] systemd-modules-load[765]: Failed to insert module 'system76_io': Key was rejected by service
+[    8.576358] systemd-modules-load[765]: Module 'vhba' is deny-listed (by kmod)
+[    8.583466] systemd-modules-load[765]: Failed to insert module 'v4l2loopback': Key was rejected by service
+[    8.605857] systemd-modules-load[765]: Failed to insert module 'system76_thelio_io': Key was rejected by service
+[    8.608566] systemd-modules-load[765]: Failed to insert module 'hid_tmff_new': Key was rejected by service
+[    8.610912] systemd[1]: systemd-modules-load.service: Main process exited, code=exited, status=1/FAILURE
+[    8.611268] systemd[1]: systemd-modules-load.service: Failed with result 'exit-code'.
+[    8.611646] systemd[1]: Failed to start systemd-modules-load.service - Load Kernel Modules.
+[    2.300893] systemd[1]: Listening on systemd-udevd-kernel.socket - udev Kernel Socket.
+[    2.300901] systemd[1]: Listening on systemd-udevd-varlink.socket - udev Varlink Socket.
+[    2.979221] systemd[1]: Starting dracut-pre-udev.service - dracut pre-udev hook...
+[    3.037634] systemd[1]: Finished dracut-pre-udev.service - dracut pre-udev hook.
+[    3.039151] systemd[1]: Starting systemd-udevd.service - Rule-based Manager for Device Events and Files...
+[    3.063251] systemd-udevd[459]: Using default interface naming scheme 'v261'.
+[    3.065628] systemd-udevd[459]: /usr/lib/udev/rules.d/50-udev-default.rules:13 Failed to resolve group 'clock', ignoring: Unknown group
+[    3.066032] systemd-udevd[459]: /usr/lib/udev/rules.d/50-udev-default.rules:34 Failed to resolve group 'clock', ignoring: Unknown group
+[    3.066362] systemd-udevd[459]: /usr/lib/udev/rules.d/50-udev-default.rules:43 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.066627] systemd-udevd[459]: /usr/lib/udev/rules.d/50-udev-default.rules:44 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.066897] systemd-udevd[459]: /usr/lib/udev/rules.d/50-udev-default.rules:45 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.067247] systemd-udevd[459]: /usr/lib/udev/rules.d/50-udev-default.rules:46 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.067752] systemd-udevd[459]: /usr/lib/udev/rules.d/50-udev-default.rules:49 Failed to resolve group 'kmem', ignoring: Unknown group
+[    3.068088] systemd-udevd[459]: /usr/lib/udev/rules.d/50-udev-default.rules:51 Failed to resolve group 'input', ignoring: Unknown group
+[    3.068377] systemd-udevd[459]: /usr/lib/udev/rules.d/50-udev-default.rules:54 Failed to resolve group 'video', ignoring: Unknown group
+[    3.068644] systemd-udevd[459]: /usr/lib/udev/rules.d/50-udev-default.rules:55 Failed to resolve group 'video', ignoring: Unknown group
+[    3.068910] systemd-udevd[459]: /usr/lib/udev/rules.d/50-udev-default.rules:56 Failed to resolve group 'video', ignoring: Unknown group
+[    3.069254] systemd-udevd[459]: /usr/lib/udev/rules.d/50-udev-default.rules:57 Failed to resolve group 'video', ignoring: Unknown group
+[    3.069525] systemd-udevd[459]: /usr/lib/udev/rules.d/50-udev-default.rules:58 Failed to resolve group 'video', ignoring: Unknown group
+[    3.069790] systemd-udevd[459]: /usr/lib/udev/rules.d/50-udev-default.rules:59 Failed to resolve group 'video', ignoring: Unknown group
+[    3.070129] systemd-udevd[459]: /usr/lib/udev/rules.d/50-udev-default.rules:61 Failed to resolve group 'render', ignoring: Unknown group
+[    3.070411] systemd-udevd[459]: /usr/lib/udev/rules.d/50-udev-default.rules:62 Failed to resolve group 'render', ignoring: Unknown group
+[    3.070674] systemd-udevd[459]: /usr/lib/udev/rules.d/50-udev-default.rules:63 Failed to resolve group 'render', ignoring: Unknown group
+[    3.070937] systemd-udevd[459]: /usr/lib/udev/rules.d/50-udev-default.rules:65 Failed to resolve group 'sgx', ignoring: Unknown group
+[    3.071288] systemd-udevd[459]: /usr/lib/udev/rules.d/50-udev-default.rules:66 Failed to resolve group 'sgx', ignoring: Unknown group
+[    3.071572] systemd-udevd[459]: /usr/lib/udev/rules.d/50-udev-default.rules:71 Failed to resolve group 'audio', ignoring: Unknown group
+[    3.071863] systemd-udevd[459]: /usr/lib/udev/rules.d/50-udev-default.rules:82 Failed to resolve group 'audio', ignoring: Unknown group
+[    3.072190] systemd-udevd[459]: /usr/lib/udev/rules.d/50-udev-default.rules:83 Failed to resolve group 'audio', ignoring: Unknown group
+[    3.072459] systemd-udevd[459]: /usr/lib/udev/rules.d/50-udev-default.rules:84 Failed to resolve group 'video', ignoring: Unknown group
+[    3.072721] systemd-udevd[459]: /usr/lib/udev/rules.d/50-udev-default.rules:86 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.073053] systemd-udevd[459]: /usr/lib/udev/rules.d/50-udev-default.rules:87 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.073328] systemd-udevd[459]: /usr/lib/udev/rules.d/50-udev-default.rules:88 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.073593] systemd-udevd[459]: /usr/lib/udev/rules.d/50-udev-default.rules:89 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.073853] systemd-udevd[459]: /usr/lib/udev/rules.d/50-udev-default.rules:90 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.074225] systemd-udevd[459]: /usr/lib/udev/rules.d/50-udev-default.rules:91 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.074507] systemd-udevd[459]: /usr/lib/udev/rules.d/50-udev-default.rules:93 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.075308] systemd-udevd[459]: /usr/lib/udev/rules.d/50-udev-default.rules:101 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.075583] systemd-udevd[459]: /usr/lib/udev/rules.d/50-udev-default.rules:102 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.075844] systemd-udevd[459]: /usr/lib/udev/rules.d/50-udev-default.rules:103 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.076190] systemd-udevd[459]: /usr/lib/udev/rules.d/50-udev-default.rules:104 Failed to resolve group 'disk', ignoring: Unknown group
+a start with Secure Boot off: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: a start with Secure Boot off (boot menu: *older | 0.1.10; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:20aef3d0f545cd7d7e5ed2f78e76c0960584c93667cbba08fe15dbd54111150e greenboot_next_deployment_id=sha256:20aef3d0f545cd7d7e5ed2f78e76c0960584c93667cbba08fe15dbd54111150e boot_counter=4)
++++ ok: tgos status: exit 1, and Secure Boot is named (SB-1)
+sysctl.kernel.perf_event_paranoid=2 (boot-time values; root can change them later). ptrace_scope 1 is enough: a non-root process attaches only to its own descendants or to one that named it (PR_SET_PTRACER), which scope 2 ignores and Wine's server needs (D-006). Root, and for a game in Steam's container any program of the account, are held back by TGOS's memory guard alone (KI-385); K-13 says whether it was in.
+  [PASS] CPU-1  CPU memory protections (SMEP/SMAP/UMIP)  (runtime)
+           SMEP, SMAP, UMIP active; CET shadow stack/IBT not reported
+  [PASS] PM-1   Protected Gaming Mode boot entry  (measured)
+           Measured boot entry marker tgos.mode=protected.
+  [PASS] PM-2   Protected Gaming Mode runtime enforcement  (runtime)
+           Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since boot (as measured; see K-9 for TGOS's baseline).
+  [WARN] VIRT-1 Virtualization disclosed  (runtime)
+           Running under kvm. Signs of a virtual machine: a start-up log of firmware for virtual machines (2024.02-2ubuntu0.10); ACPI tables made by a program for virtual machines (BOCHS); ACPI devices that only virtual machines have (QEMU0002); PCI devices that only virtual machines have (subsystem 1af4:1100); a TPM that says it is a program (IBM SWTPM). Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.
+
+EAC Linux v2 platform requirements: NOT_MET  failing: MB-2, SB-1, SB-2, K-1, K-10
+  Local/development verification of Epic's published EAC Linux v2 platform requirements (TPM-1, MB-1, MB-2, SB-1..SB-3, K-1..K-5, IO-1), plus the measured kernel command-line integrity (K-6: no integrity-weakening or boot-control parameter) and, on TGOS Protected Gaming Mode boots, its runtime enforcement (PM-2; attester-reported in remote attestation, n/a elsewhere) and the published kernel and initrd of a TGOS release (K-10; unknown on a start without TGOS's mark, which is therefore not met). Not an Easy Anti-Cheat decision: Epic's service performs its own checks.
+
+This PC's TPM: a virtual TPM (inside a virtual machine: kvm), firmware 8217.4131.22.13878
+  [INFO] What a virtual TPM measures describes the virtual machine, not a PC. The local check TPM-1 warns about it.
+
+This PC's board: a board that the firmware does not name, BIOS 2024.02-2ubuntu0.10 from 2026-09-23 (inside a virtual machine: kvm; this is the virtual machine's board)
+  Kernel DMA Protection: the firmware does not offer it (ACPI DMAR flag not set)
+
+Secure Boot certificates: the firmware has no Secure Boot keys (setup mode) (inside a virtual machine: kvm; these are the virtual machine's lists)
+  KEK: empty
+  db: empty
+  dbx: empty
++++ ok: Secure Boot is on again: no service is started again and again
+Secure Boot is on again: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: Secure Boot is on again (boot menu: *older | 0.1.10; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:20aef3d0f545cd7d7e5ed2f78e76c0960584c93667cbba08fe15dbd54111150e greenboot_next_deployment_id=sha256:20aef3d0f545cd7d7e5ed2f78e76c0960584c93667cbba08fe15dbd54111150e boot_counter=4)
++++ ok: tgos status: exit 3
+RESULT: PASS (6 checks passed, 0 failed)

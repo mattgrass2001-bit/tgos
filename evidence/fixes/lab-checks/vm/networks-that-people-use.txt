@@ -1,0 +1,17 @@
+networks-that-people-use: cases 12.8, KI-261. VIRTUAL. 2026-12-24 00:37:32Z, seed 1798071756, 313645bddc8c54572088bed024217e1be418e198, as installed
+the PC runs sha256:00e0a9e814264f6e9231f0ddd33fa4e4f5bac9120df46b71a5f3dbf321bc61af: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g8096f33 on Bazzite Stable (F45.20261221)
++++ ok: firewalld runs, and reads its rules again
++++ ok: Protected Gaming Mode: a container of the user gets no network of its own
++++ ok: a container of root in a network of its own answers on the PC's port, and by its name: ('lab-page', 'lab-page')
++++ ok: a container of the user in a network of its own answers on the PC's port, and by its name: ('lab-page', 'lab-page')
++++ ok: rules of iptables and ip6tables can be set
++++ ok: rules of ebtables, by the name of a card can be set
++++ ok: rules of nftables can be set
++++ ok: and a rule with a closed part (TEE) is refused, for root too, until root loads the part by its name
++++ ok: NetworkManager shares the internet with another device, as a hotspot does
++++ ok: WireGuard takes the whole traffic, with its firewall rules
++++ ok: Waydroid's network starts
++++ ok: a sandbox without network (as Flatpak makes them) starts
++++ ok: and none of the 160 closed modules was loaded
++++ ok: tgos status: exit 3
+RESULT: PASS (14 checks passed, 0 failed)

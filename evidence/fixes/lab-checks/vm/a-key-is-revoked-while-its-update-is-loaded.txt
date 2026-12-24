@@ -1,0 +1,27 @@
+a-key-is-revoked-while-its-update-is-loaded: cases 9.6. VIRTUAL. 2026-12-24 02:40:23Z, ecd26b624d29434a7f37cf60fd007324aa9d78a9
+the PC runs sha256:4c51c330488c7ffd72f9236dc044773e02765f9de764eedf09e644ab2cc70529: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g774cac9 on Bazzite Stable (F45.20261221)
+uupd.service: exit 0
++++ ok: the update "one-more" is loaded (+one-more | *one)
+--- the key A is revoked now, before the PC has started what is loaded
++++ ok: the loaded version starts: no service is started again and again
+the loaded version starts: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the loaded version starts (boot menu: *one-more | one; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:1df795edf2a37d53247a3961a92cd38eb130b0aff07c2b44533a959f0fd22b70 greenboot_next_deployment_id=sha256:1df795edf2a37d53247a3961a92cd38eb130b0aff07c2b44533a959f0fd22b70 boot_counter=4)
+--- stable leads to "three" (ships BC, signed with B): the next version, without A
+uupd.service: exit 0
++++ ok: the update "three" is loaded (+three | *one-more | one)
++++ ok: "three" runs: no service is started again and again
+"three" runs: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: "three" runs (boot menu: *three | one-more; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:f548862c2ad31ebd4953dfc132cc0a13ff0d3810a7399a2885d7f5b3a57cbd1a greenboot_next_deployment_id=sha256:f548862c2ad31ebd4953dfc132cc0a13ff0d3810a7399a2885d7f5b3a57cbd1a boot_counter=4)
++++ ok: the PC trusts BC now
++++ ok: and its rule is that version's, for ghcr.io/mattgrass2001-bit
+--- stable leads to "thief" (ships AB, signed with A): a newer number, signed with the revoked key
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "thief" is not loaded (*three | one-more)
++++ ok: and the journal says that this is why: {"level":"ERROR","msg":"module_fail","module":"system","context":"System Update","status":"failed","exit_code":1,"output":"error: Upgrading: Preparing import: Fetching manifest: failed to invoke method OpenImage: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature, invalid signature when validating ASN.1 encoded signature\n","cli":""}
++++ ok: after it: no service is started again and again
+after it: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: after it (boot menu: *three | one-more; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:f548862c2ad31ebd4953dfc132cc0a13ff0d3810a7399a2885d7f5b3a57cbd1a greenboot_next_deployment_id=sha256:f548862c2ad31ebd4953dfc132cc0a13ff0d3810a7399a2885d7f5b3a57cbd1a boot_counter=4)
++++ ok: tgos status: exit 3
+RESULT: PASS (13 checks passed, 0 failed)

@@ -1,0 +1,18 @@
+a-check-beside-a-loaded-update-and-a-sleep: cases KI-414, KI-415, D-373. VIRTUAL. 2026-12-23 23:18:26Z, seed 1798067248, 68961217e793829bc4e0fbe88f3acfc5eb9679d5, localhost/tgos:pc (id de15853faa280cc351f26947d72e992dd79c443a413c8e20494e2f5fb7aa9009)
+the PC runs sha256:2dada6d12eddbf82a12c79d63f9711bffbb26c74f850450c4fcaabb4a227453d: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g3b12e72 on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.10)
++++ ok: beside the loaded update, a check that the person at the screen asks for runs: ended-0
++++ ok: and changes nothing of the update, GRUB's memory and the accounts
++++ ok: one that is broken off in the middle leaves the check before it, and all of that: ['activating', 'failed']
++++ ok: the PC slept while a check was under way
++++ ok: after it another check ran, not the one that was held up: a6e093bdd3a6428dbf5affd7b4bcbaba, 4e10171d2ebc485d8bee046e6e69e7b1
++++ ok: and the dashboard shows one that began after the PC woke up: 0 s
++++ ok: the loaded update, GRUB's memory, the accounts and what runs are as before
++++ ok: after the sleep, a check that the person at the screen asks for runs: ended-0
++++ ok: the update starts: no service is started again and again
+the update starts: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the update starts (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:5b6b041a51b3b4627c9f001eedffd96cbcbd798c78173d62868da215b09d5c19 greenboot_next_deployment_id=sha256:5b6b041a51b3b4627c9f001eedffd96cbcbd798c78173d62868da215b09d5c19 boot_counter=4)
++++ ok: tgos status: exit 3
+RESULT: PASS (13 checks passed, 0 failed)

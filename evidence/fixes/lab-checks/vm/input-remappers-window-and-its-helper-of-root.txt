@@ -1,0 +1,23 @@
+input-remappers-window-and-its-helper-of-root: cases KI-110. VIRTUAL. 2026-12-24 00:24:46Z, seed 1798071838, 313645bddc8c54572088bed024217e1be418e198, as installed
+the PC runs sha256:00e0a9e814264f6e9231f0ddd33fa4e4f5bac9120df46b71a5f3dbf321bc61af: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g8096f33 on Bazzite Stable (F45.20261221)
++++ ok: somebody has logged in: Class=user LockedHint=no
++++ ok: the window gets the list of keyboards and mice from its helper: received {'type': 'groups', 'message': '["{\\"paths\\": [\\"/dev/input/event1\\"], \\"names\\": [\\"AT Translated Set 2 keyboard\\"], \\"types\\": [\\"keyboard\\"], \\"key\\": \\"AT Translated Set 2 keyboard\\"}", "{\\"paths\\": [\\"/dev/input/event2\\", \\"/dev/input/event3\\"], \\"names\\": [\\"Vi
++++ ok: the helper runs as root: root     /usr/bin/python3 /usr/sbin/input-remapper-reader-service -d
+drwxr-xr-x. 2 tgos tgos 120 Dec 24 00:26 /run/user/1000/input-remapper
+total 0
+lrwxrwxrwx. 1 tgos tgos 16 Dec 24 00:26 reader-commandsr -> /proc/2380/fd/20
+lrwxrwxrwx. 1 tgos tgos 16 Dec 24 00:26 reader-commandsw -> /proc/2380/fd/21
+lrwxrwxrwx. 1 tgos tgos 16 Dec 24 00:26 reader-resultsr -> /proc/2380/fd/16
+lrwxrwxrwx. 1 tgos tgos 16 Dec 24 00:26 reader-resultsw -> /proc/2380/fd/17
++++ ok: the helper finds a file of root there, says so, and does not write to it: a file that only root may change (PermissionError: "/run/user/1000/input-remapper/reader-resultsr" is not a pipe of tgos)
++++ ok: it finds another account's pipe there, says so, and tells it nothing: nothing (PermissionError: "/run/user/1000/input-remapper/reader-resultsr" is not a pipe of tgos)
++++ ok: root can ask `xmodmap` for the names of the keys: xmodmap: 233
+names: 651
++++ ok: nor does it write to one that lies where they are saved: a file that only root may change
++++ ok: root runs no other command of it for the person: Error executing command as another user: Not authorized
+
+This incident has been reported.
++++ ok: TGOS's rule lets the command of the window through: [('true', '/usr/bin/input-remapper-control --command start-reader-service -d'), ('true', '/usr/bin/input-remapper-control --symbol-names')] (^(\/usr)?\/s?bin\/input-remapper-control --command start-(reader-service|daemon)( -d)?$)
++++ ok: afterwards the window works again: received {'type': 'groups', 'message': '["{\\"paths\\": [\\"/dev/input/event1\\"], \\"names\\": [\\"AT Translated Set 2 
++++ ok: tgos status: exit 3
+RESULT: PASS (11 checks passed, 0 failed)

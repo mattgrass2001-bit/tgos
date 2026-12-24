@@ -1,0 +1,23 @@
+homebrews-folder-is-run-only-for-its-owner: cases KI-324. VIRTUAL. 2026-12-24 00:26:34Z, seed 1798071838, 313645bddc8c54572088bed024217e1be418e198, as installed
+the PC runs sha256:00e0a9e814264f6e9231f0ddd33fa4e4f5bac9120df46b71a5f3dbf321bc61af: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g8096f33 on Bazzite Stable (F45.20261221)
+1000 /home/linuxbrew
+1000 /home/linuxbrew/.linuxbrew
+1000 /home/linuxbrew/.linuxbrew/bin/brew
+1000
++++ ok: its owner has Homebrew in a new terminal: Bluesky[m]8;; [38;5;69;4m]8;id=3441670163;https://bluesky.bazzite.gg/https://bluesky.bazzite.gg/]8;;[m                                     
+/home/linuxbrew/.linuxbrew/bin/brew
+Homebrew 7.0.21
++++ ok: what lies there is seen to run, for its owner: {'1000': '1000 fish -ic true'}
++++ ok: a shell of root runs nothing out of it: nothing
++++ ok: and `sudo` does not look for programs there: sudo: lab-of-homebrew: command not found
++++ ok: nor does one of another account: nothing
++++ ok: the update of the system runs nothing out of it, and has another service do that afterwards: tgos-homebrew-update.service
+tgos-homebrew-update.service
+true
+uupd: ]9;4;0[37mUpdating                        [0m[37m ... [0m[94m ??? [0m[94m [94m║▒█▒░░░░░░░░░░░░░░░░░░░░║[0m[90m [[34m0[0m[90m in [34m186.745ms[0m[90m][0m
+uupd: ]9;4;0[36mINFO:[0m [97mUpdates Completed Successfully[0m [90m[0m
++++ ok: which works as the owner: {'1000': '1000 /usr/bin/bash /usr/libexec/tgos/tgos-homebrew-update'} Result=success
++++ ok: the second account's desktop has started
++++ ok: and ran nothing out of the folder: {}
++++ ok: tgos status: exit 3
+RESULT: PASS (10 checks passed, 0 failed)

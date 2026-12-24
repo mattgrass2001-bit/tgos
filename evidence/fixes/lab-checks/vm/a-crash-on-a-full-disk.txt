@@ -1,0 +1,124 @@
+a-crash-on-a-full-disk: cases 12.1, D-250. VIRTUAL. 2026-12-24 01:02:05Z, seed 1798071838, 313645bddc8c54572088bed024217e1be418e198, as installed
+the PC runs sha256:00e0a9e814264f6e9231f0ddd33fa4e4f5bac9120df46b71a5f3dbf321bc61af: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g8096f33 on Bazzite Stable (F45.20261221)
++++ ok: /var is full but for 356352 bytes
++++ ok: the panic restarted the PC after 10 seconds
++++ ok: with no free block: a panic stops the PC, and nothing is written into the firmware (kernel.panic 0, store (null), answer: no: disk, 199568 bytes free in the firmware)
++++ ok: no report could be saved: no: disk
++++ ok: the dump waits in the firmware: {'dump-type0-1-1-1798074177-C-cfc8fc79-be2e-4ddc-97f0-9f98bfe298a0': '600 root root', 'dump-type0-2-1-1798074177-C-cfc8fc79-be2e-4ddc-97f0-9f98bfe298a0': '600 root root', 'dump-type0-3-1-1798074177-C-cfc8fc79-be2e-4ddc-97f0-9f98bfe298a0': '600 root root', 'dump-type0-4-1-1798074178-C-cfc8fc79-be2e-4ddc-97f0-9f98bfe298a0': '600 root root', 'dump-type0-5-1-1798074178-C-cfc8fc79-be2e-4ddc-97f0-9f98bfe298a0': '600 root root', 'dump-type0-6-1-1798074178-C-cfc8fc79-be2e-4ddc-97f0-9f98bfe298a0': '600 root root', 'dump-type0-7-1-1798074178-C-cfc8fc79-be2e-4ddc-97f0-9f98bfe298a0': '600 root root'}
++++ ok: an ordinary user cannot read it
++++ ok: the start on a full disk: no service is started again and again
+the start on a full disk: failed units: systemd-random-seed.service systemd-update-utmp.service tgos-crash-report.service
+Journal file /var/log/journal/4b36ac5fa69e494ca35622f7c16d650c/system@00000000000000000000000000000000-0000000000000000-0000000000000000.journal corrupted, ignoring file.
+[   10.926559] systemd[1]: Starting systemd-random-seed.service - Load/Save OS Random Seed...
+[   11.242920] systemd-random-seed[900]: Failed to write new random seed file: No space left on device
+[   11.247856] systemd[1]: systemd-random-seed.service: Main process exited, code=exited, status=1/FAILURE
+[   11.249843] systemd[1]: systemd-random-seed.service: Failed with result 'exit-code'.
+[   11.253475] systemd[1]: Failed to start systemd-random-seed.service - Load/Save OS Random Seed.
+Journal file /var/log/journal/4b36ac5fa69e494ca35622f7c16d650c/system@00000000000000000000000000000000-0000000000000000-0000000000000000.journal corrupted, ignoring file.
+[   11.982214] systemd[1]: Starting systemd-update-utmp.service - Record System Boot/Shutdown in UTMP...
+[   12.071414] systemd-update-utmp[982]: Failed to write utmp record: No space left on device
+[   12.076676] systemd[1]: systemd-update-utmp.service: Main process exited, code=exited, status=1/FAILURE
+[   12.076965] systemd[1]: systemd-update-utmp.service: Failed with result 'exit-code'.
+[   12.077440] systemd[1]: Failed to start systemd-update-utmp.service - Record System Boot/Shutdown in UTMP.
+Journal file /var/log/journal/4b36ac5fa69e494ca35622f7c16d650c/system@00000000000000000000000000000000-0000000000000000-0000000000000000.journal corrupted, ignoring file.
+[   11.739593] systemd[1]: Starting tgos-crash-report.service - TGOS: keep a report of a crash of the system, and count the starts that ended without a shutdown...
+[   12.793795] tgos-crash-report[965]: tgos-crash-report: automatic restart after a crash of this start: no: the crash of an earlier start could not be read
+[   12.833934] tgos-crash-report[965]: tgos-crash-report: this start cannot be noted: [Errno 28] No space left on device
+[   12.834229] tgos-crash-report[965]: tgos-crash-report: automatic restart after a crash of this start: no: disk
+[   12.844313] systemd[1]: tgos-crash-report.service: Main process exited, code=exited, status=1/FAILURE
+[   12.844656] systemd[1]: tgos-crash-report.service: Failed with result 'exit-code'.
+[   12.845151] systemd[1]: Failed to start tgos-crash-report.service - TGOS: keep a report of a crash of the system, and count the starts that ended without a shutdown.
+Journal file /var/log/journal/4b36ac5fa69e494ca35622f7c16d650c/system@00000000000000000000000000000000-0000000000000000-0000000000000000.journal corrupted, ignoring file.
+[   10.074430] kernel: zram: Added device: zram0
+[   10.074601] systemd[1]: Created slice system-systemd\x2dzram\x2dsetup.slice - Slice /system/systemd-zram-setup.
+[   10.074729] systemd[1]: Expecting device dev-zram0.device - /dev/zram0...
+[   10.075434] systemd[1]: Listening on systemd-udevd-varlink.socket - udev Varlink Socket.
+[   10.075620] systemd[1]: modprobe@configfs.service - Load Kernel Module configfs skipped, unmet condition check ConditionKernelModuleLoaded=!configfs
+[   10.075649] systemd[1]: modprobe@drm.service - Load Kernel Module drm skipped, unmet condition check ConditionKernelModuleLoaded=!drm
+[   10.075663] systemd[1]: modprobe@efi_pstore.service - Load Kernel Module efi_pstore skipped, unmet condition check ConditionKernelModuleLoaded=!efi_pstore
+[   10.075677] systemd[1]: modprobe@fuse.service - Load Kernel Module fuse skipped, unmet condition check ConditionKernelModuleLoaded=!fuse
+[   10.075975] systemd[1]: Starting systemd-udev-load-credentials.service - Load udev Rules from Credentials...
+[   10.075990] systemd[1]: Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+[   10.076213] systemd[1]: Finished systemd-udev-load-credentials.service - Load udev Rules from Credentials.
+[   10.143094] kernel: clocksource: Watchdog remote CPU 3 read timed out
+[   10.323730] systemd[1]: Finished systemd-udev-trigger.service - Coldplug All udev Devices.
+[   10.323127] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-trigger comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   10.327452] kernel: audit: type=1130 audit(1798074213.303:13): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-trigger comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   10.549663] systemd[1]: Starting systemd-udevd.service - Rule-based Manager for Device Events and Files...
+[   10.599744] systemd-udevd[863]: Using default interface naming scheme 'v261'.
+[   10.851403] systemd[1]: Started systemd-udevd.service - Rule-based Manager for Device Events and Files.
+[   10.850127] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udevd comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   10.898686] systemd[1]: Found device dev-zram0.device - /dev/zram0.
+[   10.914381] systemd[1]: modprobe@configfs.service - Load Kernel Module configfs skipped, unmet condition check ConditionKernelModuleLoaded=!configfs
+[   10.935121] systemd[1]: Starting systemd-zram-setup@zram0.service - Create swap on /dev/zram0...
+[   10.936115] systemd[1]: modprobe@fuse.service - Load Kernel Module fuse skipped, unmet condition check ConditionKernelModuleLoaded=!fuse
+[   10.950060] kernel: zram0: detected capacity change from 0 to 6029312
+[   11.058715] systemd-makefs[905]: Formatting /dev/zram0 as swap
+[   11.183851] systemd-makefs[905]: /dev/zram0 successfully formatted as swap (label "zram0", uuid 33d739fc-c66c-45b2-9c20-7cdd9d08a9db)
+[   11.187277] systemd[1]: Finished systemd-zram-setup@zram0.service - Create swap on /dev/zram0.
+[   11.186127] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-zram-setup@zram0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   11.196347] systemd[1]: Activating swap dev-zram0.swap - Compressed Swap on /dev/zram0...
+[   11.284067] kernel: Adding 3014652k swap on /dev/zram0.  Priority:100 extents:1 across:3014652k SSDsc
+[   11.293323] systemd[1]: Activated swap dev-zram0.swap - Compressed Swap on /dev/zram0.
+[   11.397444] systemd[1]: modprobe@overlay.service - Load Kernel Module overlay skipped, unmet condition check ConditionKernelModuleLoaded=!overlay
+[   11.403303] systemd[1]: Starting modprobe@tun.service - Load Kernel Module tun...
+[   11.452941] (udev-worker)[890]: sr0: Process '/usr/sbin/pktsetup -i -d 11:0' failed with exit code 1.
+[   11.662898] systemd[1]: modprobe@tun.service: Deactivated successfully.
+[   11.663327] systemd[1]: Finished modprobe@tun.service - Load Kernel Module tun.
+[   11.662127] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=modprobe@tun comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   11.662127] audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=modprobe@tun comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   13.962094] (udev-worker)[883]: event3: Process '/bin/input-remapper-control --command autoload --device /dev/input/event3' failed with exit code 1.
+[   13.999462] (udev-worker)[892]: event4: Process '/bin/input-remapper-control --command autoload --device /dev/input/event4' failed with exit code 1.
+the start on a full disk: each start's kernel, its lines FILE CORRUPTED, its read errors: Journal file /var/log/journal/4b36ac5fa69e494ca35622f7c16d650c/system@00000000000000000000000000000000-0000000000000000-0000000000000000.journal corrupted, ignoring file.
+Journal file /var/log/journal/4b36ac5fa69e494ca35622f7c16d650c/system@00000000000000000000000000000000-0000000000000000-0000000000000000.journal corrupted, ignoring file.
+Journal file /var/log/journal/4b36ac5fa69e494ca35622f7c16d650c/system@00000000000000000000000000000000-0000000000000000-0000000000000000.journal corrupted, ignoring file.
+Journal file /var/log/journal/4b36ac5fa69e494ca35622f7c16d650c/system@00000000000000000000000000000000-0000000000000000-0000000000000000.journal corrupted, ignoring file.
+Journal file /var/log/journal/4b36ac5fa69e494ca35622f7c16d650c/system@00000000000000000000000000000000-0000000000000000-0000000000000000.journal corrupted, ignoring file.
+Journal file /var/log/journal/4b36ac5fa69e494ca35622f7c16d650c/system@00000000000000000000000000000000-0000000000000000-0000000000000000.journal corrupted, ignoring file.
+0 0; 0 0; 0 0; 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the start on a full disk (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: with room again: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 195312 bytes free in the firmware)
++++ ok: 1 report(s): ['This PC crashed and had to restart']
+{
+ "format": "tgos-problem/1",
+ "kind": "system_crash",
+ "id": "system-crash-20261224T010258Z",
+ "time": "2026-12-24T01:02:58Z",
+ "boot_id": "",
+ "title": "This PC crashed and had to restart",
+ "summary": "The core of the system (the kernel) stopped with an error. Anything that was not saved is lost.",
+ "sections": [
+  {
+   "heading": "What is known",
+   "lines": [
+    "The crash was asked for with the kernel's SysRq function, as a test does it.",
+    "The PC had been running for less than two minutes, sleep not counted.",
+    "TGOS 0.1.10 was running with kernel 7.3.9-ogc1.1.fc45.x86_64."
+   ]
+  },
+  {
+   "heading": "What you can do",
+   "lines": [
+    "One crash needs nothing from you. If it happens again and began with an update, the page Updates says whether this PC can go back. If not, look at heat and overclocking first, including memory profiles (XMP or EXPO).",
+    "An update that was waiting for a restart may not have been installed. The daily update, if it is on, loads it again.",
+    "The technical log is for people who look for the cause. TGOS takes out names of programs and people, but read it before you post it."
+   ]
+  }
+ ],
+ "crash": {
+  "notice": true,
+  "panic": true,
+  "reason": "asked_for",
+  "version": "0.1.10",
+  "last_restart": false
+ }
+}
++++ ok: the newest: "This PC crashed and had to restart", with a notice
++++ ok: who may read them: {'system-crash-20261224T010258Z.json': '644 root root', 'system-crash-20261224T010258Z.raw': '600 root root', 'system-crash-20261224T010258Z.txt': '640 root wheel'}
++++ ok: a start later: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 191056 bytes free in the firmware)
++++ ok: the firmware holds no dump any more
++++ ok: an ordinary start after it: no service is started again and again
+an ordinary start after it: each start's kernel, its lines FILE CORRUPTED, its read errors: 0 0; 0 0; 0 0; 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: an ordinary start after it (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
+RESULT: PASS (17 checks passed, 0 failed)

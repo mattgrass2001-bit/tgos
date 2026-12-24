@@ -8288,7 +8288,7 @@ does (2026-12-22)**
 
 **Going back, and making the running version the next start, do what the person approved (2026-12-23)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-729, E-737, [KI-416](known-issues.md)). UNIT: with a stand-in for ostree and rpm-ostree; **[UNTESTED]** with the real ones and on a PC. It adds to [D-085](#d-085), [D-155](#d-155) and [D-158](#d-158).
+- **Status:** accepted, for the version after 0.1.10 (E-729, E-737, [KI-416](known-issues.md)). UNIT, with a stand-in for ostree and rpm-ostree; with the real ones in a VM: VIRTUAL, E-736. **[UNTESTED]** on a PC. It adds to [D-085](#d-085), [D-155](#d-155) and [D-158](#d-158).
 - **Context:** between the question and `ostree admin set-default` lies the password, and more. The boot menu can change in that time, and the program looked at too little of it. Of two entries of one commit (one with a kernel parameter more, and one that was pinned)
   it took the first, not the one that runs, and said "Done". A package that was loaded after the question was dropped without a word. The count of the next starts ([D-176](#d-176)) stood between the last look and the call. `ujust tgos-updates` and `hold` used a place in the list from before the password.
 - **Decision:**
@@ -8323,7 +8323,7 @@ does (2026-12-22)**
 
 **One check at a time writes the status, a check from before a sleep is old, and a unit of its own starts the check after a sleep (2026-12-23)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-726). UNIT; **[UNTESTED]** with a real sleep.
+- **Status:** accepted, for the version after 0.1.10 (E-726). UNIT; in a VM with a sleep in the middle of a check: VIRTUAL, E-736. **[UNTESTED]** with S3 on a PC.
 - **Context:** `tgos-status.service`, `tgos-attest.service` and a run by hand write `/run/tgos/status.json`, and the last to end stood there, not the last to begin. systemd keeps a program over a sleep. A start of
   `tgos-status.service` at `suspend.target` ([KI-206](known-issues.md)) is refused after ten in a minute, on a clock that stands still during the sleep, and joins a check that is running when the sleep is asked for, although that check
   saw the PC before the sleep ([KI-414](known-issues.md)).
@@ -8362,7 +8362,7 @@ does (2026-12-22)**
 
 **A password for each change of the mode, for the mode that the question names; an attestation is tried at once or not at all (2026-12-23)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-727). UNIT; **[UNTESTED]** in Plasma's password window.
+- **Status:** accepted, for the version after 0.1.10 (E-727). UNIT; in a VM with the base's polkit 127 and its question in a terminal: VIRTUAL, E-736. **[UNTESTED]** in Plasma's password window.
 - **Context:** `org.tgos.mode.switch` was `auth_admin_keep` for the person at the screen. polkit keeps such a yes for the program that asked, for five minutes, whatever it asks for then, and does not look again at the person's session or
   groups. And `tgos-attest.service` waited for `network-online.target`, so systemd held an attestation that nobody was waiting for any more ([KI-415](known-issues.md)).
 - **Decision:**
@@ -8452,7 +8452,7 @@ does (2026-12-22)**
 
 **A name that TGOS did not write is marked as a name, and a message that nobody asked for names nobody's program (2026-12-23)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-731). UNIT.
+- **Status:** accepted, for the version after 0.1.10 (E-731). UNIT; two accounts after each other in a VM: VIRTUAL, E-736.
 - **Context:** the name of a game comes from a file that every program of the player can write: Steam's `appmanifest_*.acf`, the log of Epic's launcher, the lists of the other launchers. It stood in TGOS's own sentences, in a notice with TGOS's name and icon, and was quoted only if it held a full stop, "!" or "?" before
   an ordinary space. "System Update Required" needs none of these. And an administrator's `journalctl` shows the records of every account, so TGOS told one person about the crash, and about the programs, of another ([D-257](#d-257), [D-291](#d-291)).
 - **Decision:**

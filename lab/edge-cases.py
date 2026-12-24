@@ -1344,7 +1344,7 @@ def sleep_with_a_loaded_update(v: Edge):
 TRIGGER = "pkexec /usr/libexec/tgos/tgos-dashboard-trigger"          # what the dashboard's two buttons start
 
 
-@case("KI-414 KI-415 D-373", 20)
+@case("13.2 KI-414 KI-415 D-373", 20)
 def a_check_beside_a_loaded_update_and_a_sleep(v: Edge):
     """An update is loaded. The person at the screen has the PC checked, the next check is broken off in the middle, and one more is under way when the PC goes to sleep. The loaded update, GRUB's memory,
     the accounts and what runs stay as they were, and what the dashboard shows after the sleep was measured after it: neither the check from before the sleep nor the one that the sleep held up."""
@@ -1425,7 +1425,7 @@ print("for one start:", name)
 """
 
 
-@case("KI-416 D-376", 30)
+@case("13.1 KI-416 D-376", 30)
 def two_installations_of_one_version(v: Edge):
     """One version is twice in the boot menu: as it was installed, and with a kernel parameter. A newer one comes first, and somebody has picked the older one as it was installed, for one start.
     While the question whether to keep it is on the screen, a package is loaded: the yes to that question changes nothing. The next question names the package, and the yes to it puts exactly the
@@ -2629,7 +2629,7 @@ while True:
 """
 
 
-@case("KI-415 D-375", 20)
+@case("13.3 KI-415 D-375", 20)
 def a_yes_is_for_one_change(v: Edge):
     """Somebody who is an administrator changes the mode in a window that stays open, with their password. The next change in that window asks again. Then their rights are taken away, and the window is
     still open: their password is refused, and the owner's works. GRUB's own memory says what was changed. Then "Run attestation" without a network: it fails at once, nothing is sent when the network
@@ -3058,7 +3058,7 @@ def a_card_waits_until_the_pc_is_unlocked(v: Edge):
 
 
 
-@case("12.4 KI-320", 30)
+@case("13.6 12.4 KI-320", 30)
 def a_usb_device_waits_until_the_pc_is_unlocked(v: Edge):
     """New USB devices, plugged in at the login screen and while the screen is locked: the kernel gives them to no driver (D-273). A keyboard works, and so does a disk that was at the same port when the
     screen was locked. When somebody unlocks the PC the others start to work. The way back in the help does it too."""
@@ -3211,7 +3211,7 @@ sudo udevadm control --reload; sudo systemd-run -q --unit=lab-phone /usr/bin/pyt
     v.start()
 
 
-@case("KI-320 D-273 D-371", 20)
+@case("13.6 KI-320 D-273 D-371", 20)
 def a_dock_comes_back_at_a_locked_pc(v: Edge):
     """A USB hub with a keyboard, a network adapter and a disk behind it. The PC knows it, it is pulled out, and it comes back while the screen is locked: all of it works, and the password is typed on its
     keyboard. Then it comes back with another disk, and with the network adapter at another of its ports: hub and keyboard work, the other two wait. The program that holds devices back is ended with
@@ -3421,7 +3421,7 @@ def input_remappers_window_and_its_helper_of_root(v: Edge):
 
 
 
-@case("KI-350 KI-351", 30)
+@case("13.1 KI-350 KI-351", 30)
 def an_older_version_does_not_come_by_itself(v: Edge):
     """The PC runs the newer of two versions, and its address goes back to the older one, whose signature is as good. TGOS asks before the daily update what it would load, leaves
     this one out and says so at the next start. When the update loads it all the same, TGOS removes it. When a person loads it by hand, the update leaves it, and it starts."""
@@ -3707,7 +3707,7 @@ def a_card_in_a_usb_reader_waits_until_the_pc_is_unlocked(v: Edge):
     v.start()
 
 
-@case("12.4 KI-321", 20)
+@case("13.6 12.4 KI-321", 20)
 def a_pci_device_waits_until_the_pc_is_unlocked(v: Edge):
     """New devices in slots of PCI Express, which is what a Thunderbolt or USB4 cable carries, plugged in while the screen is locked: the kernel gives them to no driver (D-274). A USB controller works, as a dock has one for its
     keyboard, and so does what was there before. When somebody unlocks the PC the others start to work."""
@@ -4236,7 +4236,7 @@ ip netns exec lab ip addr add 10.88.0.2/24 dev $other; ip netns exec lab ip link
 echo radios: $own $other"""
 
 
-@case("KI-310", 15)
+@case("13.8 KI-310", 15)
 def a_wifi_network_without_a_password(v: Edge):
     """The firewall's zone on Wi-Fi networks with and without a password, and what another computer there reaches: a program of the PC at port 5000, and the lab's sshd, which shows that the way is
     open. The radios are the kernel's simulated ones (`mac80211_hwsim`). `nmcli` runs as root here, because NetworkManager asks a login over the network for a password."""
@@ -6072,7 +6072,7 @@ wait $game; says "AppID 480 no longer tracking PID $game, exit code $?"; says "R
 """
 
 
-@case("KI-419 D-378", 10)
+@case("13.9 KI-419 D-378", 10)
 def a_game_of_another_account(v: Edge):
     """Two people of one PC play the same game at the same time, and one of the two games crashes. `tgos why` explains the crash to the person whose game it was, and says nothing of it to the other one.
     First it is the game of an ordinary account, whose crash the administrator could read in the journal, then the administrator's own. The records are those of the real systemd-coredump."""

@@ -1,0 +1,109 @@
+the-networks-services-keep-only-what-they-use: cases KI-352. VIRTUAL. 2026-12-24 00:54:11Z, seed 1798071756, 313645bddc8c54572088bed024217e1be418e198, as installed
+the PC runs sha256:00e0a9e814264f6e9231f0ddd33fa4e4f5bac9120df46b71a5f3dbf321bc61af: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g8096f33 on Bazzite Stable (F45.20261221)
++++ ok: the test came to its end, with 28 checks
++++ ok: two simulated radios: ['wlan0', 'wlan1']
++++ ok: the PC joins a network with no password, and packets come back
++++ ok: the PC joins a network with a password (WPA2), and packets come back
++++ ok: the PC joins a network with a password (WPA3), and packets come back
++++ ok: the PC joins a network with encryption without a password, and packets come back
++++ ok: the PC joins a network with a company's accounts (PEAP), and packets come back
++++ ok: the PC joins a network with a company's accounts (TTLS), and packets come back
++++ ok: the PC joins a network with a certificate from the person's home folder (TLS), and packets come back
++++ ok: the PC is a hotspot, and another one joins it 
++++ ok: without NetworkManager: joined from its own file, and asked with `wpa_cli`
++++ ok: it does not save its own list, which Fedora's SELinux policy refuses, with these limits and without them
++++ ok: somebody of the group wheel asks it without root: 
++++ ok: the radio goes off and on again: 20 (unavailable), 30 (disconnected)
++++ ok: another computer finds the PC by its name: answered 10.89.0.1
++++ ok: the PC finds a service and the name of another computer: +;lab-a;IPv4;shelf;_lab._tcp;local
++++ ok: after `systemctl reload` it announces a service from a new file in /etc/avahi/services: answered 10.89.0.1
++++ ok: a program announces a service: Established under name 'lab program'
++++ ok: and after a restart of the service: answered 10.89.0.1 (active)
++++ ok: wpa_supplicant runs
++++ ok: wpa_supplicant runs without NoNewPrivs, which would keep it from its SELinux domain
++++ ok: wpa_supplicant runs in its own SELinux domain: system_u:system_r:NetworkManager_t:s0
++++ ok: wpa_supplicant has system call filters
++++ ok: avahi-daemon runs
++++ ok: avahi-daemon runs without NoNewPrivs, which would keep it from its SELinux domain
++++ ok: avahi-daemon runs in its own SELinux domain: system_u:system_r:avahi_t:s0
++++ ok: avahi-daemon has system call filters
++++ ok: of 33 things that a program in the place of wpa_supplicant tried, 8 worked, those that it needs: more [], less []
++++ ok: of 33 things that a program in the place of avahi-daemon tried, 5 worked, those that it needs: more [], less []
+=;lab-a;IPv4;shelf;_lab._tcp;local;shelf.local;10.89.0.2;4242;
+shelf.local	10.89.0.2
+answered 10.89.0.1
+Got SIGTERM, quitting.
+wpa_supplicant: user 0, rights 0000000000003003 of 0000000000003003, system call filters 31, NoNewPrivs 0; → Overall exposure level for wpa_supplicant.service: 3.2 OK 🙂
+avahi-daemon: user 70, rights 0000000000000000 of 00000000000400e3, system call filters 31, NoNewPrivs 0; → Overall exposure level for avahi-daemon.service: 2.9 OK 🙂
+TRIED wpa_supplicant: write in /usr: EROFS
+TRIED wpa_supplicant: write in /etc: EROFS
+TRIED wpa_supplicant: write in /var/lib: EROFS
+TRIED wpa_supplicant: write in a home folder: EROFS
+TRIED wpa_supplicant: hand systemd a unit of its own: EROFS
+TRIED wpa_supplicant: read a key that only its person may read: yes
+TRIED wpa_supplicant: change a kernel setting: EROFS
+TRIED wpa_supplicant: change a network card's setting: yes
+TRIED wpa_supplicant: have the PC pass packets on: EROFS
+TRIED wpa_supplicant: mount a file system: EPERM
+TRIED wpa_supplicant: make a user namespace: EPERM
+TRIED wpa_supplicant: make a mount namespace: EPERM
+TRIED wpa_supplicant: load a kernel module: EPERM
+TRIED wpa_supplicant: load a BPF program: EPERM
+TRIED wpa_supplicant: open performance counters: EPERM
+TRIED wpa_supplicant: use io_uring: EPERM
+TRIED wpa_supplicant: use userfaultfd: EPERM
+TRIED wpa_supplicant: use the kernel's keyring: EPERM
+TRIED wpa_supplicant: open the encryption service: EAFNOSUPPORT
+TRIED wpa_supplicant: open a socket to a virtual machine's host: EAFNOSUPPORT
+TRIED wpa_supplicant: open a packet socket: yes
+TRIED wpa_supplicant: open an internet socket: yes
+TRIED wpa_supplicant: open the kernel's log: ENOENT
+TRIED wpa_supplicant: open the keyboard: ENOENT
+TRIED wpa_supplicant: open the radio switch: yes
+TRIED wpa_supplicant: make a device: EROFS
+TRIED wpa_supplicant: memory both to write and to run: EACCES
+TRIED wpa_supplicant: stop another program: yes
+TRIED wpa_supplicant: see another program: yes
+TRIED wpa_supplicant: read another program's surroundings: EACCES
+TRIED wpa_supplicant: change the PC's name: EPERM
+TRIED wpa_supplicant: act as another account: EPERM
+TRIED wpa_supplicant: ask systemd to start a program: yes
+TRIED avahi-daemon: write in /usr: EROFS
+TRIED avahi-daemon: write in /etc: EROFS
+TRIED avahi-daemon: write in /var/lib: EROFS
+TRIED avahi-daemon: write in a home folder: ENOENT
+TRIED avahi-daemon: hand systemd a unit of its own: EROFS
+TRIED avahi-daemon: read a key that only its person may read: ENOENT
+TRIED avahi-daemon: change a kernel setting: EROFS
+TRIED avahi-daemon: change a network card's setting: EROFS
+TRIED avahi-daemon: have the PC pass packets on: EROFS
+TRIED avahi-daemon: mount a file system: EPERM
+TRIED avahi-daemon: make a user namespace: EPERM
+TRIED avahi-daemon: make a mount namespace: EPERM
+TRIED avahi-daemon: load a kernel module: EPERM
+TRIED avahi-daemon: load a BPF program: EPERM
+TRIED avahi-daemon: open performance counters: EPERM
+TRIED avahi-daemon: use io_uring: EPERM
+TRIED avahi-daemon: use userfaultfd: EPERM
+TRIED avahi-daemon: use the kernel's keyring: EPERM
+TRIED avahi-daemon: open the encryption service: EAFNOSUPPORT
+TRIED avahi-daemon: open a socket to a virtual machine's host: EAFNOSUPPORT
+TRIED avahi-daemon: open a packet socket: EAFNOSUPPORT
+TRIED avahi-daemon: open an internet socket: yes
+TRIED avahi-daemon: open the kernel's log: ENOENT
+TRIED avahi-daemon: open the keyboard: ENOENT
+TRIED avahi-daemon: open the radio switch: ENOENT
+TRIED avahi-daemon: make a device: EPERM
+TRIED avahi-daemon: memory both to write and to run: EACCES
+TRIED avahi-daemon: stop another program: yes
+TRIED avahi-daemon: see another program: yes
+TRIED avahi-daemon: read another program's surroundings: EACCES
+TRIED avahi-daemon: change the PC's name: EPERM
+TRIED avahi-daemon: act as another account: yes
+TRIED avahi-daemon: ask systemd to start a program: yes
+checks failed: 0
++++ ok: SELinux is on, and what it refuses is written down: Enforcing
+audit records of this start: 626 in auditd's log, 712 in the journal
++++ ok: SELinux refused neither of them anything
++++ ok: tgos status: exit 3
+RESULT: PASS (32 checks passed, 0 failed)

@@ -1,0 +1,38 @@
+a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked: cases 12.4, KI-323. VIRTUAL. 2026-12-24 03:05:24Z, seed 1798080307, ecd26b624d29434a7f37cf60fd007324aa9d78a9, as installed
+the PC runs sha256:1434d07426778445c3a19e2365a3b3eb76ab0aece8aa717650fe499e6fdf7358: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g774cac9 on Bazzite Stable (F45.20261221)
++++ ok: somebody has logged in: Class=user LockedHint=no
++++ ok: nothing is in the reader: 0 MB, 0 reads
++++ ok: with the screen open the kernel sees a card: 64 MB, 35 reads
++++ ok: and it can be mounted: Mounted /dev/sda at /run/media/root/labone
++++ ok: two DVD drives, one with a disc, are asked as often as all others: -1:0 -1:1
++++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
++++ ok: with the screen locked it goes on: 64 MB, 73 reads
++++ ok: with the screen locked the DVD drive with the disc is asked every two seconds, and the empty one not: -1:0 1999:1
++++ ok: and a program goes on writing to it: 16777216
++++ ok: it is taken out, and the kernel knows it: 0 MB, 73 reads
++++ ok: its folder is gone: yes
++++ ok: with the screen locked the kernel reads nothing of another card: 0 MB, 73 reads, before 0 MB, 73 reads
++++ ok: nothing was written to it
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
++++ ok: once the screen is unlocked the kernel sees it: 128 MB, 108 reads
++++ ok: and it can be mounted: Mounted /dev/sda at /run/media/root/labtwo
++++ ok: it holds what it held before: lost+found
++++ ok: the DVD drives are asked as before: -1:0 -1:1
++++ ok: it is taken out: 0 MB, 148 reads
++++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
++++ ok: the screen was locked with an empty reader: the kernel reads nothing of a new card: 0 MB, 148 reads, before 0 MB, 148 reads
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
++++ ok: once the screen is unlocked it does: 64 MB, 183 reads
++++ ok: and it can be mounted: Mounted /dev/sda at /run/media/root/labone
+Starting tgos-devices-while-locked.service - Hold new devices back while the PC is locked...
+Started tgos-devices-while-locked.service - Hold new devices back while the PC is locked.
+New devices wait until the PC is unlocked
+sda: asked until it is empty
+sr1: asked until it is empty
+sda: empty. A new card or disc waits until the PC is unlocked
+The PC is unlocked: new devices work at once
+New devices wait until the PC is unlocked
+sr1: asked until it is empty
+The PC is unlocked: new devices work at once
++++ ok: tgos status: exit 3
+RESULT: PASS (25 checks passed, 0 failed)

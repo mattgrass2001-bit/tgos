@@ -1,0 +1,34 @@
+two-identical-computers: cases 11.3. VIRTUAL. 2026-12-23 23:29:44Z, seed 1798067244, 68961217e793829bc4e0fbe88f3acfc5eb9679d5, localhost/tgos:pc (id 05c06f9d7577bf8342b03dc9a85eba20101929470071a0bb2929113543472cd7)
+the PC runs sha256:ba6918ae002542080a0bae33d257b58a50677b6fee5cd76b29e7f561a4e1002c: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g3b12e72 on Bazzite Stable (F45.20261221)
++++ ok: tgos-dev: tgos attest: exit 3
++++ ok: tgos-dev: the key proof is certified
++++ ok: the PC that was judged takes the saved result for its own (current: True)
++++ ok: both have the same machine id, as copies do
++++ ok: the copy does not, for a result counts only in the start that saved it (current: False)
++++ ok: tgos-dev: no service is started again and again
+tgos-dev: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: tgos-dev (boot menu: *older | 0.1.10; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:ba6918ae002542080a0bae33d257b58a50677b6fee5cd76b29e7f561a4e1002c greenboot_next_deployment_id=sha256:ba6918ae002542080a0bae33d257b58a50677b6fee5cd76b29e7f561a4e1002c boot_counter=4)
++++ ok: tgos-twin: no service is started again and again
+tgos-twin: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: tgos-twin (boot menu: *older | 0.1.10; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:ba6918ae002542080a0bae33d257b58a50677b6fee5cd76b29e7f561a4e1002c greenboot_next_deployment_id=sha256:ba6918ae002542080a0bae33d257b58a50677b6fee5cd76b29e7f561a4e1002c boot_counter=4)
++++ ok: tgos-twin: tgos attest: exit 3
++++ ok: tgos-twin: the key proof is certified
++++ ok: tgos-dev: tgos attest: exit 3
++++ ok: tgos-dev: the key proof is certified
++++ ok: for the verifier they are two PCs
++++ ok: and the original is still the one it was
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.10)
++++ ok: tgos-dev has the update: no service is started again and again
+tgos-dev has the update: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: tgos-dev has the update (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:135d9674b10bf77ab2924f89ce2c603f45a428b8e47917e86a4bb15a98b30044 greenboot_next_deployment_id=sha256:135d9674b10bf77ab2924f89ce2c603f45a428b8e47917e86a4bb15a98b30044 boot_counter=4)
++++ ok: tgos-dev: tgos attest: exit 3
++++ ok: tgos-dev: the key proof is certified
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.10)
++++ ok: tgos-twin has the update: no service is started again and again
+tgos-twin has the update: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: tgos-twin has the update (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:135d9674b10bf77ab2924f89ce2c603f45a428b8e47917e86a4bb15a98b30044 greenboot_next_deployment_id=sha256:135d9674b10bf77ab2924f89ce2c603f45a428b8e47917e86a4bb15a98b30044 boot_counter=4)
++++ ok: tgos-twin: tgos attest: exit 3
++++ ok: tgos-twin: the key proof is certified
+RESULT: PASS (25 checks passed, 0 failed)

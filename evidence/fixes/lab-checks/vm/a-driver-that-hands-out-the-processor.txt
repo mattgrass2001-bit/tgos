@@ -1,0 +1,20 @@
+a-driver-that-hands-out-the-processor: cases KI-212. VIRTUAL. 2026-12-24 00:43:06Z, seed 1798071756, 313645bddc8c54572088bed024217e1be418e198, as installed
+the PC runs sha256:00e0a9e814264f6e9231f0ddd33fa4e4f5bac9120df46b71a5f3dbf321bc61af: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g8096f33 on Bazzite Stable (F45.20261221)
++++ ok: the PC runs in Protected Gaming Mode
++++ ok: its kernel command line refuses the driver
++++ ok: and the kernel took that word, not another of the same name: ryzen_smu
++++ ok: Bazzite's line asks for it at the start, systemd passes the line over, and it is not loaded: ['ryzen_smu', 'active']
++++ ok: root does not load it either, by its name or as a file of another name: modprobe: ERROR: could not insert 'ryzen_smu': Operation not permitted
+insmod: ERROR: could not insert module /var/tmp/lab.ko: Operation not permitted
+/boot is mounted read-only; remounted read-write in a private mount namespace
+next boot (once): tgos-general-0 = TGOS (Bazzite-based) (ostree:0) - General (developer) mode
++++ ok: General Mode
++++ ok: the start does not load it
+/boot is mounted read-only; remounted read-write in a private mount namespace
+next boot (once): tgos-general-0 = TGOS (Bazzite-based) (ostree:0) - General (developer) mode
++++ ok: General Mode
++++ ok: with the owner's empty file the start loads it, as Bazzite's does
++++ ok: without the file root loads it by its name
++++ ok: the start after it is protected again, without the driver
++++ ok: tgos status: exit 3
+RESULT: PASS (12 checks passed, 0 failed)
