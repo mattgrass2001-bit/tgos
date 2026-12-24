@@ -9297,3 +9297,30 @@ does (2026-12-22)**
   read as such by programs. (3) To wait for systemd: the three models there came one at a time.
 - **Consequences:** the player's programs can read such a device, as every controller. The service of [D-057](#d-057) counts a pressed pedal as activity.
 - **Evidence:** E-960, [record](../evidence/fixes/controllers-with-keys/README.md), `tests/test_input_access.py` (`test_ki571_`).
+
+
+### D-445
+
+**Removing TGOS is a written order of steps, Windows first; the boot files stay as they are (2026-12-24)**
+
+- **Status:** accepted.
+- **Context:** the guide asks to put TGOS first in the firmware's boot order. A person who wants only Windows again and deletes TGOS's partitions in Windows ends at `grub>`, and TGOS's boot menu cannot start Windows from there by itself
+  (E-880). Nothing on any page said how to remove TGOS.
+- **Decision:** the guide's section 7.5 and the help page give the order: start Windows first from the firmware, delete TGOS's two partitions, then on a shared EFI partition copy `bootmgfw.efi` to the fallback path before `EFI\fedora` is deleted.
+- **Rejected:** (1) A GRUB configuration that starts Windows when TGOS's `/boot` is missing: it changes the signed chain's configuration that bootupd writes, and a start through GRUB changes PCR 7, so BitLocker would ask for its key (E-880). (2) Telling
+  the person to type `exit` at `grub>`: the same change of PCR 7. (3) A program on Windows that does the removal: it would delete partitions and boot files without a person seeing each one.
+- **Consequences:** whoever deletes the partitions first still meets `grub>` (KI-515); the pages name it.
+- **Evidence:** E-880, [record](../evidence/remove-tgos/README.md).
+
+### D-446
+
+**Advice that changes the firmware or its keys names the disk's passphrase beside Windows' recovery key (2026-12-24)**
+
+- **Status:** accepted; the sentences are checked by unit tests (UNIT).
+- **Context:** a disk opened by the security chip (`ujust setup-luks-tpm-unlock`) is bound to Secure Boot's state and keys. After a BIOS or `fwupdmgr` update or a removed key the start asks for the passphrase, which a person with a PIN may not
+  have typed for a year. The advice named BitLocker's key only (IN-02).
+- **Decision:** the sentence that names BitLocker's key names the passphrase too: in the policy engine's notes and in the dashboard's simple view. It is said whether or not this PC's disk is encrypted ("With BitLocker or an encrypted disk").
+- **Rejected:** (1) Say it only when TGOS finds a disk that the chip opens: a wrong "no" costs the files, and the advice is also read on another device before the firmware is changed. (2) A second sentence in the engine's note: the dashboard cuts a note
+  at 800 characters, and the longest one already had 749.
+- **Consequences:** every advice about the firmware is one sentence longer in the dashboard. The TPM's and one board's warning were shortened to stay below 800 characters.
+- **Evidence:** E-881, `tests/test_passphrase_advice.py`.
