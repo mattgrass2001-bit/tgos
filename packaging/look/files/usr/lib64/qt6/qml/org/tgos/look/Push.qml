@@ -12,6 +12,7 @@ T.AbstractButton {
     property bool framed: false          // it stands alone, so it needs a ground to be known as a button
     property bool filled: false          // the one button that matters
     property bool wordless: iconName !== "" && !textFirst
+    property real radius: 8
     property int iconSize: textFirst ? 16 : 22
 
     implicitWidth: wordless ? implicitHeight : content.implicitWidth + 20
@@ -24,8 +25,8 @@ T.AbstractButton {
     Keys.onEnterPressed: click()
 
     background: Item {
-        Rectangle { anchors.fill: parent; radius: 9; visible: push.filled || push.framed; color: push.filled ? Kirigami.Theme.highlightColor : Qt.alpha(Kirigami.Theme.textColor, 0.09) }
-        Press { anchors.fill: parent; radius: 9; hovered: push.hovered; pressed: push.down; chosen: push.visualFocus || push.open }
+        Rectangle { anchors.fill: parent; radius: push.radius; visible: push.filled || push.framed; color: push.filled ? Kirigami.Theme.highlightColor : Qt.alpha(Kirigami.Theme.textColor, 0.09) }
+        Press { anchors.fill: parent; radius: push.radius; hovered: push.hovered; pressed: push.down; chosen: push.visualFocus || push.open }
     }
     contentItem: Item {
         implicitWidth: content.implicitWidth

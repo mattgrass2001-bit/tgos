@@ -15,16 +15,15 @@ Front {
     readonly property var person: people.count > state.userListIndex ? people.objectAt(state.userListIndex) : null
     property bool gone: false
 
-    ownPicture: Qt.application.arguments.includes("own-picture")      // usr/libexec/tgos/sign-in looks
+    // these two are found out by usr/libexec/tgos/sign-in
+    ownPicture: Qt.application.arguments.includes("own-picture")
+    layout: { const name = Qt.application.arguments.find(one => one.startsWith("layout=")); return name ? i18nd("xkeyboard-config", name.slice(7)) : "" }
     asksName: typed
     name: typed ? "" : person?.shownName ?? ""
     picture: typed ? "" : pictureOf(person)
     asksSecret: typed || (person?.needsPassword ?? true)
     question: i18nd("plasma_login", "Password")
     buttonText: i18nd("plasma_login", "Log In")
-    opacity: gone ? 0 : 1
-    Behavior on opacity { NumberAnimation { duration: Kirigami.Units.veryLongDuration; easing.type: Easing.OutCubic } }
-
     Instantiator {
         id: people
         model: Login.UserModel
@@ -74,16 +73,16 @@ Front {
     }
     // KDE's page below has the picture made dim and blurred as soon as somebody is there. This page shows the picture as it is
     Connections { target: page.state; function onActiveWindowChanged() { if (page.works) { Qt.callLater(() => Login.BlurScreenBridge.activeWindow = null) } } }
-    // the keyboard belongs to this page, whatever the page below does
-    Connections {
-        target: page.Window.window
-        function onActiveFocusItemChanged() {
-            let one = page.Window.activeFocusItem;
-            while (one && one !== page) { one = one.parent }
-            if (!one && page.works) { Qt.callLater(page.typing) }
-        }
+    // the keyboard belongs to this page, whatever the page below does. Looked at a moment later: between two parts of this page nobody has it
+    Connections { target: page.Window.window; function onActiveFocusItemChanged() { Qt.callLater(page.keep) } }
+    function keep(): void {
+        let one = page.Window.activeFocusItem;
+        while (one && one !== page) { one = one.parent }
+        if (!one && page.works) { page.typing() }
     }
 
+    corner.sessions: desktops.count > 1 ? Array.from({ length: desktops.count }, (_, at) => ({ text: desktops.objectAt(at)?.display ?? "", on: at === state.sessionIndex, go: () => state.sessionIndex = at })) : []
+    Instantiator { id: desktops; model: Login.SessionModel; delegate: QtObject { required property string display } }
     corner.choices: [
         { text: i18ndc("plasma_login", "Suspend to RAM", "Sleep"), icon: "system-suspend-symbolic", here: Login.SessionManagement.canSuspend, go: () => { state.clearPasswords(); Login.SessionManagement.suspend() } },
         { text: i18ndc("plasma_login", "Suspend to disk", "Hibernate"), icon: "system-hibernate-symbolic", here: Login.SessionManagement.canHibernate, go: () => { state.clearPasswords(); Login.SessionManagement.hibernate() } },
@@ -114,6 +113,11 @@ Front {
             onClicked: page.state.loginState = 1
         }
     }
+
+    // the start picture before this page and the loading picture after it look the same
+    Ground { id: ground; parent: page; width: page.width; height: page.height; z: 3; shown: true }
+    FrameAnimation { running: !page.seen; onTriggered: if (currentFrame > 2) { page.seen = true; ground.shown = Qt.binding(() => page.gone) } }
+    property bool seen: false
 
     Component.onCompleted: { built = true; Qt.callLater(typing) }
 }

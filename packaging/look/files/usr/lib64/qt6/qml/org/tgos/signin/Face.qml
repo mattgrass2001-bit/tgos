@@ -1,10 +1,11 @@
-// A person: their picture in a circle, or the sign for a person
+// A person: their picture in a circle, or a sign
 import QtQuick
 import org.kde.kirigami as Kirigami
 
 Item {
     id: face
     property url picture
+    property string sign: "user-identity-symbolic"
     implicitWidth: 80
     implicitHeight: 80
 
@@ -18,7 +19,7 @@ Item {
             visible: image.status !== Image.Ready
             width: parent.width >= 64 ? 32 : 16
             height: width
-            source: "user-identity-symbolic"
+            source: face.sign
         }
     }
     Kirigami.ShadowedImage {

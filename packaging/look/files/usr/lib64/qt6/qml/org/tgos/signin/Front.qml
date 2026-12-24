@@ -20,7 +20,7 @@ FocusScope {
     property string message
     property bool bad: false             // the message is about something that went wrong
     property string hint                 // another way to come in, for example a finger
-    property string hintIcon
+    property string layout               // the name of the keyboard's language, if there is only one
     readonly property var words: Words.of(Qt.locale().name)
 
     property alias secret: secret.text
@@ -40,7 +40,7 @@ FocusScope {
     Kirigami.Theme.colorSet: Kirigami.Theme.Complementary
 
     // where the keyboard belongs
-    function typing(): void { (asksName && who.text === "" ? who : asksSecret ? secret : button).forceActiveFocus(Qt.TabFocusReason) }
+    function typing(): void { (asksName && who.text === "" ? who : asksSecret ? secret : button.visible ? button : nothing).forceActiveFocus(Qt.TabFocusReason) }
     function clear(): void { secret.shown = false; secret.clear() }
     function send(): void {
         if (asksName && who.text === "") {
@@ -52,12 +52,10 @@ FocusScope {
     }
 
     KeyboardIndicator.KeyState { id: caps; key: Qt.Key_CapsLock }
+    KeyboardIndicator.KeyState { id: pad; key: Qt.Key_NumLock; onLockedChanged: letters.numbersOff = false }
+    Item { id: nothing }                 // has the keyboard where there is nothing to type, so that a key still wakes the page
 
-    // TGOS's own picture is dark, and only needs a little where the words stand. On any other one white letters have to be readable too, so all of it gets darker
-    Rectangle { anchors.fill: parent; visible: !front.ownPicture; color: Qt.alpha(Qt.darker(Kirigami.Theme.backgroundColor, 5), 0.58) }
-    Shade { visible: front.ownPicture; around: clock; wide: Math.max(230, clock.width / 2 + 40); high: 100 }
-    Shade { visible: front.ownPicture; around: middle; wide: 260; high: middle.height / 2 + 30 }
-    Shade { visible: front.ownPicture; around: corner; wide: corner.width / 2 + 24; high: 40; strength: 0.7 }
+    Veil { anchors.fill: parent; ownPicture: front.ownPicture; below: front.awake }
 
     Clock {
         id: clock
@@ -100,6 +98,7 @@ FocusScope {
             sends: false
             placeholderText: i18nd("plasma_login", "Username")
             onAccepted: front.typing()
+            onMoved: letters.numbersOff = !pad.locked
         }
         Field {
             id: secret
@@ -108,18 +107,13 @@ FocusScope {
             focus: true
             readOnly: front.busy
             busy: front.busy
-            capsLock: caps.locked
             placeholderText: front.question
             sendText: front.buttonText
             eyeText: shown ? i18ndc("libplasma6", "@action:button in text field, tooltip/accessible only, displays placeholders for characters", "Hide Password")
                            : i18ndc("libplasma6", "@action:button in text field, tooltip/accessible only, reveals password chracters", "Show Password")
             onAccepted: front.send()
-            Keys.onPressed: event => {
-                if (text === "" && (event.key === Qt.Key_Left || event.key === Qt.Key_Right)) {
-                    front.stepped((event.key === Qt.Key_Right) !== (Application.layoutDirection === Qt.RightToLeft) ? 1 : -1);
-                    event.accepted = true;
-                }
-            }
+            onMoved: letters.numbersOff = !pad.locked
+            onStepped: by => front.stepped(by)
         }
         Push {
             id: button
@@ -131,19 +125,30 @@ FocusScope {
             onClicked: front.sent()
         }
 
-        // the place of the message stays there, so that nothing moves when one comes
-        Item {
+        // both keep their place, so that nothing moves when one of them comes
+        Column {
             width: parent.width
-            height: Math.max(said.implicitHeight, 20)
+            topPadding: -8
+            Letters {
+                id: letters
+                anchors.horizontalCenter: parent.horizontalCenter
+                height: 36
+                visible: front.asksSecret || front.asksName
+                capsLock: caps.locked
+                numbersOffText: front.words.numbers
+                layout: front.layout
+                about: i18ndc("plasmashellprivateplugin", "Button to change keyboard layout", "Switch layout")
+                onChanged: front.typing()
+            }
             Text {
-                id: said
                 width: parent.width
-                readonly property string now: [front.message, caps.locked && front.asksSecret ? i18nd("plasma_login", "Caps Lock is on") : "", front.message ? "" : front.hint].filter(t => t).join("\n")
-                text: now
+                height: Math.max(implicitHeight, 36)
+                text: front.message || front.hint
                 textFormat: Text.PlainText
                 color: front.bad && front.message ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
                 font: Kirigami.Theme.defaultFont
                 horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
                 wrapMode: Text.Wrap
                 renderType: Text.NativeRendering
                 Accessible.role: Accessible.AlertMessage
@@ -165,7 +170,6 @@ FocusScope {
         opacity: middle.opacity
         powerText: front.words.power
         keyboardText: i18ndc("plasmashellprivateplugin", "@action:button", "Show On-Screen Keyboard")
-        layoutText: i18ndc("plasmashellprivateplugin", "Button to change keyboard layout", "Switch layout")
         onTyping: front.typing()
     }
 

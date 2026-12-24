@@ -41,13 +41,13 @@ Item {
         awake = false;
         waiting = sent = asked = false;
         authenticator.stopAuthenticating();
-        front.corner.open = false;
+        front.corner.close();
         front.secretShown = false;
         if (Keyboards.KWinVirtualKeyboard.visible) {
             Keyboards.KWinVirtualKeyboard.active = false;
         }
     }
-    function forget(): void { Typed.secret = ""; front.clear() }
+    function forget(): void { Shared.secret = ""; front.clear() }
     function say(text: string, bad: bool): void {
         if (text) {
             front.message = text;
@@ -158,11 +158,11 @@ Item {
         question: i18nd("plasma_login", "Password")
         buttonText: asksSecret || root.open ? i18ndc(root.domain, "@action:button no-password unlock", "Unlock") : ""
         hint: access.slowKeysEnabled ? i18ndc(root.domain, "@info:status", "Slow Keys are enabled")
-            : authenticator.authenticatorTypes & ScreenLocker.Authenticator.Fingerprint ? i18ndc(root.domain, "@info:usagetip", "(or scan your fingerprint on the reader)").replace(/^[(（]|[)）]$/g, "") : ""
+            : authenticator.authenticatorTypes & ScreenLocker.Authenticator.Fingerprint ? words.finger : ""
 
         onWoken: root.wake()
         onSent: if (root.open) { Qt.quit() } else { root.answer() }
-        onSecretChanged: { Typed.secret = secret; if (secret !== "") { root.wake(); if (bad) { message = ""; bad = false } } }
+        onSecretChanged: { Shared.secret = secret; if (secret !== "") { root.wake(); if (bad) { message = ""; bad = false } } }
         Keys.onEscapePressed: { root.forget(); root.sleep() }        // kscreenlocker turns the screen off
         Keys.onPressed: event => { root.wake(); event.accepted = false }
 
@@ -171,8 +171,58 @@ Item {
             { text: i18ndc(root.domain, "@action:button", "&Hibernate").replace("&", ""), icon: "system-hibernate-symbolic", here: session.canHibernate, go: () => session.hibernate() },
             { text: i18ndc(root.domain, "@action:button", "Switch &User").replace("&", ""), icon: "system-switch-user-symbolic", here: session.canSwitchUser, go: () => session.switchUser() },
         ].filter(one => one.here)
+
+        // the ways to open that were turned on, for example a finger or a card. With the password alone there is nothing to choose
+        Row {
+            anchors.horizontalCenter: parent.horizontalCenter
+            visible: ways.count > 1
+            spacing: 6
+            Repeater {
+                id: ways
+                model: ScreenLocker.AuthenticatorModel
+                Push {
+                    id: one
+                    required property int type
+                    required property bool passwordField
+                    required property bool expectingPrompt
+                    required property string tooltip
+                    required property bool showPrompt
+                    required property bool functional
+                    readonly property bool taken: authenticator.authenticator === type
+                    text: tooltip
+                    framed: taken
+                    enabled: functional
+                    onClicked: { root.forget(); front.message = ""; authenticator.authenticator = type; front.typing() }
+                    onTakenChanged: take()
+                    onFunctionalChanged: if (!functional) { root.say(i18ndc(root.domain, "@info:status", "This authentication method is not functioning correctly. Please try another method, and check your system configuration."), true) }
+                    Component.onCompleted: take()
+                    function take(): void {
+                        if (taken) {
+                            root.way = { passwordField, expectingPrompt, showPrompt };
+                            root.asked = root.waiting = root.sent = root.open = false;
+                            Qt.callLater(front.typing);
+                        }
+                    }
+                }
+            }
+        }
     }
-    Connections { target: Typed; function onSecretChanged() { if (front.secret !== Typed.secret) { front.secret = Typed.secret } } }
+
+    // nobody needs these two to come in: what is playing, and the short message for the volume and the brightness, which kscreenlocker finds by its name
+    Loader {
+        anchors { left: parent.left; bottom: parent.bottom; margins: front.edge }
+        width: Math.min(320, front.corner.x - 2 * front.edge)
+        active: config.showMediaControls
+        opacity: front.corner.opacity
+        enabled: root.awake
+        source: "file:///usr/lib64/qt6/qml/org/tgos/signin/Playing.qml"
+    }
+    Loader {
+        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: front.edge }
+        active: root.viewVisible
+        source: "file:///usr/lib64/qt6/qml/org/tgos/signin/Told.qml"
+    }
+    Connections { target: Shared; function onSecretChanged() { if (front.secret !== Shared.secret) { front.secret = Shared.secret } } }
 
     Component.onCompleted: { appear.start(); front.typing() }
     NumberAnimation { id: appear; target: root; property: "opacity"; from: 0; to: 1; duration: Kirigami.Units.veryLongDuration; easing.type: Easing.OutCubic }

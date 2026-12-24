@@ -7,4 +7,13 @@ program=${TGOS_GREETER:-/usr/libexec/plasma-login-greeter}
 # the page shows TGOS's own picture as it is, and darkens any other one, so that the words can be read
 picture=$(cat /usr/lib/plasmalogin/defaults.conf /usr/lib/plasmalogin/plasmalogin.conf.d/*.conf /etc/plasmalogin.conf.d/*.conf /etc/plasmalogin.conf 2>/dev/null | sed -n 's/^Image *= *//p' | tail -n 1)
 case $picture in */wallpapers/TGOS/*) set -- "$@" own-picture ;; esac
+# and it says which letters the keyboard gives. Plasma's start of this screen has asked the system for that (XKB_DEFAULT_...)
+layout=${XKB_DEFAULT_LAYOUT%%,*} variant=${XKB_DEFAULT_VARIANT%%,*}
+if [ -n "$layout" ] && [ "$layout" = "${XKB_DEFAULT_LAYOUT:-}" ]; then
+  name=$(awk -v layout="$layout" -v variant="$variant" '
+    /^!/ { part = $2; next }
+    part == (variant == "" ? "layout" : "variant") && $1 == (variant == "" ? layout : variant) && (variant == "" || $2 == layout ":") { $1 = ""; if (variant != "") $2 = ""; sub(/^ +/, ""); print; exit }
+  ' /usr/share/X11/xkb/rules/evdev.lst 2>/dev/null)
+  [ -z "$name" ] || set -- "$@" "layout=$name"
+fi
 QML_IMPORT_PATH=/usr/share/tgos/sign-in${QML_IMPORT_PATH:+:$QML_IMPORT_PATH} exec "$program" "$@"
