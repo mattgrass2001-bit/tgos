@@ -306,6 +306,19 @@ def test_the_verifier_does_not_start_with_a_list_that_loses_a_refusal(tmp_path, 
     assert stopped.value.args[0] != 0 and len(served) == 1
 
 
+def test_the_verifier_names_the_list_of_another_installed_version_that_it_cannot_read(tmp_path, monkeypatch, capsys):
+    from tgos import cli
+    from tgos.verifier import service
+    x = tmp_path / "x.json"
+    monkeypatch.setattr(service, "serve", lambda *a: None)
+    monkeypatch.setattr(measured, "local_grub_allowlist_sources", lambda: [x])
+    for text, said in ((_doc_of(lambda d: None), False), ("{", True)):
+        x.write_text(text)
+        measured._GRUB_CACHE.clear()
+        assert cli.main(["verifier", "--state", str(tmp_path / "state")]) == 0
+        assert (f"[verifier]   cannot be read: {x}: " in capsys.readouterr().out) == said
+
+
 # --- the tool --------------------------------------------------------------------------------------------------------
 def run(monkeypatch, *args) -> None:
     import sys
