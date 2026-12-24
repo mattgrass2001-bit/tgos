@@ -4040,7 +4040,8 @@ class SameName:
         self.radios = self.starts = self.saves = self.home_joins = self.program = self.up = self.knocks = self.way = self.script = self.told = self.loads = self.wakes = self.reads = self.comes_back = True
         self.speaks = True
         self.no_way_back = self.takes_the_other = self.unheard = self.hangs = self.leaks = self.everywhere = self.stays = self.stays_listed = self.blind = self.both = self.trusts = self.says_so = self.is_there = self.few = self.no_sleep = self.forgets = False
-        self.changes = self.changes_asleep = self.with_the_open_one = self.sticks = False
+        self.changes = self.changes_asleep = self.with_the_open_one = self.sticks = self.writes = self.has_a_zone = self.no_files = False
+        self.opens_again, self.exit_again, self.joined = [], 0, 0
         self.opens_ready, self.opens_reload, self.exit_reload, self.refused, self.shut_after, self.usual = [-300, -40], [[], [], []], 0, "", "nothing", "FedoraWorkstation"
         self.__dict__.update(change)
 
@@ -4049,6 +4050,9 @@ class SameName:
         self.on, self.by, self.lost = which, self.point, 0
         public = self.everywhere or self.script and which == self.OPEN and not (self.forgets and self.slept) or self.sticks and self.slept
         self.zone = "public" if public else self.usual
+
+    def files(self):
+        return "\n".join(f"{which}.nmconnection:{x}" for which in self.saved for x in ("[connection]", f"uuid={which}", *["zone=public"] * (which == self.OPEN and (self.has_a_zone or self.writes and self.joined > 0))))
 
     def looks(self):
         """What happens in the seconds of one look, and what is said then."""
@@ -4079,7 +4083,8 @@ class SameName:
             assert self.OPEN in command
             if self.up:
                 self.joins(self.HOME if self.takes_the_other else self.OPEN)
-            code, said, let_in = 0 if self.up else 4, "Connection successfully activated", self.opens_ready
+            self.joined += 1
+            code, said, let_in = (0 if self.up else 4, "Connection successfully activated", self.opens_ready) if self.joined == 1 else (self.exit_again, "Connection successfully activated", self.opens_again)
         answers = [at for at in range(-800, 4000, 200) if self.way and (at <= 0 or self.shut_after not in command)]
         return json.dumps({"exit": code, "said": said, "took": 900, "knocks": [3 if self.few else 85, 380], "22": answers, "5000": let_in})
 
@@ -4117,7 +4122,7 @@ class SameName:
             return (0 if self.no_sleep else 1), ""
         way = self.way and not (self.slept and self.no_way_back)
         for words, answer in (("get-zone-of-interface", self.zone or "no zone"), ("netns exec lab python3", f"22 {'open' if way else 'closed'}\n5000 {'open' if (self.zone != 'public' or self.leaks) and way and self.program else 'closed'}"),
-                              ("nmcli -s con show", self.settings if self.reads else ""), ("ausearch --input-logs -m avc", self.refused)):
+                              ("nmcli -s con show", self.settings if self.reads else ""), ("grep -H . *", "grep: *: No such file or directory" if self.no_files else self.files()), ("ausearch --input-logs -m avc", self.refused)):
             if words in command:
                 return 0, answer
         return None
@@ -4132,6 +4137,8 @@ class SameName:
     ({"shut_after": "con up"}, "and at port 22 0"), ({"takes_the_other": True}, "the PC is in the open one: NetworkManager says \"100 (connected)\", with the network at home"), ({"leaks": True}, 'there the firewall\'s zone is "public", and another computer there finds: 22 open, 5000 open'), ({"script": False}, 'there the firewall\'s zone is "FedoraWorkstation"'),
     ({"exit_reload": 1}, "the firewall loads its settings again"), ({"loads": False}, "the firewall loads its settings again"), ({"few": True}, "the firewall loads its settings again"), ({"shut_after": "--reload"}, "the firewall loads its settings again"),
     ({"opens_reload": [[], [], [-60, -10, 40]]}, "port 5000 is not open for a moment, but it was: no knock, no knock, 3 knocks were let in, from -60 to 40 ms"), ({"told": False}, 'after that the firewall\'s zone is "FedoraWorkstation"'),
+    ({"exit_again": 4}, "the PC joins the open one again: exit 4"), ({"opens_again": [-300, -40]}, "not open before NetworkManager calls it ready either, but 2 knocks were let in, from -300 to -40 ms"), ({"opens_again": [60]}, "but 1 knocks were let in, from 60 to 60 ms"),
+    ({"writes": True}, "the files of both networks, 4 lines without a zone, but for ['22222222-2222-2222-2222-222222222222.nmconnection:zone=public']"), ({"has_a_zone": True}, "the files of both networks, 5 lines"), ({"no_files": True}, "the files of both networks, 1 lines"),
     ({"no_sleep": True}, "the PC slept there"), ({"wakes": False}, "awake again, the PC joins the open one"), ({"forgets": True}, 'after the sleep the firewall\'s zone is "FedoraWorkstation"'),
     ({"no_way_back": True}, "after the sleep the firewall's zone is \"public\", and another computer there finds: 22 closed, 5000 closed"),
     ({"changes": True}, "what is saved of the network at home"), ({"changes_asleep": True}, "what is saved of the network at home"), ({"reads": False}, "what is saved of the network at home is as it was before, 0 lines"),

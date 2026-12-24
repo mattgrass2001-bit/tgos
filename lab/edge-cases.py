@@ -4753,8 +4753,8 @@ print(json.dumps({'exit': asked.returncode, 'said': asked.stdout.read()[-300:], 
 @case("13.8 KI-310 D-262", 15)
 def an_open_network_with_the_name_of_the_one_at_home(v: Edge):
     """At home the PC joins its Wi-Fi network, which has a password, by itself. Then that one is gone, and an open one with the same name is there: for a minute the PC sees it and does not join it. The person
-    joins it, as another saved network of that name; the firewall loads its settings again, and the PC sleeps and wakes up there: other computers reach no program of the PC, and what is saved of the network at
-    home stays as it was. Back at home the PC joins that one by itself, and other computers reach the program again. The radios and the other computer are those of the case above; the cable stays plugged in."""
+    joins it, as another saved network of that name; the firewall loads its settings again, the PC joins it once more, and it sleeps and wakes up there: other computers reach no program of the PC, not for a moment
+    either, and what is saved of both networks stays as it was. Back at home the PC joins that one by itself, and other computers reach the program again. The radios and the other computer are those of the case above; the cable stays plugged in."""
     encoded = lambda text: f"echo {base64.b64encode(text.encode()).decode()} | base64 -d"
     code, said = v.ssh(f"{encoded(RADIOS)} | sudo bash 2>&1")
     if not v.r.check(code == 0 and "radios: " in said, f"two simulated radios: {said[-600:]}"):
@@ -4836,6 +4836,8 @@ def an_open_network_with_the_name_of_the_one_at_home(v: Edge):
     v.r.check(not more, "and does not join it: at each look NetworkManager says \"30 (disconnected)\", and the access point's list has nobody" + (f", but for {more}" if more else ""))
 
     cafe = saves("no password", "the open one")
+    files = "sudo sh -c 'cd /etc/NetworkManager/system-connections && grep -H . *'"
+    on_disk = v.answer(files).splitlines()
     found = knocks(f"bash -c 'for i in 1 2 3; do nmcli --wait 40 con up uuid {cafe} && exit 0; sleep 3; done; exit 1'")
     v.r.check(found["exit"] == 0, f"the person joins it: exit {found['exit']}, {found['said']}")
     early, late = [at for at in found["5000"] if at <= 0], [at for at in found["5000"] if at > 0]
@@ -4849,6 +4851,9 @@ def an_open_network_with_the_name_of_the_one_at_home(v: Edge):
     late = [r["5000"] for r in rounds]
     v.r.check(not any(late), "and port 5000 is not open for a moment" + (f", but it was: {', '.join(f'{len(x)} knocks were let in, from {x[0]} to {x[-1]} ms after the end of `firewall-cmd --reload`' if x else 'no knock' for x in late)}" if any(late) else ""))
     reached(public, "after that")
+    found = knocks(f"nmcli --wait 40 con up uuid {cafe}")
+    v.r.check(found["exit"] == 0 and found["knocks"][0] >= 5 and max(found["22"], default=0) > 0, f"the PC joins the open one again: exit {found['exit']}, {found['said'].strip()}; port 22 answers after it")
+    v.r.check(not found["5000"], "and this time port 5000 is not open before NetworkManager calls it ready either" + (f", but {len(found['5000'])} knocks were let in, from {found['5000'][0]} to {found['5000'][-1]} ms after that moment" if found["5000"] else ""))
 
     v.r.check(v.sleep(20), "the PC slept there")
     comes("no password", "02:00:00:00:77:02")                                    # its card is one of this kernel's, and slept too
@@ -4857,6 +4862,9 @@ def an_open_network_with_the_name_of_the_one_at_home(v: Edge):
     now = v.answer(kept).splitlines()
     v.r.check(any(x.split() == ["802-11-wireless-security.psk:", "lab-password"] for x in before) and now == before,
               f"what is saved of the network at home is as it was before, {len(before)} lines" + (f", but for {sorted(set(before) ^ set(now))}" if now != before else ""))
+    now = v.answer(files).splitlines()
+    v.r.check(all(any(x.endswith(f":uuid={which}") for x in on_disk) for which in (home, cafe)) and not any(":zone=" in x for x in on_disk) and now == on_disk,
+              f"and so are the files of both networks, {len(on_disk)} lines without a zone" + (f", but for {sorted(set(on_disk) ^ set(now))}" if now != on_disk else ""))
 
     comes("a password", "02:00:00:00:77:01")
     joined(home, "the open one is gone and the one at home is back: the PC joins it by itself, with what was saved for it")
