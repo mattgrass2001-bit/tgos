@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import re
@@ -637,7 +638,9 @@ def main(argv: list[str] | None = None) -> int:
         code, says = EXIT_ERROR, f"tgos: that didn't work. The reason: {_for_terminal(why)}"
     _nothing_more_to_write()
     if says is not None:
-        print(says, file=sys.stderr)
+        with contextlib.suppress(OSError, ValueError):  # the disk is full for this line too
+            print(says, file=sys.stderr, flush=True)
+        _nothing_more_to_write()
     return code
 
 

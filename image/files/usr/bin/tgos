@@ -4,6 +4,10 @@
 import sys
 
 sys.path.insert(0, "/usr/lib/tgos/src")
-from tgos.cli import main  # noqa: E402
+try:
+    from tgos.cli import main
+except Exception as exc:  # noqa: BLE001 - a damaged file. A traceback would end with 1, and that means "not met"
+    print(f"tgos: that didn't work. The reason: {type(exc).__name__}: {exc}", file=sys.stderr)
+    sys.exit(2)
 
 sys.exit(main())

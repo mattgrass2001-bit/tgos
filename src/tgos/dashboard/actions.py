@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from ..evidence import strict_json_loads
-from ..mode import LOST, REFUSED, STAYS
+from ..mode import LOST, OTHER, REFUSED, STAYS
 
 STATUS_UNIT = "tgos-status.service"
 ATTEST_UNIT = "tgos-attest.service"
@@ -213,4 +213,4 @@ def interpret_mode(target: str, res: CommandResult) -> Outcome:
         return Outcome(False, "This TGOS build has no `tgos mode` command yet, so the boot mode cannot be switched "
                               f"from here. Restart and choose the '{label}' entry in the boot menu instead.")
     return Outcome(False, f"Switching to {label} failed (exit {res.returncode}): {_tail(err).rstrip('.') or 'no error output'}. "
-                          "Nothing was restarted.", why="lost" if LOST in err else "" if REFUSED not in err else "armed" if STAYS in err else "blocked")
+                          "Nothing was restarted.", why="lost" if LOST in err else "other" if OTHER in err else "" if REFUSED not in err else "armed" if STAYS in err else "blocked")

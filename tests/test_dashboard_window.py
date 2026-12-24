@@ -750,6 +750,21 @@ def test_a_new_report_comes_onto_the_open_page(app, screen, home, monkeypatch):
     assert drawn == ["problems"]                                    # it is read when the page comes into view
 
 
+def test_a_new_report_leaves_the_one_that_is_read_open(screen, home, app, monkeypatch):
+    """Somebody follows the steps of the report on top and tries the game again: the next report pushes it down, but doesn't close it."""
+    save(home, 1, "Game 1 closed")
+    save(home, 2, "Game 2 closed")
+    s = screen("--page", "problems")
+    in_view(app, s, monkeypatch)
+    top = set(s.win.opened)
+    assert len(top) == 1
+    seen, keep = [], s.win.keep_open
+    monkeypatch.setattr(s.win, "keep_open", lambda row, key: seen.append(key) or keep(row, key))
+    save(home, 3, "Game 3 closed")
+    s.watches[0][1]()
+    assert top < s.win.opened and top <= set(seen)                  # it is a row now, and an open one
+
+
 def test_the_page_is_not_redrawn_inside_the_stacks_own_signal(screen, home, app, monkeypatch):
     """Seen with real GTK 4.14: the bar went on marking the page before (E-530)."""
     later, drawn = [], []

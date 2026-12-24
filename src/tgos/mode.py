@@ -35,6 +35,8 @@ ENVBLK_SIZE = 1024
 REFUSED = "The PC can't restart right now"            # logind keeps the PC on, for example while fwupd writes firmware
 STAYS = "stays selected for the next start"           # ... and General mode could not be taken back, or was chosen before already
 LOST = "TGOS's normal start has lost its protection settings"
+OTHER = "which isn't TGOS"                            # another system starts next
+STAGED = Path("/run/ostree/staged-deployment")        # ostree's note of what is loaded for the next start: an update, or changed kernel parameters
 PKEXEC_HELPER = "/usr/libexec/tgos/tgos-mode"
 POLKIT_ACTION = "org.tgos.mode.switch"
 
@@ -163,8 +165,21 @@ def not_protected(default: dict) -> str:
     if default.get("tgos_mode") == "protected":
         return ""
     if default.get("tgos_deployment") is False:         # as after `bootc switch` to another system: TGOS's parameters don't belong there
-        return f"The next start is {default['title']}, which isn't TGOS. To go back to TGOS, run: sudo bootc rollback, then restart."
+        return f"The next start is {default['title']}, {OTHER}. To go back to TGOS, run: sudo bootc rollback, then restart."
     return f"{LOST}, so a restart wouldn't turn on Protected Gaming Mode. Run: ujust tgos-restore-parameters, then restart."
+
+
+def as_loaded(default: dict | None) -> dict | None:
+    """The boot menu's first entry as the next start finds it. What is loaded now (an update, or `ujust tgos-restore-parameters`) gets its entry only while the PC shuts down, so
+    /boot still shows the one before. ostree's note names the kernel parameters that the entry will get, each ended by a zero byte."""
+    try:
+        words = STAGED.read_bytes().split(b"\0")
+    except OSError:
+        return default
+    kargs = [w.decode("utf-8", "replace") for w in words if w.startswith((f"{be.MODE_KEY}=".encode(), b"root="))]
+    if default is None or not kargs:                    # it names none: then it takes over those of the start before it
+        return default
+    return default | {"title": "what's loaded now", "tgos_mode": mode_from_cmdline(" ".join(kargs)), "tgos_deployment": True}
 
 
 def status(boot: Path = be.BOOT, sysroot: Path = be.SYSROOT, cmdline_path: Path = Path("/proc/cmdline"),
@@ -182,7 +197,7 @@ def status(boot: Path = be.BOOT, sysroot: Path = be.SYSROOT, cmdline_path: Path 
         env, errors = {}, errors + [f"{env_path}: {exc}"]
     nxt = env.get("next_entry", "")
     general_ids = [g["id"] for g in entries["general_entries"]]
-    default = entries["default_entries"][0] if entries["default_entries"] else None
+    default = as_loaded(entries["default_entries"][0] if entries["default_entries"] else None)
     if root_only:
         next_boot = {"mode": "unknown", "entry": "?",
                      "note": "only shown to an administrator (sudo tgos mode status)"}
@@ -248,7 +263,7 @@ def select(target: str, boot: Path = be.BOOT, sysroot: Path = be.SYSROOT, remoun
         st = be.status(boot, sysroot)
         if not st["default_entries"]:
             raise ModeError(f"the boot menu's settings weren't found: {'; '.join(st['errors'])}")
-        default = st["default_entries"][0]
+        default = as_loaded(st["default_entries"][0])
         warning = not_protected(default)
         if not warning:
             notes.append(f"next boot: default entry = {default['title']} (Protected Gaming Mode)")
@@ -351,6 +366,10 @@ def cli_main(args) -> int:
             sys.stdout.flush()                          # before anything that systemctl writes
             try:
                 subprocess.run(["systemctl", "reboot"], check=True)
+            except KeyboardInterrupt:                   # changed their mind at the last moment: then no later restart goes to General mode by itself
+                if args.action == "general":
+                    print(undo_general(boot, before), file=sys.stderr)
+                raise
             except (OSError, subprocess.CalledProcessError):
                 after = undo_general(boot, before) if args.action == "general" else "The next start is Protected Gaming Mode."
                 print(f"{REFUSED}, probably because another program is in the middle of something, like a firmware update. Don't switch the PC off. "

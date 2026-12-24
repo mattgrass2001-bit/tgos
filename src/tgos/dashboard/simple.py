@@ -816,6 +816,7 @@ WHY_NOT = {                                                          # actions.O
     "password": "The system didn't allow it. It needs the password of an administrator on this PC. Try again, and type it carefully.",
     "blocked": f"{BLOCKED} Nothing was changed.",
     "lost": RESTORE,
+    "other": "The next start of this PC is another system, not TGOS. To go back to TGOS, run `sudo bootc rollback` in Konsole. Then restart.",
     "armed": f"{BLOCKED} General mode stays chosen for the next start. If you don't want that, run `sudo tgos mode protected` in Konsole.",
 }
 RESTARTS = "Restarting now..."

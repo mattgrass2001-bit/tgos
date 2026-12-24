@@ -79,6 +79,21 @@ def test_a_full_disk_is_one_line(words):
     with open("/dev/full", "w") as full:
         p = program(stopped("print('short')"), *words, stdout=full)
     assert (p.communicate(timeout=30)[1], p.returncode) == ("tgos: that didn't work. The reason: No space left on device\n", 2)
+    with open("/dev/full", "w") as full:
+        p = program(stopped("print('short')"), *words, stdout=full, stderr=full)          # `tgos status > log 2>&1`
+    assert p.wait(timeout=30) == 2
+
+
+def test_a_damaged_file_of_tgos_itself_is_no_verdict(tmp_path):
+    """An error while the program is loaded came before main() could catch it, and Python then ends with 1: "not met"."""
+    (tmp_path / "tgos").mkdir()
+    (tmp_path / "tgos/__init__.py").write_text("")
+    (tmp_path / "tgos/cli.py").write_text("from .policy import baseline\n")
+    text = (REPO / "image/files/usr/bin/tgos").read_text()
+    assert text.count('"/usr/lib/tgos/src"') == 1
+    (tmp_path / "program").write_text(text.replace("/usr/lib/tgos/src", str(tmp_path)))
+    p = subprocess.run([sys.executable, "-I", "-B", str(tmp_path / "program"), "status"], capture_output=True, text=True, timeout=30)
+    assert p.returncode == 2 and p.stdout == "" and p.stderr.startswith("tgos: that didn't work. The reason: ") and p.stderr.count("\n") == 1, p
 
 
 @pytest.mark.parametrize("raises, says", [("OSError(5, 'Input/output error', '/a/file')", "Input/output error: /a/file"), ("OSError('no number')", "OSError: no number"),
@@ -228,10 +243,13 @@ def switch(system, monkeypatch, capsys):  # noqa: F811
     boot, sysroot, _ = system
     (boot / "grub2/grubenv").write_bytes(mode.render_grubenv({}))
     monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(mode, "STAGED", boot.parent / "staged-deployment")
 
     def run(argv, **kw):
         assert argv == ["systemctl", "reboot"]
         run_.restarts.append(argv)
+        if run_.refuse == "Ctrl+C":
+            raise KeyboardInterrupt
         if run_.refuse:
             raise subprocess.CalledProcessError(1, argv)
 
@@ -266,6 +284,34 @@ def test_no_restart_into_a_start_that_would_not_protect(switch, words):
     assert "tgos-restore-parameters" in switch("status")[1]
 
 
+def test_what_is_loaded_for_the_next_start_counts_and_not_the_entry_that_it_replaces(switch):
+    """`ujust tgos-restore-parameters` only loads the repaired start: /boot gets its entry while the PC shuts down. The switch used to refuse, and sent the player back to that command.
+    The bytes are GLib's, for ostree's own type of that file (ostree-sysroot-deploy.c)."""
+    lose_the_parameters(switch.boot)
+    note = b"target\0\0t\0\0s\x07\0\0\0kargs\0\0\0root=UUID=1\0rw\0quiet\0%s\0\x0c\x0f\x15)\0as\x06\0\0\0\0\0\0\0locked\0\0\0\0b\x07\rI\\"
+    mode.STAGED.write_bytes(note % b"tgos.mode=protected")
+    rc, out, err = switch("protected", "--reboot")
+    assert (rc, err, len(switch.restarts)) == (0, "", 1) and "what's loaded now (Protected Gaming Mode)" in out
+    assert "Next boot:    protected (default)\n" in switch("status")[1]
+    for other in (note % b"splash", b"\0" * 40, b""):                             # it has lost them too, or it takes over those of the start before
+        mode.STAGED.write_bytes(other)
+        assert switch("protected", "--reboot")[0] == 1 and len(switch.restarts) == 1 and mode.LOST in switch("status")[1]
+
+
+def test_a_loaded_start_without_the_parameters_is_not_called_protected(switch):
+    mode.STAGED.write_bytes(b"kargs\0\0\0root=UUID=1\0rw\0quiet\0")
+    rc, _, err = switch("protected", "--reboot")
+    assert rc == 1 and err.startswith(mode.LOST) and switch.restarts == []
+
+
+def test_ctrl_c_at_the_restart_leaves_no_general_mode_for_later(switch):
+    be.regenerate(switch.boot, switch.sysroot, switch.boot.parent / "root")
+    switch.refuse = "Ctrl+C"
+    with pytest.raises(KeyboardInterrupt):
+        switch("general", "--reboot")
+    assert len(switch.restarts) == 1 and "next_entry" not in switch.env()
+
+
 def test_a_pending_general_mode_goes_also_when_the_parameters_are_lost(switch):
     be.regenerate(switch.boot, switch.sysroot, switch.boot.parent / "root")
     assert switch("general")[0] == 0 and switch.env()["next_entry"].startswith(be.ENTRY_ID_PREFIX)
@@ -284,6 +330,9 @@ def test_another_system_that_starts_next_gets_no_parameters_of_tgos(switch, monk
     monkeypatch.setattr(be, "status", not_tgos)
     rc, _, err = switch("protected", "--reboot")
     assert rc == 1 and not switch.restarts and "Bazzite 45 (ostree:0), which isn't TGOS" in err and "bootc rollback" in err and "restore-parameters" not in err
+    shown = actions.interpret_mode("protected", actions.CommandResult(["tgos"], rc, "", err))
+    says = simple.did_not_work("protected", shown.why, shown.message)
+    assert shown.why == "other" and says.startswith("The next start of this PC is another system, not TGOS. To go back to TGOS, run `sudo bootc rollback`") and "Restart the PC normally" not in says
 
 
 @pytest.mark.parametrize("target, says", [("general", "Nothing was changed."), ("protected", "The next start is Protected Gaming Mode.")])
@@ -465,7 +514,9 @@ def test_a_switch_that_failed_names_the_usual_reasons(ujust):
 @pytest.mark.parametrize("recipe", ["install-epic-games-launcher", "install-eac-helper"])
 def test_a_download_that_failed(ujust, tmp_path, recipe):
     code, out = ujust(recipe, input="y\n", CURL="6")
-    assert code == 1 and out.endswith("The download didn't work, so nothing was installed. Check your internet connection and run this again.\n")
+    assert code == 1 and out.endswith("The download didn't work, so nothing was installed. The message above says why. Most often it's the internet connection. Check it and run this again.\n")
+    code, out = ujust(recipe, input="y\n", CURL="23")                              # curl's number for a file that couldn't be written
+    assert code == 1 and "There wasn't enough room to save the file" in out and "internet" not in out
     code, out = ujust(recipe, input="y\n", CURL="22")
     assert code == 1 and out.endswith("Epic's server didn't hand out the file, so nothing was installed. Try again later.\n") and "SUDO" not in out
     assert [p for p in (tmp_path / "home").rglob("*") if p.is_file()] == []

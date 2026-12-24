@@ -321,8 +321,11 @@ install-epic-games-launcher:
     tmp=$(mktemp "${DEST}.XXXXXX")
     trap 'rm -f "$tmp"' EXIT
     curl --fail --location --proto '=https' --proto-redir '=https' --tlsv1.2 --output "$tmp" "$URL" || {
-        if [[ $? == 22 ]]; then echo "Epic's server didn't hand out the file, so nothing was installed. Try again later."
-        else echo "The download didn't work, so nothing was installed. Check your internet connection and run this again."; fi
+        case $? in
+            22) echo "Epic's server didn't hand out the file, so nothing was installed. Try again later." ;;
+            23) echo "There wasn't enough room to save the file, so nothing was installed. Delete something big, a game for example, then run this again." ;;
+            *) echo "The download didn't work, so nothing was installed. The message above says why. Most often it's the internet connection. Check it and run this again." ;;
+        esac
         exit 1
     }
     # An AppImage is an ELF executable carrying the AppImage magic "AI" at offset 8.
@@ -360,8 +363,11 @@ install-eac-helper:
     dir=$(mktemp -d)
     trap 'rm -rf "$dir"' EXIT
     curl --fail --location --proto '=https' --proto-redir '=https' --tlsv1.2 --output "$dir/easyanticheat_eos_setup" "$URL" || {
-        if [[ $? == 22 ]]; then echo "Epic's server didn't hand out the file, so nothing was installed. Try again later."
-        else echo "The download didn't work, so nothing was installed. Check your internet connection and run this again."; fi
+        case $? in
+            22) echo "Epic's server didn't hand out the file, so nothing was installed. Try again later." ;;
+            23) echo "There wasn't enough room to save the file, so nothing was installed. Delete something big, a game for example, then run this again." ;;
+            *) echo "The download didn't work, so nothing was installed. The message above says why. Most often it's the internet connection. Check it and run this again." ;;
+        esac
         exit 1
     }
     chmod 0755 "$dir/easyanticheat_eos_setup"

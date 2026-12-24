@@ -1037,6 +1037,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             box.append(note_card("warn", x))
         there = problems.to_show(found)
         for p in there[:1]:
+            self.opened.add(p.id)                  # a newer one can push it down while somebody reads it: its row is then open
             box.append(card(label(p.title, "title-3"), label(problems.local_time(p.time), "dim-label"), *self.report_body(p, home), spacing=8, css="tgos-verdict"))
             todo += self.report_text([p.summary, *(x for s in p.sections if s.heading != DETAILS for x in s.lines)])
         if not self.advanced and (entries := simple.help_for(" ".join(todo))):
