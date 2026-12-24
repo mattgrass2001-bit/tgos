@@ -22,6 +22,9 @@
 - A second review tried to break the change before it was merged. It found 44 things to repair, among them a repeated run that could still move `stable` back after a later move had stopped halfway, and starts of the release run that nobody judged. The tests for these repairs fail on the code from before them.
 - [tests/test_together_releases.py](../../../tests/test_together_releases.py) runs the whole scripts of the release run with stand-ins for VMs and images: a version with a service that fails, and one whose NVIDIA edition does not update, do not get past step 2.
 
+- [rehearsal/desktop.txt](rehearsal/desktop.txt): the stages `update`, `fallback`, `runtime` and `leave` with this change's own desktop image in a VM on one of GitHub's machines (VIRTUAL, commit `5c4f080c`, LAB keys, no release run). The healthy version passes all of them, and each start says "running". Then the same VM got a service that fails at each start (`lab-fails.service`), and the stage `runtime` refused it: "RELEASE TEST: FAIL".
+- The same rehearsal ran the unit tests as step 1 of a release run does, and step 1 stopped: `libasan` and `libubsan` were missing in the lab's container, so 48 tests could not build their program. Both are in it now, and a failed step 1 names the tests. One more test failed there, and that log does not name it. The stages of the NVIDIA edition and the second run of step 1 are not read yet.
+
 ## What this does not show
 
 - No release was published, signed or moved for this. The first run of the changed publishing workflow on GitHub is the next change of `stable` **[UNTESTED]**.
