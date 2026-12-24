@@ -104,6 +104,8 @@ def assess(facts: dict) -> list[tuple[str, str, str]]:
     else:
         add(FIX, "Firmware mode", "This PC starts in legacy BIOS (CSM) mode. TGOS needs UEFI: switch CSM off in firmware setup. Windows may not start any more then, "
                                   "because it has to be converted first (mbr2gpt).")
+    if "disks" in facts:                            # before the checks that end early: a PC without a TPM needs this line too
+        out += assess_disks(facts["disks"])
     out.extend(assess_board(facts.get("board_info")))
     if facts.get("tpm_version") != 2:
         add(FIX, "TPM 2.0", "No TPM 2.0. Enable it in firmware setup: Intel PTT, AMD fTPM or Security Device.")
@@ -178,8 +180,6 @@ def assess(facts: dict) -> list[tuple[str, str, str]]:
         add(INFO, "Graphics", "; ".join(gpus) + ". NVIDIA needs the NVIDIA image of TGOS (GTX 16 / RTX 20 or newer), which no real graphics card has run yet.")
     elif gpus:
         add(INFO, "Graphics", "; ".join(gpus) + ". TGOS has the drivers for AMD and Intel graphics. On a real PC, a Radeon RX 9070 XT has drawn its desktop.")      # evidence/physical/first-start-2026-12-10.md
-    if "disks" in facts:
-        out += assess_disks(facts["disks"])
     return out
 
 

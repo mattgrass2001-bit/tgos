@@ -183,6 +183,13 @@ def test_windows_on_one_disk_is_told_without_promising_that_another_is_safe():
     assert "safe" not in line and [s for s in pc.closing(f) if "starts from" in s] == []
 
 
+@pytest.mark.parametrize("change", [{"tpm_version": None}, {"pcrs": {}}, {"log": b""}])
+def test_the_disk_line_is_there_when_the_check_ends_early(change):
+    f = facts(disks={"system": [OLD], "windows": [SSD]}, **change)     # seen on a Windows machine without a TPM
+    (line,) = [text for kind, what, text in pc.assess(f) if what == "Disks"]
+    assert "starts from Disk 1" in line
+
+
 @pytest.mark.parametrize("info", ["Windows does not name the partition it started from", {"system": [], "windows": []}, None])
 def test_an_unknown_start_disk_says_how_to_find_out(info):
     ((kind, what, line),) = pc.assess_disks(info)

@@ -30,14 +30,13 @@ jobs:
         shell: pwsh
         run: |
           python tools\check-windows-pc.py; "exit $LASTEXITCODE"
-          python -c "import sys,runpy; m=runpy.run_path('tools/check-windows-pc.py'); print(repr(m['collect_disks']()))"
           $true
       - name: The check as a standard user
         shell: pwsh
         continue-on-error: true
         run: |
-          $pass = 'Tgos-' + [guid]::NewGuid().ToString('N').Substring(0,16) + '!a1'
-          net user tgostest $pass /add | Out-Null
+          $pass = 'T1!' + [guid]::NewGuid().ToString('N').Substring(0,9)
+          net user tgostest $pass /add /y
           New-Item -ItemType Directory -Force C:\public-check | Out-Null
           Copy-Item -Recurse -Force src, tools, data C:\public-check\
           icacls C:\public-check /grant 'tgostest:(OI)(CI)M' | Out-Null
@@ -49,53 +48,30 @@ jobs:
           '@
           $cred = New-Object System.Management.Automation.PSCredential('tgostest', (ConvertTo-SecureString $pass -AsPlainText -Force))
           $python = (Get-Command python).Source
-          foreach ($args_ in @('probe.py', 'tools\check-windows-pc.py')) {
-            $p = Start-Process -FilePath $python -ArgumentList $args_ -Credential $cred -WorkingDirectory C:\public-check `
+          foreach ($script in @('probe.py', 'tools\check-windows-pc.py')) {
+            $p = Start-Process -FilePath $python -ArgumentList $script -Credential $cred -WorkingDirectory C:\public-check `
                  -RedirectStandardOutput C:\public-check\out.txt -RedirectStandardError C:\public-check\err.txt -Wait -PassThru
-            "== $args_ (exit $($p.ExitCode))"; Get-Content C:\public-check\out.txt, C:\public-check\err.txt
+            "== $script (exit $($p.ExitCode))"; Get-Content C:\public-check\out.txt, C:\public-check\err.txt
           }
-          net user tgostest /delete | Out-Null
-      - name: What bcdboot writes to a partition named with /s
+          net user tgostest /delete
+      - name: What bcdboot without /s does to the fallback file, and to the firmware's boot order
         shell: pwsh
         continue-on-error: true
         run: |
-          Set-Content C:\vhd.txt @'
-          create vdisk file=C:\scratch.vhdx maximum=600 type=expandable
-          attach vdisk
-          convert gpt
-          create partition efi size=300
-          format fs=fat32 quick label=SCRATCH
-          assign letter=Q
-          '@
-          diskpart /s C:\vhd.txt
-          "== firmware entries before"; bcdedit /enum firmware
-          "== bcdboot C:\Windows /s Q: /f UEFI"; bcdboot C:\Windows /s Q: /f UEFI; "exit $LASTEXITCODE"
-          "== files"; Get-ChildItem -Recurse -File Q:\EFI | ForEach-Object { '{0,10}  {1}' -f $_.Length, $_.FullName }
-          Get-FileHash C:\Windows\Boot\EFI\bootmgfw.efi, Q:\EFI\Microsoft\Boot\bootmgfw.efi, Q:\EFI\Boot\bootx64.efi -ErrorAction SilentlyContinue | Format-Table Hash, Path -AutoSize
-          "== firmware entries after"; bcdedit /enum firmware
-      - name: The removal lines on that partition
+          function fallback { mountvol S: /S; Get-FileHash S:\EFI\Boot\bootx64.efi, S:\EFI\Microsoft\Boot\bootmgfw.efi | Format-Table Hash, Path -AutoSize; mountvol S: /D }
+          "== before"; fallback
+          mountvol S: /S; Set-Content S:\EFI\Boot\bootx64.efi 'stands for TGOS'; mountvol S: /D
+          "== fallback replaced"; fallback
+          "== bcdboot C:\Windows"; bcdboot C:\Windows; "exit $LASTEXITCODE"
+          "== after"; fallback
+          "== boot order without Windows"; bcdedit /set '{fwbootmgr}' displayorder '{bootmgr}' /remove; bcdedit /enum '{fwbootmgr}'
+          "== bcdboot C:\Windows"; bcdboot C:\Windows; "exit $LASTEXITCODE"
+          bcdedit /enum '{fwbootmgr}'
+      - name: The same with /f UEFI
         shell: cmd
         continue-on-error: true
         run: |
-          mkdir Q:\EFI\fedora
-          echo x> Q:\EFI\fedora\shimx64.efi
-          echo not-windows> Q:\EFI\Boot\bootx64.efi
-          copy /y Q:\EFI\Microsoft\Boot\bootmgfw.efi Q:\EFI\Boot\bootx64.efi
-          rmdir /s /q Q:\EFI\fedora
-          dir /s /b Q:\EFI\Boot Q:\EFI\fedora
-      - name: mountvol, bcdedit and bcdboot on the machine's own partitions
-        shell: cmd
-        continue-on-error: true
-        run: |
-          mountvol S: /S
-          dir S:\EFI
-          dir S:\EFI\Boot
-          mountvol S: /D
-          bcdedit /enum {fwbootmgr}
-          bcdedit /set {fwbootmgr} displayorder {bootmgr} /addfirst
-          bcdedit /enum {fwbootmgr}
-          bcdboot C:\Windows /addlast
+          bcdedit /set {fwbootmgr} displayorder {bootmgr} /remove
+          bcdboot C:\Windows /f UEFI
           echo exit %errorlevel%
-          bcdedit /enum firmware
-          where manage-bde
-          manage-bde -unlock -?
+          bcdedit /enum {fwbootmgr}
