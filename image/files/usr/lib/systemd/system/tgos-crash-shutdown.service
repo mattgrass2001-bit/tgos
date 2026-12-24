@@ -6,6 +6,8 @@ Documentation=file:///usr/share/doc/tgos/image-README.md
 # Only After= the collector, neither Requires= nor BindsTo=: where that one failed or hung, a normal shutdown must still be noted.
 DefaultDependencies=no
 RequiresMountsFor=/var/lib/tgos
+# Where /var no longer takes the note, it goes to /boot, which stays mounted until then.
+WantsMountsFor=/boot
 After=tgos-crash-report.service
 Before=shutdown.target
 Conflicts=shutdown.target
@@ -21,12 +23,13 @@ ExecStop=/usr/libexec/tgos/tgos-crash-report stop
 # VM with a slow disk), so a limit that ends the program loses nothing. systemd uses this limit up to five times for a program that waits for a disk which no longer
 # answers. So it is the base's own DefaultTimeoutStopSec=, written down here: a longer one would hold up the shutdown of a PC with a failing drive for minutes.
 TimeoutStopSec=15
-# As tgos-crash-report.service, but it writes only the note.
+# As tgos-crash-report.service, but it writes only the notes.
 UMask=0077
 StateDirectory=tgos/crash
 CapabilityBoundingSet=
 NoNewPrivileges=yes
 ProtectSystem=strict
+ReadWritePaths=-/boot/tgos
 # strict leaves /run open beside ProtectKernelTunables= and ProtectControlGroups= (E-607).
 ReadOnlyPaths=/run
 ProtectKernelTunables=yes
