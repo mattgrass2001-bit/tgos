@@ -12,4 +12,3 @@
 older-third-line on-this-checkout updates the-older-version-from-the-third-line
 older-once-package on-this-checkout updates the-older-version-once-with-an-added-package
 older-once-repaired on-this-checkout updates the-older-version-once-and-the-daily-update
-older-once-neighbors on-this-checkout updates an-older-version-does-not-come-by-itself older-version-chosen-while-the-way-back-is-pending zombie-update two-installations-of-one-version

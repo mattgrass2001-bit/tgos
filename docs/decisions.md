@@ -8453,6 +8453,8 @@ does (2026-12-22)**
      works, and there that step costs the settings.
   8. GRUB counts before anything else runs. A start of the third line that ends before greenboot's check still takes one of the first line's four starts.
   9. An update that is loaded in the third line, and that ostree then cannot write into the boot menu, takes the place of the first line's count. If that line never starts, it gets four starts more, and it is told but not put on the list.
+  10. Open, and the same in 0.1.10: on a PC with an added package and three lines, GRUB or a person starts the second line, and that start is cut short or fails its check once. greenboot then goes back with `rpm-ostree rollback`, which makes the third line the first one, without a notice, and the
+      next daily update removes the version with the newer settings. The repair (`ostree admin set-default` for the running entry, in `settle`) was tried in the model and comes with a later change.
 - **Evidence:** E-855, [record](../evidence/older-version-once/README.md), `tests/test_ask_first.py`, `tests/test_settings_model.py` (every order of starts, picks, updates and packages), `lab/edge-cases.py the-older-version-once-and-the-daily-update` and `the-older-version-from-the-third-line`.
 
 ### D-335
