@@ -1114,9 +1114,11 @@ def test_each_screen_gets_its_own_picture_back(login):
 MENU = SHARE / "plasma/plasmoids/org.kde.plasma.kickoff"
 
 
-@pytest.fixture(scope="module")
-def recent():
-    """recent-games with the repository's readers instead of the installed ones."""
+@pytest.fixture
+def recent(tmp_path_factory, monkeypatch):
+    """recent-games with the repository's readers instead of the installed ones, on a PC that has registered no launcher at all: then every game counts."""
+    monkeypatch.delenv("XDG_DATA_HOME", raising=False)
+    monkeypatch.setenv("XDG_DATA_DIRS", str(tmp_path_factory.mktemp("no-programs")))
     path = LOOK / "files/usr/libexec/tgos/recent-games"
     module = types.ModuleType("recent_games")
     text = path.read_text()
@@ -1127,6 +1129,7 @@ def recent():
 
 NOW = time.time()
 JPEG = b"\xff\xd8\xff\xe0 a picture\xff\xd9"
+EPIC_BEGAN = "%s  INFO launcher::games: Spawning game process exe=x app_id=fn:i:%s proton=1"
 
 
 def steam_game(home, appid, name, played=NOW - 60, flags=4, picture=None, root=".local/share/Steam"):
@@ -1147,7 +1150,12 @@ def heroic_game(home, app, title, played, store="legendary", **more):
     times = json.loads((base / "store/timestamp.json").read_text()) if (base / "store/timestamp.json").exists() else {}
     (base / "store/timestamp.json").write_text(json.dumps({**times, app: {"firstPlayed": played, "lastPlayed": played, "totalPlayed": 3}}))
     games = json.loads((base / file).read_text())[key] if (base / file).exists() else []
-    (base / file).write_text(json.dumps({key: [*games, {"app_name": app, "title": title, "is_installed": True, **more}]}))
+    (base / file).write_text(json.dumps({key: [*games, {"app_name": app, "title": title, "is_installed": store != "gog", **more}]}))
+    if store == "gog":                                           # Heroic says there for each of GOG's games that it is not installed, and in this file which ones are
+        (base / "gog_store").mkdir(exist_ok=True)
+        listed = base / "gog_store/installed.json"
+        now = json.loads(listed.read_text())["installed"] if listed.exists() else []
+        listed.write_text(json.dumps({"installed": [*now, {"appName": app, "platform": "windows", "is_dlc": False}]}))
     return base
 
 
@@ -1259,7 +1267,7 @@ def test_a_drive_that_is_listed_twice_is_read_once(recent, tmp_path, monkeypatch
     monkeypatch.setattr(recent.G, "library_folders", lambda root, notes, home: [root, tmp_path / "link", root])
     read, before = [], recent.G.read_vdf
     monkeypatch.setattr(recent.G, "read_vdf", lambda file: read.append(file) or before(file))
-    assert [g["name"] for g in recent.recent(tmp_path)] == ["Game"] and len(read) == 1
+    assert [g["name"] for g in recent.recent(tmp_path)] == ["Game"] and len([f for f in read if f.name.startswith("appmanifest")]) == 1
 
 
 def test_a_library_that_is_too_slow_gives_what_it_gave_until_then(recent, tmp_path, monkeypatch):
@@ -1296,6 +1304,159 @@ def test_a_picture_that_cannot_be_looked_for_costs_only_itself(recent, tmp_path)
     steam_game(tmp_path, 11, "Game")
     heroic_game(tmp_path, "Quail", "Heroic's", iso(NOW - 5), art_cover="/a\udcffpicture\0.jpg")
     assert {g["name"] for g in recent.recent(tmp_path)} == {"Game", "Heroic's"}
+
+
+def lutris_database(at, *games, hidden=()):
+    """(id, name, folder) for each game, in the tables of Lutris 0.5."""
+    at.mkdir(parents=True, exist_ok=True)
+    with sqlite3.connect(at / "pga.db") as con:
+        con.execute("CREATE TABLE games (id INTEGER PRIMARY KEY, name TEXT, slug TEXT, runner TEXT, installed INTEGER, lastplayed INTEGER, directory TEXT)")
+        con.execute("CREATE TABLE categories (id INTEGER PRIMARY KEY, name TEXT)")
+        con.execute("CREATE TABLE games_categories (game_id INTEGER, category_id INTEGER)")
+        con.execute("INSERT INTO categories VALUES (1, 'favorite'), (2, '.hidden')")
+        con.executemany("INSERT INTO games VALUES (?, ?, 'x', 'wine', 1, ?, ?)", [(n, name, NOW - 100 * n, folder) for n, name, folder in games])
+        con.executemany("INSERT INTO games_categories VALUES (?, 2)", [(n,) for n in hidden])
+    con.close()
+
+
+def names(recent, home):
+    return [g["name"] for g in recent.recent(home)]
+
+
+def program(folder, name, *schemes):
+    (folder / "applications").mkdir(parents=True, exist_ok=True)
+    (folder / f"applications/{name}.desktop").write_text("[Desktop Entry]\nName=x\nMimeType=" + "".join(f"x-scheme-handler/{x};" for x in schemes) + "\n")
+
+
+@pytest.mark.parametrize("entry", ["tgos-epic-games-launcher", "com.epicgames.launcher", None])
+def test_fortnite_from_epics_own_launcher_is_in_the_row(entry, recent, tmp_path):
+    steam_game(tmp_path, 11, "Older", NOW - 9000)
+    base, place = tmp_path / recent.L.EPIC_LINUX[0], tmp_path / "Games/Fortnite"
+    (base / "logs").mkdir(parents=True), place.mkdir(parents=True)
+    installed = [{"installationId": n, "artifactId": n, "namespace": "fn", "itemId": "i", "dir": str(place if n != "Gone" else place / "gone"), "complete": True, "version": "1"} for n in ("Fortnite", "Gone", "Never")]
+    (base / "installations.jsonl").write_text("".join(json.dumps(x) + "\n" for x in ({"version": 1}, *installed)))
+    began = time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(NOW - 3600))
+    (base / "logs/EpicGamesLauncher_2026-12-24_10-00-00.log").write_text("".join(f"{EPIC_BEGAN % (began, n)}\n" for n in ("Fortnite", "Gone")))
+    if entry:
+        program(tmp_path / ".local/share", entry)
+    found = recent.recent(tmp_path)
+    assert found[:-1] == ([{"name": "Fortnite", "open": f"app:{entry}", "picture": "", "through": "Epic Games Launcher"}] if entry else []) and found[-1]["name"] == "Older"
+
+
+def test_what_heroic_says_about_each_store(recent, tmp_path):
+    base = heroic_game(tmp_path, "14571", "A GOG game", iso(NOW - 1), store="gog")
+    heroic_game(tmp_path, "14572", "Taken away again", iso(NOW - 1), store="gog")
+    listed = base / "gog_store/installed.json"
+    listed.write_text(json.dumps({"installed": json.loads(listed.read_text())["installed"][:1] + [{"appName": "14572", "is_dlc": True}]}))
+    amazons = "amzn1.adg.product.0b1c-22"
+    (base / "store_cache/nile_library.json").write_text(json.dumps({"library": [{"app_name": amazons, "title": "Amazon's", "is_installed": True}]}))
+    times = json.loads((base / "store/timestamp.json").read_text())
+    times["amzn1"] = {"adg": {"product": {"0b1c-22": {"lastPlayed": iso(NOW - 2)}}}}
+    (base / "store/timestamp.json").write_text(json.dumps(times))
+    heroic_game(tmp_path, "Hidden", "Hidden", iso(NOW - 3))
+    (base / "store/config.json").write_text(json.dumps({"games": {"hidden": [{"appName": "Hidden", "title": "Hidden"}]}}))
+    heroic_game(tmp_path, "Away", "On a drive that is not there", iso(NOW - 3), install={"install_path": str(tmp_path / "gone")})
+    heroic_game(tmp_path, "Here", "Here", iso(NOW - 4), install={"install_path": str(tmp_path)})
+    heroic_game(tmp_path, "Never", "Not installed", iso(NOW - 4), is_installed=False)
+    assert [(g["name"], g["open"].split("runner=")[1]) for g in recent.recent(tmp_path)] == [("A GOG game", "gog"), ("Amazon's", "nile"), ("Here", "legendary")]
+    file = base / "store_cache/legendary_library.json"
+    file.write_text(json.dumps({"library": json.loads(file.read_text())["library"] + [{"app_name": "x", "dlcList": ["add-on " * 900000]}]}))
+    assert file.stat().st_size > 5e6 and "Here" in names(recent, tmp_path), "a large library with many add-ons"
+
+
+@pytest.mark.parametrize("value", [None, 5, [], {"a": 5}, {"a": {"b": []}}, {"a": {"b": {"c": 1}}}])
+def test_a_time_of_heroic_that_is_none(value, recent):
+    assert recent.note_of({"a.b": value, "a": value}, "a.b") in ({}, value) and recent.note_of({"a": value}, "a.b.c.d") == {}
+
+
+def test_what_somebody_hid_or_lost_in_lutris(recent, tmp_path):
+    lutris_database(tmp_path / ".local/share/lutris", (1, "Hidden", ""), (2, "Here", str(tmp_path)), (3, "Away", str(tmp_path / "gone")), (4, "No folder known", None), hidden=[1])
+    assert names(recent, tmp_path) == ["Here", "No folder known"]
+
+
+@pytest.mark.parametrize("registered,expected", [((), "both"), (("system",), "The system's"), (("flathub",), "Flathub's"), (("system", "flathub"), "The system's"), (("other",), "none")])
+def test_a_game_opens_in_the_copy_of_lutris_that_it_is_from(registered, expected, recent, tmp_path, monkeypatch):
+    """Each copy counts its games by itself: number 7 of the one is another game than number 7 of the other."""
+    lutris_database(tmp_path / ".local/share/lutris", (7, "The system's", None))
+    lutris_database(tmp_path / ".var/app/net.lutris.Lutris/data/lutris", (7, "Flathub's", None))
+    folders = {"system": tmp_path / "usr/share", "flathub": tmp_path / "flatpak/exports/share", "other": tmp_path / "other"}
+    for name in registered:
+        program(folders[name], "net.lutris.Lutris" if name != "other" else "browser", "lutris" if name != "other" else "https")
+    monkeypatch.setenv("XDG_DATA_DIRS", ":".join(map(str, folders.values())))
+    assert names(recent, tmp_path) == {"both": ["The system's", "Flathub's"], "none": []}.get(expected, [expected])
+
+
+def test_a_launcher_that_was_removed_takes_its_games_along(recent, tmp_path, monkeypatch):
+    heroic_game(tmp_path, "Quail", "Heroic's", iso(NOW - 5))
+    steam_game(tmp_path, 11, "Steam's")
+    program(tmp_path / "usr/share", "steam", "steam", "steamlink")
+    monkeypatch.setenv("XDG_DATA_DIRS", str(tmp_path / "usr/share"))
+    assert names(recent, tmp_path) == ["Steam's"]
+    program(tmp_path / ".local/share", "heroic", "heroic")
+    assert names(recent, tmp_path) == ["Heroic's", "Steam's"]
+
+
+def test_what_is_no_game_does_not_take_a_place(recent, tmp_path):
+    for appid, name in (431960, "Wallpaper Engine"), (993090, "Lossless Scaling"), (1, "Proton Pulse"), (2, "Protonium"), (3, "Proton 9.0 (Beta)"), (4, "Proton Experimental"), (5, "Proton - Experimental"), \
+            (6, "Proton Hotfix"), (7, "Proton EasyAntiCheat Runtime"), (8, "Steam Linux Runtime 3.0 (sniper)"), (9, "SteamVR"), (10, "Steamworks Common Redistributables"), (12, "Proton BattlEye Runtime"):
+        steam_game(tmp_path, appid, name)
+    assert sorted(names(recent, tmp_path)) == ["Proton Pulse", "Protonium"]
+
+
+def steam_people(home, now, **played):
+    root, first = home / ".local/share/Steam", 76561197960265728
+    (root / "config").mkdir(parents=True, exist_ok=True)
+    (root / "config/loginusers.vdf").write_text('"users"\n{\n' + "".join(f'"{first + int(n[1:])}" {{ "AccountName" "x" "MostRecent" "{int(n == now)}" }}\n' for n in played) + "}\n")
+    for n, games in played.items():
+        at = root / f"userdata/{n[1:]}/config"
+        at.mkdir(parents=True, exist_ok=True)
+        (at / "localconfig.vdf").write_text('"UserLocalConfigStore" { "Software" { "Valve" { "Steam" { "apps" {' + "".join(f'"{app}" {{ "LastPlayed" "{int(when)}" }}\n' for app, when in games.items()) + "} } } } }")
+
+
+def test_two_people_with_one_steam_see_their_own_games(recent, tmp_path):
+    steam_game(tmp_path, 11, "Anna's", NOW - 5)
+    steam_game(tmp_path, 12, "Ben's", NOW - 50)
+    steam_game(tmp_path, 13, "Both", NOW - 5)
+    steam_people(tmp_path, "p22", p21={11: NOW - 5, 13: NOW - 5}, p22={12: NOW - 50, 13: NOW - 900})
+    assert names(recent, tmp_path) == ["Ben's", "Both"]
+    steam_people(tmp_path, "p21", p21={11: NOW - 5, 13: NOW - 5}, p22={12: NOW - 50, 13: NOW - 900})
+    assert sorted(names(recent, tmp_path)) == ["Anna's", "Both"]
+    steam_people(tmp_path, "p21", p21={})
+    assert len(names(recent, tmp_path)) == 3, "one person alone: a game's own file is newer than Steam's settings"
+    (tmp_path / ".local/share/Steam/config/loginusers.vdf").write_text('"users" { "-5" { "MostRecent" "1" } "x" { } ')
+    assert len(names(recent, tmp_path)) == 3
+
+
+def test_a_game_that_was_added_to_steam_by_hand(recent, tmp_path):
+    steam_game(tmp_path, 11, "Steam's", NOW - 900)
+    text = lambda k, v: b"\1" + k.encode() + b"\0" + v.encode() + b"\0"  # noqa: E731
+    number = lambda k, v: b"\2" + k.encode() + b"\0" + int(v).to_bytes(4, "little")  # noqa: E731
+    entries = [(3000000001, "By hand", 60, 0), (3000000002, "Hidden", 60, 1), (3000000003, "Never", 0, 0), (3000000004, "Epic Games Launcher", 60, 0)]
+    at = tmp_path / ".local/share/Steam/userdata/123/config"
+    (at / "grid").mkdir(parents=True)
+    (at / "grid/3000000001_hero.png").write_bytes(b"\x89PNG")
+    (at / "shortcuts.vdf").write_bytes(b"\0shortcuts\0" + b"".join(b"\0" + str(i).encode() + b"\0" + number("appid", n) + text("AppName", name) + number("IsHidden", away)
+                                       + number("LastPlayTime", NOW - ago if ago else 0) + b"\x08" for i, (n, name, ago, away) in enumerate(entries)) + b"\x08\x08")
+    found = recent.recent(tmp_path)
+    assert [g["name"] for g in found] == ["By hand", "Steam's"] and found[0]["open"] == f"steam://rungameid/{3000000001 * 2 ** 32 + 0x02000000}" and found[0]["picture"].endswith("_hero.png")
+    (at / "shortcuts.vdf").write_bytes(b"\0shortcuts\0\0" + b"\xff" * 50)
+    assert names(recent, tmp_path) == ["Steam's"]
+
+
+def test_a_drive_that_does_not_answer_costs_only_its_own_games(tmp_path):
+    """The whole program, as the menu starts it: the look into Steam's folders never comes back."""
+    heroic_game(tmp_path, "Quail", "Heroic's", iso(NOW - 5))
+    steam_game(tmp_path, 11, "Steam's")
+    (tmp_path / "stuck.py").write_text(f"""import runpy, sys, time
+sys.path.insert(0, {str(LOOK.parent.parent / 'src')!r})
+from tgos import games
+games.steam_roots = lambda home: time.sleep(600)
+sys.argv = ["recent-games"]
+runpy.run_path({str(LOOK / 'files/usr/libexec/tgos/recent-games')!r}, run_name="__main__")
+""")
+    started = time.monotonic()
+    done = subprocess.run([sys.executable, tmp_path / "stuck.py"], env={"HOME": str(tmp_path), "XDG_DATA_DIRS": str(tmp_path / "none"), "PATH": os.environ["PATH"]}, capture_output=True, text=True, timeout=30)
+    assert [g["name"] for g in json.loads(done.stdout)] == ["Heroic's"] and done.returncode == 0 and time.monotonic() - started < 6
 
 
 def test_an_account_without_games(recent, tmp_path, capsys):
