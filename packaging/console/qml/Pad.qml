@@ -12,11 +12,11 @@ Item {
     signal key(string what)
 
     function listen(): void {
-        if (there) { DBus.SessionBus.asyncCall({ service: "org.tgos.ConsoleService", path: "/org/tgos/Pad", iface: "org.tgos.Pad1", member: "Listen", arguments: [new DBus.string(all ? "all" : "center")], signature: "(s)" }) }
+        DBus.SessionBus.asyncCall({ service: "org.tgos.ConsoleService", path: "/org/tgos/Pad", iface: "org.tgos.Pad1", member: "Listen", arguments: [new DBus.string(all ? "all" : "center")], signature: "(s)" });
     }
     onAllChanged: listen()
-    onThereChanged: { charge = -1; listen() }
-    Component.onCompleted: listen()
+    onThereChanged: { charge = -1; if (there) { listen() } }
+    Timer { interval: 2000; repeat: true; running: !pad.there; triggeredOnStart: true; onTriggered: pad.listen() }       // asking starts it, also after it has ended
 
     DBus.DBusServiceWatcher { id: there_; busType: DBus.BusType.Session; watchedService: "org.tgos.ConsoleService" }
     DBus.SignalWatcher {

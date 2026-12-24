@@ -31,21 +31,21 @@ def main() -> int:
 
     bus, loop = Gio.bus_get_sync(Gio.BusType.SESSION, None), GLib.MainLoop()
     workers = ThreadPoolExecutor(3)
-    asker = {"name": "", "watch": 0}
+    askers: dict[str, int] = {}                 # who asked -> the number of the watch that says when they are gone
 
-    def gone(*_):                               # the screens have ended, or crashed
-        facts.PICTURE.restore()
-        loop.quit()
+    def gone(_bus, name):
+        Gio.bus_unwatch_name(askers.pop(name, 0))
+        if not askers:                          # the screens have ended, or crashed
+            facts.PICTURE.restore()
+            loop.quit()
 
     def call(_bus, sender, _path, _face, method, values, answer):
         if method == "Show":                    # a second start of console mode
             bus.emit_signal(None, PATH, FACE, "Wanted", None)
             answer.return_value(None)
             return
-        if asker["name"] != sender:
-            if asker["watch"]:
-                Gio.bus_unwatch_name(asker["watch"])
-            asker.update(name=sender, watch=Gio.bus_watch_name_on_connection(bus, sender, Gio.BusNameWatcherFlags.NONE, None, gone))
+        if sender not in askers:
+            askers[sender] = Gio.bus_watch_name_on_connection(bus, sender, Gio.BusNameWatcherFlags.NONE, None, gone)
         done = workers.submit(reply, *values.unpack())
         done.add_done_callback(lambda f: GLib.idle_add(lambda: answer.return_value(GLib.Variant("(s)", (f.result(),))) and False))
 

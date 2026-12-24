@@ -121,7 +121,7 @@ Window {
         if (list.games) {
             home.games = list.games;
             const to = at ? home.row.findIndex(g => at.id ? g.id === at.id : g.page === at.page) : 0;
-            home.index = Math.max(0, to);
+            home.index = !at && !list.games.length ? 1 : Math.max(0, to);          // no game yet: on the way to get one
         }
         list_ = text;
         library.unread = !list.games || list.left_out.length > 0;

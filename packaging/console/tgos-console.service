@@ -1,0 +1,14 @@
+# The console mode's other half: controllers and settings (tgos.console.service). The session bus starts it when the screens ask, and it ends with them.
+[Unit]
+Description=TGOS console mode: controllers and settings
+PartOf=graphical-session.target
+
+[Service]
+Type=dbus
+BusName=org.tgos.ConsoleService
+ExecStart=@LIBEXECDIR@/tgos/tgos-console-service
+Restart=no
+TimeoutStopSec=5
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+MemoryMax=512M

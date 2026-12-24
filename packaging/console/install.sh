@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Puts the console mode into DESTDIR: the screens, their program, its service on the session bus, and the entry in the start menu.
+# The image build runs every packaging/*/install.sh. A version without console mode is a build without this folder: nothing else refers to it, and the code in
+# src/tgos/console then lies there unused.
+#
+# usage: packaging/console/install.sh DESTDIR
+set -euo pipefail
+
+DESTDIR="${1:?usage: install.sh DESTDIR}"
+DESTDIR="${DESTDIR%/}"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PYTHON="${PYTHON:-/usr/bin/python3}"
+TGOS_PYTHONPATH="${TGOS_PYTHONPATH:-/usr/lib/tgos/src}"
+LIBEXECDIR=/usr/libexec
+for v in PYTHON TGOS_PYTHONPATH; do
+  [[ "${!v}" =~ ^/[A-Za-z0-9._/+-]+$ ]] || { echo "install.sh: $v must be a plain absolute path (got '${!v}')" >&2; exit 2; }
+done
+
+# What the screens and their program take from the base. A base without one of these would give a console mode that doesn't start
+"$PYTHON" -I -B "$HERE/check.py" "${DESTDIR:-/}" "$HERE/qml" "$HERE/../../src"
+
+put() {  # put MODE SOURCE TARGET
+  install -d -m 0755 "$(dirname "$DESTDIR$3")"
+  sed -e "s|@PYTHON@|$PYTHON|g" -e "s|@TGOS_PYTHONPATH@|$TGOS_PYTHONPATH|g" -e "s|@LIBEXECDIR@|$LIBEXECDIR|g" -e "s|@MODULE@|${4:-}|g" "$HERE/$2" >"$DESTDIR$3"
+  chmod "$1" "$DESTDIR$3"
+}
+rm -rf "$DESTDIR/usr/share/tgos/console"
+for file in "$HERE"/qml/*; do install -D -m 0644 "$file" "$DESTDIR/usr/share/tgos/console/${file##*/}"; done
+put 0755 launcher.py.in /usr/bin/tgos-console tgos.console.app
+put 0755 launcher.py.in $LIBEXECDIR/tgos/tgos-console-service tgos.console.service
+put 0644 org.tgos.ConsoleService.service /usr/share/dbus-1/services/org.tgos.ConsoleService.service
+put 0644 tgos-console.service /usr/lib/systemd/user/tgos-console.service
+put 0644 org.tgos.Console.desktop /usr/share/applications/org.tgos.Console.desktop
+put 0644 org.tgos.Console.svg /usr/share/icons/hicolor/scalable/apps/org.tgos.Console.svg
+put 0644 LICENSE.lucide /usr/share/licenses/tgos/LICENSE.console-lucide
+
+echo "tgos-console: installed into ${DESTDIR:-/}"

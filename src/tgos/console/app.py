@@ -1,5 +1,5 @@
 """Shows the console mode's screens. The base has Qt and its QML engine but no program that shows a file of ours, and the image is built without a compiler.
-So this calls the four functions of Qt that such a program consists of. They belong to Qt's public interface, which stays the same for all of Qt 6.
+So this calls the few functions of Qt that such a program consists of. They belong to Qt's public interface, which stays the same for all of Qt 6.
 
 One console mode runs at a time: a second start brings the first one to the front.
 """
@@ -14,7 +14,7 @@ from pathlib import Path
 
 APP = "org.tgos.Console"
 SCREENS = Path("/usr/share/tgos/console/Main.qml")
-ROOM = 512          # bytes for one object of Qt: each holds two pointers, and what else it needs lies elsewhere
+ROOM = 512              # bytes for one object of Qt: each holds two pointers, and what else it needs lies elsewhere
 
 
 class QString(ctypes.Structure):
@@ -28,26 +28,39 @@ def string(text: str) -> tuple[QString, ctypes.Array]:
     return QString(None, ctypes.addressof(kept), len(raw) // 2), kept
 
 
-def show(file: Path, arguments: list[str]) -> None:
+def functions() -> dict:
+    """What a program that shows QML consists of. AttributeError or OSError: this Qt has it no more (packaging/console/check.py asks at every build)."""
     gui, qml = ctypes.CDLL("libQt6Gui.so.6", mode=ctypes.RTLD_GLOBAL), ctypes.CDLL("libQt6Qml.so.6", mode=ctypes.RTLD_GLOBAL)
-    call = {
-        "desktop file": (gui._ZN15QGuiApplication18setDesktopFileNameERK7QString, None, [ctypes.POINTER(QString)]),
-        "application": (gui._ZN15QGuiApplicationC1ERiPPci, None, [ctypes.c_void_p, ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_char_p), ctypes.c_int]),
-        "engine": (qml._ZN21QQmlApplicationEngineC1ERK7QStringP7QObject, None, [ctypes.c_void_p, ctypes.POINTER(QString), ctypes.c_void_p]),
+    a_string, anything = ctypes.POINTER(QString), ctypes.c_void_p
+    out = {
+        "desktop file": (gui._ZN15QGuiApplication18setDesktopFileNameERK7QString, None, [a_string]),
+        "application": (gui._ZN15QGuiApplicationC1ERiPPci, None, [anything, ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_char_p), ctypes.c_int]),
+        "engine": (qml._ZN21QQmlApplicationEngineC1ERK7QStringP7QObject, None, [anything, a_string, anything]),
+        "shown": (qml._ZNK21QQmlApplicationEngine11rootObjectsEv, None, [ctypes.POINTER(QString), anything]),       # a list comes back like a string: pointer, pointer, length
         "exec": (gui._ZN15QGuiApplication4execEv, ctypes.c_int, []),
     }
-    for function, result, takes in call.values():
+    for function, result, takes in out.values():
         function.restype, function.argtypes = result, takes
+    return {name: function for name, (function, _result, _takes) in out.items()}
+
+
+def show(file: Path, arguments: list[str]) -> int:
+    call = functions()
     words = [str(a).encode() for a in (APP, *arguments)]
     argc, argv = ctypes.c_int(len(words)), (ctypes.c_char_p * (len(words) + 1))(*words, None)
-    app, engine = ctypes.create_string_buffer(ROOM), ctypes.create_string_buffer(ROOM)
+    app, engine, windows = ctypes.create_string_buffer(ROOM), ctypes.create_string_buffer(ROOM), QString()
     name, _kept = string(APP)
     path, _kept_too = string(str(file))
-    call["desktop file"][0](ctypes.byref(name))
-    call["application"][0](app, ctypes.byref(argc), argv, 0x060000)
-    call["engine"][0](engine, ctypes.byref(path), None)
+    call["desktop file"](ctypes.byref(name))
+    call["application"](app, ctypes.byref(argc), argv, 0x060000)
+    call["engine"](engine, ctypes.byref(path), None)
+    call["shown"](ctypes.byref(windows), engine)
     signal.signal(signal.SIGINT, signal.SIG_DFL)            # Python's own answer to it would wait until Qt is done
-    os._exit(call["exec"][0]() & 0xFF)                      # without taking Qt apart by hand: the windows are closed and nothing is left to write
+    sys.stderr.flush()
+    if not windows.length:
+        print(f"tgos-console: {file} can't be shown", file=sys.stderr, flush=True)
+        os._exit(1)
+    os._exit(call["exec"]() & 0xFF)                         # without taking Qt apart by hand: the windows are closed and nothing is left to write
 
 
 def only_one(folder: str | None) -> int | None:
@@ -87,8 +100,7 @@ def main(argv: list[str] | None = None) -> int:
     if not screens.is_file():
         print(f"tgos-console: {screens} is missing", file=sys.stderr)
         return 1
-    show(screens, arguments)
-    return 1
+    return show(screens, arguments)
 
 
 if __name__ == "__main__":

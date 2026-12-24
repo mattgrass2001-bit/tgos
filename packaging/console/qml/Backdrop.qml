@@ -11,6 +11,7 @@ Item {
     onImageChanged: rest.restart()
     Component.onCompleted: { one.source = image; one.opacity = 1 }
 
+    Rectangle { anchors.fill: parent; z: -1; gradient: Gradient { GradientStop { position: 0; color: "#1b2740" } GradientStop { position: 0.75; color: "#07090d" } } }      // without any game
     Timer {
         id: rest
         interval: back.now ? 0 : 250
