@@ -239,6 +239,106 @@ def test_control_an_unchanged_boot_with_a_listed_deployment_passes():
     assert f.entry.releases == ("0.2.0",) and f.words == BOOT[:1] + [PIN[:dp.SHOWN] + "..."] + BOOT[2:]
 
 
+@pytest.mark.parametrize("broken", [
+    {"image": "tgos", "cfs_sha256": CFS, "releases": ["0.2.0"], "withdrawn": 1},                  # no reason that can be read
+    {"image": "tgos", "cfs_sha256": CFS.upper() + "0", "releases": ["0.2.0"], "withdrawn": "a flaw"},
+    {"image": "tgos", "cfs_sha256": CFS, "releases": ["0.2.0"], "Withdrawn": "a flaw"},
+], ids=["a-reason-that-is-no-text", "a-damaged-digest", "a-misspelled-key"])
+def test_a_list_with_a_part_that_cannot_be_read_refuses_and_says_so(tmp_path, broken):
+    """D-466: such a part may be the withdrawal of this very deployment."""
+    p = tmp_path / "deployments.json"
+    good = {"image": "tgos", "cfs_sha256": CFS, "releases": ["0.2.0"]}
+    for entries, ok in (([good], True), ([good, broken], False), ([broken, good], False)):
+        p.write_text(json.dumps({"format": dp.FORMAT, "entries": entries}))
+        f = judged(reference=dp.DeploymentList.load(p))
+        assert (not f.problems) == ok, f.problems
+        assert ok or ("cannot be read" in f.problems[0] and "deployments.json entry" in f.problems[0]), f.problems
+
+
+def test_a_deployment_list_with_a_key_twice_is_not_read(tmp_path):
+    """Two readers of the same file must not see two different lists (D-466)."""
+    p = tmp_path / "deployments.json"
+    entry = json.dumps({"image": "tgos", "cfs_sha256": CFS, "releases": ["0.2.0"], "withdrawn": "a flaw"})
+    p.write_text('{"format": "%s", "entries": [%s]}' % (dp.FORMAT, entry[:-1] + ', "withdrawn": null}'))
+    lst = dp.DeploymentList.load(p)
+    assert lst.entries == [] and "(unreadable)" in lst.label and lst.skipped
+
+
+@pytest.mark.parametrize("mode", ["local", "remote"])
+def test_a_damaged_deployment_list_is_unknown_and_no_failure_of_the_pc(tmp_path, mode):
+    """D-466, as K-12: the list is what is wrong. A deployment that is withdrawn stays refused beside a damaged entry."""
+    p = tmp_path / "deployments.json"
+    good, broken = {"image": "tgos", "cfs_sha256": CFS, "releases": ["0.2.0"]}, {"image": "tgos", "withdrawn": 1}
+    for entries, status in (([good, broken], UNKNOWN), ([good, {**good, "withdrawn": "a flaw"}, broken], FAIL)):
+        p.write_text(json.dumps({"format": dp.FORMAT, "entries": entries}))
+        k = appraise(mode=mode, reference=dp.DeploymentList.load(p))[0]["K-11"]
+        assert k.status == status, k.detail
+        assert (status == FAIL) == bool(k.remediation) and ("cannot be read" in k.detail) == (status == UNKNOWN), (k.detail, k.remediation)
+    for text in (json.dumps({"format": dp.FORMAT, "entries": [broken]}), "no list"):                      # the damaged part can be this deployment's own
+        p.write_text(text)
+        k = appraise(mode=mode, reference=dp.DeploymentList.load(p))[0]["K-11"]
+        assert k.status == UNKNOWN and k.evidence["list_unreadable"] is True and "1 part(s) that cannot be read (deployments.json" in k.detail, k.detail
+
+
+@pytest.mark.parametrize("mode", ["remote", "local"])
+def test_a_damaged_list_hides_no_other_problem(tmp_path, mode):
+    """K-11 is unknown because of its list only when nothing else is wrong."""
+    p = tmp_path / "deployments.json"
+    p.write_text(json.dumps({"format": dp.FORMAT, "entries": [{"image": "tgos", "cfs_sha256": CFS, "releases": ["0.2.0"]}, {"image": "tgos", "withdrawn": 1}]}))
+    for more, status in (([], UNKNOWN), (["rd.systemd.mask=systemd-pcrphase-initrd.service"], FAIL)):
+        k = appraise(ARGV + more, mode=mode, reference=dp.DeploymentList.load(p))[0]["K-11"]
+        assert k.status == status and k.evidence["list_unreadable"] is (status == UNKNOWN) and "cannot be read" in k.detail, k.detail
+
+
+def test_the_list_of_another_installed_version_that_is_a_link_to_nothing_is_named(tmp_path, monkeypatch):
+    from tgos.policy import bootfiles
+    monkeypatch.setattr(bootfiles, "local_boot_files_sources", lambda: [tmp_path / "boot-files.json"])
+    assert dp.deployments_for(WellKnownKeys.load()).skipped == [], "control: none is there"
+    (tmp_path / "deployments.json").symlink_to("nothing.json")
+    assert dp.deployments_for(WellKnownKeys.load()).skipped == ["deployments.json: a link to nothing"]
+
+
+def test_without_the_running_versions_own_list_the_others_do_not_speak_for_it(tmp_path, monkeypatch):
+    """D-466, point 7: another installed version's list names this deployment, and the running version's own list, which may withdraw it, is missing."""
+    from tgos.policy import bootfiles
+    own, others = tmp_path / "gone.json", tmp_path / "other" / "deployments.json"
+    others.parent.mkdir()
+    others.write_text(json.dumps({"format": dp.FORMAT, "entries": [{"image": "tgos", "cfs_sha256": CFS, "releases": ["0.2.0"]}]}))
+    monkeypatch.setattr(bootfiles, "local_boot_files_sources", lambda: [others.parent / "boot-files.json"])
+    monkeypatch.setattr(dp, "DEFAULT_LIST", own)
+    monkeypatch.setattr(dp, "pinned_or", lambda wk, name, default: default)             # as on a PC, where the default copy is the one beside the shim allowlist
+    wk = keys(None)
+    assert wk.deployments is None and dp.deployments_for(wk).skipped == ["gone.json: missing"]
+    k = appraise(mode="local", reference=None)[0]["K-11"]
+    assert k.status == UNKNOWN and "gone.json: missing" in k.detail and k.evidence["list_unreadable"], k.detail
+    own.write_bytes(others.read_bytes())
+    assert appraise(mode="local", reference=None)[0]["K-11"].status == PASS, "control: with its own list"
+
+
+def test_what_a_list_says_of_itself_is_said_once(tmp_path):
+    p = tmp_path / "deployments.json"
+    p.write_text(json.dumps({"format": dp.FORMAT, "entries": [{"image": "tgos", "withdrawn": 1}]}))
+    lst = dp.DeploymentList.load(p)
+    assert len(lst.skipped) == 1 and dp.DeploymentList.union([lst, dp.DeploymentList.load(p)]).skipped == lst.skipped
+
+
+def test_a_log_that_proves_nothing_says_nothing_about_the_list(tmp_path):
+    """The advice about a damaged list stands only in a row that the record of the start speaks for (checks.take_back)."""
+    p = tmp_path / "deployments.json"
+    p.write_text("no list")
+    k = appraise(mode="local", reference=dp.DeploymentList.load(p), log_bound=False)[0]["K-11"]
+    assert k.status != PASS and "list_unreadable" not in k.evidence, (k.status, k.evidence)
+
+
+@pytest.mark.parametrize("outside", [{"withdrawn": ["0.2.0"]}, {"notes": {"withdrawals": "0.2.0"}}])
+def test_a_withdrawal_outside_the_deployment_lists_entries_is_named(tmp_path, outside):
+    p = tmp_path / "deployments.json"
+    p.write_text(json.dumps({"format": dp.FORMAT, "entries": [{"image": "tgos", "cfs_sha256": CFS, "releases": ["0.2.0"]}], **outside}))
+    lst = dp.DeploymentList.load(p)
+    assert len(lst.entries) == 1 and lst.skipped == ["deployments.json: a withdrawal outside the entries"]
+    assert judged(reference=lst).list_unreadable
+
+
 @pytest.mark.parametrize("n", [3, 4])
 def test_control_a_quote_before_the_boot_ends_passes(n):
     """The agent can run before `ready` (or `sysinit`) is measured."""

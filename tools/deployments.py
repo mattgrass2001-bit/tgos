@@ -192,7 +192,8 @@ def _from_sysroot(args) -> str:
 
 
 def _load_raw(path: Path, fmt: str) -> dict:
-    data = json.loads(path.read_text(encoding="utf-8"))
+    from tgos.evidence import strict_json_loads
+    data = strict_json_loads(path.read_text(encoding="utf-8"))          # of a key that stands twice, one value would be lost here (D-466)
     if not isinstance(data, dict) or data.get("format") != fmt or not isinstance(data.get("entries"), list):
         raise ValueError(f"{path}: not a {fmt} file")
     return data
@@ -244,9 +245,20 @@ def add(args) -> int:
     return 0
 
 
+def _unknown_keys(path: Path) -> list[str]:
+    """A program ignores a key that it does not know, because the list of a later version may have it. Before a list is published it is a mistake."""
+    try:
+        data = _load_raw(path, _tgos().FORMAT)
+    except (OSError, ValueError):
+        return []                               # DeploymentList.load() says what is wrong with it
+    unknown = (set(data) - {"format", "description", "entries"}) | {
+        k for e in data["entries"] if isinstance(e, dict) for k in set(e) - {"image", "cfs_sha256", "releases", "withdrawn"}}
+    return [f"{path.name}: the unknown key {k!r:.60}" for k in sorted(unknown)]
+
+
 def _verify(path: Path, shown: Path | None = None) -> int:
     lst = _tgos().DeploymentList.load(path)
-    problems = list(lst.skipped)
+    problems = list(lst.skipped) + _unknown_keys(path)
     if lst.source.endswith(("(missing)", "(unreadable)")):
         problems.append(f"{path.name}: {lst.source.rsplit('(', 1)[1].rstrip(')')}")
     seen: dict[str, int] = {}

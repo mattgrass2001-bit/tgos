@@ -71,6 +71,7 @@ def test_parts_that_are_not_as_described_are_refused(parts):
 # --- the PC's part ----------------------------------------------------------------------------------------------------
 class FakeAttester:
     made: list = []
+    stale = False
     fails: Exception = agent.AgentError("the TPM is gone")          # what the third question of an attester gets
 
     def __init__(self):
@@ -92,10 +93,10 @@ def ask_line(sequence=1, **changes) -> bytes:
     return json.dumps({**q, **changes}).encode() + b"\n"
 
 
-def answers_to(lines: bytes) -> list[dict]:
+def answers_to(lines: bytes, make=FakeAttester) -> list[dict]:
     FakeAttester.made = []
     out = io.StringIO()
-    session.answer_questions(io.BytesIO(lines), out, FakeAttester)
+    session.answer_questions(io.BytesIO(lines), out, make)
     return [json.loads(line) for line in out.getvalue().splitlines()]
 
 
@@ -106,6 +107,39 @@ def test_the_keys_stay_prepared_until_an_error():
     first, second = FakeAttester.made
     assert len(first.asked) == 3 and len(second.asked) == 2 and first.closed and second.closed
     assert first.asked[1] == session.binding(bytes(32), bytes(32), "anna", 2)
+
+
+def test_after_a_refused_certificate_the_next_question_gets_a_new_one(monkeypatch):
+    """The agent asks the TPM maker's service when it prepares its keys (D-468)."""
+    monkeypatch.setattr(FakeAttester, "stale", True)
+    got = answers_to(ask_line(1) + ask_line(2))
+    assert ["answer" in a for a in got] == [True, True]
+    assert [(len(a.asked), a.closed) for a in FakeAttester.made] == [(1, True), (1, True)]
+
+
+def test_a_certificate_that_was_refused_while_the_verifier_went_away_is_asked_for_again(monkeypatch):
+    """The verifier refuses the certificate, the agent prepares its keys anew, and then the verifier does not answer: the next question asks the maker."""
+    monkeypatch.setattr(FakeAttester, "stale", True)
+    monkeypatch.setattr(FakeAttester, "fails", agent.VerifierAway("the verifier does not answer"))
+    first = FakeAttester()
+    first.asked = [None, None]                                  # its next question is the third
+    monkeypatch.setattr(FakeAttester, "made", [])
+    second = FakeAttester()
+    got = answers_to(ask_line(1) + ask_line(2), make=iter([first, second]).__next__)
+    assert ["error" in a for a in got] == [True, False] and first.closed and len(second.asked) == 1
+
+
+@pytest.mark.parametrize("stale", [True, False])
+def test_keys_that_cannot_be_put_away_cost_no_answer(monkeypatch, stale):
+    """The answer to a question is written even when the folder of the keys cannot be removed, and the next question gets new keys."""
+    def close(self):
+        self.closed = True
+        raise OSError("the folder is busy")
+    monkeypatch.setattr(FakeAttester, "stale", stale)
+    monkeypatch.setattr(FakeAttester, "close", close)
+    got = answers_to(b"".join(ask_line(i) for i in range(1, 5)))
+    assert ["answer" in a for a in got] == ([True] * 4 if stale else [True, True, False, True])
+    assert len(FakeAttester.made) == (4 if stale else 2)
 
 
 @pytest.mark.parametrize("line", [b"{}\n", b"[]\n", b"no json\n", ask_line(nonce="AA=="), ask_line(nonce=7), ask_line(account=None), ask_line(sequence="1"),
@@ -170,8 +204,11 @@ def test_a_request_is_given_up_early_enough_to_try_again(monkeypatch):
     made = []
 
     class Prepared:
+        stale = False
+
         def __init__(self, *how):
             made.append(how)
+            assert agent._NONE == {}, "a maker that has no certificate is not asked at each question (agent.many_proofs)"
 
         def attest(self, binding):
             return {"result": {}}
@@ -183,6 +220,7 @@ def test_a_request_is_given_up_early_enough_to_try_again(monkeypatch):
     monkeypatch.setattr(signal, "signal", lambda *how: None)
     assert cli.main(["session", "--verifier", "http://127.0.0.1:1", "--verifier-key", base64.b64encode(bytes(32)).decode()]) == 0
     [(_, _, _, patience)] = made
+    assert agent._NONE is None
     within = inspect.signature(session.PlayerSessions).parameters["answer_within"].default
     assert 3 * patience <= within
 

@@ -264,6 +264,26 @@ REMEDIATION = {
     "no_mark": "Restart into Protected Gaming Mode, the default start of TGOS. If this was the default start of TGOS, its boot entry has lost "
                "the protected parameters: run ujust tgos-restore-parameters, then restart. On another system this verifier has no list to "
                "compare with, so it cannot say that the start is known.",
+    # D-466, D-467: K-10 where the start files are not the ones of an accepted release, by the cause
+    "files_withdrawn": "This version of TGOS was withdrawn. Install the TGOS update and restart. If this PC went back to this version from a "
+                       "newer one, `ujust tgos-updates status` names the command that loads the newer one again.",
+    "files_unreadable": "The start files were not compared: the list of published versions (data/reference/boot-files.json) is missing or has a part "
+                        "that cannot be read. Install the TGOS update and restart. If this stays, the damaged list is the previous version's, and the "
+                        "update after that one replaces it, or a pinned version's: `ostree admin status` shows that one, and with "
+                        "`sudo ostree admin pin --unpin NUMBER` the next update removes it.",
+    "files_part_unreadable": "The list of published versions (data/reference/boot-files.json) has a part that cannot be read, and it may be the one "
+                             "for this start. Install the TGOS update and restart. If this stays, the PC's own files are the reason:",
+    "files_not_reached": "The start files were not compared, because the way this PC started is not the one that TGOS accepts: MB-2 and K-1 say what stood "
+                         "in the way and what to do. This says nothing about the start files themselves.",
+    # The same two at a verifier, whose list the player cannot repair.
+    "verifier_files_unreadable": "The start files were not compared: the verifier's list of published versions (data/reference/boot-files.json) is "
+                                 "missing or has a part that cannot be read. Whoever runs the verifier has to put a whole copy from the TGOS package "
+                                 "there. Check again after that.",
+    "verifier_files_part_unreadable": "The verifier's list of published versions (data/reference/boot-files.json) has a part that cannot be read, and "
+                                      "it may be the one for this start. Whoever runs the verifier has to put a whole copy from the TGOS package there "
+                                      "first. If this stays after that, the PC's own files are the reason:",
+    "files_not_listed": "A verifier whose list is older than the PC's release has to update its TGOS package (data/reference/boot-files.json) first. "
+                        "If its list names the release that the PC runs, the PC's own files are the reason:",
     # D-331: IO-1 and K-5 without a record of the start
     "no_record": "Update TGOS to the newest version, restart into Protected Gaming Mode and attest again: the start of version 0.1.9 and later "
                  "writes this state into the TPM's record. If this stays, report it to TGOS.",
@@ -777,13 +797,14 @@ def protected_enforcement_check(cmd: kcmd.KernelCmdline | None, rt: "RuntimeStat
                  req, {"applies": True, "reported": True, "failures": fails, "not_reported": missing})
 
 
-def boot_files_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: WellKnownKeys) -> Check:
+def boot_files_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: WellKnownKeys, local: bool = False) -> Check:
     """K-10 (D-106, threat-model R10): on a measured TGOS Protected Gaming Mode boot, the kernel and the initrd are those
     of a published TGOS release (data/reference/boot-files.json; bootfiles.boot_files_finding() for the rule). On every
     other boot it is UNKNOWN, so the verdict is not met (D-330): without the mark on the measured line the lists are not
     compared, an exchanged initrd or an old signed kernel would look like any other, and whoever wants to hide one only
     has to leave the mark out. Up to 0.1.10 it was n/a there (D-106), which counted as satisfied. Only digests that
-    replay binds are read: the kernel's Authenticode digest in PCR 4 and PCR 9's sequence of digests."""
+    replay binds are read: the kernel's Authenticode digest in PCR 4 and PCR 9's sequence of digests. `local`: the PC judges itself
+    with its own lists; a verifier's list may be older than the PC's release, and the result then says so (D-467)."""
     from .bootfiles import boot_files_finding, boot_files_for
     title, req = "Kernel and initrd of a published TGOS release", "TGOS-K-10"
     if mb is None or cmd is None:
@@ -802,13 +823,15 @@ def boot_files_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk
     unbound = sorted({4, 8, 9} - mb.bound_pcrs) if mb.bound_pcrs is not None else []
     f = boot_files_finding(mb.pcr9_digests, path.kernel.sha256 if on_path else None, reference,
                            list(mb.after_kernel_commands) if on_path else None,
-                           list(mb.unmeasured_paths), mb.kernel_image if on_path else None, kernel_cmdline=cmd)
+                           list(mb.unmeasured_paths), mb.kernel_image if on_path else None, kernel_cmdline=cmd, own_list=local)
     if unbound:                  # review RB-12: the kernel (PCR 4), GRUB's commands (PCR 8), the files (PCR 9)
+        f.cause = ""             # what this log shows is no reason for an advice either
         f.ok, f.problems = False, [f"PCR {', '.join(map(str, unbound))} of this log is not bound to the TPM, so the "
                                    "kernel and the initrd it shows prove nothing"] + f.problems
     evidence = {"applies": True, "kernel_authenticode_sha256": f.kernel_authenticode or None,
                 "pcr9_kernel_event": f.pcr9_kernel_index, "pcr9_after_kernel": f.pcr9_initrd[:4],
-                "reference": reference.label, "matched": None, "problems": f.problems}
+                "reference": reference.label, "newest_release": reference.newest_release, "unreadable": reference.skipped[:5],
+                "cause": f.cause, "matched": None, "problems": f.problems}
     if f.ok:
         e = f.entry
         evidence["matched"] = {"image": e.image, "kernel_version": e.kernel_version, "releases": list(e.releases),
@@ -818,7 +841,12 @@ def boot_files_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk
                      f"The kernel (PCR 4 Authenticode {f.kernel_authenticode[:16]}...) and its initrd (PCR 9, directly "
                      f"after the kernel file #{f.pcr9_kernel_index}, nothing after them) are those of {e.label}, as "
                      f"published in {reference.label}.", "", req, evidence)
-    return Check("K-10", title, FAIL, "measured", "; ".join(f.problems) + ".",
+    whose = "" if local else "verifier_"
+    fixed = {"withdrawn": REMEDIATION["files_withdrawn"], "list unreadable": REMEDIATION[f"{whose}files_unreadable"],
+             "no kernel": REMEDIATION["files_not_reached"]}.get(f.cause, "")
+    first = "" if f.cause != "not listed" else REMEDIATION[f"{whose}files_part_unreadable"] + " " if reference.skipped else \
+        REMEDIATION["files_not_listed"] + " " if not local else ""
+    return Check("K-10", title, FAIL, "measured", "; ".join(f.problems) + ".", fixed or first +
                  "Boot an unchanged TGOS release in Protected Gaming Mode. An initramfs built on this PC is not the "
                  "release's: `rpm-ostree initramfs --disable` (and `rpm-ostree initramfs-etc --untrack-all`), then "
                  "reboot. An encrypted disk that opens with the TPM needs none (KI-135); have its passphrase ready all the "
@@ -871,7 +899,7 @@ def pcr11_reading(cmd: kcmd.KernelCmdline, ctx: EvalContext, earlier: list[Check
     problems: list[str] = []
     matched = (k10.evidence.get("matched") or {}) if k10 is not None and k10.status == PASS else None
     if matched is None:
-        problems.append("K-10 does not pass, so the initrd is not a published release's and PCR 11 proves nothing: an "
+        problems.append("K-10 does not pass, so nothing shows that the initrd is a published release's, and PCR 11 proves nothing: an "
                         "initrd that measures nothing leaves PCR 11 to whoever gets root")
     elif matched.get("pins_deployment") is not True and not (state and matched.get("records_state") is True):
         problems.append(NO_STATE_RECORD if state else UNPROVEN_INITRD)
@@ -937,7 +965,9 @@ def deployment_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk
     # release cannot name its own deployment (the list is one of the files the digest covers), which only a verifier with a later list can judge.
     own = ctx.mode == "local" and unlisted
     evidence["only_unlisted"] = own and len(problems) == 1
-    status = UNKNOWN if own or (problems and not others) else FAIL
+    damaged = len(others) == 1 and finding is not None and finding.list_unreadable       # D-466: the list is what is wrong, not the PC
+    evidence["list_unreadable"] = damaged
+    status = UNKNOWN if own or damaged or (problems and not others) else FAIL
     detail = "; ".join(problems) + "."
     if own:
         detail += (" A release cannot list its own deployment, because the list is one of the files the digest covers: "
@@ -1220,7 +1250,7 @@ def kernel_modules_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None
     problems: list[str] = evidence["problems"]
     kernel, withdrawn = reference.for_kernel(kver) if isinstance(kver, str) else (None, "")
     if not isinstance(kver, str):
-        problems.append("K-10 does not pass, so the kernel is not a published release's and there is no list to "
+        problems.append("K-10 does not pass, so nothing shows that the kernel is a published release's, and there is no list to "
                         "compare its modules with")
     elif kernel is None:
         problems.append(f"{reference.label} has no list for the kernel {kver}")
@@ -1314,7 +1344,7 @@ def kernel_modules_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None
                  "recording itself (D-133)." + local + " Shown, not counted (D-133).", "", req, evidence)
 
 
-CALM = ("only_unproven", "only_unlisted", "seal_coming", "overdue")          # evidence that lets the dashboard say a row calmly (dashboard/plain.py, D-258, D-380, D-381, D-383)
+CALM = ("only_unproven", "only_unlisted", "seal_coming", "overdue", "list_unreadable")          # evidence that lets the dashboard say a row calmly (dashboard/plain.py, D-258, D-380, D-381, D-383)
 
 
 def take_back(checks, why: str) -> None:
@@ -1659,7 +1689,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
             reasons.append(f"unknown first-stage boot application (PCR 4 #{first_app.index}: Authenticode SHA-256 "
                            f"{first_app.sha256[:16]}..., logged as '{measured.cut(first_app.path or first_app.type_name)}') - not a "
                            f"Microsoft-signed shim build in the reference allowlist ({len(wk.shims)} builds"
-                           + (f"; allowlist unavailable: {wk.shims.source}" if not len(wk.shims) else "") + ")"
+                           + (f"; {measured.P_NO_LIST}: {measured.list_name(wk.shims.source)}" if not len(wk.shims) else "") + ")"
                            + (f"; it ran before the allowlisted {wk.shims.match(later_shim.sha256).label} shim "
                               f"(#{later_shim.index}), which nothing may precede" if later_shim else ""))
         if not boot_ca:
@@ -1715,7 +1745,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
                   if ok else "; ".join(measured.named(reasons, "reasons")) + ".")
         # Review FF3-9/FF3-1: a boot-path problem measured.py can explain (an unlisted GRUB build after a rollback,
         # MokManager, firmware applications before shim) gets its own remediation; else the generic one.
-        k1_remedy = "" if ok else grub_update_remedy(k1_path.grub, mb) if only_old_grub else next(
+        k1_remedy = "" if ok else measured._R_NO_LIST if not len(wk.shims) else grub_update_remedy(k1_path.grub, mb) if only_old_grub else next(
             (r for r in (_boot_remediation(p) for p in k1_path.problems + k1_path.consistency + list(mb.anomalies)) if r),
             "Boot the distribution-signed kernel through the distribution's Microsoft-signed shim and TGOS's GRUB (the "
             "boot menu entries) with Secure Boot enabled and enforced by the firmware; a kernel or UKI started from a "
@@ -2076,7 +2106,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
                   "No measured kernel command line (no GRUB kernel_cmdline event in the event log), so whether a "
                   "weakening or boot-control parameter was passed cannot be shown.", REMEDIATION["measured" if ctx.log_bound or gap_excused(mb, ctx) else "no_cmdline"], "TGOS-K-6",
                   {"counted": [], "not_counted": []}))
-    add(boot_files_check(mb, cmd, wk))
+    add(boot_files_check(mb, cmd, wk, local=ctx.mode == "local"))
     add(deployment_check(mb, cmd, wk, ctx, checks))
     add(kernel_modules_check(mb, cmd, wk, ctx, checks))
     add(posture_check(mb, cmd, wk, ctx, checks))
@@ -2151,13 +2181,22 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
                   {"drift": [{"sysctl": "sysctl." + p.replace("/", "."), "measured": want, "running": have}
                              for p, want, have in sysctl_drift(cmd, rt) if have is not None]}))
     cpu_flags = {str(f) for f in rt.cpu_flags} if isinstance(rt.cpu_flags, (list, tuple)) else set()   # any JSON type
-    if cpu_flags:
-        need = {"smep", "smap", "umip"}
-        missing = sorted(need - cpu_flags)
+    if cpu_flags or rt.cpu_vendor:              # KI-549: the agent sends the flags that it knows, and a processor with none of them is no missing report
+        # D-469: SMEP and SMAP keep the kernel from running or reading a program's memory; every Ryzen, and every Intel Core since 2015, has them.
+        # UMIP only hides the addresses of a few kernel tables from programs. AMD's before Zen 2 and Intel's desktop chips up to the 10th
+        # generation never had it, so its absence alone is named and refuses nobody. A start option that clears processor features is no such chip.
+        missing = [f for f in ("smep", "smap", "umip") if f not in cpu_flags]
+        # The kernel reads this word on the whole line, also after "--" and inside quotes (cmdline.py), so both readings count.
+        cleared = bool(missing) and cmd is not None and (cmd.has("clearcpuid") or any(w.startswith("clearcpuid=") for w in cmd.x86_words()))
+        bad = cleared or bool({"smep", "smap"} & set(missing))
         extra = [f for f in ("user_shstk", "ibt") if f in cpu_flags]
-        add(Check("CPU-1", "CPU memory protections (SMEP/SMAP/UMIP)", FAIL if missing else PASS, "runtime",
-                  (f"missing: {', '.join(missing)}" if missing else "SMEP, SMAP, UMIP active") + (f"; CET: {', '.join(extra)}" if extra else "; CET shadow stack/IBT not reported"),
-                  "Use a CPU/firmware exposing SMEP/SMAP/UMIP; do not pass nosmep/nosmap." if missing else "", "TGOS-CPU-1"))
+        said = (f"missing: {', '.join(missing)}" + (", with clearcpuid= on the start line" if cleared else "") if bad else
+                "SMEP and SMAP active; missing: umip (it hides the addresses of a few kernel tables from programs)" if missing else "SMEP, SMAP, UMIP active")
+        said += " (attester-reported, not TPM-bound)" if ctx.mode == "remote" else ""
+        add(Check("CPU-1", "CPU memory protections (SMEP/SMAP/UMIP)", FAIL if bad else WARN if missing else PASS, "runtime",
+                  said + (f"; CET: {', '.join(extra)}" if extra else "; CET shadow stack/IBT not reported"),
+                  "Use a CPU/firmware exposing SMEP and SMAP; do not pass nosmep/nosmap/clearcpuid=." if bad else "", "TGOS-CPU-1",
+                  {"missing": missing}))
 
     # --- Mode & disclosure -------------------------------------------------------------------------------------------
     if cmd is not None:
@@ -2258,7 +2297,7 @@ SB5_NO_UEFI_CA_2023 = (
 def grub_update_remedy(grub, mb) -> str:
     """What brings a GRUB with the fixes that this listed build lacks to the EFI partition (SB-5, and K-1 since D-332)."""
     fixed_names = ", ".join(sorted({f.fixed_in for f in grub.lacks_fixes})[:3])
-    return (f"Once an update of this system carries a GRUB with these fixes (the list names {fixed_names}), install it. "
+    return (f"Once an update of this system carries a GRUB with these fixes{f' (the list names {fixed_names})' if fixed_names else ''}, install it. "
             + REMEDIATION["old_grub"] + (SB5_NO_UEFI_CA_2023 if mb.secure_boot and mb.db_uefi_ca_2023 is False else ""))
 
 
@@ -2290,8 +2329,8 @@ def grub_fixes_check(mb, boot_path, day: _dt.date) -> Check:
             evidence["db_not_read"] = mb.db_unread
     if unread:
         evidence["lacks_fixes_unread_in"] = [measured.cut(u) for u in unread[:SB5_FLAWS_LISTED]]
-    unread_note = (f" A further GRUB list ({measured.cut(unread[0])}{' and others' if len(unread) > 1 else ''}) names "
-                   "fixes for this build in a form this version cannot read." if unread else "")
+    unread_note = (f" A further GRUB list ({measured.cut(unread[0])}{' and others' if len(unread) > 1 else ''}) has a "
+                   "part that this version cannot read, and it may be about this build." if unread else "")
     if not flaws:
         if unread:
             return Check("SB-5", title, UNKNOWN, "measured", f"The boot path's GRUB, {grub.label}, lacks none of the "

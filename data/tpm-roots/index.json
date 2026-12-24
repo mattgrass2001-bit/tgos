@@ -4158,6 +4158,112 @@
     "listed_sha256": "251f0c6199a14190f978dfd39a94fcd23674f99efb880ba2a1654d49af2b06a7",
     "note": "fingerprint listed by loicsikidi/tpm-ca-certificates v0.11.2 (.tpm-intermediates.yaml, commit 39f742e1)"
    }
+  },
+  {
+   "file": "intermediates/amd/AMD-fTPM-RSA-ICA-CZFamily-01F7DE3D30F15BE252C0AFCC1A0A562C.crt",
+   "vendor": "amd",
+   "kind": "intermediates",
+   "sha256": "f198363a9f71d5981c57ab7cd679868443c01f7cd207bd4149840b83171fac2c",
+   "subject": "CN=PRG-CZ,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering",
+   "lenient": false,
+   "not_after": "2042-01-01",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (E-915)",
+    "url": "http://ftpm.amd.com/pki/aia/01F7DE3D30F15BE252C0AFCC1A0A562C",
+    "fetched": "2026-12-24",
+    "check": "strict X.509, not self-issued, no DICE evidence, no problem under the verifier's issuer rules on the fetch date; issued by the stored anchor in `issued_by` (exact issuer name and signature)",
+    "issued_by": "physical/amd/AMDTPM_RSA_Root_264D39A23CEB5D5B49D610044EEBD121.crt",
+    "listed_sha256": "f198363a9f71d5981c57ab7cd679868443c01f7cd207bd4149840b83171fac2c",
+    "note": "Fingerprint: the same file in github.com/osresearch/safeboot, certs/."
+   }
+  },
+  {
+   "file": "intermediates/amd/AMD-fTPM-RSA-ICA-ZPFamily-2BDEA5B81C045B536EE60CA3653E4B1B.crt",
+   "vendor": "amd",
+   "kind": "intermediates",
+   "sha256": "4cc18bd524962d06cbcdf26fd62345e13b58a4670eaa7cffd095b239c33f0615",
+   "subject": "CN=PRG-ZP,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering",
+   "lenient": false,
+   "not_after": "2042-01-01",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (E-915)",
+    "url": "http://ftpm.amd.com/pki/aia/2BDEA5B81C045B536EE60CA3653E4B1B",
+    "fetched": "2026-12-24",
+    "check": "strict X.509, not self-issued, no DICE evidence, no problem under the verifier's issuer rules on the fetch date; issued by the stored anchor in `issued_by` (exact issuer name and signature)",
+    "issued_by": "physical/amd/AMDTPM_RSA_Root_264D39A23CEB5D5B49D610044EEBD121.crt",
+    "listed_sha256": "4cc18bd524962d06cbcdf26fd62345e13b58a4670eaa7cffd095b239c33f0615",
+    "note": "Fingerprint: the same file in github.com/osresearch/safeboot, certs/."
+   }
+  },
+  {
+   "file": "intermediates/amd/AMD-fTPM-RSA-ICA-STFamily-1EEA5C967B0557D56AC61D4EE4DB235C.crt",
+   "vendor": "amd",
+   "kind": "intermediates",
+   "sha256": "e3c56d12a6f00782ba4c6f8cb4f0c4edd7fc985ab35937b047c87251b8b00d32",
+   "subject": "CN=PRG-ST,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering",
+   "lenient": false,
+   "not_after": "2042-01-01",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (E-915)",
+    "url": "http://ftpm.amd.com/pki/aia/1EEA5C967B0557D56AC61D4EE4DB235C",
+    "fetched": "2026-12-24",
+    "check": "strict X.509, not self-issued, no DICE evidence, no problem under the verifier's issuer rules on the fetch date; issued by the stored anchor in `issued_by` (exact issuer name and signature)",
+    "issued_by": "physical/amd/AMDTPM_RSA_Root_264D39A23CEB5D5B49D610044EEBD121.crt",
+    "listed_sha256": "e3c56d12a6f00782ba4c6f8cb4f0c4edd7fc985ab35937b047c87251b8b00d32",
+    "note": "Fingerprint: the same file in github.com/osresearch/safeboot, certs/."
+   }
+  },
+  {
+   "file": "intermediates/amd/AMD-fTPM-RSA-TPMINTRM-83F3AC1A6FBB594759712561229ACFB6.crt",
+   "vendor": "amd",
+   "kind": "intermediates",
+   "sha256": "cfbf3f05919b9632e7755b79a3b436d9bd1f6322d7ca38118dff236d08030622",
+   "subject": "CN=TPMINTRM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering",
+   "lenient": false,
+   "not_after": "2042-02-20",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (E-915)",
+    "url": "http://ftpm.amd.com/pki/aia/83F3AC1A6FBB594759712561229ACFB6",
+    "fetched": "2026-12-24",
+    "check": "strict X.509, not self-issued, no DICE evidence, no problem under the verifier's issuer rules on the fetch date; issued by the stored anchor in `issued_by` (exact issuer name and signature)",
+    "issued_by": "physical/amd/AMDTPM_RSA_Root_264D39A23CEB5D5B49D610044EEBD121.crt",
+    "listed_sha256": "cfbf3f05919b9632e7755b79a3b436d9bd1f6322d7ca38118dff236d08030622",
+    "note": "Fingerprint: the same file in github.com/Manouchehri/AMD-fTPM, chain.pem. A genuine EK certificate published there has its signature (E-915)."
+   }
+  },
+  {
+   "file": "intermediates/amd/AMD-fTPM-RSA-ICA-RVFamily-7ABAE76EBBA151415337F49A77CB1C3E.crt",
+   "vendor": "amd",
+   "kind": "intermediates",
+   "sha256": "d8df26a20aec0ea368702f9dc2319d2362e64ce88f818d93674838c89240dc60",
+   "subject": "CN=PRG-RV,O=Advanced Micro Devices,ST=CA,L=Santa Clara,C=US,OU=Engineering",
+   "lenient": false,
+   "not_after": "2042-01-01",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (E-915)",
+    "url": "http://ftpm.amd.com/pki/aia/7ABAE76EBBA151415337F49A77CB1C3E",
+    "fetched": "2026-12-24",
+    "check": "strict X.509, not self-issued, no DICE evidence, no problem under the verifier's issuer rules on the fetch date; issued by the stored anchor in `issued_by` (exact issuer name and signature)",
+    "issued_by": "physical/amd/AMDTPM_RSA_Root_264D39A23CEB5D5B49D610044EEBD121.crt",
+    "note": "The package's AMD-fTPM-RSA-RVFamily.crt has the same name and another key. github.com/osresearch/safeboot, certs/, has this key in an older copy of the certificate."
+   }
+  },
+  {
+   "file": "intermediates/amd/AMD-fTPM-RSA-ICA-SSPFamily-8F557BF02FBA534642DF289FF945CD40.crt",
+   "vendor": "amd",
+   "kind": "intermediates",
+   "sha256": "38026e306740b90e1a8fa206fad5ad7462ce07c82e3548dcfba508dfefd5333c",
+   "subject": "CN=PRG-SSP,O=Advanced Micro Devices,ST=CA,L=Santa Clara,C=US,OU=Engineering",
+   "lenient": false,
+   "not_after": "2044-01-01",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (E-915)",
+    "url": "http://ftpm.amd.com/pki/aia/8F557BF02FBA534642DF289FF945CD40",
+    "fetched": "2026-12-24",
+    "check": "strict X.509, not self-issued, no DICE evidence, no problem under the verifier's issuer rules on the fetch date; issued by the stored anchor in `issued_by` (exact issuer name and signature)",
+    "issued_by": "physical/amd/AMDTPM_RSA_Root_264D39A23CEB5D5B49D610044EEBD121.crt",
+    "note": "The package's AMD-fTPM-RSA-SSPFamily.crt has the same name and another key. github.com/osresearch/safeboot, certs/, has this key in an older copy of the certificate."
+   }
   }
  ],
  "skipped_unparsable": []

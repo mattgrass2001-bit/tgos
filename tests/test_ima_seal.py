@@ -327,7 +327,7 @@ def protected_runtime(body: str) -> dict:
             "proc_cmdline": "BOOT_IMAGE=" + body, "lockdown": "integrity", "lsm": KERNEL_LSM.split(","),
             "sig_enforce": True, "kexec_load_disabled": 1, "tainted": 0, "iommu_groups": 6,
             "iommu_domain_types": ["DMA-FQ"] * 6, "dmar_or_ivrs_present": True, "virtualization": "kvm",
-            "cpu_vendor": "GenuineIntel"}
+            "cpu_vendor": "GenuineIntel", "cpu_flags": ["smap", "smep", "umip"]}
 
 
 # === 1. IMA list parsing and replay on the genuine vectors ========================================================

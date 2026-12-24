@@ -35,12 +35,16 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from cryptography import x509
 from cryptography.hazmat.primitives import serialization
+
+from ..evidence import strict_json_loads
+from .bootfiles import LISTS, is_there, own_list, pinned_or, refusal_keys, withdrawal_keys
 
 DEFAULT_DIR = Path(__file__).resolve().parents[3] / "data" / "wellknown-keys"
 DEFAULT_SHIM_ALLOWLIST = Path(__file__).resolve().parents[3] / "data" / "reference" / "shim-allowlist.json"
@@ -124,22 +128,34 @@ class ShimAllowlist:
         path = Path(path)
         if not path.exists():
             return cls([], source=f"{path} (missing)")
-        doc = json.loads(path.read_text(encoding="utf-8"))
-        if doc.get("format") != SHIM_ALLOWLIST_FORMAT:
-            raise ValueError(f"{path}: format {doc.get('format')!r} is not {SHIM_ALLOWLIST_FORMAT}")
+        try:
+            doc = strict_json_loads(path.read_text(encoding="utf-8"))       # of a key that stands twice, one value would be lost (D-466)
+        except ValueError as exc:
+            raise ValueError(f"{path}: {exc}") from None
+        if not isinstance(doc, dict) or doc.get("format") != SHIM_ALLOWLIST_FORMAT:
+            raise ValueError(f"{path}: format {doc.get('format') if isinstance(doc, dict) else None!r} is not {SHIM_ALLOWLIST_FORMAT}")
+        if odd := withdrawal_keys(doc) + refusal_keys(doc):
+            raise ValueError(f"{path}: nothing in this list reads the key {odd[0]!r:.60}. A build that is no longer accepted is taken out of it")
         builds = []
-        for e in doc.get("entries", []):
-            d = str(e.get("authenticode_sha256", "")).lower()
-            if len(d) != 64 or any(c not in "0123456789abcdef" for c in d):
-                raise ValueError(f"{path}: bad authenticode_sha256 {d!r}")
-            if not e.get("microsoft_signed_under"):
-                raise ValueError(f"{path}: {d} has no verified Microsoft signature recorded")
-            builds.append(ShimBuild(d, e.get("distro", ""), e.get("release", ""), e.get("package", ""),
-                                    e.get("version", ""), tuple(e["microsoft_signed_under"]),
-                                    _mokmanager_digests(path, d, e.get("mokmanager", [])),
-                                    _pcr14_log(path, d, e.get("pcr14_log")),
-                                    _vendor_spki(path, d, e.get("vendor_certs"))))
+        try:
+            for e in doc.get("entries", []):
+                builds.append(cls._build(path, e))
+        except (AttributeError, KeyError, TypeError) as exc:
+            raise ValueError(f"{path}: entry {len(builds)} is not of this form ({type(exc).__name__}: {exc})") from None
         return cls(builds, source=str(path))
+
+    @staticmethod
+    def _build(path: Path, e: dict) -> ShimBuild:
+        d = str(e.get("authenticode_sha256", "")).lower()
+        if len(d) != 64 or any(c not in "0123456789abcdef" for c in d):
+            raise ValueError(f"{path}: bad authenticode_sha256 {d!r}")
+        if not e.get("microsoft_signed_under"):
+            raise ValueError(f"{path}: {d} has no verified Microsoft signature recorded")
+        return ShimBuild(d, e.get("distro", ""), e.get("release", ""), e.get("package", ""),
+                         e.get("version", ""), tuple(e["microsoft_signed_under"]),
+                         _mokmanager_digests(path, d, e.get("mokmanager", [])),
+                         _pcr14_log(path, d, e.get("pcr14_log")),
+                         _vendor_spki(path, d, e.get("vendor_certs")))
 
     def match(self, authenticode_hex: str) -> ShimBuild | None:
         return self._by_digest.get((authenticode_hex or "").lower())
@@ -218,8 +234,10 @@ def spki_sha256(cert: x509.Certificate) -> str:
 
 
 class WellKnownKeys:
-    def __init__(self, keys: list[WellKnownKey], shims: ShimAllowlist | None = None):
+    def __init__(self, keys: list[WellKnownKey], shims: ShimAllowlist | None = None, reference: Path | None = None):
         self.keys = keys
+        self.reference = reference          # the folder of other lists that belongs to these keys (bootfiles.pinned_or); None: the package's own
+        self.own_lists: dict[str, Path] = {}         # which of those lists were seen there: they are never replaced by the package's (bootfiles.pinned_or)
         self._by_spki = {k.spki_sha256: k for k in keys}
         # First-stage reference values travel with the key list so every evaluate() caller gets them (K-1, policy-5).
         self.shims = shims if shims is not None else ShimAllowlist.load()
@@ -229,9 +247,14 @@ class WellKnownKeys:
         """`shim_allowlist` defaults to <directory>/../reference/shim-allowlist.json, else the repository copy."""
         directory = Path(directory)
         if shim_allowlist is None:
-            sibling = directory.parent / "reference" / "shim-allowlist.json"
-            shim_allowlist = sibling if sibling.exists() else DEFAULT_SHIM_ALLOWLIST
-        index = json.loads((directory / "index.json").read_text())
+            beside = [Path(os.path.abspath(directory)).parent / "reference", directory.resolve().parent / "reference"]         # "." and a link to the folder too
+            reference = next((f for f in beside if is_there(f)), beside[0])
+            shim_allowlist = own_list(reference, "shim-allowlist.json") or DEFAULT_SHIM_ALLOWLIST          # a link to nothing lists nothing
+        else:
+            reference = Path(shim_allowlist).parent
+        index = strict_json_loads((directory / "index.json").read_text(encoding="utf-8"))
+        if odd := withdrawal_keys(index) + refusal_keys(index):
+            raise ValueError(f"{directory / 'index.json'}: nothing in this list reads the key {odd[0]!r:.60}. A key that is no longer accepted is taken out of it")
         keys = []
         for entry in index["keys"]:
             pem = (directory / entry["file"]).read_bytes()
@@ -244,7 +267,10 @@ class WellKnownKeys:
                 epic_list_entry=entry.get("epic_list_entry", ""), spki_sha256=fp,
                 cert_sha256=hashlib.sha256(cert.public_bytes(serialization.Encoding.DER)).hexdigest(),
                 subject=cert.subject.rfc4514_string(), source=entry.get("source", ""), roles=entry.get("roles", [])))
-        return cls(keys, ShimAllowlist.load(shim_allowlist))
+        wk = cls(keys, ShimAllowlist.load(shim_allowlist), reference if reference != DEFAULT_SHIM_ALLOWLIST.parent else None)
+        for name in LISTS if wk.reference is not None else ():
+            pinned_or(wk, name, DEFAULT_SHIM_ALLOWLIST.parent / name)           # look now: what is there when the keys are read stays the list that counts
+        return wk
 
     def match(self, spki_fp: str) -> WellKnownKey | None:
         return self._by_spki.get(spki_fp)

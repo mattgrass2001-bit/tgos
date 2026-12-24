@@ -50,6 +50,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from tgos.evidence import strict_json_loads  # noqa: E402
 from tgos.policy import initramfs  # noqa: E402
 from tgos.policy.authenticode import authenticode_digest  # noqa: E402
 from tgos.policy.bootfiles import (DEFAULT_BOOT_FILES, FORMAT, KERNEL_CONFIG_LIMIT, BootFilesList,  # noqa: E402
@@ -332,8 +333,8 @@ def _read(args) -> list[dict]:
 
 
 def _load_raw(path: Path) -> dict:
-    data = json.loads(path.read_text(encoding="utf-8"))
-    if data.get("format") != FORMAT or not isinstance(data.get("entries"), list):
+    data = strict_json_loads(path.read_text(encoding="utf-8"))          # of a key that stands twice, one value would be lost here (D-466)
+    if not isinstance(data, dict) or data.get("format") != FORMAT or not isinstance(data.get("entries"), list):
         raise SystemExit(f"{path}: not a {FORMAT} file")
     return data
 
@@ -393,14 +394,42 @@ def verify(args) -> int:
     return _verify(Path(args.file))
 
 
+# Every key that the list may have. A program reads past another one, because the list of a later version may have it; here it is a mistake.
+LIST_KEYS = frozenset(("format", "description", "entries"))
+ENTRY_KEYS = frozenset(("image", "kernel_version", "base", "published_images", "vmlinuz_sha256", "vmlinuz_authenticode_sha256", "vmlinuz_size", "initrd",
+                        "releases", "withdrawn", "pins_deployment", "records_state", "report_refusal"))
+INITRD_KEYS = frozenset(("path", "sha256", "size"))
+
+
+def _unknown_keys(path: Path) -> list[str]:
+    try:
+        data = _load_raw(path)
+    except (OSError, ValueError, SystemExit):
+        return []                               # BootFilesList.load() says what is wrong with it
+    entries = [e for e in data["entries"] if isinstance(e, dict)]
+    files = [f for e in entries if isinstance(e.get("initrd"), list) for f in e["initrd"] if isinstance(f, dict)]
+    unknown = (set(data) - LIST_KEYS) | {k for e in entries for k in set(e) - ENTRY_KEYS} | {k for f in files for k in set(f) - INITRD_KEYS}
+    return [f"{path.name}: the unknown key {k!r:.60}" for k in sorted(unknown)]
+
+
 def _verify(path: Path, shown: Path | None = None) -> int:
     lst = BootFilesList.load(path)
-    problems = list(lst.skipped)
+    problems = lst.skipped + _unknown_keys(path)
     if not lst.entries:
         problems.append(f"{lst.source}: no entry")
     by_kernel: dict[str, set] = {}
+    by_file: dict[str, set] = {}
+    by_version: dict[str, set] = {}
     for e in lst.entries:
         by_kernel.setdefault(e.vmlinuz_authenticode_sha256, set()).add(e.vmlinuz_sha256)
+        by_file.setdefault(e.vmlinuz_sha256, set()).add(e.vmlinuz_authenticode_sha256)
+        by_version.setdefault(e.kernel_version, set()).add(e.vmlinuz_authenticode_sha256)
+    for version, auths in by_version.items():
+        if len(auths) > 1:          # one of them belongs to no kernel, and if that entry withdraws it, it withdraws nothing
+            problems.append(f"the kernel {version} is listed with {len(auths)} different Authenticode digests")
+    for file, auths in by_file.items():
+        if len(auths) > 1:          # a file has one: a withdrawal with a wrong one would be for no kernel (D-466)
+            problems.append(f"the kernel file {file[:16]}... is listed with {len(auths)} different Authenticode digests")
     for auth, files in by_kernel.items():
         if len(files) > 1:          # one PE image hash, two different files: one of them is wrong
             problems.append(f"Authenticode {auth[:16]}... is listed with {len(files)} different kernel files")

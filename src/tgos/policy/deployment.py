@@ -41,12 +41,13 @@ is shown and not counted (D-121), until it has run on a real PC.
 from __future__ import annotations
 
 import hashlib
-import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from tgos.eventlog.systemd_log import Pcr11Log
+from tgos.evidence import strict_json_loads
+from tgos.policy.bootfiles import first_only, is_there, misplaced_withdrawal, pinned_or, withdrawal_keys
 
 FORMAT = "tgos-deployments/1"
 DEFAULT_LIST = Path(__file__).resolve().parents[3] / "data" / "reference" / "deployments.json"
@@ -90,6 +91,9 @@ def _entry(raw: object) -> Deployment:
     releases = raw.get("releases", [])
     if not isinstance(releases, list) or not all(isinstance(r, str) and 0 < len(r) <= 64 for r in releases):
         raise ValueError("'releases' must be a list of short strings")
+    misplaced = misplaced_withdrawal(raw)
+    if misplaced:
+        raise ValueError(f"the key {misplaced[0]!r:.40} is not one of this format there; 'withdrawn' belongs into the entry itself")
     return Deployment(image, digest, tuple(releases), withdrawn)
 
 
@@ -110,8 +114,10 @@ class DeploymentList:
         path = Path(path)
         try:
             blob = path.read_bytes()
-            data = json.loads(blob.decode("utf-8"))
+            data = strict_json_loads(blob.decode("utf-8"))
         except FileNotFoundError:
+            if is_there(path):
+                return cls([], f"{path} (unreadable)", [f"{path.name}: a link to nothing"], f"{path.name} (unreadable)")
             return cls([], f"{path} (missing)", [], f"{path.name} (missing)")
         except (OSError, ValueError, UnicodeDecodeError) as exc:
             return cls([], f"{path} (unreadable)", [f"{path.name}: {type(exc).__name__}"], f"{path.name} (unreadable)")
@@ -125,14 +131,15 @@ class DeploymentList:
                 skipped.append(f"{path.name} entry {i}: {exc}")
         if len(data["entries"]) > MAX_ENTRIES:
             skipped.append(f"{path.name}: entries after the first {MAX_ENTRIES} ignored")
+        if withdrawal_keys({k: v for k, v in data.items() if k != "entries"}):
+            skipped.append(f"{path.name}: a withdrawal outside the entries")
         label = f"{path.name} ({len(out)} entries, SHA-256 {hashlib.sha256(blob).hexdigest()[:16]}...)"
         return cls(out, str(path), skipped, label)
 
     @classmethod
     def union(cls, lists: list["DeploymentList"]) -> "DeploymentList":
-        seen, out, skipped = set(), [], []
+        seen, out, skipped = set(), [], first_only(*(lst.skipped for lst in lists))
         for lst in lists:
-            skipped += lst.skipped
             for e in lst.entries:
                 if e not in seen:
                     seen.add(e)
@@ -150,12 +157,7 @@ def deployments_for(wk) -> DeploymentList:
     explicit = getattr(wk, "deployments", None)
     if isinstance(explicit, DeploymentList):
         return explicit
-    base = DEFAULT_LIST
-    src = str(getattr(getattr(wk, "shims", None), "source", "") or "")
-    if src and not src.endswith(("(missing)", "(unreadable)")):
-        sibling = Path(src).parent / "deployments.json"
-        if sibling.exists():
-            base = sibling
+    base = pinned_or(wk, "deployments.json", DEFAULT_LIST)
     primary = DeploymentList.load(base)
     try:
         is_default = Path(base).resolve() == DEFAULT_LIST.resolve()
@@ -165,8 +167,10 @@ def deployments_for(wk) -> DeploymentList:
     if is_default:
         for p in local_boot_files_sources():             # .../usr/lib/tgos/data/reference/boot-files.json
             q = p.parent / "deployments.json"
-            if q.is_file():
+            if is_there(q):
                 extras.append(q)
+    if extras and not is_there(base):                    # as boot_files_for()
+        primary.skipped.append(f"{base.name}: missing")
     return DeploymentList.union([primary] + [DeploymentList.load(p) for p in extras]) if extras else primary
 
 
@@ -191,6 +195,7 @@ class DeploymentFinding:
     cfs_sha256: str | None = None
     entry: Deployment | None = None
     unlisted: bool = False                               # the one problem: no list names the digest
+    list_unreadable: bool = False                        # the one problem: a list has a part that cannot be read, about this deployment perhaps (D-466)
     sequence_ok: bool = False                            # the words stand in the initrd's order (E-377: K-13 needs it)
     posture: str | None = None                           # the initrd's posture word, where the order holds (K-13)
     settings: str | None = None                          # the initrd's settings word, where the order holds (K-14)
@@ -276,9 +281,15 @@ def judge(pcr11: bytes, log: Pcr11Log, reference: DeploymentList) -> DeploymentF
     if withdrawn:
         f.problems.append(f"the deployment {f.cfs_sha256[:16]}... is withdrawn: {withdrawn[0].withdrawn}")
         return f
+    if named and reference.skipped:             # D-466, as K-12 does: a part that cannot be read may hold a withdrawal
+        f.list_unreadable = True
+        f.problems.append(f"the lists of deployments hold {len(reference.skipped)} part(s) that cannot be read "
+                          f"({'; '.join(reference.skipped[:2])}), which may withdraw this deployment")
+        return f
     if not named:
-        f.unlisted = True
-        f.problems.append(f"no published list names the deployment {f.cfs_sha256[:16]}... ({reference.label})")
+        f.unlisted, f.list_unreadable = True, bool(reference.skipped)
+        f.problems.append(f"no published list names the deployment {f.cfs_sha256[:16]}... ({reference.label})" + (
+            f", and the lists hold {len(reference.skipped)} part(s) that cannot be read ({'; '.join(reference.skipped[:2])})" if reference.skipped else ""))
         return f
     f.ok, f.entry = True, named[0]
     return f

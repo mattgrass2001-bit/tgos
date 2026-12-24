@@ -640,7 +640,7 @@ def test_l5_the_online_ek_certificate_opt_out_is_ignored(tmp_path, monkeypatch, 
 @pytest.mark.parametrize("text", [None, "", "# nothing\n", "ONLINE_EK_CERT=yes\n", "online_ek_cert='true'\n"])
 def test_l5_control_the_documented_default_and_a_clear_yes_ask_the_service(tmp_path, monkeypatch, text):
     """attestation.conf.example: ONLINE_EK_CERT=yes is the default; a missing file or key keeps it."""
-    assert _online_lookups(tmp_path, monkeypatch, text) == ["tpm2_getekcertificate"]
+    assert _online_lookups(tmp_path, monkeypatch, text)[-1] == "tpm2_getekcertificate"          # before it: which maker (D-468)
 
 
 def test_l5_a_config_that_cannot_be_read_does_not_enable_the_lookup(tmp_path, monkeypatch):

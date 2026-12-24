@@ -133,6 +133,11 @@ def test_files_that_get_their_seal_by_themselves_are_a_calm_line():
 def test_a_version_that_cannot_list_itself_is_no_question_mark():
     r = row(model(check("K-11", "unknown", {"only_unproven": False, "only_unlisted": True})), "K-11")
     assert (r.shown, r.shown_label) == ("n/a", plain.NOT_JUDGED) and "can't be the judge of its own files" in r.plain and plain.NOTHING_TO_DO in r.plain
+    for also in ({}, {"only_unlisted": True}):
+        r = row(model(check("K-11", "unknown", {"list_unreadable": True, **also})), "K-11")
+        assert r.shown == "unknown" and r.plain == f"{plain.LIST_DAMAGED} {plain.NO_EFFECT}. {plain.LIST_TO_DO}"
+    [theirs] = check_rows([check("K-11", "unknown", {"list_unreadable": True})], "verifier")              # the list of the service: no update of this PC repairs it
+    assert theirs.plain == f"{plain.SERVICE_LIST_DAMAGED} {plain.NO_EFFECT}. {plain.SERVICE_LIST_TO_DO}" and "nothing to do on this PC" in theirs.plain
     for odd in ({}, {"only_unlisted": 1}, {"only_unlisted": "true"}, {"only_unlisted": False}):
         assert row(model(check("K-11", "unknown", odd)), "K-11").shown == "unknown", odd
     assert row(model(check("K-11", "fail", {"only_unlisted": True})), "K-11").shown == "fail"

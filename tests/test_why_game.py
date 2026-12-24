@@ -865,6 +865,20 @@ def test_a_refused_old_boot_program_is_named_as_that_and_not_as_an_unknown_key()
         assert W.short(c.failed, fixes=c.fixes) == ["the version of the boot program" if old else "the signature of the system"]
 
 
+@pytest.mark.parametrize("advice, name", [
+    ("files_withdrawn", "WITHDRAWN"), ("files_unreadable", "LIST_DAMAGED"), ("files_part_unreadable", "FILES_UNKNOWN"),
+    ("verifier_files_unreadable", "LIST_DAMAGED"), ("verifier_files_part_unreadable", "FILES_UNKNOWN"), ("files_not_listed", "FILES_UNKNOWN"),
+    ("files_not_reached", "FILES_NOT_REACHED"), ("", "")])
+def test_a_start_file_check_that_fails_for_another_reason_is_named_by_it(advice, name):
+    """D-466 and D-467: nobody exchanged a file when the version was withdrawn, or when the list is damaged or old. The dashboard's simple view uses the same names."""
+    from tgos.dashboard import simple
+    from tgos.policy.checks import REMEDIATION
+    fix = f"{REMEDIATION[advice]} More." if advice else "Boot an unchanged TGOS release in Protected Gaming Mode."
+    c = W.Checks(["TPM-1"], ["K-10"], [], {"K-10": fix}, "protected")
+    title = getattr(W, name) if name else W.PLAIN["K-10"][1]
+    assert W.failed_name(c, "K-10") == simple._finding("K-10", c, {}).title == title
+
+
 @pytest.mark.parametrize("mok", [{}, {"MokListRT": b"changed"}])
 def test_nobody_is_told_to_delete_a_key_because_the_list_could_not_be_read(mok):
     """Without the keys of Fedora and Universal Blue, TGOS won't start with Secure Boot on."""

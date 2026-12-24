@@ -66,6 +66,11 @@ TEXTS = {
 UNPROVEN = ("TGOS records this at every protected start. This version of TGOS doesn't judge the record on any PC, so this check says nothing about your PC, "
             "good or bad.")
 UNLISTED = ("The PC's security chip (TPM) recorded which system files were started. A remote check judges that record: a PC can't be the judge of its own files.")
+LIST_DAMAGED = "TGOS couldn't compare the system files that were started, because a list of published TGOS versions is damaged. The details name it."
+LIST_TO_DO = "What to do: install TGOS updates when they come out."
+SERVICE_LIST_DAMAGED = ("The service that checked this PC couldn't compare the system files that were started, because its list of published TGOS versions is damaged. "
+                        "The details name it.")
+SERVICE_LIST_TO_DO = "Whoever runs the service has to replace the list. There's nothing to do on this PC."
 FIXES_COMING = ("Newer security fixes for the kernel (the core of the system) came out{day}. You'll get them with a TGOS update.")
 NONE_MISSING = ("This kernel (the core of the system) had every published security fix when TGOS last looked{day}. The next TGOS update looks again.")
 SEAL_COMING = "TGOS seals its files against changes after an installation. It does that by itself in the first minutes, and your next restart uses the seal."
@@ -121,6 +126,9 @@ def explain(row) -> Plain | None:
         if row.evidence.get("seal_coming") is True:
             return Plain(title, f"{SEAL_COMING} {NO_EFFECT}.", "n/a", WITH_RESTART)
         return Plain(title, f"{UNSEALED} {NO_EFFECT}. {UNSEALED_TO_DO}", "warn", "NOTE")
+    if row.status == "unknown" and row.id == "K-11" and row.evidence.get("list_unreadable") is True:
+        said, to_do = (SERVICE_LIST_DAMAGED, SERVICE_LIST_TO_DO) if row.provenance == "verifier" else (LIST_DAMAGED, LIST_TO_DO)
+        return Plain(title, f"{said} {NO_EFFECT}. {to_do}", row.status, row.status_label)
     if row.status == "unknown" and row.id == "K-11" and row.evidence.get("only_unlisted") is True:
         return Plain(title, f"{UNLISTED} {NO_EFFECT}. {NOTHING_TO_DO}", "n/a", NOT_JUDGED)
     lacks = row.evidence.get("lacks_fixes") if row.id == "K-15" else None

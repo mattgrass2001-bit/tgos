@@ -104,6 +104,41 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 - Engine: Restart into Protected Gaming Mode, the default start of TGOS. If this was the default start of TGOS, its boot entry has lost the protected parameters: run ujust tgos-restore-parameters, then restart. On another system this verifier has no list to compare with, so it cannot say that the start is known.
 - Simple: Restart the PC normally. If this comes back, the normal start of TGOS has lost a protection setting: in Konsole, run `ujust tgos-restore-parameters`. Then restart.
 
+**files_withdrawn**
+
+- Engine: This version of TGOS was withdrawn. Install the TGOS update and restart. If this PC went back to this version from a newer one, `ujust tgos-updates status` names the command that loads the newer one again.
+- Simple: Install TGOS updates, then restart. If you went back to this version from a newer one, `ujust tgos-updates status` in Konsole shows the command that loads the newer one again.
+
+**files_unreadable**
+
+- Engine: The start files were not compared: the list of published versions (data/reference/boot-files.json) is missing or has a part that cannot be read. Install the TGOS update and restart. If this stays, the damaged list is the previous version's, and the update after that one replaces it, or a pinned version's: `ostree admin status` shows that one, and with `sudo ostree admin pin --unpin NUMBER` the next update removes it.
+- Simple: This says nothing about the files on this PC: the list of TGOS versions that they're compared with is damaged. Install TGOS updates, then restart. If this comes back, the next update after that one replaces the damaged list. If you pinned an older version, the damaged list can be that one's.
+
+**files_not_reached**
+
+- Engine: The start files were not compared, because the way this PC started is not the one that TGOS accepts: MB-2 and K-1 say what stood in the way and what to do. This says nothing about the start files themselves.
+- Simple: This says nothing about the start files themselves. What to do stands at the other failed checks: once they pass, TGOS compares the files.
+
+**verifier_files_unreadable**
+
+- Engine: The start files were not compared: the verifier's list of published versions (data/reference/boot-files.json) is missing or has a part that cannot be read. Whoever runs the verifier has to put a whole copy from the TGOS package there. Check again after that.
+- Simple: This says nothing about the files on this PC: the service's list of TGOS versions is damaged. Whoever runs the service has to replace it. Check again later.
+
+**verifier_files_part_unreadable**
+
+- Engine: The verifier's list of published versions (data/reference/boot-files.json) has a part that cannot be read, and it may be the one for this start. Whoever runs the verifier has to put a whole copy from the TGOS package there first. If this stays after that, the PC's own files are the reason:
+- Simple: The service's list of TGOS versions is damaged in one place. Whoever runs the service has to replace it. If this comes back after that:
+
+**files_part_unreadable**
+
+- Engine: The list of published versions (data/reference/boot-files.json) has a part that cannot be read, and it may be the one for this start. Install the TGOS update and restart. If this stays, the PC's own files are the reason:
+- Simple: The list of TGOS versions that this check compares with is damaged in one place. Install TGOS updates, then restart. If this comes back:
+
+**files_not_listed**
+
+- Engine: A verifier whose list is older than the PC's release has to update its TGOS package (data/reference/boot-files.json) first. If its list names the release that the PC runs, the PC's own files are the reason:
+- Simple: The service that checked this PC doesn't know these start files. If your TGOS version is new, it may not know that version yet: have the PC checked again later. If it does know your version:
+
 **no_record**
 
 - Engine: Update TGOS to the newest version, restart into Protected Gaming Mode and attest again: the start of version 0.1.9 and later writes this state into the TPM's record. If this stays, report it to TGOS.
@@ -208,6 +243,11 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 - Engine: Boot TGOS through its boot menu (shim -> GRUB -> kernel). A kernel or UKI that shim starts directly from a firmware boot entry with load options (GRUB skipped) is not accepted: make the firmware's TGOS boot entry start \EFI\fedora\shimx64.efi without load options (`sudo bootupctl update` restores TGOS's entry).
 - Simple: Start TGOS normally, without a boot menu or boot program of your own. If that doesn't help, run `sudo bootupctl update` in Konsole, then restart.
+
+**_R_NO_LIST**
+
+- Engine: A list of accepted boot programs (data/reference/shim-allowlist.json or grub-allowlist.json) is missing or empty where this check was made. Without it no PC passes, and that says nothing about this one. At a verifier, whoever runs it has to put a whole copy from the TGOS package there and start the verifier again. If this PC checked itself, install the TGOS update and restart.
+- Simple: This says nothing about this PC: the list of accepted boot programs is missing where it was checked. Install TGOS updates, then restart. If a service checked this PC, whoever runs the service has to put the list back.
 
 **_R_NOT_GRUB**
 
@@ -328,7 +368,9 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 **K-9, warn: Programs can see more of each other than they should** A limit on what programs can read from each other and from the system isn't set. Protected Gaming Mode sets these limits. If you're in it, restart.
 
-**CPU-1, fail: A protection of the processor is missing** The processor doesn't have it, or it's switched off. If you added the start options nosmep or nosmap, remove them.
+**CPU-1, fail: A protection of the processor is missing** The processor doesn't have it, or it's switched off. If you added the start options nosmep, nosmap or clearcpuid, remove them.
+
+**CPU-1, warn: This processor doesn't have one newer protection** It hides where a few of the system's tables are in memory, and many processors from before 2020 don't have it. TGOS doesn't need it: the two protections that count are on.
 
 **SB-2, warn: A device was checked with a different kind of key** While starting up, the PC checked a device, for example a graphics card, with a key that isn't meant for operating systems. TGOS itself started the right way. Epic hasn't said whether it accepts that key.
 
@@ -425,6 +467,16 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 - The keys that were added to Secure Boot couldn't be read
 
 - The PC started with an old boot program that has known security holes
+
+- This version of TGOS was withdrawn
+
+- The list of TGOS versions that the start files are compared with is damaged
+
+- The system's start files aren't on the list of TGOS versions that they were compared with
+
+- The system's start files weren't compared, because this PC started in another way than TGOS's own
+
+- The list of accepted boot programs is missing, so the start couldn't be judged
 
 - It shows whether this PC meets the security requirements: what Epic publishes for Easy Anti-Cheat on Linux, plus a few things that only TGOS asks for. TGOS checks this itself. Whether a game lets you play is up to its publisher and its anti-cheat.
 

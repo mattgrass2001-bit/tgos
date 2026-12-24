@@ -102,6 +102,34 @@ def served(tmp_path):
     httpd.server_close()
 
 
+@pytest.mark.parametrize("damage", ["{", "a folder", "not UTF-8"])
+def test_a_list_that_is_damaged_while_the_verifier_runs_is_not_laid_on_the_pc(served, monkeypatch, capsys, tmp_path, damage):
+    """The PC reads which list it is and that the verifier's keeper has to repair it. The path, which can hold an account name (RB-6), is on the verifier's own output only."""
+    from tgos.policy import measured
+    tpm, v, post = served
+    path = tmp_path / "somebody's folder" / "grub-allowlist.json"
+    path.parent.mkdir()
+    path.write_bytes(measured.DEFAULT_GRUB_ALLOWLIST.read_bytes())
+    monkeypatch.setattr(measured, "pinned_or", lambda *a: path)
+    sid, body = body_for(tpm, v)
+    code, answer, _ = post(f"/v1/sessions/{sid}/evidence", body)
+    assert code == 200 and str(path) not in json.dumps(answer), "control"
+    path.unlink()
+    path.mkdir() if damage == "a folder" else path.write_bytes(b"{" if damage == "{" else b"\xff" + measured.DEFAULT_GRUB_ALLOWLIST.read_bytes())
+    capsys.readouterr()
+    for _ in range(2):
+        sid, body = body_for(tpm, v)
+        code, answer, headers = post(f"/v1/sessions/{sid}/evidence", body)
+        assert code == 503 and headers["Retry-After"] and "this verifier's list grub-allowlist.json cannot be read" in answer["error"] and "nothing about this PC" in answer["error"], answer
+        assert "folder" not in json.dumps(answer), answer
+    said = [line for line in capsys.readouterr().out.splitlines() if "NO PC gets a result until this list is repaired: " in line]
+    assert len(said) == 1 and str(path) in said[0] and str(path) in (v.state / "audit.jsonl").read_text()
+    path.rmdir() if damage == "a folder" else path.unlink()
+    sid, body = body_for(tpm, v)                                            # and one that went away is missing: a result that names no path either
+    code, answer, _ = post(f"/v1/sessions/{sid}/evidence", body)
+    assert code == 200 and "allowlist unavailable: grub-allowlist.json (missing)" in json.dumps(answer) and "folder" not in json.dumps(answer)
+
+
 def full(*_a, **_k):
     raise OSError(errno.ENOSPC, "No space left on device")
 

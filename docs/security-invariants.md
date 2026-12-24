@@ -321,7 +321,10 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   (since 0.1.9, [D-119](decisions.md#d-119)): a certificate on the path (the EK certificate, a stored intermediate, one the TPM sends,
   or a pinned non-strict one) that the trust set's revocation list (`data/tpm-roots/revoked.json`) names is a problem; a
   strict anchor that it names is not used; and a list that exists but cannot be read is a problem for every EK
-  certificate.
+  certificate. Since version 0.9 ([D-465](decisions.md#d-465)): an EK certificate that is not strict DER may have one of three known
+  defects (names in another order, "critical: no" in writing, times without seconds). Its content is read from a copy in DER's
+  form, which passes every rule above, and its signature is verified over the original bytes, never over the copy; any other
+  defect is a problem. Two names that differ only in the order inside a SET are the same name.
 - **Details:** certificates from the TPM (`ek_chain`, read from the NV indices `0x01C00100` to `0x01C001FF`; at most 16,
   each at most 16 KiB) are untrusted path material and never read leniently. Intel PTT needs them: its issuing
   authorities are stored only in the TPM (E-015). The verifier refuses a session without an EK certificate. If the TPM
@@ -331,7 +334,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 - **Why:** [D-005](decisions.md#d-005); [threat model §4.2](threat-model.md#42-tpm--the-ekak-identity); requirements
   EAC-2 and TGOS-ATT-1.
 - **Enforced in:** `src/tgos/tpm/ekcert.py` `validate_ek_certificate`, `TrustStore.verify_lenient`,
-  `load_pinned_index`, `Revocations`, `TrustStore.revoked`, `_leaf_profile_problems`, `_issuer_problems`, `_dice_layer`, `_intel_firmware_anchor`, `_strict_issuer_problems`, `parse_lenient_intermediate`, `_names_a_tpm_maker`, `_oid`, `_extension_list`, `KNOWN_CRITICAL_EXTENSIONS`; `src/tgos/agent/agent.py` `read_ek_chain`, `_online_ek_certificate`;
+  `load_pinned_index`, `Revocations`, `TrustStore.revoked`, `_load_leaf`, `_load_repaired_leaf`, `_strict_copy`, `_same_name`, `TrustAnchor.issues`, `_leaf_profile_problems`, `_issuer_problems`, `_dice_layer`, `_intel_firmware_anchor`, `_strict_issuer_problems`, `parse_lenient_intermediate`, `_names_a_tpm_maker`, `_oid`, `_extension_list`, `KNOWN_CRITICAL_EXTENSIONS`; `src/tgos/agent/agent.py` `read_ek_chain`, `_online_ek_certificate`;
   `src/tgos/verifier/service.py` `Verifier.create_session`; `src/tgos/cli.py` `cmd_verifier`.
 - **Tests:** `tests/test_ek_and_credential.py::test_untrusted_without_anchor`,
   `tests/test_ek_and_credential.py::test_cert_key_must_match_tpm_ek`,
@@ -343,7 +346,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_ekcert_intel_odca.py::test_pins_match_two_sources`,
   `tests/test_ekcert_intel_odca.py::test_tampered_intermediate_rejected`,
   `tests/test_ekcert_intel_odca.py::test_unparsable_files_are_skipped_not_trusted`,
-  `tests/test_tpm_revocation.py` (revocation list, E-237),
+  `tests/test_tpm_revocation.py` (revocation list, E-237), `tests/test_ek_not_strict_der.py` (E-910),
   `tests/test_audit_ekcert.py` (101 tests: `test_ek1_*` to `test_ek5_*`, `test_re1_*` to `test_re5_*`, the `test_control_*` and `test_kill_*` tests; 0.1.8).
 - **Level:** PHYSICAL, one Intel PTT only: its chain was read from Windows
   ([record](../evidence/physical/intel-ptt-ek-chain.md), E-015) and, under TGOS, reached Intel's pinned root in the
@@ -352,7 +355,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   [record](../evidence/physical/ek-rules-2026-12-15.md); its on-die certificates are not stored); with another TPM's EK and certificate, the TPM could not open the session's secret and the quote sent
   without it was refused (N-09e, [record](../evidence/physical/security-2026-12-11.md)). VIRTUAL: the lab's own CA for
   swtpm, N-09e ([report](../evidence/M6/tgos-dev-0.1.7/security-report.md)). The rules added since 0.1.9, ROCA (E-236)
-  and revocation (E-237), are UNIT. Needs physical: AMD fTPM and discrete TPMs.
+  and revocation (E-237), are UNIT, and so is reading a certificate that is not strict DER (E-910, with one genuine certificate each of
+  Intel and AMD, [record](../evidence/fixes/honest-pcs/README.md)). Needs physical: AMD fTPM and discrete TPMs.
 - **If broken:** a TPM simulator with a self-made certificate passes as real hardware.
 
 ## INV-09
@@ -935,6 +939,9 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   start of `tgos-attest.service`), over `https://` or to a loopback socket that root owns unless plain `http://` is
   allowed ([INV-10](#inv-10); since 0.1.9, [D-070](decisions.md#d-070): up to 0.1.8 any local user listening on the loopback
   port got them). Since 0.1.9, `ONLINE_EK_CERT` asks the TPM maker's service only while it is unset or a clear yes (audit L-5). A file that cannot be read, or that has any problem (a line that is not `KEY=VALUE`, an unknown or misspelt key) without a clear `ONLINE_EK_CERT=yes`, switches it off too (review RL-2); `tgos attest` prints each problem to stderr.
+  Since version 0.9 ([D-468](decisions.md#d-468)) the agent keeps what the service gave in `/var/lib/tgos/aks/ek-certificate.der` (mode 0600), for this TPM's
+  EK only, and asks again after 30 days, or after a verifier refused it and then at most once an hour, no longer at each proof.
+  While the service has none for this TPM it is asked at each proof, in `tgos session` at most every ten minutes.
   A signed result names the TPM by a pseudonym, an HMAC of the EK's public key with a secret of that verifier,
   never by the EK. Since 0.1.8 (version 2, [D-041](decisions.md#d-041)) the HMAC input is a label and the DER
   SubjectPublicKeyInfo of the key, so one TPM has one pseudonym whatever the encoding of its request, and every pseudonym
@@ -970,7 +977,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 - **Why:** [threat model §4.7](threat-model.md#47-privacy-a6); [protocol §12](attestation-protocol.md#12-privacy);
   requirement TGOS-PRIV-1; the repository is public ([CONTRIBUTING.md](../CONTRIBUTING.md), [D-032](decisions.md#d-032)).
 - **Enforced in:** `src/tgos/verifier/service.py` `Verifier.ek_pseudonym`, `Verifier.__init__`, `_write_private`;
-  `src/tgos/evidence.py` `verifier_url_problem`; `src/tgos/agent/agent.py` `_online_ek_certificate`, `listener_problem`,
+  `src/tgos/evidence.py` `verifier_url_problem`; `src/tgos/agent/agent.py` `_maker_ek_certificate`, `_online_ek_certificate`, `listener_problem`,
   `firmware_log_to_send`, `ak_home`, `verifier_identity`; `src/tgos/eventlog/tcg.py` `without_private_data`; `src/tgos/verifier/service.py`
   `without_file_system_ids` (since 0.1.9);
   `src/tgos/attestconf.py`;
@@ -983,7 +990,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_redact.py::test_names_from_the_option_and_from_the_names_file`,
   `tests/test_audit_verifier.py::test_tpm2_*` (0.1.8),
   `tests/test_audit2_local.py::test_l1_the_agent_hands_the_tpm_identity_and_logs_to_any_loopback_listener`,
-  `test_l5_the_online_ek_certificate_opt_out_is_ignored`,
+  `test_l5_the_online_ek_certificate_opt_out_is_ignored`, `tests/test_maker_certificate_service.py` (E-913),
   `tests/test_deployment_pin.py::test_only_pcr_11_records_are_kept_and_only_their_digest_and_word`,
   `tests/test_firmware_log_privacy.py` (E-379: every test; `test_no_check_reads_the_data_of_those_events`
   fails first when a check starts to read withheld data), `tests/test_ak_per_verifier.py` (E-380).

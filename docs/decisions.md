@@ -320,6 +320,11 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-420](#d-420) | What the system says about itself says TGOS; Bazzite is named where it is the credit and where a program goes by the name; the names in the start wait until after 0.9 | accepted, for version 0.9; VIRTUAL (the first login), the rest UNIT | 2026-12-24 |
 | [D-425](#d-425) | A developer build has the number of the version it leads up to and is called its pre-release; the development PC follows these builds and keeps the last tested version | accepted, changes how [D-028](#d-028)'s addresses are used on the development PC; UNIT, the way there and back VIRTUAL | 2026-12-24 |
 | [D-440](#d-440) | The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself | accepted, for version 0.9, adds to [D-271](#d-271); VIRTUAL | 2026-12-24 |
+| [D-465](#d-465) | An EK certificate with one of three known encoding defects is read from a corrected copy; its signature counts over the original bytes only | accepted, for version 0.9, adds to [D-042](#d-042); UNIT, with one genuine certificate each of Intel and AMD | 2026-12-24 |
+| [D-466](#d-466) | A withdrawal that cannot be read refuses: the kernel that its entry names, or every kernel where none can be told | accepted, for version 0.9, adds to [D-106](#d-106) and [D-121](#d-121); UNIT | 2026-12-24 |
+| [D-467](#d-467) | A file that a verifier's list does not name is not called exchanged; the result says how old the list is | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-468](#d-468) | The PC keeps the certificate that the TPM maker's service gave, and asks again after 30 days | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-469](#d-469) | A processor that never had UMIP gets a warning in CPU-1, not a failure; TGOS baseline 1 keeps its definition | accepted, for version 0.9, changes what CPU-1 says under [D-215](#d-215); UNIT | 2026-12-24 |
 | [D-480](#d-480) | A game controller that also declares a keyboard keeps its nodes only if the image names its model and it has a gamepad's own parts; the first is the Xbox Elite Series 2 over Bluetooth | accepted, beside [D-077](#d-077); UNIT | 2026-12-24 |
 | [D-481](#d-481) | Pedals and handbrakes without buttons count as game controllers by what they have, not by a list of models | accepted; UNIT | 2026-12-24 |
 
@@ -427,6 +432,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   (Corrected on 2026-12-08: "never intermediates" ended with round 4, E-042. A non-strict intermediate is now used if `index.json`
   pins its hash and its signature verifies with a trust anchor; that holds for all seven in the package. Certificates from the TPM
   are still never read leniently.)
+- Since 2026-12-24 the EK certificate itself may have one of three known defects ([D-465](#d-465)).
 - TPM-stored EK chains (TCG indices 0x01C00100+) are accepted as *untrusted path material* (`ek_chain`, ≤16 certs).
 
 ### D-006
@@ -9306,6 +9312,123 @@ does (2026-12-22)**
 - **Consequences:** a built-in eMMC disk opens with a click **[UNTESTED]**, as Windows' partition on an SSD does. A card with NTFS that a sleeping Windows still uses is read-only until Windows was shut down completely, and so is one that was pulled out of a running
   Windows without "Eject", until it was in Windows once more. The base's service for built-in drives still mounts the named ext4 and btrfs partitions of SSDs and hard disks at each start.
 - **Evidence:** E-870, [record](../evidence/fixes/windows-on-a-built-in-disk/README.md), `tests/test_card_wait.py`, `tests/test_sleeping_windows.py`, the VM case `a-card-waits-until-the-pc-is-unlocked`.
+
+### D-465
+
+**An EK certificate with one of three known encoding defects is read from a corrected copy (2026-12-24)**
+
+- **Status:** accepted, for version 0.9. UNIT; one genuine certificate each of an Intel PTT and an AMD fTPM, both published on the web, reach their maker's stored root with it. No Nuvoton chip was tried.
+- **Context:** the library that reads certificates takes strict DER only, and the verifier refused what it did not take. Some makers' certificates are not strict DER, so a PC with such a chip was `not_met` at every verifier, whatever its owner did
+  ([KI-540](known-issues.md), [KI-541](known-issues.md), [KI-547](known-issues.md)). Three defects are known:
+  1. The parts of a name stand in another order than DER asks for. 13 of the 17 stored Nuvoton roots are written so. A root's name stands again, as the issuer, in every certificate that it signs, so those have the defect too. The roots themselves were no problem: the verifier reads their name and key only.
+     Others met it too: a server's Nuvoton TPM, in [Keylime's issue 944](https://github.com/keylime/keylime/issues/944).
+  2. An extension carries "critical: no" in writing, which DER leaves out. Intel's certificates for the platforms before its On-Die CA have it.
+  3. The two times of the validity have no seconds. AMD's certificates from its issuer `TPMINTRM` have it.
+- **Decision:**
+  1. When the library refuses an EK certificate, `ekcert.py` writes a copy of it in which these three defects are corrected, and nothing else. A missing second counts as `00`. The library reads the copy, as strictly as any other certificate; if something else is wrong too, the certificate is refused, and the result names both reasons.
+  2. The copy only says what the certificate holds. The signature must verify over the original bytes, with the key of a stored or verified issuer. Every other rule of [INV-08](security-invariants.md#inv-08) holds as before, the revocation list too.
+  3. Two names are the same when they differ only in the order inside a SET, because a SET has none (X.501).
+  4. The result says that the certificate is not strict DER and which defect it had, as a warning.
+  5. Certificates that a TPM sends for its chain are still read strictly, and so are the stored intermediates that `index.json` does not pin.
+- **Why nothing gets easier for a false certificate:** the copy has no signature of its own, and a changed byte in the original breaks the maker's. `tests/test_ek_not_strict_der.py` changes every byte of such a certificate in turn: none is accepted.
+- **Rejected:** (1) A second, tolerant reader for all certificates: it would accept defects that nobody has seen, and two readers can read one certificate in two ways. (2) To ask the makers for new certificates: they are in the chips. (3) To repair more than these three: a defect is added when a genuine certificate shows it.
+- **Not read, on purpose:** certificates of TPM 1.2 chips (signed with SHA-1, or for a key of the old kind). Nuvoton's roots for TPM 2.0 sign with ECDSA and SHA-256, so its TPM 2.0 chips lose nothing by this. A certificate that is not strict DER and signed with RSASSA-PSS is refused as well; none was seen.
+- **Limit:** `tools/tpm_roots.py add-crl` refuses a revocation list whose issuer's name is not in DER's order. None of Nuvoton is stored.
+- **Evidence:** E-910, [record](../evidence/fixes/honest-pcs/README.md).
+
+### D-466
+
+**A withdrawal that cannot be read refuses (2026-12-24)**
+
+- **Status:** accepted, for version 0.9. UNIT.
+- **Context:** TGOS withdraws a released kernel by writing the reason into its entries in `data/reference/boot-files.json` ([D-106](#d-106)). An entry that could not be read was left out of the list with a note that no result and no program showed ([KI-545](known-issues.md)).
+- **Decision:**
+  1. An entry that has anything under `withdrawn`, or a key that looks like it or like a misspelling of it anywhere inside, and cannot be read refuses the kernel that it names. Where no kernel can be told, the whole list refuses every kernel until it is repaired. So does such a key outside the entries, and a list that is there and
+     cannot be read: only a file that does not exist is no list. A key like `revoked` counts as `withdrawn` does.
+  2. A withdrawal counts for a kernel when either of its two digests is one of that kernel's, in either place, or when it names the kernel's version: a kernel file has one of each, and a version is one kernel, so what does not fit is a mistake. `tools/bootfiles.py verify` stops on two Authenticode digests for one file or one kernel
+     version, and on a key that the list does not have; `tools/deployments.py verify` and `tools/refvalues.py verify` and `verify-grub` on such a key too.
+  3. K-10 then says that the list is what is wrong, and that its keeper has to repair it, not the player. `tgos verifier` says it when it starts.
+  4. A list in which one object has a key twice is not read at all, because of two values one would win without a word. The same holds for the lists of deployments, of kernel modules and of kernel repairs (`deployments.json`, `kernel-modules.json`, `kernel-fixes.json`).
+     So it is for `shim-allowlist.json` and a verifier's own `grub-allowlist.json`. Where the list of kernel repairs of one installed version cannot be read, K-15 (shown, not counted) says of which version it is and does not pass on the word of another version's. The tools that write these lists read them in the same way, so none of them writes such a list again with one of the two values gone.
+  5. K-11 is unknown while a list has a part that cannot be read, whether or not another part names the deployment, as K-12 has been since 0.1.9. Neither counts in the verdict.
+  6. An entry that cannot be read and says nothing about a withdrawal is left out, as before: its kernel is then not listed, which refuses it anyway.
+  7. A list in a verifier's own folder of lists is never replaced by the one from the package, whatever state it or any other list there is in. That holds for each list that judges a start: `boot-files.json`, `deployments.json`, `kernel-modules.json`, `grub-allowlist.json`, `kernel-fixes.json` and `shim-allowlist.json`. `tgos verifier` prints
+     where it reads the ones that the verdict needs, and which ones the folder does not have. A list that was there when the verifier started stays the one that counts: when the file or the folder goes away, it is missing, and nothing passes until it is back. A list that the folder never had
+     comes from the installed version again after such an outage. Where a list of shim or GRUB builds is missing or empty, K-1 and MB-2 say that this is the reason and that it says nothing about the PC.
+     The lists are read again when their file changes. Only `shim-allowlist.json` is read once, with the keys, so a change there counts after a restart of the verifier; `tgos verifier` says so when it starts. When its `grub-allowlist.json` is damaged while it runs, no PC gets a result: the PC reads that this list needs repair and
+     that this says nothing about the PC, and the verifier names the file on its own output. A PC never reads where a verifier keeps its own lists, which can hold an account name: it reads the file's name. A folder that is a link to nothing
+     has none of its lists. And on a PC, the lists of its other installed versions do not stand in for the running version's own when that is missing (`boot-files.json`, `deployments.json`, `kernel-modules.json`).
+  8. The same holds for the day from which on a build is refused ([D-331](#d-331), [D-332](#d-332)): under a misspelled key, twice in an entry, or outside the entries it would never come. In `boot-files.json` such an entry cannot be read. A verifier does not start with such a `grub-allowlist.json`. In the one of another
+     installed version, SB-5 names the mistake, and what can be read still counts: the builds, the missing fixes and the day of each refusal that is whole, also when a field stands twice in it. A list with an entry that fails the checks or has a key twice accepts no build, and its days count too. What stands outside its entries may be about any build, so SB-5 names it for each. We first put such a list aside as a whole, and a second review found that a build that
+     it refuses passed K-1 then. Where several installed versions name a day for the same start or the same build, the earliest counts.
+     `shim-allowlist.json` and `grub-allowlist.json` know no withdrawal: a build that is no longer accepted is taken out, or gets a day. A key that looks like one was read past, and the build stayed accepted. Now a verifier does not start with such a list, and the list of another installed version does not
+     name the build that such a key stands beside.
+  9. The list of revoked TPM certificates ([D-119](#d-119)) follows the same rules: with a key twice it cannot be read, which refuses every EK certificate, and it counts whatever state the index beside it is in. Each such list that covers the folder counts, beside the folder as it is named and beside the one that a link leads to.
+     A verifier does not start with a list of well-known keys (`data/wellknown-keys/index.json`) that has a withdrawal or a refusal in it: a key that is no longer accepted is taken out.
+- **Why a misspelled key counts and an unknown one does not:** a PC that went back to an older version also reads the lists of the newer one, which may have keys that the older does not know. An unknown key alone must not refuse it. A key counts as a misspelling when it, or one of its words, has four fifths in common with `withdrawn`, `revoked` or `refusal` (Python's `difflib`), so a new key must not look like one either: `reusable` does.
+- **What follows for the list:** its format name never changes in this file, and no new key gets a name with `withdr`, `revok`, `revoc` or `refus` in it, or an older version refuses its start; in `grub-allowlist.json`, `shim-allowlist.json` and the list of well-known keys neither, or a verifier does not start with it ([building](build-and-test.md#changing-the-base)). A new format needs a new file name.
+- **Consequence:** a mistake in the list stops every PC at that verifier, and it is seen at once. The image build and `tools/bootfiles.py verify` stop on such a list, so it does not reach a release.
+- **Evidence:** E-911, [record](../evidence/fixes/honest-pcs/README.md).
+
+### D-467
+
+**A file that a verifier's list does not name is not called exchanged (2026-12-24)**
+
+- **Status:** accepted, for version 0.9. UNIT.
+- **Context:** a verifier compares a start with the list it was installed with. A PC with a newer release than that list knows was told that its initrd "was exchanged or built on this PC", and advised to undo a change that it did not have ([KI-546](known-issues.md)).
+- **Decision:**
+  1. K-10 still fails: what is not listed is not proven. But a verifier's result names both explanations, a list that does not know the PC's release (a newer one, or a developer build) or a changed file, and says that the list cannot tell which. It names the newest release in the list, and the advice begins with updating the verifier.
+  2. On the PC itself the list is the PC's own and names each installed version, so there the text says that the initrd was exchanged or built on the PC. A verifier's list may also know the kernel and not its file, because a new signature changes only the file. And where the way of the start is not
+     accepted, for example because a newer release brought a GRUB that the verifier does not know, no file was compared: K-10 then says that, and points to MB-2 and K-1. While a part of the list cannot be read, neither text accuses anybody: that part may be the one for this start, and the advice begins with it. Where the
+     damaged list is a verifier's, the advice says that its keeper has to replace it, because the player cannot.
+  3. A kernel that was withdrawn gets its own advice, to install the update, and not the one about changed start files. The dashboard and `tgos why` name the check after its reason: withdrawn, a damaged list, or files that the list does not name.
+  4. The signed check carries `newest_release`, `cause` and `unreadable` in its evidence, so that a game server can tell its own old list from a changed PC. `tgos verifier` prints the newest release when it starts.
+- **Rejected:** to pass or to skip K-10 for a release that is newer than the list. The PC's own word would be the only sign that it is newer.
+- **Evidence:** E-912, [record](../evidence/fixes/honest-pcs/README.md).
+
+### D-468
+
+**The PC keeps the certificate that the TPM maker's service gave (2026-12-24)**
+
+- **Status:** accepted, for version 0.9. UNIT, with the real agent, a TPM in software, and `tpm2_getekcertificate` 5.6 and the image's 5.8 against a web server in place of the maker's; no maker's service was asked.
+- **Context:** the TPMs in AMD's processors, and some of Intel's, do not hold their certificate; the agent gets it from the maker's web service. It asked at every single proof. While the service was down or blocked, a PC that had proved itself an hour before could not do it again ([KI-543](known-issues.md)). And
+  what Intel's service sends was dropped without a word, because the tool writes an empty line in front of it ([KI-542](known-issues.md)).
+- **Decision:**
+  1. The agent keeps the certificate as `ek-certificate.der` in `/var/lib/tgos/aks` (only root can read it) and uses it for 30 days before it asks again. If the service then gives nothing, the kept one goes on being used, and the service is asked again after another 30 days.
+  2. The kept one counts only while it is a certificate for the key of the TPM that is there now. With another TPM, or after a damaged file, the service is asked at once. When a verifier refuses the certificate, the service is asked again at the next proof, because the maker may have a better one by then.
+     `tgos session` does so at the game's next question. A maker is asked at most once an hour in this way. When another certificate for this TPM has been kept meanwhile, that one is used, and nobody is asked.
+     A maker that has no certificate for the TPM is asked again at each proof, so that trying again helps as soon as it can. Only `tgos session`, where a question may come every few minutes and each answer can take half a minute, waits ten minutes.
+  3. The agent does not judge the certificate; that is the verifier's work. It reads the forms in which the tool writes it. When a verifier refuses a PC that has none, the error on the PC says why there is none: the service could not be reached and the PC should try again; the service answered and has none; or TGOS
+     knows no service of that maker, where trying again would not help.
+  4. For the makers whose service `tpm2_getekcertificate` knows, Intel and AMD, the agent names the address and tells the tool not to read the TPM. Version 5.8, the one in the image, otherwise reads the certificates in the TPM first. After one for another key it writes bytes of its memory in front of the service's answer, which is then
+     no certificate ([KI-542](known-issues.md)). Called like this, the tool leaves out Intel's advice (INTEL-SA-00086), and the agent gives it when an
+     Intel TPM says that it made its key itself and the service answers without a certificate for it.
+- **Why this weakens nothing:** the certificate is no secret and proves nothing alone. The verifier checks its signature, its chain and the revocation list at each proof, and the TPM must show each time that it holds the key.
+- **Side effect:** the maker's service hears from the PC about once a month, and at most once an hour while a verifier refuses its certificate, no longer at each proof. Only while it has no certificate for the TPM is it asked at each proof, as before ([threat model](threat-model.md#47-privacy-a6)). With `ONLINE_EK_CERT=no` the agent asks nobody; a copy from before goes on being used, because it needs no contact; deleting the file ends that.
+- **Rejected:** (1) To keep it at the verifier: each verifier would need its own first contact, and the PC would still ask. (2) To keep it for good: a maker that issues a new certificate would never be heard. (3) To store it in the TPM: Windows uses the same TPM, and TGOS writes nothing into it.
+- **Evidence:** E-913, [record](../evidence/fixes/honest-pcs/README.md).
+
+### D-469
+
+**A processor that never had UMIP gets a warning in CPU-1, not a failure (2026-12-24)**
+
+- **Status:** accepted, for version 0.9. UNIT.
+- **Context:** CPU-1 failed when SMEP, SMAP or UMIP was missing, and [TGOS baseline 1](#d-215) refuses a failed CPU-1. AMD's processors before Zen 2 (Ryzen 1000 and 2000) and Intel's desktop processors up to the 10th generation have no UMIP. Their owners could do nothing, and a game server that uses the rules of
+  `session.strict_rules()` turned them away ([KI-544](known-issues.md)). The question had to be settled before 0.9, because a published baseline does not change.
+- **Decision:**
+  1. SMEP and SMAP stay required: CPU-1 fails when one of them is missing. They keep the kernel from running or reading a program's memory, and every Ryzen and every Intel Core processor since 2015 has them. A processor with none of the three fails as well; before, the check was left out there, and the
+     baseline could be met ([KI-549](known-issues.md)).
+  2. A missing UMIP alone is a warning that names it. UMIP hides the addresses of a few of the kernel's tables from programs; it closes no hole by itself.
+  3. The definition of baseline 1 stays as published: it refuses CPU-1 only as `fail`. What changes is what the check calls a failure, which D-215 allows with a record. This is the record.
+  4. The signed check lists what is missing in its evidence (`"missing": ["umip"]`), so a server that wants UMIP can still insist on it with a rule of its own.
+  5. With `clearcpuid=` on the start line, wherever the kernel reads it there, any missing one of the three is a failure. That option takes features away from a processor that has them, and it stands on the measured line, where K-6 fails too.
+- **A processor that should have UMIP and does not report it** stays a warning when no start option explains it. We looked at each way that leads there. A start option is on the measured line and fails (5). A kernel built without it is not a published one, and K-10 refuses it. A hypervisor that hides it makes the PC a virtual
+  one, which VIRT-1 and TPM-1 judge. What is left is the PC's own word: the model would come from the same report as the missing flag, so whoever changes the one can change the other, and a failure there would stop nobody who lies. It would need a list of models at every verifier, and each mistake in that list
+  would turn honest PCs away again.
+- **What publishers ask for:** none of those whose requirements we could read (Epic, Riot, FACEIT, Activision, EA) asks for UMIP. Two games name processors without it as their minimum: Call of Duty (Ryzen 5 1400, Core i5-6600) and Battlefield 6 (Ryzen 5 2600, Core i5-8400).
+- **Rejected:** (1) A baseline 2 without UMIP: servers that keep the standard rules would go on refusing these PCs. (2) To drop UMIP from the check: the result would no longer say what is missing. (3) A failure for models known to have it: see above.
+- **Evidence:** E-914, [record](../evidence/fixes/honest-pcs/README.md).
+
 ### D-480
 
 **A game controller that also declares a keyboard keeps its nodes only if the image names its model and it has a gamepad's own parts (2026-12-24)**

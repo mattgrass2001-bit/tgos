@@ -250,8 +250,8 @@ system (`/run/ostree-booted` exists), `measured.grub_allowlist_for()` adds the b
 Every entry of these extra files must pass the structural checks of `refvalues.py verify-grub`: a 64-hex digest,
 `signed_under` a non-empty subset of the shim vendor CAs of `data/wellknown-keys`, `package`, `version`, `package_url`,
 `package_sha256`, `package_verified`, `files` and `sbat` present, a `grub,` SBAT component, and core-image objects without
-`disable_shim_lock`/`disable_tpm_string_pcr`. A file with any failing entry is skipped as a whole and named in the problem
-text. Builds listed this way are labelled with where they were listed. Limits: a deployment whose tgos code predates
+`disable_shim_lock`/`disable_tpm_string_pcr`. A file with any failing entry lists no build and is named in SB-5 and in the problem
+text; what it says against a build that another list names (missing fixes, a day of refusal) still counts. Builds listed this way are labelled with where they were listed. Limits: a deployment whose tgos code predates
 0.1.2 does not read other deployments; a remote verifier (no `/run/ostree-booted`, or an explicit `--wellknown` data
 directory) uses its own file only; `/etc` is per deployment in ostree (it merges `/etc` changes into a NEW deployment only
 when that is created: ostree v2026.4 `ostree-sysroot-deploy.c merge_configuration_from`), so a drop-in written while a
@@ -281,7 +281,8 @@ Each entry names one image variant's kernel and initrd for the releases that boo
 [record](../../evidence/fixes/boot-files/README.md)). The values equal the PCR 4 and PCR 9 digests of the genuine lab boots
 in `tests/vectors/tgos-dev-protected` (the 0.1.7 base) and `evidence/M5/0.1.8/handoff-8c/vectors-7.3.6` (0.1.8), so GRUB
 measures the raw file (VIRTUAL). `tgos.policy.bootfiles.BootFilesList` loads it; a missing or unreadable file lists
-nothing and K-10 fails (fail closed); a bad entry is skipped and named. A verifier with a `boot-files.json` next to its
+nothing and K-10 fails (fail closed); a bad entry is skipped and named, and if it was there to withdraw a kernel, it refuses that kernel, or the
+whole list where no kernel can be told ([D-466](../../docs/decisions.md#d-466)). A verifier with a `boot-files.json` next to its
 shim allowlist reads only that copy. The image build checks its own files against the installed copy
 (`image/build/build.sh`, section 8b); a base change adds its entries first ([build-and-test.md](../../docs/build-and-test.md#changing-the-base)).
 
@@ -310,7 +311,7 @@ and `withdrawn` (non-empty: refused, in any list). It lists the deployments of 0
 name its own deployment here, because this file is one of the files the digest covers; the release steps add it to a
 later list (`tools/deployments.py`: `read`, `add`, `verify`), and `tgos status` shows such a deployment as `unknown`.
 `tgos.policy.deployment.DeploymentList` loads it as
-K-10 loads `boot-files.json`: a missing or unreadable file lists nothing, a bad entry is skipped, a verifier with a copy
+K-10 loads `boot-files.json`: a missing or unreadable file lists nothing, a bad entry is skipped (and K-11 is then unknown, [D-466](../../docs/decisions.md#d-466)), a verifier with a copy
 next to its shim allowlist reads only that, and local status adds every installed deployment's list.
 
 ## `kernel-modules.json`: the kernel modules a release published (K-12, D-133)

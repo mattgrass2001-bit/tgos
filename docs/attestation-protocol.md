@@ -136,7 +136,8 @@ needs a proxy with its own limits ([threat-model.md §4.5](threat-model.md#45-de
   normalisation; a URL with a query or a fragment is refused.
 - `ek_certificate` — read from TPM NV (`0x01c00002`, RSA). Some fTPMs store none. The agent then asks the TPM vendor's
   service (`tpm2_getekcertificate`), unless `ONLINE_EK_CERT=no` is set in `/etc/tgos/attestation.conf` (since 0.1.9 the
-  lookup also stays off for a file the parser cannot read fully, unless it says `ONLINE_EK_CERT=yes`)
+  lookup also stays off for a file the parser cannot read fully, unless it says `ONLINE_EK_CERT=yes`). Since version 0.9 the agent
+  keeps the answer for this TPM and asks again after 30 days; without an answer the kept one goes on being used, and after a verifier's refusal it asks at the next proof, at most once an hour ([D-468](decisions.md#d-468))
   ([agent.py](../src/tgos/agent/agent.py) `prepare_keys`).
 - `ek_chain` — certificates the TPM itself stores for its EK chain (NV `0x01c00100` to `0x01c001ff`; Intel On-Die CA
   platforms need them). They are untrusted: they only help to build a path to an anchor the verifier already trusts.
@@ -159,7 +160,8 @@ needs a proxy with its own limits ([threat-model.md §4.5](threat-model.md#45-de
    where the quote's qualifiedSigner is checked (`check_endorsement_key`, [D-123](decisions.md#d-123)). Any problem with either key is a `400`: no session is created.
 3. **EK certificate validation** (`ekcert.validate_ek_certificate`, never raises): chain to a trusted anchor; the certificate's
    public key must equal the supplied EK (`_same_key`); since 0.1.9 an RSA EK with ROCA's fingerprint is a problem (E-236,
-   [D-118](decisions.md#d-118)); classify the anchor `physical` or `virtual`. A chain that does
+   [D-118](decisions.md#d-118)); classify the anchor `physical` or `virtual`. A certificate with one of three known encoding defects is
+   read from a corrected copy, and its signature is verified over the original bytes (since version 0.9, [D-465](decisions.md#d-465)). A chain that does
    not validate does not end the session: the result is then `untrusted`, TPM-1 fails and names the problem. Since 0.1.8
    ([D-042](decisions.md#d-042)) these are problems, not warnings: the leaf must be for an EK (the EK purpose `2.23.133.8.1`
    in its EKU; or, with no EKU, a TCG subjectAltName naming a TPM maker; not a CA; no `keyCertSign` or `cRLSign`); every
@@ -816,8 +818,8 @@ and the details name the word and the unit ([evidence/M5/0.1.7/runtime-checks.tx
   only at explicit attestation. The dev verifier requires no account, and its results name the TPM by a pseudonym, not by
   the EK (§5.2).
 - If the TPM stores no RSA EK certificate, `tgos attest` asks the TPM vendor's service for it, so the vendor sees a lookup
-  derived from the EK. `ONLINE_EK_CERT=no` in `/etc/tgos/attestation.conf` prevents that; the development verifier then
-  refuses the session for lack of a certificate.
+  derived from the EK (up to 0.1.10 at every proof; since version 0.9 about once a month, or at most once an hour while a verifier refuses the certificate; at every proof only while the vendor has none for this TPM, in `tgos session` at most every ten minutes, [D-468](decisions.md#d-468)). `ONLINE_EK_CERT=no` in `/etc/tgos/attestation.conf` prevents that; without a kept
+  certificate the development verifier then refuses the session.
 - `tgos attest` refuses plain `http://` to non-loopback verifiers unless explicitly allowed (lab), so the EK
   certificate and the event log cross the network only over TLS by default. Since 0.1.9, to a loopback verifier it sends
   them only when root or its own user owns the socket that answers, so another local user cannot collect them on a
